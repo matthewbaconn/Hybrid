@@ -2313,7 +2313,7 @@ async function cron(env, ctx){
             // never on a day a member email went out
             else if (!sun && st.n_stats !== false && !(await mailedToday(env)) && !(await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'p:stats' AND day > ?").bind(id, HP.addDays(L.date, -7)).first())){
               const sl = statsLine(u.acts, L.date);
-              if (sl){ const n = await memberPush(env, id, "stats", {title: sl.title, body: sl.body, tag: "stats-" + L.date, url: sl.url}, st, L); if (n > 0) await logEvent(env, "push_stats", true, "up " + sl.pct); }
+              if (sl){ const n = await memberPush(env, id, "stats", {title: sl.title, body: sl.body, tag: "stats-" + L.date, url: "./#training"}, st, L); if (n > 0) await logEvent(env, "push_stats", true, "up " + sl.pct); }
             }
           }
         }
@@ -2325,7 +2325,7 @@ async function cron(env, ctx){
         if (u && u.plan && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){
           const d3 = HP.addDays(L.date, -3), n3 = await env.DB.prepare("SELECT COUNT(*) AS n FROM notif_log WHERE user_id = ? AND kind = 'p:food' AND day >= ? AND day < ?").bind(id, d3, L.date).first();
           const f = foodNudge({eatenToday: u.eaten[L.date] !== undefined, foodNudges3d: (n3 && n3.n) || 0, eaten3d: Object.keys(u.eaten).some(d => d >= d3 && d < L.date)});
-          if (f) await memberPush(env, id, "food", {title: f.title, body: f.body, tag: "food-" + L.date, url: f.url}, st, L);
+          if (f) await memberPush(env, id, "food", {title: f.title, body: f.body, tag: "food-" + L.date, url: "./#food"}, st, L);
         }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
