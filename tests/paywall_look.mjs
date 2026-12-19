@@ -139,7 +139,7 @@ try {
     if (founding){
       await p.waitForTimeout(1500);
       const st = await p.evaluate(() => ({locks: document.querySelectorAll(".rec.pro-lock, .abtn.pro-btn").length, title: /Food targets/.test(document.body.innerText) ? "Food targets" : ""}));
-      ok(st.locks === 0 && /Fuel/i.test(st.title), tag + ": a Founding 100 member sees no locks " + JSON.stringify(st));
+      ok(st.locks === 0 && /Food targets/.test(st.title), tag + ": a Founding 100 member sees no locks " + JSON.stringify(st));
       ok(!errs.length, tag + ": no page errors " + errs.join("; "));
       await ctx.close(); continue;
     }

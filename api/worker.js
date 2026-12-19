@@ -1678,6 +1678,23 @@ function askAddFromText(q, today){
   const mi = t.match(/(\d+(?:\.\d+)?)\s*(?:-\s*)?(mi|mile|miles)\b/), km = t.match(/(\d+(?:\.\d+)?)\s*(?:-\s*)?(km|k|kilometers?|kilometres?)\b/), mn = t.match(/(\d+)\s*(?:-\s*)?(min|mins|minutes?)\b/);
   return {type: "add", date, kind, ...(mi ? {mi: +mi[1]} : {}), ...(km && !mi ? {km: +km[1]} : {}), ...(mn ? {min: +mn[1]} : {})};
 }
+// The same safety net for a plain "swap today and tomorrow" or "move tomorrow's workout to Sunday": the model once wrote "the
+// button below makes the swap" with no move action. Read the two days from the member's words; checked like a model move.
+function askDayRefs(t, today){
+  const out = [], re = /\b(the day after tomorrow|tomorrow|today|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g, dow0 = HP.dow(today);
+  for (const m of t.matchAll(re)){ const w = m[1];
+    out.push({at: m.index, date: w === "the day after tomorrow" ? HP.addDays(today, 2) : w === "tomorrow" ? HP.addDays(today, 1) : w === "today" || w === "tonight" ? today : HP.addDays(today, (HP.DAYF.findIndex(d => d.toLowerCase() === w) - dow0 + 7) % 7)}); }
+  return out;
+}
+function askMoveFromText(q, today){
+  const t = q.toLowerCase(); if (/\b(don'?t|do not|never|should i|can i|could i|is it ok)\b/.test(t)) return null;
+  const r = askDayRefs(t, today);
+  if (/\b(swap|switch|trade)\b/.test(t) && r.length === 2 && r[0].date !== r[1].date) return {type: "move", from: r[0].date, to: r[1].date};
+  const k = t.search(/\bmove\b/), to = t.search(/\bto\b(?= (the |this |next )?(day after tomorrow|tomorrow|today|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday))/);
+  if (k >= 0 && to > k){ const a = r.filter(x => x.at < to), b = r.filter(x => x.at > to); const from = a.length ? a[a.length - 1].date : null;   // no day named before "to" ("move my long run to Sunday"): the model decides
+    if (from && b.length && from !== b[0].date) return {type: "move", from, to: b[0].date}; }
+  return null;
+}
 function askAddAction(a, today, plan, inPlan){
   if (!ISO_DAY.test(a.date) || a.date < today || !inPlan(a.date)) return null;
   const dy = HP.dayOf(plan, a.date);
@@ -1769,6 +1786,8 @@ async function askAnything(env, user, b){
     if (a.type === "plan") return askPlanAction(a, L.date);
     return null; }).filter(Boolean);
   if (!actions.some(a => a.type === "add")){ const g = askAddFromText(q, L.date), x = g && askAddAction(g, L.date, U0.plan, inPlan); if (x) actions.unshift(x); }   // build 11: an add request always carries its Add card
+  if (!actions.some(a => a.type === "move" || a.type === "add" || a.type === "plan")){ const g = askMoveFromText(q, L.date);   // build 11: a swap or move request always carries its button
+    if (g && inPlan(g.from) && inPlan(g.to) && g.to >= L.date && Math.abs(HP.daysBetween(g.from, g.to)) <= 7) actions.unshift(g); }
   actions.splice(2);
   await logEvent(env, "ai_ask", true, actions.length ? actions.map(a => a.type).join(",") : "");
   // Garmin attribution: the app shows Garmin's line under an answer when Garmin device data was part of what the coach was given
@@ -2294,7 +2313,7 @@ async function cron(env, ctx){
             // never on a day a member email went out
             else if (!sun && st.n_stats !== false && !(await mailedToday(env)) && !(await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'p:stats' AND day > ?").bind(id, HP.addDays(L.date, -7)).first())){
               const sl = statsLine(u.acts, L.date);
-              if (sl){ const n = await memberPush(env, id, "stats", {title: sl.title, body: sl.body, tag: "stats-" + L.date, url: sl.url}, st, L); if (n > 0) await logEvent(env, "push_stats", true, "up " + sl.pct); }
+              if (sl){ const n = await memberPush(env, id, "stats", {title: sl.title, body: sl.body, tag: "stats-" + L.date, url: "./#training"}, st, L); if (n > 0) await logEvent(env, "push_stats", true, "up " + sl.pct); }
             }
           }
         }
@@ -2306,7 +2325,7 @@ async function cron(env, ctx){
         if (u && u.plan && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){
           const d3 = HP.addDays(L.date, -3), n3 = await env.DB.prepare("SELECT COUNT(*) AS n FROM notif_log WHERE user_id = ? AND kind = 'p:food' AND day >= ? AND day < ?").bind(id, d3, L.date).first();
           const f = foodNudge({eatenToday: u.eaten[L.date] !== undefined, foodNudges3d: (n3 && n3.n) || 0, eaten3d: Object.keys(u.eaten).some(d => d >= d3 && d < L.date)});
-          if (f) await memberPush(env, id, "food", {title: f.title, body: f.body, tag: "food-" + L.date, url: f.url}, st, L);
+          if (f) await memberPush(env, id, "food", {title: f.title, body: f.body, tag: "food-" + L.date, url: "./#food"}, st, L);
         }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){

@@ -236,7 +236,9 @@ try {
   const ev1 = to("Evening").filter(x => !/^Week done/.test(x.body.aps.alert.title));   // on a Monday the "Week done" push can go too (its own test is weekly_push_goal)
   ok(ev1.length === 1 && ev1[0].body.aps.alert.title === "Your workout's still open" && ev1[0].body.aps.alert.body === "Still time for today's " + (HP.dayOf(lplan, LT).sessions.length > 1 ? sessionPhrase(today0) + " and " + sessionPhrase(HP.dayOf(lplan, LT).sessions[1]) : sessionPhrase(today0)) + ".", "evening reminder: " + bodyOf("Evening"));
   const cb = bodyOf("Comeback");
-  ok(cb.length === 2 && cb.some(x => /Yesterday got away\. Today: /.test(x)) && cb.some(x => /^Your workout's still open/.test(x)), "comeback line folded into the morning push, plus the evening reminder: " + JSON.stringify(cb));
+  // Dec 18 (build 11): the cap went from 2 to 3 a day, so this member, who has never logged a workout, now also gets the
+  // first-workout nudge, which stands in for the evening reminder (one push names today's workout, not two). Still 2 pushes.
+  ok(cb.length === 2 && cb.some(x => /Yesterday got away\. Today: /.test(x)) && cb.some(x => /^(Your workout's still open|Your first workout is waiting) \//.test(x)), "comeback line folded into the morning push, plus one push naming today's workout: " + JSON.stringify(cb));
   ok(to("Budget").length === 0, "a member who already had 3 pushes today gets no fourth");
   ok(sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Dead}'`)[0].n === 0, "a token Apple says is gone (410) is removed");
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 0 AND detail LIKE 'expired token removed%'")[0].n === 0 && sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 1 AND detail LIKE 'expired token removed%'")[0].n >= 1, "a removed dead token is logged as housekeeping, not a failure (incident fail-other)");
