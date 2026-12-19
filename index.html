@@ -2548,7 +2548,7 @@ html[data-theme="light"] :is(.srow,.dr,.rs-item,.lrow,.mrow,.deep,.mvo,.rc-q):ac
 :is(.scards > .scard,.slist > .srow) + :is(.scard,.srow):before{content:"";position:absolute;top:0;left:60px;right:0;height:.5px;background:rgba(84,84,88,.6)!important}
 .slist > .srow:not(:has(> svg.ic)) + .srow:before{left:16px}
 :is(.scards > .scard,.slist > .srow) b{font:400 1.0625rem/1.375rem var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink)}
-:is(.scards > .scard,.slist > .srow) span{margin-top:1px!important;font-size:0.8125rem!important;line-height:1.125rem!important;color:rgba(235,235,245,.6)!important}
+:is(.scards > .scard,.slist > .srow) span:not(.atile){margin-top:1px!important;font-size:0.8125rem!important;line-height:1.125rem!important;color:rgba(235,235,245,.6)!important}
 .slist > .srow.danger b{color:#FF453A!important}
 .scards > .scard .mi{width:30px!important;height:30px!important;border-radius:7px!important;background:none!important;padding:0!important}
 :is(.scards > .scard .mi,.slist > .srow) > svg.ic{flex:none;box-sizing:border-box;width:30px!important;height:30px!important;padding:5px;border-radius:7px;background:var(--tile,#8E8E93);stroke:#fff;color:#fff}
@@ -2559,7 +2559,7 @@ svg.ic[data-i="shield"]{--tile:#30D158}svg.ic[data-i="user"]{--tile:#0A84FF}svg.
 :is(.scards > .scard,.slist > .srow):active{background:rgba(255,255,255,.1)!important;transition:none}
 html[data-theme="light"] :is(.scards,.slist){background:#fff!important}
 html[data-theme="light"] :is(.scards > .scard,.slist > .srow) + :is(.scard,.srow):before{background:rgba(60,60,67,.29)!important}
-html[data-theme="light"] :is(.scards > .scard,.slist > .srow) span{color:rgba(60,60,67,.6)!important}
+html[data-theme="light"] :is(.scards > .scard,.slist > .srow) span:not(.atile){color:rgba(60,60,67,.6)!important}
 html[data-theme="light"] :is(.scards > .scard,.slist > .srow):active{background:rgba(0,0,0,.08)!important}
 /* Dec 19 (build 11): the iOS bar under the clock (items 5 and 9). It sticks to the top of the page; clear at first, it turns
    into a blurred bar with a small centred title once the large title has scrolled under it. */
@@ -2604,8 +2604,8 @@ html[data-theme="light"] .ibar.on{background:rgba(249,249,249,.8)!important;box-
 .fa-tb:disabled{color:var(--d-t3,rgba(235,235,245,.3))}
 .fa-tb:active{opacity:.4}
 .sheet.fadd .fa-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;align-content:start;gap:14px;padding:6px 16px calc(24px + env(safe-area-inset-bottom,0px))}
-.fa-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:2px;border-radius:9px;background:rgba(118,118,128,.24)}
-.fa-seg button{min-height:32px;border:0;border-radius:7px;background:none;color:var(--ink);font:500 0.8125rem var(--f-body);transition:background-color .2s ease}
+.fa-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:2px;border-radius:12px;background:rgba(118,118,128,.24)}
+.fa-seg button{min-height:44px;border:0;border-radius:10px;background:none;color:var(--ink);font:500 0.8125rem var(--f-body);transition:background-color .2s ease}
 .fa-seg button[aria-checked="true"]{background:#636366;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
 .fa-grp{border-radius:12px;background:var(--d-surf2,#2C2C2E);overflow:hidden}
 .fa-name{display:block;width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border:0!important;background:none!important;color:var(--ink);font:400 1.0625rem var(--f-body);box-shadow:none!important}
@@ -9587,9 +9587,14 @@ async function gsiDone(cred){
    and $ / qa pass over it. A screen opened from a tab (scr) has one pane of its own, drawn fresh unless it would be the same. */
 const KEEP_TABS = !/[?&]nokeep\b/.test(location.search);
 const panes = {};
+/* its controls are parked too (data-act, data-scr, data-tab), so nothing that looks a control up in the page, ours or a test's,
+   can find a copy on a screen you can't see */
+const PARK = [["act", "pact"], ["scr", "pscr"], ["tab", "ptab"]];
 function paneOff(p){ p.classList.add("off"); p.inert = true; p.setAttribute("aria-hidden", "true");
-  for (const e of p.querySelectorAll("[id]")){ e.dataset.pid = e.id; e.removeAttribute("id"); } }
+  for (const e of p.querySelectorAll("[id]")){ e.dataset.pid = e.id; e.removeAttribute("id"); }
+  for (const e of p.querySelectorAll("[data-act],[data-scr],[data-tab]")) for (const [k, q] of PARK) if (k in e.dataset){ e.dataset[q] = e.dataset[k]; delete e.dataset[k]; } }
 function paneOn(p){ for (const e of p.querySelectorAll("[data-pid]")){ e.id = e.dataset.pid; delete e.dataset.pid; }
+  for (const e of p.querySelectorAll("[data-pact],[data-pscr],[data-ptab]")) for (const [k, q] of PARK) if (q in e.dataset){ e.dataset[k] = e.dataset[q]; delete e.dataset[q]; }
   p.classList.remove("off"); p.inert = false; p.removeAttribute("aria-hidden"); }
 function paneShow(key, html){ paneShow0(key, html); const b = $("#app .ibar-tab"); if (b){ const v = b.parentElement.querySelector(":scope > .view"), t = v && v.querySelector(".sec-t"), bt = b.querySelector(".ibar-t"); if (t && bt && bt.textContent !== t.textContent.trim()) bt.textContent = t.textContent.trim(); } ibarSync(); }
 function paneShow0(key, html){

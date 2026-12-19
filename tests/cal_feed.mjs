@@ -132,7 +132,7 @@ try {
     if (u.pathname === "/api/cal/token" && m === "DELETE"){ on = false; return r.fulfill({json: {ok: true, on: false}}); }
     return r.fulfill({json: {ok: true}}); });
   await p.goto("http://localhost:" + APP + "/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(600);
-  await p.click("[data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForSelector("[data-act=calon]", {timeout: 5000});
+  await p.click("[data-act=tabmenu]"); await p.click("#lpm [data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForSelector("[data-act=calon]", {timeout: 5000});
   const card = await p.textContent(".calsub");
   ok(/Your plan, always up to date in your calendar\./.test(card) && /Sync to calendar/.test(card), "Settings > Notifications: Sync to calendar, \"Your plan, always up to date in your calendar.\"");
   ok(!!(await p.$(".calsub [data-act=calics]")), "the one-time download is still there, as a quieter link");

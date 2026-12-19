@@ -241,7 +241,7 @@ try {
     t((pn.listeners || []).includes("pushNotificationActionPerformed"), "a notification tap is listened for");
     await p.evaluate(() => window.__pnFire("pushNotificationActionPerformed", {actionId: "tap", notification: {data: {url: "./#training"}}})); await p.waitForTimeout(700);
     t(await p.evaluate(() => location.hash === "#training" && (document.querySelector("#tabbar [aria-current]") || {dataset: {}}).dataset.tab === "training"), "tapping a notification opens the screen in its url (#training)");
-    await p.click("[data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
+    await p.click("[data-act=tabmenu]"); await p.click("#lpm [data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
     const set = await p.$eval(".nset", e => e.innerText).catch(() => "");
     t(/Training reminders/.test(set) && /Lunch photo nudge/.test(set) && /Evening reminder if the workout isn't done/.test(set) && /stat from your own training/.test(set) && /Sunday recap of your week/.test(set) && !(await p.$('.nset input[type="time"]')),
       "Settings on iPhone: the switches, the lunch nudge and the stat line, and no time pickers (" + set.replace(/\s+/g, " ").slice(0, 120) + ")");
