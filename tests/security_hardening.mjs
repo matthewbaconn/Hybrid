@@ -113,12 +113,12 @@ try {
   /* ---------- 6. one-time reset link, raced ---------- */
   const code = "ab".repeat(32), uidA = sql("SELECT id FROM users WHERE email = '" + emailA + "'")[0].id;
   sql("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES ('" + sha(code) + "', '" + uidA + "', '" + new Date(Date.now() + 3600e3).toISOString() + "')");
-  const race = await Promise.all([1, 2, 3].map(() => call("POST", "/api/password/reset", null, {code, password: "new-pass-" + stamp})));
+  const race = await Promise.all([1, 2, 3].map(() => call("POST", "/api/password/reset", null, {code, password: "New-pass-!" + stamp})));
   ok(race.filter(r => r.status === 200).length === 1 && race.filter(r => r.status === 400).length === 2, "three racing uses of one reset link: exactly one works (" + race.map(r => r.status).join(",") + ")");
-  ok((await call("POST", "/api/login", null, {email: emailA, password: "new-pass-" + stamp})).status === 200, "the new password signs in");
+  ok((await call("POST", "/api/login", null, {email: emailA, password: "New-pass-!" + stamp})).status === 200, "the new password signs in");
   const code2 = "cd".repeat(32);
   sql("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES ('" + sha(code2) + "', '" + uidA + "', '" + new Date(Date.now() - 1000).toISOString() + "')");
-  ok((await call("POST", "/api/password/reset", null, {code: code2, password: "another-pass-1"})).status === 400, "an expired reset link does nothing");
+  ok((await call("POST", "/api/password/reset", null, {code: code2, password: "Another-pass-1!"})).status === 400, "an expired reset link does nothing");
 
   /* ---------- 6. OAuth state works once (Strava, Garmin, devices) ---------- */
   const uidB = sql("SELECT id FROM users WHERE email = '" + emailB + "'")[0].id, nowIso = new Date().toISOString();

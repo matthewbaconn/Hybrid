@@ -14,7 +14,8 @@
 //   cd api && node ../tests/signin_ui.mjs   (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+import {fileURLToPath} from "node:url";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const PORT = 8113;
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
@@ -134,11 +135,11 @@ for (const theme of ["dark", "light"]){
 // 6. email and password still work, and the password goes to the password manager where the browser has one
 { const {p, ctx, sent} = await open();
   await p.evaluate(() => { window.__stored = null; if (window.PasswordCredential) navigator.credentials.store = c => { window.__stored = {id: c.id, pw: c.password}; return Promise.resolve(c); }; });
-  await toAuth(p, "login"); await p.fill("#a-email", "casey@t.test"); await p.fill("#a-pass", "secret-pass-123"); await p.click("#authform button[type=submit]");
+  await toAuth(p, "login"); await p.fill("#a-email", "casey@t.test"); await p.fill("#a-pass", "Secret-pass-123!"); await p.click("#authform button[type=submit]");
   await p.waitForFunction(() => !document.querySelector("#authform"), null, {timeout: 8000}).catch(() => {});
   const l = sent.filter(s => s.path === "/api/login"), st = await p.evaluate(() => ({has: !!window.PasswordCredential, s: window.__stored}));
-  t(l.length === 1 && l[0].body.email === "casey@t.test" && l[0].body.password === "secret-pass-123" && await p.evaluate(() => localStorage.getItem("hp-token")) === "f".repeat(64), "email and password log in still works");
-  t(!st.has || (st.s && st.s.id === "casey@t.test" && st.s.pw === "secret-pass-123"), "the browser's password manager is handed the login (" + (st.has ? "PasswordCredential" : "not in this browser") + ")");
+  t(l.length === 1 && l[0].body.email === "casey@t.test" && l[0].body.password === "Secret-pass-123!" && await p.evaluate(() => localStorage.getItem("hp-token")) === "f".repeat(64), "email and password log in still works");
+  t(!st.has || (st.s && st.s.id === "casey@t.test" && st.s.pw === "Secret-pass-123!"), "the browser's password manager is handed the login (" + (st.has ? "PasswordCredential" : "not in this browser") + ")");
   // 7. Dec 14 ("Save my info"): logged out on this phone, "Welcome back" has the email filled in; sign-up stays blank
   t(await p.evaluate(() => localStorage.getItem("hp-last-email")) === "casey@t.test", "the email that logged in is kept on this phone");
   await p.evaluate(() => localStorage.removeItem("hp-token")); await p.reload(); await p.waitForTimeout(900);
@@ -150,7 +151,7 @@ for (const theme of ["dark", "light"]){
   await toAuth(p, "login"); const rm = await p.evaluate(() => { const e = document.querySelector("#a-remember"); return e ? e.checked && !!e.closest("form#authform") : null; });
   await toAuth(p, "signup"); const rmUp = await p.locator("#a-remember").count();
   t(rm === true && rmUp === 0, "Welcome back shows a ticked Remember me box, Create account doesn't");
-  await toAuth(p, "login"); await p.uncheck("#a-remember"); await p.fill("#a-email", "casey@t.test"); await p.fill("#a-pass", "secret-pass-123"); await p.click("#authform button[type=submit]");
+  await toAuth(p, "login"); await p.uncheck("#a-remember"); await p.fill("#a-email", "casey@t.test"); await p.fill("#a-pass", "Secret-pass-123!"); await p.click("#authform button[type=submit]");
   await p.waitForFunction(() => !document.querySelector("#authform"), null, {timeout: 8000}).catch(() => {});
   const kept = await p.evaluate(() => ({ls: localStorage.getItem("hp-token"), ss: sessionStorage.getItem("hp-token"), em: localStorage.getItem("hp-last-email")}));
   t(!kept.ls && kept.ss === "f".repeat(64) && !kept.em && await p.locator("#authform").count() === 0, "Remember me unticked: logged in for now, but nothing kept for next time (" + JSON.stringify({ls: !!kept.ls, ss: !!kept.ss, em: !!kept.em}) + ")");

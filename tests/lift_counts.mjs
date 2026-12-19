@@ -96,7 +96,7 @@ async function workerPart(){
     for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
     const call = async (token, method, p, data) => { for (let i = 0; ; i++){ try { return await fetch(API + p, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined}); } catch(e){ if (i >= 3) throw e; await sleep(1000); } } };
     const t0 = Date.now(), tok = {};
-    const signup = async (email, name) => (await (await call(null, "POST", "/api/signup", {email, password: "lift-counts-123", name, agree: true, adult: true})).json()).token;
+    const signup = async (email, name) => (await (await call(null, "POST", "/api/signup", {email, password: "Lift-counts-123!", name, agree: true, adult: true})).json()).token;
     tok.Owner = await signup("owner-" + t0 + "@lc.test", "Owner");   // oldest real account = the owner, never counted
     for (const k of ["Lifter", "Oldlift", "Idle"]) tok[k] = await signup(k.toLowerCase() + "-" + t0 + "@lc.test", k);
     t(Object.values(tok).every(Boolean), "worker: signed up throwaway members");

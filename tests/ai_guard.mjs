@@ -44,7 +44,7 @@ async function server(port, vars){
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   const member = async tag => {
-    const token = (await (await call(null, "POST", "/api/signup", {email: tag + "-" + Date.now() + "@example.com", password: "ai-guard-test-123", name: "Guard Test", agree: true, adult: true})).json()).token;
+    const token = (await (await call(null, "POST", "/api/signup", {email: tag + "-" + Date.now() + "@example.com", password: "Ai-guard-test-123!", name: "Guard Test", agree: true, adult: true})).json()).token;
     const today = iso(new Date()), dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, monday = addDays(today, -dow);
     const profile = {name: "Guard Test", goal: "half", raceDate: addDays(monday, 11 * 7 + 6), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, easyPace: null, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [1, 2, 3, 5, 6], longDay: 6};
     await call(token, "PUT", "/api/profile", {profile});
