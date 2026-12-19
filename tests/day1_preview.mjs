@@ -64,7 +64,7 @@ try {
   await p.click('#authform [data-act="authback"]'); await p.waitForSelector(".d1day");
   t(true, "Back from sign-up returns to the Day 1 screen");
   await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
-  await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
   await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(signupBody && signupBody.src === "ig_bio", "sign-up carries src=ig_bio exactly as today (" + (signupBody && signupBody.src) + ")");
   t(savedProfile && savedProfile.goal === "half" && savedProfile.lifts === 3 && savedProfile.longDay === 5 && savedProfile.days.includes(5), "the saved plan is the one previewed: half, 3 lifts, long run on Saturday, without re-entering anything");
@@ -104,7 +104,7 @@ try {
   t(!/15 miles|mile long run/.test(fitTxt) && !/Race day|race/i.test(await p.innerText("#a-preview")), "no race and no running-miles line for Lose weight");
   await shot(p, "after-5-fit-day1-phone");
   await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
-  await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
   await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(savedProfile && savedProfile.goal === "everyday" && savedProfile.bodyGoal === "lose" && savedProfile.raceDate == null && savedProfile.fitLevel === "some" && savedProfile.cardio === "walk" && savedProfile.lifts === 2 && savedProfile.longDay === 6,
     "saving Get fitter + Lose weight saves goal everyday + bodyGoal lose, no race (" + JSON.stringify(savedProfile && {g: savedProfile.goal, b: savedProfile.bodyGoal}) + ")");

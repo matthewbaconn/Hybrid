@@ -26,7 +26,7 @@ const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "funnel-daily-123", name, agree: true})}); return (await r.json()).token; };
+  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "Funnel-daily-123!", name, agree: true})}); return (await r.json()).token; };
   const t0 = Date.now(), tok = {};
   tok.Owner = await signup("owner-" + t0 + "@fd.test", "Owner");   // oldest real account = the owner, never counted
   for (const k of ["Checked", "Synced", "Old", "Planonly", "Noplan", "Robot", "Quick"]) { tok[k] = await signup((k === "Robot" ? "robot-" + t0 + "@example.com" : k.toLowerCase() + "-" + t0 + "@fd.test"), k); ok(!!tok[k], "signed up " + k); }

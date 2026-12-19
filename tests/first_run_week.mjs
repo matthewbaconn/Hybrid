@@ -145,7 +145,7 @@ try {
   const ids = await p.locator("#authform input").evaluateAll(els => els.map(e => e.id).sort());
   t(await p.locator("#a-saveplan").count() === 1 && await p.locator("#a-preview").count() === 1, "Save opens the normal sign-up with the plan ready to save");
   t(JSON.stringify(ids) === JSON.stringify(["a-agree", "a-email", "a-heard-note", "a-name", "a-pass"]), "the sign-up form has no new field: " + ids.join(", "));
-  await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
   await p.waitForSelector(".hub-hero", {timeout: 15000});
   const pr = bodies.profile || {};
   t(pr.fr === "week" && pr.goal === "10k" && pr.days.join() === "0,2,4,5,6" && pr.longDay === 6 && (pr.liftDays || []).length >= 1 && pr.liftDays.every(d => pr.days.includes(d)) && pr.lifts >= 1, "the saved plan is the one previewed: 10K, days Mon Wed Fri Sat Sun, long run Sunday, lifting on picked days (" + JSON.stringify({days: pr.days, long: pr.longDay, lift: pr.liftDays}) + ")");
@@ -171,7 +171,7 @@ try {
   t(lw.length >= 3 && lw.every(x => x.length < 140) && lw.some(x => /^Upper-body lift/.test(x)), "lift days have their reason lines: " + lw.slice(0, 3).join(" / "));
   await shot(p, "screen2-lift-phone");
   await p.click('[data-act="frsave"]'); await p.waitForSelector("#authform");
-  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
   await p.waitForSelector("#tabbar", {timeout: 15000});
   const q = bodies.profile || {};
   t(q.fr === "week" && q.goal === "everyday" && q.bodyGoal === "gain" && q.startOn === "2027-01-01" && q.liftDays.every(d => q.days.includes(d)), "the saved lift plan: everyday strength, build muscle, starts Jan 1, lifting on picked days");
@@ -203,7 +203,7 @@ try {
   t(steps.length === 1 && steps[0].step === "door" && steps[0].variant === "current", "current variant sends its own step name (door)");
   await p.click('[data-act="d1"]'); await p.waitForSelector(".d1"); await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="10k"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
   await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day"); await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
-  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]'); await p.waitForSelector(".hub-hero", {timeout: 15000});
+  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree"); await p.click('#authform [type="submit"]'); await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(JSON.stringify(steps.map(s => s.step)) === JSON.stringify(["door", "d1_ask", "d1_show", "form", "made"]) && steps.every(s => s.variant === "current"), "old Day 1 path counted: " + steps.map(s => s.step).join(", "));
   await ctx.close();
   ({ctx, p, steps} = await open("/index.html?fr=current")); await p.click('[data-act="d1"]'); await p.click('.d1 [data-act="d1full"]'); await p.waitForSelector("#s-name");

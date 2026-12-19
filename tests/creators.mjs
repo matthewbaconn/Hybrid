@@ -55,7 +55,7 @@ const hit = (p, ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) App
 // one retry on a dropped idle connection (the local server closes sockets that sat idle while a database query ran)
 const call = async (token, method, p, data, hdr = {}) => { const go = () => fetch(API + p, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...hdr, ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   try { return await go(); } catch(e){ await sleep(300); return await go(); } };
-const signup = async (email, extra = {}) => { const r = await call(null, "POST", "/api/signup", {email, password: "creator-test-123", name: "Creator Test", agree: true, adult: true, ...extra}); return {status: r.status, ...(await r.json())}; };
+const signup = async (email, extra = {}) => { const r = await call(null, "POST", "/api/signup", {email, password: "Creator-test-123!", name: "Creator Test", agree: true, adult: true, ...extra}); return {status: r.status, ...(await r.json())}; };
 const q1 = s => sql(s)[0];
 const day = () => new Date().toISOString().slice(0, 10);
 
@@ -167,7 +167,7 @@ try {
     await page.goto(SITE, {waitUntil: "networkidle"}); await page.waitForTimeout(500);
     ok(await page.locator("#cr").count() === 0, "a later visit to the plain address shows the normal page (the gift page is for the link)");
     await page.evaluate(() => { const b = document.createElement("button"); b.type = "button"; b.dataset.act = "authsignup"; document.body.appendChild(b); b.click(); b.remove(); }); await page.waitForSelector("#authform");
-    const em = "ui-" + Date.now() + "@mileset-test.dev"; await page.fill("#a-name", "Via Link"); await page.fill("#a-email", em); await page.fill("#a-pass", "pass-word-123"); await page.check("#a-agree");
+    const em = "ui-" + Date.now() + "@mileset-test.dev"; await page.fill("#a-name", "Via Link"); await page.fill("#a-email", em); await page.fill("#a-pass", "Pass-word-123!"); await page.check("#a-agree");
     await page.click('#authform [type="submit"]'); await page.waitForTimeout(3000);
     const ui = q1("SELECT referral_code, referral_free_until, src FROM users WHERE email = '" + em + "'");
     ok(ui && ui.referral_code === "gift-demo" && ui.referral_free_until && ui.src === "creator_gift-demo", "attribution survives the sign-up flow: referral_code, referral_free_until and the source reach the member (" + JSON.stringify(ui) + ")");
@@ -198,7 +198,7 @@ try {
       await page.route(/\/api\/signup$/, route => { got.push(JSON.parse(route.request().postData() || "{}").referral_code || null); route.fulfill({status: 400, contentType: "application/json", headers: {"access-control-allow-origin": "http://localhost:8000"}, body: JSON.stringify({error: "test"})}); });
       await page.evaluate(a => localStorage.setItem("hp-cr", JSON.stringify({c: "gift-demo", t: Date.now() - a * 864e5})), age);
       await page.evaluate(() => { const b = document.createElement("button"); b.type = "button"; b.dataset.act = "authsignup"; document.body.appendChild(b); b.click(); b.remove(); }); await page.waitForSelector("#authform");
-      await page.fill("#a-name", "Aged"); await page.fill("#a-email", "aged@mileset-test.dev"); await page.fill("#a-pass", "pass-word-123"); await page.check("#a-agree");
+      await page.fill("#a-name", "Aged"); await page.fill("#a-email", "aged@mileset-test.dev"); await page.fill("#a-pass", "Pass-word-123!"); await page.check("#a-agree");
       await page.click('#authform [type="submit"]'); await page.waitForTimeout(1200); await ctx.close();
     }
     ok(got[0] === "gift-demo" && got[1] === null, "the code is kept for 30 days, not longer (sent at 29 days: " + got[0] + ", at 31 days: " + got[1] + ")");
