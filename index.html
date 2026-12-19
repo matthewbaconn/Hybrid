@@ -3080,6 +3080,13 @@ html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="li
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 42%,transparent),0 4px 16px color-mix(in srgb,var(--accent) 26%,transparent)}
 .askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:999px;background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
+/* Dec 19 (Matthew, on #699: page text still showed behind and around the coach bar on Today): a soft fade in the page colour sits
+   under the coach bar and the tab bar (above the page, below both bars), so text going under them melts away instead of reading
+   through or around them. Taller when the coach bar is up. It never takes taps. */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;z-index:28;pointer-events:none;height:calc(112px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 60px)}
+body.has-ask::after{height:calc(196px + env(safe-area-inset-bottom,0px))}
+body.kb-open::after,body.asking::after,html.sheet-open body::after{display:none}
 html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--lg-bg-strong)!important;-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;box-shadow:0 .5px 0 var(--lg-border)}
 .view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:0 .5px 0 var(--lg-border)}
 .sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
