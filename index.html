@@ -11355,7 +11355,7 @@ function renderMore(){
   if (mode === "account" && isOwner) c += card("go", "Members", "Only you see this · who signed up and what they've linked", "user", "members", "hi");
   if (API) c += card("invite", "Invite a friend", "Send them Mileset. It's free to try", "share").replace('data-act="invite"', 'data-act="invite" data-from="more"');
   if (API && mode === "account") c += card("go", "Your invite link", "See how many people joined through your link", "bars", "invites");
-  c += '<a class="scard" href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener"><i class="mi">' + ic("camera") + '</i><div><b>Follow @hybrdrunning</b><span>Tips, new features and early access news on Instagram</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
+  c += '<a class="scard" href="https://www.instagram.com/milesetapp/" target="_blank" rel="noopener"><i class="mi">' + ic("camera") + '</i><div><b>Follow @milesetapp</b><span>Tips, new features and early access news on Instagram</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
   if (plan && mode !== "sample") d += card("wnopen", "What's new", "The latest features and how to use them", "star");
   d += card("go", "FAQ", "How plans, calories, recovery and syncing work", "help", "faq");
   d += card("go", "Settings", "Account, devices and apps, notifications", "gear", "settings");
