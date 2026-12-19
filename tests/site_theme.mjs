@@ -20,7 +20,10 @@ const srv = http.createServer((q, r) => {
 }).listen(PORT);
 let bad = 0, n = 0; const t = (ok, name, extra) => { n++; console.log((ok ? "ok   " : "FAIL ") + name + (ok || !extra ? "" : "\n     " + extra)); if (!ok) bad++; };
 
-const PAGES = [["", "homepage"], ["race-pace-calculator", "tool page"], ["runna-alternative-with-food-tracking", "comparison page"]];
+// Dec 18 launch: the five new pages (home, how-it-works, whats-new, founder, get-the-app) carry their own two-way Light/Dark pill and
+// start dark on every device; they are checked in the NEW block below. The tool and comparison pages keep the three-way switch.
+const NEW_PAGES = ["", "how-it-works", "whats-new", "founder", "get-the-app"];
+const PAGES = [["race-pace-calculator", "tool page"], ["runna-alternative-with-food-tracking", "comparison page"]];
 const CASES = [{name: "System, dark device", device: "dark", pick: null, want: "dark"}, {name: "System, light device", device: "light", pick: null, want: "light"},
   {name: "Light picked, dark device", device: "dark", pick: "light", want: "light"}, {name: "Dark picked, light device", device: "light", pick: "dark", want: "dark"}];
 // the moment <body> is parsed: the head's inline script has run, theme.js (defer) hasn't
@@ -67,14 +70,38 @@ for (const [url, label] of PAGES) for (const c of CASES) {
   await p.goto("http://localhost:" + PORT + "/race-pace-calculator"); await p.waitForFunction(() => document.querySelector(".tsw [role=radio]"));
   await p.emulateMedia({colorScheme: "light"}); await p.waitForTimeout(100);
   t(await p.evaluate(() => document.documentElement.dataset.theme) === "light", "System follows the device when it changes, without a reload");
-  const p2 = await ctx.newPage(); await p2.goto("http://localhost:" + PORT + "/"); await p2.waitForFunction(() => document.querySelector(".tsw [role=radio]"));
+  const p2 = await ctx.newPage(); await p2.goto("http://localhost:" + PORT + "/runna-alternative-with-food-tracking"); await p2.waitForFunction(() => document.querySelector(".tsw [role=radio]"));
   await p.click('.tsw [role=radio][data-t="dark"]'); await p2.waitForTimeout(150);
   t(await p2.evaluate(() => document.documentElement.dataset.theme) === "dark", "a choice made in one tab reaches the other open tabs");
   await p.focus('.tsw [role=radio][data-t="dark"]'); await p.keyboard.press("ArrowLeft");
   t(await p.evaluate(() => localStorage.getItem("hy-theme") + "/" + document.activeElement.dataset.t) === "light/light", "the arrow keys move and choose, like any radio group");
   await ctx.close(); }
-// every page carries the same pre-paint script and the switch
-for (const f of fs.readdirSync(root).filter(f => f.endsWith(".html") && !/^google/.test(f))){
+// the five new pages: dark by default whatever the device says, Light/Dark pill (no System), the choice survives a reload and is shared with the other pages
+for (const url of NEW_PAGES) for (const c of [{name: "device dark", device: "dark", pick: null, want: "dark"}, {name: "device light", device: "light", pick: null, want: "dark"},
+  {name: "Light picked", device: "dark", pick: "light", want: "light"}, {name: "Dark picked", device: "light", pick: "dark", want: "dark"}]) {
+  const label = "/" + url, tag = label + ", " + c.name + ": ";
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}, colorScheme: c.device}), p = await ctx.newPage(), errs = [];
+  p.on("pageerror", e => errs.push(e.message)); await ctx.route(/^(?!http:\/\/localhost:8139\/)/, r => r.abort()); await ctx.addInitScript(EARLY);
+  const go = async () => { await p.goto("http://localhost:" + PORT + "/" + url, {waitUntil: "load"}); await p.waitForFunction(() => document.querySelectorAll(".tsw [role=radio]").length === 2); };
+  await go();
+  if (c.pick){ if (await p.locator("#menubtn").isVisible()) await p.click("#menubtn"); await p.click('.tsw [role=radio][data-t="' + c.pick + '"]'); await go(); }
+  const s = await p.evaluate(() => { const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(Number); return (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255; };
+    return {early: window.__early, theme: document.documentElement.getAttribute("data-theme"), bg: lum(getComputedStyle(document.body).backgroundColor), store: localStorage.getItem("hy-theme"),
+      checked: [...document.querySelectorAll(".tsw [role=radio]")].filter(r => r.getAttribute("aria-checked") === "true").map(r => r.dataset.t)}; });
+  t(s.early && s.early.theme === c.want, tag + "data-theme is " + c.want + " before the first paint", JSON.stringify(s.early));
+  t(s.theme === c.want && (c.want === "light" ? s.bg > 0.8 : s.bg < 0.1), tag + "the background is " + c.want, "luminance " + s.bg.toFixed(2));
+  t(s.checked.length === 1 && s.checked[0] === c.want, tag + "the pill shows " + c.want + " as chosen", s.checked.join(","));
+  t(c.pick ? s.store === c.pick : s.store === null, tag + (c.pick ? "the choice survives a reload" : "nothing is stored until a visitor picks"), s.store);
+  t(errs.length === 0, tag + "no script errors", errs.join(" | "));
+  await ctx.close();
+}
+const NEW_FILES = NEW_PAGES.map(u => (u || "index") + ".html");
+for (const f of NEW_FILES){
+  const h = fs.readFileSync(path.join(root, f), "utf8"), head = h.slice(0, h.indexOf("</head>"));
+  t(/<script>!function\(d\)\{var t;try\{t=localStorage\.getItem\("hy-theme"\)\}catch\(e\)\{\}d\.dataset\.theme=t==="light"\?"light":"dark"\}\(document\.documentElement\)<\/script>/.test(head) && /data-tsw/.test(h) && !/@media\s*\(prefers-color-scheme/.test(h), f + ": sets the look before the first paint (dark unless Light was picked), has the pill, no colours keyed only on the device");
+}
+// every other page carries the same pre-paint script and the switch
+for (const f of fs.readdirSync(root).filter(f => f.endsWith(".html") && !/^google/.test(f) && !NEW_FILES.includes(f))){
   const h = fs.readFileSync(path.join(root, f), "utf8"), head = h.slice(0, h.indexOf("</head>"));
   t(/^<!doctype html>\s*<html[^>]*>\s*<head>\s*<meta charset="utf-8">\s*<script>!function\(d,t\)\{try\{t=localStorage\.getItem\("hy-theme"\)/i.test(h) && /<script src="\/theme\.js" defer><\/script>/.test(head) && /data-tsw/.test(h)
     && !/@media\s*\(prefers-color-scheme/.test(h), f + ": sets the look before the first paint, loads theme.js, has the switch, no colours keyed only on the device");
