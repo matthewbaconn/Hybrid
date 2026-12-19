@@ -3065,11 +3065,10 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
    scrolls is blurred. Colours come from the shared --lg-* tokens (top of the first style block; light values here), so both themes
    follow. This sits last in #lightfix on purpose: the light pass writes a light twin of every older rule, so each rule here names
    the light selector too and wins in both themes. Where the phone can't blur, a solid surface takes its place (@supports below). */
-/* --lg-solid (Matthew, Dec 19, on #699: page text must not read through the coach bar or the tab bar): the strong glass mixed
-   with the theme's own surface, about 96% opaque, so only the blur's colour and the rim show; the bars, sheets and a sheet's
-   pinned buttons use it. Worked out on html, so it follows the light values below. */
-:root{--lg-solid:color-mix(in srgb,var(--lg-bg-strong) 15%,var(--d-surf,#1A1A1C))}
-html[data-theme="light"]{--lg-bg:rgba(251,246,246,.6);--lg-bg-strong:rgba(251,246,246,.8);--lg-border:rgba(60,60,67,.12);--lg-hi:rgba(255,255,255,.9);--lg-shadow:0 8px 32px rgba(40,24,28,.14)}
+/* --lg-solid (Matthew, Dec 19, on #699: page text must not read through the coach bar or the tab bar): the glass tint at 96%,
+   so only the blur's colour and the rim show; the bars, sheets and a sheet's pinned buttons use it. Light value just below. */
+:root{--lg-solid:rgba(28,28,32,.96)}
+html[data-theme="light"]{--lg-solid:rgba(251,246,246,.96);--lg-bg:rgba(251,246,246,.6);--lg-bg-strong:rgba(251,246,246,.8);--lg-border:rgba(60,60,67,.12);--lg-hi:rgba(255,255,255,.9);--lg-shadow:0 8px 32px rgba(40,24,28,.14)}
 .tabbar,html[data-theme="light"] .tabbar{border:0;border-radius:999px;padding:5px;background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
 .tabbar button{min-height:54px;border-radius:27px}
