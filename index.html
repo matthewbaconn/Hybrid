@@ -57,6 +57,9 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --f-num:"Archivo",system-ui,sans-serif; --f-brand:"Archivo","Arial Narrow",system-ui,sans-serif;
   color-scheme:dark;
 }
+/* Liquid Glass (Build 11): shared by the tab bar, sheets, pop-ups and onboarding. Same block in every PR so they merge cleanly. */
+:root{--lg-bg:rgba(28,28,32,.55);--lg-bg-strong:rgba(28,28,32,.72);--lg-border:rgba(255,255,255,.14);--lg-hi:rgba(255,255,255,.22);--lg-blur:blur(24px) saturate(180%);--lg-shadow:0 8px 32px rgba(0,0,0,.45)}
+.lg-glass{background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-hi)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:none}
@@ -3055,6 +3058,43 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 .wt-toggle input:checked:before{transform:translateX(20px)}
 @keyframes wtEnter{from{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:no-preference){.wt-enter{animation:wtEnter .24s ease-out}}
+/* Liquid Glass surfaces (Build 11; Matthew, Dec 19: "tab bar option I want Liquid Glass, if there's anything else in the app we
+   should change to match that Liquid Glass aesthetic let's change it"). Only what floats over the page wears it: the tab bar (the
+   option he picked, with a red-tinted glass lens behind the open tab), the coach bar, the bar at the top of a screen once the page
+   scrolls under it, bottom sheets, menus, toasts and the small floating pills. Cards in the page stay solid, and nothing that
+   scrolls is blurred. Colours come from the shared --lg-* tokens (top of the first style block; light values here), so both themes
+   follow. This sits last in #lightfix on purpose: the light pass writes a light twin of every older rule, so each rule here names
+   the light selector too and wins in both themes. Where the phone can't blur, a solid surface takes its place (@supports below). */
+html[data-theme="light"]{--lg-bg:rgba(251,246,246,.6);--lg-bg-strong:rgba(251,246,246,.8);--lg-border:rgba(60,60,67,.12);--lg-hi:rgba(255,255,255,.9);--lg-shadow:0 8px 32px rgba(40,24,28,.14)}
+.tabbar,html[data-theme="light"] .tabbar{border:0;border-radius:999px;padding:5px;background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
+.tabbar button{min-height:54px;border-radius:27px}
+.tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span,
+html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar .tb-today[aria-current="page"]{color:var(--accent-2)!important}
+.tabbar .tb-lens,html[data-theme="light"] .tabbar .tb-lens{top:5px;height:54px;border-radius:27px;
+  background:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--lg-hi) 85%,transparent),color-mix(in srgb,var(--accent-2) 16%,transparent) 55%,color-mix(in srgb,var(--accent) 26%,transparent));
+  box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 42%,transparent),0 4px 16px color-mix(in srgb,var(--accent) 26%,transparent)}
+.askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:999px;background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
+html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--lg-bg-strong)!important;-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;box-shadow:0 .5px 0 var(--lg-border)}
+.view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:0 .5px 0 var(--lg-border)}
+.sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--lg-border),var(--lg-shadow)}
+.sheet .apl-foot,.sheet.chg .cw-foot,html[data-theme="light"] .sheet .apl-foot,html[data-theme="light"] .sheet.chg .cw-foot{background:transparent;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-top-color:var(--lg-border)}   /* a sheet's pinned buttons: no solid band; what scrolls under them blurs over the sheet's own glass (a second tint would stack) */
+#lpm .lp-menu,html[data-theme="light"] #lpm .lp-menu{border-radius:18px;background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
+.toast,html[data-theme="light"] .toast{border:0;border-radius:18px;color:var(--ink);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
+#wnpill,#obpill,#ptr,html[data-theme="light"] #wnpill,html[data-theme="light"] #obpill,html[data-theme="light"] #ptr{background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
+#ptr,html[data-theme="light"] #ptr{border:0}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .tabbar,.askbar,.askbar:active,html body .ibar.ibar.on,.view > .scrbar:not(.ibar),.view > .adet-h,.sheet:not(.paywall),#lpm .lp-menu,.toast,#wnpill,#obpill,#ptr,
+  html[data-theme="light"] .tabbar,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active,html[data-theme="light"] body .ibar.ibar.on,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h,
+  html[data-theme="light"] .sheet:not(.paywall),html[data-theme="light"] #lpm .lp-menu,html[data-theme="light"] .toast,html[data-theme="light"] #wnpill,html[data-theme="light"] #obpill,html[data-theme="light"] #ptr{
+    background:var(--d-surf,#1A1A1C)!important;background:color-mix(in srgb,var(--d-surf,#1A1A1C) 96%,transparent)!important}
+  .sheet .apl-foot,.sheet.chg .cw-foot,html[data-theme="light"] .sheet .apl-foot,html[data-theme="light"] .sheet.chg .cw-foot{background:var(--d-surf,#1A1A1C)}
+}
 </style>
 </head>
 <body>
@@ -10606,7 +10646,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "290";
+const APP_VERSION = "292";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
