@@ -3065,22 +3065,27 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
    scrolls is blurred. Colours come from the shared --lg-* tokens (top of the first style block; light values here), so both themes
    follow. This sits last in #lightfix on purpose: the light pass writes a light twin of every older rule, so each rule here names
    the light selector too and wins in both themes. Where the phone can't blur, a solid surface takes its place (@supports below). */
+/* --lg-solid (Matthew, Dec 19, on #699: page text must not read through the coach bar or the tab bar): the strong glass mixed
+   with the theme's own surface, about 96% opaque, so only the blur's colour and the rim show; the bars, sheets and a sheet's
+   pinned buttons use it. Worked out on html, so it follows the light values below. */
+:root{--lg-solid:color-mix(in srgb,var(--lg-bg-strong) 15%,var(--d-surf,#1A1A1C))}
 html[data-theme="light"]{--lg-bg:rgba(251,246,246,.6);--lg-bg-strong:rgba(251,246,246,.8);--lg-border:rgba(60,60,67,.12);--lg-hi:rgba(255,255,255,.9);--lg-shadow:0 8px 32px rgba(40,24,28,.14)}
-.tabbar,html[data-theme="light"] .tabbar{border:0;border-radius:999px;padding:5px;background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+.tabbar,html[data-theme="light"] .tabbar{border:0;border-radius:999px;padding:5px;background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
 .tabbar button{min-height:54px;border-radius:27px}
 .tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span,
 html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar .tb-today[aria-current="page"]{color:var(--accent-2)!important}
+.tabbar .tb-today .ic.mark{width:7px;height:27px;margin:-2px 0;filter:none;stroke-width:2.1}   /* the real Mileset mark (index.html LOGO_MARK), its fine line kept */
 .tabbar .tb-lens,html[data-theme="light"] .tabbar .tb-lens{top:5px;height:54px;border-radius:27px;
   background:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--lg-hi) 85%,transparent),color-mix(in srgb,var(--accent-2) 16%,transparent) 55%,color-mix(in srgb,var(--accent) 26%,transparent));
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 42%,transparent),0 4px 16px color-mix(in srgb,var(--accent) 26%,transparent)}
-.askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:999px;background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+.askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:999px;background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
 html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--lg-bg-strong)!important;-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;box-shadow:0 .5px 0 var(--lg-border)}
 .view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:0 .5px 0 var(--lg-border)}
-.sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+.sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--lg-border),var(--lg-shadow)}
-.sheet .apl-foot,.sheet.chg .cw-foot,html[data-theme="light"] .sheet .apl-foot,html[data-theme="light"] .sheet.chg .cw-foot{background:transparent;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-top-color:var(--lg-border)}   /* a sheet's pinned buttons: no solid band; what scrolls under them blurs over the sheet's own glass (a second tint would stack) */
+.sheet .apl-foot,.sheet.chg .cw-foot,html[data-theme="light"] .sheet .apl-foot,html[data-theme="light"] .sheet.chg .cw-foot{background:var(--lg-solid);-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0}   /* a sheet's pinned buttons: the sheet's own material and no edge, so no seam (a second blur here drew a lighter band) */
 #lpm .lp-menu,html[data-theme="light"] #lpm .lp-menu{border-radius:18px;background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
 .toast,html[data-theme="light"] .toast{border:0;border-radius:18px;color:var(--ink);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
@@ -3106,7 +3111,7 @@ html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:v
   <i class="tb-lens" aria-hidden="true"></i>
   <button type="button" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
   <button type="button" data-tab="food"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>Food</span></button>
-  <button type="button" data-tab="today" class="tb-today"><svg class="ic mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg><span>Today</span></button>
+  <button type="button" data-tab="today" class="tb-today"><svg class="ic mark" viewBox="462 145 103 446" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M550.09 158.45 512.15 300.73 541.96 310.21 495.89 449.77 531.12 459.26 506.73 578.50 M512.15 300.73 482.34 361.70 M495.89 449.77 476.92 491.78"/></svg><span>Today</span></button>
   <button type="button" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>
   <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
 </nav>
@@ -3773,12 +3778,12 @@ function reviewHtml(rv, a, garminIn){
   if (rv.askFeel){
     // Strava workout: rule-based summary, then the coach needs the person's own take (Strava data isn't sent to AI)
     const id = a ? a.id : "";
-    return '<div class="coach"><span class="cav sm" aria-hidden="true">' + MARK + '</span><div><small class="ai">Coach\'s note</small><b>' + esc(rv.headline) + '</b>' + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') +
+    return '<div class="coach"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><div><small class="ai">Coach\'s note</small><b>' + esc(rv.headline) + '</b>' + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') +
       (id && mode === "account" && coachOn ? '<p class="feelq">How did it feel? Your coach will take it from there.</p><div class="feel" role="group" aria-label="How did it feel">' +
         [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(id) + '" data-f="' + k + '"' + (feelBusy === id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
         '<input class="feelnote" id="fn-' + esc(id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept. Optional">' : '') + '</div></div>';
   }
-  return '<div class="coach"><span class="cav sm" aria-hidden="true">' + MARK + '</span><div><small class="ai">Coach\'s note <i>· AI</i></small><b>' + esc(rv.headline) + '</b>' + gm + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
+  return '<div class="coach"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><div><small class="ai">Coach\'s note <i>· AI</i></small><b>' + esc(rv.headline) + '</b>' + gm + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
     (askOn() && (!a || a.source !== "strava") ? '<button class="linkbtn askab" type="button" data-act="askabout" data-t="' + esc([rv.headline, rv.meaning, rv.next ? "Next: " + rv.next : ""].filter(Boolean).join(" ").slice(0, 480)) + '">Ask about this</button>' : '') + '</div></div>';
 }
 let feelBusy = null;
@@ -4509,13 +4514,13 @@ function recapHtml(){
     '<p class="rc-wkl"><b>' + R.doneN + ' of ' + R.slots.length + '</b> sessions done</p></section>';
   // the coach's note: the review saved with this workout (AI when the member has the coach on, fixed rules otherwise)
   const rv = R.rv;
-  if (rv && rv.askFeel) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div>' +
+  if (rv && rv.askFeel) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span></div>' +
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (mode === "account" && coachOn ? '<p class="feelq">How did it feel? Your coach takes it from there.</p><div class="feel" role="group" aria-label="How did it feel">' +
       [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(a.id) + '" data-f="' + k + '"' + (feelBusy === a.id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
       '<input class="feelnote" id="fn-' + esc(a.id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept. Optional">' : '') + '</section>';
-  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
+  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gAttr(R.garmin) + '</section>';
-  else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
+  else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
   else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") + '</section>';
   // what's next: the next session, recovery, and food for the rest of today
   h += '<section class="card rc-next"><div class="card-h"><span class="lbl">Up next</span></div>' +
@@ -6266,6 +6271,10 @@ function crewHtml(){
 
 /* ============ icons ============ */
 const MARK = '<svg class="mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg>';
+/* Dec 19 (Matthew, on #699: the Today tab and the coach's icon must be the real Mileset logo, never a lightning bolt): the official
+   mark's own trace, unchanged (brand/logos/01-original-trace-*.svg, the same path the splash draws), as a one-colour icon. Its line
+   is set in screen pixels (non-scaling stroke) so it stays fine like the logo at every size. Used for the coach's avatar (.cav). */
+const LOGO_MARK = '<svg class="mark" viewBox="462 145 103 446" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M550.09 158.45 512.15 300.73 541.96 310.21 495.89 449.77 531.12 459.26 506.73 578.50 M512.15 300.73 482.34 361.70 M495.89 449.77 476.92 491.78"/></svg>';
 const IC = {
   shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   swap: '<path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/>',
@@ -7334,7 +7343,7 @@ function tabLens(instant){
   if (!bar.classList.contains("lens-anim")) requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("lens-anim")));
 }
 addEventListener("resize", () => tabLens(true));
-function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = MARK; } document.body.classList.toggle("has-ask", show); }
+function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = LOGO_MARK; } document.body.classList.toggle("has-ask", show); }
 const phT = s => String(s || "").replace(/ · lighter$/, " · easier week");   // T-02
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
 const addLine = s => uX(s.title) + (s.min && !/\bmin$/.test(s.title) ? ' · ' + s.min + ' min' : '');   // "Strength · full body · 45 min", "Easy run · 3 mi"
@@ -7483,7 +7492,7 @@ function askOpen(hint, kind, about){
   closeMenu(); ask.hint = hint || ""; ask.kind = kind || ""; ask.about = about || ""; ask.err = "";
   const b = document.createElement("div"); b.className = "back askback"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet asks" role="dialog" aria-modal="true" aria-label="Message your coach">' +
-    '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span class="ask-caption"></span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+    '<div class="ask-h"><span class="cav" aria-hidden="true">' + LOGO_MARK + '</span><div class="who"><b>Coach</b><span class="ask-caption"></span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
     '<div class="ask-log"><div class="ask-messages" aria-live="polite"></div><div class="ask-chips"></div></div><p class="err" role="alert"></p>' +
     '<form id="askform" class="ask-f"><textarea id="ask-q" rows="1" maxlength="600" autocomplete="off" enterkeyhint="send" aria-label="Message your coach"></textarea>' +
     '<button class="btn primary" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div>';
@@ -10646,7 +10655,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "292";
+const APP_VERSION = "293";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11928,7 +11937,7 @@ function renderScreen(){
   // go deeper on anything (Matthew, Nov 18: "make sure you can go into depth about everything"): every plan and
   // progress screen ends with a way to have the coach walk through it. Only the screen's name is sent; the coach
   // already has the plan, and Strava data never goes to the AI.
-  if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(scrTitle(s) || s) + '"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span><b>Go deeper with your coach</b><small>' + (s === "t-miles" && plan && plan.multi ? 'Why the hours build the way they do' : uX(DEEP[s])) + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
+  if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(scrTitle(s) || s) + '"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span><b>Go deeper with your coach</b><small>' + (s === "t-miles" && plan && plan.multi ? 'Why the hours build the way they do' : uX(DEEP[s])) + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return (s === "cal" ? back.replace('<header class="scrbar">', '<header class="scrbar cal-sb">').replace("</header>", calTop() + "</header>") : back) + h;
 }
 const DEEP = {"t-races": "Why these times, and what moves them", "t-paces": "Why each pace, and when to use it", "t-miles": "Why the miles build the way they do", "t-body": "How your calories and weight trend are worked out",

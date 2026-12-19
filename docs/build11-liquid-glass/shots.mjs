@@ -1,7 +1,7 @@
 // Before/after iPhone pictures (393x852 @2x) of the Liquid Glass surfaces (Build 11). Test member only, no network, fixed clock,
 // the app's own bundled fonts; the same mock as tests/screen_size_audit.mjs, drawn as the iPhone app (window.Capacitor).
 //   node docs/build11-liquid-glass/shots.mjs <out-dir> [root]     (root: a checkout to draw; default this one)
-// Writes today-dark, today-light, sheet-dark, sheet-light, menu-dark, toast-dark, navbar-dark, navbar-light .png
+// Writes today-, sheet-, navbar-, plan-scrolled- and menu- (dark and light) and toast-dark .png
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -50,10 +50,12 @@ for (const theme of ["dark", "light"]){
   await p.evaluate(() => { const e = document.querySelector('.tabbar [data-tab="plan"]'); e && e.click(); }); await p.waitForTimeout(800);
   await p.evaluate(() => scrollTo(0, 420)); await p.waitForTimeout(300); await p.evaluate(() => dispatchEvent(new Event("scroll")));
   await shot(p, "navbar-" + theme);                                         // the bar under the clock once the page scrolls under it
+  await p.evaluate(() => scrollTo(0, 1150)); await p.waitForTimeout(300);
+  await shot(p, "plan-scrolled-" + theme);                                  // the week's text runs under the coach bar and the tab bar
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
+  await p.evaluate(() => { const e = document.querySelector('[data-act="tabmenu"]'); e && e.click(); }); await shot(p, "menu-" + theme);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(500);
   if (theme === "dark"){
-    await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
-    await p.evaluate(() => { const e = document.querySelector('[data-act="tabmenu"]'); e && e.click(); }); await shot(p, "menu-dark");
-    await p.keyboard.press("Escape"); await p.waitForTimeout(500);
     await p.evaluate(() => { const e = document.querySelector('.tabbar [data-tab="today"]'); e && e.click(); }); await p.waitForTimeout(600);
     await p.evaluate(() => scrollTo(0, 260)); await p.waitForTimeout(200);
     await p.evaluate(() => { const t = document.createElement("div"); t.className = "toast has-undo"; t.setAttribute("role", "status");   // the app's toast() markup
