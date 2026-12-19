@@ -162,7 +162,7 @@ try {
     ok(t1 !== t0 && Math.abs(+m[1]) <= 17 && Math.abs(+m[2]) <= 17, "parallax: the background drifts a few pixels with the pointer (" + t1 + ")");
     // Get started opens the existing sign-up flow
     await page.click("#cr .btn"); await page.waitForTimeout(600);
-    ok(await page.locator("#cr").count() === 0 && await page.locator("#s-name, .d1, .welcome").count() > 0, "Get started closes the page and opens the app's sign-up flow");
+    ok(await page.locator("#cr").count() === 0 && await page.locator("#s-name, .d1, .obg, .welcome").count() > 0, "Get started closes the page and opens the app's sign-up flow");
     // the code survives a reload without the link, and goes with the sign-up
     await page.goto(SITE, {waitUntil: "networkidle"}); await page.waitForTimeout(500);
     ok(await page.locator("#cr").count() === 0, "a later visit to the plain address shows the normal page (the gift page is for the link)");

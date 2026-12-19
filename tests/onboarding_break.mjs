@@ -47,20 +47,28 @@ async function startGuided(p, picks = ["run", "strength"]){
   await tap(p, GO); await wait(p, "#obg-h");
   for (const v of picks) await tap(p, '.ob-list [data-act="gpick"][data-v="' + v + '"]');
 }
-async function finishGuidedToReady(p){
+// Build 11 Option A: the questions end on the "Save your plan" sheet (A06); email opens the account form
+async function finishGuidedToSheet(p){
   for (let i = 0; i < 14; i++){
-    if (await has(p, '[data-act="gsave"]')) return true;
-    if (await has(p, '[data-act="gnotifskip"]')){ await tap(p, '[data-act="gnotifskip"]'); continue; }
-    if (await has(p, '[data-act="gahskip"]')){ await tap(p, '[data-act="gahskip"]'); continue; }
-    if (await has(p, '[data-act="gnext"][disabled]')){
+    if (await has(p, '.ob-sheet')) return true;
+    if (await has(p, '.obg-foot [data-act="gnext"][disabled]')){
       if (await has(p, '.ob-list [data-act="gpick"]')) await tap(p, '.ob-list [data-act="gpick"]');
     }
-    if (await has(p, '[data-act="gnext"]')) await tap(p, '[data-act="gnext"]');
+    if (await has(p, '.obg-foot [data-act="gnext"]')) await tap(p, '.obg-foot [data-act="gnext"]');
     await p.waitForTimeout(120);
   }
-  return wait(p, '[data-act="gsave"]', 10000);
+  return wait(p, '.ob-sheet', 10000);
 }
-async function toSignup(p){ await finishGuidedToReady(p); await tap(p, '[data-act="gsave"]'); return wait(p, "#authform"); }
+async function toSignup(p){ await finishGuidedToSheet(p); await tap(p, '[data-act="authemail"]'); return wait(p, "#authform #a-email"); }
+// after the account: watches (and the iOS primers in the app), the ring, "Your plan is ready", then Today
+async function finishPost(p){
+  for (let i = 0; i < 16; i++){
+    if (await tabsShown(p)) return true;
+    for (const sel of ['[data-act="gnotifskip"]', '[data-act="gahskip"]', '.obg-foot [data-act="gnext"]:not([disabled])']) if (await has(p, sel)){ await tap(p, sel).catch(() => {}); break; }
+    await p.waitForTimeout(250);
+  }
+  return wait(p, "#tabbar:not([hidden])", 10000);
+}
 async function signUp(p){ await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); if (await has(p, "#a-agree")) await p.check("#a-agree"); await p.click('#authform [type="submit"]'); }
 
 try {
@@ -70,9 +78,9 @@ try {
     t(await wait(p, START), tag + ": opens on welcome");
     t(await noSideways(p), tag + ": welcome fits width");
     await startGuided(p); t(await noSideways(p), tag + ": train screen fits width");
-    t(await finishGuidedToReady(p), tag + ": ready screen shows"); t(await noSideways(p), tag + ": ready fits width");
-    await tap(p, '[data-act="gsave"]'); t(await wait(p, "#authform"), tag + ": sign-up opens"); t(await noSideways(p), tag + ": sign-up fits width");
-    await signUp(p); t(await wait(p, "#tabbar:not([hidden])"), tag + ": lands in the app");
+    t(await finishGuidedToSheet(p), tag + ": Save your plan sheet shows"); t(await noSideways(p), tag + ": sheet fits width");
+    await tap(p, '[data-act="authemail"]'); t(await wait(p, "#authform #a-email"), tag + ": sign-up opens"); t(await noSideways(p), tag + ": sign-up fits width");
+    await signUp(p); t(await finishPost(p), tag + ": watches, the ring and the plan, then lands in the app");
     t(o.st.puts === 1, tag + ": saved once");
     await done(tag + " full path", o);
   }
@@ -111,7 +119,7 @@ try {
     await p.locator('[data-act="gnext"]').dblclick();
     t(await wait(p, '[data-act="gpick"][data-k="goal"]'), "double tap on Continue advances once");
     await toSignup(p); await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.check("#a-agree");
-    await p.locator('#authform [type="submit"]').dblclick(); await wait(p, "#tabbar:not([hidden])");
+    await p.locator('#authform [type="submit"]').dblclick(); await finishPost(p);
     t(o.st.signups === 1 && o.st.puts === 1, "double tap sign-up creates one account and saves once");
     await done("double taps", o); }
 

@@ -39,7 +39,7 @@ try {
   let ipN = 0;   // each call from its own address, so the 10-a-minute limit isn't what is tested
   const raw = async (method, path, tok, data, extra = {}) => fetch(API + path, {method, redirect: "manual", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", "CF-Connecting-IP": "10.1." + (++ipN % 250) + ".1", ...(tok ? {Authorization: "Bearer " + tok} : {}), ...extra}, body: data == null ? undefined : typeof data === "string" ? data : JSON.stringify(data)});
   const call = async (...a) => { const r = await raw(...a); return {status: r.status, j: await r.json().catch(() => ({})), h: r.headers}; };
-  const stamp = Date.now(), emailA = "owner" + stamp + "@mileset-test.dev", emailB = "other" + stamp + "@mileset-test.dev", PW = "hardening-test-123";
+  const stamp = Date.now(), emailA = "owner" + stamp + "@mileset-test.dev", emailB = "other" + stamp + "@mileset-test.dev", PW = "Hardening-test-123!";
   const mk = async (email, name) => call("POST", "/api/signup", null, {email, password: PW, name, agree: true, adult: true});
   const sA = await mk(emailA, "Ada Owner"), sB = await mk(emailB, "Bo‮Other​");
   const tokA = sA.j.token, tokB = sB.j.token;

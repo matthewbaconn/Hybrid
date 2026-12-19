@@ -1,5 +1,10 @@
 // Option A Guided Onboarding (Build 11) full verification + iPhone screenshot generator.
-// Saves iPhone-size (393x852) PNG screenshots of every onboarding & sign-up screen to previews/b11-onboarding-a/shots/.
+// Dec 19 (Matthew: "it does not look like option A ... order it whichever way will get the most sign ups"): walks the whole flow in
+// the order of OB_ORDER (index.html) as a new member in the iPhone app (dark), screen by screen against Matthew's approved A01-A12:
+// welcome, goals, weight, race, about you, the "Save your plan" sheet (Apple / Google / email; email has the live password
+// checklist), then watches, the Apple Health and notification primers (each BEFORE iOS's own prompt), the "Building your plan" ring
+// and "Your plan is ready", then Today. Saves 393x852 screenshots of every screen, in order, to docs/build11-onboarding/
+// (SHOTS=<dir> to change). Test members only: every API call is answered by the mock below; nothing reaches the live API.
 //   node tests/onboarding_guided.mjs
 import { chromium } from "playwright";
 import http from "node:http";
@@ -8,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SHOTS = path.join(root, "previews", "b11-onboarding-a", "shots");
+const SHOTS = process.env.SHOTS ? path.resolve(process.env.SHOTS) : path.join(root, "docs", "build11-onboarding");
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const TYPES = {
@@ -108,184 +113,213 @@ async function openIOS({ theme = "dark", gClient = "test.apps.googleusercontent.
   return { ctx, p, state };
 }
 
-async function snap(p, file) {
+
+async function snap(p, file, full = false, inApp = false) {
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.waitForTimeout(350);
-  const full = path.join(SHOTS, file);
-  await p.screenshot({ path: full, fullPage: true });
-  savedShots.push("previews/b11-onboarding-a/shots/" + file);
+  await p.waitForTimeout(550);
+  await p.screenshot({ path: path.join(SHOTS, file), fullPage: full, type: "jpeg", quality: 84 });
+  savedShots.push(file);
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  t(!overflow, "no horizontal overflow on " + file);
+  t(!overflow, "no sideways scroll on " + file);
+  // Matthew, Dec 18: "use the actual Mileset logo everywhere, never the lightning bolt"
+  const bolt = await p.evaluate(() => !!document.querySelector("#app header.top .logo svg.mark, #app .ring-mark, #app .ob-lock-msg svg.mark"));
+  if (!inApp) t(!bolt, "no bare bolt mark on " + file);   // the app's own header (Today) is not part of this change
+  const small = await p.evaluate(() => Array.from(document.querySelectorAll("#app button:not([disabled]):not(.inl):not(.wh-o), #app a")).filter(b => {
+    const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+    return r.width > 0 && r.height > 0 && r.height < 32 && cs.visibility !== "hidden" && !b.closest(".ob-dimmed, .ob-wh, .ob-terms, .pw-chk, label");
+  }).map(b => (b.textContent || b.getAttribute("aria-label") || "").trim().slice(0, 30)));
+  t(small.length === 0, "tap targets are big enough on " + file, small.join(" | "));
 }
+const title = p => p.innerText("#obg-h").then(x => x.trim());
+const next = p => p.click('.obg-foot [data-act="gnext"]');
 
 try {
-  // Full walkthrough capturing EVERY screen in iPhone size (Dark)
   const { ctx, p, state } = await openIOS({ theme: "dark" });
 
-  // 1. Welcome
+  // A01 welcome: the app icon and MILESET at the top left, the headline low, two paths only
   const wel = await p.evaluate(() => ({
-    hasMark: !!document.querySelector(".wel-mark") && document.querySelector(".wel-mark").getAttribute("src") === "brand/mileset-mark-192.png",
-    hasStart: document.querySelector('[data-act="d1"]')?.textContent?.trim(),
-    hasLogin: document.querySelector('[data-act="authlogin"]')?.textContent?.trim(),
-    hasSample: document.querySelectorAll('[data-act="sample"]').length,
-    bolts: Array.from(document.querySelectorAll("svg path")).filter(el => (el.getAttribute("d") || "").includes("14a1 1 0 0 1-.78")).length
+    mark: document.querySelector(".welcome .wel-mark")?.getAttribute("src"),
+    h1: document.querySelector(".welcome h1")?.textContent,
+    start: document.querySelector('.welcome [data-act="d1"]')?.textContent?.trim(),
+    login: document.querySelector('.welcome [data-act="authlogin"]')?.textContent?.trim(),
+    buttons: Array.from(document.querySelectorAll(".welcome button")).filter(b => b.getBoundingClientRect().height > 0).length,
+    header: !!document.querySelector("#app header.top .logo") || (document.querySelector("#app").innerText.match(/MILESET/g) || []).length !== 1,
+    startTop: document.querySelector('.welcome [data-act="d1"]')?.getBoundingClientRect().top
   }));
-  t(wel.hasMark, "Welcome uses real Mileset mark");
-  t(wel.hasStart === "Get started" && wel.hasLogin === "Log in" && wel.hasSample === 0, "Welcome has strictly Get started and Log in paths");
-  t(wel.bolts === 0, "Welcome has zero lightning bolt SVGs");
-  await snap(p, "01-welcome.png");
+  t(wel.mark === "brand/mileset-mark-192.png", "A01: the real Mileset app icon");
+  t(wel.h1 === "Training and food, in one plan.", "A01: the headline");
+  t(wel.start === "Get started" && wel.login === "I already have an account" && wel.buttons === 2, "A01: exactly two paths", JSON.stringify(wel));
+  t(!wel.header, "A01: no app header (no second MILESET, no bare mark)");
+  t(wel.startTop > 852 * 0.6, "A01: Get started sits low, in the thumb zone", String(wel.startTop));
+  await snap(p, "01-welcome.jpg");
 
-  // 2. What do you train? (multi-select: Running + Lose weight + Strength)
+  // A02 goals: pick all that apply, red checks
   await p.click('[data-act="d1"]');
   await p.waitForSelector("#obg-h");
-  t((await p.innerText("#obg-h")).trim() === "What do you train?", "Screen 1 asks What do you train? once");
+  t(await title(p) === "What are you working toward?", "A02: What are you working toward?");
+  t(await p.locator(".ob-list .ob-row .ob-gic").count() === 8, "A02: eight goals, each with its icon");
   await p.click('[data-act="gpick"][data-k="pick"][data-v="run"]');
-  await p.click('[data-act="gpick"][data-k="pick"][data-v="bike"]');
   await p.click('[data-act="gpick"][data-k="pick"][data-v="lose"]');
-  await p.click('[data-act="gpick"][data-k="pick"][data-v="strength"]');
-  t(await p.locator('.ob-list [data-act="gpick"][aria-pressed="true"]').count() === 4, "Multiple goals can be picked with red checkmarks");
-  // Verify NO green, orange, or purple computed background on selected checkmarks
-  const colorsOk = await p.evaluate(() => {
-    const chk = document.querySelector('.ob-row[aria-pressed="true"] .ob-chk');
-    if (!chk) return false;
-    const cs = getComputedStyle(chk);
-    return !/142,\s*209|34,\s*197|16,\s*185|255,\s*140|147,\s*51/i.test(cs.color + cs.borderColor + cs.backgroundColor);
-  });
-  t(colorsOk, "Selected checkmark stays strictly Mileset red (no green/orange/purple)");
-  await snap(p, "02-train-goals.png");
+  t(await p.locator('.ob-list [aria-pressed="true"]').count() === 2, "A02: several goals can be picked");
+  const chk = await p.evaluate(() => getComputedStyle(document.querySelector('.ob-row[aria-pressed="true"] .ob-chk')).backgroundColor);
+  t(/190, 56, 62/.test(chk), "A02: the check is Mileset red", chk);
+  await snap(p, "02-goals.jpg");
 
-  // 3. Lose weight -> Weight & Goal scroll wheels IMMEDIATELY right after!
-  await p.click('[data-act="gnext"]');
+  // A03 weight: lb/kg, Now and Goal, the pace line, two wheels
+  await next(p);
   await p.waitForSelector("#wh-cur");
-  t((await p.innerText("#obg-h")).trim() === "Your weight and goal", "Lose weight opens scroll wheels immediately after train goals");
-  await snap(p, "03-weight-wheels-lb.png");
-  // Test lb -> kg toggle + wheel snap click
-  await p.click('[data-act="gunit"][data-v="metric"]');
-  await p.waitForTimeout(150);
-  t(await p.locator('#wh-cur .ob-wh-opt').first().innerText().then(x => /kg/.test(x)), "Unit toggle switches wheels to kg");
-  await p.click('#wh-goal [data-act="gwsnap"][data-v="72"]');
-  await p.waitForTimeout(250);
-  t(/72 kg/.test(await p.innerText("#g-wdelta")), "Goal wheel snap updates delta summary cleanly");
-  await p.click('[data-act="gunit"][data-v="imperial"]');
-  await p.waitForTimeout(150);
+  t(await title(p) === "Let's set your weight goal", "A03: Lose weight opens the weight goal next");
+  t(/0\.8 lb a week/.test(await p.innerText("#g-wdelta")), "A03: the pace line uses the plan's real starting pace");
+  await snap(p, "03-weight-goal.jpg");
+  await p.click('[data-act="gunit"][data-v="metric"]'); await p.waitForTimeout(200);
+  t(/kg/.test(await p.innerText(".ob-wbig")), "A03: lb/kg switches the numbers to kg");
+  await p.click('[data-act="gunit"][data-v="imperial"]'); await p.waitForTimeout(250);
 
-  // 4. Main focus (Running + Cycling both selected)
-  await p.click('[data-act="gnext"]');
-  await p.waitForSelector('[data-act="gpick"][data-k="sport"]');
-  t((await p.innerText("#obg-h")).trim() === "Which one is your main focus?", "2+ cardio picks ask main focus without repeating train question");
-  await p.click('[data-act="gpick"][data-k="sport"][data-v="run"]');
-  await snap(p, "04-main-focus.png");
-
-  // 5. Distance / goal
-  await p.click('[data-act="gnext"]');
+  // A04 race: distance, race day, goal time
+  await next(p);
   await p.waitForSelector('[data-act="gpick"][data-k="goal"]');
+  t(await title(p) === "Training for a race?", "A04: Training for a race?");
   await p.click('[data-act="gpick"][data-k="goal"][data-v="half"]');
-  await snap(p, "05-distance.png");
-
-  // 6. Race-day date picker
-  await p.click('[data-act="gnext"]');
   await p.waitForSelector("#g-rdate");
-  t((await p.innerText("#obg-h")).trim() === "When is race day?", "Race distance shows race-day date picker");
-  await snap(p, "06-race-date.png");
+  const rd = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 112); return d.toISOString().slice(0, 10); });
+  await p.evaluate(v => { const e = document.getElementById("g-rdate"); e.value = v; e.dispatchEvent(new Event("input", {bubbles: true})); }, rd);
+  await p.fill("#g-gtime", "15500");
+  t(await p.inputValue("#g-gtime") === "1:55:00", "A04: the goal time fills its colons");
+  await p.evaluate(() => document.activeElement && document.activeElement.blur());
+  await snap(p, "04-race.jpg");
 
-  // 7. Lifting days
-  await p.click('[data-act="gnext"]');
-  await p.waitForSelector('[data-act="gpick"][data-k="lifts"]');
-  await snap(p, "07-lifting-days.png");
+  // A05 about you: rows that open in place
+  await next(p);
+  await p.waitForSelector(".ob-about");
+  t(await title(p) === "A bit about you", "A05: A bit about you");
+  await p.click('[data-act="gopen"][data-v="sex"]');
+  await p.click('[data-act="gpick"][data-k="sex"][data-v="m"]');
+  await p.click('[data-act="gopen"][data-v="height"]');
+  await p.selectOption("#g-ft", "5"); await p.selectOption("#g-in", "10");
+  await p.click('[data-act="gopen"][data-v="height"]');
+  t(/5 ft 10 in/.test(await p.innerText(".ob-about")) && /Male/.test(await p.innerText(".ob-about")), "A05: rows show what was picked");
+  await snap(p, "05-about-you.jpg");
 
-  // 8. Training days
-  await p.click('[data-act="gnext"]');
-  await p.waitForSelector('[data-act="gpick"][data-k="days"]');
-  await snap(p, "08-training-days.png");
+  // A06 the "Save your plan" sheet: Apple, Google, email; the real plan line and the real Founding count
+  await next(p);
+  await p.waitForSelector(".ob-sheet");
+  await p.waitForSelector('.ob-sheet [data-act="googleauth"]', { timeout: 5000 }).catch(() => {});
+  const sh = await p.innerText(".ob-sheet");
+  t(/Save your plan/.test(sh) && /weeks to your half marathon/.test(sh) && /42 left/.test(sh), "A06: the sheet says the real plan and the real count", sh.slice(0, 160));
+  t(await p.locator('.ob-sheet [data-act="appleauth"]').count() === 1 && await p.locator('.ob-sheet [data-act="googleauth"]').count() === 1 && await p.locator('.ob-sheet [data-act="authemail"]').count() === 1, "A06: Continue with Apple, Google and email");
+  t(await p.locator(".ob-sheet.lg-glass").count() === 1 && await p.locator(".ob-dimmed .ob-about").count() === 1, "A06: a Liquid Glass sheet over the dimmed last question");
+  t(state.signupBodies.length === 0 && await p.evaluate(() => window.__cap.hkAuth + window.__cap.pushPerm) === 0, "no account and no permission asked before the sheet");
+  await p.waitForTimeout(500);
+  await snap(p, "06-save-your-plan.jpg");
 
-  // 9. Long session day
-  await p.click('[data-act="gnext"]');
-  await p.waitForSelector('[data-act="gpick"][data-k="longDay"]');
-  await snap(p, "09-long-day.png");
+  // email: the full form with the live checklist (10+ characters, a capital, a special character)
+  await p.click('[data-act="authemail"]');
+  await p.waitForSelector("#a-pass");
+  await p.fill("#a-email", "casey@mileset.app");
+  await p.fill("#a-pass", "lowercaseonly");
+  let ck = await p.evaluate(() => Array.from(document.querySelectorAll("#pw-str li")).map(el => el.classList.contains("met")));
+  t(ck.join() === "true,false,false", "email: the live checklist shows what's missing", ck.join());
+  await p.check("#a-agree");
+  await p.click('#authform [type="submit"]'); await p.waitForTimeout(200);
+  t(state.signupBodies.length === 0 && /capital/i.test(await p.innerText("#authform .err")), "email: the app refuses a password with no capital letter before calling the server");
+  await p.locator("#a-pass").scrollIntoViewIfNeeded();
+  await p.screenshot({ path: path.join(SHOTS, "06b-email-password-checklist.jpg"), type: "jpeg", quality: 84 }); savedShots.push("06b-email-password-checklist.jpg");
+  await p.fill("#a-pass", "Mileset-Runner-11!");
+  ck = await p.evaluate(() => Array.from(document.querySelectorAll("#pw-str li")).map(el => el.classList.contains("met")));
+  t(ck.join() === "true,true,true", "email: all three rules met");
+  await p.click('#authform [type="submit"]');
 
-  // 10. Wearables list (Apple Health, Garmin Connect, Oura, WHOOP, COROS, Strava)
-  await p.click('[data-act="gnext"]');
-  await p.waitForSelector('[data-act="gpick"][data-k="wearable"]');
-  const wearTxt = await p.innerText(".ob-list");
-  t(["Apple Health", "Garmin Connect", "Oura", "WHOOP", "COROS", "Strava"].every(w => wearTxt.includes(w)), "Wearables list shows all 6 expected devices/apps");
+  // A07 wearables (the account is made and the plan saved)
+  await p.waitForSelector(".ob-wear", { timeout: 15000 });
+  t(state.signupBodies.length === 1 && state.savedProf && state.savedProf.goal === "half" && state.savedProf.trackWeight === true && state.savedProf.goalSec === 6900 && state.savedProf.heightIn === 70 && state.savedProf.sex === "m", "the plan with every answer is saved to the new account", JSON.stringify(state.savedProf || {}).slice(0, 200));
+  t(await title(p) === "Connect your wearable", "A07: Connect your wearable");
+  const wt = await p.innerText(".ob-wear");
+  t(["Apple Health", "Garmin", "Oura", "WHOOP", "COROS", "Strava"].every(w => wt.includes(w)), "A07: Apple Health, Garmin, Oura, WHOOP, COROS, Strava");
   await p.click('[data-act="gpick"][data-k="wearable"][data-v="apple"]');
   await p.click('[data-act="gpick"][data-k="wearable"][data-v="garmin"]');
-  await snap(p, "10-wearables.png");
+  t(!/Connected/.test(await p.innerText(".ob-wear")), "A07: nothing says Connected before it really is");
+  await snap(p, "07-connect-wearable.jpg");
 
-  // 11. Apple Health primer BEFORE Apple prompt
-  await p.click('[data-act="gnext"]');
+  // A08 Apple Health primer, before Apple's own sheet
+  await next(p);
   await p.waitForSelector('[data-act="gahallow"]');
-  t(await p.evaluate(() => window.__cap.hkAuth) === 0, "HealthKit authorization is NOT requested before primer button tap");
-  t(await p.locator('img[src="brand/works-with-apple-health.svg"]').count() === 1, "Apple Health primer uses official badge");
-  await snap(p, "11-apple-health-primer.png");
+  t(await p.evaluate(() => window.__cap.hkAuth) === 0, "A08: Apple Health is not asked before Continue");
+  await snap(p, "08-apple-health.jpg");
   await p.click('[data-act="gahallow"]');
-  await p.waitForSelector('[data-act="gnotifallow"]');
-  t(await p.evaluate(() => window.__cap.hkAuth) === 1, "Tapping Allow Apple Health triggers HealthKit authorization");
 
-  // 12. Notifications primer with lock screen samples BEFORE Apple prompt
-  t(await p.evaluate(() => window.__cap.pushPerm) === 0, "Notification authorization is NOT requested before primer button tap");
-  t(await p.locator(".ob-lock-msg").count() === 2 && await p.locator('.ob-lock-msg img[src="brand/mileset-mark-192.png"]').count() === 2, "Notifications primer displays 2 sample lock-screen messages with Mileset mark");
-  await snap(p, "12-notifications-primer.png");
+  // A09 notifications primer, before Apple's own prompt (A10 is Apple's real prompt, not faked)
+  await p.waitForSelector('[data-act="gnotifallow"]');
+  t(await p.evaluate(() => window.__cap.hkAuth) === 1, "A08: Continue asks iOS for Health once");
+  t(await p.evaluate(() => window.__cap.pushPerm) === 0, "A09: notifications are not asked before the button");
+  t(await p.locator('.ob-lock-msg img[src="brand/mileset-mark-192.png"]').count() === 3, "A09: three sample notifications with the real app icon");
+  await snap(p, "09-notifications.jpg");
   await p.click('[data-act="gnotifallow"]');
 
-  // 13. Building ring -> Your plan is ready
-  await p.waitForSelector(".ob-ring", { timeout: 4000 });
-  t((await p.innerText("#obg-h")).trim() === "Building your plan", "Building your plan ring renders");
-  await snap(p, "13-building-plan.png");
+  // A11 Building your plan: the ring spins, the percentage counts up inside it, the steps tick off
+  await p.waitForSelector(".ob-ring", { timeout: 5000 });
+  t(await p.evaluate(() => window.__cap.pushPerm) === 1, "A09: Turn on notifications asks iOS once");
+  t(await title(p) === "Building your plan", "A11: Building your plan");
+  t(await p.evaluate(() => getComputedStyle(document.querySelector(".ob-ring .ring-spin")).animationName) === "ob-spin", "A11: the ring keeps spinning");
+  await p.waitForTimeout(1500);
+  const pc1 = parseInt(await p.innerText("#ob-bpct"));
+  t(await p.locator(".ob-bsteps li").count() >= 3 && /Read your Apple Health data/.test(await p.innerText(".ob-bsteps")) && /Sundays/.test(await p.innerText(".ob-bsteps")), "A11: the ticking steps are the real ones");
+  await p.screenshot({ path: path.join(SHOTS, "11-building-your-plan.jpg"), type: "jpeg", quality: 84 }); savedShots.push("11-building-your-plan.jpg");
+  t(pc1 > 0 && pc1 < 100, "A11: the percentage is counting up inside the ring", String(pc1));
 
+  // A12 Your plan is ready: the real numbers
   await p.waitForSelector(".obg-ready", { timeout: 10000 });
-  t((await p.innerText("#obg-h")).trim() === "Your plan is ready", "Your plan is ready renders after building ring");
-  t(await p.locator('.obg-ready-mark svg.mark').count() === 1, "Plan ready screen displays Mileset mark");
-  await snap(p, "14-plan-ready.png");
-
-  // 14. Sign-up screen: Continue with Apple, Continue with Google, email + live password checklist
-  await p.click('[data-act="gsave"]');
-  await p.waitForSelector("#authform");
-  t(await p.innerText('[data-act="appleauth"]') === "Continue with Apple", "Continue with Apple button present");
-  t(await p.innerText('[data-act="googleauth"]') === "Continue with Google", "Continue with Google button present");
-  await p.fill("#a-email", "casey@mileset.app");
-
-  // Weak password checks live checklist
-  await p.fill("#a-pass", "lowercaseonly");
-  let chk = await p.evaluate(() => Array.from(document.querySelectorAll("#pw-str li")).map(el => el.classList.contains("met")));
-  t(chk[0] === true && chk[1] === false && chk[2] === false, "Live checklist updates: 10+ met, capital & special unmet");
-  await p.check("#a-agree");
-  await p.click('#authform [type="submit"]');
-  await p.waitForTimeout(200);
-  t(state.signupBodies.length === 0 && /capital/i.test(await p.innerText("#authform .err")), "Client rejects missing capital letter before calling server");
-  await snap(p, "15-signup-checklist-partial.png");
-
-  // Satisfy all 3 password rules
-  await p.fill("#a-pass", "Mileset-Runner-11!");
-  chk = await p.evaluate(() => Array.from(document.querySelectorAll("#pw-str li")).map(el => el.classList.contains("met")));
-  t(chk[0] === true && chk[1] === true && chk[2] === true, "Live checklist marks all 3 rules met in red");
-  await snap(p, "16-signup-checklist-ready.png");
-
-  await p.click('#authform [type="submit"]');
+  const rh = await p.innerText(".obg-ready");
+  t(/Your plan is ready/.test(rh) && /weeks to your half marathon\./.test(rh), "A12: Your plan is ready, with the real plan line");
+  t(await p.locator(".ob-week li").count() === 7 && await p.locator(".ob-first").count() === 1 && /calories a day/.test(rh), "A12: stat tiles, the week strip and the first workout");
+  t(await p.innerText('.obg-ready [data-act="gnext"]') === "Start my first week", "A12: Start my first week");
+  await snap(p, "12-your-plan-is-ready.jpg");
+  await next(p);
   await p.waitForSelector("#tabbar:not([hidden])", { timeout: 15000 });
-  t(state.signupBodies.length === 1 && state.savedProf && state.savedProf.goal === "half" && state.savedProf.trackWeight === true, "Guided plan saves directly after sign-up and enters app");
-
+  await p.waitForTimeout(700);
+  await snap(p, "13-today.jpg", false, true);
   await ctx.close();
 
-  // Password reset screen also enforces new rules & shows live checklist + Light mode Welcome/Weight preview
+  // I already have an account: the log-in form, Apple and Google first
+  const li = await openIOS({ theme: "dark" });
+  await li.p.click('.welcome [data-act="authlogin"]');
+  await li.p.waitForSelector("#authform");
+  t(/Welcome back/.test(await li.p.innerText("#authform")), "I already have an account opens the log-in form");
+  await snap(li.p, "14-log-in.jpg");
+  await li.ctx.close();
+
+  // password reset: the same rules and checklist (light mode), and the light welcome
   const light = await openIOS({ theme: "light" });
   await light.p.goto("http://localhost:" + PORT + "/index.html#reset=" + "b".repeat(64));
   await light.p.waitForSelector("#a-pass2", { timeout: 8000 });
-  t(await light.p.locator("#pw-str .pw-chk li").count() === 3, "Password reset renders 3-rule live checklist");
+  t(await light.p.locator("#pw-str .pw-chk li").count() === 3, "password reset shows the 3-rule checklist");
   await light.p.fill("#a-pass", "WeakNoSpecial1");
   await light.p.fill("#a-pass2", "WeakNoSpecial1");
   await light.p.click('#authform [type="submit"]');
-  t(/special/i.test(await light.p.innerText("#authform .err")), "Password reset enforces special character on client");
+  t(/special/i.test(await light.p.innerText("#authform .err")), "password reset refuses a password with no special character");
   await light.p.fill("#a-pass", "Strong-Reset-11!");
   await light.p.fill("#a-pass2", "Strong-Reset-11!");
-  await snap(light.p, "17-password-reset-light.png");
-
+  await snap(light.p, "15-password-reset-light.jpg");
   await light.p.goto("http://localhost:" + PORT + "/index.html");
   await light.p.waitForSelector(".welcome h1");
   await light.p.waitForFunction(() => !document.querySelector("#splash:not(.out)"), null, { timeout: 8000 }).catch(() => {});
-  await light.p.waitForTimeout(400);
-  await snap(light.p, "18-welcome-light.png");
+  await light.p.waitForTimeout(1200);
+  await snap(light.p, "16-welcome-light.jpg");
   await light.ctx.close();
+
+  // a small phone (375x667): the buttons stay on screen and nothing scrolls sideways
+  const se = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: "dark" });
+  const sp = await se.newPage();
+  await sp.addInitScript(() => { try { localStorage.setItem("hy-theme", "dark"); localStorage.setItem("hp-intro-seen", "1"); sessionStorage.setItem("hp-intro-seen", "1"); } catch(e){} });
+  await sp.route(/fonts\.googleapis|fonts\.gstatic|accounts\.google/, r => r.abort());
+  await sp.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({ json: { left: 42, max: 100 } }));
+  await sp.goto("http://localhost:" + PORT + "/index.html");
+  await sp.waitForSelector(".welcome h1"); await sp.waitForTimeout(900);
+  t(await sp.evaluate(() => document.querySelector('.welcome [data-act="authlogin"]').getBoundingClientRect().bottom) <= 667, "small phone: both paths on screen");
+  await sp.click('[data-act="d1"]'); await sp.waitForSelector("#obg-h");
+  await sp.click('[data-act="gpick"][data-k="pick"][data-v="run"]'); await sp.waitForTimeout(300);
+  t(await sp.evaluate(() => document.querySelector('.obg-foot [data-act="gnext"]').getBoundingClientRect().bottom) <= 667, "small phone: Continue stays on screen over a long list");
+  t(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "small phone: no sideways scroll");
+  await se.close();
 } finally {
   await browser.close();
   srv.close();

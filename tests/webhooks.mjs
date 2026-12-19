@@ -110,6 +110,8 @@ const SUBTESTS = [
   // screens (password-manager fields, the Google button, both themes).
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
+  // Build 11 Option A onboarding (Dec 19): every screen A01-A12 in order, the sign-up sheet, the password rules, the primers before iOS asks
+  ["onboarding_guided.mjs", "Option A onboarding test failed", false, [8246], 45, {SHOTS: "/tmp/ob-shots"}],
 ].map(([file, error, inApi, ports, secs, env]) => ({file, error, inApi, ports, secs, env}));
 const JOBS = Math.max(1, Number(process.env.WEBHOOKS_JOBS) || 4);
 const runSub = t => new Promise(resolve => {
