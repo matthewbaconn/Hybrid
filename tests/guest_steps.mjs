@@ -142,7 +142,7 @@ try {
       const rows = sql("SELECT day, src, step, n FROM guest_steps ORDER BY src, step");
       t(rows.length === 3 && rows.find(r => r.src === "home" && r.step === "q1").n === 2 && rows.some(r => r.src === "ig" && r.step === "door") && rows.some(r => r.src === "other" && r.step === "q1") && !rows.some(r => r.step === "evil"),
         "API: one row per day/group/step, home-goal and home-day1 add up under home, unknown steps dropped (" + JSON.stringify(rows) + ")");
-      const tok = (await (await fetch(BASE + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "owner-" + Date.now() + "@gs.test", password: "guest-steps-123", name: "Owner", agree: true})})).json()).token;
+      const tok = (await (await fetch(BASE + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "owner-" + Date.now() + "@gs.test", password: "Guest-steps-123!", name: "Owner", agree: true})})).json()).token;
       const fun = await (await fetch(BASE + "/api/admin/funnel", {headers: {Authorization: "Bearer " + tok}})).json();
       t(fun.guest_steps_7d && fun.guest_steps_7d.total.q1 === 3 && fun.guest_steps_7d.by_src.home.q1 === 2, "API: the owner's funnel read shows guest steps for the last 7 days (" + JSON.stringify(fun.guest_steps_7d) + ")");
       t((await fetch(BASE + "/api/admin/funnel")).status === 401, "API: the funnel read needs the owner");
