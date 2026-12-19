@@ -7776,13 +7776,14 @@ function tabMenu(btn){
 function lpClose(now){ const o = document.getElementById("lpm"); if (!o) return; if (now || reduceMotion){ o.remove(); return; } o.classList.remove("on"); o.classList.add("off"); setTimeout(() => o.remove(), 200); }
 document.addEventListener("keydown", e => { if (e.key === "Escape") lpClose(); });
 { const LP_SEL = ".fd-r, .actc[data-id], .strip .sd, article.card.day[id^='d-']";
-  let hold = null, hx = 0, hy = 0, heldAt = 0;
+  let hold = null, hx = 0, hy = 0, sy = 0, heldAt = 0;
   const stop = () => { if (hold){ clearTimeout(hold); hold = null; } };
   document.addEventListener("touchstart", e => { stop(); const el = e.target.closest && e.target.closest(LP_SEL); if (!el || e.touches.length !== 1 || el.closest(".pane.off,#lpm,.sheet")) return;
     if (e.target.closest("input,textarea,select,.leaflet-container,.amap")) return;
-    hx = e.touches[0].clientX; hy = e.touches[0].clientY;
-    hold = setTimeout(() => { hold = null; if (fdSwiping()) return; if (lpOpen(el)){ heldAt = performance.now(); wkNoClick = heldAt; } }, 480); }, {passive: true});
+    hx = e.touches[0].clientX; hy = e.touches[0].clientY; sy = window.scrollY;
+    hold = setTimeout(() => { hold = null; if (fdSwiping() || Math.abs(window.scrollY - sy) > 4) return; if (lpOpen(el)){ heldAt = performance.now(); wkNoClick = heldAt; } }, 480); }, {passive: true});
   document.addEventListener("touchmove", e => { if (hold && (Math.abs(e.touches[0].clientX - hx) > 8 || Math.abs(e.touches[0].clientY - hy) > 8)) stop(); }, {passive: true});
+  window.addEventListener("scroll", stop, {passive: true});
   document.addEventListener("touchend", e => { stop(); if (heldAt && performance.now() - heldAt < 1500 && e.cancelable) e.preventDefault(); }, {passive: false});   // the lift after a hold is not a tap
   document.addEventListener("touchcancel", stop, {passive: true});
   document.addEventListener("click", e => { if (heldAt && performance.now() - heldAt < 700 && !(e.target.closest && e.target.closest("#lpm"))){ heldAt = 0; e.stopPropagation(); e.preventDefault(); } }, true);
@@ -9649,7 +9650,7 @@ function render(){
   }
   if (scr && !SCR_T[scr]) scr = null;
   const keepMaps = {}; qa(".amap[data-map]", app).forEach(e => { if (e._map) keepMaps[e.dataset.map + "|" + (e.dataset.big || "")] = e; });   // reuse live maps: no flash, no re-download
-  paneShow(scr ? "scr" : tab, (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>');
+  paneShow(scr ? "scr" : activeTab, (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>');
   const top = $("#app > .top", app);   // its height, once laid out (Dec 18: read here, it laid out the whole new screen mid-tap)
   if (topRO) topRO.disconnect();
   if (top && window.ResizeObserver){ topRO = new ResizeObserver(() => { const height = top.offsetHeight + "px", style = document.documentElement.style;
