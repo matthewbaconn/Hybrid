@@ -512,6 +512,14 @@ button{cursor:pointer}
 #swipe-under.settle,#swipe-under.settle .sw-dim{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1),opacity var(--swd,.28s) cubic-bezier(.2,.8,.2,1)!important}
 #swipe-edge{position:fixed;top:0;bottom:0;left:0;width:16px;z-index:3;pointer-events:none;background:linear-gradient(to left,rgba(0,0,0,.28),transparent);will-change:transform}
 #swipe-edge.settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
+/* the iOS push (nav(), Dec 18): the screen on top casts a soft shadow on the one it slides over */
+#app.pushing{position:relative;z-index:2;background:var(--pushbg,#07080B);min-height:100vh;will-change:transform}
+.nav-old{position:fixed;inset:0;overflow:hidden;pointer-events:none;will-change:transform;contain:strict}
+.nav-old *{animation:none!important;transition:none!important}
+.nav-old.under{z-index:1} .nav-old.over{z-index:4;box-shadow:-10px 0 28px rgba(0,0,0,.48)}
+#app.pushing{box-shadow:-10px 0 28px rgba(0,0,0,.48)}
+.nav-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.nav-dim.fixed{position:fixed;z-index:3}
 
 /* opening animation, "wordmark reveal" (Dec 5, option 3, Matthew: "This is the one I wanted"): on the dark app canvas the
    MILESET letters rise one by one out of a mask, the cream line mark is revealed top to bottom, the tagline fades in, the logo
@@ -2475,6 +2483,24 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .apnote{margin:-12px 4px 0;padding:0;background:none;font-size:0.8125rem;line-height:1.45;color:var(--d-t2)}
 .apps + .card,.apps ~ .card{margin-top:0}
 @media (min-width:720px){.arow.icard{padding:14px 20px}.arow + .arow:before{left:70px}}
+/* Dec 18 (build 11, Matthew: "the after-workout pop-up feels web-like, a square box that slides up and down, not smooth. Rebuild
+   it as a native iOS-style bottom sheet"): every bottom sheet rises and leaves on the curve iOS sheets use (fast, then settling
+   softly; the old close sped up as it left, like a web page), with larger rounded top corners, a grabber, and a dim that fades
+   in step. Swiping down follows the finger and a flick throws it away; pulling up stretches a little and springs back. */
+:root{--sheet-ease:cubic-bezier(.32,.72,0,1)}
+/* only the dim fades; the sheet stays solid while it slides (a fade on the whole layer made the sheet see-through too) */
+@keyframes back-dim{from{background-color:transparent}} @keyframes back-undim{to{background-color:transparent}}
+.back{animation:back-dim .36s ease both}
+.sheet{border-radius:28px 28px 0 0;animation:ui-up .5s var(--sheet-ease) both}
+.sheet::before{width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.28)}
+html[data-theme="light"] .sheet::before{background:rgba(60,60,67,.3)}
+.back.out:not(.askback){animation:back-undim .34s ease both}
+.back.out:not(.askback) .sheet{animation:sh-down .34s var(--sheet-ease) both}
+@media (prefers-reduced-motion:reduce){.back,.sheet,.back.out:not(.askback),.back.out:not(.askback) .sheet{animation:none}}
+/* Dec 18 (build 11, "softly rounded buttons"): buttons get softer corners (12 > 14 px, the small 6 px ones 10 px); round and pill
+   buttons keep their shape (they're set on more specific rules) */
+.btn,.setup .btn,.card .btn,.sheet .btn,.rc-acts .btn,.auth-sec{border-radius:14px}
+.getapp,.chipb{border-radius:10px} .ask-f .btn{border-radius:50%}
 </style>
 <script>/* Light look (Matthew, Dec 5: "fix ... light mode"). The app is drawn dark; light is worked out from it here, once, before the first
    paint: every colour in the app's own styles gets a light twin under html[data-theme="light"], so a screen added later is light too
@@ -4433,7 +4459,7 @@ async function aplSave(){
   const c = aplChanges(a, apl.f);
   if (!c.any){ apl = null; closeMenu(); return; }
   apl.busy = true; apl.err = ""; aplDraw(a);
-  try { await aplPut(a, c); save(); apl = null; closeMenu(); render(); toast("Saved."); }
+  try { await aplPut(a, c); save(); apl = null; haptic("success"); closeMenu(); render(); toast("Saved."); }
   catch(e){ if (apl){ apl.busy = false; apl.err = e.message || "That didn't save. Try again."; aplDraw(a); } }
 }
 /* Dec 5 (Matthew: "pull the thing down and go on the app and it will automatically save"): however the card closes
@@ -4459,7 +4485,7 @@ function aplFlush(){
   const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable],.nodrag");
   const scrolled = (t, top) => { for (let n = t; n && n !== top.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
   const EASE = "cubic-bezier(.32,.72,0,1)", dim = k => bg ? "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + (bg[3] * k).toFixed(3) + ")" : "";
-  const paint = () => { raf = 0; if (!sh) return; sh.style.transform = "translate3d(0," + dy + "px,0)"; const b = sh.parentElement; if (b) b.style.backgroundColor = dim(Math.max(0, 1 - dy / 400)); };
+  const paint = () => { raf = 0; if (!sh) return; sh.style.transform = "translate3d(0," + dy + "px,0)"; const b = sh.parentElement; if (b && bg) b.style.backgroundColor = dim(Math.max(0, Math.min(1, 1 - dy / 400))); };
   document.addEventListener("touchstart", e => {
     sh = e.target.closest && e.target.closest(".back > .sheet");
     if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh) || sh.parentElement.dataset.gone){ y0 = null; return; }
@@ -4473,8 +4499,9 @@ function aplFlush(){
         const an = sh.getAnimations ? sh.getAnimations() : [];   // still rising: carry on from where it is now
         if (an.length){ const t = getComputedStyle(sh).transform; base = t && t !== "none" ? Math.max(0, new DOMMatrix(t).m42) : 0; an.forEach(a => a.cancel()); sh.style.transform = "translate3d(0," + base + "px,0)"; }
         const m = (getComputedStyle(sh.parentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number); bg = m.length >= 3 ? [m[0], m[1], m[2], m.length > 3 ? m[3] : 1] : null; }
+      else if (y < -8 && -y > x && sh.scrollHeight <= sh.clientHeight + 1){ on = true; y0 = cy; sh.style.transition = "none"; bg = null; }   // Dec 18: pulled up, it stretches
       else { if (y < -4 || x > 10) y0 = null; return; } }
-    dy = Math.max(0, base + cy - y0); if (e.cancelable) e.preventDefault();
+    const raw = base + cy - y0; dy = raw >= 0 ? raw : -(1 - 1 / (-raw * .55 / 120 + 1)) * 120; if (e.cancelable) e.preventDefault();
     const now = performance.now(); pts.push([now, dy]); while (pts.length > 2 && now - pts[0][0] > 100) pts.shift();
     paint();   // in this event, so the sheet is drawn with the finger's newest spot (a frame sooner than waiting for the next one)
   }, {passive: false});
@@ -4715,6 +4742,9 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
       const c = snap.el.cloneNode(true);
       c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "#111318"; });
       c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)";
+      // Dec 18 (build 11, the Mac's review): the page sits below the status bar (the body's top padding, 62 px on an iPhone with
+      // a Dynamic Island), this layer is fixed to the top of the screen, so the copy was 62 px too high and jumped on letting go
+      const bs = getComputedStyle(document.body); c.style.top = bs.paddingTop; c.style.left = bs.paddingLeft; c.style.right = bs.paddingRight;
       u.appendChild(c);
     }
     u.style.transform = "translate3d(-28%,0,0)";
@@ -9312,11 +9342,11 @@ function render(){
   if (scr && !SCR_T[scr]) scr = null;
   const keepMaps = {}; app.querySelectorAll(".amap[data-map]").forEach(e => { if (e._map) keepMaps[e.dataset.map + "|" + (e.dataset.big || "")] = e; });   // reuse live maps: no flash, no re-download
   app.innerHTML = (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>';
-  const top = app.querySelector("#app > .top");
-  if (top){
-    const height = top.offsetHeight + "px", style = document.documentElement.style;
-    if (style.getPropertyValue("--toph") !== height) style.setProperty("--toph", height);
-  }
+  const top = app.querySelector("#app > .top");   // its height, once laid out (Dec 18: read here, it laid out the whole new screen mid-tap)
+  if (topRO) topRO.disconnect();
+  if (top && window.ResizeObserver){ topRO = new ResizeObserver(() => { const height = top.offsetHeight + "px", style = document.documentElement.style;
+    if (style.getPropertyValue("--toph") !== height) style.setProperty("--toph", height); }); topRO.observe(top); }
+  else if (top){ const height = top.offsetHeight + "px", style = document.documentElement.style; if (style.getPropertyValue("--toph") !== height) style.setProperty("--toph", height); }
   if (tabWasHidden || selected?.dataset.tab !== activeTab || !bar.classList.contains("lens-on")) tabLens(tabWasHidden);
   app.querySelectorAll(".amap[data-map]").forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && app.querySelector(".amap[data-map]")) mountMaps();
@@ -9325,24 +9355,31 @@ function render(){
   app.querySelectorAll(".afilt").forEach(r => { const f = () => { r.classList.toggle("more", r.scrollWidth > r.clientWidth + 1); r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2); }; f(); r.onscroll = f; });
 }
 /* Today's stats row: a pace range that runs past the card (larger text, long times) moves to its own row. Re-checked whenever the row or one of its cells resizes (bigger text changes a cell, not the row). */
-let hsRO = null;
+let hsRO = null, topRO = null;
+/* Dec 18 (build 11, smoothness): these are measured by a ResizeObserver, which the browser calls just after its own layout and
+   before the frame is painted, so nothing shows unfitted. Measured straight after a render, each read made the browser lay out
+   the whole new screen in the middle of the tap, then again for the frame (Progress: ~100 ms twice on a slowed phone). */
 function fitHs(){
   const fit = h => { h.classList.remove("hsw"); const L = h.getBoundingClientRect().left; if ([...h.children].some(c => c.getBoundingClientRect().left - L + c.scrollWidth > h.clientWidth + 2)) h.classList.add("hsw"); };
-  const fitCard = c => { c.style.removeProperty("--ch-top"); const h = c.firstElementChild; if (h && h.offsetHeight > 32) c.style.setProperty("--ch-top", Math.ceil(h.offsetHeight) + "px"); };
+  // the header's height doesn't depend on --ch-top (only the panel under it does), so it's read as it is and set only when it changes
+  const fitCard = c => { const h = c.firstElementChild, v = h && h.offsetHeight > 32 ? Math.ceil(h.offsetHeight) + "px" : "";
+    if (c.style.getPropertyValue("--ch-top") !== v){ if (v) c.style.setProperty("--ch-top", v); else c.style.removeProperty("--ch-top"); } };
   const fitSeg = s => { s.classList.remove("axw"); const pw = s.parentElement ? s.parentElement.clientWidth : s.clientWidth; if (s.scrollWidth > Math.min(s.clientWidth, pw) + 2 || [...s.children].some(b => b.scrollWidth > b.clientWidth + 2)) s.classList.add("axw"); };
   if (hsRO) hsRO.disconnect();
-  const rows = app.querySelectorAll(".tdy .hs3"); rows.forEach(fit);   // Dec 10: every three-stat row, not only pace ranges
-  const cards = app.querySelectorAll(".card:has(> .card-h:first-child), .pc:has(> .ph:first-child)"); cards.forEach(fitCard);
-  const segs = app.querySelectorAll(".seg, .mseg, .segsw"); segs.forEach(fitSeg);
-  if ((rows.length || cards.length) && window.ResizeObserver){
-    hsRO = new ResizeObserver(entries => {
-      const changed = new Set();
-      entries.forEach(e => { const h3 = e.target.closest(".hs3"); if (h3) changed.add(h3); const fc = e.target.closest(".card:has(> .card-h:first-child), .pc:has(> .ph:first-child)"); if (fc) fitCard(fc); });
-      changed.forEach(fit);
-    });
-    rows.forEach(h => [h, ...h.children].forEach(n => hsRO.observe(n)));
-    cards.forEach(c => { if (c.firstElementChild) hsRO.observe(c.firstElementChild); });
-  }
+  const rows = app.querySelectorAll(".tdy .hs3");   // Dec 10: every three-stat row, not only pace ranges
+  const cards = app.querySelectorAll(".card:has(> .card-h:first-child), .pc:has(> .ph:first-child)");
+  const segs = app.querySelectorAll(".seg, .mseg, .segsw");
+  if (!window.ResizeObserver){ rows.forEach(fit); cards.forEach(fitCard); segs.forEach(fitSeg); return; }
+  hsRO = new ResizeObserver(entries => {
+    const rs = new Set(), cs = new Set(), ss = new Set();
+    entries.forEach(e => { const t = e.target, h3 = t.closest(".hs3"); if (h3) rs.add(h3);
+      if (t.matches(".seg, .mseg, .segsw")) ss.add(t);
+      else if (t.parentElement && t.parentElement.firstElementChild === t && t.parentElement.matches(".card:has(> .card-h:first-child), .pc:has(> .ph:first-child)")) cs.add(t.parentElement); });
+    cs.forEach(fitCard); rs.forEach(fit); ss.forEach(fitSeg);
+  });
+  rows.forEach(h => [h, ...h.children].forEach(n => hsRO.observe(n)));
+  cards.forEach(c => { if (c.firstElementChild) hsRO.observe(c.firstElementChild); });
+  segs.forEach(x => hsRO.observe(x));
 }
 /* Effort bar labels: the first sits flush left, the last flush right, the rest centred under their block. Where two would
    touch (narrow phones, short warm-ups), the one under the smaller block is dropped; a warm-up, cool-down or sprints label
@@ -9429,7 +9466,9 @@ function beepUnlock(){ try { const C = window.AudioContext || window.webkitAudio
 function beep(long){ if (!beepOn() || !actx) return; try { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime, d = long ? .5 : .14;
   o.type = "sine"; o.frequency.value = long ? 880 : 660; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02); } catch(e){} }
-function buzz(p){ try { navigator.vibrate && navigator.vibrate(p); } catch(e){} }
+function buzz(p){   // Dec 18 (build 11): iPhones ignore vibrate(), so they get a native tap (a double for a pattern)
+  if (isNativeIOS || isIOS){ haptic(Array.isArray(p) && p.length > 1 ? "success" : "medium"); return; }
+  try { navigator.vibrate && navigator.vibrate(p); } catch(e){} }
 // an hour or more reads h:mm:ss (Dec 15, build 9 audit: a long run's clock read "75:23" and a 70-minute step "70:00")
 function plFmt(sec){ sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return (h ? h + ":" + pad(m) : m) + ":" + pad(sec % 60); }
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
@@ -9490,7 +9529,7 @@ function plTick(){
 function plNext(){
   if (!PL) return;
   if (PL.i >= PL.steps.length - 1) return plEnd();
-  PL.i++; PL.left = PL.steps[PL.i].sec; try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){}
+  PL.i++; PL.left = PL.steps[PL.i].sec; buzz([200, 100, 200]);
   plSay(plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
 function plEnd(end){
@@ -11290,7 +11329,7 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
     const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
     const af = b.querySelector("#ask-q"); if (af) af.blur();
     syncSheetLock(); setTimeout(() => { b.remove(); syncSheetLock(); }, 210); }
-  else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 260); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
+  else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 350); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
 const SCR_T = {cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
@@ -11319,10 +11358,52 @@ function snapKeep(dir){
   else if (dir === "back") swipeSnaps.pop();
   else swipeSnaps.length = 0;
 }
+/* Dec 18 (build 11, the Mac's review: "sub-screens fade in instead of an iOS push"): opening a screen slides it in from the
+   right over the one you were on, which shifts a third of the way left and dims (as iOS does); Back is the same played in
+   reverse. The screen you leave is a still copy in a layer of its own; only transforms and one opacity move, on the GPU, and
+   the new screen answers taps at once (nothing waits for the slide). The edge swipe-back has its own slide (noVT). */
+const PUSH_MS = 380, PUSH_EASE = "cubic-bezier(.32,.72,0,1)";
+let pushCur = null;
+function pushTake(){
+  const a = document.getElementById("app"); if (!a || !a.firstChild || !a.animate) return null;
+  const bs = getComputedStyle(document.body), bg = bs.backgroundColor || "#07080B";
+  const u = document.createElement("div"); u.className = "nav-old"; u.setAttribute("aria-hidden", "true"); u.inert = true; u.style.background = bg;
+  const c = document.createElement("div"); c.className = a.className.replace(/\b(swiping|swipe-settle|pulling|settle)\b/g, "").trim() || "wrap";
+  for (const n of a.childNodes) c.appendChild(n.cloneNode(true));
+  c.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+  c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "#111318"; });
+  c.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").replace(/\bstagger\b/g, "").trim(); });
+  c.style.cssText = "position:absolute;margin:0 auto;top:" + bs.paddingTop + ";left:" + bs.paddingLeft + ";right:" + bs.paddingRight + ";transform:translate3d(0," + (-window.scrollY) + "px,0)";
+  const dim = document.createElement("div"); dim.className = "nav-dim";
+  u.append(c, dim); return {u, dim, bg};
+}
+function pushEnd(){ if (!pushCur) return; const p = pushCur; pushCur = null; p.anims.forEach(x => { try { x.cancel(); } catch(e){} }); p.els.forEach(x => x.remove()); document.getElementById("app").classList.remove("pushing"); }
+function pushPlay(dir, o){
+  const a = document.getElementById("app"), o2 = {duration: PUSH_MS, easing: PUSH_EASE};
+  a.style.setProperty("--pushbg", o.bg); a.classList.add("pushing");
+  const v = a.querySelector(".view"); if (v) v.className = v.className.replace(/\bnav-\S+/g, "").trim();   // the slide replaces the screen's own fade
+  const anims = [], els = [o.u];
+  if (dir === "fwd"){   // the old screen waits underneath, the new one slides over it
+    o.u.classList.add("under"); document.body.append(o.u);
+    anims.push(a.animate([{transform: "translate3d(100%,0,0)"}, {transform: "translate3d(0,0,0)"}], o2),
+      o.u.animate([{transform: "translate3d(0,0,0)"}, {transform: "translate3d(-30%,0,0)"}], o2),
+      o.dim.animate([{opacity: 0}, {opacity: .28}], {...o2, fill: "forwards"}));
+  } else {              // the screen you leave slides off to the right, the one under it comes back from the left
+    o.u.classList.add("over"); o.dim.remove(); const dim = document.createElement("div"); dim.className = "nav-dim fixed"; els.push(dim);
+    document.body.append(dim, o.u);
+    anims.push(o.u.animate([{transform: "translate3d(0,0,0)"}, {transform: "translate3d(100%,0,0)"}], {...o2, fill: "forwards"}),
+      a.animate([{transform: "translate3d(-30%,0,0)"}, {transform: "translate3d(0,0,0)"}], o2),
+      dim.animate([{opacity: .28}, {opacity: 0}], {...o2, fill: "forwards"}));
+  }
+  const me = pushCur = {anims, els};
+  anims[0].finished.then(() => { if (pushCur === me) pushEnd(); }, () => {});
+}
 function nav(dir, fn){
-  snapKeep(dir);
+  snapKeep(dir); pushEnd();
   if (reduceMotion || noVT){ fn(); return; }
+  const o = dir === "fwd" || dir === "back" ? pushTake() : null;
   navDir = dir; try { fn(); } finally { navDir = null; }
+  if (o) pushPlay(dir, o);
 }
 /* Dec 15 (Matthew: "make sure everything runs smooth and is smoothly transitions throughout the signing up and onboarding"): each
    start, sign-up and first-run screen slides in from the side it comes from (on to the next step from the right, Back from the left),
@@ -11935,7 +12016,7 @@ document.addEventListener("click", ev => {
   if (act === "shpick"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) shareRun(x, a.dataset.k); return; }
   if (act === "aplsave"){ aplSave(); return; }
   if (act === "apltag" || act === "aplrpe" || act === "aplshoe"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (!x) return;
-    if (act === "apltag") apl.f.tag = apl.f.tag === a.dataset.k ? "" : a.dataset.k; else if (act === "aplrpe"){ const n = +a.dataset.n; apl.f.rpe = apl.f.rpe === n ? 0 : n; } else apl.addShoe = {name: "", mi: ""};
+    if (act === "apltag") apl.f.tag = apl.f.tag === a.dataset.k ? "" : a.dataset.k; else if (act === "aplrpe"){ const n = +a.dataset.n; apl.f.rpe = apl.f.rpe === n ? 0 : n; haptic("light"); } else apl.addShoe = {name: "", mi: ""};
     aplDraw(x); if (act === "aplshoe"){ const q = $("#apl-sn"); if (q) q.focus(); } return; }
   if (act === "aplshoeadd"){ aplShoe(); return; }
   if (act === "aedit"){ const x = acts.find(y => y.id === a.dataset.id); if (x && canEdit(x)) aplOpen(x, false); return; }
