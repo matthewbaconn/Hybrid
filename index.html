@@ -2996,6 +2996,21 @@ if (isNativeIOS){ try {
 const capPlugin = name => {
   try { return isNativeIOS && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name] || null; } catch(e){ return null; }
 };
+const nativeUI = () => {
+  const p = capPlugin("MilesetNativeUI");
+  return p && typeof p.alert === "function" ? p : null;
+};
+function nativeAlert(title, message, buttonTitle){
+  const ui = nativeUI(); if (!ui) return Promise.resolve(false);
+  return ui.alert({title, message, actions: [{id: "ok", title: buttonTitle || "OK", style: "default"}]}).then(() => true).catch(() => false);
+}
+function nativeAsk(title, message, label, destructive){
+  const ui = nativeUI(); if (!ui) return Promise.resolve(null);
+  return ui.alert({title, message, actions: [
+    {id: "go", title: label || "OK", style: destructive === false ? "default" : "destructive"},
+    {id: "cancel", title: "Cancel", style: "cancel"}
+  ]}).then(r => !!(r && r.id === "go")).catch(() => false);
+}
 const hash0 = location.hash;   // the #part it was opened with, before anything below rewrites it
 const noMailHop = q => q.replace(/([?&])m=1(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // ?m=1 marks an email link (below)
 const noHop = q => q.replace(/([?&])hn=[a-f0-9]{16}(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // &hn= is the one-time check below
@@ -4754,10 +4769,36 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 })();
 
 /* pull down from the top to refresh: reloads your data, Strava and the forecast */
+const PTR_TABS = new Set(["today", "plan", "food", "training", "recovery", "activities"]);
+let _ptrLastEnabled = null;
+function syncNativeRefresh(){
+  const ui = nativeUI(); if (!ui || typeof ui.setRefreshEnabled !== "function") return;
+  const ok = !!(plan && !setup && !authv && !loading && !scr && !actSel && PTR_TABS.has(tab) && !$(".back:not(#ptr):not(.out)") && !$(".sheet"));
+  if (ok === _ptrLastEnabled) return;
+  _ptrLastEnabled = ok;
+  ui.setRefreshEnabled({enabled: ok}).catch(() => {});
+}
+async function reloadAppData(){
+  if (mode === "account"){
+    const j = await api("GET", "/api/me"); loadAccount(j);
+    if (strava.connected) await stravaSync(true);
+    if (isNativeIOS && hkState.connected && !hkState.syncing) await hkSyncNow(true);
+  }
+  if (wxLoc()){ wxState = "idle"; await loadWeather(true); }
+  render();
+}
 (function(){
   const ptr = document.getElementById("ptr"), appEl = document.getElementById("app"), MAX = 120, GO = 72;
   let y0 = null, d = 0, busy = false;
   const blocked = () => !plan || setup || authv || loading || $(".back:not(#ptr):not(.out)") || $(".sheet") || window.scrollY > 0;
+  window.__nativeRefresh = async opts => {
+    if (busy || !plan || setup || authv || loading || scr || actSel || !PTR_TABS.has(tab) || $(".back:not(#ptr):not(.out)") || $(".sheet")) return;
+    if (!opts || !opts.nativeHaptic) haptic("light");
+    busy = true;
+    try { await reloadAppData(); } catch(e){ toast(e.message); }
+    busy = false;
+  };
+  if (isNativeIOS && nativeUI()) return;
   const inner = t => { for (let n = t; n && n !== document.body; n = n.parentElement){ if (n.nodeType !== 1) continue; if (n.matches(".leaflet-container,.amap,input,textarea,select,[contenteditable]")) return true; if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1) return true; } return false; };
   const show = (dist, spin) => { const p = Math.min(1, dist / GO); ptr.style.opacity = p; ptr.style.transform = "translateY(" + (Math.min(dist, MAX) * .6 - 50 + 50 * p) + "px) rotate(" + dist * 3 + "deg)"; appEl.style.transform = dist ? "translateY(" + Math.min(dist, MAX) * .4 + "px)" : ""; if (spin) ptr.classList.add("go"); };
   const reset = () => { ptr.classList.add("ptr-back"); appEl.classList.add("settle"); ptr.style.opacity = 0; ptr.style.transform = "translateY(-50px)"; appEl.style.transform = ""; ptr.classList.remove("go");
@@ -4775,14 +4816,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
     if (y0 == null) return; y0 = null; appEl.classList.remove("pulling");
     if (d < GO){ reset(); return; }
     busy = true; show(GO, true);
-    try {
-      if (mode === "account"){
-        const j = await api("GET", "/api/me"); loadAccount(j);
-        if (strava.connected) await stravaSync(true);
-      }
-      if (wxLoc()){ wxState = "idle"; await loadWeather(true); }
-      render();
-    } catch(e){ toast(e.message); }
+    try { await reloadAppData(); } catch(e){ toast(e.message); }
     busy = false; reset();
   });
 })();
@@ -6134,7 +6168,18 @@ function ahWebSheet(){
 }
 /* Dec 15 (Matthew: "how come when i log out theres no are you sure you want to log out pop up"): Log out opens this sheet first.
    It slides up like the app's other sheets; Cancel, the backdrop or a swipe down closes it and nothing changes. */
+function doLogout(){
+  closeMenu(); scr = null; setupDraft.clear(); const t = token;
+  api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); });
+}
 function logoutSheet(){
+  if (nativeUI()){
+    if ($(".back:not(.out)")) closeMenu();
+    haptic("light");
+    nativeAsk("Log out of Mileset?", "Your plan, workouts and food log stay saved. Log back in any time to pick up where you left off.", "Log out", true)
+      .then(yes => { if (yes) doLogout(); });
+    return;
+  }
   if ($(".back:not(.out) .lgout")) return;
   if ($(".back:not(.out)")) closeMenu();
   haptic("light");
@@ -6151,6 +6196,12 @@ function logoutSheet(){
    Cancel, the backdrop or a swipe down closes it and nothing changes. */
 let askFn = null;
 function askSheet(title, text, label, go){
+  if (nativeUI()){
+    if ($(".back:not(.out)")) closeMenu();
+    haptic("light");
+    nativeAsk(title, text, label, true).then(yes => { if (yes && go) go(); });
+    return;
+  }
   if ($(".back:not(.out)")) closeMenu();
   haptic("light"); askFn = go;
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
@@ -6815,6 +6866,27 @@ function calSheet(cls, html){
 }
 const CS_CHEV = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
 function calMenu(){
+  const ui = nativeUI();
+  if (ui && typeof ui.actionSheet === "function"){
+    closeMenu(); haptic("light");
+    ui.actionSheet({title: "Calendar", actions: [
+      {id: "pauseopen", title: "Pause training"},
+      {id: "calev", title: "Add race or event"},
+      {id: "calbz", title: "Mark busy days"},
+      {id: "calmv", title: "Move a workout"},
+      {id: "calkey", title: keyOn() ? "Hide color key" : "Show color key"},
+      {id: "calwk", title: "Weekly totals"}
+    ], cancelTitle: "Cancel"}).then(r => {
+      if (!r || r.cancelled) return;
+      if (r.id === "pauseopen") openPause();
+      else if (r.id === "calev") calEventOpen();
+      else if (r.id === "calbz") calBusyOpen();
+      else if (r.id === "calmv") calMoveOpen();
+      else if (r.id === "calkey"){ try { localStorage.setItem("hy-wkkey", keyOn() ? "0" : "1"); } catch(e){} render(); }
+      else if (r.id === "calwk") calTotalsOpen();
+    }).catch(() => {});
+    return;
+  }
   const row = (act, icon, t, s) => '<button class="srow" type="button" data-act="' + act + '">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + CS_CHEV + '</button>';
   calSheet("calm", '<h2 id="cs-h">Calendar</h2><div class="slist">' +
     row("pauseopen", "moon", "Pause training", "Sick, hurt or away. Then an easy week back.") +
@@ -7405,6 +7477,35 @@ function dropPause(){ if (!pzs || !pzs.edit) return; savePause(HP.cleanPauses(pl
 function openDayHold(date){
   closeMenu(); if (!plan || !dayOf(date)) return;
   const pz = HP.pauseOn(plan, date), d = dayOf(date), k = dow(date);
+  const ui = nativeUI();
+  if (ui && typeof ui.actionSheet === "function"){
+    const title = (date === TODAY ? "Today" : DAYF[k]) + ", " + fmtD(date);
+    const msg = pz ? "Time off" + (pz.why ? ": " + PZ_WHY[pz.why].toLowerCase() : "") + ". " + (pz.open ? "Until you're back." : "Back " + fmtD(addDays(pz.to, 1)) + ".")
+      : d.sessions.length ? uX(d.sessions.map(x => x.title).join(" + ")) : "Rest day";
+    const actions = [];
+    if (pz){
+      actions.push({id: "pauseopen", title: "Change time off"});
+      if (HP.pauseOn(plan, TODAY) && pz.from === HP.pauseOn(plan, TODAY).from) actions.push({id: "pauseend", title: "I'm back: start today"});
+    } else if (date >= addDays(TODAY, -7)){
+      actions.push({id: "pauseopen", title: "Take time off from " + (date === TODAY ? "today" : DAYF[k])});
+    }
+    if (!pz && d.sessions.some(x => !x.skipped) && canMoveFrom(date) && moveTargets(date).length){
+      actions.push({id: "mvopen", title: "Move this workout"});
+    }
+    if (!pz && canSkip(date)){
+      actions.push({id: "skipday", title: "Skip this workout", style: "destructive"});
+    }
+    actions.push({id: "goday", title: "See the day"});
+    ui.actionSheet({title, message: msg, actions, cancelTitle: "Cancel"}).then(r => {
+      if (!r || r.cancelled) return;
+      if (r.id === "pauseopen") openPause(date);
+      else if (r.id === "pauseend") endPause();
+      else if (r.id === "mvopen"){ if (canMoveFrom(date)) openMove(date); }
+      else if (r.id === "skipday"){ if (canSkip(date)) doSkip(date, true); }
+      else if (r.id === "goday"){ const el = document.getElementById("d-" + date); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); }
+    }).catch(() => {});
+    return;
+  }
   const acts = (pz ? '<button class="btn primary block" type="button" data-act="pauseopen" data-date="' + date + '">Change time off</button>' + (HP.pauseOn(plan, TODAY) && pz.from === HP.pauseOn(plan, TODAY).from ? '<button class="btn block" type="button" data-act="pauseend">I\'m back: start today</button>' : '')
       : (date >= addDays(TODAY, -7) ? '<button class="btn primary block" type="button" data-act="pauseopen" data-date="' + date + '">Take time off from ' + (date === TODAY ? 'today' : DAYF[k]) + '</button>' : '')) +
     (!pz && d.sessions.some(x => !x.skipped) && canMoveFrom(date) && moveTargets(date).length ? '<button class="btn block" type="button" data-act="mvopen" data-date="' + date + '">Move this workout</button>' : '') +
@@ -8997,9 +9098,34 @@ async function manageAppleSubscriptions(){
   }
   openOAuth("https://apps.apple.com/account/subscriptions");
 }
+function doDeleteAccount(why, btn){
+  const uid = me && me.id;
+  // if the phone can't send the answer with the delete for any reason, delete again without it: the answer never blocks it
+  return api("DELETE", "/api/account", why ? {reason: why} : undefined)
+    .catch(e => why && e.status !== 401 && e.status !== 403 ? api("DELETE", "/api/account") : Promise.reject(e))
+    .then(() => {
+      try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); localStorage.removeItem(LAST_EMAIL); } catch(e){}
+      closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
+    }).catch(e => { if (btn){ btn.disabled = false; btn.textContent = "Delete my account for good"; } toast(e.message); });
+}
 function openDeleteSheet(){
   closeMenu();
   const hasAppleSub = ent && ent.active && ent.source === "apple";
+  const ui = nativeUI();
+  if (ui){
+    const msg = "This permanently deletes your Mileset account, training plan, workouts, food diary, and linked apps. This cannot be undone." +
+      (hasAppleSub ? "\n\nDeleting your account does not cancel your App Store subscription." : "");
+    const actions = [{id: "go", title: "Delete my account for good", style: "destructive"}];
+    if (hasAppleSub) actions.push({id: "manage", title: "Manage Apple subscription", style: "default"});
+    actions.push({id: "cancel", title: "Keep my account", style: "cancel"});
+    ui.alert({title: "Delete your account?", message: msg, input: {placeholder: "Why are you leaving? (Optional)"}, actions})
+      .then(r => {
+        if (!r) return;
+        if (r.id === "manage"){ manageAppleSubscriptions(); return; }
+        if (r.id === "go") doDeleteAccount(String(r.value || "").trim().slice(0, 300));
+      }).catch(() => {});
+    return;
+  }
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet del-sheet" role="dialog" aria-modal="true" aria-labelledby="del-h">' +
     '<h2 id="del-h" style="margin:0 0 8px;color:var(--crit)">Delete your account?</h2>' +
@@ -9021,7 +9147,18 @@ async function hkConnect(){
   if (hkConnecting) return; hkConnecting = true;   // a second tap asked iPhone twice and ran two syncs (Dec 15, build 9 audit)
   try {
     const auth = await hk.requestAuthorization();
-    if (!auth || !auth.granted){ toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset."); return; }
+    if (!auth || !auth.granted){
+      const ui = nativeUI(), Ap = capPlugin("MilesetAppearance");
+      if (ui){
+        const acts = Ap && typeof Ap.openSettings === "function"
+          ? [{id: "settings", title: "Open Settings", style: "default"}, {id: "ok", title: "OK", style: "cancel"}]
+          : [{id: "ok", title: "OK", style: "default"}];
+        ui.alert({title: "Apple Health access is off", message: "Open iPhone Settings → Privacy & Security → Health → Mileset to allow access.", actions: acts})
+          .then(r => { if (r && r.id === "settings") Ap.openSettings().catch(() => {}); }).catch(() => {});
+      } else toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset.");
+      hkConnecting = false;
+      return;
+    }
     hkState.connected = true; hkSaveLocal();
     await hk.enableBackgroundDelivery().catch(() => {});
     await hkSyncNow(true);
@@ -9217,6 +9354,7 @@ function render(){
   countUp(); fitEffort(); fitHs();
   if (fsh) foodSheetRender();   // the Food tab's add sheet follows the food state (photo read, barcode result, food added)
   app.querySelectorAll(".afilt").forEach(r => { const f = () => { r.classList.toggle("more", r.scrollWidth > r.clientWidth + 1); r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2); }; f(); r.onscroll = f; });
+  syncNativeRefresh();
 }
 /* Today's stats row: a pace range that runs past the card (larger text, long times) moves to its own row. Re-checked whenever the row or one of its cells resizes (bigger text changes a cell, not the row). */
 let hsRO = null;
@@ -10104,7 +10242,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "288";
+const APP_VERSION = "289";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11176,6 +11314,7 @@ function syncSheetLock(){
     document.body.style.top = "";
     window.scrollTo(0, y);
   }
+  syncNativeRefresh();
 }
 /* a new sheet takes the place of one still sliding away at once, before anything looks inside the page for the new sheet
    (an opener appends its backdrop, then fills it by class: a leaving sheet of the same kind must not be found first) */
@@ -12159,7 +12298,7 @@ document.addEventListener("click", ev => {
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ logoutSheet(); return; }
   if (act === "askgo"){ const f = askFn; askFn = null; closeMenu(); if (f) f(); return; }
-  if (act === "logoutgo"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
+  if (act === "logoutgo"){ doLogout(); return; }
   if (act === "appleauth"){ appleAuthStart(); return; }
   if (act === "googleauth"){ googleAuthStart(); return; }
   if (act === "tfasetup"){ tfaView = {busy: true, err: ""}; render(); api("POST", "/api/account/2fa/setup", {}).then(j => { tfaView = {secret: j.secret, uri: j.otpauth_uri, err: ""}; render(); }).catch(e => { tfaView = {err: e.message}; render(); }); return; }
@@ -12193,7 +12332,13 @@ document.addEventListener("click", ev => {
   if (act === "exturl"){ if (a.dataset.url) openOAuth(a.dataset.url); return; }
   if (act === "hkconnect"){ hkConnect(); return; }
   if (act === "hksyncnow"){ hkSyncNow(false); return; }
-  if (act === "hkdisc"){ hkDisconnect(); return; }
+  if (act === "hkdisc"){
+    if (nativeUI()){
+      nativeAsk("Disconnect Apple Health?", "Mileset stops syncing your workouts, sleep, and heart rate from Apple Health.", "Disconnect", true)
+        .then(yes => { if (yes) hkDisconnect(); });
+    } else hkDisconnect();
+    return;
+  }
   if (act === "hksavedismiss"){ hkOffer = null; render(); return; }
   if (act === "hksaveoff"){
     const off = hkOffer; hkOffer = null; render();
@@ -12208,12 +12353,8 @@ document.addEventListener("click", ev => {
   if (act === "delacct"){ openDeleteSheet(); return; }
   if (act === "delacctgo"){
     a.disabled = true; a.textContent = "Deleting…";
-    const uid = me && me.id, why = ((document.getElementById("del-why") || {}).value || "").trim().slice(0, 300);
-    // if the phone can't send the answer with the delete for any reason, delete again without it: the answer never blocks it
-    api("DELETE", "/api/account", why ? {reason: why} : undefined).catch(e => why && e.status !== 401 && e.status !== 403 ? api("DELETE", "/api/account") : Promise.reject(e)).then(() => {
-      try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); localStorage.removeItem(LAST_EMAIL); } catch(e){}
-      closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
-    }).catch(e => { a.disabled = false; a.textContent = "Delete my account for good"; toast(e.message); });
+    const why = ((document.getElementById("del-why") || {}).value || "").trim().slice(0, 300);
+    doDeleteAccount(why, a);
     return;
   }
   if (act === "getapp"){
@@ -12336,8 +12477,14 @@ document.addEventListener("click", ev => {
   if (act === "stconnect"){ try { if (scr === "set-health") localStorage.setItem("hy-ah-back", String(Date.now())); } catch(e){} a.disabled = true; stvStart(() => { a.disabled = false; }); return; }
   if (act === "stsync"){ toast("Syncing Strava…"); stravaSync(false); return; }
   if (act === "stdisc"){
+    const run = () => api("POST", "/api/strava/disconnect").then(() => { strava.connected = false; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected."); }).catch(e => toast(e.message));
+    if (nativeUI()){
+      nativeAsk("Disconnect Strava?", "Mileset stops getting your Strava data and deletes the Strava workouts it saved.", "Disconnect", true)
+        .then(yes => { if (yes) run(); });
+      return;
+    }
     if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to disconnect"; return; }
-    api("POST", "/api/strava/disconnect").then(() => { strava.connected = false; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected."); }).catch(e => toast(e.message)); return;
+    run(); return;
   }
   if (act === "fpick"){ fdate = a.dataset.date > TODAY ? TODAY : a.dataset.date; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "faddopen"){ openFoodAdd(); return; }
@@ -12382,12 +12529,20 @@ document.addEventListener("click", ev => {
     mailv = {subject, message};
     if (!subject || message.length < 5){ mailv.err = "Add a subject and a message."; render(); return; }
     const reach = (mem && mem.list || []).filter(m => !m.no_mail).length;
+    const send = () => {
+      mailv.busy = true; render();
+      api("POST", "/api/admin/mail", {subject, message, test}).then(j => {
+        mailv = test ? {subject, message, done: "Test sent to your email. Check it, then send to everyone."} : {done: "Sent to " + j.sent + " member" + (j.sent === 1 ? "" : "s") + (j.failed ? " · " + j.failed + " failed" : "") + "."};
+        render();
+      }).catch(e => { mailv.busy = false; mailv.err = e.message; render(); });
+    };
+    if (!test && nativeUI()){
+      nativeAsk("Send to " + reach + " members?", "Send \"" + subject + "\" to " + reach + " members? This can't be undone.", "Send", true)
+        .then(yes => { if (yes) send(); });
+      return;
+    }
     if (!test && !confirm("Send \"" + subject + "\" to " + reach + " members? This can't be undone.")) return;
-    mailv.busy = true; render();
-    api("POST", "/api/admin/mail", {subject, message, test}).then(j => {
-      mailv = test ? {subject, message, done: "Test sent to your email. Check it, then send to everyone."} : {done: "Sent to " + j.sent + " member" + (j.sent === 1 ? "" : "s") + (j.failed ? " · " + j.failed + " failed" : "") + "."};
-      render();
-    }).catch(e => { mailv.busy = false; mailv.err = e.message; render(); });
+    send();
     return;
   }
   if (act === "compgrant"){
@@ -12554,6 +12709,8 @@ document.addEventListener("change", ev => {
     shrink(file).then(d => { fs.photo = d; fs.err = ""; if (fsh && fsh.quick){ fsh.view = "describe"; foodAddNow(); } else render(); }).catch(e => { fs.err = e.message; render(); });
     return;
   }
+  if (ev.target.id === "pz-from" && pzs){ pzs.from = ev.target.value || pzs.from; if (pzs.to < pzs.from) pzs.to = addDays(pzs.from, 6); pzRender(); return; }
+  if (ev.target.id === "pz-to" && pzs){ pzs.to = ev.target.value || pzs.to; pzRender(); return; }
   if (ev.target.id === "food-meal"){ fs.meal = ev.target.value; return; }
   if (ev.target.dataset && ev.target.dataset.vc){ if (ev.target.dataset.vc === "voice") voiceSet(ev.target.checked); else beepSet(ev.target.checked); return; }
   if (ev.target.id === "w-ask"){ try { localStorage.setItem("hy-wask", ev.target.checked ? "on" : "off"); } catch(e){} return; }
@@ -12711,6 +12868,72 @@ if (isNativeIOS){
     try { if (typeof Kb.setResizeMode === "function") Kb.setResizeMode({mode: "native"}); } catch(e){}
   }
   nativeChrome(document.documentElement.getAttribute("data-theme") === "light");
+  syncNativeRefresh();
+  // Native iOS action sheets for <select> option lists and native iOS wheel pickers for date/time inputs.
+  let nativePickerBusy = false;
+  const fieldTitle = el => {
+    const aria = el.getAttribute("aria-label"); if (aria) return aria;
+    let lab = el.id ? document.querySelector('label[for="' + el.id + '"]') : null;
+    if (!lab) lab = el.closest("label");
+    if (!lab) return "";
+    const c = lab.cloneNode(true);
+    c.querySelectorAll("input,select,textarea,small,svg").forEach(n => n.remove());
+    return c.textContent.replace(/\s+/g, " ").trim();
+  };
+  document.addEventListener("mousedown", e => {
+    const ui = nativeUI(); if (!ui) return;
+    const t = e.target && e.target.closest && e.target.closest('select, input[type="date"], input[type="time"]');
+    if (!t || t.disabled) return;
+    if (t.tagName === "SELECT" && typeof ui.actionSheet === "function") e.preventDefault();
+    else if (t.type === "date" && typeof ui.pickDate === "function") e.preventDefault();
+    else if (t.type === "time" && typeof ui.pickTime === "function") e.preventDefault();
+  }, true);
+  document.addEventListener("click", async e => {
+    const ui = nativeUI(); if (!ui) return;
+    const t = e.target && e.target.closest && e.target.closest('select, input[type="date"], input[type="time"]');
+    if (!t || t.disabled || e.defaultPrevented) return;
+    if (t.tagName === "SELECT" && typeof ui.actionSheet === "function"){
+      e.preventDefault(); e.stopPropagation(); t.blur();
+      if (nativePickerBusy) return; nativePickerBusy = true;
+      try {
+        const opts = [...t.options].filter(o => !o.disabled || o.value === "__other");
+        if (!opts.length) return;
+        const markSel = !t.dataset.exsw;
+        const actions = opts.map((o, idx) => {
+          const txt = o.textContent.trim();
+          const chosen = markSel && o.selected && !o.disabled;
+          return {id: "idx:" + idx, title: chosen ? "✓ " + txt : txt, style: "default"};
+        });
+        const title = fieldTitle(t) || "Choose an option";
+        const r = await ui.actionSheet({title, actions, cancelTitle: "Cancel"}).catch(() => null);
+        if (r && !r.cancelled && typeof r.id === "string" && r.id.startsWith("idx:")){
+          const pick = opts[+r.id.slice(4)];
+          if (pick){
+            t.value = pick.value;
+            t.dispatchEvent(new Event("change", {bubbles: true}));
+          }
+        }
+      } finally { nativePickerBusy = false; }
+      return;
+    }
+    if ((t.type === "date" && typeof ui.pickDate === "function") || (t.type === "time" && typeof ui.pickTime === "function")){
+      e.preventDefault(); e.stopPropagation(); t.blur();
+      if (nativePickerBusy) return; nativePickerBusy = true;
+      try {
+        const isTime = t.type === "time";
+        const title = fieldTitle(t) || (isTime ? "Select Time" : "Select Date");
+        const r = await (isTime
+          ? ui.pickTime({title, value: t.value || ""})
+          : ui.pickDate({title, value: t.value || "", min: t.min || "", max: t.max || ""})
+        ).catch(() => null);
+        if (r && !r.cancelled && typeof r.value === "string" && r.value){
+          t.value = r.value;
+          t.dispatchEvent(new Event("input", {bubbles: true}));
+          t.dispatchEvent(new Event("change", {bubbles: true}));
+        }
+      } finally { nativePickerBusy = false; }
+    }
+  }, true);
   const App = capPlugin("App"), Browser = capPlugin("Browser");
   // Ad tags in the iPhone app (Dec 15): the app keeps its own storage, apart from Safari and Instagram's browser, so a ?src= tag
   // on a link that opens the app (at launch or while it runs) is kept here too, the same way as on the web: same clean-up,

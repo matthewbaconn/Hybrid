@@ -22,6 +22,7 @@
 		AA1100072FE994000072D4E8 /* MilesetAppleAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100082FE994000072D4E8 /* MilesetAppleAuthPlugin.swift */; };
 		AA1100092FE994000072D4E8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA11000A2FE994000072D4E8 /* PrivacyInfo.xcprivacy */; };
 		AA11000F2FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100102FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift */; };
+		AA1100112FE994000072D4E8 /* MilesetNativeUIPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100122FE994000072D4E8 /* MilesetNativeUIPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -44,6 +45,7 @@
 		AA11000C2FE994000072D4E8 /* Mileset.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Mileset.storekit; sourceTree = "<group>"; };
 		AA11000E2FE994000072D4E8 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		AA1100102FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetGoogleAuthPlugin.swift; sourceTree = "<group>"; };
+		AA1100122FE994000072D4E8 /* MilesetNativeUIPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetNativeUIPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +86,7 @@
 				AA1100062FE994000072D4E8 /* MilesetStoreKitPlugin.swift */,
 				AA1100082FE994000072D4E8 /* MilesetAppleAuthPlugin.swift */,
 				AA1100102FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift */,
+				AA1100122FE994000072D4E8 /* MilesetNativeUIPlugin.swift */,
 				AA11000A2FE994000072D4E8 /* PrivacyInfo.xcprivacy */,
 				AA11000C2FE994000072D4E8 /* Mileset.storekit */,
 				AA11000E2FE994000072D4E8 /* App.entitlements */,
@@ -189,6 +192,7 @@
 				AA1100052FE994000072D4E8 /* MilesetStoreKitPlugin.swift in Sources */,
 				AA1100072FE994000072D4E8 /* MilesetAppleAuthPlugin.swift in Sources */,
 				AA11000F2FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift in Sources */,
+				AA1100112FE994000072D4E8 /* MilesetNativeUIPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
