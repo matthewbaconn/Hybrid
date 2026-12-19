@@ -92,7 +92,7 @@ try {
     });
 
     await page.goto(BASE);
-    await page.waitForSelector('[data-act="menu"]', { timeout: 8000 });
+    await page.waitForSelector('[data-act="profopen"]', { timeout: 8000 });
     const homeTxt = await page.innerText("body");
     assert.ok(!/\b(lorem ipsum|TBD|beta)\b/i.test(homeTxt), `${label}: no placeholder/beta wording on Home`);
     assert.ok(!/stripe|subscribe on our website/i.test(homeTxt), `${label}: no Stripe wording on Home`);
@@ -100,9 +100,9 @@ try {
     assert.equal(overHome, false, `${label}: zero horizontal overflow on Home`);
 
     // Check Account settings -> zero Stripe / web pricing links, open StoreKit paywall
-    await page.click('[data-act="menu"]');
-    await page.waitForSelector('[data-scr="set-acct"]', { timeout: 5000 });
-    await page.click('[data-scr="set-acct"]');
+    await page.click('[data-act="profopen"]');
+    await page.waitForSelector('.sheet.profsheet [data-scr="set-acct"]', { timeout: 5000 });
+    await page.click('.sheet.profsheet [data-scr="set-acct"]');
     await page.waitForSelector('[data-act="openpaywall"]', { timeout: 5000 });
     const acctTxt = await page.innerText("body");
     assert.ok(!/stripe|stripecheckout/i.test(acctTxt), `${label}: Account Settings shows zero Stripe links in iOS`);

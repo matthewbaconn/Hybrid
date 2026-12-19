@@ -88,7 +88,8 @@ try {
     await ctx.close(); }
   // 3. settings row
   { const {p, ctx} = await open(me(prof));
-    await p.evaluate(() => { document.querySelector('[data-act="menu"]').click(); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { document.querySelector('#tabbar [data-tab="more"]').click(); }); await p.waitForTimeout(250);
+    await p.evaluate(() => { document.querySelector('[data-scr="settings"]').click(); }); await p.waitForTimeout(300);
     await p.click('[data-scr="set-train"]').catch(() => {}); await p.waitForTimeout(300);
     t(/Time off/.test(await txt(p, "body")), "Settings > Coaching and training: Time off row");
     await ctx.close(); }

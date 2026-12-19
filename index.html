@@ -267,11 +267,11 @@ button{cursor:pointer}
 .pzhero .hgo{gap:10px}
 .btn.ghost{background:none;border-color:transparent;color:var(--muted)}
 /* tab bar */
-.tabbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateZ(0);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;
-  border:1px solid rgba(255,255,255,.09);border-radius:8px;background:#181B23;box-shadow:0 14px 34px rgba(0,0,0,.6);max-width:520px;margin:0 auto}
+.tabbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateZ(0);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px;
+  border:1px solid rgba(255,255,255,.09);border-radius:8px;background:#181B23;box-shadow:0 14px 34px rgba(0,0,0,.6);max-width:560px;margin:0 auto}
 .tabbar button{border:0;background:none;display:grid;justify-items:center;gap:5px;padding:9px 0;border-radius:7px;color:var(--muted);font:600 0.6875rem/1 var(--f-body);letter-spacing:-.01em;min-width:0;transition:background-color .15s,color .15s}
 .tabbar button .ic{width:19px;height:19px}
-.tabbar [data-tab="today"]{--tabc:var(--accent)} .tabbar [data-tab="plan"]{--tabc:var(--easy)} .tabbar [data-tab="recovery"]{--tabc:var(--long)} .tabbar [data-tab="training"]{--tabc:var(--work)} .tabbar [data-tab="activities"]{--tabc:var(--lift)}
+.tabbar [data-tab="today"]{--tabc:var(--accent)} .tabbar [data-tab="plan"]{--tabc:var(--easy)} .tabbar [data-tab="recovery"]{--tabc:var(--long)} .tabbar [data-tab="training"]{--tabc:var(--work)} .tabbar [data-tab="activities"]{--tabc:var(--lift)} .tabbar [data-tab="more"]{--tabc:var(--accent)}
 .tabbar button[aria-current="page"]{background:color-mix(in srgb,var(--tabc) 18%,transparent);color:var(--tabc)} .tabbar [data-tab="today"][aria-current="page"]{color:#fff}
 
 /* food log inside the fuel card */
@@ -1765,8 +1765,9 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
   box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.45)}
 .tabbar button{position:relative;z-index:1;color:rgba(235,235,245,.6);background:none!important;border-radius:22px;min-height:52px;padding:6px 0;gap:3px;
   transition:color .32s cubic-bezier(.32,.72,0,1),transform .2s cubic-bezier(.32,.72,0,1)}
-.tabbar button span{font-size:clamp(11px,0.6875rem,12px);font-weight:600;letter-spacing:0}
-@media (max-width:350px){.tabbar button span{font-size:clamp(10px,0.65625rem,12px);letter-spacing:-.01em}}   /* iPhone SE width: five labels fit whole, at Apple's own 10pt tab-bar size */
+.tabbar button span{font-size:clamp(10.5px,0.65625rem,12px);font-weight:600;letter-spacing:-.01em}
+@media (max-width:380px){.tabbar{left:10px;right:10px;padding:5px;gap:1px}.tabbar button span{font-size:clamp(10px,0.625rem,11.5px);letter-spacing:-.015em}}
+@media (max-width:350px){.tabbar{left:8px;right:8px;padding:5px 4px;gap:1px}.tabbar button span{font-size:clamp(9.5px,0.59375rem,11px);letter-spacing:-.025em}}   /* iPhone SE width: six labels fit whole without clipping */
 .tabbar button .ic{width:22px;height:22px}
 .tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic{color:#fff}
 .tabbar button::after,.tabbar button:not(.tb-today)[aria-current="page"]::after{display:none}
@@ -1792,9 +1793,9 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .askbar .cav{width:28px;height:28px;background:rgba(255,255,255,.08)}
 @media (prefers-reduced-motion:reduce){.tabbar.lens-anim .tb-lens,.tabbar button{transition:none}}
 /* tablets and desktop: the same two pills, centred */
-@media (min-width:700px){.tabbar,body:has(.tdy) .tabbar{max-width:520px;margin:0 auto;border:0}
+@media (min-width:700px){.tabbar,body:has(.tdy) .tabbar{max-width:560px;margin:0 auto;border:0}
   .askbar{max-width:440px;margin:0 auto}}
-@media (min-width:1024px){.tabbar,body:has(.tdy) .tabbar{max-width:480px;bottom:16px}
+@media (min-width:1024px){.tabbar,body:has(.tdy) .tabbar{max-width:520px;bottom:16px}
   .askbar{max-width:400px;bottom:92px}
   .wrap{padding-bottom:124px}}   /* screens without the coach bar still end clear of the floating tab bar (Dec 6) */
 /* desktop: two columns */
@@ -2224,6 +2225,66 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .hdr-act button{border-radius:50%;width:44px}
 .hdr-act .ic{width:22px;height:22px;stroke-width:1.7}
 .hdr-act .hdr-more[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+/* Profile Option C (Dec 19): initials avatar in top right (no Garmin badge), opens iOS page-sheet modal */
+.hdr-act .hdr-prof{width:44px;height:44px;min-width:44px;border-radius:50%;background:none;padding:0;display:grid;place-items:center}
+.hdr-act .hdr-prof:active{background:none}
+.hdr-act .hdr-prof span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 0.84375rem/1 var(--f-num);letter-spacing:.02em;color:#fff;
+  background:linear-gradient(155deg,#BE383E,#800000);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.24),0 0 0 2.5px rgba(232,84,90,.28);transition:transform .16s cubic-bezier(.32,.72,0,1)}
+.hdr-act .hdr-prof:active span{transform:scale(.92)}
+.wrap > .top,.wrap > .view{transition:transform .34s cubic-bezier(.32,.72,0,1),opacity .28s ease}
+html.prof-sheet .wrap > .top,html.prof-sheet .wrap > .view{transform:scale(.955);opacity:.55;transform-origin:top center}
+@media (prefers-reduced-motion:reduce){.wrap > .top,.wrap > .view,.hdr-act .hdr-prof span{transition:none}}
+.back.profback{background:rgba(0,0,0,.72)}
+.sheet.profsheet{max-width:640px;padding:0;gap:0;background:#111216;border:0;border-radius:24px 24px 0 0;box-shadow:inset 0 .5px 0 rgba(255,255,255,.18),0 -10px 40px rgba(0,0,0,.75);
+  max-height:calc(100dvh - 38px - env(safe-area-inset-top,0px));display:flex;flex-direction:column;overflow:hidden}
+.sheet.profsheet::before{display:none}
+.prof-head{flex:none;background:rgba(22,23,28,.76);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);border-bottom:.5px solid rgba(255,255,255,.09);padding:8px 14px 10px}
+.prof-grab{width:36px;height:5px;border-radius:999px;background:rgba(255,255,255,.28);margin:0 auto 6px}
+.prof-nav{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.prof-brand{display:inline-flex;align-items:center;gap:7px;font:600 0.9375rem/1 var(--f-body);color:var(--d-t2,#8E8E93);padding-left:2px}
+.prof-brand svg{width:11px;height:22px;color:var(--d-tint,#E8545A)}
+.prof-done{border:0;background:none;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:flex-end}
+.prof-done-pill{display:inline-flex;align-items:center;justify-content:center;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);color:var(--d-tint,#E8545A);font:600 0.9375rem/1 var(--f-body)}
+.prof-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));display:grid;gap:16px;align-content:start}
+.prof-scroll > *{min-width:0}
+.prof-id{display:flex;align-items:center;gap:14px;width:100%;min-width:0;max-width:100%;padding:2px;border:0;background:none;text-align:left;color:var(--ink)}
+.prof-av{width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(155deg,#D4474E,#800000);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 4px 12px rgba(190,56,62,.35);font:700 1.25rem/1 var(--f-num);color:#fff}
+.prof-meta{flex:1;min-width:0;display:grid;gap:2px}
+.prof-meta b{font:700 1.4375rem/1.15 var(--f-display);letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere}
+.prof-meta span{font-size:0.8125rem;line-height:1.25;color:var(--d-t2,#8E8E93);overflow-wrap:anywhere}
+.prof-fbadge{display:inline-flex;align-items:center;gap:5px;width:fit-content;margin-top:4px;padding:3px 9px;border-radius:999px;background:rgba(190,56,62,.22);box-shadow:inset 0 0 0 .5px rgba(232,84,90,.42);color:#F6A6AA;font:600 0.75rem/1.2 var(--f-body)}
+.prof-fbadge svg{width:8px;height:12px}
+.prof-snap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prof-snap-card{display:grid;gap:3px;min-width:0;min-height:76px;padding:12px 13px;border-radius:16px;border:0;background:var(--d-surf,#1A1A1C);box-shadow:inset 0 0 0 1px var(--d-hi,rgba(255,255,255,.06));text-align:left;color:var(--ink);align-content:start}
+.prof-snap-card.goal{background:linear-gradient(155deg,rgba(190,56,62,.22),rgba(26,26,28,.95));box-shadow:inset 0 0 0 1px rgba(232,84,90,.24)}
+.prof-snap-k{display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 0.6875rem/1.1 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--d-t2,#8E8E93)}
+.prof-snap-k .dc{width:6px;height:10px;opacity:.6;flex:none}
+.prof-snap-card b{font:600 0.96875rem/1.2 var(--f-display);color:var(--ink);overflow-wrap:anywhere}
+.prof-snap-sub{display:flex;align-items:center;gap:5px;font-size:0.78125rem;line-height:1.25;color:var(--d-t2,#8E8E93)}
+.prof-dot{width:6px;height:6px;border-radius:50%;background:#34C759;flex:none}
+.prof-grp{display:grid;gap:6px}
+.prof-gh{margin:0 12px;font:500 0.75rem/1 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--d-t2,#8E8E93)}
+.prof-list{background:var(--d-surf,#1A1A1C);border-radius:16px;box-shadow:inset 0 0 0 1px var(--d-hi,rgba(255,255,255,.06));overflow:hidden}
+.prof-list.pro{box-shadow:inset 0 0 0 1px #BE383E}
+.prof-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 14px;border:0;border-radius:0;background:none;color:var(--ink);text-align:left}
+.prof-row:active{background:rgba(255,255,255,.06)}
+.prof-row + .prof-row::before{content:"";position:absolute;top:0;left:56px;right:0;height:.5px;background:var(--d-sep,rgba(255,255,255,.09))}
+.prof-ic{width:30px;height:30px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff}
+.prof-ic .ic{width:16px;height:16px;stroke-width:2}
+.prof-ic.red{background:#BE383E}.prof-ic.crimson{background:#A52F35}.prof-ic.green{background:#248A3D}.prof-ic.slate{background:#3A3A3E}.prof-ic.amber{background:#B87216}.prof-ic.indigo{background:#5E5CE6}.prof-ic.teal{background:#1B7A8C}
+.prof-lbl-w{flex:1;min-width:0;display:grid;gap:1px}
+.prof-lbl{flex:1;min-width:0;font:500 0.96875rem/1.25 var(--f-body);color:var(--ink)}
+.prof-sub{font-size:0.78125rem;line-height:1.25;color:var(--d-t2,#8E8E93)}
+.prof-val{font-size:0.875rem;color:var(--d-t2,#8E8E93);text-align:right;max-width:48%;flex:none}
+.prof-row .rchev{flex:none}
+.prof-row.danger{justify-content:center;min-height:48px}
+.prof-row.danger .prof-lbl{flex:none;font-weight:600;color:var(--d-tint,#E8545A);text-align:center}
+.prof-switch{position:relative;border:0;background:none;padding:0;min-width:51px;min-height:44px;display:inline-flex;align-items:center;justify-content:flex-end;flex:none}
+.prof-switch-track{position:relative;display:block;width:51px;height:31px;border-radius:999px;background:#39393D;transition:background-color .2s ease}
+.prof-switch-track i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.32);transition:transform .2s cubic-bezier(.32,.72,0,1)}
+.prof-switch[aria-checked="true"] .prof-switch-track{background:#34C759}
+.prof-switch[aria-checked="true"] .prof-switch-track i{transform:translateX(20px)}
+@media (max-width:350px){.prof-snap{grid-template-columns:1fr}.prof-val{max-width:40%}}
 /* the header never pushes the page wider than the phone, and with the Sample tag, Get app and both buttons it still fits:
    on a phone, Get app shrinks to its icon and the gaps tighten (Dec 6: the Settings gear was off screen in the sample runner) */
 .wrap > .top{min-width:0}
@@ -2862,6 +2923,26 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 .wt-toggle input:checked:before{transform:translateX(20px)}
 @keyframes wtEnter{from{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:no-preference){.wt-enter{animation:wtEnter .24s ease-out}}
+html[data-theme="light"] .hdr-act .hdr-prof span{color:#fff;background:linear-gradient(155deg,#BE383E,#800000);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 2px 8px rgba(190,56,62,.24),0 0 0 2.5px rgba(190,56,62,.16)}
+html[data-theme="light"] .sheet.profsheet{background:#F0E4E4;box-shadow:inset 0 .5px 0 rgba(255,255,255,.8),0 -10px 40px rgba(20,10,12,.22)}
+html[data-theme="light"] .prof-head{background:rgba(240,228,228,.82);border-bottom-color:#E6D3D3}
+html[data-theme="light"] .prof-grab{background:rgba(60,60,67,.24)}
+html[data-theme="light"] .prof-done-pill{background:rgba(190,56,62,.12);box-shadow:inset 0 0 0 .5px rgba(190,56,62,.22);color:#A8464D}
+html[data-theme="light"] .prof-av{background:linear-gradient(155deg,#D4474E,#800000);color:#fff}
+html[data-theme="light"] .prof-fbadge{background:rgba(190,56,62,.12);box-shadow:inset 0 0 0 .5px rgba(190,56,62,.28);color:#8F2429}
+html[data-theme="light"] .prof-snap-card{background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(128,0,0,.06)}
+html[data-theme="light"] .prof-snap-card.goal{background:linear-gradient(155deg,#F8E4E5,#FFFFFF);box-shadow:inset 0 0 0 1px rgba(190,56,62,.2)}
+html[data-theme="light"] .prof-snap-card b,html[data-theme="light"] .prof-meta b,html[data-theme="light"] .prof-lbl{color:#141416}
+html[data-theme="light"] .prof-gh{color:#874349;font-weight:600}
+html[data-theme="light"] .prof-list{background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(128,0,0,.06)}
+html[data-theme="light"] .prof-row:active{background:rgba(128,0,0,.04)}
+html[data-theme="light"] .prof-row + .prof-row::before{background:#E6D3D3}
+html[data-theme="light"] .prof-ic{color:#fff}
+html[data-theme="light"] .prof-ic.red{background:#BE383E}html[data-theme="light"] .prof-ic.crimson{background:#A52F35}html[data-theme="light"] .prof-ic.green{background:#248A3D}html[data-theme="light"] .prof-ic.slate{background:#48484E}html[data-theme="light"] .prof-ic.amber{background:#B87216}html[data-theme="light"] .prof-ic.indigo{background:#5E5CE6}html[data-theme="light"] .prof-ic.teal{background:#1B7A8C}
+html[data-theme="light"] .prof-row.danger .prof-lbl{color:#A8464D}
+html[data-theme="light"] .prof-switch-track{background:#D1D1D6}
+html[data-theme="light"] .prof-switch-track i{background:#FFFFFF}
+html[data-theme="light"] .prof-switch[aria-checked="true"] .prof-switch-track{background:#248A3D}
 </style>
 </head>
 <body>
@@ -2876,6 +2957,7 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
   <button type="button" data-tab="today" class="tb-today"><svg class="ic mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg><span>Today</span></button>
   <button type="button" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>
   <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
+  <button type="button" data-tab="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>More</span></button>
 </nav>
 <button type="button" class="askbar" id="askbar" data-act="askopen" hidden><span class="cav" aria-hidden="true"></span><span class="t">Message your coach</span><i class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i></button>
 
@@ -6048,6 +6130,7 @@ const IC = {
   camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
   cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   dumbbell:'<path d="M14.4 14.4 9.6 9.6"/><path d="M18.66 21.49a2 2 0 1 1-2.83-2.83l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.37-6.36a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.83 2.83z"/><path d="m21.5 21.5-1.4-1.4M3.9 3.9 2.5 2.5"/><path d="M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z"/>'
 };
 const ic = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || "") + '</svg>';
@@ -6161,11 +6244,102 @@ function askSheet(title, text, label, go){
   document.body.appendChild(b);
   try { b.querySelector('[data-act="close"]').focus({preventScroll: true}); } catch(e){}
 }
+function userInitials(){
+  const raw = String((me && me.name) || (plan && plan.profile && plan.profile.name) || (me && me.email) || "M").trim();
+  const parts = raw.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return raw.slice(0, 2).toUpperCase() || "M";
+}
+function profConnectedSummary(){
+  if (mode !== "account") return {names: [], label: "Sign in to link", ts: null, on: false};
+  const names = [], times = [];
+  if (garmin.connected){ names.push("Garmin"); if (garmin.last_push) times.push(garmin.last_push); }
+  if (isNativeIOS && hkState.connected){ names.push("Apple Health"); if (hkState.last_sync) times.push(hkState.last_sync); }
+  else if (!isNativeIOS && healthLink && healthLink.on){ names.push("Apple Health"); if (healthLink.last_used) times.push(healthLink.last_used); }
+  if (strava.connected){ names.push("Strava"); if (strava.last_sync) times.push(strava.last_sync); }
+  devices.filter(d => d.connected).forEach(d => { names.push(d.name); if (d.last_sync) times.push(d.last_sync); });
+  const ts = times.filter(Boolean).sort().pop() || null;
+  return {names, label: names.length ? names.slice(0, 2).join(" · ") : "Not linked", ts, on: names.length > 0};
+}
+function profileSheetHtml(){
+  const pr = plan ? plan.profile : {}, nm = (me && me.name) || pr.name || "";
+  const rn = plan && plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
+  const conn = profConnectedSummary();
+  const badge = founding ? '<span class="prof-fbadge">' + MARK + 'Founding Member #' + founding + '</span>'
+    : ent.tier === "paid" || ent.tier === "comp" ? '<span class="prof-fbadge">' + MARK + 'Mileset Pro</span>' : '';
+  const idBody = '<span class="prof-av">' + esc(userInitials()) + '</span><span class="prof-meta"><b id="prof-name">' + esc(nm || (mode === "sample" ? "Sample runner" : "Your plan")) + '</b>' +
+    '<span>' + esc(me && me.email ? me.email : mode === "sample" ? "Sample mode · nothing saved" : "Saved on this device") + '</span>' + badge + '</span>';
+  const idHtml = mode === "account"
+    ? '<button class="prof-id" type="button" data-act="profgo" data-scr="set-acct">' + idBody + '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>'
+    : '<div class="prof-id">' + idBody + '</div>';
+  const goalTitle = plan ? esc(HP.raceName(pr)) : "No plan yet";
+  const goalSub = plan && plan.raceDate
+    ? fmtD(plan.raceDate) + (rn >= 0 ? ' · ' + (rn === 0 ? 'Today' : rn + (rn === 1 ? ' day' : ' days')) : '')
+    : pr.lifts ? pr.lifts + (pr.lifts === 1 ? ' lift/wk' : ' lifts/wk') : 'Tap to adjust';
+  const connSub = conn.on
+    ? '<i class="prof-dot" aria-hidden="true"></i>' + (conn.ts ? 'Synced ' + esc(agoText(conn.ts)) : 'Connected')
+    : 'Tap to connect';
+  const snapHtml = '<div class="prof-snap">' +
+    '<button class="prof-snap-card goal" type="button" data-act="profgo" data-scr="set-train"><span class="prof-snap-k">' + (plan && plan.raceDate ? 'Goal race' : 'Goal') + D_CHEV + '</span><b>' + goalTitle + '</b><span class="prof-snap-sub">' + esc(goalSub) + '</span></button>' +
+    '<button class="prof-snap-card" type="button" data-act="profgo" data-scr="' + (mode === "account" ? "set-watch" : "set-train") + '"><span class="prof-snap-k">Connected' + D_CHEV + '</span><b>' + esc(conn.label) + '</b><span class="prof-snap-sub">' + connSub + '</span></button>' +
+    '</div>';
+  const rowBtn = (tone, icon, label, val, act, scrTo, danger, sub) => '<button class="prof-row' + (danger ? ' danger' : '') + '" type="button" data-act="' + act + '"' + (scrTo ? ' data-scr="' + scrTo + '"' : '') + '>' +
+    (icon ? '<span class="prof-ic ' + tone + '">' + ic(icon) + '</span>' : '') +
+    (sub ? '<span class="prof-lbl-w"><span class="prof-lbl">' + label + '</span><span class="prof-sub">' + sub + '</span></span>' : '<span class="prof-lbl">' + label + '</span>') +
+    (val ? '<span class="prof-val">' + val + '</span>' : '') +
+    (danger ? '' : '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>') + '</button>';
+  const notifVal = isNativeIOS
+    ? (iosPushOn() || iosNotif.workoutOn || iosNotif.mealOn ? 'On · ' + hr12(+String(uset.run_time || "07:00").slice(0, 2)) : 'Off')
+    : (pushState.on ? 'On' : 'Off');
+  const aiRow = mode === "account" && aiSt.available
+    ? '<div class="prof-row"><span class="prof-ic indigo">' + ic("spark") + '</span><span class="prof-lbl">AI Coach</span>' +
+      '<button class="prof-switch" type="button" role="switch" aria-checked="' + (aiSt.on ? "true" : "false") + '" aria-label="AI Coach" data-act="profai"><span class="prof-switch-track"><i></i></span></button></div>'
+    : '';
+  const proRow = mode === "account" && !founding && ent.tier === "free" && (isNativeIOS || ent.paywall)
+    ? '<div class="prof-list pro">' + rowBtn("red", "bolt", "Upgrade to Mileset Pro", "7-day trial", isNativeIOS ? "openpaywall" : "webupgrade") + '</div>' : '';
+  const bodyVal = pr.weight ? esc(uW(pr.weight)) : 'Set weight';
+  const thmLab = ({dark: "Dark", light: "Light", system: "System"})[themePref()] || "Dark";
+  const setRows = (mode === "account" ? rowBtn("crimson", "bell", "Notifications", esc(notifVal), "profgo", "set-notif") : '') +
+    aiRow +
+    rowBtn("teal", "gauge", "Units", uM() ? "Metric" : "Imperial", "profunits") +
+    rowBtn("slate", "moon", "Appearance", esc(thmLab), "proftheme") +
+    rowBtn("amber", "user", "Body &amp; goals", bodyVal, "profgo", "set-profile");
+  const moreRows = rowBtn("slate", "grid", "More &amp; tools", "", "profmore", "", false, "Workouts, crews, meals") +
+    rowBtn("slate", "gear", "All settings", "", "profgo", "settings") +
+    rowBtn("slate", "help", "Help &amp; FAQ", "", "profgo", "set-help");
+  const footHtml = mode === "account"
+    ? '<div class="prof-list">' + rowBtn("", "", "Sign out", "", "logout", "", true) + '</div>'
+    : mode === "sample"
+    ? '<div class="prof-list">' + rowBtn("red", "user", "Create a free account", "", "authsignup") + rowBtn("slate", "logout", "Log in", "", "authlogin") + '</div>'
+    : '<div class="prof-list">' + rowBtn("", "", "Start over", "", "reset", "", true) + '</div>';
+  return '<div class="prof-head"><div class="prof-grab" aria-hidden="true"></div><header class="prof-nav"><span class="prof-brand">' + MARK + '<span>Profile</span></span>' +
+    '<button class="prof-done" type="button" data-act="close" aria-label="Done"><span class="prof-done-pill">Done</span></button></header></div>' +
+    '<div class="prof-scroll">' + idHtml + snapHtml + proRow +
+    '<section class="prof-grp"><h3 class="prof-gh">Settings</h3><div class="prof-list">' + setRows + '</div></section>' +
+    '<section class="prof-grp"><h3 class="prof-gh">Support</h3><div class="prof-list">' + moreRows + '</div></section>' +
+    footHtml + '</div>';
+}
+function renderProfileSheet(){
+  const sh = $(".back:not(.out) .sheet.profsheet"); if (!sh) return;
+  const sc = sh.querySelector(".prof-scroll"), y = sc ? sc.scrollTop : 0;
+  sh.innerHTML = profileSheetHtml();
+  const sc2 = sh.querySelector(".prof-scroll"); if (sc2 && y) sc2.scrollTop = y;
+}
+function openProfileSheet(){
+  if (!plan) return;
+  if ($(".back:not(.out) .profsheet")) return;
+  if ($(".back:not(.out)")) closeMenu();
+  haptic("light");
+  const b = document.createElement("div"); b.className = "back profback"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet profsheet" role="dialog" aria-modal="true" aria-labelledby="prof-name">' + profileSheetHtml() + '</div>';
+  document.body.appendChild(b);
+  try { b.querySelector('[data-act="close"]').focus({preventScroll: true}); } catch(e){}
+}
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') +
-    (plan ? '<div class="hdr-act"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>' + betaBtn();
+    (plan ? '<div class="hdr-act"><button class="hdr-prof" type="button" data-act="profopen" aria-label="Profile and settings"><span>' + esc(userInitials()) + '</span></button></div>' : '') + '</header>' + betaBtn();
 }
 const WKEND = new WeakMap(), wkEnd = w => { let e = WKEND.get(w); if (!e || e[0] !== w.start){ e = [w.start, addDays(w.start, 6)]; WKEND.set(w, e); } return e[1]; };   // a week's last day, worked out once (speed, Dec 7)
 function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= wkEnd(w)); }
@@ -9216,6 +9390,7 @@ function render(){
   if ((tab === "activities" || scr) && app.querySelector(".amap[data-map]")) mountMaps();
   countUp(); fitEffort(); fitHs();
   if (fsh) foodSheetRender();   // the Food tab's add sheet follows the food state (photo read, barcode result, food added)
+  renderProfileSheet();
   app.querySelectorAll(".afilt").forEach(r => { const f = () => { r.classList.toggle("more", r.scrollWidth > r.clientWidth + 1); r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2); }; f(); r.onscroll = f; });
 }
 /* Today's stats row: a pace range that runs past the card (larger text, long times) moves to its own row. Re-checked whenever the row or one of its cells resizes (bigger text changes a cell, not the row). */
@@ -10104,7 +10279,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "288";
+const APP_VERSION = "289";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10520,8 +10695,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-17";
+const NEW_ID = "2026-12-19";
 const NEWS = [
+  ["user", "Profile sheet and easier More tab", "Tap your initials in the top right for your race, watch sync and quick settings, or tap More in the bottom bar for workouts, meal prep and crews.", "more", null, "2026-12-19"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
   ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-16.2"],
   ["heart", "Cardiac drift skips your warm-up", "On a run of 20 minutes or more, the Cardiac drift card now leaves out the first 5 minutes, so a low heart rate while you warm up doesn't look like drift. Open a run from Activities to see it.", "activities", null, "2026-12-16"],
@@ -11166,6 +11342,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && onb && !$("#onb[hid
 let _bgScrollY = null;
 function syncSheetLock(){
   const open = !!document.querySelector(".back:not(.out):not([data-gone])");
+  document.documentElement.classList.toggle("prof-sheet", !!document.querySelector(".back.profback:not(.out):not([data-gone])"));
   if (open && _bgScrollY === null){
     _bgScrollY = window.scrollY || 0;
     document.documentElement.classList.add("sheet-open");
@@ -12051,6 +12228,12 @@ document.addEventListener("click", ev => {
   if (act === "progm"){ progM = a.dataset.k; render(); return; }
   if (act === "theme"){ themeSet(a.dataset.v); render(); return; }
   if (act === "units"){ unitsSet(a.dataset.v); render(); return; }   // Dec 7: every screen redraws in the new units, no reload
+  if (act === "profopen"){ openProfileSheet(); return; }
+  if (act === "profgo"){ closeMenu(); if (a.dataset.scr) go(a.dataset.scr); return; }
+  if (act === "profmore"){ closeMenu(); setTab("more", true, true); return; }
+  if (act === "profai"){ if (mode === "account" && aiSt.available){ a.disabled = true; setAi(!aiSt.on).finally(() => { a.disabled = false; renderProfileSheet(); }); } return; }
+  if (act === "profunits"){ unitsSet(uM() ? "imperial" : "metric"); render(); return; }
+  if (act === "proftheme"){ const order = ["dark", "light", "system"]; const next = order[(order.indexOf(themePref()) + 1) % order.length]; themeSet(next); render(); return; }
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
   if (act === "gotab"){ setTab(a.dataset.tab, true); return; }
   if (act === "ringsopen"){ openRings(); return; }

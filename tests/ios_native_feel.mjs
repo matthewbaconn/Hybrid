@@ -125,8 +125,9 @@ try {
         await b.click(); await p.waitForTimeout(500);
         await look(p, `${tag} ${t}`);
       }
-      // Settings and its main pages, reached the way a member does (the menu button, then each row)
-      await p.click('[data-act="menu"]'); await p.waitForTimeout(500);
+      // Settings and its main pages, reached the way a member does (Profile sheet -> All settings, then each row)
+      await p.click('[data-act="profopen"]'); await p.waitForSelector('.sheet.profsheet [data-scr="settings"]');
+      await p.click('.sheet.profsheet [data-scr="settings"]'); await p.waitForTimeout(500);
       await look(p, `${tag} settings`);
       for (const path of [["set-watch"], ["set-acct"], ["set-acct", "set-account"], ["set-train"], ["set-help"]]){
         for (const s of path){ await p.click(`[data-scr="${s}"]`); await p.waitForTimeout(450); }

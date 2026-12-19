@@ -38,7 +38,8 @@ try {
   await p.evaluate(() => document.querySelector('[data-tab="plan"]').click()); await p.waitForTimeout(600);
   await p.evaluate(() => window.scrollTo(0, 0));
   // Plan, scrolled to its top: a week's day cards; send one message through the app (Copy is quietest: the calendar button)
-  await p.evaluate(() => document.querySelector('[data-act="menu"]').click()); await p.waitForTimeout(400);
+  await p.evaluate(() => document.querySelector('#tabbar [data-tab="more"]').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('[data-scr="settings"]').click()); await p.waitForTimeout(400);
   await p.evaluate(() => document.querySelector('[data-act=go][data-scr="set-notif"]').click()); await p.waitForTimeout(600);
   await p.evaluate(() => document.querySelector('[data-act="calics"]').click()); await p.waitForTimeout(300);
   const d = await covers();

@@ -36,6 +36,7 @@ const SHEETS = {
   whatsnew: {act: "wnopen"},
   editrun: {act: "aedit", id: "a-run"},
   share: {act: "ashare", id: "a-run"},
+  profile: {act: "profopen"},
 };
 const b = await chromium.launch(); const out = {};
 for (const theme of ["light", "dark"]) for (const [name, js] of Object.entries(SHEETS)) {

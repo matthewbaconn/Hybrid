@@ -181,7 +181,8 @@ try {
   // 6. an existing member who has trained: only from Settings
   { const {p, ctx, calls} = await open(me(runToday, {user: user(add(today, -60)), done: [add(today, -1) + "-0"]}));
     t(!(await p.$("#onb")), "an existing member who has trained doesn't get it on their own");
-    await p.click('[data-act="menu"][aria-label="Settings"]'); await p.waitForTimeout(600);
+    await p.click('#tabbar [data-tab="more"]'); await p.waitForTimeout(300);
+    await p.click('[data-scr="settings"]'); await p.waitForTimeout(600);
     t(/Setup guide/.test(await txt(p, ".scards")), "Settings has Setup guide");
     await p.click('[data-act="onbopen"]'); await p.waitForTimeout(500);
     t(await head(p) === "Log your first meal" && steps(calls).includes("flow open"), "Setup guide opens it on screen 1, the first meal (counted as opened from Settings)");
