@@ -70,6 +70,7 @@ first workout (below).
 - Training partner ask after the 3rd training day.
 - Day-7 question ("What almost made you quit?") with a tip card.
 - Fuel tile, morning weigh-in, Workouts, Weight and This week tiles.
+- Fuel, then train card (Dec 19): on Today, once food is logged today or yesterday and today's session is still open with nothing checked off in the last 2 days, one card opens the workout; Not now hides it for the day. In-app only, no AI, push or email (tests/food_to_workout.mjs).
 - Invite card (Bring 2 training partners) and Tomorrow preview.
 - After a synced workout, the Edit workout sheet opens once; What's new; notification ask.
 
