@@ -54,7 +54,7 @@ function measure(){
   }
   const boxes = [...document.querySelectorAll("#app .view .card, #app .view .scards, #app .view .srow, #app .view .slist")]
     .map(e => e.getBoundingClientRect()).filter(r => r.width > 100 && r.height > 0 && r.top < vh * 2 && r.bottom > 0);
-  const title = [...document.querySelectorAll("#app h1, #app .view h2")].find(e => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().top < vh);
+  const title = [...document.querySelectorAll("#app .ibar-lt")].find(e => !e.closest(".pane.off") && e.getBoundingClientRect().width > 0) || [...document.querySelectorAll("#app h1, #app .view h2")].find(e => !e.closest(".pane.off") && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().top < vh);
   const vp = document.querySelector('meta[name="viewport"]');
   return {viewport: vp ? vp.content : "", rootFs: parseFloat(getComputedStyle(document.documentElement).fontSize), bodyFs: parseFloat(getComputedStyle(document.body).fontSize),
     scrollW: document.documentElement.scrollWidth, textMedian: r1(med(sizes)), textMean: r1(sizes.reduce((a, b) => a + b, 0) / (sizes.length || 1)), texts: sizes.length,
@@ -78,7 +78,7 @@ for (const mode of MODES){
   await p.goto(ORIGIN + "/"); await p.waitForTimeout(1500);
   await p.evaluate(() => document.fonts && document.fonts.ready);
   for (const [name, tab] of SCREENS){
-    const opened = await p.evaluate(tab => { const e = tab ? document.querySelector('.tabbar [data-tab="' + tab + '"]') : document.querySelector('[data-act="menu"]'); if (!e) return false; e.click(); return true; }, tab);
+    const opened = await p.evaluate(tab => { const e = tab ? document.querySelector('.tabbar [data-tab="' + tab + '"]') : (document.querySelector('[data-act="tabmenu"]').click(), document.querySelector('#lpm [data-act="menu"]')); if (!e) return false; e.click(); return true; }, tab);
     if (!opened){ errors.push(mode + "/" + name + ": could not open the screen"); continue; }
     await p.waitForTimeout(700); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(250);
     got[mode + "/" + name] = await p.evaluate(measure);

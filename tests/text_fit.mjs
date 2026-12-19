@@ -195,7 +195,7 @@ async function member(view, theme){
   // each step is a tab, the menu, or a screen link; a screen is reached again by replaying its steps from the Today tab
   const step = (p, st) => p.evaluate(st => {
     const pick = sel => [...document.querySelectorAll(sel)].find(x => x.offsetParent) || document.querySelector(sel);
-    const e = st[0] === "tab" ? pick('[data-tab="' + st[1] + '"]') : st[0] === "menu" ? pick('[data-act="menu"]') : pick('[data-scr="' + st[1] + '"]');
+    const e = st[0] === "tab" ? pick('[data-tab="' + st[1] + '"]') : st[0] === "menu" ? (pick('[data-act="tabmenu"]').click(), pick('#lpm [data-act="menu"]')) : pick('[data-scr="' + st[1] + '"]');
     if (!e) return false; e.click(); return true; }, st);
   const links = () => p.evaluate(() => [...new Set([...document.querySelectorAll("[data-scr]")].filter(e => e.offsetParent || e.getClientRects().length).map(e => e.dataset.scr))]);
   const tabs = await p.evaluate(() => [...new Set([...document.querySelectorAll("[data-tab]")].map(e => e.dataset.tab))]);

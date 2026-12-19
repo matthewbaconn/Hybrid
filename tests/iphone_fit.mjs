@@ -62,7 +62,7 @@ for (const W of WIDTHS){
   await p.route(/workers\.dev|api\.milesetapp\.com|api\.hybrdrunning\.com/, r => { const u = new URL(r.request().url()); if (u.pathname === "/api/me") return r.fulfill({json: {...ME, features: {ask: true}, settings: {...ME.settings, ai: true}}}); return r.fulfill({json: {ok: true}}); });
   await p.goto(ORIGIN + "/"); await p.waitForTimeout(1500); await p.evaluate(() => document.fonts && document.fonts.ready);
   for (const [name, tab] of SCREENS){
-    const opened = await p.evaluate(tab => { const e = tab ? document.querySelector('.tabbar [data-tab="' + tab + '"]') : document.querySelector('[data-act="menu"]'); if (!e) return false; e.click(); return true; }, tab);
+    const opened = await p.evaluate(tab => { const e = tab ? document.querySelector('.tabbar [data-tab="' + tab + '"]') : (document.querySelector('[data-act="tabmenu"]').click(), document.querySelector('#lpm [data-act="menu"]')); if (!e) return false; e.click(); return true; }, tab);
     if (!opened){ console.log("FAIL " + W + "/" + name + ": could not open"); bad++; continue; }
     await p.keyboard.press("Escape"); await p.evaluate(() => document.querySelectorAll(".sheet .x, [data-act=\"close\"], [data-act=\"sheetx\"]").forEach(e => e.click())); await p.waitForTimeout(600); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200);
     const m = await p.evaluate(probe);

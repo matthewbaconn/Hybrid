@@ -27,7 +27,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, FOOD_AT } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
 const HP = globalThis.HP;
@@ -1372,7 +1372,7 @@ async function wahooHook(env, wahooUserId, workoutId, ctx){
 }
 
 /* ---------- each person's data, in their own time zone ---------- */
-const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true};
+const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true};
 function localNow(tz){
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"})
     .formatToParts(new Date()).map(p => [p.type, p.value]));
@@ -2009,6 +2009,11 @@ async function memberPush(env, userId, kind, msg, st, L){
   if (n <= 0) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(userId, "p:" + kind, L.date).run();   // no phone reached: not counted
   return n;
 }
+/* Dec 18: a members' email (the Friday email or another broadcast) went out in the last 18 hours: the optional pushes (lunch
+   nudge, stats line) skip that day, so nobody gets an email and an extra push on the same day */
+async function mailedToday(env){
+  try { return !!(await env.DB.prepare("SELECT 1 FROM mail_sent WHERE sent > 0 AND sent_at > ?").bind(new Date(Date.now() - 18 * 3600e3).toISOString()).first()); } catch(e){ return false; }
+}
 /* the 18:00 reminder time; EVENING_AT (HH:MM) is for tests only, like SYNC_WATCH_HOUR */
 const eveningAt = env => /^([01]\d|2[0-3]):[0-5]\d$/.test(env.EVENING_AT || "") ? env.EVENING_AT : EVENING_AT;
 /* the member's sign-up day (a day before it was never theirs to miss) */
@@ -2304,7 +2309,23 @@ async function cron(env, ctx){
             const firstToday = await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'p:first' AND day = ?").bind(id, L.date).first();
             const c = sun ? recapCopy(u.plan, u.acts, L.date, keys, st.units_pref, await joinedOf(env, id)) : firstToday ? null : eveningCopy(u.plan, u.acts, L.date, keys, st.units_pref);   // the first-workout nudge already named today's workout
             if (c) await memberPush(env, id, kind, sun ? {title: c.title, body: c.body, tag: c.tag, url: "./#training"} : {title: c.title, body: c.body, tag: c.tag, url: "./#today"}, st, L);
+            // Dec 18: nothing to remind (done, or a rest day): a real number from their own week instead, at most once a week,
+            // never on a day a member email went out
+            else if (!sun && st.n_stats !== false && !(await mailedToday(env)) && !(await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'p:stats' AND day > ?").bind(id, HP.addDays(L.date, -7)).first())){
+              const sl = statsLine(u.acts, L.date);
+              if (sl){ const n = await memberPush(env, id, "stats", {title: sl.title, body: sl.body, tag: "stats-" + L.date, url: "./#training"}, st, L); if (n > 0) await logEvent(env, "push_stats", true, "up " + sl.pct); }
+            }
           }
+        }
+      }
+      // Dec 18: 12:30 lunch photo nudge when nothing is logged today (plan days only, not before Day 1 or on time off, and not
+      // on a day a member email went out). Three ignored days in a row and it goes quiet until they log again.
+      if (st.n_food !== false && inWindow(L.hm, FOOD_AT) && await once(env, id, "food", L.date) && !(await mailedToday(env))){
+        const u = await U();
+        if (u && u.plan && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){
+          const d3 = HP.addDays(L.date, -3), n3 = await env.DB.prepare("SELECT COUNT(*) AS n FROM notif_log WHERE user_id = ? AND kind = 'p:food' AND day >= ? AND day < ?").bind(id, d3, L.date).first();
+          const f = foodNudge({eatenToday: u.eaten[L.date] !== undefined, foodNudges3d: (n3 && n3.n) || 0, eaten3d: Object.keys(u.eaten).some(d => d >= d3 && d < L.date)});
+          if (f) await memberPush(env, id, "food", {title: f.title, body: f.body, tag: "food-" + L.date, url: "./#food"}, st, L);
         }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
@@ -4164,7 +4185,7 @@ async function route(req, env, path, ctx){
     for (const k of ["morning", "bedtime", "run_time"]) if (/^([01]\d|2[0-3]):[0-5]\d$/.test(b[k] || "")) next[k] = b[k];
     if (b.lat === null){ delete next.lat; delete next.lon; }
     else if (Number.isFinite(+b.lat) && Number.isFinite(+b.lon) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lon) <= 180){ next.lat = Math.round(+b.lat * 100) / 100; next.lon = Math.round(+b.lon * 100) / 100; if (typeof b.place === "string") next.place = b.place.slice(0, 60); }
-    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap"]) if (typeof b[k] === "boolean") next[k] = b[k];
+    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats"]) if (typeof b[k] === "boolean") next[k] = b[k];
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;

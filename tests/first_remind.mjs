@@ -67,7 +67,7 @@ try {
     await buildFirstPlan(p);
     t(!!state.saved, "the first plan was saved");
     const s = await sheet(p), txt = s === "nask" ? await p.textContent(".nask") : "";
-    t(s === "nask" && /Want a nudge to train\?/.test(txt) && /At most 2 a day/.test(txt) && await p.$('.nask [data-act="naskyes"]') && await p.$('.nask [data-act="nasknot"]'),
+    t(s === "nask" && /Want a nudge to train\?/.test(txt) && /At most 3 a day/.test(txt) && await p.$('.nask [data-act="naskyes"]') && await p.$('.nask [data-act="nasknot"]'),
       "right after the first plan: 'Want a nudge to train?' (at most 2 a day) with Turn on and Not now (got: " + (s || "nothing") + ")");
     await p.click('.nask [data-act="nasknot"]'); await p.waitForTimeout(450);   // closeMenu fades the sheet out for 260 ms before removing it
     t(!(await sheet(p)), "Not now closes it");

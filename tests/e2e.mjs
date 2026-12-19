@@ -109,13 +109,13 @@ page.on("console", m => {
 const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", fullPage: !screen});   // screen = just what the phone shows (for things pinned to the bottom)
 // Dec 8: More lives in the header (•••), which a tab's own open screen covers with its Back bar (the tab keeps that screen,
 // Mobile 4). A member taps Back first, so the test does too, instead of waiting 30 s for a button that isn't there.
-const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('.hdr-act [data-tab="more"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
-const tab = async t => { if (t === "more") await toMore(); await page.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
+const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('.hdr-act [data-act="tabmenu"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
+const tab = async t => { if (t === "more") await toMore(); if (t === "more") await page.click('[data-act="tabmenu"]'); await page.click((t === "more" ? '#lpm' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
 const open = async sc => { if (!(await page.$('[data-scr="' + sc + '"]'))) await tab(sc === "fuel" ? "more" : "today");   // build 11 (F-01): Today's Food card opens the Food tab; Food targets is reached from More
   await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
-const settings = async () => { if (!(await page.$('[data-act="menu"]:visible'))) await tab("today");   // build 11: Food targets is opened from More, whose header has no gear
-  await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
+const settings = async () => { if (!(await page.$('[data-act="tabmenu"]:visible'))) await tab("today");   // build 11: Food targets is opened from More, whose header has no gear
+  await page.click('[data-act="tabmenu"]'); await page.click('#lpm [data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
 const noOverflow = async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) throw new Error("page is " + w + " px wide at 390 (sideways scroll)"); };
 const email = "e2e-" + Date.now() + "@example.com", pass = "nightly-check-" + Math.random().toString(36).slice(2, 8);
 
@@ -908,30 +908,25 @@ await check("Mobile 4: each tab keeps its screen, week and scroll when you switc
   await tab("today"); await settleNav(); await tab("more"); await settleNav();
   const h = await page.$eval(".scrbar h1", e => e.textContent).catch(() => ""); if (!h) out.push("More forgot its open screen (FAQ)");
   // More lives in the header (•••), which a full screen covers with its own Back bar (Dec 6, Food tab): there, Back is the way to More's top
-  if (await page.isVisible('.hdr-act [data-tab="more"]')){ await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen"); }
+  if (await page.isVisible('.hdr-act [data-act="tabmenu"]')){ await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen"); }
   else { await back(); await settleNav(); if (await page.$(".scrbar") || !(await page.$('[data-scr="faq"]'))) out.push("Back from the kept FAQ did not land on More"); }
   await tab("today"); await settleNav();
   if (out.length) throw new Error(out.join("; ")); return "Plan kept " + w1.slice(0, 22) + " at " + y1 + "px · More kept FAQ · re-tap goes to the top";
 });
-await check("Mobile 5: the Mileset logo is whole, white and never covered", async () => {
+await check("Mobile 5: the top bar sits under the status bar and its … button is whole and never covered", async () => {
   await tab("today"); await settleNav(); await page.evaluate(() => window.scrollTo(0, 0));
-  const r = await page.evaluate(() => { const out = [], top = document.querySelector(".wrap > .top"), m = top && top.querySelector(".logo.hdr svg.mark"), w = top && top.querySelector(".brand .word");
-    if (!m || !w) return ["header logo missing"];
-    const mr = m.getBoundingClientRect(), wr = w.getBoundingClientRect(), tr = top.getBoundingClientRect(), cs = getComputedStyle(m);
-    if (mr.height < 24 || mr.width < 6) out.push("bolt is " + Math.round(mr.width) + "x" + Math.round(mr.height) + " px");
-    if (mr.top < tr.top - 1 || mr.bottom > tr.bottom + 1) out.push("bolt sticks out of the header");
-    // Nov 20, 7:15pm: the header sat right under the iPhone status bar. Its top padding is the safe area PLUS room.
-    const pt = parseFloat(getComputedStyle(top).paddingTop);
-    const rule = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch(e){ return []; } })
-      .filter(r => r.selectorText === ".wrap > .top" && /padding/.test(r.cssText)).map(r => r.cssText).pop() || "";   // env() in a shorthand has no longhand value
-    if (pt < 12) out.push("header has only " + pt + "px above the logo");
-    if (!/calc\(env\(safe-area-inset-top[^)]*\) \+ 1\dpx\)/.test(rule)) out.push("header top padding isn't the safe area plus room (" + rule.slice(0, 120) + ")");
-    if (cs.filter !== "none" || +cs.opacity < 1 || cs.color !== "rgb(255, 255, 255)") out.push("bolt is dimmed (" + cs.filter + ", " + cs.opacity + ", " + cs.color + ")");
-    if (w.scrollWidth > w.clientWidth + 1) out.push("MILESET is cut off");
-    for (const o of top.querySelectorAll(".pill, .getapp, .iconbtn, .hdr-act button")){ const r = o.getBoundingClientRect(); if (r.width && r.left < wr.right - 1 && r.right > mr.left) out.push("\"" + o.textContent.trim() + "\" sits on top of the logo"); }
-    const at = document.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2); if (!at || !at.closest(".brand")) out.push("something covers the bolt");
+  const r = await page.evaluate(() => { const out = [], bar = [...document.querySelectorAll("#app header.ibar-tab")].find(e => !e.closest(".pane.off")), m = bar && bar.querySelector(".ibar-more");
+    if (!bar || !m) return ["top bar or its … button missing"];
+    const br = bar.getBoundingClientRect(), mr = m.getBoundingClientRect();
+    // Nov 20, 7:15pm: the header sat right under the iPhone status bar. The bar's buttons start below the safe area.
+    const pt = parseFloat(getComputedStyle(bar).paddingTop), safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat") || "0");
+    if (getComputedStyle(bar).position !== "sticky") out.push("the bar doesn't stay at the top (" + getComputedStyle(bar).position + ")");
+    if (mr.top < br.top + pt - 1) out.push("the … button reaches into the status bar");
+    if (mr.width < 44 || mr.height < 44) out.push("the … button is " + Math.round(mr.width) + "x" + Math.round(mr.height) + " px");
+    if (mr.right > innerWidth || mr.left < 0) out.push("the … button is off screen");
+    const at = document.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2); if (!at || !at.closest(".ibar-more")) out.push("something covers the … button");
     return out; });
-  if (r.length) throw new Error(r.join("; ")); return "bolt whole, white, clear of the pill and buttons";
+  if (r.length) throw new Error(r.join("; ")); return "bar under the status bar, … button whole and clear";
 });
 await check("Mobile 6: Back stays on screen while you scroll, and the phone's own Back closes the screen", async () => {
   /* Nov 22 (Matthew: "swiping back, its like glitching and showing different screens"): this check used to press the phone's
@@ -975,8 +970,8 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   try {
     const ap = await actx.newPage(), atab = async t => {
       // More is the header's ••• (Dec 6, Food tab): an open screen covers it with its own Back bar, so a member goes Back to reach it
-      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('.hdr-act [data-tab="more"]')) && await ap.$('.scrbar [data-act="back"]'); i++){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); }
-      await ap.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
+      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('.hdr-act [data-act="tabmenu"]')) && await ap.$('.scrbar [data-act="back"]'); i++){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); }
+      if (t === "more") await ap.click('[data-act="tabmenu"]'); await ap.click((t === "more" ? '#lpm' : '#tabbar') + ' [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});
     await atab("more"); await settle(ap); await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await settle(ap);
     await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
@@ -995,7 +990,7 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
     await atab("today"); await atab("more"); await settle(ap); if (await ap.$('.scrbar [data-act="back"]')){ while (await ap.$('.scrbar [data-act="back"]')){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); } }
     await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await atab("today"); await atab("more");
     // the kept FAQ covers the header's More (•••) with its own Back bar (Dec 6, Food tab), so the second More tap is that Back
-    if (await ap.isVisible('.hdr-act [data-tab="more"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(400); }
+    if (await ap.isVisible('.hdr-act [data-act="tabmenu"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(400); }
     await atab("today"); await ap.waitForTimeout(500);
     if (!(await ap.isVisible("#tabbar"))) out.push("quick tab switches with a screen open walked out of the app (" + ap.url() + ")");
   } finally { await actx.close().catch(() => {}); }
