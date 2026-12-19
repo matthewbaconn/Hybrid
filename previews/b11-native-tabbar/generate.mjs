@@ -1,4 +1,4 @@
-// Generates iPhone simulator preview screenshots (Playwright WebKit, 393x852 @2x) of 3 native iOS tab bar options
+// Generates iPhone simulator preview screenshots (Playwright WebKit, 393x852 @2x) of the Liquid Glass tab bar (the option Matthew picked; options A and B removed)
 // against claude/build11-final (fallback: current workspace). Preview-only: modifies zero app files.
 // Run: node previews/b11-native-tabbar/generate.mjs
 import http from "node:http";
@@ -171,53 +171,6 @@ function variantCSS(opt){
     .tabbar .tb-badge{position:absolute;top:2px;right:calc(50% - 21px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#D92D36;color:#fff;font:700 11px/17px -apple-system,"SF Pro Text",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 1.5px rgba(10,11,15,.9)}
     html[data-theme="light"] .tabbar .tb-badge{background:#B81D24;box-shadow:0 0 0 1.5px rgba(255,255,255,.95)}
   `;
-  if (opt === "a"){
-    return common + `
-      /* Option A: Standard Native iOS Tab Bar (edge-to-edge UITabBar with system blur) */
-      :root{--tb-cut:#16171D}
-      html[data-theme="light"]{--tb-cut:#F8F6F6}
-      .sim-scrim{display:none!important}
-      .tabbar{left:0!important;right:0!important;bottom:0!important;height:83px!important;padding:6px 4px 30px!important;gap:0!important;
-        border-radius:0!important;border:0!important;border-top:.5px solid rgba(255,255,255,.16)!important;
-        background:rgba(18,19,24,.95)!important;-webkit-backdrop-filter:blur(28px) saturate(1.85)!important;backdrop-filter:blur(28px) saturate(1.85)!important;
-        box-shadow:none!important;align-items:start!important}
-      .tabbar .tb-lens{display:none!important}
-      .tabbar button{min-height:46px!important;padding:3px 0!important;gap:3px!important;border-radius:0!important;color:rgba(235,235,245,.58)!important}
-      .tabbar button .ic{width:23px!important;height:23px!important}
-      .tabbar .tb-today .ic.mark{width:13px!important;height:24px!important;margin:-1px 0!important}
-      .tabbar button span{font:600 10.5px/1.1 -apple-system,"SF Pro Text",system-ui,sans-serif!important;letter-spacing:0!important}
-      .tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span{color:#E05258!important}
-      .tabbar .tb-badge{top:0;right:calc(50% - 20px)}
-      html[data-theme="light"] .tabbar{background:rgba(249,246,246,.95)!important;border-top:.5px solid rgba(60,60,67,.18)!important;box-shadow:none!important}
-      html[data-theme="light"] .tabbar button,html[data-theme="light"] .tabbar .tb-today:not([aria-current]){color:rgba(60,60,67,.64)!important}
-      html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span{color:#A11D23!important}
-      .askbar{bottom:93px!important;left:22px!important;right:22px!important}
-    `;
-  }
-  if (opt === "b"){
-    return common + `
-      /* Option B: Floating Pill Tab Bar (native frosted glass capsule + Mileset red active pill) */
-      :root{--tb-cut:#A81D24}
-      .tabbar{left:14px!important;right:14px!important;bottom:28px!important;height:64px!important;padding:5px!important;gap:2px!important;
-        border-radius:32px!important;border:0!important;
-        background:rgba(22,20,24,.92)!important;-webkit-backdrop-filter:blur(28px) saturate(1.85)!important;backdrop-filter:blur(28px) saturate(1.85)!important;
-        box-shadow:inset 0 0 0 .5px rgba(255,255,255,.15),inset 0 1px 0 rgba(255,255,255,.10),0 14px 32px rgba(0,0,0,.52)!important}
-      .tabbar button{min-height:54px!important;padding:6px 0!important;gap:3px!important;border-radius:26px!important;color:rgba(235,235,245,.66)!important}
-      .tabbar button .ic{width:22px!important;height:22px!important}
-      .tabbar .tb-today .ic.mark{width:13px!important;height:24px!important;margin:-1px 0!important}
-      .tabbar button span{font:600 10.5px/1.1 -apple-system,"SF Pro Text",system-ui,sans-serif!important}
-      .tabbar .tb-lens{top:5px!important;height:54px!important;border-radius:26px!important;opacity:1!important;
-        background:linear-gradient(160deg,#C93B42,#800000)!important;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 .5px rgba(255,170,170,.28),0 4px 14px rgba(128,0,0,.45)!important}
-      .tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span{color:#fff!important}
-      html[data-theme="light"] .tabbar{background:rgba(255,255,255,.94)!important;
-        box-shadow:inset 0 0 0 .5px rgba(0,0,0,.09),inset 0 1px 0 rgba(255,255,255,.98),0 12px 30px rgba(20,16,24,.16)!important}
-      html[data-theme="light"] .tabbar button,html[data-theme="light"] .tabbar .tb-today:not([aria-current]){color:rgba(60,60,67,.74)!important}
-      html[data-theme="light"] .tabbar .tb-lens{background:linear-gradient(160deg,#CF4248,#9A151B)!important;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 4px 14px rgba(161,29,35,.32)!important}
-      .askbar{bottom:102px!important;left:28px!important;right:28px!important}
-    `;
-  }
   // Option C: iOS 26 Liquid Glass Tab Bar
   return common + `
     /* Option C: iOS 26 Liquid Glass Tab Bar (translucent refractive glass capsule + luminous tinted lens) */
@@ -342,7 +295,7 @@ async function renderShot(browser, {opt, theme, tab, badge}){
       }
     });
 
-    // Position the sliding lens under the active button for options B and C
+    // Position the sliding lens under the active button 
     const activeBtn = bar.querySelector(`button[data-tab="${activeTab}"]`);
     const lens = bar.querySelector(".tb-lens");
     if (activeBtn && lens){
@@ -362,60 +315,13 @@ async function renderShot(browser, {opt, theme, tab, badge}){
   return filePath;
 }
 
-async function renderComparison(browser, theme){
-  const items = [
-    {opt: "a", title: "Option A — Standard iOS Tab Bar", sub: "Edge-to-edge native UITabBar with blur + Mileset red active tint", file: `option-a-today-${theme}.png`},
-    {opt: "b", title: "Option B — Floating Pill Bar", sub: "Frosted capsule above home bar + solid Mileset red active pill", file: `option-b-today-${theme}.png`},
-    {opt: "c", title: "Option C — iOS 26 Liquid Glass", sub: "Translucent glass capsule + luminous Mileset red glass lens", file: `option-c-today-${theme}.png`}
-  ];
-  const cards = items.map(it => {
-    const b64 = fs.readFileSync(path.join(OUT, it.file)).toString("base64");
-    return `<div class="card">
-      <div class="head"><span class="badge">${it.opt.toUpperCase()}</span><div><b>${it.title}</b><small>${it.sub}</small></div></div>
-      <div class="phone"><img src="data:image/png;base64,${b64}" alt="${it.title}"></div>
-    </div>`;
-  }).join("");
-
-  const isLight = theme === "light";
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-    *{box-sizing:border-box}
-    body{margin:0;padding:28px 32px;background:${isLight ? "#ECE7E7" : "#07080B"};color:${isLight ? "#141418" : "#F5F6FA"};font-family:-apple-system,"SF Pro Display",system-ui,sans-serif}
-    .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px}
-    .top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
-    .top span{font-size:13px;color:${isLight ? "#5F5659" : "#9CA3B4"}}
-    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:start}
-    .card{background:${isLight ? "#FFFFFF" : "#13151B"};border:1px solid ${isLight ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.09)"};border-radius:20px;padding:16px}
-    .head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
-    .badge{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:#800000;color:#fff;font-weight:800;font-size:14px}
-    .head b{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}
-    .head small{display:block;font-size:12px;color:${isLight ? "#5F5659" : "#9CA3B4"};margin-top:2px;line-height:1.3}
-    .phone{border-radius:36px;overflow:hidden;border:6px solid ${isLight ? "#1E1F26" : "#252832"};box-shadow:0 16px 38px rgba(0,0,0,${isLight ? ".16" : ".55"});background:${isLight ? "#F0E4E4" : "#0A0B0F"}}
-    .phone img{display:block;width:100%;height:auto}
-  </style></head><body>
-    <div class="top"><h1>Mileset Native iOS Tab Bar — Pick A, B, or C (${isLight ? "Light" : "Dark"})</h1><span>iPhone 15 · 393×852 · Mocked test member</span></div>
-    <div class="grid">${cards}</div>
-  </body></html>`;
-
-  const ctx = await browser.newContext({viewport: {width: 1280, height: 930}, deviceScaleFactor: 2});
-  const p = await ctx.newPage();
-  await p.setContent(html, {waitUntil: "load"});
-  await p.waitForTimeout(200);
-  const outPath = path.join(OUT, `compare-${theme}.png`);
-  await p.screenshot({path: outPath, fullPage: true});
-  await ctx.close();
-  return outPath;
-}
-
 const browser = await webkit.launch();
 const saved = [];
 try {
-  for (const opt of ["a", "b", "c"]){
-    saved.push(await renderShot(browser, {opt, theme: "dark", tab: "today", badge: false}));
-    saved.push(await renderShot(browser, {opt, theme: "light", tab: "today", badge: false}));
-    saved.push(await renderShot(browser, {opt, theme: "dark", tab: "food", badge: true}));
-  }
-  saved.push(await renderComparison(browser, "dark"));
-  saved.push(await renderComparison(browser, "light"));
+  const opt = "c";
+  saved.push(await renderShot(browser, {opt, theme: "dark", tab: "today", badge: false}));
+  saved.push(await renderShot(browser, {opt, theme: "light", tab: "today", badge: false}));
+  saved.push(await renderShot(browser, {opt, theme: "dark", tab: "food", badge: true}));
 } finally {
   await browser.close();
   srv.close();
