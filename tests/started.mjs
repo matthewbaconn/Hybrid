@@ -28,7 +28,7 @@ const BOX = "c".repeat(64), IV = "AAAAAAAAAAAAAAAA", CT = "Q2lwaGVydGV4dC1zdGFuZ
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "started-test-123", name, agree: true})}); return (await r.json()).token; };
+  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "Started-test-123!", name, agree: true})}); return (await r.json()).token; };
   const t0 = Date.now(), tok = {};
   tok.Owner = await signup("owner-" + t0 + "@st.test", "Owner");   // oldest real account = the owner, never counted
   tok.Nothing = await signup("nothing-" + t0 + "@st.test", "Nothing");
