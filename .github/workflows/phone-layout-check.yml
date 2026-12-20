@@ -1,0 +1,38 @@
+name: Phone layout check
+
+# Automated iPhone layout check on every PR and in the nightly audit.
+# Tests every main screen and sheet at 375x667 and 393x852 in light and dark mode,
+# fills inputs with realistic max-length values, simulates opening the keyboard,
+# and uploads screenshots of every screen as a CI artifact.
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  phone-layout:
+    name: phone-layout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
+      - name: Run phone layout check
+        run: node tests/phone_layout_check.mjs
+      - name: Save phone layout screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-layout-screenshots
+          path: e2e-shots/phone-layout
+          retention-days: 7
