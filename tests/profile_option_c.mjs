@@ -42,7 +42,6 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
 const tap = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, sel);
 
 for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
-  if (mode === "ios" && theme === "light" && !SHOTS) continue;
   const ctx = await b.newContext(VIEW);
   await ctx.clock.setFixedTime(new Date(NOW));
   await ctx.addInitScript(([native, theme]) => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now()));
@@ -54,9 +53,11 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
   await p.route(/fonts\.gstatic|tile\.openstreetmap|open-meteo|posthog|connect\.facebook\.net|googletagmanager/, r => r.abort());
   await p.route(/workers\.dev|api\.milesetapp\.com|api\.hybrdrunning\.com/, r => { const u = new URL(r.request().url());
     if (u.pathname === "/api/me") return r.fulfill({json: ME}); return r.fulfill({json: {ok: true}}); });
-  await p.goto(ORIGIN + "/"); await p.waitForTimeout(1500);
+  await p.goto(ORIGIN + "/");
+  await p.waitForSelector("#tabbar:not([hidden])");
+  await p.waitForSelector("#splash", {state: "hidden", timeout: 15000});
   await p.evaluate(() => document.fonts && document.fonts.ready);
-  const shoot = mode === "web" || theme === "dark";   // iPhone app pictures: dark only, plus light on the web
+  const shoot = Boolean(SHOTS);
   if (shoot) await shot(p, "today-" + (mode === "ios" ? "ios-" : "") + theme);
 
   if (!BEFORE){
@@ -75,7 +76,7 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
     check(top.inHead && top.right >= 12, tag + ": profile button sits inside the page margin on the title row (" + top.right + "px)");
 
     // the sheet
-    await tap(p, '[data-act="profile"]'); await p.waitForTimeout(650);
+    await p.locator('[data-act="profile"]').click(); await p.waitForTimeout(650);
     const sh = await p.evaluate(() => {
       const s = document.querySelector(".pfs"); if (!s) return null;
       const rows = [...s.querySelectorAll(".pf-row")], txt = s.textContent;
@@ -119,6 +120,19 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
     await tap(p, '.pfs .pf-tile[data-pf="watch"]'); await p.waitForTimeout(700);
     check(await p.evaluate(() => !document.querySelector(".pfs") && /Devices|watch/i.test((document.querySelector(".scrbar") || {}).textContent || "")), tag + ": Connected tile opens Devices and apps");
     await p.evaluate(() => { const e = document.querySelector('[data-act="back"]'); e && e.click(); }); await p.waitForTimeout(600);
+
+    // The More route must be reached through the visible profile entry point,
+    // including from the other tabs (never only by editing the URL).
+    for (const tab of ["plan", "food", "training", "activities"]){
+      await p.locator('#tabbar [data-tab="' + tab + '"]').click();
+      await p.waitForTimeout(400);
+      const button = p.locator('header.top [data-act="profile"]');
+      check(await button.count() === 1 && await button.isVisible(), tag + ": profile button on " + tab);
+    }
+    await p.locator('header.top [data-act="profile"]').click();
+    await p.locator('.pfs .pf-row').filter({hasText: /^More/}).click();
+    await p.waitForTimeout(650);
+    check(await p.evaluate(() => !document.querySelector(".pfs") && /More/.test(document.querySelector(".dhead")?.textContent || document.querySelector(".view h1")?.textContent || document.querySelector(".view")?.textContent || "")), tag + ": More opens from the profile");
   }
 
   // More and Settings pictures
