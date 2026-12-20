@@ -126,7 +126,7 @@ async function snap(p, file, full = false, inApp = false) {
   if (!inApp) t(!bolt, "no bare bolt mark on " + file);   // the app's own header (Today) is not part of this change
   const small = await p.evaluate(() => Array.from(document.querySelectorAll("#app button:not([disabled]):not(.inl):not(.wh-o), #app a")).filter(b => {
     const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
-    return r.width > 0 && r.height > 0 && r.height < 32 && cs.visibility !== "hidden" && !b.closest(".ob-dimmed, .ob-wh, .ob-terms, .pw-chk, label");
+    return r.width > 0 && r.height > 0 && r.height < 32 && cs.visibility !== "hidden" && !b.closest(".ob-dimmed, .ob-wh, .ob-terms, .pw-chk, label, .hfirst");   // .hfirst: Today's Day 1 line has an inline "See the workout" text link (not part of this change; shows only on days the plan starts with a session, so the check failed on Sundays in CI)
   }).map(b => (b.textContent || b.getAttribute("aria-label") || "").trim().slice(0, 30)));
   t(small.length === 0, "tap targets are big enough on " + file, small.join(" | "));
 }
