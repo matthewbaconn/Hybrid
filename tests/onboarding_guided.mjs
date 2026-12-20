@@ -288,6 +288,31 @@ try {
   await li.p.waitForSelector("#authform");
   t(/Welcome back/.test(await li.p.innerText("#authform")), "I already have an account opens the log-in form");
   await snap(li.p, "14-log-in.jpg");
+
+  // A slow Founding response must update only the promo, never replace a live form.
+  let releaseFounding;
+  const foundingPending = new Promise(resolve => { releaseFounding = resolve; });
+  await li.p.route("**/api/founding", async r => {
+    await foundingPending;
+    await r.fulfill({ json: { left: 42 } });
+  });
+  await li.p.click('#authform [data-act="authsignup"]');
+  await li.p.fill("#a-name", "Casey");
+  await li.p.fill("#a-email", "casey@example.com");
+  await li.p.fill("#a-pass", "Mileset-Runner-11!");
+  await li.p.click('[data-act="heardpick"][data-v="other"]');
+  await li.p.check("#a-agree");
+  await li.p.focus("#a-pass");
+  releaseFounding();
+  await li.p.waitForSelector(".fline >> text=42 left");
+  t(await li.p.inputValue("#a-name") === "Casey" &&
+    await li.p.inputValue("#a-email") === "casey@example.com" &&
+    await li.p.inputValue("#a-pass") === "Mileset-Runner-11!" &&
+    await li.p.isChecked("#a-agree") &&
+    await li.p.getAttribute('[data-act="heardpick"][data-v="other"]', "aria-pressed") === "true" &&
+    await li.p.locator("#pw-str li.met").count() === 3 &&
+    await li.p.evaluate(() => document.activeElement.id === "a-pass"),
+    "late Founding count preserves the signup form, selections, checklist and focus");
   await li.ctx.close();
 
   // password reset: the same rules and checklist (light mode), and the light welcome
