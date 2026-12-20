@@ -26,7 +26,7 @@ jobs:
           deleted=0
           email="test-$(date +%s)-$RANDOM@example.com"
           TOKEN=""
-          [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/api/signup" -H "Origin: $ORIGIN" -H "Content-Type: application/json" -d "{\"email\":\"no-agree-$RANDOM@example.com\",\"password\":\"Smoke-test-123!\"}")" = 400 ] || { echo "::error::sign-up without agreeing to the terms was accepted"; exit 1; }
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/api/signup" -H "Origin: $ORIGIN" -H "Content-Type: application/json" -d "{\"email\":\"no-agree-$RANDOM@example.com\",\"password\":\"smoke-test-123\"}")" = 400 ] || { echo "::error::sign-up without agreeing to the terms was accepted"; exit 1; }
           r=$(call POST /api/signup "{\"email\":\"$email\",\"password\":\"Smoke-test-123!\",\"name\":\"Test\",\"agree\":true}")
           TOKEN=$(echo "$r" | jq -r .token); [ "$TOKEN" != "null" ] || { echo "::error::signup failed: $r"; exit 1; }
           echo "signup ok"
@@ -86,6 +86,6 @@ jobs:
             echo "::notice::Connect Strava is on."
           fi
           call DELETE /api/account | jq -e .ok > /dev/null && deleted=1
-          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/api/login" -H "Origin: $ORIGIN" -H "Content-Type: application/json" -d "{\"email\":\"$email\",\"password\":\"Smoke-test-123!\"}")
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/api/login" -H "Origin: $ORIGIN" -H "Content-Type: application/json" -d "{\"email\":\"$email\",\"password\":\"smoke-test-123\"}")
           [ "$code" = 401 ] || { echo "::error::account not deleted ($code)"; exit 1; }
           echo "::notice::All checks passed: sign-up, AI typed meal, AI photo, food, check-in, weigh-in, Apple Health link, workout, delete."
