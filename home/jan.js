@@ -27,8 +27,8 @@
     var cta = document.querySelector("section.cta");
     if (cta){
       var cs = document.createElement("style");
-      cs.textContent = ".cta .jan-cta{margin:14px 0 0;font-size:14.5px;line-height:1.5;color:#ffe3e4}" +
-        ".cta .jan-cta a{color:#fff;font-weight:700;text-decoration:underline;text-decoration-color:rgba(255,255,255,.55);text-underline-offset:3px;white-space:nowrap}.cta .jan-cta a:hover{text-decoration-color:#fff}";
+      cs.textContent = ".cta .jan-cta{margin:14px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}" +
+        ".cta .jan-cta a{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;white-space:nowrap}.cta .jan-cta a:hover{color:var(--accent)}";
       document.head.appendChild(cs);
       var cp = document.createElement("p"), ca = document.createElement("a"), cr = null;
       try { cr = localStorage.getItem("ms-ref"); } catch(e){}
