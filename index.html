@@ -1270,7 +1270,7 @@ html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;bord
    one big red visual with his own day on it (today's session, fuel and recovery), a short headline, two plans side by side with the
    yearly one picked, the trial reminder, one big button, and Apple's full subscription terms underneath. Prices and the trial still
    come only from the App Store (Dec 11 fix). It rises like an iPhone sheet: a soft spring, then the content settles in. */
-.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased;animation:pw-up .52s cubic-bezier(.32,.72,0,1) both}
+.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased;animation:pw-up .52s cubic-bezier(.32,.72,0,1) both}
 .sheet.paywall.pw-first > *{animation:pw-in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 45ms + 120ms)}
 @keyframes pw-up{from{transform:translateY(100%)}to{transform:none}} @keyframes pw-in{from{opacity:0;transform:translateY(10px)}}
 /* the creator gift month sheet and the web upgrade sheet keep the plain header */
@@ -1494,7 +1494,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 /* ===== Dec 5: the Today redesign (Matthew approved the iOS inset-grouped mockup). Matte surfaces, hairlines, grey sentence-case headers, red only on the hero tint, I did it, Save, progress fills, the active tab and send. Everything is scoped to .tdy, plus the shared tab bar and coach bar. ===== */
 .view > .tdy{padding-inline:0!important}
 .wrap:has(.tdy){gap:0}
-.tdy{--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-red2:#A52F35;--d-tint:#E8545A;--d-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;font-family:var(--d-font);font-size:0.9375rem;line-height:1.25rem;color:var(--ink);display:block;-webkit-font-smoothing:antialiased}
+.tdy{--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-red2:#A52F35;--d-tint:#E8545A;--d-font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-family:var(--d-font);font-size:0.9375rem;line-height:1.25rem;color:var(--ink);display:block;-webkit-font-smoothing:antialiased}
 .view:has(.tdy){grid-template-columns:minmax(0,1fr)} .tdy{min-width:0;max-width:100%} .tdy .dhead h1{min-width:0;max-width:100%} .tdy .dhead .dtxt{min-width:min(100%,7.25rem);max-width:100%}
 .tdy .dcol{min-width:0}
 .tdy button{font:inherit}
@@ -2233,7 +2233,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 /* Profile option C (Dec 19): the initials button and the Profile page sheet. Colours come only from the app's variables,
    so Light and Dark follow the theme; type, insets and 44pt rows follow iOS grouped lists. */
 .pfav{border:0;background:none;padding:0;width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pfav > span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,var(--accent-2),var(--d-red));color:#fff;font:600 0.8125rem/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;letter-spacing:.02em;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22);transition:transform .2s cubic-bezier(.32,.72,0,1)}
+.pfav > span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,var(--accent-2),var(--d-red));color:#fff;font:600 0.8125rem/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.02em;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22);transition:transform .2s cubic-bezier(.32,.72,0,1)}
 .pfav > span .ic{width:18px;height:18px;stroke-width:1.9}
 .hdr-act .pfav,.pfav:active{background:none;transform:none;opacity:1}
 .pfav:active > span{transform:scale(.92)}
@@ -2242,11 +2242,12 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .tdy .dhead.pfc .pf-ttl{align-self:flex-start;margin:12px -6px 0 0}
 .tdy .dhead.pfc .pf-ttl > span{width:40px;height:40px;font-size:0.9375rem}
 .tdy .dhead.pfc .dquick{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:2px 0 0;align-self:auto}
-.tdy .dhead.pfc .dqt{width:auto;min-width:0;min-height:56px;flex-direction:row;justify-content:flex-start;gap:10px;padding:10px 14px;border-radius:14px}
-.tdy .dhead.pfc .dqt .lab{font-size:0.9375rem;line-height:1.25rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tdy .dhead.pfc .dqt{width:auto;min-width:0;min-height:56px;flex-direction:row;justify-content:flex-start;gap:10px;padding:10px 12px;border-radius:14px}
+.tdy .dhead.pfc .dqt .lab{font-size:0.9375rem;line-height:1.25rem;min-width:0;white-space:nowrap;text-align:left}
+@media (max-width:360px){.tdy .dhead.pfc .dquick{gap:8px}.tdy .dhead.pfc .dqt{gap:8px;padding:10px}.tdy .dhead.pfc .dqt .lab{font-size:0.875rem}}
 @media (min-width:1024px){.tdy .dhead.pfc .dquick{padding-right:calc(50% + 12px)}}   /* its own row, under the countdown in the left half */
 .sheet.pfs{background:var(--bg);border:0;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px));gap:0;max-height:calc(100dvh - 10px - env(safe-area-inset-top,0px));
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;font-size:1.0625rem;line-height:1.375rem;letter-spacing:-.01em;color:var(--ink);-webkit-font-smoothing:antialiased}
+  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:1.0625rem;line-height:1.375rem;letter-spacing:-.01em;color:var(--ink);-webkit-font-smoothing:antialiased}
 .sheet.pfs::before{margin:6px 0 0;width:36px;height:5px;border-radius:3px}
 .pfs button{font:inherit;letter-spacing:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 .pf-nav{position:sticky;top:0;z-index:2;margin:0 -16px;padding:0 8px;min-height:52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;

@@ -96,7 +96,7 @@ try {
     t(v.wnew, "after the first workout: the What's new pop-up opens as before"); await ctx.close(); }
   // More and Settings are unchanged for a day-one member
   { const {p, ctx} = await open(persona("lifter", true));
-    await p.locator('[data-tab="more"]:visible').first().click();   // Dec 8: More moved to the header (#322) await p.waitForSelector(".scard", {timeout: 4000}).catch(() => {});
+    await p.click('[data-act="profile"]'); await p.click('.pfs [data-tab="more"]');   // Dec 8: More moved to the header (#322) await p.waitForSelector(".scard", {timeout: 4000}).catch(() => {});
     const more = await p.locator(".scard b").allInnerTexts();
     t(more.length >= 4 && more.includes("Food log and calorie targets"), "More keeps everything (" + more.length + " rows)");
     await ctx.close(); }
