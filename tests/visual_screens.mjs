@@ -237,7 +237,7 @@ try {
     await checkNoOverflow(p, `${sz.name} tab=recovery`);
 
     // Paywall / Settings checks
-    await p.click('[data-act="menu"]');
+    await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
     await p.waitForSelector('[data-act="go"][data-scr="set-train"]');
     await checkNoOverflow(p, `${sz.name} settings`);
     if (sz.name === "promax") await p.screenshot({ path: path.join(out, "settings-after.png") });
