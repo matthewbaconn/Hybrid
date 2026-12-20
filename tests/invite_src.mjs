@@ -32,7 +32,7 @@ try {
   t(s === "ig", "first source still wins");
   if (process.env.API){
     const go = async (src, ref) => { const email = "amb" + Date.now() + Math.random().toString(36).slice(2, 6) + "@t.test";
-      const res = await fetch(process.env.API + "/api/signup", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({email, password: "testpass123", name: "Amb Test", agree: true, src, ref})});
+      const res = await fetch(process.env.API + "/api/signup", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({email, password: "Testpass123-1!", name: "Amb Test", agree: true, src, ref})});
       const j = await res.json(); const out = execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--json", "--command", "SELECT src FROM users WHERE id = '" + j.user.id.replace(/[^a-z0-9]/gi, "") + "'"], {cwd: path.join(root, "api"), encoding: "utf8"});
       return JSON.parse(out)[0].results[0].src; };
     t(await go("ambassador-Jane.Doe_runs") === "ambassador-jane-doe_runs", "API stores ambassador-<dotted handle> in users.src");

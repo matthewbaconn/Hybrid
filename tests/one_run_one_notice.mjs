@@ -56,7 +56,7 @@ const iso = d => d.toISOString().slice(0, 10), addDays = (s, n) => { const d = n
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const token = (await (await call(null, "POST", "/api/signup", {email: OWNER, password: "one-notice-test-123", name: "One Notice", agree: true, adult: true})).json()).token;
+  const token = (await (await call(null, "POST", "/api/signup", {email: OWNER, password: "One-notice-test-123!", name: "One Notice", agree: true, adult: true})).json()).token;
   ok(!!token, "signed up a throwaway local member");
   const today = iso(new Date()), dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, monday = addDays(today, -dow), far = Math.floor(Date.now() / 1000) + 86400;
   await call(token, "PUT", "/api/settings", {tz: "UTC"});

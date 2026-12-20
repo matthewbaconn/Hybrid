@@ -110,6 +110,8 @@ const SUBTESTS = [
   // screens (password-manager fields, the Google button, both themes).
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
+  // Build 11 Option A onboarding (Dec 19): every screen A01-A12 in order, the sign-up sheet, the password rules, the primers before iOS asks
+  ["onboarding_guided.mjs", "Option A onboarding test failed", false, [8246], 45, {SHOTS: "/tmp/ob-shots"}],
 ].map(([file, error, inApi, ports, secs, env]) => ({file, error, inApi, ports, secs, env}));
 const JOBS = Math.max(1, Number(process.env.WEBHOOKS_JOBS) || 4);
 const runSub = t => new Promise(resolve => {
@@ -144,7 +146,7 @@ const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rm
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "wh-" + Date.now() + "@example.com", password: "webhook-test-123", name: "WH", agree: true})});
+  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "wh-" + Date.now() + "@example.com", password: "Webhook-test-123!", name: "WH", agree: true})});
   const {token} = await r.json(); ok(!!token, "signed up a throwaway local member");
   const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id, far = Math.floor(Date.now() / 1000) + 86400, today = new Date().toISOString().slice(0, 10);
   sql(`INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) VALUES ('${uid}', 'ath-1', 't', 'r', ${far});
