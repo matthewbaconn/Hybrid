@@ -13,6 +13,8 @@
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {fileURLToPath} from "node:url";
+// Mileset Red comes from the shared --accent token (looks legit, Dec 21): read it from the page instead of a fixed rgb
+const isAccent = async (p, str) => { const a = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); e.style.color = "var(--accent)"; const c = getComputedStyle(e).color; e.parentNode.removeChild(e); return c; }); return String(str || "").replace(/\s/g, "").includes(a.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, "")); };
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "..");
 const SHOTS = process.env.SHOTS || "";
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
@@ -64,7 +66,7 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   const strip = await p.evaluate(() => [...document.querySelectorAll(".weekhead-card .strip-track > .pv6-strip:nth-child(" + (+document.querySelector(".strip-track").dataset.at + 1) + ") .pv6-sd")].map(e => ({d: e.dataset.date, now: e.classList.contains("now"), dn: e.classList.contains("dn"), w: Math.round(e.querySelector("b").getBoundingClientRect().width), ring: getComputedStyle(e.querySelector("b")).boxShadow, dots: e.querySelectorAll("i, em").length})));
   t(strip.length === 7 && strip.map(x => x.d)[0] === "2026-12-07", "strip: seven days, Monday first", JSON.stringify(strip.map(x => x.d)));
   t(strip.every(x => x.w === 38), "strip: 38px round dates", strip.map(x => x.w).join());
-  t(strip.find(x => x.d === today).now && /255, 77, 94/.test(strip.find(x => x.d === today).ring), "strip: today has the red ring", strip.find(x => x.d === today).ring);
+  t(strip.find(x => x.d === today).now && await isAccent(p, strip.find(x => x.d === today).ring), "strip: today has the red ring", strip.find(x => x.d === today).ring);
   t(strip.find(x => x.d === "2026-12-07").dn && strip.find(x => x.d === "2026-12-08").dn && !strip.find(x => x.d === "2026-12-11").dn, "strip: done days are filled, future ones plain");
   t(strip.every(x => !x.dots), "strip: no dots under the dates");
   const wk = await txt(p, ".pv6-wk");
@@ -76,15 +78,19 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   t(bars.pl === "100%" && Math.abs(parseFloat(bars.dn) - 36.9) < 0.2 && Math.abs(parseFloat(bars.ls) - 92.6) < 0.2, "bars share one scale", JSON.stringify(bars));
   t(/5 runs/.test(wk) && /2 strength/.test(wk), "counts: 5 runs, 2 strength", wk);
   t(!!(await p.$(".pv6-cal .wkkey")) && /What the colors mean/.test(await p.innerText("#app")), "the colour key is kept, under the month calendar (Matthew, Dec 21: restyle, never drop)");
-  const days = await p.evaluate(() => [...document.querySelectorAll(".pv6-day")].map(e => ({id: e.id, cls: e.className, bars: [...e.querySelectorAll(".pv6-cb")].map(i => i.className.replace("pv6-cb ", "")), t: e.innerText.replace(/\s+/g, " ").trim(), ok: !!e.querySelector(".pv6-ok"), go: !!e.querySelector(".pv6-go"), bs: getComputedStyle(e).boxShadow})));
+  const days = await p.evaluate(() => [...document.querySelectorAll(".pv6-day")].map(e => ({id: e.id, cls: e.className, bars: [...e.querySelectorAll(".pv6-gl")].map(i => i.className.replace("pv6-gl ", "")), stripe: !!e.querySelector(".pv6-cb, .pv6-cbs"), t: e.innerText.replace(/\s+/g, " ").trim(), ok: !!e.querySelector(".pv6-ok"), go: !!e.querySelector(".pv6-go"), bs: getComputedStyle(e).boxShadow})));
   const D = id => days.find(x => x.id === "d-" + id) || {};
   t(days.length === 7, "one card per day", days.length);
-  t(D("2026-12-07").ok && D("2026-12-07").bars.join() === "c-run" && /Mon 7 Easy run Run · 6 mi/.test(D("2026-12-07").t), "Monday: done, red bar, Run · 6 mi, the check", D("2026-12-07").t);
-  t(D("2026-12-08").bars.join() === "c-run,c-str" && /Run \+ Strength · 6 mi · then/.test(D("2026-12-08").t) && D("2026-12-08").ok, "Tuesday (mixed): two stacked bars, Run + Strength · 6 mi · then ..., done", D("2026-12-08").t);
-  t(/rest/.test(D("2026-12-09").cls) && D("2026-12-09").bars.join() === "c-rest" && !D("2026-12-09").ok && !D("2026-12-09").go && /Rest/.test(D("2026-12-09").t), "Wednesday: rest, grey text only", D("2026-12-09").t);
-  t(D(today).go && /Start ›/.test(D(today).t) && /255, 77, 94/.test(D(today).bs), "today: red Start › and the red border", D(today).bs);
+  t(D("2026-12-07").ok && D("2026-12-07").bars.join() === "c-run" && /Mon 7 Easy run Run · 6 mi/.test(D("2026-12-07").t), "Monday: done, run glyph, Run · 6 mi, the check", D("2026-12-07").t);
+  t(D("2026-12-08").bars.join() === "c-run,c-str" && /Run \+ Strength · 6 mi · then/.test(D("2026-12-08").t) && D("2026-12-08").ok, "Tuesday (mixed): run and lift glyphs, Run + Strength · 6 mi · then ..., done", D("2026-12-08").t);
+  t(/rest/.test(D("2026-12-09").cls) && D("2026-12-09").bars.join() === "" && !D("2026-12-09").ok && !D("2026-12-09").go && /Rest/.test(D("2026-12-09").t), "Wednesday: rest, grey text only", D("2026-12-09").t);
+  // looks legit (Dec 21): no coloured stripe down any day; colours come from the shared tokens (--accent is Mileset Red)
+  const TOK = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); const g = v => { e.style.color = "var(" + v + ")"; return getComputedStyle(e).color; }; const r = {red: g("--accent"), warn: g("--warn")}; e.parentNode.removeChild(e); return r; });
+  const has = (str, rgb) => String(str || "").replace(/\s/g, "").includes(rgb.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, ""));
+  t(days.every(x => !x.stripe), "no coloured stripe on any day card");
+  t(D(today).go && /Start ›/.test(D(today).t) && has(D(today).bs, TOK.red), "today: red Start › and the red border", D(today).bs);
   const typeCol = await p.evaluate(() => getComputedStyle(document.querySelector("#d-2026-12-08 .pv6-dd b.c-run")).color);
-  t(/255, 77, 94/.test(typeCol), "the type word is in its colour (Run red)", typeCol);
+  t(has(typeCol, TOK.red), "the type word is in its colour (Run red)", typeCol);
   await shot(p, "plan-dark-393");
   t(!errs.length, "no page errors", errs.join(" | "));
   // 5 the day sheet, the long-press menu, the week arrows
@@ -109,9 +115,10 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
 // 2 the ramp chip's cases, as drawn (safe is case 1)
 for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! 50% vs last week/, "watch", "big jump drawn yellow"], [LAST.concat([run("l6", "2026-12-02", 10)], THIS), /▼ 19% vs last week/, "low", "easier week drawn grey"], [THIS, null, null, "no last week: no chip, no last-week bar"], [[run("e1", "2026-12-01", 29.55)].concat(THIS), /▲ 10% vs last week/, "good", "exactly +10% is still a safe ramp"]]){
   const {ctx, p} = await open({acts});
-  const wk = await txt(p, ".pv6-wk"), cls = await p.evaluate(() => { const c = document.querySelector(".pv6-ramp .pv6-chip"); return c ? c.className : null; });
+  const wk = await txt(p, ".pv6-wk"), cls = await p.evaluate(() => { const c = document.querySelector(".pv6-ramp"); return c ? c.className : null; });
   if (re) t(re.test(wk) && cls.includes("k-" + k) && (k !== "watch" || /Big jump: keep easy days easy/.test(wk)) && (k !== "low" || /Easier week/.test(wk)), "ramp: " + name, wk + " / " + cls);
-  if (re && k === "watch") t(/255, 214, 10/.test(await p.evaluate(() => getComputedStyle(document.querySelector(".pv6-ramp .pv6-chip")).color)), "the big-jump chip is yellow with !");
+  if (re && k === "watch"){ const wc = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); e.style.color = "var(--warn)"; const w = getComputedStyle(e).color; e.parentNode.removeChild(e); return [getComputedStyle(document.querySelector(".pv6-ramp")).color, w]; }); t(wc[0] === wc[1], "the big-jump line is in the watch colour with !", wc.join(" vs ")); }
+  t((await p.$$(".pv6-wk .pv6-chip")).length <= 1, "at most one chip on the This week card");
   if (!re) t(cls === null && !/Last week/.test(wk), "ramp: " + name, wk);
   await ctx.close(); }
 
@@ -125,9 +132,9 @@ for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! 50% vs las
   const {ctx, p, errs} = await open({profile: TRI, acts: [], done: []});
   let found = null;
   for (let i = 0; i < 6 && !found; i++){
-    found = await p.evaluate(() => { const b = document.querySelector(".pv6-dd b.c-bike"); if (!b) return null; const card = b.closest(".pv6-day"); return {t: b.textContent, col: getComputedStyle(b).color, bar: getComputedStyle(card.querySelector(".pv6-cb.c-bike")).backgroundColor}; });
+    found = await p.evaluate(() => { const b = document.querySelector(".pv6-dd b.c-bike"); if (!b) return null; const card = b.closest(".pv6-day"); return {t: b.textContent, col: getComputedStyle(b).color, bar: getComputedStyle(card.querySelector(".pv6-gl.c-bike")).color}; });
     if (!found){ await p.click('.pv6-btns [data-act="wk"][data-dir="1"]'); await p.waitForTimeout(500); } }
-  t(found && found.t === "Ride" && /255, 154, 165/.test(found.col) && /255, 154, 165/.test(found.bar), "triathlon plan: a ride day has the rose bar and Ride in rose", JSON.stringify(found));
+  t(found && found.t === "Ride" && /255, 154, 165/.test(found.col) && /255, 154, 165/.test(found.bar), "triathlon plan: a ride day has the rose ride glyph and Ride in rose", JSON.stringify(found));
   t(/rides?/.test(await txt(p, ".pv6-cnt") || ""), "counts name the rides", await txt(p, ".pv6-cnt"));
   t(!errs.length, "triathlon plan: no page errors", errs.join(" | "));
   await ctx.close(); }
@@ -147,8 +154,8 @@ for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! 50% vs las
     out: (() => { const e = document.querySelector(".pblk-b.now"); return e ? getComputedStyle(e).outlineColor : ""; })(), t: document.querySelector(".pblk").innerText.replace(/\s+/g, " "),
     peak: (() => { const e = document.querySelector(".pblk-b.k-peak"); return e ? getComputedStyle(e).backgroundColor : ""; })(), lt: document.querySelectorAll(".pblk-b.lt").length, ltop: (() => { const e = document.querySelector(".pblk-b.lt"); return e ? getComputedStyle(e).opacity : ""; })()}));
   t(bl.n === bl.weeks && bl.n > 4, "Your block: one bar per week", bl.n + " of " + bl.weeks);
-  t(bl.now === 2 && /255, 77, 94/.test(bl.out), "Your block: this week (week 3) outlined in red", JSON.stringify([bl.now, bl.out]));
-  t(/255, 77, 94/.test(bl.peak) && (!bl.lt || bl.ltop === "0.45"), "Your block: Peak in red, easier weeks at 45%", JSON.stringify([bl.peak, bl.lt, bl.ltop]));
+  t(bl.now === 2 && await isAccent(p, bl.out), "Your block: this week (week 3) outlined in red", JSON.stringify([bl.now, bl.out]));
+  t(await isAccent(p, bl.peak) && (!bl.lt || bl.ltop === "0.45"), "Your block: Peak in red, easier weeks at 45%", JSON.stringify([bl.peak, bl.lt, bl.ltop]));
   t(/Now: Build, weeks? \d/.test(bl.t) && /Biggest week/.test(bl.t) && /Taper starts/.test(bl.t), "Your block: Now, Biggest week, Taper starts", bl.t);
   await shot(p, "block-dark-393");
   await ctx.close(); }

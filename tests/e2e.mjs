@@ -207,7 +207,7 @@ await check("Move a day (calendar picker, preview, saved, put back)", async () =
 });
 await check("Skip a run (Skip next to Move on a run card, stays as skipped, put back)", async () => {
   await tab("plan"); await page.waitForSelector("article.pv6-day");
-  const d = await findDay(async d => !!(await page.locator("#d-" + d + " .pv6-cb.c-run").count()) && !!(await page.locator(PDS + " .mvb").count()) && !!(await page.locator(PDS + " .skb").count())); await closeDay();
+  const d = await findDay(async d => !!(await page.locator("#d-" + d + " .pv6-gl.c-run").count()) && !!(await page.locator(PDS + " .mvb").count()) && !!(await page.locator(PDS + " .skb").count())); await closeDay();
   if (!d) return "skipped: no future run day with Move and Skip on this plan";
   for (const th of ["dark", "light", "dark"]){   // load each theme the way the app does (stored choice + reload), not by flipping the attribute
     await page.evaluate(t => localStorage.setItem("hy-theme", t), th); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await tab("plan"); await page.waitForSelector("#d-" + d);
