@@ -12,7 +12,7 @@ const newbie = (o = {}) => { const m = member({profile: {start: "2026-12-14", bu
   Object.assign(m, {activities: [], done: [], food: [], weights: [], health: [], checkins: [], strava: {available: true, connected: false}, garmin: {available: true, connected: false}, notes: []}, o);
   m.user.created = TODAY + "T13:00:00Z"; m.settings.onb = {done: TODAY, ...(o.onb || {})}; return m; };
 const txt = (p, s) => p.$eval(s, e => e.innerText).catch(() => null);
-const shot = async (p, n, th) => { if (SH) await p.screenshot({path: SH + "/" + n + "-" + th + ".png"}); };
+const shot = async (p, n, th) => { if (SH){ await p.evaluate(() => { const x = document.querySelector("#toast,.toast"); if (x) x.style.visibility = "hidden"; }); await p.screenshot({path: SH + "/" + n + "-" + th + ".png"}); } };
 const clean = async (p, n, scope) => { const r = (await p.evaluate(pageChecks, scope)).filter(x => ["sideways", "offscreen", "clipped", "sheetcut"].includes(x.k) || (x.k === "words" && /code value|repeated|raw/.test(x.m))); t(!r.length, n + ": nothing cut off" + (r.length ? " " + JSON.stringify(r.slice(0, 3)) : "")); };
 const tap = async (p, s, w = 450) => { await p.click(s); await p.waitForTimeout(w); };
 
