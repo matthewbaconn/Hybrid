@@ -50,7 +50,10 @@ const swipe = async (p, ctx, dx) => { const cdp = await ctx.newCDPSession(p), r 
   for (let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: pt(r.x + dx * i / 6)}); await p.waitForTimeout(16); }
   await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await p.waitForTimeout(600); };
 const SH = process.env.SHOTS, shot = async (p, name) => { if (SH) await p.screenshot({path: SH + "/" + name + (DARK ? "-dark" : "-light") + (W !== 390 ? "-" + W : "") + ".png"}); };
-const openCal = async p => { await p.click('[data-act="calopen"]'); await p.waitForSelector(".cal-track", {timeout: 4000}); await p.waitForTimeout(450); };
+// Plan v6 keeps a month calendar card on the Plan tab (Dec 21); the Plan pane stays in the page behind the Calendar screen, so its
+// copy is taken out here and every check below reads the Calendar screen alone
+const dropPlanCal = p => p.evaluate(() => document.querySelectorAll(".pane.off .pv6-cal").forEach(e => e.remove()));
+const openCal = async p => { await p.click('.weekhead-card [data-act="calopen"]'); await p.waitForTimeout(150); await dropPlanCal(p); await p.waitForSelector(".cal-track", {timeout: 4000}); await p.waitForTimeout(450); await dropPlanCal(p); };
 const openMenu = async p => { await p.click('[data-act="calmenu"]'); await p.waitForSelector(".sheet.calm", {timeout: 3000}); await p.waitForTimeout(350); };
 const nextTitle = d => { const x = new Date(d + "T12:00:00"); x.setDate(1); x.setMonth(x.getMonth() + 1); return monthOf(iso(x)); };
 const prevTitle = d => { const x = new Date(d + "T12:00:00"); x.setDate(1); x.setMonth(x.getMonth() - 1); return monthOf(iso(x)); };
@@ -60,7 +63,7 @@ try {
     const btn = await p.$('.weekhead-card [data-act="calopen"]');
     t(!!btn && await btn.getAttribute("aria-label") === "Open calendar", "Plan header: a calendar button labelled Open calendar");
     const bx = await btn.boundingBox(); t(bx.width >= 44 && bx.height >= 44, "the button is a 44px target (" + bx.width + "x" + bx.height + ")");
-    const arrows = await p.$$eval(".weekhead-card .weekhead > button", bs => bs.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+    const arrows = await p.$$eval(".weekhead-card .pv6-btns > button", bs => bs.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
     t(arrows.every((a, i) => i === 0 || a[0] >= arrows[i - 1][1]) && arrows[arrows.length - 1][1] <= W, "the header buttons do not overlap or overflow (" + JSON.stringify(arrows) + ")");
     await openCal(p);
     t(await txt(p, ".scrbar h1") === "Calendar" && !!(await p.$(".cal-sb")), "the button opens the calendar screen");

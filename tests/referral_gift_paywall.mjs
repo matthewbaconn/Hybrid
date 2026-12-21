@@ -13,7 +13,7 @@ function fn(name){
 }
 const src = ["skProd", "skTrialDays", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
 function run(ent, act){
-  const sheet = {innerHTML: ""}, calls = [];
+  const sheet = {innerHTML: "", dataset: {}, classList: {contains: () => false}}, calls = [];
   const ctx = {ent, skProducts: [{id: "mileset_yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7, introEligible: true}, {id: "mileset_monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7, introEligible: true}], skSel: "mileset_yearly", skBusy: false, skLoad: "ok", Intl, Date, Number, Math,
     $: q => q === ".sheet.paywall" ? sheet : null, esc: s => String(s), fmtD: d => "D" + d,
     capPlugin: () => ({purchase: o => { calls.push(o); return Promise.resolve({cancelled: true}); }}), toast(){}, closeMenu(){}};

@@ -80,10 +80,12 @@ try {
         buy: q('[data-act="skbuy"]').textContent};
     });
     ok(st.side && st.yrOn, tag + ": Yearly and Monthly side by side, Yearly picked");
-    ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && /Save 49%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices, Save 49% and $6.67/mo shown");
-    // the red card reads the same in Light as in Dark: white words on red
-    const card = await p.evaluate(() => [".pw-vis h2", ".pw-vis .pw-brand"].map(s => getComputedStyle(document.querySelector(".sheet.paywall " + s)).color));
-    ok(card.every(c => /^rgba?\(255, 255, 255/.test(c)), tag + ": white words on the red card " + card.join(" | "));
+    ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && !/Save \d+%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices and $6.67/mo shown, no Save sticker (Dec 21 design review)");
+    // Dec 21 design review: a flat Card, not a red hero; the heading uses the page's ink so it reads in Light and Dark
+    const card = await p.evaluate(() => { const v = document.querySelector(".sheet.paywall .pw-vis"), cs = getComputedStyle(v);
+      return {bg: cs.backgroundColor, img: cs.backgroundImage, h2: getComputedStyle(v.querySelector("h2")).color, ink: getComputedStyle(document.body).color}; });
+    const reddish = c => { const m = c.match(/\d+/g) || []; return +m[0] > 200 && +m[1] < 120; };
+    ok(!reddish(card.bg) && card.img === "none" && card.h2 !== card.bg, tag + ": flat card, readable heading " + JSON.stringify(card));
     // v2 (Matthew, Dec 14: "somewhere on there that explains what you get with pro ... don't overcrowd it"): four short lines
     const gets = await p.evaluate(() => [...document.querySelectorAll(".sheet.paywall .pw-get li")].map(li => li.textContent.trim()));
     const oneLine = await p.evaluate(() => [...document.querySelectorAll(".sheet.paywall .pw-get li span")].every(e => e.getBoundingClientRect().height < 30));
@@ -91,7 +93,7 @@ try {
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){
-      ok(/Start 7-day free trial/.test(st.buy) && /remind you 2 days before your trial ends/.test(st.txt), tag + ": trial button and the 2-days-before reminder line");
+      ok(/Start 7-day free trial/.test(st.buy) && /Today\s*Full access\s*Day 5\s*Reminder\s*Day 7\s*First charge/.test(st.txt), tag + ": trial button and the trial timeline (Today, Day 5 reminder, Day 7 first charge; Dec 21 purchase screen 2)");
     } else {
       ok(/Subscribe/.test(st.buy) && !/free trial|remind you/i.test(st.txt), tag + ": trial already used: no trial and no reminder promised");
     }
@@ -150,11 +152,12 @@ try {
     await p.waitForTimeout(200);
     await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + ".png")});
     if (lk){
+      await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });   // a just-synced workout's edit sheet can open late
       await p.click(".rec.pro-lock");
       await p.waitForSelector('.sheet.paywall [data-act="skbuy"]:not([disabled])', {timeout: 8000}).catch(() => {});
       await p.waitForTimeout(1300);
       const why = await p.evaluate(() => { const e = document.querySelector(".sheet.paywall .pw-vis > p"); return e ? {t: e.textContent, c: getComputedStyle(e).color} : null; });
-      ok(why && /Food targets that change with your training/.test(why.t) && /^rgba?\(255, 255, 255/.test(why.c), tag + ": the tap opens the paywall with a line about that feature, white on red");
+      ok(why && /Food targets that change with your training/.test(why.t), tag + ": the tap opens the paywall with a line about that feature");
       await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + "-open.png")});
     }
     ok(!errs.length, tag + ": no page errors " + errs.join("; "));
