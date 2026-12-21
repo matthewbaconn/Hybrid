@@ -29,3 +29,18 @@ jobs:
           cd shots; git init -q -b out; git add -A
           git -c user.name="preview-shots" -c user.email="actions@users.noreply.github.com" commit -q -m "Map preview ${GITHUB_SHA::7}"
           git push -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "out:refs/heads/preview-out/${GITHUB_RUN_ID}"
+  now:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm i --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      - run: ROUTES=previews/maps/routes.json LIVE=1 OUT=shots node previews/maps/now.mjs
+      - name: Pictures branch
+        if: always()
+        run: |
+          cd shots; git init -q -b out; git add -A
+          git -c user.name="preview-shots" -c user.email="actions@users.noreply.github.com" commit -q -m "Map preview now ${GITHUB_SHA::7}"
+          git push -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "out:refs/heads/preview-out/${GITHUB_RUN_ID}-now"

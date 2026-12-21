@@ -68,7 +68,7 @@ const TRK = {[id(1)]: tr.long, [id(2)]: tr.ride, [id(3)]: tr.swim, [id(12)]: tr.
 const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 const ACTS = [ACTS0[0], {...ACTS0.find(a => a.id === id(12)), date: add(longD, -2), start_local: add(longD, -2) + "T06:48", name: "Easy run", source: "garmin", mi: +R2.mi.toFixed(2)}];
-const SPY = ';(function(){var m=L.map;window.__maps=[];L.map=function(){var x=m.apply(L,arguments);window.__maps.push(x);return x};})();';
+const SPY = ';(function(){L.Map.mergeOptions({fadeAnimation:false});var m=L.map;window.__maps=[];L.map=function(){var x=m.apply(L,arguments);window.__maps.push(x);return x};})();';
 const b = await chromium.launch();
 async function open({width = 393, height = 852, theme = "dark", scale = 1, dsf = 1, metric = false, reduced = false} = {}){
   const ctx = await b.newContext({serviceWorkers: "block", viewport: {width, height}, isMobile: true, hasTouch: true, deviceScaleFactor: dsf, timezoneId: "America/New_York", locale: "en-US", reducedMotion: reduced ? "reduce" : "no-preference"});
