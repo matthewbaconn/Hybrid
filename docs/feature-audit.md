@@ -150,7 +150,7 @@ first workout (below).
 - Sweat test.
 - Weigh-ins with a 7-day average, body weight chart, calories over the last 7 days, 14-day calorie check.
 - Fuel tips before, during and after each session. Carbs an hour come from the same helper as Race fueling (HP.raceFuel, Dec 21).
-- Food targets follow the planned day on every plan (Dec 21, plan.js dayLoad: rest, easy, hard, long, 4 h and up), and the 3 days before a marathon, 50K, 70.3, full tri, century or any race of about 3.5 h and up are carb-load days. Someone losing weight keeps the cut.
+- Food targets follow the planned day on every plan (Dec 21, plan.js dayLoad: rest, easy, hard, long, 4 h and up), and the 3 days before a marathon, 50K, 70.3, full tri, century or any race of about 3.5 h and up are carb-load days. Someone losing weight keeps the cut every other day; it pauses on those 3 days, and the card says so.
 
 ## 7. AI coach
 - Message your coach: a chat that knows your plan, workouts, sleep and recovery, with suggested questions.
