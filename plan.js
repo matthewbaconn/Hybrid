@@ -1743,19 +1743,44 @@ function proteinBase(p, W, gaining){
   if (losing && g < W * PRO_BIG_LOSS) return {lb: g, per: 1, goal: true};
   return {lb: W, per: gaining ? 1 : .9, goal: false};
 }
-// carbs by the day's load, grams per lb of body weight (about 3, 4, 5 and 6 g per kg): sports-nutrition ranges for endurance training
-const CARB_LOAD = {rest: 1.4, easy: 1.8, hard: 2.3, long: 2.7};
-const LOAD_WHY = {rest: "Rest day: carbs a little lower.", easy: "Easy day: normal carbs.", hard: "Hard workout today: more carbs to fuel it and recover.", long: "Long run or race today: the most carbs of your week."};
+// carbs by the day's load, grams per lb of body weight (about 3, 4, 5, 6 and 8 g per kg): sports-nutrition ranges for endurance training
+const CARB_LOAD = {rest: 1.4, easy: 1.8, hard: 2.3, long: 2.7, huge: 3.6};
+const LOAD_WHY = {rest: "Rest day: your normal carbs, nothing extra to fuel.", easy: "Easy day: normal carbs.", hard: "Hard workout today: more carbs to fuel it and recover.", long: "Long session or race today: more carbs to fuel it.", huge: "Four hours or more today: the most carbs of your week. Eat before, during and after."};
+/* the planned day's load. Runs keep their rules (Dec 10). Dec 21: rides, swims, triathlon, HYROX and your own sport count by
+   their minutes, so a 6 h ride isn't fuelled like a rest day (a walk counts half). tests/fuel_days.mjs */
 function dayLoad(day){
   const ss = day ? day.sessions.filter(s => !s.skipped) : [];
-  if (ss.some(s => s.type === "race" || s.type === "long" || (s.mi || 0) >= 10)) return "long";
-  if (ss.some(s => (s.type === "workout" && !s.base) || s.type === "hyrox")) return "hard";
+  const other = ss.filter(s => s.min > 0 && (s.type === "bike" || s.type === "swim" || s.type === "cardio" || s.type === "hyrox" || (s.type === "race" && s.multi)));
+  const cross = other.reduce((t, s) => t + s.min, 0), all = cross + ss.reduce((t, s) => t + (other.includes(s) || s.type === "lift" ? 0 : (s.min || (s.mi || 0) * 10) * (s.type === "walk" ? .5 : 1)), 0);
+  if (cross >= 150 && all >= 240) return "huge";
+  if (ss.some(s => s.type === "race" || s.type === "long" || (s.mi || 0) >= 10) || (cross && all >= 150) || other.some(s => s.long && s.min >= 90)) return "long";
+  if (ss.some(s => s.type === "workout" && !s.base) || (cross && all >= 90) || other.some(s => s.min >= 45 && !s.long && isHard(s))) return "hard";
   return ss.some(s => s.mi || s.min || s.type === "lift") ? "easy" : "rest";
 }
+/* the one source for carbs during a session and for carb-load days (Dec 21): the workout card, long training days and the Race fueling
+   screen all read it. By length and training: 45 g an hour from 75 min, then 60 to 90 g past 2.5 h. New athletes stay at 60, about what
+   the gut takes from one kind of sugar; 90 only for people training a lot, 4 h and up. load: g per lb for 1, 2 and 3 days before
+   (8, 9 or 10 g per kg for the last two days, 7 the day before those), and cap: the most grams a day at any body weight. */
+function raceFuel(p, min){
+  const wk = +(p && p.weekly) || 0, hrs = +(p && p.hours) || 0, lv = (p && p.fitLevel === "new") || (wk < 15 && hrs < 6) ? 0 : wk >= 35 || hrs >= 10 ? 2 : 1;
+  const perHour = !(min >= 75) ? 0 : min < 150 ? 45 : min < 240 ? [60, 65, 75][lv] : [60, 80, 90][lv], g = perHour * Math.max(0, min / 60 - .25), d = [3.6, 4.1, 4.5][lv];
+  return {perHour, grams: r5(g), gels: Math.ceil(g / 25), every: perHour ? Math.round(1500 / perHour) : 0, load: [d, d, 3.2], cap: [600, 680, 760][lv]};
+}
+const FUEL_FROM = "2026-12-22";   // days before this keep the targets members already saw
 function fuel(plan, weights, acts, date){
   const p = plan.profile, W = avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
   const df = deficitFor(plan, weights, date), sf = surplusFor(plan, weights, date), hard = day && day.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
-  const def = hard ? Math.min(df.d, 250) : df.d, cutting = df.d > 0, sur = sf.s, gaining = sur > 0;
+  const wk = plan.weeks && plan.weeks[weekIdx(plan, date)], now21 = !!day && date >= FUEL_FROM;
+  let load = (wk && wk.v3) || now21 ? dayLoad(day) : null, loadLb = CARB_LOAD[load], loadWhy = load ? LOAD_WHY[load] : "", loadCap = Infinity;
+  // carb loading: the 3 days before a marathon or longer run, or any race of about 3.5 h or more (70.3, full tri, century)
+  if (now21 && !day.sessions.some(s => s.type === "race" && !s.skipped)) for (let k = 1; k <= 3; k++){
+    const rd = dayOf(plan, addDays(date, k));
+    if (!rd || !rd.sessions.some(s => s.type === "race" && !s.skipped && ((s.mi || 0) >= 26 || (s.multi && s.min >= 210)))) continue;
+    const rf = raceFuel(p, 0); loadLb = Math.max(loadLb, rf.load[k - 1]); loadCap = Math.max(rf.cap, W * CARB_LOAD.long); load = "load";
+    loadWhy = "Carb load: race " + (k === 1 ? "tomorrow" : "in " + k + " days") + ". Eat more rice, pasta, bread and fruit, and less fat and fiber." + (df.d > 0 ? " Your calorie cut stays on." : ""); break;
+  }
+  const big = load === "hard" || load === "long" || load === "huge" || load === "load";
+  const def = hard || (now21 && big) ? Math.min(df.d, 250) : df.d, cutting = df.d > 0, sur = sf.s, gaining = sur > 0;
   // maintenance: resting burn x daily activity when height and age are known, otherwise ~13 cal per lb
   const bmr = bmrOf(p, W), maint = bmr ? bmr * (DAILY[p.daily] || DAILY.some)[0] : W * 13;
   // safety floor: never under resting burn (or ~10.5 cal/lb), and a cutting target never under 1,500 (or maintenance, if that's lower)
@@ -1765,15 +1790,14 @@ function fuel(plan, weights, acts, date){
   let cal = Math.round((base + train) / 10) * 10;
   const pb = proteinBase(p, W, gaining), pro = r5(pb.lb * pb.per); let fat = r5(Math.max(55, W * .3));
   let carb = r5(Math.max(100, (cal - pro * 4 - fat * 9) / 4));
-  // plan engine v3 weeks (Dec 10): carbs follow the day's planned load, so a long or hard day is fuelled before the run is logged
-  const wk = plan.weeks && plan.weeks[weekIdx(plan, date)], load = wk && wk.v3 ? dayLoad(day) : null;
+  // plan engine v3 weeks (Dec 10), every plan since Dec 21: carbs follow the day's planned load, so a long or hard day is fuelled before the run is logged
   // Build 11 (Dec 18, Matthew: "keep the cut every day"): a cutting target stays a cut on easy and long days too. The day's carb
   // minimum then comes out of fat (down to 0.25 g per lb, at least 45 g) and stops where the calories run out, instead of
   // adding the deficit back. Not cutting, carbs still rise to the minimum and the calories with them.
-  if (load){ const fl = r5(W * CARB_LOAD[load]); if (carb < fl){
+  if (load){ const fl = r5(Math.min(W * loadLb, loadCap)); if (carb < fl){
     if (cutting){ fat = r5(Math.max(45, W * .25, Math.min(fat, (cal - pro * 4 - fl * 4) / 9))); carb = r5(Math.max(100, Math.min(fl, (cal - pro * 4 - fat * 9) / 4))); }
     else { carb = fl; cal = Math.round((pro * 4 + fat * 9 + carb * 4) / 10) * 10; } } }
-  return {load, loadWhy: load ? LOAD_WHY[load] : "", cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
+  return {load, loadWhy, cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
     bmr: bmr ? Math.round(bmr / 10) * 10 : null, maint: Math.round(maint / 10) * 10, daily: bmr ? (DAILY[p.daily] || DAILY.some)[1] : null,
     planned: Math.round(plannedBurn(day, W) * (cutting ? .75 : 1) / 10) * 10, logged: dayActs.length > 0};
 }
@@ -1846,9 +1870,9 @@ function fuelTip(plan, s){
     : "60–90 min before: an easy carb snack, like toast with honey or a banana.";
   let during = "", gels = 0, grams = 0;
   if (s.type !== "lift" && s.type !== "swim" && m >= 75){
-    grams = Math.round((m - 45) / 60 * 45 / 5) * 5; gels = Math.max(1, Math.ceil(grams / 25));
-    const every = Math.max(25, Math.round((m - 40) / gels / 5) * 5);
-    during = "During: about " + grams + " g of carbs (" + gels + " gel" + (gels === 1 ? "" : "s") + "). First one around minute 40, then every " + every + " min, with water.";
+    const rf = raceFuel(plan.profile, m), long = m >= 240; grams = rf.grams; gels = long ? 0 : rf.gels;   // 4 h and up: a gel count (20 to 45) isn't a plan, so grams only
+    during = "During: about " + rf.perHour + " g of carbs an hour, " + (long ? grams + " g in all, from drink mix, gels, chews and food. Start around minute 20 and take some every 15 to 20 min, with water."
+      : "or " + gels + " gels in all. First one around minute 20, then every " + rf.every + " min, with water.");
   }
   const after = s.type === "swim" && m >= 45 ? "After: carbs and 30 g of protein within an hour." : s.type === "lift" ? "After: 30–40 g of protein within 2 hours." : m >= 60 || s.type === "workout" || s.type === "race" ? "After: carbs and 30 g of protein within an hour." : "";
   return {before, during, after, gels, grams, minutes: m};
@@ -2845,5 +2869,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks};
+root.HP = {weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks};
 })(typeof globalThis !== "undefined" ? globalThis : self);
