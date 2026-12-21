@@ -2929,6 +2929,144 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 .wt-toggle input:checked:before{transform:translateX(20px)}
 @keyframes wtEnter{from{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:no-preference){.wt-enter{animation:wtEnter .24s ease-out}}
+/* ===== Food tab redesign (Version A) ===== */
+.fda-wrap{--fda-card:#14151A;--fda-fill:#202127;--fda-track:#24252B;--fda-ink:#F6F2EB;--fda-lbl:#B9B3AA;--fda-hint:#6F6A64;--fda-red:#FF4D5E;--fda-carbs:#F6F2EB;--fda-fat:#B9B3AA;--fda-good:#30D158;--fda-good-bg:rgba(48,209,88,.14);--fda-hero-top:#3A0D14;--fda-sep:rgba(246,242,235,.09);
+  display:grid;gap:10px;padding-bottom:84px;min-width:0}
+html[data-theme="light"] .fda-wrap{--fda-card:#FFFFFF;--fda-fill:#EFEAE2;--fda-track:#E6E0D6;--fda-ink:#090A0D;--fda-lbl:#5E5952;--fda-hint:#8F897F;--fda-red:#FF4D5E;--fda-carbs:#090A0D;--fda-fat:#5E5952;--fda-good:#1E9E47;--fda-good-bg:rgba(30,158,71,.14);--fda-hero-top:#FFE1E5;--fda-sep:rgba(9,10,13,.1)}
+.fda-head{display:grid;gap:2px;padding:6px 0 2px}
+.fda-date{font:500 0.8125rem/1.125rem var(--f-body);color:var(--fda-lbl)}
+.fda-ttl{margin:0;color:var(--fda-ink);font:700 2.125rem/2.5rem var(--f-display);letter-spacing:-.03em}
+.fda-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:2px 0 4px}
+.fda-day{display:grid;justify-items:center;align-content:center;gap:6px;min-height:56px;min-width:0;padding:4px 0;border:0;border-radius:12px;background:none;color:var(--fda-lbl);font:500 0.75rem/1 var(--f-body);cursor:pointer;transition:transform .12s ease,opacity .12s ease}
+.fda-day:active{transform:scale(.97)}
+.fda-day .fda-num{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font:600 0.9375rem/1 var(--f-body);color:var(--fda-ink);transition:background-color .15s ease,color .15s ease}
+.fda-day.is-sel:not(.is-today) .fda-num{background:var(--fda-track);color:var(--fda-ink)}
+.fda-day.is-today .fda-num{background:var(--fda-red);color:#FFFFFF}
+.fda-day.is-today span{color:var(--fda-ink)}
+.fda-card{background:var(--fda-card);border:0;box-shadow:none;border-radius:20px;padding:14px;display:grid;gap:12px;min-width:0}
+.fda-hero{background:linear-gradient(180deg,var(--fda-hero-top) 0%,var(--fda-card) 100%);gap:10px}
+.fda-kicker{font:700 0.75rem/1rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--fda-red)}
+.fda-calrow{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 8px}
+.fda-calnum{font:700 2.5rem/1 var(--f-num);font-stretch:78%;letter-spacing:-.02em;color:var(--fda-ink);font-variant-numeric:tabular-nums}
+.fda-calsub{font:500 0.875rem/1.25rem var(--f-body);color:var(--fda-lbl)}
+.fda-note{margin:0;font:400 0.8125rem/1.2rem var(--f-body);color:var(--fda-lbl)}
+.fda-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:4px}
+.fda-mac{display:grid;gap:6px;min-width:0}
+.fda-mac-lbl{font:500 0.75rem/1rem var(--f-body);color:var(--fda-lbl)}
+.fda-mac-val{font:600 0.8125rem/1.1rem var(--f-body);color:var(--fda-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fda-track{height:5px;border-radius:999px;background:var(--fda-track);overflow:hidden}
+.fda-fill{display:block;height:100%;border-radius:999px;transition:width .25s ease}
+.fda-fill-pro{background:var(--fda-red)}
+.fda-fill-carb{background:var(--fda-carbs)}
+.fda-fill-fat{background:var(--fda-fat)}
+.fda-around-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.fda-card-t{margin:0;font:600 1rem/1.3rem var(--f-display);color:var(--fda-ink)}
+.fda-time{font:500 0.8125rem/1.125rem var(--f-body);color:var(--fda-lbl);white-space:nowrap}
+.fda-around-list{display:grid;gap:12px}
+.fda-around-row{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.fda-dot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:5px}
+.fda-dot-red{background:var(--fda-red)}
+.fda-dot-bone{background:var(--fda-carbs)}
+.fda-around-txt{flex:1;min-width:0;display:grid;gap:2px}
+.fda-around-when{font:500 0.75rem/1rem var(--f-body);color:var(--fda-lbl)}
+.fda-around-main{font:600 0.9375rem/1.25rem var(--f-body);color:var(--fda-ink)}
+.fda-around-sub{font:400 0.8125rem/1.15rem var(--f-body);color:var(--fda-lbl)}
+.fda-logit{position:relative;flex:none;align-self:center;min-height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--fda-fill);color:var(--fda-lbl);font:600 0.8125rem/1 var(--f-body);white-space:nowrap;cursor:pointer;transition:transform .12s ease}
+.fda-logit::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+.fda-logit:active{transform:scale(.97)}
+.fda-meals{padding:6px 14px;gap:0}
+.fda-meal-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 0;position:relative;min-width:0}
+.fda-meal-row + .fda-meal-row::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--fda-sep);transform:scaleY(.5);transform-origin:top}
+.fda-meal-btn{width:100%;border:0;background:none;padding:10px 0;margin:0;text-align:left;display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-height:48px;min-width:0;cursor:pointer;transition:transform .12s ease}
+.fda-meal-btn:active{transform:scale(.985)}
+.fda-meal-line{flex:1;min-width:0;font:400 0.9375rem/1.3rem var(--f-body);color:var(--fda-lbl);overflow-wrap:anywhere}
+.fda-meal-name{font:600 0.9375rem/1.3rem var(--f-body);color:var(--fda-ink)}
+.fda-meal-items{color:var(--fda-lbl)}
+.fda-meal-items .fd-r{display:inline;padding:0;min-height:0}
+.fda-meal-items .fd-r::before{content:none}
+.fda-meal-items .fd-n{display:inline}
+.fda-meal-items .fd-n b{display:inline;font:400 0.9375rem/1.3rem var(--f-body);letter-spacing:0;color:var(--fda-lbl)}
+.fda-meal-items .fd-r.fd-new{border-radius:4px;padding:1px 4px;background:rgba(255,77,94,.2)}
+.fda-meal-items .fd-r.fd-new .fd-n b{color:var(--fda-ink);font-weight:600}
+.fda-meal-cal{flex:none;font:600 0.9375rem/1.3rem var(--f-num);color:var(--fda-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fda-meal-add{position:relative;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--fda-red);font:600 0.9375rem/1 var(--f-body);white-space:nowrap;cursor:pointer;transition:transform .12s ease}
+.fda-meal-add:active{transform:scale(.97)}
+.fda-meal-add .ic{width:15px;height:15px}
+.fda-muted{margin:0;font:400 0.875rem/1.35rem var(--f-body);color:var(--fda-lbl)}
+/* bottom input bar pinned above tab bar */
+.fda-bar{--fda-card:#14151A;--fda-fill:#202127;--fda-track:#24252B;--fda-ink:#F6F2EB;--fda-lbl:#B9B3AA;--fda-hint:#6F6A64;--fda-red:#FF4D5E;
+  position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:29;max-width:608px;margin:0 auto;display:flex;align-items:center;gap:8px}
+html[data-theme="light"] .fda-bar{--fda-card:#FFFFFF;--fda-fill:#EFEAE2;--fda-track:#E6E0D6;--fda-ink:#090A0D;--fda-lbl:#5E5952;--fda-hint:#8F897F;--fda-red:#FF4D5E}
+@media (min-width:700px){.fda-bar{max-width:520px}}
+@media (min-width:1024px){.fda-bar{max-width:480px;bottom:92px}}
+body.asking .fda-bar{opacity:0;pointer-events:none}
+.fda-pill{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;gap:4px;padding:0 6px 0 4px;border-radius:999px;background:var(--fda-card);border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+html[data-theme="light"] .fda-pill{border-color:rgba(9,10,13,.1);box-shadow:0 8px 24px rgba(9,10,13,.1)}
+.fda-menu-btn{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:50%;background:none;color:var(--fda-lbl);display:grid;place-items:center;padding:0;cursor:pointer;transition:transform .12s ease}
+.fda-menu-btn:active{transform:scale(.97)}
+.fda-menu-btn svg{width:18px;height:18px}
+.fda-q{flex:1;min-width:0;height:44px;border:0;background:none;color:var(--fda-ink);font:400 max(16px,0.9375rem)/1.3 var(--f-body);outline:none;padding:0 4px}
+.fda-q::placeholder{color:var(--fda-hint)}
+.fda-send{flex:none;width:36px;height:36px;min-width:36px;min-height:36px;border:0;border-radius:50%;background:var(--fda-red);color:#FFFFFF;display:grid;place-items:center;padding:0;cursor:pointer;position:relative;transition:transform .12s ease}
+.fda-send::after{content:"";position:absolute;inset:-4px}
+.fda-send:active{transform:scale(.97)}
+.fda-send svg{width:16px;height:16px}
+.fda-cam,.fda-bc{position:relative;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;overflow:hidden;transition:transform .12s ease}
+.fda-cam{background:var(--fda-red);color:#FFFFFF;box-shadow:0 6px 16px rgba(255,77,94,.3)}
+.fda-bc{background:var(--fda-track);color:var(--fda-ink);box-shadow:0 6px 16px rgba(0,0,0,.22)}
+html[data-theme="light"] .fda-bc{box-shadow:0 4px 12px rgba(9,10,13,.12)}
+.fda-cam:active,.fda-bc:active{transform:scale(.97)}
+.fda-cam svg,.fda-bc svg{width:20px;height:20px}
+.fda-cam input,.fda-bc input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
+/* logging sheet (Version A) */
+.sheet.fadd.fda-sheet{--fda-card:#14151A;--fda-fill:#202127;--fda-track:#24252B;--fda-ink:#F6F2EB;--fda-lbl:#B9B3AA;--fda-hint:#6F6A64;--fda-red:#FF4D5E;--fda-good:#30D158;--fda-good-bg:rgba(48,209,88,.14);--fda-sep:rgba(246,242,235,.09);
+  background:var(--fda-card);gap:14px;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+html[data-theme="light"] .sheet.fadd.fda-sheet{--fda-card:#FFFFFF;--fda-fill:#EFEAE2;--fda-track:#E6E0D6;--fda-ink:#090A0D;--fda-lbl:#5E5952;--fda-hint:#8F897F;--fda-red:#FF4D5E;--fda-good:#1E9E47;--fda-good-bg:rgba(30,158,71,.14);--fda-sep:rgba(9,10,13,.1)}
+.fda-sh-hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:44px}
+.fda-sh-cancel{justify-self:start;min-width:44px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--fda-lbl);font:500 1rem/1 var(--f-body);cursor:pointer;transition:transform .12s ease}
+.fda-sh-title{margin:0;text-align:center;font:600 1.0625rem/1.3 var(--f-body);color:var(--fda-ink);white-space:nowrap}
+.fda-sh-add{justify-self:end;min-width:44px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--fda-red);font:700 1rem/1 var(--f-body);cursor:pointer;transition:transform .12s ease}
+.fda-sh-add:disabled{opacity:.4;cursor:default}
+.fda-sh-cancel:active,.fda-sh-add:active{transform:scale(.97)}
+.fda-sh-photo{position:relative;border-radius:14px;overflow:hidden;background:var(--fda-fill)}
+.fda-sh-photo img{display:block;width:100%;max-height:190px;object-fit:cover}
+.fda-sh-photo button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(9,10,13,.65);color:#FFFFFF;display:grid;place-items:center;cursor:pointer}
+.fda-sh-mealwrap{display:grid;gap:4px}
+.fda-sh-meal{margin:0;font:700 1.5rem/1.2 var(--f-display);letter-spacing:-.02em;color:var(--fda-ink)}
+.fda-sh-sub{margin:0;font:400 0.875rem/1.25rem var(--f-body);color:var(--fda-lbl)}
+.fda-meal-pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;border-radius:12px;background:var(--fda-fill)}
+.fda-meal-pick button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--fda-lbl);font:500 0.8125rem/1 var(--f-body);cursor:pointer}
+.fda-meal-pick button[aria-pressed="true"]{background:var(--fda-ink);color:var(--fda-card);font-weight:600}
+.fda-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fda-tile{background:var(--fda-fill);border-radius:14px;padding:12px 10px;display:grid;gap:2px;min-width:0}
+.fda-tile-v{font:700 1.25rem/1.3 var(--f-num);font-stretch:78%;color:var(--fda-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fda-tile-v small{font:500 0.75rem/1 var(--f-body);color:var(--fda-lbl)}
+.fda-tile-pro .fda-tile-v{color:var(--fda-red)}
+.fda-tile-l{font:500 0.75rem/1rem var(--f-body);color:var(--fda-lbl)}
+.fda-chip-rec{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:7px 12px;border-radius:999px;background:var(--fda-good-bg);color:var(--fda-good);font:600 0.8125rem/1.2 var(--f-body)}
+.fda-items{display:grid;gap:8px}
+.fda-item{background:var(--fda-fill);border-radius:14px;padding:10px 12px;display:grid;gap:8px}
+.fda-item-top{display:grid;grid-template-columns:minmax(0,1fr) 74px 44px;gap:8px;align-items:center}
+.fda-item-main{display:grid;gap:4px;min-width:0}
+.sheet.fadd.fda-sheet input.fda-in-name{background:transparent;border:0;border-radius:8px;padding:6px 6px;min-height:38px;font:600 0.9375rem/1.2 var(--f-body);color:var(--fda-ink);width:100%}
+.sheet.fadd.fda-sheet input.fda-in-amt{background:transparent;border:0;border-radius:8px;padding:4px 6px;min-height:34px;font:400 0.8125rem/1.2 var(--f-body);color:var(--fda-lbl);width:100%}
+.sheet.fadd.fda-sheet input.fda-in-cal{background:var(--fda-track);border:0;border-radius:10px;padding:6px 8px;min-height:44px;text-align:right;font:600 0.9375rem/1 var(--f-num);color:var(--fda-ink);width:100%}
+.fda-item-del{width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:50%;background:none;color:var(--fda-lbl);display:grid;place-items:center;padding:0;cursor:pointer}
+.fda-item-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:6px;border-top:1px solid var(--fda-sep)}
+.fda-item-macros label{display:grid;gap:4px;font:500 0.75rem/1rem var(--f-body);color:var(--fda-lbl)}
+.sheet.fadd.fda-sheet .fda-item-macros input{background:var(--fda-track);border:0;border-radius:10px;min-height:40px;padding:0 10px;font:600 0.875rem/1 var(--f-body);color:var(--fda-ink);width:100%}
+.fda-sh-acts{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fda-sh-btn{min-height:44px;padding:0 10px;border:0;background:none;color:var(--fda-red);font:600 0.875rem/1 var(--f-body);cursor:pointer}
+.fda-sh-delmeal{min-height:44px;padding:0 10px;border:0;background:none;color:var(--fda-lbl);font:500 0.875rem/1 var(--f-body);cursor:pointer}
+.sheet.fda-menu{--fda-card:#14151A;--fda-fill:#202127;--fda-ink:#F6F2EB;--fda-lbl:#B9B3AA;background:var(--fda-card);gap:12px;padding:12px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+html[data-theme="light"] .sheet.fda-menu{--fda-card:#FFFFFF;--fda-fill:#EFEAE2;--fda-ink:#090A0D;--fda-lbl:#5E5952}
+.fda-menu-list{background:var(--fda-fill);border-radius:14px;overflow:hidden;display:grid}
+.fda-menu-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;border:0;background:none;color:var(--fda-ink);text-align:left;cursor:pointer;position:relative}
+.fda-menu-row + .fda-menu-row::before{content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:rgba(128,128,128,.2);transform:scaleY(.5)}
+.fda-menu-row > div{flex:1;min-width:0;display:grid;gap:2px}
+.fda-menu-row b{font:600 0.9375rem/1.25 var(--f-body);color:var(--fda-ink)}
+.fda-menu-row span{font:400 0.8125rem/1.15 var(--f-body);color:var(--fda-lbl)}
+@media (prefers-reduced-motion:reduce){.fda-day,.fda-logit,.fda-meal-btn,.fda-meal-add,.fda-menu-btn,.fda-send,.fda-cam,.fda-bc,.fda-sh-cancel,.fda-sh-add,.fda-fill{transition:none}.fda-day:active,.fda-logit:active,.fda-meal-btn:active,.fda-meal-add:active,.fda-menu-btn:active,.fda-send:active,.fda-cam:active,.fda-bc:active,.fda-sh-cancel:active,.fda-sh-add:active{transform:none}}
 </style>
 </head>
 <body>
@@ -2945,6 +3083,16 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
   <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
 </nav>
 <button type="button" class="askbar" id="askbar" data-act="askopen" hidden><span class="cav" aria-hidden="true"></span><span class="t">Message your coach</span><i class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i></button>
+<div class="fda-bar" id="fda-bar" hidden>
+  <div class="fda-pill">
+    <button type="button" class="fda-menu-btn" data-act="fdamenu" aria-label="Food options and coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <input type="text" class="fda-q" id="fda-q" maxlength="500" placeholder="What did you eat?" aria-label="What did you eat?" enterkeyhint="send">
+    <button type="button" class="fda-send" id="fda-send" data-act="fdasend" aria-label="Log meal" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </div>
+  <button type="button" class="fda-cam" id="fda-cam-ios" data-act="fdanativecam" aria-label="Take a photo of your food" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
+  <label class="fda-cam" id="fda-cam-web" aria-label="Take a photo of your food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><input type="file" id="fda-photo-in" accept="image/*" capture="environment" aria-label="Take a photo of your food"></label>
+  <label class="fda-bc" aria-label="Scan a barcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg><input type="file" id="fda-bc-in" accept="image/*" capture="environment" aria-label="Scan a barcode"></label>
+</div>
 
 <script src="units.js"></script>
 <script src="plan.js"></script>
@@ -5245,8 +5393,9 @@ function captureFood(){
   if (m) fs.meal = m.value;
   if (fs.est && Array.isArray(fs.est.items)){
     fs.est.items.forEach((it, i) => {
-      const nm = document.getElementById("est-name-" + i);
+      const nm = document.getElementById("est-name-" + i), am = document.getElementById("est-amt-" + i);
       if (nm) it.name = nm.value.slice(0, 80);
+      if (am) it.amount = am.value.slice(0, 40);
       ["cal", "protein", "carbs", "fat"].forEach(k => {
         const el = document.getElementById("est-" + k + "-" + i);
         if (el) it[k] = n0(el.value);
@@ -5301,7 +5450,7 @@ function foodAnalyzeForReview(){
   if (fs.photo && ent.paywall && !ent.active && photoQuota.remaining != null && photoQuota.remaining <= 0){
     upgradeFeature("food_photo"); return;
   }
-  if (fs.photo && !hasFoodAiConsent()){
+  if (fs.photo && (isNativeIOS || !aiSt.on) && !hasFoodAiConsent()){
     if (fsh) fsh.view = "aiconsent";
     render(); return;
   }
@@ -5312,7 +5461,8 @@ function foodAnalyzeForReview(){
       photoQuota.used = (photoQuota.used || 0) + 1;
       photoQuota.remaining = Math.max(0, (photoQuota.limit || 3) - photoQuota.used);
     }
-    fs.est = {srv: 1, items: r.items.map(x => { const c = n0(x.cal), p = n0(x.protein), cb = n0(x.carbs), f = n0(x.fat); return {name: String(x.name || "").slice(0, 80), cal: c, protein: p, carbs: cb, fat: f, _b: {cal: c, protein: p, carbs: cb, fat: f}}; })};
+    const src = fs.photo ? "photo" : "text";
+    fs.est = {srv: 1, source: src, items: r.items.map(x => { const c = n0(x.cal), p = n0(x.protein), cb = n0(x.carbs), f = n0(x.fat); return {name: String(x.name || "").slice(0, 80), amount: String(x.amount || "1 serving").slice(0, 40), cal: c, protein: p, carbs: cb, fat: f, _b: {cal: c, protein: p, carbs: cb, fat: f}}; })};
     if (fsh) fsh.view = "estimate";
     render();
   }).catch(e => {
@@ -5467,47 +5617,218 @@ function recentFoods(){
   Object.keys(food).sort().reverse().forEach(d => (food[d] || []).slice().reverse().forEach(x => { const k = String(x.name).toLowerCase(); if (!seen.has(k) && out.length < 8 && n0(x.cal) > 0){ seen.add(k); out.push(x); } }));
   return out;
 }
+/* ============ Food tab (Version A redesign) ============ */
+const FDA_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
+const foodAOn = () => (typeof foodShown === "function" ? foodShown() : uset.show_food !== false) && !(plan && plan.profile && plan.profile.trackFood === false);
+function foodATime(t){
+  const [hh, mm] = String(t || "07:00").split(":").map(x => parseInt(x, 10) || 0);
+  return ((hh % 12) || 12) + ":" + String(mm).padStart(2, "0") + (hh >= 12 ? " PM" : " AM");
+}
+function foodASessInfo(day){
+  if (!day || day.paused || !Array.isArray(day.sessions)) return {training: false, isRun: false, label: "", shortLabel: "", carbHeavy: false};
+  const act = day.sessions.filter(s => !s.skipped);
+  if (!act.length) return {training: false, isRun: false, label: "", shortLabel: "", carbHeavy: false};
+  const s0 = act[0], raw = String(s0.title || TYPE[s0.type] || "Workout").split(" · ")[0].trim();
+  const isRun = act.some(s => ["easy", "long", "workout", "race", "hyrox"].includes(s.type));
+  const shortLabel = s0.type === "workout" ? raw.replace(/\s+run$/i, "").trim() || raw : raw;
+  const carbHeavy = act.some(s => s.type === "workout" || s.type === "long" || s.type === "race" || s.type === "hyrox" || (s.mi || 0) >= 5);
+  return {training: true, isRun, label: raw, shortLabel, carbHeavy};
+}
+function foodAHeader(sel){
+  return '<div class="fda-head"><span class="fda-date">' + DAYF[dow(sel)] + ', ' + fmtD(sel) + '</span><h2 class="sec-t fda-ttl">Food</h2></div>';
+}
+function foodAWeekStrip(sel){
+  const mon = mondayOf(sel >= mondayOf(TODAY) && sel <= addDays(mondayOf(TODAY), 6) ? TODAY : sel);
+  const week = Array.from({length: 7}, (_, i) => addDays(mon, i));
+  return '<div class="fda-strip" role="group" aria-label="Week days">' + week.map((d, i) => {
+    const isToday = d === TODAY, isSel = d === sel;
+    return '<button class="fda-day' + (isToday ? ' is-today' : '') + (isSel ? ' is-sel' : '') + '" type="button" data-act="fpick" data-date="' + d + '" aria-pressed="' + isSel + '" aria-label="' + DAYF[dow(d)] + ', ' + fmtD(d) + (isToday ? ' (Today)' : '') + '"><span>' + FDA_LETTERS[i] + '</span><b class="fda-num">' + +d.slice(8) + '</b></button>';
+  }).join("") + '</div>';
+}
+function foodAHero(sel, f, e, info){
+  const left = f.cal - e.cal, over = left < 0, pc = (a, b) => b ? Math.min(100, a / b * 100) : 0;
+  const kicker = info.training ? 'FUEL FOR ' + (sel === TODAY ? "TODAY'S " : DAYF[dow(sel)].toUpperCase() + "'S ") + esc(info.label.toUpperCase())
+    : sel === TODAY ? 'TODAY' : DAYF[dow(sel)].toUpperCase();
+  const addCal = f.logged ? f.train : f.planned;
+  const trainNote = info.training && addCal > 0 ? '<p class="fda-note">' + esc(info.shortLabel) + ' day adds ' + comma(addCal) + ' cal' + (info.carbHeavy ? ', mostly carbs.' : '.') + '</p>' : '';
+  const overNote = over ? '<p class="fda-note">' + comma(e.cal) + ' eaten · ' + comma(Math.abs(left)) + ' cal above your ' + comma(f.cal) + ' target.</p>' : '';
+  const mac = (label, a, b, cls) => '<div class="fda-mac"><span class="fda-mac-lbl">' + label + '</span><span class="fda-mac-val">' + a + ' / ' + b + ' g</span><div class="fda-track" role="img" aria-label="' + label + ' ' + a + ' of ' + b + ' grams"><i class="fda-fill fda-fill-' + cls + '" style="width:' + pc(a, b) + '%"></i></div></div>';
+  return '<section class="card fda-card fda-hero"><span class="fda-kicker">' + kicker + '</span>' +
+    '<div class="fda-calrow"><b class="fda-calnum">' + comma(over ? e.cal : left) + '</b><span class="fda-calsub">' + (over ? 'cal eaten of ' + comma(f.cal) : 'cal left of ' + comma(f.cal)) + '</span></div>' +
+    trainNote + overNote +
+    '<div class="fda-macros">' + mac("Protein", e.protein, f.pro, "pro") + mac("Carbs", e.carbs, f.carb, "carb") + mac("Fat", e.fat, f.fat, "fat") + '</div></section>';
+}
+function foodAAroundRun(info){
+  if (!info.training || !foodAOn()) return '';
+  const tm = foodATime(uset.run_time || "07:00");
+  const title = info.isRun ? 'Around your run' : 'Around your workout';
+  return '<section class="card fda-card fda-around">' +
+    '<div class="fda-around-hd"><h3 class="fda-card-t">' + title + '</h3><span class="fda-time">' + esc(tm) + '</span></div>' +
+    '<div class="fda-around-list">' +
+      '<div class="fda-around-row"><span class="fda-dot fda-dot-red" aria-hidden="true"></span><div class="fda-around-txt"><span class="fda-around-when">2–3 h before</span><b class="fda-around-main">Carbs you know, about 60 g</b><span class="fda-around-sub">Bagel and honey · rice bowl</span></div></div>' +
+      '<div class="fda-around-row"><span class="fda-dot fda-dot-bone" aria-hidden="true"></span><div class="fda-around-txt"><span class="fda-around-when">Within 1 h after</span><b class="fda-around-main">30 g protein + 60 g carbs</b><span class="fda-around-sub">Recovery meal</span></div><button class="fda-logit" type="button" data-act="fdarecover" aria-label="Log recovery meal">Log it</button></div>' +
+    '</div></section>';
+}
+function foodAMealsCard(sel, list, ready){
+  if (!ready) return '<section class="card fda-card">' + skBox("Loading your food", 3, true) + '</section>';
+  const rows = MEALS.map(m => {
+    const xs = list.filter(x => x.meal === m);
+    if (!xs.length){
+      return '<div class="fda-meal-row"><span class="fda-meal-name">' + m + '</span><button class="fda-meal-add" type="button" data-act="faddopen" data-meal="' + m + '" aria-label="Add ' + m + '">' + ic("plus") + '<span>Add</span></button></div>';
+    }
+    const cal = xs.reduce((t, x) => t + n0(x.cal), 0);
+    const itemsHtml = xs.map((x, idx) => (idx ? ', ' : '') + '<span class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '"><span class="fd-n"><b>' + esc(x.name) + '</b></span></span>').join("");
+    return '<div class="fda-meal-row"><button class="fda-meal-btn" type="button" data-act="fdaedit" data-meal="' + m + '" aria-label="Edit ' + m + ' (' + comma(cal) + ' calories)"><span class="fda-meal-line"><span class="fda-meal-name">' + m + '</span> · <span class="fda-meal-items">' + itemsHtml + '</span></span><span class="fda-meal-cal">' + comma(cal) + '</span></button></div>';
+  }).join("");
+  return '<section class="card fda-card fda-meals" aria-label="Meals">' + rows + '</section>';
+}
+function renderFoodA(){
+  const p = plan.profile, sel = fdate || TODAY, ready = mode !== "account" || foodReady;
+  const day = dayOf(sel), f = fuelFor(p, day, sel), e = eaten(sel), list = food[sel] || [], info = foodASessInfo(day);
+  return '<div class="fda-wrap">' +
+    foodAHeader(sel) +
+    foodAWeekStrip(sel) +
+    foodAHero(sel, f, e, info) +
+    foodAAroundRun(info) +
+    foodAMealsCard(sel, list, ready) +
+  '</div>';
+}
 function renderFood(){
-  const p = plan.profile, sel = fdate > TODAY ? TODAY : fdate, ready = mode !== "account" || foodReady;
-  const f = fuelFor(p, dayOf(sel), sel), e = eaten(sel), left = f.cal - e.cal, over = left < 0, list = food[sel] || [];
-  const pc = (a, b) => b ? Math.min(100, a / b * 100) : 0;
-  const mac = (k, a, b) => '<div class="mac"><span>' + k + '</span><b>' + a + '<small> / ' + b + ' g</small></b><div class="bar" role="img" aria-label="' + k + ' ' + a + ' of ' + b + ' grams"><i style="width:' + pc(a, b) + '%"></i></div></div>';
-  // the 7-day strip: tap a day to see its meals; the bar is how much of that day's target was eaten
-  const d7 = Array.from({length: 7}, (_, i) => addDays(TODAY, i - 6));
-  const strip = '<div class="fd-box"><div class="fd-strip" role="group" aria-label="Last 7 days">' + d7.map(d => {
-    const ed = eaten(d), tg = fuelFor(p, dayOf(d), d).cal, w = (food[d] || []).length ? pc(ed.cal, tg) : 0;
-    return '<button class="fd-d" type="button" data-act="fpick" data-date="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' + DAYF[dow(d)] + ', ' + fmtD(d) + ': ' + (ed.cal ? comma(ed.cal) + ' of ' + comma(tg) + ' calories' : 'nothing logged') + '"><span>' + (d === TODAY ? 'Today' : DAYS[dow(d)]) + '</span><i class="t" aria-hidden="true"><i style="height:' + Math.max(w ? 8 : 0, w) + '%"></i></i><b>' + +d.slice(8) + '</b></button>';
-  }).join("") + '</div></div>';
-  const R = 49, C = 2 * Math.PI * R, tl = foodTrainLine(sel);
-  const ring = '<div class="fd-ring" role="img" aria-label="' + comma(Math.abs(left)) + (over ? ' calories over' : ' calories left') + ' of ' + comma(f.cal) + '"><svg viewBox="0 0 116 116" aria-hidden="true"><circle class="tr" cx="58" cy="58" r="' + R + '"/><circle class="pg' + (over ? ' ov' : '') + '" cx="58" cy="58" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pc(e.cal, f.cal) / 100)).toFixed(1) + '"/></svg><div class="mid"><b>' + comma(Math.abs(left)) + '</b><span>' + (over ? 'cal over' : 'cal left') + '</span></div></div>';
-  const dayBox = '<div class="fd-box"><div class="fd-in"><div class="fd-top">' + ring + '<div class="fd-side"><div class="fd-st"><span>Eaten</span><b>' + comma(e.cal) + '<small>cal</small></b></div><div class="fd-st"><span>Target</span><b>' + comma(f.cal) + '<small>cal</small></b></div></div></div>' +
-    '<div class="macs">' + mac("Protein", e.protein, f.pro) + mac("Carbs", e.carbs, f.carb) + mac("Fat", e.fat, f.fat) + '</div></div>' +
-    (tl ? '<div class="fd-tl">' + ic(tl.ic) + '<span>' + esc(tl.t) + '</span></div>' : '') + '</div>';
-  // meals
-  let meals = '';
-  if (!ready) meals = '<section class="fd-s"><div class="fd-box fd-in">' + skBox("Loading your food", 3, true) + '</div></section>';
-  else if (!list.length) meals = '<section class="fd-s"><div class="fd-box fd-empty">' + ic("fork") + '<b>Nothing logged ' + (sel === TODAY ? 'today' : 'this day') + '</b><span>' + (sel === TODAY ? 'Add a meal with a photo, a few words or a barcode, and your calories left update.' : 'Tap Add food to log what you ate that day.') + '</span></div></section>';
-  else MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
-    meals += '<section class="fd-s"><h3 class="gh"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></h3><div class="fd-box">' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join("") + '</div></section>'; });
-  // 7-day average of the days with food logged, against those days' targets
-  const lg = d7.filter(d => (food[d] || []).length), n = lg.length;
-  let avg;
-  if (!n) avg = '<div class="fd-box fd-empty">' + ic("bars") + '<b>No days logged yet</b><span>Log a few days and your 7-day average shows up here.</span></div>';
-  else {
-    const ac = Math.round(lg.reduce((t, d) => t + eaten(d).cal, 0) / n), ap = Math.round(lg.reduce((t, d) => t + eaten(d).protein, 0) / n);
-    const tc = Math.round(lg.reduce((t, d) => t + fuelFor(p, dayOf(d), d).cal, 0) / n / 10) * 10, tp = Math.round(lg.reduce((t, d) => t + fuelFor(p, dayOf(d), d).pro, 0) / n);
-    const row = (k, a, b, u) => '<div class="fd-ar"><div class="h"><span>' + k + '</span><b>' + comma(a) + '<small> of ' + comma(b) + u + '</small></b></div><div class="bar" role="img" aria-label="' + k + ' average ' + a + ' of ' + b + '"><i style="width:' + pc(a, b) + '%"></i></div></div>';
-    avg = '<div class="fd-box">' + row("Calories", ac, tc, " cal") + row("Protein", ap, tp, " g") + '</div><p class="fd-fine">Average of the ' + n + (n === 1 ? ' day' : ' days') + ' you logged, out of the last 7. Estimates, not medical advice.</p>';
+  if (!foodAOn()) return '<div class="fda-wrap"><section class="card fda-card"><p class="fda-muted">Food and fuel tracking is turned off in Settings.</p></section></div>';
+  return renderFoodA();
+}
+function syncFoodABar(show){
+  const fb = document.getElementById("fda-bar");
+  const active = !!show && tab === "food" && foodAOn() && !!plan && !setup && !authv && !loading && !daysAsk && !needsConsent();
+  if (fb){
+    fb.hidden = !active;
+    const iosBtn = document.getElementById("fda-cam-ios"), webBtn = document.getElementById("fda-cam-web");
+    if (iosBtn) iosBtn.hidden = !isNativeIOS;
+    if (webBtn) webBtn.hidden = isNativeIOS;
+    const q = document.getElementById("fda-q"), snd = document.getElementById("fda-send");
+    if (snd) snd.hidden = !(q && q.value.trim());
   }
-  const card = (scrTo, title, sub, icon) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
-  const ahead = card("meals", "Meal prep", mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list", "The shopping list for your meal prep", "check") +
-    (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "bolt") : "");
-  return '<div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
-    '<section class="fd-s"><h3 class="gh"><span>Last 7 days</span></h3>' + strip + '</section>' +
-    '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + dayBox + '</section>' +
-    '<button class="btn primary block fd-add" type="button" data-act="faddopen">' + ic("plus") + '<span>Add food</span></button>' + meals +
-    '<section class="fd-s"><h3 class="gh"><span>7-day average</span></h3>' + avg + '</section>' +
-    '<section class="mgrp"><h3 class="gh">Plan ahead</h3><div class="scards">' + ahead + '</div></section>';
+  document.body.classList.toggle("has-fda", active);
+}
+function foodALogTitle(src, meal, editing){
+  if (editing) return "Edit " + meal;
+  if (src === "photo") return "From your photo";
+  if (src === "barcode") return "From barcode";
+  if (src === "recovery") return "Recovery meal";
+  if (src === "manual") return "Add to " + meal;
+  return "From your meal";
+}
+function foodASheetHtml(){
+  const v = fsh.view, meal = fs.meal || mealNow(), editing = !!fsh.editingMeal;
+  const day = dayOf(fdate || TODAY), info = foodASessInfo(day);
+  if (v === "barcode" && bc && bc.name){
+    const q = bc.qty || 1, r = x => Math.round(x * q);
+    fs.est = {srv: 1, source: "barcode", items: [{name: String(bc.name).slice(0, 80), amount: String((q === 1 ? "" : q + " × ") + (bc.basis || "1 serving")).slice(0, 40), cal: r(bc.kcal), protein: r(bc.p), carbs: r(bc.c), fat: r(bc.f), _b: {cal: r(bc.kcal), protein: r(bc.p), carbs: r(bc.c), fat: r(bc.f)}}]};
+    bc = null; fsh.view = "estimate";
+  }
+  const src = (fs.est && fs.est.source) || (fs.photo ? "photo" : fsh.view === "barcode" ? "barcode" : "text");
+  const title = foodALogTitle(src, meal, editing);
+  const items = (fs.est && fs.est.items) || [];
+  const tot = items.reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0});
+  const canSave = !fs.busy && !fs.saving && !bc?.busy && items.some(x => String(x.name || "").trim());
+  const hd = '<div class="fda-sh-hd"><button class="fda-sh-cancel" type="button" data-act="close">Cancel</button>' +
+    '<h2 class="fda-sh-title" id="fa-h">' + esc(title) + '</h2>' +
+    '<button class="fda-sh-add" type="button" data-act="festsave"' + (canSave ? '' : ' disabled') + '>' + (fs.saving ? 'Saving…' : editing ? 'Save' : 'Add') + '</button></div>';
+  if (fsh.view === "aiconsent"){
+    return hd + (fs.photo ? '<div class="fda-sh-photo"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
+      '<div class="fa-consent"><b>Send meal photo to AI?</b><p>Mileset sends this meal photo (and any note you add) to our AI provider (Anthropic) to estimate calories and macros. Photos are used only for this estimate and are not used to train AI models.</p></div>' +
+      '<button class="btn primary block" type="button" data-act="faiconsent">Allow and estimate meal</button>' +
+      '<button class="btn block" type="button" data-act="fdamanual">Enter manually</button>';
+  }
+  if (fsh.view === "barcode"){
+    const body = bc && bc.busy ? skBox("Reading barcode", 2, true)
+      : (bc && bc.err ? '<p class="err" role="alert">' + esc(bc.err) + '</p>' : '') +
+        '<div class="fbtns"><input id="bc-code" inputmode="numeric" placeholder="Barcode number" value="' + esc((bc && bc.code) || "") + '" aria-label="Barcode number"><button class="btn primary" type="button" data-act="bclook">Look up</button></div>' +
+        '<button class="fda-sh-btn" type="button" data-act="fdamanual">Enter manually instead</button>';
+    return hd + body;
+  }
+  if (fs.busy){
+    return hd + (fs.photo ? '<div class="fda-sh-photo"><img src="' + fs.photo + '" alt="Your food photo"></div>' : '') + skBox("Estimating your meal", 3, true);
+  }
+  if (fs.err && !items.length){
+    return hd + (fs.photo ? '<div class="fda-sh-photo"><img src="' + fs.photo + '" alt="Your food photo"></div>' : '') + foodFailHtml() +
+      '<button class="btn block" type="button" data-act="fdamanual">Enter manually</button>';
+  }
+  const bigName = items.map(x => x.name).filter(Boolean).slice(0, 2).join(", ") || (editing ? meal : "New meal");
+  const coversRec = info.training && tot.protein >= 30 && tot.carbs >= 60;
+  const mealPills = '<div class="fda-meal-pick" role="group" aria-label="Meal">' + MEALS.map(m => '<button type="button" data-act="fdamealsel" data-m="' + m + '" aria-pressed="' + (m === meal) + '">' + m + '</button>').join("") + '</div>';
+  const tiles = '<div class="fda-tiles">' +
+    '<div class="fda-tile fa-tot"><b class="fda-tile-v"><span>' + comma(tot.cal) + '</span> <small>cal</small></b><span class="fda-tile-l">Calories</span></div>' +
+    '<div class="fda-tile fda-tile-pro"><b class="fda-tile-v">' + tot.protein + ' g</b><span class="fda-tile-l">Protein</span></div>' +
+    '<div class="fda-tile"><b class="fda-tile-v">' + tot.carbs + ' g</b><span class="fda-tile-l">Carbs</span></div>' +
+    '</div>';
+  const itemRows = '<div class="fda-items">' + items.map((x, i) =>
+    '<div class="fda-item">' +
+      '<div class="fda-item-top">' +
+        '<div class="fda-item-main">' +
+          '<input class="fda-in-name" id="est-name-' + i + '" maxlength="80" aria-label="Food name" placeholder="Food item" value="' + esc(x.name || "") + '">' +
+          '<input class="fda-in-amt" id="est-amt-' + i + '" maxlength="40" aria-label="Amount" placeholder="1 serving" value="' + esc(x.amount || "1 serving") + '">' +
+        '</div>' +
+        '<input class="fda-in-cal" id="est-cal-' + i + '" inputmode="numeric" aria-label="Calories" value="' + n0(x.cal) + '">' +
+        '<button class="fda-item-del" type="button" data-act="festdel" data-i="' + i + '" aria-label="Remove item">' + D_X + '</button>' +
+      '</div>' +
+      '<div class="fda-item-macros">' +
+        '<label>Protein g<input id="est-protein-' + i + '" inputmode="numeric" value="' + n0(x.protein) + '"></label>' +
+        '<label>Carbs g<input id="est-carbs-' + i + '" inputmode="numeric" value="' + n0(x.carbs) + '"></label>' +
+        '<label>Fat g<input id="est-fat-' + i + '" inputmode="numeric" value="' + n0(x.fat) + '"></label>' +
+      '</div>' +
+    '</div>'
+  ).join("") + '</div>';
+  return hd +
+    (fs.photo ? '<div class="fda-sh-photo"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
+    '<div class="fda-sh-mealwrap"><h3 class="fda-sh-meal">' + esc(bigName) + '</h3><p class="fda-sh-sub">' + esc(meal) + ' · tap any line to fix it</p></div>' +
+    mealPills +
+    tiles +
+    (coversRec ? '<div class="fda-chip-rec">✓ Covers your recovery meal</div>' : '') +
+    itemRows +
+    (fs.err ? foodFailHtml() : '') +
+    '<div class="fda-sh-acts"><button class="fda-sh-btn" type="button" data-act="festadd">' + '+ Add item' + '</button>' +
+    (editing ? '<button class="fda-sh-delmeal" type="button" data-act="fdadelmeal">Delete meal</button>' : '') + '</div>';
+}
+function openFoodASheet(opts){
+  opts = opts || {};
+  closeMenu();
+  if (!opts.keepBc) bc = null;
+  if (opts.meal) fs.meal = opts.meal;
+  else if (!fs.meal) fs.meal = mealNow();
+  fsh = {view: opts.view || "estimate", mode: "fda", n: (food[fdate] || []).length, editingMeal: opts.editingMeal || null};
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet fadd fda-sheet" role="dialog" aria-modal="true" aria-labelledby="fa-h"></div>';
+  document.body.appendChild(b); foodSheetRender();
+}
+function openFoodAMenu(){
+  closeMenu();
+  haptic("light");
+  const rec = recentFoods();
+  const row = (act, icon, title, sub, extra) => '<button class="fda-menu-row" type="button" data-act="' + act + '"' + (extra || '') + '>' + icon + '<div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
+  const coachRow = askOn() ? row("fdaaskcoach", '<span class="cav sm" aria-hidden="true">' + MARK + '</span>', "Ask your coach", "Questions about fueling, targets or meals") : '';
+  const rows = coachRow +
+    row("fdamanual", ic("scale"), "Enter manually", "Type the food, calories and macros") +
+    (rec.length ? row("fdarecentopen", ic("cal"), "Recent foods", "Add something you've eaten lately") : '') +
+    row("gofood", ic("fork"), "Meal prep and groceries", mealplan ? "View your weekly prep" : "Two preps a week, sized to your targets", ' data-scr="meals"') +
+    (plan && plan.raceDate ? row("gofood", ic("bolt"), "Race fueling", "Carbs, fluid and sodium per hour", ' data-scr="fuelplan"') : '');
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet fda-menu" role="dialog" aria-modal="true" aria-label="Food options"><div class="fda-menu-list">' + rows + '</div><button class="btn block" type="button" data-act="close">Cancel</button></div>';
+  document.body.appendChild(b);
+}
+async function foodASaveEdit(meal, items, origIds){
+  const list = food[fdate] = food[fdate] || [];
+  const origSet = new Set(origIds || []);
+  const kept = list.filter(x => !origSet.has(x.id));
+  if (mode === "account"){
+    for (const id of origIds || []){ await api("DELETE", "/api/food/" + id); }
+    const j = items.length ? await api("POST", "/api/food", {date: fdate, meal, items}) : {items: []};
+    food[fdate] = kept.concat(j.items || []);
+  } else {
+    const added = items.map((x, i) => ({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}));
+    food[fdate] = kept.concat(added); save();
+  }
+  haptic("success");
 }
 /* The add sheet: photo, describe, scan a barcode, recent foods, or type the numbers. The photo, describe, barcode and manual
    handlers are the Fuel screen's own (same element ids); this just lays them out in a sheet and closes it once a food is added. */
@@ -5524,8 +5845,9 @@ function foodFailHtml(){
   acts.push('<button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button>');
   return '<div class="fa-fail" role="alert"><b>' + title + '</b><p>' + esc(fs.err) + '</p><div class="fbtns">' + acts.join("") + '</div></div>';
 }
-function openFoodAdd(quick){
-  closeMenu(); bc = null; fsh = {view: fs.est && isNativeIOS && !quick ? "estimate" : fs.photo && !quick ? (isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe") : "menu", n: (food[fdate] || []).length, quick: !!quick};
+function openFoodAdd(quick, meal){
+  closeMenu(); bc = null; if (meal) fs.meal = meal;
+  fsh = {view: fs.est && isNativeIOS && !quick ? "estimate" : fs.photo && !quick ? (isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe") : "menu", n: (food[fdate] || []).length, quick: !!quick};
   if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; fs.errKind = ""; fs.est = null; fs.note = ""; }
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fadd" role="dialog" aria-modal="true" aria-labelledby="fa-h"></div>';
@@ -5533,8 +5855,14 @@ function openFoodAdd(quick){
 }
 function foodSheetRender(){
   const el = $(".sheet.fadd"); if (!el || !fsh) return;
-  if ((food[fdate] || []).length > fsh.n){ foodNew = new Set((food[fdate] || []).slice(fsh.n).map(x => x.id)); if (onb && onb.meal) onb.meal = "saved"; closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + ".");
+  if (!fsh.editingMeal && (food[fdate] || []).length > fsh.n){ foodNew = new Set((food[fdate] || []).slice(fsh.n).map(x => x.id)); if (onb && onb.meal) onb.meal = "saved"; closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + ".");
     setTimeout(() => { if (tab !== "food" || scr) return; render(); const r = $(".fd-r.fd-new"); if (r) r.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); setTimeout(() => { foodNew = null; }, 2400); }, 0); return; }
+  if (fsh.mode === "fda" || (fsh.view === "estimate" && fs.est)){
+    el.classList.add("fda-sheet");
+    el.innerHTML = foodASheetHtml();
+    return;
+  }
+  el.classList.remove("fda-sheet");
   const ai = aiOn() && aiSt.on, meal = fs.meal || mealNow();
   if (bc && fsh.view !== "barcode") fsh.view = "barcode"; else if (!bc && fsh.view === "barcode") fsh.view = "menu";
   if (fsh.view === "menu" && fs.est && isNativeIOS) fsh.view = "estimate";
@@ -7197,7 +7525,7 @@ function tabLens(instant){
   if (!bar.classList.contains("lens-anim")) requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("lens-anim")));
 }
 addEventListener("resize", () => tabLens(true));
-function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = MARK; } document.body.classList.toggle("has-ask", show); }
+function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn() && !(tab === "food" && foodAOn()); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = MARK; } document.body.classList.toggle("has-ask", show); syncFoodABar(on); }
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
 function askLabel(a){   // what a proposed change would do, in the app's own words; null = not possible on this plan right now
   if (!a || typeof a !== "object") return null;
@@ -9411,6 +9739,9 @@ function render(){
     return render(); }
   if (API && mode !== "account" && !(mode === "sample" && sampleOk())){ plan = null; mode = "none"; return render(); }   // signed out: never the tabs (see sampleOk)
   paceSync();
+  const ft = bar.querySelector('[data-tab="food"]');
+  if (ft){ ft.hidden = !foodAOn(); bar.classList.toggle("nofood", !foodAOn()); }
+  if (!foodAOn() && tab === "food") tab = "today";
   const tabWasHidden = bar.hidden;
   bar.hidden = false; askBarShow(!scr);
   const activeTab = tab === "recovery" ? "training" : tab;
@@ -10320,7 +10651,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "308";
+const APP_VERSION = "309";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10736,8 +11067,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-19.2";
+const NEW_ID = "2026-12-22";
 const NEWS = [
+  ["fork", "A calmer Food tab", "See calories left and macros at a glance, fueling tips around your run, and log meals by text, photo or barcode from the bar at the bottom.", "food", null, "2026-12-22"],
   ["user", "Your profile, one tap from Today", "Tap your initials next to Today for your race, your linked watch, settings and your workouts. My workouts, Log a workout and the rest of More are right there.", null, null, "2026-12-19.2"],
   ["bolt", "Fuel, then train", "Once you have logged food and today's session is still open, Today shows one card that opens the workout. Tap Not now to hide it for the day.", null, null, "2026-12-19"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
@@ -12353,8 +12685,8 @@ document.addEventListener("click", ev => {
   if (act === "nativephoto"){ nativeFoodPhoto(a.dataset.src || "prompt"); return; }
   if (act === "faiconsent"){ captureFood(); setFoodAiConsent(); if (fsh) fsh.view = "describe"; foodAnalyzeForReview(); return; }
   if (act === "fretry"){ captureFood(); foodAnalyzeForReview(); return; }
-  if (act === "festdel"){ captureFood(); if (fs.est && fs.est.items){ fs.est.items.splice(+a.dataset.i, 1); if (!fs.est.items.length){ fs.est = null; if (fsh) fsh.view = "describe"; } } render(); return; }
-  if (act === "festadd"){ captureFood(); if (fs.est && fs.est.items && fs.est.items.length < 12){ fs.est.items.push({name: "", cal: 0, protein: 0, carbs: 0, fat: 0}); } render(); return; }
+  if (act === "festdel"){ captureFood(); if (fs.est && fs.est.items){ fs.est.items.splice(+a.dataset.i, 1); if (!fs.est.items.length){ if (fsh && fsh.editingMeal){ fs.est.items = []; } else { fs.est = null; if (fsh) fsh.view = fsh.mode === "fda" ? "estimate" : "describe"; } } } render(); return; }
+  if (act === "festadd"){ captureFood(); if (fs.est && fs.est.items && fs.est.items.length < 12){ fs.est.items.push({name: "", amount: "1 serving", cal: 0, protein: 0, carbs: 0, fat: 0}); } render(); return; }
   if (act === "festsrv"){
     captureFood();
     if (fs.est && Array.isArray(fs.est.items)){
@@ -12373,6 +12705,12 @@ document.addEventListener("click", ev => {
     if (!items.length){ fs.err = "Give at least one item a name before saving."; fs.errKind = ""; render(); return; }
     fs.saving = true; fs.err = ""; fs.errKind = ""; render();
     const meal = fs.meal || mealNow();
+    if (fsh && fsh.editingMeal){
+      const origIds = fsh.editingMeal.ids || [];
+      foodASaveEdit(meal, items, origIds).then(() => { closeMenu(); fsh = null; fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; toast("Saved " + meal.toLowerCase() + "."); render(); })
+        .catch(e => { fs.saving = false; fs.err = e.message || "Couldn't save that meal right now. Try again."; fs.errKind = ""; render(); });
+      return;
+    }
     addFood(meal, items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; render(); })
       .catch(e => { fs.saving = false; fs.err = e.message || "Couldn't save that meal right now. Try again."; fs.errKind = ""; render(); });
     return;
@@ -12578,9 +12916,64 @@ document.addEventListener("click", ev => {
     if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to disconnect"; return; }
     api("POST", "/api/strava/disconnect").then(() => { strava.connected = false; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected."); }).catch(e => toast(e.message)); return;
   }
-  if (act === "fpick"){ fdate = a.dataset.date > TODAY ? TODAY : a.dataset.date; fs.err = ""; fs.note = ""; render(); return; }
-  if (act === "faddopen"){ openFoodAdd(); return; }
-  if (act === "todayfood"){ fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); openFoodAdd(true); return; }   // the diary is underneath, so the new food shows there
+  if (act === "fpick"){ const d = a.dataset.date; fdate = d; fs.err = ""; fs.note = ""; haptic("light"); render(); return; }
+  if (act === "faddopen"){ openFoodAdd(false, a.dataset.meal || null); return; }
+  if (act === "todayfood"){ if (!foodAOn()) return; fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); openFoodAdd(true); return; }   // the diary is underneath, so the new food shows there
+  if (act === "fdarecover"){
+    fs = {busy:false, photo:null, text:"", meal: mealNow(), err:"", errKind:"", manual:false, note:"", est:{srv:1, source:"recovery", items:[{name:"Recovery meal", amount:"1 meal", cal:360, protein:30, carbs:60, fat:0}]}, saving:false};
+    openFoodASheet({view: "estimate", meal: fs.meal}); return;
+  }
+  if (act === "fdaedit"){
+    const meal = a.dataset.meal || mealNow(), list = (food[fdate || TODAY] || []).filter(x => x.meal === meal);
+    if (!list.length){ openFoodAdd(false, meal); return; }
+    fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note:"", est:{srv:1, source:"edit", items:list.map(x => ({name: x.name, amount:"1 serving", cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}))}, saving:false};
+    openFoodASheet({view: "estimate", meal, editingMeal: {meal, ids: list.map(x => x.id)}}); return;
+  }
+  if (act === "fdadelmeal"){
+    if (!fsh || !fsh.editingMeal) return;
+    const origIds = fsh.editingMeal.ids || [], meal = fsh.editingMeal.meal || fs.meal || mealNow();
+    fs.saving = true; render();
+    foodASaveEdit(meal, [], origIds).then(() => { closeMenu(); fsh = null; fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; toast("Removed " + meal.toLowerCase() + "."); render(); })
+      .catch(e => { fs.saving = false; fs.err = e.message || "Couldn't remove that meal."; render(); });
+    return;
+  }
+  if (act === "fdamealsel"){
+    captureFood(); fs.meal = a.dataset.m || mealNow();
+    if (fsh) foodSheetRender();
+    return;
+  }
+  if (act === "fdamenu"){ openFoodAMenu(); return; }
+  if (act === "fdaaskcoach"){ closeMenu(); if (askOn()) askOpen(); return; }
+  if (act === "fdamanual"){
+    const pre = (fs.text || "").trim();
+    fs = {busy:false, photo:null, text:"", meal: fs.meal || mealNow(), err:"", errKind:"", manual:false, note:"", est:{srv:1, source:"manual", items:[{name: pre, amount:"1 serving", cal:0, protein:0, carbs:0, fat:0}]}, saving:false};
+    openFoodASheet({view: "estimate", meal: fs.meal}); return;
+  }
+  if (act === "fdarecentopen"){
+    openFoodAdd(false, fs.meal || mealNow());
+    if (fsh){ fsh.view = "recent"; foodSheetRender(); }
+    return;
+  }
+  if (act === "fdasend"){
+    const inp = document.getElementById("fda-q"), txt = (inp ? inp.value : "").trim();
+    if (!txt) return;
+    if (inp){ inp.value = ""; }
+    syncFoodABar(true);
+    if (!aiOn()){
+      fs = {busy:false, photo:null, text:txt, meal: mealNow(), err:"", errKind:"", manual:false, note:"", est:{srv:1, source:"manual", items:[{name: txt.slice(0, 80), amount:"1 serving", cal:0, protein:0, carbs:0, fat:0}]}, saving:false};
+      openFoodASheet({view: "estimate", meal: fs.meal}); return;
+    }
+    fs = {busy:true, photo:null, text:txt, meal: mealNow(), err:"", errKind:"", manual:false, note:"", est:null, saving:false};
+    openFoodASheet({view: "estimate", meal: fs.meal});
+    foodAnalyzeForReview();
+    return;
+  }
+  if (act === "fdanativecam"){
+    fs = {busy:false, photo:null, text:"", meal: mealNow(), err:"", errKind:"", manual:false, note:"", est:null, saving:false};
+    openFoodASheet({view: "estimate", meal: fs.meal});
+    nativeFoodPhoto("prompt");
+    return;
+  }
   if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
   if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; fs.errKind = ""; if (a.dataset.v === "manual") fs.manual = true; if (a.dataset.v === "menu"){ fs.est = null; if (fs.photo && !hasFoodAiConsent()) fs.photo = null; } foodSheetRender(); return; }
   if (act === "frecent"){ const x = recentFoods()[+a.dataset.i]; if (!x) return; addFood(fs.meal || mealNow(), [{name: x.name, cal: x.cal, protein: x.protein, carbs: x.carbs, fat: x.fat}]).then(() => render()).catch(e => toast(e.message)); return; }
@@ -12763,7 +13156,29 @@ document.addEventListener("click", ev => {
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener("input", ev => {
-  if (ev.target.id && ev.target.id.startsWith("est-") && fs.est){ captureFood(); const tot = (fs.est.items || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0}); const tb = $(".fa-tot b"); if (tb) tb.textContent = comma(tot.cal) + " cal · P " + tot.protein + " · C " + tot.carbs + " · F " + tot.fat; return; }
+  if (ev.target.id === "fda-q"){ const snd = document.getElementById("fda-send"); if (snd) snd.hidden = !ev.target.value.trim(); return; }
+  if (ev.target.id && ev.target.id.startsWith("est-") && fs.est){
+    captureFood();
+    const tot = (fs.est.items || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0});
+    const fda = $(".sheet.fadd.fda-sheet");
+    if (fda){
+      const tv = fda.querySelectorAll(".fda-tile-v");
+      if (tv[0]) tv[0].innerHTML = '<span>' + comma(tot.cal) + '</span> <small>cal</small>';
+      if (tv[1]) tv[1].textContent = tot.protein + ' g';
+      if (tv[2]) tv[2].textContent = tot.carbs + ' g';
+      const bn = fda.querySelector(".fda-sh-meal");
+      if (bn){ const nm = (fs.est.items || []).map(x => x.name).filter(Boolean).slice(0, 2).join(", ") || (fsh && fsh.editingMeal ? fs.meal : "New meal"); bn.textContent = nm; }
+      const addB = fda.querySelector(".fda-sh-add");
+      if (addB) addB.disabled = !(fs.est.items || []).some(x => String(x.name || "").trim());
+      const info = foodASessInfo(dayOf(fdate || TODAY)), recOk = info.training && tot.protein >= 30 && tot.carbs >= 60;
+      let chip = fda.querySelector(".fda-chip-rec");
+      if (recOk && !chip){ chip = document.createElement("div"); chip.className = "fda-chip-rec"; chip.textContent = "✓ Covers your recovery meal"; const tiles = fda.querySelector(".fda-tiles"); if (tiles) tiles.after(chip); }
+      else if (!recOk && chip) chip.remove();
+    } else {
+      const tb = $(".fa-tot b"); if (tb) tb.textContent = comma(tot.cal) + " cal · P " + tot.protein + " · C " + tot.carbs + " · F " + tot.fat;
+    }
+    return;
+  }
   if (ev.target.id === "a-pass" || ev.target.id === "af-new"){ const st = document.getElementById("pw-str"); if (st){ const em = (authv && authv.email) || (document.getElementById("a-email") || {}).value || (me && me.email) || ""; st.outerHTML = pwStrengthHtml(ev.target.value, em); } }
   if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = uDn(+ev.target.value, 0); return; }
   if (ev.target.id === "chg-q" && chg){ chg.q = ev.target.value; const r = $("#chg-res"); if (r) r.innerHTML = chgList(); return; }
@@ -12790,6 +13205,26 @@ document.addEventListener("change", ev => {
   if (sk === "run_time" && mode !== "account"){ uset.run_time = ev.target.value; render(); return; }
   if (sk === "run_time"){ uset.run_time = ev.target.value; safeRender(); }
   if (sk && mode === "account"){ const v = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value; api("PUT", "/api/settings", {[sk]: v}).then(j => { uset = j.settings || uset; }).catch(e => toast(e.message)); return; }
+  if (ev.target.id === "fda-photo-in"){
+    const file = ev.target.files && ev.target.files[0]; if (!file) return;
+    ev.target.value = "";
+    fs = {busy:true, photo:null, text:"", meal: mealNow(), err:"", errKind:"", manual:false, note:"", est:null, saving:false};
+    openFoodASheet({view: "estimate", meal: fs.meal});
+    shrink(file).then(d => {
+      fs.photo = d; fs.err = "";
+      if (!aiOn()){ fs.busy = false; fs.est = {srv:1, source:"manual", items:[{name:"", amount:"1 serving", cal:0, protein:0, carbs:0, fat:0}]}; render(); return; }
+      foodAnalyzeForReview();
+    }).catch(e => { fs.busy = false; fs.err = e.message; render(); });
+    return;
+  }
+  if (ev.target.id === "fda-bc-in"){
+    const file = ev.target.files && ev.target.files[0]; if (!file) return;
+    ev.target.value = "";
+    fs = {busy:false, photo:null, text:"", meal: mealNow(), err:"", errKind:"", manual:false, note:"", est:null, saving:false};
+    openFoodASheet({view: "barcode", meal: fs.meal, keepBc: true});
+    scanBarcode(file);
+    return;
+  }
   if (ev.target.id === "food-photo"){
     const file = ev.target.files && ev.target.files[0]; if (!file) return;
     captureFood();
@@ -12854,7 +13289,7 @@ function readBody(p, pre, optional){
   return "";
 }
 function readStepSoft(){ const keep = setup.err; if (setup.step === -4 && setup.d1) readD1Body(setup.d1, false); else if (runFlow(setup) && rsOf(setup) > 0) readRun(setup, RUN_FLOW[rsOf(setup)]); else readStep(); setup.err = keep && ""; }
-document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "fda-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); const sb = document.getElementById("fda-send"); if (sb) sb.click(); return; } if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } });
 document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); });
