@@ -1229,6 +1229,9 @@ a.scard{text-decoration:none;color:var(--ink)}
    with a thin canvas gap between them (like a feed), labels are sentence case, the tab bar sits flush at the bottom, sheets
    rise from the bottom edge, and things move when you act on them. Undo = revert this PR. ===== */
 :root{--bg:#07080B;--surface:#111318;--sunk:#1A1D24;--line:rgba(255,255,255,.07);--ease:cubic-bezier(.2,.8,.2,1)}
+/* Liquid Glass (Build 11): shared by the tab bar, sheets, pop-ups and onboarding. Same block in every PR so they merge cleanly. */
+:root{--lg-bg:rgba(28,28,32,.55);--lg-bg-strong:rgba(28,28,32,.72);--lg-border:rgba(255,255,255,.14);--lg-hi:rgba(255,255,255,.22);--lg-blur:blur(24px) saturate(180%);--lg-shadow:0 8px 32px rgba(0,0,0,.45)}
+.lg-glass{background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-hi)}
 .wrap{max-width:none;padding:0 0 calc(92px + env(safe-area-inset-bottom,0px));gap:6px}
 .wrap > .view{gap:8px}
 .view > *{margin-inline:0}
@@ -1259,10 +1262,293 @@ html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;bord
 .auth-top-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 0;border:0;background:none;color:var(--ink);font:600 0.9375rem/1 var(--sans);cursor:pointer}
 #authform .auth-sec{width:auto;margin-inline:20px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:600 0.9375rem/1 var(--sans);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 16px}
 #authform .auth-subbtn{justify-self:center;min-height:42px;padding:0 14px;border:0;background:transparent;color:var(--muted);font:600 0.875rem/1 var(--sans);cursor:pointer}
-.pw-str{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:0.78125rem;color:var(--muted)}
-.pw-bar{flex:1;height:4px;border-radius:999px;background:var(--line);overflow:hidden}
-.pw-bar i{display:block;height:100%;width:0;border-radius:999px;background:var(--muted);transition:width .2s var(--ease),background-color .2s var(--ease)}
-.pw-str.ok .pw-bar i{background:var(--ink)}.pw-str.ok span{color:var(--ink)}
+.pw-str{display:grid;gap:7px;margin-top:8px;font-size:0.8125rem;color:var(--muted)}
+.pw-chk{display:grid;gap:5px;list-style:none;margin:0;padding:0}
+.pw-chk li{display:flex;align-items:center;gap:8px;color:var(--muted);transition:color .18s var(--ease)}
+.pw-chk li i{width:16px;height:16px;flex:none;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);box-sizing:border-box;color:transparent;transition:border-color .18s var(--ease),background-color .18s var(--ease),color .18s var(--ease)}
+.pw-chk li i svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pw-chk li.met{color:var(--ink)}
+.pw-chk li.met i{border-color:#BE383E;background:rgba(190,56,62,.16);color:#E8545A}
+.pw-warn{font-size:0.78125rem;color:var(--d-tint,#E8545A)}
+/* Option A Guided Onboarding (calm iOS-native flow, Mileset red only) */
+.wel-brand{display:inline-flex;align-items:center;gap:10px;margin-top:14px}
+.wel-mark{width:44px;height:44px;border-radius:11px;display:block;flex:none}
+.wel-word{font:800 1.25rem/1 var(--f-display);letter-spacing:.04em;color:var(--ink)}
+.welcome .wel-hero{margin-top:20px}
+.welcome .wo-nav{margin-top:28px;gap:8px}
+.obg{gap:16px;padding-bottom:16px}
+.obg-top{display:flex;align-items:center;gap:12px;min-height:44px}
+.obg-back{width:40px;height:40px;margin-left:-8px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;padding:0}
+.obg-back:active{background:var(--sunk)}
+.obg-back svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.obg-bar{flex:1;height:3px;border-radius:999px;background:var(--line);overflow:hidden}
+.obg-bar i{display:block;height:100%;width:0;border-radius:999px;background:#BE383E;transition:width .35s cubic-bezier(.32,.72,0,1)}
+.obg-h{display:grid;gap:6px}
+.obg-h h2{margin:0;font:700 1.75rem/1.15 var(--f-display);letter-spacing:-.025em;color:var(--ink)}
+.obg-h p{margin:0;font-size:0.9375rem;line-height:1.45;color:var(--muted)}
+.ob-list{display:grid;border-radius:16px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.ob-row{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:13px 16px;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font-family:var(--f-body);transition:background-color .15s ease}
+.ob-row + .ob-row{border-top:1px solid var(--line)}
+.ob-row:active{background:var(--sunk)}
+.ob-row[aria-pressed="true"]{background:color-mix(in srgb,var(--sunk) 70%,var(--surface))}
+.ob-row-t{flex:1;min-width:0}
+.ob-row-t b{display:block;font:600 1rem/1.25 var(--f-body);color:var(--ink)}
+.ob-row-t span{display:block;margin-top:2px;font-size:0.8125rem;line-height:1.35;color:var(--muted)}
+.ob-chk{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid rgba(142,142,147,.42);display:grid;place-items:center;box-sizing:border-box;color:transparent;transition:border-color .18s var(--ease),background-color .18s var(--ease),color .18s var(--ease)}
+.ob-chk svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.6);transition:opacity .16s ease,transform .2s cubic-bezier(.2,.9,.25,1.25)}
+.ob-row[aria-pressed="true"] .ob-chk{border-color:#BE383E;background:rgba(190,56,62,.15);color:#E8545A}
+.ob-row[aria-pressed="true"] .ob-chk svg{opacity:1;transform:none}
+.ob-unit-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.ob-unit-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 0.90625rem/1 var(--f-body);cursor:pointer;transition:background-color .18s ease,color .18s ease}
+.ob-unit-seg button[aria-checked="true"]{background:#F5F6FA;color:#0A0B0F}
+.ob-wh-wrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 12px 10px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.ob-wh-band{position:absolute;left:12px;right:12px;top:calc(50% + 12px);height:42px;transform:translateY(-50%);border-radius:10px;background:rgba(142,142,147,.14);border-top:1px solid var(--line);border-bottom:1px solid var(--line);pointer-events:none}
+.ob-wh-col{display:grid;gap:4px;min-width:0}
+.ob-wh-lbl{text-align:center;font:600 0.75rem/1 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ob-wh{position:relative;height:210px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-block:84px;box-sizing:border-box;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 28%,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 28%,#000 72%,transparent 100%)}
+.ob-wh::-webkit-scrollbar{display:none}
+.ob-wh-opt{height:42px;width:100%;scroll-snap-align:center;display:flex;align-items:baseline;justify-content:center;gap:4px;border:0;background:transparent;color:var(--muted);font:600 1.1875rem/1 var(--f-num);font-variant-numeric:tabular-nums;cursor:pointer;padding:0}
+.ob-wh-opt small{font:500 0.8125rem/1 var(--f-body);color:var(--muted)}
+.ob-wh-opt[aria-selected="true"]{color:var(--ink);font-size:1.4375rem;font-weight:700}
+.ob-wh-delta{margin:0;text-align:center;font-size:0.875rem;color:var(--muted);min-height:20px}
+.ob-date-card{display:grid;gap:12px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.ob-date-card input[type="date"]{min-height:50px;width:100%;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:600 1rem/1 var(--f-body)}
+.ob-date-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ob-date-chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 0.84375rem/1 var(--f-body);cursor:pointer}
+.ob-date-chips button[aria-pressed="true"]{background:#F5F6FA;color:#0A0B0F;border-color:transparent}
+.ob-date-sub{margin:0;font-size:0.875rem;color:var(--muted);text-align:center}
+.ob-ah-card{display:grid;gap:14px;justify-items:center;text-align:center;padding:22px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.ob-ah-pts{display:grid;gap:10px;width:100%;text-align:left;list-style:none;margin:0;padding:0}
+.ob-ah-pts li{display:flex;align-items:flex-start;gap:10px;font-size:0.90625rem;line-height:1.4;color:var(--ink)}
+.ob-ah-pts li svg{width:18px;height:18px;flex:none;margin-top:2px;color:#E8545A}
+.ob-lock-stack{display:grid;gap:10px}
+.ob-lock-msg{display:grid;gap:6px;padding:13px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.ob-lock-hd{display:flex;align-items:center;gap:8px;font-size:0.75rem;color:var(--muted)}
+.ob-lock-hd img{width:20px;height:20px;border-radius:5px;display:block;flex:none}
+.ob-lock-hd b{font-weight:700;letter-spacing:.04em;color:var(--ink)}
+.ob-lock-hd span{margin-left:auto}
+.ob-lock-msg strong{font:600 0.9375rem/1.25 var(--f-body);color:var(--ink)}
+.ob-lock-msg p{margin:0;font-size:0.875rem;line-height:1.35;color:var(--muted)}
+/* ===== Option A onboarding (Build 11), matched to Matthew's approved screens A01 to A12 (Dec 18/19). Calm like Oura: dark, one
+   question per screen, a dashed red progress bar, iPhone inset lists with red checks, the main button low in the thumb zone, smooth
+   slides between screens. Mileset red only (#BE383E); no green, orange or purple. ===== */
+.obg{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;gap:18px;padding-bottom:6px;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.obg-top{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:4px}
+.obg-back{width:44px;height:44px;margin-left:-12px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;padding:0}
+.obg-back:active{background:var(--sunk)}
+.obg-back svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.obg-segs{flex:1;display:flex;gap:5px;align-items:center}
+.obg-segs i{flex:1;height:3px;border-radius:2px;background:rgba(142,142,147,.28);overflow:hidden;position:relative}
+.obg-segs i.fill{background:#BE383E}
+.obg-segs i.now{background:rgba(142,142,147,.28)}
+.obg-segs i.now::after{content:"";position:absolute;inset:0;background:#BE383E;transform-origin:left;animation:ob-seg .45s cubic-bezier(.32,.72,0,1) .12s both}
+@keyframes ob-seg{from{transform:scaleX(0)}}
+.obg-skip{min-width:44px;min-height:44px;margin-right:-8px;border:0;background:none;color:var(--muted);font:500 0.9375rem/1 var(--f-body);cursor:pointer;padding:0 8px}
+span.obg-skip{display:block}
+.obg-h{display:grid;gap:8px}
+.obg-h h2{margin:0;font:700 1.875rem/1.12 var(--f-display);letter-spacing:-.03em;color:var(--ink);max-width:15ch}
+.obg-h p{margin:0;font-size:0.9375rem;line-height:1.45;color:var(--muted)}
+.ob-list{display:grid;border-radius:14px;background:var(--surface);border:1px solid rgba(255,255,255,.06);overflow:hidden}
+.ob-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 16px;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font-family:var(--f-body);transition:background-color .15s ease}
+.ob-row + .ob-row,.ob-list > * + *{border-top:1px solid rgba(255,255,255,.06)}
+.ob-row:active{background:var(--sunk)}
+.ob-row-t{flex:1;min-width:0}
+.ob-row-t b{display:block;font:500 1rem/1.25 var(--f-body);color:var(--ink)}
+.ob-row-t span{display:block;margin-top:1px;font-size:0.8125rem;line-height:1.3;color:var(--muted)}
+.ob-gic{width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;background:rgba(142,142,147,.32);color:#fff}
+.ob-gic .ic{width:16px;height:16px}
+.ob-chk{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid rgba(142,142,147,.45);display:grid;place-items:center;box-sizing:border-box;color:transparent;transition:border-color .18s var(--ease),background-color .18s var(--ease),color .18s var(--ease)}
+.ob-chk svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.6);transition:opacity .16s ease,transform .2s cubic-bezier(.2,.9,.25,1.25)}
+.ob-row[aria-pressed="true"] .ob-chk{border-color:#E8545A;background:rgba(190,56,62,.28);color:#fff}
+.ob-row[aria-pressed="true"] .ob-chk svg{opacity:1;transform:none}
+.ob-other input{width:100%}
+.ob-note{margin:-8px 2px 0;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
+.obg-foot{display:grid;gap:4px;margin-top:auto;padding-top:8px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:6}
+.obg-foot .btn.primary{background:#BE383E;min-height:52px;font-size:1.0625rem;font-weight:600;border-radius:999px;border:0}
+.obg-foot .btn.primary:disabled{opacity:1;background:rgba(118,118,128,.24);color:#8E8E93;box-shadow:none;border-color:transparent}
+.obg .obg-foot .linkbtn{justify-self:center;min-height:44px;color:var(--ink)!important;font-weight:600}
+/* a long list scrolls under the button: the button floats on Liquid Glass only while something is behind it */
+.obg-foot::before{content:"";position:absolute;inset:-10px -20px calc(-10px - env(safe-area-inset-bottom,0px));z-index:-1;background:linear-gradient(to bottom,transparent,var(--bg) 38%);pointer-events:none}
+/* A01 welcome: one centre line, even spacing, safe-area aware, 320x568 to 430x932 */
+.welcome.wel-a{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.ob-glow{position:absolute;z-index:-1;pointer-events:none;left:-30%;top:-18%;width:130%;height:62%;background:radial-gradient(closest-side,rgba(190,56,62,.34),rgba(190,56,62,.12) 55%,transparent);filter:blur(8px)}
+.wel-a .wel-glow{left:-15%;width:130%;top:-6%;height:70%}
+.wel-a .wel-top{position:relative;align-self:stretch;justify-content:center;margin-top:clamp(10px,3vh,28px);min-height:44px}
+.wel-a .wel-top .getapp{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}
+.wel-a .wel-brand{display:inline-flex;align-items:center;gap:9px}
+.wel-a .wel-mark{width:28px;height:28px;border-radius:7px;box-shadow:none}
+.wel-a .wel-word{font:800 0.9375rem/1 var(--f-display);letter-spacing:.12em;color:var(--ink)}
+.wel-a .betabtn{margin-top:14px;align-self:stretch}
+.wel-art{position:relative;flex:1;display:grid;place-items:center;width:100%;min-height:0;margin:clamp(6px,2.5vh,28px) 0}
+.wel-art svg{position:relative;width:min(58vw,25vh,240px);height:auto;overflow:visible}
+.wel-art-glow{position:absolute;width:min(58vw,25vh,240px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(190,56,62,.42),rgba(190,56,62,.1) 62%,transparent);animation:wa-breathe 6s ease-in-out 2.4s infinite;will-change:opacity}
+.wa-track{fill:none;stroke:rgba(190,56,62,.16);stroke-width:5}
+.wa-ring{fill:none;stroke:#BE383E;stroke-width:5;stroke-linecap:round;stroke-dasharray:653.5;stroke-dashoffset:150;animation:wa-ring 2.2s cubic-bezier(.32,.72,0,1) .2s both}
+.wa-track.in{stroke:rgba(245,246,250,.07);stroke-width:4}
+.wa-ring.in{stroke:rgba(232,84,90,.75);stroke-width:4;stroke-dasharray:502.7;stroke-dashoffset:200;animation:wa-ring-in 2.4s cubic-bezier(.32,.72,0,1) .5s both}
+@keyframes wa-ring-in{from{stroke-dashoffset:502.7}}
+.wel-art .wa-icon{position:absolute;width:min(17vw,8vh,64px);height:auto;border-radius:22%;box-shadow:0 10px 30px rgba(190,56,62,.45);animation:wi-in .8s cubic-bezier(.22,1,.36,1) .3s both}
+@keyframes wa-ring{from{stroke-dashoffset:653.5}}
+@keyframes wa-breathe{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.wa-ring,.wa-icon,.wel-art-glow{animation:none}}
+html[data-theme="light"] .wa-track.in{stroke:rgba(10,12,18,.08)}
+html[data-theme="light"] .wel-art-glow{opacity:.6}
+.wel-a .wel-hero{display:flex;flex-direction:column;align-items:center;margin:0}
+.wel-a h1{margin:0;font:700 clamp(1.875rem,9vw,2.375rem)/1.08 var(--f-display);letter-spacing:-.035em;text-align:center}
+.wel-a h1 .nw{white-space:nowrap}
+.wel-a .lead{margin:10px auto 0;max-width:31ch;font-size:0.9375rem;text-align:center}
+.wel-a .wo-nav{align-self:stretch;margin-top:clamp(14px,3.5vh,32px);gap:4px}
+.wel-a .wo-nav .btn.go{min-height:52px;border-radius:999px;font-size:1.0625rem;font-weight:600;margin:0}
+.welcome.wel-a .linkbtn.wel-login{align-self:center;min-height:44px;color:var(--ink)!important;font-weight:600;font-size:0.9375rem}
+@media (max-height:620px){.wel-art svg,.wel-art-glow{width:min(50vw,21vh,240px)}.wel-a .wel-top{margin-top:6px}.wel-a h1{font-size:1.75rem}.wel-a .lead{font-size:0.875rem}}
+/* A03 weight */
+.ob-unit-seg{display:inline-grid;grid-template-columns:repeat(2,64px);gap:2px;padding:3px;border-radius:10px;background:var(--surface);border:1px solid rgba(255,255,255,.06);justify-self:start;align-self:flex-start}
+.ob-unit-seg button{min-height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 0.8125rem/1 var(--f-body);cursor:pointer;transition:background-color .18s ease,color .18s ease}
+.ob-unit-seg button[aria-checked="true"]{background:rgba(142,142,147,.34);color:var(--ink)}
+.ob-wbig{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:-2px}
+.ob-wbig span{display:block;font:600 0.6875rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.ob-wbig b{display:flex;align-items:baseline;gap:4px;font:700 3.25rem/1 var(--f-display);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.ob-wbig b i{font-style:normal}
+.ob-wbig b small{font:500 1rem/1 var(--f-body);color:var(--muted);letter-spacing:0}
+.ob-wbig .goal span,.ob-wbig .goal b{color:#E8545A}
+.ob-wh-delta{margin:-8px 0 0;font-size:0.84375rem;color:var(--muted);min-height:20px;text-align:left}
+.ob-wh-delta b{color:var(--ink);font-weight:600}
+.ob-wh-wrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;border:0;background:transparent}
+.ob-wh-band{position:absolute;left:0;right:0;top:50%;height:42px;transform:translateY(-50%);border-radius:10px;background:var(--surface);border:0;pointer-events:none}
+.ob-wh{position:relative;height:210px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-block:84px;box-sizing:border-box;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 30%,#000 70%,transparent 100%)}
+.ob-wh-opt{height:42px;width:100%;scroll-snap-align:center;display:flex;align-items:baseline;justify-content:center;gap:4px;border:0;background:transparent;color:rgba(142,142,147,.75);font:500 1.0625rem/1 var(--f-body);font-variant-numeric:tabular-nums;cursor:pointer;padding:0}
+.ob-wh-opt small{font:inherit;color:inherit}
+.ob-wh-opt[aria-selected="true"]{color:var(--ink);font-size:1.1875rem;font-weight:600}
+/* A04 race */
+.ob-rcard{margin-top:-4px}
+.ob-frow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:7px 10px 7px 16px;cursor:pointer;color:var(--ink);font-size:1rem}
+.ob-frow small{color:var(--muted);font-size:0.8125rem;margin-left:4px}
+.ob-pill{min-height:34px;display:inline-flex;align-items:center;padding:0 12px;border-radius:9px;background:rgba(142,142,147,.24);color:var(--ink);font:500 0.9375rem/1 var(--f-body);font-variant-numeric:tabular-nums}
+input.ob-pill{width:112px;min-width:0;border:0;text-align:center;outline:none}
+input.ob-pill::placeholder{color:var(--muted)}
+.ob-frow input[type="date"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;margin:0}
+/* A05 about you */
+.ob-arow-h{display:flex;align-items:center;gap:8px;width:100%;min-height:50px;padding:0 12px 0 16px;border:0;background:transparent;color:var(--ink);font:400 1rem/1 var(--f-body);text-align:left;cursor:pointer}
+.ob-arow-h span{flex:1}
+.ob-arow-h em{font-style:normal;color:var(--muted);font-size:0.9375rem}
+.ob-arow-h em.unset{color:rgba(142,142,147,.7)}
+.ob-rchev{width:16px;height:16px;flex:none;stroke:rgba(142,142,147,.6);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--ease)}
+.ob-arow.open .ob-rchev{transform:rotate(90deg)}
+.ob-arow-e{padding:2px 14px 14px;display:grid;gap:10px;animation:ob-open .22s cubic-bezier(.32,.72,0,1)}
+@keyframes ob-open{from{opacity:0;transform:translateY(-4px)}}
+.ob-arow-e input[type="date"],.ob-sel select{width:100%;min-height:44px;border-radius:10px;border:0;background:var(--sunk);color:var(--ink);font:500 1rem/1 var(--f-body);padding:0 12px}
+.ob-sel.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ob-seg{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--sunk)}
+.ob-seg button{flex:1;min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 0.875rem/1.1 var(--f-body);cursor:pointer;padding:0 4px}
+.ob-seg button[aria-pressed="true"]{background:rgba(142,142,147,.4);color:var(--ink)}
+.ob-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.ob-days button{min-height:44px;border-radius:50%;aspect-ratio:1;border:1.5px solid rgba(142,142,147,.4);background:transparent;color:var(--ink);font:600 0.9375rem/1 var(--f-body);cursor:pointer;padding:0}
+.ob-days button[aria-pressed="true"]{background:#F5F6FA;border-color:#F5F6FA;color:#0A0B0F}
+.ob-arow-e .ob-note{margin:0}
+/* A07 wearables */
+.ob-wrow{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px 8px 12px}
+.ob-wrow .atile{width:36px;height:36px;border-radius:9px;flex:none;display:grid;place-items:center;overflow:hidden}
+.ob-wrow .atile img{width:36px;height:36px}
+.ob-ahtile{background:#fff;color:#FF2D55}
+.ob-ahtile .ic{width:20px;height:20px;fill:currentColor}
+.ob-conn{min-height:34px;min-width:84px;padding:0 14px;border-radius:999px;border:0;background:rgba(142,142,147,.26);color:var(--ink);font:600 0.875rem/1 var(--f-body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;position:relative}
+.ob-conn::after{content:"";position:absolute;inset:-6px -2px}
+.ob-conn[aria-pressed="true"]{background:rgba(190,56,62,.18);color:#F08A8E}
+.ob-conn .ic,.ob-linked .ic{width:14px;height:14px}
+.ob-linked{display:inline-flex;align-items:center;gap:4px;color:#F08A8E;font:600 0.875rem/1 var(--f-body);flex:none}
+/* A08 Apple Health */
+.ob-ahero{display:grid;justify-items:center;text-align:center;gap:12px;margin-top:14px}
+.ob-ahicon{width:84px;height:84px;border-radius:20px;background:#fff;display:grid;place-items:center;color:#FF2D55;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 10px 40px rgba(190,56,62,.35)}
+.ob-ahicon .ic{width:30px;height:30px;fill:currentColor}
+.ob-ahero h2{margin:8px 0 0;font:700 1.625rem/1.15 var(--f-display);letter-spacing:-.025em;max-width:15ch}
+.ob-ahero p{margin:0;max-width:30ch;color:var(--muted);font-size:0.9375rem;line-height:1.45}
+.ob-kv > div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:0 16px;font-size:1rem;color:var(--ink)}
+.ob-kv em{font-style:normal;color:var(--muted);font-size:0.875rem}
+/* A09 notifications */
+.ob-lock-stack{display:grid;gap:10px}
+.ob-lock-msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:var(--lg-bg-strong)}
+.ob-lock-msg.dim{opacity:.62;transform:scale(.96)}
+.ob-lock-ic img{width:30px;height:30px;border-radius:7px;display:block}
+.ob-lock-tx{flex:1;min-width:0}
+.ob-lock-hd{display:flex;align-items:center;gap:8px;font-size:0.75rem;color:var(--muted)}
+.ob-lock-hd b{font:600 0.875rem/1.2 var(--f-body);letter-spacing:0;color:var(--ink)}
+.ob-lock-hd span{margin-left:auto}
+.ob-lock-msg p{margin:2px 0 0;font-size:0.875rem;line-height:1.35;color:var(--ink)}
+/* A11 building */
+.obg-build{justify-content:center}
+.ob-ring-wrap{flex:1;display:grid;align-content:center;justify-items:center;gap:22px;text-align:center;padding-block:24px}
+.ob-ring{position:relative;width:176px;height:176px;display:grid;place-items:center}
+.ob-ring svg.ring{position:absolute;inset:0;width:176px;height:176px;transform:rotate(-90deg)}
+.ob-ring .ring-spin{position:absolute;inset:0;animation:ob-spin 1.6s linear infinite}
+.ob-ring .ring-bg{fill:none;stroke:rgba(190,56,62,.16);stroke-width:7}
+.ob-ring .ring-fg{fill:none;stroke:#BE383E;stroke-width:7;stroke-linecap:round;stroke-dasharray:327;transition:stroke-dashoffset .2s linear}
+.ob-ring .ring-pct{position:relative;font:700 2.375rem/1 var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+@keyframes ob-spin{to{transform:rotate(360deg)}}
+.obg-build h2{margin:6px 0 0;font:700 1.625rem/1.15 var(--f-display);letter-spacing:-.025em}
+.ob-bsteps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:12px;text-align:left}
+.ob-bsteps li{display:flex;align-items:center;gap:10px;font-size:0.9375rem;color:var(--muted);transition:color .25s ease}
+.ob-bsteps li.done{color:var(--ink)}
+.ob-bsteps li.done .ob-chk{border-color:#E8545A;background:rgba(190,56,62,.28);color:#fff}
+.ob-bsteps li.done .ob-chk svg{opacity:1;transform:none}
+/* A12 ready */
+.obg-ready{gap:16px}
+.ob-rhead{display:grid;gap:6px;margin-top:22px}
+.ob-rhead span{font:600 0.8125rem/1 var(--f-body);color:#E8545A}
+.ob-rhead h2{margin:0;font:700 2rem/1.1 var(--f-display);letter-spacing:-.03em;max-width:14ch}
+.ob-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.ob-stats > div{padding:12px;border-radius:14px;background:var(--surface);border:1px solid rgba(255,255,255,.06)}
+.ob-stats b{display:block;font:700 1.5rem/1 var(--f-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ob-stats span{display:block;margin-top:6px;font-size:0.75rem;line-height:1.25;color:var(--muted)}
+.ob-week-l{display:block;margin:0 0 8px;font:600 0.6875rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ob-week ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.ob-week li{display:grid;justify-items:center;align-content:start;gap:6px;padding:8px 2px 8px;border-radius:12px;background:var(--surface);border:1px solid rgba(255,255,255,.06);min-height:112px}
+.ob-week li.first{border-color:#BE383E;box-shadow:0 0 0 1px #BE383E inset}
+.ob-week li.past{opacity:.5}
+.ob-week b{font:600 0.6875rem/1 var(--f-body);color:var(--muted)}
+.ob-week i{width:6px;height:52px;border-radius:3px;background:rgba(142,142,147,.2);position:relative;overflow:hidden}
+.ob-week i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--h);background:#BE383E;border-radius:3px}
+.ob-week li.rest i{width:4px;height:4px;margin-top:24px;border-radius:50%}
+.ob-week li.rest i + span{margin-top:21px}
+.ob-week span{font-size:0.6875rem;color:var(--ink);text-align:center;line-height:1.1}
+.ob-first{padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(190,56,62,.22),rgba(190,56,62,.06));border:1px solid rgba(190,56,62,.35)}
+.ob-first span{display:block;font:600 0.6875rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:#F08A8E}
+.ob-first h3{margin:8px 0 0;font:700 1.25rem/1.2 var(--f-display);letter-spacing:-.02em}
+.ob-first h3 em{font-style:normal;color:var(--ink)}
+.ob-first p{margin:4px 0 0;font-size:0.875rem;color:var(--muted)}
+/* A06 "Save your plan": a Liquid Glass sheet over the dimmed last question */
+.ob-dimmed{pointer-events:none;filter:brightness(.42) saturate(.8);transition:filter .3s ease}
+.ob-dimmed .obg-foot{visibility:hidden}
+.ob-sheet-back{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.28)}
+.ob-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:520px;display:grid;gap:10px;padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;border-bottom:0;background:var(--lg-bg-strong);animation:ob-sheet .42s cubic-bezier(.32,.72,0,1) both}
+@keyframes ob-sheet{from{transform:translateY(100%)}}
+.ob-grab{justify-self:center;width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin-bottom:6px}
+.ob-sheet h2{margin:0;font:700 1.5rem/1.15 var(--f-display);letter-spacing:-.02em}
+.ob-sheet > p#a-saveplan{margin:0;font-size:0.9375rem;line-height:1.45;color:var(--muted)}
+.ob-sheet > p#a-saveplan b{color:#E8545A;font-weight:600}
+.ob-sheet .gsi{display:grid;gap:10px;margin:8px 0 0}
+.ob-sheet .applebtn,.ob-sheet .googlebtn,.ob-sheet .emailbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;width:100%;border-radius:999px;font:600 1rem/1 var(--f-body);cursor:pointer}
+.ob-sheet .applebtn{background:#fff;color:#07080B;border:0}
+.ob-sheet .googlebtn{background:#fff;color:#07080B;border:0}
+.ob-sheet .emailbtn{background:rgba(142,142,147,.24);color:var(--ink);border:1px solid rgba(255,255,255,.08)}
+.ob-sheet .emailbtn .ic{width:18px;height:18px}
+.ob-sheet #gbtn{display:flex;justify-content:center;min-height:44px}
+.ob-sheet .err:empty{display:none}
+.ob-terms{margin:2px 0 0;text-align:center;font-size:0.75rem;line-height:1.45;color:var(--muted)}
+.ob-terms .linkbtn{font-size:inherit;color:var(--ink)}
+.ob-sheet-alt{justify-self:center;min-height:44px;border:0;background:none;color:var(--muted);font:500 0.875rem/1 var(--f-body);cursor:pointer}
+/* sign-up form header: the real app icon */
+.ob-logo{width:28px;height:28px;border-radius:7px;display:block;flex:none}
+.ob-brand{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:4px 0 0}
+.ob-brand b{font:800 0.9375rem/1 var(--f-display);letter-spacing:.08em;color:var(--ink)}
+@media (max-width:370px){.obg-h h2{font-size:1.625rem}.ob-wbig b{font-size:2.75rem}.ob-week li{min-height:100px}.ob-week i{height:44px}}
+@media (max-height:700px){.obg{gap:14px}.ob-row{min-height:44px;padding-block:8px}.ob-wh{height:170px;padding-block:64px}.ob-ring{width:150px;height:150px}.ob-ring svg.ring{width:150px;height:150px}}
+html[data-theme="light"] .ob-list,html[data-theme="light"] .ob-stats > div,html[data-theme="light"] .ob-week li{border-color:rgba(10,12,18,.08)}
+html[data-theme="light"] .ob-row + .ob-row,html[data-theme="light"] .ob-list > * + *{border-color:rgba(10,12,18,.08)}
+html[data-theme="light"] .ob-sheet,html[data-theme="light"] .ob-lock-msg{background:rgba(255,255,255,.82);border-color:rgba(10,12,18,.1);box-shadow:0 8px 28px rgba(10,12,18,.12),inset 0 1px 0 rgba(255,255,255,.9)}
+html[data-theme="light"] .ob-sheet .applebtn{background:#07080B;color:#fff}
+html[data-theme="light"] .ob-sheet .googlebtn{background:#fff;color:#07080B;border:1px solid rgba(10,12,18,.16)}
+html[data-theme="light"] .ob-glow{opacity:.55}
+@media (prefers-reduced-motion:reduce){.ob-ring .ring-spin,.obg-segs i.now::after,.ob-sheet,.ob-arow-e{animation:none}.ob-ring .ring-fg{transition:none}.obg-bar i,.ob-chk,.ob-chk svg{transition:none}}
 .tfa-codes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
 .tfa-codes code{padding:10px 8px;border-radius:10px;background:var(--sunk);border:1px solid var(--line);font:600 0.8125rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;user-select:all;-webkit-user-select:all}
 .off-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:0.6875rem;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
@@ -2918,6 +3204,15 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 .wt-toggle input:checked{background:var(--good)}
 .wt-toggle input:before{content:"";display:block;width:22px;height:22px;background:white;border-radius:50%;transition:transform .2s}
 .wt-toggle input:checked:before{transform:translateX(20px)}
+html[data-theme="light"] .pw-chk li.met i{background:rgba(190,56,62,.12);color:#BE383E;border-color:#BE383E}
+html[data-theme="light"] .ob-row[aria-pressed="true"]{background:#F5EFF0}
+html[data-theme="light"] .ob-row[aria-pressed="true"] .ob-chk{color:#BE383E;border-color:#BE383E;background:rgba(190,56,62,.1)}
+html[data-theme="light"] .ob-unit-seg button[aria-checked="true"],html[data-theme="light"] .ob-date-chips button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+html[data-theme="light"] .ob-wh-band{background:rgba(128,0,0,.06)}
+html[data-theme="light"] .ob-date-card input[type="date"]{background:#F2F1F3;color:#111}
+html[data-theme="light"] .ob-ah-pts li svg{color:#BE383E}
+html[data-theme="light"] .obg-foot .btn.primary:disabled{background:rgba(118,118,128,.16);color:#6A6063}
+html[data-theme="light"] .obg-foot .linkbtn{color:var(--muted)!important}
 @keyframes wtEnter{from{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:no-preference){.wt-enter{animation:wtEnter .24s ease-out}}
 /* "We've improved your plan": slim banner on Today, its sheet and the preview (Dec 21, version B) */
@@ -3307,11 +3602,33 @@ let pendingProf = (() => { try { const x = JSON.parse(localStorage.getItem("hp-p
 async function applyPending(){
   if (!pendingProf || mode !== "account") return false;
   if (plan){ pendingProf = null; try { localStorage.removeItem("hp-pending"); } catch(e){} return false; }   // they already have a plan: theirs wins
+  if (pendingProf._guided){
+    const prof = {...pendingProf};
+    const meta = {wearables: prof._wearables, healthAsk: prof._healthAsk, notifAsk: prof._notifAsk, g: prof._g, d1: prof._d1};
+    delete prof._guided; delete prof._wearables; delete prof._healthAsk; delete prof._notifAsk; delete prof._g; delete prof._d1;
+    try { await api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}); }
+    catch(e){ daysAskOpen(prof); setup = null; render(); window.scrollTo(0, 0); return "ask"; }
+    const pendingSetupKeep0 = pendingSetup; pendingProf = null; pendingSetup = null; daysAsk = null; try { localStorage.removeItem("hp-pending"); } catch(e){}
+    pendingSetupKeep = pendingSetupKeep0;
+    if (meta.notifAsk === "skipped"){ uset.notif_ask = "later"; api("PUT", "/api/settings", {notif_ask: "later"}).catch(() => {}); }
+    else if (meta.notifAsk === "allowed"){
+      try { const apns = localStorage.getItem("hy-apns"); if (apns && /^[0-9a-fA-F]{64,200}$/.test(apns)) api("POST", "/api/push/ios", {token: apns, env: "prod"}).then(j => { if (j && j.ios_push) pushInfo = {...pushInfo, ios_push: true}; }).catch(() => {}); } catch(e){}
+    }
+    if (meta.healthAsk === "allowed" && hkState && hkState.connected) hkSyncNow(true);
+    plan = buildPlan(prof); setup = null; setupDraft.clear(); tab = "today";
+    // Dec 19 (Option A): after the account, the rest of OB_ORDER (watches, the two primers, the ring, "Your plan is ready"), then Today
+    const og = meta.g || (pendingSetupKeep && pendingSetupKeep.g), od = meta.d1 || (pendingSetupKeep && pendingSetupKeep.d1); pendingSetupKeep = null;
+    if (og && od && obPostOpen(og, od, prof)) return true;
+    render(); window.scrollTo(0, 0);
+    if (!meta.notifAsk) firstRemind();
+    toast("Your plan is saved. Day 1 is on Today.");
+    return true;
+  }
   daysAskOpen(pendingProf); setup = null; render(); window.scrollTo(0, 0); return "ask";
 }
 /* Dec 15 (Matthew: "add the days screen"): the plan built before sign-up is saved only after one more screen, right after the account
    is made, asks which days they can train. The plan is built around those days, keeping the long day on one of them. */
-let daysAsk = null;
+let daysAsk = null, pendingSetupKeep = null;
 function daysAskOpen(prof){ daysAsk = {prof, days: (prof.days || []).map(Number).filter(d => d >= 0 && d <= 6).sort((a, b) => a - b), busy: false, err: ""}; }
 const daysAskOk = a => a.days.length >= 3 && a.days.length <= 6;
 function renderDaysAsk(){
@@ -8099,31 +8416,443 @@ function weightQuestion(p){
     choice(true,"Yes, track my weight","See your trend in Progress") + choice(false,"No thanks","You can turn it on later in Settings") +
     '<div class="nav"><button class="btn" data-act="wtback">Back</button><button class="btn primary" data-act="wtnext" '+(p.trackWeight == null ? 'disabled' : '')+'>Continue</button></div></section>';
 }
+const OB_CHK_SVG = '<span class="ob-chk" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg></span>';
+const OB_CHEV_SVG = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const OB_RCHEV = '<svg class="ob-rchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const OB_WH_ROW = 42;
+const OB_ICON = '<img src="brand/mileset-mark-192.png" alt="" width="40" height="40">';   // the real app icon (never the bare mark)
+/* Build 11 onboarding, Option A ("Guided", calm like Oura), as in Matthew's approved screens A01 to A12 (Dec 18; the strips are in
+   docs/build11-onboarding/). Matthew's standing rules win over the mockup: the real Mileset icon (the mockup's bolt is wrong), no
+   green/orange/purple, the email password rule with its live checklist, and Continue with Google beside Apple. */
+const GUIDED_WEARABLES = [
+  ["apple", "Apple Health", "Workouts, sleep, HRV, weight"],
+  ["garmin", "Garmin", "Workouts, sleep, HRV"],
+  ["oura", "Oura", "Sleep and readiness"],
+  ["whoop", "WHOOP", "Recovery, strain, sleep"],
+  ["coros", "COROS", "Workouts, through Strava"],
+  ["strava", "Strava", "Workouts"]
+];
+// the goal rows' icon and tile colour (A02). Red for running and weight loss as in the mockup; the app's own blue for water and
+// wheels; neutral for the rest (the mockup's green and teal tiles break Matthew's "no green" rule)
+const OB_GOAL_IC = {run: ["run", "#BE383E"], strength: ["dumbbell", ""], hyrox: ["timer", ""], bike: ["bike", "color-mix(in srgb,var(--swim) 55%,#0A0B0F)"], swim: ["wave", "color-mix(in srgb,var(--swim) 85%,#0A0B0F)"], tri: ["flag", "color-mix(in srgb,var(--swim) 70%,#0A0B0F)"], lose: ["scale", "#BE383E"], other: ["spark", ""]};
+const OB_LIFTS = [[0, "None"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]];
+let gBuildTimer = null;
+function guidedNew(st){
+  const picks = st && st.picks && st.picks.length ? st.picks.slice() : st && st.link ? linkPicks(st.link) : [];
+  return {scr: "train", picks, other: (st && st.d1 && st.d1.other) || "", wearables: [], healthAsk: null, notifAsk: null,
+    weightUnit: units(), wSkip: false, phase: null, pct: 0, err: "", open: null};
+}
+function guidedSync(st){
+  const g = st.g; if (!g) return;
+  st.picks = g.picks.slice();
+  const d = st.d1 || (st.d1 = {goal: null, sport: null, lifts: null, days: [0, 2, 4, 6], longDay: 6, date: addDays(TODAY, 84), trackWeight: false, weight: null, goalWeight: null, bodyGoal: null, other: ""});
+  const k = pickInfo(st), cards = g.picks.filter(x => CARDIO_ORDER.includes(x));
+  if (cards.length === 1) d.sport = cards[0];
+  else if (cards.length > 1){ if (!cards.includes(d.sport)) d.sport = null; }
+  else d.sport = g.picks.length ? "fit" : null;
+  if (d.sport === "hyrox") d.goal = "hyrox";
+  else if (d.sport === "other"){ d.goal = null; d.other = g.other || d.other || ""; }
+  else if (d.sport === "fit"){
+    if (!/^fit-/.test(d.goal || "") || k.lose) d.goal = k.lose ? "fit-lose" : k.lift ? "fit-gain" : "fit-maintain";
+    d.bodyGoal = d.goal.slice(4);
+  } else if (d.sport){
+    const dl = d1Dists(d.sport) || [];
+    if (!dl.some(x => x[0] === d.goal)) d.goal = null;
+  } else d.goal = null;
+  if (k.lose){
+    d.bodyGoal = "lose";
+    d.trackWeight = true;
+    if (!g.wSkip && d.weight == null){ d.weight = 180; d.goalWeight = 165; }
+  } else if (d.sport !== "fit") d.bodyGoal = null;
+  if (!d.liftChosen) d.lifts = k.lifts != null ? k.lifts : (d.lifts != null ? d.lifts : 2);
+  if (!Array.isArray(d.days) || d.days.length < 3) d.days = [0, 2, 4, 6];
+  if (d.longDay == null || !d.days.includes(d.longDay)) d.longDay = d.days.includes(6) ? 6 : d.days[d.days.length - 1];
+  if (!d.date) d.date = addDays(TODAY, 84);
+}
+/* Build 11 sign-up order (Dec 19, Matthew: "the goal is to get people to sign up so order it whichever way will get the most sign
+   ups"). The whole onboarding is this one list, top to bottom: move a name to reorder it. Names before "account" are asked before the
+   account (a screen that doesn't fit the answers so far is skipped); "account" is the "Save your plan" sheet (Apple, Google, email);
+   names after it show once the account is made and the plan is saved. The two primers ask iOS for something, so they show in the
+   iPhone app only. Any screen works on either side of "account". Why this order, with sources: PR #689. */
+const OB_ORDER = ["train", "weight", "main", "race", "about", "account", "wearables", "applehealth", "notifications", "build", "ready"];
+const OB_ASKS = ["train", "weight", "main", "race", "about", "account", "wearables", "applehealth", "notifications"];   // the screens the thin bar counts
+function obWants(c, scr){
+  const g = c.g, d = c.d1, cards = g.picks.filter(x => CARDIO_ORDER.includes(x)), sp = d.sport, dl = sp && d1Dists(sp);
+  if (scr === "weight") return g.picks.includes("lose");
+  if (scr === "main") return cards.length > 1;
+  if (scr === "race") return sp === "hyrox" || (!!dl && !(sp === "fit" && g.picks.includes("lose")));
+  if (scr === "applehealth") return isNativeIOS && g.wearables.includes("apple") && g.healthAsk !== "allowed";
+  if (scr === "notifications") return isNativeIOS && g.notifAsk !== "allowed";
+  return true;
+}
+function guidedSteps(st){
+  guidedSync(st);
+  return OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => obWants(st, s));
+}
+function obPostList(c){ return OB_ORDER.slice(OB_ORDER.indexOf("account") + 1).filter(s => obWants(c, s)); }
+let obPost = null, obSegLast = 0;
+/* the screen showing: before the account (setup.g) or after it (obPost) */
+function obCtx(){
+  if (obPost) return {post: true, g: obPost.g, d1: obPost.d1, picks: obPost.g.picks, steps: obPost.steps, scr: obPost.phase === "building" ? "build" : obPost.steps[obPost.i], phase: obPost.g.phase};
+  if (setup && setup.g && setup.d1 && setup.step === -2) return {post: false, g: setup.g, d1: setup.d1, picks: setup.picks, steps: guidedSteps(setup), scr: setup.g.phase === "building" ? "build" : setup.g.scr, phase: setup.g.phase};
+  return null;
+}
+function guidedSetScr(st, scr){
+  const g = st.g; g.scr = scr; g.phase = null; g.err = ""; g.open = null;
+  if (gBuildTimer){ clearInterval(gBuildTimer); gBuildTimer = null; }
+}
+// the thin bar: one short dash per question, filled up to this one (A02 to A09); the one just reached fills in
+function obSegs(c){
+  const pre = OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => obWants(c, s));
+  const all = OB_ASKS.filter(s => s === "account" || (OB_ORDER.indexOf(s) < OB_ORDER.indexOf("account") ? pre.includes(s) : obWants(c, s)));
+  return {n: all.length, at: Math.max(0, all.indexOf(c.scr))};
+}
+function obTop(c, skip){
+  const s = obSegs(c), grow = s.at > obSegLast; obSegLast = s.at;
+  const back = c.post && c.steps.indexOf(c.scr) <= 0 ? '<span class="obg-back" aria-hidden="true"></span>' : '<button class="obg-back" type="button" data-act="gback" aria-label="Back">' + OB_CHEV_SVG + '</button>';
+  return '<div class="obg-top">' + back +
+    '<div class="obg-segs" role="progressbar" aria-label="Progress" aria-valuemin="1" aria-valuemax="' + s.n + '" aria-valuenow="' + (s.at + 1) + '">' +
+    Array.from({length: s.n}, (_, i) => '<i class="' + (i < s.at ? 'fill' : i === s.at ? 'fill' + (grow && !reduceMotion ? ' now' : '') : '') + '"></i>').join("") + '</div>' +
+    (skip ? '<button class="obg-skip" type="button" data-act="gnext" data-skip="1">Skip</button>' : '<span class="obg-skip" aria-hidden="true"></span>') + '</div>';
+}
+function obFoot(label, ok, alt){
+  return '<div class="obg-foot"><button class="btn primary block" type="button" data-act="gnext"' + (ok === false ? ' disabled' : '') + '>' + label + '</button>' + (alt || '') + '</div>';
+}
+function obHead(t, sub){ return '<div class="obg-h"><h2 id="obg-h">' + t + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>'; }
+const obRow = (k, v, on, label, extra) => '<button type="button" class="ob-row" data-act="gpick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + on + '">' + (extra || '') + '<span class="ob-row-t"><b>' + label + '</b></span>' + OB_CHK_SVG + '</button>';
+/* one plain line about the plan, from the real plan: "16 weeks to your half marathon" (A06, A12) */
+function obPlanLine(prof){
+  try { const pl = buildPlan(prof), n = (pl.weeks || []).length, race = prof.goal && prof.raceDate && !/^(fitness|everyday)$/.test(prof.goal);
+    const wk = race ? Math.max(1, Math.round(daysBetween(TODAY, prof.raceDate) / 7)) : n;   // the same count as "N weeks from now" on the race screen
+    if (race) return wk + ' week' + (wk === 1 ? '' : 's') + ' to your ' + HP.raceName(prof).replace(/^(?!HYROX)\S/, ch => ch.toLowerCase());
+    return 'Your ' + n + '-week plan' + (prof.goal === "everyday" ? (prof.otherSport ? ' around ' + prof.otherSport : prof.bodyGoal === "lose" ? ' to lose weight' : prof.bodyGoal === "gain" ? ' to build muscle' : ' to get fitter') : prof.goal === "fitness" ? ' to run fitter' : '');
+  } catch(e){ return "Your plan"; }
+}
+// the starting weight-loss pace the plan really uses (plan.js deficitFor: 400 a day to start, about 0.8 lb a week, and a maintenance
+// week every 8th week), so "Goal around" is an estimate from that rule, not a made-up number
+function obLossLine(d, M){
+  if (d.weight == null || d.goalWeight == null) return "";
+  const diff = d.weight - d.goalWeight; if (!(diff > 0)) return '<b>Goal must be below your current weight</b>';
+  const wks = Math.ceil(diff / 0.8 * 8 / 7), when = addDays(TODAY, wks * 7);
+  return 'About ' + (M ? '0.4 kg' : '0.8 lb') + ' a week. Goal around <b>' + fmtD(when) + (when.slice(0, 4) !== TODAY.slice(0, 4) ? ', ' + when.slice(0, 4) : '') + '</b>.';
+}
+function gWheelSync(id){
+  const c = obCtx(); if (!c || c.scr !== "weight") return;
+  const el = document.getElementById(id), g = c.g, d = c.d1; if (!el) return;
+  const opts = el.querySelectorAll(".ob-wh-opt"); if (!opts.length) return;
+  const idx = Math.max(0, Math.min(opts.length - 1, Math.round(el.scrollTop / OB_WH_ROW)));
+  opts.forEach((o, i) => o.setAttribute("aria-selected", i === idx ? "true" : "false"));
+  const raw = +opts[idx].dataset.v, lbs = HU.weightIn(String(raw), g.weightUnit);
+  if (lbs != null){ const r = Math.round(lbs * 10) / 10; if (id === "wh-cur") d.weight = r; else d.goalWeight = r; }
+  obWeightPaint(c);
+}
+function obWeightPaint(c){
+  const d = c.d1, M = c.g.weightUnit === "metric";
+  const cw = d.weight != null ? Math.round(+uWn(d.weight, 0)) : null, gw = d.goalWeight != null ? Math.round(+uWn(d.goalWeight, 0)) : null;
+  const a = document.getElementById("g-wnow"), b = document.getElementById("g-wgoal"), l = document.getElementById("g-wdelta");
+  if (a && cw != null) a.textContent = cw; if (b && gw != null) b.textContent = gw; if (l) l.innerHTML = obLossLine(d, M);
+}
+function gWheelInit(){
+  const c = obCtx(); if (!c || c.scr !== "weight") return;
+  const d = c.d1;
+  const snap = (id, lbVal, defLb) => {
+    const el = document.getElementById(id); if (!el) return;
+    const target = Math.round(+uWn(lbVal != null ? lbVal : defLb, 0));
+    const opts = Array.from(el.querySelectorAll(".ob-wh-opt"));
+    let idx = opts.findIndex(o => +o.dataset.v === target); if (idx < 0) idx = 0;
+    el.scrollTop = idx * OB_WH_ROW; gWheelSync(id);
+  };
+  snap("wh-cur", d.weight, 180); snap("wh-goal", d.goalWeight, 165);
+}
+function gWearTile(id){
+  if (id === "apple") return '<span class="atile ob-ahtile">' + ic("heart") + '</span>';
+  return appTile({id});
+}
+const obHt = h => !h ? "" : uM() ? Math.round(h * 2.54) + " cm" : Math.floor(Math.round(h) / 12) + " ft " + (Math.round(h) % 12) + " in";
+const OB_BIRTH_MAX = () => addDays(TODAY, -Math.ceil(18 * 365.25));
+function obAge(bday){ if (!/^\d{4}-\d\d-\d\d$/.test(bday || "")) return null; let a = +TODAY.slice(0, 4) - +bday.slice(0, 4); if (TODAY.slice(5) < bday.slice(5)) a--; return a; }
+/* A05 "A bit about you": one row each (iOS inset list), tap to open it in place. Every row is optional except the days. */
+function obAboutRow(c, key, label, value, editor){
+  const open = c.g.open === key;
+  return '<div class="ob-arow' + (open ? ' open' : '') + '"><button type="button" class="ob-arow-h" data-act="gopen" data-v="' + key + '" aria-expanded="' + open + '"><span>' + label + '</span><em' + (value ? '' : ' class="unset"') + '>' + (value || 'Add') + '</em>' + OB_RCHEV + '</button>' +
+    (open ? '<div class="ob-arow-e">' + editor + '</div>' : '') + '</div>';
+}
+function obSeg(k, items, cur){ return '<div class="ob-seg" role="group">' + items.map(([v, l]) => '<button type="button" data-act="gpick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(cur) === String(v)) + '">' + l + '</button>').join("") + '</div>'; }
+function renderObScreen(c){
+  const g = c.g, d = c.d1, scr = c.scr;
+  if (scr === "build") return renderObBuild(c);
+  if (scr === "ready") return renderObReady(c);
+  if (scr === "applehealth") return renderObHealth(c);
+  if (scr === "notifications") return renderObNotif(c);
+  let body = "", foot = "", skip = false;
+  if (scr === "train"){
+    body = obHead("What are you working toward?", "Pick all that apply.") +
+      '<div class="ob-list" role="group" aria-labelledby="obg-h">' +
+      PICK_A.map(([v, l]) => { const icn = OB_GOAL_IC[v] || ["spark", ""]; return obRow("pick", v, g.picks.includes(v), l, '<span class="ob-gic"' + (icn[1] ? ' style="background:' + icn[1] + '"' : '') + '>' + ic(icn[0]) + '</span>'); }).join("") + '</div>' +
+      (g.picks.includes("other") ? '<div class="q ob-other"><label for="g-other">What do you do?</label><input id="g-other" list="g-other-l" maxlength="30" autocomplete="off" placeholder="CrossFit, Pilates, basketball…" value="' + esc(g.other || "") + '"><datalist id="g-other-l">' + OTHER_HINTS.map(x => '<option value="' + esc(x) + '">').join("") + '</datalist></div>' : '');
+    foot = obFoot("Continue", g.picks.length > 0);
+  } else if (scr === "weight"){
+    const M = g.weightUnit === "metric", u = M ? "kg" : "lb";
+    const curMin = M ? 41 : 90, curMax = M ? 182 : 400, gMin = M ? 39 : 85, gMax = M ? 172 : 380;
+    const cw = Math.round(+uWn(d.weight != null ? d.weight : 180, 0)), gw = Math.round(+uWn(d.goalWeight != null ? d.goalWeight : 165, 0));
+    const opts = (mn, mx, sel, w) => { let s = ""; for (let v = mn; v <= mx; v++) s += '<button type="button" class="ob-wh-opt" data-act="gwsnap" data-w="' + w + '" data-v="' + v + '" aria-selected="' + (v === sel) + '">' + v + ' <small>' + u + '</small></button>'; return s; };
+    body = obHead("Let's set your weight goal", "Your calories and protein are built around it.") +
+      '<div class="ob-unit-seg" role="group" aria-label="Weight units"><button type="button" data-act="gunit" data-v="imperial" aria-checked="' + (!M) + '">lb</button><button type="button" data-act="gunit" data-v="metric" aria-checked="' + M + '">kg</button></div>' +
+      '<div class="ob-wbig"><div><span>Now</span><b><i id="g-wnow">' + cw + '</i><small>' + u + '</small></b></div><div class="goal"><span>Goal</span><b><i id="g-wgoal">' + gw + '</i><small>' + u + '</small></b></div></div>' +
+      '<p class="ob-wh-delta" id="g-wdelta">' + obLossLine(d, M) + '</p>' +
+      '<div class="ob-wh-wrap"><div class="ob-wh-band" aria-hidden="true"></div>' +
+      '<div class="ob-wh" id="wh-cur" tabindex="0" aria-label="Current weight in ' + u + '">' + opts(curMin, curMax, cw, "wh-cur") + '</div>' +
+      '<div class="ob-wh" id="wh-goal" tabindex="0" aria-label="Goal weight in ' + u + '">' + opts(gMin, gMax, gw, "wh-goal") + '</div></div>';
+    skip = true; foot = obFoot("Continue");
+  } else if (scr === "main"){
+    const cards = g.picks.filter(x => CARDIO_ORDER.includes(x));
+    body = obHead("Which one is your main focus?", "Everything else is planned around it.") +
+      '<div class="ob-list" role="radiogroup" aria-labelledby="obg-h">' + cards.map(v => obRow("sport", v, d.sport === v, CARDIO_NAME[v] || v)).join("") + '</div>';
+    foot = obFoot("Continue", !!(d.sport && cards.includes(d.sport)));
+  } else if (scr === "race"){
+    const sp = d.sport, dl = d1Dists(sp) || [], fit = sp === "fit", race = d.goal && !d1NoRace(d), runR = ["5k", "10k", "half", "marathon"].includes(d.goal);
+    const wks = Math.max(1, Math.round(daysBetween(TODAY, d.date || addDays(TODAY, 84)) / 7)), ld = DAYF[d.longDay != null ? d.longDay : 6];
+    const lbl = v => v === "fitness" ? "No race, just run fitter" : (dl.find(x => x[0] === v) || [, v])[1];
+    body = obHead(fit ? "What's your focus?" : sp === "hyrox" ? "When is your HYROX?" : "Training for a race?", fit ? "Your training and food are built around it." : "We'll build up to it and taper the last weeks.") +
+      (sp === "hyrox" ? '' : '<div class="ob-list" role="radiogroup" aria-labelledby="obg-h">' + dl.map(([v]) => obRow("goal", v, d.goal === v, lbl(v))).join("") + '</div>') +
+      (race ? '<div class="ob-list ob-rcard"><label class="ob-frow" for="g-rdate"><span>Race day</span><span class="ob-pill" id="g-rdate-l">' + fmtD(d.date) + ', ' + d.date.slice(0, 4) + '</span><input id="g-rdate" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '" aria-label="Race day"></label>' +
+        (runR ? '<label class="ob-frow" for="g-gtime"><span>Goal time <small>Optional</small></span><input id="g-gtime" class="ob-pill" inputmode="numeric" autocomplete="off" placeholder="' + ({"5k": "25:00", "10k": "52:00", "half": "1:55:00", "marathon": "4:00:00"}[d.goal]) + '" value="' + (d.goalSec ? fmtTime(d.goalSec) : '') + '"></label>' : '') + '</div>' +
+        '<p class="ob-note" id="g-rnote">' + wks + ' week' + (wks === 1 ? '' : 's') + ' from now. ' + (d1Long(sp) ? longDayLabel(sp === "hyrox" ? "run" : sp).replace(/ day$/, "s") + ' on ' + ld + 's, you can change that next.' : 'You can change it later.') + '</p>' : '');
+    foot = obFoot("Continue", sp === "hyrox" || dl.some(x => x[0] === d.goal));
+  } else if (scr === "about"){
+    const M = uM(), ht = obHt(d.heightIn), ds = d.days || [];
+    const ft = d.heightIn ? Math.floor(d.heightIn / 12) : 5, inch = d.heightIn ? Math.round(d.heightIn - ft * 12) : 9, cm = d.heightIn ? Math.round(d.heightIn * 2.54) : 175;
+    const htEd = M ? '<div class="ob-sel"><select id="g-cm" aria-label="Height in centimeters">' + Array.from({length: 81}, (_, i) => 140 + i).map(v => '<option value="' + v + '"' + (v === cm ? ' selected' : '') + '>' + v + ' cm</option>').join("") + '</select></div>'
+      : '<div class="ob-sel two"><select id="g-ft" aria-label="Feet">' + [4, 5, 6, 7].map(v => '<option value="' + v + '"' + (v === ft ? ' selected' : '') + '>' + v + ' ft</option>').join("") + '</select><select id="g-in" aria-label="Inches">' + Array.from({length: 12}, (_, i) => i).map(v => '<option value="' + v + '"' + (v === inch ? ' selected' : '') + '>' + v + ' in</option>').join("") + '</select></div>';
+    const sexL = {m: "Male", f: "Female", x: "Prefer not to say"}[d.sex] || "";
+    body = obHead("A bit about you", "Sets your heart rate zones and daily calories.") +
+      '<div class="ob-list ob-about">' +
+      obAboutRow(c, "height", "Height", ht, htEd) +
+      obAboutRow(c, "bday", "Birthday", d.bday ? fmtD(d.bday) + ', ' + d.bday.slice(0, 4) : "", '<input id="g-bday" type="date" max="' + OB_BIRTH_MAX() + '" min="1920-01-01" value="' + esc(d.bday || "") + '" aria-label="Birthday">') +
+      obAboutRow(c, "sex", "Sex", sexL, obSeg("sex", [["m", "Male"], ["f", "Female"], ["x", "Prefer not to say"]], d.sex || "")) +
+      obAboutRow(c, "days", "Training days", ds.length ? ds.map(i => DAYS[i]).join(", ") : "", '<div class="ob-days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => '<button type="button" data-act="gpick" data-k="days" data-v="' + i + '" aria-pressed="' + ds.includes(i) + '" aria-label="' + DAYF[i] + '">' + x.slice(0, 1) + '</button>').join("") + '</div><p class="ob-note">Pick 3 to 6.</p>') +
+      obAboutRow(c, "lifts", "Lifting days", d.lifts ? d.lifts + ' a week' : 'None', obSeg("lifts", OB_LIFTS, d.lifts)) +
+      (d1Long(d.sport) ? obAboutRow(c, "long", longDayLabel(d.sport === "hyrox" ? "run" : d.sport), DAYF[d.longDay], obSeg("longDay", ds.map(i => [i, DAYS[i]]), d.longDay)) : '') +
+      '</div><p class="ob-note">All optional except your days. Change any of it later in Settings.</p>';
+    skip = true; foot = obFoot("Continue", ds.length >= 3 && ds.length <= 6);
+  } else if (scr === "wearables"){
+    body = obHead("Connect your wearable", "Workouts check off on their own, and each day adjusts to your sleep and recovery.") +
+      '<div class="ob-list ob-wear" role="group" aria-labelledby="obg-h">' +
+      GUIDED_WEARABLES.map(([id, l, sub]) => { const on = g.wearables.includes(id), linked = id === "apple" && g.healthAsk === "allowed" && hkState && hkState.connected;
+        return '<div class="ob-wrow">' + gWearTile(id) + '<span class="ob-row-t"><b>' + l + '</b><span>' + sub + '</span></span>' +
+          (linked ? '<span class="ob-linked">' + ic("check") + 'Connected</span>' : '<button type="button" class="ob-conn" data-act="gpick" data-k="wearable" data-v="' + id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Added: ' : 'Connect ') + esc(l) + '">' + (on ? ic("check") + 'Added' : 'Connect') + '</button>') + '</div>'; }).join("") + '</div>' +
+      (g.wearables.some(x => x !== "apple") ? '<p class="ob-note">We\'ll link the ones you added right after your plan is ready.</p>' : '');
+    skip = true; foot = obFoot("Continue");
+  }
+  return '<section class="setup view obg obg-' + scr + '">' + obTop(c, skip) + body +
+    '<p class="err" id="s-err" role="alert">' + esc(g.err || "") + '</p>' + foot + '</section>';
+}
+// A08: Apple Health, before Apple's own sheet. Each row is something Mileset really does with it (MilesetHealthKitPlugin.swift)
+function renderObHealth(c){
+  return '<section class="setup view obg obg-applehealth">' + obTop(c, false) +
+    '<div class="ob-ahero"><span class="ob-ahicon">' + ic("heart") + '</span><h2 id="obg-h">Mileset works best with Apple Health</h2><p>Next, Apple asks what to share. Turn them all on for the smartest plan.</p></div>' +
+    '<div class="ob-list ob-kv">' + [["Workouts", "Check off your plan"], ["Sleep and HRV", "Adjust each day"], ["Weight", "Track your goal"], ["Meals", "Saved back to Health"]].map(([a, b]) => '<div><span>' + a + '</span><em>' + b + '</em></div>').join("") + '</div>' +
+    '<p class="err" id="s-err" role="alert">' + esc(c.g.err || "") + '</p>' +
+    '<div class="obg-foot"><button class="btn primary block" type="button" data-act="gahallow">Continue</button><button class="linkbtn oblink" type="button" data-act="gahskip">Not now</button></div></section>';
+}
+// A09: notifications, before Apple's own prompt. The copy follows the real budget (api/member_push.mjs: at most 2 reminders a day, none overnight)
+function renderObNotif(c){
+  const n = (t, h, b, dim) => '<div class="ob-lock-msg lg-glass' + (dim ? ' dim' : '') + '"><span class="ob-lock-ic">' + OB_ICON + '</span><div class="ob-lock-tx"><div class="ob-lock-hd"><b>Mileset</b><span>' + t + '</span></div><p>' + h + ' ' + b + '</p></div></div>';
+  return '<section class="setup view obg obg-notifications">' + obTop(c, false) +
+    obHead("Your plan, at the right moment", "A morning plan, a note when your watch checks a workout off, and a reminder if one is still open. Never more than two a day, and never overnight.") +
+    '<div class="ob-lock-stack" aria-label="Sample notifications">' +
+    n("7:00 AM", "Today: easy run.", "Sleep looks steady, so keep it relaxed.") +
+    n("12:10 PM", "Run logged from your watch.", "It's checked off on your plan.") +
+    n("6:00 PM", "Upper body + core is still open.", "It's on Today whenever you're ready.", true) + '</div>' +
+    '<p class="err" id="s-err" role="alert">' + esc(c.g.err || "") + '</p>' +
+    '<div class="obg-foot"><button class="btn primary block" type="button" data-act="gnotifallow">Turn on notifications</button><button class="linkbtn oblink" type="button" data-act="gnotifskip">Not now</button></div></section>';
+}
+// A11: the red ring fills with the percentage inside it while the steps tick off; every step is something the plan really does
+function obBuildSteps(c){
+  const d = c.d1, sp = d.sport, out = [];
+  if (c.g.healthAsk === "allowed" && hkState && hkState.connected) out.push("Read your Apple Health data");
+  out.push("Set your heart rate zones");
+  if (d1Long(sp)) out.push("Placed " + longDayLabel(sp === "hyrox" ? "run" : sp).replace(/ day$/, "s").toLowerCase() + " on " + DAYF[d.longDay != null ? d.longDay : 6] + "s");
+  else if (d.lifts) out.push("Fit " + d.lifts + " lifting day" + (d.lifts === 1 ? "" : "s") + " into your week");
+  out.push("Sizing your calories and protein");
+  return out.slice(0, 4);
+}
+function renderObBuild(c){
+  const p = c.g.pct || 0, off = Math.round(327 * (1 - p / 100) * 10) / 10, steps = obBuildSteps(c);
+  return '<section class="setup view obg obg-build"><div class="ob-glow" aria-hidden="true"></div><div class="ob-ring-wrap">' +
+    '<div class="ob-ring" role="progressbar" aria-label="Building your plan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '"><span class="ring-spin" aria-hidden="true"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52" style="stroke-dashoffset:' + off + '"/></svg></span>' +
+    '<span class="ring-pct" id="ob-bpct" aria-hidden="true">' + p + '%</span></div>' +
+    '<h2 id="obg-h">Building your plan</h2>' +
+    '<ul class="ob-bsteps">' + steps.map((s, i) => '<li class="' + (p >= (i + 1) * 100 / steps.length - 1 ? 'done' : '') + '">' + OB_CHK_SVG + '<span>' + esc(s) + '</span></li>').join("") + '</ul></div></section>';
+}
+function gBuildPaint(p){
+  const fg = document.querySelector(".ob-ring .ring-fg"), pc = document.getElementById("ob-bpct"), rg = document.querySelector(".ob-ring"), li = document.querySelectorAll(".ob-bsteps li");
+  if (fg) fg.style.strokeDashoffset = String(Math.round(327 * (1 - p / 100) * 10) / 10);
+  if (pc) pc.textContent = Math.round(p) + "%";
+  if (rg) rg.setAttribute("aria-valuenow", String(Math.round(p)));
+  li.forEach((el, i) => el.classList.toggle("done", p >= (i + 1) * 100 / li.length - 1));
+}
+function gBuildStart(){
+  if (gBuildTimer){ clearInterval(gBuildTimer); gBuildTimer = null; }
+  const c0 = obCtx(); if (!c0) return;
+  const g = c0.g; g.phase = "building"; g.pct = 0; render(); window.scrollTo(0, 0);
+  // about 3 s on a phone (quicker in automated browsers), easing in and out so the count feels like real work
+  const fast = !!navigator.webdriver || reduceMotion, total = fast ? 700 : 3000, t0 = performance.now();
+  gBuildTimer = setInterval(() => {
+    const c = obCtx(); if (!c || c.g !== g || g.phase !== "building"){ clearInterval(gBuildTimer); gBuildTimer = null; return; }
+    const x = Math.min(1, (performance.now() - t0) / total), e = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    g.pct = Math.min(100, Math.round(e * 100)); gBuildPaint(g.pct);
+    if (x >= 1){ clearInterval(gBuildTimer); gBuildTimer = null;
+      setTimeout(() => { const c2 = obCtx(); if (!c2 || c2.g !== g || g.phase !== "building") return; g.phase = null; c2.scr = "build"; obAdvance(c2); }, fast ? 60 : 450); }
+  }, 40);
+}
+// A12: the real first week of the real plan
+function obReadyParts(prof){
+  const out = {stats: "", strip: "", first: ""};
+  try {
+    const pl = buildPlan(prof), w = pl.weeks.find(x => addDays(x.start, 6) >= TODAY) || pl.weeks[0]; if (!w) return out;
+    const days = w.days || [], lifts = days.filter(d => (d.sessions || []).some(x => x.type === "lift")).length;
+    const other = days.flatMap(d => d.sessions || []).filter(x => x.type !== "lift").length;
+    let cal = null; if (prof.weight) try { cal = HP.fuel(pl, [], [], TODAY).cal; } catch(e){}
+    const tiles = [w.miles ? [String(Math.round(uM() ? w.miles * 1.609 : w.miles)), (uM() ? "km" : "miles") + " this week"] : other ? [String(other), other === 1 ? "session" : "sessions"] : null,
+      [String(lifts), lifts === 1 ? "lift" : "lifts"], cal ? [comma(cal), "calories a day"] : null].filter(Boolean);
+    out.stats = '<div class="ob-stats">' + tiles.map(([b, l]) => '<div><b>' + b + '</b><span>' + l + '</span></div>').join("") + '</div>';
+    let first = null;
+    for (const wk of pl.weeks){ const d = (wk.days || []).find(x => x.date >= TODAY && (x.sessions || []).length); if (d){ first = {d, s: d.sessions[0]}; break; } }
+    const ht = s => s.type === "long" || s.long || s.type === "race" ? 100 : s.type === "workout" || s.type === "hyrox" ? 80 : s.type === "lift" ? 56 : 64;
+    const tag = s => { const t = String(s.title || "").split(" · ")[0]; return s.type === "lift" ? (/upper/i.test(t) ? "Upper" : /lower|leg/i.test(t) ? "Lower" : "Lift") : s.type === "long" || s.long ? "Long" : s.type === "workout" ? (/hill/i.test(t) ? "Hills" : /tempo/i.test(t) ? "Tempo" : "Speed") : s.type === "easy" ? "Easy" : s.type === "race" ? "Race" : t.split(" ")[0].slice(0, 6); };
+    out.strip = '<div class="ob-week"><span class="ob-week-l">Week ' + (w.n || 1) + '</span><ol>' + days.map((d, i) => { const s = (d.sessions || [])[0], isF = first && first.d.date === d.date;
+      return '<li class="' + (s ? '' : 'rest') + (isF ? ' first' : '') + (d.date < TODAY ? ' past' : '') + '"><b>' + DAYS[i].slice(0, 1) + '</b><i style="--h:' + (s ? ht(s) : 0) + '%"></i><span>' + esc(s ? tag(s) : "Rest") + '</span></li>'; }).join("") + '</ol></div>';
+    if (first){ const st = (first.s.steps || [])[0];
+      out.first = '<section class="ob-first"><span>First workout · ' + (first.d.date === TODAY ? 'Today' : first.d.date === addDays(TODAY, 1) ? 'Tomorrow' : DAYF[dow(first.d.date)]) + '</span><h3>' + titleSplit(first.s.title) + '</h3>' + (st ? '<p>' + esc(String(Array.isArray(st) ? st[0] : st)) + '</p>' : '') + '</section>'; }
+  } catch(e){}
+  return out;
+}
+function renderObReady(c){
+  const prof = c.post && plan ? plan.profile : d1Profile(c.d1), parts = obReadyParts(prof);
+  return '<section class="setup view obg obg-ready"><div class="ob-glow" aria-hidden="true"></div>' +
+    (c.post ? '' : '<div class="obg-top"><button class="obg-back" type="button" data-act="gback" aria-label="Back">' + OB_CHEV_SVG + '</button></div>') +
+    '<div class="ob-rhead"><span>Your plan is ready</span><h2 id="obg-h">' + esc(obPlanLine(prof)) + '.</h2></div>' +
+    parts.stats + parts.strip + parts.first +
+    '<div class="obg-foot"><button class="btn primary block" type="button" data-act="gnext">' + (c.post ? 'Start my first week' : API && mode === "none" ? 'Save my plan' : 'Start my plan') + '</button></div></section>';
+}
+function renderGuided(st){
+  const steps = guidedSteps(st);
+  if (!steps.includes(st.g.scr)) st.g.scr = steps[0];
+  return renderObScreen(obCtx() || {post: false, g: st.g, d1: st.d1, picks: st.picks, steps, scr: st.g.scr});
+}
+function renderObPost(){ return renderObScreen(obCtx()); }
+/* moving on: the next screen in OB_ORDER that fits; after the questions the account sheet, at the very end Today */
+function obGo(c, scr){
+  if (c.post){ obPost.i = obPost.steps.indexOf(scr); obPost.g.err = ""; obPost.g.open = null; obPost.g.phase = null; }
+  else guidedSetScr(setup, scr);
+  if (scr === "build") return gBuildStart();
+  render(); window.scrollTo(0, 0);
+  if (scr === "weight") requestAnimationFrame(() => gWheelInit());
+}
+function obAdvance(c){
+  const steps = c.post ? obPost.steps : guidedSteps(setup), i = steps.indexOf(c.scr);
+  if (i >= 0 && i + 1 < steps.length) return obGo(c, steps[i + 1]);
+  if (c.post) return obPostFinish();
+  return obSave();
+}
+// the end of the questions: signed out, the "Save your plan" sheet (A06); already signed in, the plan is saved and the rest follows
+function obSave(){
+  const st = setup; if (!st || !st.g) return;
+  if (st.d1.bday) st.d1.age = obAge(st.d1.bday);
+  const prof = Object.assign(d1Profile(st.d1), {_guided: true});
+  if (st.d1.goalSec && ["5k", "10k", "half", "marathon"].includes(prof.goal)) prof.goalSec = st.d1.goalSec;
+  pendingSetup = {step: -2, p: st.p, picks: st.picks.slice(), d1: JSON.parse(JSON.stringify(st.d1)), g: JSON.parse(JSON.stringify(st.g))};
+  if (API && mode === "none"){
+    pendingProf = prof; try { localStorage.setItem("hp-pending", JSON.stringify(Object.assign({}, prof, {_g: pendingSetup.g, _d1: pendingSetup.d1}))); } catch(e){}
+    if (fspots > 0) fspots = null;   // the sheet shows the live Founding count: fetched again now, hidden until it answers (or if offline)
+    setup = null; authv = {view: "signup", save: true, sheet: true, name: prof.name || ""}; render(); return;
+  }
+  delete prof._guided;
+  const g = pendingSetup.g, d1 = pendingSetup.d1; pendingSetup = null;
+  plan = buildPlan(prof); setup = null; save();
+  obPostOpen(g, d1, prof);
+}
+function obPostOpen(g, d1, prof){
+  g.err = ""; g.open = null; g.phase = null;
+  const steps = obPostList({g, d1, picks: g.picks});
+  if (!steps.length){ tab = "today"; render(); window.scrollTo(0, 0); return false; }
+  obPost = {steps, i: 0, g, d1, prof}; obSegLast = 0;
+  if (steps[0] === "build") gBuildStart(); else { render(); window.scrollTo(0, 0); }
+  return true;
+}
+function obPostFinish(){
+  const g = obPost ? obPost.g : {}; obPost = null;
+  if (g.notifAsk === "skipped"){ uset.notif_ask = "later"; api("PUT", "/api/settings", {notif_ask: "later"}).catch(() => {}); }
+  if (g.healthAsk === "allowed" && hkState && hkState.connected) hkSyncNow(true);
+  tab = "today"; render(); window.scrollTo(0, 0);
+  toast("Your plan is saved. Day 1 is on Today.");
+  // the post-plan guide links the watches they added (Setup guide); the reminder sheet only when notifications weren't asked here
+  if (!g.notifAsk) firstRemind();
+  else if (onbWant() && !(uset.onb && uset.onb.done)) setTimeout(() => onbOpen(0, "auto"), 400);
+}
+// asks iOS itself, after the primer's button: Health read access, then notifications; resolves "allowed" or "skipped"
+function obAskHealth(){
+  const hk = isNativeIOS && capPlugin("MilesetHealthKit");
+  if (!hk || typeof hk.requestAuthorization !== "function") return Promise.resolve("allowed");
+  return hk.requestAuthorization().then(r => { if (r && r.granted){ hkState.connected = true; hkSaveLocal(); return "allowed"; } return "skipped"; }).catch(() => "skipped");
+}
+function obAskNotif(){
+  if (!isNativeIOS) return Promise.resolve("allowed");
+  const PN = iosPushListen(), LN = capPlugin("LocalNotifications");
+  const req = PN && typeof PN.requestPermissions === "function"
+    ? PN.requestPermissions().then(p => { if (p && p.receive === "granted"){ try { PN.register(); } catch(e){} return true; } return false; })
+    : LN && typeof LN.requestPermissions === "function"
+    ? LN.requestPermissions().then(p => !!(p && p.display === "granted"))
+    : Promise.resolve(false);
+  return req.then(ok => ok ? "allowed" : "skipped").catch(() => "skipped");
+}
+/* A06 "Save your plan": a Liquid Glass sheet over the dimmed last question. One tap with Apple or Google, or email (the full form with
+   the live password checklist). The plan line and the Founding count are the real ones. */
+function renderObSheet(a){
+  const ps = pendingSetup, prof = pendingProf;
+  let bg = ""; try { if (ps && ps.g && ps.d1){ const cx = {g: ps.g, d1: ps.d1}, steps = OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => obWants(cx, s));
+    bg = renderObScreen({post: false, g: ps.g, d1: ps.d1, picks: ps.picks || ps.g.picks, steps, scr: steps[steps.length - 1]}).replace('<section class="setup view', '<section class="setup view ob-still'); } } catch(e){ bg = ""; }
+  const showNativeG = isNativeIOS && !!GSI.iosCid, showWebG = !isNativeIOS && !!GSI.cid;
+  return '<div class="ob-dimmed" aria-hidden="true" inert>' + bg + '</div>' +
+    '<div class="ob-sheet-back" aria-hidden="true"></div>' +
+    '<form class="ob-sheet lg-glass" id="authform" novalidate role="dialog" aria-modal="true" aria-labelledby="obs-h"><span class="ob-grab" aria-hidden="true"></span>' +
+    '<h2 id="obs-h">Save your plan</h2><p id="a-saveplan">' + esc(obPlanLine(prof || {})) + ', ready to start this week.' + foundAuthPromo(true) + '</p>' +
+    '<div class="gsi">' + (isNativeIOS ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Continue with Apple</span></button>' : '') +
+    (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>Continue with Google</span></button>' : '') +
+    (showWebG ? '<div id="gbtn" aria-label="Continue with Google"></div>' : '') +
+    '<button class="emailbtn" type="button" data-act="authemail">' + ic("mail") + '<span>Continue with email</span></button></div>' +
+    '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
+    '<p class="ob-terms">By continuing you confirm you\'re 18 or older and agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</p>' +
+    '<button class="ob-sheet-alt" type="button" data-act="authback">Change my answers</button></form>';
+}
 function renderSetup(){
   if (setup.step === -5 || setup.askWeight) return weightQuestion(setup.p);
   const st = setup, p = st.p;
   if (st.step === -1){
-    /* Quick start intro (Dec 5, approved mockup "3 Quick start"). Every data-act and button label below is unchanged; the chips are
-       optional and only pre-select an exact match on the next step (intentApply). Entrance: introMode(). */
+    /* Build 11 Welcome (Option A, Matthew Dec 18): real Mileset mark, calm typography, strictly two paths (Get started or Log in). */
     const im = introMode(), run = typeof im === "number", el = run ? ' style="--el:' + Math.round(im) + 'ms"' : '', d = ms => ' style="--d:' + ms + 'ms"';
-    const hint = pickSummary(st), hd = header(), ps = (st.picks || []), signedOut = API && mode !== "account";
-    const chip = (k, v, l, on, i) => '<button type="button" class="wi-chip wi" data-act="intent" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '"' + d(360 + i * 50) + '>' + l + '</button>';
-    let pick = "";
-    pick = '<span class="wi-pre wi" id="wi-pre"' + d(300) + '>What do you train? <small>Pick all that apply</small></span><div class="wi-chips" role="group" aria-labelledby="wi-pre">' + PICK_A.map(([v, l], i) => chip("a", v, l, ps.includes(v), i)).join("") + '</div>';
-    return (run ? hd.replace('<header class="top"', '<header class="top"' + el) : hd) + '<section class="setup view welcome' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '>' +
-      '<h1 class="wi"' + d(100) + '>Training and food, in one plan.</h1>' +
-      '<p class="lead wi"' + d(200) + '>Running, strength or both. It adapts to how you sleep and recover.</p>' +
-      '<div class="wi-pick">' + pick + '<p class="wi-hint" aria-live="polite">' + hint + '</p></div>' +
+    /* Option A, A01 (Matthew's approved screen, Dec 18; Dec 19 review: "Start anywhere. Train for anything.", everything on one centre
+       line, the empty space filled). Two training rings draw themselves once around the
+       Mileset app icon (the same icon as the App Store and the website), then only a slow glow breathes (opacity only, so it costs next to nothing; still frame with
+       reduced motion). The only two paths: Get started, and "I already have an account". */
+    const signedOut = mode !== "account";
+    return '<section class="setup view welcome wel-a' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '><div class="ob-glow wel-glow" aria-hidden="true"></div>' +
+      // the website keeps its Get app pill and, on an iPhone, the beta button (both hidden in the iPhone app itself)
+      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><span class="wel-word">MILESET</span></div>' +
+      (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</header>' + betaBtn() +
+      '<div class="wel-art" aria-hidden="true"><span class="wel-art-glow"></span><svg viewBox="0 0 240 240"><circle class="wa-track" cx="120" cy="120" r="104"/><circle class="wa-ring" cx="120" cy="120" r="104" transform="rotate(-90 120 120)"/>' +
+      '<circle class="wa-track in" cx="120" cy="120" r="80"/><circle class="wa-ring in" cx="120" cy="120" r="80" transform="rotate(-90 120 120)"/></svg>' +
+        '<img class="wel-mark wa-icon" src="brand/mileset-mark-192.png" alt="Mileset" width="64" height="64"></div>' +
+      '<div class="wel-hero"><h1 class="wi"' + d(140) + '>Start anywhere. <span class="nw">Train for anything.</span></h1>' +
+      '<p class="lead wi"' + d(220) + '>Training and food in one plan that adapts every day to how you slept and recovered.</p></div>' +
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
-        ? /* Dec 15 (Matthew's brother: two buttons fighting, no clear log in): one main button, "Create my plan", live once something is
-             picked (his brother: the red button only turns on after picks, even for someone who built a plan before). Log in sits right under it. */
-          '<button class="btn primary block go wi rise" type="button" data-act="d1"' + (ps.length ? '' : ' disabled aria-describedby="wi-need"') + d(800) + '>Create my plan</button>' + (ps.length ? '' : '<p class="wi-need wi rise" id="wi-need"' + d(840) + '>Pick at least one to create your plan.</p>') +
-          '<button class="btn block wel-login wi rise" type="button" data-act="authlogin"' + d(870) + '>Log in</button>' +
+        ? '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(320) + '>Get started</button>' +
+          '<button class="linkbtn wel-login wi rise" type="button" data-act="authlogin"' + d(400) + '>I already have an account</button>' +
           (sampleOk() && navigator.webdriver ? '<button class="linkbtn wel-sample" type="button" data-act="sample">See a sample plan</button>' : '')
-        : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(870) + '>See a sample plan</button>') + '</div>' +
-      '<div class="wi-foot"><div class="wi"' + d(1000) + '>' + (mode !== "account" ? foundLine() : '') + '</div>' + worksWith() + '</div></section>';
+        : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(320) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(400) + '>See a sample plan</button>') + '</div></section>';
   }
-  if (st.step === -2) return st.fr ? renderFrDays(st) : renderD1Ask(st);
+  if (st.step === -2) return st.fr ? renderFrDays(st) : st.g ? renderGuided(st) : renderD1Ask(st);
   if (st.step === -4) return renderD1Body(st);
   if (st.step === -3) return st.fr ? renderFrWeek(st) : renderD1Show(st);
   if (runFlow(st) && rsOf(st) > 0) return renderRunStep(st);   // running goals: one question per screen (Dec 10)
@@ -8552,9 +9281,12 @@ const d1Dists = sp => sp === "run" ? D1_GOALS : sp === "fit" ? D1_FIT : SPORT_DI
 function d1Profile(d){
   const extra = {};
   for (const k of ["trackWeight", "heightIn", "weight", "goalWeight", "age", "sex", "bodyGoal"]) if (d[k] != null && d[k] !== "") extra[k] = d[k];
+  const baseDays = Array.isArray(d.days) && d.days.length >= 3 ? d.days.slice() : null;
   if (d.sport === "other"){ const p = Object.assign(blankProfile(), {goal: "everyday", bodyGoal: "maintain", fitLevel: "some", cardio: "own", otherSport: HP.ownSport({goal: "everyday", cardio: "own", otherSport: d.other}), lifts: d.lifts, longDay: d.longDay, raceDate: null, goalSec: null});
+    if (baseDays) p.days = baseDays;
     if (d.longDay == null) p.longDay = 6; p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b); return Object.assign(p, extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}, d.lifts === 0 ? {noLift: true} : {}); }
   const p = Object.assign(blankProfile(), goalParts(d.goal), {lifts: d.lifts, longDay: d.longDay});
+  if (baseDays) p.days = baseDays;
   if (d.longDay == null) p.longDay = 6;   // no pick (a plan without a long session, or they skipped it): the plan's usual Sunday
   p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b);
   if (p.goal === "everyday") Object.assign(p, {fitLevel: "some", cardio: "walk", raceDate: null, goalSec: null});   // question 2's defaults
@@ -8773,47 +9505,61 @@ function checkPwClient(pw, email){
   if (s.length < 10 || s.length > 200) return "Use a password of at least 10 characters.";
   const low = s.toLowerCase().trim();
   if (COMMON_PWS.has(low) || /^(.)\1+$/.test(s)) return "That password is too common or easy to guess. Pick a stronger passphrase.";
+  if (!/[A-Z]/.test(s)) return "Include at least one capital letter.";
+  if (!/[^A-Za-z0-9\s]/.test(s)) return "Include at least one special character.";
   const em = String(email || "").trim().toLowerCase(), loc = em.split("@")[0];
   if (em && (low === em || (loc && loc.length >= 4 && low === loc))) return "Don't use your email address as your password.";
   return null;
 }
 function pwStrengthHtml(pw, email){
-  const s = String(pw || ""), err = s ? checkPwClient(s, email) : null;
-  let pct = 0, label = "At least 10 characters", ok = false;
-  if (s.length){
-    if (err){ pct = Math.min(45, Math.max(18, s.length * 4)); label = s.length < 10 ? "At least 10 characters (" + s.length + "/10)" : err; }
-    else { const kinds = [/[a-z]/.test(s), /[A-Z]/.test(s), /\d/.test(s), /[^A-Za-z0-9]/.test(s)].filter(Boolean).length;
-      ok = true; pct = s.length >= 14 || kinds >= 3 ? 100 : 72; label = pct === 100 ? "Strong password" : "Good password"; }
-  }
-  return '<div class="pw-str' + (ok ? ' ok' : '') + '" id="pw-str"><div class="pw-bar"><i style="width:' + pct + '%"></i></div><span>' + esc(label) + '</span></div>';
+  const s = String(pw || "");
+  const rules = [
+    [s.length >= 10, "At least 10 characters"],
+    [/[A-Z]/.test(s), "One capital letter"],
+    [/[^A-Za-z0-9\s]/.test(s), "One special character"]
+  ];
+  const err = s && rules.every(r => r[0]) ? checkPwClient(s, email) : null;
+  const chk = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L12.8 4.8"/></svg>';
+  return '<div class="pw-str" id="pw-str"><ul class="pw-chk" aria-label="Password requirements">' +
+    rules.map(([met, lbl]) => '<li class="' + (met ? 'met' : '') + '"><i>' + chk + '</i><span>' + lbl + '</span></li>').join("") +
+    '</ul>' + (err ? '<span class="pw-warn">' + esc(err) + '</span>' : '') + '</div>';
 }
 const authTopHtml = act => '<div class="auth-top"><button class="auth-top-back" type="button" data-act="' + act + '" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button></div>';
+/* Sign-up, log-in and password screens (Option A, Dec 19): the real app icon and name, never the bare mark (it read as a lightning bolt). */
+const obAuthBrand = () => '<div class="ob-brand ob-brand-auth"><img class="ob-logo" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><b>MILESET</b></div>';
 function renderAuth(){
   const a = authv, up = a.view === "signup";
-  if (a.view === "2fa") return header() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authlogin") +
+  if (a.view === "2fa") return obAuthBrand() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authlogin") +
     '<div class="obh"><h2 class="sec-t">Two-factor code</h2><p>Enter the 6-digit code from your authenticator app, or a backup code.</p></div>' +
     '<div class="q"><label for="a-2fa">Authentication code</label><input id="a-2fa" name="otp" type="text" maxlength="20" autocomplete="one-time-code" enterkeyhint="done" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="123456"></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Checking…' : 'Verify and log in') + '</button>' +
     '<button class="auth-sec" type="button" data-act="authlogin">Use another account</button></form>';
-  if (a.view === "forgot") return header() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authlogin") + '<h2 class="sec-t">Reset your password</h2>' +
+  if (a.view === "forgot") return obAuthBrand() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authlogin") + '<h2 class="sec-t">Reset your password</h2>' +
     (a.sent ? '<p class="sub">If there\'s an account for <b style="color:var(--ink)">' + esc(a.email) + '</b>, we just emailed it a link to pick a new password. It expires in 30 minutes. Check your spam folder if you don\'t see it.</p><button class="btn primary block" type="button" data-act="authlogin">Back to log in</button>'
       : '<p class="sub">Enter the email you signed up with and we\'ll send you a link to pick a new password.</p><div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
         '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>') + '</form>';
-  if (a.view === "reset") return header() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authback") + '<h2 class="sec-t">Pick a new password</h2>' +
+  if (a.view === "reset") return obAuthBrand() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authback") + '<h2 class="sec-t">Pick a new password</h2>' +
     '<div class="q"><label for="a-pass">New password</label><div class="pwrap"><input id="a-pass" name="new-password" type="password" autocomplete="new-password" enterkeyhint="next" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + pwStrengthHtml("", a.email) + '</div>' +
     '<div class="q"><label for="a-pass2">Type it again</label><div class="pwrap"><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" enterkeyhint="done" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass2" aria-pressed="false">Show</button></div></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button></form>';
   // Dec 7 (#391): name + autocomplete="username"/"current-password"/"new-password" let the phone's password manager save and fill it
+  if (a.sheet && up && pendingProf) return renderObSheet(a);   // Option A (A06): the "Save your plan" sheet; its "By continuing" line is the agreement
   const seen = pendingSetup && (pendingSetup.d1 || pendingSetup.fr);   // they already saw the week on the screen before: fold it away
   const hasSoc = (isNativeIOS && (true)) || GSI.cid;
   const showNativeG = isNativeIOS && !!GSI.iosCid;
   const showWebG = !isNativeIOS && !!GSI.cid;
   const ga = !!a.getapp;
-  return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
+  return obAuthBrand() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
     (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
-    (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
+    (up ? foundAuthPromo(false) : '') +
+    // Dec 19 (sign-up order): one-tap Apple and Google first, then email, so the quickest way in is the first thing seen
+    ((isNativeIOS || showWebG) && !a.viaSheet ? '<div class="gsi gsi-first">' +
+      (isNativeIOS ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Continue with Apple</span></button>' : '') +
+      (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>Continue with Google</span></button>' : '') +
+      (showWebG ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '<p class="gsi-or"><span>or use email</span></p></div>' : '') +
+    '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
     '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
     (up ? '' : '<label class="agree remember"><input type="checkbox" id="a-remember"' + (remembered() ? ' checked' : '') + '><span>Remember me</span></label>') +
     (up ? '<div class="q"><label for="a-name">First name <small>Optional</small></label><input id="a-name" autocomplete="given-name" enterkeyhint="done" maxlength="30" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></div>' : '') +
@@ -8821,10 +9567,6 @@ function renderAuth(){
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
-    ((isNativeIOS || showWebG) ? '<div class="gsi"><p class="gsi-or"><span>or</span></p>' +
-      (isNativeIOS ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>' + (up ? 'Sign up with Apple' : 'Continue with Apple') + '</span></button>' : '') +
-      (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>' + (up ? 'Sign up with Google' : 'Continue with Google') + '</span></button>' : '') +
-      (showWebG ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '</div>' : '') +
     (up ? '' : '<button class="auth-subbtn" type="button" data-act="authforgot">Forgot your password?</button>') +
     '<button class="auth-sec" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
     (ga && up ? '<button class="linkbtn" type="button" data-act="getappskip" style="justify-self:center">Skip, just get the app</button>' : '') +
@@ -8864,7 +9606,7 @@ async function submitAuth(){
     } catch(e){ loading = false; a.busy = false; a.err = e.message; authv = a; render(); }
     return;
   }
-  a.name = v("a-name").trim(); a.email = v("a-email").trim(); const pw = v("a-pass"); a.agree = !!(document.getElementById("a-agree") || {}).checked;
+  a.name = v("a-name").trim(); a.email = v("a-email").trim(); const pw = v("a-pass"); a.agree = !!a.sheet || !!(document.getElementById("a-agree") || {}).checked;
   // the form re-renders on every error; on sign-up, put the typed password back so a member never has to retype it (kept in this call only, never stored)
   const rr = () => { render(); const e = up && document.getElementById("a-pass"); if (e){ e.value = pw; const s = document.getElementById("pw-str"); if (s) s.outerHTML = pwStrengthHtml(pw, a.email); } };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)){ a.err = "Enter a valid email."; rr(); return; }
@@ -8915,7 +9657,7 @@ async function authFinish(j, up){
 async function appleAuthStart(){
   const a = authv; if (!a || a.busy) return;
   const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
-  if (up){ a.name = v("a-name").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
+  if (up){ a.name = v("a-name").trim(); a.agree = !!a.sheet || !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Apple."; render(); return; }
   const plug = capPlugin("MilesetAppleAuth");
   if (!plug || typeof plug.authorize !== "function"){ a.err = "Sign in with Apple isn't available here. Use email and password."; render(); return; }
@@ -9244,7 +9986,7 @@ function gsiCfg(){ if (GSI.cid !== undefined || !API) return; GSI.cid = null; GS
 async function googleAuthStart(){
   const a = authv; if (!a || a.busy) return;
   const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
-  if (up){ a.name = v("a-name").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
+  if (up){ a.name = v("a-name").trim(); a.agree = !!a.sheet || !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Google."; render(); return; }
   const plug = capPlugin("MilesetGoogleAuth");
   if (!plug || typeof plug.authorize !== "function" || !GSI.iosCid){ a.err = "Google sign-in isn't available here. Use email and password."; render(); return; }
@@ -9290,7 +10032,7 @@ function gsiMount(){
 }
 async function gsiDone(cred){
   const a = authv; if (!a || !cred || a.busy) return; const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
-  if (up){ a.name = v("a-name").trim(); a.email = v("a-email").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
+  if (up){ a.name = v("a-name").trim(); a.email = v("a-email").trim(); a.agree = !!a.sheet || !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Google."; render(); return; }
   if (up && !a.pxEid) a.pxEid = px.eid();   // Dec 9 fix: Google sign-ups get the same Meta sign-up event as email ones
   a.busy = true; a.err = ""; render();
@@ -9310,6 +10052,8 @@ function render(){
   if (!daysAsk && mode === "account" && !plan && pendingProf) daysAskOpen(pendingProf);   // a reload between sign-up and the days screen
   if (daysAsk && (mode !== "account" || plan)) daysAsk = null;
   if (daysAsk){ bar.hidden = true; askBarShow(false); app.innerHTML = renderDaysAsk(); return; }
+  if (obPost && (mode !== "account" || !plan)) obPost = null;
+  if (obPost){ bar.hidden = true; askBarShow(false); app.innerHTML = renderObPost(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); if (mode === "none") frSend(setup.fr ? (setup.step === -2 ? "fr_days" : setup.step === -3 ? "fr_week_seen" : "") : "");
     gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : setup.step === -2 && !setup.fr ? "d1_ask" : setup.step === -4 && !setup.fr ? "d1_body" : setup.step === -3 && !setup.fr ? "d1_show" : ""); return; }
   if (!plan){ const cp = calcPick, go = startPlan && API && mode === "none"; calcPick = null; startPlan = false; setup = {step: go ? 0 : -1, p: Object.assign(blankProfile(), cp || {})};
@@ -11312,7 +12056,7 @@ function onbFirstHtml(){
 function onbDay1Html(){
   let nx = null; for (let k = 1; k <= 14 && !nx; k++){ const d = addDays(TODAY, k), x = dayOf(d); if (x && x.sessions.length) nx = {date: d, s: x.sessions[0]}; }
   const tm = addDays(TODAY, 1), m = nx && onbMin(nx.s);
-  const next = nx ? '<div class="onb-next"><i>' + ic(nx.s.type === "lift" ? "bolt" : "cal") + '</i><div><b>' + (nx.date === tm ? 'Tomorrow' : DAYF[dow(nx.date)]) + ': ' + esc(nx.s.title.split(" ·")[0]) + '</b><span>' +
+  const next = nx ? '<div class="onb-next"><i>' + ic(nx.s.type === "lift" ? "dumbbell" : "cal") + '</i><div><b>' + (nx.date === tm ? 'Tomorrow' : DAYF[dow(nx.date)]) + ': ' + esc(nx.s.title.split(" ·")[0]) + '</b><span>' +
     (m ? 'About ' + m + ' min. ' : '') + (nx.date === tm ? 'It\'s on Today when you open the app.' : 'Rest until then. Sleep and food do the work.') + '</span></div></div>' : '';
   return '<svg class="onb-ck" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="44"/><path d="M27 45l11 11 23-24"/></svg>' +
     '<h2 class="onb-h" id="onb-h" tabindex="-1">Day 1 done.</h2><p class="onb-s">That\'s the hardest one. Every session from here builds on it.</p>' + next +
@@ -11502,10 +12246,14 @@ function nav(dir, fn){
 let obLast = null;
 function obKey(){
   if (loading) return null;
-  if (authv) return {k: "auth:" + authv.view, r: authv.view === "signup" ? 30 : authv.view === "login" ? 31 : 32};
+  if (authv) return {k: "auth:" + authv.view + (authv.sheet ? ":sheet" : ""), r: authv.view === "signup" ? 30 : authv.view === "login" ? 31 : 32};
   if (needsConsent()) return {k: "consent", r: 35};
   if (daysAsk) return {k: "dask", r: 40};
+  if (obPost){ const c = obCtx(); return {k: "obpost:" + c.scr, r: 41 + OB_ORDER.indexOf(c.scr)}; }
   if (setup){ const s = setup.step, rs = setup.rs || 0;
+    if (setup.g && s === -2 && !setup.fr){
+      const c = obCtx(); return {k: "guided:" + (c ? c.scr : setup.g.scr), r: 2 + Math.max(0, OB_ORDER.indexOf(c ? c.scr : setup.g.scr))};
+    }
     if (setup.askWeight || s === -5) return {k: "setup:weight", r: s === -5 ? 12 : 11 + s + rs / 100 - .005};
     return {k: "setup:" + s + ":" + rs, r: s === -1 ? 0 : s === -2 ? 10 : s === -4 ? 15 : s === -3 ? 20 : 11 + s + rs / 100}; }
   return {k: "app", r: 50};
@@ -11514,7 +12262,7 @@ function obMotion(){
   const o = obKey(); if (!o) return;
   const prev = obLast; obLast = o;
   if (!prev || prev.k === o.k || reduceMotion || (prev.k === "app" && o.k === "app")) return;
-  const v = app.querySelector(".view"); if (!v || /\bnav-/.test(v.className)) return;
+  const v = app.querySelector(".view:not(.ob-still)"); if (!v || /\bnav-/.test(v.className)) return;
   v.classList.add(o.k === "app" ? "nav-fade" : o.r > prev.r ? "nav-fwd" : "nav-back");
 }
 { const draw = render; render = function(){ const r = draw.apply(this, arguments); try { obMotion(); } catch(e){} return r; }; }
@@ -11659,10 +12407,31 @@ const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' 
 let mem = null, mailv = {}, founding = null, fspots = null, memf = {f: "all", s: "new"};
 /* Founding 100 promo: spots left, shown to people who haven't signed up yet */
 /* Founding 100 as one quiet line (Dec 8) for the onboarding screens; the same count and fetch as foundBanner */
+/* Keep the registration form mounted when the asynchronous Founding count arrives.
+   Only the promotional copy changes, so passwords, checkboxes, focus and errors stay put. */
+function foundAuthCopy(inline){
+  if (!API || !(fspots > 0)) return '';
+  return inline ? ' Free for life for the first 100 members, <b>' + fspots + ' left</b>.' :
+    '<b>Free for life</b> for the first 100 members. <span>' + fspots + ' left</span>';
+}
+function foundAuthPromo(inline){
+  foundBanner();
+  const copy = foundAuthCopy(inline);
+  return inline ? '<span id="auth-founding">' + copy + '</span>' :
+    '<p id="auth-founding" class="fline"' + (copy ? '' : ' hidden') + '>' + copy + '</p>';
+}
+function refreshFounding(){
+  if (!authv){ render(); return; }
+  const promo = document.getElementById("auth-founding");
+  if (!promo) return;
+  const copy = foundAuthCopy(promo.tagName === "SPAN");
+  promo.innerHTML = copy;
+  promo.hidden = !copy;
+}
 function foundLine(){ if (!foundBanner()) return ''; return '<p class="fline"><b>Free for life</b> for the first 100 members. <span>' + fspots + ' left</span></p>'; }
 function foundBanner(){
   if (!API || fspots === 0) return '';
-  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; render(); }).catch(() => { fspots = 0; }); return ''; }
+  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; refreshFounding(); }).catch(() => { fspots = 0; }); return ''; }
   if (fspots < 0) return '';
   return '<div class="fbwrap"><div class="fbanner"><b>Founding 100</b><span>The first 100 members get Mileset free for life, including anything paid we add later. <strong>' + fspots + ' spot' + (fspots === 1 ? '' : 's') + ' left</strong> · ends Jan 1, 2027</span></div></div>';
 }
@@ -11671,7 +12440,7 @@ function inviteCard(){
   if (!API || mode !== "account" || TODAY >= "2027-01-01") return '';
   let skip = null; try { skip = localStorage.getItem("hy-invskip"); } catch(e){}
   if (skip && daysBetween(skip, TODAY) < 7) return '';
-  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; render(); }).catch(() => { fspots = 0; }); return ''; }
+  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; refreshFounding(); }).catch(() => { fspots = 0; }); return ''; }
   if (fspots <= 0) return '';
   if (feat.refreward) loadInvites();
   const rw = feat.refreward && inv && inv.d && inv.d.reward;
@@ -11698,7 +12467,7 @@ function partnerCard(){
   if (st){ const k = st.split(" ")[0]; if (k === "sent" || k === "skip") pmReport(k); return ''; }   // answered on this phone before the server knew
   if (uset.pm === "sent" || uset.pm === "skip") return '';   // answered on another device
   const n = trainDays(); if (n < PM_N) return '';
-  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; render(); }).catch(() => { fspots = 0; }); return ''; }
+  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; refreshFounding(); }).catch(() => { fspots = 0; }); return ''; }
   if (fspots <= 0) return '';
   if (feat.refreward) loadInvites();
   const rw = feat.refreward && inv && inv.d && inv.d.reward;
@@ -11963,7 +12732,81 @@ document.addEventListener("click", ev => {
   if (act === "d1lift" && setup && setup.d1){ setup.d1.liftOpen = true; setup.d1Touched = true; render(); const f = document.querySelector('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); if (f) f.focus(); return; }
   if (act === "daskday" && daysAsk){ const v = +a.dataset.v, k = daysAsk; k.days = k.days.includes(v) ? k.days.filter(x => x !== v) : k.days.concat(v).sort((x, y) => x - y); render(); const f = document.querySelector('.dask [data-act="daskday"][data-v="' + v + '"]'); if (f) f.focus(); return; }
   if (act === "dasksave" && daysAsk){ daysAskSave(); return; }
-  if (act === "d1"){ intentApply(setup); d1FromLink(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1"){ intentApply(setup); d1FromLink(setup); setup.g = guidedNew(setup); guidedSync(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
+  // Option A onboarding (obCtx: before the account it's setup.g, after it obPost); see OB_ORDER
+  if (act === "gpick" && obCtx()){
+    const c = obCtx(), g = c.g, d = c.d1, k = a.dataset.k, v = a.dataset.v;
+    const oe = document.getElementById("g-other"); if (oe) g.other = d.other = otherVal("g-other") || "";
+    if (k === "pick"){ g.picks = g.picks.includes(v) ? g.picks.filter(x => x !== v) : g.picks.concat(v); if (setup && !c.post){ setup.d1Touched = false; guidedSync(setup); } }
+    else if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } }
+    else if (k === "goal"){ d.goal = v; if (!["5k", "10k", "half", "marathon"].includes(v)) d.goalSec = null; }
+    else if (k === "lifts"){ d.lifts = +v; d.liftChosen = true; }
+    else if (k === "sex"){ d.sex = v; }
+    else if (k === "days"){ const n = +v, ds = d.days || []; if (ds.includes(n)){ if (ds.length <= 3){ g.err = "Keep at least 3 training days."; render(); return; } d.days = ds.filter(x => x !== n); } else if (ds.length >= 6){ g.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else d.days = ds.concat(n).sort((x, y) => x - y);
+      if (d.days.length && !d.days.includes(d.longDay)) d.longDay = d.days.includes(6) ? 6 : d.days[d.days.length - 1]; }
+    else if (k === "longDay"){ d.longDay = +v; }
+    else if (k === "wearable"){ g.wearables = g.wearables.includes(v) ? g.wearables.filter(x => x !== v) : g.wearables.concat(v); if (c.post) obPost.steps = obPostList({g, d1: d}); }
+    g.err = ""; const y = window.scrollY; render(); window.scrollTo(0, y);
+    const f = document.querySelector('[data-act="gpick"][data-k="' + k + '"][data-v="' + v + '"]'); if (f) f.focus({preventScroll: true});
+    return;
+  }
+  if (act === "gopen" && obCtx()){ const c = obCtx(), y = window.scrollY; c.g.open = c.g.open === a.dataset.v ? null : a.dataset.v; c.g.err = ""; render(); window.scrollTo(0, y); return; }
+  if (act === "gunit" && obCtx()){
+    const c = obCtx(); gWheelSync("wh-cur"); gWheelSync("wh-goal");
+    c.g.weightUnit = a.dataset.v === "metric" ? "metric" : "imperial";
+    unitsSet(c.g.weightUnit); render(); requestAnimationFrame(() => gWheelInit()); return;
+  }
+  if (act === "gwsnap" && obCtx()){
+    const c = obCtx(), wId = a.dataset.w, val = +a.dataset.v, el = document.getElementById(wId);
+    if (el){ const opts = Array.from(el.querySelectorAll(".ob-wh-opt")), idx = opts.findIndex(o => +o.dataset.v === val);
+      if (idx >= 0){ try { el.scrollTo({top: idx * OB_WH_ROW, behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){ el.scrollTop = idx * OB_WH_ROW; }
+        opts.forEach((o, i) => o.setAttribute("aria-selected", i === idx ? "true" : "false"));
+        const lbs = HU.weightIn(String(val), c.g.weightUnit);
+        if (lbs != null){ const r = Math.round(lbs * 10) / 10; if (wId === "wh-cur") c.d1.weight = r; else c.d1.goalWeight = r; }
+        obWeightPaint(c);
+      }
+    }
+    return;
+  }
+  if (act === "gnext" && obCtx()){
+    const c = obCtx(), g = c.g, d = c.d1, skip = a.dataset.skip === "1";
+    if (c.scr === "train"){
+      const oe = document.getElementById("g-other"), ov = oe ? otherVal("g-other") : null;
+      if (oe) g.other = d.other = ov || "";
+      if (g.picks.includes("other") && !g.picks.some(x => x !== "other") && !ov){ g.err = "Tell us what sport or class you do."; render(); const f = document.getElementById("g-other"); if (f) f.focus(); return; }
+    } else if (c.scr === "weight"){
+      if (skip){ g.wSkip = true; d.trackWeight = false; d.weight = null; d.goalWeight = null; }
+      else { g.wSkip = false; d.trackWeight = true; gWheelSync("wh-cur"); gWheelSync("wh-goal");
+        if (d.weight != null && d.goalWeight != null && d.goalWeight >= d.weight){ g.err = "Goal weight must be below your current weight, or tap Skip."; render(); return; }
+        if (d.weight != null && d.goalWeight != null && d.goalWeight < d.weight * .8){ g.err = "For a goal more than 20% below your current weight, please work with a doctor or registered dietitian. Pick a goal closer to your current weight."; render(); return; } }
+    } else if (c.scr === "race"){
+      const de = document.getElementById("g-rdate"); if (de && de.value) d.date = de.value;
+      if (d.goal && !d1NoRace(d) && !(d.date > TODAY)){ g.err = "Pick a race date from tomorrow on."; render(); return; }
+      const te = document.getElementById("g-gtime");
+      if (te){ const t = te.value.trim(), sec = t ? HP.parseTime(t) : null; if (t && !(sec > 0)){ g.err = "Type a goal time like 1:55:00, or leave it empty."; render(); return; } d.goalSec = sec || null; }
+    } else if (c.scr === "about"){
+      if (skip){ d.heightIn = null; d.bday = null; d.age = null; d.sex = null; }
+      if (!(d.days && d.days.length >= 3 && d.days.length <= 6)){ g.err = "Pick 3 to 6 training days."; render(); return; }
+    } else if (c.scr === "wearables" && skip && !c.post){ g.wearables = []; }
+    obAdvance(c); return;
+  }
+  if (act === "gback" && obCtx()){
+    const c = obCtx(), steps = c.steps, idx = steps.indexOf(c.scr);
+    if (gBuildTimer){ clearInterval(gBuildTimer); gBuildTimer = null; } c.g.phase = null;
+    if (idx <= 0){ if (c.post) return; setup.g = null; setup.step = -1; setup.err = ""; render(); window.scrollTo(0, 0); return; }
+    let j = idx - 1; if (steps[j] === "build") j--;   // Back never lands on the spinning ring
+    if (j < 0){ if (c.post) return; setup.g = null; setup.step = -1; render(); window.scrollTo(0, 0); return; }
+    obGo(c, steps[j]); return;
+  }
+  // the permission primers (A08, A09): Apple's own sheet only after the primer's button
+  if ((act === "gahallow" || act === "gahskip" || act === "gnotifallow" || act === "gnotifskip") && obCtx()){
+    const c = obCtx(), health = act === "gahallow" || act === "gahskip", allow = act === "gahallow" || act === "gnotifallow";
+    if (a.dataset.busy) return; a.dataset.busy = "1";
+    const asked = !allow ? Promise.resolve("skipped") : health ? obAskHealth() : obAskNotif();
+    asked.then(v => { c.g[health ? "healthAsk" : "notifAsk"] = v; }).finally(() => { const c2 = obCtx(); if (c2 && c2.g === c.g) obAdvance(c2); });
+    return;
+  }
+  if (act === "authemail" && authv){ authv.sheet = false; authv.viaSheet = true; authv.err = ""; render(); window.scrollTo(0, 0); const e = document.getElementById("a-email"); if (e && !isNativeIOS) e.focus(); return; }
   if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
     const k = a.dataset.k, v = a.dataset.v;
     const o = otherVal("d1-other"); if (o != null) d.other = o;
@@ -12428,6 +13271,7 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "authsignup" || act === "authlogin"){ const inForm = !!(a.closest && a.closest("#authform")); closeMenu(); scr = null; authv = {view: act === "authsignup" ? "signup" : "login", email: authv ? authv.email : "", save: !!(authv && authv.save) || (a.dataset.save === "1" && !!pendingProf), getapp: inForm && authv ? authv.getapp : undefined}; render(); window.scrollTo(0, 0); return; }
+  if (act === "authback" && authv && authv.viaSheet && authv.view === "signup"){ authv.sheet = true; authv.viaSheet = false; authv.err = ""; render(); return; }   // the email form goes back to the "Save your plan" sheet
   if (act === "authback"){ const back = authv && authv.save && pendingSetup; authv = null; if (back) setup = pendingSetup; render(); return; }
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ logoutSheet(); return; }
@@ -12801,14 +13645,38 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("input", ev => {
   if (ev.target.id && ev.target.id.startsWith("est-") && fs.est){ captureFood(); const tot = (fs.est.items || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0}); const tb = $(".fa-tot b"); if (tb) tb.textContent = comma(tot.cal) + " cal · P " + tot.protein + " · C " + tot.carbs + " · F " + tot.fat; return; }
-  if (ev.target.id === "a-pass" || ev.target.id === "af-new"){ const st = document.getElementById("pw-str"); if (st){ const em = (authv && authv.email) || (document.getElementById("a-email") || {}).value || (me && me.email) || ""; st.outerHTML = pwStrengthHtml(ev.target.value, em); } }
+  if (ev.target.id === "g-other" && obCtx()){ const c = obCtx(); c.g.other = c.d1.other = otherVal("g-other") || ""; c.g.err = ""; return; }
+  if (ev.target.id === "g-rdate" && obCtx()){
+    const c = obCtx(), d = c.d1; if (!ev.target.value) return; d.date = ev.target.value; c.g.err = "";
+    const wks = Math.max(1, Math.round(daysBetween(TODAY, d.date) / 7)), l = document.getElementById("g-rdate-l"), n = document.getElementById("g-rnote");
+    if (l) l.textContent = fmtD(d.date) + ", " + d.date.slice(0, 4);
+    if (n) n.textContent = n.textContent.replace(/^\d+ weeks? from now\./, wks + " week" + (wks === 1 ? "" : "s") + " from now.");
+    return;
+  }
+  if (ev.target.id === "g-gtime" && obCtx()){ const el = ev.target, f = fmtDigits(el.value); if (el.value !== f) el.value = f; return; }
+  if (ev.target.id === "g-bday" && obCtx()){ const c = obCtx(), v = ev.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v) && v <= OB_BIRTH_MAX()){ c.d1.bday = v; c.d1.age = obAge(v); const em = ev.target.closest(".ob-arow"); const e2 = em && em.querySelector(".ob-arow-h em"); if (e2){ e2.textContent = fmtD(v) + ", " + v.slice(0, 4); e2.classList.remove("unset"); } } return; }
+  if (ev.target.id === "a-pass" || ev.target.id === "a-pass2" || ev.target.id === "af-new" || ev.target.id === "a-email"){
+    if (authv && authv.err){ authv.err = ""; const errEl = document.querySelector("#authform .err"); if (errEl) errEl.textContent = ""; }
+    const st = document.getElementById("pw-str"), pwEl = ev.target.id === "a-email" ? document.getElementById("a-pass") : document.getElementById("a-pass") || ev.target;
+    if (st && pwEl && (ev.target.id === "a-pass" || ev.target.id === "af-new" || ev.target.id === "a-email")){ const em = (document.getElementById("a-email") || {}).value || (authv && authv.email) || (me && me.email) || ""; st.outerHTML = pwStrengthHtml(pwEl.value, em); }
+  }
   if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = uDn(+ev.target.value, 0); return; }
   if (ev.target.id === "chg-q" && chg){ chg.q = ev.target.value; const r = $("#chg-res"); if (r) r.innerHTML = chgList(); return; }
   if (!["s-goal", "s-pr", "s-easy", "a-wp"].includes(ev.target.id)) return;
   const el = ev.target, f = fmtDigits(el.value);
   if (el.value !== f) el.value = f;
 });
+app.addEventListener("scroll", ev => {
+  const t = ev.target;
+  if (t && t.classList && t.classList.contains("ob-wh")) gWheelSync(t.id);
+}, true);
 document.addEventListener("change", ev => {
+  if ((ev.target.id === "g-ft" || ev.target.id === "g-in" || ev.target.id === "g-cm") && obCtx()){
+    const c = obCtx(), num = id => +((document.getElementById(id) || {}).value || 0);
+    c.d1.heightIn = ev.target.id === "g-cm" ? Math.round(num("g-cm") / 2.54 * 10) / 10 : num("g-ft") * 12 + num("g-in");
+    const e2 = ev.target.closest(".ob-arow") && ev.target.closest(".ob-arow").querySelector(".ob-arow-h em"); if (e2){ e2.textContent = obHt(c.d1.heightIn); e2.classList.remove("unset"); }
+    return;
+  }
   if (ev.target.dataset && ev.target.dataset.exsw){ const v = ev.target.value; if (v) swapExercise(ev.target.dataset.exsw, +ev.target.dataset.i, v); return; }
   if (ev.target.dataset && ev.target.dataset.ai){ setAi(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }

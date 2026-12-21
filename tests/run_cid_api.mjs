@@ -6,7 +6,7 @@
 const API = process.env.API || "http://localhost:8787"; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const call = async (tok, M, p, b) => { const r = await fetch(API + p, {method: M, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: b ? JSON.stringify(b) : undefined}); return {s: r.status, j: await r.json().catch(() => ({}))}; };
-const signup = async e => (await call(null, "POST", "/api/signup", {email: e, password: "cid-test-12345", name: "C", agree: true})).j.token;
+const signup = async e => (await call(null, "POST", "/api/signup", {email: e, password: "Cid-test-12345!", name: "C", agree: true})).j.token;
 const k = Date.now(), A = await signup("a-" + k + "@cid.test"), B = await signup("b-" + k + "@cid.test");
 const today = new Date().toISOString().slice(0, 10), run = {date: today, type: "run", name: "Easy run", mi: 3.1, minutes: 30, venue: "outside"};
 const r1 = await call(A, "POST", "/api/activity", {...run, cid: "mj1abc23x9"}), r2 = await call(A, "POST", "/api/activity", {...run, cid: "mj1abc23x9"});
@@ -21,5 +21,5 @@ const x1 = await call(A, "POST", "/api/activity", {...run, cid: "BAD id!"}), x2 
 t(x1.s === 200 && x2.s === 200 && x1.j.activity.id !== x2.j.activity.id, "a malformed id is ignored (saved like the log form)");
 const me = (await call(A, "GET", "/api/me")).j;
 t(me.activities.filter(a => a.date === today).length === 6, "the member has 6 workouts today, not 7 (" + me.activities.filter(a => a.date === today).length + ")");
-for (const tok of [A, B]) await call(tok, "DELETE", "/api/account", {password: "cid-test-12345"});
+for (const tok of [A, B]) await call(tok, "DELETE", "/api/account", {password: "Cid-test-12345!"});
 console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);
