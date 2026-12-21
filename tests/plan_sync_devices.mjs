@@ -38,7 +38,7 @@ base = {...base, start: day(-today - 14), weekly: 15, days: [d1, d3, d5].sort((x
 server.profile = base;
 await p.reload(); await p.waitForTimeout(2200);
 // today's workout on the Today screen: "done" (its card shows Done), "open" (its Done button), or "none" (a rest day)
-const btn = () => p.evaluate(d => document.querySelector(".hub-hero.hdn") ? "done" : document.querySelector('[data-act="done"][data-key^="' + d + '-"], [data-act="ldone"][data-key^="' + d + '-"]') ? "open" : "none", T0);
+const btn = () => p.evaluate(d => document.querySelector(".t6hero.t6dn, .hub-hero.hdn") ? "done" : document.querySelector('[data-act="done"][data-key^="' + d + '-"], [data-act="ldone"][data-key^="' + d + '-"]') ? "open" : "none", T0);
 const comeBack = async () => { await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
 t(await btn() === "none", "the app opens with today as a rest day, from the account");
 console.log("  days " + JSON.stringify(base.days) + ", today " + today + ", screen: " + await p.evaluate(() => ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 300)));

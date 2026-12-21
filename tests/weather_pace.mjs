@@ -26,7 +26,7 @@ async function todayCard(tf, df, venue, wind){
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/me" ? me : {ok: true}}); });
   await p.goto("http://localhost:8148/"); await p.waitForTimeout(2800);
   if (venue) await p.evaluate(v => { const e = document.querySelector('[data-act="venue"][data-v="' + v + '"]'); if (e) e.click(); }, venue), await p.waitForTimeout(500);
-  const hs = await p.evaluate(() => { const h = document.querySelector(".hero .hs"); return h ? h.innerText.replace(/\s+/g, " ") : null; });   // the Today card
+  const hs = await p.evaluate(() => { const h = document.querySelector(".t6hero .t6d") || document.querySelector(".hero .hs"); return h ? h.innerText.replace(/\s+/g, " ") : null; });   // the Today card
   // the Plan tab draws today's workout card in full (steps and note)
   await p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await p.waitForTimeout(2500); await p.evaluate(() => { const e = document.querySelector(".sd.now, .pv6-sd.now"); if (e) { e.click(); const c = document.getElementById("d-" + e.dataset.date); if (c) c.click(); } }); await p.waitForTimeout(900);
   const r = await p.evaluate(() => ({note: [...document.querySelectorAll(".sess .fbnote")].map(x => x.innerText).join(" | "), steps: [...document.querySelectorAll(".sess .steps")].map(x => x.innerText.replace(/\s+/g, " ")).join(" || ")}));

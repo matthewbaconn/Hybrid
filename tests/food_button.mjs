@@ -54,12 +54,12 @@ const state = p => p.evaluate(() => { const sh = document.querySelector(".sheet.
     lit: nw ? nw.querySelector(".fd-n b").textContent : null, litInView: !!r && r.top >= 0 && r.bottom <= innerHeight, err: sh ? (sh.querySelector(".err") || {}).textContent || "" : ""}; });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const shot = (p, n) => SHOTS ? p.screenshot({path: path.join(SHOTS, n + ".png")}) : null;
-const addFood = p => p.click('.dhead [data-act="todayfood"]').then(() => p.waitForTimeout(500));
+const addFood = p => p.click('.t6add[data-act="todayfood"] >> visible=true').then(() => p.waitForTimeout(500));
 
 for (const theme of ["dark", "light"]){
   const T = theme === "dark" ? "Dark" : "Light";
   let {p, ctx, seen} = await open(theme);
-  ok(await p.isVisible('.dhead [data-act="todayfood"]'), T + ": Today has an Add food button");
+  ok(await p.isVisible('.t6add[data-act="todayfood"] >> visible=true'), T + ": Today has an Add food button");
   if (SHOTS){ await p.waitForFunction(() => !document.getElementById("splash") || getComputedStyle(document.getElementById("splash")).opacity === "0", null, {timeout: 8000}).catch(() => {}); await p.waitForTimeout(800); await shot(p, theme + "-1-today"); }
   await addFood(p); await p.waitForTimeout(300); await shot(p, theme + "-2-choices"); let s = await state(p);
   ok(s.tab === "food" && s.sheet && s.rows.length === 3 && /barcode/i.test(s.rows[0]) && /photo/i.test(s.rows[1]) && /yourself/i.test(s.rows[2]) && s.more,

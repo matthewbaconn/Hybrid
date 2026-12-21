@@ -50,7 +50,7 @@ const toastTxt = p => p.$eval(".toast", e => e.innerText).catch(() => "");
 try {
   // 1. full session finished
   { const {p, ctx, calls} = await open();
-    await p.click(".hub-hero .hstart"); await p.waitForSelector("#player", {timeout: 3000});
+    await p.click(".t6hero .t6go"); await p.waitForSelector("#player", {timeout: 3000});
     await p.clock.fastForward("01:15:00"); await lastStep(p);   // 75 minutes in, then on to the last step
     await p.click('#player [data-pl="end"]'); await p.waitForTimeout(700);
     const post = calls.find(c => c.u === "/api/activity" && c.m === "POST"), dn = calls.find(c => c.u === "/api/done");
@@ -61,12 +61,12 @@ try {
     t(!(await p.$(".aform")), "no pre-filled form that still needs Save");
     if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/phone-log-sheet.png"});
     await p.click('.back.apl [data-act="close"]').catch(() => {}); await p.waitForTimeout(400);
-    t(!(await p.$(".hub-hero .hstart")), "Today: the Start button is gone once the run is logged");
+    t(!(await p.$(".t6hero .t6go")), "Today: the Start button is gone once the run is logged");
     if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/phone-log-today.png"});
     await ctx.close(); }
   // 2. finished early
   { const {p, ctx, calls} = await open();
-    await p.click(".hub-hero .hstart"); await p.waitForSelector("#player", {timeout: 3000});
+    await p.click(".t6hero .t6go"); await p.waitForSelector("#player", {timeout: 3000});
     const many = /^1 \/ ([2-9]|\d\d)/.test(await p.$eval("#player .pl-top span:last-child", e => e.innerText).catch(() => ""));
     await p.click('#player [data-pl="end"]'); await p.waitForTimeout(700);
     t(many, "the test run has more than one step");
@@ -75,13 +75,13 @@ try {
     await ctx.close(); }
   // 2b. tapped Next straight through
   { const {p, ctx, calls} = await open();
-    await p.click(".hub-hero .hstart"); await p.waitForSelector("#player", {timeout: 3000});
+    await p.click(".t6hero .t6go"); await p.waitForSelector("#player", {timeout: 3000});
     await lastStep(p); await p.click('#player [data-pl="end"]'); await p.waitForTimeout(700);
     t(!calls.some(c => c.u === "/api/activity" || c.u === "/api/done") && !!(await p.$(".aform")), "tapped Next to the last step in seconds: nothing saved, the pre-filled form opens");
     await ctx.close(); }
   // 3. save fails
   { const {p, ctx, calls} = await open({failSave: true});
-    await p.click(".hub-hero .hstart"); await p.waitForSelector("#player", {timeout: 3000});
+    await p.click(".t6hero .t6go"); await p.waitForSelector("#player", {timeout: 3000});
     await p.clock.fastForward("01:15:00"); await lastStep(p);
     await p.click('#player [data-pl="end"]'); await p.waitForTimeout(900);
     t(calls.some(c => c.u === "/api/done" && c.body.done === true), "save failed: the session is still checked off");
