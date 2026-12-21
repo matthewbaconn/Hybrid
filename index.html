@@ -2423,7 +2423,7 @@ html:has(#pf-name){scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom
 .wrap{padding-inline:0;padding-top:8px;gap:6px}
 .wrap > .view{gap:24px}
 .view > :not(.tdy):not(.scrbar):not(.adet-h){margin-inline:16px}
-.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.fcard):not(.me-card){padding-inline:0!important}
+.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.fcard):not(.me-card):not(.wt-choice){padding-inline:0!important}
 /* Dec 6 (Matthew: "my gf signed up and her founders 100 box was uncentered"): the reset above stripped the Founding Member card's
    side padding, so its icon sat on the card's left edge. It keeps its own 16px 18px. */
 /* Dec 6 (Matthew: "the founding member box should have the mileset logo not the lightning bolt"): the app icon itself as the tile. */
@@ -4128,6 +4128,8 @@ html[data-theme="light"] .pm{background:#090A0D;color:#F6F2EB}html[data-theme="l
 .tdy.t6 .t6shape{margin:8px 0 4px;min-width:0}
 .tdy.t6 .t6shape .effort{display:flex;align-items:flex-end;gap:3px;height:44px;margin:0;padding:0;background:none}
 .tdy.t6 .t6shape .eg{display:flex;flex-direction:column;min-width:0}
+/* a strides or warm-up group is never narrower than its own blocks and gaps, so the last bars stay inside the card */
+.tdy.t6 .t6shape .eg[data-edge]{min-width:max-content!important}
 .tdy.t6 .t6shape .eg > span{display:none}
 .tdy.t6 .t6shape .eb{display:flex;align-items:flex-end;gap:3px;height:44px;min-width:0}
 .tdy.t6 .t6shape .eb i{display:block;min-width:3px;border-radius:4px;background:var(--t6-easy)}
@@ -4253,6 +4255,8 @@ html .setup .opts.days .opt input:checked + span{background:var(--ink)!important
    titles): the two answers are the grouped-list cards of the rest of Edit goals, sized inside the screen, with the round check */
 html .wt-choice{box-sizing:border-box;width:100%;min-width:0;gap:12px;margin:10px 0;padding:16px;border:0!important;border-radius:16px;background:var(--d-surf)!important;color:var(--ink)!important;box-shadow:none}
 html .wt-choice > span{min-width:0;flex:1 1 auto}
+/* a direct child of the page gets the page's 16 px side margins: take them off its width so the round check stays on screen */
+html .view > .wt-choice{width:calc(100% - 32px)}
 html .wt-choice b{color:var(--ink)}
 html .wt-choice small{color:var(--d-t2)!important}
 html .wt-choice svg{flex:none}
@@ -4272,14 +4276,18 @@ html .pw-tb>div{grid-template-columns:minmax(0,1fr) min(4.75rem,22vw) min(5.375r
 html .pw-tb::before{width:min(5.375rem,25vw)}
 html .pw-tb.prc>div{grid-template-columns:minmax(0,1fr) min(5.25rem,22vw) min(6rem,25vw)}
 html .pw-tb.prc::before{width:min(6rem,25vw)}
+/* paces at the largest text: the numbers shrink with the screen so Free and Pro never run into each other */
+html .pw-tb.prc>div:not(:first-child)>span:nth-child(2){font-size:min(0.9375rem,4.2vw)}
+html .pw-tb.prc>div:not(:first-child)>span:nth-child(3){font-size:min(1.25rem,4.6vw)}
 html .pw-tb>div>span{min-width:0;overflow-wrap:break-word;hyphens:auto}
 html .pw-tb>div>span[role="rowheader"]{padding-right:8px}
 /* Dec 21 (simulator, third pass: "One quick question" was a card inside a card in the old font): the title and the question are
    one Today card */
 html .tdy.t6 .ds > .dh + .card{margin:0!important;padding:8px 14px 14px!important;border:0!important;border-radius:0 0 16px 16px!important;background:var(--t6-card)!important;box-shadow:none!important;color:var(--t6-tx)}
 html .tdy.t6 .ds > .dh + .card::before{display:none!important}
-html .tdy.t6 .ds > .dh + .card .feelq{margin:0 0 10px;font:400 0.9375rem/1.4 var(--f-body)!important;letter-spacing:0!important;font-stretch:100%!important;color:var(--t6-lab)}
+html .tdy.t6 .ds > .dh + .card .feelq{margin:0 0 10px;padding:0!important;font:400 0.9375rem/1.4 var(--f-body)!important;letter-spacing:0!important;font-stretch:100%!important;color:var(--t6-lab)}
 html .tdy.t6 .ds > .dh + .card .chips button,html .tdy.t6 .ds > .dh + .card .chip{border:0!important;background:var(--t6-fill)!important;color:var(--t6-tx)!important;border-radius:999px!important;min-height:40px}
+html .tdy.t6 .ds > .dh + .card .chips{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
@@ -13303,7 +13311,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "335";
+const APP_VERSION = "337";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

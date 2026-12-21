@@ -49,6 +49,16 @@ for (const theme of ["dark", "light"]) for (const W of [320, 393]){
     document.body.appendChild(t); const e = t.querySelector(".eb"), i = t.querySelector("i.rec"), r = i.getBoundingClientRect(), er = e.getBoundingClientRect(), cs = getComputedStyle(i);
     const out = { h: Math.round(r.height), right: Math.round(r.right), ebRight: Math.round(er.right), pad: cs.paddingLeft, border: cs.borderTopWidth, last: Math.round(t.querySelector("i:last-child").getBoundingClientRect().right) }; t.remove(); return out; });
   ok(eb.h <= 11 && eb.pad === "0px" && eb.border === "0px" && eb.last <= eb.ebRight, `${tag}: strides rest blocks stay thin and inside the bar (${JSON.stringify(eb)})`);
+  // 1b. Today's workout card: the last strides bars stay inside the card's padding (Boss's Today pictures, Dec 21: they ran nearly to the edge)
+  for (const n of [6, 12]){
+    const sb = await p.evaluate(n => { const t = document.createElement("div"); t.className = "tdy t6"; t.style.cssText = "position:absolute;left:0;top:0;width:260px";
+      let blocks = ""; for (let k = 0; k < n; k++){ blocks += '<i class="z5" style="flex:0.033;height:100%"></i>'; if (k < n - 1) blocks += '<i class="rec z1" style="flex:0.075;height:35%"></i>'; }
+      /* the same markup effortBar writes on a strides day, with its own min-width for 3 px blocks and 2 px gaps */
+      t.innerHTML = '<div class="t6shape"><div class="effort"><div class="eg" style="flex:3.000"><div class="eb"><i class="z1" style="flex:3.000;height:40%"></i></div><span><b>Easy</b></span></div><div class="eg" data-edge="1" style="flex:' + (n * .033 + (n - 1) * .075).toFixed(3) + ';min-width:' + ((2 * n - 1) * 3 + (2 * n - 2) * 2) + 'px"><div class="eb">' + blocks + '</div><span><b>Strides</b></span></div></div></div>';
+      document.body.appendChild(t); const e = t.querySelector(".effort"), er = e.getBoundingClientRect(); let mx = 0; e.querySelectorAll("i").forEach(k => { const q = k.getBoundingClientRect(); if (q.width) mx = Math.max(mx, q.right); });
+      const out = {right: Math.round(er.right), last: Math.round(mx)}; t.remove(); return out; }, n);
+    ok(sb && sb.last <= sb.right, `${tag}: ${n} strides on a 260 px workout card stay inside it (${JSON.stringify(sb)})`);
+  }
 
   // 2. on/off settings are switches, beside their label, inside the card
   await GO(p, "set-train"); await p.waitForTimeout(700);
