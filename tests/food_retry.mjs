@@ -81,7 +81,7 @@ try {
   const ev = sql("SELECT ok, detail FROM events WHERE kind = 'ai_food' ORDER BY rowid");
   const fails = ev.filter(e => !e.ok).map(e => e.detail), wins = ev.filter(e => e.ok).length;
   ok(wins === 5 && fails.length === 3, "one event per read, not per try (" + wins + " ok, " + fails.length + " failed)");
-  ok(fails.includes("400 invalid_request_error") && fails.includes("529 overloaded_error") && fails.some(d => /^unreadable reply \((end_turn|max_tokens|undefined), \d+ chars\)$/.test(d)), "failures keep their safe codes: " + JSON.stringify(fails));
+  ok(fails.includes("400 invalid_request_error") && fails.includes("529 overloaded_error") && fails.some(d => /^unreadable reply \d+ chars$/.test(d)), "failures keep their safe codes: " + JSON.stringify(fails));
 
   // Dec 6: the food save and delete run through the busy retry with a fresh copy of the request each try (api/d1_busy.mjs);
   // a normal save still reads its body, saves once and deletes once

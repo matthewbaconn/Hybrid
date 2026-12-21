@@ -452,7 +452,7 @@ async function analyze(env, user, b){
     const out = await r.json().catch(() => ({}));
     const raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
     try { parsed = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); }
-    catch { cutOff = out.stop_reason === "max_tokens"; fail = {kind: "unreadable", why: "unreadable reply (" + out.stop_reason + ", " + raw.length + " chars)"}; }
+    catch { cutOff = out.stop_reason === "max_tokens"; fail = {kind: "unreadable", why: "unreadable reply " + raw.length + " chars"}; }
   }
   if (!parsed){
     // give the read back only when the failure was on our side (provider busy, network, a bad request we built);
