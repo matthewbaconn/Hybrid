@@ -8703,7 +8703,7 @@ async function awSwitch(on){
   awS.busy = true; swRender();
   try { awS.state = (await w.request()).state;
     if (awS.state === "on"){ localStorage.setItem(awKey(), "1"); awSent = ""; await awSync(); toast(awS.n ? awS.n + " workout" + (awS.n === 1 ? "" : "s") + " sent to your Apple Watch." : "Apple Watch is on."); } }
-  catch(e){ toast("Couldn't reach your Apple Watch. Try again."); }
+  catch(e){ toast(e && e.message === "slow" ? "Still sending to your Apple Watch. This can take a minute." : "Couldn't reach your Apple Watch. Try again."); }
   awS.busy = false; render(); swRender();
 }
 function awOff(){ const w = awPlug(); clearTimeout(awT); awSent = ""; awS.n = null; if (w && awOn()) Promise.resolve(w.clear()).catch(() => {}); }
@@ -8711,7 +8711,7 @@ function awRow(){
   const w = awPlug(), on = awOn() && awS.state !== "denied" && awS.state !== "restricted", sw = mode === "account" && w && !["old", "none"].includes(awS.state);
   const t = !w ? 'Sending workouts to Apple Watch is on the way.' : mode !== "account" ? 'Sign in to send your plan to it.' : awS.state === "old" ? 'Needs iOS 17 or later on this iPhone.' : awS.state === "none" ? "This iPhone can't send workouts to an Apple Watch."
     : awS.state === "denied" || awS.state === "restricted" ? 'Workouts are turned off for Mileset. Allow them in your iPhone Settings, then turn this on.'
-    : awS.busy ? 'Sending…' : on ? (awS.n ? awS.n + ' workout' + (awS.n === 1 ? ' is' : 's are') + ' in the Workout app on your watch.' : 'Nothing planned to send in the next 7 days.') + ' Updates each time you open Mileset.' : 'Your next 7 days show up in the Workout app, step by step.';
+    : awS.busy || (on && awS.n == null) ? 'Sending…' : on ? (awS.n ? awS.n + ' workout' + (awS.n === 1 ? ' is' : 's are') + ' in the Workout app on your watch.' : 'Nothing planned to send in the next 7 days.') + ' Updates each time you open Mileset.' : 'Your next 7 days show up in the Workout app, step by step.';
   return '<div class="swt"><div class="swh"><b>Apple Watch</b>' + (!w ? '<span class="swsoon">Coming soon</span>' : sw ? '<label class="np-sw"><input type="checkbox" role="switch" data-aw="1"' + (on ? ' checked' : '') + (awS.busy ? ' disabled' : '') + ' aria-label="Send workouts to Apple Watch"><i></i></label>' : '') + '</div><p class="sub">' + t + '</p>' +
     (on && !hkState.connected ? '<button class="linkbtn" type="button" data-act="hkconnect">Link Apple Health to check them off</button>' : '') + '</div>';
 }
