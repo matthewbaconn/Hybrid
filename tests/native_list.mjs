@@ -80,7 +80,7 @@ ok(await p.evaluate(() => !document.getElementById("lpm") || document.getElement
 await tab("activities"); bx = await box(".actc[data-id]");
 if (bx){ await hold(bx.x + 60, bx.y + 30); const m = await menu(); ok(m.includes("Open"), "a long press on an activity opens its menu", m);
   ok(await p.evaluate(() => !document.querySelector(".scr-act, .adet")), "the press didn't open the activity"); await closeMenu(); } else ok(false, "an activity card to press");
-await tab("plan"); await p.evaluate(() => scrollTo(0, 0)); bx = await box(".strip .sd");
+await tab("plan"); await p.evaluate(() => scrollTo(0, 0)); bx = await box(".strip .pv6-sd.now");   /* Plan v6 (Dec 22): the round dates; today is in this week */
 if (bx){ await hold(bx.x + bx.w / 2, bx.y + bx.h / 2); const m = await menu(); ok(m.includes("See the day"), "a long press on a Plan day opens its menu", m); await closeMenu(); } else ok(false, "a Plan strip day to press");
 
 // 9. the Profile button (option C, Dec 19: it replaced the … menu; More, Settings and Help sit in its sheet)

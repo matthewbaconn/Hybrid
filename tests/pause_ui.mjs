@@ -83,7 +83,7 @@ try {
     await p.$eval(".hub-hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(3500); await shot(p, "pause-back");
     await p.click('#tabbar [data-tab="plan"]').catch(() => {}); await p.waitForTimeout(400);
     // the Plan tab opens on this week; on a Monday yesterday is last week, so step back one week first (was red every Monday)
-    if (!(await p.$("#d-" + add(today, -1)))){ await p.click('.weekhead [data-act="wk"][data-dir="-1"]').catch(() => {}); await p.waitForTimeout(400); }
+    if (!(await p.$("#d-" + add(today, -1)))){ await p.click('.weekhead-card [data-act="wk"][data-dir="-1"]').catch(() => {}); await p.waitForTimeout(400); }
     t(/Plan paused\. Rest up\./.test(await txt(p, "#d-" + add(today, -1))), "Plan tab: yesterday shows 'Plan paused. Rest up.'");
     await ctx.close(); }
   // 3. settings row
@@ -112,25 +112,22 @@ try {
   { const from = add(today, 1), pz = {...prof, pauses: [{from, to: add(today, 3), why: "travel"}]};
     const {p, ctx, saved} = await open(me(pz));
     await p.click('#tabbar [data-tab="plan"]'); await p.waitForTimeout(500);
-    const away = await p.$('.strip .sd[data-date="' + from + '"] .wb.s-away'), lab = await p.$eval('.strip .sd[data-date="' + from + '"]', e => e.getAttribute("aria-label")).catch(() => "");
-    t(!!away && /time off, travel/.test(lab), "Plan row: a time-off day shows the time-off block and says so (" + lab + ")");
-    const tb = await p.$$eval('.strip .sd[data-date="' + today + '"] .wb', es => es.map(e => e.className));
-    t(tb.length > 0 && tb.every(c => /s-planned|s-done/.test(c)), "Plan row: today's sessions are planned blocks (" + tb.join(" ; ") + ")");
-    const ago = add(today, -9), agoB = await p.$$eval('.strip .sd[data-date="' + ago + '"] .wb', es => es.map(e => e.className)).catch(() => []);
-    t(!(await p.$(".wkkey-p")), "the colour key starts tucked away");
-    await p.click('[data-act="wkkey"]'); await p.waitForTimeout(250);
-    t(/Easy run/.test(await txt(p, ".wkkey-p")) && /Time off/.test(await txt(p, ".wkkey-p")), "the colour key opens with kinds and states");
-    t(await p.evaluate(() => localStorage.getItem("hy-wkkey")) === "1", "the key stays open next time (hy-wkkey)");
+    // Plan v6 (Dec 22): the row is round dates (no blocks, no colour key); a time-off day is faded and says so, its card says Time off
+    const SD = d => '.strip .pv6-sd[data-date="' + d + '"]';
+    const away = await p.$(SD(from) + '.off'), lab = await p.$eval(SD(from), e => e.getAttribute("aria-label")).catch(() => "");
+    t(!!away && /time off, travel/.test(lab), "Plan row: a time-off day is shown as time off and says so (" + lab + ")");
+    t(/Time off/.test(await txt(p, "#d-" + from)) && !!(await p.$(SD(today) + '.now')), "Plan: the time-off day's card says Time off; today has its ring");
+    t(!(await p.$('[data-act="wkkey"]')), "no colour key on the Plan tab");
     const d2 = add(today, 5);
-    if (await p.$('.strip .sd[data-date="' + d2 + '"]')){
-      await p.dispatchEvent('.strip .sd[data-date="' + d2 + '"]', "contextmenu"); await p.waitForTimeout(300);
+    if (await p.$(SD(d2))){
+      await p.dispatchEvent(SD(d2), "contextmenu"); await p.waitForTimeout(300);
       t(!!(await p.$("#lpm .lp-menu")) && /Take time off from/.test(await txt(p, "#lpm .lp-menu")), "press and hold (or right-click) a day: its menu offers time off");
       await shot(p, "pause-dayhold");
       await p.click('#lpm [data-act="pauseopen"]'); await p.waitForTimeout(300);
       t(await p.$eval("#pz-from", e => e.value).catch(() => "") === d2, "Take time off from that day: the sheet starts on it");
       await p.click('.pzs [data-act="close"]'); await p.waitForTimeout(200);
     }
-    await p.dispatchEvent('.strip .sd[data-date="' + from + '"]', "contextmenu"); await p.waitForTimeout(300);
+    await p.dispatchEvent(SD(from), "contextmenu"); await p.waitForTimeout(300);
     t(/Change time off/.test(await txt(p, "#lpm .lp-menu")), "holding a time-off day offers Change time off");
     await p.click('#lpm [data-act="pauseopen"]'); await p.waitForTimeout(300);
     t(/Change your time off/.test(await txt(p, ".sheet.pzs")) && !!(await p.$('.pzs [data-act="pzdrop"]')), "an upcoming time off can be changed or cancelled");

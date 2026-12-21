@@ -116,6 +116,12 @@ const open = async sc => { if (!(await page.$('[data-scr="' + sc + '"]'))) await
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
 const settings = async () => { if (!(await page.$('[data-act="profile"]:visible'))) await tab("today");   // build 11: Food targets is opened from More; a sub-screen has no Profile button
   await page.click('[data-act="profile"]'); await page.click('.pfs [data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
+// Plan v6 (Dec 22): the Plan tab shows one card per day; the day's workouts, Move, Skip, Change workout and Mark as done are in its sheet
+const PDS = ".back:not(.out) .sheet.pds";
+const closeDay = async () => { if (await page.$(PDS)){ await page.click(PDS + ' [data-act="close"]'); await page.waitForTimeout(450); } };
+const openDay = async d => { await closeDay(); await page.locator("#d-" + d).scrollIntoViewIfNeeded(); await page.click("#d-" + d); await page.waitForSelector(PDS); await page.waitForTimeout(200); };
+const dayIds = () => page.$$eval("article.pv6-day", es => es.map(e => e.id.slice(2)));
+const findDay = async (test, order) => { for (const d of (order === "last" ? (await dayIds()).reverse() : await dayIds())){ await openDay(d); if (await test(d)) return d; } await closeDay(); return null; };
 const noOverflow = async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) throw new Error("page is " + w + " px wide at 390 (sideways scroll)"); };
 const email = "e2e-" + Date.now() + "@example.com", pass = "Nightly-Check-" + Math.random().toString(36).slice(2, 8) + "!";
 
@@ -179,11 +185,11 @@ await check("First workout: one tap on Today checks it off (then undone)", async
   await page.waitForSelector(".hub-hero .hcheck", {timeout: 5000}); return "tip + one tap + toast, undone";
 }, {needs: "Build a plan (4 steps)"});
 await check("Move a day (calendar picker, preview, saved, put back)", async () => {
-  await tab("plan"); await page.waitForSelector(".day-h");
-  const btn = page.locator(".day-h .mvb").last(); if (!(await btn.count())) throw new Error("no Move button on the plan");
-  const from = await btn.getAttribute("data-date"), label = async d => (await page.locator("#d-" + d + " .day-b").innerText()).split("\n")[0];
+  await tab("plan"); await page.waitForSelector("article.pv6-day");
+  const from = await findDay(async () => !!(await page.locator(PDS + " .day-h .mvb").count()), "last"); if (!from) throw new Error("no Move button on the plan");
+  const label = async d => { await openDay(d); const t = (await page.locator(PDS + " .day-b").innerText()).split("\n")[0]; await closeDay(); return t; };
   const before = await label(from);
-  await btn.click(); await page.waitForSelector(".sheet.mvs .mvcal"); await noOverflow(); await shot("02c-move-sheet");
+  await openDay(from); await page.locator(PDS + " .day-h .mvb").click(); await page.waitForSelector(".sheet.mvs .mvcal"); await noOverflow(); await shot("02c-move-sheet");
   const to = await page.evaluate(() => { const c = [...document.querySelectorAll('.sheet.mvs .mvd[data-act="mvsel"]')].find(x => document.getElementById("d-" + x.dataset.d)); return c ? c.dataset.d : null; });
   if (!to){ await page.evaluate(() => { const b = document.querySelector(".back"); if (b) b.remove(); }); return "skipped: no open day left this week (last day of the week)"; }
   await page.click('.sheet.mvs .mvd[data-d="' + to + '"]'); await page.waitForSelector(".sheet.mvs .mvpv");
@@ -195,32 +201,35 @@ await check("Move a day (calendar picker, preview, saved, put back)", async () =
   await page.waitForTimeout(600); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300); await tab("plan");
   if (await page.locator("#d-" + to).count() && await label(to) !== before) throw new Error("move wasn't saved to the account");
   await shot("02d-moved");
-  const back = page.locator('#d-' + to + ' .mvb'); if (await back.count()){ await back.click(); await page.waitForSelector(".sheet.mvs"); const pb = page.locator('.sheet.mvs [data-act="mvpick"]:has-text("Put it back")'); if (await pb.count()){ await pb.click(); await page.waitForTimeout(800); } else await page.click('.sheet.mvs [data-act="close"]'); }
-  if (await label(from) !== before) throw new Error("put back didn't restore");
+  await openDay(to); const back = page.locator(PDS + ' .mvb'); if (await back.count()){ await back.click(); await page.waitForSelector(".sheet.mvs"); const pb = page.locator('.sheet.mvs [data-act="mvpick"]:has-text("Put it back")'); if (await pb.count()){ await pb.click(); await page.waitForTimeout(800); } else await page.click('.sheet.mvs [data-act="close"]'); }
+  await closeDay(); if (await label(from) !== before) throw new Error("put back didn't restore");
   await tab("today"); return from + " → " + to + " · " + pv.replace(/\n/g, " ").slice(0, 90);
 });
 await check("Skip a run (Skip next to Move on a run card, stays as skipped, put back)", async () => {
-  await tab("plan"); await page.waitForSelector(".day-h");
-  const d = await page.evaluate(() => { const c = [...document.querySelectorAll(".card.day")].find(x => /\bt-(easy|long|workout)\b/.test(x.className) && x.querySelector(".mvb") && x.querySelector(".skb")); return c ? c.id.slice(2) : null; });
+  await tab("plan"); await page.waitForSelector("article.pv6-day");
+  const d = await findDay(async d => !!(await page.locator("#d-" + d + " .pv6-cb.c-run").count()) && !!(await page.locator(PDS + " .mvb").count()) && !!(await page.locator(PDS + " .skb").count())); await closeDay();
   if (!d) return "skipped: no future run day with Move and Skip on this plan";
   for (const th of ["dark", "light", "dark"]){   // load each theme the way the app does (stored choice + reload), not by flipping the attribute
     await page.evaluate(t => localStorage.setItem("hy-theme", t), th); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await tab("plan"); await page.waitForSelector("#d-" + d);
     await page.locator("#d-" + d).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await page.locator("#d-" + d).screenshot({path: SHOTS + "/run-card-move-skip-" + th + ".png"});
   }
-  await page.locator("#d-" + d + " .skb").click(); await page.waitForTimeout(500);
-  if (!(await page.locator("#d-" + d + " .sess.skipped").count())) throw new Error("the run isn't shown as skipped");
-  if (await page.locator("#d-" + d + " .mvb").count()) throw new Error("a skipped day still offers Move");
-  if ((await page.locator("#d-" + d + " [data-act=unskip]").count()) !== 1) throw new Error("a skipped day should show one Put it back");
-  await page.locator("#d-" + d + " [data-act=unskip]").first().click(); await page.waitForTimeout(500);
-  if (await page.locator("#d-" + d + " .sess.skipped").count()) throw new Error("put back didn't restore the run");
+  await openDay(d); await page.locator(PDS + " .skb").click(); await page.waitForTimeout(500); await openDay(d);
+  if (!(await page.locator(PDS + " .sess.skipped").count())) throw new Error("the run isn't shown as skipped");
+  if (await page.locator(PDS + " .mvb").count()) throw new Error("a skipped day still offers Move");
+  if ((await page.locator(PDS + " [data-act=unskip]").count()) !== 1) throw new Error("a skipped day should show one Put it back");
+  await page.locator(PDS + " [data-act=unskip]").first().click(); await page.waitForTimeout(500); await openDay(d);
+  if (await page.locator(PDS + " .sess.skipped").count()) throw new Error("put back didn't restore the run");
+  await closeDay();
   return d + " skipped and put back";
 });
 await check("Change a workout (similar option, saved, back to planned)", async () => {
-  await tab("plan"); await page.waitForSelector(".day-h");
-  const btn = page.locator('[data-act="chgopen"]').first(); if (!(await btn.count())) throw new Error("no Change workout button");
-  const key = await btn.getAttribute("data-key"), d = key.slice(0, 10), title = async () => (await page.locator("#d-" + d + " .sess-t").nth(+key.slice(11)).innerText()).replace(/\s*·\s*/g, "").trim();
+  await tab("plan"); await page.waitForSelector("article.pv6-day");
+  const d = await findDay(async () => !!(await page.locator(PDS + ' [data-act="chgopen"]').count())); if (!d) throw new Error("no Change workout button");
+  const key = await page.locator(PDS + ' [data-act="chgopen"]').first().getAttribute("data-key");
+  const title = async () => { await openDay(d); const t = (await page.locator(PDS + " .sess-t").nth(+key.slice(11)).innerText()).replace(/\s*·\s*/g, "").trim(); await closeDay(); return t; };
+  const chg = async () => { await openDay(d); await page.click(PDS + ' [data-act="chgopen"][data-key="' + key + '"]'); };
   const before = await title();
-  await btn.click(); await page.waitForSelector(".sheet.chg"); await noOverflow(); await shot("02e-change-sheet");
+  await chg(); await page.waitForSelector(".sheet.chg"); await noOverflow(); await shot("02e-change-sheet");
   const opt = page.locator('.sheet.chg [data-act="chgpick"]').first(); if (!(await opt.count())) throw new Error("no similar options for " + before);
   const pick = (await opt.locator("b").innerText()).trim(); await opt.click(); await page.waitForTimeout(800);
   // the title draws its distance as a grey part ("Long run-walk" + "8 mi"), so " · " isn't in the text
@@ -228,34 +237,34 @@ await check("Change a workout (similar option, saved, back to planned)", async (
   if (await title() !== pickT) throw new Error("title is " + await title() + ", expected " + pickT);
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300); await tab("plan");
   if (await title() !== pickT) throw new Error("change wasn't saved to the account");
-  if (!/Planned:/.test(await page.innerText("#d-" + d))) throw new Error("no 'Planned:' note");
-  await page.click('[data-act="chgopen"][data-key="' + key + '"]'); await page.waitForSelector(".sheet.chg");
+  await openDay(d); if (!/Planned:/.test(await page.innerText(PDS))) throw new Error("no 'Planned:' note");
+  await chg(); await page.waitForSelector(".sheet.chg");
   if (!(await page.locator('#chg-res [data-act="chgpick"]').count())) throw new Error("no similar options shown first");
   await page.fill("#chg-q", "bike"); await page.waitForTimeout(200);
   const hits = await page.locator('#chg-res [data-act="chgpick"]').count(); if (!hits) throw new Error("search 'bike' found nothing");
   await page.click('.sheet.chg [data-act="chgtab"][data-k="own"]'); await page.fill("#co-title", "Club track night"); await page.fill("#co-mi", "5"); await page.fill("#co-steps", "Warm up 2 mi\n6 × 400 m hard, 200 m jog\nCool down 1 mi");
   await page.click('[data-act="chgown"]'); await page.waitForTimeout(800); if (await title() !== "Club track night") throw new Error("own workout not set: " + await title());
-  await page.click('[data-act="chgopen"][data-key="' + key + '"]'); await page.waitForSelector(".sheet.chg"); await page.click('[data-act="chgreset"]'); await page.waitForTimeout(800);
+  await chg(); await page.waitForSelector(".sheet.chg"); await page.click('[data-act="chgreset"]'); await page.waitForTimeout(800);
   if (await title() !== before) throw new Error("reset didn't restore: " + await title());
   await tab("today"); return before + " → " + pick + " → own → back · search 'bike': " + hits;
 });
 await check("Swap one exercise from its dropdown (saved, then put back)", async () => {
-  await tab("plan"); await page.waitForSelector(".day-h");
-  for (let k = 0; k < 3 && !(await page.locator("select[data-exsw]").count()); k++){ await page.click('[data-act="wk"][data-dir="1"]'); await page.waitForTimeout(300); }
-  const sel = page.locator("select[data-exsw]").first(); if (!(await sel.count())) throw new Error("no swap dropdown on any strength exercise");
+  await tab("plan"); await page.waitForSelector("article.pv6-day");
+  let sd = null; for (let k = 0; k < 3 && !(sd = await findDay(async () => !!(await page.locator(PDS + " select[data-exsw]").count()))); k++){ await page.click('.weekhead-card [data-act="wk"][data-dir="1"]'); await page.waitForTimeout(400); }
+  const sel = page.locator(PDS + " select[data-exsw]").first(); if (!sd || !(await sel.count())) throw new Error("no swap dropdown on any strength exercise");
   const key = await sel.getAttribute("data-exsw"), i = await sel.getAttribute("data-i");
   const li = () => page.locator('select[data-exsw="' + key + '"][data-i="' + i + '"]').locator("xpath=ancestor::li[1]");
   const before = (await li().innerText()).split("\n")[0];
   const pick = await sel.evaluate(s => [...s.options].find(o => o.value && o.value !== "__other" && !o.disabled).value);
-  await sel.selectOption(pick); await page.waitForTimeout(800); await shot("02h-exercise-swap");
+  await sel.selectOption(pick); await page.waitForTimeout(800); await openDay(sd); await shot("02h-exercise-swap");
   const after = await li().innerText(); if (!after.startsWith(pick) || !/instead of/.test(after)) throw new Error("swap not shown: " + after.replace(/\n/g, " | "));
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300); await tab("plan");
-  for (let k = 0; k < 3 && !(await page.locator('select[data-exsw="' + key + '"]').count()); k++){ await page.click('[data-act="wk"][data-dir="1"]'); await page.waitForTimeout(300); }
-  if (!(await li().innerText()).startsWith(pick)) throw new Error("swap wasn't saved");
+  for (let k = 0; k < 3 && !(await page.locator("#d-" + sd).count()); k++){ await page.click('.weekhead-card [data-act="wk"][data-dir="1"]'); await page.waitForTimeout(400); }
+  await openDay(sd); if (!(await li().innerText()).startsWith(pick)) throw new Error("swap wasn't saved");
   const planned = await page.locator('select[data-exsw="' + key + '"][data-i="' + i + '"]').evaluate(s => [...s.options].find(o => / \(planned\)$/.test(o.text)).value);
-  await page.locator('select[data-exsw="' + key + '"][data-i="' + i + '"]').selectOption(planned); await page.waitForTimeout(800);
+  await page.locator('select[data-exsw="' + key + '"][data-i="' + i + '"]').selectOption(planned); await page.waitForTimeout(800); await openDay(sd);
   if (!(await li().innerText()).startsWith(before.replace(/\s+\d+\s*[×x].*$/, "")) || /instead of/.test(await li().innerText())) throw new Error("put back didn't restore");
-  await tab("today"); return before + " → " + pick + " → back";
+  await closeDay(); await tab("today"); return before + " → " + pick + " → back";
 });
 await check("Missed workout moves forward, custom workouts follow their day (plan logic)", async () => {
   const r = await page.evaluate(() => { const p = {goal: "half", raceDate: "2027-02-07", goalSec: 6300, weekly: 22, longest: 8, days: [0, 2, 4, 6], longDay: 6, lifts: 2, start: "2026-11-09", prDist: "10k", prSec: 2910};
@@ -269,8 +278,9 @@ await check("Missed workout moves forward, custom workouts follow their day (pla
   if (Object.values(r).some(v => !v)) throw new Error(JSON.stringify(r)); return JSON.stringify(r);
 });
 await check("Log weights and reps, see strength progress", async () => {
-  await tab("plan"); await page.waitForSelector(".day-h");
-  const lo = page.locator('[data-act="lopen"]').first(); if (!(await lo.count())) return "no strength session on or before today this week (skipped)";
+  await tab("plan"); await page.waitForSelector("article.pv6-day");
+  if (!(await findDay(async () => !!(await page.locator(PDS + ' [data-act="lopen"]').count())))) return "no strength session on or before today this week (skipped)";
+  const lo = page.locator(PDS + ' [data-act="lopen"]').first();
   await lo.click(); await page.waitForSelector(".liftlog #lr-0"); await noOverflow(); await shot("02f-liftlog");
   const ex = (await page.locator(".liftlog .lrow b").first().innerText()).trim();
   await page.fill("#lw-0", "100"); await page.fill("#lr-0", "8"); await page.click('[data-act="lsave"]'); await page.waitForTimeout(800);
@@ -362,16 +372,17 @@ await check("Accessibility: zoom allowed, no button inside a button on Today, da
   const nested = await page.evaluate(() => [...document.querySelectorAll('#app [role="button"], #app button, body [role="button"], body button')].filter(el => el.querySelector('button, [role="button"], a[href]')).map(el => el.className).slice(0, 5));
   if (nested.length) throw new Error("a button holds another button: " + nested.join(" | "));
   if (await page.locator(".hub-hero .hcheck").count() && !(await page.locator(".hub-hero button.hsee").count())) throw new Error("the workout card lost its way to open the session by keyboard");
-  await tab("plan"); await page.waitForSelector(".day-h");
+  await tab("plan"); await page.waitForSelector("article.pv6-day");
+  await findDay(async () => !!(await page.locator(PDS + " .day-h .mvb").count()));   // the day sheet holds the day title and Move
   const low = await page.evaluate(() => {
     const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { v = v / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
     const probe = document.createElement("canvas").getContext("2d");
     const rgb = c => { probe.fillStyle = "#000"; probe.fillStyle = c; probe.clearRect(0, 0, 1, 1); probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")"; };
     // a see-through header shows the page behind it: use the first ancestor with a colour of its own (Dec 5 redesign: day headers have none)
     const bgOf = el => { for (let e = el; e; e = e.parentElement){ const c = getComputedStyle(e).backgroundColor; if (!/rgba\(.*,\s*0\)$|transparent/.test(c)) return c; } return getComputedStyle(document.body).backgroundColor || "#000"; };
-    return [...document.querySelectorAll(".day-h .mvb, .day-h b")].map(b => { const fg = lum(rgb(getComputedStyle(b).color)), bg = lum(rgb(bgOf(b.closest(".day-h")))); return Math.round((Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) * 100) / 100; }).filter(x => x < 4.5);
+    return [...document.querySelectorAll(".day-h .mvb, .day-h b, .pv6-dt, .pv6-dl")].map(b => { const fg = lum(rgb(getComputedStyle(b).color)), bg = lum(rgb(bgOf(b.closest(".day-h")))); return Math.round((Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) * 100) / 100; }).filter(x => x < 4.5);
   });
-  if (low.length) throw new Error("a day title or Move button is hard to read in " + low.length + " place(s): " + low.join(", ") + ":1");
+  await closeDay(); if (low.length) throw new Error("a day title or Move button is hard to read in " + low.length + " place(s): " + low.join(", ") + ":1");
   await tab("today");
 }, {needs: "Build a plan (4 steps)"});
 await check("A crafted #move link can't switch a signed-in member into another account", async () => {
@@ -430,14 +441,15 @@ await check("Ask bar: shows only when the server says so; ask, confirm a move, p
   // Switch the preview on for this account in the app's view only, with a stand-in coach (no AI call, nothing leaves the test).
   // wait for the week, not for a Move button: on the last day of the week (Sunday) this week has no day left to move,
   // so ".day-h .mvb" never appears until next week is opened below (every PR's checks failed on Sunday UTC, Nov 22).
-  await tab("plan"); await page.waitForSelector(".day[id^='d-']");
+  await tab("plan"); await page.waitForSelector("article.pv6-day");
   // a future day with a workout whose next day is a valid target (a rest day can carry a Move button too, and the coach's
   // Move is only offered for a day that has sessions: picking the first future day failed on days the plan rests, Nov 18).
   // Look at this week AND next week: late in the week the days left can all be rest days, or the next day is the following
   // Monday, which isn't on screen (failed on a Friday, Nov 20). The app checks the move against the plan, not the screen.
-  const seen = {}, look = () => page.evaluate(() => [...document.querySelectorAll(".day[id^='d-']")].map(el => ({date: el.id.slice(2), rest: el.classList.contains("t-rest"), race: el.classList.contains("t-race"), mv: !!el.querySelector(".day-h .mvb")})));
+  // Plan v6: a day card is rest when it has the rest class; Move is offered on any day that isn't past (moveBtn), and a race day's card names the race
+  const seen = {}, look = () => page.evaluate(() => [...document.querySelectorAll("article.pv6-day")].map(el => ({date: el.id.slice(2), rest: el.classList.contains("rest"), race: /\brace\b/i.test(el.querySelector(".pv6-dd") ? el.querySelector(".pv6-dd").textContent : ""), mv: el.id.slice(2) > HP.isoLocal(new Date())})));
   for (const x of await look()) seen[x.date] = x;
-  const nextWk = page.locator('.weekhead [data-act="wk"][data-dir="1"]');
+  const nextWk = page.locator('.weekhead-card [data-act="wk"][data-dir="1"]');
   if (await nextWk.count() && await nextWk.isEnabled()){ await nextWk.click(); await page.waitForTimeout(300); for (const x of await look()) seen[x.date] = x; }
   const today = await page.evaluate(() => HP.isoLocal(new Date()));
   let pick = null;
@@ -572,7 +584,7 @@ await check("Ask bar stress: hostile replies, bad buttons, a burst of taps, 14 r
   const settled = () => page.waitForFunction(() => { const s = document.querySelector(".sheet.asks"); return s && s.getAnimations().every(a => a.playState !== "running"); });
   const openSheet = async () => { if (!(await page.$(".sheet.asks"))){ await page.click("#askbar"); await page.waitForSelector(".sheet.asks #ask-q"); await settled(); } };
   const closeSheet = async () => { if (await page.$(".sheet.asks")){ await page.keyboard.press("Escape"); await page.waitForFunction(() => !document.querySelector(".sheet.asks")); } };
-  const planText = async () => { await closeSheet(); await tab("plan"); await page.waitForSelector(".day-h"); const t = await page.evaluate(() => [...document.querySelectorAll(".card.day")].slice(0, 21).map(d => d.id + ":" + [...d.querySelectorAll(".sess-t, h3, .s-title")].map(x => x.textContent.trim()).join("+")).join("|")); await tab("today"); return t; };
+  const planText = async () => { await closeSheet(); await tab("plan"); await page.waitForSelector("article.pv6-day"); const t = await page.evaluate(() => [...document.querySelectorAll("article.pv6-day")].slice(0, 21).map(d => d.id + ":" + [...d.querySelectorAll(".pv6-dt")].map(x => x.textContent.trim()).join("+")).join("|")); await tab("today"); return t; };
   await page.route("**/api/me", me); await page.route("**/api/ask", coach);
   try {
     await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#askbar:visible");
@@ -879,9 +891,9 @@ await check("Mobile 2: Plan tab never flashes light/dark (tab switch, tapping a 
   if (!/dark/.test(scheme.split("|")[0]) || !/dark/.test(scheme.split("|")[1])) out.push("page is not marked dark (" + scheme + "), so the phone can paint it light first");
   const old = await page.evaluate(() => { for (const sh of document.styleSheets){ let rules; try { rules = sh.cssRules; } catch(e){ continue; } for (const r of rules) if (r.selectorText === "::view-transition-old(root)" && /ui-out|vt-fade-out/.test(r.style.animationName || r.style.animation || "")) return r.cssText; } return ""; });
   if (old) out.push("the old screen still fades to blank before the new one shows: " + old.slice(0, 80));
-  const past = page.locator(".day.past .day-h b").first();
-  if (await past.count()){ await past.scrollIntoViewIfNeeded(); const box = await past.boundingBox(); const o0 = await page.evaluate(() => getComputedStyle(document.querySelector(".day.past")).opacity);
-    await page.mouse.move(box.x + 4, box.y + 4); await page.mouse.down(); const o1 = await page.evaluate(() => getComputedStyle(document.querySelector(".day.past")).opacity); await page.mouse.up();
+  const past = page.locator("article.pv6-day .pv6-dl").first();
+  if (await past.count()){ await past.scrollIntoViewIfNeeded(); const box = await past.boundingBox(); const o0 = await page.evaluate(() => getComputedStyle(document.querySelector("article.pv6-day")).opacity);
+    await page.mouse.move(box.x + 4, box.y + 4); await page.mouse.down(); const o1 = await page.evaluate(() => getComputedStyle(document.querySelector("article.pv6-day")).opacity); await page.mouse.up(); await closeDay();
     if (o0 !== o1) out.push("a past day jumps from " + o0 + " to " + o1 + " opacity when touched"); }
   await page.evaluate(() => window.scrollTo(0, 0));
   if (out.length) throw new Error(out.join("; ")); return "no blank frame on the tab switch · page marked dark · past days hold still";
@@ -899,8 +911,8 @@ await check("Mobile 3: paces are never NaN, 0:00, Infinity or rounded off by who
 });
 await check("Mobile 4: each tab keeps its screen, week and scroll when you switch tabs", async () => {
   await tab("plan"); await settleNav(); const out = [];
-  const nxt = page.locator('.weekhead [data-act="wk"][data-dir="1"]'); if (await nxt.isEnabled()){ await nxt.click(); await page.waitForTimeout(350); }
-  const wk = async () => (await page.innerText(".weekhead")).replace(/\s+/g, " ").slice(0, 40);
+  const nxt = page.locator('.weekhead-card [data-act="wk"][data-dir="1"]'); if (await nxt.isEnabled()){ await nxt.click(); await page.waitForTimeout(350); }
+  const wk = async () => (await page.innerText(".pv6-sub")).replace(/\s+/g, " ").slice(0, 40);
   const w0 = await wk(); await page.evaluate(() => window.scrollTo(0, 600)); await page.waitForTimeout(150); const y0 = await page.evaluate(() => Math.round(window.scrollY));
   await tab("today"); await settleNav(); await tab("plan"); await settleNav(); await page.waitForTimeout(150);
   const w1 = await wk(), y1 = await page.evaluate(() => Math.round(window.scrollY));

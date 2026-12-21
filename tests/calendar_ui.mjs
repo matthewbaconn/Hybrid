@@ -60,7 +60,7 @@ try {
     const btn = await p.$('.weekhead-card [data-act="calopen"]');
     t(!!btn && await btn.getAttribute("aria-label") === "Open calendar", "Plan header: a calendar button labelled Open calendar");
     const bx = await btn.boundingBox(); t(bx.width >= 44 && bx.height >= 44, "the button is a 44px target (" + bx.width + "x" + bx.height + ")");
-    const arrows = await p.$$eval(".weekhead-card .weekhead > button", bs => bs.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+    const arrows = await p.$$eval(".weekhead-card .pv6-btns > button", bs => bs.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
     t(arrows.every((a, i) => i === 0 || a[0] >= arrows[i - 1][1]) && arrows[arrows.length - 1][1] <= W, "the header buttons do not overlap or overflow (" + JSON.stringify(arrows) + ")");
     await openCal(p);
     t(await txt(p, ".scrbar h1") === "Calendar" && !!(await p.$(".cal-sb")), "the button opens the calendar screen");
