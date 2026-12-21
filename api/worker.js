@@ -1524,6 +1524,12 @@ async function garminWorkouts(env, userId, opts){
   else if (!Object.keys(want).length) await logEvent(env, "garmin_workout", true, "0 sent, nothing planned next 7 days");
   return {ok: failed === 0, added, removed, failed, upcoming: Object.keys(want).length};
 }
+/* Dec 21 (Pro launch): what a member on Free is given, on the server as in the app (planLimits): setup paces and one flat food
+   target. Before, the coach bar and the morning note were sent the updated paces and the training-day calories for everyone, so
+   asking the coach got around the lock. U.free is false for everyone until charging starts (paywallOn). */
+const fuelOf = (U, date) => U.free ? HP.fuel(U.plan, U.weights, [], "1970-01-01") : HP.fuel(U.plan, U.weights, U.acts, date);
+const feedbackOf = (U, plan, acts, date) => { const x = HP.feedback(plan, acts, date); return U.free ? {...x, offs: {}, extra: {}, notes: {}} : x; };   // the check of the workout itself stays
+const FREE_COACH_NOTE = "THIS MEMBER IS ON THE FREE PLAN: their paces stay as they were set and their calorie, protein and carb targets stay the same every day. Those numbers are in the context. Do NOT work out, estimate or hint at updated paces, a new race prediction, a higher target for a training day or a carb-load amount for them, even when they ask directly or give you their runs: say in one plain sentence that Mileset Pro updates that for them, then help with everything else as usual. General advice (eat more carbs before a long run) is fine, without a number of theirs. Never bring up Pro when they didn't ask about one of those. ";
 async function loadUser(env, userId, today){
   const since = HP.addDays(today, -70);
   const [p, a, w, c, f, u, hd] = await env.DB.batch([
@@ -1532,11 +1538,13 @@ async function loadUser(env, userId, today){
     env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -200)),
     env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
     env.DB.prepare("SELECT date, cal FROM food WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
-    env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(userId),
+    env.DB.prepare("SELECT id, name, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(userId),
     env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -21))
   ]);
   if (!p.results[0]) return null;
-  const profile = JSON.parse(p.results[0].data), plan = HP.applyAuto(HP.buildPlan(profile, today), a.results, today);   // paces follow their runs, as in the app
+  const profile = JSON.parse(p.results[0].data), built = HP.buildPlan(profile, today);
+  const free = paywallOn(env) && !(await userEntitlement(env, u.results[0])).active;
+  const plan = free ? built : HP.applyAuto(built, a.results, today);   // paces follow their runs, as in the app (Pro once charging starts)
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);
   const eaten = {}; f.results.forEach(x => eaten[x.date] = (eaten[x.date] || 0) + x.cal);
@@ -1544,7 +1552,7 @@ async function loadUser(env, userId, today){
   const dev = {}, devAi = {}, st = await settingsOf(env, userId), since21 = HP.addDays(today, -21);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, false)).forEach(x => dev[x.date] = x);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, true)).forEach(x => devAi[x.date] = x);
-  return {profile, plan, acts: a.results, weights, checkins, eaten, dev, devAi, name: (u.results[0] || {}).name || ""};
+  return {profile, plan, acts: a.results, weights, checkins, eaten, dev, devAi, free, name: (u.results[0] || {}).name || ""};
 }
 function sessionsText(U, date, fbk){
   const day = HP.dayOf(U.plan, date); if (!day || !day.sessions.length) return "Rest day";
@@ -1624,7 +1632,7 @@ function askContext(U, L){
       sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = HP.readiness(U.checkins[today], sig), c = U.checkins[today];
-  let fuel = null; try { const f = HP.fuel(plan, U.weights, U.acts, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
+  let fuel = null; try { const f = fuelOf(U, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
     how: {maintenance: f.maint, resting_burn: f.bmr, daily_activity: f.daily, deficit_today: f.deficit || 0, surplus_today: f.surplus || 0, training_logged_today: f.train, note: f.why || undefined, protein_basis: f.proGoal ? "goal weight" : "body weight"}}; } catch(e){}
   const pts = x => Math.round(x * 10) / 10;
   const score_parts = !r ? null : c ? {sleep_hours_pts: pts(Math.min(1, c.sleep_h / 8) * 30), sleep_quality_pts: pts((c.sleep_q - 1) / 4 * 20), soreness_pts: pts((5 - c.soreness) / 4 * 20), energy_pts: pts((c.energy - 1) / 4 * 20), stress_pts: pts((5 - c.stress) / 4 * 10), watch_penalty: sig && sig.pen ? -sig.pen : 0}
@@ -1637,7 +1645,7 @@ function askContext(U, L){
     ...(a.mi ? {miles: a.mi} : {}), minutes: a.minutes || 0, ...(a.mi > 0 && a.minutes > 0 ? {avg_pace_per_mile: HP.fmtPace(a.minutes * 60 / a.mi)} : {}), ...(a.avg_hr ? {avg_hr: a.avg_hr} : {}),
     ...(a.work_pace ? {rep_pace_per_mile: HP.fmtPace(a.work_pace)} : {}), ...(a.rpe ? {effort_1_to_10: a.rpe} : {}), source: a.source === "garmin" ? "Garmin" : a.source === "manual" ? "logged by hand" : a.source}));
   let pred = null; try { pred = Object.fromEntries(Object.entries(plan.pred || {}).map(([k, v]) => [k, HP.fmtTime(v)])); } catch(e){}
-  let fb = null; try { const x = HP.feedback(plan, U.acts, today); fb = {pace_changes_s_per_mi: Object.keys(x.offs || {}).length ? x.offs : undefined, notes: Object.values(x.notes || {}).slice(0, 4)}; if (!fb.pace_changes_s_per_mi && !fb.notes.length) fb = null; } catch(e){}
+  let fb = null; try { const x = feedbackOf(U, plan, U.acts, today); fb = {pace_changes_s_per_mi: Object.keys(x.offs || {}).length ? x.offs : undefined, notes: Object.values(x.notes || {}).slice(0, 4)}; if (!fb.pace_changes_s_per_mi && !fb.notes.length) fb = null; } catch(e){}
   return {today, weekday: HP.DAYF[HP.dow(today)], first_name: String(U.name || "").split(" ")[0].slice(0, 30) || null,
     goal: HP.raceName(p), race_date: plan.raceDate || null, plan_starts: plan.start, plan_weeks: plan.weeks.length,
     this_week: w ? {number: w.n, phase: w.phase, planned_miles: w.miles} : null,
@@ -1742,7 +1750,7 @@ async function askAnything(env, user, b){
   const about = (typeof b.about === "string" ? b.about : "").replace(/\s+/g, " ").trim().slice(0, 500);
   const system = COACH_STYLE + " You are the coach inside the Mileset training app, talking with one member. They can ask you anything: their training and plan, racing, fueling, recovery, gear, how the app works, or how you reached something you said. Answer every question as well as you can; the only things you turn down are the ones the safety rules above forbid. " +
     "For their own numbers use the context JSON (calendar, readiness and its points, paces, fuel target and how it was built); for everything else use general knowledge and say when you are giving a general answer. Never invent a number about them. " +
-    "When they ask why or how you decided something, show your working: name the rule and the exact numbers of theirs that went into it, so they can check you and disagree. If they tell you the rule doesn't fit them, say honestly what they can change (a setting, a move, a different workout) and what is fixed. " + ASK_HOW +
+    "When they ask why or how you decided something, show your working: name the rule and the exact numbers of theirs that went into it, so they can check you and disagree. If they tell you the rule doesn't fit them, say honestly what they can change (a setting, a move, a different workout) and what is fixed. " + ASK_HOW + (U0.free ? FREE_COACH_NOTE : "") +
     "Answer ONLY what they asked, in plain sentences, no lists, no markdown. Length: 60 words at most for a simple question; never more than 110 words, even when they ask you to explain or show the math (give the numbers, cut the padding). " +
     "Bring up their readiness score, sleep or watch numbers ONLY when the question is about today's training, how they feel, or why the app decided something. For a question about another day, moving, adding or changing a workout, settings, food, gear or general knowledge, leave them out: a caution about an added or moved workout is one short sentence with no readiness score, sleep, HRV or heart rate numbers, and an answer about food, eating, weight or body image never mentions readiness, sleep or today's training. Never comment on the time of day. Answer in the language they wrote in. " +
     "Name a screen the way the member sees it (Settings, Devices and apps), never by its id in the action list, and never use the words context or JSON. Mention only the screens and options listed under WHERE THINGS ARE; do not invent buttons, menus or help options. When you attach an open button, say the button below opens it, never that you opened it. " +
@@ -1807,17 +1815,17 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 // their days of sleep, heart rate and recovery are left out of every AI prompt.
 const noStrava = (U, today) => { const acts = U.acts.filter(a => !NO_AI.has(a.source));
   return {...U, acts, dev: Object.fromEntries(Object.entries(U.devAi || U.dev || {}).filter(([, x]) => !(x && (NO_AI.has(x.source) || NO_AI.has(x.sleep_src))))),
-    plan: U.plan && U.plan.P0 ? HP.applyAuto({...U.plan}, acts, today) : U.plan}; };
+    plan: U.plan && U.plan.P0 && !U.free ? HP.applyAuto({...U.plan}, acts, today) : U.plan}; };
 /* Dec 21: the AI is given {check: {verdict: "ok"}} and sometimes wrote "check: ok" into the numbers line members read. Only
    real numbers stay: a part naming a check, verdict or explanation is dropped. */
 const cleanNumbers = x => String(x || "").split(/\s*·\s*/).filter(p => p && !/^(check|verdict|explanation|status)\b|:\s*(ok|easy|hard|unknown)$/i.test(p.trim())).join(" · ");
 async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the member's AI coach is off, so the fixed-rule review only
   const strava = NO_AI.has(act.source), A = noStrava(U, today), P = A.plan;   // "strava": any source the AI may not read; paces from the AI-readable runs only
-  const fbkAll = HP.feedback(P, U.acts, HP.addDays(act.date, 1));
+  const fbkAll = feedbackOf(U, P, U.acts, HP.addDays(act.date, 1));
   const m = HP.dayMatches(P, U.acts, act.date), idx = Object.keys(m).find(i => m[i].id === act.id);
   const day = HP.dayOf(P, act.date), s = idx != null && day ? day.sessions[idx] : null;
   const as = s ? fbkAll.assess[act.date + "-" + idx] : null;
-  const next = HP.feedback(P, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
+  const next = feedbackOf(U, P, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
   const pace = act.mi > 0 && act.minutes > 0 ? HP.fmtPace(act.minutes * 60 / act.mi) + "/mi" : null;   // the AI's copy stays in miles (HU.aiLine converts)
   // units (Dec 7): what the member reads is in their units; imperial members get exactly the old text
   const u = (await settingsOf(env, userId)).units_pref, met = HU.isM(u), tx = t => HU.text(t, u);
@@ -1892,8 +1900,8 @@ async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: 
 async function morningNote(env, userId, today){
   const U0 = await loadUser(env, userId, today); if (!U0) return null;
   const U = noStrava(U0, today);   // Strava data never goes into AI prompts
-  const fbk = HP.feedback(U.plan, U.acts, today), c = U.checkins[today], sig = HP.devSignals(U.dev, today), r = HP.readiness(c, sig), f = HP.fuel(U.plan, U.weights, U.acts, today);
-  const yday = HP.addDays(today, -1), fy = HP.fuel(U.plan, U.weights, U.acts, yday);
+  const fbk = feedbackOf(U, U.plan, U.acts, today), c = U.checkins[today], sig = HP.devSignals(U.dev, today), r = HP.readiness(c, sig), f = fuelOf(U, today);
+  const yday = HP.addDays(today, -1), fy = fuelOf(U, yday);
   const recent = U.acts.filter(a => a.date >= HP.addDays(today, -3) && a.date < today).map(a => a.name + " " + (a.mi ? a.mi + " mi" : a.minutes + " min"));
   const a7 = HP.avgW(U.weights, today), a14 = HP.avgW(U.weights, HP.addDays(today, -7));
   const data = {name: (U.name || "").split(" ")[0], readiness: r ? (c ? {score: r.score, call: r.word, sleep_h: c.sleep_h, soreness_1to5: c.soreness, energy_1to5: c.energy, stress_1to5: c.stress} : {score: r.score, call: r.word, based_on: "watch only, no check-in yet"}) : null,
@@ -3730,6 +3738,18 @@ async function route(req, env, path, ctx){
     const photoUsed = fpRow ? fpRow.count : 0;
     const coachRow = await env.DB.prepare("SELECT count FROM coach_weekly_usage WHERE user_id = ? AND week_start = ?").bind(user.id, weekStart).first().catch(() => null);
     const coachUsed = coachRow ? coachRow.count : 0;
+    // Dec 21: counts behind "What Pro did for you" (trial end and once a month): photo meals, coach answers and workouts sent to
+    // Garmin by day, for paying members only. Counts, never contents.
+    let proUsed = null;
+    if (paywallOn(env) && ent.tier === "paid"){
+      const from = HP.addDays(localDay, -62), rows = async (sql, ...a) => (await env.DB.prepare(sql).bind(...a).all().catch(() => ({results: []}))).results || [];
+      const [ph, co, wa] = await Promise.all([
+        rows("SELECT date AS d, count AS n FROM food_photo_usage WHERE user_id = ? AND date >= ? AND count > 0", user.id, from),
+        rows("SELECT substr(day, 5) AS d, count AS n FROM ai_usage WHERE user_id = ? AND day >= ? AND day < 'ask;' AND count > 0", user.id, "ask:" + from),
+        rows("SELECT date AS d, COUNT(*) AS n FROM garmin_workouts WHERE user_id = ? AND date >= ? AND date <= ? AND schedule_id IS NOT NULL GROUP BY date", user.id, from, localDay)]);
+      const byDay = x => Object.fromEntries(x.map(y => [y.d, y.n]));
+      proUsed = {from, photos: byDay(ph), coach: byDay(co), watch: byDay(wa)};
+    }
     const devs = await connectedDevicesFor(env, user.id);
     const pausedSet = new Set(limited && devs.list.length > FREE_MAX_DEVICES ? devs.list.filter(x => x.id !== devs.primary).map(x => x.id) : []);
     const hkLast = await env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null);
@@ -3748,7 +3768,7 @@ async function route(req, env, path, ctx){
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
       owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding,
-      entitlement: ent,
+      entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {
         limited,
@@ -4421,7 +4441,7 @@ async function route(req, env, path, ctx){
             "INSERT INTO coach_weekly_usage (user_id, week_start, count) VALUES (?, ?, 1) " +
             "ON CONFLICT (user_id, week_start) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count"
           ).bind(user.id, coachWeek, FREE_COACH_PER_WEEK).first().catch(() => null);
-          if (!cw) throw new HttpError(402, "You've used all " + FREE_COACH_PER_WEEK + " free coach questions this week. Upgrade to Mileset for unlimited coaching.", {code: "PAYWALL", feature: "coach"});
+          if (!cw) throw new HttpError(402, "You've used all " + FREE_COACH_PER_WEEK + " free coach questions this week. Mileset Pro gives you up to 40 a day.", {code: "PAYWALL", feature: "coach"});
           tookCoach = true;
         }
       }
