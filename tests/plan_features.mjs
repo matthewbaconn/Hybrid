@@ -18,6 +18,10 @@ import driftBad from "./cardiac_drift.mjs";   // Dec 15: cardiac drift on every 
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
+{ // a running plan always has runs, even when the saved profile has no run days (Dec 21 member audit)
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./plan_no_days.mjs", import.meta.url))], {encoding: "utf8"});
+  t(r.status === 0, "no run days saved: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
+}
 for (const goal of ["5k", "10k", "half", "marathon", "50k", "hyrox", "tri_sprint", "tri_half", "tri_full", "swim", "bike"]) for (const d of [1, 4, 9, 13]) {
   const pl = HP.buildPlan({goal, raceDate: HP.addDays(today, d), days: [0, 1, 3, 5, 6], longDay: 6, weekly: 25, longest: 10, hours: 5}, today);
   const race = pl.weeks.flatMap(w => w.days).find(x => x.sessions.some(s => s.type === "race"));
@@ -92,6 +96,15 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
 { // Shorter base for seasoned runners (Dec 8): tests/short_base.mjs runs here too, so the pull-request checks cover it
   const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./short_base.mjs", import.meta.url))], {encoding: "utf8"});
   t(r.status === 0, "short base: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
+}
+{ // Plan safety (Dec 21, Matthew: "people are trusting us not to injure them"): every sport, level, age and sex starts at the
+  // member's level and builds safely (plan_safe_build), marathon/half long runs from a small base (plan_long_share), and
+  // adapted weeks after time off, extra runs, double syncs (plan_adapt_safe). Also nightly (nightly.yml).
+  const {spawnSync} = await import("node:child_process");
+  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_adapt_safe.mjs"]){
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL("./" + f, import.meta.url))], {encoding: "utf8"});
+    t(r.status === 0, f + ": " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).slice(0, 15).join("\n") + (r.stderr || ""));
+  }
 }
 // Picked cardio days on everyday strength plans (Nov 29: a member couldn't change his cardio days). One cardio session on
 // each picked day and none on the others; lifts go to the other days first; no pick = the plan exactly as before.
