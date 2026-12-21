@@ -73,7 +73,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
 
 // 1b. Strava is full (Dec 6 waitlist): the workouts path shows the member's place in line, no dead Connect button
 { const {p, ctx, errs} = await open({wait: {position: 4, open: false}});
-  t(/Strava is full right now/.test(await txt(p, W + " .hstat")) && /waitlist . #4/.test(await txt(p, W)) && !(await p.$(W + ' [data-act="stconnect"]')), "Strava full: shows the waitlist place, no Connect button", await txt(p, W));
+  t(/Strava is at capacity for now/.test(await txt(p, W + " .hstat")) && /waitlist . #4/.test(await txt(p, W)) && !(await p.$(W + ' [data-act="stconnect"]')), "Strava full: shows the waitlist place, no Connect button", await txt(p, W));
   t((await p.$$(R + " .hstep")).length === 3, "Strava full: recovery path still works");
   t(!errs.length, "no page errors", errs.join("; ")); await ctx.close(); }
 
