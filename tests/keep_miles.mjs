@@ -34,7 +34,7 @@ const wkMiles = () => p.evaluate(pr => HP.buildPlan(pr).weeks[1].days.reduce((a,
 // page.evaluate(() => plan / go() / renderTraining()) probes crashed on every run, so this test never really ran.
 const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms){ if (f()) return true; await p.waitForTimeout(100); } return false; };
 const built = async () => { await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(300); };
-const editPlan = async () => { await p.evaluate(() => document.querySelector('[data-act="menu"]').click()); await p.click('[data-scr="set-train"]'); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?"); };
+const editPlan = async () => { await p.evaluate(() => (document.querySelector('[data-act="profile"]').click(), document.querySelector('.pfs [data-act="menu"]').click())); await p.click('[data-scr="set-train"]'); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?"); };
 const setupHtml = async () => { await p.click('#tabbar [data-tab="training"]'); await p.click('[data-scr="t-setup"]'); await p.waitForTimeout(300); const h = await p.innerHTML("#app"); await p.click('#tabbar [data-tab="today"]').catch(() => {}); await p.waitForTimeout(200); return h; };
 const finish = async () => { for (let i = 0; i < 2; i++) await next(); await p.waitForSelector("#s-long"); await p.click('[data-act="next"]'); };
 try {

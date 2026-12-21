@@ -239,7 +239,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   // Settings > Notifications (Native Local Notifications, permission asked ONLY on toggle)
   ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 0, "HealthKit permission NOT requested on launch");
   ok((await p.evaluate(() => window.__cap.notifPermCount)) === 0, "Notifications permission NOT requested on launch");
-  await p.click('[data-act="menu"]');
+  await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
   await p.waitForSelector('[data-scr="set-notif"]');
   await p.click('[data-scr="set-notif"]');
   await p.waitForSelector(".nset");
@@ -357,7 +357,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   ok(state.verifyCalls === 1 && !(await p.locator('.sheet.paywall').count()), "StoreKit purchase verifies receipt with backend and dismisses paywall");
 
   // Delete account confirmation sheet
-  await p.click('[data-act="menu"]');
+  await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
   await p.waitForSelector('[data-scr="set-acct"]');
   await p.click('[data-scr="set-acct"]');
   await p.waitForSelector('[data-scr="set-account"]');
