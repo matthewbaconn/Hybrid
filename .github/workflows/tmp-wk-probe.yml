@@ -15,6 +15,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: watch-out, path: "${{ runner.temp }}/out"}
+      - if: always()
+        run: |
+          cd "$RUNNER_TEMP/out"; for f in shots/*.png watch-home.png; do n=$(python3 -c "import json,sys;m=json.load(open('shots/manifest.json'));print(next((a['suggestedHumanReadableName'] for t in m for a in t['attachments'] if a['exportedFileName']=='$(basename $f)'),'$f'))"); sips -Z 1300 -s format jpeg -s formatOptions 60 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done
   app:
     runs-on: macos-15
     timeout-minutes: 40
