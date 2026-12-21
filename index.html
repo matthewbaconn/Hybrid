@@ -1382,6 +1382,8 @@ span.obg-skip{display:block}
 .ob-row-t span{display:block;margin-top:1px;font-size:0.8125rem;line-height:1.3;color:var(--muted)}
 .ob-gic{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;background:rgba(142,142,147,.32);color:#fff}
 .ob-gic .ic{width:16px;height:16px}
+.ob-gic.gk-red{background:#FF4D5E;color:#fff}.ob-gic.gk-bone{background:#F6F2EB;color:#090A0D}.ob-gic.gk-rose{background:#FF9AA5;color:#090A0D}.ob-gic.gk-stone{background:#B9B3AA;color:#090A0D}
+html[data-theme="light"] .ob-gic.gk-bone{background:#090A0D;color:#F6F2EB}html[data-theme="light"] .ob-gic.gk-rose{background:#E8697B;color:#fff}html[data-theme="light"] .ob-gic.gk-stone{background:#5E5952;color:#fff}
 .ob-chk{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid rgba(142,142,147,.45);display:grid;place-items:center;box-sizing:border-box;color:transparent;transition:border-color .18s var(--ease),background-color .18s var(--ease),color .18s var(--ease)}
 .ob-chk svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.6);transition:opacity .16s ease,transform .2s cubic-bezier(.2,.9,.25,1.25)}
 .ob-row[aria-pressed="true"] .ob-chk{border-color:#fff;background:#fff;color:#07080B}   /* a chosen option is white (tests/design_guard.mjs 3) */
@@ -8980,7 +8982,8 @@ const GUIDED_WEARABLES = [
 // the goal rows' icon and tile colour (A02). Dec 21 polish (version A): every goal its own colour, like an iPhone Settings list,
 // taken from colours the app already uses (Look v2 brand red and sky, the workout-type colours --cat-*); still no green or teal
 // (Matthew's "no green" rule), so cycling is sky blue instead of the mockup's green
-const OB_GOAL_IC = {run: ["run", "#E5484D"], strength: ["dumbbell", "#FA921F"], hyrox: ["timer", "#EDD338"], bike: ["bike", "#47B8FF"], swim: ["wave", "color-mix(in srgb,var(--swim) 85%,#0A0B0F)"], tri: ["flag", "#8D6CEF"], lose: ["scale", "color-mix(in srgb,#8D6CEF 50%,#E5484D)"], other: ["spark", "#8E8E93"]};
+/* goal icon tiles follow the locked color key v3 (Dec 21): run, weight loss and HYROX red; strength Bone (Night in light); ride, swim and tri rose; other Stone */
+const OB_GOAL_IC = {run: ["run", "red"], strength: ["dumbbell", "bone"], hyrox: ["timer", "red"], bike: ["bike", "rose"], swim: ["wave", "rose"], tri: ["flag", "rose"], lose: ["scale", "red"], other: ["spark", "stone"]};
 const OB_LIFTS = [[0, "None"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]];
 let gBuildTimer = null;
 function guidedNew(st){
@@ -9145,7 +9148,7 @@ function renderObScreen(c){
   if (scr === "train"){
     body = obHead("What are you working toward?", "Pick all that apply.") +
       '<div class="ob-list" role="group" aria-labelledby="obg-h">' +
-      PICK_A.map(([v, l]) => { const icn = OB_GOAL_IC[v] || ["spark", ""]; return obRow("pick", v, g.picks.includes(v), l, '<span class="ob-gic"' + (icn[1] ? ' style="background:' + icn[1] + '"' : '') + '>' + ic(icn[0]) + '</span>'); }).join("") + '</div>' +
+      PICK_A.map(([v, l]) => { const icn = OB_GOAL_IC[v] || ["spark", "stone"]; return obRow("pick", v, g.picks.includes(v), l, '<span class="ob-gic gk-' + icn[1] + '">' + ic(icn[0]) + '</span>'); }).join("") + '</div>' +
       (g.picks.includes("other") ? '<div class="q ob-other"><label for="g-other">What do you do?</label><input id="g-other" list="g-other-l" maxlength="30" autocomplete="off" placeholder="CrossFit, Pilates, basketball…" value="' + esc(g.other || "") + '"><datalist id="g-other-l">' + OTHER_HINTS.map(x => '<option value="' + esc(x) + '">').join("") + '</datalist></div>' : '');
     foot = obFoot("Continue", g.picks.length > 0);
   } else if (scr === "weight"){
@@ -9374,13 +9377,13 @@ function renderObSheet(a){
     bg = renderObScreen({post: false, g: ps.g, d1: ps.d1, picks: ps.picks || ps.g.picks, steps, scr: steps[steps.length - 1]}).replace('<section class="setup view', '<section class="setup view ob-still'); } } catch(e){ bg = ""; }
   const showNativeG = isNativeIOS && !!GSI.iosCid, showWebG = !isNativeIOS && !!GSI.cid;
   // Dec 21 polish (version A): the plan as one summary row, the live Founding 100 count as a bar, then Apple's order of buttons
-  const sd = (ps && ps.d1) || {}, picks = (ps && (ps.picks || (ps.g && ps.g.picks))) || [], gi = OB_GOAL_IC[picks[0]] || ["spark", "#8E8E93"];
+  const sd = (ps && ps.d1) || {}, picks = (ps && (ps.picks || (ps.g && ps.g.picks))) || [], gi = OB_GOAL_IC[picks[0]] || ["spark", "stone"];
   const nd = (sd.days || []).length, sub = picks.slice(0, 2).map(v => (PICK_A.find(x => x[0] === v) || [, ""])[1]).filter(Boolean).concat(nd ? [nd + ' days a week' + (sd.lifts ? ', lift ' + sd.lifts : '')] : []).join(' · ');
   return '<div class="ob-dimmed" aria-hidden="true" inert>' + bg + '</div>' +
     '<div class="ob-sheet-back" aria-hidden="true"></div>' +
     '<form class="ob-sheet lg-glass" id="authform" novalidate role="dialog" aria-modal="true" aria-labelledby="obs-h"><span class="ob-grab" aria-hidden="true"></span>' +
     '<h2 id="obs-h">Save your plan</h2>' +
-    '<div class="ob-psum"><span class="ob-gic" style="background:' + gi[1] + '">' + ic(gi[0]) + '</span><div><b id="a-saveplan">' + esc(obPlanLine(prof || {})) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></div>' +
+    '<div class="ob-psum"><span class="ob-gic gk-' + gi[1] + '">' + ic(gi[0]) + '</span><div><b id="a-saveplan">' + esc(obPlanLine(prof || {})) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></div>' +
     obFoundBar() +
     '<div class="gsi">' + (capPlugin("MilesetAppleAuth") ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Sign up with Apple</span></button>' : '') +
     (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>Continue with Google</span></button>' : '') +

@@ -67,7 +67,11 @@ const rowText = (p, k) => p.evaluate(k => { const n = document.querySelector('[d
   t(an.length && Math.max(...an.map(a => a.end)) <= 1.2, "welcome: the animation is over within 1.2 seconds", String(Math.max(...an.map(a => a.end))));
   await tap(p, '.welcome [data-act="d1"]'); await wait(p, "#obg-h");
   const cols = await p.evaluate(() => [...document.querySelectorAll(".ob-list .ob-gic")].map(n => getComputedStyle(n).backgroundColor));
-  t(cols.length >= 6 && new Set(cols).size === cols.length, "goals: every goal has its own icon colour", cols.join(" | "));
+  // color key v3 (Dec 21): run, weight loss and HYROX red; strength Bone; ride, swim and tri rose; other Stone
+  const KEY = {run: "rgb(255, 77, 94)", strength: "rgb(246, 242, 235)", hyrox: "rgb(255, 77, 94)", bike: "rgb(255, 154, 165)", swim: "rgb(255, 154, 165)", tri: "rgb(255, 154, 165)", lose: "rgb(255, 77, 94)", other: "rgb(185, 179, 170)"};
+  const byGoal = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ob-list [data-act="gpick"]')].map(r => [r.dataset.v, getComputedStyle(r.querySelector(".ob-gic")).backgroundColor])));
+  const off = Object.entries(KEY).filter(([k, c]) => byGoal[k] && byGoal[k] !== c);
+  t(cols.length >= 6 && !off.length, "goals: icon tiles follow the color key (red, Bone, rose, Stone)", JSON.stringify(off));
   t(!cols.some(c => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return m[1] > m[0] + 40 && m[1] > m[2] + 40; }), "goals: no green icon (Matthew's no-green rule)");
   await tap(p, '.ob-list [data-act="gpick"][data-v="run"]');
   const chk = await p.evaluate(() => getComputedStyle(document.querySelector('.ob-row[aria-pressed="true"] .ob-chk')).backgroundColor);
