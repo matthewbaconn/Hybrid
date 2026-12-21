@@ -28,7 +28,7 @@ async function todayCard(tf, df, venue, wind){
   if (venue) await p.evaluate(v => { const e = document.querySelector('[data-act="venue"][data-v="' + v + '"]'); if (e) e.click(); }, venue), await p.waitForTimeout(500);
   const hs = await p.evaluate(() => { const h = document.querySelector(".hero .hs"); return h ? h.innerText.replace(/\s+/g, " ") : null; });   // the Today card
   // the Plan tab draws today's workout card in full (steps and note)
-  await p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await p.waitForTimeout(2500); await p.evaluate(() => { const e = document.querySelector(".sd.now"); if (e) e.click(); }); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await p.waitForTimeout(2500); await p.evaluate(() => { const e = document.querySelector(".sd.now, .pv6-sd.now"); if (e) { e.click(); const c = document.getElementById("d-" + e.dataset.date); if (c) c.click(); } }); await p.waitForTimeout(900);
   const r = await p.evaluate(() => ({note: [...document.querySelectorAll(".sess .fbnote")].map(x => x.innerText).join(" | "), steps: [...document.querySelectorAll(".sess .steps")].map(x => x.innerText.replace(/\s+/g, " ")).join(" || ")}));
   if (process.env.DBG) { console.log("HS", hs, "URL", await p.evaluate(() => document.body.innerText.slice(0, 300))); await p.screenshot({path: "/tmp/dbg.png"}); }
   r.stats = hs;
