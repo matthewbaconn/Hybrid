@@ -359,7 +359,10 @@ const PEAK_MAX = 150, RAMP = [.08, .10], CUT = .8;
 const isRun3 = p => !!p && RUN_GOALS.includes(p.goal);
 const v3On = p => isRun3(p) && (p.pv || 1) >= 3;
 const cycleOf = (p, C) => (p && +p.age >= 50) || C < 15 ? 3 : 4;   // newer runners and 50+: every 3rd week lighter; else every 4th
-const longFrac = mi => mi < 30 ? .35 : .3;
+// the long run's share of the week (Dec 21: a flat 30-35% left a zero-base marathon plan at a 4.5 mi longest run, and a 45 mi
+// marathon week at 13.5). Marathon/50K plans let it reach 40-45% at lower miles (as Higdon's and Pfitzinger's do: 20 mi in a
+// 40-55 mi week); half plans a little less; 5K/10K/fitness as before
+const longFrac = (mi, goal) => goal === "marathon" || goal === "50k" ? (mi < 25 ? .45 : mi < 45 ? .42 : .36) : goal === "half" ? (mi < 25 ? .4 : .33) : mi < 30 ? .35 : .3;
 const r1 = x => Math.round(x);
 function cleanShort(p){
   const out = {};
@@ -382,7 +385,7 @@ function volRun(C, peak, nR, cyc, r){
   const out = []; let hi = C;
   for (let i = 0; i < nR; i++){
     if (i > 0 && cyc && (i + 1) % cyc === 0){ out.push({mi: hi * CUT, cut: 1}); continue; }
-    if (i > 0) hi = Math.min(peak, Math.max(hi * (1 + r), hi < 15 ? hi + 1 : 0));
+    if (i > 0) hi = Math.min(peak, Math.max(hi * (1 + r), hi < 20 ? hi + 2 : 0));   // from a small base, +2 mi a week (Dec 21: +1 left a zero-base marathon plan at 11 mi a week)
     out.push({mi: hi, cut: 0});
   }
   return {out, top: hi};
@@ -516,7 +519,7 @@ function run3(o){
       let Lm;
       if (ph === "Taper") Lm = Math.max(3, half(peakL * [.75, .6, .5][Math.min(2, i - L.R - L.H)]));
       else if (light) Lm = Math.max(1.5, half(Math.min(prevL - 1, prevL * .85)));
-      else Lm = Math.min(i === 0 ? prevL : prevL + 1, lMax, Math.max(target < 6 ? 1.5 : 3, half(target * longFrac(target))));
+      else Lm = Math.min(i === 0 ? prevL : prevL + 1, lMax, Math.max(target < 6 ? 1.5 : 3, half(target * longFrac(target, goal))));
       const cap = capOf(longDay); if (cap) Lm = Math.min(Lm, cap);
       Lm = half(Lm); if (!light && ph !== "Taper"){ prevL = Lm; peakL = Math.max(peakL, Lm); }
       const fl = x => Math.floor(x * 2) / 2, finFor = f => Lm - f >= 2 ? f : fl(Lm / 2) >= 1 ? fl(Lm / 2) : 0;
