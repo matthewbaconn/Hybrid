@@ -333,33 +333,32 @@ html[data-theme="light"]{--a6-card:#FFFFFF;--a6-pill:#E6E0D6;--a6-sel:#090A0D;--
 #app .a6-ttl .tsub{order:-1;font:500 0.8125rem/1.125rem var(--f-body);color:var(--a6-lb)}
 #app .a6-ttl .sec-t{font:700 2.125rem/2.5rem var(--f-display);letter-spacing:-.6px;color:var(--a6-tx)}
 #app .a6-f{display:flex;flex-wrap:wrap;gap:8px;overflow-x:visible;scrollbar-width:none;margin-top:2px;padding-top:0;padding-bottom:0;-webkit-mask-image:none;mask-image:none}
-#app .a6-f button{flex:none;min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:var(--a6-pill);color:var(--a6-lb);font:600 0.875rem/1 var(--f-body);transition:transform .12s}
+#app .a6-f button{flex:none;min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:var(--a6-pill);color:var(--a6-lb);font:600 0.9375rem/1 var(--f-body);transition:transform .12s}
 #app .a6-f button[aria-pressed="true"]{background:var(--a6-sel);color:var(--a6-selt)}
 #app .a6-f button:active{transform:scale(.97)}
-#app .a6-list{display:grid;gap:10px}
-#app .a6{display:block;padding:0;margin:0;gap:0;border:0;border-radius:20px;background:var(--a6-card);box-shadow:none;overflow:hidden;cursor:pointer;color:var(--a6-tx);transition:transform .12s;-webkit-tap-highlight-color:transparent}
+#app .a6-list{display:grid;gap:12px}
+#app .a6{display:block;padding:0;margin:0;gap:0;border:0;border-radius:16px;background:var(--a6-card);box-shadow:none;overflow:hidden;cursor:pointer;color:var(--a6-tx);transition:transform .12s;-webkit-tap-highlight-color:transparent}
 #app .a6:active{transform:scale(.97)}
 #app .a6:focus-visible{outline:2px solid var(--a6-red);outline-offset:2px}
-#app .a6 .a6-h{display:flex;gap:10px;align-items:center;padding:14px 14px 0}
-#app .a6 .a6-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--a6-tc) 15%,transparent);color:var(--a6-tc)}
-#app .a6 .a6-ic.lift{background:color-mix(in srgb,var(--a6-tc) 8%,transparent)}
-#app .a6 .a6-ic .ic{width:18px;height:18px;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#app .a6 .a6-h{display:flex;gap:10px;align-items:center;padding:16px 16px 0}
+#app .a6 .a6-ic{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--a6-tc)}
+#app .a6 .a6-ic .ic{width:20px;height:20px;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #app .a6 .a6-ht{min-width:0;display:grid;gap:1px}
-#app .a6 .a6-ht h3{order:0;grid-column:auto;margin:0;padding:0;font:600 1rem/1.25rem var(--f-body);letter-spacing:-.2px;color:var(--a6-tx);overflow-wrap:anywhere}
+#app .a6 .a6-ht h3{order:0;grid-column:auto;margin:0;padding:0;font:600 1.0625rem/1.375rem var(--f-body);letter-spacing:-.2px;color:var(--a6-tx);overflow-wrap:anywhere}
 #app .a6 .a6-ht span{order:1;font:400 0.75rem/1rem var(--f-body);color:var(--a6-lb)}
-#app .a6 .a6-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr));gap:8px;padding:12px 14px 14px}
+#app .a6 .a6-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr));gap:8px;padding:12px 16px 16px}
 #app .a6 .a6-st div{min-width:0;container-type:inline-size}
 #app .a6 .a6-st span{display:block;font:400 0.6875rem/0.875rem var(--f-body);color:var(--a6-lb)}
 #app .a6 .a6-st b{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:2px;margin-top:3px;font:700 1.25rem/1.2 var(--f-num);font-size:min(1.25rem,27cqi);letter-spacing:-.3px;color:var(--a6-tx)}
 #app .a6 .a6-st small{font:500 0.75rem/1rem var(--f-body);letter-spacing:0;color:var(--a6-lb)}
-#app .a6 .a6-fast{margin:-6px 14px 12px;font:600 0.75rem/1rem var(--f-body);color:var(--a6-good)}
-#app .a6 .a6-fast i{font-style:normal;font-size:.625rem;margin-right:2px}
-#app .a6 .a6-lifts{list-style:none;margin:-4px 0 4px;padding:0 14px}
+#app .a6 .a6-fast{margin:-8px 16px 12px;font:600 0.75rem/1rem var(--f-body);color:var(--a6-good)}
+#app .a6 .a6-fast i{font-style:normal;margin-right:2px}
+#app .a6 .a6-lifts{list-style:none;margin:-4px 0 4px;padding:0 16px}
 #app .a6 .a6-lifts li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:40px;padding:6px 0}
 #app .a6 .a6-lifts li + li{border-top:.5px solid var(--a6-sep)}
-#app .a6 .a6-lifts b{flex:1;min-width:0;font:400 0.875rem/1.25rem var(--f-body);color:var(--a6-tx);overflow-wrap:anywhere}
+#app .a6 .a6-lifts b{flex:1;min-width:0;font:400 0.9375rem/1.25rem var(--f-body);color:var(--a6-tx);overflow-wrap:anywhere}
 #app .a6 .a6-lifts span{flex:0 1 auto;min-width:0;font:400 0.75rem/1rem var(--f-body);color:var(--a6-lb);text-align:right}
-#app .a6 .a6-lifts em{flex:none;font:700 0.625rem/1 var(--f-body);font-style:normal;padding:4px 6px;border-radius:6px;color:var(--a6-good);background:color-mix(in srgb,var(--a6-good) 14%,transparent)}
+#app .a6 .a6-lifts em{flex:none;font:600 0.6875rem/1 var(--f-body);font-style:normal;padding:4px 8px;border-radius:999px;color:var(--a6-tx);background:var(--a6-pill)}
 #app .a6 .a6-map{display:block;height:170px;margin:0;padding:0;border:0;border-radius:0;background:var(--a6-map);grid-column:auto}
 #app .a6 .a6-map .leaflet-container,#app .a6 .a6-map.leaflet-container{background:var(--a6-map)}
 #app .a6 .a6-map .leaflet-tile-pane{filter:var(--a6-tiles)}
@@ -371,9 +370,9 @@ html[data-theme="light"]{--a6-card:#FFFFFF;--a6-pill:#E6E0D6;--a6-sel:#090A0D;--
 /* Plan match card (shared by Save run and the workout's screen) */
 html:not([data-theme="light"]){--pmx-good:#30D158;--pmx-watch:#FFD60A;--pmx-alert:#FF6A3D;--pmx-sep:rgba(246,242,235,.08);--pmx-lb:#B9B3AA;--pmx-tx:#F6F2EB;--pmx-card:#14151A}
 html[data-theme="light"]{--pmx-good:#1E9E47;--pmx-watch:#A87C00;--pmx-alert:#D9481A;--pmx-sep:rgba(9,10,13,.08);--pmx-lb:#5E5952;--pmx-tx:#090A0D;--pmx-card:#FFFFFF}
-#app .pmx{display:block;padding:14px;border-radius:20px;background:var(--pmx-card);color:var(--pmx-tx)}
+#app .pmx{display:block;padding:16px;border-radius:16px;background:var(--pmx-card);color:var(--pmx-tx)}
 #app .pmx .pmx-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
-#app .pmx .pmx-h b{font:600 1rem/1.25rem var(--f-body)}
+#app .pmx .pmx-h b{font:600 1.0625rem/1.375rem var(--f-body)}
 #app .pmx ul{list-style:none;margin:8px 0 0;padding:0}
 #app .pmx li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:9px 0}
 #app .pmx li + li{border-top:.5px solid var(--pmx-sep)}
@@ -382,6 +381,8 @@ html[data-theme="light"]{--pmx-good:#1E9E47;--pmx-watch:#A87C00;--pmx-alert:#D94
 #app .pmx li b{font:600 0.9375rem/1.25rem var(--f-body)}
 #app .pmx p{margin:6px 0 0;font:400 0.8125rem/1.125rem var(--f-body);color:var(--pmx-lb)}
 #app .pmx .pmx-c{flex:none;font:600 0.75rem/1 var(--f-body);font-style:normal;padding:5px 8px;border-radius:999px;white-space:nowrap}
+#app .pmx .pmx-v{flex:none;font:600 0.8125rem/1 var(--f-body);font-style:normal;color:var(--pmx-lb);white-space:nowrap}
+#app .pmx .pmx-v.good{color:var(--pmx-good)}#app .pmx .pmx-v.watch{color:var(--pmx-watch)}#app .pmx .pmx-v.alert{color:var(--pmx-alert)}
 #app .pmx .pmx-c.good{color:var(--pmx-good);background:color-mix(in srgb,var(--pmx-good) 14%,transparent)}
 #app .pmx .pmx-c.watch{color:var(--pmx-watch);background:color-mix(in srgb,var(--pmx-watch) 14%,transparent)}
 #app .pmx .pmx-c.alert{color:var(--pmx-alert);background:color-mix(in srgb,var(--pmx-alert) 14%,transparent)}
@@ -4538,7 +4539,7 @@ function planMatchHtml(a){
   const pm = planMatch(a); if (!pm) return '';
   const all = pm.n === pm.m;
   return '<section class="card pmx"><div class="pmx-h"><b>Plan match</b><span class="pmx-c ' + (all ? 'good' : 'watch') + '">' + (all ? '✓ ' : '! ') + pm.n + ' of ' + pm.m + ' on plan</span></div>' +
-    '<ul>' + pm.rows.map(r => '<li><div><span>' + r.k + '</span>' + (r.v ? '<b>' + r.v + '</b>' : '') + '</div><em class="pmx-c ' + r.tone + '">' + r.chip + '</em></li>').join("") + '</ul>' +
+    '<ul>' + pm.rows.map(r => '<li><div><span>' + r.k + '</span>' + (r.v ? '<b>' + r.v + '</b>' : '') + '</div><em class="pmx-v ' + r.tone + '">' + r.chip + '</em></li>').join("") + '</ul>' +
     '<p>' + esc(pm.line) + '</p></section>';
 }
 function actChips(a){
