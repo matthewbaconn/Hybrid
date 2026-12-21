@@ -2589,20 +2589,32 @@ async function iosBetaCardUrl(env){
   return iosBetaUrl(env);
 }
 /* ---------- weekly member update: mail/outbox.json in the repo (served by GitHub Pages) is sent once, after send_after ---------- */
+/* Is Mileset really in the App Store? (Matthew, Dec 21, 2026: the Jan 1 App Store email waits until it is.) Asks Apple's public
+   lookup for our own bundle id. A pre-order (a release date still ahead), another app, an error or no answer all count as no. */
+async function inAppStore(env){
+  const id = env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID;
+  try {
+    const r = await fetch((env.APP_LOOKUP_URL || "https://itunes.apple.com/lookup") + "?country=us&bundleId=" + encodeURIComponent(id) + "&t=" + Math.floor(Date.now() / 600e3), {cf: {cacheTtl: 0}, signal: AbortSignal.timeout(10000)});
+    if (!r.ok) return false;
+    return ((await r.json()).results || []).some(a => a && a.bundleId === id && Date.parse(a.releaseDate) <= Date.now() && /^https:\/\/apps\.apple\.com\//.test(a.trackViewUrl || ""));
+  } catch(e){ return false; }
+}
 async function outbox(env){
   if (!env.RESEND_API_KEY) return;
   const r = await fetch((env.OUTBOX_URL || PAGES + "/mail/outbox.json") + "?t=" + Math.floor(Date.now() / 600e3), {cf: {cacheTtl: 0}}).catch(() => null);
   if (!r || !r.ok) return;
   let m; try { m = await r.json(); } catch(e){ return; }
-  const id = String(m.id || ""), subject = String(m.subject || "").trim().slice(0, 120), after = Date.parse(m.send_after || "");
+  const id = String(m.id || ""), subject = String(m.subject || "").trim().slice(0, 120), after = Date.parse((m.requires === "app_store" ? m.send_after_live : m.send_after) || "");   // send_after_live: a Worker that doesn't know "app_store" yet finds no send_after, so it can't send early
   let message = String(m.message || "").trim().slice(0, 8000);
   if (!/^[a-z0-9-]{4,60}$/.test(id) || !subject || message.length < 20 || !(after <= Date.now()) || after < Date.now() - (m.requires ? 30 : 7) * 864e5) return;   // an email waiting on a link (below) keeps 30 days, since Apple's review can run long
+  if (m.requires && !["ios_beta_url", "app_store"].includes(m.requires)) return;   // a condition this code doesn't know: hold it
   // Dec 11: an email that needs the iPhone beta link waits (unsent, unclaimed) until the link is saved, then carries it.
   if (m.requires === "ios_beta_url"){ const b = await iosBetaUrl(env); if (!b) return; message = message.replace(/\{ios_beta_url\}/g, b); }
   else if (/\{ios_beta_url\}/.test(message)) return;
   // The weekly email belongs to weeklyAuto (below) unless WEEKLY_AUTO="0": a "<date>-weekly" outbox file would go out
   // first under the same id, a version Matthew never saw, and his cancel link couldn't stop it. One-off ids still send.
   if (/-weekly$/.test(id) && env.WEEKLY_AUTO !== "0") return;
+  if (m.requires === "app_store" && (await env.DB.prepare("SELECT id FROM mail_sent WHERE id = ?").bind(id).first() || !await inAppStore(env))) return;   // sent already, or not in the store yet: checked again next run
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO mail_sent (id, sent_at) VALUES (?, ?)").bind(id, now()).run();
   if (!claim.meta.changes) return;   // already sent
   // skip_domains (Dec 11): domains that are only ever test accounts (e.g. "t.test") are left out of this send.

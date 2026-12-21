@@ -11596,7 +11596,7 @@ function whatsNew(force){
   if (!force && !seen){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} return; }
   if (!force && !trainedYet()) return;   // day one (Dec 7): no What's new pop-up before the first workout; it waits, unseen
   wnPill(false);
-  const list = NEWS.filter(x => !(Date.now() >= Date.parse("2027-01-02T05:00:00Z") && /Founding 100/.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
+  const list = NEWS.filter(x => !(Date.now() >= Date.parse("2027-01-01T05:00:00Z") && /Founding 100/.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";

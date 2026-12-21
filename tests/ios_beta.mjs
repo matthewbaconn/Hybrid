@@ -32,10 +32,11 @@ fs.copyFileSync(path.join(root, "units.js"), path.join(tmp, "units.js"));   // t
 const worker = (await import(path.join(tmp, "api", "worker.js"))).default;
 
 // fake Resend + the outbox file, on one local server
-let outboxFile = null; const sent = [];
+let outboxFile = null, lookup = null, asked = ""; const sent = [];
 const srv = http.createServer((req, res) => {
   let body = ""; req.on("data", c => body += c); req.on("end", () => {
     if (req.url.startsWith("/outbox.json")){ res.writeHead(outboxFile ? 200 : 404, {"content-type": "application/json"}); return res.end(outboxFile ? JSON.stringify(outboxFile) : ""); }
+    if (req.url.startsWith("/lookup")){ asked = req.url; res.writeHead(lookup ? 200 : 500, {"content-type": "text/javascript"}); return res.end(lookup ? JSON.stringify(lookup) : ""); }
     if (req.url.startsWith("/emails")){ const j = JSON.parse(body || "null"); for (const m of [].concat(j)) if (!(m && m.headers && m.headers["X-Mileset-Copy"])) sent.push(m); res.writeHead(200, {"content-type": "application/json"}); return res.end(JSON.stringify({data: []})); }   // Dec 7: sent copies are tested in tests/sent_copy.mjs
     res.writeHead(404); res.end();
   });
@@ -60,7 +61,7 @@ function freshDb(){
   return db;
 }
 async function runCron(db){
-  const env = {DB: d1(db), RESEND_API_KEY: "test", RESEND_URL: base + "/emails", OUTBOX_URL: base + "/outbox.json", NEWS_URL: base + "/none", WEEKLY_AUTO: "0"};
+  const env = {DB: d1(db), RESEND_API_KEY: "test", RESEND_URL: base + "/emails", OUTBOX_URL: base + "/outbox.json", APP_LOOKUP_URL: base + "/lookup", NEWS_URL: base + "/none", WEEKLY_AUTO: "0"};
   const wait = []; await worker.scheduled({cron: "*/15 * * * *", scheduledTime: Date.now()}, env, {waitUntil: p => wait.push(p)});
   await Promise.allSettled(wait);
 }
@@ -97,6 +98,22 @@ const setLink = (db, v) => db.prepare("INSERT INTO app_config (key, value, updat
 { const db = freshDb(); sent.length = 0; outboxFile = {id: "2026-12-11-oops", subject: "x", send_after: past, message: msg};
   await runCron(db);
   t(sent.length === 0, "a message with {ios_beta_url} but no requires is held, never sent raw");
+}
+// 4b. "requires": "app_store" (Dec 21): the real Jan 1 file waits until Apple lists the app, then goes once
+{ const db = freshDb(), real = JSON.parse(fs.readFileSync(path.join(root, "mail", "outbox.json"), "utf8")), ID = "com.milesetapp.app";
+  const app = o => ({resultCount: 1, results: [{bundleId: ID, releaseDate: past, trackViewUrl: "https://apps.apple.com/us/app/mileset/id1234567890", ...o}]});
+  t(real.requires === "app_store" && !real.send_after && real.send_after_live === "2027-01-01T14:00:00Z", "the App Store email has no plain send time, so today's live server can't send it either");
+  t(!/if you joined before Jan 1, you're a Founding/i.test(real.message) && /one of the first 100/.test(real.message) && !/Wahoo/.test(real.message), "it only calls the first 100 Founding members, and doesn't mention Wahoo");
+  const go = async (l, extra) => { lookup = l; sent.length = 0; asked = ""; outboxFile = {...real, send_after_live: past, ...extra}; await runCron(db); return sent.length; };
+  t(await go({resultCount: 0, results: []}) === 0 && /bundleId=com\.milesetapp\.app/.test(asked), "not in the App Store: held, and it asked about our app");
+  t(await go(null) === 0, "Apple doesn't answer: held");
+  t(await go(app({releaseDate: "2099-01-01T08:00:00Z"})) === 0, "a pre-order: held");
+  t(await go(app({bundleId: "com.other.app"})) === 0, "someone else's app: held");
+  t(!db.prepare("SELECT id FROM mail_sent WHERE id = ?").get(real.id), "held means not used up: it can still go later");
+  t(await go(app(), {send_after_live: "2099-01-01T14:00:00Z"}) === 0 && !asked, "live early: still waits for its time, without asking Apple");
+  t(await go(app(), {requires: "something_new"}) === 0 && await go(app(), {requires: "something_new", send_after: past}) === 0, "a condition the server doesn't know: held");
+  t(await go(app()) > 0 && sent.every(m => /Mileset is now on the App Store/.test(m.text)), "in the App Store: it goes out");
+  t(await go(app()) === 0 && !asked, "and never twice");
 }
 // 5. /api/me carries the link only when valid
 { const db = freshDb();

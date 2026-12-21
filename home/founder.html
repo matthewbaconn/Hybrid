@@ -520,7 +520,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 })();
 </script>
 <a class="stk" id="stk" href="/get-the-app" data-src="sticky" aria-hidden="true" tabindex="-1"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span><small class="l-free">Join now, never pay</small></a>
-<script>/* From Jan 2, 2027 (launch day over, New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
-if (Date.now() >= Date.parse("2027-01-02T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|2|jan2)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

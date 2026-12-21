@@ -1,25 +1,25 @@
 /* What the website says from launch day on. Nothing here runs, or is even downloaded, before Jan 1, 2027 (New York time). Two parts:
-   1. AFTER LAUNCH DAY, on its own: from Jan 2, 2027 00:00 New York time no page shows the Founding 100 any more (Dec 21, 2026). Only
-      the advertising goes: members who have a spot keep it, and the terms and support pages still say so.
+   1. BY DATE, on its own: from Jan 1, 2027 00:00 New York time, when the offer closes, no page shows the Founding 100 any more
+      (Matthew, Dec 21, 2026). Only the advertising goes: members who have a spot keep it, and the terms and support pages still say so.
    2. THE APP STORE SWAP of the homepage and /get-the-app, from Jan 1 (wording approved Dec 10, 2026). SWITCHED OFF. To switch it on
       once Apple has approved the app: put the real address in APP_STORE and set ON to true, in one PR. It needs both, and the date.
-   Preview on localhost only: ?launch=1 (launch day, swap on), ?launch=jan2 (after it, swap off), ?launch=2 (after it, swap on).
+   Preview on localhost only: ?launch=jan1 (part 1) or ?launch=1 (both).
    Tests: tests/launch_swap.mjs.
    The homepage and /get-the-app load this just before they are first shown, so nobody sees the old words flash by; other pages load it last.
    Prices and the free plan's list are the app's own (index.html, terms, support): change them there and here together. */
 (function(){
   var ON = false;
   var APP_STORE = "";                                     // e.g. https://apps.apple.com/us/app/mileset/id0000000000
-  var START = Date.parse("2027-01-01T05:00:00Z"), AFTER = Date.parse("2027-01-02T05:00:00Z");
-  var pv = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? (/[?&]launch=(1|2|jan2)\b/.exec(location.search) || [])[1] : "";
+  var START = Date.parse("2027-01-01T05:00:00Z");
+  var pv = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? (/[?&]launch=(1|jan1)\b/.exec(location.search) || [])[1] : "";
   if (!pv && Date.now() < START) return;
-  var real = /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^\/]+\/id\d{6,}$/.test(APP_STORE), over = pv ? pv !== "1" : Date.now() >= AFTER, swap = pv === "1" || pv === "2" || (!pv && ON && real);
+  var real = /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^\/]+\/id\d{6,}$/.test(APP_STORE), swap = pv === "1" || (!pv && ON && real);
   var d = document, $ = function(q, r){ return (r || d).querySelector(q); };
   var ready = function(f){ if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", f); else f(); };
   var FREE = "Training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week.";
   var FAQ = "There's a free plan: training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week. Mileset Pro is $12.99 a month or $79.99 a year, with 7 days free.";
 
-  /* ---- 1. after launch day ---- */
+  /* ---- 1. by date ---- */
   var WORDS = [
     ["The first 100 members before Jan 1, 2027 get it free for life.", "It's free to start."],
     ["The first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.", FAQ],
@@ -46,7 +46,7 @@
     var fs = $("#fspots"); if (fs){ fs.removeAttribute("id"); fs.textContent = "Free to start"; $("b", fs.parentNode).textContent = "Your plan"; }   // comparison pages: the live count would say "All spots taken"
     [].forEach.call(d.querySelectorAll("h2"), function(h){ if (h.textContent === "Founding 100") h.textContent = "Start together"; });              // /train-together
   }
-  if (over){ dropOffer(); ready(dropOffer); }
+  dropOffer(); ready(dropOffer);
   if (!swap) return;
 
   /* ---- 2. the App Store swap ---- */
@@ -66,7 +66,6 @@
     ".price .pc{padding:clamp(22px,2.8vw,34px);border-radius:26px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}[data-theme=light] .price .pc{background:var(--raise)}" +
     ".price h3{margin-bottom:14px}.price .amt{font:500 clamp(30px,3.2vw,42px)/1.1 var(--num);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.price .amt small{font:400 17px/1.4 var(--sans);letter-spacing:0;color:var(--muted)}" +
     ".price .pc p:not(.amt){margin-top:12px;color:var(--muted);font-size:17px}" +
-    ".price .fm{margin:24px auto 0;max-width:34em;text-align:center;color:var(--muted);font-size:15px}" +
     "@media (max-width:700px){.price .two{grid-template-columns:1fr}}";
 
   // homepage: first screen
@@ -83,8 +82,7 @@
     var h = $("#how3-h"); h.classList.add("tight"); h.insertAdjacentElement("afterend", make('<p class="what">Mileset is one app for your training plan, strength work and food tracking.</p>'));
     $(".final").insertAdjacentElement("beforebegin", make('<section class="price" id="pricing" aria-labelledby="price-h"><div class="in"><h2 id="price-h">Pricing</h2><div class="two">' +
       '<div class="pc"><h3>Free</h3><p class="amt">$0</p><p>' + FREE + '</p></div>' +
-      '<div class="pc"><h3>Mileset Pro</h3><p class="amt">$12.99 <small>a month</small></p><p>Or $79.99 a year (save 48%). 7 days free.</p></div></div>' +
-      (over ? '' : '<p class="fm">Founding members: everything free for life. That\'s the first 100 qualifying members who joined before January 1.</p>') + '</div></section>'));
+      '<div class="pc"><h3>Mileset Pro</h3><p class="amt">$12.99 <small>a month</small></p><p>Or $79.99 a year (save 48%). 7 days free.</p></div></div></div></section>'));
     var fc = $(".final .ctas"); fc.textContent = ""; fc.appendChild(make(badge("final-appstore")));
   }
   ready(function(){ text("#stk", "Get the app"); });   // the phone button at the bottom comes after this script in the page

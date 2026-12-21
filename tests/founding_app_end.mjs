@@ -1,6 +1,6 @@
 // The Founding 100 in the app around launch day. The offer closes at the start of Jan 1, 2027 (New York time): from then no screen offers a
-// spot, even one left open overnight with a count already loaded. What's new keeps its old Founding entry through launch day and drops it
-// on Jan 2. A Founding member's own badge never changes. API mocked, no real account.   node tests/founding_app_end.mjs   (SHOTS=<dir>)
+// spot, even one left open overnight with a count already loaded. What's new drops its
+// old Founding entry at the same moment. A Founding member's own badge never changes. API mocked, no real account.   node tests/founding_app_end.mjs   (SHOTS=<dir>)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -35,7 +35,7 @@ try {
     const p = await open(at, true); await p.waitForTimeout(500); await p.locator('[aria-label*="rofile"]:visible').first().click(); await p.waitForSelector('.pfs [data-act="wnopen"]');
     t(/Founding Member #12/i.test(await p.textContent("body")), name + ": the member's Founding badge is there"); await shot(p, "app-badge-" + name);
     await p.locator('[data-act="wnopen"]').first().click(); await p.waitForSelector(".wnew"); const wn = await p.innerText(".wnew"), has = /Founding 100/.test(wn);
-    t(has === (at !== JAN2) && /Lift history by month/.test(wn), name + ": What's new " + (at === JAN2 ? "drops the Founding entry, keeps the rest" : "still has the Founding entry"));
+    t(has === (at === DEC) && /Lift history by month/.test(wn), name + ": What's new " + (at !== DEC ? "drops the Founding entry, keeps the rest" : "still has the Founding entry"));
     if (has) await p.locator(".wnew .wn", {hasText: "Founding 100"}).first().scrollIntoViewIfNeeded(); else await p.locator(".wnew .wn", {hasText: "Lift history by month"}).scrollIntoViewIfNeeded();
     await shot(p, "app-whatsnew-" + name); await p.context().close();
   }
