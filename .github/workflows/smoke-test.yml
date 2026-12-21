@@ -27,7 +27,7 @@ jobs:
           email="test-$(date +%s)-$RANDOM@example.com"
           TOKEN=""
           [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/api/signup" -H "Origin: $ORIGIN" -H "Content-Type: application/json" -d "{\"email\":\"no-agree-$RANDOM@example.com\",\"password\":\"smoke-test-123\"}")" = 400 ] || { echo "::error::sign-up without agreeing to the terms was accepted"; exit 1; }
-          r=$(call POST /api/signup "{\"email\":\"$email\",\"password\":\"Smoke-test-123!\",\"name\":\"Test\",\"agree\":true}")
+          r=$(call POST /api/signup "{\"email\":\"$email\",\"password\":\"smoke-test-123\",\"name\":\"Test\",\"agree\":true}")
           TOKEN=$(echo "$r" | jq -r .token); [ "$TOKEN" != "null" ] || { echo "::error::signup failed: $r"; exit 1; }
           echo "signup ok"
           r=$(call POST /api/food/analyze '{"text":"3 scrambled eggs and 2 slices of whole wheat toast"}')
@@ -66,8 +66,8 @@ jobs:
           echo "Apple Health link works (weight, sleep, resting HR, HRV, steps)"
           call PUT /api/account '{"name":"Smoke Two"}' | jq -e '.user.name == "Smoke Two"' > /dev/null || { echo "::error::name change failed"; exit 1; }
           [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/api/account/password" -H "Origin: $ORIGIN" -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d '{"current":"wrong-pass","next":"another-pass-1"}')" = 400 ] || { echo "::error::wrong current password was accepted"; exit 1; }
-          call POST /api/account/password '{"current":"Smoke-test-123!","next":"Smoke-test-456!"}' | jq -e .ok > /dev/null || { echo "::error::password change failed"; exit 1; }
-          call POST /api/account/password '{"current":"Smoke-test-456!","next":"Smoke-test-123!"}' | jq -e .ok > /dev/null || { echo "::error::password change back failed"; exit 1; }
+          call POST /api/account/password '{"current":"smoke-test-123","next":"smoke-test-456"}' | jq -e .ok > /dev/null || { echo "::error::password change failed"; exit 1; }
+          call POST /api/account/password '{"current":"smoke-test-456","next":"smoke-test-123"}' | jq -e .ok > /dev/null || { echo "::error::password change back failed"; exit 1; }
           echo "name and password changes work"
           call POST /api/report '{"text":"Nightly test report. Please ignore.","screen":"today"}' | jq -e .ok > /dev/null || { echo "::error::problem report failed"; exit 1; }
           echo "problem report saved"

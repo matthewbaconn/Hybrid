@@ -39,7 +39,7 @@ const call = async (method, path, tok) => { const r = await fetch(API + path, {m
 try {
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const t0 = Date.now();
-  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email, password: "Members-page-123!", name, agree: true})}); return (await r.json()).token; };
+  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email, password: "members-page-123", name, agree: true})}); return (await r.json()).token; };
   const owner = await signup("owner-" + t0 + "@mp.test", "Owner");   // oldest real account = the owner
   const full = await signup("full-" + t0 + "@mp.test", "Full");
   await signup("bare-" + t0 + "@mp.test", "Bare");

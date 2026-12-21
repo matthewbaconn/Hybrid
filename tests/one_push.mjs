@@ -48,7 +48,7 @@ const iso = d => d.toISOString().slice(0, 10), addDays = (s, n) => { const d = n
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const token = (await (await call(null, "POST", "/api/signup", {email: OWNER, password: "One-push-test-123!", name: "One Push", agree: true, adult: true})).json()).token;
+  const token = (await (await call(null, "POST", "/api/signup", {email: OWNER, password: "one-push-test-123", name: "One Push", agree: true, adult: true})).json()).token;
   ok(!!token, "signed up a throwaway local member");
   const today = iso(new Date()), dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, monday = addDays(today, -dow), far = Math.floor(Date.now() / 1000) + 86400;
   await call(token, "PUT", "/api/settings", {tz: "UTC"});
@@ -170,7 +170,7 @@ try {
   const empty = await rename(token, sid, "   ");
   ok(empty.status === 200 && empty.j.name === "Evening Run" && empty.j.src_name === null, "rename: an empty name puts the original back");
   ok((await rename(token, sid, 12345)).status === 400 && (await rename(token, sid, {a: 1})).status === 400, "rename: a name that is not text is refused");
-  const otherTok = (await (await call(null, "POST", "/api/signup", {email: "onep-" + Date.now() + "@example.com", password: "One-push-test-123!", name: "Other", agree: true, adult: true})).json()).token;
+  const otherTok = (await (await call(null, "POST", "/api/signup", {email: "onep-" + Date.now() + "@example.com", password: "one-push-test-123", name: "Other", agree: true, adult: true})).json()).token;
   const oid = sql("SELECT id FROM users WHERE email LIKE 'onep-%'")[0].id;
   sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, created) VALUES ('aaaaaaaaaaaaaaaaaaaa', '${oid}', 'manual', NULL, '${today}', 'run', 'Their run', 3, 30, '${new Date().toISOString()}')`);
   const theirs = await rename(token, "aaaaaaaaaaaaaaaaaaaa", "Mine now");

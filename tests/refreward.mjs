@@ -28,7 +28,7 @@ const call = async (method, path, tok, body) => { const r = await fetch(API + pa
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const t0 = Date.now();
-  const signup = async (email, name, ref) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email, password: "Ref-reward-123!", name, agree: true, ref})}); return (await r.json()).token; };
+  const signup = async (email, name, ref) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email, password: "ref-reward-123", name, agree: true, ref})}); return (await r.json()).token; };
   const owner = await signup("owner-" + t0 + "@rr.test", "Owner");   // oldest real account = the owner
   const member = await signup("member-" + t0 + "@rr.test", "Member");
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
@@ -67,7 +67,7 @@ try {
   sql(`DELETE FROM plan_reviews WHERE user_id = '${id.Member}';`);
   ok(sql("SELECT COUNT(*) AS n FROM profiles")[0].n === 3, "member data unchanged");
 
-  const del = await fetch(API + "/api/account", {method: "DELETE", headers: {...H, Authorization: "Bearer " + owner}, body: JSON.stringify({password: "Ref-reward-123!"})});
+  const del = await fetch(API + "/api/account", {method: "DELETE", headers: {...H, Authorization: "Bearer " + owner}, body: JSON.stringify({password: "ref-reward-123"})});
   ok(del.ok && sql("SELECT COUNT(*) AS n FROM plan_reviews")[0].n === 0, "deleting the account removes the request (" + del.status + ")");
 } catch(e){ ok(false, "test crashed: " + (e && e.message)); }
 stop();

@@ -40,7 +40,7 @@ const ALLOWED = new Set(["move", "change", "open"]);
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data, raw) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: raw !== undefined ? raw : data ? JSON.stringify(data) : undefined});
-  const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "Ask-stress-test-123!", name: "Stress Test", agree: true, adult: true})).json()).token;
+  const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "ask-stress-test-123", name: "Stress Test", agree: true, adult: true})).json()).token;
   const owner = await signup(OWNER), member = await signup("member-" + Date.now() + "@example.com");
   // Dec 7: three more throwaway accounts that take turns with the owner in parts 1 and 2 (see pace() below)
   const PACERS = [1, 2, 3].map(n => "pacer" + n + "-" + Date.now() + "@example.com"), pacers = [];
