@@ -7,8 +7,8 @@
 //   4 an empty first week: 0.0 done, no ramp, no last-week bar
 //   5 tap a day: its sheet (Mark as done updates it in place); press and hold: Move, Skip, time off; arrows change the week
 //   6 "Your block": one bar per week, this week outlined in red, Now, Biggest week, Taper starts; hidden for a plan with no race
-//   7 layout: 320, 393 and 430 wide, text 1x and 1.35x, dark and light: no sideways scroll, no text cut off or off screen,
-//     nothing under the coach bar at the end of the page
+//   7 layout: 320, 393 and 430 wide, text 1x, 1.35x and 1.75x (largest), dark and light: no sideways scroll, no text cut off or off screen,
+//     nothing under the coach bar at the end of the page; the week strip's dates fit their circles and never touch
 // Run: node tests/plan_v6.mjs   (CHROME=<path> to use another Chrome; SHOTS=<dir> for pictures)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -165,7 +165,7 @@ for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! 50% vs las
   await ctx.close(); }
 
 // 7 layout, dark and light
-for (const theme of ["dark", "light"]) for (const w of [320, 393, 430]) for (const scale of [1, 1.35]){
+for (const theme of ["dark", "light"]) for (const w of [320, 393, 430]) for (const scale of [1, 1.35, 1.75]){
   const {ctx, p, errs} = await open({w, h: w === 320 ? 568 : 852, theme, scale});
   const bad = await p.evaluate(() => {
     const out = [], W = innerWidth;
@@ -178,6 +178,11 @@ for (const theme of ["dark", "light"]) for (const w of [320, 393, 430]) for (con
       const c = e.closest(".pv6-wk, .pv6-day"); if (c){ const cr = c.getBoundingClientRect(); if (r.right > cr.right + 1 || r.left < cr.left - 1) out.push("out of its card: " + e.className + " " + e.textContent.trim().slice(0, 30)); }
       if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== "visible") out.push("cut off: " + e.className + " " + e.textContent.trim().slice(0, 30));
     }
+    // the week strip's dates (iPhone SE at the largest text, Dec 21): each date fits inside its circle and two dates never touch
+    const tr = document.querySelector(".strip-track"), cur = tr ? tr.children[+tr.dataset.at] : document.querySelector(".pv6-strip");
+    const nums = cur ? [...cur.querySelectorAll(".pv6-sd b")].map(b => { const g = document.createRange(); g.selectNodeContents(b); return {t: g.getBoundingClientRect(), c: b.getBoundingClientRect(), s: b.textContent.trim()}; }) : [];
+    nums.forEach((n, i) => { if (n.t.width > n.c.width - 6) out.push("date " + n.s + " fills its circle: " + Math.round(n.t.width) + " of " + Math.round(n.c.width));
+      if (i && n.t.left - nums[i - 1].t.right < 6) out.push("dates " + nums[i - 1].s + " and " + n.s + " touch: " + Math.round(n.t.left - nums[i - 1].t.right) + "px apart"); });
     return out; });
   await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(400);
   const under = await p.evaluate(() => { const ab = document.querySelector(".askbar:not([hidden])"), tb = document.querySelector("#tabbar, .tabbar"); const top = Math.min(ab && ab.getBoundingClientRect().height ? ab.getBoundingClientRect().top : innerHeight, tb ? tb.getBoundingClientRect().top : innerHeight);
