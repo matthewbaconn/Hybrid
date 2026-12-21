@@ -6215,12 +6215,14 @@ async function addFood0(meal, items){
 }
 function fuelCard(f, extra){
   const e = eaten(TODAY), left = f.cal - e.cal, pc = (a, b) => b ? Math.min(100, a / b * 100) : 0;
+  // the target can already include food for today's training or a carb load (Dec 21): say so, and only call "more" what logging still adds
+  const load = f.load === "load", inn = f.cal - f.base - (f.logged ? f.train : 0), more = Math.max(0, f.base + f.planned - f.cal), sum = inn > 10;
   const mac = (k, a, b, c) => '<div class="mac" style="--mc:var(--' + c + ')"><span>' + k + '</span><b>' + a + '<small> / ' + b + ' g</small></b><div class="bar"><i style="width:' + pc(a, b) + '%"></i></div></div>';
   return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Fuel today</span><span class="r">' + (f.brk ? 'Diet break' : f.cut ? f.deficit + ' cal deficit' : f.gain ? '+' + f.surplus + ' cal to build' : 'Maintenance') + '</span></div>' +
     '<div class="left"><div class="big"><b class="' + (left < 0 ? 'over' : '') + '">' + comma(Math.abs(left)) + '</b><span>' + (left < 0 ? 'calories over' : 'calories left') + '</span></div>' +
     '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
     '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
-    '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
+    '<p class="sub">' + (sum ? 'Base ' + comma(f.base) + (f.logged ? ' + training ' + comma(f.train) : '') + ' + ' + comma(inn) + (load ? ' to carb load' : f.logged || !f.planned ? ' in carbs for the day' : ' for today\'s training') + ' = ' + comma(f.cal) + '.' + (!f.logged && more > 10 ? ' Logging it adds about +' + comma(more) + ' more.' : '') + (load ? ' ' + escU(f.loadWhy) : '') : f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. ' + esc(String(f.daily || "").replace(/^./, c => c.toUpperCase())) + ', you burn about ' + comma(f.maint) + ' calories a day before workouts.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
       (f.dynamicLocked ? milesetLock("fuel", "Dynamic food targets", "Targets scale up on long runs & lift days and ease on rest days.") : '') + (extra || '') +
@@ -6269,10 +6271,11 @@ function foodDayWord(date){ const k = daysBetween(date, TODAY); return k === 0 ?
 // grows once the workout is logged or synced, so before that the line says so ("Easy run day · +900 cal once it's done"), after it "added"
 function foodTrainLine(date){
   const day = dayOf(date); if (!day) return null;
-  const f = fuelFor(plan.profile, day, date), add = f.logged ? f.train : f.planned, names = [...new Set(day.sessions.map(s => TYPE[s.type] || "Workout"))];
+  const f = fuelFor(plan.profile, day, date), inn = f.cal - f.base - (f.logged ? f.train : 0), add = f.logged ? f.train : Math.max(0, f.planned - Math.max(0, inn)), names = [...new Set(day.sessions.map(s => TYPE[s.type] || "Workout"))];
+  if (f.load === "load" && inn > 10) return {t: "Carb-load day · +" + comma(inn) + " cal before your race", ic: "run"};
   if (!names.length && !f.logged) return {t: "Rest day · base target, no training added", ic: "moon"};
   const lead = names.length ? names.join(" + ") + " day" : "Workout logged";
-  return {t: lead + (add > 0 ? " · +" + comma(add) + " cal " + (f.logged ? "added" : "once it's done") : " · no change to your target"), ic: "run"};
+  return {t: lead + (add > 0 ? " · +" + comma(add) + " cal " + (f.logged ? "added" : "once it's done") : inn > 10 ? " · already in your target" : " · no change to your target"), ic: "run"};
 }
 function recentFoods(){
   const seen = new Set(), out = [];

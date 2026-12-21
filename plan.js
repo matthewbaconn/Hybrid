@@ -1777,10 +1777,11 @@ function fuel(plan, weights, acts, date){
     const rd = dayOf(plan, addDays(date, k));
     if (!rd || !rd.sessions.some(s => s.type === "race" && !s.skipped && ((s.mi || 0) >= 26 || (s.multi && s.min >= 210)))) continue;
     const rf = raceFuel(p, 0); loadLb = Math.max(loadLb, rf.load[k - 1]); loadCap = Math.max(rf.cap, W * CARB_LOAD.long); load = "load";
-    loadWhy = "Carb load: race " + (k === 1 ? "tomorrow" : "in " + k + " days") + ". Eat more rice, pasta, bread and fruit, and less fat and fiber." + (df.d > 0 ? " Your calorie cut stays on." : ""); break;
+    loadWhy = "Carb load: race " + (k === 1 ? "tomorrow" : "in " + k + " days") + ". Eat more rice, pasta, bread and fruit, and less fat and fiber." + (df.d > 0 ? " Your calorie cut is paused until race day." : ""); break;
   }
+  const paused = load === "load" && df.d > 0;   // the one exception to "keep the cut every day": a load can't fit inside a cut (Dec 21)
   const big = load === "hard" || load === "long" || load === "huge" || load === "load";
-  const def = hard || (now21 && big) ? Math.min(df.d, 250) : df.d, cutting = df.d > 0, sur = sf.s, gaining = sur > 0;
+  const def = paused ? 0 : hard || (now21 && big) ? Math.min(df.d, 250) : df.d, cutting = df.d > 0 && !paused, sur = sf.s, gaining = sur > 0;
   // maintenance: resting burn x daily activity when height and age are known, otherwise ~13 cal per lb
   const bmr = bmrOf(p, W), maint = bmr ? bmr * (DAILY[p.daily] || DAILY.some)[0] : W * 13;
   // safety floor: never under resting burn (or ~10.5 cal/lb), and a cutting target never under 1,500 (or maintenance, if that's lower)
@@ -1797,7 +1798,7 @@ function fuel(plan, weights, acts, date){
   if (load){ const fl = r5(Math.min(W * loadLb, loadCap)); if (carb < fl){
     if (cutting){ fat = r5(Math.max(45, W * .25, Math.min(fat, (cal - pro * 4 - fl * 4) / 9))); carb = r5(Math.max(100, Math.min(fl, (cal - pro * 4 - fat * 9) / 4))); }
     else { carb = fl; cal = Math.round((pro * 4 + fat * 9 + carb * 4) / 10) * 10; } } }
-  return {load, loadWhy, cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
+  return {load, loadWhy, cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: paused ? "" : gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
     bmr: bmr ? Math.round(bmr / 10) * 10 : null, maint: Math.round(maint / 10) * 10, daily: bmr ? (DAILY[p.daily] || DAILY.some)[1] : null,
     planned: Math.round(plannedBurn(day, W) * (cutting ? .75 : 1) / 10) * 10, logged: dayActs.length > 0};
 }
