@@ -1151,7 +1151,7 @@ html[data-theme="light"] .welcome .btn.primary:disabled,html[data-theme="light"]
 .ww .ww-lt{display:none} html[data-theme="light"] .ww .ww-lt{display:block} html[data-theme="light"] .ww .ww-dk{display:none}
 #authform > .ww{margin:6px 0 0;gap:8px;font-size:0.75rem;width:100%;min-width:0} #authform > .ww .ww-row{gap:8px 14px;width:100%} #authform > .ww .ww-row>*{opacity:1}
 #authform > .ww img{height:10px} #authform > .ww .ww-g{height:30px;margin:-10px} #authform > .ww b{font-size:0.75rem}
-.oldicon{margin:4px 0 0;text-align:center;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
+.oldicon{margin:4px 0 0;text-align:center;white-space:nowrap;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
 .oldicon a{color:var(--ink);font-weight:500;text-decoration:none}
 .ww img.ww-ahb,.welcome .ww img.ww-ahb,#authform > .ww img.ww-ahb{display:block;height:30px;width:auto;margin:8px;flex:none;opacity:1;filter:none;mix-blend-mode:normal}   /* Apple badge: 30px minimum, 8px (a quarter) clear space, Apple's artwork untouched */ .ww .ww-ot{display:none} html[data-theme="light"] .ww .ww-ot{display:inline} html[data-theme="light"] .ww img.ww-o{display:none}   /* Oura ships only a white wordmark: light mode names it in text */
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:0.9375rem;line-height:1;color:#fff;letter-spacing:.02em}
@@ -10232,7 +10232,7 @@ async function submitAuth(){
 function oldIconNote(){
   if (isNativeIOS || !isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
   // Dec 21 polish (version A): one quiet line under the form, not a card
-  return '<p class="oldicon">Old icon on your home screen? Open <a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">app.milesetapp.com</a></p>';
+  return '<p class="oldicon">Old app icon? Open <a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">app.milesetapp.com</a></p>';
 }
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
 async function authFinish(j, up){
