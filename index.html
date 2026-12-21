@@ -4302,7 +4302,7 @@ const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan"
 const wrote = {plan: 0, done: 0, planOut: 0, doneOut: 0};
 let lastMeAt = 0, acctProf = "";   // acctProf: the account's plan settings as last read or saved here, so an unchanged week is never rebuilt
 async function api(method, path, data){
-  if (method !== "GET" && saveTapAt && performance.now() - saveTapAt < 8000){   /* Dec 21 (feel): a Save tap ends in iPhone's success haptic */
+  if (method !== "GET" && typeof saveTapAt === "number" && saveTapAt && performance.now() - saveTapAt < 8000){   /* Dec 21 (feel): a Save tap ends in iPhone's success haptic */
     const at = saveTapAt; saveTapAt = 0;
     return apiSaved(method, path, data).then(j => { if (!(hapSuccessAt > at)) haptic("success"); return j; });
   }
@@ -12033,7 +12033,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "315";
+const APP_VERSION = "316";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
