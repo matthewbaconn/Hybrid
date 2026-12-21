@@ -4161,6 +4161,13 @@ const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan"
 const wrote = {plan: 0, done: 0, planOut: 0, doneOut: 0};
 let lastMeAt = 0, acctProf = "";   // acctProf: the account's plan settings as last read or saved here, so an unchanged week is never rebuilt
 async function api(method, path, data){
+  if (method !== "GET" && saveTapAt && performance.now() - saveTapAt < 8000){   /* Dec 21 (feel): a Save tap ends in iPhone's success haptic */
+    const at = saveTapAt; saveTapAt = 0;
+    return apiSaved(method, path, data).then(j => { if (!(hapSuccessAt > at)) haptic("success"); return j; });
+  }
+  return apiSaved(method, path, data);
+}
+async function apiSaved(method, path, data){
   const wk = method === "PUT" && path === "/api/profile" ? "plan" : method === "PUT" && path === "/api/done" ? "done" : null;
   if (wk){ wrote[wk] = Date.now(); wrote[wk + "Out"]++; try { const j = await apiCall(method, path, data); if (wk === "plan" && j && !j.queued && data && data.profile) acctProf = JSON.stringify(data.profile); return j; } finally { wrote[wk + "Out"]--; wrote[wk] = Date.now(); } }
   return apiCall(method, path, data);
@@ -11271,6 +11278,8 @@ function cycAct(act, a){
 }
 /* toast(msg, undo): with undo, the toast carries an Undo button for 6 seconds (Dec 5: undo instead of "Are you sure?") */
 function toast(msg, undo, ms){
+  /* Dec 21 (feel): a confirmation (Saved, Added, Logged...) gives iPhone's success haptic, unless the code that saved already did */
+  if (/^(Saved|Added|Logged|Updated|Moved|Done|Copied|Sent|Linked|Connected)\b/.test(String(msg)) && !(performance.now() - (hapSuccessAt || -1e9) < 400)) haptic("success");
   let t = $(".toast"); if (!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
   t.textContent = ""; const m = document.createElement("span"); m.textContent = msg; t.appendChild(m); t.classList.toggle("has-undo", !!undo);
   if (undo){ const b = document.createElement("button"); b.type = "button"; b.className = "toast-undo"; b.textContent = "Undo"; b.addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(toastT); t.remove(); undo(); }); t.appendChild(b); }
@@ -12515,9 +12524,9 @@ let onb = null;   // {i: 0-3 the screens (ONB_SCR), 4 Day 1 done; meal: the food
 const onbWant = () => mode === "account" && !!API && (!navigator.webdriver || (() => { try { return !!localStorage.getItem("hy-onb-test"); } catch(e){ return false; } })());
 const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_day1" || new URLSearchParams(location.search).get("src") === "meta_day1"; } catch(e){ return false; } };
 /* haptics: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one light tap (iOS 17.4+) */
-let hapEl = null, hapAt = 0;
+let hapEl = null; var hapAt = 0, hapSuccessAt = 0, saveTapAt = 0;   // var: toast() reads it, and can run before this line
 async function haptic(kind){
-  hapAt = performance.now();
+  hapAt = performance.now(); if (kind === "success") hapSuccessAt = hapAt;
   try {
     if (isNativeIOS){
       const Haptics = capPlugin("Haptics");
@@ -12536,6 +12545,8 @@ async function haptic(kind){
 /* Dec 21 (fit and feel): every primary button, switch and segmented control gives a light tap on iPhone, like a native app.
    Runs after the tap's own handler: if that handler already gave a haptic (a save's success, a tab change), nothing is added. */
 document.addEventListener("click", e => {
+  const sv = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+  if (sv && /save$/.test(sv.dataset.act) && !sv.disabled) saveTapAt = performance.now();
   const t = e.target && e.target.closest ? e.target.closest('.btn.primary, .hbtn.pri, .tgl input, .np-sw input, input[role="switch"], .seg button, .mseg button, .pseg button, .zseg button, .fa-seg button, .segsw button, [role="tab"]') : null;
   if (!t || t.disabled || !(isNativeIOS || isIOS || navigator.vibrate)) return;
   const at = performance.now(); setTimeout(() => { if (hapAt < at) haptic("light"); }, 0);
@@ -14075,7 +14086,7 @@ document.addEventListener("click", ev => {
     const lb = HU.weightIn((document.getElementById("w-lb") || {}).value, units());   // typed in the member's unit, stored in lb
     const wd = ((document.getElementById("w-date") || {}).value || TODAY), date = /^\d{4}-\d{2}-\d{2}$/.test(wd) && wd <= TODAY ? wd : TODAY;
     if (!(lb >= 70 && lb <= 500)){ wf = {err: uM() ? "Enter your weight in kilograms, like 82.7." : "Enter your weight in pounds, like 182.4."}; render(); return; }
-    saveRemote("PUT", "/api/weight", {date, lb}).then(() => { weights[date] = Math.round(lb * 10) / 10; wf = null; save(); render(); if (date !== TODAY) toast("Saved for " + fmtD(date) + "."); }).catch(e => { wf = {err: e.message}; render(); });
+    saveRemote("PUT", "/api/weight", {date, lb}).then(() => { weights[date] = Math.round(lb * 10) / 10; wf = null; save(); haptic("success"); render(); if (date !== TODAY) toast("Saved for " + fmtD(date) + "."); }).catch(e => { wf = {err: e.message}; render(); });
     return;
   }
   if (/^cyc/.test(act) && cycAct(act, a)) return;

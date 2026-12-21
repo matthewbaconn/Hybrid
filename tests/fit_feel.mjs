@@ -65,6 +65,20 @@ for (const theme of ["dark", "light"]) for (const W of [320, 393]){
   ok(seg === null || seg === 1, `${tag}: a segmented control gives one haptic tap (${seg})`);
   await GO(p, "set-email"); await p.waitForTimeout(700);
   ok(await tapOnce(p, ".btn.primary") >= 1, `${tag}: a primary button gives a haptic tap`);
+  // a save that ends in a "Saved" message gives the success haptic (the weigh-in)
+  await GO(p, "weight"); await p.waitForTimeout(700);
+  const n0 = await p.evaluate(() => window.__calls.length);
+  const hasW = await p.evaluate(() => { const i = [...document.querySelectorAll("#w-lb")].find(e => e.getBoundingClientRect().width > 0), b = [...document.querySelectorAll('[data-act="wsave"]')].find(e => e.getBoundingClientRect().width > 0); if (!i || !b) return false; i.value = "171.4"; b.click(); return true; });
+  await p.waitForTimeout(600);
+  const sc = await p.evaluate(n => window.__calls.slice(n).filter(c => c[0] === "Haptics").map(c => c[1] + ":" + (c[2] && (c[2].type || c[2].style))), n0);
+  ok(hasW && sc.includes("notification:SUCCESS"), `${tag}: saving a weigh-in gives the success haptic (${sc.join(",")})`);
+  // any Save button that reaches the server ends in the success haptic (heart rate zones)
+  await GO(p, "set-hr"); await p.waitForTimeout(700);
+  const n1 = await p.evaluate(() => window.__calls.length);
+  const hasH = await p.evaluate(() => { const hb = document.querySelector("#hr-base"); if (hb) hb.value = "188"; const b = [...document.querySelectorAll('[data-act="hrsave"]')].find(e => e.getBoundingClientRect().width > 0); if (b) b.click(); return !!b; });
+  await p.waitForTimeout(700);
+  const hs = await p.evaluate(n => window.__calls.slice(n).filter(c => c[0] === "Haptics").map(c => c[1] + ":" + (c[2] && (c[2].type || c[2].style))), n1);
+  ok(!hasH || hs.filter(x => x === "notification:SUCCESS").length === 1, `${tag}: saving heart rate zones gives one success haptic (${hasH ? hs.join(",") : "no Save button"})`);
   // a tab change gives its own tap, and only one
   ok(await tapOnce(p, '#tabbar button[data-tab="plan"]') === 1, `${tag}: a tab change gives exactly one haptic tap`);
 
