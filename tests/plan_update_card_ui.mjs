@@ -1,5 +1,5 @@
 // "We've improved your plan" card UI test (Dec 21, 2026).
-// Verifies ?updcard=a|b|c on Today and Plan (393x852 web and iOS app shell), See the new plan preview,
+// Verifies the slim banner on Today and its sheet (393x852 web and iOS app shell), See the new plan preview,
 // Update (with recent-run refresh, built: today, keeping raceDate/goal/days/custom/swaps/skips/pauses),
 // Undo restoring the old plan, Not now snoozing 7 days, metric units, and hiding for built-today/sample/paused.
 // Mocks the API in the browser (test member only, never live data).
@@ -63,8 +63,9 @@ const shot = async (p, name) => {
 };
 
 const b = await chromium.launch();
+const openSheet = async p => { await p.click(".tdy .updb"); await p.waitForSelector(".sheet.upds", {timeout: 3000}); await p.waitForTimeout(300); };
 
-async function openApp({mode = "web", variant = "a", profile = OLD_PROF, acts = BASE_ACTS, settings = {}, snooze = "", failPut = false, theme = "dark"} = {}) {
+async function openApp({mode = "web", profile = OLD_PROF, acts = BASE_ACTS, settings = {}, snooze = "", failPut = false, theme = "dark"} = {}) {
   const ctx = await b.newContext(VIEW);
   await ctx.clock.setFixedTime(new Date(NOW));
   await ctx.addInitScript(([native, th, sn]) => {
@@ -102,8 +103,7 @@ async function openApp({mode = "web", variant = "a", profile = OLD_PROF, acts = 
     }
     return r.fulfill({json: {ok: true}});
   });
-  const qs = variant ? "?updcard=" + variant : "";
-  await p.goto(ORIGIN + "/" + qs);
+  await p.goto(ORIGIN + "/");
   await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000});
   await p.waitForSelector("#splash", {state: "hidden", timeout: 15000});
   await p.evaluate(() => document.fonts && document.fonts.ready);
@@ -112,143 +112,108 @@ async function openApp({mode = "web", variant = "a", profile = OLD_PROF, acts = 
 }
 
 try {
-  // 1. Web & iOS shell: variant A, B, C, preview, Update, Undo toast
+  // 1. Web & iOS shell: banner under the Today header, sheet, preview, Update, Undo toast. Only the banner shows (Dec 21: version B).
   for (const shell of ["web", "ios"]) {
-    const a = await openApp({mode: shell, variant: "a"});
-    const cardA = await a.p.evaluate(() => {
-      const c = document.querySelector(".tdy .updc"), hero = document.querySelector(".tdy .dhero");
-      const rows = [...document.querySelectorAll(".updc-list li")].map(e => e.textContent.trim());
+    const a = await openApp({mode: shell});
+    const st = await a.p.evaluate(() => {
+      const hd = document.querySelector(".tdy .dhead"), bn = document.querySelector(".tdy .updb"), hero = document.querySelector(".tdy .dhero");
       return {
-        has: !!c,
-        aboveHero: !!(c && hero && (c.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING)),
-        title: c ? c.querySelector(".updc-h")?.textContent.trim() : "",
-        rows,
+        hasBanner: !!bn,
+        noFullCard: !document.querySelector(".updc, .tb-dot, #tabbar .has-dot"),
+        underHeader: !!(hd && bn && hero && (hd.compareDocumentPosition(bn) & Node.DOCUMENT_POSITION_FOLLOWING) && (bn.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING)),
         noXOverflow: document.documentElement.scrollWidth <= innerWidth + 1
       };
     });
-    t(cardA.has && cardA.aboveHero, shell + " (?updcard=a): card shows at top of Today above workout");
-    t(cardA.title === "We've improved your plan", shell + " (?updcard=a): exact title");
-    t(cardA.rows.length >= 2 && cardA.rows.length <= 4, shell + " (?updcard=a): 2 to 4 What changes rows (" + cardA.rows.length + ")");
-    t(cardA.rows.every(r => /^(This week|Top week|Longest run|Fixes):/.test(r)) && cardA.rows.some(r => /^(This week|Top week|Longest run):/.test(r)) && cardA.rows.some(r => /^Fixes:/.test(r)), shell + " (?updcard=a): What changes includes metric changes and Fixes");
-    t(cardA.noXOverflow, shell + " (?updcard=a): no horizontal overflow at 393px");
-    await shot(a.p, shell + "-a-today");
+    t(st.hasBanner && st.underHeader, shell + ": slim banner sits under the Today header, above the workout");
+    t(st.noFullCard, shell + ": no full card on Today and no dot on the Plan tab");
+    t(st.noXOverflow, shell + ": no horizontal overflow at 393px");
+    await shot(a.p, shell + "-b-banner");
 
-    // Preview sheet
-    await a.p.click('.updc [data-act="updsee"]');
+    await openSheet(a.p);
+    const sh = await a.p.evaluate(() => {
+      const s = document.querySelector(".sheet.upds");
+      return {
+        ok: !!(s && s.getAttribute("role") === "dialog" && s.querySelector('[data-act="updgo"]')),
+        title: s ? s.querySelector("#upds-h")?.textContent.trim() : "",
+        rows: s ? [...s.querySelectorAll(".updc-list li")].map(e => e.textContent.trim()) : []
+      };
+    });
+    t(sh.ok, shell + ": tapping the banner opens the sheet with Update my plan");
+    t(sh.title === "We've improved your plan", shell + ": exact title");
+    t(sh.rows.length >= 2 && sh.rows.length <= 4, shell + ": 2 to 4 What changes rows (" + sh.rows.length + ")");
+    t(sh.rows.every(r => /^(This week|Top week|Longest run|Fixes):/.test(r)) && sh.rows.some(r => /^(This week|Top week|Longest run):/.test(r)) && sh.rows.some(r => /^Fixes:/.test(r)), shell + ": What changes includes metric changes and Fixes");
+    await shot(a.p, shell + "-b-sheet");
+
+    // Preview from the sheet
+    await a.p.click('.sheet.upds [data-act="updsee"]');
     await a.p.waitForTimeout(450);
     const prevOk = await a.p.evaluate(() => {
-      const sh = document.querySelector(".sheet.updp");
-      return !!(sh && sh.getAttribute("role") === "dialog" && sh.getAttribute("aria-modal") === "true" &&
-        sh.querySelector('[data-act="updgo"]') && sh.querySelector(".updp-wk") && /Your updated plan/.test(sh.textContent));
+      const s = document.querySelector(".sheet.updp");
+      return !!(s && s.getAttribute("role") === "dialog" && s.getAttribute("aria-modal") === "true" &&
+        s.querySelector('[data-act="updgo"]') && s.querySelector(".updp-wk") && /Your updated plan/.test(s.textContent));
     });
-    t(prevOk, shell + " (?updcard=a): See the new plan opens read-only preview dialog with Update button");
-    if (shell === "web") await shot(a.p, "web-a-preview");
+    t(prevOk, shell + ": See the new plan opens the read-only preview with Update my plan");
     await a.p.click('.sheet.updp [data-act="close"]');
     await a.p.waitForTimeout(350);
 
     // Update my plan + Undo toast
-    await a.p.click('.updc [data-act="updgo"]');
+    await openSheet(a.p);
+    await a.p.click('.sheet.upds [data-act="updgo"]');
     await a.p.evaluate(() => window.scrollTo(0, 0));
     await a.p.waitForTimeout(450);
-    const afterA = await a.p.evaluate(() => ({
-      cardGone: !document.querySelector(".updc"),
-      toast: document.querySelector(".toast")?.textContent || "",
+    const after = await a.p.evaluate(() => ({
+      gone: !document.querySelector(".updb") && !document.querySelector(".sheet.upds"),
       hasUndo: !!document.querySelector(".toast .toast-undo")
     }));
-    t(afterA.cardGone && afterA.hasUndo, shell + " (?updcard=a): Update hides card and shows Undo toast");
+    t(after.gone && after.hasUndo, shell + ": Update closes the sheet, hides the banner and shows Undo");
     const putProf = a.puts[0] && a.puts[0].profile;
     t(putProf && putProf.built === TODAY && putProf.raceDate === OLD_PROF.raceDate && putProf.goal === "half" &&
       JSON.stringify(putProf.days) === JSON.stringify(OLD_PROF.days) && JSON.stringify(putProf.swaps) === JSON.stringify(OLD_PROF.swaps),
-      shell + " (?updcard=a): Update saves built: today and keeps raceDate, goal, days, swaps");
+      shell + ": Update saves built: today and keeps raceDate, goal, days, swaps");
     await shot(a.p, shell + "-after-update-undo");
 
-    // Undo restores
     await a.p.click(".toast .toast-undo");
     await a.p.waitForTimeout(450);
-    const afterUndo = await a.p.evaluate(() => ({
-      cardBack: !!document.querySelector(".updc")
-    }));
     const undoProf = a.puts[1] && a.puts[1].profile;
-    t(afterUndo.cardBack && undoProf && undoProf.built === "2026-12-10", shell + " (?updcard=a): Undo restores old plan and card");
-    t(a.errors.length === 0, shell + " (?updcard=a): no page errors");
+    t(await a.p.evaluate(() => !!document.querySelector(".tdy .updb")) && undoProf && undoProf.built === "2026-12-10", shell + ": Undo restores the old plan and the banner");
+    t(a.errors.length === 0, shell + ": no page errors");
     await a.ctx.close();
-
-    // Variant B: slim banner under Today header + sheet
-    const bApp = await openApp({mode: shell, variant: "b"});
-    const bState = await bApp.p.evaluate(() => {
-      const hd = document.querySelector(".tdy .dhead"), bn = document.querySelector(".tdy .updb"), hero = document.querySelector(".tdy .dhero");
-      return {
-        hasBanner: !!bn,
-        noFullCard: !document.querySelector(".tdy .updc"),
-        underHeader: !!(hd && bn && hero && (hd.compareDocumentPosition(bn) & Node.DOCUMENT_POSITION_FOLLOWING) && (bn.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING))
-      };
-    });
-    t(bState.hasBanner && bState.noFullCard && bState.underHeader, shell + " (?updcard=b): slim banner sits under Today header");
-    await shot(bApp.p, shell + "-b-banner");
-    await bApp.p.click(".tdy .updb");
-    await bApp.p.waitForTimeout(450);
-    const bSheet = await bApp.p.evaluate(() => {
-      const sh = document.querySelector(".sheet.upds");
-      return !!(sh && sh.getAttribute("role") === "dialog" && sh.querySelector(".updc-list") && sh.querySelector('[data-act="updgo"]'));
-    });
-    t(bSheet, shell + " (?updcard=b): tapping banner opens sheet with What changes list");
-    await shot(bApp.p, shell + "-b-sheet");
-    t(bApp.errors.length === 0, shell + " (?updcard=b): no page errors");
-    await bApp.ctx.close();
-
-    // Variant C: Plan tab only + red dot on Plan tab icon
-    const cApp = await openApp({mode: shell, variant: "c"});
-    const cToday = await cApp.p.evaluate(() => ({
-      noCardOnToday: !document.querySelector(".tdy .updc") && !document.querySelector(".tdy .updb"),
-      planHasDot: !!document.querySelector('#tabbar [data-tab="plan"].has-dot')
-    }));
-    t(cToday.noCardOnToday && cToday.planHasDot, shell + " (?updcard=c): Today shows nothing, Plan tab icon has red dot");
-    await shot(cApp.p, shell + "-c-today-dot");
-    await cApp.p.click('#tabbar [data-tab="plan"]');
-    await cApp.p.waitForTimeout(450);
-    const cPlan = await cApp.p.evaluate(() => !!document.querySelector(".view > .updc"));
-    t(cPlan, shell + " (?updcard=c): Plan tab shows the card");
-    await shot(cApp.p, shell + "-c-plan-card");
-    await cApp.p.click('.updc [data-act="updgo"]');
-    await cApp.p.waitForTimeout(400);
-    const cAfter = await cApp.p.evaluate(() => !document.querySelector(".updc") && !document.querySelector('#tabbar [data-tab="plan"].has-dot'));
-    t(cAfter, shell + " (?updcard=c): Update removes card and Plan tab dot");
-    t(cApp.errors.length === 0, shell + " (?updcard=c): no page errors");
-    await cApp.ctx.close();
   }
 
   // 2. "Not now" hides for 7 days (snoozed today -> hidden; 6 days old -> hidden; 7 days old -> shows)
-  const sn = await openApp({variant: "a"});
-  await sn.p.click('.updc [data-act="updno"]');
+  const sn = await openApp();
+  await openSheet(sn.p);
+  await sn.p.click('.sheet.upds [data-act="updno"]');
   await sn.p.waitForTimeout(350);
-  const snAfter = await sn.p.evaluate(() => ({gone: !document.querySelector(".updc"), val: localStorage.getItem("hp-upd-snooze")}));
-  t(snAfter.gone && snAfter.val === TODAY, "Not now hides the card and writes hp-upd-snooze = today");
+  const snAfter = await sn.p.evaluate(() => ({gone: !document.querySelector(".updb") && !document.querySelector(".sheet.upds"), val: localStorage.getItem("hp-upd-snooze")}));
+  t(snAfter.gone && snAfter.val === TODAY, "Not now hides the banner and writes hp-upd-snooze = today");
   await sn.ctx.close();
 
-  const sn6 = await openApp({variant: "a", snooze: add(TODAY, -6)});
-  t(await sn6.p.evaluate(() => !document.querySelector(".updc")), "snoozed 6 days ago: still hidden");
+  const sn6 = await openApp({snooze: add(TODAY, -6)});
+  t(await sn6.p.evaluate(() => !document.querySelector(".updb")), "snoozed 6 days ago: still hidden");
   await sn6.ctx.close();
 
-  const sn7 = await openApp({variant: "a", snooze: add(TODAY, -7)});
-  t(await sn7.p.evaluate(() => !!document.querySelector(".updc")), "snoozed 7 days ago: shows again");
+  const sn7 = await openApp({snooze: add(TODAY, -7)});
+  t(await sn7.p.evaluate(() => !!document.querySelector(".updb")), "snoozed 7 days ago: shows again");
   await sn7.ctx.close();
 
   // 3. Built today, sample plan, paused plan never see it
-  const builtToday = await openApp({variant: "a", profile: {...OLD_PROF, built: TODAY}});
-  t(await builtToday.p.evaluate(() => !document.querySelector(".updc")), "member built today never sees the card");
+  const builtToday = await openApp({profile: {...OLD_PROF, built: TODAY}});
+  t(await builtToday.p.evaluate(() => !document.querySelector(".updb")), "member built today never sees the card");
   await builtToday.ctx.close();
 
-  const pausedApp = await openApp({variant: "a", profile: {...OLD_PROF, pauses: [{from: TODAY, to: add(TODAY, 3), why: "travel"}]}});
-  t(await pausedApp.p.evaluate(() => !document.querySelector(".updc")), "paused plan never sees the card");
+  const pausedApp = await openApp({profile: {...OLD_PROF, pauses: [{from: TODAY, to: add(TODAY, 3), why: "travel"}]}});
+  t(await pausedApp.p.evaluate(() => !document.querySelector(".updb")), "paused plan never sees the card");
   await pausedApp.ctx.close();
 
-  const sampleApp = await openApp({variant: "a", profile: {...OLD_PROF, sample: true}});
-  t(await sampleApp.p.evaluate(() => !document.querySelector(".updc")), "sample plan never sees the card");
+  const sampleApp = await openApp({profile: {...OLD_PROF, sample: true}});
+  t(await sampleApp.p.evaluate(() => !document.querySelector(".updb")), "sample plan never sees the card");
   await sampleApp.ctx.close();
 
   // 4. Metric units show km
-  const kmApp = await openApp({variant: "a", settings: {units_pref: "metric"}});
-  const kmRows = await kmApp.p.evaluate(() => [...document.querySelectorAll(".updc-list li")].map(e => e.textContent));
+  const kmApp = await openApp({settings: {units_pref: "metric"}});
+  await openSheet(kmApp.p);
+  const kmRows = await kmApp.p.evaluate(() => [...document.querySelectorAll(".sheet.upds .updc-list li")].map(e => e.textContent));
   t(kmRows.some(r => /\bkm\b/.test(r)) && kmRows.every(r => !/\bmi\b/.test(r)), "metric member sees km, not mi");
   await kmApp.ctx.close();
 
@@ -259,8 +224,9 @@ try {
     {id: "r3", source: "manual", date: add(TODAY, -10), type: "run", name: "Run", mi: 12, minutes: 108},
     {id: "r4", source: "manual", date: add(TODAY, -3), type: "run", name: "Run", mi: 10, minutes: 90}
   ];
-  const refApp = await openApp({variant: "a", acts: recentActs});
-  await refApp.p.click('.updc [data-act="updgo"]');
+  const refApp = await openApp({acts: recentActs});
+  await openSheet(refApp.p);
+  await refApp.p.click('.sheet.upds [data-act="updgo"]');
   await refApp.p.waitForTimeout(400);
   const refProf = refApp.puts[0] && refApp.puts[0].profile;
   // 40 mi over 4 full weeks = 10 mi/wk, longest = max(1, 12) = 12
@@ -268,10 +234,11 @@ try {
   await refApp.ctx.close();
 
   // 6. PUT /api/profile failure restores the old plan
-  const failApp = await openApp({variant: "a", failPut: true});
-  await failApp.p.click('.updc [data-act="updgo"]');
+  const failApp = await openApp({failPut: true});
+  await openSheet(failApp.p);
+  await failApp.p.click('.sheet.upds [data-act="updgo"]');
   await failApp.p.waitForTimeout(450);
-  t(await failApp.p.evaluate(() => !!document.querySelector(".updc")), "PUT failure restores the old plan and card");
+  t(await failApp.p.evaluate(() => !!document.querySelector(".updb")), "PUT failure restores the old plan and card");
   await failApp.ctx.close();
 } catch (e) {
   console.log("FAIL " + e.message);

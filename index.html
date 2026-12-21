@@ -2920,9 +2920,7 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 .wt-toggle input:checked:before{transform:translateX(20px)}
 @keyframes wtEnter{from{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:no-preference){.wt-enter{animation:wtEnter .24s ease-out}}
-/* "We've improved your plan" card, slim banner, sheet, preview & Plan tab dot (Dec 21) */
-.updc{gap:14px}
-.updc-h{font:700 1.25rem/1.2 var(--f-display);letter-spacing:-.02em;color:var(--ink)}
+/* "We've improved your plan": slim banner on Today, its sheet and the preview (Dec 21, version B) */
 .updc-p{font-size:0.875rem;line-height:1.45;color:var(--d-t2);margin:4px 0 0}
 .updc-chg{background:var(--d-surf2);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
 .updc-kh{font-size:0.75rem;font-weight:600;letter-spacing:.02em;color:var(--d-t2)}
@@ -2949,8 +2947,6 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 .sheet.updp .pvw{background:var(--d-surf2);border:0;border-radius:14px;padding:14px 14px 8px}
 .sheet.updp .rpv-chart{margin:2px 0 4px}
 .updp-foot{display:grid;gap:8px;padding-top:4px}
-.tabbar button .tb-dot{display:none;position:absolute;top:5px;left:calc(50% + 7px);width:8px;height:8px;border-radius:50%;background:var(--d-tint);box-shadow:0 0 0 2px rgba(22,20,22,.8);pointer-events:none}
-.tabbar button.has-dot .tb-dot{display:block}
 </style>
 </head>
 <body>
@@ -2960,7 +2956,7 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 <div class="wrap" id="app" aria-live="polite"></div>
 <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
   <i class="tb-lens" aria-hidden="true"></i>
-  <button type="button" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><i class="tb-dot" aria-hidden="true"></i><span>Plan</span></button>
+  <button type="button" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
   <button type="button" data-tab="food"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>Food</span></button>
   <button type="button" data-tab="today" class="tb-today"><svg class="ic mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg><span>Today</span></button>
   <button type="button" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>
@@ -6752,7 +6748,7 @@ function renderToday(){
   const d1o = mode !== "sample" && !trainedYet();
   const head = '<section class="hello dhead pfc"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + pfBtn("pf-ttl") + '<div class="dquick">' + (d1o ? '' : rt) + st + '</div>' + '</section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
-  if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, S(planUpdCard("today")) + wxS + startsCard(first));
+  if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
   if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
   const day = dayOf(TODAY), f = fuelFor(p, day, TODAY), e = eaten(TODAY), left = f.cal - e.cal;
   const sessUp = day.sessions.length && !day.paused;
@@ -6799,8 +6795,8 @@ function renderToday(){
   // Dec 8: a day-one member who did something else (a class, a ride) can still log it; the This week tile that opens the
   // workout log waits for the first workout, so without this row there was no way to log one (the phone smoke test caught it)
   const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
-  if (d1o) return col(head, S(aiCard()) + S(planUpdCard("today")) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
-  const left_ = S(aiCard()) + S(autoCard()) + S(planUpdCard("today")) + hero + S(liftAskCard()) + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
+  if (d1o) return col(head, S(aiCard()) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
+  const left_ = S(aiCard()) + S(autoCard()) + hero + S(liftAskCard()) + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
   const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(foodWorkoutCard()) + S(linkCard()) + S(nudgeCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
 }
@@ -7072,7 +7068,7 @@ function swRender(){
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
-  let h = planUpdCard("plan") + '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
+  let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     stripTrack(wi) + wkKey() +
     (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>'
       // a ride or swim plan has no running (Dec 7): its third number is the week's longest ride, or its swim yards
@@ -9346,8 +9342,6 @@ function render(){
     selected?.removeAttribute("aria-current");
     bar.querySelector('[data-tab="' + activeTab + '"]')?.setAttribute("aria-current", "page");
   }
-  const planBtn = bar.querySelector('[data-tab="plan"]');
-  if (planBtn) planBtn.classList.toggle("has-dot", updCardMode === "c" && !!planUpdateInfo());
   if (scr && !SCR_T[scr]) scr = null;
   const keepMaps = {}; app.querySelectorAll(".amap[data-map]").forEach(e => { if (e._map) keepMaps[e.dataset.map + "|" + (e.dataset.big || "")] = e; });   // reuse live maps: no flash, no re-download
   app.innerHTML = (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>';
@@ -10249,7 +10243,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "297";
+const APP_VERSION = "301";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10942,14 +10936,9 @@ function foodWorkoutCard(){
     '<h3 class="sec-t" style="font-size:1.1875rem;margin:2px 0 4px">Your food is logged. Today\'s session is next.</h3><p><b>' + escU(s.title) + '</b>. Food does half the work; the session does the rest. Tap Done when you\'ve finished it.</p>' +
     '<div class="row"><button class="btn primary" type="button" data-act="go" data-scr="session">See the workout</button><button class="linkbtn" type="button" data-act="ftwno">Not now</button></div></section>';
 }
-/* "We've improved your plan" card (Dec 21, plan-update-card): three variants behind ?updcard=a|b|c (default a).
-   Logic lives in plan.js (HP.planUpdate); before saving, refreshes weekly/longest from recent logged runs. */
-const updCardMode = (() => {
-  try {
-    const v = String(new URLSearchParams(location.search).get("updcard") || "").toLowerCase();
-    return v === "b" || v === "c" ? v : "a";
-  } catch(e){ return "a"; }
-})();
+/* "We've improved your plan" (Dec 21, plan-update-card): a slim banner under the Today header opens a sheet with
+   what changes, Update my plan (Undo in the toast), Not now (7 days) and See the new plan. Matthew picked this version
+   (B) on Dec 21. Logic lives in plan.js (HP.planUpdate); before saving, refreshes weekly/longest from recent logged runs. */
 function planUpdRefresh(p){
   const q = {...p};
   if (!HP.RUN_GOALS.includes(q.goal)) return q;
@@ -11002,23 +10991,16 @@ function planUpdateInfo(){
   }
   return {u, prof, to, preview, rows: picked.slice(0, 4)};
 }
-function updBodyHtml(info, inSheet){
+function updBodyHtml(info){
   const list = '<ul class="updc-list" aria-label="What changes">' +
     info.rows.map(([k, v]) => '<li><b>' + esc(k) + ':</b> <span>' + esc(v) + '</span></li>').join("") + '</ul>';
-  return (inSheet ? '<h2 id="upds-h">We\'ve improved your plan</h2>' : '<h2 class="updc-h">We\'ve improved your plan</h2>') +
+  return '<h2 id="upds-h">We\'ve improved your plan</h2>' +
     '<p class="updc-p">We rebuilt how plans start, build and taper. Yours can update in one tap; your workouts, race and goals stay.</p>' +
     '<div class="updc-chg"><div class="updc-kh">What changes</div>' + list + '</div>' +
     '<div class="updc-acts"><button class="btn primary" type="button" data-act="updgo">Update my plan</button><button class="btn" type="button" data-act="updno">Not now</button></div>' +
     '<button class="linkbtn updc-see" type="button" data-act="updsee">See the new plan</button>';
 }
-function planUpdCard(where){
-  if (where === "today" && updCardMode !== "a") return '';
-  if (where === "plan" && updCardMode !== "c") return '';
-  const info = planUpdateInfo(); if (!info) return '';
-  return '<section class="card mcard updc" aria-label="We\'ve improved your plan">' + updBodyHtml(info, false) + '</section>';
-}
 function planUpdBanner(){
-  if (updCardMode !== "b") return '';
   const info = planUpdateInfo(); if (!info) return '';
   return '<section class="ds upd-bwrap"><div class="dg"><button class="dr dico updb" type="button" data-act="updsheet"><span class="di updb-ic">' + ic("bolt") + '</span><span class="dgrow"><b>We\'ve improved your plan</b><span class="dsub">See what changes and update in one tap</span></span>' + D_CHEV + '</button></div></section>';
 }
@@ -11028,7 +11010,7 @@ function openUpdSheet(){
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet upds" role="dialog" aria-modal="true" aria-labelledby="upds-h">' +
     '<button class="updx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button>' +
-    updBodyHtml(info, true) + '</div>';
+    updBodyHtml(info) + '</div>';
   document.body.appendChild(b);
   try { b.querySelector('[data-act="updgo"]').focus({preventScroll: true}); } catch(e){}
 }
