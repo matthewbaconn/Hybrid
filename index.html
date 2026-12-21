@@ -1770,7 +1770,8 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-get li{display:flex;align-items:center;gap:12px;font:500 0.9375rem/1.25rem var(--pw-font);color:var(--ink)}
 .pw-get li svg{width:20px;height:20px;flex:none;color:var(--d-tint)}
 .pw-plans{display:grid;gap:10px;margin:24px 0 18px}
-.sheet.paywall .pw-plans{grid-template-columns:repeat(2,minmax(0,1fr));margin:22px 0 0}
+.sheet.paywall .pw-plans{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));margin:22px 0 0}
+.sheet:has(> .pw-grab)::before{display:none}.pw-plan strong{overflow-wrap:anywhere}
 .pw-plan{position:relative;display:grid;align-content:start;gap:2px;min-width:0;min-height:128px;text-align:left;padding:18px 14px 14px;border-radius:18px;border:2px solid var(--d-sep);background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .2s ease,background-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
 .pw-plan:active{transform:scale(.98)}
 .pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--d-surf)}
@@ -2300,7 +2301,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .askbar{left:34px;right:34px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:none;min-height:clamp(44px,2.75rem,60px);height:auto;padding:4px 5px 4px 6px;gap:9px;border-radius:20px;border:0;
   background:rgba(22,20,22,.56);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
   box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.32);color:rgba(235,235,245,.62);font-size:clamp(14.5px,0.90625rem,20px)}
-.askbar .t{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.askbar .t{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;padding-block:1px}
 .askbar:active{transform:scale(.98);opacity:1;background:rgba(22,20,22,.56)}
 .askbar .go{width:30px;height:30px;border-radius:50%;background:#FF4D5E;color:#fff}
 .askbar .go svg{width:15px;height:15px}
@@ -2779,7 +2780,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .pf-me-t > span{font-size:0.9375rem;line-height:1.25rem;color:var(--d-t2);overflow-wrap:anywhere}
 .pf-fm{display:inline-flex;align-items:center;gap:4px;width:fit-content;margin-top:4px;padding:2px 9px 2px 7px;border-radius:999px;font:600 0.75rem/1.25rem inherit;font-style:normal;color:var(--act);background:color-mix(in srgb,var(--d-red) 16%,transparent)}
 .pf-fm .ic{width:12px;height:12px}
-.pf-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:12px;margin-top:16px}
 .pf-tile{display:grid;align-content:start;gap:2px;min-width:0;min-height:80px;padding:11px 14px 12px;border:0;border-radius:12px;background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi)}
 .pf-tile.goal{background:color-mix(in srgb,var(--d-red) 14%,var(--d-surf))}
 .pf-k{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:0.75rem;line-height:1rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--d-t2)}
@@ -3358,7 +3359,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 /* Dec 21 (simulator: "Plan is indented further than the other tabs ... Settings uses a different title font"): every large title starts
    16px from the edge, like Today, Food and Activities, in one weight and spacing */
 .pv6-head > .pv6-top{margin-inline:-16px}
-:is(.tdy .dhead h1 .ttl,.ttl-b > h2.sec-t,.pv6-head .pv6-h,.view > .ibar-lt,.prog-h h2){font-weight:700!important;letter-spacing:-.03em!important}
+:is(.tdy .dhead h1 .ttl,.ttl-b > h2.sec-t,.pv6-head .pv6-h,.view > .ibar-lt,.prog-h h2,h2.sec-t.pa-h){font-weight:700!important;letter-spacing:-.03em!important;font-stretch:100%!important}
 .pv6-btns{display:flex;gap:4px;flex:none}
 .pv6-btns .calbtn,.pv6-btns .arrow{width:44px;height:44px;min-width:44px;border-radius:50%}
 .pv6-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:0}
@@ -3484,7 +3485,7 @@ html[data-theme="light"]{--pa-card:#FFFFFF;--pa-trk:#E6E0D6;--pa-fill:#EFEAE2;--
 .pa-wd{font:500 0.8125rem/1.2 var(--f-body);color:var(--pa-lbl);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pa-rk{min-width:72px;font:600 0.9375rem/1.4 var(--f-num);color:var(--pa-ink)}
 .pa-ctr{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-.pa-ring{position:relative;width:170px;max-width:60vw;aspect-ratio:1;margin:4px auto 0}
+.pa-ring{position:relative;width:clamp(170px,10.625rem,72vw);max-width:none;aspect-ratio:1;margin:4px auto 0}
 .pa-ring svg{width:100%;height:100%;display:block}
 .pa-rt{fill:none;stroke:var(--pa-trk);stroke-width:14}
 .pa-rf{fill:none;stroke-width:14;stroke-linecap:round}
@@ -4098,6 +4099,8 @@ html[data-theme="light"] .tdy.t6{--t6-card:#FFFFFF;--t6-fill:#EFEAE2;--t6-trk:#E
 .tdy.t6 .t6go{flex:2 1 0;min-width:0;background:var(--t6-red);color:#fff}
 .tdy.t6 .t6det{flex:1 1 0;min-width:0;background:var(--t6-fill);color:var(--t6-tx)}
 .tdy.t6 .t6det.t6full{flex-basis:100%}
+/* Dec 21 (simulator, largest text): a button label never breaks mid-word ("Detail / s"); Details drops under Start instead */
+.tdy.t6 .t6go2{flex-wrap:wrap}.tdy.t6 .t6btn{overflow-wrap:normal}.tdy.t6 .t6go{flex:2 1 8rem}.tdy.t6 .t6det{flex:1 1 auto;white-space:nowrap}
 .tdy.t6 .t6done{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;background:transparent;color:var(--t6-tx);box-shadow:inset 0 0 0 1.5px var(--t6-trk)}
 .tdy.t6 .t6done .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
 .tdy.t6 .t6mark{justify-self:center;min-height:44px;padding:4px 10px;background:none;border:0;color:var(--t6-lab);font:inherit;font-size:0.8125rem;cursor:pointer}
@@ -4133,6 +4136,69 @@ html[data-theme="light"] .tdy.t6{--t6-card:#FFFFFF;--t6-fill:#EFEAE2;--t6-trk:#E
 @media (prefers-reduced-motion:reduce){.tdy.t6 .t6ring,.tdy.t6 .t6btn,.tdy.t6 .t6pill,.tdy.t6 .t6tile{transition:none}.tdy.t6 .t6ring:active,.tdy.t6 .t6btn:active,.tdy.t6 .t6pill:active,.tdy.t6 .t6tile:active{transform:none}}
 .tdy.t6 .t6ring:focus-visible,.tdy.t6 .t6btn:focus-visible,.tdy.t6 .t6pill:focus-visible,.tdy.t6 .t6tile:focus-visible{outline:2px solid var(--t6-red);outline-offset:2px}
 @media (min-width:1024px){.tdy.t6{max-width:640px;margin:0 auto}}
+/* Dec 21 (simulator, second pass, Light): onboarding keeps its red (finished steps, Running / HYROX / Lose weight tiles, finished
+   build steps), a chosen answer gets a solid near-black check like the switches, the Add food meal you picked is the white
+   segment, the "your normal" band shows on Recovery's charts, and route maps use the plain street style */
+html[data-theme="light"] .obg-segs i.fill,html[data-theme="light"] .obg-segs i.now::after{background:#FF4D5E}
+html[data-theme="light"] .ob-gic.gk-red{background:#FF4D5E;color:#fff}
+html[data-theme="light"] .ob-row[aria-pressed="true"] .ob-chk{border-color:#0A0B0F;background:#0A0B0F;color:#fff}
+html[data-theme="light"] .ob-bsteps li.done .ob-chk{border-color:#FF4D5E;background:#FF4D5E;color:#fff}
+html[data-theme="light"] .fa-seg{background:rgba(118,118,128,.12)}
+html[data-theme="light"] .fa-seg button[aria-checked="true"]{background:#fff;color:#0A0B0F;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.pa-band{fill:rgba(246,242,235,.1)}html[data-theme="light"] .pa-band{fill:rgba(9,10,13,.07)}
+html[data-theme="light"] .dark-tiles{filter:saturate(.8) contrast(.96)}
+/* Dec 21 (simulator: "the lower Today cards still look like the old app"): the weigh-in, the "not checked off" card and the quick
+   changes wear Today's new look. One card each on the page margin, a plain title inside, the only red left is the run's Start;
+   the quick changes are one grouped list (iOS Settings style), and Pause sits in its own row */
+html .tdy.t6 .ds > .dh{padding:14px 14px 0;margin:0;background:var(--t6-card);border-radius:16px 16px 0 0;color:var(--t6-tx);font:600 1rem/1.25 var(--f-body);letter-spacing:0;text-transform:none}
+html .tdy.t6 .ds > .dh + .dg{background:var(--t6-card);border-radius:0 0 16px 16px;box-shadow:none;border:0}
+html .tdy.t6 .ds > .dh .dact{margin-right:-14px;color:var(--t6-lab)!important;font-size:0.9375rem;font-weight:500}
+html .tdy.t6 .dw{padding:12px 14px 14px}
+html .tdy.t6 .dw .wform input{background:var(--t6-fill);color:var(--t6-tx);border-radius:12px}
+html .tdy.t6 .dw .wform .btn{background:var(--t6-tx);color:var(--t6-card);border-radius:999px;height:44px;min-height:44px}
+html .tdy.t6 .card.mcard{background:var(--t6-card)!important;border:0!important;border-radius:16px!important;box-shadow:none!important;padding:14px!important;color:var(--t6-tx)}
+html .tdy.t6 .card.mcard::before{display:none}
+html .tdy.t6 .card.mcard .card-h{margin:0 0 2px!important;padding:0!important;border:0!important;background:none!important}
+html .tdy.t6 .card.mcard .card-h > svg{display:none}
+html .tdy.t6 .card.mcard .card-h .lbl{color:var(--t6-tx)!important;font:600 1rem/1.25 var(--f-body)!important;letter-spacing:0!important;text-transform:none!important}
+html .tdy.t6 .card.mcard p{margin:4px 0 12px!important;color:var(--t6-lab);font-size:0.9375rem;line-height:1.4}
+html .tdy.t6 .card.mcard p b{color:var(--t6-tx);font-weight:600}
+html .tdy.t6 .card.mcard .row{gap:8px}
+html .tdy.t6 .card.mcard .row .btn{min-height:44px;padding:0 16px;border-radius:999px;border:0;box-shadow:none;background:var(--t6-fill);color:var(--t6-tx);font-weight:600}
+html .tdy.t6 .card.mcard .row .btn.primary{background:var(--t6-tx);color:var(--t6-card)}
+html .tdy.t6 .card.mcard .row .linkbtn{color:var(--t6-lab)!important}
+html .tdy.t6 .t6chips{display:block;margin-top:0;padding:0;background:var(--t6-card);border-radius:16px;overflow:hidden}
+html .tdy.t6 .t6chips .t6pill{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:10px 14px;border-radius:0;background:none;color:var(--t6-tx);font-size:1rem;font-weight:500;text-align:left}
+html .tdy.t6 .t6chips .t6pill::after{content:"";flex:none;width:7px;height:7px;margin-left:12px;border:solid var(--t6-hint);border-width:2px 2px 0 0;transform:rotate(45deg)}
+html .tdy.t6 .t6chips .t6pill + .t6pill::before{content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--t6-fill)}
+html .tdy.t6 .t6chips .t6pill:active{transform:none;background:var(--t6-fill)}
+html .tdy.t6 .t6pz{min-height:48px;margin:0;padding:10px 14px;background:var(--t6-card);border-radius:16px;color:var(--t6-tx);font-size:1rem;font-weight:500}
+html .tdy.t6 .t6pz .dc{color:var(--t6-hint)}
+/* Dec 21 (simulator: Progress "More numbers" still looked like the old app): the cards under version A's own are its cards too, a
+   plain title inside each, no outlines, the same surface and corners */
+.pa-more{display:grid;gap:12px;min-width:0}
+.pa-more > h3.pgh{margin:16px 0 0!important;padding:0!important;font:700 1.25rem/1.2 var(--f-body)!important;letter-spacing:-.01em!important;text-transform:none!important;color:var(--pa-ink)!important}
+.pa-more .pc.pc.pc,.pa-more .card.card.card{display:grid;gap:12px;min-width:0;margin:0!important;padding:16px!important;border:0!important;border-radius:16px!important;background:var(--pa-card)!important;box-shadow:none!important;color:var(--pa-ink)}
+.pa-more .pc.pc.pc::before,.pa-more .card.card.card::before{display:none!important}
+.pa-more .pc.pc.pc > .ph,.pa-more .card.card.card > .card-h{margin:0!important;padding:0!important;min-height:0}
+.pa-more .pc.pc.pc .ph > span,.pa-more .card.card.card .card-h .lbl{font:600 1rem/1.25 var(--f-body)!important;color:var(--pa-ink)!important}
+.pa-more .pc.pc.pc .ph i{color:var(--pa-hint)}
+.pa-more .pc .pf,.pa-more .pc .pm{color:var(--pa-lbl)}
+/* Dec 21 (simulator: "Edit goals still looks like the old app"): Settings > Race, training days and lifting answers the way onboarding
+   does: each question's choices are one grouped list with a round check on the right (near-black / Bone when chosen, like the
+   switches), and the weekday pickers are round day buttons */
+html .setup .opts:not(.days){display:grid;gap:0;background:var(--d-surf);border-radius:16px;overflow:hidden}
+html .setup .opts:not(.days) .opt{display:block}
+html .setup .opts:not(.days) .opt span{display:flex!important;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;min-height:50px;padding:12px 16px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none;color:var(--ink)!important;font-weight:500!important;text-align:left!important}
+html .setup .opts:not(.days) .opt + .opt span{box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
+html[data-theme="light"] .setup .opts:not(.days) .opt + .opt span{box-shadow:inset 0 .5px 0 rgba(10,12,18,.1)}
+html .setup .opts:not(.days) .opt span::after{content:"";flex:none;width:22px;height:22px;margin-left:12px;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(142,142,147,.45);background:none}
+html .setup .opts:not(.days) .opt input:checked + span::after{border-color:var(--ink);background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%2307080B' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+html[data-theme="light"] .setup .opts:not(.days) .opt input:checked + span::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23FFFFFF' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html .setup .opts:not(.days) .opt input:focus-visible + span{outline:2px solid var(--ink);outline-offset:-2px}
+html .setup .opts.days{gap:6px;justify-content:space-between;flex-wrap:nowrap}
+html .setup .opts.days .opt span{width:42px;min-width:0!important;height:42px;min-height:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--d-surf)!important;color:var(--ink)!important;font-weight:600}
+html .setup .opts.days .opt input:checked + span{background:var(--ink)!important;color:var(--bg,#07080B)!important}
 </style>
 </head>
 <body>
@@ -6239,10 +6305,11 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
     // the copy is used only when it is the screen this Back lands on, at the scroll it will land at
     const snap = swipeSnaps[swipeSnaps.length - 1], act = btn && btn.dataset.act, up = act === "back" ? upOf(scr) : null;
     const to = act === "actback" ? "tab:activities" : act === "back" ? (up ? "scr:" + up : "tab:" + tab + (tab === "activities" && actSel ? ":" + actSel : "")) : null;
-    if (snap && to && snap.key === to){
-      const c = snap.el.cloneNode(true);
+    const obs = !to && btn && (/^(prev|gback)$/.test(act) || btn.classList.contains("auth-top-back")) ? obSnaps[obSnaps.length - 1] : null;
+    if (obs || (snap && to && snap.key === to)){
+      const c = (obs || snap).el.cloneNode(true);
       c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "#111318"; });
-      c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)";
+      c.style.transform = "translate3d(0," + (-(obs ? obs.y : scrollMem[to] || 0)) + "px,0)";
       // Dec 18 (build 11, the Mac's review): the page sits below the status bar (the body's top padding, 62 px on an iPhone with
       // a Dynamic Island), this layer is fixed to the top of the screen, so the copy was 62 px too high and jumped on letting go
       const bs = getComputedStyle(document.body); c.style.top = bs.paddingTop; c.style.left = bs.paddingLeft; c.style.right = bs.paddingRight;
@@ -7219,6 +7286,8 @@ async function rsSearch(){
 let liftLog = S.lifts || [], liftOpen = {};
 const exName = st => String(st).replace(/\s+\d+\s*[×x].*$/, "").replace(/\s+\d+\s*(rounds?|min).*$/i, "").trim();
 const exScheme = st => (String(st).match(/(\d+\s*[×x]\s*[^,]+)$/) || [])[1] || "";
+/* Dec 21 (simulator: planks showed "45 reps"): a hold logs its seconds in the reps box, so say seconds for it */
+const repU = ex => /plank|hollow|\bhold\b|dead hang|wall sit/i.test(ex || "") ? " s" : " reps";
 function exTarget(st){             // "Back squat 4 × 5" → {sets: 4, reps: 5, unit: "reps"}; "Plank 3 × 45 s" → unit "sec"; "Pull-ups 4 × max" → reps null
   const sc = exScheme(st), m = sc.match(/(\d+)\s*[×x]\s*(\d+)?/);
   return {sets: m ? +m[1] : null, reps: m && m[2] ? +m[2] : null, unit: /\d+\s*s\b/.test(sc) ? "sec" : "reps"};
@@ -7268,7 +7337,7 @@ function liftPlanSets(s){
 function liftPlanList(s){
   const sets = liftPlanSets(s);
   return '<ul class="ldl">' + s.steps.map(st => { const ex = exName(st[0]), x = sets.find(y => y.ex === ex), sc = exScheme(st[0]);
-    return '<li><b>' + esc(ex) + '</b><span>' + (x ? (x.weight != null ? esc(uW(x.weight)) + ' · ' : '') + esc(sc || (x.reps != null ? x.reps + ' reps' : '')) : 'No weight yet: add it in Change') + '</span></li>'; }).join("") + '</ul>';
+    return '<li><b>' + esc(ex) + '</b><span>' + (x ? (x.weight != null ? esc(uW(x.weight)) + ' · ' : '') + esc(sc || (x.reps != null ? x.reps + repU(ex) : '')) : 'No weight yet: add it in Change') + '</span></li>'; }).join("") + '</ul>';
 }
 function liftDoneOpen(key){
   const d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || s.type !== "lift") return;
@@ -7327,7 +7396,7 @@ function strengthHtml(){
     g.xs.forEach(x => { const m = mondayOf(x.date); if (!wk[m] || e1(x) > e1(wk[m])) wk[m] = x; });
     const weeks = Object.keys(wk).sort(), first = wk[weeks[0]], best = wk[weeks[weeks.length - 1]], wt = !!(last.weight);
     const d = weeks.length > 1 ? (wt ? Math.round(uWn((best.weight || 0) - (first.weight || 0), 1)) : (best.reps || 0) - (first.reps || 0)) : null;
-    const ch = d == null ? '<em class="sx">New</em>' : d > 0 ? '<em class="up">+' + d + (wt ? ' ' + uWU() : ' reps') + '</em>' : d < 0 ? '<em class="dn">' + d + (wt ? ' ' + uWU() : ' reps') + '</em>' : '<em class="sx">Same</em>';
+    const ch = d == null ? '<em class="sx">New</em>' : d > 0 ? '<em class="up">+' + d + (wt ? ' ' + uWU() : repU(g.name)) + '</em>' : d < 0 ? '<em class="dn">' + d + (wt ? ' ' + uWU() : repU(g.name)) + '</em>' : '<em class="sx">Same</em>';
     const vals = weeks.map(m => e1(wk[m])), mx = Math.max(...vals), mn = Math.min(...vals);
     const spark = vals.length > 1 ? '<svg class="spk" viewBox="0 0 60 20" aria-hidden="true"><polyline fill="none" stroke="var(--lift)" stroke-width="2" points="' + vals.map((v, i) => (i * 60 / (vals.length - 1)).toFixed(1) + ',' + (18 - (mx === mn ? 8 : (v - mn) / (mx - mn) * 16)).toFixed(1)).join(" ") + '"/></svg>' : '';
     return {date: last.date, h: '<div class="pr"><div><b>' + esc(g.name) + '</b><span>' + (last.weight ? uW(last.weight) : 'Bodyweight') + (last.reps ? ' × ' + last.reps : '') + ' · ' + shortD(last.date) + (weeks.length > 1 ? ' · ' + weeks.length + ' weeks logged' : '') + '</span></div>' + spark + ch + '</div>'};
@@ -12934,7 +13003,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "331";
+const APP_VERSION = "332";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13363,7 +13432,6 @@ const NEWS = [
   ["check", "Run complete screen", "After a workout syncs, a full screen shows your main number, stats, route, splits and any new record. Rename it, pick shoes, rate the effort and tap Save.", "activities", null, "2026-12-22.3"],
   ["fork", "Copy yesterday's meal", "On Food, a meal you had yesterday shows under Today's meals with a Copy button. One tap logs the same foods again.", "food", null, "2026-12-22.4"],
   ["bars", "Your weekly food average", "Food shows your last 7 days as bars against each day's target, with your average calories and protein.", "food", null, "2026-12-22.4"],
-  ["fork", "A simpler Food screen", "Food shows calories left, what today's training adds, and your protein, carbs and fat. Type what you ate in the box at the bottom, or use the camera or barcode next to it.", "food", null, "2026-12-21.3"],
   ["fork", "A simpler Food screen", "Food shows calories left, what today's training adds, and your protein, carbs and fat. Type what you ate in the box at the bottom, or use the camera or barcode next to it.", "food", null, "2026-12-22.3"],
   ["heart", "Recovery and Progress, side by side", "Progress opens with Recovery or Progress on top. Recovery shows your readiness and what drives it, 14 days of HRV, sleep and resting heart rate, and how fresh your legs and upper body are. Progress shows how your fitness is trending, easy vs hard this week, weekly volume, strength and records. Tap a chart for longer ranges.", "recovery", null, "2026-12-22.3"],
   ["run", "A new Activities feed", "Each workout is one card with its three main numbers and the real route on a map. Strength cards list your lifts with a PR tag on a new best. Use the pills to show runs, strength or everything else.", "activities", null, "2026-12-22.2"],
@@ -14056,12 +14124,17 @@ function syncSheetLock(){
   const open = !!$(".back:not(.out):not([data-gone])");
   if (open && _bgScrollY === null){
     _bgScrollY = window.scrollY || 0;
+    /* Dec 21 (simulator): the page is pinned while a sheet is up, which un-sticks the top bar; hold each bar where it was so
+       the profile button doesn't jump away and back */
+    const bars = qa("#app .ibar").map(x => [x, x.getBoundingClientRect().top]);
     document.documentElement.classList.add("sheet-open");
     document.body.style.top = (-_bgScrollY) + "px";
+    bars.forEach(([x, t]) => { const d = t - x.getBoundingClientRect().top; if (Math.abs(d) > .5) x.style.transform = "translateY(" + d + "px)"; });
   } else if (!open && _bgScrollY !== null){
     const y = _bgScrollY; _bgScrollY = null;
     document.documentElement.classList.remove("sheet-open");
     document.body.style.top = "";
+    qa("#app .ibar").forEach(x => { x.style.transform = ""; });
     window.scrollTo(0, y);
   }
 }
@@ -14180,12 +14253,26 @@ function obMotion(){
   const v = app.querySelector(".view:not(.ob-still)"); if (!v || /\bnav-/.test(v.className)) return;
   v.classList.add(o.k === "app" ? "nav-fade" : o.r > prev.r ? "nav-fwd" : "nav-back");
 }
+/* Dec 21 (simulator, second pass: "swipe back in onboarding shows a blank screen underneath, then it fades in"): each step you leave
+   going forward is kept as a still copy, like the app's screens (swipeSnaps), so the edge swipe shows the step you go back to */
+const obSnaps = [];
+function obSnapKeep(dir){
+  if (dir === "back"){ obSnaps.pop(); return; }
+  const a = document.getElementById("app"); if (!a || !a.firstChild) return;
+  const el = document.createElement("div"); el.className = a.className.replace(/\b(swiping|swipe-settle|pulling)\b/g, "").trim() || "wrap";
+  for (const n of a.childNodes) el.appendChild(n.cloneNode(true));
+  el.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); el.querySelectorAll("[data-act]").forEach(n => n.removeAttribute("data-act"));
+  el.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").trim(); });
+  obSnaps.push({el, y: window.scrollY || 0}); if (obSnaps.length > 6) obSnaps.shift();
+}
 /* Dec 21 (simulator: "Continue flashes a blank frame, then nudges in; Back jumps with no slide"): a step change in start, sign-up and
    onboarding is a real iOS push, like the app's screens: the step you leave stays on screen and slides away under or over the new one
    (pushTake/pushPlay). A sheet coming up, landing in the app, a swipe-back (it already slid) and Reduce Motion keep the old behavior. */
 { const draw = render; render = function(){
   let take = null, prev = obLast, o = null;
-  try { o = obKey(); if (o && prev && prev.k !== o.k && o.k !== "app" && prev.k !== "app" && !/:sheet/.test(o.k + " " + prev.k) && !reduceMotion && !noVT && !navDir){ pushEnd(); take = pushTake(); } } catch(e){ take = null; }
+  try { o = obKey(); if (o && prev && prev.k !== o.k && o.k !== "app" && prev.k !== "app" && !/:sheet/.test(o.k + " " + prev.k)){
+    obSnapKeep(o.r > prev.r ? "fwd" : "back");
+    if (!reduceMotion && !noVT && !navDir){ pushEnd(); take = pushTake(); } } } catch(e){ take = null; }
   const r = draw.apply(this, arguments);
   try { if (take){ obLast = o; pushPlay(o.r > prev.r ? "fwd" : "back", take); } else obMotion(); } catch(e){}
   return r; }; }
@@ -14477,7 +14564,7 @@ function paFresh(){
   const tm = dayOf(addDays(TODAY, 1)), tl = tm ? tm.sessions.filter(s => !s.skipped) : [], tLift = tl.find(s => s.type === "lift"), tRun = tl.find(s => ["easy", "long", "workout", "race"].includes(s.type));
   const legsK = st(L.legs).k, upK = st(L.upper).k;
   const say = !tm || !tl.length ? (legsK === "good" && upK === "good" ? "Everything is fresh." : "Tomorrow is a rest day, so " + (legsK !== "good" ? "your legs" : "your upper body") + " get a full day to recover.")
-    : tRun && legsK === "alert" ? "Legs are loaded and tomorrow has a " + tRun.title.split(" · ")[0].toLowerCase() + ": keep it easy if they feel heavy."
+    : tRun && legsK === "alert" ? "Legs are loaded and tomorrow has " + ((w => (/^[aeiou]/.test(w) ? "an " : "a ") + w)(tRun.title.split(" · ")[0].toLowerCase())) + ": keep it easy if they feel heavy."
     : tLift && (legsK === "alert" || upK === "alert") ? "Tomorrow's " + tLift.title.split(" · ")[0].toLowerCase() + " comes while some muscles are still loaded: warm up well and stop a rep short."
     : "You're fresh enough for tomorrow's " + tl[0].title.split(" · ")[0].toLowerCase() + ".";
   return '<section class="pa-card pa-fresh"><div class="pa-ch-h"><h3>Muscle freshness</h3><span class="pa-hint">last 72 h</span></div>' +
@@ -14543,9 +14630,9 @@ function paStrength(){
   const rows = Object.values(by).sort((a, b) => b.xs.length - a.xs.length).map(g => {
     g.xs.sort((a, b) => a.date.localeCompare(b.date)); const last = g.xs[g.xs.length - 1], wk = {};
     g.xs.forEach(x => { const m = mondayOf(x.date); if (!wk[m] || e1(x) > e1(wk[m])) wk[m] = x; });
-    const bw = !last.weight, u = bw ? " reps" : " " + uWU(), ms = Object.keys(wk).sort(), vals = ms.map(m => e1(wk[m])), d = vals.length > 1 ? Math.round(bw ? vals[vals.length - 1] - vals[0] : uWn(vals[vals.length - 1] - vals[0], 1)) : null;
+    const bw = !last.weight, u = bw ? repU(g.name) : " " + uWU(), ms = Object.keys(wk).sort(), vals = ms.map(m => e1(wk[m])), d = vals.length > 1 ? Math.round(bw ? vals[vals.length - 1] - vals[0] : uWn(vals[vals.length - 1] - vals[0], 1)) : null;
     const chip = d == null ? {k: "low", t: "New"} : d > 0 ? {k: "good", t: "▲ +" + d + u} : d < 0 ? {k: "watch", t: "▼ " + d + u} : {k: "low", t: "Same"};
-    return '<div class="pa-lift"><div><b>' + esc(g.name) + '</b><span>' + (last.weight ? uW(last.weight) + ' × ' + (last.reps || 0) + ' · e1RM ' + uW(Math.round(e1(last))) : (last.reps || 0) + ' reps') + '</span></div>' + (vals.length > 1 ? paSpark(vals, {cls: "c-ink", h: 28}).replace('class="pa-ch"', 'class="pa-ch pa-spk"') : '<i></i>') + paWd(chip.t) + '</div>'; });
+    return '<div class="pa-lift"><div><b>' + esc(g.name) + '</b><span>' + (last.weight ? uW(last.weight) + ' × ' + (last.reps || 0) + ' · e1RM ' + uW(Math.round(e1(last))) : (last.reps || 0) + repU(g.name)) + '</span></div>' + (vals.length > 1 ? paSpark(vals, {cls: "c-ink", h: 28}).replace('class="pa-ch"', 'class="pa-ch pa-spk"') : '<i></i>') + paWd(chip.t) + '</div>'; });
   return '<section class="pa-card"><div class="pa-ch-h"><h3>Strength progress <small>12 weeks</small></h3><button class="linkbtn" type="button" data-act="go" data-scr="myw">My workouts</button></div>' +
     (rows.length ? rows.join("") + '<p class="pa-hint">e1RM: your estimated one-rep max from your best set (Epley).</p>' : '<p class="pa-hint">Open a strength session and tap "Log weights and reps". Your lifts show up here.</p>') + '</section>';
 }
@@ -14585,7 +14672,7 @@ function paProgress(){
     paSpark(f14.map(x => x.ctl), {area: true, cls: "c-run", zero: true, line2: f14.map(x => x.atl), band: [0, Math.max(...f14.map(x => Math.max(x.ctl, x.atl)))]}) +
     '<div class="pa-key"><span><i class="c-run"></i>Fitness</span><span><i class="c-str"></i>Fatigue</span></div></section>';
   h += paRace(p) + paVolume(all) + paEasyHard(all) + paStrength() + paRecords(all);
-  return h + progressHtml(true);
+  return h + '<div class="pa-more">' + progressHtml(true) + '</div>';   // Dec 21: the older cards below wear version A's look (CSS .pa-more)
 }
 function paRace(p){
   const runG = ["5k", "10k", "half", "marathon"].includes(p.goal); if (!runG) return '';

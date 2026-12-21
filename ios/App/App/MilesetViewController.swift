@@ -3,11 +3,11 @@ import WebKit
 import Capacitor
 
 class MilesetViewController: CAPBridgeViewController {
-    // The app's two page colours (index.html: dark #07080B, Light #F2F2F7). A dynamic colour follows the interface style
+    // The app's two page colours (index.html: dark #07080B, Light Bone #F6F2EB). A dynamic colour follows the interface style
     // that MilesetAppearancePlugin sets, so the edges behind the page never flash the wrong colour.
     static let pageColor = UIColor { traits in
         traits.userInterfaceStyle == .light
-            ? UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
+            ? UIColor(red: 246.0 / 255.0, green: 242.0 / 255.0, blue: 235.0 / 255.0, alpha: 1.0)
             : UIColor(red: 7.0 / 255.0, green: 8.0 / 255.0, blue: 11.0 / 255.0, alpha: 1.0)
     }
 
