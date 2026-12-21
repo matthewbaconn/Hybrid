@@ -127,6 +127,7 @@ try {
   }
   // FULL=<dir>: one picture of the whole Today, top to bottom, with the coach bar and tab bar at the end (393 wide)
   if (process.env.FULL) for (const theme of ["dark", "light"]){ const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, theme);
+    fs.mkdirSync(process.env.FULL, {recursive: true}); await p.screenshot({path: path.join(process.env.FULL, "today-top-" + theme + ".png")});
     const h = await p.evaluate(() => document.documentElement.scrollHeight); await p.setViewportSize({width: 393, height: h}); await p.waitForTimeout(500);
     fs.mkdirSync(process.env.FULL, {recursive: true}); await p.screenshot({path: path.join(process.env.FULL, "today-full-" + theme + ".png")}); await ctx.close(); }
   // taps: Recovery ring > Progress > Recovery; no-watch ring > the check-in opens on Today; Start opens the phone coach or the timer

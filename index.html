@@ -7422,7 +7422,7 @@ function t6Rings(day, w){
   // Training: today's planned minutes; the ring is the share of this week's sessions done
   let wn = 0, wd = 0; if (w) w.days.forEach(d => { const m = d.date <= TODAY ? dayMatches(d.date) : []; d.sessions.forEach((s, i) => { if (s.skipped) return; wn++; if (d.date <= TODAY && sessDone(d.date, i, m)) wd++; }); });
   // This week (Boss, Dec 21: the workout time showed twice): sessions done of planned this week; the session card keeps the time
-  const trn = wn ? t6Ring({frac: wd / wn, cls: 't6-red', val: wd + '<small>/' + wn + '</small>', lab: 'This week', sub: wd >= wn ? 'all done' : 'sessions done', act: 'gotab', tab: 'plan', aria: wd + ' of ' + wn + ' sessions done this week. Open your plan'})
+  const trn = wn ? t6Ring({frac: wd / wn, cls: 't6-red', val: '<span>' + wd + '<small>/' + wn + '</small></span>', lab: 'This week', sub: wd >= wn ? 'all done' : 'sessions done', act: 'gotab', tab: 'plan', aria: wd + ' of ' + wn + ' sessions done this week. Open your plan'})
     : t6Ring({val: 'Rest', small: true, lab: 'This week', sub: 'no sessions', act: 'gotab', tab: 'plan', aria: 'No sessions planned this week. Open your plan'});
   let fu = '';
   try { const f = fuelFor(plan.profile, day, TODAY), e = eaten(TODAY); if (f && f.cal > 0){ const left = f.cal - e.cal;
