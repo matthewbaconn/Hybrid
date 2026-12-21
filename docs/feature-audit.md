@@ -76,6 +76,17 @@ first workout (below).
 - Invite card (Bring 2 training partners) and Tomorrow preview.
 - After a synced workout, the Run complete screen opens once; What's new; notification ask.
 
+- Pro moments (Dec 21, Build 11; all hidden until charging is switched on with `PAYWALL_ENABLED`, and never shown to Founding, comp, gift or paying members or the owner). `tests/pro_moments.mjs`, `tests/pro_free_leak.mjs`:
+  - First moment card on Today or Food for a Free member: the race time their runs point to, or that a food target moved. Never the paces, calories or carbs Pro sells. Closing it hides it for a while.
+  - Upgrade sheet (iPhone and web): Free and Pro side by side, the words follow what was just tapped, trial timeline, Keep Free.
+  - "Keep Pro?" at the end of a trial and "What Pro did for you" every month (Settings too), from the member's own counts (`pro_used` in `/api/me`).
+  - Race-week carbs line for Free members with a long race close.
+  - Strength that progresses and HYROX race rehearsals are Pro (`HP.isProFeature`, plan.js). Free lifts keep the same sets and reps all block, still for the member's equipment and session length. Plans built before Jan 1, 2027 never change, and a member whose Pro ends keeps the weeks they already had. `tests/pro_plan_gate.mjs`.
+  - Buying or restoring Pro, or a trial ending, takes effect right away without reopening the app.
+  - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones.
+- What's next (Dec 21, everyone): when a plan ends, Today shows the result, the block's totals, how long to keep it easy, and Pick your next race or Stay fit.
+- Ease today (Dec 21, Pro once charging is on, everyone until then): on a low recovery day one tap swaps today's sessions for easier ones through Change workout, the food target follows, and Put it back undoes it.
+
 ## 3. Plans and how they adapt
 - Week card with phase, dates, 7-day strip that slides with your finger between weeks (springs back on a short drag; arrows glide it too) and weekly stats.
 - Day cards with steps, pace, heart-rate zone or feel targets, fuel tips, the reason for the session, Move, Change workout, lift swaps, log weights and reps, Mark as done, and how it went.
@@ -102,6 +113,9 @@ first workout (below).
 - Send to watch (Dec 10): a row on the Plan tab under the week's totals opens one sheet: Garmin sends the next 7 days (same as Settings, Devices and apps; Connect or Reconnect when needed); Apple Health shows Coming soon (not live).
 - Weekly totals (Dec 10): in the calendar's ⋯ sheet, each plan week's done vs planned miles and sessions, this week highlighted.
 - Change goal, rebuild from this week, logs kept.
+
+- Self-adjusting week (Dec 21, Build 11, Hybrid #759): a workout from yesterday or the day before that wasn't checked off moves once to the next open day (HP.autoShift, profile.autoMv), with a "Your week adjusted" card on Plan and Today (I did it, Undo, Got it).
+- New plans (pv 4, Dec 21, #759): strength progresses by block (foundation, build, peak; one set less in lighter weeks) by lifting level, with "Where you lift" (full gym, dumbbells, no equipment) and session length (30/45/60) in Edit goals; HYROX plans get a half and a full race simulation; 70.3, full-distance and century long rides reach race needs; swim and short-event plans build from week 1; under-built 70.3 and full-distance plans say so (plan.note on Your setup); elite 5K-half mileage is reached with second runs. Strength progression and HYROX simulations are Pro-bound (HP.isProFeature, on for all until the Pro switch).
 
 ## 4. Workouts (running and strength)
 - Today's session screen with Outside or Treadmill (Dec 8: a card with each step's belt speed and incline, km/h for metric, hill sprints at 6%; the Garmin workout's steps carry the same belt speed and incline), heat note, race splits and race fueling on race day.
@@ -150,7 +164,7 @@ first workout (below).
 - Sweat test.
 - Weigh-ins with a 7-day average, body weight chart, calories over the last 7 days, 14-day calorie check.
 - Fuel tips before, during and after each session. Carbs an hour come from the same helper as Race fueling (HP.raceFuel, Dec 21).
-- Food targets follow the planned day on every plan (Dec 21, plan.js dayLoad: rest, easy, hard, long, 4 h and up), and the 3 days before a marathon, 50K, 70.3, full tri, century or any race of about 3.5 h and up are carb-load days. Someone losing weight keeps the cut.
+- Food targets follow the planned day on every plan (Dec 21, plan.js dayLoad: rest, easy, hard, long, 4 h and up), and the 3 days before a marathon, 50K, 70.3, full tri, century or any race of about 3.5 h and up are carb-load days. Someone losing weight keeps the cut every other day; it pauses on those 3 days, and the card says so.
 
 ## 7. AI coach
 - Message your coach: a chat that knows your plan, workouts, sleep and recovery, with suggested questions.
