@@ -3473,6 +3473,7 @@ html[data-theme="light"] .tdy.t6{--t6-card:#FFFFFF;--t6-fill:#EFEAE2;--t6-trk:#E
 .tdy.t6 .btn.primary,.tdy.t6 .ds .btn.primary{background:var(--t6-red);border-color:var(--t6-red);color:#fff}   /* one red on Today: the locked brand red for every main button */
 .tdy.t6 .t6card,.tdy.t6 .t6hero,.tdy.t6 .t6tile{background:var(--t6-card);border-radius:var(--r-card,16px);padding:14px;color:var(--t6-tx);min-width:0}
 .tdy.t6 .t6wx{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:2px;width:calc(100% - 32px);min-height:44px;margin:0 16px 4px;padding:0;background:none;border:0;color:var(--t6-lab);font-size:0.8125rem;line-height:1.3;text-align:left;cursor:pointer}
+.tdy.t6 .t6wxa{flex-wrap:nowrap}.tdy.t6 .t6wxa span{flex:1;min-width:0}.tdy.t6 .t6wxa .dc{flex:none;width:7px;height:12px}
 .tdy.t6 .t6wx b{color:var(--t6-tx);font-weight:600}
 .tdy.t6 .t6wi{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--t6-tx)}
 .tdy.t6 .t6rcard{padding:14px 8px 6px}
@@ -3531,6 +3532,8 @@ html[data-theme="light"] .tdy.t6{--t6-card:#FFFFFF;--t6-fill:#EFEAE2;--t6-trk:#E
 .tdy.t6 .t6mark b{color:var(--t6-tx);font-weight:600}
 .tdy.t6 .t6link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:4px;padding:0;background:none;border:0;color:var(--t6-red);font:inherit;font-size:0.9375rem;font-weight:600;text-align:left;cursor:pointer}
 .tdy.t6 .t6link .dc{flex:none;width:7px;height:12px}
+.tdy.t6 .t6inl{display:inline;min-height:0;padding:0;background:none;border:0;color:var(--t6-red);font:inherit;font-weight:600;cursor:pointer}
+.tdy.t6 .t6pz{width:100%;color:var(--t6-lab);font-size:0.875rem;font-weight:500}
 .tdy.t6 .t6fh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin-bottom:4px}
 .tdy.t6 .t6fh h3{margin:0;font-size:1rem;font-weight:600}
 .tdy.t6 .t6fh span{font-size:0.75rem;color:var(--t6-lab);margin-left:auto}
@@ -7433,10 +7436,15 @@ function t6Rings(day, w){
   const lead = why ? '<p class="t6why">' + esc(why.charAt(0).toUpperCase() + why.slice(1)) + '</p>'
     : !watchLinked() && mode === "account" ? '<button class="t6why t6wl" type="button" data-act="go" data-scr="set-watch">Connect a watch for recovery' + D_CHEV + '</button>' : '<span></span>';
   const add = fu ? '<button class="t6add" type="button" data-act="todayfood" data-hap="light" aria-label="Add food">' + ic("plus") + 'Add food</button>' : '';
-  return '<section class="ds t6s"><div class="t6card t6rcard"><div class="t6rings">' + rec + trn + fu + '</div><div class="t6foot">' + lead + add + '</div>' + syncLine(true) + '</div></section>';
+  const fromGarmin = !!(r && sg && dev && dev[TODAY] && dev[TODAY].source === "garmin");   // Garmin's brand rules: credit device-sourced numbers where they show
+  return '<section class="ds t6s"><div class="t6card t6rcard"><div class="t6rings">' + rec + trn + fu + '</div><div class="t6foot">' + lead + add + '</div>' + gAttr(fromGarmin) + syncLine(true) + '</div></section>';
 }
 function t6Wx(){
-  const L = wxLoc(); if (!L || wxState !== "ok" || !wx || !wx.now) return '';
+  const L = wxLoc(), ask = (aria, t) => '<button class="t6wx t6wxa" type="button" data-act="go" data-scr="weather" aria-label="' + esc(aria) + '"><svg class="t6wi" viewBox="0 0 24 24" aria-hidden="true">' + IC.sun + '</svg><span>' + esc(t) + '</span>' + D_CHEV + '</button>';
+  // kept from the old Today: a member without a city can add one here, and a failed forecast can be retried
+  if (!L) return ask("Add your city for the weather", "Add your city for the weather and best time to " + runWord());
+  if (wxState === "error") return ask("Weather didn't load. Open to try again", "Weather didn't load · tap to try again");
+  if (wxState !== "ok" || !wx || !wx.now) return '';
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1));
   const span = (a, z) => (a < 12) === (z < 12) ? (a % 12 || 12) + '–' + hr12(z) : hr12(a) + '–' + hr12(z);
   const cond = n.cond && n.cond !== "—" ? ' ' + String(n.cond).toLowerCase() : '';
@@ -7468,7 +7476,8 @@ function t6Hero(day, d1o, sub){
       (adj && !isDone ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (shape ? '<div class="t6shape">' + shape + '</div>' : '') +
       (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</p>' : '') +
-      (d1 ? '<p class="t6note t6first">' + escU(d1.line) + ' Already did it? Tap Done. Workouts from your watch or ring check off on their own.</p>' : '') +
+      (d1 ? '<p class="t6note t6first">' + escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.' +
+        (watchAsk() ? ' <button class="t6inl" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
       '<div class="t6go2">' + start + '<button class="t6btn t6det' + (canStart ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
       (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (s.type === "lift" ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>';
@@ -7522,9 +7531,12 @@ function t6Chips(day){
   const rough = askOn() && feat && feat.rough;
   const wt = weights[TODAY], aw = avgWeight(TODAY);
   const h = (rough ? '<button class="t6pill" type="button" data-act="t6rough" data-hap="light">Rough night</button>' : '') + (mv ? '<button class="t6pill" type="button" data-act="mvopen" data-date="' + TODAY + '" data-hap="light">Swap today</button>' : '') +
+    (!d1o && canSkip(TODAY) ? '<button class="t6pill" type="button" data-act="skipday" data-date="' + TODAY + '" data-hap="light">Skip today</button>' : '') +
     (d1o ? '' : (mode !== "sample" ? '<button class="t6pill" type="button" data-act="go" data-scr="workouts" data-hap="light">Log a workout</button>' : '') +
     '<button class="t6pill" type="button" data-act="go" data-scr="weight" data-hap="light" aria-label="' + (wt ? 'Weight ' + esc(uW(wt)) + ', weighed in today' : aw ? 'Weight, 7-day average ' + esc(uW(aw)) : 'Weigh in') + '">' + (wt ? 'Weight ' + esc(uW(wt)) : aw ? 'Weight ' + esc(uW(aw)) : 'Weigh in') + '</button>');
-  return h ? '<section class="ds t6s t6chips" aria-label="Quick changes for today">' + h + '</section>' : '';
+  // time off stays one tap from Today, as before the redesign (Dec 10): a quiet line under the chips
+  const pz = day.paused || d1o ? '' : '<button class="t6link t6pz" type="button" data-act="pauseopen">Sick, hurt or away? Pause your plan' + D_CHEV + '</button>';
+  return (h ? '<section class="ds t6s t6chips" aria-label="Quick changes for today">' + h + '</section>' : '') + (pz ? '<section class="ds t6s">' + pz + '</section>' : '');
 }
 function renderToday(){
   const p = plan.profile, first = plan.weeks[0].start, last = addDays(plan.weeks[plan.weeks.length - 1].start, 6);
@@ -13833,7 +13845,7 @@ document.addEventListener("click", ev => {
   }
   if (act === "wxset"){ wxState = "pick"; wxErr = ""; go("weather"); return; }
   if (act === "pwk" || act === "tcp"){ tcPick(a); return; }
-  if (act === "rstat"){ nav("fade", () => { scr = null; actSel = null; recM = a.dataset.k; tab = "recovery"; render(); });   // Today's Readiness numbers open their chart, fading in like any tab (Dec 15)
+  if (act === "rstat"){ if (a.closest(".t6recs")) closeMenu(); nav("fade", () => { scr = null; actSel = null; recM = a.dataset.k; tab = "recovery"; render(); });   // Today's Readiness numbers open their chart, fading in like any tab (Dec 15)
     const el = $(".rtrend"); window.scrollTo(0, el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - 96) : 0); return; }
   if (act === "recm"){ recM = a.dataset.k; render(); return; }
   if (act === "recn"){ recN = +a.dataset.n === 30 ? 30 : 14; render(); return; }
@@ -14318,7 +14330,7 @@ document.addEventListener("click", ev => {
     api("POST", "/api/account/source", {answer: a.dataset.v}).then(() => { if (a.dataset.v !== "skip") toast("Thanks, that helps."); }).catch(() => {});
     return;
   }
-  if (act === "askfeel"){ if (askOn()) askOpen("How do you feel this morning?", "feel"); return; }
+  if (act === "askfeel"){ if (a.closest(".t6recs")) closeMenu(); if (askOn()) askOpen("How do you feel this morning?", "feel"); return; }
   if (act === "askabout"){ if (askOn()) askOpen("Ask about this note", "", a.dataset.t || ""); return; }
   if (act === "askscreen"){ if (askOn()) askOpen("Ask about " + (a.dataset.t || "this screen").toLowerCase(), "screen", "The " + (a.dataset.t || "") + " screen of the app: explain what it shows for them and why, from their own plan and numbers, in depth"); return; }
   if (act === "askclose"){ closeMenu(); return; }

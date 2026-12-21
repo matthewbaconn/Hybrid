@@ -59,28 +59,28 @@ try {
     await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(500);
     const ps = saved.length && saved[saved.length - 1].pauses;
     t(ps && ps.length === 1 && ps[0].from === today && ps[0].to === add(today, 2) && ps[0].why === "sick" && !ps[0].open, "saved profile.pauses [{from: today, to: today+2, why: sick}] (" + JSON.stringify(ps) + ")");
-    t(/Plan paused · Sick/.test(await txt(p, ".hub-hero")) && !!(await p.$('.hub-hero [data-act="pauseend"]')), "Today: 'Plan paused · Sick' with I'm back");
+    t(/Plan paused · Sick/.test(await txt(p, ".dhero")) && !!(await p.$('.dhero [data-act="pauseend"]')), "Today: 'Plan paused · Sick' with I'm back");
     t(!(await p.$(".card.ci")), "while paused: no morning check-in card");
     t(!(await p.$('.linkbtn[data-act="pauseopen"]')), "while paused: no pause link under the card");
-    const hy = await p.$eval(".hub-hero", e => e.getBoundingClientRect().top + scrollY), cy = await p.$eval(".card.ci, .card.ci-done", e => e.getBoundingClientRect().top + scrollY).catch(() => 1e9);
+    const hy = await p.$eval(".dhero", e => e.getBoundingClientRect().top + scrollY), cy = await p.$eval(".card.ci, .card.ci-done", e => e.getBoundingClientRect().top + scrollY).catch(() => 1e9);
     t(hy < cy, "while paused: the Plan paused card comes before the morning check-in");
-    await p.$eval(".hub-hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(200); await shot(p, "pause-paused");
-    await p.click('.hub-hero [data-act="pauseend"]'); await p.waitForTimeout(500);
+    await p.$eval(".dhero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(200); await shot(p, "pause-paused");
+    await p.click('.dhero [data-act="pauseend"]'); await p.waitForTimeout(500);
     const last = saved[saved.length - 1];
     t(!("pauses" in last), "I'm back on the day it started: the pause is removed");
-    t(!/Plan paused/.test(await txt(p, ".hub-hero")), "Today: the workout is back");
+    t(!/Plan paused/.test(await txt(p, ".dhero")), "Today: the workout is back");
     await ctx.close(); }
   // 2. paused since 2 days ago, with a missed day just before
   { const from = add(today, -2), pz = {...prof, pauses: [{from, to: add(today, 3)}]};
     const {p, ctx, saved} = await open(me(pz));
-    t(/picks back up/.test(await txt(p, ".hub-hero")), "paused 2 days ago: Today says when the plan picks back up");
+    t(/picks back up/.test(await txt(p, ".dhero")), "paused 2 days ago: Today says when the plan picks back up");
     t(!(await p.$('[data-act="mdid"]')), "a missed day before the pause is not asked about");
-    await p.click('.hub-hero [data-act="pauseend"]'); await p.waitForTimeout(500);
+    await p.click('.dhero [data-act="pauseend"]'); await p.waitForTimeout(500);
     const ps = saved[saved.length - 1].pauses;
     t(ps && ps.length === 1 && ps[0].from === from && ps[0].to === add(today, -1), "I'm back: past days stay paused, to = yesterday (" + JSON.stringify(ps) + ")");
-    const hero = await txt(p, ".hub-hero");
+    const hero = await txt(p, ".dhero");
     t(/Easing back in/.test(hero) && /Easy (long )?run/.test(hero), "the week back: today's run is easy with 'Easing back in' (" + hero.slice(0, 80).replace(/\n/g, " ") + ")");
-    await p.$eval(".hub-hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(3500); await shot(p, "pause-back");
+    await p.$eval(".dhero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(3500); await shot(p, "pause-back");
     await p.click('#tabbar [data-tab="plan"]').catch(() => {}); await p.waitForTimeout(400);
     // the Plan tab opens on this week; on a Monday yesterday is last week, so step back one week first (was red every Monday)
     if (!(await p.$("#d-" + add(today, -1)))){ await p.click('.weekhead [data-act="wk"][data-dir="-1"]').catch(() => {}); await p.waitForTimeout(400); }
@@ -100,13 +100,13 @@ try {
     await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(500);
     const ps = saved[saved.length - 1].pauses;
     t(ps && ps.length === 1 && ps[0].open === 1 && !ps[0].to && ps[0].why === "injured", "until I'm back saves {from, open: 1, why} (" + JSON.stringify(ps) + ")");
-    t(/Tap I'm back when you're ready/.test(await txt(p, ".hub-hero")), "Today: open time off says to tap I'm back");
+    t(/Tap I'm back when you're ready/.test(await txt(p, ".dhero")), "Today: open time off says to tap I'm back");
     await ctx.close(); }
   { const from = add(today, -2), {p, ctx, saved} = await open(me({...prof, pauses: [{from, open: 1, why: "injured"}]}));
-    await p.click('.hub-hero [data-act="pauseend"]'); await p.waitForTimeout(500);
+    await p.click('.dhero [data-act="pauseend"]'); await p.waitForTimeout(500);
     const ps = saved[saved.length - 1].pauses;
     t(ps && ps.length === 1 && ps[0].from === from && ps[0].to === add(today, -1) && !ps[0].open && ps[0].why === "injured", "I'm back on open time off: {from, to: yesterday, why}, open dropped (" + JSON.stringify(ps) + ")");
-    t(/Easing back in/.test(await txt(p, ".hub-hero")), "back from open time off: today eases in");
+    t(/Easing back in/.test(await txt(p, ".dhero")), "back from open time off: today eases in");
     await ctx.close(); }
   // 5. the 7-day row: blocks, the key, press and hold
   { const from = add(today, 1), pz = {...prof, pauses: [{from, to: add(today, 3), why: "travel"}]};

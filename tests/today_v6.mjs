@@ -3,7 +3,7 @@
 // and a day-one member, in dark and light, at 320, 393 and 430 wide, at normal text and at the largest text the app allows
 // (1.75x, a CSS proxy for Dynamic Type):
 //   - the date, the Today title, the rings card and the session (or rest) card are there; nothing reads "--", NaN,
-//     undefined or a blank number; pieces without data are hidden (weather without a city, tiles without numbers)
+//     undefined or a blank number; pieces without data are hidden (tiles without numbers); without a city the weather line asks for one
 //   - nothing runs off the right edge (no element wider than its box, no page scrolling sideways), no text is ellipsized,
 //     and the last row clears the coach bar and the tab bar when scrolled to the bottom
 //   - the removed repeats are gone (countdown bar, quick tiles, readiness card, weather card); the Recovery ring opens
@@ -111,7 +111,8 @@ try {
       t(await clears(p), tag + ": the last row clears the coach bar and the tab bar");
       if (w === 393 && !big){
         t(v.rings === (o.noFuel ? 2 : 3), tag + ": three rings");
-        t(v.wx === !!(o.city && !o.dayOne), tag + ": weather line " + (o.city && !o.dayOne ? "shows" : "is hidden") + " " + JSON.stringify(v.wxTxt));
+        t(v.wx === !o.dayOne, tag + ": weather line " + (!o.dayOne ? "shows" : "is hidden") + " " + JSON.stringify(v.wxTxt));
+        if (!o.city && !o.dayOne) t(/Add your city/.test(v.wxTxt), tag + ": no city: the weather line asks for a city " + JSON.stringify(v.wxTxt));
         if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /window|tomorrow/.test(v.wxTxt), tag + ": weather reads like 42° clear · best run window " + JSON.stringify(v.wxTxt));
         if (kind === "rest") t(v.rest && !v.start && !v.fuel, tag + ": a rest card, no Start, no Fuel ahead");
         else t(v.hero && v.start && v.det, tag + ": session card with Start and Details");
