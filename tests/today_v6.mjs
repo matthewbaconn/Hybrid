@@ -138,6 +138,16 @@ try {
     await p.click(".tdy.t6 .t6ring >> nth=0"); await p.waitForTimeout(500);
     t(await p.evaluate(() => !!document.querySelector(".tdy.t6 #d-ready .ci")), "no watch: the Recovery ring opens the morning check-in on Today");
     await ctx.close(); }
+  { const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, "dark");
+    t(await p.evaluate(() => [...document.querySelectorAll(".tdy.t6 .t6rl")].map(e => e.textContent).join(",") === "Recovery,This week,Fuel"), "rings: Recovery, This week, Fuel (the workout time lives on the session card only)");
+    t(await p.evaluate(() => /sleep/i.test((document.querySelector(".tdy.t6 .t6why") || {}).textContent || "")), "a line under the rings says why the recovery score is what it is");
+    await p.click('.tdy.t6 .t6add'); await p.waitForTimeout(700);
+    t(await p.evaluate(() => !!document.querySelector(".back:not(.out) .sheet")), "+ Add food under the rings opens the add-food sheet");
+    await ctx.close(); }
+  { const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, "dark");
+    await p.click('.tdy.t6 .t6ring >> nth=2'); await p.waitForTimeout(700);
+    t(await p.evaluate(() => !!document.querySelector(".back:not(.out) .sheet")), "the Fuel ring opens the add-food sheet");
+    await ctx.close(); }
   { const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, "light");
     await p.click('.tdy.t6 [data-act="t6start"]'); await p.waitForTimeout(600);
     t(await p.evaluate(() => !!document.querySelector("#player, .gt, .back:not(.out) .sheet")), "Start opens the workout on the phone");

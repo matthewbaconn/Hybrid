@@ -50,49 +50,49 @@ const txt = (p, sel) => p.$eval(sel, e => e.innerText).catch(() => "");
 try {
   // 1. plan built today, run today, never trained
   { const {p, ctx} = await open(me(runToday));
-    const hint = await txt(p, ".hub-hero .hfirst"), btn = await txt(p, ".hub-hero .hstart");
+    const hint = await txt(p, ".t6hero .t6first"), btn = await txt(p, ".t6hero .t6go");
     t(/Your plan is ready\. Day 1: .+, about \d+ min\./.test(hint), "built today, run today: hint names Day 1 and about how long (" + hint.slice(0, 70) + ")");
-    t(btn.trim() === "Start Day 1 now" && (await p.$$(".hub-hero .hstart")).length === 1, "one 'Start Day 1 now' button on Today (got: " + (btn.trim() || "none") + ")");
-    t(!!(await p.$(".hub-hero .hcheck")) && /Already did it\? Tap Done\./.test(hint), "Done stays (Dec 11: the big Done button), with 'Already did it? Tap Done.'");
-    t(!(await p.$(".hub-hero .hgo .hsee")) && !!(await p.$(".hub-hero .hfirst button.hsee")), "the Start button leads the card; 'See the workout' moves into the tip (still a button, for the keyboard)");
-    if (process.env.SHOTS){ await p.$eval(".hub-hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(200); await p.screenshot({path: process.env.SHOTS + "/day1-today.png"}); }
-    await p.click(".hub-hero .hstart"); await p.waitForTimeout(400);
+    t(btn.trim() === "Start Day 1 now" && (await p.$$(".t6hero .t6go")).length === 1, "one 'Start Day 1 now' button on Today (got: " + (btn.trim() || "none") + ")");
+    t(!!(await p.$(".t6hero .hcheck")) && /Already did it\? Tap Done\./.test(hint), "Done stays (Dec 11: the big Done button), with 'Already did it? Tap Done.'");
+    t(!!(await p.$('.t6hero .t6go2 .t6go + .t6det[data-scr="session"]')), "the Start button leads the card; Details (the workout) sits beside it (Today v6)");
+    if (process.env.SHOTS){ await p.$eval(".t6hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(200); await p.screenshot({path: process.env.SHOTS + "/day1-today.png"}); }
+    await p.click(".t6hero .t6go"); await p.waitForTimeout(400);
     t(!!(await p.$("#player")), "one tap opens the phone coach for today's session");
     if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/day1-coach.png"});
     await ctx.close(); }
   // 2. plan built 3 days ago, never trained
   { const {p, ctx} = await open(me({...runToday, built: add(today, -3)}));
-    const hint = await txt(p, ".hub-hero .hfirst"), btn = (await txt(p, ".hub-hero .hstart")).trim();
+    const hint = await txt(p, ".t6hero .t6first"), btn = (await txt(p, ".t6hero .t6go")).trim();
     t(/Your first workout is today: /.test(hint) && !/Day 1/.test(hint) && btn === "Start it now", "built earlier, never trained: 'Your first workout is today' and 'Start it now' (" + btn + ")");
     await ctx.close(); }
   // 3. trained before: no button
   { const {p, ctx} = await open(me(runToday, {done: [add(today, -1) + "-0"]}));
-    t(!(await p.$(".hub-hero .hstart")) && !!(await p.$(".hub-hero .hgo .hsee")), "checked off a workout before: no Start button, 'See the workout' is back in its place");
+    t(!(await p.$('.t6hero [data-act="d1start"]')) && !!(await p.$('.t6hero [data-act="t6start"]')), "checked off a workout before: no Day 1 button, the normal Start is back (Today v6)");
     await ctx.close(); }
   { const {p, ctx} = await open(me(runToday, {activities: [{id: "a1", source: "strava", date: add(today, -1), type: "run", name: "Morning Run", mi: 3, minutes: 30}]}));
-    t(!(await p.$(".hub-hero .hstart")), "synced a workout before: no Start button");
+    t(!(await p.$('.t6hero [data-act="d1start"]')), "synced a workout before: no Start button");
     await ctx.close(); }
   // Nov 26 (incident activation-none-trained): linking a watch imports up to 2 weeks of OLDER runs. Those are not a first
   // workout with Mileset (same rule as the funnel count), so Day 1 stays; a run on or after the sign-up day still ends it.
   { const u = {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z", created: add(today, -3) + "T15:00:00.000Z"};
     const old = {id: "a2", source: "garmin", date: add(today, -8), type: "run", name: "Old Run", mi: 4, minutes: 40};
     let {p, ctx} = await open(me(runToday, {user: u, activities: [old], garmin: {available: true, connected: true}}));
-    t(!!(await p.$(".hub-hero .hstart")), "only runs from before sign-up (watch history import): Start button still there");
+    t(!!(await p.$('.t6hero [data-act="d1start"]')), "only runs from before sign-up (watch history import): Start button still there");
     await ctx.close();
     ({p, ctx} = await open(me(runToday, {user: u, activities: [old, {...old, id: "a3", date: add(today, -2), name: "New Run"}], garmin: {available: true, connected: true}})));
-    t(!(await p.$(".hub-hero .hstart")), "a synced run after sign-up: no Start button");
+    t(!(await p.$('.t6hero [data-act="d1start"]')), "a synced run after sign-up: no Start button");
     await ctx.close(); }
   // 4. a lift-only day
   { const {p, ctx} = await open(me(liftToday));
-    if (await p.$(".hub-hero.t-lift")){
-      t((await txt(p, ".hub-hero .hstart")).trim() === "Start Day 1 now", "lift day: Start Day 1 now shows");
-      await p.click(".hub-hero .hstart"); await p.waitForTimeout(600);
+    if (await p.$(".t6hero.t-lift")){
+      t((await txt(p, ".t6hero .t6go")).trim() === "Start Day 1 now", "lift day: Start Day 1 now shows");
+      await p.click('.t6hero [data-act="d1start"]'); await p.waitForTimeout(600);
       t(!(await p.$("#player")) && /Today's session/.test(await p.evaluate(() => document.body.innerText)), "lift day: the button opens today's session screen, not the phone coach");
     } else t(false, "lift-day profile did not put a lift on Today");
     await ctx.close(); }
   // 4b. morning check-in showing (8am): the Day-1 card leads Today, Start is above the fold (Nov 25)
   const order = p => p.evaluate(() => { const q = s => document.querySelector(s), y = e => e ? Math.round(e.getBoundingClientRect().top) : null;
-    return {hero: y(q(".hub-hero")), fw: y(q(".card.fwc")), ci: y(q(".card.ci")), start: y(q(".hub-hero .hstart")), tab: y(q("#tabbar"))}; });
+    return {hero: y(q(".t6hero")), fw: y(q(".card.fwc")), ci: y(q(".card.ci")), start: y(q('.t6hero [data-act="d1start"]')), tab: y(q("#tabbar"))}; });
   { const {p, ctx} = await open(me(runToday), {morning: true}); const o = await order(p);
     t(o.ci == null && o.hero != null, "8am, never trained: today's card leads Today; the morning check-in waits for the first workout (" + JSON.stringify(o) + ")");
     t(o.start != null && o.start > 0 && o.start + 40 <= o.tab, "8am, never trained: 'Start Day 1 now' is on the first screen, above the tab bar");
