@@ -13193,7 +13193,7 @@ function paRecords(all){
 }
 function paProgress(){
   const all = feedActs(), p = plan.profile;
-  if (!all.length) return '<section class="pa-card pa-empty"><h3>Your progress starts with your first workout.</h3><p class="pa-say">Log one or connect your watch and your fitness, load and records build up here.</p><button class="btn primary block" type="button" data-act="go" data-scr="set-watch">Connect a watch</button></section>' + paRace(p) + progressHtml(true);
+  if (!all.length) return '<section class="pa-card pa-empty"><h3>Your progress starts with your first workout.</h3><p class="pa-say">Log one or connect your watch and your fitness, load and records build up here.</p><button class="btn primary block" type="button" data-act="go" data-scr="set-watch">Connect a watch</button></section>' + paRace(p) + (liftLog.length ? paStrength() : '') + progressHtml(true);   /* logged lifts show even before the first synced workout */
   const fs_ = fitnessSeries(90, all), F = fitState(fs_), cur = F.cur, n = fs_.length, ago6 = fs_[Math.max(0, n - 43)].ctl, d6 = cur.ctl - ago6;
   const first = all.reduce((m, a) => !m || a.date < m ? a.date : m, null), older = first && first <= addDays(TODAY, -13);
   const ST = older ? paStatus(F) : null, mx = Math.max(1, ...fs_.map(x => x.ctl));
