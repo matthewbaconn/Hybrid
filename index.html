@@ -2836,6 +2836,58 @@ html[data-theme="light"] button.pfav > span{background:#fff;color:#090A0D;box-sh
 .fd-ar .h b{font:700 1.25rem/1.5rem var(--f-num);color:var(--ink);text-align:right}.fd-ar .h b small{font:500 0.8125rem/1.125rem var(--f-body);color:var(--d-t2)}
 .fd-ar .bar{height:5px}
 .fd-fine{margin:0;padding:0 16px;font:400 0.8125rem/1.125rem var(--f-body);color:var(--d-t2)}
+/* Food A (Build 11, Dec 21): its own palette (Mileset red, Bone, Stone), scoped to the Food screen */
+.fz{--fz-red:#FF4D5E;--fz-bone:#F6F2EB;--fz-stone:#A39E96;--fz-on-red:#090A0D;display:grid;gap:22px}
+html[data-theme="light"] .fz{--fz-bone:#090A0D;--fz-stone:#77716A}
+html[data-theme="light"] body:has(#app .fz){--bg:#F6F2EB;background:#F6F2EB}   /* Food A: Bone page in light mode; cards stay white */
+.fz .fd-s{gap:8px}
+.fz .fd-box,.fz .scards,.fz-in{border-radius:16px}   /* Food A: 16px card corners */
+.fz-hero{padding:18px 16px 16px;display:grid;gap:10px}
+.fz-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
+.fz-big b{font:700 min(3.25rem,17vw)/1.05 var(--f-num);letter-spacing:-.04em;color:var(--fz-bone);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fz-big span{font:600 1.0625rem/1.375rem var(--f-body);color:var(--d-t2)}
+.fz-of{margin:0;font:500 0.9375rem/1.25rem var(--f-body);color:var(--d-t2)}
+.fz-meter{height:6px;border-radius:3px;background:var(--d-surf2);overflow:hidden}.fz-meter i{display:block;height:100%;border-radius:3px;background:var(--fz-bone)}
+.fz-note{margin:0;font:400 0.875rem/1.25rem var(--f-body);color:var(--d-t2)}
+.fz-tl{display:flex;align-items:center;gap:10px;padding:10px 0 2px;border-top:.5px solid var(--d-sep);font:500 0.9375rem/1.25rem var(--f-body);color:var(--fz-bone)}
+.fz-tl .ic{width:1.125rem;height:1.125rem;flex:none;color:var(--fz-red)}.fz-tl span{flex:1;min-width:0}
+.fz-macs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));gap:12px 14px;padding-top:4px}
+.fz-mac{display:grid;gap:6px;min-width:0}
+.fz-mh{display:grid;gap:1px}.fz-mh span{font:500 0.8125rem/1.125rem var(--f-body);color:var(--d-t2)}
+.fz-mh b{font:700 1.0625rem/1.375rem var(--f-num);color:var(--fz-bone);overflow-wrap:anywhere}.fz-mh b small{font:500 0.75rem/1rem var(--f-body);color:var(--d-t2)}
+.fz-bar{height:6px;border-radius:3px;background:var(--d-surf2);overflow:hidden}.fz-bar i{display:block;height:100%;border-radius:3px}
+.fz-p .fz-bar i{background:var(--fz-red)}.fz-c .fz-bar i{background:var(--fz-bone)}.fz-f .fz-bar i{background:var(--fz-stone)}
+.fz-ar{display:flex;align-items:center;gap:12px;min-height:3.75rem;padding:8px 12px 8px 16px;position:relative}
+.fz-ar + .fz-ar:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
+.fz-ai{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:color-mix(in srgb,var(--fz-red) 16%,transparent);color:var(--fz-red)}.fz-ai .ic{width:1rem;height:1rem}
+.fz-at{flex:1;min-width:0}.fz-at b{display:block;font:600 0.9375rem/1.25rem var(--f-body);color:var(--fz-bone)}.fz-at span{display:block;font:400 0.875rem/1.25rem var(--f-body);color:var(--d-t2)}
+.fz-log{flex:none;min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:22px;background:var(--d-surf2);color:var(--fz-bone);font:600 0.875rem/1 var(--f-body)}
+.fz-mt{display:flex;justify-content:space-between;gap:12px;padding:12px 16px 2px;font:600 0.8125rem/1.125rem var(--f-body);color:var(--d-t2)}
+.fz-none{display:flex;align-items:center;gap:10px;padding:16px;font:400 0.9375rem/1.25rem var(--f-body);color:var(--d-t2)}.fz-none .ic{width:1.25rem;height:1.25rem;flex:none}
+.fz-addrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:3rem;padding:10px 16px;border:0;border-top:.5px solid var(--d-sep);background:none;color:var(--fz-bone);font:600 1rem/1.25rem var(--f-body);text-align:left}
+.fz-addrow .ic{width:1.25rem;height:1.25rem;flex:none;color:var(--fz-red)}.fz-addrow small{margin-left:auto;font:400 0.8125rem/1.125rem var(--f-body);color:var(--d-t2);text-align:right}
+.fz-in{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;padding:5px 5px 5px 16px;border-radius:1.625rem;background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi);min-width:0}
+.fz-in #fz-text{flex:1 1 9.5rem;min-width:0;min-height:max(44px,2.75rem);border:0;background:none;color:var(--fz-bone);font:400 1rem/1.25rem var(--f-body);padding:0;outline:none}
+.fz-in #fz-text::placeholder{color:var(--d-t2)}
+.fz-in:focus-within{box-shadow:inset 0 0 0 1.5px var(--fz-red)}
+.fz-ib{flex:none;position:relative;display:grid;place-items:center;width:max(44px,2.75rem);height:max(44px,2.75rem);border:0;border-radius:50%;background:var(--d-surf2);color:var(--fz-bone);overflow:hidden;cursor:pointer}
+.fz-ib .ic{width:1.25rem;height:1.25rem}
+.fz-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:8px;margin-top:8px}
+.fz-way{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:max(44px,2.75rem);padding:0 12px;border:0;border-radius:999px;background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi);color:var(--fz-bone);font:600 0.9375rem/1.2 var(--f-body);overflow:hidden;cursor:pointer}
+.fz-way .ic{width:1.125rem;height:1.125rem;flex:none}
+.fz-way input[type="file"]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.fz-rec{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fz-rec::-webkit-scrollbar{display:none}
+.fz-rc{flex:none;display:flex;align-items:center;gap:4px;max-width:100%;min-height:max(44px,2.75rem);padding:6px 14px 6px 10px;text-align:left;border:0;border-radius:999px;background:var(--d-surf2);color:var(--fz-bone);font:500 0.875rem/1.2 var(--f-body);cursor:pointer}
+.fz-rc span{min-width:0;overflow-wrap:anywhere}
+.fz-rc .ic{width:1rem;height:1rem;flex:none;color:var(--fz-red)}
+@media (prefers-reduced-motion:no-preference){.fz-way:active,.fz-rc:active{transform:scale(.97);transition:transform .12s}}
+.fz-ib input[type="file"]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.fz-go{background:var(--fz-red);color:var(--fz-on-red)}.fz-go .ic{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fz-log,.fz-ib,.fz-addrow,.fz .fd-d{transition:transform .12s ease}
+.fz-log:active,.fz-ib:active,.fz-addrow:active,.fz .fd-d:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.fz-log,.fz-ib,.fz-addrow,.fz .fd-d{transition:none}.fz-log:active,.fz-ib:active,.fz-addrow:active,.fz .fd-d:active{transform:none}}
+.fz .fd-d[aria-pressed="true"]{background:var(--fz-red);color:var(--fz-on-red)}.fz .fd-d[aria-pressed="true"] b{color:var(--fz-on-red)}
 .fd-in .skc{padding:0}
 .sheet.fadd{gap:14px}
 .fa-hd{display:flex;align-items:center;gap:10px}.fa-hd .iconbtn{margin:0;width:36px;height:36px;border-radius:50%;color:var(--ink)}.fa-hd .iconbtn .chev{width:18px;height:18px}
@@ -6627,28 +6679,69 @@ function recentFoods(){
   Object.keys(food).sort().reverse().forEach(d => (food[d] || []).slice().reverse().forEach(x => { const k = String(x.name).toLowerCase(); if (!seen.has(k) && out.length < 8 && n0(x.cal) > 0){ seen.add(k); out.push(x); } }));
   return out;
 }
+/* Food A (Build 11, Dec 21, 2026): week strip, a hero with calories left of target and what training adds, protein/carbs/fat bars,
+   "Around your run" (carbs before, protein and carbs after, from body weight), today's meals with an Add row, and a "What did you eat?"
+   row at the bottom that uses the same food read, photo and barcode paths as the add sheet. Over the target is a neutral note, never red. */
+function foodRunFuel(sel){
+  const day = dayOf(sel), W = avgWeight(sel) || +(plan.profile && plan.profile.weight) || 0;
+  if (!day || !W) return null;
+  const ss = day.sessions.filter(s => !s.skipped && s.type !== "rest" && s.type !== "lift" && s.type !== "walk");
+  if (!ss.length) return null;
+  const run = ss.some(s => ["easy", "long", "workout", "race"].includes(s.type)), kg = W / 2.2046;
+  // sports-nutrition rules of thumb by body weight: ~1 g/kg carbs 1-2 h before; ~0.3 g/kg protein and ~1 g/kg carbs within an hour after
+  const carbPre = Math.round(kg / 5) * 5, proPost = Math.round(kg * .3 / 5) * 5, carbPost = Math.round(kg / 5) * 5;
+  return {word: run ? "run" : "workout", name: TYPE[ss[0].type] || "Workout", carbPre, proPost, carbPost};
+}
 function renderFood(){
   const p = plan.profile, sel = fdate > TODAY ? TODAY : fdate, ready = mode !== "account" || foodReady;
   const f = fuelFor(p, dayOf(sel), sel), e = eaten(sel), left = f.cal - e.cal, over = left < 0, list = food[sel] || [];
   const pc = (a, b) => b ? Math.min(100, a / b * 100) : 0;
-  const mac = (k, a, b) => '<div class="mac"><span>' + k + '</span><b>' + a + '<small> / ' + b + ' g</small></b><div class="bar" role="img" aria-label="' + k + ' ' + a + ' of ' + b + ' grams"><i style="width:' + pc(a, b) + '%"></i></div></div>';
   // the 7-day strip: tap a day to see its meals; the bar is how much of that day's target was eaten
   const d7 = Array.from({length: 7}, (_, i) => addDays(TODAY, i - 6));
   const strip = '<div class="fd-box"><div class="fd-strip" role="group" aria-label="Last 7 days">' + d7.map(d => {
     const ed = eaten(d), tg = fuelFor(p, dayOf(d), d).cal, w = (food[d] || []).length ? pc(ed.cal, tg) : 0;
     return '<button class="fd-d" type="button" data-act="fpick" data-date="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' + DAYF[dow(d)] + ', ' + fmtD(d) + ': ' + (ed.cal ? comma(ed.cal) + ' of ' + comma(tg) + ' calories' : 'nothing logged') + '"><span>' + (d === TODAY ? 'Today' : DAYS[dow(d)]) + '</span><i class="t" aria-hidden="true"><i style="height:' + Math.max(w ? 8 : 0, w) + '%"></i></i><b>' + +d.slice(8) + '</b></button>';
   }).join("") + '</div></div>';
-  const R = 49, C = 2 * Math.PI * R, tl = foodTrainLine(sel);
-  const ring = '<div class="fd-ring" role="img" aria-label="' + comma(Math.abs(left)) + (over ? ' calories over' : ' calories left') + ' of ' + comma(f.cal) + '"><svg viewBox="0 0 116 116" aria-hidden="true"><circle class="tr" cx="58" cy="58" r="' + R + '"/><circle class="pg' + (over ? ' ov' : '') + '" cx="58" cy="58" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pc(e.cal, f.cal) / 100)).toFixed(1) + '"/></svg><div class="mid"><b>' + comma(Math.abs(left)) + '</b><span>' + (over ? 'cal over' : 'cal left') + '</span></div></div>';
-  const dayBox = '<div class="fd-box"><div class="fd-in"><div class="fd-top">' + ring + '<div class="fd-side"><div class="fd-st"><span>Eaten</span><b>' + comma(e.cal) + '<small>cal</small></b></div><div class="fd-st"><span>Target</span><b>' + comma(f.cal) + '<small>cal</small></b></div></div></div>' +
-    '<div class="macs">' + mac("Protein", e.protein, f.pro) + mac("Carbs", e.carbs, f.carb) + mac("Fat", e.fat, f.fat) + '</div></div>' +
-    (tl ? '<div class="fd-tl">' + ic(tl.ic) + '<span>' + esc(tl.t) + '</span></div>' : '') + '</div>';
-  // meals
+  // hero: calories left of the target, and what the day's training adds ("Tempo day adds 480 cal")
+  const day = dayOf(sel), add = f.logged ? f.train : f.planned, names = day ? [...new Set(day.sessions.filter(s => !s.skipped && s.type !== "rest").map(s => TYPE[s.type] || "Workout"))] : [];
+  const trainLine = add > 0 ? (names.length ? names.join(" + ") + " day" : "Your workout") + " adds " + comma(add) + " cal" + (f.logged ? "" : " once it's done")
+    : names.length ? names.join(" + ") + " day · no change to your target" : "Rest day · your base target";
+  const hero = '<div class="fd-box fz-hero"><div class="fz-big" role="img" aria-label="' + (over ? comma(-left) + ' calories past your target of ' + comma(f.cal) : comma(left) + ' calories left of your ' + comma(f.cal) + ' target') + '">' +
+      '<b>' + comma(Math.abs(left)) + '</b><span>' + (over ? 'cal past your target' : 'cal left') + '</span></div>' +
+    '<p class="fz-of">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' cal</p>' +
+    '<div class="fz-meter" aria-hidden="true"><i style="width:' + pc(e.cal, f.cal) + '%"></i></div>' +
+    (over ? '<p class="fz-note">That\'s fine on a hungry day. Your target resets tomorrow.</p>' : '') +
+    '<div class="fz-tl">' + ic(add > 0 ? "bolt" : names.length ? "run" : "moon") + '<span>' + esc(trainLine) + '</span></div>' +
+    '<div class="fz-macs">' + [["Protein", e.protein, f.pro, "p"], ["Carbs", e.carbs, f.carb, "c"], ["Fat", e.fat, f.fat, "f"]].map(([k, a, b, c]) =>
+      '<div class="fz-mac fz-' + c + '"><div class="fz-mh"><span>' + k + '</span><b>' + comma(a) + '<small> / ' + comma(b) + ' g</small></b></div><div class="fz-bar" role="img" aria-label="' + k + ' ' + a + ' of ' + b + ' grams"><i style="width:' + pc(a, b) + '%"></i></div></div>').join("") + '</div></div>';
+  // around the run: only on a day with a run or cardio session, and only when the member's weight is known
+  const rf = foodRunFuel(sel);
+  const around = !rf ? '' : '<section class="fd-s"><h3 class="gh"><span>Around your ' + rf.word + '</span></h3><div class="fd-box">' +
+    '<div class="fz-ar"><i class="fz-ai">' + ic("bolt") + '</i><div class="fz-at"><b>Before</b><span>' + rf.carbPre + ' g carbs, 1 to 2 hours out</span></div><button class="fz-log" type="button" data-act="fzlog" data-m="before" aria-label="Log what you ate before your ' + rf.word + '">Log it</button></div>' +
+    '<div class="fz-ar"><i class="fz-ai">' + ic("check") + '</i><div class="fz-at"><b>After</b><span>' + rf.proPost + ' g protein + ' + rf.carbPost + ' g carbs within an hour</span></div><button class="fz-log" type="button" data-act="fzlog" data-m="after" aria-label="Log what you ate after your ' + rf.word + '">Log it</button></div>' +
+    '</div><p class="fd-fine">From your body weight. Rules of thumb, not medical advice.</p></section>';
+  // meals: every food of the day, grouped by meal, with an Add row at the end
+  const addRow = '<button class="fz-addrow" type="button" data-act="faddopen" aria-label="Add food: photo, describe it, barcode, recent foods or enter the numbers">' + ic("plus") + '<span>Add food</span><small>' + (aiOn() ? 'Photo, words, barcode, recent, numbers' : 'Barcode, recent, numbers') + '</small></button>';
   let meals = '';
-  if (!ready) meals = '<section class="fd-s"><div class="fd-box fd-in">' + skBox("Loading your food", 3, true) + '</div></section>';
-  else if (!list.length) meals = '<section class="fd-s"><div class="fd-box fd-empty">' + ic("fork") + '<b>Nothing logged ' + (sel === TODAY ? 'today' : 'this day') + '</b><span>' + (sel === TODAY ? 'Add a meal with a photo, a few words or a barcode, and your calories left update.' : 'Tap Add food to log what you ate that day.') + '</span></div></section>';
-  else MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
-    meals += '<section class="fd-s"><h3 class="gh"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></h3><div class="fd-box">' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '" data-fid="' + esc(x.id) + '"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join("") + '</div></section>'; });
+  if (!ready) meals = '<div class="fd-box fd-in">' + skBox("Loading your food", 3, true) + '</div>';
+  else {
+    let rows = '';
+    MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
+      rows += '<div class="fz-mt"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></div>' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '" data-fid="' + esc(x.id) + '"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join(""); });
+    meals = '<div class="fd-box">' + (rows || '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>') + addRow + '</div>';
+  }
+  // the bottom input row: a few words go to the food read (then the review sheet); the camera and barcode use the add sheet's own paths
+  const ai = aiOn();
+  const camBtn = !ai ? '' : isNativeIOS ? '<button class="fz-way" type="button" data-act="nativephoto" aria-label="Take a photo of your food">' + ic("camera") + '<span>Photo</span></button>'
+    : '<label class="fz-way">' + ic("camera") + '<span>Photo</span><input type="file" id="fz-photo" accept="image/*" capture="environment" aria-label="Take a photo of your food"></label>';
+  const recent = recentFoods().slice(0, 4);
+  const input = '<form class="fz-in" id="fz-form" role="search" aria-label="Log food">' +
+    '<input id="fz-text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="What did you eat?" aria-label="What did you eat?">' +
+    '<button class="fz-ib fz-go" type="submit" aria-label="Read what I ate"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>' +
+    '</form><div class="fz-ways" role="group" aria-label="Other ways to log">' + camBtn + '<label class="fz-way">' + ic("barcode") + '<span>Scan</span><input type="file" id="fz-barcode" accept="image/*" capture="environment" aria-label="Scan a barcode"></label>' +
+    '<button class="fz-way" type="button" data-act="fztype" aria-label="Type in the calories and macros">' + ic("pencil") + '<span>Type</span></button></div>' +
+    (recent.length ? '<div class="fz-rec" role="group" aria-label="Log a recent food again">' + recent.map((x, i) => '<button class="fz-rc" type="button" data-act="frecent" data-i="' + i + '" aria-label="Log ' + esc(x.name) + ' again, ' + Math.round(x.cal) + ' cal">' + ic("plus") + '<span>' + esc(x.name) + '</span></button>').join("") + '</div>' : '') +
+    (ai ? '' : mode === "sample" ? '<p class="fd-fine">Create an account to log food from a few words or a photo. Barcode and typed entries work now.</p>' : '');
   // 7-day average of the days with food logged, against those days' targets
   const lg = d7.filter(d => d < TODAY && (food[d] || []).length), n = lg.length;   // F-05: today is not over yet
   let avg;
@@ -6662,13 +6755,40 @@ function renderFood(){
   const card = (scrTo, title, sub, icon) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
   const ahead = card("meals", "Meal prep", mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list", "The shopping list for your meal prep", "check") +
     (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "bolt") : "");
-  return '<div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
-    '<section class="fd-s"><h3 class="gh"><span>Last 7 days</span></h3>' + strip + '</section>' +
-    '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + dayBox + '</section>' +
-    '<button class="btn primary block fd-add" type="button" data-act="faddopen">' + ic("plus") + '<span>Add food</span></button>' + meals +
+  return '<div class="fz"><div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
+    '<section class="fd-s">' + strip + '</section>' +
+    '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + hero + '</section>' +
+    '<section class="fd-s"><h3 class="gh"><span>Log food</span></h3>' + input + '</section>' + around +
+    '<section class="fd-s"><h3 class="gh"><span>' + (sel === TODAY ? "Today's meals" : "Meals") + '</span></h3>' + meals + '</section>' +
     '<section class="fd-s"><h3 class="gh"><span>7-day average</span></h3>' + avg + '</section>' +
-    '<section class="mgrp"><h3 class="gh">Plan ahead</h3><div class="scards">' + ahead + '</div></section>';
+    '<section class="mgrp"><h3 class="gh">Plan ahead</h3><div class="scards">' + ahead + '</div></section></div>';
 }
+/* Food A wiring: the "What did you eat?" row and Around your run's Log it. Kept beside renderFood so the Food screen is one block. */
+function fzRead(text){
+  text = String(text || "").trim(); if (!text) return;
+  fs.photo = null; fs.est = null; fs.err = ""; fs.errKind = ""; fs.note = ""; fs.text = text.slice(0, 500);
+  openFoodAdd(false);
+  if (!aiOn()){ fsh.view = "manual"; fs.manual = true; foodSheetRender(); const nm = $("#m-name"); if (nm){ nm.value = fs.text.slice(0, 80); nm.focus(); } return; }
+  fsh.view = "describe"; foodSheetRender(); foodAnalyzeForReview();
+}
+document.addEventListener("submit", ev => {
+  if (ev.target.id !== "fz-form") return; ev.preventDefault();
+  const q = $("#fz-text"); if (!q) return; if (!q.value.trim()){ q.focus(); return; }
+  haptic("medium"); const t = q.value; q.value = ""; q.blur(); fzRead(t);
+});
+document.addEventListener("change", ev => {
+  const id = ev.target.id; if (id !== "fz-photo" && id !== "fz-barcode") return;
+  const file = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (!file) return;
+  const q = $("#fz-text"), t = q ? q.value.trim() : "";
+  if (id === "fz-barcode"){ fs.err = ""; fs.errKind = ""; openFoodAdd(false); scanBarcode(file); return; }
+  shrink(file).then(d => { fs.photo = d; fs.text = t; fs.est = null; fs.err = ""; fs.errKind = ""; if (q) q.value = "";
+    openFoodAdd(false); if (fsh && fsh.view === "describe") foodAnalyzeForReview(); }).catch(e => { fs.err = e.message; openFoodAdd(false); render(); });
+}, true);
+document.addEventListener("click", ev => {
+  if (ev.target.closest && ev.target.closest('.fz [data-act="fpick"]')) haptic("light");
+  const a = ev.target.closest && ev.target.closest('[data-act="fzlog"]'); if (!a) return;
+  ev.stopPropagation(); haptic("light"); fs.meal = "Snack"; openFoodAdd(true);
+}, true);
 /* The add sheet: photo, describe, scan a barcode, recent foods, or type the numbers. The photo, describe, barcode and manual
    handlers are the Fuel screen's own (same element ids); this just lays them out in a sheet and closes it once a food is added. */
 function foodFailHtml(){
@@ -6738,7 +6858,7 @@ function foodSheetRender(){
       '<button class="linkbtn" type="button" data-act="festadd">Add another item</button>' +
       foodFailHtml() +
       (fs.saving ? '<p class="fine" role="status" aria-busy="true">Saving…</p>' : '') +
-      '<div class="fbtns"><button class="btn" type="button" data-act="nativephoto">Retake photo</button><button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button></div></div>';
+      '<div class="fbtns">' + (isNativeIOS ? '<button class="btn" type="button" data-act="nativephoto">Retake photo</button>' : '') + '<button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button></div></div>';
   }
   else if (v === "describe") body = '<div class="fform"><textarea id="food-text" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
     (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
@@ -12458,7 +12578,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "316";
+const APP_VERSION = "317";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -12879,6 +12999,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-22.3";
 const NEWS = [
+  ["fork", "A simpler Food screen", "Food shows calories left, what today's training adds, and your protein, carbs and fat. Type what you ate in the box at the bottom, or use the camera or barcode next to it.", "food", null, "2026-12-22.3"],
   ["heart", "Recovery and Progress, side by side", "Progress opens with Recovery or Progress on top. Recovery shows your readiness and what drives it, 14 days of HRV, sleep and resting heart rate, and how fresh your legs and upper body are. Progress shows how your fitness is trending, easy vs hard this week, weekly volume, strength and records. Tap a chart for longer ranges.", "recovery", null, "2026-12-22.3"],
   ["run", "A new Activities feed", "Each workout is one card with its three main numbers and the real route on a map. Strength cards list your lifts with a PR tag on a new best. Use the pills to show runs, strength or everything else.", "activities", null, "2026-12-22.2"],
   ["check", "Plan match on your runs", "Open a run from Activities: if it was a run on your plan, a card shows whether the distance, pace and heart rate matched what the plan asked for.", "activities", null, "2026-12-22.2"],
@@ -15216,6 +15337,8 @@ document.addEventListener("click", ev => {
   }
   if (act === "fpick"){ fdate = a.dataset.date > TODAY ? TODAY : a.dataset.date; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "faddopen"){ openFoodAdd(); return; }
+  if (act === "fztype"){ haptic("light"); openFoodAdd(true); fsh.view = "manual"; fs.manual = true; foodSheetRender(); return; }   /* Food: Type opens the numbers form */
+  if (act === "frecent" && !document.querySelector(".sheet.fadd")){ haptic("light"); }
   if (act === "todayfood"){ fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); openFoodAdd(true); return; }   // the diary is underneath, so the new food shows there
   if (act === "fmeal"){ fs.meal = a.dataset.m; const h = $("#food-meal"); if (h) h.value = fs.meal; qa('.fa-seg [data-act="fmeal"]').forEach(b => b.setAttribute("aria-checked", String(b === a))); haptic("selection"); return; }
   if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
