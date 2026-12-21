@@ -142,7 +142,7 @@ try {
     const r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: b ? JSON.stringify(b) : undefined});
     return {status: r.status, json: await r.json().catch(() => ({}))};
   } catch(e){ if (i >= 3) throw e; await sleep(1000); } } };
-  const signup = async (email, name) => (await call("POST", "/api/signup", null, {email, password: "watch-autodone-123", name, agree: true})).json.token;
+  const signup = async (email, name) => (await call("POST", "/api/signup", null, {email, password: "Watch-autodone-123!", name, agree: true})).json.token;
   const s0 = Date.now(), tk = {};
   tk.Owner = await signup("owner-" + s0 + "@wa.test", "Owner");
   const names = ["Auto", "Own", "Nomatch", "Robot", "Evening", "Comeback", "Budget", "Dead", "Other"];
@@ -246,7 +246,7 @@ try {
   ok(!ev.some(e => e.detail === "[removed]"), "no event detail was scrubbed (all codes and counts)");
 
   // a deleted account takes its iPhone tokens and watch check-off records with it
-  ok((await call("DELETE", "/api/account", tk.Auto, {password: "watch-autodone-123"})).status === 200, "Auto deleted their account");
+  ok((await call("DELETE", "/api/account", tk.Auto, {password: "Watch-autodone-123!"})).status === 200, "Auto deleted their account");
   ok(sql(`SELECT (SELECT COUNT(*) FROM push_ios WHERE user_id = '${id.Auto}') + (SELECT COUNT(*) FROM done_auto WHERE user_id = '${id.Auto}') AS n`)[0].n === 0, "their push_ios and done_auto rows are gone");
   for (let k = 0; k < 7; k++) await call("POST", "/api/push/ios", tk.Other, {token: T64("f" + k)});
   ok(sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Other}'`)[0].n === 5, "at most 5 iPhone tokens kept per member");

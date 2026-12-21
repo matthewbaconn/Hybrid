@@ -56,7 +56,7 @@ const hook = (owner, id, aspect = "create") => fetch(API + "/api/strava/webhook"
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const r0 = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "sth-" + Date.now() + "@example.com", password: "strava-hooks-test-123", name: "Hook", agree: true})});
+  const r0 = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "sth-" + Date.now() + "@example.com", password: "Strava-hooks-test-123!", name: "Hook", agree: true})});
   const token = (await r0.json()).token; ok(!!token, "signed up a throwaway local member");
   const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id, far = Math.floor(Date.now() / 1000) + 86400;
   const justNow = new Date().toISOString();
