@@ -3150,9 +3150,10 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 /* Plan v6 (Dec 21, Build 11): colours from the locked key v3, dark then light */
 :root{--pv-card:var(--surface);--pv-trk:var(--sunk);--pv-fill:var(--sunk);--pv-ink:var(--ink);--pv-lbl:var(--muted);--pv-hint:var(--cat-rest);--pv-red:var(--accent);--pv-str:var(--cat-strength);--pv-rose:var(--cat-cross);--pv-rest:var(--cat-rest);--pv-good:var(--good);--pv-watch:var(--warn);--pv-alert:var(--crit);--pv-line:var(--line);--pv-donefill:color-mix(in srgb,var(--ink) 8%,transparent)}   /* looks legit (Dec 21): the shared v3 tokens, which already flip in light mode */
 .pv6-head{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:12px!important}
-.pv6-top{display:flex;align-items:flex-end;gap:8px;min-width:0}
-.pv6-tt{flex:1;min-width:0;display:grid;gap:2px}
-.pv6-sub{font:500 0.8125rem/1.25 var(--f-body);color:var(--pv-lbl);overflow-wrap:anywhere}
+.pv6-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:8px;row-gap:2px;min-width:0}
+.pv6-tt{display:contents}
+.pv6-top>.pv6-tt>.pv6-sub{grid-column:1/-1}
+.pv6-sub{font:500 0.8125rem/1.25 var(--f-body);color:var(--pv-lbl);overflow-wrap:normal;text-wrap:balance}
 .pv6-head .pv6-h{margin:0;font:700 2.125rem/1.15 var(--f-display);letter-spacing:-.03em;color:var(--pv-ink)}
 .pv6-btns{display:flex;gap:4px;flex:none}
 .pv6-btns .calbtn,.pv6-btns .arrow{width:44px;height:44px;min-width:44px;border-radius:50%}
@@ -7991,7 +7992,7 @@ function pv6CalCard(wi){
 }
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
-  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + ' · ' + esc(phT(w.phase)) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span><h2 class="sec-t pv6-h">Plan</h2></div>' +
+  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + ' · ' + esc(phT(w.phase)) + ' · ' + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div>' +
     '<div class="pv6-btns"><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button>' +
     '<button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
@@ -8168,6 +8169,8 @@ function tabLens(instant){
 }
 addEventListener("resize", () => tabLens(true));
 function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = LOGO_MARK; } document.body.classList.toggle("has-ask", show); }
+/* Dec 21 (fit): "Dec 21–27" inside one month, "Dec 28 – Jan 3" across two, so the line under Plan stays on one line */
+const pv6Range = d => { const e = addDays(d, 6), a = fmtD(d), b = fmtD(e), m = x => x.split(" ")[0]; return m(a) === m(b) ? a + "–" + b.split(" ").slice(1).join(" ") : a + " – " + b; };
 const phT = s => String(s || "").replace(/ · lighter$/, " · easier week");   // T-02
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
 const addLine = s => uX(s.title) + (s.min && !/\bmin$/.test(s.title) ? ' · ' + s.min + ' min' : '');   // "Strength · full body · 45 min", "Easy run · 3 mi"
@@ -12030,7 +12033,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "314";
+const APP_VERSION = "315";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
