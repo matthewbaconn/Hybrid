@@ -28,8 +28,11 @@ async function plan(created, done){
       strava: {available: false, connected: false}, push: {devices: 0}, settings: {tz: "America/New_York", onb: {done: "2026-12-17"}}} : {ok: true}}); });
   await p.goto("http://localhost:" + PORT + "/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(600);
   await p.evaluate(() => document.querySelector('[data-tab="plan"]').click()); await p.waitForSelector("#d-2026-12-14", {timeout: 5000});
-  const r = await p.evaluate(() => ({days: Object.fromEntries([...document.querySelectorAll("article.day")].map(a => [a.id.slice(2), {done: !!a.querySelector('[data-act="done"]'), sess: a.querySelectorAll(".sess").length, text: a.textContent}])),
-    dist: (document.querySelector(".wkstats b") || {}).textContent}));
+  // Plan v6 (Dec 22): each day is a card; its workouts and Mark as done are in the day's sheet (tap the card)
+  const r = await p.evaluate(() => ({days: Object.fromEntries([...document.querySelectorAll("article.day")].map(a => { a.click(); const sh = document.querySelector(".back:not(.out) .sheet.pds");
+      const o = [a.id.slice(2), {done: !!(sh && sh.querySelector('[data-act="done"]')), sess: sh ? sh.querySelectorAll(".sess").length : 0, text: a.textContent + " " + (sh ? sh.textContent : "")}];
+      document.querySelectorAll(".back").forEach(x => x.remove()); return o; })),
+    dist: ((document.querySelector(".pv6-num") || {}).textContent || "").replace(/^.*of ([\d.]+).*$/s, "$1")}));
   await ctx.close(); return r;
 }
 try {
