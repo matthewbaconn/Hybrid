@@ -1,7 +1,11 @@
 // Every sport at app quality (Dec 21, 2026, Build 11; launch/plan-grid-dec21.md "Every sport"). New plans (p.pv 4) only.
 //   2 HYROX: a half race simulation about 5 weeks out and a full one about 3 weeks out (beginners and short plans: the half one,
 //     3 weeks out); never in a lighter week, the taper or race week; that week has no threshold run, and the day after is not hard
-//   + pv 3 plans: no simulation (unchanged)
+//     and never in a week with an added race (or right next to one)
+//   3 long rides: 70.3 reaches 3 h 45, full distance 5 h by 16 weeks (5 h 30 by 24), a metric century 3 h 30, a century 5 h 30,
+//     for anyone past beginner; a lighter or taper week never rides longer than the build did; the week before a bike event rides shorter;
+//     no week of these plans grows more than +30% (or +60 min) on the week before
+//   + pv 3 plans: unchanged (no simulation, rides as before)
 // Run: node tests/plan_sports.mjs
 import "../plan.js";
 const HP = globalThis.HP; let bad = 0, n = 0;
@@ -31,6 +35,29 @@ for (const lv of Object.keys(LV)) for (const wk of [6, 8, 10, 16, 24]){
   const st = sims.flatMap(x => x.s.steps.map(z => z[0])).join(" ");
   t(!sims.length || /SkiErg/.test(st) && /wall balls/.test(st) && /No sled/.test(st), tag + "every station named, with a no-sled option");
 }
+{ const pl = HP.buildPlan(prof("hyrox", "some", 16, {events: [{date: add(mon, 12 * 7 + 6), name: "Half marathon"}, {date: add(mon, 10 * 7 + 6), name: "10K"}]}), mon);
+  const simWeeks = pl.weeks.filter(w => sessions(w).some(s => /simulation/.test(s.title)));
+  const evDates = [add(mon, 12 * 7 + 6), add(mon, 10 * 7 + 6)];
+  const clash = simWeeks.filter(w => evDates.some(d => d >= add(w.start, -3) && d <= add(w.start, 9)));
+  t(simWeeks.length >= 1 && !clash.length, "2 hyrox with added races: simulations stay clear of race weeks", simWeeks.map(w => w.n).join(","));
+}
+
+// 3 long rides
+const ride = w => Math.max(0, ...sessions(w).filter(s => s.type === "bike" && /^Long ride/.test(s.title)).map(s => s.min));
+const wkMin = (pl, w) => sessions(w).reduce((a, s) => a + (s.type === "race" ? 0 : s.min || HP.sessionMinutes(pl, s) || 0), 0);
+for (const [g, x, want16, want24] of [["tri_half", {}, 225, 225], ["tri_full", {}, 300, 330], ["bike", {bikeEvent: "62"}, 210, 210], ["bike", {bikeEvent: "100"}, 330, 330]])
+  for (const lv of ["some", "regular"]) for (const wk of [16, 24]){
+    const pl = HP.buildPlan(prof(g, lv, wk, x), mon), tag = "3 " + g + (x.bikeEvent ? " " + x.bikeEvent + " mi" : "") + " · " + lv + " · " + wk + " wk: ";
+    const pre = pl.weeks.filter(w => !/Taper|Race week/.test(w.phase)), top = Math.max(...pre.map(ride));
+    t(top >= (wk === 16 ? want16 : want24), tag + "longest ride " + top + " min reaches " + (wk === 16 ? want16 : want24));
+    const lt = pl.weeks.map((w, i) => ({w, i})).filter(({w}) => /lighter|Taper/.test(w.phase) && ride(w)).filter(({w, i}) => ride(w) > Math.max(...pl.weeks.slice(0, i).filter(y => !/lighter/.test(y.phase)).map(ride)));
+    t(!lt.length, tag + "lighter and taper weeks ride no longer than the build", lt.map(({w}) => w.n + ":" + ride(w)).join(", "));
+    const jumps = pl.weeks.map((w, i) => i && !sessions(w).some(s => s.type === "race") ? [wkMin(pl, pl.weeks[i - 1]), wkMin(pl, w), w.n] : null).filter(Boolean).filter(([a, b]) => b > Math.max(a * 1.3, a + 60) + 1);
+    t(!jumps.length, tag + "no week jumps over +30%", jumps.map(([a, b, n]) => n + ": " + a + "->" + b).join(", "));
+    if (g === "bike"){ const N = pl.weeks.length; t(ride(pl.weeks[N - 2]) <= top * .65, tag + "the week before the event rides shorter (" + ride(pl.weeks[N - 2]) + " min)"); }
+  }
+{ const a = HP.buildPlan(prof("tri_full", "new", 16), mon), b = HP.buildPlan(prof("tri_full", "new", 16, {pv: 3}), mon);
+  t(Math.max(...a.weeks.map(ride)) === Math.max(...b.weeks.map(ride)), "3 beginners keep the longest ride they had (they get the plain note instead)", Math.max(...a.weeks.map(ride)) + " vs " + Math.max(...b.weeks.map(ride))); }
 { const pl = HP.buildPlan(prof("hyrox", "some", 16, {pv: 3}), mon);
   t(!pl.weeks.some(w => sessions(w).some(s => /simulation/.test(s.title))), "2 pv 3: no simulation (plan unchanged)"); }
 t(HP.isProFeature({}, "hyroxSims") && HP.isProFeature({}, "strengthProgression") && HP.PRO_PLAN.includes("hyroxSims"), "Pro-bound plan features ask isProFeature, on for everyone until the Pro switch");
