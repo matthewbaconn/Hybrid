@@ -1,0 +1,14 @@
+mall 400 points
+river 261 points
+FAIL feed standard Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL feed standard Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL feed satellite Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL feed hybrid Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL workout standard Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL workout standard Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL workout satellite Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL workout hybrid Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL full standard Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL full standard Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL full satellite Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
+FAIL full hybrid Error Domain=MKErrorDomain Code=1 "(null)" UserInfo={Reason=Invalid content scale}
