@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://milesetapp.com/train-together">
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
 <script src="/theme.js" defer></script>
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
@@ -25,7 +25,7 @@
 /* Dec 6, 2026: the app's new look. Dark by default, light when html[data-theme="light"] (the device's setting or the Light/Dark/System switch, theme.js). */
 :root{color-scheme:dark;--bg:#0A0B0F;--panel:#1A1A1C;--line:rgba(255,255,255,.09);--ink:#F5F6FA;--muted:#8E8E93;--ring:inset 0 0 0 1px rgba(255,255,255,.05);
   --f:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--fn:Archivo,"Instrument Sans",sans-serif}
-:root[data-theme="light"]{color-scheme:light;--bg:#F3F3F5;--panel:#FFFFFF;--line:rgba(0,0,0,.1);--ink:#1B1B1F;--muted:#5E5E63;--ring:0 0 0 1px rgba(0,0,0,.06)}
+:root[data-theme="light"]{color-scheme:light;--bg:#F6F2EB;--panel:#FFFFFF;--line:rgba(0,0,0,.1);--ink:#1B1B1F;--muted:#5E5E63;--ring:0 0 0 1px rgba(0,0,0,.06)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f);-webkit-font-smoothing:antialiased}
@@ -43,7 +43,7 @@ ol li{counter-increment:s;padding:16px 0 16px 46px;border-top:1px solid var(--li
 ol li:last-child{border-bottom:1px solid var(--line)}
 ol li::before{content:counter(s);position:absolute;left:0;top:15px;width:30px;height:30px;border:1px solid var(--line);background:var(--panel);border-radius:50%;display:grid;place-items:center;font:500 14px var(--fn)}
 ol b{display:block;font-weight:600}
-.btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 22px;border-radius:999px;background:linear-gradient(160deg,#BE383E,#800000);color:#fff;font:600 16px/1 var(--f);text-decoration:none;border:0;cursor:pointer;width:100%}
+.btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 22px;border-radius:999px;background:#FF4D5E;color:#fff;font:600 16px/1 var(--f);text-decoration:none;border:0;cursor:pointer;width:100%}
 .btn.ghost{background:transparent;color:var(--ink);border:0;box-shadow:inset 0 0 0 1.5px var(--line);margin-top:10px}
 .note{background:var(--panel);box-shadow:var(--ring);border-radius:14px;padding:20px 22px;margin:18px 0}
 .msg{white-space:pre-wrap;font-size:16px}

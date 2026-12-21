@@ -137,8 +137,13 @@ const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
 t(wf.includes("mix-blend-mode") === false && /<p class="ww">/.test(wf) && !/class="wwc|<span class="wk-l"/.test(wf), "worksWith() is one bare inline row (no chips)");
 t(/<p class="ww"><span class="ww-row">/.test(wf) && !/ww-l(?![a-z-])|>Connects to</.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the logo row has no label (Matthew, Dec 8), just the logos on their own row");
 t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "").replace('alt="Works with Apple Health"', "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
-// Dec 18 launch: the new homepage names the apps it connects to in plain text and shows no partner logo, so there is no Strava logo row to label.
-t(!/brand\/(strava|garmin|oura|whoop|wahoo|polar|suunto|coros)/i.test(read("home/index.html")) && /<ul class="apps"/.test(read("home/index.html")), "the homepage names its apps in plain text and carries no partner logo files");
+// Dec 21 (Matthew: "download the official logos and only use the square ones that look good"): the homepage's app strip shows each live app's
+// own official file beside its name, at or over its minimum size, and nothing for apps that are not live or not licensed.
+{ const strip = (read("home/index.html").match(/<ul class="apps".*?<\/ul>/s) || [""])[0], css = read("home/index.html");
+  const files = [...strip.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g)].map(m => m[1]).sort().join();
+  t(files === "compatible-strava-orange.svg,compatible-strava-white.svg,garmin-connect-tile.png,oura-logomark-white.png,whoop-puck-black.svg,whoop-puck-white.svg,works-with-apple-health.svg", "the homepage strip uses only the official Garmin, Apple Health, WHOOP, Oura and Strava files (" + files + ")");
+  t(/<b>Garmin Connect<\/b>/.test(strip) && /\.sq\{width:44px;height:44px\}/.test(css) && /\.oura\{[^}]*background:#151619/.test(css) && /\.ah\{width:auto;height:38px\}/.test(css), "its tiles are 44px, Garmin's says Garmin Connect, Oura's sits on Oura Black, and Apple's badge is over 30px high");
+  t(!/through Strava/.test(css), "the homepage doesn't send other watches through Strava while its spots are limited"); }
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
 // Dec 8: the Devices and apps redesign builds its rows with row(...) instead of card(...); the sentence itself must stay word for word.
 t(/add\(A\("garmin"\), \{[^\n]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");

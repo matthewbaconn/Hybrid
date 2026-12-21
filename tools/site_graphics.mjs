@@ -13,6 +13,8 @@ const cache = path.resolve(process.env.CACHE || path.join(root, "tools", ".site-
 // SRC = the app checkout to capture (default: this one), so the pictures can come from a branch that is not this one.
 const src = path.resolve(process.env.SRC || root);
 const mode = process.argv[2] || "all";
+// NOW=2026-12-24T15:10:00Z pins the day on the pictures (a midweek day shows a week under way). Default: right now.
+const NOW = process.env.NOW ? new Date(process.env.NOW) : new Date();
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".webp": "image/webp"};
 function serve(dir, port){ return http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(dir, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(port); }
@@ -21,31 +23,35 @@ function serve(dir, port){ return http.createServer((q, r) => { let p = decodeUR
 async function capture(){
   const PORT = 8092, srv = serve(src, PORT);
   const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
-  const today = iso(new Date()), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
+  const today = iso(NOW), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
   const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7;
   await import(path.join(src, "plan.js")); const HP = globalThis.HP, mon = HP.mondayOf(today);
-  const prof = {name: "Casey", goal: "half", raceDate: add(today, 84), days: [dw(today), (dw(today) + 2) % 7, (dw(today) + 4) % 7, (dw(today) + 5) % 7], longDay: (dw(today) + 5) % 7, weekly: 22, longest: 8, prDist: "10k", prSec: 3000,
-    lifts: 2, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * 3), built: HP.addDays(mon, -7 * 3), pv: 2, age: 30};
+  const prof = {name: "Casey", goal: "half", raceDate: add(today, 84), days: [0, 3, 4, 6], longDay: 6, weekly: 22, longest: 8, prDist: "10k", prSec: 3000,
+    lifts: 2, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * 5), built: HP.addDays(mon, -7 * 5), pv: 2, age: 30};
   const plan = HP.buildPlan(prof, today), acts = []; let n = 0;
   for (const w of plan.weeks) for (const d of w.days){ if (d.date >= today || d.date < prof.built) continue; d.sessions.forEach(s => {
-    if (s.type === "easy" || s.type === "long"){ const mi = s.mi || 3; acts.push({id: "e" + n++, source: "garmin", date: d.date, type: "run", name: s.type === "long" ? "Long run" : "Easy run", mi, minutes: Math.round(mi * 10.4), avg_hr: 142}); } }); }
+    if (s.type === "easy" || s.type === "long" || (s.type === "workout" && s.mi)){ const mi = s.mi || 3; acts.push({id: "e" + n++, source: "garmin", date: d.date, type: "run", name: s.type === "long" ? "Long run" : s.type === "workout" ? String(s.title || "Workout").split(" · ")[0] : "Easy run", mi, minutes: Math.round(mi * 10.4), avg_hr: 142}); } }); }
   const USER = {id: "u1", name: "Casey Runner", email: "casey@example.com", terms_at: "2026-11-01T10:00:00Z", created: prof.built};
   const hd = (i, o) => ({date: add(today, -i), source: "garmin", ...o});
   const health = [hd(0, {sleep_h: 7.4, rhr: 49, hrv: 68, sleep_score: 84, recovery: 79}), hd(1, {sleep_h: 6.8, rhr: 51, hrv: 61, sleep_score: 76, recovery: 70}), hd(2, {sleep_h: 7.6, rhr: 50, hrv: 66, sleep_score: 85, recovery: 81}),
     hd(3, {sleep_h: 7.1, rhr: 50, hrv: 64, sleep_score: 80, recovery: 74}), hd(4, {sleep_h: 6.4, rhr: 53, hrv: 57, sleep_score: 69, recovery: 62}), hd(5, {sleep_h: 7.8, rhr: 49, hrv: 70, sleep_score: 88, recovery: 84}), hd(6, {sleep_h: 7.2, rhr: 50, hrv: 65, sleep_score: 81, recovery: 76})];
   const meals = [["breakfast", "Oats with banana and peanut butter", 540, 21, 78, 17], ["lunch", "Chicken, rice and greens", 690, 52, 74, 18], ["dinner", "Salmon, potatoes and broccoli", 720, 46, 62, 31]];
   const food = []; [[0, 2], [1, 3], [2, 3], [3, 2], [4, 3], [5, 3]].forEach(([i, k]) => meals.slice(0, k).forEach((m, j) => food.push({id: "f" + i + j, date: add(today, -i), meal: m[0], name: m[1], cal: m[2], protein: m[3], carbs: m[4], fat: m[5]})));
-  const base = {user: USER, profile: prof, activities: acts, done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true, workouts: 3}, health_link: {on: true, last_used: new Date(Date.now() - 50 * 60e3).toISOString()},
+  const base = {user: USER, profile: prof, activities: acts, done: plan.weeks.flatMap(w => w.days).filter(d => d.date < today && d.date >= prof.built).flatMap(d => d.sessions.map((x, i) => d.date + "-" + i)), features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true, workouts: 3}, health_link: {on: true, last_used: new Date(+NOW - 50 * 60e3).toISOString()},
     push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, health, food, sleep: {pref: "garmin", sources: ["garmin", "oura"]},
-    devices: listFor({OURA_CLIENT_ID: "x", OURA_CLIENT_SECRET: "x", WHOOP_CLIENT_ID: "x", WHOOP_CLIENT_SECRET: "x"}, [{provider: "oura", last_sync: new Date(Date.now() - 40 * 60e3).toISOString(), status: "ok"}]),
-    settings: {tz: "America/New_York", run_time: "07:00", morning: "07:00", ai: false}, founding: null};
+    devices: listFor({OURA_CLIENT_ID: "x", OURA_CLIENT_SECRET: "x", WHOOP_CLIENT_ID: "x", WHOOP_CLIENT_SECRET: "x"}, [{provider: "oura", last_sync: new Date(+NOW - 40 * 60e3).toISOString(), status: "ok"}]),
+    settings: {tz: "America/New_York", lat: 38.9, lon: -77.04, place: "Washington", run_time: "07:00", morning: "07:00", ai: false}, founding: null};
   const b = await chromium.launch();
   async function open(theme, j, init = {}){
     const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme});
     await ctx.addInitScript(init => { try { localStorage.setItem("hp-token", "preview"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); for (const k in init) localStorage.setItem(k, init[k]); } catch(e){}
       try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){} }, init);
-    const p = await ctx.newPage(); p.on("pageerror", e => console.log("page error: " + e.message));
+    const p = await ctx.newPage(); if (process.env.NOW) await p.clock.setFixedTime(NOW); p.on("pageerror", e => console.log("page error: " + e.message));
     await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+    // a made-up mild forecast, so Today shows the weather line instead of "Add your city"
+    const hrs = Array.from({length: 72}, (_, i) => add(today, Math.floor(i / 24)) + "T" + String(i % 24).padStart(2, "0") + ":00"), all = v => hrs.map((_, i) => typeof v === "function" ? v(i % 24) : v);
+    const warm = h => 38 + Math.round(12 * Math.max(0, Math.sin((h - 6) / 24 * 2 * Math.PI)));
+    await p.route(/api\.open-meteo\.com/, r => r.fulfill({json: {current: {temperature_2m: 46, apparent_temperature: 44, dew_point_2m: 34, weather_code: 1}, hourly: {time: hrs, temperature_2m: all(warm), apparent_temperature: all(warm), dew_point_2m: all(34), precipitation_probability: all(5), weather_code: all(1), wind_speed_10m: all(5)}, daily: {time: [0, 1, 2].map(n => add(today, n)), temperature_2m_min: [38, 37, 39], temperature_2m_max: [50, 49, 51]}}}));
     await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/me" ? j : {ok: true}}); });
     await p.goto("http://localhost:" + PORT + "/"); await p.waitForTimeout(2600); return {p, ctx};
   }
@@ -114,13 +120,14 @@ if (mode === "capture" || mode === "all") await capture();
 const FONT = "@font-face{font-family:'Instrument Sans';src:url(/home/fonts/instrument-sans.woff2) format('woff2');font-weight:400 700}@font-face{font-family:Archivo;src:url(/home/fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%}";
 const png = n => "data:image/png;base64," + fs.readFileSync(path.join(cache, n + ".png")).toString("base64");
 // a drawn phone: bezel, thin metal edge, island, soft depth. w = outer width in px (screen ratio 390:844).
+const INSET = {"devices-dark": .1, "weight-dark": .1, "drift-dark": .1};   // screens whose top bar would sit under the island: drawn a little lower
 const phone = (n, w, extra = "") => { const pad = Math.round(w * .028), sw = w - pad * 2, sh = Math.round(sw * 844 / 390), r = Math.round(w * .15);
-  return `<div class="ph" style="width:${w}px;height:${sh + pad * 2}px;border-radius:${r}px;padding:${pad}px;${extra}"><img src="${png(n)}" style="width:${sw}px;height:${sh}px;border-radius:${r - pad}px"><i style="width:${Math.round(sw * .26)}px;height:${Math.round(sw * .075)}px;top:${pad + Math.round(sw * .03)}px"></i></div>`; };
-const BASE_CSS = FONT + `*{box-sizing:border-box;margin:0}body{background:#0A0B0F;font-family:'Instrument Sans',system-ui,sans-serif;color:#F5F6FA;-webkit-font-smoothing:antialiased;overflow:hidden}
-.ph{position:absolute;background:#08090B;box-shadow:0 0 0 1.5px #3a3b40,0 0 0 3px #0c0d10,0 0 0 4px rgba(255,255,255,.10),0 50px 90px -30px rgba(0,0,0,.85),0 30px 70px -40px rgba(190,56,62,.55)}
+  return `<div class="ph" style="width:${w}px;height:${sh + pad * 2}px;border-radius:${r}px;padding:${pad}px;${extra}"><img src="${png(n)}" style="width:${sw}px;height:${sh - Math.round(sw * (INSET[n] || 0))}px;margin-top:${Math.round(sw * (INSET[n] || 0))}px;border-radius:${INSET[n] ? "0 0 " + (r - pad) + "px " + (r - pad) + "px" : (r - pad) + "px"}"><i style="width:${Math.round(sw * .26)}px;height:${Math.round(sw * .075)}px;top:${pad + Math.round(sw * .03)}px"></i></div>`; };
+const BASE_CSS = FONT + `*{box-sizing:border-box;margin:0}body{background:#090A0D;font-family:'Instrument Sans',system-ui,sans-serif;color:#F5F6FA;-webkit-font-smoothing:antialiased;overflow:hidden}
+.ph{position:absolute;background:#08090B;box-shadow:0 0 0 1.5px #3a3b40,0 0 0 3px #0c0d10,0 0 0 4px rgba(255,255,255,.10),0 50px 90px -30px rgba(0,0,0,.85)}
 .ph img{display:block;object-fit:cover;object-position:top}.ph i{position:absolute;left:50%;transform:translateX(-50%);background:#000;border-radius:99px}
-.glow{position:absolute;inset:0;background:radial-gradient(60% 70% at var(--gx,78%) var(--gy,85%),rgba(190,56,62,.30),rgba(128,0,0,.10) 45%,transparent 70%)}
-.grain{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.035),transparent 35%)}
+.glow{display:none}
+.grain{display:none}
 .brand{position:absolute;left:64px;top:54px;display:flex;align-items:center;gap:12px;font:700 22px/1 Archivo;font-stretch:125%;letter-spacing:.08em}.brand img{width:34px;height:34px;border-radius:9px}
 h1{position:absolute;left:64px;font-weight:700;letter-spacing:-.035em;line-height:1.04}p.s{position:absolute;left:64px;color:#8E8E93;font-size:27px;line-height:1.35;letter-spacing:-.01em}`;
 async function compose(){
@@ -142,7 +149,7 @@ async function compose(){
   };
   // in-page screens: the page draws its own phone frame, so these are the clean app screens (dark, and light for visitors on a light phone)
   for (const n of ["today", "plan", "fuel", "recovery"]){
-    const tall = (theme, name) => `<div style="position:absolute;inset:0;background:${theme === "dark" ? "#0A0B0F" : "#F3F3F5"}"></div><img src="${png(name)}" style="position:absolute;left:0;top:0;width:390px;height:844px">`;
+    const tall = (theme, name) => `<div style="position:absolute;inset:0;background:${theme === "dark" ? "#0A0B0F" : "#F6F2EB"}"></div><img src="${png(name)}" style="position:absolute;left:0;top:0;width:390px;height:844px">`;
     await shoot(tall("dark", n + "-dark"), 390, 844, [{file: "home/" + n + ".webp", type: "webp", w: 640, h: 1385, q: .8}, {file: "home/" + n + ".jpg", type: "jpg", w: 780, h: 1688, q: .82}]);
     await shoot(tall("light", n + "-light"), 390, 844, [{file: "home/" + n + "-light.webp", type: "webp", w: 640, h: 1385, q: .8}]);
   }
@@ -155,14 +162,14 @@ async function compose(){
   await og("home/og-home.jpg", "Train for anything. Eat for it too.", ["Plan, lifts and food in one app, built around your week.", 392], [["today-dark", 690, 100, 236], ["plan-dark", 946, 150, 236]]);
   await og("home/og-plan.jpg", "Every session, laid out to race day.", ["Runs, lifts and rest, moved when your week changes.", 392], [["plan-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
   await og("home/og-fuel.jpg", "Food targets that move with your training.", ["Calories and macros that add what you burn.", 392], [["fuel-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
-  await og("home/og-recovery.jpg", "Tired? Your plan already knows.", ["Sleep, HRV and a morning check-in set today's workout.", 392], [["recovery-dark", 690, 100, 236], ["sleep-dark", 946, 150, 236]]);
+  await og("home/og-recovery.jpg", "Tired? Your plan already knows.", ["Sleep, HRV and a morning check-in set today's workout.", 392], [["recovery-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
   await og("home/og-compare.jpg", "Training plan and food, in one app.", ["Not a plan in one app and calories in another.", 392], [["today-dark", 690, 100, 236], ["fuel-dark", 946, 150, 236]]);
-  // "Connects to" graphic: the official logos unmodified (white Strava, Garmin tag, WHOOP wordmark), Oura and Apple Health as text (brand/README.txt)
+  // "Connects to" graphic: the official logos unmodified (Garmin tag, WHOOP and Oura wordmarks), Strava and Apple Health as text: Apple's badge may not be shared on social media (brand/README.txt)
   const conn = `<div class="glow"></div><div class="grain"></div><div class="brand"><img src="/home/mark-96.png">MILESET</div>
     <h1 style="top:158px;width:600px;font-size:60px">Connects to the watch and apps you already use.</h1>
-    <div style="position:absolute;left:64px;top:400px;display:flex;align-items:center;gap:26px;flex-wrap:wrap;width:580px"><img src="/brand/compatible-strava-white.svg" style="height:20px"><img src="/brand/garmin-tag-on-black.png" style="height:52px;margin:-16px -14px;mix-blend-mode:screen"><img src="/brand/whoop-wordmark-white.svg" style="height:22px"></div>
-    <p class="s" style="top:458px;width:560px;font-size:25px">Garmin, Strava, Apple Health, Oura, WHOOP and Wahoo. Polar and Suunto are coming soon.</p>
-    ${phone("apple-dark", 236, "left:690px;top:100px;")}${phone("sleep-dark", 236, "left:946px;top:150px;")}`;
+    <div style="position:absolute;left:64px;top:400px;display:flex;align-items:center;gap:26px;flex-wrap:wrap;width:580px"><img src="/brand/garmin-tag-on-black.png" style="height:52px;margin:-16px -14px;mix-blend-mode:screen"><img src="/brand/whoop-wordmark-white.svg" style="height:20px"><img src="/brand/oura-white.svg" style="height:22px"></div>
+    <p class="s" style="top:458px;width:560px;font-size:25px">Garmin, Apple Health, WHOOP and Oura connect right away. Strava spots are limited.</p>
+    ${phone("devices-dark", 236, "left:690px;top:100px;")}${phone("recovery-dark", 236, "left:946px;top:150px;")}`;
   await shoot(conn, 1200, 630, [{file: "home/og-devices.jpg", type: "jpg", w: 1200, h: 630, q: .84}, {file: "home/connects.webp", type: "webp", w: 1200, h: 630, q: .8}]);
   // feature art for the "New" cards on the homepage: 800x640, phone cropped at the bottom
   const art = (file, shots) => shoot(`<div class="glow" style="--gx:50%;--gy:100%"></div><div class="grain"></div>${shots.map(([n, x, y, w, rot]) => phone(n, w, `left:${x}px;top:${y}px;${rot ? `transform:rotate(${rot}deg);` : ""}`)).join("")}`, 800, 640, [{file, type: "webp", w: 800, h: 640, q: .8}])  ;

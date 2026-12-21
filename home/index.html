@@ -30,11 +30,11 @@ red only for actions. No green, no orange. Layout from Dec 3: edge to edge, a tw
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{color-scheme:dark;--bg:#0A0B0F;--panel:#101116;--raise:#1A1A1C;--raise2:#242427;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.2);--ink:#F5F6FA;--muted:#8E8E93;
---maroon:#800000;--red:#BE383E;--tint:#E8545A;--soft:#2A1213;--glow:rgba(190,56,62,.2);--ring:inset 0 0 0 1px rgba(255,255,255,.05);--navbg:rgba(10,11,15,.88);
+--maroon:#800000;--red:#FF4D5E;--tint:#E8545A;--soft:#2A1213;--glow:rgba(190,56,62,.2);--ring:inset 0 0 0 1px rgba(255,255,255,.05);--navbg:rgba(10,11,15,.88);
 --easy:#7F93B2;--work:#C9A45C;--lift:#8F9BAD;--other:#B2BAC6;--long:#A596C9;
 --g:clamp(20px,3.6vw,64px);--navh:68px;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--num:"Archivo",system-ui,sans-serif}
-[data-theme=light]{color-scheme:light;--bg:#F3F3F5;--panel:#E9E9ED;--raise:#FFFFFF;--raise2:#F3F3F5;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--ink:#1B1B1F;--muted:#5E5E63;
---soft:#FBEAEA;--tint:#B02A30;--glow:rgba(190,56,62,.12);--ring:0 0 0 1px rgba(0,0,0,.06);--navbg:rgba(243,243,245,.9)}
+[data-theme=light]{color-scheme:light;--bg:#F6F2EB;--panel:#E9E9ED;--raise:#FFFFFF;--raise2:#F6F2EB;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--ink:#1B1B1F;--muted:#5E5E63;
+--soft:#FBEAEA;--tint:#B02A30;--glow:rgba(190,56,62,.12);--ring:0 0 0 1px rgba(0,0,0,.06);--navbg:rgba(246,242,235,.9)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--navh) + 12px)}
 ::selection{background:var(--red);color:#fff}
@@ -55,8 +55,8 @@ section{border-top:1px solid var(--line)}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:999px;border:0;font:600 16px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,box-shadow .15s,transform .08s}
 .btn:active{transform:scale(.97)}
-.btn.go{background:linear-gradient(160deg,#BE383E,#800000);color:#fff;box-shadow:0 10px 24px -12px rgba(128,0,0,.8)}
-.btn.go:hover{background:linear-gradient(160deg,#CB4046,#8E0A0A)}
+.btn.go{background:#FF4D5E;color:#fff;box-shadow:0 10px 24px -12px rgba(128,0,0,.8)}
+.btn.go:hover{background:#F03E50}
 .btn.quiet{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line2)}
 .btn.quiet:hover{box-shadow:inset 0 0 0 1.5px var(--muted)}
 .btn.sm{min-height:42px;padding:0 18px;font-size:15px}
@@ -138,18 +138,18 @@ h1,h2,h3{font-weight:600}
 .js .ln>span{transform:translateY(108%)}
 .js .trace i{transform:scaleX(0)}
 .js .trace b{opacity:0;right:calc(100% - 5px)}
-.js .hero .lead,.js .hero .ctas,.js .hero .tryopts,.js .hero .spots{opacity:0;transform:translateY(8px)}
+.js .hero .lead,.js .hero .cd1,.js .hero .ctas,.js .hero .tryopts,.js .hero .spots{opacity:0;transform:translateY(8px)}
 .hero.go .ln>span{animation:up 1s cubic-bezier(.2,.8,.2,1) forwards}
 .hero.go .ln.b>span{animation-delay:.14s}
 .hero.go .trace i{animation:draw 1.2s cubic-bezier(.65,0,.2,1) .55s forwards}
 .hero.go .trace b{animation:run 1.2s cubic-bezier(.65,0,.2,1) .55s forwards}
-.hero.go .lead,.hero.go .ctas,.hero.go .tryopts,.hero.go .spots{animation:fade .8s ease forwards}
-.hero.go .lead{animation-delay:1.25s}.hero.go .ctas{animation-delay:1.4s}.hero.go .tryopts{animation-delay:1.48s}.hero.go .spots{animation-delay:1.55s}
+.hero.go .lead,.hero.go .cd1,.hero.go .ctas,.hero.go .tryopts,.hero.go .spots{animation:fade .8s ease forwards}
+.hero.go .lead{animation-delay:1.25s}.hero.go .cd1{animation-delay:1.32s}.hero.go .ctas{animation-delay:1.4s}.hero.go .tryopts{animation-delay:1.48s}.hero.go .spots{animation-delay:1.55s}
 @keyframes up{to{transform:none}}
 @keyframes draw{to{transform:none}}
 @keyframes run{0%{opacity:1;right:calc(100% - 5px)}100%{opacity:1;right:-5px}}
 @keyframes fade{to{opacity:1;transform:none}}
-.hero.still .ln>span,.hero.still .trace i,.hero.still .lead,.hero.still .ctas,.hero.still .tryopts,.hero.still .spots{transform:none;opacity:1;animation:none}
+.hero.still .ln>span,.hero.still .trace i,.hero.still .lead,.hero.still .cd1,.hero.still .ctas,.hero.still .tryopts,.hero.still .spots{transform:none;opacity:1;animation:none}
 .hero.still .trace b{opacity:1;right:-5px;animation:none}
 /* the week behind the phone */
 .stage{padding:0 var(--g) clamp(72px,12vh,140px);display:flex;flex-direction:column;align-items:center}
@@ -203,6 +203,9 @@ h1,h2,h3{font-weight:600}
 .apps li{padding:26px 10px;border-left:1px solid var(--line)}.apps li:first-child{border-left:0}
 .apps b{display:block;font-size:clamp(17px,1.6vw,22px);font-weight:600;letter-spacing:-.025em}
 .apps span{display:block;margin-top:6px;font-size:14px;color:var(--muted)}
+/* official logos, unmodified (sources and rules: brand/README.txt) */
+.apps .lg{display:flex;align-items:center;justify-content:center;height:48px;margin-bottom:14px}.apps .lg img{display:block}.sq{width:44px;height:44px}.oura{padding:9px 11px;border-radius:10px;background:#151619;object-fit:contain}.ah{width:auto;height:38px}.st{width:150px;height:auto}
+.on-l,[data-theme=light] .on-d{display:none!important}[data-theme=light] .on-l{display:block!important}
 .via{margin-top:20px;font-size:14px;color:var(--muted)}
 /* 3-step section (stacked, scroll-active phones) + compatible apps strip */
 .nav-cta{color:var(--muted);font:500 15px/1 var(--sans);text-decoration:none;padding:10px 4px;white-space:nowrap;transition:color .15s}
@@ -292,13 +295,12 @@ html[data-live] .gnote{display:none}
 @media (max-width:520px){.gnote{font-size:9.5px;white-space:normal;max-width:60px}.gwrap{gap:6px}.nav .wrap{gap:8px}}
 @media (max-width:1000px){.gtag{display:none}}
 @media (max-width:860px){.gt{min-height:40px;padding:5px 14px;font-size:15px}}
-.cd1{display:flex;flex-direction:column;align-items:center;margin:clamp(26px,5vh,46px) auto clamp(18px,3vh,30px)}
-.cd1 .lbl{display:inline-flex;align-items:center;gap:10px;margin:0 0 clamp(10px,2vh,18px);font-size:13px;color:var(--muted)}
-.cd1 .cells{display:flex;align-items:flex-start;justify-content:center;gap:clamp(6px,2vw,22px)}
+.cd1{display:flex;flex-direction:column;align-items:center;margin:0 auto 30px}
+.cd1 .lbl{margin:0 0 10px;font-size:14px;color:var(--muted)}
+.cd1 .cells{display:flex;justify-content:center;gap:clamp(14px,2vw,26px)}
 .tc{display:flex;flex-direction:column;align-items:center}
-.tc b{font:600 clamp(46px,14.4vw,120px)/.92 var(--num);font-stretch:108%;letter-spacing:-.055em;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
-.tc span{margin-top:8px;font-size:12px;color:var(--muted)}
-.cl{font:300 clamp(40px,12vw,100px)/.92 var(--num);color:var(--line2);align-self:flex-start;letter-spacing:-.05em}
+.tc b{font:600 clamp(34px,3.4vw,52px)/1 var(--num);letter-spacing:-.03em;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+.tc span{margin-top:6px;font-size:13px;color:var(--muted)}
 .vsw{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 14px;border-radius:999px;background:var(--raise);box-shadow:var(--ring),0 8px 24px -8px rgba(0,0,0,.5);font-size:12px;color:var(--muted)}
 .vsw span{margin-right:4px}.vsw button{width:32px;height:32px;border:0;border-radius:50%;background:var(--raise2);color:var(--ink);font:600 13px/1 var(--sans);cursor:pointer}.vsw button[aria-pressed=true]{background:var(--tint);color:#fff}
 .proof{margin:18px 0 0;font-size:13px;color:var(--muted);text-align:center}.proof b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
@@ -315,12 +317,10 @@ html[data-live] .gnote{display:none}
 .ctas.two{flex-wrap:nowrap;width:min(420px,100%);gap:10px}.ctas.two .btn{flex:1 1 0;padding:0 14px;white-space:nowrap}
 .tryopts{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0 0;font-size:14px}.tryopts a{color:var(--muted);text-decoration:none;padding:8px 4px;transition:color .25s}.tryopts a:hover,.tryopts a:focus-visible{color:var(--ink)}.tryopts span{color:var(--line2)}
 .stk{display:none}
-@media (max-width:760px){.stk{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:999px;background:linear-gradient(180deg,#d8444a,#a8282e);color:#fff;font-weight:650;font-size:16px;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(140%);transition:transform .3s ease;pointer-events:none}.stk small{font-size:11px;font-weight:500;opacity:.9}.stk.show{transform:none;pointer-events:auto}}
+@media (max-width:760px){.stk{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:999px;background:#FF4D5E;color:#fff;font-weight:650;font-size:16px;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(140%);transition:transform .3s ease;pointer-events:none}.stk small{font-size:11px;font-weight:500;opacity:.9}.stk.show{transform:none;pointer-events:auto}}
 .l-get{display:none}html[data-live] .l-free{display:none}html[data-live] .l-get{display:inline}
 html[data-live] .spotline{display:none}
-.cd1 .spotline{margin:clamp(14px,2.4vh,22px) 0 0}
-.liveword{display:none;font:600 clamp(48px,14vw,120px)/.94 var(--sans);letter-spacing:-.055em;color:var(--tint)}
-html[data-live] .cd1 .cells,html[data-live] .cd1 .lbl{display:none}html[data-live] .liveword{display:block}
+html[data-live] .cd1{display:none}
 /* what's new: a calm feed, newest first */
 .wn{max-width:1180px}
 .wnh{margin-bottom:clamp(28px,6vh,64px)}
@@ -423,13 +423,13 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <main id="top">
 <div class="page" data-page="home"><section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="/hero-poster.webp" data-src="/hero-loop.mp4" data-alt="/hero-loop.webm" data-safe="/hero-marathon.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
- <p class="lead">One plan for running and lifting, with food you log by photo and targets that move with your training.</p><div class="ctas"><a class="btn go" href="/get-the-app" data-src="hero">Join free</a></div><p class="tryopts"><a href="https://testflight.apple.com/join/yDUYpv7V" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><span aria-hidden="true">·</span><a href="https://app.milesetapp.com/?src=home-calm&amp;go=plan" data-src="hero-web" data-web="1">Web app</a></p><p class="spots">The first 100 members get Mileset free for life. <strong data-left>36</strong> spots left. App Store launch Jan 1.</p><p class="proof" hidden><b data-members></b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->
+ <p class="lead">One plan for running and lifting, with food you log by photo and targets that move with your training.</p><div class="cd1" role="timer" aria-label="Countdown to the App Store launch on January 1"><p class="lbl">App Store launch, January 1</p><div class="cells"><div class="tc"><b data-d>0</b><span>days</span></div><div class="tc"><b data-h>00</b><span>hrs</span></div><div class="tc"><b data-m>00</b><span>min</span></div><div class="tc"><b data-s>00</b><span>sec</span></div></div></div><div class="ctas"><a class="btn go" href="/get-the-app" data-src="hero">Join free</a></div><p class="tryopts"><a href="https://testflight.apple.com/join/yDUYpv7V" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><span aria-hidden="true">·</span><a href="https://app.milesetapp.com/?src=home-calm&amp;go=plan" data-src="hero-web" data-web="1">Web app</a></p><p class="spots">The first 100 members get Mileset free for life. <strong data-left>36</strong> spots left.</p><p class="proof" hidden><b data-members></b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->
 </section>
  <section class="how3" aria-labelledby="how3-h"><div class="in"><h2 id="how3-h">How it works</h2><div class="how3-list">
   <article class="how3-item" data-sc><div class="how3-txt"><span class="how3-num">01</span><h3>Connect your watch</h3><p>Apple Watch, Garmin, WHOOP, Oura and more sync your workouts, sleep and recovery.</p></div><div class="how3-shot"><div class="phone"><div class="vp" tabindex="0" aria-label="Recovery and readiness screens. Swipe or tap to switch."><div class="track"><picture><source media="(prefers-color-scheme: light)" srcset="/recovery-light.webp" type="image/webp"><img src="/recovery.webp" alt="Mileset Recovery screen synced from your watch" width="640" height="1385" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="/today-light.webp" type="image/webp"><img src="/today.webp" alt="Mileset Today screen showing readiness score" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></div></article>
   <article class="how3-item" data-sc><div class="how3-txt"><span class="how3-num">02</span><h3>Get your plan</h3><p>One plan for running and lifting, with a readiness score every morning.</p><p class="how3-ex">Slept 5 hours and HRV is down? Mileset suggests easy miles instead of today’s tempo run.</p></div><div class="how3-shot"><div class="phone"><div class="vp" tabindex="0" aria-label="Plan and Today screens. Swipe or tap to switch."><div class="track"><picture><source media="(prefers-color-scheme: light)" srcset="/plan-light.webp" type="image/webp"><img src="/plan.webp" alt="Mileset Plan screen with running and lifting" width="640" height="1385" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="/today-light.webp" type="image/webp"><img src="/today.webp" alt="Mileset Today screen with adapted easy run" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></div></article>
   <article class="how3-item" data-sc><div class="how3-txt"><span class="how3-num">03</span><h3>Snap your meals</h3><p>Snap a photo of your meal for calories and macros, with daily targets that shift with your workouts.</p></div><div class="how3-shot"><div class="phone"><div class="vp" tabindex="0" aria-label="Food logging screen. Swipe or tap to switch."><div class="track"><picture><source media="(prefers-color-scheme: light)" srcset="/fuel-light.webp" type="image/webp"><img src="/fuel.webp" alt="Mileset Food screen with meal photo logging and macro targets" width="640" height="1385" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="/today-light.webp" type="image/webp"><img src="/today.webp" alt="Mileset Today screen with quick food scan" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></div></article>
- </div><div class="how3-apps"><ul class="apps" aria-label="Apps and devices Mileset connects to"><li><b>Strava</b><span>Workouts</span></li><li><b>Garmin</b><span>Workouts, sleep, HRV</span></li><li><b>WHOOP</b><span>Recovery, sleep</span></li><li><b>Apple Health</b><span>Sleep, HRV, steps</span></li><li><b>Oura</b><span>Sleep, readiness</span></li></ul><p class="via">COROS, Wahoo, Zwift, Polar and Suunto come in through Strava, where spots are limited right now. No watch? Your phone is enough.</p></div></div></section>
+ </div><div class="how3-apps"><ul class="apps" aria-label="Apps and devices Mileset connects to"><li><i class="lg"><img class="sq" src="https://app.milesetapp.com/brand/garmin-connect-tile.png" alt="Garmin Connect" width="176" height="176" loading="lazy"></i><b>Garmin Connect</b><span>Workouts, sleep, HRV</span></li><li><i class="lg"><img class="ah" src="https://app.milesetapp.com/brand/works-with-apple-health.svg" alt="Works with Apple Health" width="123" height="34" loading="lazy"></i><b>Apple Health</b><span>Sleep, HRV, steps</span></li><li><i class="lg"><img class="sq on-d" src="https://app.milesetapp.com/brand/whoop-puck-white.svg" alt="WHOOP" width="30" height="30" loading="lazy"><img class="sq on-l" src="https://app.milesetapp.com/brand/whoop-puck-black.svg" alt="WHOOP" width="30" height="30" loading="lazy"></i><b>WHOOP</b><span>Recovery, sleep</span></li><li><i class="lg"><img class="sq oura" src="https://app.milesetapp.com/brand/oura-logomark-white.png" alt="Oura" width="789" height="959" loading="lazy"></i><b>Oura</b><span>Sleep, readiness</span></li><li><i class="lg"><img class="st on-d" src="https://app.milesetapp.com/brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37" loading="lazy"><img class="st on-l" src="https://app.milesetapp.com/brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37" loading="lazy"></i><b>Strava</b><span>Workouts. Spots are limited right now</span></li></ul><p class="via">Another watch, or none? You can log any workout by hand. Direct Polar, Suunto and Wahoo links are coming soon.</p></div></div></section>
  <section class="final" aria-labelledby="final-h"><div class="in"><h2 id="final-h">Your next block starts Monday.</h2>
  <p>Half marathon, 5K, marathon, HYROX, triathlon or just getting fitter. Your plan starts from your goal.</p><div class="ctas"><a class="btn go" href="/get-the-app" data-src="final">Join free</a></div></div></section></div>
 <script>(function(){ var h = location.hash.replace(/^#\/?/, ""); if (!h || h === "home"){ var pg = document.querySelector(".page[data-page=home]"); if (pg){ pg.classList.add("on"); var hero = pg.querySelector(".hero"); if (hero) hero.classList.add("go"); } } })();</script>
@@ -510,7 +510,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     function upd(){ if (!st.offsetParent) return; var r = st.getBoundingClientRect(), vh = innerHeight, p = Math.max(0, Math.min(1, (vh * .62 - r.top) / r.height)); st.style.setProperty("--p", reduce ? 1 : p);
       items.forEach(function(li){ var b = li.getBoundingClientRect(); li.classList.toggle("on", reduce || b.top < vh * .72); }); }
     addEventListener("scroll", upd, {passive: true}); addEventListener("resize", upd); addEventListener("hashchange", function(){ setTimeout(upd, 60); }); upd(); })();
-  // founding countdown, spots number, option switcher
+  // App Store launch countdown (gone from Jan 1), spots number, option switcher
   var TARGET = new Date("2027-01-01T00:00:00-05:00").getTime(), root = document.documentElement;
   var qs = new URLSearchParams(location.search), sim = qs.get("sim");
   function pad(n){ return n < 10 ? "0" + n : "" + n; }
