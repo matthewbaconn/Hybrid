@@ -1,7 +1,8 @@
 // Every kind of plan starts at a sensible level and builds safely (Matthew, Dec 21, 2026: "fixes like Colin's and Ryan's
 // must hold for literally everyone, every age, every sport and level"). Plan logic only: no server, no network, no member data.
 // For every goal (5K to 50K, run fitter, everyday strength, HYROX, every triathlon, swim, bike) x beginner / some / experienced
-// x ages 18, 40 and 68 x both sexes, checks:
+// x ages 18, 40 and 68 x both sexes x race in 8/16/24/36 weeks, checks:
+//   - a far-off race (36 weeks) from a small base still climbs in the first 8 weeks
 //   - the plan builds, and the first week from Day 1 has a workout
 //   - every full week keeps at least one rest day
 //   - week 1 is not harder than the member's level: a runner's first week is at most what they run now (+3 mi, or 5 mi from zero)
@@ -20,7 +21,7 @@ const levels = {
   some: {weekly: 15, longest: 5, prDist: "none", days: [0, 2, 3, 5], longDay: 5, lifts: 2, liftExp: "Some", hours: 6, daily: "some"},
   experienced: {weekly: 40, longest: 14, prDist: "half", prSec: 5700, days: [0, 1, 2, 3, 4, 5], longDay: 5, lifts: 3, liftExp: "Regular", hours: 10, daily: "some"}};
 const minsOf = (pl, w) => w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.type === "race" ? 0 : HP.sessionMinutes(pl, s) || 0), 0), 0);
-for (const goal of goals) for (const [lv, L] of Object.entries(levels)) for (const age of [18, 40, 68]) for (const sex of ["m", "f"]) for (const wk of [8, 16, 24]){
+for (const goal of goals) for (const [lv, L] of Object.entries(levels)) for (const age of [18, 40, 68]) for (const sex of ["m", "f"]) for (const wk of [8, 16, 24, 36]){
   const raceDate = RUN.has(goal) && goal === "fitness" || goal === "everyday" ? null : HP.addDays(mon, wk * 7 - 2);
   const p = {name: "T", goal, raceDate, ...L, age, sex, weight: sex === "m" ? 180 : 140, height: sex === "m" ? 70 : 64, start: mon, built: today, pv: 3};
   const tag = goal + " " + lv + " age " + age + " " + sex + (raceDate ? " race in " + wk + " wk" : "");
@@ -37,6 +38,8 @@ for (const goal of goals) for (const [lv, L] of Object.entries(levels)) for (con
     const a = minsOf(pl, weeks[i - 1]), b = minsOf(pl, weeks[i]);
     if (b > Math.max(a * 1.3, a + 60) + 1) fail(tag + ": week " + weeks[i].n + " jumps " + a + " -> " + b + " min");
   }
+  // a race far away (36 weeks) still climbs from a small base in the first 8 weeks (Dec 21: weeks before the last 24 were flat at the start level)
+  if (RUN.has(goal) && raceDate && L.weekly < 20 && weeks.length >= 9 && !(Math.max(...weeks.slice(4, 8).map(w => w.miles)) > weeks[0].miles + 1)) fail(tag + ": weeks 1-8 stay at " + weeks[0].miles + " mi");
   if ((goal === "half" || goal === "marathon") && raceDate){
     const longest = Math.max(0, ...weeks.flatMap(w => w.days.flatMap(d => d.sessions.filter(s => s.type === "long").map(s => s.mi || 0))));
     const want = goal === "marathon" ? 16 : 9, noted = !!(pl.v3 && pl.v3.note);
