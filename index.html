@@ -4168,7 +4168,7 @@ html[data-theme="light"] .pm{background:#090A0D;color:#F6F2EB}html[data-theme="l
 .tdy.t6 .t6no{min-height:44px;padding:0 0 0 32px;background:none;border:0;color:var(--t6-lab);font:inherit;font-size:0.875rem;font-weight:500;cursor:pointer}
 .tdy.t6 .t6ht h3{margin:0;font-size:1.0625rem;font-weight:600;line-height:1.3}.tdy.t6 .t6ht p{margin:4px 0 0;font-size:0.9375rem;line-height:1.4;color:var(--t6-lab)}
 .tdy.t6 .t6ht .t6go2{margin-top:12px}.tdy.t6 .t6ht .t6det{flex:1 1 0}
-.tdy.t6 .t6wu{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:8px 0;background:none;border:0;border-block:.5px solid var(--t6-trk);color:var(--t6-tx);font:inherit;font-size:0.9375rem;font-weight:600;text-align:left;cursor:pointer}
+.tdy.t6 .t6wur{margin-top:4px;border-block:.5px solid var(--t6-trk)}.tdy.t6 .t6wu{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 0;background:none;border:0;color:var(--t6-tx);font:inherit;font-size:0.9375rem;font-weight:600;text-align:left;cursor:pointer}
 .tdy.t6 .t6wu .ic{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75}.tdy.t6 .t6wu span{flex:1 0 min-content}.tdy.t6 .t6wu small{flex:0 1 auto;min-width:0;font-size:0.8125rem;font-weight:400;color:var(--t6-lab)}
 .tdy.t6 .t6nx:focus-visible,.tdy.t6 .t6no:focus-visible,.tdy.t6 .t6wu:focus-visible{outline:2px solid var(--t6-red);outline-offset:2px}
 .fls .fll{display:grid;margin:0;padding:0;list-style:none}
@@ -8464,7 +8464,7 @@ function t6Hero(day, d1o, sub){
       (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</p>' : '') +
       (d1 ? '<p class="t6note t6first">' + escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.' +
         (watchAsk() && fwS !== "watch" ? ' <button class="t6inl" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
-      (i === wuI ? '<button class="t6wu" type="button" data-act="wuopen" data-key="' + key + '" data-hap="light">' + ic("timer") + '<span>Warm up first</span><small>5 min, optional</small></button>' : '') +
+      (i === wuI ? '<div class="t6wur"><button class="t6wu" type="button" data-act="wuopen" data-key="' + key + '" data-hap="light">' + ic("timer") + '<span>Warm up first</span><small>5 min, optional</small></button></div>' : '') +
       '<div class="t6go2">' + start + '<button class="t6btn t6det' + (canStart ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
       (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (s.type === "lift" ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>';
