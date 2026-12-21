@@ -158,7 +158,7 @@ try {
     t(await head(p) === "Day 1 done." && /:/.test(await txt(p, "#onb .onb-next b")), "Day 1 done, with what's next (" + (await txt(p, "#onb .onb-next b")) + ")");
     await fits(p, "Day 1 done"); await shot(p, "4-day1");
     await tap(p, '[data-act="onbd1"]');
-    t(!(await p.$("#onb")) && !!(await p.$(".hub-hero .hdone")), "See Today: Today shows the session done");
+    t(!(await p.$("#onb")) && !!(await p.$(".dhero .hdone")), "See Today: Today shows the session done");
     t(steps(calls).includes("first done") && steps(calls).includes("day1 seen") && steps(calls).includes("day1 next"), "first done, day1 seen and day1 next are counted");
     await ctx.close(); }
   // 3. rest day today: the first workout moves up
@@ -207,7 +207,7 @@ try {
     await ctx.close(); }
   // 9. first check-off on Today, flow already finished: Day 1 done shows
   { const {p, ctx} = await open(me(runToday, {settings: {onb: {s: "first", done: today}}}));
-    await p.click(".hub-hero .hcheck"); await p.waitForTimeout(600);
+    await p.click(".dhero .hcheck"); await p.waitForTimeout(600);
     t(await head(p) === "Day 1 done.", "the first I did it on Today shows Day 1 done");
     await ctx.close(); }
   // 10. automated browsers without the test flag: nothing changes for other tests

@@ -277,7 +277,7 @@ try {
     await p.click('[data-tab="activities"]');
     await p.waitForSelector(".stv-wait");
     const card1 = (await p.locator(".stv-wait").innerText()).trim();
-    ok(/Strava is full right now\./.test(card1) && /Join waitlist/.test(card1) && !/Garmin|Today tab/i.test(card1),
+    ok(/Strava is at capacity for now\./.test(card1) && /Join waitlist/.test(card1) && !/Garmin|Today tab/i.test(card1),
       `${sz.name} activities Strava card concise: "${card1.replace(/\s+/g, " ")}"`);
     await checkNoOverflow(p, `${sz.name} activities waitlist`);
     if (sz.name === "promax") await p.screenshot({ path: path.join(out, "activities-after.png") });

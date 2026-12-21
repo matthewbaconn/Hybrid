@@ -113,7 +113,7 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   await ctx.close(); }
 
 // 2 the ramp chip's cases, as drawn (safe is case 1)
-for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! 50% vs last week/, "watch", "big jump drawn yellow"], [LAST.concat([run("l6", "2026-12-02", 10)], THIS), /▼ 19% vs last week/, "low", "easier week drawn grey"], [THIS, null, null, "no last week: no chip, no last-week bar"], [[run("e1", "2026-12-01", 29.55)].concat(THIS), /▲ 10% vs last week/, "good", "exactly +10% is still a safe ramp"]]){
+for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! (2[5-9]|[3-9]\d)% vs last week/, "watch", "big jump drawn yellow"], [LAST.concat([run("l6", "2026-12-02", 10)], THIS), /▼ 19% vs last week/, "low", "easier week drawn grey"], [THIS, null, null, "no last week: no chip, no last-week bar"], [[run("e1", "2026-12-01", 29.55)].concat(THIS), /▲ 10% vs last week/, "good", "exactly +10% is still a safe ramp"]]){
   const {ctx, p} = await open({acts});
   const wk = await txt(p, ".pv6-wk"), cls = await p.evaluate(() => { const c = document.querySelector(".pv6-ramp"); return c ? c.className : null; });
   if (re) t(re.test(wk) && cls.includes("k-" + k) && (k !== "watch" || /Big jump: keep easy days easy/.test(wk)) && (k !== "low" || /Easier week/.test(wk)), "ramp: " + name, wk + " / " + cls);

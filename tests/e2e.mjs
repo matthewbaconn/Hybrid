@@ -110,7 +110,7 @@ const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", ful
 // Dec 8: More lives in the header (•••), which a tab's own open screen covers with its Back bar (the tab keeps that screen,
 // Mobile 4). A member taps Back first, so the test does too, instead of waiting 30 s for a button that isn't there.
 const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('[data-act="profile"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
-const tab = async t => { if (t === "more") await toMore(); if (t === "more"){ await page.click('[data-act="profile"]'); await page.click('.pfs [data-tab="more"]'); } else await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
+const tab = async t => { if (t === "more") await toMore(); if (t === "more"){ await page.click('[data-act="profile"]'); await page.click('.pfs [data-tab="more"]'); } else await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery" || t === "training"){ const sg = page.locator('.pa-seg [data-tab2="' + t + '"]'); if (await sg.count() && (await sg.getAttribute("aria-selected")) !== "true"){ await sg.click(); await page.waitForTimeout(400); } } };   /* Progress, version A (Dec 22): Recovery | Progress switch at the top of the tab */
 const open = async sc => { if (!(await page.$('[data-scr="' + sc + '"]'))) await tab(sc === "fuel" ? "more" : "today");   // build 11 (F-01): Today's Food card opens the Food tab; Food targets is reached from More
   await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
@@ -127,10 +127,10 @@ const email = "e2e-" + Date.now() + "@example.com", pass = "Nightly-Check-" + Ma
 
 await check("Site loads", async () => { await page.goto(SITE, {waitUntil: "networkidle"}); await page.waitForSelector(".welcome h1", {timeout: 15000}); await noOverflow(); await shot("01-welcome"); return await page.title(); });
 // Build 11 (Option A): the signed-out welcome shows only Get started and "I already have an account"; Get app is in the app's header
-await check("Get app guide (iPhone)", async () => { if (!(await page.locator('[data-act="getapp"]').count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".hub-hero"); }
+await check("Get app guide (iPhone)", async () => { if (!(await page.locator('[data-act="getapp"]').count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".dhero"); }
   await page.click('[data-act="getapp"]'); await page.waitForSelector(".sheet.inst"); const t = await page.innerText(".sheet.inst"); await page.click('.sheet [data-act="close"]'); if (!/Add to Home Screen/.test(t)) throw new Error("guide text missing"); });
 await check("Sample runner", async () => {
-  if (!(await page.locator(".hub-hero").count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".hub-hero"); } for (const t of ["plan", "activities", "recovery", "training", "today"]){ await tab(t); await noOverflow(); }
+  if (!(await page.locator(".dhero").count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".dhero"); } for (const t of ["plan", "activities", "recovery", "training", "today"]){ await tab(t); await noOverflow(); }
   await settings(); await page.click('[data-act="authsignup"]'); await page.waitForSelector("#authform");
 });
 await check("Sign-up needs the 18+ / terms box", async () => { await page.fill("#a-name", "Nightly"); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('#authform [type="submit"]');
@@ -158,7 +158,7 @@ await check("Build a plan (4 steps)", async () => {
   // Dec 10: running goals ask one question per screen (now, peak, race, days, short days, lifting, long run, about you)
   // and end on a plan preview; SMOKE runs against the live site, so the older 4-step setup still walks here too
   await page.fill("#s-weekly", "22"); await page.fill("#s-longest", "8");
-  for (let i = 0; i < 14 && !(await page.locator(".hub-hero").count()); i++){
+  for (let i = 0; i < 14 && !(await page.locator(".dhero").count()); i++){
     if (await page.locator("#s-pr").count() === 0 && await page.locator('input[name="prDist"][value="10k"]:not(:checked)').count()){ await page.click('label.opt:has(input[name="prDist"][value="10k"])'); await page.waitForSelector("#s-pr"); }
     if (await page.locator("#s-pr").count() && !(await page.inputValue("#s-pr"))){ await page.click("#s-pr"); await page.keyboard.type("4830"); }
     await answerTracking(page);
@@ -166,23 +166,23 @@ await check("Build a plan (4 steps)", async () => {
     if (await page.locator('section.rsetup[data-rs="preview"]').count()) await shot("01b-plan-preview");
     if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]'); await page.waitForTimeout(400);
   }
-  await page.waitForSelector(".hub-hero", {timeout: 15000}); await noOverflow(); await shot("02-today");
-  const t = await page.innerText(".hub-hero h3");
-  if (await page.locator('.hub-hero[data-scr="session"]').count()){ await open("session"); await page.waitForSelector(".hero .sess-t"); await noOverflow(); await shot("02b-session"); await back(); }
+  await page.waitForSelector(".dhero", {timeout: 15000}); await noOverflow(); await shot("02-today");
+  const t = await page.innerText(".dhero h3");
+  if (await page.locator('.t6hero [data-scr="session"]').count()){ await open("session"); await page.waitForSelector(".hero .sess-t"); await noOverflow(); await shot("02b-session"); await back(); }
   return t;
 });
 await check("First workout: one tap on Today checks it off (then undone)", async () => {
-  await tab("today"); const btn = page.locator(".hub-hero .hcheck").first();
-  if (!(await btn.count())){ if (await page.locator(".hfirst").count()) throw new Error("first-workout tip shown without a check-off button"); return "rest day today: no button (correct)"; }
-  if (!(await page.locator(".hub-hero .hfirst").count())) throw new Error("new member: first-workout tip missing");
+  await tab("today"); const btn = page.locator(".dhero .hcheck").first();
+  if (!(await btn.count())){ if (await page.locator(".t6first").count()) throw new Error("first-workout tip shown without a check-off button"); return "rest day today: no button (correct)"; }
+  if (!(await page.locator(".dhero .t6first").count())) throw new Error("new member: first-workout tip missing");
   await shot("02c-first-workout"); await btn.click();
   // Dec 11: on a lift day the big Done asks how it went first; "Did it as planned" saves the plan's lifts and checks it off
   if (await page.locator(".sheet.ldone").count() || await page.waitForSelector(".sheet.ldone", {timeout: 800}).then(() => true, () => false)) await page.click('.sheet.ldone [data-act="liftplan"]');
-  await page.waitForSelector(".hub-hero .hdone", {timeout: 5000});
+  await page.waitForSelector(".dhero .hdone", {timeout: 5000});
   const msg = await page.innerText(".toast"); if (!/First workout checked off/.test(msg)) throw new Error("toast: " + msg);
-  if (await page.locator(".hub-hero .hfirst").count()) throw new Error("tip still shown after the check-off"); await shot("02d-first-done");
+  if (await page.locator(".dhero .t6first").count()) throw new Error("tip still shown after the check-off"); await shot("02d-first-done");
   await open("session"); await page.click('.hero [data-act="done"] >> nth=0'); await back();   // undo: later checks expect today's workout open
-  await page.waitForSelector(".hub-hero .hcheck", {timeout: 5000}); return "tip + one tap + toast, undone";
+  await page.waitForSelector(".dhero .hcheck", {timeout: 5000}); return "tip + one tap + toast, undone";
 }, {needs: "Build a plan (4 steps)"});
 await check("Move a day (calendar picker, preview, saved, put back)", async () => {
   await tab("plan"); await page.waitForSelector("article.pv6-day");
@@ -286,7 +286,7 @@ await check("Log weights and reps, see strength progress", async () => {
   await page.fill("#lw-0", "100"); await page.fill("#lr-0", "8"); await page.click('[data-act="lsave"]'); await page.waitForTimeout(800);
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300);
   await tab("training"); await page.waitForSelector("text=Strength progress", {timeout: 5000});
-  const t = await page.locator(".pc:has-text('Strength progress')").innerText(); await shot("02g-strength");
+  const t = await page.locator(".pa-card:has-text('Strength progress')").innerText(); await shot("02g-strength");
   if (!t.includes(ex) || !/100 lb × 8/.test(t)) throw new Error("progress card: " + t.replace(/\n/g, " ").slice(0, 160));
   await tab("today"); return ex + " 100 lb × 8 saved and shown";
 });
@@ -305,7 +305,9 @@ await check("My workouts: build a shoulder day, log it, it's kept, progress show
   await tab("more"); await page.click('.scard[data-scr="myw"]'); await page.waitForSelector(".mywc"); if (!/Shoulder day/.test(await page.innerText(".mywl"))) throw new Error("the workout wasn't kept after a reload");
   await page.click(".mywc"); await page.waitForSelector(".mywp"); await noOverflow(); await shot("02i-myw-do");
   const prog = await page.innerText(".mywp >> nth=0"); if (!/95 lb × 8/.test(prog)) throw new Error("progress didn't show the logged set: " + prog.replace(/\n/g, " "));
-  await tab("training"); const sp = await page.locator(".pc:has-text('Strength progress')").innerText(); if (!/Overhead press/.test(sp)) throw new Error("Strength progress doesn't include it");
+  await tab("training"); const spc = page.locator(".pa-card:has-text('Strength progress')");
+  if (!(await spc.count())) throw new Error("no Strength progress card on " + (await page.evaluate(() => { const v = [...document.querySelectorAll(".view")].filter(e => e.offsetParent).sort((a, b) => b.innerText.length - a.innerText.length)[0]; return (location.hash + " " + (v ? v.innerText : "")).replace(/\s+/g, " ").slice(0, 200); })));
+  const sp = await spc.first().innerText(); if (!/Overhead press/.test(sp)) throw new Error("Strength progress doesn't include it");
   await tab("more"); if (!(await page.$('[data-act="mywedit"]'))){ await page.click('.scard[data-scr="myw"]'); await page.click(".mywc"); }   // More keeps the workout you had open (Nov 20 tab memory)
   await page.click('[data-act="mywedit"]'); await page.waitForSelector(".sheet.myws");
   await page.click('[data-act="mywdel"]'); await page.waitForSelector(".sheet.myws", {state: "detached"});   // one tap since Dec 5, with Undo in the toast
@@ -340,38 +342,40 @@ await check("Watch connected: readiness and sleep replace the morning survey, an
   const HPaddDays = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
   const SURVEY = '.card.ci .ciq, [data-act="ciopen"], [data-act="ciedit"], [data-act="gotoday"], [data-act="cisave"]';
   const noSurvey = async where => { const n = await page.locator(SURVEY).count(); if (n) throw new Error("a way into the survey shows " + where + " with a watch connected (" + n + ")"); };
-  const load = async () => { await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); await tab("today"); await page.waitForSelector(".ci-done.wr"); };
+  // Today v6 (Dec 21): the watch's read lives one tap away, in the Recovery ring's sheet
+  const load = async () => { await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); await tab("today"); await page.click('[data-act="t6rec"] >> visible=true'); await page.waitForSelector(".t6recs .ci-done.wr"); };
+  const shut = async () => { if (await page.locator(".t6recs").count()){ await page.click('.t6recs [data-act="close"]'); await page.waitForSelector(".t6recs", {state: "detached"}); } };
   await page.route("**/api/me", fake);
   try {
     await load();
     const t = (await page.textContent(".ci-done.wr")).replace(/\s+/g, " ");
     if (!/From your Garmin/.test(t) || !/Insights derived in part from Garmin device-sourced data\./.test(t) || !/7\.2 h sleep/.test(t) || !/sleep score 82/.test(t) || !/HRV 61 ms/.test(t) || !/resting HR 49/.test(t)) throw new Error("watch card wrong: " + t.slice(0, 200));
     await noSurvey("on Today"); await noOverflow();
-    await tab("recovery"); await page.waitForSelector(".rscale"); await noSurvey("on Recovery");
+    await shut(); await tab("recovery"); await page.waitForSelector(".pa-rec .pa-ring"); await noSurvey("on Recovery");
     // a check-in saved earlier today (before this change) must not bring the survey or its Edit link back
     saved = true; await load();
     const t2 = (await page.textContent(".ci-done.wr")).replace(/\s+/g, " ");
     if (!/From your Garmin/.test(t2) || !/HRV 61 ms/.test(t2)) throw new Error("with a check-in saved today the watch card is gone: " + t2.slice(0, 200));
     await noSurvey("on Today (check-in already saved)");
-    await tab("recovery"); await page.waitForSelector(".rscale"); await noSurvey("on Recovery (check-in already saved)");
+    await shut(); await tab("recovery"); await page.waitForSelector(".pa-rec .pa-ring"); await noSurvey("on Recovery (check-in already saved)");
     // with the coach on: how you feel is typed to the coach, from Today and from Recovery
     saved = false; coachOn = true; await load(); await noSurvey("on Today (coach on)");
     await page.click('.ci-done.wr [data-act="askfeel"]'); await page.waitForSelector(".sheet.asks #ask-q");
     const ph = await page.getAttribute("#ask-q", "placeholder"); if (!/how do you feel/i.test(ph || "")) throw new Error("the coach did not open asking how you feel: " + ph);
     await page.click('.sheet.asks [data-act="askclose"]'); await page.waitForSelector(".sheet.asks", {state: "detached"});
-    await tab("recovery"); await page.waitForSelector(".rscale"); await noSurvey("on Recovery (coach on)");
+    await shut(); await tab("recovery"); await page.waitForSelector(".pa-rec .pa-ring"); await noSurvey("on Recovery (coach on)");
     if (!(await page.locator('#app [data-act="askfeel"]').count())) throw new Error("Recovery has no 'Tell your coach how you feel' link with the coach on");
   } finally {
     await page.unroute("**/api/me", fake); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar");
   }
 }, {needs: "Morning check-in + AI coach note"});
 await check("Accessibility: zoom allowed, no button inside a button on Today, day headers readable on Plan", async () => {
-  await tab("today"); await page.waitForSelector(".hub-hero");
+  await tab("today"); await page.waitForSelector(".dhero");
   const vp = await page.getAttribute('meta[name="viewport"]', "content");
   if (/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(\D|$)/.test(vp)) throw new Error("the page still switches zoom off: " + vp);
   const nested = await page.evaluate(() => [...document.querySelectorAll('#app [role="button"], #app button, body [role="button"], body button')].filter(el => el.querySelector('button, [role="button"], a[href]')).map(el => el.className).slice(0, 5));
   if (nested.length) throw new Error("a button holds another button: " + nested.join(" | "));
-  if (await page.locator(".hub-hero .hcheck").count() && !(await page.locator(".hub-hero button.hsee").count())) throw new Error("the workout card lost its way to open the session by keyboard");
+  if (await page.locator(".dhero .hcheck").count() && !(await page.locator(".t6hero button.t6det").count())) throw new Error("the workout card lost its way to open the session by keyboard");
   await tab("plan"); await page.waitForSelector("article.pv6-day");
   await findDay(async () => !!(await page.locator(PDS + " .day-h .mvb").count()));   // the day sheet holds the day title and Move
   const low = await page.evaluate(() => {
@@ -417,24 +421,24 @@ await check("Today shows the weather and the best time to run", async () => {
     hourly: {time, temperature_2m: temp, apparent_temperature: temp, dew_point_2m: time.map(() => 50), precipitation_probability: time.map(() => 0), weather_code: time.map(() => 0)}}});
   await page.route("**/geocoding-api.open-meteo.com/**", geo); await page.route("**/api.open-meteo.com/**", fc);
   try {
-    await tab("today"); await page.waitForSelector(".wxs");
+    await tab("today"); await page.waitForSelector(".t6wx");
     if (await page.locator('.tl[data-scr="weather"]').count()) throw new Error("the old Weather tile is still on Today too");
-    await page.click(".wxs"); await page.waitForSelector(".scrbar");
+    await page.click(".t6wx >> visible=true"); await page.waitForSelector(".scrbar");
     if (!(await page.$("#wx-city"))) await page.click('[data-act="wxchange"]');
     await page.fill("#wx-city", "Testville"); await page.click('[data-act="wxcity"]'); await page.waitForSelector(".wx-t", {timeout: 10000});
-    await back(); await tab("today"); await page.waitForSelector(".wxs .wxs-t");
-    const t = (await page.innerText(".wxs")).replace(/\s+/g, " ");
-    if (!/64°/.test(t) || !/Clear/.test(t) || !/Best time to run: tomorrow 6–9 AM/.test(t)) throw new Error("weather line wrong: " + t);
+    await back(); await tab("today"); await page.waitForSelector(".t6wx:not(.t6wxa)");
+    const t = (await page.innerText(".t6wx >> visible=true")).replace(/\s+/g, " ");
+    if (!/64°/.test(t) || !/clear/i.test(t) || !/best tomorrow 6–9 AM/.test(t)) throw new Error("weather line wrong: " + t);
     await noOverflow(); await shot("03-today-weather");
-    await page.reload({waitUntil: "networkidle"}); await page.waitForSelector(".wxs .wxs-t", {timeout: 8000});   // a saved forecast shows straight away after reopening
+    await page.reload({waitUntil: "networkidle"}); await page.waitForSelector(".t6wx:not(.t6wxa)", {timeout: 8000});   // a saved forecast shows straight away after reopening
     return t;
   } finally { await page.unroute("**/geocoding-api.open-meteo.com/**", geo); await page.unroute("**/api.open-meteo.com/**", fc); if (await page.$('[data-act="back"]')) await back(); }
 }, {needs: "Build a plan (4 steps)"});
 await check("Ask bar: shows only when the server says so; ask, confirm a move, put it back", async () => {
-  await tab("today"); await page.waitForSelector(".hub-hero");
+  await tab("today"); await page.waitForSelector(".dhero");
   // released Nov 17: the bar shows exactly when /api/me says features.ask (coach set up, feature not held in preview)
   const [meResp] = await Promise.all([page.waitForResponse(r => /\/api\/me$/.test(r.url()) && r.request().method() === "GET" && r.ok(), {timeout: 20000}).catch(() => null), page.reload({waitUntil: "networkidle"})]);
-  await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await tab("today"); await page.waitForSelector(".hub-hero");
+  await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await tab("today"); await page.waitForSelector(".dhero");
   const meJson = meResp ? await meResp.json().catch(() => null) : null, says = meJson ? !!(meJson.features && meJson.features.ask) : null;
   const shown = await page.locator("#askbar").isVisible();
   if (says !== null && shown !== says) throw new Error("the server says the ask bar is " + (says ? "on" : "off") + " for this account but the app " + (shown ? "shows" : "hides") + " it");
@@ -515,7 +519,7 @@ await check("Readiness card: ring, plain sentence, 3 numbers vs normal, small", 
     await route.fulfill({response: r, json: j}); };
   await page.route("**/api/me", me);
   try {
-    await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); await tab("today"); await page.waitForSelector(".rcard");
+    await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); await tab("today"); await page.click('[data-act="t6rec"] >> visible=true'); await page.waitForSelector(".t6recs .rcard");   // Today v6: one tap, on the Recovery ring
     const t = (await page.textContent(".rcard")).replace(/\s+/g, " ");
     if (!/Ready to train/.test(t) || !/Train as planned/.test(t) || !/8\.9 h/.test(t) || !/64 ms/.test(t) || !/48/.test(t) || !/Garmin device-sourced/.test(t)) throw new Error("readiness card text: " + t.slice(0, 260));
     if ((await page.locator(".rcard .dstat svg.up").count()) !== 3) throw new Error("all three numbers are better than normal here, so all three should show an arrow");
@@ -531,9 +535,9 @@ await check("Readiness card: ring, plain sentence, 3 numbers vs normal, small", 
     await page.click('.sheet.asks [data-act="askclose"]');
     // Dec 7 (Matthew): tapping Sleep, HRV or Resting HR opens Recovery on that number's chart, in view
     for (const [k, name] of [["hrv", "HRV"], ["rhr", "Resting HR"], ["sleep", "Sleep"]]){
-      await tab("today"); await page.waitForSelector('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForTimeout(400);
-      await page.click('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForSelector(".rtrend");
-      const r = await page.evaluate(k => { const b = document.querySelector('.rtrend [data-act="recm"][aria-pressed="true"]'), c = document.querySelector(".rtrend").getBoundingClientRect();
+      await tab("today"); await page.click('[data-act="t6rec"] >> visible=true'); await page.waitForSelector('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForTimeout(400);
+      await page.click('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForSelector('.pa-card[data-act="pachart"][data-k="' + k + '"]');   /* Progress A (Dec 22): the chart is its own card */
+      const r = await page.evaluate(k => { const b = document.querySelector('.pa-card[data-act="pachart"][data-k="' + k + '"]'), c = b.getBoundingClientRect();
         return {k: b && b.dataset.k, top: Math.round(c.top), vh: innerHeight}; }, k);
       if (r.k !== k || r.top < 0 || r.top > r.vh * 0.5) throw new Error("tapping " + name + " should open its chart in view: " + JSON.stringify(r));
     }
@@ -565,7 +569,7 @@ await check("AI coach consent: a Garmin member is asked once; yes turns the coac
     for (let i = 0; i < 50 && puts.length < 2; i++) await page.waitForTimeout(100);   // the bar can hide (Settings is open) before the save lands; wait for the save itself (Dec 15)
     if (puts.join() !== "true,false") throw new Error("off was not saved: " + puts.join());
     if (await page.isChecked('input[data-ai]')) throw new Error("the AI coach switch still shows on");
-    await back(); await back(); await tab("today"); await page.waitForSelector(".hub-hero");
+    await back(); await back(); await tab("today"); await page.waitForSelector(".dhero");
     if (await page.locator(".card.aiask").count()) throw new Error("the member is asked again after answering");
     return "asked once, yes -> coach on, Settings switch -> coach off";
   } finally {
@@ -691,8 +695,8 @@ await check("Plan tab", async () => {
   await tab("plan"); await noOverflow(); const n = await page.locator(".day").count(); if (n !== 7) throw new Error(n + " day cards");
   await page.click('[data-act="wk"][data-dir="1"]'); await page.waitForTimeout(200); const tips = await page.locator(".fueltip").count(); await shot("04-plan"); return n + " days · " + tips + " fuel tips next week";
 });
-await check("Recovery tab", async () => { await tab("recovery"); await noOverflow(); await page.waitForSelector(".rscale"); await shot("05-recovery"); return (await page.innerText(".verdict b")); });
-await check("Progress tab", async () => { await tab("training"); await noOverflow(); await page.waitForSelector(".prog-top"); if ((await page.locator(".pc").count()) < 6) throw new Error("progress cards missing"); await page.click('[data-act="pwk"][data-i="10"]'); await page.waitForTimeout(150); await shot("06-progress"); const cards = [];
+await check("Recovery tab", async () => { await tab("recovery"); await noOverflow(); await page.waitForSelector(".pa-rec"); await shot("05-recovery"); if (!(await page.$(".pa-rec .pa-ring"))) throw new Error("no readiness ring"); return (await page.innerText(".pa-rec")).replace(/\s+/g, " ").slice(0, 60); });
+await check("Progress tab", async () => { await tab("training"); await noOverflow(); await page.waitForSelector(".pa-fit, .pa-empty"); if (await page.$(".pa-fit") && (await page.locator(".view .pa-card").count()) < 6) throw new Error("progress cards missing"); await shot("06-progress"); const cards = [];
   for (const k of ["races", "paces", "miles", "body", "setup"]){ await open("t-" + k); await noOverflow(); cards.push(...await page.locator(".card-h .lbl").allInnerTexts()); await back(); } for (const need of ["Race predictions", "Your training paces", "Weekly miles", "Calories · last 7 days", "Calorie check · 14 days"]) if (!cards.some(c => c.toLowerCase() === need.toLowerCase())) throw new Error("missing " + need); return cards.length + " cards"; });
 await check("Activities tab (feed + detail)", async () => {
   await tab("activities"); await noOverflow(); await page.waitForSelector(".actc", {timeout: 5000}); const n = await page.locator(".actc").count(); await shot("06b-activities");
@@ -715,12 +719,12 @@ await check("Export workouts as CSV (Activities): the file has a header and this
   return dl.suggestedFilename() + " · " + j.activities.length + " workout" + (j.activities.length === 1 ? "" : "s") + ", " + (lines.length - 1) + " rows";
 }, {needs: "Log a workout (with rep pace)"});
 await check("Back lands where you were (Progress card -> back, Activities detail -> back)", async () => {
-  await tab("training"); await page.waitForSelector('.pc[data-scr="p-fit"]');
-  await page.evaluate(() => { const c = document.querySelector('.pc[data-scr="p-fit"]'); window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 200)); });
+  await tab("training"); await page.waitForSelector('.pa-card[data-scr="p-fit"]');
+  await page.evaluate(() => { const c = document.querySelector('.pa-card[data-scr="p-fit"]'); window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 200)); });
   await page.waitForTimeout(150); const y0 = await page.evaluate(() => Math.round(window.scrollY));
   if (y0 < 50) throw new Error("the test page is too short to scroll (" + y0 + ")");
-  await page.click('.pc[data-scr="p-fit"]'); await page.waitForSelector(".scrbar"); await page.waitForTimeout(250);
-  await page.click('[data-act="back"]'); await page.waitForSelector('.pc[data-scr="p-fit"]'); await page.waitForTimeout(350);
+  await page.click('.pa-card[data-scr="p-fit"]'); await page.waitForSelector(".scrbar"); await page.waitForTimeout(250);
+  await page.click('[data-act="back"]'); await page.waitForSelector('.pa-card[data-scr="p-fit"]'); await page.waitForTimeout(350);
   const y1 = await page.evaluate(() => Math.round(window.scrollY));
   if (Math.abs(y1 - y0) > 4) throw new Error("back from Your fitness went to " + y1 + ", was " + y0);
   return "Progress: back to " + y1 + "px (was " + y0 + ")";
@@ -768,8 +772,8 @@ await check("Today overview", async () => {
   await tab("today"); await page.waitForSelector(".tdy");
   const r = await page.evaluate(() => {
     const q = s => document.querySelector(".tdy " + s), before = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
-    const hero = q(".hero, .hero2, .hub-hero"), fuel = q('.dfuel, [data-scr="fuel"]'), weight = q('[data-scr="weight"], #w-lb');
-    return {hero: !!hero, fuel: !!fuel, weight: !!weight, order: before(hero, fuel), first: !!hero && [...document.querySelectorAll(".tdy .ds, .tdy .hero, .tdy .hero2, .tdy .hub-hero")][0] === (hero.closest(".ds") || hero)};
+    const hero = q(".t6hero, .hero, .hero2, .dhero"), ahead = q(".t6fuel"), fuel = ahead || q('.dfuel, [data-scr="fuel"], [data-act="todayfood"]'), weight = q('[data-scr="weight"], #w-lb');
+    return {hero: !!hero, fuel: !!fuel, weight: !!weight, order: !ahead || before(hero, ahead), first: !!hero && [...document.querySelectorAll(".tdy .dhero, .tdy .hero, .tdy .hero2, .tdy .dhero")][0] === (hero.closest(".ds") || hero)};
   });
   for (const k of ["hero", "fuel", "weight"]) if (!r[k]) throw new Error("Today is missing its " + k);
   if (!r.order) throw new Error("the workout should come before Fuel");
@@ -797,7 +801,7 @@ await check("Your invite link (link + joined count, no names)", async () => {
 });
 await check("Edit profile", async () => {
   await settings(); await open("set-acct"); await open("set-profile"); await page.fill("#pf-name", "Nightly Two"); await page.fill("#pf-gw", "174"); await page.click('[data-act="pfsave"]');
-  await page.waitForSelector(".scrbar >> text=Account and profile", {timeout: 10000}); await back(); await page.waitForSelector(".me-card >> text=Nightly Two", {timeout: 10000}); await back(); await tab("today"); const h = await page.innerText(".hello h1"); if (!/Nightly Two/.test(h)) throw new Error(h); return h;
+  await page.waitForSelector(".scrbar >> text=Account and profile", {timeout: 10000}); await back(); await page.waitForSelector(".me-card >> text=Nightly Two", {timeout: 10000}); await back(); await tab("today"); await page.waitForSelector(".tdy.t6"); return "Nightly Two on More";   // Today v6 has no greeting: the name shows on More
 });
 await check("Heart rate zones", async () => {
   await settings(); await open("set-train"); await open("set-hr"); await page.click('[data-act="hrm"][data-m="lthr"]'); await page.fill("#hr-base", "172"); await page.click('[data-act="hrsave"]');
@@ -1035,7 +1039,7 @@ await check("Log out and back in (data kept)", async () => {
   await page.click('.sheet.lgout [data-act="logoutgo"]'); await page.waitForSelector(".welcome h1", {timeout: 10000});
   await page.click('[data-act="authlogin"]'); await page.waitForSelector("#a-remember", {timeout: 5000});
   if (!(await page.isChecked("#a-remember"))) throw new Error("Remember me box isn't ticked to start"); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('#authform [type="submit"]');
-  await page.waitForSelector(".hub-hero", {timeout: 15000}); await page.waitForTimeout(800);
+  await page.waitForSelector(".dhero", {timeout: 15000}); await page.waitForTimeout(800);
   await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.innerText(".wrow b")); if (await page.$(".scrbar")) await back();
   if (after !== before) throw new Error("food items " + before + " → " + after); return after + " food items, weight " + w;
 });
