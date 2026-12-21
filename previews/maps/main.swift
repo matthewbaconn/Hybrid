@@ -14,7 +14,7 @@ let ways: [String: [(Double, Double)]] = [
       let o = MKMapSnapshotter.Options(); let k = MKMapSize.world.width
       o.mapRect = MKMapRect(x: r.x * k, y: r.y * k, width: r.w * k, height: r.h * k); o.size = CGSize(width: r.W, height: r.H)
       let c: MKMapConfiguration = style == "standard" ? MKStandardMapConfiguration(elevationStyle: .flat) : style == "satellite" ? MKImageryMapConfiguration(elevationStyle: .flat) : MKHybridMapConfiguration(elevationStyle: .flat)
-      o.preferredConfiguration = c; o.traitCollection = UITraitCollection(traitsFrom: [UITraitCollection(userInterfaceStyle: dark ? .dark : .light), UITraitCollection(displayScale: 3)])
+      o.preferredConfiguration = c; o.traitCollection = UITraitCollection(traitsFrom: [UIScreen.main.traitCollection, UITraitCollection(userInterfaceStyle: dark ? .dark : .light)]); log("scale \(o.traitCollection.displayScale) \(UIScreen.main.scale)")
       do { let s = try await MKMapSnapshotter(options: o).start(); let n = "\(name)-\(style)-\(dark ? "dark" : "light").png"; try s.image.pngData()!.write(to: docs.appendingPathComponent(n)); log("\(n) \(s.image.size) @\(s.image.scale)") } catch { log("FAIL \(name) \(style) \(error)") }
     } } }
   } else {
