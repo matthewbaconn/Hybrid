@@ -79,7 +79,7 @@ if (process.env.ONLY_SHOT){
   const card = id => p.locator('.a6[data-id="' + id + '"]');
   t(await p.locator(".a6").count() >= 9, "the feed draws one card per workout (" + await p.locator(".a6").count() + ")");
   const sub = await p.innerText(".a6-ttl .tsub");
-  t(/^This week · .+ · \d+ workouts?$/.test(sub), "a grey line above the big title: " + sub);
+  t(/^This week · .+ · \d+h? ?\d*m · \d+ workouts?$/.test(sub), "a grey line above the big title: " + sub);
   t(await p.innerText(".a6-ttl .sec-t") === "Activities", "the big title says Activities");
   const r1 = await card("r1").innerText();
   t(/Morning run/.test(r1) && /Yesterday at 6:42 AM · Garmin/.test(r1), "run card header: name, when and where from");

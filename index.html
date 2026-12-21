@@ -4622,15 +4622,15 @@ function renderActivities(){
   const all = feedActs();
   if (actSel){ const a = all.find(x => x.id === actSel); if (a) return actDetail(a); actSel = null; }
   const ws = mondayOf(TODAY), wk = all.filter(a => a.date >= ws && a.date <= TODAY);
-  const wmi = wk.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0);
+  const wmi = wk.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), wmin = wk.reduce((t, a) => t + (a.minutes || 0), 0);
   /* The member's own sport sets the first stat and the filter (Dec 7, Matthew: "everything should be working towards what they signed up
      for"): runners keep Run miles and Runs; a cycling plan shows ride miles and Rides, a swim plan swims and Swims, and a plan with no
      running (lifting, walking, their own sport) counts strength sessions against the plan. */
   const pg = plan ? plan.profile.goal : "", runner = !plan || all.some(a => a.type === "run") || plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))));
   const main = runner ? "run" : pg === "bike" ? "bike" : pg === "swim" ? "swim" : null;
   const nW = wk.length, pmi = weekPlanMi(ws);
-  // the small grey line above the big title: this week's run distance (of the plan's, when there is one) and how many workouts
-  const subl = 'This week' + (wmi > 0 ? ' · ' + (runner && pmi > 0 ? uDn(wmi, 1) + ' of ' + uD(pmi, 1) : uD(wmi, 1)) : '') + ' · ' + nW + ' workout' + (nW === 1 ? '' : 's');
+  // the small grey line above the big title: this week's run distance (of the plan's, when there is one), total time and how many workouts (the old This week box, in one line)
+  const subl = 'This week' + (wmi > 0 ? ' · ' + (runner && pmi > 0 ? uDn(wmi, 1) + ' of ' + uD(pmi, 1) : uD(wmi, 1)) : '') + (wmin > 0 ? ' · ' + durTxt(wmin) : '') + ' · ' + nW + ' workout' + (nW === 1 ? '' : 's');
   let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + subl + '</p><h2 class="sec-t">Activities</h2></div>';
   const F = [["all", "All"]].concat(main ? [[main, {run: "Runs", bike: "Rides", swim: "Swims"}[main]]] : [], [["lift", "Strength"], ["other", "Other"]]);
   if (!F.some(([k]) => k === actFilter)) actFilter = "all";
