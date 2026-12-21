@@ -817,7 +817,7 @@ await check("Glitch scan: every screen fits the phone, tab bar never covered", a
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   await page.route(/tile\.openstreetmap\.org/, r => r.fulfill({status: 200, contentType: "image/png", body: png}));   // real map layers, no outside wait
   const bad = [];
-  const settle = () => page.waitForFunction(() => !document.documentElement.dataset.nav, null, {timeout: 3000}).catch(() => {});   // screen-change animation finished
+  const settle = () => page.waitForFunction(() => !document.documentElement.dataset.nav && !document.querySelector(".nav-old"), null, {timeout: 3000}).catch(() => {});   // screen-change animation finished
   const covered = async () => { const n = await probeBar(); if (!n) return 0; await page.waitForTimeout(700); return probeBar(); };   // only a real overlap, not a frame of the screen-change animation
   const probeBar = async () => { await settle(); return page.evaluate(() => { const bar = document.querySelector("#tabbar"); if (!bar || bar.hidden) return 0; const r = bar.getBoundingClientRect();
     return [0.15, 0.35, 0.65, 0.85].reduce((n, fx) => n + [12, 30].filter(dy => { const e = document.elementFromPoint(r.left + r.width * fx, r.top + dy); return e && !e.closest("#tabbar") && !e.closest(".toast"); }).length, 0); }); };
@@ -838,7 +838,7 @@ await check("Glitch scan: every screen fits the phone, tab bar never covered", a
     await page.waitForTimeout(250);
     const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) bad.push(s + " is " + w + "px wide");
     if (await covered()) bad.push(s + " covers the tab bar");
-    while (await page.locator('[data-act="back"]').count()){ await page.click('[data-act="back"]'); await page.waitForTimeout(150); }
+    while (await page.locator('#app [data-act="back"]').count()){ await page.click('#app [data-act="back"]'); await page.waitForTimeout(150); await settle(); }
   }
   await page.unroute(/tile\.openstreetmap\.org/); await tab("today");
   if (bad.length) throw new Error(bad.join("; ")); return "6 tabs scrolled top to bottom, " + screens.length + " screens";
@@ -853,7 +853,9 @@ await check("Go deeper: a plan screen ends with a button that asks the coach abo
 });
 /* ---------- Nov 20 mobile regressions: six live bugs Matthew found on his phone, fixed in one PR. Each check below
    fails if its bug comes back. The nightly run (nightly.yml) runs them against the live app every night. ---------- */
-const settleNav = () => page.waitForFunction(() => !document.documentElement.dataset.nav, null, {timeout: 3000}).catch(() => {});
+// Build 11 (Dec 18): opening or closing a screen slides a still copy of the old one (.nav-old, outside #app) for 0.4 s; it keeps
+// that screen's buttons and Back bar, so a check waits for it to leave before looking for .scrbar or a Back button.
+const settleNav = () => page.waitForFunction(() => !document.documentElement.dataset.nav && !document.querySelector(".nav-old"), null, {timeout: 3000}).catch(() => {});
 await check("Mobile 1: pull-down after a run summary never sticks, dims the screen or fights the map", async () => {
   await tab("activities"); await page.waitForSelector(".actc", {timeout: 5000}); await page.click(".actc >> nth=0"); await page.waitForSelector(".adet-h", {timeout: 5000}); await settleNav();
   const r = await page.evaluate(async () => {
@@ -952,19 +954,19 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   await tab("today"); await settleNav(); const out = [];
   const reach = async sel => page.evaluate(sel => { const b = document.querySelector(sel); if (!b) return "no back button"; const r = b.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight * .25) return "back button is at " + Math.round(r.top) + "px";
     const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.closest(sel) ? "" : "back button is covered"; }, sel);
-  const settle = p => p.waitForFunction(() => !document.documentElement.dataset.nav, null, {timeout: 3000}).catch(() => {});
+  const settle = p => p.waitForFunction(() => !document.documentElement.dataset.nav && !document.querySelector(".nav-old"), null, {timeout: 3000}).catch(() => {});
   const swipeBack = async (p, thenBack) => { const c = await p.context().newCDPSession(p);   // a finger from the left edge to past the middle
     await c.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x: 6, y: 420}]});
     for (let x = 20; x <= 240; x += 20){ await c.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x, y: 420}]}); await p.waitForTimeout(12); }
     await c.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
     if (thenBack != null){ await p.waitForTimeout(thenBack); await p.goBack().catch(() => {}); }
     await p.waitForTimeout(900); await settle(p); await c.detach().catch(() => {}); };
-  const title = p => p.evaluate(() => { const h = document.querySelector(".scrbar h1"); return h ? h.textContent : "(no screen open)"; });
+  const title = p => p.evaluate(() => { const h = [...document.querySelectorAll("#app .scrbar h1")].find(e => e.offsetParent); return h ? h.textContent : "(no screen open)"; });   // the open screen, not one a tab keeps out of sight
   // iPhone: the on-screen Back stays in reach, no history step, and the app's swipe goes back one screen at a time
   const len0 = await page.evaluate(() => history.length);
   await tab("more"); await settleNav(); await page.click('[data-scr="faq"]'); await page.waitForSelector(".scrbar"); await settleNav(); await page.evaluate(() => window.scrollTo(0, 900)); await page.waitForTimeout(150);
   if (await page.evaluate(() => window.scrollY) < 100) out.push("FAQ too short to test scrolling");
-  let e = await reach('.scrbar [data-act="back"]'); if (e) out.push("FAQ: " + e);
+  let e = await reach('#app .scrbar [data-act="back"]'); if (e) out.push("FAQ: " + e);
   const guarded = () => page.evaluate(() => !!(history.state && history.state.hy));   // the app's guard step is the current history entry
   if (await guarded() || await page.evaluate(() => history.length) !== len0) out.push("iPhone: an open screen sits on a history step (that switches on iOS's own swipe-Back on top of the app's)");
   await swipeBack(page); if (await page.$(".scrbar")) out.push("iPhone: the swipe left the FAQ open"); if (!(await page.isVisible("#tabbar"))) out.push("iPhone: the swipe left the app");
@@ -985,7 +987,7 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   try {
     const ap = await actx.newPage(), atab = async t => {
       // More is the header's ••• (Dec 6, Food tab): an open screen covers it with its own Back bar, so a member goes Back to reach it
-      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('[data-act="profile"]')) && await ap.$('.scrbar [data-act="back"]'); i++){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); }
+      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('[data-act="profile"]')) && await ap.$('.scrbar [data-act="back"]:visible'); i++){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); }
       if (t === "more"){ await ap.click('[data-act="profile"]'); await ap.click('.pfs [data-tab="more"]'); } else await ap.click('#tabbar [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});
     await atab("more"); await settle(ap); await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await settle(ap);
@@ -996,16 +998,16 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
     if (await ap.$(".adet-h")) out.push("the phone's Back left the workout open"); if (!(await ap.isVisible("#tabbar"))) out.push("the phone's Back left the app");
     for (const gap of [350, 1]){   // the phone's Back landing after the app's swipe, then before it
       await atab("more"); await settle(ap); if (!(await ap.$(".scrbar"))){ await ap.click('[data-scr="settings"]'); await ap.waitForSelector(".scrbar"); await settle(ap); }
-      while ((await title(ap)) !== "Settings" && await ap.$('.scrbar [data-act="back"]')){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); await settle(ap); }
+      while ((await title(ap)) !== "Settings" && await ap.$('.scrbar [data-act="back"]:visible')){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); }
       await ap.click('[data-scr="set-acct"]'); await settle(ap); await ap.waitForTimeout(300); await ap.click('[data-scr="set-profile"]'); await settle(ap); await ap.waitForTimeout(300);
       await swipeBack(ap, gap);
       if ((await title(ap)) !== "Account and profile") out.push("a swipe with the phone's Back " + (gap > 1 ? "after" : "before") + " it landed on \"" + (await title(ap)) + "\", not Account and profile (two Backs for one gesture)");
     }
     // a fast tab switch right after closing and reopening screens must never walk the history out of the app
-    await atab("today"); await atab("more"); await settle(ap); if (await ap.$('.scrbar [data-act="back"]')){ while (await ap.$('.scrbar [data-act="back"]')){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); } }
+    await atab("today"); await atab("more"); await settle(ap); if (await ap.$('.scrbar [data-act="back"]:visible')){ while (await ap.$('.scrbar [data-act="back"]:visible')){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); } }
     await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await atab("today"); await atab("more");
     // the kept FAQ covers the header's More (•••) with its own Back bar (Dec 6, Food tab), so the second More tap is that Back
-    if (await ap.isVisible('[data-act="profile"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(400); }
+    if (await ap.isVisible('[data-act="profile"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(400); }
     await atab("today"); await ap.waitForTimeout(500);
     if (!(await ap.isVisible("#tabbar"))) out.push("quick tab switches with a screen open walked out of the app (" + ap.url() + ")");
   } finally { await actx.close().catch(() => {}); }

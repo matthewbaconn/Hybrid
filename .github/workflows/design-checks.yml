@@ -79,6 +79,14 @@ jobs:
       - name: Try to break sign-up and first run
         if: always()
         run: node tests/onboarding_break.mjs
+      # Dec 21 (onboarding polish A): the brief's checks, then every onboarding, sign-up and log-in screen on the two smallest
+      # iPhones (320 and 375 wide) at text 1x, 1.35x and 1.75x. The full run (430 wide too, every control tapped) is
+      # node tests/onboarding_layout.mjs; it takes about 20 minutes, so it isn't run on every pull request.
+      - name: Onboarding polish and layout
+        if: always()
+        run: |
+          node tests/onboarding_polish.mjs
+          WIDTHS=320,375 NO_TAPS=1 node tests/onboarding_layout.mjs
       # Dec 14 (Matthew, the new paywall: "I wanna see it. For light and dark mode"): the paywall as a free member with the
       # App Store answering, in Light and Dark, plans side by side, nothing off the screen. Pictures go in the iphone-sizes download.
       - name: Paywall in Light and Dark
