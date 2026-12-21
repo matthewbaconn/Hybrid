@@ -68,6 +68,22 @@ for (const theme of ["dark", "light"]) for (const W of [320, 393]){
   // a tab change gives its own tap, and only one
   ok(await tapOnce(p, '#tabbar button[data-tab="plan"]') === 1, `${tag}: a tab change gives exactly one haptic tap`);
 
+  // tab labels level with each other (the Today mark sat half a pixel low)
+  const tops = await p.evaluate(() => [...document.querySelectorAll(".tabbar button span")].map(e => e.getBoundingClientRect().top));
+  ok(tops.length && Math.max(...tops) - Math.min(...tops) < 0.25, `${tag}: tab bar labels sit on one line (${tops.map(t => t.toFixed(1)).join(",")})`);
+  // settings rows: plain glyphs, no colored tiles; zone and pace rows: no colored stripe down the left
+  await GO(p, "settings"); await p.waitForTimeout(700);
+  const tiles = await p.evaluate(() => [...document.querySelectorAll(".slist > .srow > svg.ic, .scards > .scard .mi > svg.ic")].filter(e => e.getBoundingClientRect().width > 0).map(e => getComputedStyle(e).backgroundColor));
+  ok(tiles.length > 0 && tiles.every(c => c === "rgba(0, 0, 0, 0)"), `${tag}: Settings rows show plain icons, no colored tiles (${tiles.length})`);
+  for (const [scr, sel] of [["set-hr", ".zr"], ["t-paces", ".pz"]]){ await GO(p, scr); await p.waitForTimeout(600);
+    const bl = await p.evaluate(s => [...document.querySelectorAll(s)].filter(e => e.getBoundingClientRect().width > 0).map(e => parseFloat(getComputedStyle(e).borderLeftWidth)), sel);
+    ok(bl.length > 0 && bl.every(w => w === 0), `${tag}: ${scr} rows have no colored stripe down the left (${bl.join(",")})`); }
+  // segmented labels never break inside a word (Recovery's "Readines/s" at 320)
+  await p.evaluate(() => { const b = [...document.querySelectorAll("#tabbar button, .pfs button")].find(b => b.dataset.tab === "training"); if (b) b.click(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const b = document.querySelector('[data-tab2="recovery"]'); if (b) b.click(); }); await p.waitForTimeout(500);
+  const segs = await p.evaluate(() => [...document.querySelectorAll(".mseg button")].filter(b => b.getBoundingClientRect().width > 0 && !/\s/.test(b.textContent.trim())).map(b => { const r = document.createRange(); r.selectNodeContents(b); return b.textContent.trim() + ":" + r.getClientRects().length; }));
+  ok(segs.every(x => x.endsWith(":1")), `${tag}: one-word segment labels stay on one line (${segs.join(" ")})`);
+
   // 4. no raw program errors on the invite page
   await GO(p, "invites"); await p.waitForTimeout(900);
   const txt = await p.evaluate(() => document.body.innerText);
