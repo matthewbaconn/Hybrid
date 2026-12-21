@@ -86,3 +86,18 @@ export function weeklySummary(U, today, units){
     : "Week done" + (allMin > 0 ? ": " + hm(allMin) + " of training" : "");
   return {title, body: lines.join("\n"), tag: "weekly-" + today};
 }
+
+/** The Monday push itself (Dec 21, Matthew: notifications should look "nice, smooth, and aesthetic", WHOOP style): the same
+    headline as weeklySummary, and one short line under it: sessions done (with how they went), then this week's total.
+    weeklySummary's longer body stays as it is for the weekly email (api/weekly_mail.mjs reads it). */
+export function weeklyPush(U, today, units){
+  const H = HP(), sum = weeklySummary(U, today, units), lines = String(sum.body || "").split("\n");
+  const sess = (lines.find(l => /^\d+ of \d+ sessions done/.test(l)) || "").replace(" sessions done", " done").replace(" · ", ", ");
+  const eff = (lines.find(l => /^Effort: /.test(l)) || "").replace(/^Effort: /, "");
+  const rides = lines.find(l => /^Rides: /.test(l)) || "";
+  const w = U.plan.weeks[H.weekIdx(U.plan, today)];
+  let next = (lines.find(l => /^This week: /.test(l)) || "").replace(/^This week: /, "");
+  if (w && w.miles > 0 && /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /.test(next)) next = isM(units) ? HU().distStr(w.miles, units) : r1(w.miles) + " mi";   // a running week: its total, not every key session
+  const parts = [sess || (eff ? eff[0].toUpperCase() + eff.slice(1) : ""), rides, next ? "This week: " + next : ""].filter(Boolean);
+  return {title: sum.title, body: parts.join(". ") + (parts.length ? "." : ""), tag: sum.tag};
+}

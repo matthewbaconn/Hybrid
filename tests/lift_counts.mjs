@@ -49,13 +49,13 @@ async function appPart(){
     return {p, ctx, calls};
   }
   const toastTxt = p => p.$eval(".toast", e => e.innerText).catch(() => "");
-  const session = async p => { await p.evaluate(() => { const a = document.querySelector('.hub-hero [data-scr="session"].hsee') || document.querySelector('.hub-hero[data-scr="session"]'); a && a.click(); }); await p.waitForSelector('[data-act="lopen"]', {timeout: 4000}); };
+  const session = async p => { await p.evaluate(() => { const a = document.querySelector('.t6hero [data-scr="session"]') || document.querySelector('.t6hero [data-scr="session"]'); a && a.click(); }); await p.waitForSelector('[data-act="lopen"]', {timeout: 4000}); };
   const logLift = async (p, w, r) => { await p.click('[data-act="lopen"]'); await p.fill("#lw-0", String(w)); await p.fill("#lr-0", String(r)); await p.click('[data-act="lsave"]'); await p.waitForTimeout(500); };
   try {
     // 1. never trained: logging the lift session checks it off, once
     { const {p, ctx, calls} = await open();
-      t(!!(await p.$(".hub-hero.t-lift")), "Today shows today's lift session");
-      t(!!(await p.$(".hub-hero .hfirst")), "never trained: Today shows the Day-1 nudge (before)");
+      t(!!(await p.$(".t6hero.t-lift")), "Today shows today's lift session");
+      t(!!(await p.$(".dhero .t6first")), "never trained: Today shows the Day-1 nudge (before)");
       await session(p); await logLift(p, 95, 8);
       const lifts = calls.filter(c => c.u === "/api/lifts"), dn = calls.filter(c => c.u === "/api/done");
       t(lifts.length === 1 && lifts[0].body.date === today && lifts[0].body.sets.length === 1 && lifts[0].body.sets[0].weight === 95, "Save sends the logged sets");
@@ -65,8 +65,8 @@ async function appPart(){
       t(calls.filter(c => c.u === "/api/done").length === 1 && calls.filter(c => c.u === "/api/lifts").length === 2, "saving again updates the sets, no second check-off (no double count)");
       t(/^Saved\. Next time/.test(await toastTxt(p)), "second save: plain Saved toast");
       await p.click('#tabbar [data-tab="today"]').catch(() => {}); await p.waitForTimeout(600);
-      t(!!(await p.$(".hub-hero.t-lift.hdn .hdone")), "Today now shows the lift session Done");
-      t(!(await p.$(".hub-hero .hfirst")), "Today no longer shows the Day-1 nudge");
+      t(!!(await p.$(".t6hero.t-lift.t6dn .hdone")), "Today now shows the lift session Done");
+      t(!(await p.$(".dhero .t6first")), "Today no longer shows the Day-1 nudge");
       await ctx.close(); }
     // 2. already checked off: logging sends only the sets
     { const {p, ctx, calls} = await open({done: [today + "-0"]});
@@ -76,7 +76,7 @@ async function appPart(){
       await ctx.close(); }
     // 3. lifted before this fix (sets logged yesterday, never tapped I did it): reads as trained
     { const {p, ctx} = await open({lifts: [{date: add(today, -1), ex: "Back squat", weight: 135, reps: 5, sets: 3, hit: 1}]});
-      t(!(await p.$(".hub-hero .hfirst")), "past lifter (logged sets, no check-off): no Day-1 nudge, reads as trained");
+      t(!(await p.$(".dhero .t6first")), "past lifter (logged sets, no check-off): no Day-1 nudge, reads as trained");
       await ctx.close(); }
   } finally { await b.close(); }
 }

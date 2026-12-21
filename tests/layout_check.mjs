@@ -134,7 +134,7 @@ const measure = p => p.evaluate(() => {
   // 6b. the same for pictures, icons and small filled shapes (an avatar, an icon box, a chevron), not only text
   const filled = e => { const cs = getComputedStyle(e), bg = cs.backgroundColor; return (bg && bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg)) || (cs.backgroundImage && cs.backgroundImage !== "none") || /inset/.test(cs.boxShadow); };
   for (const el of all){
-    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, [role=group], [role=radiogroup], .bar, .wbar, .fbars, .dbar, .dbar4, .t")) continue;   // a progress fill sits flush in its track by design
+    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, .pa-seg, [role=group], [role=radiogroup], .bar, .wbar, .fbars, .dbar, .dbar4, .t")) continue;   // a progress fill sits flush in its track by design
     if (!el.matches("img, svg") && !el.textContent.trim() && el.parentElement && !el.parentElement.textContent.trim()) continue;   // a bar fill inside its track starts at the track's edge on purpose
     if (el.closest("svg") && el.tagName.toLowerCase() !== "svg" || (el.parentElement && el.parentElement.closest("svg"))) continue;
     const r = el.getBoundingClientRect();
@@ -187,7 +187,7 @@ const measure2 = p => p.evaluate(() => {
   const textRect = el => { const tn = ownText(el); if (!tn.length) return null; const rg = document.createRange(); rg.setStartBefore(tn[0]); rg.setEndAfter(tn[tn.length - 1]); return rg.getBoundingClientRect(); };
   const lines = el => { const tops = new Set(); ownText(el).forEach(n => { const rg = document.createRange(); rg.selectNodeContents(n); [...rg.getClientRects()].forEach(q => { if (q.width > 1) tops.add(Math.round(q.top / 4)); }); }); return tops.size; };
   const shown = k => { const cs = getComputedStyle(k), r = k.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > 0.05; };
-  const BTN = "button, [role=button], .chip, .chip2, .pill, [class*=pill], [class*=chip], .btn, .tag, .badge, .opt, .seg *, .mseg *, .segsw *";
+  const BTN = "button, [role=button], .chip, .chip2, .pill, [class*=pill], [class*=chip], .btn, .tag, .badge, .opt, .seg *, .mseg *, .segsw *, .pa-seg *";
   const lh = el => { const l = parseFloat(getComputedStyle(el).lineHeight); return l > 0 ? l : parseFloat(getComputedStyle(el).fontSize) * 1.25; };
   // 9a. letters outside the box they sit in (any filled or outlined box, not only ones that hide overflow), and labels cut with "..."
   for (const el of all){
@@ -243,7 +243,7 @@ const measure2 = p => p.evaluate(() => {
     const cs = getComputedStyle(el), flexC = /flex/.test(cs.display) && /center/.test(cs.justifyContent) && !/column/.test(cs.flexDirection);
     const txC = cs.textAlign === "center" && !/flex|grid/.test(cs.display);
     if (!(flexC || txC) || !(el.matches(BTN) || ((filled(el) || bordered(el)) && rad(el) >= 6 && el.getBoundingClientRect().width < 280))) continue;
-    if (el.closest(".seg, .mseg, .segsw") && !el.matches("button")) continue;
+    if (el.closest(".seg, .mseg, .segsw, .pa-seg") && !el.matches("button")) continue;
     const q = el.getBoundingClientRect();
     let L = Infinity, R = -Infinity;
     const tr = textRect(el); if (tr && tr.width > 0){ L = Math.min(L, tr.left); R = Math.max(R, tr.right); }
@@ -285,7 +285,7 @@ const measure2 = p => p.evaluate(() => {
   // 9f. stacked cards: same gap between each pair, same inside padding for the same kind of card
   for (const par of parents){
     const kids = [...par.children].filter(vis);
-    const isCard = k => (filled(k) || bordered(k)) && rad(k) >= 8 && k.getBoundingClientRect().width > par.getBoundingClientRect().width * .6 && !/absolute|fixed|sticky/.test(getComputedStyle(k).position) && !k.matches("button, .seg, .mseg, .segsw");
+    const isCard = k => (filled(k) || bordered(k)) && rad(k) >= 8 && k.getBoundingClientRect().width > par.getBoundingClientRect().width * .6 && !/absolute|fixed|sticky/.test(getComputedStyle(k).position) && !k.matches("button, .seg, .mseg, .segsw, .pa-seg");
     const gaps = [];
     for (let i = 0; i + 1 < kids.length; i++) if (isCard(kids[i]) && isCard(kids[i + 1])){ const a = kids[i].getBoundingClientRect(), c = kids[i + 1].getBoundingClientRect(); if (c.top >= a.bottom - 1 && Math.abs(c.left - a.left) < 2) gaps.push(Math.round((c.top - a.bottom) * 10) / 10); }
     if (gaps.length >= 2 && Math.max(...gaps) - Math.min(...gaps) > 2) out.gaps.push(name(par) + " has gaps " + gaps.join("/") + " between its cards");

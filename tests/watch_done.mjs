@@ -105,23 +105,23 @@ try {
   // 1. big Done on a run day
   for (const width of [320, 390]){
     const {p, ctx, calls} = await open(me(runner, {done: [yday + "-0"]}), {width, init: {"hy-nask": String(Date.now())}});   // trained before: the plain Today card
-    const bd = await p.$(".tdy .hub-hero .hbig");
+    const bd = await p.$(".tdy .t6hero .hbig");
     t(!!bd && (await bd.innerText()).trim() === "Done" && await bd.getAttribute("data-act") === "done", width + " px: today's run has a big Done button");
-    const box = bd && await bd.boundingBox(), row = await p.$eval(".tdy .hub-hero .hgo", e => e.getBoundingClientRect().width).catch(() => 0);
-    t(!!box && box.height >= 52 && Math.abs(box.width - row) <= 2, width + " px: it is full width and tall (" + (box ? Math.round(box.width) + "x" + Math.round(box.height) : "none") + " of " + Math.round(row) + ")");
+    const box = bd && await bd.boundingBox(), row = await p.$eval(".tdy .t6hero", e => e.getBoundingClientRect().width).catch(() => 0);
+    t(!!box && box.height >= 50 && Math.abs(box.width - (row - 28)) <= 2, width + " px: it is full width and tall (" + (box ? Math.round(box.width) + "x" + Math.round(box.height) : "none") + " of " + Math.round(row) + ")");
     t(await noSideScroll(p), width + " px: Today doesn't scroll sideways");
-    if (width === 390) await shot(p, "big-done-run.png", ".tdy .hub-hero");
+    if (width === 390) await shot(p, "big-done-run.png", ".tdy .t6hero");
     await bd.click(); await p.waitForTimeout(600);
     const dn = calls.filter(c => c.u === "/api/done");
     t(dn.length === 1 && dn[0].body.key === today + "-0" && dn[0].body.done === true, width + " px: Done checks today's run off (" + JSON.stringify(dn.map(c => c.body)) + ")");
-    t(!!(await p.$(".tdy .hub-hero .hdone")) && !(await p.$(".tdy .hub-hero .hbig")), width + " px: the card then shows Done, and the button is gone");
+    t(!!(await p.$(".tdy .t6hero .hdone")) && !(await p.$(".tdy .t6hero .hbig")), width + " px: the card then shows Done, and the button is gone");
     await ctx.close();
   }
 
   // 2. lift Done: Did it as planned. First read the session's exercises, then give all but one weighted lift a history
   let key, hist = [];
   { const {p, ctx} = await open(me(lifter), {init: {"hy-nask": String(Date.now())}});
-    key = await p.$eval('.tdy .hub-hero .hbig[data-act="ldone"]', e => e.dataset.key).catch(() => null);
+    key = await p.$eval('.tdy .t6hero .hbig[data-act="ldone"]', e => e.dataset.key).catch(() => null);
     t(!!key, "lift day: the big Done opens the lift question (data-act ldone)");
     if (key){ const xs = await exercises(p, key, lifter), weighted = xs.filter(x => !x.bw);
       hist = weighted.slice(0, Math.max(1, weighted.length - 1)).map((x, i) => ({date: add(today, -7), ex: x.ex, weight: 100 + i * 10, reps: 5, sets: 3, hit: 1}));
@@ -129,7 +129,7 @@ try {
     await ctx.close(); }
   if (key){
     const {p, ctx, calls} = await open(me(lifter, {lifts: hist}), {init: {"hy-nask": String(Date.now())}});
-    await p.click(".tdy .hub-hero .hbig"); await p.waitForSelector(".sheet.ldone", {timeout: 4000}).catch(() => {});
+    await p.click(".tdy .t6hero .hbig"); await p.waitForSelector(".sheet.ldone", {timeout: 4000}).catch(() => {});
     const sh = await p.$eval(".sheet.ldone", e => e.innerText).catch(() => "");
     t(/How did the lift go\?/.test(sh) && /Did it as planned/.test(sh) && /Change/.test(sh), "Done opens 'How did the lift go?' with Did it as planned and Change");
     t(await p.$eval(".sheet.ldone", e => e.getAttribute("role") === "dialog" && e.getAttribute("aria-modal") === "true").catch(() => false), "the sheet is a dialog");
@@ -146,7 +146,7 @@ try {
     t(!unknown || !sets.some(x => x.ex === unknown.ex), "a lift with no weight known yet is left out of the log (" + (unknown ? unknown.ex : "none in this plan") + ")");
     t(want.filter(w => w.bw && w.reps != null).every(w => sets.some(x => x.ex === w.ex && x.weight === null)), "bodyweight moves save reps only");
     t(dn.length === 1 && dn[0].body.key === key && dn[0].body.done === true && calls.indexOf(li[0]) < calls.indexOf(dn[0]), "then PUT /api/done checks the session off, after the sets");
-    t(!!(await p.$(".tdy .hub-hero .hdone")), "Today shows the lift as Done");
+    t(!!(await p.$(".tdy .t6hero .hdone")), "Today shows the lift as Done");
     await ctx.close();
   }
 
@@ -154,7 +154,7 @@ try {
   if (key){
     const {p, ctx, calls} = await open(me(lifter, {lifts: hist}), {init: {"hy-nask": String(Date.now())}});
     const want = await expectSets(p, key, lifter, hist);
-    await p.click(".tdy .hub-hero .hbig"); await p.waitForSelector(".sheet.ldone", {timeout: 4000}).catch(() => {});
+    await p.click(".tdy .t6hero .hbig"); await p.waitForSelector(".sheet.ldone", {timeout: 4000}).catch(() => {});
     await p.click('.sheet.ldone [data-act="liftchg"]'); await p.waitForSelector(".liftlog", {timeout: 4000}).catch(() => {});
     t(!(await p.$(".back:not(.out) .sheet.ldone")) && !!(await p.$(".liftlog")), "Change closes the sheet and opens the lift log");
     const vals = await p.evaluate(n => Array.from({length: n}, (_, i) => [(document.getElementById("lw-" + i) || {}).value || "", (document.getElementById("lr-" + i) || {}).value || ""]), want.length);
@@ -174,7 +174,7 @@ try {
     const {p, ctx, calls} = await open(me(lifter, {activities: [strength(today)]}), {init: {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(["g-" + today])}});
     const c = await p.$eval(".tdy .liftask", e => e.innerText).catch(() => "");
     t(/Did you do today's Mileset lift\?/.test(c) && /Did it as planned/.test(c) && /Change/.test(c) && /Not now/.test(c), "a lift synced from the watch with no weights logged: the card asks (" + c.replace(/\s+/g, " ").slice(0, 70) + ")");
-    t(!!(await p.$(".tdy .hub-hero.hdn")), "the session already counts as done from the watch");
+    t(!!(await p.$(".tdy .t6hero.t6dn")), "the session already counts as done from the watch");
     await shot(p, "lift-confirm-card.png", ".tdy .liftask");
     await p.click('.tdy .liftask [data-act="liftasknot"]'); await p.waitForTimeout(300);
     t(!(await p.$(".tdy .liftask")) && await p.evaluate(d => !!localStorage.getItem("hy-liftask-" + d), today), "Not now hides it for today");

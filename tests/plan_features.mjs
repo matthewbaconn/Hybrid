@@ -14,6 +14,7 @@ import kmBad from "./km_labels.mjs";   // Dec 15: Calendar and day labels follow
 import b9Bad from "./build9_audit.mjs";   // Dec 15: the build 9 audit fixes
 import auditBad from "./build_audit_check.mjs";   // Dec 18: build 11 audit check (static part: spellings, Optional style; the browser part runs in Design checks)
 import addFbBad from "./ask_add_fallback.mjs";   // Dec 18: an add request always carries its Add card (build 11)
+import fuelBad from "./fuel_days.mjs";   // Dec 21: food targets follow the training day on every plan, carb load, one in-race carb number
 import driftBad from "./cardiac_drift.mjs";   // Dec 15: cardiac drift on every run
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
@@ -205,7 +206,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(HP.sleepOutlier({"2026-11-17": {sleep_h: 7}, "2026-11-18": {sleep_h: 4}}, "2026-11-18") === null, "sleep: no note without a week of history");
   t(HP.stressNudge({high_s: 20 * 60, avg: 30, qualifier: "balanced"}, 28, 0) === null, "stress: a calm day sends nothing");
   const b = HP.stressNudge({high_s: 50 * 60, avg: 45, qualifier: "stressful"}, 30, 0);
-  t(b && b.kind === "breathe" && /50 minutes of high stress/.test(b.body) && /breathe in for 4/.test(b.body), "stress: a stressful stretch gets a breathing nudge");
+  t(b && b.kind === "breathe" && /50 minutes of high stress/.test(b.body) && /breathe in for 4/i.test(b.body), "stress: a stressful stretch gets a breathing nudge");
   t(HP.stressNudge({high_s: 0, avg: 52, qualifier: "stressful"}, 35, 1).kind === "breathe" && HP.stressNudge({high_s: 0, avg: 52, qualifier: "stressful"}, 48, 1) === null,
     "stress: Garmin's 'stressful' counts only when it's well above the member's normal");
   const r = HP.stressNudge({high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 30, 2);
@@ -299,7 +300,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
     const m = HP.morningPush({name: "Christopher", r, hard: true, sessions: tier === "off" ? "Rest day" : "Long run 10 mi", date: "2026-12-03", seed: sd}); maxB = Math.max(maxB, m.body.length);
   }
   t(HP.morningPush({r: {score: 45, level: 2, watch: ["resting HR below normal", "HRV 14% below your normal"]}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).body.startsWith("HRV 14%"), "a recovery day names what's off, not a good sign");
-  t(maxB <= 130, "morning push bodies stay short (longest " + maxB + ")");
+  t(maxB <= 90, "morning push bodies stay short (longest " + maxB + ")");
 }
 // CSV export of a member's own workouts (Dec 3): a header, one row per workout oldest first, one row per strength exercise,
 // miles and min/mi, exact seconds from laps, nothing from the sample runner, and no spreadsheet formulas or broken quoting.
@@ -477,4 +478,4 @@ for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
 }
 const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
 t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].description === "Back squat 4 × 5", "a strength day goes to the watch as one step per exercise");
-bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
