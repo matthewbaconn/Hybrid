@@ -430,6 +430,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  </div><div class="how3-apps"><ul class="apps" aria-label="Apps and devices Mileset connects to"><li><b>Strava</b><span>Workouts</span></li><li><b>Garmin</b><span>Workouts, sleep, HRV</span></li><li><b>WHOOP</b><span>Recovery, sleep</span></li><li><b>Apple Health</b><span>Sleep, HRV, steps</span></li><li><b>Oura</b><span>Sleep, readiness</span></li></ul><p class="via">COROS, Wahoo, Zwift, Polar and Suunto come in through Strava. No watch? Your phone is enough.</p></div></div></section>
  <section class="final" aria-labelledby="final-h"><div class="in"><h2 id="final-h">Your next block starts Monday.</h2>
  <p>Half marathon, 5K, marathon, HYROX, triathlon or just getting fitter. Your plan starts from your goal.</p><div class="ctas"><a class="btn go" href="/get-the-app" data-src="final">Join free</a></div></div></section></div>
+<script>/* Jan 1 App Store launch: before that date this page never asks for /launch.js, and /launch.js itself is switched off (see its top) */
+if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=1\b/.test(location.search))) document.write('<script src="/launch.js"><\/script>');</script>
 <script>(function(){ var h = location.hash.replace(/^#\/?/, ""); if (!h || h === "home"){ var pg = document.querySelector(".page[data-page=home]"); if (pg){ pg.classList.add("on"); var hero = pg.querySelector(".hero"); if (hero) hero.classList.add("go"); } } })();</script>
 </main>
 <footer class="calmfoot"><div class="fcols">
