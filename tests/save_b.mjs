@@ -18,7 +18,8 @@ const mon = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() 
 const route = Array.from({length: 60}, (_, i) => [27.63 + Math.sin(i / 9) * .01, -80.39 + i * .0006]);
 const dowToday = (new Date().getDay() + 6) % 7;   // the app's days: 0 = Monday
 const profile = (days) => ({name: "T", goal: "half", start: mon, raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 2, liftExp: "Some", days, longDay: 6});
-const ALL = [0, 1, 2, 3, 4, 5, 6], NOT_TODAY = ALL.filter(d => d !== dowToday);
+// NOT_TODAY also leaves out yesterday and the day before: the self-adjusting week (#759) moves a run missed there onto today
+const ALL = [0, 1, 2, 3, 4, 5, 6], NOT_TODAY = ALL.filter(d => d !== dowToday && d !== (dowToday + 6) % 7 && d !== (dowToday + 5) % 7);
 const laps = [8.3, 8.2, 8.13, 8.0, 7.77, 7.9].map((m, i) => [1609.34, m * 60, 146 + i * 3]);
 const lapsNoHr = laps.map(l => [l[0], l[1]]);
 const runToday = x => ({id: "r-today", source: "strava", date: day(0), start_local: day(0) + "T07:05:00", type: "run", name: "Morning Run", mi: 6.2, minutes: 50.5, avg_hr: 152, max_hr: 176, elev_ft: 120, cal: 640, poly: enc(route), laps: JSON.stringify(laps), ...x});
