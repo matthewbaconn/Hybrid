@@ -153,6 +153,8 @@ try {
     await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + ".png")});
     if (lk){
       await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });   // a just-synced workout's edit sheet can open late
+      await p.waitForTimeout(1200); await p.keyboard.press("Escape").catch(() => {});   // Dec 21: and it can open again after that on a slower run; give it time, close it, clear it once more
+      await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });
       await p.click(".rec.pro-lock");
       await p.waitForSelector('.sheet.paywall [data-act="skbuy"]:not([disabled])', {timeout: 8000}).catch(() => {});
       await p.waitForTimeout(1300);
