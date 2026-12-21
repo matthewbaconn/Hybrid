@@ -166,7 +166,7 @@ function buildPlan0(p, today){
   p = cleanTimes(p);
   // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
   if (p && p.longDay == null && Array.isArray(p.days) && p.days.length) p = {...p, longDay: p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : Math.max(...p.days)};
-  if (isMulti(p.goal)) return applyPaces(applyVenues(applyStart(applySkips(applyPause(applyAdds(applyEvents(applyBusy(applySwaps(applyCustom(frTidy(fillGap(buildMulti(p, today), p, today))))))))))));   // fillGap: Dec 11
+  if (isMulti(p.goal)) return applyPaces(applyVenues(applyStart(applySkips(applyPause(applyAdds(applyEvents(applyBusy(applySwaps(applyCustom(liftProg(frTidy(fillGap(buildMulti(p, today), p, today)))))))))))));   // fillGap: Dec 11
   if (v3On(p)) return finishPlan(fillGap(buildRun3(p, today), p, today));   // plan engine v3 (Dec 10)
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -678,7 +678,7 @@ function run3(o){
       : "In " + N + " weeks your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + ".") : ""};
   return {weeks, info};
 }
-const finishPlan = plan => applyPaces(applyVenues(applyStart(applySkips(applyPause(applyAdds(applyEvents(applyBusy(applySwaps(applyCustom(frTidy(plan)))))))))));   // skips (#514), busy days and races (#519)
+const finishPlan = plan => applyPaces(applyVenues(applyStart(applySkips(applyPause(applyAdds(applyEvents(applyBusy(applySwaps(applyCustom(liftProg(frTidy(plan))))))))))));   // skips (#514), busy days and races (#519)
 function buildRun3(p, today){
   const vd = vdotFrom(p), f = vdotPaces(vd.v), P = {...f.pace}, goal = p.goal;
   const goalSec = goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -2188,6 +2188,74 @@ function cleanSession(c){
 function weekTotals(w){
   w.miles = half(w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.skipped ? 0 : s.mi || 0), 0), 0));   // a skipped run stays on the card but is not in the week's miles
   if (w.hours != null) w.hours = Math.round(w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.skipped ? 0 : s.min || 0), 0), 0) / 6) / 10;
+}
+/* NEW22 (Dec 21, Build 11): strength that progresses. Every planned lift (not the member's own) follows the plan's phases:
+   Base/Foundation learns the moves (more reps, lighter), Build adds sets then load, Peak/Push lifts heaviest, lighter weeks
+   and the taper drop a set at the same weight. Level (liftExp New/Some/Lots), equipment (liftGear gym/db/home) and session
+   length (liftMin 30/45/60) shape it. Only the sets × reps and the exercise change; titles stay, so every rule that reads
+   a lift's title (heavy legs, light) works as before. */
+const LIFT_GEAR = {
+  db: {"Back squat": "Goblet squat", "Front squat": "Goblet squat", "Romanian deadlift": "Dumbbell Romanian deadlift", "Trap-bar deadlift": "Dumbbell Romanian deadlift",
+    "Bench press": "Dumbbell bench press", "Overhead press": "Dumbbell shoulder press", "Lat pulldown": "Single-arm row", "Lat pulldown or band row": "Band row",
+    "Cable row": "Dumbbell row", "Leg press": "Goblet squat", "Pull-ups or lat pulldown": "Pull-ups or band pulldown"},
+  home: {"Back squat": "Bulgarian split squat", "Front squat": "Bulgarian split squat", "Goblet squat": "Bodyweight squat", "Leg press": "Bodyweight squat",
+    "Romanian deadlift": "Single-leg RDL", "Dumbbell Romanian deadlift": "Single-leg RDL", "Trap-bar deadlift": "Single-leg RDL", "Hip thrust": "Single-leg glute bridge",
+    "Bench press": "Push-ups", "Dumbbell bench press": "Push-ups", "Incline dumbbell press": "Push-ups", "Overhead press": "Pike push-ups", "Dumbbell shoulder press": "Pike push-ups",
+    "Pull-ups": "Inverted row", "Pull-ups or lat pulldown": "Inverted row", "Lat pulldown": "Inverted row", "Lat pulldown or band row": "Inverted row", "Dumbbell row": "Inverted row", "Single-arm row": "Inverted row",
+    "Cable row": "Inverted row", "Calf raise": "Single-leg calf raise", "Lateral raise": "Pike push-ups", "Curls + triceps": "Dips", "Arms superset": "Dips"}};
+const GEAR_DUP = {"Inverted row": "Band row", "Push-ups": "Incline push-ups", "Single-leg RDL": "Glute bridge", "Bodyweight squat": "Split squat", "Goblet squat": "Split squat",
+  "Dumbbell Romanian deadlift": "Single-leg RDL", "Dumbbell row": "Band row", "Single-arm row": "Band row", "Pike push-ups": "Push-ups", "Single-leg glute bridge": "Glute bridge"};
+const PER_SIDE = /^(Split squat|Bulgarian split squat|Single-leg RDL|Single-leg glute bridge|Single-leg calf raise|Single-arm row)$/;
+const LIFT_MAIN = {New: [[2, 10], [3, 10], [3, 8], [3, 8]], Some: [[3, 10], [4, 8], [4, 6], [4, 5]], Lots: [[3, 10], [4, 8], [5, 5], [5, 3]]};
+const LIFT_BODY = [[3, 10], [3, 12], [4, 12], [4, 15]];
+const LIFT_CUE = ["Foundation block: learn the moves at a weight you could lift 3 more times.", "Build block: one more set than the foundation weeks, at a weight you could lift 2 more times.",
+  "Strength block: heavier, fewer reps. Leave 1 to 2 reps in the tank.", "Peak block: your heaviest sets of the plan. Leave 1 to 2 reps in the tank and stop if form slips."];
+const LIFT_CUE_BODY = ["Foundation block: slow and controlled, 3 seconds down.", "Build block: more reps, 3 seconds down.", "Strength block: more sets, pause 1 second at the bottom.", "Peak block: the most reps of the plan, still with clean form."];
+const LIFT_EXTRA = {lower: "Suitcase carry 3 × 30 s / side", upper: "Face pull 3 × 15", full: "Farmer's carry 3 × 40 s", size: "Face pull 3 × 15", dura: "Single-leg calf raise 3 × 12 / leg"};
+const NO_PROG = /jump|bound|hop|throw|slam|sprint|carry|hang|nordic|wall ball|sled|burpee|erg|farmer|sandbag/i;
+function liftStage(weeks){   // 0-3 per week from its phase; a Build run splits in two
+  const base = w => String(w.phase || "").split(" · ")[0], out = [];
+  for (let i = 0; i < weeks.length; ){
+    const b = base(weeks[i]); let j = i; while (j < weeks.length && base(weeks[j]) === b) j++;
+    for (let k = i; k < j; k++) out[k] = /^(Base|Foundation)$/.test(b) ? 0 : b === "Build" ? (k - i < (j - i) / 2 ? 1 : 2) : /^(Peak|Push|Taper|Race week)$/.test(b) ? 3 : 1;
+    i = j;
+  }
+  return out;
+}
+function liftProg(plan){
+  if (!NEW22 || !plan || !plan.profile || !Array.isArray(plan.weeks)) return plan;
+  const p = plan.profile, lvl = p.liftExp === "New" ? "New" : p.liftExp === "Lots" || p.liftExp === "Regular" ? "Lots" : "Some";
+  const gear = LIFT_GEAR[p.liftGear] ? p.liftGear : "gym", len = [30, 45, 60].includes(+p.liftMin) ? +p.liftMin : 0, stage = liftStage(plan.weeks);
+  plan.weeks.forEach((w, wi) => w.days.forEach(d => { d.sessions = d.sessions.map(s => {
+    if (s.type !== "lift" || s.custom || !/^(Strength|HYROX strength|Dryland strength)\b/.test(s.title || "") || !Array.isArray(s.steps)) return s;
+    const st = stage[wi], light = /light/i.test(s.title) || /lighter|Taper|Race week/.test(w.phase || ""), kind = (Object.keys(LIFTS).find(k => LIFTS[k].title === s.title.replace(/ · light$/, "")) || "");
+    let steps = s.steps.map(x => x[0]);
+    if (len === 30) steps = steps.slice(0, 3); else if (len === 60 && LIFT_EXTRA[kind] && !steps.some(x => x.indexOf(LIFT_EXTRA[kind].split(" 3 ×")[0]) === 0)) steps = steps.concat(LIFT_EXTRA[kind]);
+    let body = 0; const used = new Set();
+    const gsw = n => { let g = (LIFT_GEAR[gear] || {})[n]; if (g && used.has(g)) g = GEAR_DUP[g] || g; if (g) used.add(g); return g; };
+    steps.forEach(x => used.add(String(x).split(/ \d/)[0]));
+    steps = steps.map(x => {
+      let mx = /^(.+?) (\d+) × max\b(.*)$/.exec(x);
+      if (mx && (LIFT_GEAR[gear] || {})[mx[1]]){ x = gsw(mx[1]) + " 3 × 10"; mx = null; }
+      const m = /^(.+?) (\d+) × (\d+)( s)?( \/ (?:leg|arm|side))?$/.exec(x);
+      if (mx) return mx[1] + " " + Math.max(2, (lvl === "New" ? 2 : 3) + (st >= 1 ? 1 : 0) - (light ? 1 : 0)) + " × max" + mx[3];
+      if (!m || NO_PROG.test(m[1])) return x;
+      let name = m[1], reps = +m[3], side = m[5] || "";
+      const sw = (LIFT_GEAR[gear] || {})[name] ? gsw(name) : null; if (sw){ name = sw; side = PER_SIDE.test(sw) ? (sw === "Single-arm row" ? " / arm" : " / leg") : ""; }
+      const own = gear === "home" && /^(Push-ups|Pike push-ups|Inverted row|Bodyweight squat|Dips|Bulgarian split squat|Single-leg RDL|Single-leg glute bridge|Single-leg calf raise)$/.test(name);
+      let sets, r;
+      if (m[4]){ sets = lvl === "New" ? 2 + (st >= 1 ? 1 : 0) : 3; r = Math.min(60, reps + (lvl === "New" ? 5 : 10) * st); return name + " " + Math.max(2, sets - (light ? 1 : 0)) + " × " + r + " s" + side; }
+      if (own){ body++; [sets, r] = LIFT_BODY[st]; if (/calf/i.test(name)) r = [15, 15, 20, 20][st]; else if (side) r = Math.max(8, r - 2); if (lvl === "New"){ sets = [2, 3, 3, 3][st]; r = Math.min(r, 12); } }
+      else if (reps <= 8 && !side) [sets, r] = LIFT_MAIN[lvl][st];
+      else { sets = lvl === "New" ? [2, 3, 3, 3][st] : [3, 3, 4, 3][st]; r = (reps >= 15 ? [15, 15, 12, 12] : reps >= 12 ? [15, 12, 12, 10] : reps >= 10 ? [12, 10, 10, 8] : [10, 8, 8, 6])[st]; }
+      return name + " " + Math.max(2, sets - (light ? 1 : 0)) + " × " + r + side;
+    });
+    const cue = light ? "Lighter week: one set less at the same weight, so you recover." : (body * 2 > steps.length ? LIFT_CUE_BODY : LIFT_CUE)[st];
+    const out = {...s, steps: steps.map(x => [x, null, null]), why: cue + " " + String(s.why || "").replace(/^(Foundation|Build|Strength|Peak) block:[^.]*\.( [^.]*\.)? |^Lighter week:[^.]*\. /, "")};
+    if (len){ out.min = len; out.title = out.title.replace(/· \d+ min\b/, "· " + len + " min"); }
+    return out;
+  }); }));
+  return plan;
 }
 function applyCustom(plan){
   const cu = plan.profile.custom && typeof plan.profile.custom === "object" && !Array.isArray(plan.profile.custom) ? plan.profile.custom : null;
