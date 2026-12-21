@@ -1680,15 +1680,16 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-hero h2{margin:0;font:700 1.875rem/2.25rem var(--pw-font,inherit);letter-spacing:-.5px;color:var(--ink)}
 .pw-hero p{margin:0;font:400 1rem/1.375rem var(--pw-font,inherit);color:var(--d-t2)}
 .pw-grab{justify-self:center;width:36px;height:5px;border-radius:3px;background:var(--d-t2);opacity:.35;margin:0 0 10px}
-.pw-vis{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 20px;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#FF6B79 0%,rgba(232,84,90,0) 55%),linear-gradient(160deg,#C7363D 0%,#9E2329 52%,#5E1115 100%);isolation:isolate}
-.pw-vis::after{content:"";position:absolute;right:-40px;bottom:-58px;width:170px;height:170px;z-index:-1;opacity:.12;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M13 2 4 14h6l-1 8 9-12h-6z'/%3E%3C/svg%3E")}
-.pw-vis .pw-brand{display:inline-flex;align-items:center;gap:7px;font:700 0.75rem/1rem var(--pw-font);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.82)}
-.pw-vis .pw-brand i{width:7px;height:7px;border-radius:50%;background:#fff}
-.pw-vis h2{margin:8px 0 0;font:800 1.75rem/1.9375rem var(--pw-font);letter-spacing:-.7px;color:#fff;max-width:14ch;text-wrap:balance}
-.pw-vis > p{margin:8px 0 0;font:500 0.9375rem/1.25rem var(--pw-font);color:rgba(255,255,255,.88);max-width:30ch}
+/* Dec 21 design review ("not AI-made"): a flat Card, no gradient, no watermark; red is only for what you tap */
+.pw-vis{position:relative;overflow:hidden;border-radius:16px;padding:18px 18px 20px;color:var(--ink);background:var(--d-surf);isolation:isolate}
+
+.pw-vis .pw-brand{display:inline-flex;align-items:center;gap:7px;font:700 0.75rem/1rem var(--pw-font);letter-spacing:1.4px;text-transform:uppercase;color:var(--d-tint)}
+.pw-vis .pw-brand i{width:7px;height:7px;border-radius:50%;background:var(--d-red)}
+.pw-vis h2{margin:8px 0 0;font:800 1.75rem/1.9375rem var(--pw-font);letter-spacing:-.7px;color:var(--ink);max-width:14ch;text-wrap:balance}
+.pw-vis > p{margin:8px 0 0;font:500 0.9375rem/1.25rem var(--pw-font);color:var(--d-t2);max-width:30ch}
 /* what you get with Pro: four short lines, a small red icon each (Dec 14, Matthew: "somewhere on there that explains what you get with pro") */
 .pw-get{margin:18px 4px 0}
-.pw-get h3{margin:0 0 10px;font:600 0.8125rem/1.125rem var(--pw-font);letter-spacing:.4px;text-transform:uppercase;color:var(--d-t2)}
+.pw-get h3{margin:0 0 10px;font:600 0.8125rem/1.125rem var(--pw-font);color:var(--d-t2)}
 .pw-get ul{list-style:none;margin:0;padding:0;display:grid;gap:11px}
 .pw-get li{display:flex;align-items:center;gap:12px;font:500 0.9375rem/1.25rem var(--pw-font);color:var(--ink)}
 .pw-get li svg{width:20px;height:20px;flex:none;color:var(--d-tint)}
@@ -1706,7 +1707,6 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-plan[aria-checked="true"] .pw-rad{border-color:var(--ink);background:var(--ink)}
 .pw-rad svg{width:12px;height:12px;color:var(--bg);opacity:0;transform:scale(.5);transition:opacity .2s ease,transform .25s cubic-bezier(.2,.9,.25,1.3)}
 .pw-plan[aria-checked="true"] .pw-rad svg{opacity:1;transform:none}
-.pw-save{position:absolute;top:-11px;left:12px;padding:3px 9px;border-radius:999px;background:var(--d-red);color:#fff;font:700 0.75rem/1rem var(--pw-font);letter-spacing:.2px;white-space:nowrap}
 .pw-remind{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 4px 0;font:500 0.875rem/1.1875rem var(--pw-font);color:var(--ink);text-align:center}
 .pw-remind svg{width:18px;height:18px;flex:none;color:var(--d-tint)}
 .pw-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--d-surf);font:400 0.9375rem/1.25rem var(--pw-font);color:var(--ink)}
@@ -1722,6 +1722,46 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .sheet.paywall .pw-foot{font-size:0.71875rem;line-height:1rem;margin:2px 6px 0}
 .pw-foot .linkbtn.inl{color:var(--ink);font-weight:500;text-decoration-color:rgba(255,255,255,.35)}
 html[data-theme="light"] .pw-foot .linkbtn.inl{text-decoration-color:rgba(0,0,0,.3)}
+/* After sign-up A (Dec 21, Matthew: "make a nicer one that also shows the found you 100 and it says I claim your spot"): the Founding offer before the account, and the trial timeline */
+.pw-tl{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 2px 0;padding:0;position:relative}
+.pw-tl::before{content:"";position:absolute;left:16.6%;right:16.6%;top:6px;height:2px;border-radius:1px;background:var(--d-sep)}
+.pw-tl li{position:relative;display:grid;justify-items:center;gap:2px;text-align:center;min-width:0}
+.pw-tl i{width:14px;height:14px;border-radius:50%;border:2px solid var(--d-sep);background:var(--bg);box-sizing:border-box;margin-bottom:6px}
+.pw-tl li.on i{border-color:var(--ink);background:var(--ink)}
+.pw-tl b{font:600 0.875rem/1.125rem var(--pw-font);color:var(--ink)}
+.pw-tl span{font:500 0.75rem/1rem var(--pw-font);color:var(--d-t2)}
+.sheet.paywall.pw-inline{width:auto;max-width:none;box-sizing:border-box;position:static;transform:none;animation:none;max-height:none;overflow:visible;box-shadow:none;border-radius:0;padding:0 0 calc(10px + env(safe-area-inset-bottom,0px));background:transparent;display:block}
+.sheet.paywall.pw-inline .pw-vis{margin-top:2px}
+.obg-offer{gap:16px}
+.ofr-ends{margin-left:auto;padding:5px 11px;border-radius:999px;background:var(--d-surf);font:600 0.8125rem/1.125rem var(--pw-font,inherit);color:var(--ink);white-space:nowrap}
+.ofr-hero{display:grid;justify-items:center;gap:14px;text-align:center}
+.ofr-ringw{position:relative;width:132px;height:132px}
+.ofr-ring{width:100%;height:100%;display:block}
+.ofr-ring circle{fill:none;stroke-width:9}
+.ofr-tr{stroke:var(--d-sep)}
+.ofr-fill{stroke:var(--d-red);stroke-linecap:round}
+.ofr-n{position:absolute;inset:0;display:grid;place-content:center;justify-items:center}
+.ofr-n b{font:800 2.5rem/2.625rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-1px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ofr-n small{font:600 0.75rem/1rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--d-t2)}
+.ofr-hd{display:grid;gap:6px}
+.ofr-k{font:700 0.75rem/1rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--d-tint)}
+.ofr-hd h2{margin:0;font:800 1.875rem/2.125rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.7px;color:var(--ink);text-wrap:balance}
+.ofr-hd p{margin:0;font:500 0.9375rem/1.25rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--d-t2)}
+.obg-offer .ofr-price{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px!important;border-radius:18px;background:var(--d-surf);border:1px solid var(--d-sep)}
+.ofr-price > div{display:grid;gap:2px;min-width:0}
+.ofr-price > div:first-child{padding-left:16px}.ofr-you{padding-right:16px}
+.ofr-price span{font:500 0.8125rem/1.125rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--d-t2)}
+.ofr-price b{font:600 0.9375rem/1.25rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--d-t2)}
+.ofr-price s{text-decoration-thickness:1.5px}
+.ofr-you{flex:none;text-align:right}
+.ofr-you b{font:800 1.75rem/2rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.6px;color:var(--ink)}
+.obg-offer .ofr-gets{list-style:none;margin:0;padding:0 4px;display:grid;gap:11px}
+.ofr-gets li{display:flex;align-items:center;gap:12px;font:500 0.9375rem/1.25rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink)}
+.ofr-gets li > span{flex:none;width:20px;height:20px;color:var(--d-tint)}
+.ofr-gets svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ofr-fine{margin:6px 0 0;text-align:center;font:500 0.8125rem/1.125rem -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--d-t2)}
+.ofr-links{margin:0;text-align:center;font-size:0.75rem;color:var(--d-t2)}
+.ofr-links .linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:0.8125rem;color:var(--d-t2)}
 html[data-theme="light"] .pw-plan{border-color:#D6CFC4;box-shadow:0 1px 2px rgba(60,10,12,.05)}
 html[data-theme="light"] .pw-rad{border-color:#D5C4C5}
 @media (prefers-reduced-motion:reduce){.sheet.paywall,.sheet.paywall.pw-first > *{animation:none}.pw-plan,.pw-rad svg{transition:none}}
@@ -3181,7 +3221,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
 /* the paywall's red card (Dec 14): the same in Light as in Dark, white words on red (the generated pass would turn them dark) */
-html[data-theme="light"] .pw-vis .pw-brand,html[data-theme="light"] .pw-vis h2{color:#fff}html[data-theme="light"] .pw-vis > p{color:rgba(255,255,255,.88)}html[data-theme="light"] .pw-vis .pw-brand{color:rgba(255,255,255,.82)}html[data-theme="light"] .pw-vis .pw-brand i{background:#fff}
+html[data-theme="light"] .pw-vis{border:1px solid #D6CFC4}
 /* the Notifications sheet (Dec 11): white switch knobs and a light grey list, as on an iPhone (the generated pass would darken them) */
 html[data-theme="light"] .np-sw i::after{background:#fff}html[data-theme="light"] .np-sw i{background:#E5E5EA}html[data-theme="light"] .np-sw input:checked+i{background:var(--good)}html[data-theme="light"] .np-list{background:#F2F2F7}
 /* the glass bars in Light (Dec 8): white frosted glass, a solid red lens with white label */
@@ -9027,7 +9067,7 @@ function guidedSync(st){
    account (a screen that doesn't fit the answers so far is skipped); "account" is the "Save your plan" sheet (Apple, Google, email);
    names after it show once the account is made and the plan is saved. The two primers ask iOS for something, so they show in the
    iPhone app only. Any screen works on either side of "account". Why this order, with sources: PR #689. */
-const OB_ORDER = ["train", "weight", "main", "race", "about", "account", "wearables", "applehealth", "notifications", "build", "ready"];
+const OB_ORDER = ["train", "weight", "main", "race", "about", "offer", "account", "wearables", "applehealth", "notifications", "pro", "build", "ready"];
 const OB_ASKS = ["train", "weight", "main", "race", "about", "account", "wearables", "applehealth", "notifications"];   // the screens the thin bar counts
 function obWants(c, scr){
   const g = c.g, d = c.d1, cards = g.picks.filter(x => CARDIO_ORDER.includes(x)), sp = d.sport, dl = sp && d1Dists(sp);
@@ -9036,6 +9076,29 @@ function obWants(c, scr){
   if (scr === "race") return sp === "hyrox" || (!!dl && !(sp === "fit" && g.picks.includes("lose")));
   if (scr === "applehealth") return isNativeIOS && g.wearables.includes("apple") && g.healthAsk !== "allowed";
   if (scr === "notifications") return isNativeIOS && g.notifAsk !== "allowed";
+  if (scr === "offer") return !!API && mode === "none" && foundLive();
+  if (scr === "pro") return obProWanted();
+  return true;
+}
+/* Dec 21 (Boss: "yes do those"; purchase screen version 2): the Founding 100 offer comes just before the account, so "Claim your
+   spot" really makes the account that claims it. Shown only with a real answer from /api/founding (spots left > 0) and before
+   Jan 1, midnight Eastern (the server's FOUNDING_END); no answer means no screen, never a guessed count. */
+const FOUND_END_MS = Date.parse("2027-01-01T05:00:00.000Z");
+let fmembers = null;
+const foundLive = () => typeof fspots === "number" && fspots > 0 && Date.now() < FOUND_END_MS;
+function foundPrefetch(){
+  if (!API || fmembers != null) return;
+  fmembers = -1;
+  api("GET", "/api/founding").then(j => {
+    if (j && typeof j.left === "number") fspots = j.left;
+    fmembers = j && typeof j.members === "number" ? j.members : 0;
+  }).catch(() => { fmembers = 0; });
+}
+/* After the account, from Jan 1 (or once the 100 spots are gone): the 7-day trial, inside the flow, on iPhone only (StoreKit).
+   Never for Founding, comp, a creator gift month, or anyone already on Pro; never while the server's paywall is off. */
+function obProWanted(){
+  if (!isNativeIOS || !ent || !(ent.paywall || (planLimits && planLimits.paywall_enabled))) return false;
+  if (ent.active || ["founding", "comp", "pro", "paid"].includes(ent.tier) || giftUntil()) return false;
   return true;
 }
 function guidedSteps(st){
@@ -9148,6 +9211,9 @@ function renderObScreen(c){
   if (scr === "ready") return renderObReady(c);
   if (scr === "applehealth") return renderObHealth(c);
   if (scr === "notifications") return renderObNotif(c);
+  if (scr === "offer") return renderObOffer(c);
+  if (scr === "pro") return renderObPro(c);
+  if (scr === "train") foundPrefetch();
   let body = "", foot = "", skip = false, sheet = "";
   if (scr === "train"){
     body = obHead("What are you working toward?", "Pick all that apply.") +
@@ -9214,6 +9280,36 @@ function renderObScreen(c){
     '<p class="err" id="s-err" role="alert">' + esc(g.err || "") + '</p>' + foot + '</section>' + sheet;
 }
 // A08: Apple Health, before Apple's own sheet. Each row is something Mileset really does with it (MilesetHealthKitPlugin.swift)
+const OB_PRO_GETS = [
+  ['<path d="M4 19c4 0 4-6 8-6s4 6 8 6"/><circle cx="12" cy="6" r="2.5"/>', "Paces that follow your real runs"],
+  ['<path d="M12 3c3 4 6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 9 7 12 3z"/>', "Fuel targets, meal prep, grocery lists"],
+  ['<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', "Unlimited coach, 30 food photos a day"],
+  ['<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>', "Workouts to your Garmin, full history"]];
+const obProList = () => '<ul class="ofr-gets">' + OB_PRO_GETS.map(([d, t]) => '<li><span aria-hidden="true"><svg viewBox="0 0 24 24">' + d + '</svg></span>' + t + '</li>').join("") + '</ul>';
+// Version 2 (Boss's pick): a ring of the real spots left, the real Pro prices struck through, and "Claim spot #N"
+function renderObOffer(c){
+  const left = Math.max(0, Math.min(100, fspots)), next = 100 - left + 1, R = 52, C = 2 * Math.PI * R;
+  const yr = (skProd("mileset_yearly") || {}).displayPrice || "$79.99", mo = (skProd("mileset_monthly") || {}).displayPrice || "$12.99";
+  const ring = '<svg class="ofr-ring" viewBox="0 0 120 120" role="img" aria-label="' + left + ' of 100 spots left"><circle cx="60" cy="60" r="' + R + '" class="ofr-tr"/><circle cx="60" cy="60" r="' + R + '" class="ofr-fill" stroke-dasharray="' + (C * left / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/></svg><span class="ofr-n"><b>' + left + '</b><small>spot' + (left === 1 ? '' : 's') + ' left</small></span>';
+  return '<section class="setup view obg obg-offer">' +
+    '<div class="obg-top"><button class="obg-back" type="button" data-act="gback" aria-label="Back">' + OB_CHEV_SVG + '</button><span class="ofr-ends">Ends Jan 1</span></div>' +
+    '<div class="ofr-hero"><div class="ofr-ringw">' + ring + '</div><div class="ofr-hd"><span class="ofr-k">Founding 100</span><h2 id="obg-h">Free for life.<br>Only 100 ever.</h2>' +
+      (fmembers > 0 ? '<p>' + fmembers + ' athlete' + (fmembers === 1 ? '' : 's') + ' already in</p>' : '') + '</div></div>' +
+    '<div class="ofr-price"><div><span>Mileset Pro after Jan 1</span><b><s>' + esc(yr) + '/yr</s> or <s>' + esc(mo) + '/mo</s></b></div><div class="ofr-you"><span>You pay</span><b>$0</b></div></div>' +
+    obProList() +
+    '<div class="obg-foot"><button class="btn primary block ofr-cta" type="button" data-act="gnext">Claim spot #' + next + '</button>' +
+      '<p class="ofr-fine">No card. Nothing to cancel.</p>' +
+      '<p class="ofr-links"><button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms</button> · <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p></div></section>';
+}
+// From Jan 1: the App Store paywall itself, drawn in place (renderPaywall fills .sheet.paywall.pw-inline); Keep Free goes on
+function renderObPro(c){
+  setTimeout(() => {
+    const c2 = obCtx(); if (!c2 || c2.scr !== "pro") return;
+    if (!obProWanted()) return obAdvance(c2);   // bought, restored or Founding: straight on
+    renderPaywall("onboarding"); loadSkProducts("onboarding");
+  }, 0);
+  return '<section class="setup view obg obg-pro">' + obTop(c, false) + '<div class="pw-inline sheet paywall" role="region" aria-labelledby="pw-h"></div></section>';   // drawn in the page, not a modal sheet, so a region
+}
 function renderObHealth(c){
   return '<section class="setup view obg obg-applehealth">' + obTop(c, false) +
     '<div class="ob-ahero"><span class="ob-ahicon">' + ic("heart") + '</span><h2 id="obg-h">Mileset works best with Apple Health</h2><p>Next, Apple asks what to share. Turn them all on for the smartest plan.</p></div>' +
@@ -9377,7 +9473,7 @@ function obAskNotif(){
    the live password checklist). The plan line and the Founding count are the real ones. */
 function renderObSheet(a){
   const ps = pendingSetup, prof = pendingProf;
-  let bg = ""; try { if (ps && ps.g && ps.d1){ const cx = {g: ps.g, d1: ps.d1}, steps = OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => obWants(cx, s));
+  let bg = ""; try { if (ps && ps.g && ps.d1){ const cx = {g: ps.g, d1: ps.d1}, steps = OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => s !== "offer" && obWants(cx, s));   // the sheet dims the last question, not the offer
     bg = renderObScreen({post: false, g: ps.g, d1: ps.d1, picks: ps.picks || ps.g.picks, steps, scr: steps[steps.length - 1]}).replace('<section class="setup view', '<section class="setup view ob-still'); } } catch(e){ bg = ""; }
   const showNativeG = isNativeIOS && !!GSI.iosCid, showWebG = !isNativeIOS && !!GSI.cid;
   // Dec 21 polish (version A): the plan as one summary row, the live Founding 100 count as a bar, then Apple's order of buttons
@@ -10337,6 +10433,7 @@ function giftUntil(){
 }
 function renderPaywall(feature){
   const sh = $(".sheet.paywall"); if (!sh) return;
+  if (feature) sh.dataset.feature = feature; else feature = sh.dataset.feature || "";   // a plan tap keeps the sheet's own words
   const gift = giftUntil();
   if (gift){
     const gd = fmtD(gift.slice(0, 10));
@@ -10354,7 +10451,7 @@ function renderPaywall(feature){
   // the per-month figure is only shown for a dollar price, so it never shows in the wrong currency
   const yrEq = yrP && yrP.price && /^\$/.test(yrP.displayPrice) ? "$" + (yrP.price / 12).toFixed(2) + "/mo" : "";
   // "Save" comes from the two App Store prices themselves (same storefront, same currency), never a fixed number
-  const save = yrP && moP && yrP.price > 0 && moP.price > 0 ? Math.round((1 - yrP.price / (moP.price * 12)) * 100) : 0;
+
   const loadingPlans = !selP && skLoad !== "fail" && skLoad !== "ok", failed = !selP && !loadingPlans;
   const reason = feature === "food_photo" ? "You've used today's free meal photo. Pro reads up to 30 a day."
     : feature === "coach" ? "You've used this week's 3 free coach questions. Pro makes coaching unlimited."
@@ -10378,7 +10475,6 @@ function renderPaywall(feature){
   const plan1 = (id, name, price, per, sub) => {
     const t = trialOf(id), on = skSel === id, p = skProd(id);
     return '<button class="pw-plan" type="button" role="radio" aria-checked="' + on + '" data-act="skpick" data-id="' + id + '">' +
-      (id === "mileset_yearly" && save >= 5 ? '<span class="pw-save">Save ' + save + '%</span>' : '') +
       '<span class="pw-rad" aria-hidden="true">' + chk + '</span>' +
       '<span class="pw-n">' + name + '</span>' +
       '<strong>' + (price ? esc(price) + '<small>' + per + '</small>' : '–') + '</strong>' +
@@ -10386,23 +10482,33 @@ function renderPaywall(feature){
       (t ? '<span class="pw-t">' + tag(t) + '</span>' : '') + '</button>';
   };
   let d = 0; const D = () => ' style="--d:' + (d++) + '"';
+  /* Dec 21, version 2 (Boss's pick): the sheet names what was just hit, shows the real member count, and lays out the trial as
+     Today / reminder / first charge. In onboarding (pw-inline) "Not now" becomes Keep Free and the flow goes on. */
+  const inline = sh.classList.contains("pw-inline");
+  const head = inline ? (trial ? "Your first week is on us" : "Train with Mileset Pro")
+    : {food_photo: "That was today's free photo", coach: "You used this week's free questions", devices: "Sync every watch and app", mealplan: "Your week of meals, shopping list included", fuel: "Food that follows your training", race_search: "Find your race, taper included", history: "Keep your whole history", watch_workouts: "Send workouts to your watch"}[feature] || "Your training, fuel and recovery in one plan";
+  const who = typeof fmembers === "number" && fmembers > 0 ? "Join " + fmembers + " athletes training with Mileset." : "";
+  const tline = trial > 2 ? '<ol class="pw-tl" aria-label="How the free trial works"' + D() + '>' +
+      '<li class="on"><i></i><b>Today</b><span>Full access</span></li>' +
+      '<li><i></i><b>Day ' + (trial - 2) + '</b><span>Reminder</span></li>' +
+      '<li><i></i><b>Day ' + trial + '</b><span>First charge</span></li></ol>' : '';
   sh.innerHTML =
-    '<span class="pw-grab" aria-hidden="true"' + D() + '></span>' +
+    (inline ? '' : '<span class="pw-grab" aria-hidden="true"' + D() + '></span>') +
     '<div class="pw-vis"' + D() + '><span class="pw-brand"><i></i>Mileset Pro</span>' +
-      '<h2 id="pw-h">Your training, fuel and recovery in one plan</h2>' +
-      (reason ? '<p>' + esc(reason) + '</p>' : '') + '</div>' +
+      '<h2 id="pw-h">' + esc(head) + '</h2>' +
+      (reason || who ? '<p>' + esc(reason || who) + '</p>' : '') + '</div>' + tline +
     '<div class="pw-get"' + D() + '><h3>What you get with Pro</h3><ul>' + gets.map(g => '<li>' + g[0] + '<span>' + g[1] + '</span></li>').join("") + '</ul></div>' +
     '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan"' + D() + '>' +
       plan1("mileset_yearly", "Yearly", yr, "/yr", yrEq ? esc(yrEq) + ', billed yearly' : 'Billed yearly') +
       plan1("mileset_monthly", "Monthly", mo, "/mo", 'Billed monthly') +
     '</div>' +
     (failed ? '<div class="pw-err" role="alert"' + D() + '><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
-    (trial > 2 ? '<p class="pw-remind"' + D() + '>' + svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + 'We\'ll remind you 2 days before your trial ends</p>' : '') +
+    (trial > 2 && !tline ? '<p class="pw-remind"' + D() + '>' + svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + 'We\'ll remind you 2 days before your trial ends</p>' : '') +
     '<button class="btn primary block" type="button" data-act="skbuy"' + D() + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
     '<p class="pw-sum"' + D() + '>' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + ' · ' : '') + 'Cancel anytime</p>' +
     '<div class="pw-links"' + D() + '>' +
       '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
-      '<button class="linkbtn pw-no" type="button" data-act="close">Not now</button>' +
+      (inline ? '<button class="linkbtn pw-no" type="button" data-act="gnext">Keep Free</button>' : '<button class="linkbtn pw-no" type="button" data-act="close">Not now</button>') +
     '</div>' +
     '<p class="pw-foot"' + D() + '>Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
@@ -11679,7 +11785,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "311";
+const APP_VERSION = "312";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -12098,8 +12204,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22";
+const NEW_ID = "2026-12-22.2";
 const NEWS = [
+  ["star", "Founding 100, right in sign-up", "New athletes now see how many Founding 100 spots are left and claim one before making an account. Free for life, until Jan 1: a good week to invite a training partner.", null, null, "2026-12-22.2"],
   ["user", "A smoother sign-up", "New here, or helping a friend start? Goals are one clean list, height and birthday open in a quick sheet, and Log in keeps your email and password in one card with Forgot password right below.", null, null, "2026-12-22"],
   ["plus", "Add workouts by asking the coach", "Tell the coach something like add an extra strength session today, or a 3 mile easy run Saturday. Check the card and tap Confirm; Undo takes it back.", null, null, "2026-12-21"],
   ["camera", "Food photos with the coach off", "Your AI coach can stay off: Add food still offers a photo or a few words, and asks before it sends that photo to be read.", "food", null, "2026-12-21"],

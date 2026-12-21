@@ -15,7 +15,7 @@ const src = ["skProd", "skTrialDays", "loadSkProducts", "giftUntil", "renderPayw
 const P = (id, price, extra) => Object.assign({id, displayPrice: "$" + price, price}, extra || {});
 const both = extra => [P("mileset_yearly", 79.99, extra), P("mileset_monthly", 12.99, extra)];
 function ctxOf(state, plugin){
-  const sheet = {innerHTML: ""}, calls = [];
+  const sheet = {innerHTML: "", dataset: {}, classList: {contains: () => false}}, calls = [];
   const sk = plugin === undefined ? {purchase: o => { calls.push(o); return Promise.resolve({cancelled: true}); }} : plugin;
   const ctx = Object.assign({ent: {tier: "free", active: false}, skProducts: [], skSel: "mileset_yearly", skBusy: false, skLoad: "idle",
     Intl, Date, Number, Math, Promise, setTimeout, clearTimeout, Array,
