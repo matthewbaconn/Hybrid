@@ -114,7 +114,8 @@ const today3 = wk3.start, skipW2 = HP.applyAuto(HP.buildPlan(base, T0), week1Run
 t(skipW2.adapt && skipW2.adapt.kind === "missed", "a missed week is noticed (" + (skipW2.adapt && skipW2.adapt.why) + ")");
 t(skipW2.weeks[2].miles <= wk3.miles * .65 && skipW2.weeks[2].miles >= wk3.miles * .55, "the week after a missed week starts lighter, not straight back to the plan (" + wk3.miles + " -> " + skipW2.weeks[2].miles + ")");
 t(skipW2.weeks[3].miles < pl0.weeks[3].miles && skipW2.weeks[3].miles <= skipW2.weeks[2].miles * 1.25 + 1, "the next week climbs back partway (" + pl0.weeks[3].miles + " -> " + skipW2.weeks[3].miles + ")");
-t(JSON.stringify(skipW2.weeks[4]) === JSON.stringify(pl0.weeks[4]), "then the plan carries on as built");
+t(JSON.stringify(skipW2.weeks[4]) === JSON.stringify(pl0.weeks[4]) || skipW2.weeks[4].miles <= skipW2.weeks[3].miles * 1.25 + 1, "then it keeps climbing about 25% a week until it meets the plan as built (Dec 21; was: straight back to the plan)");
+t(skipW2.weeks.slice(5).every((w, i) => JSON.stringify(w) === JSON.stringify(pl0.weeks[5 + i])), "and from there the plan carries on as built");
 t(JSON.stringify(skipW2.weeks.slice(0, 2)) === JSON.stringify(pl0.weeks.slice(0, 2)), "past weeks never change");
 const again = HP.applyAuto(skipW2, week1Runs, today3);
 t(again.weeks[2].miles === skipW2.weeks[2].miles, "running it again doesn't shrink the week twice");
