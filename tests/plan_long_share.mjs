@@ -7,10 +7,10 @@
 import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 globalThis.self = globalThis; new Function(fs.readFileSync(path.join(root, "plan.js"), "utf8"))();
-const HP = globalThis.HP;
+const HP = globalThis.HP, PV = +process.env.PV || HP.PLAN_V;   // the plan version new plans get (PV=3 checks plans built before Build 11)
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const start = "2026-12-21", raceIn = w => new Date(Date.parse(start) + w * 7 * 864e5).toISOString().slice(0, 10);
-const build = (goal, weekly, w) => HP.buildPlan({name: "T", goal, raceDate: raceIn(w), weekly, longest: 0, prDist: "none", days: [0, 1, 2, 3, 4, 5], longDay: 5, lifts: 0, liftExp: "Some", weight: 170, start, built: start, pv: 3});
+const build = (goal, weekly, w) => HP.buildPlan({name: "T", goal, raceDate: raceIn(w), weekly, longest: 0, prDist: "none", days: [0, 1, 2, 3, 4, 5], longDay: 5, lifts: 0, liftExp: "Some", weight: 170, start, built: start, pv: PV});
 const wk = pl => pl.weeks.map(w => { const r = w.days.flatMap(d => d.sessions).filter(s => s.mi > 0 && s.type !== "race"); return {mi: r.reduce((a, s) => a + s.mi, 0), L: Math.max(0, ...r.filter(s => s.type === "long").map(s => s.mi))}; });
 const z = build("marathon", 0, 18), zw = wk(z);
 t(Math.max(...zw.map(x => x.mi)) >= 18, "zero base: peak week " + Math.max(...zw.map(x => x.mi)) + " mi (was 12)");

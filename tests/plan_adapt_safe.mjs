@@ -8,9 +8,9 @@
 // moving or skipping a workout never puts two hard runs on back-to-back days that the plan didn't already have.
 // Run: node tests/plan_adapt_safe.mjs
 import "../plan.js";
-const HP = globalThis.HP; let bad = 0, n = 0; const t = (ok, m) => { n++; if (!ok){ bad++; console.log("FAIL " + m); } };
+const HP = globalThis.HP, PV = +process.env.PV || HP.PLAN_V; /* the plan version new plans get; PV=3 checks plans built before Build 11 */ let bad = 0, n = 0; const t = (ok, m) => { n++; if (!ok){ bad++; console.log("FAIL " + m); } };
 const start = "2026-11-02";
-const mk = (goal, weekly) => HP.buildPlan({name: "T", goal, raceDate: goal === "fitness" ? null : HP.addDays(start, 24 * 7 - 2), weekly, longest: weekly * .3, prDist: "none", days: [0, 2, 3, 5, 6], longDay: 5, lifts: 2, liftExp: "Some", age: 35, sex: "m", weight: 170, start, built: start, pv: 3}, start);
+const mk = (goal, weekly) => HP.buildPlan({name: "T", goal, raceDate: goal === "fitness" ? null : HP.addDays(start, 24 * 7 - 2), weekly, longest: weekly * .3, prDist: "none", days: [0, 2, 3, 5, 6], longDay: 5, lifts: 2, liftExp: "Some", age: 35, sex: "m", weight: 170, start, built: start, pv: PV}, start);
 const runsOf = (pl, a, b, id) => pl.weeks.flatMap(w => w.days).filter(d => d.date >= a && d.date <= b).flatMap(d => d.sessions.filter(s => s.mi > 0 && s.type !== "race").map((s, i) => ({id: id + d.date + i, date: d.date, type: "run", mi: s.mi, minutes: Math.round(s.mi * 10), start_local: d.date + "T07:0" + i, source: "garmin"})));
 const wkMi = w => w ? w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.type === "race" || s.skipped ? 0 : s.mi || 0), 0), 0) : 0;
 for (const goal of ["5k", "half", "marathon", "fitness"]) for (const weekly of [0, 15, 30]){
