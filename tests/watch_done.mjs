@@ -202,7 +202,7 @@ try {
   { const {p, ctx, calls} = await open(me(runner, {push, done: [yday + "-0"]}), {theme: "light"});
     await p.waitForSelector(".sheet.nask", {timeout: 6000}).catch(() => {});
     const sh = await p.$eval(".sheet.nask", e => e.innerText).catch(() => "");
-    t(/Want a nudge to train\?/.test(sh) && /At most 3 a day/.test(sh) && /Never overnight/.test(sh), "plan, notifications off, never answered: the sheet asks (" + sh.replace(/\s+/g, " ").slice(0, 80) + ")");
+    t(/Want a nudge to train\?/.test(sh) && /Your plan in the morning/.test(sh) && /Never overnight/.test(sh), "plan, notifications off, never answered: the sheet asks (" + sh.replace(/\s+/g, " ").slice(0, 80) + ")");
     const labels = await p.$$eval(".sheet.nask button", bs => bs.map(x => x.textContent.trim())).catch(() => []);
     t(labels[0] === "Turn on" && labels[1] === "Not now", "buttons: Turn on, Not now (" + labels.join(", ") + ")");
     await shot(p, "nudge-sheet-light.png");

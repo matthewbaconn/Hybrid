@@ -131,7 +131,7 @@ try {
   { const {p, ctx} = await open(me(null), {asked: false, wait: false});
     await buildFirstPlan(p, false);
     const sh = await txt(p, ".sheet.nask");
-    t(/Want a nudge to train\?/.test(sh) && /At most 3 a day/.test(sh) && !(await p.$('.sheet.nask [data-act="d1start"]')), "first plan with no session today: the nudge question (Dec 11), no Start button (" + sh.replace(/\s+/g, " ").slice(0, 50) + ")");
+    t(/Want a nudge to train\?/.test(sh) && /Your plan in the morning/.test(sh) && !(await p.$('.sheet.nask [data-act="d1start"]')), "first plan with no session today: the nudge question (Dec 11), no Start button (" + sh.replace(/\s+/g, " ").slice(0, 50) + ")");
     await ctx.close(); }
 } catch(e){ t(false, "test crashed: " + (e && e.message || e)); }
 await b.close(); srv.close();
