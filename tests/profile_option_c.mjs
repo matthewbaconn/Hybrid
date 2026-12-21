@@ -132,7 +132,7 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
     await p.locator('header.ibar-tab [data-act="profile"]:visible').click();
     await p.locator('.pfs .pf-row').filter({hasText: /^More/}).click();
     await p.waitForTimeout(650);
-    check(await p.evaluate(() => !document.querySelector(".pfs") && /More/.test(document.querySelector(".dhead")?.textContent || document.querySelector(".view h1")?.textContent || document.querySelector(".view")?.textContent || "")), tag + ": More opens from the profile");
+    check(await p.evaluate(() => !document.querySelector(".pfs") && (() => { const hd = [...document.querySelectorAll("#app header.ibar-tab")].find(e => !e.closest(".pane.off")); return (hd?.querySelector(".ibar-t")?.textContent || "").trim() === "More"; })()), tag + ": More opens from the profile");
   }
 
   // More and Settings pictures
