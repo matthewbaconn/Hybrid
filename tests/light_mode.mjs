@@ -114,10 +114,10 @@ const outlined = p => p.evaluate(() => {
 const isGold = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number).map(v => v / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return false;
   const l = (M + m) / 2, s = d / (1 - Math.abs(2 * l - 1)); let h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return h >= 35 && h <= 70 && s > 0.4; };
 const isRed = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number); return r > 150 && g < 90 && b < 90; };
-// a member who has already trained gets "I did it" as the main (red) button on Today; it must not come out pale
+// a member with a workout gets the Start action as the main (red) button on Today; it must stay Mileset red (#FF4D5E) in Light mode too
 const R = await open("light", [{id: "a1", source: "garmin", type: "run", name: "Easy run", date: day(-2), dist_mi: 4, dur_s: 2400, start: day(-2) + "T07:00:00"}]);
-{ const bg = await R.p.evaluate(() => { const e = document.querySelector(".hbtn.hcheck"); return e && getComputedStyle(e).backgroundColor; });
-  t(bg === "rgb(190, 56, 62)", "Light, Today: the main \"I did it\" button is solid red", String(bg)); }
+{ const bg = await R.p.evaluate(() => { const e = document.querySelector(".tdy-pill.pri"); return e && getComputedStyle(e).backgroundColor; });
+  t(bg === "rgb(255, 77, 94)", "Light, Today: the main Start button is solid red", String(bg)); }
 await R.ctx.close();
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}}), sp = await ctx.newPage();
   await sp.route(/fonts\.|hybrid-api/, r => r.abort()); await ctx.addInitScript(() => localStorage.setItem("hy-theme", "light"));

@@ -52,26 +52,14 @@ first workout (below).
 - First check-off toast ("The first one is the hardest").
 
 ## 2. Today screen
-- Coach greeting that fits the day.
-- Weather strip with the best 3 hours to run.
-- Race countdown with week and phase, or week and phase pills.
-- Sync line (Garmin, Strava, notifications).
-- Plan not started (including a chosen future start day) and plan complete cards.
-- Paused-plan card (with the time-off reason) with I'm back: start today; no morning check-in card while on time off.
-- Source question for older members.
-- AI coach consent card for Garmin members.
-- Readiness card: watch readiness ring with sleep, HRV and resting HR against your normal, the coach's morning note, or a 5-question morning check-in, or Waiting for your watch.
-- Cycle-aware training card for women (opt-in, stays on the phone).
-- Today's workout cards with a big full-width Done (Dec 11, was I did it; on a lift day it opens "How did the lift go?": Did it as planned saves the suggested weight and the planned reps for each lift, bodyweight lifts reps only, lifts with no weight known yet left out, then checks it off; Change opens the lift log with those values typed in), See the workout, "Also today" for a second session, rest day.
-- Can't do it today? Move it. Sick, hurt or away? Pause your plan (opens Time off).
-- "Did you do today's Mileset lift?" (Dec 11): when a watch synced a strength workout that matches today's (or, if not answered, yesterday's) lift and no weights are logged, Today asks once: Did it as planned, Change, or Not now (hidden for that date, on the device).
-- "Want a nudge to train?" (Dec 11): asked once on Today after the plan is built while notifications are off (at most 2 a day, never overnight): Turn on (web push, or Apple's push in the iPhone app) or Not now (saved on the account as `settings.notif_ask`); then a small card on Today asks again at most once every 7 days while they're off.
-- Not checked off: did you do it? (I did it, Move it, Skip it) for the last 3 days.
-- Training partner ask after the 3rd training day.
-- Day-7 question ("What almost made you quit?") with a tip card.
-- Fuel tile, morning weigh-in, Workouts, Weight and This week tiles.
-- Fuel, then train card (Dec 19): on Today, once food is logged today or yesterday and today's session is still open with nothing checked off in the last 2 days, one card opens the workout; Not now hides it for the day. In-app only, no AI, push or email (tests/food_to_workout.mjs).
-- Invite card (Bring 2 training partners) and Tomorrow preview.
+- Header with date + days to race (when a race is set), large `Today` title, and red round profile button (`pfBtn`) opening the Profile sheet (More, settings, workouts, Goal race, and Connected tiles).
+- Weather line (borderless, no card): sun or cloud line icon, temperature and condition, and best run window (`HP.bestWindow`); hidden when no city is set.
+- Three-ring summary card (`70 px` rings with `7 px` stroke): Recovery (readiness score in green 70+, yellow 50–69, alert <50, or empty `"Check in"` ring when no watch; opens Recovery tab), Training (today's planned minutes, red ring for share of the week done, session name or `"Rest"`), and Fuel (calories left today, Bone/Night ring for share eaten; opens Food tab; hidden when food is off).
+- Session hero card (`#3A0D14` to card in dark, `#FFE1E5` to white in light): uppercase time and type label, 32 px Archivo title, grey summary details, red/grey effort shape (or main lifts for strength days; calm short rest card with 10-min stretch routine on rest days), plus 50 px Start (2/3) and Details (1/3) pill buttons with `haptic("medium")`.
+- Fuel ahead card: pre/post fueling guidance from `HP.fuelTip` and planned calories for the workout; hidden when food is turned off or on rest days.
+- 2x2 daily metric tiles (Steps, Sleep tonight, HRV vs normal, race prediction vs baseline): each hides without data; the grid drops when fewer than 2 tiles have data.
+- Coach bar chips (`Rough night` and `Swap today`) above the floating coach bar, using existing Rough night and Move/Swap actions.
+- Supporting prompts still render when needed: AI coach consent for unasked Garmin members, iPhone beta card, start-before-plan card, and the morning check-in form when opened via `"Check in"`.
 - After a synced workout, the Edit workout sheet opens once; What's new; notification ask.
 
 ## 3. Plans and how they adapt

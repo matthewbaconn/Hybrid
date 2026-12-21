@@ -1494,49 +1494,124 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .rc-acts .btn{min-height:50px;border-radius:12px;font-size:1rem}
 .rc-acts .btn.primary{background:var(--d-red)}
 .rc-acts .rc-out{background:transparent;box-shadow:inset 0 0 0 1.5px var(--d-red);color:var(--d-tint)}
-/* ===== Dec 5: the Today redesign (Matthew approved the iOS inset-grouped mockup). Matte surfaces, hairlines, grey sentence-case headers, red only on the hero tint, I did it, Save, progress fills, the active tab and send. Everything is scoped to .tdy, plus the shared tab bar and coach bar. ===== */
-.view > .tdy{padding-inline:0!important}
+/* ===== Dec 21: Today tab redesign (A+B combined). Locked palette scoped to .tdy; light overrides below and in #lightfix. ===== */
+html:has(.tdy) body{background:#090A0D}
+html:has(.tdy) .wrap > .top{background:color-mix(in srgb,#090A0D 90%,transparent)}
+.view > .tdy{padding:4px 16px 0!important}
 .wrap:has(.tdy){gap:0}
-.tdy{--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-red2:#A52F35;--d-tint:#E8545A;--d-font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-family:var(--d-font);font-size:0.9375rem;line-height:1.25rem;color:var(--ink);display:block;-webkit-font-smoothing:antialiased}
-.view:has(.tdy){grid-template-columns:minmax(0,1fr)} .tdy{min-width:0;max-width:100%} .tdy .dhead h1{min-width:0;max-width:100%} .tdy .dhead .dtxt{min-width:min(100%,7.25rem);max-width:100%}
-.tdy .dcol{min-width:0}
-.tdy button{font:inherit}
+.tdy{--tdy-bg:#090A0D;--tdy-card:#14151A;--tdy-fill:#202127;--tdy-track:#24252B;--tdy-ink:#F6F2EB;--tdy-lbl:#B9B3AA;--tdy-hint:#6F6A64;--tdy-red:#FF4D5E;--tdy-good:#30D158;--tdy-warn:#FFD60A;--tdy-bad:#FF6A3D;--tdy-hero0:#3A0D14;--tdy-hero1:#14151A;--tdy-sep:rgba(255,255,255,.08);--tdy-bar-ez:rgba(185,179,170,.42);--d-surf:#14151A;--d-surf2:#202127;--d-sep:rgba(255,255,255,.08);--d-hi:rgba(255,255,255,.06);--d-t2:#B9B3AA;--d-red:#FF4D5E;--d-red2:#E03E4E;--d-tint:#FF4D5E;font-family:var(--f-body);font-size:0.9375rem;line-height:1.35;color:var(--tdy-ink);display:flex;flex-direction:column;gap:10px;padding:4px 16px 0;min-width:0;max-width:100%;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+.view:has(.tdy){grid-template-columns:minmax(0,1fr)}
+.tdy button{font:inherit;color:inherit}
 .tdy svg{display:block}
 .tdy .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
-.tdy :focus-visible{outline:2px solid #fff;outline-offset:2px}
-/* title block */
-.tdy .dhead{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:space-between;gap:16px;padding:4px 16px 28px;margin:0}
-.tdy .dtxt{min-width:min(100%,7.25rem);flex:1 1 0;display:flex;flex-direction:column;justify-content:center}
-.tdy .ddate{font-size:0.8125rem;line-height:1.125rem;font-weight:500;color:var(--d-t2)}
-.tdy .dhead h1{margin:2px 0 0;font:inherit;white-space:normal}
-.tdy .dhead .ttl{display:block;font-size:2.125rem;line-height:2.5625rem;font-weight:700;letter-spacing:-.9px;color:var(--ink)}
-.tdy .dhead .greet{display:block;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;font-size:1.0625rem;line-height:1.375rem;font-weight:400;letter-spacing:-.2px;color:var(--d-t2);margin-top:2px}
-.tdy .dcd{display:block;align-self:stretch;margin-top:10px;padding:14px 0;margin-bottom:-14px;background:none;border:0;text-align:left;color:var(--d-t2);font-size:0.8125rem;line-height:1rem;white-space:nowrap;cursor:pointer;transition:opacity .15s}
-.tdy .dcd:active{opacity:.55}
-.tdy .dcd b{color:var(--ink);font-weight:600}
-.tdy .dcd .dc{display:inline-block;margin-left:6px;vertical-align:-1px;width:7px;height:12px}
-.tdy .dbar{display:block;width:100%;height:3px;margin-top:8px;border-radius:2px;background:var(--d-surf2);overflow:hidden}
-.tdy .dbar i{display:block;height:100%;background:var(--d-red);border-radius:2px;transform-origin:left}
-.tdy .dquick{display:flex;flex:none;gap:8px}
-.tdy .dqt{width:84px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 0;background:var(--d-surf);border:0;border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi),inset 0 1px 0 rgba(255,255,255,.04);color:var(--ink);cursor:pointer;position:relative;transition:opacity .15s}
-.tdy .dqt:active{opacity:.7}
-.tdy .dqt:focus-within{outline:2px solid #fff;outline-offset:2px}
-.tdy .dqt .lab{font-size:0.8125rem;line-height:1rem;font-weight:500;color:var(--d-t2);white-space:nowrap}
-.tdy .qring{position:relative;width:40px;height:40px;display:block}
-.tdy .qring b{position:absolute;inset:0;display:grid;place-items:center;font-size:0.9375rem;font-weight:700;letter-spacing:-.3px}
-.tdy .qring svg{position:absolute;inset:0}
-.tdy .dtrack{stroke:#2A2A2D;fill:none}
-.tdy .dfill{stroke:#F2F2F2;fill:none}
-.tdy .qcirc{width:40px;height:40px;border-radius:50%;background:var(--d-surf2);display:grid;place-items:center;color:var(--ink)}
-.tdy .qcirc .ic{width:20px;height:20px}
-/* Dec 5 (Matthew: "make them smaller they seem too big"): compact tiles, top-aligned with the title block instead of stretched */
-.tdy .dquick{align-self:flex-start;margin-top:4px}
-.tdy .dqt{width:auto;min-width:72px;min-height:4.75rem;height:auto;gap:5px;padding:8px 6px;border-radius:12px}
-.tdy .dqt .lab{font-size:0.75rem;line-height:0.875rem}
-.tdy .qring,.tdy .qcirc{width:32px;height:32px}
-.tdy .qring b{font-size:0.75rem}
-.tdy .qring svg{width:100%;height:100%}
-.tdy .qcirc .ic,.tdy .qcirc svg{width:16px;height:16px}
+.tdy :focus-visible{outline:2px solid var(--tdy-ink);outline-offset:2px}
+/* 1. Header */
+.tdy .dhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 2px;margin:0}
+.tdy .dtxt{min-width:0;flex:1 1 auto}
+.tdy .ddate{font-size:0.8125rem;line-height:1.25;font-weight:500;color:var(--tdy-lbl)}
+.tdy .dhead h1{margin:2px 0 0;min-width:0;max-width:100%}
+.tdy .dhead h1 .ttl{display:block;font-family:var(--f-body)!important;font-size:2.125rem;line-height:1.12;font-weight:700;letter-spacing:-.03em;color:var(--tdy-ink)}
+.tdy .dhead.pfc .pf-ttl{align-self:center;margin:0}
+.tdy .dhead.pfc .pf-ttl > span{width:40px;height:40px;font-size:0.9375rem;background:var(--tdy-red);color:#fff;box-shadow:none}
+/* 2. Weather line (no card) */
+.tdy .tdy-wx{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:44px;width:fit-content;max-width:100%;padding:4px 2px;margin:-4px 0;background:none;border:0;text-align:left;cursor:pointer;transition:transform .12s ease,opacity .15s}
+.tdy .tdy-wx .ic{width:17px;height:17px;flex:none;color:var(--tdy-lbl);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tdy .tdy-wx-main{font-size:0.875rem;font-weight:500;color:var(--tdy-ink)}
+.tdy .tdy-wx-sub{font-size:0.875rem;font-weight:400;color:var(--tdy-lbl)}
+/* shared card surface */
+.tdy .tdy-card{background:var(--tdy-card);border-radius:20px;padding:14px;min-width:0}
+/* 3. Three rings card */
+.tdy .tdy-rings{display:grid;grid-template-columns:repeat(var(--rn,3),minmax(0,1fr));gap:8px;align-items:start}
+.tdy .tdy-ring-btn{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;min-width:0;width:100%;padding:4px 2px;background:none;border:0;border-radius:14px;text-align:center;cursor:pointer;transition:transform .12s ease,opacity .15s}
+.tdy .tdy-ring-lbl{font-size:0.75rem;line-height:1.15;font-weight:500;color:var(--tdy-lbl)}
+.tdy .tdy-ring-wrap{position:relative;width:70px;height:70px;flex:none}
+.tdy .tdy-ring-wrap svg{width:70px;height:70px;display:block}
+.tdy .tdy-ring-val{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-num)!important;font-size:1.125rem;line-height:1.05;font-weight:700;letter-spacing:-.02em;color:var(--tdy-ink);padding:0 6px;text-align:center}
+.tdy .tdy-ring-val.is-ci{font-family:var(--f-body)!important;font-size:0.75rem;line-height:1.1;font-weight:600;color:var(--tdy-lbl)}
+.tdy .tdy-ring-sub{font-size:0.75rem;line-height:1.2;font-weight:500;color:var(--tdy-lbl);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+/* 4. Session hero card */
+.tdy .tdy-hero{background:linear-gradient(180deg,var(--tdy-hero0) 0%,var(--tdy-hero1) 100%);border-radius:20px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;overflow:hidden}
+.tdy .tdy-hero.is-rest,.tdy .tdy-hero.is-done{background:var(--tdy-card)}
+.tdy .tdy-hero-k{font-size:0.75rem;line-height:1.2;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tdy-red);margin:0}
+.tdy .tdy-hero-ttl{font-family:var(--f-num)!important;font-size:2rem;line-height:1.08;font-weight:700;letter-spacing:-.03em;color:var(--tdy-ink);margin:0;overflow-wrap:anywhere}
+.tdy .tdy-hero-det{font-size:0.875rem;line-height:1.3;color:var(--tdy-lbl);margin:0}
+.tdy .tdy-hero-top{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0}
+.tdy .tdy-hero-hadj{font-size:0.8125rem;line-height:1.3;color:var(--tdy-red);margin:2px 0 0}
+.tdy .tdy-hero .effort{margin-top:2px;display:flex;gap:3px;align-items:flex-end;min-width:0;max-width:100%}
+.tdy .tdy-hero .eg{min-width:0;display:flex;flex-direction:column;gap:6px}
+.tdy .tdy-hero .eb{height:28px;display:flex;gap:2px;align-items:flex-end}
+.tdy .tdy-hero .eb i{display:block;border-radius:4px;min-width:3px;background:var(--tdy-bar-ez);opacity:1}
+.tdy .tdy-hero .eb i.z3,.tdy .tdy-hero .eb i.z4,.tdy .tdy-hero .eb i.z5{background:var(--tdy-red);opacity:1}
+.tdy .tdy-hero .eg span{font-size:0.75rem;line-height:1.15;color:var(--tdy-lbl);white-space:nowrap;display:flex;justify-content:center}
+.tdy .tdy-hero .eg span b{font-weight:500;flex:none}
+.tdy .tdy-hero .eg:first-child:not(:last-child) span{justify-content:flex-start}
+.tdy .tdy-hero .eg:last-child:not(:first-child) span{justify-content:flex-end}
+.tdy .tdy-hero .eg span.ehide b{visibility:hidden}
+/* Strength lifts inside hero */
+.tdy .tdy-lifts{display:grid;gap:0;border-top:1px solid var(--tdy-sep);margin-top:2px}
+.tdy .tdy-lift-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--tdy-sep)}
+.tdy .tdy-lift-row:last-child{border-bottom:0;padding-bottom:0}
+.tdy .tdy-lift-row b{font-size:0.875rem;font-weight:600;color:var(--tdy-ink);min-width:0}
+.tdy .tdy-lift-row span{font-size:0.8125rem;font-weight:500;color:var(--tdy-lbl);white-space:nowrap;flex:none}
+/* Two pill buttons */
+.tdy .tdy-hacts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:2px}
+.tdy .tdy-hacts.is-one{grid-template-columns:minmax(0,1fr)}
+.tdy .tdy-pill{min-height:50px;height:auto;padding:10px 14px;border-radius:999px;border:0;font-size:0.9375rem;line-height:1.15;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform .12s ease,opacity .15s;min-width:0}
+.tdy .tdy-pill.pri{background:var(--tdy-red);color:#fff}
+.tdy .tdy-pill.sec{background:var(--tdy-fill);color:var(--tdy-ink);font-weight:600}
+.tdy .tdy-rest-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:fit-content;padding:0;background:none;border:0;color:var(--tdy-red);font-size:0.9375rem;font-weight:600;cursor:pointer;transition:transform .12s ease,opacity .15s}
+.tdy .tdy-rest-link .ic{width:16px;height:16px}
+.tdy .tdy-done-row{display:flex;align-items:center;gap:8px;color:var(--tdy-good);font-size:0.875rem;font-weight:600}
+.tdy .tdy-done-row .ic{width:16px;height:16px;flex:none}
+/* 5. Fuel ahead card */
+.tdy .tdy-fuelahead{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.tdy .tdy-fa-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
+.tdy .tdy-fa-head h2{margin:0;font-size:1rem;line-height:1.25;font-weight:600;color:var(--tdy-ink)}
+.tdy .tdy-fa-head span{font-size:0.8125rem;line-height:1.2;color:var(--tdy-lbl)}
+.tdy .tdy-fa-rows{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+.tdy .tdy-fa-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0}
+.tdy .tdy-fa-row:first-child{padding-top:2px}
+.tdy .tdy-fa-row:last-child{padding-bottom:0}
+.tdy .tdy-fa-row + .tdy-fa-row{border-top:1px solid var(--tdy-sep)}
+.tdy .tdy-fa-row span{font-size:0.875rem;color:var(--tdy-lbl)}
+.tdy .tdy-fa-row b{font-size:0.875rem;font-weight:600;color:var(--tdy-ink);text-align:right}
+/* 6. 2x2 tiles */
+.tdy .tdy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tdy .tdy-tile{background:var(--tdy-card);border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:44px;border:0;text-align:left;cursor:pointer;transition:transform .12s ease,opacity .15s}
+.tdy .tdy-tile.is-static{cursor:default}
+.tdy .tdy-tile-lbl{font-size:0.75rem;line-height:1.2;font-weight:500;color:var(--tdy-lbl)}
+.tdy .tdy-tile-val{font-family:var(--f-num)!important;font-size:1.5rem;line-height:1.15;font-weight:700;letter-spacing:-.02em;color:var(--tdy-ink);overflow-wrap:anywhere}
+.tdy .tdy-tile-sub{font-size:0.8125rem;line-height:1.25;color:var(--tdy-lbl);overflow-wrap:anywhere}
+.tdy .tdy-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:0.75rem;line-height:1.2;font-weight:600;max-width:100%;margin-top:2px}
+.tdy .tdy-chip.is-good{color:var(--tdy-good);background:color-mix(in srgb,var(--tdy-good) 14%,transparent)}
+.tdy .tdy-chip.is-warn{color:var(--tdy-warn);background:color-mix(in srgb,var(--tdy-warn) 14%,transparent)}
+.tdy .tdy-chip.is-bad{color:var(--tdy-bad);background:color-mix(in srgb,var(--tdy-bad) 14%,transparent)}
+/* 7. Coach quick chips */
+.tdy .tdy-chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:2px}
+.tdy .tdy-cchip{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--tdy-fill);color:var(--tdy-ink);font-size:0.875rem;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:transform .12s ease,opacity .15s}
+/* Pressed state */
+.tdy .tdy-wx:active,.tdy .tdy-ring-btn:active,.tdy .tdy-pill:active,.tdy .tdy-rest-link:active,.tdy .tdy-tile:not(.is-static):active,.tdy .tdy-cchip:active{transform:scale(.97)}
+/* Embedded cards that still appear when triggered (check-in survey, AI consent, beta, missed) */
+.tdy .ds{margin:0}
+.tdy .ds > .card{background:var(--tdy-card);border-radius:20px;box-shadow:none;overflow:hidden;border:0;padding:14px;margin:0;display:grid;gap:12px;position:relative}
+.tdy .dh{padding:0 2px 6px;font-size:0.8125rem;line-height:1.2;font-weight:500;color:var(--tdy-lbl);display:flex;justify-content:space-between;align-items:center}
+.tdy .dsub{color:var(--tdy-lbl);font-size:0.8125rem;line-height:1.25}
+.tdy .ds > .card .card-h .lbl{font-size:0.9375rem;font-weight:600;color:var(--tdy-ink)}
+.tdy .ds > .card .card-h .ic{display:none}
+.tdy .ds > .card .sub,.tdy .ds > .card p{color:var(--tdy-lbl)}
+.tdy .ds > .card .btn{min-height:44px;border-radius:12px;background:var(--tdy-fill);color:var(--tdy-ink);border:0;font-weight:600}
+.tdy .ds > .card .btn.primary{background:var(--tdy-red);color:#fff}
+.tdy .ds > .card .linkbtn{color:var(--tdy-lbl);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+.tdy .ds > .card .cio button.on{background:var(--tdy-ink);color:var(--tdy-bg)}
+.tdy .ds > .card .cio button{min-height:44px;min-width:0}
+.tdy .ds > .card.ci{min-width:0;overflow:hidden}.tdy .ds > .card .ciq{grid-template-columns:minmax(0,1fr);gap:4px}.tdy .ds > .card .ci-top{flex-wrap:wrap}.tdy .ds > .card .cio{min-width:0}
+.tdy .ds > .card .row{display:flex;gap:8px;flex-wrap:wrap}
+.tdy-st-list{list-style:none;margin:0;padding:0;display:grid}
+.tdy-st-list li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--tdy-sep);font-size:0.9375rem}
+.tdy-st-list li:first-child{border-top:0}
+.tdy-st-list li span{color:var(--muted)}
+@media (max-width:340px){.tdy .tdy-rings{gap:4px}.tdy .tdy-grid{gap:8px}}
+@media (prefers-reduced-motion:reduce){.tdy .tdy-wx,.tdy .tdy-ring-btn,.tdy .tdy-pill,.tdy .tdy-rest-link,.tdy .tdy-tile,.tdy .tdy-cchip{transition:none}.tdy :active{transform:none!important}}
 /* Today's rings tile and sheet (style 1, monochrome stack): grey arcs washed ~30% toward their status colour */
 .rgd{display:block;flex:none;overflow:visible}
 .rgd .ga{stroke:var(--rb);stroke:color-mix(in oklab,var(--rs) 30%,var(--rb))}
@@ -1575,190 +1650,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 /* status words: a muted wash of the status colour, the same meaning as the ring */
 .st-g{--stc:var(--st-good)}.st-o{--stc:var(--st-ok)}.st-w{--stc:var(--st-warn)}.st-b{--stc:var(--st-bad)}
 .sheet.rings .rgt .s[class*="st-"]{color:color-mix(in oklab,var(--stc) 70%,#F2F2F2)}
-/* sections and groups */
-.tdy .ds{margin:0 16px 24px}
-.tdy .ds + .ds.dwx,.tdy .dhero + .ds.dwx{margin-top:0}
-.tdy .dhero{margin-bottom:8px}
-.tdy .dh{padding:0 16px 8px;font-size:0.8125rem;line-height:1.125rem;font-weight:500;color:var(--d-t2);display:flex;justify-content:space-between;align-items:center}
-.tdy .dact{background:none;border:0;color:var(--d-t2);font-size:0.8125rem;line-height:1.125rem;font-weight:500;min-height:44px;margin:-13px -16px -13px 0;padding:0 16px;cursor:pointer}
-.tdy .dg,.tdy .ds > .card{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);overflow:hidden;border:0;padding:0;margin:0;position:relative}
-.tdy .ds > .card{padding:16px;display:grid;gap:12px}
-.tdy .dp{padding:16px}
-.tdy .dsub{color:var(--d-t2);font-size:0.8125rem;line-height:1.125rem}
-.tdy .dr{min-height:44px;padding:12px 16px;display:flex;align-items:center;gap:12px;position:relative;background:none;border:0;width:100%;text-align:left;color:var(--ink);cursor:pointer;font-size:0.9375rem;line-height:1.25rem;font-weight:400;transition:opacity .15s}
-.tdy .dr:active{opacity:.6}
-.tdy .dr + .dr:before,.tdy .dhair:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
-.tdy .dr.dico + .dr.dico:before{left:56px}
-.tdy .dgrow{flex:1;min-width:0;display:grid;gap:0}
-.tdy .dc{color:#8E8E93;flex:none}
-.tdy .di{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;flex:none;background:var(--d-surf2);color:var(--d-t2)}
-.tdy .di .ic{width:16px;height:16px}
-.tdy .dplus{width:22px;height:22px;border-radius:50%}
-.tdy .dplus .ic{width:12px;height:12px}
-.tdy .dtm{cursor:default}
-.tdy .dtm .dsub{font-size:0.9375rem}
-/* hero */
-.tdy .hero{border-radius:20px;padding:20px;position:relative;overflow:hidden;display:block;cursor:pointer;color:#fff;margin:0;
-  background:linear-gradient(180deg,#2E1013 0%,#1D0D0F 55%,#150B0C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(190,56,62,.2)}
-.tdy .hero:before{display:none}
-.tdy .hero > *{position:relative}
-.tdy .hero h3{margin:0;font-size:2.125rem;line-height:2.375rem;font-weight:700;letter-spacing:-1px;color:#fff}
-.tdy .hero h3 span{font-weight:500;color:rgba(255,255,255,.5);margin-left:6px}
-.tdy .hcoach{margin:8px 0 0;color:rgba(255,255,255,.66);font-size:0.9375rem;line-height:1.3125rem;text-wrap:balance}
-.tdy .hadj{margin:8px 0 0;font-size:0.8125rem;line-height:1.125rem;color:#E8A0A3}
-.tdy .effort{margin-top:20px;display:flex;gap:3px;align-items:flex-end}
-.tdy .eg{min-width:0;display:flex;flex-direction:column;gap:8px}
-.tdy .eb{height:28px;display:flex;gap:2px;align-items:flex-end}
-.tdy .eb i{display:block;border-radius:4px;min-width:3px}
-.tdy .eg span{font-size:0.8125rem;line-height:1rem;color:rgba(255,255,255,.55);white-space:nowrap;display:flex;justify-content:center}
-.tdy .eg span b{font-weight:inherit;flex:none}
-.tdy .eg:first-child:not(:last-child) span{justify-content:flex-start}.tdy .eg:last-child:not(:first-child) span{justify-content:flex-end}
-.tdy .eg span.ehide b{visibility:hidden}
-.tdy .hs{display:grid;margin-top:20px;padding:16px 0;border-top:.5px solid rgba(255,255,255,.12);border-bottom:.5px solid rgba(255,255,255,.12)}
-.tdy .hs3{grid-template-columns:minmax(min-content,.8fr) minmax(min-content,.8fr) minmax(0,1.7fr)}.tdy .hs3.hsr{grid-template-columns:minmax(max-content,.8fr) minmax(max-content,.8fr) max-content}.tdy .hs2{grid-template-columns:1fr 1fr}.tdy .hs1{grid-template-columns:1fr}
-/* narrow phones: a pace range (9:46–10:36 /mi) won't fit a third of the row, so it moves to its own row under distance and time */
-/* the same when it still doesn't fit on a wider phone (larger text, long times): fitHs() adds .hsw */
-@media (max-width:379px){.tdy .hs3.hsr{grid-template-columns:1fr 1fr;row-gap:12px}
-  .tdy .hs3.hsr div:last-child{grid-column:1 / -1;padding:12px 0 0;border-left:0;border-top:.5px solid rgba(255,255,255,.12)}}
-.tdy .hs3.hsw{grid-template-columns:1fr 1fr;row-gap:12px}
-.tdy .hs3.hsw div:last-child{grid-column:1 / -1;padding:12px 0 0;border-left:0;border-top:.5px solid rgba(255,255,255,.12)}
-.tdy .hs div{min-width:0}
-.tdy .hs div + div{padding-left:14px;border-left:.5px solid rgba(255,255,255,.12)}
-.tdy .hs b{display:flex;flex-wrap:wrap;align-items:baseline;min-height:1.5rem;height:auto;font-size:1.25rem;line-height:1.2;font-weight:600;letter-spacing:-.4px;overflow-wrap:anywhere;color:#fff}
-.tdy .hs b small{font-size:0.8125rem;font-weight:500;color:rgba(255,255,255,.55);margin-left:2px;letter-spacing:0}
-.tdy .hs span{display:block;font-size:0.8125rem;line-height:1rem;color:rgba(255,255,255,.55);margin-top:2px}
-/* the check-in result and "waiting for your watch" cards: the same calm surface as the rest of Today, no tinted colour */
-.tdy .ci-done{background:var(--d-surf)!important;border:0!important;box-shadow:inset 0 0 0 1px var(--d-hi)!important;border-radius:14px!important}
-.tdy .ci-done .ci-row > b,.tdy .ci-done .ci-row strong{color:var(--ink)}.tdy .ci-done .ci-row div span{color:var(--d-t2);font-size:0.8125rem;line-height:1.125rem}
-.tdy .hgo .hbtn{flex:1 1 auto;padding:10px 12px;min-height:48px;height:auto;min-width:min(100%,7.5rem);white-space:normal;text-align:center;line-height:1.2}
-.tdy .syncline{margin:-2px 0 8px;padding:0 16px;font-size:0.8125rem;line-height:1.125rem;color:var(--d-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdy .syncline .ok{color:inherit}.tdy .syncline.stale{color:var(--st-warn)}
-.tdy .hfirst{margin:16px 0 0;font-size:0.875rem;line-height:1.25rem;color:rgba(255,255,255,.7);background:none;border:0;border-radius:0;padding:0}
-.tdy .hfirst b{color:#fff;font-weight:600}
-.tdy .hfirst .hsee{display:inline;min-height:0;background:none;border:0;padding:0;color:#fff;font:inherit;text-decoration:underline;cursor:pointer}
-.tdy .hfirst .linkbtn{color:#fff;display:inline;min-height:0;font:inherit;font-weight:400;text-decoration:underline;vertical-align:baseline}
-.tdy .hgo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:20px;border-top:0;padding-top:0;justify-content:flex-start}
-.tdy .hero.hdn .hgo{margin-top:16px}
-.tdy .hbtn{flex:1;height:44px;border-radius:10px;border:0;font-weight:600;font-size:0.9375rem;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:opacity .15s,background-color .15s;min-width:0;white-space:nowrap}
-.tdy .hbtn .ic{width:16px;height:16px}
-.tdy .hbtn.glass{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.tdy .hbtn.pri{background:var(--d-red);color:#fff}
-.tdy .hbtn.pri:active{background:var(--d-red2)}
-.tdy .hbtn.glass:active{opacity:.7}
-.tdy .hstart ~ .hcheck{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);color:#fff}
-/* Big Done (Dec 11): today's open workout gets one large, full-width Done, so checking it off is the obvious tap */
-.tdy .hgo .hbtn.hbig{flex:1 0 100%;height:56px;min-height:56px;font-size:1.0625rem;font-weight:700;border-radius:12px;min-width:0}
-.tdy .hgo .hbtn.hbig .ic{width:19px;height:19px}
-.tdy .hdone{flex:1;display:flex;align-items:center;gap:8px;min-width:0;font-size:0.9375rem;color:#fff}
-.tdy .hdone .ic{width:18px;height:18px;flex:none;color:rgba(255,255,255,.7)}
-.tdy .hdone b{font-weight:600}
-.tdy .hdone em{font-style:normal;color:rgba(255,255,255,.55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tdy .hmore{flex:1;font-weight:600;font-size:0.9375rem}
-.tdy .hgo > .dc{color:rgba(255,255,255,.5)}
-/* done: calm, no red wash */
-.tdy .hero.hdn{background:linear-gradient(180deg,#242426 0%,#1C1C1E 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px var(--d-hi)}
-/* rest and paused: a calm neutral card with a faint red cast */
-.tdy .hrest{cursor:default;background:linear-gradient(180deg,#232224 0%,#1B1A1C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px var(--d-hi)}
-.tdy .hrest .hcoach{margin-top:8px}
-/* a second session: compact and neutral */
-.tdy .hero + .hero{margin-top:8px}
-.tdy .hero2{background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi);border-radius:14px;padding:16px}
-.tdy .hero2 h3{font-size:1.375rem;line-height:1.75rem;letter-spacing:-.5px}
-.tdy .hero2 .hlab{font-size:0.8125rem;line-height:1.125rem;color:var(--d-t2);margin-bottom:4px}
-.tdy .hero2 .hs{margin-top:12px;padding:12px 0}
-.tdy .hero2 .hs b{font-size:1.0625rem}
-.tdy .hero2 .hgo{margin-top:12px}
-/* weather row under the hero */
-.tdy .dwx .wxs{width:100%;min-height:56px;margin:0;padding:10px 16px;display:flex;align-items:center;gap:12px;background:none;border:0;border-radius:0;box-shadow:none;color:var(--ink);text-align:left;cursor:pointer;transition:opacity .15s}
-.tdy .dwx .wxs:active{opacity:.6}
-.tdy .dwx .wxs > .ic{width:28px;height:28px;padding:6px;border-radius:7px;background:var(--d-surf2);color:var(--d-t2);flex:none;box-sizing:border-box}
-.tdy .dwx .wxs-t{font-size:1.375rem;font-weight:600;letter-spacing:-.5px}
-.tdy .dwx .wxs-c{flex:1;min-width:0;display:grid}
-.tdy .dwx .wxs-c b{font-weight:400;font-size:0.9375rem;line-height:1.25rem}
-.tdy .dwx .wxs-c span{font-size:0.8125rem;line-height:1.125rem;color:var(--d-t2)}
-.tdy .dwx .wxs > i{font-style:normal;color:#5C5C62;font-size:1.375rem;line-height:1}
-/* readiness */
-.tdy .rcard{overflow:hidden}
-.tdy .rtop{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
-.tdy .rtxt{flex:1 1 11rem;min-width:0}   /* Dec 15 (ship gate): with wrap on, the sentence must sit beside the ring and shrink, not drop under it; it wraps only below 176px (very large text) */
-.tdy .rscore{position:relative;width:64px;height:64px;flex:none}
-.tdy .rring{width:64px;height:64px;transform:rotate(-90deg)}
-.tdy .rring .rr-bg{fill:none;stroke:#2A2A2D;stroke-width:6}
-.tdy .rring .rr-fg{fill:none;stroke:#F2F2F2;stroke-width:6}
-.tdy .rscore b{position:absolute;inset:0;display:grid;place-items:center;font-size:1.5rem;font-weight:700;letter-spacing:-.6px;color:var(--ink)}
-.tdy .rtxt strong{display:block;font-size:1.25rem;line-height:1.5rem;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
-.tdy .rtxt p{margin:2px 0 0;font-size:0.9375rem;line-height:1.3125rem;color:var(--d-t2);text-wrap:balance}
-.tdy .dthree{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.25rem),1fr));row-gap:12px;padding:0 16px 16px}
-.tdy .dstat{padding-left:14px;position:relative}
-.tdy .dstat:first-child{padding-left:0}
-.tdy button.dstat{background:none;border:0;margin:0;padding-top:0;padding-bottom:0;padding-right:0;min-height:44px;text-align:left;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:8px}
-.tdy button.dstat:active{opacity:.6}
-.tdy button.dstat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.tdy .dstat + .dstat:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:.5px;background:var(--d-sep)}
-.tdy .dstat .v,.tdy .dstat .l{display:block}
-.tdy .dstat .v{font-size:1.25rem;line-height:1.5rem;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
-.tdy .dstat .v small{font-size:0.8125rem;font-weight:500;color:var(--d-t2);letter-spacing:0}
-.tdy .dstat .up{display:inline-block;vertical-align:1px;margin-left:3px;color:var(--d-t2)}
-.tdy .dstat .l{font-size:0.8125rem;line-height:1rem;color:var(--d-t2);margin-top:2px}
-.tdy .rnote summary{list-style:none;color:var(--ink);font-weight:500}
-.tdy .rnote summary::-webkit-details-marker{display:none}
-.tdy .rnote summary .ic{width:16px;height:16px;color:var(--d-t2);flex:none}
-.tdy .rnote p{margin:0;padding:0 16px 14px;font-size:0.875rem;line-height:1.25rem;color:var(--d-t2)}
-.tdy .rfeel .dgrow{font-weight:500}
-/* Dec 11: the coach line on the readiness card stays one line until tapped open (a long headline wrapped to 3 lines and made the card 308px+ in the nightly check); opening it shows the whole line */
-.tdy .rnote:not([open]) summary .dgrow{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* fuel */
-.tdy .dbig{font-size:2.125rem;line-height:2.375rem;font-weight:700;letter-spacing:-1px}
-.tdy .dbig small{font-size:0.9375rem;font-weight:500;color:var(--d-t2);letter-spacing:-.2px;margin-left:4px}
-.tdy .dfuel{cursor:pointer;display:block;transition:opacity .15s}
-.tdy .dfuel:active{opacity:.7}
-.tdy .dfuel .dsub{margin-top:6px}
-.tdy .dbar4{height:4px;border-radius:2px;background:var(--d-surf2);margin-top:12px;overflow:hidden}
-.tdy .dbar4 i{display:block;height:100%;background:var(--d-red);border-radius:2px;transform-origin:left}
-/* weigh-in */
-.tdy .dw{padding:12px 16px}
-.tdy .dw .wform{display:flex;gap:8px;align-items:center}
-.tdy .dw .wform input{flex:1;min-width:0;height:44px;border-radius:10px;background:var(--d-surf2);border:0;padding:0 12px;font-size:max(16px,1rem);color:var(--ink);outline-offset:2px}
-.tdy .dw .wform span{color:var(--d-t2);flex:none}
-.tdy .dw .wform .btn{flex:none;width:76px;height:48px;min-height:48px;padding:0;border-radius:10px;border:0;background:var(--d-red);color:#fff;font-weight:600}
-.tdy .dw .err{margin:8px 0 0}
-/* this week */
-.tdy .dtiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.tdy .dtile{min-width:0;padding:16px;position:relative;cursor:pointer;transition:opacity .15s}
-.tdy .dtile:active{opacity:.6}
-.tdy .dtile + .dtile:before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:.5px;background:var(--d-sep)}
-.tdy .dtile .l{font-size:0.8125rem;line-height:1rem;color:var(--d-t2)}
-.tdy .dtile .v{font-size:1.25rem;line-height:1.625rem;font-weight:600;letter-spacing:-.4px;margin-top:6px}
-.tdy .dtile .v small{font-size:0.8125rem;color:var(--d-t2);font-weight:500;letter-spacing:0}
-.tdy .dtile .n{font-size:0.8125rem;line-height:1rem;color:var(--d-t2);margin-top:2px;overflow-wrap:anywhere}
-/* the asks and cards that already existed, set in the same language */
-.tdy .ds > .card .card-h .lbl{font-size:0.9375rem;font-weight:600;color:var(--ink)}
-.tdy .ds > .card .card-h .ic{display:none}
-.tdy .ds > .card .sub,.tdy .ds > .card p{color:var(--d-t2)}
-.tdy .ds > .card .btn{min-height:44px;border-radius:10px;background:var(--d-surf2);color:var(--ink);border:0;font-weight:600}
-.tdy .ds > .card .btn.primary{background:var(--d-red);color:#fff}
-.tdy .ds > .card .linkbtn{color:var(--d-t2);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
-.tdy .ds > .card .cio button.on{background:var(--d-red)}
-.tdy .ds > .card .cio button{min-height:44px;min-width:0}
-.tdy .ds > .card.ci{min-width:0;overflow:hidden}.tdy .ds > .card .ciq{grid-template-columns:minmax(0,1fr);gap:4px}.tdy .ds > .card .ci-top{flex-wrap:wrap}.tdy .ds > .card .cio{min-width:0}
-.tdy .hero2 .hcheck{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);color:#fff}
-.tdy .ds > .card.srcq{padding:0;gap:0}
-.tdy .feelq{margin:0;padding:16px 16px 8px;font-size:1.25rem;line-height:1.5rem;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
-.tdy .srcq .chips{display:flex;flex-direction:column;gap:0}
-.tdy .srcq .chips button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:12px 16px;background:none;border:0;border-radius:0;color:var(--ink);font-size:0.9375rem;text-align:left;position:relative;cursor:pointer;transition:opacity .15s}
-.tdy .srcq .chips button:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
-.tdy .srcq .chips button:after{content:"";width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #55555B;flex:none}
-.tdy .srcq .chips button:active{opacity:.6}
-.tdy .srcq > .linkbtn{justify-content:center;width:100%;min-height:44px;color:var(--d-t2);font-weight:500;position:relative;border-top:.5px solid var(--d-sep)}
-.tdy .ds > .card .fw-t b{color:var(--ink)}
-.tdy .ds > .card .fw-t span{color:var(--d-t2)}
-.tdy .ds > .card .row{display:flex;gap:8px;flex-wrap:wrap}
-/* motion: readiness ring and the countdown line fill once on first load (html.mo-done lands ~2.6 s after load); off with reduced motion */
-@media (prefers-reduced-motion:no-preference){
-  @keyframes d-ring{from{stroke-dasharray:0 200}}
-  @keyframes d-line{from{transform:scaleX(0)}}
-  html:not(.mo-done) .tdy .dfill{animation:d-ring .5s .1s ease-out backwards}
-  html:not(.mo-done) .tdy .dbar i{animation:d-line .5s .1s ease-out backwards}
-}
+/* section helpers kept minimal; legacy .hero/.rcard/.dtiles rules replaced by .tdy-* above */
 /* Bars (Dec 8, Matthew picked "Glass, red lens": "make the coaches bar smaller than the tab bar ... make sure its all as smooth
    as it can and works for light and dark mode"). The tab bar floats as a frosted glass pill; a red lens sits behind the open tab
    and slides to the next one (.tb-lens, tabLens()). Today wears the Mileset mark. The coach bar is a shorter, narrower glass pill
@@ -1800,14 +1692,12 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 @media (min-width:1024px){.tabbar,body:has(.tdy) .tabbar{max-width:480px;bottom:16px}
   .askbar{max-width:400px;bottom:92px}
   .wrap{padding-bottom:124px}}   /* screens without the coach bar still end clear of the floating tab bar (Dec 6) */
-/* desktop: two columns */
+/* desktop: centered readable column matching mobile top-to-bottom flow */
 @media (min-width:1024px){
-  .wrap:has(.tdy){max-width:1040px}
-  .tdy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start;padding-top:8px}
-  .tdy > .dhead{grid-column:1 / -1}.tdy > .dhead .dcd{max-width:calc(50% - 12px)}
-  .tdy .dhead{padding-top:16px}
+  .wrap:has(.tdy){max-width:640px}
+  .tdy{padding-top:12px}
 }
-@media (prefers-reduced-motion:reduce){.tdy .dr,.tdy .dqt,.tdy .dtile,.tdy .dcd,.tdy .hbtn,.tdy .dfuel,.tabbar button,.askbar{transition:none}}
+@media (prefers-reduced-motion:reduce){.tabbar button,.askbar{transition:none}}
 /*ALLCSS*/
 /* ===== whole-app inset-grouped look (shared with Today) ===== */
 :root{--bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--line:rgba(255,255,255,.09);--muted:#8E8E93;--accent:#BE383E;--accent-2:#E8545A;--accent-soft:#2A1213;
@@ -2130,8 +2020,7 @@ body .toast.up,body.has-ask .toast.up{top:calc(12px + env(safe-area-inset-top,0p
 .actc h3:before{content:none}
 /* effort bar, softer on the red hero */
 /* each block takes its step's zone (E z1, L z2, M/H z3, T/G z4, I z5); warm-up, cool-down and recoveries sit lower and quieter */
-.tdy .eb i.z1{background:var(--z1)}.tdy .eb i.z2{background:var(--z2)}.tdy .eb i.z3{background:var(--z3)}.tdy .eb i.z4{background:var(--z4)}.tdy .eb i.z5{background:var(--z5)}
-.tdy .eb i.wc,.tdy .eb i.rec{opacity:.5}
+.tdy .eb i.z1,.tdy .eb i.z2,.tdy .eb i.wc,.tdy .eb i.rec{background:var(--tdy-bar-ez);opacity:1}.tdy .eb i.z3,.tdy .eb i.z4,.tdy .eb i.z5{background:var(--tdy-red);opacity:1}
 /* readiness ring */
 .rr-fg.l0{stroke:var(--st-good)!important}.rr-fg.l1{stroke:var(--st-warn)!important}.rr-fg.l2{stroke:var(--st-bad)!important}
 
@@ -2163,8 +2052,8 @@ body .toast.up,body.has-ask .toast.up{top:calc(12px + env(safe-area-inset-top,0p
 body,button,input,textarea,select{font-family:var(--f-body)}
 body :not(#_){font-family:var(--f-body)}
 .brand .word{font-family:var(--f-brand)!important;font-weight:800;letter-spacing:.14em}
-.sec-t,.prog-h h2,.scrbar h1,.tdy .dhead h1 .ttl,.tdy .hero h3,.hub-hero h3,.sess-t,.adet-h h1,.tdy .rtxt strong,.verdict b{font-weight:600;letter-spacing:-.04em}
-.tdy .hero h3 span,.sess-t span{font-weight:400}
+.sec-t,.prog-h h2,.scrbar h1,.hub-hero h3,.sess-t,.adet-h h1,.verdict b{font-weight:600;letter-spacing:-.04em}
+.sess-t span{font-weight:400}
 .tdy .dbig,.tdy .hs b,.tdy .dstat .v,.tdy .dtile .v:not(.plain),.tdy .qring b,.tdy .rscore b,.pv,.wsum b,.rnum,.stats b,.ast b,.tdy .dthree b,.tdy .dgrow,.tdy .dsub,.sess .steps em,.tdy .dcd b{font-family:var(--f-num)!important;font-weight:500;letter-spacing:-.02em}
 .tdy .dbig small,.tdy .hs b small,.tdy .dstat .v small,.tdy .dtile .v small,.pv small,.wsum b small{font-family:var(--f-body)!important;font-weight:400;color:var(--d-t2);letter-spacing:0;margin-left:3px}
 .tdy .dsub,.tdy .dgrow{font-family:var(--f-body)!important;font-weight:400}
@@ -2242,13 +2131,8 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .pfav:active > span{transform:scale(.92)}
 .pfav:focus-visible{outline:2px solid var(--accent);outline-offset:0}
 .tdy .dhead.pfc .dtxt{flex:1 1 0}
-.tdy .dhead.pfc .pf-ttl{align-self:flex-start;margin:12px -6px 0 0}
+.tdy .dhead.pfc .pf-ttl{align-self:center;margin:0}
 .tdy .dhead.pfc .pf-ttl > span{width:40px;height:40px;font-size:0.9375rem}
-.tdy .dhead.pfc .dquick{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:2px 0 0;align-self:auto}
-.tdy .dhead.pfc .dqt{width:auto;min-width:0;min-height:56px;flex-direction:row;justify-content:center;gap:10px;padding:10px 12px;border-radius:14px}
-.tdy .dhead.pfc .dqt .lab{font-size:0.9375rem;line-height:1.25rem;min-width:0;white-space:nowrap;text-align:left}
-@media (max-width:360px){.tdy .dhead.pfc .dquick{gap:8px}.tdy .dhead.pfc .dqt{gap:6px;padding:10px 8px}.tdy .dhead.pfc .dqt .lab{font-size:0.875rem}.tdy .dhead.pfc .qring,.tdy .dhead.pfc .qcirc{width:28px;height:28px}}
-@media (min-width:1024px){.tdy .dhead.pfc .dquick{padding-right:calc(50% + 12px)}}   /* its own row, under the countdown in the left half */
 .sheet.pfs{background:var(--bg);border:0;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px));gap:0;max-height:calc(100dvh - 10px - env(safe-area-inset-top,0px));
   font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:1.0625rem;line-height:1.375rem;letter-spacing:-.01em;color:var(--ink);-webkit-font-smoothing:antialiased}
 .sheet.pfs::before{margin:6px 0 0;width:36px;height:5px;border-radius:3px}
@@ -2363,7 +2247,7 @@ button.cam{border:0}
 /*ENDALLCSS*/
 /* Type (Dec 5): titles and big figures (20px and up) use the condensed cut, like a race bib; body text stays at normal width.
    Instrument Sans for words, Archivo (the MILESET wordmark's face) for figures. The font shorthand resets width, so it is set here. */
-.actc h3,.adet-h .arrow,.adet-h h1,.agrid b,.apls h2,.arrow,.ast b,.astats .agrid > div:nth-child(-n+3) b,.avatar,.building .sec-t,.card .figs b,.card.rtoday .verdict b,.ci-row > b,.code,.day-b .sess-t,.day-b .stats b,.deep i,.faq summary::after,.figs b,.hello h1,.hero-h .d,.hub-hero .hs b,.hub-hero h3,.invbig,.keepmi label b,.left .big b,.me-card .avatar,.me-card > i,.mvo > i,.mvs h2,.mywc i,.nask h2,.pc .figs b,.pc .pv,.pl-big,.pl-now h2,.preds b,.prog-h h1,.prog-h h2,.ptitle .arrow,.rc-h,.rc-n b,.rc-nums b,.ready > b,.rnum,.rscore b,.scard>i,.scrbar .iconbtn,.scrbar h1,.sec-t,.sess-t,.setup .sec-t,.setup > .sec-t,.sheet .sec-t,.sheet.rings .rgv b,.shs h2,.srow > i,.stats b,.tc-v,.tc.hero .tc-v,.tdy .dbig,.tdy .dhead .ttl,.tdy .dstat .v,.tdy .dtile .v,.tdy .dwx .wxs > i,.tdy .dwx .wxs-t,.tdy .feelq,.tdy .hero h3,.tdy .hero2 h3,.tdy .hs b,.tdy .rscore b,.tdy .rtxt strong,.tile b,.tl b,.tl b .tl-add,.view > .sec-t,.welcome h1,.wkstats b,.wm-now b,.wrow > b,.wsum b,.wx-t,.wxs-t{font-stretch:78%;letter-spacing:-.01em}
+.actc h3,.adet-h .arrow,.adet-h h1,.agrid b,.apls h2,.arrow,.ast b,.astats .agrid > div:nth-child(-n+3) b,.avatar,.building .sec-t,.card .figs b,.card.rtoday .verdict b,.ci-row > b,.code,.day-b .sess-t,.day-b .stats b,.deep i,.faq summary::after,.figs b,.hello h1,.hero-h .d,.hub-hero .hs b,.hub-hero h3,.invbig,.keepmi label b,.left .big b,.me-card .avatar,.me-card > i,.mvo > i,.mvs h2,.mywc i,.nask h2,.pc .figs b,.pc .pv,.pl-big,.pl-now h2,.preds b,.prog-h h1,.prog-h h2,.ptitle .arrow,.rc-h,.rc-n b,.rc-nums b,.ready > b,.rnum,.rscore b,.scard>i,.scrbar .iconbtn,.scrbar h1,.sec-t,.sess-t,.setup .sec-t,.setup > .sec-t,.sheet .sec-t,.sheet.rings .rgv b,.shs h2,.srow > i,.stats b,.tc-v,.tc.hero .tc-v,.tdy .dbig,.tdy .dstat .v,.tdy .dtile .v,.tdy .dwx .wxs > i,.tdy .dwx .wxs-t,.tdy .feelq,.tdy .hero h3,.tdy .hero2 h3,.tdy .hs b,.tdy .rscore b,.tdy .rtxt strong,.tile b,.tl b,.tl b .tl-add,.view > .sec-t,.welcome h1,.wkstats b,.wm-now b,.wrow > b,.wsum b,.wx-t,.wxs-t{font-stretch:78%;letter-spacing:-.01em}
 /* units and labels inside a big figure ("cal left", "mi", "/mi") stay at normal width */
 :is(small,sub,sup,.u,.unit){font-stretch:100%;letter-spacing:0}
 /* After-workout sheet (Dec 5): result first, one question, details folded away. Selected states are white, not red:
@@ -2638,8 +2522,7 @@ html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;p
 html[data-theme="light"] .tc.hero{background:none}
 /* tinted light (Matthew, Dec 6, T2): a pink-grey page with white cards and maroon-grey section labels. Cards stand out by their fill, as in Dark
    (Dec 7, after #324: no outline boxes); their inset edge is as faint as Dark's 5% hairline, not a drawn line */
-html[data-theme="light"],html[data-theme="light"] .tdy{--bg:#F0E4E4;--d-surf:#FFFFFF;--surface:#FFFFFF;--d-hi:rgba(128,0,0,.05);--d-sep:#E6D3D3;--line:#E6D3D3;--d-t2:#5F5659;--muted:#5F5659;--accent-2:#AE242A;--z1:#516686;--z2:#6B5899;--z3:#855500;--z4:#995031;--z5:#A33A2E;--st-good:#336B43;--st-ok:#695E44;--st-warn:#855500;--st-bad:#A8382B;--st-good-m:#336B43;--st-ok-m:#695E44;--st-warn-m:#855500;--st-bad-m:#A8382B}
-html[data-theme="light"] .tdy .hero h3 span{color:rgba(0,0,0,.62)}
+html[data-theme="light"],html[data-theme="light"] .tdy{--bg:#F0E4E4;--surface:#FFFFFF;--line:#E6D3D3;--muted:#5F5659;--accent-2:#AE242A;--z1:#516686;--z2:#6B5899;--z3:#855500;--z4:#995031;--z5:#A33A2E;--st-good:#336B43;--st-ok:#695E44;--st-warn:#855500;--st-bad:#A8382B;--st-good-m:#336B43;--st-ok-m:#695E44;--st-warn-m:#855500;--st-bad-m:#A8382B}
 html[data-theme="light"] body{background:#F0E4E4}
 html[data-theme="light"] :is(.gh,.dh,.ph,.pgh){color:#874349;font-weight:600}
 html[data-theme="light"] .scards > .scard{border:0;border-radius:0}
@@ -2669,6 +2552,12 @@ html[data-theme="light"] .card :is(input:not([type=range]):not([type=checkbox]):
 html[data-theme="light"] #app .zr .zp{background:var(--surface)}
 html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
 html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
+/* Today v6 locked light palette (placed last in #lightfix so page background and card fills win cleanly) */
+html[data-theme="light"]:has(.tdy) body{background:#F6F2EB}
+html[data-theme="light"]:has(.tdy) .wrap > .top{background:color-mix(in srgb,#F6F2EB 90%,transparent)}
+html[data-theme="light"] .tdy{--tdy-bg:#F6F2EB;--tdy-card:#FFFFFF;--tdy-fill:#EFEAE2;--tdy-track:#E6E0D6;--tdy-ink:#090A0D;--tdy-lbl:#5E5952;--tdy-hint:#8F897F;--tdy-red:#FF4D5E;--tdy-good:#1E9E47;--tdy-warn:#A87C00;--tdy-bad:#D9481A;--tdy-hero0:#FFE1E5;--tdy-hero1:#FFFFFF;--tdy-sep:rgba(9,10,13,.08);--tdy-bar-ez:rgba(94,89,82,.26);--bg:#F6F2EB;--d-surf:#FFFFFF;--d-surf2:#EFEAE2;--d-sep:rgba(9,10,13,.08);--d-hi:rgba(9,10,13,.06);--d-t2:#5E5952;--d-red:#FF4D5E;--d-red2:#E03E4E;--d-tint:#FF4D5E;--ink:#090A0D}
+html[data-theme="light"] .tdy :focus-visible{outline-color:#090A0D}
+html[data-theme="light"] .tdy .tdy-pill.pri,html[data-theme="light"] .tdy .dhead.pfc .pf-ttl > span{background:#FF4D5E;color:#fff}
 /* the sliding 7-day row (Dec 8) */
 .strip-vp{margin-inline:-8px;overflow:hidden}.strip-vp .strip{margin-inline:0;flex:0 0 100%}.strip-track{display:flex;will-change:transform}
 /* month calendar (Dec 10, 2026): the Plan header's calendar button, the month screen and its sheets */
@@ -3757,7 +3646,7 @@ function checkinCard(){
     CIQ.map(([k, label, opts]) => '<div class="ciq"><span>' + label + '</span><div class="cio" role="group" aria-label="' + label + '">' +
       opts.map(([v, l]) => '<button type="button" class="' + (d[k] === v ? 'on' : '') + '" data-act="ciset" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (d[k] === v) + '">' + l + '</button>').join("") + '</div></div>').join("") +
     (d.err ? '<p class="err" role="alert">' + esc(d.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="cisave"' + (d.busy ? ' disabled aria-busy="true"' : '') + '>' + (d.busy ? 'Saving…' : 'Save') + '</button>' +
-    (!c && watchLinked() ? '<button class="linkbtn" type="button" data-act="ciclose" style="justify-self:center;margin-top:4px">Not now · back to my watch numbers</button>' : '') + '</section>';
+    (!c && (watchLinked() || ciForce) ? '<button class="linkbtn" type="button" data-act="ciclose" style="justify-self:center;margin-top:4px">' + (watchLinked() ? 'Not now · back to my watch numbers' : 'Cancel') + '</button>' : '') + '</section>';
 }
 
 /* ---------- weigh-in ---------- */
@@ -5501,6 +5390,7 @@ function renderFood(){
   }
   const card = (scrTo, title, sub, icon) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
   const ahead = card("meals", "Meal prep", mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list", "The shopping list for your meal prep", "check") +
+    card("weight", "Weigh-in", weights[TODAY] ? uW(weights[TODAY]) + " today" : "Log your weight and 7-day trend", "scale") +
     (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "bolt") : "");
   return '<div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
     '<section class="fd-s"><h3 class="gh"><span>Last 7 days</span></h3>' + strip + '</section>' +
@@ -6098,6 +5988,7 @@ const IC = {
   bike:'<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
   wave:'<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  cloud:'<path d="M17.5 19H9a5 5 0 1 1 .9-9.9 6 6 0 0 1 11.4 2.5A4 4 0 0 1 17.5 19Z"/>',
   pin:'<path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
   spark:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>',   // was a sparkle (the stock AI symbol); Nov 18 it's a speech bubble
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/>',
@@ -6642,144 +6533,258 @@ function sourceCard(){
     SRC_Q.map(([k, l]) => '<button type="button" data-act="srcpick" data-v="' + k + '">' + l + '</button>').join("") +
     '</div><button class="linkbtn" type="button" data-act="srcpick" data-v="skip">Skip</button></section>';
 }
-function readySrcName(){
-  const keys = Object.keys(dev || {}).sort(), d = dev && (dev[TODAY] || dev[keys[keys.length - 1]]), s = d && d.source;
-  return s === "garmin" ? "Garmin" : DEV_NAME[s] || (s === "sample" ? "Sample" : s === "apple" || s === "health" ? "Apple Health" : garmin.connected ? "Garmin" : "");
+/* Today v6 (Dec 21 redesign): header, weather line, 3-ring card, session hero, Fuel ahead, 2x2 tiles, coach chips. */
+const fmtClock12 = hmStr => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hmStr || "")); if (!m) return "";
+  const h = +m[1], mn = m[2], ap = h < 12 ? "AM" : "PM", h12 = h % 12 || 12;
+  return mn === "00" ? h12 + " " + ap : h12 + ":" + mn + " " + ap;
+};
+const shiftClock = (hmStr, deltaMin) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hmStr || "07:00")); if (!m) return "";
+  let tot = (+m[1] * 60 + +m[2] + deltaMin) % 1440; if (tot < 0) tot += 1440;
+  return fmtClock12(String(Math.floor(tot / 60)).padStart(2, "0") + ":" + String(tot % 60).padStart(2, "0"));
+};
+function tdyRingSvg(pct, color){
+  const p = Math.max(0, Math.min(100, pct || 0));
+  return '<svg width="70" height="70" viewBox="0 0 70 70" aria-hidden="true">' +
+    '<circle cx="35" cy="35" r="31.5" fill="none" stroke="var(--tdy-track)" stroke-width="7"/>' +
+    (p > 0 ? '<circle cx="35" cy="35" r="31.5" fill="none" stroke="' + color + '" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="' + p.toFixed(1) + ' 100" transform="rotate(-90 35 35)"/>' : '') +
+    '</svg>';
 }
-/* Today's rings (Dec 5, Matthew picked style 1, "Monochrome stack", for the corner tile: "I like the design 1 but you can add
-   slight color throughout the app so it can signify if it's good or not"). Three stacked rings: readiness score / 100
-   (outer), last night's sleep / the 7.5 h sleep goal (middle), calories eaten / today's target (inner). Grey rings, each arc washed ~30%
-   toward its status colour, and a small dot in the full readiness colour. Real numbers only: a missing one is "–". */
-const SLEEP_NEED = SLEEP_GOAL;   // the app's sleep goal (7.5 h, as on Recovery)
-function ringsData(){
-  const c = checkins[TODAY], sig = sigOn(TODAY), r = readiness(c, sig), norm = sleepNormal();
-  const wh = sig && sig.sleep_h > 0 ? sig.sleep_h : 0, h = wh || (c && c.sleep_h > 0 ? c.sleep_h : 0);   // no watch night: the check-in's hours
-  const sl = h ? {h, ...sleepSt(h, norm), ci: !wh, dir: wh && norm && Math.abs(h - norm) / norm >= .05 ? (h > norm ? 1 : -1) : 0} : null;
-  let fu = null;
-  try { const day = plan && dayOf(TODAY); if (day){ const f = fuelFor(plan.profile, day, TODAY), e = eaten(TODAY); if (f && f.cal > 0) fu = {eat: e.cal || 0, tgt: f.cal, ...fuelSt(e.cal || 0, f.cal)}; } } catch(e){}
-  return {r, rs: rdySt(r), sl, fu, linked: watchLinked()};
+function tdyTypeTag(s){
+  if (!s) return "";
+  if (s.type === "workout"){
+    const t = String(s.title || ""), sts = (s.steps || []).map(x => x[2]);
+    if (/interval|\b×\b|\dx\d/i.test(t) || sts.includes("I") || sts.includes("R")) return "INTERVALS";
+    if (/tempo|threshold|cruise/i.test(t) || sts.includes("T")) return "THRESHOLD";
+    return "WORKOUT";
+  }
+  return (typeLab(s) || TYPE[s.type] || "WORKOUT").toUpperCase();
 }
-let ringT0 = null;   // the rings fill once per page load; a re-render mid-fill carries on from where it was
-const RING_G = ["#F2F2F2", "#A8A8AE", "#5E5E66"];
-function ringsDial(S, d, anim){
-  const k = S / 44, o = S / 2, hl = Math.max(1, .75 * k), sw = 3 * k, step = 6 * k, r0 = o - 2 * k, rs = [r0, r0 - step, r0 - 2 * step];
-  const cl = f => Math.max(0, Math.min(.985, f || 0));
-  const fs = [d.r ? d.r.score / 100 : 0, d.sl ? d.sl.h / SLEEP_NEED : 0, d.fu ? d.fu.eat / d.fu.tgt : 0], st = [d.rs, d.sl && d.sl.k, d.fu && d.fu.k];
-  const P = (r, a) => { const t = (a - 90) * Math.PI / 180; return [(o + r * Math.cos(t)).toFixed(2), (o + r * Math.sin(t)).toFixed(2)]; };
-  let g = rs.map(r => '<circle cx="' + o + '" cy="' + o + '" r="' + r.toFixed(2) + '" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="' + hl.toFixed(2) + '"/>').join("");
-  rs.forEach((r, i) => { const f = cl(fs[i]); if (!f) return;
-    g += '<circle class="ga" style="--i:' + i + ';--rb:' + RING_G[i] + ';--rs:' + (st[i] ? ST_C[st[i]] : RING_G[i]) + '" cx="' + o + '" cy="' + o + '" r="' + r.toFixed(2) + '" fill="none" stroke="' + RING_G[i] + '" stroke-width="' + sw.toFixed(2) + '" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (f * 100).toFixed(2) + ' 100" transform="rotate(-90 ' + o + ' ' + o + ')"/>'; });
-  if (d.r && d.rs){ const dr = 1.15 * k, a = 360 * cl(fs[0]) + (sw / 2 + 1.5 * k + dr) / r0 * 180 / Math.PI, pp = P(r0, a);   // the status dot, just past the readiness arc's end, on its track
-    g += '<circle class="gd" cx="' + pp[0] + '" cy="' + pp[1] + '" r="' + dr.toFixed(2) + '" fill="' + ST_C[d.rs] + '"/>'; }
-  return '<svg class="rgd' + (anim ? ' anim' : '') + '" width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '" aria-hidden="true"' + (anim ? ' style="--t:' + anim + 'ms"' : '') + '>' + g + '</svg>';
+function tdyHeroTitle(s){
+  let t = uX(s.title || "");
+  if (s.mi > 0) t = t.replace(/\s*·\s*\d+(?:\.\d+)?\s*(?:mi|km)$/i, "");
+  return esc(t);
 }
-const RDY_SHORT = ["Ready", "Easy day", "Recover"];
-function ringsTile(){
-  const d = ringsData(), now = performance.now(); if (ringT0 == null) ringT0 = now;
-  const el = now - ringT0, anim = el < 800 ? -Math.round(el) || -0.001 : 0;   // negative delay: a re-render joins the fill where it was
-  const say = (d.r ? 'Readiness ' + d.r.score + ', ' + d.r.word + '. ' : '') + (d.sl ? 'Sleep ' + (Math.round(d.sl.h * 10) / 10) + ' hours. ' : '') + (d.fu ? 'Fuel ' + Math.round(d.fu.eat / d.fu.tgt * 100) + ' percent. ' : '');
-  if (!d.r && !d.linked && mode !== "sample")
-    return '<button class="dqt drings" type="button" data-act="go" data-scr="set-watch" aria-label="' + esc(say) + 'Connect a watch for readiness">' + ringsDial(44, d, anim) + '<span class="lab rgl">' + ic("watch") + '<span class="ink">Connect</span></span></button>';
-  const lab = d.r ? '<span class="lab rgl">' + (RDY_SHORT[d.r.level] || "Ready") + ' <b>' + d.r.score + '</b></span>' : '<span class="lab rgl">Waiting</span>';
-  return '<button class="dqt drings" type="button" data-act="ringsopen" aria-haspopup="dialog" aria-label="' + esc(say || 'Readiness, waiting for your watch. ') + 'Show today\'s rings">' + ringsDial(44, d, anim) + lab + '</button>';
+function tdyWeekShare(w){
+  if (!w || !Array.isArray(w.days)) return 0;
+  let planMin = 0, doneMin = 0;
+  w.days.forEach(d => {
+    const dm = dayMatches(d.date), used = new Set();
+    d.sessions.forEach((s, idx) => {
+      const m = HP.sessionMinutes(plan, s) || 30, dn = sessDone(d.date, idx, dm);
+      if (dm[idx]) used.add(dm[idx].id);
+      if (!s.skipped && !d.paused) planMin += m;
+      if (dn) doneMin += dm[idx] && dm[idx].minutes > 0 ? dm[idx].minutes : m;
+    });
+    actsOn(d.date).forEach(a => { if (!used.has(a.id) && a.minutes > 0) doneMin += a.minutes; });
+  });
+  return planMin > 0 ? Math.min(100, Math.round(doneMin / planMin * 100)) : 0;
 }
-function openRings(){
-  closeMenu();
-  const d = ringsData(), n1 = x => Math.round(x * 10) / 10;
-  const row = (i, lab, k, word, val, unit, extra) => '<div class="rgr"><i class="rgdot" style="background:' + RING_G[i] + '"></i><span class="rgt"><span class="l">' + lab + '</span><span class="s' + (k ? ' st-' + k : '') + '">' + word + '</span></span><span class="rgv"><b>' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b>' + (extra || '') + '</span></div>';
-  const go = (i, lab, word, act, scr) => '<button class="rgr rgo" type="button" data-act="' + act + '"' + (scr ? ' data-scr="' + scr + '"' : '') + '><i class="rgdot" style="background:' + RING_G[i] + '"></i><span class="rgt"><span class="l">' + lab + '</span><span class="s ink">' + word + '</span></span><span class="rgv"><b>–</b>' + D_CHEV + '</span></button>';
-  const arw = dir => dir ? '<svg class="rgar" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-label="' + (dir > 0 ? 'more than your normal' : 'less than your normal') + '" role="img">' + (dir > 0 ? '<path d="M6 10V2.5M2.8 5.5 6 2.3l3.2 3.2"/>' : '<path d="M6 2v7.5M2.8 6.5 6 9.7l3.2-3.2"/>') + '</svg>' : '';
-  const fuLeft = d.fu ? d.fu.tgt - d.fu.eat : 0;
-  const rows = (d.r ? row(0, "Readiness", d.rs, esc(d.r.word), d.r.score) : !d.linked && mode !== "sample" ? go(0, "Readiness", "Connect a watch", "ringsgo", "set-watch") : row(0, "Readiness", "", "Waiting for your watch", "–")) +
-    (d.sl ? row(1, "Sleep", d.sl.k, d.sl.ci ? d.sl.w + ' · check-in' : d.sl.w, n1(d.sl.h), "h", arw(d.sl.dir)) : !watchFeeding() && mode === "account" ? go(1, "Sleep", "Add it in a check-in", "ringsci") : row(1, "Sleep", "", "No sleep data yet", "–")) +
-    (d.fu ? row(2, "Fuel", d.fu.k, d.fu.w + '<span class="sr"> · ' + comma(Math.abs(fuLeft)) + (fuLeft < 0 ? ' calories over' : ' calories left') + '</span>', Math.round(d.fu.eat / d.fu.tgt * 100), "%") : row(2, "Fuel", "", "No target today", "–"));
-  const more = document.getElementById("d-ready") ? '<button class="dr rgmore" type="button" data-act="ringsjump"><span class="dgrow">Readiness details</span>' + D_CHEV + '</button>' : '';
-  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet rings" role="dialog" aria-modal="true" aria-labelledby="rg-h"><div class="rghd"><h2 id="rg-h">Today\'s rings</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
-    '<div class="rgb">' + ringsDial(112, d, 0) + '<div class="rglg">' + rows + '</div></div>' + more + '</div>';
-  document.body.appendChild(b); const sh = b.querySelector(".sheet"); sh.tabIndex = -1; sh.focus({preventScroll: true});
+function tdyWxLine(){
+  const L = wxLoc(); if (!L) return "";
+  if (wxState === "idle") setTimeout(() => loadWeather(), 0);
+  if (wxState === "ok" && wx && wx.now){
+    const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00";
+    const b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1));
+    const span = (a, z) => (a < 12) === (z < 12) ? (a % 12 || 12) + "–" + hr12(z) : hr12(a) + "–" + hr12(z);
+    const cloudy = /cloud|overcast|fog|rain|drizzle|snow|storm|shower/i.test(n.cond || "");
+    const win = b ? " · best " + runWord() + " window " + (b.day === TODAY ? "" : "tomorrow ") + span(b.h0, b.h0 + 3) : "";
+    const txt = uTn(n.temp_f) + "° " + String(n.cond || "").toLowerCase();
+    return '<button class="tdy-wx" type="button" data-act="go" data-scr="weather" aria-label="' + esc(txt + win) + '">' +
+      ic(cloudy ? "cloud" : "sun") + '<span class="tdy-wx-main">' + esc(txt) + '</span>' +
+      (win ? '<span class="tdy-wx-sub">' + esc(win) + '</span>' : '') + '</button>';
+  }
+  if (wxState === "error"){
+    return '<button class="tdy-wx" type="button" data-act="go" data-scr="weather" aria-label="Weather unavailable, open forecast">' +
+      ic("cloud") + '<span class="tdy-wx-sub">Weather unavailable · tap to retry</span></button>';
+  }
+  return "";
 }
-/* Today, Dec 5 redesign (Matthew approved the iOS inset-grouped mockup): a big title with the countdown and two quick tiles,
-   the session as a deep red hero, then grouped sections. Every action keeps its data-act. */
+function tdyHeroCard(day, F){
+  const pz = HP.pauseOn(plan, TODAY), m = dayMatches(TODAY), r = readiness(checkins[TODAY], sigOn(TODAY));
+  if (pz && day.paused){
+    return '<article class="tdy-hero is-rest"><div class="tdy-hero-top"><p class="tdy-hero-k">PAUSED</p>' +
+      '<h2 class="tdy-hero-ttl">Plan paused</h2>' +
+      '<p class="tdy-hero-det">' + (pz.why ? esc(PZ_WHY[pz.why]) + ' · ' : '') + 'Rest up. Check-ins and missed alerts stay quiet.</p></div>' +
+      '<div class="tdy-hacts"><button class="tdy-pill pri" type="button" data-act="pauseend">I\'m back</button>' +
+      '<button class="tdy-pill sec" type="button" data-act="pauseopen">Dates</button></div></article>';
+  }
+  if (!day.sessions.length){
+    const fw = !trainedYet() ? firstWorkout() : null, fwSwap = fw && fwNow(fw.date);
+    return '<article class="tdy-hero is-rest"><div class="tdy-hero-top"><p class="tdy-hero-k">REST DAY</p>' +
+      '<h2 class="tdy-hero-ttl">Rest &amp; recover</h2>' +
+      '<p class="tdy-hero-det">An easy walk or gentle mobility helps your legs absorb the work.</p></div>' +
+      '<button class="tdy-rest-link" type="button" data-act="tdystretch"><span>10-min stretch routine</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>' +
+      (fw ? '<div class="tdy-hacts' + (fwSwap ? '' : ' is-one') + '">' + (fwSwap ? '<button class="tdy-pill pri" type="button" data-act="fwnow" data-date="' + fw.date + '">Do it today</button>' : '') +
+        '<button class="tdy-pill sec" type="button" data-act="fwsee" data-date="' + fw.date + '">Details</button></div>' : '') + '</article>';
+  }
+  return day.sessions.map((s, i) => {
+    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone);
+    const offs = heatOffs(s, TODAY, F.offs, P), tt = estTime(s, offs, P), adj = r && r.level && ADJ[r.level][s.type];
+    const tmStr = fmtClock12(uset.run_time || "07:00"), kicker = (tmStr ? tmStr + " · " : "") + tdyTypeTag(s);
+    const det = [];
+    if (s.type === "lift"){
+      det.push(s.steps.length + " exercises", "~" + (s.min || 50) + " min");
+    } else if (minOnly(s)){
+      if (s.yd) det.push(uSw(s.yd));
+      else if (s.bmi) det.push("~" + uD(s.bmi));
+      if (tt) det.push(Math.round(tt / 60) + " min");
+      if (!det.length) det.push(typeLab(s));
+    } else {
+      det.push(uD(s.mi));
+      if (tt) det.push(Math.round(tt / 60) + " min");
+      if (s.venue === "treadmill" && s.type !== "race") det.push(headSpeed(s, offs, P) + " " + uSU());
+      else {
+        const kp = headPace(s, offs, P);
+        if (kp) det.push((s.type === "workout" ? "reps at " : "") + kp + uPU());
+      }
+    }
+    const body = s.type === "lift"
+      ? '<div class="tdy-lifts">' + (s.steps || []).slice(0, 4).map(st => '<div class="tdy-lift-row"><b>' + esc(exName(st[0])) + '</b><span>' + esc(exScheme(st[0])) + '</span></div>').join("") + '</div>'
+      : effortBar(s);
+    const canAct = !isDone && s.type !== "race", startLab = s.type === "lift" ? (gtCan(s) ? "Start" : "Log") : "Start";
+    const actsHtml = isDone
+      ? '<div class="tdy-done-row">' + ic("check") + '<span>Done' + (m[i] ? ' · ' + esc(m[i].name) : '') + '</span></div>' +
+        '<div class="tdy-hacts is-one"><button class="tdy-pill sec" type="button" data-act="go" data-scr="session">Details</button></div>'
+      : canAct
+      ? '<div class="tdy-hacts"><button class="tdy-pill pri" type="button" data-act="tdystart" data-key="' + key + '" aria-label="' + esc(startLab + " " + uX(s.title)) + '">' + startLab + '</button>' +
+        '<button class="tdy-pill sec" type="button" data-act="go" data-scr="session">Details</button></div>'
+      : '<div class="tdy-hacts is-one"><button class="tdy-pill sec" type="button" data-act="go" data-scr="session">Details</button></div>';
+    return '<article class="tdy-hero' + (isDone ? ' is-done' : '') + '">' +
+      '<div class="tdy-hero-top"><p class="tdy-hero-k">' + esc(kicker) + '</p>' +
+      '<h2 class="tdy-hero-ttl">' + tdyHeroTitle(s) + '</h2>' +
+      '<p class="tdy-hero-det">' + esc(det.join(" · ")) + '</p>' +
+      (s.back ? '<p class="tdy-hero-hadj">Easing back in after your pause.</p>' : '') +
+      (adj ? '<p class="tdy-hero-hadj">' + esc(r.level === 1 ? easierTip(s) : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
+      '</div>' + body + actsHtml + '</article>';
+  }).join("");
+}
+function tdyFuelAhead(day, f, foodOn){
+  if (!foodOn || !day || day.paused || !day.sessions.length) return "";
+  const s = day.sessions.find(x => !x.skipped && x.type !== "walk") || day.sessions[0];
+  if (!s || s.type === "walk") return "";
+  const tip = HP.fuelTip(plan, s), addCal = f.logged && f.train > 0 ? f.train : f.planned;
+  if (!(addCal > 0) && !tip.minutes) return "";
+  const rt = uset.run_time || "07:00", beforeTime = shiftClock(rt, -(s.type === "lift" ? 90 : 120));
+  const preCarbs = Math.max(25, Math.min(80, Math.round((addCal || 300) * 0.5 / 4 / 5) * 5));
+  const postCarbs = Math.max(30, Math.min(90, Math.round((addCal || 300) * 0.5 / 4 / 5) * 5));
+  const whatWord = s.type === "lift" ? "lifting" : (planRuns() && s.type !== "bike" && s.type !== "swim" ? "the run" : "training");
+  const preLabel = beforeTime ? "Before " + beforeTime : "1–2 h before";
+  const preVal = s.type === "lift" ? "25 g protein + " + preCarbs + " g carbs" : preCarbs + " g carbs";
+  const afterLabel = "After " + whatWord;
+  const afterVal = s.type === "lift" ? "30–40 g protein" : (tip.after ? "30 g protein + " + postCarbs + " g carbs" : "25 g protein + " + postCarbs + " g carbs");
+  return '<section class="tdy-card tdy-fuelahead" aria-label="Fuel ahead">' +
+    '<div class="tdy-fa-head"><h2>Fuel ahead</h2>' + (addCal > 0 ? '<span>+' + comma(addCal) + ' cal for ' + whatWord + '</span>' : '') + '</div>' +
+    '<div class="tdy-fa-rows">' +
+    '<div class="tdy-fa-row"><span>' + esc(preLabel) + '</span><b>' + esc(preVal) + '</b></div>' +
+    (tip.grams > 0 ? '<div class="tdy-fa-row"><span>During</span><b>' + tip.grams + ' g carbs (' + tip.gels + ' gel' + (tip.gels === 1 ? '' : 's') + ')</b></div>' : '') +
+    '<div class="tdy-fa-row"><span>' + esc(afterLabel) + '</span><b>' + esc(afterVal) + '</b></div>' +
+    '</div></section>';
+}
+function tdyTiles(p, sg){
+  const tiles = [], dv = dev && dev[TODAY], sig = sg || sigOn(TODAY);
+  // 1. Steps (real watch/Health steps for today)
+  if (dv && dv.steps > 0){
+    const pastSteps = Object.keys(dev || {}).filter(k => k < TODAY && k >= addDays(TODAY, -14) && dev[k] && dev[k].steps > 0).map(k => dev[k].steps);
+    const stepGoal = uset.step_goal > 0 ? Math.round(uset.step_goal) : (pastSteps.length >= 3 ? Math.round(pastSteps.reduce((a, b) => a + b, 0) / pastSteps.length / 100) * 100 : 0);
+    const sub = stepGoal ? "of " + comma(stepGoal) : dv.active_cal > 0 ? comma(Math.round(dv.active_cal)) + " active cal" : "synced today";
+    tiles.push('<div class="tdy-tile is-static"><span class="tdy-tile-lbl">Steps</span><b class="tdy-tile-val">' + comma(Math.round(dv.steps)) + '</b><span class="tdy-tile-sub">' + esc(sub) + '</span></div>');
+  }
+  // 2. Sleep tonight (only when sleep/watch/check-in data exists)
+  const hasSleepData = !!(sig && sig.sleep_h > 0) || !!(dv && dv.sleep_h > 0) || sleepNormal() > 0 || Object.keys(checkins || {}).length > 0 || watchLinked();
+  if (hasSleepData && uset.bedtime){
+    const tgtH = Math.round(Math.max(SLEEP_GOAL, sleepNormal() || 0) * 10) / 10;
+    const hTxt = (tgtH % 1 === 0 ? String(tgtH) : tgtH.toFixed(1)) + "h";
+    tiles.push('<button class="tdy-tile" type="button" data-act="rstat" data-k="sleep" aria-label="Sleep tonight target ' + hTxt + ', open sleep history">' +
+      '<span class="tdy-tile-lbl">Sleep tonight</span><b class="tdy-tile-val">' + esc(hTxt) + '</b><span class="tdy-tile-sub">in bed by ' + esc(fmtClock12(uset.bedtime)) + '</span></button>');
+  }
+  // 3. HRV (real today HRV)
+  if (sig && sig.hrv > 0){
+    const hrv = Math.round(sig.hrv), norm = sig.hrvA > 0 ? Math.round(sig.hrvA) : 0, diff = norm ? hrv - norm : 0;
+    const chip = !norm ? '<span class="tdy-tile-sub">today</span>'
+      : diff >= 2 ? '<span class="tdy-chip is-good">▲ ' + diff + ' above normal</span>'
+      : diff <= -6 ? '<span class="tdy-chip is-bad">▼ ' + Math.abs(diff) + ' below normal</span>'
+      : diff <= -2 ? '<span class="tdy-chip is-warn">▼ ' + Math.abs(diff) + ' below normal</span>'
+      : '<span class="tdy-chip is-good">✓ near normal</span>';
+    tiles.push('<button class="tdy-tile" type="button" data-act="rstat" data-k="hrv" aria-label="HRV ' + hrv + ' milliseconds, open HRV trend">' +
+      '<span class="tdy-tile-lbl">HRV</span><b class="tdy-tile-val">' + hrv + ' ms</b>' + chip + '</button>');
+  }
+  // 4. Race prediction (only when running & has race/run data)
+  const runG = ["5k", "10k", "half", "marathon"].includes(p.goal), gk = runG ? p.goal : "half", pred = plan.pred && plan.pred[gk];
+  const hasRunEvidence = planRuns() && (trainedYet() || p.prSec > 0 || acts.some(a => a.type === "run"));
+  if (hasRunEvidence && pred > 0){
+    const nm = (RACES[gk] ? RACES[gk].name : "Half") + " prediction";
+    const p0 = plan.pred0 && plan.pred0[gk], imp = p0 ? Math.round(p0 - pred) : 0;
+    const sinceMo = p.built && /^\d{4}-\d{2}-\d{2}$/.test(p.built) ? " since " + MON[parseD(p.built).getUTCMonth()] : " faster";
+    const chip = Math.abs(imp) >= 15
+      ? (imp > 0 ? '<span class="tdy-chip is-good">▲ ' + fmtTime(imp) + esc(sinceMo) + '</span>' : '<span class="tdy-chip is-warn">▼ ' + fmtTime(Math.abs(imp)) + ' slower</span>')
+      : p.goalSec ? '<span class="tdy-tile-sub">Goal ' + fmtTime(p.goalSec) + '</span>'
+      : '<span class="tdy-tile-sub">' + (plan.auto && plan.auto.last ? 'from recent runs' : 'from recent race') + '</span>';
+    tiles.push('<button class="tdy-tile" type="button" data-act="go" data-scr="t-races" aria-label="' + esc(nm + " " + fmtTime(pred)) + '">' +
+      '<span class="tdy-tile-lbl">' + esc(nm) + '</span><b class="tdy-tile-val">' + fmtTime(pred) + '</b>' + chip + '</button>');
+  }
+  return tiles.length >= 2 ? '<section class="tdy-grid" aria-label="Daily metrics">' + tiles.join("") + '</section>' : "";
+}
 function renderToday(){
   const p = plan.profile, first = plan.weeks[0].start, last = addDays(plan.weeks[plan.weeks.length - 1].start, 6);
-  const wi = weekOf(TODAY), w = plan.weeks[wi], g = drillGreet(greeting(p, w)), NW = plan.weeks.length;
+  const wi = weekOf(TODAY), w = plan.weeks[wi], foodOn = !uset || uset.show_food !== false;
   const rn = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
-  const S = (h, cls) => h ? '<section class="ds' + (cls ? ' ' + cls : '') + '">' + h + '</section>' : '';
-  const ib = iosBetaCard();   // the iPhone beta card, first in the left column on every Today layout (or nothing)
-  const col = (hd, l, r) => '<div class="tdy">' + hd + '<div class="dcol">' + ib + l + '</div><div class="dcol">' + (r || '') + '</div></div>';   // the title spans both columns on desktop, so both start level
-  // countdown line under the greeting: opens the Plan tab
-  let cd = '';
-  if (w){
-    let pct, txt, aria;
-    if (rn >= 0){
-      const span = Math.max(1, daysBetween(first, plan.raceDate)); pct = Math.max(2, Math.min(100, Math.round(daysBetween(first, TODAY) / span * 100)));
-      txt = rn === 0 ? '<b>This is it</b>' : '<b>' + rn + (rn === 1 ? ' day' : ' days') + '</b> to go';
-      aria = (rn === 0 ? 'Race day' : rn + (rn === 1 ? ' day' : ' days') + ' to your ' + (p.raceName || HP.raceName(p).toLowerCase())) + ', week ' + w.n + ' of ' + NW + '. Open your plan';
-    } else { pct = Math.max(2, Math.min(100, Math.round(w.n / NW * 100))); txt = '<b>Week ' + w.n + '</b> of ' + NW; aria = 'Week ' + w.n + ' of ' + NW + '. Open your plan'; }
-    cd = '<button class="dcd" type="button" data-act="gotab" data-tab="plan" aria-label="' + esc(aria) + '"><span>' + txt + D_CHEV + '</span><span class="dbar" aria-hidden="true"><i style="width:' + pct + '%"></i></span></button>';
+  const raceBit = rn > 0 ? " · " + rn + (rn === 1 ? " day" : " days") + " to race" : rn === 0 ? " · Race day" : "";
+  const head = '<header class="dhead pfc"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ", " + fmtD(TODAY) + esc(raceBit) + '</div><h1><span class="ttl">Today</span></h1></div>' + pfBtn("pf-ttl") + '</header>';
+  const wxHtml = tdyWxLine();
+  const ib = iosBetaCard(), aiHtml = aiCard();
+  if (TODAY < first || HP.preStart(plan, TODAY)) return '<div class="tdy">' + head + wxHtml + ib + aiHtml + startsCard(first) + '</div>';
+  if (TODAY > last) return '<div class="tdy">' + head + wxHtml + ib + aiHtml + '<section class="tdy-card"><b>Plan complete</b><p class="dsub">Open settings to build your next plan.</p></section></div>';
+  const day = dayOf(TODAY), sg = sigOn(TODAY), c = checkins[TODAY], r = readiness(c, sg), hasWatch = watchLinked() || watchFeeding();
+  const f = fuelFor(p, day, TODAY), e = eaten(TODAY), left = f.cal - e.cal;
+  // Ring 1: Recovery
+  let rHtml = "";
+  if (r){
+    const rCol = r.score >= 70 ? "var(--tdy-good)" : r.score >= 50 ? "var(--tdy-warn)" : "var(--tdy-bad)";
+    const rWord = r.score >= 70 ? "Ready" : r.score >= 50 ? "Take it easy" : "Rest";
+    rHtml = '<button class="tdy-ring-btn tdy-ring-rec" type="button" data-act="tdyring" data-to="recovery" aria-label="Recovery ' + r.score + ', ' + rWord + '. Open Recovery">' +
+      '<span class="tdy-ring-lbl">Recovery</span><span class="tdy-ring-wrap">' + tdyRingSvg(r.score, rCol) + '<b class="tdy-ring-val">' + r.score + '</b></span>' +
+      '<span class="tdy-ring-sub">' + rWord + '</span></button>';
+  } else if (!watchFeeding()){
+    rHtml = '<button class="tdy-ring-btn tdy-ring-rec" type="button" data-act="ciopen" aria-label="Recovery check in. Open morning check-in">' +
+      '<span class="tdy-ring-lbl">Recovery</span><span class="tdy-ring-wrap">' + tdyRingSvg(0, "var(--tdy-good)") + '<b class="tdy-ring-val is-ci">Check in</b></span>' +
+      '<span class="tdy-ring-sub">' + (hasWatch ? 'Waiting' : 'Morning') + '</span></button>';
+  } else {
+    rHtml = '<button class="tdy-ring-btn tdy-ring-rec" type="button" data-act="tdyring" data-to="recovery" aria-label="Recovery waiting for watch. Open Recovery">' +
+      '<span class="tdy-ring-lbl">Recovery</span><span class="tdy-ring-wrap">' + tdyRingSvg(0, "var(--tdy-good)") + '<b class="tdy-ring-val is-ci">Sync</b></span>' +
+      '<span class="tdy-ring-sub">Waiting</span></button>';
   }
-  // quick tiles: today's rings (opens a sheet) and add food (three choices, then the food diary)
-  const linked = watchLinked(), rt = ringsTile();   // the rings tile (readiness, sleep, fuel); tap opens Today's rings
-  const st = '<button class="dqt dscan" type="button" data-act="todayfood" aria-label="Add food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Add food</span></button>';
-  /* Day one (Dec 7, feature audit gap 4: "Today is crowded on day 1"): until a member's first logged workout, Today shows
-     only that workout (or, on a rest day, Your first workout with Do it today), a not-checked-off day to tap I did it on,
-     the AI-consent ask, the one quick question, the header's Add food button and the coach bar. Weather, readiness, fuel, weight, the week, the plan rows, invites and the extra
-     questions come back after the first workout. Nothing is removed: Settings, More and every screen stay the same. */
-  const d1o = mode !== "sample" && !trainedYet();
-  const head = '<section class="hello dhead pfc"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + pfBtn("pf-ttl") + '<div class="dquick">' + (d1o ? '' : rt) + st + '</div>' + '</section>';
-  const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
-  if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
-  if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
-  const day = dayOf(TODAY), f = fuelFor(p, day, TODAY), e = eaten(TODAY), left = f.cal - e.cal;
-  const sessUp = day.sessions.length && !day.paused;
-  const hero = '<section class="ds dhero">' + (sessUp ? '<h2 class="vh">Today\'s session</h2>' : '') + heroSummary(day, sessUp ? g.sub : '') + '</section>';
-  // readiness: header carries where the numbers come from
-  const attr = readySrcName(), rc = HP.pauseOn(plan, TODAY) ? null : checkinCard();   // time off (Dec 10): no check-in ask
-  let readyS = '';
-  if (rc || !linked){
-    const connect = !linked && mode === "account" ? '<div class="dg"><button class="dr dico" type="button" data-act="go" data-scr="set-watch"><span class="di">' + ic("watch") + '</span><span class="dgrow"><span>Connect a watch</span><span class="dsub">Readiness, sleep and heart rate from Garmin, Oura, WHOOP and more.</span></span>' + D_CHEV + '</button></div>' : '';
-    readyS = '<section class="ds" id="d-ready"><div class="dh"><span>Readiness</span>' + (attr && linked && rc ? '<span>' + esc(attr) + '</span>' : '') + '</div>' + syncLine(true) + (connect || rc) + '</section>' + (connect && rc ? S(rc) : '');
-  } else readyS = syncLine(true) ? '<section class="ds">' + syncLine(true) + '</section>' : '';   // one quiet line: watch, last data, notifications
-  readyS = appleNudge() + readyS;
-  const wt = weights[TODAY], aw7 = avgWeight(TODAY);
-  let wskip = null; try { wskip = localStorage.getItem("hy-wskip"); } catch(e){}
-  const fuelS = '<section class="ds"><div class="dh"><span>Fuel</span></div><div class="dg"><div class="dp dfuel" data-act="go" data-scr="fuel" role="button" tabindex="0" aria-label="Fuel: ' + comma(Math.abs(left)) + (left < 0 ? ' calories over' : ' calories left') + ', open the food log"><div class="dbig">' + comma(Math.abs(left)) + '<small>' + (left < 0 ? 'cal over' : 'cal left') + '</small></div>' +
-    '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i class="' + (fuelSt(e.cal, f.cal).k ? 'st-' + fuelSt(e.cal, f.cal).k : '') + '" style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
-    '<button class="dr dhair" type="button" data-act="go" data-scr="fuel"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log food</span></button></div></section>';
-  const weighS = !wt && wskip !== TODAY && wAsk() ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? uWn(aw7).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>'
-    : '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + (wt ? uW(wt) : aw7 ? uW(aw7) : 'Weigh in') + '</span><span class="dsub">' + (wt ? 'Weighed in today' : aw7 ? 'Your 7-day average' : 'Track your weight') + '</span></span>' + D_CHEV + '</button></div></section>';   // always a way in: the screen also holds the history and the "ask me each morning" switch
-  /* This week: workouts done so far (check-offs, matched workouts and any extra ones synced or logged), and miles done
-     against the miles planned up to now (days before today, plus today's sessions once done), so a finished week is green */
-  let wdone = 0, wplan = 0, wn = 0, wlast = null;
-  if (w) w.days.forEach(d => { if (d.date > TODAY) return; const m = dayMatches(d.date), used = new Set();
-    d.sessions.forEach((s, i) => { const dn = sessDone(d.date, i, m), amt = plan.multi ? (s.min || 0) / 60 : s.mi || 0;
-      if (m[i]) used.add(m[i].id);
-      if (dn){ wn++; wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; if (m[i]) wlast = m[i]; else if (!wlast || wlast.date <= d.date) wlast = {name: s.title.split(" ·")[0], date: d.date}; }
-      if (!s.skipped && (d.date < TODAY || dn)) wplan += amt; });
-    actsOn(d.date).forEach(a => { if (!used.has(a.id)){ wn++; wlast = a; } }); });
-  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? esc(String(wlast.name || "Workout").replace(/^(Morning|Afternoon|Evening|Night|Lunch)\s+(?=\S)/i, "")) : 'Log one, or sync Strava') + '</div></div>' +
-    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : uDC()) + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : uDn(wdone) + ' <small>of ' + uD(w.miles) + '</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
+  // Ring 2: Training
+  const F = fb(), trMin = day.paused || !day.sessions.length ? 0 : day.sessions.filter(s => !s.skipped).reduce((sum, s) => {
+    const P = HP.paceOn(plan, TODAY), tt = estTime(s, heatOffs(s, TODAY, F.offs, P), P);
+    return sum + (tt ? Math.round(tt / 60) : (HP.sessionMinutes(plan, s) || 0));
+  }, 0);
+  const trShare = tdyWeekShare(w), trName = day.paused ? "Paused" : day.sessions.length ? uX(day.sessions[0].title.split(" ·")[0]) : "Rest";
+  const tHtml = '<button class="tdy-ring-btn tdy-ring-trn" type="button" data-act="tdyring" data-to="' + (day.sessions.length ? 'session' : 'plan') + '" aria-label="Training ' + trMin + ' minutes, ' + esc(trName) + '">' +
+    '<span class="tdy-ring-lbl">Training</span><span class="tdy-ring-wrap">' + tdyRingSvg(trShare, "var(--tdy-red)") + '<b class="tdy-ring-val">' + trMin + 'm</b></span>' +
+    '<span class="tdy-ring-sub">' + esc(trName) + '</span></button>';
+  // Ring 3: Fuel (hidden when food is turned off)
+  let fHtml = "";
+  if (foodOn){
+    const eatPct = f.cal > 0 ? Math.min(100, Math.round((e.cal || 0) / f.cal * 100)) : 0;
+    const fVal = f.cal > 0 ? comma(Math.abs(Math.round(left))) : "0", fSub = left < 0 ? "cal over" : "cal left";
+    fHtml = '<button class="tdy-ring-btn tdy-ring-fuel" type="button" data-act="tdyring" data-to="food" aria-label="Fuel ' + esc(fVal + ' ' + fSub) + '. Open Food">' +
+      '<span class="tdy-ring-lbl">Fuel</span><span class="tdy-ring-wrap">' + tdyRingSvg(eatPct, "var(--tdy-ink)") + '<b class="tdy-ring-val">' + fVal + '</b></span>' +
+      '<span class="tdy-ring-sub">' + fSub + '</span></button>';
+  }
+  const ringsCard = '<section class="tdy-card tdy-rings" style="--rn:' + (foodOn ? 3 : 2) + '" aria-label="Daily rings">' + rHtml + tHtml + fHtml + '</section>';
+  const ciHtml = !watchFeeding() && (ci || ciForce) && !c ? '<section class="ds">' + checkinCard() + '</section>' : "";
+  const heroHtml = tdyHeroCard(day, F);
+  const faHtml = tdyFuelAhead(day, f, foodOn);
+  const gridHtml = tdyTiles(p, sg);
   const mvT = day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length && !day.sessions.some((s, i) => sessDone(TODAY, i, dayMatches(TODAY)));
-  const skT = canSkip(TODAY);
-  const rowsH = (skT ? '<button class="dr dico" type="button" data-act="skipday" data-date="' + TODAY + '"><span class="di">' + ic("moon") + '</span><span class="dgrow">Skip today\'s workout</span>' + D_CHEV + '</button>' : '') + (mvT ? '<button class="dr dico" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
-    (day.paused ? '' : '<button class="dr dico" type="button" data-act="pauseopen"><span class="di">' + ic("moon") + '</span><span class="dgrow">Sick, hurt or away? Pause your plan</span>' + D_CHEV + '</button>');
-  const planS = rowsH ? '<section class="ds"><div class="dh"><span>Plan</span></div><div class="dg">' + rowsH + '</div></section>' : '';
-  const pmHtml = partnerCard();   // growth move 12: one ask right after the 3rd workout, in place of the general invite card
-  const tm = dayOf(addDays(TODAY, 1)), fw = !day.sessions.length && firstWorkout();   // fw: the first-workout card already shows tomorrow
-  const tmS = tm && !(fw && fw.date === addDays(TODAY, 1)) ? '<section class="ds"><div class="dh"><span>Tomorrow</span></div><div class="dg"><div class="dr dtm t-' + (tm.sessions.length ? tm.sessions[0].type : 'rest') + '"><span class="dgrow">' + escU(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</span><span class="dsub">' + (tm.sessions.length && !tm.sessions[0].title.toLowerCase().startsWith(TYPE[tm.sessions[0].type].toLowerCase()) ? '<i class="tw">' + TYPE[tm.sessions[0].type] + '</i> · ' : '') + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>' : '';
-  const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
-  // order: the asks that need an answer first (AI consent, reconnect), the session, weather, readiness; then food, the week, the plan, tomorrow and the one quick question last
-  // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
-  const wide = matchMedia("(min-width:1024px)").matches;
-  // the one quick question stays (how did you hear, else the day-7 "what's kept you from starting?", which only asks members who haven't trained)
-  // Dec 8: a day-one member who did something else (a class, a ride) can still log it; the This week tile that opens the
-  // workout log waits for the first workout, so without this row there was no way to log one (the phone smoke test caught it)
-  const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
-  if (d1o) return col(head, S(aiCard()) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
-  const left_ = S(aiCard()) + S(autoCard()) + hero + S(liftAskCard()) + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
-  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(foodWorkoutCard()) + S(linkCard()) + S(nudgeCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
-  return col(head, left_, right_);
+  const canChg = day.sessions.length && day.sessions[0].o && day.sessions[0].type !== "race" && !sessDone(TODAY, 0, dayMatches(TODAY));
+  const chips = [];
+  if (askOn() || !watchFeeding()) chips.push('<button class="tdy-cchip" type="button" data-act="tdyrough">' + ic("moon") + '<span>Rough night</span></button>');
+  if (mvT || canChg) chips.push('<button class="tdy-cchip" type="button" data-act="' + (mvT ? 'mvopen" data-date="' + TODAY : 'chgopen" data-key="' + TODAY + '-0') + '">' + ic("swap") + '<span>Swap today</span></button>');
+  const chipsHtml = chips.length ? '<div class="tdy-chips" aria-label="Quick coach actions">' + chips.join("") + '</div>' : "";
+  return '<div class="tdy">' + head + wxHtml + ib + aiHtml + ringsCard + ciHtml + heroHtml + faHtml + gridHtml + chipsHtml + '</div>';
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
    Monday or, in December, Jan 1, so a visitor waiting for the new year can claim a Founding spot now. ?start=jan1 (the
@@ -10320,7 +10325,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "307";
+const APP_VERSION = "308";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10736,8 +10741,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-19.2";
+const NEW_ID = "2026-12-22";
 const NEWS = [
+  ["bolt", "A calmer Today view", "Your weather, Recovery, Training and Fuel rings, today's workout and fuel timing all sit in one place. Tap Recovery for full sleep and readiness details.", null, null, "2026-12-22"],
   ["user", "Your profile, one tap from Today", "Tap your initials next to Today for your race, your linked watch, settings and your workouts. My workouts, Log a workout and the rest of More are right there.", null, null, "2026-12-19.2"],
   ["bolt", "Fuel, then train", "Once you have logged food and today's session is still open, Today shows one card that opens the workout. Tap Not now to hide it for the day.", null, null, "2026-12-19"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
@@ -12468,14 +12474,44 @@ document.addEventListener("click", ev => {
   }
   if (act === "ciset"){ ci = ci || {}; ci[a.dataset.k] = +a.dataset.v; if (a.dataset.k === "sleep_h") ci.fromWatch = false; ci.err = ""; render(); return; }
   if (act === "ciedit"){ if (!watchFeeding()) ci = {...checkins[TODAY]}; render(); return; }
-  if (act === "ciopen"){ ciForce = !watchFeeding(); render(); return; }
+  if (act === "ciopen"){ haptic("light"); ciForce = !watchFeeding(); render(); return; }
   if (act === "ciclose"){ ci = null; ciForce = false; render(); return; }
+  if (act === "tdyring"){
+    haptic("light"); const to = a.dataset.to;
+    if (to === "session") go("session"); else setTab(to, true);
+    return;
+  }
+  if (act === "tdystart"){
+    haptic("medium"); const key = a.dataset.key || "", d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)];
+    if (!s) return go("session");
+    if (s.type === "lift"){ if (gtCan(s)) gtOpen(s, key); else liftDoneOpen(key); }
+    else if (gtCan(s)) gtOpen(s, key);
+    else if (!ownSess(s) && s.steps && s.steps.length && playerSteps(s, heatOffs(s, TODAY, fb().offs)).length) playerOpen(s, key);
+    else go("session");
+    return;
+  }
+  if (act === "tdyrough"){
+    haptic("light");
+    if (askOn()){ ask.kind = "rough"; askOpen(); askSend(ROUGH_Q); }
+    else if (!watchFeeding()){ ciForce = true; render(); }
+    else setTab("plan", true);
+    return;
+  }
+  if (act === "tdystretch"){
+    haptic("light"); closeMenu();
+    const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+    b.innerHTML = '<div class="sheet nask" role="dialog" aria-modal="true" aria-labelledby="st-h"><h2 id="st-h">Rest-day stretch</h2>' +
+      '<p>Ten easy minutes for calves, hips and hamstrings.</p>' +
+      '<ul class="tdy-st-list"><li><b>Calves</b><span>45 s each side</span></li><li><b>Hip flexors</b><span>45 s each side</span></li><li><b>Hamstrings</b><span>45 s each side</span></li><li><b>Figure-4 glutes</b><span>45 s each side</span></li></ul>' +
+      '<button class="btn primary block" type="button" data-act="close">Done</button></div>';
+    document.body.appendChild(b); return;
+  }
   if (act === "cisave"){
     const d = ci || {}; if (CIQ.some(([k]) => d[k] == null)){ ci = {...d, err: "Answer all five so the plan can adjust."}; render(); return; }
     const c = {date: TODAY, sleep_h: d.sleep_h, sleep_q: d.sleep_q, soreness: d.soreness, energy: d.energy, stress: d.stress};
     ci.busy = true; render();
     notePending = true;
-    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; save(); render(); const r = readiness(c, sigOn(TODAY)); toast(r.word + (r.level ? ". Today's session is adjusted." : ".")); })
+    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; ciForce = false; save(); render(); const r = readiness(c, sigOn(TODAY)); toast(r.word + (r.level ? ". Today's session is adjusted." : ".")); })
       .catch(e => { ci.busy = false; ci.err = e.message; render(); });
     return;
   }
