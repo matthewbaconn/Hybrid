@@ -2716,6 +2716,39 @@ function swapCheck(plan, a, b, dropA){        // dropA: a is a missed day, so wh
   return scan().filter(m => !before.includes(m));   // only what this move adds, not what the week already had
 }
 
+/* Self-adjusting week (Dec 21, 2026, Build 11; Matthew: "the plan reshuffles itself when you miss a day").
+   A planned day from the last two days that wasn't done, skipped or moved goes on its own to the nearest open day from today on:
+   a rest day in the same plan week, or up to two days after it (a missed Sunday long run can land on Tuesday). Only a day that
+   adds no new warning (swapCheck), never a busy, paused or race-side day, and never one already part of a move.
+   Stored as an ordinary swap (profile.swaps, so reminders and the watch follow) plus profile.autoMv [[from, to], ...]: a day is
+   only ever moved for the member once, so after Undo it stays put and the usual "Not checked off" card asks instead.
+   Nothing here changes how a plan is built: an existing member's weeks only move when the app calls this and saves the swap.
+   ok(date): the app's own "missed" test (nothing done or logged, after the plan's start). can(date): it can take a move. */
+const AUTOMV_MAX = 30;
+function autoShift(plan, today, ok, can){
+  if (!plan || !plan.weeks || !today) return null;
+  const p = plan.profile || {}, seen = new Set((Array.isArray(p.autoMv) ? p.autoMv : []).map(x => Array.isArray(x) ? x[0] : null));
+  const swapped = new Set(), busy = new Set(Array.isArray(p.busy) ? p.busy : []);
+  (Array.isArray(p.swaps) ? p.swaps : []).forEach(x => { if (Array.isArray(x)) x.forEach(d => swapped.add(d)); });
+  const race = d => { const x = dayOf(plan, d); return !!x && x.sessions.some(s => s.type === "race"); };
+  for (let k = 2; k >= 1; k--){                       // the older day first, so it takes the earlier open day
+    const from = addDays(today, -k), d = dayOf(plan, from);
+    if (!d || seen.has(from) || swapped.has(from) || busy.has(from) || d.paused || d.pre || d.preJoin) continue;
+    if (!d.sessions.length || d.sessions.some(s => s.skipped || s.type === "race")) continue;   // a day partly skipped stays as the member left it
+    if (ok && !ok(from)) continue;
+    const wf = weekIdx(plan, from);
+    for (let j = 0; j <= 7; j++){
+      const to = addDays(today, j), t = dayOf(plan, to);
+      if (!t || (weekIdx(plan, to) !== wf && daysBetween(from, to) > 2)) break;
+      if (t.sessions.length || t.paused || t.pre || t.preJoin || swapped.has(to) || busy.has(to) || race(addDays(to, -1)) || race(addDays(to, 1))) continue;
+      if (can && !can(to)) continue;
+      if (swapCheck(plan, from, to, true).length) continue;
+      return {from, to};
+    }
+  }
+  return null;
+}
+
 /* Goal box (Nov 30, Matthew: "a typing spot where you can just put 'I want to get strong and get faster' or 'I want to run
    10 miles a weak and lose weight'"). Reads plain words on the phone, with simple rules: nothing is sent anywhere.
    Returns the setup answers it could tell, plus plain lines saying what it understood, or null when it couldn't tell. */
@@ -2845,5 +2878,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks};
+root.HP = {weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks};
 })(typeof globalThis !== "undefined" ? globalThis : self);

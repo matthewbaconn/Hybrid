@@ -3023,6 +3023,10 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-sd.now b{box-shadow:inset 0 0 0 2px var(--pv-red)}
 .pv6-wk,.pblk,.pv6-cal,.days > .card.day.pv6-day,.card.day.pv6-day{background:var(--pv-card)!important;border:0!important;border-radius:16px!important;padding:16px!important;box-shadow:none!important;overflow:hidden}
 .pv6-wk{display:grid;gap:12px}
+.card.shiftc{background:var(--surface);border:0;border-radius:16px;padding:16px;display:grid;gap:8px;box-shadow:none}   /* self-adjusting week: quiet, no chip, no stripe (looks-legit rules) */
+.shiftc h3{margin:0;font:600 1.0625rem/1.25 var(--f-body);color:var(--ink)}
+.shiftc p{margin:0;font:400 0.9375rem/1.4 var(--f-body);color:var(--muted)} .shiftc p b{font-weight:600;color:var(--ink)}
+.shiftc .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:4px}
 .pv6-wkh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .pv6-wkh h3{margin:0;font:600 1rem/1.2 var(--f-body);color:var(--pv-ink)}
 .pv6-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;font:600 0.75rem/1.2 var(--f-body);white-space:nowrap;background:color-mix(in srgb,var(--pv-lbl) 14%,transparent);color:var(--pv-lbl)}
@@ -4177,6 +4181,7 @@ function loadAccount(j){
   planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
   photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
+  setTimeout(shiftTick, 0);   // self-adjusting week: after this account's fresh data is in
   twoFactor = j.two_factor || {enabled: false, backup_remaining: 0}; tfaView = null;
   if (j.healthkit && j.healthkit.last_sync) hkState.last_sync = j.healthkit.last_sync;
   hkLoadLocal();
@@ -5307,7 +5312,7 @@ async function refreshMe(){
     acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || garmin; devices = j.devices || devices; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link; if ("ios_beta_url" in j) iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null;
     if (JSON.stringify([acts, reviews]) !== before || (scr === "set-health" && JSON.stringify(healthLink) !== hl0) || (scr === "set-watch" && JSON.stringify([garmin, strava, devices]) !== dev0) || synced) safeRender();
-    if (onb && onb.i === ONB_GEAR) onbRefresh(); } catch(e){}
+    if (onb && onb.i === ONB_GEAR) onbRefresh(); shiftTick(); } catch(e){}
 }
 async function stravaSync(quiet){
   if (!strava.connected || syncing) return;
@@ -7465,9 +7470,9 @@ function renderToday(){
   // Dec 8: a day-one member who did something else (a class, a ride) can still log it; the This week tile that opens the
   // workout log waits for the first workout, so without this row there was no way to log one (the phone smoke test caught it)
   const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
-  if (d1o) return col(head, S(aiCard()) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
+  if (d1o) return col(head, S(aiCard()) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(liftAskCard()) + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
-  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(foodWorkoutCard()) + S(linkCard()) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(linkCard()) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -7831,7 +7836,7 @@ function renderPlan(){
     '<div class="pv6-btns"><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button>' +
     '<button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
-    pv6Track(wi) + '</section>' + pv6WeekCard(wi) + sendWatchBtn() + pv6CalCard(wi) + '<div class="days pv6-days">';
+    pv6Track(wi) + '</section>' + (wi === weekOf(TODAY) ? shiftCard() : '') + pv6WeekCard(wi) + sendWatchBtn() + pv6CalCard(wi) + '<div class="days pv6-days">';
   w.days.forEach((d, k) => { h += pv6Day(d, k); });
   return h + '</div>';
 }
@@ -8349,6 +8354,53 @@ function doMove(A, B, msg){
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
   haptic("light"); toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""), undoing ? null : () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+}
+/* Self-adjusting week (Dec 21, Build 11): a planned day from the last two days that wasn't checked off moves on its own to the
+   nearest open day (HP.autoShift picks it; plan.js says the rules). It runs after fresh account data (so a synced run counts
+   first), only when the member's plan adapts (planLimits.auto_adjust), and only once per day it moves: the move is a normal swap
+   plus profile.autoMv, so Undo leaves it put and the "Not checked off" card asks as before. The shift card says what moved. */
+let shiftBusy = false;
+function shiftTick(){
+  if (shiftBusy || mode !== "account" || !plan || !planLimits.auto_adjust || !lastMeAt || Date.now() - lastMeAt > 10 * 60e3) return;
+  const r = HP.autoShift(plan, TODAY, missedDay, canMove); if (!r) return;
+  const prof = {...plan.profile}, A = r.from, B = r.to;
+  if (Array.isArray(prof.adds) && prof.adds.some(x => x && (x.date === A || x.date === B)))
+    prof.adds = prof.adds.map(x => x && x.date === A ? {...x, date: B} : x && x.date === B ? {...x, date: A} : x);
+  const sw = (prof.swaps || []).concat([[A, B]]); if (sw.length > 200) return;
+  prof.swaps = sw; prof.autoMv = (Array.isArray(prof.autoMv) ? prof.autoMv : []).concat([[A, B]]).slice(-HP.AUTOMV_MAX);
+  const prev = plan; plan = buildPlan(prof); fbCache = null; save(); shiftBusy = true;
+  api("PUT", "/api/profile", {profile: prof}).then(() => { shiftBusy = false; shiftTick(); }).catch(() => { shiftBusy = false; plan = prev; fbCache = null; save(); safeRender(); });
+  safeRender();
+}
+/* the newest automatic move that still stands and is still ahead (or today), not done, not dismissed */
+function shiftNow(){
+  const am = plan && Array.isArray(plan.profile.autoMv) ? plan.profile.autoMv : [];
+  for (let i = am.length - 1; i >= 0; i--){
+    const x = am[i]; if (!Array.isArray(x)) continue; const [a, b] = x, la = lastSwap(a), lb = lastSwap(b);
+    if (b < TODAY || !la || !lb || la.i !== lb.i || !((la.a === a && la.b === b) || (la.a === b && la.b === a)) || !untouched(b)) continue;
+    let ok = null; try { ok = localStorage.getItem("hy-amok-" + a); } catch(e){}
+    if (!ok) return {a, b, i: la.i};
+  }
+  return null;
+}
+function shiftCard(){
+  const x = shiftNow(); if (!x) return '';
+  const wd = d => d === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(d)], to = dayName(x.b).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase());
+  return '<section class="card shiftc" aria-label="Your week adjusted"><h3>Your week adjusted</h3>' +
+    '<p>' + wd(x.a) + '\'s <b>' + esc(dayLabel(dayOf(x.b))) + '</b> wasn\'t checked off, so it moved to ' + to + ', your next open day.</p>' +
+    '<div class="row"><button class="btn" type="button" data-act="amdid" data-date="' + x.a + '">I did it</button>' +
+    '<button class="linkbtn" type="button" data-act="amundo" data-date="' + x.a + '">Undo</button><button class="linkbtn" type="button" data-act="amok" data-date="' + x.a + '">Got it</button></div></section>';
+}
+/* take an automatic move back: the swap goes, the autoMv record stays, so it isn't moved again */
+function shiftUndo(a){
+  const x = shiftNow(); if (!x || x.a !== a) { render(); return null; }
+  const prof = {...plan.profile}, sw = (prof.swaps || []).slice(); sw.splice(x.i, 1);
+  if (Array.isArray(prof.adds) && prof.adds.some(y => y && (y.date === x.a || y.date === x.b)))
+    prof.adds = prof.adds.map(y => y && y.date === x.a ? {...y, date: x.b} : y && y.date === x.b ? {...y, date: x.a} : y);
+  if (sw.length) prof.swaps = sw; else delete prof.swaps;
+  const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
+  return prev;
 }
 /* the move sheet: a small calendar. Tap a day, see what your days look like after, confirm. */
 let mv = null;
@@ -11745,7 +11797,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "305";
+const APP_VERSION = "306";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -12164,8 +12216,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.2";
+const NEW_ID = "2026-12-22.3";
 const NEWS = [
+  ["swap", "Your week adjusts when you miss a day", "If a workout from yesterday or the day before wasn't checked off, Plan moves it to your next open day and tells you. Tap Undo to put it back, or I did it if you trained and forgot to check it off.", "plan", null, "2026-12-22.3"],
   ["cal", "Your week at a glance", "Plan shows miles done against the plan, how much this week ramps up on last week, and one card per day. Tap a day for its workout; press and hold to move or skip it. Race plans add Your block.", "plan", null, "2026-12-22.2"],
   ["plus", "Add workouts by asking the coach", "Tell the coach something like add an extra strength session today, or a 3 mile easy run Saturday. Check the card and tap Confirm; Undo takes it back.", null, null, "2026-12-21"],
   ["camera", "Food photos with the coach off", "Your AI coach can stay off: Add food still offers a photo or a few words, and asks before it sends that photo to be read.", "food", null, "2026-12-21"],
@@ -14329,6 +14382,15 @@ document.addEventListener("click", ev => {
     const keys = d.sessions.map((x, i) => date + "-" + i).filter(k => !done[k]), firstEver = keys.length && !trainedYet();
     keys.forEach(k => { done[k] = 1; }); haptic("success"); save(); render();
     if (!(firstEver && day1Done())) toast(firstEver ? "First workout checked off. The first one is the hardest. Nice work." : "Checked off. Nice work.");
+    if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
+    return;
+  }
+  if (act === "amundo"){ const prev = shiftUndo(a.dataset.date); if (prev){ haptic("light"); toast("Put back on " + DAYF[dow(a.dataset.date)] + "." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Moved again.")); } return; }
+  if (act === "amok"){ try { localStorage.setItem("hy-amok-" + a.dataset.date, "1"); } catch(e){} render(); return; }
+  if (act === "amdid"){
+    const date = a.dataset.date; if (!shiftUndo(date)) return; const d = dayOf(date); if (!d) return;
+    const keys = d.sessions.map((x, i) => date + "-" + i).filter(k => !done[k] && !d.sessions[+k.slice(11)].skipped);
+    keys.forEach(k => { done[k] = 1; }); haptic("success"); save(); render(); toast("Put back and checked off. Nice work.");
     if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
   }
