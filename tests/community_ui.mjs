@@ -180,7 +180,7 @@ try {
   { const px = await ann.p.evaluate(async () => { await window.__t.medals(); const a = window.__t.acts().find(x => x.id === "uiannr2"), b = window.__t.acts().find(x => x.id === "uiannst"); const at = async x => { const c = await window.__t.drawSticker(x, "card"), d = c.getContext("2d").getImageData(80, 780, 140, 140).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 200) n++; return n; }; const c = await window.__t.drawSticker(a, "card"); window.__png = c.toDataURL("image/png"); return [await at(a), await at(b)]; });
     t(px[0] > 1000 && px[1] < 50, "the share card carries the medal that workout earned, and only that one", px.join()); if (SHOTS) fs.writeFileSync(path.join(SHOTS, "40-share-card.png"), Buffer.from((await ann.p.evaluate(() => window.__png)).split(",")[1], "base64")); }
 
-  await ann.acts(); await ann.p.locator(A + '.a6[data-id="uiannr2"]').first().click({position: {x: 60, y: 20}}); await ann.p.waitForTimeout(700); await ann.tap('[data-act="ashare"]'); await ann.p.waitForTimeout(1500); await look(ann, "40 Share sheet"); await ann.close(); await ann.acts();
+  await ann.acts(); await ann.seg("you"); await ann.p.locator(A + '.a6[data-id="uiannr2"]').first().click({position: {x: 60, y: 20}}); await ann.p.waitForTimeout(700); await ann.tap('[data-act="ashare"]'); await ann.p.waitForTimeout(1500); await look(ann, "40 Share sheet"); await ann.close(); await ann.acts();
 
   /* 12. settings, reports for the owner, turning it off */
   await ann.p.evaluate(() => { location.hash = "#go=set-help"; }); await ann.p.waitForTimeout(700); await ann.tap(A + '[data-scr="set-terms"]'); t(/Friends and clubs/.test(await ann.p.evaluate(() => document.body.innerText)), "the terms say what isn't allowed");

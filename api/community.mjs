@@ -109,7 +109,7 @@ export function medals(acts, lifts, metric){
     for (const m of Object.keys(wk).sort()){ const k = wk[m]; if (!(k.run && k.lift)){ run = []; prev = null; continue; }
       if (prev && Date.parse(m) - Date.parse(prev) !== 7 * 864e5) run = [];
       run.push(k); prev = m; if (run.length === need){ out.push({key: "weeks" + need, n: String(need), u: "weeks", t: "Runs and lifts", date: k.run > k.lift ? k.run : k.lift, src: src(run.flatMap(x => x.xs))}); break; } } }
-  return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  return out.reverse().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);   // one workout can earn several: the biggest comes first
 }
 /* ---------- notifications about what someone else did: two short lines, WHOOP style (tests/notif_copy.mjs rules) ---------- */
 const first = (n, max = 14) => { const w = String(n || "").trim().split(/\s+/)[0] || "Someone"; return w.length > max ? w.slice(0, max - 1) + "…" : w; };
