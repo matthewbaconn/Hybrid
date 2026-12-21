@@ -388,10 +388,10 @@ html[data-theme="light"]{--pmx-good:var(--st-good,#1E9E47);--pmx-watch:var(--st-
 #app .pmx .pmx-c.alert{color:var(--pmx-alert);background:color-mix(in srgb,var(--pmx-alert) 14%,transparent)}
 @media (prefers-reduced-motion:reduce){#app .a6,#app .a6:active,#app .a6-f button,#app .a6-f button:active{transition:none;transform:none}}
 /* ===== Colored route maps (Dec 21, 2026, option A): its own block, .rc-* on the workout's screen, .rcf on the full-screen map.
-   The three stat colours from the locked key keep their dark-mode values in both themes: on a line, light mode's yellow and
-   orange can't be told apart. The Night outline and the ticks on red carry the meaning without colour. ===== */
-html:not([data-theme="light"]){--rc-0:#30D158;--rc-1:#FFD60A;--rc-2:#FF6A3D;--rc-ol:#090A0D}
-html[data-theme="light"]{--rc-0:#30D158;--rc-1:#FFD60A;--rc-2:#FF6A3D;--rc-ol:#090A0D}   /* the same on purpose: said twice so the automatic light colours leave them alone */
+   Green and yellow are the locked key's dark-mode values in both themes: on a line, light mode's can't be told apart.
+   Red is a true red here (Matthew, Dec 21): the key's alert orange-red read as orange next to the yellow. Route and lap bars only. The Night outline and the ticks on red carry the meaning without colour. ===== */
+html:not([data-theme="light"]){--rc-0:#30D158;--rc-1:#FFD60A;--rc-2:#FF2D2D;--rc-ol:#090A0D}
+html[data-theme="light"]{--rc-0:#30D158;--rc-1:#FFD60A;--rc-2:#FF2D2D;--rc-ol:#090A0D}   /* the same on purpose: said twice so the automatic light colours leave them alone */
 .rc{display:grid;gap:12px;min-width:0}
 .rc-p{display:flex;flex-wrap:wrap;gap:8px;min-height:44px}
 .rc-p button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:var(--a6-pill);color:var(--a6-lb);font:600 0.9375rem/1 var(--f-body)}
