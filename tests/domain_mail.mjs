@@ -35,7 +35,7 @@ async function withApi({port, mailPort, live, verified}, fn){
   } finally { try { process.kill(-dev.pid); } catch(e){} fake.close(); rmSync(dir, {recursive: true, force: true}); }
 }
 const signup = (API, origin, email, name) => fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: origin},
-  body: JSON.stringify({email, password: "domain-move-1", name, agree: true})});
+  body: JSON.stringify({email, password: "Domain-move-1!", name, agree: true})});
 const html = m => m.list.map(x => (x.html || "") + (x.text || "")).join("");
 
 // 1. switch off, new domain not verified yet

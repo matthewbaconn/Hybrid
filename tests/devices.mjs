@@ -69,7 +69,7 @@ async function connect(token, id){
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "dev-" + Date.now() + "@example.com", password: "devices-test-123", name: "Dev", agree: true})});
+  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "dev-" + Date.now() + "@example.com", password: "Devices-test-123!", name: "Dev", agree: true})});
   const {token} = await r.json(); ok(!!token, "signed up a throwaway local member");
   const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id;
 

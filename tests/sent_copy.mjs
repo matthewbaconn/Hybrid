@@ -66,7 +66,7 @@ async function runCron(db){
 async function signup(db, email, name){
   const wait = [];
   const r = await worker.fetch(new Request("https://api.test/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://app.milesetapp.com", "CF-Connecting-IP": "10.0.0." + Math.floor(Math.random() * 200)},
-    body: JSON.stringify({email, password: "copy-test-123", name, agree: true})}), envOf(db), {waitUntil: p => wait.push(p)});
+    body: JSON.stringify({email, password: "Copy-test-123!", name, agree: true})}), envOf(db), {waitUntil: p => wait.push(p)});
   await Promise.allSettled(wait);
   return r.status;
 }
