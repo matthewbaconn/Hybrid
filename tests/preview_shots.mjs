@@ -179,6 +179,16 @@ const SCENES = {
   },
   // Every place Strava shows (Dec 21, Strava's app review): the Connect with Strava button, the linked row, the activity list, a run
   // with its splits and View on Strava, Today with the run checked off. Made-up runner, a made-up loop with no real street under it.
+  // three quieter spots for Strava's official button on Devices and apps (mock branch reads hy-stvm)
+  async stvbtn(view){
+    const open = async p => { await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(900); };
+    for (const th of ["dark", "light"]) for (const m of ["a", "b", "c"]) for (const o of m === "b" ? ["", "1"] : [""]){
+      const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now()), "hy-theme": th, "hy-stvm": m, ...(o ? {"hy-stvo": "1"} : {})});
+      await open(p); await shot(p, "stvbtn-" + m + (o ? "-open" : "") + "-" + th + "-" + view, {fullPage: true});
+      if (m === "a"){ await p.evaluate(() => { const e = document.querySelector("[data-act=stvask]"); if (e){ e.scrollIntoView({block: "center"}); e.click(); } }); await p.waitForTimeout(900); await shot(p, "stvbtn-a-sheet-" + th + "-" + view); }
+      await ctx.close();
+    }
+  },
   async strava(view){
     const enc = pts => { let o = "", la = 0, lo = 0; const e = v => { v = v < 0 ? ~(v << 1) : v << 1; while (v >= 32){ o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } o += String.fromCharCode(v + 63); };
       for (const [y, x] of pts){ const a = Math.round(y * 1e5), b = Math.round(x * 1e5); e(a - la); e(b - lo); la = a; lo = b; } return o; };
