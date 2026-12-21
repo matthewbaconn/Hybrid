@@ -100,7 +100,7 @@ try {
     t(await p.$eval('#onb .onb-opt[data-v="today"]', e => e.getAttribute("aria-pressed")) === "true", "today is picked to start with");
     t(/min/.test(await txt(p, '#onb .onb-opt[data-v="today"] em')), "each option says what's first that day (" + (await txt(p, '#onb .onb-opt[data-v="today"] em')) + ")");
     await fits(p, "screen 2"); await shot(p, "2-start");
-    await tap(p, '.onb-opt[data-v="tomorrow"]');
+    await tap(p, '.onb-opt[data-v="tomorrow"]'); await tap(p, '[data-act="onbstartgo"]');
     const put = calls.filter(c => c.m === "PUT" && c.u === "/api/profile").pop();
     t(put && put.body.profile.startOn === add(today, 1), "Tomorrow shifts the plan: startOn = tomorrow, saved in the background");
     { const h3 = await head(p), w3 = await txt(p, "#onb .onb-card .when");
@@ -109,10 +109,10 @@ try {
     t(/Goal: /.test(await txt(p, "#onb .onb-goal")) && (await p.$$("#onb .onb-wk > div")).length === 7, "screen 3 shows the goal and a 7-day week preview");
     await p.click('#onb [data-act="onbback"]'); await p.waitForTimeout(520);
     t(await p.$eval('#onb .onb-p:not(.gone) .onb-opt[data-v="tomorrow"]', e => e.getAttribute("aria-pressed")) === "true", "Back: screen 2 shows Tomorrow picked");
-    await tap(p, '.onb-opt[data-v="today"]');
+    await tap(p, '.onb-opt[data-v="today"]'); await tap(p, '[data-act="onbstartgo"]');
     const put2 = calls.filter(c => c.m === "PUT" && c.u === "/api/profile").pop();
     t(put2 && !put2.body.profile.startOn, "Today shifts it back (no startOn)");
-    t((await txt(p, "#onb .onb-card .when")) === "Today" && (await txt(p, "#onb .onb-p:not(.gone) .onb-cta")).trim() === "Start", "today's run: one button, Start");
+    t(/^Today( at \d+:\d\d [AP]M)?$/.test(await txt(p, "#onb .onb-card .when")) && (await txt(p, "#onb .onb-p:not(.gone) .onb-cta")).trim() === "Start", "today's run: one button, Start");
     await fits(p, "screen 3"); await shot(p, "3-first");
     await tap(p, '[data-act="onbgo"]');
     t(!(await p.$("#onb")) && !!(await p.$("#player")), "Start closes the flow and opens the phone coach");
@@ -151,7 +151,7 @@ try {
     await ctx.close(); }
   // 2. lift day: Mark done, then Day 1 done
   { const {p, ctx, calls} = await open(me(liftToday));
-    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]');
+    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]'); await tap(p, '[data-act="onbstartgo"]');
     t((await txt(p, "#onb .onb-p:not(.gone) .onb-cta")).trim() === "Mark done", "a lift today: one button, Mark done");
     await tap(p, '[data-act="onbgo"]');
     t(calls.some(c => c.m === "PUT" && c.u === "/api/done" && c.body.done === true && c.body.key === today + "-0"), "Mark done checks today's session off");
@@ -163,7 +163,7 @@ try {
     await ctx.close(); }
   // 3. rest day today: the first workout moves up
   { const {p, ctx, calls} = await open(me(restToday));
-    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]');
+    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]'); await tap(p, '[data-act="onbstartgo"]');
     t(/^Today, moved up from /.test(await txt(p, "#onb .onb-card .when")), "rest day today: screen 3 offers the next workout today (" + (await txt(p, "#onb .onb-card .when")) + ")");
     t(!!(await p.$(".onb-wk .d1")), "the week preview marks today as Day 1");
     await tap(p, '[data-act="onbgo"]');

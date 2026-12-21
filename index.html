@@ -3121,6 +3121,18 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .onb-card p{margin:12px 0 0;color:#D9C4C5;font-size:0.875rem;line-height:1.45}
 .onb-see{display:inline-block;margin-top:12px;padding:0;border:0;background:none;color:#F5F6FA;font:600 0.875rem var(--f-body);text-decoration:underline;text-underline-offset:3px}
 .onb-p > *{flex-shrink:0}   /* a long screen scrolls; lists never squash and clip their rows */
+/* training time and the Day 1 reminder, on the start screen (Dec 21, 2026) */
+.onb-q{margin:20px 0 8px;font:600 0.9375rem/1.3 var(--f-body)}
+.onb-chs{display:flex;flex-wrap:wrap;gap:8px}
+.onb-ch{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#242427;color:#F5F6FA;font:500 0.9375rem/1 var(--f-body)}
+.onb-ch[aria-pressed="true"]{background:#F5F6FA;color:#0A0B0F}
+.onb-set{margin-top:12px;border-radius:16px;background:#1A1A1C}
+.onb-set .onb-row{min-height:56px;padding:8px 16px;background:none;width:100%;box-sizing:border-box;border:0;color:inherit;font:inherit;text-align:left}
+.onb-set .onb-row > .ic{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75}
+.onb-set .onb-row > .dc{flex:none;width:7px;height:12px;color:#8E8E93}
+.onb-set input[type="time"]{flex:none;width:auto;min-height:44px;border:0;background:none;color:#F5F6FA;color-scheme:dark;font:500 1.0625rem/1 var(--f-body);text-align:right}
+html[data-theme="light"] #onb .onb-set{background:#fff}html[data-theme="light"] #onb .onb-set .onb-row{background:none}html[data-theme="light"] #onb .onb-set input[type="time"]{color:#090A0D;color-scheme:light}
+.onb-ch:focus-visible,.onb-set .onb-row:focus-visible,.onb-set input:focus-visible{outline:2px solid #F5F6FA;outline-offset:-2px}
 .onb-foot{margin-top:auto;padding-top:18px;display:grid;gap:6px;position:sticky;bottom:0;z-index:1;background:#0A0B0F;box-shadow:0 -14px 14px -2px #0A0B0F}
 .onb-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:16px;background:#FF4D5E;color:#fff;font:600 1.0625rem var(--f-body);letter-spacing:-.01em;transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .15s}
 .onb-cta:active,.onb-cta.tap{transform:scale(.97);background:#E63E50}
@@ -3458,6 +3470,7 @@ html[data-theme="light"]{--pa-card:#FFFFFF;--pa-trk:#E6E0D6;--pa-fill:#EFEAE2;--
 .view > .pa-card:not(#pa-none){padding-inline:16px!important}   /* the app's .view > * reset zeroes side padding (that rule carries ten :not()s, hence the id-weight :not here) */
 .pa-wd{font:500 0.8125rem/1.2 var(--f-body);color:var(--pa-lbl);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pa-rk{min-width:72px;font:600 0.9375rem/1.4 var(--f-num);color:var(--pa-ink)}
+.pa-rec .pa-nts{font-size:0.8125rem}
 .pa-ctr{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .pa-ring{position:relative;width:170px;max-width:60vw;aspect-ratio:1;margin:4px auto 0}
 .pa-ring svg{width:100%;height:100%;display:block}
@@ -4096,6 +4109,31 @@ html[data-theme="light"] .tdy.t6{--t6-card:#FFFFFF;--t6-fill:#EFEAE2;--t6-trk:#E
 .tdy.t6 .t6ring:active,.tdy.t6 .t6btn:active,.tdy.t6 .t6pill:active,.tdy.t6 .t6tile:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.tdy.t6 .t6ring,.tdy.t6 .t6btn,.tdy.t6 .t6pill,.tdy.t6 .t6tile{transition:none}.tdy.t6 .t6ring:active,.tdy.t6 .t6btn:active,.tdy.t6 .t6pill:active,.tdy.t6 .t6tile:active{transform:none}}
 .tdy.t6 .t6ring:focus-visible,.tdy.t6 .t6btn:focus-visible,.tdy.t6 .t6pill:focus-visible,.tdy.t6 .t6tile:focus-visible{outline:2px solid var(--t6-red);outline-offset:2px}
+/* first week, "Runs are paused" and the warm-up row on Today, and their sheets (Dec 21, 2026) */
+.tdy.t6 .t6wkh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:0.8125rem;line-height:1.35;color:var(--t6-lab)}
+.tdy.t6 .t6wkh h3{margin:0;font:inherit;color:inherit}.tdy.t6 .t6wkh span{flex:none;color:var(--t6-tx)}
+.tdy.t6 .t6seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:12px 0 4px}
+.tdy.t6 .t6seg i{height:4px;border-radius:999px;background:var(--t6-trk)}.tdy.t6 .t6seg i.on{background:var(--t6-tx)}
+.tdy.t6 .t6nx{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;background:none;border:0;color:var(--t6-tx);font:inherit;text-align:left}
+.tdy.t6 button.t6nx{cursor:pointer}
+.tdy.t6 .t6nx > .ic{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75}
+.tdy.t6 .t6nx > span{flex:1;min-width:0}.tdy.t6 .t6nx b{display:block;font-size:1.0625rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.tdy.t6 .t6nx small{display:block;font-size:0.8125rem;line-height:1.35;color:var(--t6-lab);overflow-wrap:anywhere}.tdy.t6 .t6nx .dc{flex:none;width:7px;height:12px;color:var(--t6-lab)}
+.tdy.t6 .t6no{min-height:44px;padding:0 0 0 32px;background:none;border:0;color:var(--t6-lab);font:inherit;font-size:0.875rem;font-weight:500;cursor:pointer}
+.tdy.t6 .t6ht h3{margin:0;font-size:1.0625rem;font-weight:600;line-height:1.3}.tdy.t6 .t6ht p{margin:4px 0 0;font-size:0.9375rem;line-height:1.4;color:var(--t6-lab)}
+.tdy.t6 .t6ht .t6go2{margin-top:12px}.tdy.t6 .t6ht .t6det{flex:1 1 0}
+.tdy.t6 .t6wu{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:8px 0;background:none;border:0;border-block:.5px solid var(--t6-trk);color:var(--t6-tx);font:inherit;font-size:0.9375rem;font-weight:600;text-align:left;cursor:pointer}
+.tdy.t6 .t6wu .ic{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75}.tdy.t6 .t6wu span{flex:1 0 min-content}.tdy.t6 .t6wu small{flex:0 1 auto;min-width:0;font-size:0.8125rem;font-weight:400;color:var(--t6-lab)}
+.tdy.t6 .t6nx:focus-visible,.tdy.t6 .t6no:focus-visible,.tdy.t6 .t6wu:focus-visible{outline:2px solid var(--t6-red);outline-offset:2px}
+.fls .fll{display:grid;margin:0;padding:0;list-style:none}
+.fls .fll button,.fls .fll li{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;min-height:44px;padding:10px 0;background:none;border:0;color:var(--ink);font:400 1.0625rem/1.3 var(--f-body);text-align:left}
+.fls .fll button{min-height:60px;cursor:pointer}.fls .fll button > span{min-width:0}.fls .fll b{display:block;font-weight:600}
+.fls .fll small{display:block;font-size:0.8125rem;line-height:1.35;color:var(--muted)}.fls .fll li small{flex:none}.fls .fll .dc{flex:none;width:7px;height:12px;color:var(--muted)}
+.fls .fll > * + *{border-top:.5px solid var(--line)!important}
+.gt-sec{min-height:48px;border:0;border-radius:14px;background:none;color:var(--muted);font:500 1rem/1 var(--f-body);cursor:pointer}
+.fls .fll button:focus-visible{outline:2px solid var(--accent-2);outline-offset:-2px;border-radius:8px}
+.fls .fine{margin:0;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
+.fls .btn + .btn{margin-top:0}
 @media (min-width:1024px){.tdy.t6{max-width:640px;margin:0 auto}}
 </style>
 </head>
@@ -4834,7 +4872,7 @@ function markOwnBrowser(){ try { if (!/(^|\.)(milesetapp|hybrdrunning)\.com$/.te
   fetch("/?count=off", {cache: "no-store", credentials: "same-origin", redirect: "manual"}).catch(() => {}); } catch(e){} }
 function devMap(list){ if (!list) return null; const m = {}; list.forEach(x => m[x.date] = x); return m; }                                // date -> {sleep_h, rhr, hrv, steps, active_cal} from Apple Health
 const sigOn = d => HP.devSignals(dev, d);
-const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig);
+const readiness = (c, sig, d) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig, HP.trainLoad(acts, d || TODAY, HP.maxHrFor(plan && plan.profile)));
 const dayMatches = date => plan ? HP.dayMatches(plan, planActs(), date) : {};
 const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
 const fuelFor = (p, day, date) => {
@@ -5732,7 +5770,7 @@ function svbZones(laps){
   return all > 0 ? {t, all, z} : null;
 }
 function svbLoad(a){
-  const rows = [], d1 = addDays(a.date, 1), r0 = readiness(checkins[a.date], sigOn(a.date)), r1 = d1 <= TODAY ? readiness(checkins[d1], sigOn(d1)) : null;
+  const rows = [], d1 = addDays(a.date, 1), r0 = readiness(checkins[a.date], sigOn(a.date), a.date), r1 = d1 <= TODAY ? readiness(checkins[d1], sigOn(d1), d1) : null;
   if (r0 && r0.score != null) rows.push(["Readiness", 'Before ' + r0.score + (r1 && r1.score != null ? ' · after ' + r1.score : ''), r1 && r1.score != null ? 'That morning and the next' : 'That morning']);
   const own = acts.filter(x => x.source !== "sample" && x.date), ws = mondayOf(a.date), we = addDays(ws, 6), min = xs => xs.reduce((t, x) => t + (x.minutes || 0), 0);
   const wk = own.filter(x => x.date >= ws && x.date <= we), wm = min(wk), pm = min(own.filter(x => x.date >= addDays(ws, -7) && x.date < ws));
@@ -6433,7 +6471,7 @@ function renderRecovery(){
     : '<p class="sub">Do the 20-second morning check-in and your readiness shows here.</p><button class="btn primary" type="button" data-act="gotoday">Do today\'s check-in</button>';
   const rows = (c ? checkinRows(c, !!(t && t.sleep_h && tDay === TODAY)) : '') + (t && c ? '<p class="rgrp">From your watch' + (tDay === TODAY ? '' : ', yesterday') + '</p>' : !r && t ? '<p class="rgrp">From your watch, ' + (tDay === TODAY ? 'so far today' : 'yesterday') + '</p>' : '') + (t ? watchRows(t, sig) : '');
   if (rows) h += '<div class="rrows">' + rows + '</div>';
-  if (r && sig && tDay === TODAY && sig.notes.length) h += '<p class="fbnote">' + ic("gauge") + '<span>' + esc(sig.notes.join(", ").replace(/^./, x => x.toUpperCase())) + '.' + (sig.pen ? ' Readiness is lowered a little to match.' : '') + '</span></p>';
+  if (r && r.watch && (tDay === TODAY || !sig)) h += '<p class="fbnote">' + ic("gauge") + '<span>' + esc(r.watch.join(", ").replace(/^./, x => x.toUpperCase())) + '.' + (sig && sig.pen || r.watch.some(x => /^training /.test(x)) ? ' Readiness is lowered a little to match.' : '') + '</span></p>';
   if (mode === "account" && !days.some(d => dev[d])) h += '<p class="sub">No watch data yet. Add sleep and heart rate from your iPhone and your readiness uses them.</p><button class="btn block" type="button" data-act="menu">Set up in Settings</button>';
   h += (r && !c || (!r && watchLinked() && watchFeeding()) ? feelBtn() : '') + '</section>' + recTrends();
   h += '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">How the plan adapts</span></div><ul class="rules">' +
@@ -6447,7 +6485,7 @@ function renderRecovery(){
 function recTrends(){
   // 30 days is offered once there is anything older than two weeks to show
   const old = addDays(TODAY, -13), deep = Object.keys(dev).concat(Object.keys(checkins)).some(k => k < old), N = deep && recN === 30 ? 30 : 14;
-  const days = Array.from({length: N}, (_, i) => addDays(TODAY, i - N + 1)), rd = days.map(d => readiness(checkins[d], sigOn(d)));
+  const days = Array.from({length: N}, (_, i) => addDays(TODAY, i - N + 1)), rd = days.map(d => readiness(checkins[d], sigOn(d), d));
   const fromWatch = days.map(d => !!(dev[d] && dev[d].sleep_h));
   const S = {ready: rd.map(x => x ? x.score : null), sleep: days.map((d, i) => fromWatch[i] ? dev[d].sleep_h : checkins[d] ? checkins[d].sleep_h : null),
     hrv: days.map(d => dev[d] && dev[d].hrv || null), rhr: days.map(d => dev[d] && dev[d].rhr || null)};
@@ -7945,6 +7983,7 @@ function startHtml(s, key){
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
 }
 function sessHtml(s, key, big){
+  if (s.skipped && s.hurt) return '<div class="sess skipped t-' + esc(s.type) + '"><h3 class="sess-t">' + escU(s.title) + ' <span class="chip">Paused</span></h3><p class="muted">Paused because it hurts. It isn\'t counted in your week or as missed.</p></div>';
   if (s.skipped){ const dt = key.slice(0, 10); return '<div class="sess skipped t-' + esc(s.type) + '"><h3 class="sess-t">' + escU(s.title) + ' <span class="chip">Skipped</span></h3><p class="muted">Skipped. It stays here for your history and is not counted in your week.</p>' + (dt >= addDays(TODAY, -7) && (dayOf(dt).sessions.findIndex(x => x.skipped) === +key.slice(11)) ? '<button class="linkbtn" type="button" data-act="unskip" data-date="' + dt + '">Put it back</button>' : '') + '</div>'; }
   const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match;
   const P = HP.paceOn(plan, date, isDone);   // your own training paces apply from the day you set them; done and past workouts keep theirs
@@ -8144,7 +8183,7 @@ function trainedYet(){
 function dayOne(){
   if (!plan || trainedYet()) return null;
   const day = dayOf(TODAY), s = day && day.sessions[0], key = TODAY + "-0";
-  if (!s || s.type === "race" || dayMatches(TODAY)[0] || done[key]) return null;
+  if (!s || s.type === "race" || s.skipped || dayMatches(TODAY)[0] || done[key]) return null;
   const tt = estTime(s), min = s.type === "lift" ? s.min || 50 : tt ? Math.max(5, Math.round(tt / 300) * 5) : null;
   const what = s.title.split(" ·")[0] + (min ? ', about ' + min + ' min' : ''), built = plan.profile.built === TODAY;
   return {key, s, what, play: s.type !== "lift" && !ownSess(s) && !!(s.steps && s.steps.length), built,
@@ -8322,7 +8361,9 @@ function t6Hero(day, d1o, sub){
   if (HP.pauseOn(plan, TODAY) && day.paused) return '<section class="ds dhero">' + heroSummary(day, '') + '</section>';
   if (!day.sessions.length) return '<section class="ds dhero"><article class="t6hero t6rest"><div class="t6lab">Rest day</div><h3 class="t6t">Recover</h3><p class="t6d">An easy walk or mobility is plenty. Sleep and food do the work today.</p>' +
     (askOn() ? '<button class="t6link" type="button" data-act="t6ask" data-q="Give me a 10 minute stretch routine for a rest day">Ask your coach for a 10 minute stretch' + D_CHEV + '</button>' : '') + '</article></section>';
+  if (day.sessions.every(s => s.skipped) && day.sessions.some(s => s.hurt)) return '';   // all paused: the "Runs are paused" card says it
   const m = dayMatches(TODAY), F = fb(), r = readiness(checkins[TODAY], sigOn(TODAY)), x = dayOne();
+  const wuI = day.sessions.findIndex((s, i) => !s.skipped && wuFor(s) && !m[i] && !done[TODAY + "-" + i]), fwS = fwStep();
   return '<section class="ds dhero"><h2 class="vh">Today\'s session</h2>' + day.sessions.map((s, i) => {
     if (s.skipped) return '';
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), offs = heatOffs(s, TODAY, F.offs, P), tt = estTime(s, offs, P);
@@ -8337,12 +8378,13 @@ function t6Hero(day, d1o, sub){
     return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + '">' +
       '<div class="t6lab">' + (i ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (det.filter(x => x !== nm.main).length ? '<p class="t6d">' + det.filter(x => x !== nm.main).map(esc).join(' · ') + '</p>' : '') +
       (!i && sub && !isDone ? '<p class="t6note t6coach">' + sub + '</p>' : '') +
-      (s.back ? '<p class="t6note">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
+      (s.back ? '<p class="t6note">' + (s.ease === "sore" ? 'Easier today because you\'re sore.' : s.ease === "run" ? 'Easing back into running: shorter and easy. Stop if it hurts.' : 'Easing back in after your pause: easier and shorter than planned.') + '</p>' : '') +
       (adj && !isDone ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (shape ? '<div class="t6shape">' + shape + '</div>' : '') +
       (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</p>' : '') +
       (d1 ? '<p class="t6note t6first">' + escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.' +
-        (watchAsk() ? ' <button class="t6inl" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
+        (watchAsk() && fwS !== "watch" ? ' <button class="t6inl" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
+      (i === wuI ? '<button class="t6wu" type="button" data-act="wuopen" data-key="' + key + '" data-hap="light">' + ic("timer") + '<span>Warm up first</span><small>5 min, optional</small></button>' : '') +
       '<div class="t6go2">' + start + '<button class="t6btn t6det' + (canStart ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
       (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (s.type === "lift" ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>';
@@ -8400,8 +8442,103 @@ function t6Chips(day){
     (d1o ? '' : (mode !== "sample" ? '<button class="t6pill" type="button" data-act="go" data-scr="workouts" data-hap="light">Log a workout</button>' : '') +
     '<button class="t6pill" type="button" data-act="go" data-scr="weight" data-hap="light" aria-label="' + (wt ? 'Weight ' + esc(uW(wt)) + ', weighed in today' : aw ? 'Weight, 7-day average ' + esc(uW(aw)) : 'Weigh in') + '">' + (wt ? 'Weight ' + esc(uW(wt)) : aw ? 'Weight ' + esc(uW(aw)) : 'Weigh in') + '</button>');
   // time off stays one tap from Today, as before the redesign (Dec 10): a quiet line under the chips
-  const pz = day.paused || d1o ? '' : '<button class="t6link t6pz" type="button" data-act="pauseopen">Sick, hurt or away? Pause your plan' + D_CHEV + '</button>';
+  const pz = day.paused || d1o ? '' : '<button class="t6link t6pz" type="button" data-act="feelopen">Sick, hurt or away? Change your plan' + D_CHEV + '</button>';
   return (h ? '<section class="ds t6s t6chips" aria-label="Quick changes for today">' + h + '</section>' : '') + (pz ? '<section class="ds t6s">' + pz + '</section>' : '');
+}
+/* ---------- first-week card (Dec 21, 2026) ----------
+   Setup asks for a meal, a watch and a first workout, then used to vanish. For a new member's first 7 days Today shows the next
+   one of the three that isn't done, under the session, with how many are done. Gone once all three are, or after 7 days. Having
+   no watch counts as an answer. */
+const fwNoWatch = () => { try { return localStorage.getItem("hy-nowatch") === "1"; } catch(e){ return false; } };
+function fwSteps(){
+  if (mode !== "account" || !plan || plan.profile.sample) return null;
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0) || daysBetween(j0, TODAY) > 7) return null;
+  const s = {meal: foodEver(), watch: watchLinked() || !!strava.connected || hkState.connected || devices.some(d => d.connected) || fwNoWatch(), train: trainedYet()};
+  return s.meal && s.watch && s.train ? null : s;
+}
+function fwStep(){ const s = fwSteps(); return s ? ["meal", "watch", "train"].find(k => !s[k]) : null; }
+function firstWeekCard(day, d1o){
+  const s = fwSteps(); if (!s || (HP.pauseOn(plan, TODAY) && day.paused)) return '';
+  const k = fwStep(), n = [s.meal, s.watch, s.train].filter(Boolean).length;
+  let row;
+  if (k === "meal") row = '<button class="t6nx" type="button" data-act="fwmeal" data-hap="light">' + ic("fork") + '<span><b>Log one meal</b><small>See what\'s left for the day</small></span>' + D_CHEV + '</button>';
+  else if (k === "watch") row = '<button class="t6nx" type="button" data-act="go" data-scr="set-watch" data-hap="light">' + ic("watch") + '<span><b>Connect a watch</b><small>Garmin or Apple Watch</small></span>' + D_CHEV + '</button><button class="t6no" type="button" data-act="fwnowatch">I don\'t have a watch</button>';
+  else {
+    const nx = day.sessions.some(x => !x.skipped) ? null : firstWorkout(); if (nx && firstCard(day)) return '';   // the rest-day card below already leads with it
+    row = '<div class="t6nx">' + ic("run") + '<span><b>Do your first workout</b><small>' + (nx ? escU(dayName(nx.date) + ': ' + nx.day.sessions[0].title.split(" ·")[0]) : 'It\'s on today\'s card, just above') + '</small></span></div>';
+  }
+  return '<section class="ds t6s"><div class="t6card t6week"><div class="t6wkh"><h3>Next in your first week</h3><span>' + n + ' of 3 done</span></div><div class="t6seg" aria-hidden="true">' + [0, 1, 2].map(i => '<i' + (i < n ? ' class="on"' : '') + '></i>').join("") + '</div>' + row + '</div></section>';
+}
+/* ---------- "How are you feeling?" (Dec 21, 2026) ----------
+   Time off stops everything, so a sore knee used to mean losing upper-body days too. The Today link now asks one question.
+   profile.hurt (HP.applyHurt in plan.js) pauses only runs or only lifting, or makes 3 days easier; I can't train is time off
+   until they're back; I'm sick or away opens the time-off sheet. General only: no body part is asked or stored. */
+const FEEL_NOTE = 'Mileset changes your plan. It can\'t tell you what\'s wrong. If pain is sharp, getting worse or still there in a few days, stop and see a doctor or physical therapist.';
+const HURT_T = {run: "Runs are paused", lift: "Lifting is paused", sore: "Taking it easy"};
+/* today's, or the one that starts tomorrow because today was already trained */
+const hurtNow = () => plan ? HP.hurtOn(plan, TODAY) || HP.cleanHurt(plan.profile.hurt).find(x => x.from === addDays(TODAY, 1)) || null : null;
+function openFeel(){
+  closeMenu(); if (!plan) return; const h = hurtNow();
+  const row = (v, t, s) => '<button type="button" data-act="hurtpick" data-v="' + v + '" data-hap="light"><span><b>' + t + '</b><small>' + s + '</small></span>' + D_CHEV + '</button>';
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="fl-h"><h2 id="fl-h">How are you feeling?</h2><div class="fll">' +
+    row("sore", "A little sore", "The next 3 days go easier") + row("run", "It hurts when I run", "Runs and leg days pause for 7 days") + row("lift", "It hurts when I lift", "Lifting pauses for 7 days, runs stay") +
+    row("off", "I can\'t train", "Time off until you\'re back, then easier days first") + row("away", "I\'m sick or away", "Pick your days off") + '</div><p class="fine">' + FEEL_NOTE + '</p>' +
+    (h ? '<button class="btn block" type="button" data-act="hurtend">I\'m back to normal</button>' : '') + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+  document.body.appendChild(b);
+}
+/* the hurt entries kept when a new choice starts on `from`: a running one ends the day before, one not started yet goes */
+function hurtKeep(from){
+  return HP.cleanHurt(plan.profile.hurt).filter(x => x.to >= addDays(TODAY, -60) && x.from < from).map(x => x.to >= from ? {...x, to: addDays(from, -1)} : x);
+}
+function saveHurt(list, msg){
+  const prof = {...plan.profile}; if (list.length) prof.hurt = list; else delete prof.hurt;
+  const prev = plan; plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render(); window.scrollTo(0, 0);
+  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Plan put back."));
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
+}
+function setFeel(v){
+  if (!plan) return;
+  if (v === "away"){ openPause(); return; }
+  if (v === "off"){ const f = pauseStart(); pzs = {edit: null, from: f, why: "injured", until: "open", to: addDays(f, 6)}; setPause(); return; }
+  const n = HP.HURT_DAYS[v]; if (!n) return;
+  const from = pauseStart(), to = addDays(from, n - 1), back = addDays(to, 1), on = DAYF[dow(back)] + ", " + fmtD(back);
+  saveHurt(hurtKeep(from).concat([{from, to, kind: v}]), v === "sore" ? "Easier until " + on + "." : HURT_T[v] + " until " + on + ".");
+}
+function endHurt(){
+  if (!hurtNow()) return; const h = HP.hurtOn(plan, TODAY);
+  saveHurt(hurtKeep(TODAY), h && h.kind === "run" && h.from < TODAY ? "Welcome back. Your first runs are shorter and easy." : "Your plan is back as it was.");
+}
+function hurtCard(){
+  const h = hurtNow(); if (!h || HP.pauseOn(plan, TODAY)) return '';
+  const back = addDays(h.to, 1), on = DAYF[dow(back)] + ', ' + fmtD(back), race = plan.raceDate && plan.raceDate >= h.from && plan.raceDate <= h.to;
+  const p = h.kind === "sore" ? 'Your sessions are easier until ' + on + '.' : (h.from > TODAY ? 'From tomorrow. ' : '') + 'Back ' + on + (h.kind === "run" ? ' with shorter, easy runs.' : '.') + ' Still hurting then? See a doctor or physical therapist first.';
+  return '<section class="ds t6s"><div class="t6card t6ht"><h3>' + HURT_T[h.kind] + '</h3><p>' + p + (race ? ' Your race on ' + fmtD(plan.raceDate) + ' stays in the plan.' : '') + '</p>' +
+    '<div class="t6go2"><button class="t6btn t6det" type="button" data-act="hurtend">I\'m back</button><button class="t6btn t6det" type="button" data-act="feelopen">Change</button></div></div></section>';
+}
+/* ---------- optional 5-minute warm-up (Dec 21, 2026) ---------- on today's open run or lift, timed by the guided timer. It logs
+   nothing and changes nothing. A lift gets whole-body moves; a run gets leg moves. */
+const WU = {
+  run: [["Brisk walk", 120, "Loose arms, easy breathing"], ["Leg swings", 40, "Hold a wall. Switch legs halfway"], ["Walking lunges", 40, "Short steps, stay tall"], ["Hip circles", 40, "Hands on hips. Switch direction halfway"], ["Easy skips", 60, "Light and low, land softly"]],
+  lift: [["Brisk walk", 120, "Or an easy bike or row"], ["Arm circles", 40, "Small to big. Switch direction halfway"], ["Bodyweight squats", 40, "Slow, as deep as feels good"], ["Wall push-ups", 40, "Hands at chest height"], ["Glute bridges", 60, "Squeeze at the top"]]
+};
+const wuFor = s => s.type === "lift" ? "lift" : ["easy", "long", "workout"].includes(s.type) && s.mi > 0 ? "run" : null;
+function wuOpen(key){
+  const day = dayOf(key.slice(0, 10)), s = day && day.sessions[+key.slice(11)], k = s && wuFor(s); if (!k) return;
+  closeMenu(); const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="wu-h"><h2 id="wu-h">Warm up for your ' + (k === "lift" ? 'lift' : 'run') + '</h2><ul class="fll">' +
+    WU[k].map(x => '<li>' + x[0] + '<small>' + (x[1] % 60 ? x[1] + ' sec' : x[1] / 60 + ' min') + '</small></li>').join("") + '</ul><p class="fine">Skip any move that hurts.</p>' +
+    '<button class="btn primary block" type="button" data-act="wustart" data-key="' + key + '">Start warm-up</button><button class="btn block" type="button" data-act="close">Close</button></div>';
+  document.body.appendChild(b);
+}
+function wuStart(key){
+  const day = dayOf(key.slice(0, 10)), s = day && day.sessions[+key.slice(11)], k = s && wuFor(s); if (!k) return;
+  closeMenu(); gtOpen({type: "warmup", title: "Warm-up", steps: []}, key, {warm: k, tl: WU[k].map(x => ({label: x[0], sec: x[1], how: x[2], kind: "work", r: 0, n: 0}))});
+}
+/* Start a day's session: the guided timer or the phone coach, else the session (Today's Start, and after a warm-up) */
+function startSess(key){
+  const day = dayOf(key.slice(0, 10)), sx = day && day.sessions[+key.slice(11)]; if (!sx) return;
+  if (sx.type !== "lift" && gtCan(sx)) gtOpen(sx, key); else if (sx.type !== "lift" && sx.type !== "race" && !ownSess(sx) && sx.steps && sx.steps.length) playerOpen(sx, key); else go("session");
 }
 function renderToday(){
   const p = plan.profile, first = plan.weeks[0].start, last = addDays(plan.weeks[plan.weeks.length - 1].start, 6);
@@ -8427,10 +8564,10 @@ function renderToday(){
   const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
   const asks = S(aiCard()) + (d1o ? '' : S(autoCard()) + appleNudge());
   const g = drillGreet(greeting(p, w)), rings = t6Rings(day, w), hero = t6Hero(day, d1o, g.sub);
-  if (d1o) return col(head, asks + rings + hero + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
+  if (d1o) return col(head, asks + rings + hurtCard() + hero + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
-  const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(linkCard()) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
-  return col(head + wxl, asks + rings + hero + ckS + t6Fuel(day) + t6Tiles() + extra + t6Chips(day));
+  const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  return col(head + wxl, asks + rings + hurtCard() + hero + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles() + extra + t6Chips(day));
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
    Monday or, in December, Jan 1, so a visitor waiting for the new year can claim a Founding spot now. ?start=jan1 (the
@@ -9324,6 +9461,7 @@ function doMove(A, B, msg){
 let shiftBusy = false;
 function shiftTick(){
   if (shiftBusy || mode !== "account" || !plan || !planLimits.auto_adjust || !lastMeAt || Date.now() - lastMeAt > 10 * 60e3) return;
+  if (hurtNow()) return;   // something hurts: a missed day stays put instead of landing on a paused one
   const r = HP.autoShift(plan, TODAY, missedDay, canMove); if (!r) return;
   const prof = {...plan.profile}, A = r.from, B = r.to;
   if (Array.isArray(prof.adds) && prof.adds.some(x => x && (x.date === A || x.date === B)))
@@ -9414,6 +9552,7 @@ function pzRender(){
 function savePause(list, msg){
   const prof = {...plan.profile}, keep = HP.cleanPauses(list).filter(x => x.to >= addDays(TODAY, -60)).map(x => { const o = {from: x.from}; if (x.open) o.open = 1; else o.to = x.to; if (x.why) o.why = x.why; return o; });
   if (keep.length) prof.pauses = keep; else delete prof.pauses;
+  const pn = keep.find(x => x.open || x.to >= TODAY); if (pn && prof.hurt && hurtNow()){ const hk = hurtKeep(pn.from > TODAY ? pn.from : TODAY); if (hk.length) prof.hurt = hk; else delete prof.hurt; }   // time off takes over from a paused run or lift
   const prev = plan; plan = buildPlan(prof); fbCache = null; pzs = null; closeMenu(); save(); render(); window.scrollTo(0, 0);
   toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Plan put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
@@ -12287,12 +12426,13 @@ function gtCan(s){
   if (s.type === "lift") return s.steps.some(st => exTarget(st[0]).sets);
   return !GT_RUNS.includes(s.type) && gtRounds(s.steps.map(st => st[0])).rounds;
 }
-function gtOpen(s, key){
-  if (!gtCan(s)) return toast("This session has no sets or rounds to time.");
+function gtOpen(s, key, w){   // w: {warm: "run" | "lift", tl}: the warm-up, timed the same way but never logged
+  if (!w && !gtCan(s)) return toast("This session has no sets or rounds to time.");
   beepUnlock();
   const lift = s.type === "lift", now = Date.now();
   GT = {s, key, lift, start: now, last: now, paused: false, wake: null, phase: "work", left: 0, full: 0, last3: 99, said10: false};
   if (lift){ GT.ex = gtLift(s); GT.e = 0; GT.set = 1; GT.sets = GT.ex.map(() => 0); }
+  else if (w){ GT.warm = w.warm; GT.tl = [{label: "Get ready", sec: 5, kind: "ready", r: 0, n: 0}].concat(w.tl); GT.notes = []; GT.i = 0; GT.left = GT.full = 5; GT.seg = 0; }
   else { const R = gtRounds(s.steps.map(st => st[0])); GT.tl = [{label: "Get ready", sec: 10, kind: "ready", r: 0, n: 0}].concat(R.tl); GT.notes = R.notes; GT.i = 0; GT.left = GT.full = 10; GT.seg = 0; }
   const el = document.createElement("div"); el.id = "gtimer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Guided timer"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-gt]"); if (b) gtAct(b.dataset.gt); });
@@ -12341,7 +12481,7 @@ function gtDone(){                    // a lift set is done: count it, then rest
 function gtFinish(all){
   if (!GT) return; clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){}
   GT.endAt = Date.now(); GT.phase = "end"; GT.all = all; GT.wantW = GT.lift;
-  say(all ? "Done. Nice work." : "Ended. Save it if you did some."); buzz([300]); gtDraw();
+  say(GT.warm ? "Warm-up done." : all ? "Done. Nice work." : "Ended. Save it if you did some."); buzz([300]); gtDraw();
 }
 function gtClose(){ const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
 function gtSave(){
@@ -12355,6 +12495,8 @@ function gtAct(k){
   if (!GT) return; beepUnlock();
   if (k === "voice"){ voiceSet(!voiceOn()); if (voiceOn()) say("Voice on"); return gtDraw(); }
   if (k === "beep"){ beepSet(!beepOn()); if (beepOn()) beep(false); return gtDraw(); }
+  if (k === "warmgo"){ const key = GT.key; gtClose(); startSess(key); return; }
+  if (k === "warmx"){ gtClose(); return; }
   if (k === "save") return gtSave();
   if (k === "nosave"){ gtClose(); toast("Not saved. If you did it, tap Done on Today."); return; }
   if (GT.over) return;
@@ -12380,7 +12522,8 @@ function gtDraw(light){
   if (GT.phase === "end"){
     const min = Math.max(1, Math.round((GT.endAt - GT.start) / 60000)), setsDone = GT.lift ? GT.sets.reduce((a, b) => a + b, 0) : 0, setsAll = GT.lift ? GT.ex.reduce((a, x) => a + x.sets, 0) : 0;
     tone = "var(--good)";
-    body = '<div class="gt-now gt-end"><small>' + (GT.all ? 'Workout done' : 'Ended early') + '</small><h2>' + (GT.all ? 'Nice work' : 'Good effort') + '</h2>' +
+    if (GT.warm) body = '<div class="gt-now gt-end"><h2>' + (GT.all ? 'You\'re warm' : 'Warm-up ended') + '</h2></div><button type="button" class="gt-main" data-gt="warmgo">' + (GT.warm === "lift" ? 'See your lift' : 'Start your run') + '</button><button type="button" class="gt-sec" data-gt="warmx">Back to Today</button>';
+    else body = '<div class="gt-now gt-end"><small>' + (GT.all ? 'Workout done' : 'Ended early') + '</small><h2>' + (GT.all ? 'Nice work' : 'Good effort') + '</h2>' +
       '<p class="gt-sum">' + min + ' min' + (GT.lift ? ' · ' + setsDone + ' of ' + setsAll + ' sets' : ' · ' + GT.seg + ' of ' + GT.tl.filter(x => x.kind !== "rest" && x.kind !== "ready").length + ' parts') + '</p>' +
       (GT.lift ? '<label class="tgl"><input type="checkbox" id="gt-w"' + (GT.wantW ? ' checked' : '') + '><span>Add my weights after</span></label>' : '') + '</div>' +
       '<button type="button" class="gt-main" data-gt="save">Save and check off</button><button type="button" class="gt-sec" data-gt="nosave">Don\'t save</button>';
@@ -12405,11 +12548,11 @@ function gtDraw(light){
     const big = st.sec ? (GT.left <= 3.05 && GT.left > 0 ? String(Math.ceil(GT.left)) : plFmt(Math.ceil(GT.left))) : plFmt((Date.now() - (GT.segAt || Date.now())) / 1000);
     body = '<div class="gt-now"><small>' + esc(kick) + '</small><h2>' + escU(st.kind === "ready" && nx ? nx.label : st.label) + '</h2>' +
       '<div class="pl-big gt-cd" data-live="' + (up ? 'up' : 'down') + '" aria-live="off">' + big + '</div>' +
-      '<p class="gt-sub">' + (st.sec ? (st.kind === "ready" ? 'Starts in 10 seconds' : '') : 'Tap Done when you finish it') + (st.kind === "ready" && GT.notes.length ? ' · ' + escU(GT.notes[0]) : '') + '</p></div>' +
+      '<p class="gt-sub">' + (st.sec ? (st.kind === "ready" ? 'Starts in ' + st.sec + ' seconds' : esc(st.how || '')) : 'Tap Done when you finish it') + (st.kind === "ready" && GT.notes.length ? ' · ' + escU(GT.notes[0]) : '') + '</p></div>' +
       '<p class="gt-next">' + (nx && st.kind !== "ready" ? (nx.kind === "rest" && GT.tl[GT.i + 2] ? 'Next: rest ' + plFmt(nx.sec || 0) + ', then <b>' + escU(GT.tl[GT.i + 2].label) + '</b>' : 'Next: <b>' + escU(nx.label) + '</b>' + (nx.sec ? ' · ' + plFmt(nx.sec) : '')) : nx ? '' : 'Last one') + '</p>' +
       (st.sec ? '<div class="gt-row"><button type="button" data-gt="skip">Skip</button><button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button></div>' : '<button type="button" class="gt-main" data-gt="done">Done</button>');
   }
-  const ctl = GT.phase === "end" ? '' : '<div class="gt-row">' + (GT.lift || !GT.tl[GT.i].sec ? '<button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button>' : '') + '<button type="button" class="gt-stop" data-gt="end"' + (GT.lift || !GT.tl[GT.i].sec ? '' : ' style="grid-column:1/-1"') + '>End workout</button></div>' +
+  const ctl = GT.phase === "end" ? '' : '<div class="gt-row">' + (GT.lift || !GT.tl[GT.i].sec ? '<button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button>' : '') + '<button type="button" class="gt-stop" data-gt="end"' + (GT.lift || !GT.tl[GT.i].sec ? '' : ' style="grid-column:1/-1"') + '>' + (GT.warm ? 'End warm-up' : 'End workout') + '</button></div>' +
     (GT.paused ? '<p class="gt-note">Paused. The clock stops until you tap Resume.</p>' : !v && !bp ? '<p class="gt-note">Voice and beeps are off: watch the screen' + ("vibrate" in navigator ? ', the phone vibrates at each change' : '') + '.</p>' : '');
   el.style.setProperty("--pt", tone);
   el.innerHTML = top + body + ctl;
@@ -12888,7 +13031,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "329";
+const APP_VERSION = "330";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13308,8 +13451,12 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.4";
+const NEW_ID = "2026-12-22.5";
 const NEWS = [
+  ["heart", "When something hurts", "On Today, tap Sick, hurt or away and say what's going on. Pause only your runs or only your lifting, or take 3 easier days, and keep the rest of your plan.", null, null, "2026-12-22.5"],
+  ["timer", "A 5-minute warm-up", "Today's run or lift now has Warm up first. Tap it for five simple moves with a timer. It's optional and doesn't change your workout.", null, null, "2026-12-22.5"],
+  ["gauge", "Readiness sees your training", "A much bigger training week than usual now takes a few points off your score. It uses your watch and what you log, once it knows your last 4 weeks.", "recovery", null, "2026-12-22.5"],
+  ["moon", "Your normal, night by night", "With a new watch, Recovery shows how many nights it has learned from so far.", "recovery", null, "2026-12-22.5"],
   ["dumbbell", "Strength that builds", "Lifts now get heavier block by block: more reps to start, then more sets, then your heaviest weeks before race day. Pick where you lift and how long a session is in Edit goals.", "plan", null, "2026-12-22.4"],
   ["fork", "Food targets that follow your training", "Big ride, swim, HYROX and brick days now raise your calories and carbs, not just runs. The three days before a long race ask for more carbs, and the workout card and Race fueling give the same in-race number.", "food", null, "2026-12-22.4"],
   ["bell", "Cleaner notifications", "Notifications are now two short lines, and tapping one opens what it's about: a workout opens its recap.", null, null, "2026-12-22.4"],
@@ -13752,12 +13899,15 @@ async function haptic(kind){
     hapEl.click();
   } catch(e){}
 }
+/* one settings write at a time: the step log and the training time both save into the member's settings, so they go in order */
+let onbQ = Promise.resolve();
+const onbSend = (m, u, b) => { const p = onbQ.then(() => api(m, u, b)); onbQ = p.catch(() => {}); return p; };
 function onbLog(step, act, dev){
   if (mode !== "account" || !API) return Promise.resolve();
   const k = step + ":" + act + ":" + (dev || "");
   if (onb && (act === "seen" || act === "connected")){ if (onb.sent[k]) return Promise.resolve(); onb.sent[k] = 1; }
   if (ONB_SCR.includes(step)) uset.onb = {...(uset.onb || {}), s: step};
-  return api("POST", "/api/onboarding", {step, act, dev: dev || undefined, via: onb ? onb.via : "auto"}).then(j => { if (j && j.onb) uset.onb = j.onb; }).catch(() => {});
+  return onbSend("POST", "/api/onboarding", {step, act, dev: dev || undefined, via: onb ? onb.via : "auto"}).then(j => { if (j && j.onb) uset.onb = j.onb; }).catch(() => {});
 }
 function onbGear(){
   const D = id => devices.find(d => d.id === id) || {}, ah = !!(healthLink && healthLink.on);
@@ -13822,6 +13972,38 @@ function onbChoices(){
 }
 function onbFirstIn(pl, from){ for (let k = 0; k < 14; k++){ const d = addDays(from, k), x = dayIn(pl, d); if (x && x.sessions.length) return {date: d, s: x.sessions[0]}; } return null; }
 const onbMin = s => s.type === "lift" ? s.min || 50 : (() => { const t = estTime(s); return t ? Math.max(5, Math.round(t / 300) * 5) : s.min || null; })();
+/* Training time and the Day 1 reminder (Dec 21, 2026). The app showed 7:00 AM for everyone unless they found the setting, and
+   nothing reminded a new member before their first workout. The start screen asks both; Continue saves them (run_time, n_day1)
+   and only then brings up the phone's notification question. The push itself is the Worker's (day1Copy in api/member_push.mjs). */
+const ONB_TIMES = [["07:00", "Morning"], ["12:00", "Midday"], ["18:00", "Evening"]];
+const onbTime = () => (onb && onb.time) || (/^\d\d:\d\d$/.test(uset.run_time || "") ? uset.run_time : "07:00");
+const onbPart = t => t < "11:00" ? "07:00" : t < "16:00" ? "12:00" : "18:00";
+const onbCanRemind = () => pushAnyOn() || (isNativeIOS ? iosPushCan() && iosPerm !== "denied" : pushOK() && !!pushInfo.key && Notification.permission !== "denied");
+const onbRemOn = () => onbCanRemind() && !(onb && onb.remind === false);
+/* the reminder's day and time in words, or null when it can't go (no session soon, or that time has passed today) */
+function onbRemWhen(){
+  const f = onbFirst(); if (!f || f.done) return null; const at = HP.remindAt(onbTime()), n = new Date(), now_ = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
+  if (at >= "22:00" || (f.date === TODAY && at <= now_)) return null;
+  return (f.date === TODAY ? "Today" : f.date === addDays(TODAY, 1) ? "Tomorrow" : DAYF[dow(f.date)] + ", " + fmtD(f.date)) + " at " + t6Clock(at);
+}
+function onbTimeHtml(){
+  const t = onbTime(), rem = onbCanRemind(), when = rem && onbRemWhen();
+  return '<h3 class="onb-q" id="onb-tq">What time do you usually train?</h3><div class="onb-chs" role="group" aria-labelledby="onb-tq">' +
+    ONB_TIMES.map(([v, l]) => '<button class="onb-ch" type="button" data-act="onbtime" data-v="' + v + '" aria-pressed="' + (onbPart(t) === v) + '">' + l + '</button>').join("") + '</div>' +
+    '<div class="onb-set"><label class="onb-row">' + ic("timer") + '<div><b>Time</b></div><input type="time" id="onb-t" value="' + t + '" aria-label="Training time"></label>' +
+    (rem ? '<label class="onb-row">' + ic("bell") + '<div><b>Remind me</b><span>' + (when ? when + ', before Day 1' : 'That time has passed for Day 1') + '</span></div><span class="np-sw"><input type="checkbox" role="switch" id="onb-rem"' + (onbRemOn() ? ' checked' : '') + ' aria-label="Remind me before Day 1"><i></i></span></label>' : '') + '</div>';
+}
+function onbTimePaint(){ const el = $("#onb-time"); if (el) el.innerHTML = onbTimeHtml(); }
+/* Continue: save the time and the reminder, then ask the phone for permission when the reminder is on and it hasn't been asked */
+function onbTimeSave(){
+  const run_time = onbTime(), n_day1 = onbRemOn(); let tz = uset.tz; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch(e){}
+  uset = {...uset, run_time, n_day1};
+  const put = v => onbSend("PUT", "/api/settings", v).then(j => { uset = {...uset, ...(j.settings || {})}; }).catch(() => {});
+  put({run_time, n_day1, tz}); onb.timed = 1; onb.rem = n_day1 && pushAnyOn();
+  if (!n_day1 || pushAnyOn()) return;
+  try { localStorage.setItem("hy-nask", Date.now()); } catch(e){}   // this is the ask: Today doesn't ask again right after setup
+  nudgeOn().catch(() => false).then(ok => { if (!ok){ uset.n_day1 = false; put({n_day1: false}); } if (onb){ onb.rem = !!ok; if (onb.i === ONB_FIRST) onbPaint(null); } });
+}
 function onbStartHtml(){
   if (trainedYet()) return '<h2 class="onb-h" id="onb-h" tabindex="-1">Your plan is under way</h2><p class="onb-s">You started ' + fmtD(HP.startOnOf(plan.profile) || plan.start) + '. To change your start day, open Settings, then Race, training days and lifting.</p>' +
     '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbstart" data-v="keep">Continue</button></div>';
@@ -13831,8 +14013,8 @@ function onbStartHtml(){
     return '<button class="onb-opt" type="button" data-act="onbstart" data-v="' + c[0] + '" aria-pressed="' + (c[2] === cur) + '"><b>' + (c[0] === "jan1" ? "Jan 1" : c[0] === "monday" ? "Next Monday" : c[1]) + '</b>' +
       '<small>' + DAYF[dow(c[2])] + ', ' + fmtD(c[2]) + '</small>' + (what ? '<em>' + esc(what) + '</em>' : '') + '</button>'; };
   return '<h2 class="onb-h" id="onb-h" tabindex="-1">When do you start?</h2><p class="onb-s">Days before your start stay empty, so nothing counts as missed.</p>' +
-    '<div class="onb-opts" role="group" aria-label="Start day">' + onbChoices().map(opt).join("") + '</div>' +
-    '<div class="onb-foot"><button class="onb-skip" type="button" data-act="onbstart" data-v="keep">Skip</button></div>';
+    '<div class="onb-opts" role="group" aria-label="Start day">' + onbChoices().map(opt).join("") + '</div><div id="onb-time">' + onbTimeHtml() + '</div>' +
+    '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbstartgo">Continue</button><button class="onb-skip" type="button" data-act="onbstart" data-v="keep">Skip</button></div>';
 }
 /* screen 3: the first session. Today's, or the start day's; on a rest day it offers the next one now (the Do it today swap) */
 function onbFirst(){
@@ -13860,8 +14042,11 @@ function onbFirstHtml(){
     const s = f.s, m = onbMin(s), mi = s.mi ? uDn(s.mi, 1) : null, play = f.now && onbPlay(s);
     const st = (mi && s.type !== "lift" ? '<div><b>' + mi + '<small>' + uDU() + '</small></b><span>Distance</span></div>' : s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div>' : '') + (m ? '<div><b>' + m + '<small>min</small></b><span>About</span></div>' : '');
     note = f.done ? 'Done. Nice work.' : !f.now ? 'Add it to your calendar and your phone reminds you 30 minutes before.' : play ? 'Your phone talks you through it. No watch needed.' : 'Do it, then tap Mark done.';
-    card = '<article class="onb-card"><span class="when">' + esc(when) + '</span><h3>' + esc(s.title.split(" ·")[0]) + '</h3>' + (st ? '<div class="st">' + st + '</div>' : '') + '<p>' + note + '</p>' +
+    card = '<article class="onb-card"><span class="when">' + esc(when) + (onb.timed && !f.done ? ' at ' + t6Clock(onbTime()) : '') + '</span><h3>' + esc(s.title.split(" ·")[0]) + '</h3>' + (st ? '<div class="st">' + st + '</div>' : '') + '<p>' + note + '</p>' +
       (f.now && !f.swap && !f.done ? '<button class="onb-see" type="button" data-act="onbsee">See the full workout</button>' : '') + '</article>';
+    const rw = onb.rem && !f.done ? onbRemWhen() : null, chk = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.check + '</svg>';
+    if (rw || (f.now && !f.done)) card += '<div class="onb-set">' + (rw ? '<div class="onb-row">' + ic("bell") + '<div><b>Reminder is on</b><span>' + rw + '</span></div>' + chk + '</div>' : '') +
+      (f.now && !f.done ? '<button class="onb-row" type="button" data-act="onbaddcal">' + ic("cal") + '<div><b>Add my plan to my calendar</b><span>Your first 2 weeks, with alerts</span></div>' + D_CHEV + '</button>' : '') + '</div>';
     cta = f.done ? '<button class="onb-cta" type="button" data-act="onbnot">Go to Today</button>'
       : !f.now ? '<button class="onb-cta" type="button" data-act="onbgo">' + ic("cal") + 'Add to calendar</button>'
       : '<button class="onb-cta" type="button" data-act="onbgo">' + ic(play ? "run" : "check") + (play ? 'Start' : 'Mark done') + '</button>';
@@ -13974,9 +14159,13 @@ function onbAct(act, a){
       qa("#onb .onb-opt").forEach(b => b.setAttribute("aria-pressed", String(b === a)));
       if (c[2] !== onbStartOf() && !trainedYet()){ const prof = onbProfFrom(c[2]), prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
         api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); }); }
+      onb.pick = v; onbTimePaint(); return true;   // Continue moves on: the training time is on the same screen
     }
     onbLog("start", v); setTimeout(() => onbGo(ONB_FIRST), v === "keep" ? 0 : 220); return true;
   }
+  if (act === "onbtime"){ haptic(); onb.time = a.dataset.v; onbTimePaint(); const b = $('#onb-time [data-v="' + a.dataset.v + '"]'); if (b) b.focus({preventScroll: true}); return true; }
+  if (act === "onbstartgo"){ haptic(); const cur = onbStartOf(), c = onbChoices().find(x => x[2] === cur); onbLog("start", onb.pick || (c ? c[0] : "keep")); onbTimeSave(); onbGo(ONB_FIRST); return true; }
+  if (act === "onbaddcal"){ haptic(); onbLog("first", "cal"); const f = onbFirst(); if (f) onbCal(f.date); return true; }
   if (act === "onbsee"){ onbLog("first", "skip"); onbClose(); go("session"); return true; }
   if (act === "onbnot"){ onbLog("first", "skip"); onbClose(); return true; }
   if (act === "onbd1"){ onbLog("day1", "next"); onbClose(); return true; }
@@ -14303,6 +14492,13 @@ function paTrend(vals, better){
   return good ? {k: "good", t: (up ? "▲ Trending up" : "▼ Trending down") + (better === "down" ? ", good" : "")} : {k: "watch", t: "! Trending " + (up ? "up" : "down")};
 }
 /* ----- Recovery ----- */
+/* while a new watch is still learning (its first night is under 14 days old): how many of the last 14 nights it has. The normal
+   range starts after 3 nights (devSignals), so this counts, and never says 14 are needed. Display only: the score is unchanged. */
+function paNights(){
+  const ks = Object.keys(dev || {}).filter(k => k <= TODAY && dev[k] && (dev[k].hrv > 0 || dev[k].rhr > 0 || dev[k].sleep_h > 0)).sort();
+  if (!ks.length || ks[0] < addDays(TODAY, -13) || ks.length >= 14) return '';
+  return '<p class="pa-say pa-nts">Your normal: ' + ks.length + ' of 14 nights so far</p>';
+}
 let paRange = null;   // the chart sheet: {k, n}
 function paRecovery(){
   const c = checkins[TODAY], sgT = sigOn(TODAY), r = readiness(c, sgT), yd = addDays(TODAY, -1);
@@ -14319,7 +14515,7 @@ function paRecovery(){
     const say = (bits.filter(Boolean).length ? bits.filter(Boolean).join(" and ").replace(/^./, x => x.toUpperCase()) + ". " : (READY_SAY[r.level] + " ")) + plan_;
     const when = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (c ? ' · your check-in' : src ? ' · ' + src + (tDay === yd ? ', last night' : '') : '');
     h += '<section class="pa-card pa-rec"><p class="pa-sub">' + esc(when) + '</p>' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
-      '<div class="pa-ctr">' + paChip(k, chip) + '</div><p class="pa-say">' + esc(say) + '</p>' + gAttr(!!(t && t.source === "garmin")) + '</section>';
+      '<div class="pa-ctr">' + paChip(k, chip) + '</div>' + paNights() + '<p class="pa-say">' + esc(say) + '</p>' + gAttr(!!(t && t.source === "garmin")) + '</section>';
   } else {
     h += '<section class="pa-card pa-rec pa-empty">' + paRing(0, "", "–", "Readiness", "No readiness yet") + '<h3>See your recovery</h3>' +
       '<p class="pa-say">' + (watchLinked() ? "Your readiness shows here once your watch syncs last night's sleep." : "Connect your watch or ring and your sleep, HRV and resting heart rate show here each morning. Or do the 20-second check-in.") + '</p>' +
@@ -15611,8 +15807,14 @@ document.addEventListener("click", ev => {
   }
   if (/^cyc/.test(act) && cycAct(act, a)) return;
   if (act === "d1start"){ if ($(".back:not(.out)")) closeMenu(); const x = dayOne(); if (x && x.key === a.dataset.key && x.s.type !== "lift" && gtCan(x.s)) gtOpen(x.s, x.key); else if (x && x.key === a.dataset.key && x.play) playerOpen(x.s, x.key); else go("session"); return; }
-  if (act === "t6start"){ const [d, i] = [a.dataset.key.slice(0, 10), +a.dataset.key.slice(11)], day = dayOf(d), sx = day && day.sessions[i]; if (!sx) return;   // Today v6 Start: the guided timer or the phone coach, else the session
-    if (sx.type !== "lift" && gtCan(sx)) gtOpen(sx, a.dataset.key); else if (sx.type !== "lift" && sx.type !== "race" && !ownSess(sx) && sx.steps && sx.steps.length) playerOpen(sx, a.dataset.key); else go("session"); return; }
+  if (act === "t6start"){ startSess(a.dataset.key); return; }   // Today v6 Start
+  if (act === "wuopen"){ wuOpen(a.dataset.key); return; }
+  if (act === "wustart"){ wuStart(a.dataset.key); return; }
+  if (act === "feelopen"){ openFeel(); return; }
+  if (act === "hurtpick"){ setFeel(a.dataset.v); return; }
+  if (act === "hurtend"){ endHurt(); return; }
+  if (act === "fwnowatch"){ try { localStorage.setItem("hy-nowatch", "1"); } catch(e){} render(); return; }
+  if (act === "fwmeal"){ fdate = TODAY; scr = null; tab = "food"; render(); openFoodAdd(); return; }
   if (act === "t6rough"){ if (!askOn()) return; askOpen("", "rough"); askSend(ROUGH_Q); return; }
   if (act === "t6ask"){ if (!askOn()) return; askOpen(); askSend(a.dataset.q || ""); return; }
   if (act === "play"){ const [d, i] = [a.dataset.key.slice(0, 10), +a.dataset.key.slice(11)], day = dayOf(d), sx = day && day.sessions[i]; if (sx) playerOpen(sx, a.dataset.key); return; }
@@ -15931,6 +16133,8 @@ document.addEventListener("change", ev => {
     const e2 = ev.target.closest(".ob-arow") && ev.target.closest(".ob-arow").querySelector(".ob-arow-h em"); if (e2){ e2.textContent = obHt(c.d1.heightIn); e2.classList.remove("unset"); }
     return;
   }
+  if (onb && ev.target.id === "onb-t"){ if (/^\d\d:\d\d$/.test(ev.target.value)) onb.time = ev.target.value; onbTimePaint(); return; }
+  if (onb && ev.target.id === "onb-rem"){ onb.remind = ev.target.checked; haptic(); return; }
   if (ev.target.dataset && ev.target.dataset.exsw){ const v = ev.target.value; if (v) swapExercise(ev.target.dataset.exsw, +ev.target.dataset.i, v); return; }
   if (ev.target.dataset && ev.target.dataset.ai){ setAi(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }

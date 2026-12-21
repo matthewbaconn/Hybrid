@@ -16,7 +16,7 @@ export const MAX_PER_DAY = 3, QUIET_FROM = "22:00", QUIET_TO = "07:00", EVENING_
 // Dec 18 (Matthew: "Smart automatic notifications, a few a day at most, never spammy"): the cap went from 2 to 3 a day, and
 // two new kinds: food (12:30, only when nothing is logged yet today) and stats (a real number from the member's own workouts,
 // at most once a week, sent at 18:00 only on a day the evening reminder has nothing to say).
-export const PUSH_RANK = {morning: 1, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, stats: 6};
+export const PUSH_RANK = {morning: 1, day1: 2, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, stats: 6};
 export const MEMBER_KINDS = Object.keys(PUSH_RANK);
 const rank = k => PUSH_RANK[k] || 6;
 const mins = hm => +String(hm).slice(0, 2) * 60 + +String(hm).slice(3, 5);
@@ -124,6 +124,17 @@ export function workoutPush({act, sessionTitle, verdict, askFeel, next, units}){
   const lead = VERDICT[verdict] || "Logged.";
   const body = askFeel ? lead + " How did it feel?" : lead + (next ? " " + next : "");
   return tidy({title: workoutTitle(sessionTitle || act.name, act, units), body, tag: "run-" + act.id, url: "./#recap=" + encodeURIComponent(act.id)});
+}
+/** The Day 1 reminder (Dec 21, 2026; asked for in setup): today is the first planned workout on or after the start day and the
+    member has never trained. null = nothing to say. joined = the sign-up day: older synced workouts don't count as training. */
+export function day1Copy(plan, acts, today, doneKeys, st = {}, joined = ""){
+  if (joined > today) joined = today;   // the sign-up stamp is UTC: an evening sign-up in the US reads as tomorrow
+  const H = HP(); if (doneKeys.size || (acts || []).some(a => String(a.date || "") >= joined)) return null;
+  const p = plan.profile || {}, from = [H.startOnOf(p), p.built, joined].filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x || "")).sort().pop() || today;
+  let first = null; for (let k = 0; k < 21 && !first; k++){ const d = H.dayOf(plan, H.addDays(from, k)); if (d && !d.paused && d.sessions.some(s => !s.skipped)) first = d.date; }
+  const open = first === today ? openSessions(plan, acts, today, doneKeys) : []; if (!open.length) return null;
+  const h = +st.run_time.slice(0, 2);
+  return tidy({title: "Day 1 at " + (h % 12 || 12) + ":" + st.run_time.slice(3) + (h < 12 ? " AM" : " PM"), body: cap1(dayPhrase(open.map(o => o.s), st.units_pref)) + ". Start it from Today.", tag: "day1-" + today, url: "./#today"});
 }
 /** 18:00 reminder: today has a planned workout that isn't done. null = nothing to say. */
 export function eveningCopy(plan, acts, today, doneKeys, units){

@@ -45,11 +45,11 @@ const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({pat
 try {
   // 1. not paused: the link, the sheet, pick 5 days
   { const {p, ctx, saved} = await open(me(prof));
-    const link = await p.$('button[data-act="pauseopen"]');
-    t(!!link && /Sick, hurt or away\? Pause your plan/.test(await link.innerText()), "Today: 'Sick, hurt or away? Pause your plan'");
+    const link = await p.$('button[data-act="feelopen"]');
+    t(!!link && /Sick, hurt or away\? Change your plan/.test(await link.innerText()), "Today: 'Sick, hurt or away? Change your plan'");
     t(!!(await p.$('[data-act="mdid"]')), "not paused: the missed-day card asks about an earlier day (so the paused check below means something)");
     if (process.env.SHOTS){ await link.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot(p, "pause-today-link"); }
-    await link.click(); await p.waitForTimeout(300);
+    await link.click(); await p.waitForTimeout(300); await p.click('.sheet [data-act="hurtpick"][data-v="away"]'); await p.waitForTimeout(300);
     const ch = await p.$$eval(".pzs .pzch button", bs => bs.map(x => x.innerText.trim()));
     t(["Sick", "Injured", "Surgery or recovery", "Travel", "Other"].every(x => ch.includes(x)) && ["Until I'm back", "3 days", "1 week", "2 weeks", "Pick a date"].every(x => ch.includes(x)), "sheet: reasons and how long (" + ch.join(" | ") + ")");
     t(/Check with a doctor/.test(await txt(p, ".sheet.pzs")), "sheet: says to check with a doctor for pain or fever");
@@ -94,7 +94,7 @@ try {
     await ctx.close(); }
   // 4. until I'm back, then I'm back two days later
   { const {p, ctx, saved} = await open(me(prof));
-    await p.click('button[data-act="pauseopen"]'); await p.waitForTimeout(300);
+    await p.click('button[data-act="feelopen"]'); await p.waitForTimeout(300); await p.click('.sheet [data-act="hurtpick"][data-v="away"]'); await p.waitForTimeout(300);
     await p.click('.pzs [data-k="why"][data-v="injured"]'); await p.click('.pzs [data-k="until"][data-v="open"]'); await p.waitForTimeout(100);
     t(/waits until you tap I'm back/.test(await txt(p, ".pzs .pzramp")), "until I'm back: the sheet says the plan waits");
     await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(500);

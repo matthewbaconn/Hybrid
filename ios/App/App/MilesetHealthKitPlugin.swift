@@ -197,7 +197,8 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                     "type": self?.mapWorkoutType(w.workoutActivityType) ?? "Workout",
                     "start": iso.string(from: w.startDate),
                     "end": iso.string(from: w.endDate),
-                    "duration": "\(max(1, Int(round(w.duration / 60.0)))) min"
+                    "duration": "\(max(1, Int(round(w.duration / 60.0)))) min",
+                    "source": w.sourceRevision.source.name
                 ]
                 if let dist = w.totalDistance?.doubleValue(for: .meter()), dist > 0 {
                     row["distance"] = "\(Int(round(dist))) m"
