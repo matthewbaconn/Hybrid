@@ -50,7 +50,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   --bg:#0A0B0F; --surface:#14161C; --sunk:#1E212B; --ink:#F5F6FA; --muted:#9CA3B4; --line:#2A2E3A;
   --accent:#800000; --accent-2:#D4585C; --accent-soft:#2B0B0D;
   --easy:#22D3EE; --long:#34D399; --work:#FACC15; --race:#FF4D5E; --lift:#FF6FB5; --rest:#7C8499; --swim:#60A5FA; --bike:#A3E635; --hyrox:#FB7185;
-  --good:#34D399; --warn:#FACC15; --crit:#FF5C6C;
+  --good:#30D158; --warn:#FFD60A; --crit:#FF6A3D;
   --raise:linear-gradient(180deg,#1A1D26 0%,#13151B 100%);
   --sh:0 1px 0 rgba(255,255,255,.05) inset,0 12px 28px rgba(0,0,0,.38);
   --f-display:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -2119,7 +2119,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 /*ALLCSS*/
 /* ===== whole-app inset-grouped look (shared with Today) ===== */
 :root{--bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--line:rgba(255,255,255,.09);--muted:#8E8E93;--accent:#FF4D5E;--accent-2:#FF6B79;--accent-soft:#2A1213;
- --z1:#7F93B2;--z2:#A596C9;--z3:#C9A45C;--z4:#C97B5A;--z5:#C4584C;--slate:#8F9BAD;--st-good:#93BC9D;--st-ok:#D0C29F;--st-warn:#D2A35F;--st-bad:#DA8C7E;--st-good-m:#6F8877;--st-ok-m:#948C78;--st-warn-m:#957952;--st-bad-m:#9A6B64;
+ --z1:#7F93B2;--z2:#A596C9;--z3:#C9A45C;--z4:#C97B5A;--z5:#C4584C;--slate:#8F9BAD;--st-good:#30D158;--st-ok:#D0C29F;--st-warn:#FFD60A;--st-bad:#FF6A3D;--st-good-m:#6F8877;--st-ok-m:#948C78;--st-warn-m:#957952;--st-bad-m:#9A6B64;
  --easy:var(--z1);--long:var(--z2);--work:var(--z3);--race:var(--z5);--lift:var(--slate);--rest:#8E8E93;--swim:#B2BAC6;--bike:#6F7A8B;--hyrox:var(--slate);--walk:#8E8E93;--cardio:var(--slate);
  --good:var(--st-good);--warn:var(--st-warn);--crit:var(--st-bad);--raise:var(--surface);--sh:none;--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#FF4D5E;--d-tint:#FF6B79}
 body{font-variant-numeric:tabular-nums}
@@ -2544,7 +2544,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 /* Profile option C (Dec 19): the initials button and the Profile page sheet. Colours come only from the app's variables,
    so Light and Dark follow the theme; type, insets and 44pt rows follow iOS grouped lists. */
 .pfav{border:0;background:none;padding:0;width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pfav > span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,var(--accent-2),var(--d-red));color:#fff;font:600 0.8125rem/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.02em;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22);transition:transform .2s cubic-bezier(.32,.72,0,1)}
+.pfav > span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--d-surf2,#1F2026);color:var(--ink);font:600 0.8125rem/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.02em;box-shadow:inset 0 0 0 1px var(--d-sep,rgba(255,255,255,.09));transition:transform .2s cubic-bezier(.32,.72,0,1)}
 .pfav > span .ic{width:18px;height:18px;stroke-width:1.9}
 .hdr-act .pfav,.pfav:active{background:none;transform:none;opacity:1}
 .pfav:active > span{transform:scale(.92)}
@@ -2597,7 +2597,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .pf-row.pf-out + .pf-row::before{left:0}
 @media (max-width:350px){.pf-tiles{grid-template-columns:minmax(0,1fr)}.pf-v{display:none}}
 @media (prefers-reduced-motion:reduce){.pfav > span{transition:none}}
-html[data-theme="light"] button.pfav > span,html[data-theme="light"] .sheet.pfs .pf-me-av,html[data-theme="light"] .sheet.pfs .pf-ic{color:#fff}   /* white on the coloured fills in Light too */
+html[data-theme="light"] button.pfav > span{background:#fff;color:#090A0D;box-shadow:inset 0 0 0 1px #D6CFC4}html[data-theme="light"] .sheet.pfs .pf-me-av,html[data-theme="light"] .sheet.pfs .pf-ic{color:#fff}   /* white on the coloured fills in Light too */
 .pfs:focus{outline:none}
 .fd-s{display:grid;gap:8px}
 .fd-s > .gh,.mgrp > .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -3118,7 +3118,7 @@ html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;p
 html[data-theme="light"] .tc.hero{background:none}
 /* tinted light (Matthew, Dec 6, T2): a pink-grey page with white cards and maroon-grey section labels. Cards stand out by their fill, as in Dark
    (Dec 7, after #324: no outline boxes); their inset edge is as faint as Dark's 5% hairline, not a drawn line */
-html[data-theme="light"],html[data-theme="light"] .tdy{--bg:#F6F2EB;--d-surf:#FFFFFF;--surface:#FFFFFF;--d-hi:rgba(128,0,0,.05);--d-sep:#D6CFC4;--line:#D6CFC4;--d-t2:#5F5659;--muted:#5F5659;--accent-2:#AE242A;--z1:#516686;--z2:#6B5899;--z3:#855500;--z4:#995031;--z5:#A33A2E;--st-good:#336B43;--st-ok:#695E44;--st-warn:#855500;--st-bad:#A8382B;--st-good-m:#336B43;--st-ok-m:#695E44;--st-warn-m:#855500;--st-bad-m:#A8382B}
+html[data-theme="light"],html[data-theme="light"] .tdy{--bg:#F6F2EB;--d-surf:#FFFFFF;--surface:#FFFFFF;--d-hi:rgba(128,0,0,.05);--d-sep:#D6CFC4;--line:#D6CFC4;--d-t2:#5F5659;--muted:#5F5659;--accent-2:#AE242A;--z1:#516686;--z2:#6B5899;--z3:#855500;--z4:#995031;--z5:#A33A2E;--st-good:#1E9E47;--st-ok:#695E44;--st-warn:#A87C00;--st-bad:#D9481A;--st-good-m:#336B43;--st-ok-m:#695E44;--st-warn-m:#855500;--st-bad-m:#A8382B}
 html[data-theme="light"] .tdy .hero h3 span{color:rgba(0,0,0,.62)}
 html[data-theme="light"] body{background:#F6F2EB}
 html[data-theme="light"] :is(.gh,.dh,.ph,.pgh){color:#874349;font-weight:600}
