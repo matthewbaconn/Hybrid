@@ -177,6 +177,31 @@ const SCENES = {
     await click(p, '[data-act=stconnect]'); await p.waitForTimeout(900); await shot(p, "strava-full-joined-" + view);
     await ctx.close();
   },
+  // Every place Strava shows (Dec 21, Strava's app review): the Connect with Strava button, the linked row, the activity list, a run
+  // with its splits and View on Strava, Today with the run checked off. Made-up runner, a made-up loop with no real street under it.
+  async strava(view){
+    const enc = pts => { let o = "", la = 0, lo = 0; const e = v => { v = v < 0 ? ~(v << 1) : v << 1; while (v >= 32){ o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } o += String.fromCharCode(v + 63); };
+      for (const [y, x] of pts){ const a = Math.round(y * 1e5), b = Math.round(x * 1e5); e(a - la); e(b - lo); la = a; lo = b; } return o; };
+    const loop = (k, r) => enc(Array.from({length: 121}, (_, i) => { const t = i / 120 * 2 * Math.PI, w = r * (1 + .22 * Math.sin(3 * t + k) + .1 * Math.cos(5 * t)); return [40.5 + w * Math.sin(t), -45.5 + 1.5 * w * Math.cos(t)]; }));   // mid-Atlantic
+    const laps = (n, s, hr) => JSON.stringify(Array.from({length: n}, (_, i) => [1609, Math.round(s + 9 * Math.sin(i * 1.7) - i * 2), hr + i * 2]));
+    const prof = {...REST, goal: "half", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, weekly: 24, longest: 9, lifts: 0, start: add(monday, -14)};
+    const run = (id, ago, h, name, mi, min, hr, k, r, more) => ({id, source: "strava", ext_id: "1" + id.length + ago, date: add(today, -ago), start_local: add(today, -ago) + "T" + h, type: "run", sport: "Run", name, mi, minutes: min, avg_hr: hr, max_hr: hr + 19, cal: Math.round(mi * 104), elev_ft: 40 + ago * 13, poly: loop(k, r), laps: laps(Math.floor(mi), min * 60 / mi, hr - 5), ...more});
+    const A = [run("s1", 0, "06:42", "Morning Run", 5.02, 45, 144, 0, .014), run("s2", 2, "06:30", "Tempo Run", 6.1, 49, 158, 1.4, .016), run("s3", 4, "07:15", "Easy Run", 4.05, 38, 139, 2.6, .012), {...run("s4", 6, "08:05", "Long Run", 9.01, 84, 146, 3.8, .021)}];
+    const link = {available: true, connected: true, name: "Casey", last_sync: new Date(Date.now() - 6e5).toISOString()}, base = {...me(prof), user: {...USER, created: add(today, -20)}, done: [today + "-0"], features: {rename: true}};
+    const seen = {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(A.map(x => x.id))}, settings = async p => { await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(900); };
+    for (const th of ["dark", "light"]){
+      let {p, ctx} = await page(view, base, {...seen, "hy-theme": th});
+      await settings(p); await shot(p, "strava-1-connect-" + th + "-" + view, {fullPage: true});
+      await ctx.close();
+      ({p, ctx} = await page(view, {...base, strava: link, activities: A}, {...seen, "hy-theme": th}));
+      await shot(p, "strava-2-today-" + th + "-" + view);
+      await settings(p); await shot(p, "strava-3-linked-" + th + "-" + view);
+      await click(p, '#tabbar [data-tab="activities"]'); await p.waitForTimeout(1200); await shot(p, "strava-4-activities-" + th + "-" + view);
+      await shot(p, "strava-4-activities-full-" + th + "-" + view, {fullPage: true});
+      await click(p, '[data-act=actopen][data-id=s1]'); await p.waitForTimeout(1200); await shot(p, "strava-5-run-" + th + "-" + view); await shot(p, "strava-6-run-full-" + th + "-" + view, {fullPage: true});
+      await ctx.close();
+    }
+  },
   // Devices and apps (Dec 8 redesign, Matthew: "redesign the look of that devices and apps section so it matches the rest of the app ...
   // easy to navigate, make it work for light and dark mode"): More > Settings > Devices and apps, whole screen, for a new member
   // (nothing linked) and a linked one (Strava, Garmin, Apple Health), in Light and Dark.

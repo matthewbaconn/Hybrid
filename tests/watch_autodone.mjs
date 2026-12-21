@@ -271,8 +271,9 @@ try {
   for (let k = 0; k < 7; k++) await call("POST", "/api/push/ios", tk.Other, {token: T64("f" + k)});
   ok(sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Other}'`)[0].n === 5, "at most 5 iPhone tokens kept per member");
 
-  // before migration 0065 runs (an older database): everything keeps working, the new parts just do nothing
-  sql("DROP TABLE done_auto; DROP TABLE push_ios;");
+  // without the iPhone token table (an older database): everything keeps working, that part just does nothing. done_auto stays:
+  // since migration 0070 (Dec 21) every count reads which app a check-off came from, and a deploy runs the migrations first
+  sql("DROP TABLE push_ios;");
   const evN = () => sql("SELECT COUNT(*) AS n FROM events WHERE ok = 0 AND kind IN ('cron_user', 'device_autodone', 'funnel_daily', 'server_error')")[0].n, bad0 = evN();
   sql(act("Evening", 1, LT, "run", 3, 28));
   await tick();

@@ -132,8 +132,11 @@ t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|
 t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");
 t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");
 t(/class="abtn"[^>]*gmconnect|gmconnect[^>]*class="abtn"|class="abtn" type="button" data-act="gmconnect"/.test(appJs), "Garmin uses the one compact Connect button");
-t(!/strava-connect/.test(appJs + read("sw.js") + read("home/index.html")) && !existsSync(join(ROOT, "brand/strava-connect.svg")), "the Connect with Strava artwork is gone (the button is optional under guideline 1.1)");
-t(/class="abtn" type="button" data-act="stconnect" aria-label="(?:Connect Strava"|' \+ \(stvFull\(\) \? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect')/.test(appJs) && !/class="stbtn"/.test(appJs), "Strava uses the same compact Connect button as the others");
+// Dec 21 (Strava's review): every tap that opens Strava's sign-in is Strava's own "Connect with Strava" button, their file byte for byte,
+// 48px high, unmodified; joining the waitlist opens no sign-in and keeps Mileset's small button.
+t(existsSync(join(ROOT, "brand/strava-connect.svg")) && createHash("sha256").update(read("brand/strava-connect.svg").replaceAll("\r\n", "\n")).digest("hex") === "cc5b78798ae02919cfde7c2d9f66a9298e51d2c0bb3e9523c9d9b1aec8a63857", "the Connect with Strava button is Strava's own file, unchanged");
+t(/\.stbtn img\{[^}]*height:48px;width:auto/.test(appJs) && /const stvOfficial = [^\n]*<img src="brand\/strava-connect\.svg" alt="Connect with Strava" width="237" height="48">/.test(appJs), "Strava's button is shown at 48px high and keeps its shape");
+t(/const stvBtn = \(\) => stvFull\(\) \? '<button class="abtn"[^']*Join waitlist<\/button>' : stvOfficial\("stconnect"\);/.test(appJs) && !/btn\((?:true, )?"stconnect", "(?:Connect|Reconnect)/.test(appJs) && !/Connect Strava">Connect</.test(appJs), "no other button opens Strava's sign-in");
 t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use the Connect with Strava button/.test(README), "the code comment and README quote Strava guideline 1.1 correctly");
 
 // Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.

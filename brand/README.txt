@@ -1,11 +1,16 @@
 Official partner logos shown in the app and on the website (Dec 5, 2026). Only integrations that are LIVE get a logo (Strava, Garmin, WHOOP, Oura, Wahoo).
 Logos are footnotes: the Works-with row, the 36px card tile, the Strava Connect button. Workout sources are plain text ("Thursday · Garmin"),
 which Garmin accepts ("Garmin [device model]", or just "Garmin"): https://developer.garmin.com/downloads/brand/Garmin-Developer-API-Brand-Guidelines.pdf, "Title-level or primary displays" and "Secondary screens".
-Strava: Mileset does not use the "Connect with Strava" button artwork. Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025)
-reads "All apps that choose to use the Connect with Strava button for OAuth must link to https://www.strava.com/oauth/authorize ...", so the
-button is optional; the app uses its own compact Connect button (data-act="stconnect"). Only "Compatible with Strava" is shown.
+Strava: every tap that opens Strava's sign-in is Strava's own "Connect with Strava" button (Dec 21, 2026, for Strava's app review; it was
+left out Dec 5 to 21). Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025)
+reads "All apps that choose to use the Connect with Strava button for OAuth must link to https://www.strava.com/oauth/authorize ..." or
+to https://www.strava.com/oauth/mobile/authorize (the server sends the second one). "Compatible with Strava" stays in the Works-with rows.
 Every file below is the company's own file, unmodified (the Garmin tile is only scaled down). Never redraw, recolor or trace one.
 index.html: BRAND_LOGOS (card tiles) and worksWith() use these; tests/brand.mjs checks them.
+
+strava-connect.svg                 "Connect with Strava" button, orange, 237x48 (Settings, Activities, Log a workout and set-up, only where a tap opens Strava's sign-in)
+  https://developers.strava.com/downloads/1.1-Connect-with-Strava-Buttons.zip  (the orange SVG; unchanged, the same file the app shipped Dec 3 to 5)
+  Guideline: https://developers.strava.com/guidelines/ 1.1 (48px high at 1x, never modified, recolored or animated)
 
 compatible-strava-white.svg        "Compatible with Strava", horizontal, white (Works-with row; Linked card; ~13-17px high, never larger than the Mileset name)
   https://developers.strava.com/downloads/1.2-Strava-API-Logos.zip  (api_logo_cptblWith_strava_horiz_white.svg)
