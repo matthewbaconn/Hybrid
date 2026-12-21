@@ -3730,7 +3730,7 @@ function openWebUpgrade(feature){
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   const lbl = feature === "food_photo" ? "You've used today's free meal photo estimate. Upgrade for up to 30 photo reads a day."
     : feature === "coach" ? "You've used your 3 free coach questions this week. Upgrade for unlimited AI coaching."
-    : feature === "devices" ? "Free accounts include 1 active device connection. Upgrade to connect all your watches and apps."
+    : feature === "devices" ? "Free accounts include 1 active device connection, and Strava is always free. Upgrade to connect all your watches."
     : feature === "mealplan" ? "Weekly meal prep plans and grocery lists are included with Mileset."
     : feature === "race_search" ? "World race search and taper planning are included with Mileset."
     : feature === "watch_workouts" ? "Sending structured workouts to your Garmin watch is included with Mileset."
@@ -9831,7 +9831,7 @@ function renderPaywall(feature){
   const loadingPlans = !selP && skLoad !== "fail" && skLoad !== "ok", failed = !selP && !loadingPlans;
   const reason = feature === "food_photo" ? "You've used today's free meal photo. Pro reads up to 30 a day."
     : feature === "coach" ? "You've used this week's 3 free coach questions. Pro makes coaching unlimited."
-    : feature === "devices" ? "Free includes 1 device. Pro syncs all your watches and apps."
+    : feature === "devices" ? "Free includes 1 device, and Strava is always free. Pro syncs all your watches."
     : feature === "mealplan" ? "Weekly meal prep is part of Mileset Pro."
     : feature === "fuel" ? "Food targets that change with your training are part of Mileset Pro."
     : feature === "race_search" ? "Race search and taper are part of Mileset Pro."

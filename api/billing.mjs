@@ -185,18 +185,18 @@ export function referralExpiryIso(createdIso){
   return new Date(ms + REFERRAL_FREE_DAYS * 864e5).toISOString();
 }
 
+// Strava is not in this list (Dec 21, 2026): its API Policy 5.8 doesn't let an app charge for access to Strava, so connecting it is free
+// for everyone, it never uses the Free plan's one device spot and it is never paused.
 export async function connectedDevicesFor(env, userId){
   const q = async (sql, ...args) => { try { return (await env.DB.prepare(sql).bind(...args).all()).results || []; } catch(e){ return []; } };
-  const [g, s, d, ik, hk] = await Promise.all([
+  const [g, d, ik, hk] = await Promise.all([
     q("SELECT connected AS at FROM garmin_links WHERE user_id = ?", userId),
-    q("SELECT COALESCE(last_sync, '9999') AS at FROM strava_links WHERE user_id = ?", userId),
     q("SELECT provider, connected AS at FROM device_links WHERE user_id = ?", userId),
     q("SELECT created AS at FROM import_keys WHERE user_id = ?", userId),
     q("SELECT MIN(updated) AS at FROM health_daily WHERE user_id = ? AND source = 'apple'", userId)
   ]);
   const list = [];
   if (g[0]) list.push({id: "garmin", at: g[0].at || "9999"});
-  if (s[0]) list.push({id: "strava", at: s[0].at || "9999"});
   for (const r of d) if (r && r.provider) list.push({id: r.provider, at: r.at || "9999"});
   const appleAt = [ik[0] && ik[0].at, hk[0] && hk[0].at].filter(Boolean).sort()[0];
   if (ik[0] || (hk[0] && hk[0].at)) list.push({id: "apple", at: appleAt || "9999"});
