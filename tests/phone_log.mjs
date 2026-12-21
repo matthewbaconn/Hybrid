@@ -9,8 +9,8 @@
 //   - the save fails: the session stays checked off and the pre-filled form opens with the error, so nothing is lost
 // Run: node tests/phone_log.mjs  (serves this folder itself). SHOTS=<dir> saves phone screenshots.
 import {chromium} from "playwright";
-import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const PORT = 8117;
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
@@ -57,10 +57,10 @@ try {
     t(!!post && post.body.type === "run" && post.body.date === today && !!post.body.name && post.body.minutes >= 1, "finished: the run is saved by itself (" + JSON.stringify(post && post.body).slice(0, 120) + ")");
     t(!!dn && dn.body.key === today + "-0" && dn.body.done === true, "finished: today's session is checked off");
     t(/First workout logged and checked off/.test(await toastTxt(p)), "first workout toast shows");
-    t(!!(await p.$(".back.apl .apls")) && /Run complete/.test(await p.$eval(".back.apl .apl-k", e => e.innerText).catch(() => "")), "the workout sheet opens to rate how it felt");
+    t(!!(await p.$("#saverun.srb")) && /RUN COMPLETE/i.test(await p.$eval("#saverun .srb-kick", e => e.innerText).catch(() => "")), "the run complete screen opens to rate how it felt");
     t(!(await p.$(".aform")), "no pre-filled form that still needs Save");
     if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/phone-log-sheet.png"});
-    await p.click('.back.apl [data-act="close"]').catch(() => {}); await p.waitForTimeout(400);
+    await p.click('#saverun [data-act="srbclose"]').catch(() => {}); await p.waitForTimeout(400);
     t(!(await p.$(".hub-hero .hstart")), "Today: the Start button is gone once the run is logged");
     if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/phone-log-today.png"});
     await ctx.close(); }

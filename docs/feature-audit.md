@@ -72,7 +72,7 @@ first workout (below).
 - Fuel tile, morning weigh-in, Workouts, Weight and This week tiles.
 - Fuel, then train card (Dec 19): on Today, once food is logged today or yesterday and today's session is still open with nothing checked off in the last 2 days, one card opens the workout; Not now hides it for the day. In-app only, no AI, push or email (tests/food_to_workout.mjs).
 - Invite card (Bring 2 training partners) and Tomorrow preview.
-- After a synced workout, the Edit workout sheet opens once; What's new; notification ask.
+- After a synced workout, the full-screen Run complete (or Strength / workout complete) save screen opens once (Dec 22); What's new; notification ask.
 
 ## 3. Plans and how they adapt
 - Week card with phase, dates, 7-day strip that slides with your finger between weeks (springs back on a short drag; arrows glide it too) and weekly stats.
@@ -101,7 +101,7 @@ first workout (below).
 
 ## 4. Workouts (running and strength)
 - Today's session screen with Outside or Treadmill (Dec 8: a card with each step's belt speed and incline, km/h for metric, hill sprints at 6%; the Garmin workout's steps carry the same belt speed and incline), heat note, race splits and race fueling on race day.
-- Start with my phone: a voice coach that calls each step, counts down, vibrates, tracks GPS distance, keeps the screen awake; finishing (half the planned time or more) saves the workout, checks off the session and opens the how-did-it-feel sheet by itself; finishing earlier opens a pre-filled log.
+- Start with my phone: a voice coach that calls each step, counts down, vibrates, tracks GPS distance, keeps the screen awake; finishing (half the planned time or more) saves the workout, checks off the session and opens the full-screen workout complete save page by itself; finishing earlier opens a pre-filled log.
 - Start guided (Dec 7) on lift days and on circuit, HYROX and rounds days: a full-screen timer. Lifts: exercise, "Set 2 of 4" and reps, Done set starts a rest countdown (the plan's rest, else about 2–2½ min for main lifts, 75 s accessories, 60 s core), Skip rest and +30 s, next-exercise preview, timed holds count down. Rounds: the session's own words ("N rounds, X s on and Y s off: a · b", "N × X min, Y rest", "N × (…)", HYROX rotating stations) become a work/rest timeline with a 3-2-1 at each change; untimed parts wait for Done. Pause, end early, then Save and check off (minutes, and for lifts the weights form after). Voice coach and beeps are two switches on the timer and in Settings, Coaching and training, shared with Start with my phone and kept on the phone (hy-voice, hy-beep); vibrates where the phone allows; keeps the screen awake.
 - Strength sessions with a Swap per exercise, log weights and reps, suggested next weight and reps.
 - My workouts: build up to 30 custom workouts, log them, see progress per exercise.

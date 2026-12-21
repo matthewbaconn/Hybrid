@@ -2929,6 +2929,140 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 .wt-toggle input:checked:before{transform:translateX(20px)}
 @keyframes wtEnter{from{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:no-preference){.wt-enter{animation:wtEnter .24s ease-out}}
+/* ===== Run complete / Save screen B (Dec 22) ===== */
+html.srb-open,html.srb-open body{overflow:hidden!important}
+#saverun.srb{
+  --srb-bg:#090A0D;--srb-card:#14151A;--srb-fill:#202127;--srb-track:#24252B;
+  --srb-ink:#F6F2EB;--srb-lbl:#B9B3AA;--srb-hint:#6F6A64;--srb-red:#FF4D5E;
+  --srb-grad:#2A0F12;--srb-grad-cardio:#261419;--srb-grad-lift:#18191F;
+  --srb-good:#30D158;--srb-good-bg:rgba(48,209,88,.14);
+  --srb-warn:#FFD60A;--srb-warn-bg:rgba(255,214,10,.14);
+  --srb-bad:#FF6A3D;--srb-bad-bg:rgba(255,106,61,.14);
+  --srb-sep:rgba(246,242,235,.08);--srb-foot-bg:rgba(9,10,13,.88);
+  --srb-bar-past:#343640;--srb-bar-cur:#F6F2EB;--srb-kind:#FF4D5E;
+  --srb-z1:#6F6A64;--srb-z2:#B9B3AA;--srb-z3:#30D158;--srb-z4:#FFD60A;--srb-z5:#FF4D5E;
+  --srb-hero-top:var(--srb-grad);
+  position:fixed;inset:0;z-index:48;overflow-y:auto;overflow-x:clip;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  background:linear-gradient(180deg,var(--srb-hero-top) 0%,var(--srb-bg) 430px,var(--srb-bg) 100%);
+  color:var(--srb-ink);font:400 0.9375rem/1.45 var(--f-body);font-variant-numeric:tabular-nums;
+}
+#saverun.srb.srb-lift{--srb-hero-top:var(--srb-grad-lift);--srb-kind:#F6F2EB}
+#saverun.srb.srb-cardio{--srb-hero-top:var(--srb-grad-cardio);--srb-kind:#FF9AA5}
+#saverun.srb.srb-walk{--srb-hero-top:var(--srb-grad-lift);--srb-kind:#B9B3AA}
+html[data-theme="light"] #saverun.srb{
+  --srb-bg:#F6F2EB;--srb-card:#FFFFFF;--srb-fill:#EFEAE2;--srb-track:#E6E0D6;
+  --srb-ink:#090A0D;--srb-lbl:#5E5952;--srb-hint:#8F897F;--srb-red:#FF4D5E;
+  --srb-grad:#FFE1E5;--srb-grad-cardio:#FCE4E8;--srb-grad-lift:#EAE5DC;
+  --srb-good:#1E9E47;--srb-good-bg:rgba(30,158,71,.14);
+  --srb-warn:#A87C00;--srb-warn-bg:rgba(168,124,0,.14);
+  --srb-bad:#D9481A;--srb-bad-bg:rgba(217,72,26,.14);
+  --srb-sep:rgba(9,10,13,.08);--srb-foot-bg:rgba(246,242,235,.9);
+  --srb-bar-past:#D5CEC3;--srb-bar-cur:#090A0D;--srb-kind:#FF4D5E;
+  --srb-z1:#8F897F;--srb-z2:#5E5952;--srb-z3:#1E9E47;--srb-z4:#A87C00;--srb-z5:#FF4D5E;
+}
+html[data-theme="light"] #saverun.srb.srb-lift{--srb-kind:#090A0D}
+html[data-theme="light"] #saverun.srb.srb-cardio{--srb-kind:#E8697B}
+html[data-theme="light"] #saverun.srb.srb-walk{--srb-kind:#5E5952}
+html[data-theme="light"] #saverun.srb .dark-tiles{filter:saturate(.35) brightness(1.02) contrast(.95)}
+.srb-in{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px calc(108px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.srb-top{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;min-height:44px;margin:0 -4px}
+.srb-topbtn{width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:50%;background:transparent;color:var(--srb-ink);display:grid;place-items:center;padding:0;cursor:pointer}
+.srb-topbtn svg{width:20px;height:20px}
+.srb-when{text-align:center;font:500 0.8125rem/1.2 var(--f-body);color:var(--srb-lbl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srb-hero{padding:6px 0 4px;display:grid;gap:6px}
+.srb-kick{margin:0;font:700 0.75rem/1.2 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--srb-kind)}
+.srb-big{margin:0;font:700 4rem/1 var(--f-num);font-stretch:78%;letter-spacing:-.02em;color:var(--srb-ink);overflow-wrap:anywhere}
+.srb-big small{font:600 1.375rem/1 var(--f-body);font-stretch:100%;letter-spacing:0;color:var(--srb-lbl);margin-left:5px}
+.srb-sub{margin:0;font:500 0.9375rem/1.35 var(--f-body);color:var(--srb-lbl);overflow-wrap:anywhere}
+.srb-card{background:var(--srb-card);border-radius:20px;padding:14px;display:grid;gap:10px;min-width:0}
+.srb-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin-top:8px}
+.srb-stat{display:grid;gap:2px;min-width:0}
+.srb-stat b{font:700 clamp(1.0625rem,4.5vw,1.25rem)/1.15 var(--f-num);font-stretch:78%;letter-spacing:-.01em;color:var(--srb-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srb-stat span{font:500 0.75rem/1.2 var(--f-body);color:var(--srb-lbl)}
+.srb-map-card{padding:0;overflow:hidden}
+.srb-map{height:184px;border-top:0;background:var(--srb-fill)}
+.srb-map > svg{width:100%;height:100%}
+.srb-rec{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.srb-rec b{font:600 0.9375rem/1.3 var(--f-body);color:var(--srb-ink);min-width:0}
+.srb-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font:600 0.75rem/1.2 var(--f-body);white-space:nowrap;flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.srb-chip.good{color:var(--srb-good);background:var(--srb-good-bg)}
+.srb-chip.warn{color:var(--srb-warn);background:var(--srb-warn-bg)}
+.srb-chip.bad{color:var(--srb-bad);background:var(--srb-bad-bg)}
+.srb-chip.mut{color:var(--srb-lbl);background:var(--srb-fill)}
+.srb-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.srb-tile{border:0;border-radius:16px;background:var(--srb-card);min-height:68px;min-width:44px;padding:10px 4px;display:grid;place-items:center;align-content:center;gap:6px;color:var(--srb-ink);font:600 0.75rem/1.15 var(--f-body);text-align:center;cursor:pointer}
+.srb-tile .ic{width:20px;height:20px;color:var(--srb-red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.srb-ch{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex-wrap:wrap}
+.srb-ch h3{margin:0;font:600 1rem/1.25 var(--f-body);color:var(--srb-ink)}
+.srb-ch .srb-meta{font:500 0.75rem/1.2 var(--f-body);color:var(--srb-lbl)}
+.srb-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.srb-kv.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.srb-kv-item{display:grid;gap:2px;min-width:0}
+.srb-kv-item span{font:500 0.75rem/1.2 var(--f-body);color:var(--srb-lbl)}
+.srb-kv-item b{font:600 0.9375rem/1.25 var(--f-body);color:var(--srb-ink);overflow-wrap:anywhere}
+.srb-kv-item small{font:500 0.75rem/1.2 var(--f-body);color:var(--srb-hint)}
+.srb-splits{display:grid;gap:8px}
+.srb-sp{display:grid;grid-template-columns:24px 56px minmax(0,1fr) auto;align-items:center;gap:8px;font:500 0.8125rem/1.2 var(--f-body)}
+.srb-sp.hd{color:var(--srb-lbl);font-size:0.75rem}
+.srb-sp-n{color:var(--srb-lbl);font-variant-numeric:tabular-nums}
+.srb-sp-p{font:600 0.875rem/1.2 var(--f-num);color:var(--srb-ink);white-space:nowrap}
+.srb-sp-bar{height:8px;border-radius:999px;background:var(--srb-track);overflow:hidden}
+.srb-sp-bar i{display:block;height:100%;border-radius:999px;background:var(--srb-red)}
+.srb-sp.fast .srb-sp-bar i{background:var(--srb-good)}
+.srb-sp.fast .srb-sp-p{color:var(--srb-good)}
+.srb-sp-hr{color:var(--srb-lbl);font-size:0.75rem;white-space:nowrap;text-align:right;min-width:34px}
+.srb-zbar{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px;background:var(--srb-track)}
+.srb-zbar i{display:block;height:100%;border-radius:2px}
+.srb-zlist{display:grid;gap:6px}
+.srb-zrow{display:flex;align-items:center;gap:8px;font:500 0.8125rem/1.25 var(--f-body)}
+.srb-zdot{width:8px;height:8px;border-radius:50%;flex:none}
+.srb-zrow b{flex:1;min-width:0;font-weight:500;color:var(--srb-ink)}
+.srb-zrow span{color:var(--srb-lbl);white-space:nowrap}
+.srb-cmp{display:grid;gap:8px}
+.srb-cmpr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--srb-sep)}
+.srb-cmpr:first-child{padding-top:0;border-top:0}
+.srb-cmpr-l{min-width:0;display:grid;gap:1px}
+.srb-cmpr-l b{font:600 0.875rem/1.25 var(--f-body);color:var(--srb-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srb-cmpr-l span{font:500 0.75rem/1.2 var(--f-body);color:var(--srb-lbl)}
+.srb-cmpr-r{text-align:right;flex:none;display:grid;gap:2px;justify-items:end}
+.srb-cmpr-r b{font:600 0.875rem/1.2 var(--f-num);color:var(--srb-ink)}
+.srb-eff{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:6px}
+.srb-e{min-height:44px;min-width:44px;border:0;border-radius:10px;background:var(--srb-track);color:var(--srb-lbl);font:600 0.875rem/1 var(--f-num);padding:0;cursor:pointer}
+.srb-e.fill{background:rgba(255,77,94,var(--srb-op,1));color:#FFFFFF}
+.srb-e[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--srb-ink)}
+.srb-eff-ends{display:flex;justify-content:space-between;font:500 0.75rem/1.2 var(--f-body);color:var(--srb-hint)}
+.srb-pr-list{display:grid;gap:8px}
+.srb-pr-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--srb-sep)}
+.srb-pr-row:first-child{padding-top:0;border-top:0}
+.srb-pr-row b{font:600 0.875rem/1.25 var(--f-body);color:var(--srb-ink);min-width:0}
+.srb-vol-bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;gap:8px;height:92px;padding-top:8px}
+.srb-vcol{display:grid;grid-template-rows:1fr auto;align-items:end;justify-items:center;gap:6px;height:100%}
+.srb-vbar-wrap{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.srb-vbar{width:100%;max-width:34px;min-height:6px;border-radius:6px 6px 3px 3px;background:var(--srb-bar-past)}
+.srb-vcol.cur .srb-vbar{background:var(--srb-bar-cur)}
+.srb-vcol span{font:500 0.6875rem/1 var(--f-body);color:var(--srb-lbl);white-space:nowrap}
+.srb-vcol.cur span{color:var(--srb-ink);font-weight:600}
+.srb-shoe{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.srb-shoe b{font:600 0.9375rem/1.25 var(--f-body);color:var(--srb-ink)}
+.srb-shoe span{font:500 0.8125rem/1.2 var(--f-body);color:var(--srb-lbl);white-space:nowrap}
+.srb-notes{display:grid;gap:8px}
+.srb-notes p{margin:0;font:400 0.90625rem/1.4 var(--f-body);color:var(--srb-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.srb-priv{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--srb-fill);font-size:0.84375rem;color:var(--srb-lbl)}
+.srb-priv .ic{width:16px;height:16px;flex:none;margin-top:2px;color:var(--srb-hint)}
+.srb-foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--srb-foot-bg);border-top:1px solid var(--srb-sep);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.srb-foot-in{max-width:608px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.srb-btn-share{flex:1;min-height:48px;padding:0 14px;border:0;border-radius:999px;background:var(--srb-track);color:var(--srb-ink);font:600 0.9375rem/1 var(--f-body);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.srb-btn-save{flex:2;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:var(--srb-red);color:#FFFFFF;font:700 1rem/1 var(--f-body);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.srb-btn-save:disabled{opacity:.55;cursor:default}
+.srb-tap{transition:transform .12s ease}
+.srb-tap:active{transform:scale(.97)}
+.srb-err{margin:0;color:var(--srb-bad);font:500 0.84375rem/1.3 var(--f-body)}
+@media (max-width:359px){
+  .srb-big{font-size:3rem}
+  .srb-tile{font-size:0.6875rem;padding:8px 3px}
+  .srb-kv.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){.srb-tap,.srb-tap:active{transition:none;transform:none}}
 </style>
 </head>
 <body>
@@ -4407,10 +4541,13 @@ const TAGS = [["race", "Race"], ["long", "Long run"], ["workout", "Workout"], ["
 const TYPES = [["run", "Run"], ["lift", "Strength"], ["bike", "Ride"], ["swim", "Swim"], ["other", "Other"]];
 const FEEL = ["", "Very easy", "Easy", "Easy", "Moderate", "Moderate", "Hard", "Hard", "Very hard", "Max effort", "Max effort"];
 const canEdit = a => mode === "account" && a && a.source !== "sample";
-function aplOpen(a, fresh){ apl = {id: a.id, fresh: !!fresh, err: "", busy: false, addShoe: null, f: {name: a.name, descr: a.descr || "", type: a.type, tag: a.tag || "", rpe: a.rpe || 0, note: a.note || "", gear_id: a.gear_id || ""}}; aplDraw(a); }
+function aplOpen(a, fresh){
+  apl = {id: a.id, fresh: !!fresh, recPlayed: false, err: "", busy: false, delAsk: false, addShoe: null, f: {name: a.name, descr: a.descr || "", type: a.type, tag: a.tag || "", rpe: a.rpe || 0, note: a.note || "", gear_id: a.gear_id || ""}};
+  if (apl.fresh) srbDraw(a); else aplDraw(a);
+}
 function aplKeep(){   // copy what's typed into the open sheet before it's redrawn
   if (!apl) return; const v = id => { const e = document.getElementById(id); return e ? e.value : null; };
-  for (const [id, k] of [["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
+  for (const [id, k] of [["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"], ["srb-q", "name"], ["srb-d", "descr"], ["srb-n", "note"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
   if (apl.addShoe){ const n = v("apl-sn"), m = v("apl-sm"); if (n != null) apl.addShoe.name = n; if (m != null) apl.addShoe.mi = m; }
 }
 function aplDraw(a){
@@ -4461,9 +4598,10 @@ function aplDraw(a){
 }
 async function aplShoe(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || !apl.addShoe) return;
-  const name = (apl.addShoe.name || "").trim(); if (!name){ apl.err = "Give your shoes a name."; return aplDraw(a); }
-  try { const j = await api("POST", "/api/gear", {name, start_mi: HU.distIn(apl.addShoe.mi, units()) || 0}); gear = j.gear || gear; apl.f.gear_id = j.id; apl.addShoe = null; apl.err = ""; aplDraw(a); }
-  catch(e){ apl.err = e.message; aplDraw(a); }
+  const name = (apl.addShoe.name || "").trim(); if (!name){ apl.err = "Give your shoes a name."; if ($("#saverun")) srbShoesSheet(); else aplDraw(a); return; }
+  try { const j = await api("POST", "/api/gear", {name, start_mi: HU.distIn(apl.addShoe.mi, units()) || 0}); gear = j.gear || gear; apl.f.gear_id = j.id; apl.addShoe = null; apl.err = "";
+    if ($("#saverun")){ srbDraw(a); if ($(".sheet.srb-sh")) srbShoesSheet(); } else aplDraw(a); }
+  catch(e){ apl.err = e.message; if ($("#saverun")) srbShoesSheet(); else aplDraw(a); }
 }
 // what the member changed on the card, compared with the saved workout
 function aplChanges(a, f){
@@ -4483,11 +4621,12 @@ async function aplPut(a, c){
 }
 async function aplSave(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || apl.busy) return;
-  const c = aplChanges(a, apl.f);
-  if (!c.any){ apl = null; closeMenu(); return; }
-  apl.busy = true; apl.err = ""; aplDraw(a);
-  try { await aplPut(a, c); save(); apl = null; closeMenu(); render(); toast("Saved."); }
-  catch(e){ if (apl){ apl.busy = false; apl.err = e.message || "That didn't save. Try again."; aplDraw(a); } }
+  const isSrb = !!$("#saverun"), c = aplChanges(a, apl.f);
+  if (isSrb) haptic("success");
+  if (!c.any){ apl = null; if (isSrb) srbClose(); else closeMenu(); return; }
+  apl.busy = true; apl.err = ""; if (isSrb) srbDraw(a); else aplDraw(a);
+  try { await aplPut(a, c); save(); apl = null; if (isSrb) srbClose(); else closeMenu(); render(); toast("Saved."); }
+  catch(e){ if (apl){ apl.busy = false; apl.err = e.message || "That didn't save. Try again."; if (isSrb) srbDraw(a); else aplDraw(a); } }
 }
 /* Dec 5 (Matthew: "pull the thing down and go on the app and it will automatically save"): however the card closes
    (pulled down, X, a tap outside, Back, Share), what was changed is saved in the background */
@@ -4496,6 +4635,416 @@ function aplFlush(){
   aplKeep(); const a = acts.find(x => x.id === apl.id), f = apl.f; apl = null; if (!a) return;
   const c = aplChanges(a, f); if (!c.any) return;
   aplPut(a, c).then(() => { save(); render(); if (!obGet().length) toast("Saved."); }, () => toast("That didn't save. Open the workout in Activities to try again."));
+}
+/* ===== Run complete / Save screen B (Dec 22) ===== */
+const srbChip = (tone, txt) => '<span class="srb-chip ' + tone + '">' + txt + '</span>';
+function srbRouteSvg(pts){
+  if (!pts || pts.length < 2) return '';
+  let a = 90, b = -90, c = 180, d = -180; pts.forEach(([y, x]) => { a = Math.min(a, y); b = Math.max(b, y); c = Math.min(c, x); d = Math.max(d, x); });
+  const k = Math.cos((a + b) / 2 * Math.PI / 180), w = Math.max((d - c) * k, 1e-5), h = Math.max(b - a, 1e-5), s = Math.min(300 / w, 160 / h);
+  const xy = ([y, x]) => [((x - c) * k * s + (340 - w * s) / 2), ((b - y) * s + (200 - h * s) / 2)];
+  const step = Math.max(1, Math.floor(pts.length / 400)), path = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(p => xy(p).map(n => n.toFixed(1)).join(",")).join(" ");
+  const [sx, sy] = xy(pts[0]), [ex, ey] = xy(pts[pts.length - 1]);
+  return '<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+    '<polyline points="' + path + '" fill="none" stroke="#FF4D5E" stroke-width="7" stroke-opacity=".22" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<polyline points="' + path + '" fill="none" stroke="#FF4D5E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="5" fill="#30D158" stroke="var(--srb-card)" stroke-width="2"/>' +
+    '<circle cx="' + ex.toFixed(1) + '" cy="' + ey.toFixed(1) + '" r="5" fill="#FF4D5E" stroke="var(--srb-card)" stroke-width="2"/></svg>';
+}
+const srbSec = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const srbHaversine = (p1, p2) => {
+  const r = Math.PI / 180, dLat = (p2[0] - p1[0]) * r, dLon = (p2[1] - p1[1]) * r;
+  const k = Math.sin(dLat / 2) ** 2 + Math.cos(p1[0] * r) * Math.cos(p2[0] * r) * Math.sin(dLon / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(k), Math.sqrt(1 - k));
+};
+function srbWhen(a){
+  const d = a.date, back = daysBetween(d, TODAY), t = (a.start_local || "").slice(11, 16);
+  const day = back === 0 ? "Today" : back === 1 ? "Yesterday" : back < 7 ? DAYF[dow(d)] : fmtD(d);
+  let tm = "";
+  if (t){ const [hh, mm] = t.split(":").map(Number); tm = " " + ((hh % 12) || 12) + ":" + pad(mm) + (hh < 12 ? " AM" : " PM"); }
+  return day + tm + " · " + srcName(a.source, "Logged");
+}
+function srbKind(a, ps){
+  const text = (a.sport || "") + " " + (a.name || "");
+  if (/hyrox/i.test(text) || (ps && ps.type === "hyrox")) return {cls: "srb-hyrox", kicker: '<b style="color:#FF4D5E">HYROX</b> <span style="color:var(--srb-ink)">COMPLETE</span>', label: "HYROX COMPLETE"};
+  if (a.type === "lift") return {cls: "srb-lift", kicker: "STRENGTH COMPLETE", label: "STRENGTH COMPLETE"};
+  if (a.type === "bike") return {cls: "srb-cardio", kicker: "RIDE COMPLETE", label: "RIDE COMPLETE"};
+  if (a.type === "swim") return {cls: "srb-cardio", kicker: "SWIM COMPLETE", label: "SWIM COMPLETE"};
+  if (/\bwalk\b/i.test(a.sport || "") || (ps && ps.type === "walk")) return {cls: "srb-walk", kicker: "WALK COMPLETE", label: "WALK COMPLETE"};
+  if (a.type === "other") return {cls: "srb-cardio", kicker: esc((a.sport ? a.sport.toUpperCase() : "WORKOUT") + " COMPLETE"), label: (a.sport ? a.sport.toUpperCase() : "WORKOUT") + " COMPLETE"};
+  return {cls: "srb-run", kicker: "RUN COMPLETE", label: "RUN COMPLETE"};
+}
+function srbPlanMatch(a){
+  if (!plan || !a.date) return null;
+  const d = dayOf(a.date); if (!d) return null;
+  const m = dayMatches(a.date), idx = Object.keys(m).find(i => m[i] && m[i].id === a.id);
+  return idx != null ? d.sessions[+idx] || null : null;
+}
+function srbRunRecord(a){
+  if (a.type !== "run" || !(a.mi > 0) || !(a.minutes > 0)) return null;
+  const yr = String(a.date || TODAY).slice(0, 4), pace = HP.runSecs(a) / a.mi;
+  const allOther = feedActs().filter(x => x.id !== a.id && x.type === "run" && x.mi > 0 && x.minutes > 0 && x.date);
+  const yearOther = allOther.filter(x => x.date.slice(0, 4) === yr);
+  const buckets = [{name: "10K", min: 6.15}, {name: "5K", min: 3.05}, {name: "1 mi", min: 1.0}];
+  for (const b of buckets){
+    if (a.mi < b.min) continue;
+    const pool = yearOther.filter(x => x.mi >= b.min).map(x => ({x, p: HP.runSecs(x) / x.mi})).sort((u, v) => u.p - v.p);
+    if (!pool.length) continue;
+    const faster = pool.filter(u => u.p < pace - .5).length, rank = faster + 1;
+    if (rank <= 3){
+      const ref = pool[faster] ? pool[faster].p : pool[pool.length - 1].p;
+      const diff = Math.round(Math.abs(uPO(ref - pace)));
+      const label = (rank === 1 ? "Fastest " : ordN(rank) + " fastest ") + b.name + " pace this year";
+      return {label, delta: diff >= 1 ? "▲ " + srbSec(diff) + uPU() : "▲ PR"};
+    }
+  }
+  const longestPrev = yearOther.reduce((m, x) => Math.max(m, x.mi || 0), 0);
+  if (yearOther.length >= 2 && a.mi > longestPrev + .1) return {label: "Longest run this year", delta: "▲ " + uD(a.mi - longestPrev, 1)};
+  return null;
+}
+function srbPlanVsHtml(a, ps){
+  if (!ps) return "";
+  const laps = lapsOf(a), pv = planVs(a);
+  const workSteps = (ps.steps || []).filter(st => {
+    const s0 = String(st[0] || "");
+    return !/^(Warm[- ]?up|Cool[- ]?down|Easy)/i.test(s0) && (/[×x]|\breps?\b|\bintervals?\b|\bstrides?\b/i.test(s0) || ((ps.steps || []).length > 2 && /\d/.test(s0)));
+  });
+  const plannedTxt = workSteps.length > 1 ? workSteps.length + " reps" : ps.mi > 0 ? uD(ps.mi, 2) : durTxt(HP.sessionMinutes(plan, ps));
+  const doneTxt = workSteps.length > 1 && laps.length >= workSteps.length ? workSteps.length + " of " + workSteps.length + " reps"
+    : a.mi > 0 ? uD(a.mi, 2) : durTxt(a.minutes);
+  let chipTone = pv && pv.tone === "good" ? "good" : pv && pv.tone === "warn" ? "warn" : "mut";
+  let chipTxt = chipTone === "good" ? "✓ On target" : pv ? (chipTone === "warn" ? "! " : "") + pv.t : "✓ Logged";
+  if (a.type === "run" && workSteps.length > 1 && laps.length >= workSteps.length){
+    const tp = ps.pace || HP.workPace(plan, "T") || (a.minutes * 60 / Math.max(.1, a.mi));
+    const repLaps = laps.slice(0, workSteps.length).map(l => l[1] / (l[0] / 1609.34));
+    const slowI = repLaps.findIndex(p => p > tp + 12);
+    if (slowI >= 0){ chipTone = "warn"; chipTxt = "! Rep " + (slowI + 1) + " a little slow"; }
+    else { chipTone = "good"; chipTxt = "✓ On target"; }
+  }
+  return '<section class="srb-card"><div class="srb-ch"><h3>Plan vs done</h3>' + srbChip(chipTone, esc(chipTxt)) + '</div>' +
+    '<div class="srb-kv"><div class="srb-kv-item"><span>Planned · ' + escU(ps.title) + '</span><b>' + esc(plannedTxt) + '</b></div>' +
+    '<div class="srb-kv-item"><span>Done</span><b>' + esc(doneTxt) + '</b></div></div></section>';
+}
+function srbSplitsHtml(a){
+  if (a.type !== "run") return "";
+  const laps = stLaps(a); if (laps.length < 2) return "";
+  const paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
+  const fastI = paces.indexOf(fast);
+  return '<section class="srb-card"><div class="srb-ch"><h3>Splits</h3><span class="srb-meta">' + laps.length + ' laps</span></div><div class="srb-splits">' +
+    laps.map((l, i) => {
+      const pct = slow > fast ? 38 + 62 * (slow - paces[i]) / (slow - fast) : 100;
+      const hr = l[2] >= 60 && l[2] <= 220 ? Math.round(l[2]) + ' bpm' : '';
+      return '<div class="srb-sp' + (i === fastI ? ' fast' : '') + '"><span class="srb-sp-n">' + (i + 1) + '</span><span class="srb-sp-p">' + uPn(paces[i]) + '</span>' +
+        '<span class="srb-sp-bar" aria-hidden="true"><i style="width:' + pct.toFixed(0) + '%"></i></span><span class="srb-sp-hr">' + hr + '</span></div>';
+    }).join("") + '</div></section>';
+}
+function srbHrZonesHtml(a){
+  const Z = hrZones(); if (!Z) return "";
+  const laps = lapsOf(a).filter(l => l[2] >= 60 && l[2] <= 220);
+  if (laps.length < 2) return "";
+  const sec = [0, 0, 0, 0, 0];
+  laps.forEach(l => { const z = zoneOf(l[2]); if (z) sec[z - 1] += l[1]; });
+  const tot = sec.reduce((t, x) => t + x, 0); if (!(tot > 0)) return "";
+  const cols = ["var(--srb-z1)", "var(--srb-z2)", "var(--srb-z3)", "var(--srb-z4)", "var(--srb-z5)"];
+  return '<section class="srb-card"><div class="srb-ch"><h3>Heart-rate zones</h3><span class="srb-meta">estimated from laps</span></div>' +
+    '<div class="srb-zbar" aria-hidden="true">' + sec.map((v, i) => v ? '<i style="flex-grow:' + Math.round(v) + ';background:' + cols[i] + '"></i>' : '').join("") + '</div>' +
+    '<div class="srb-zlist">' + sec.map((v, i) => v ? '<div class="srb-zrow"><i class="srb-zdot" style="background:' + cols[i] + '"></i><b>Z' + (i + 1) + ' ' + HR_NAMES[i] + '</b><span>' + Math.max(1, Math.round(v / 60)) + 'm · ' + Math.round(v / tot * 100) + '%</span></div>' : '').join("") + '</div></section>';
+}
+function srbAerobicEffHtml(a){
+  if (a.type !== "run" || !(a.mi >= 1) || !(a.minutes > 0) || !(a.avg_hr >= 80 && a.avg_hr <= 215)) return "";
+  const dFrom = addDays(a.date, -42), dTo = addDays(a.date, -18), curP = HP.runSecs(a) / a.mi;
+  const peers = feedActs().filter(x => x.id !== a.id && x.type === "run" && x.date >= dFrom && x.date <= dTo && x.mi >= 1 && x.minutes > 0 && x.avg_hr >= 80 && x.avg_hr <= 215)
+    .map(x => ({x, p: HP.runSecs(x) / x.mi, dh: Math.abs(x.avg_hr - a.avg_hr)}))
+    .filter(u => u.dh <= 12).sort((u, v) => u.dh - v.dh);
+  if (!peers.length) return "";
+  const ref = peers[0], effCur = 1 / curP / a.avg_hr, effRef = 1 / ref.p / ref.x.avg_hr;
+  const eqPace = ref.p * (ref.x.avg_hr / a.avg_hr), dp = Math.round(uPO(eqPace - curP));
+  const tone = effCur > effRef * 1.015 ? "good" : effCur < effRef * .985 ? "bad" : "warn";
+  const cTxt = tone === "good" ? "▲ " + srbSec(Math.abs(dp)) + uPU() + " faster" : tone === "bad" ? "▼ " + srbSec(Math.abs(dp)) + uPU() + " slower" : "! Steady vs 4 wk ago";
+  return '<section class="srb-card"><div class="srb-ch"><h3>Aerobic efficiency</h3>' + srbChip(tone, cTxt) + '</div>' +
+    '<div class="srb-kv"><div class="srb-kv-item"><span>Today @ ' + Math.round(a.avg_hr) + ' bpm</span><b>' + uPn(curP) + uPU() + '</b></div>' +
+    '<div class="srb-kv-item"><span>4 weeks ago @ ' + Math.round(ref.x.avg_hr) + ' bpm</span><b>' + uPn(ref.p) + uPU() + '</b></div></div></section>';
+}
+function srbImpactHtml(a){
+  const items = [], all = feedActs();
+  const c = checkins[a.date] || checkins[TODAY], sig = sigOn(a.date === TODAY ? TODAY : a.date), R = (c || sig) ? readiness(c, sig) : null;
+  if (R && R.score != null){
+    const e = HP.effortOf(a, maxHrNow()), hard = e >= 7 || loadOf(a) >= 90;
+    const est = Math.max(25, Math.min(98, Math.round(R.score - (hard ? 8 : 2))));
+    items.push(['Readiness tomorrow', est + '%', hard ? 'Keep tomorrow easy' : 'On track']);
+  }
+  const st = loadState(all);
+  if (st.load7 > 0 && (all.length >= 2 || st.load7 !== Math.round(loadOf(a)))){
+    const rTxt = st.ratio && !st.young ? st.ratio.toFixed(1) + '× baseline' : st.n7 + ' workout' + (st.n7 === 1 ? '' : 's') + ' this week';
+    items.push(['Training load this week', String(st.load7), rTxt]);
+  }
+  const win = all.filter(x => x.date >= addDays(a.date, -30) && x.date <= a.date);
+  const runMin = win.filter(x => x.type === "run").reduce((t, x) => t + (x.minutes || 0), 0);
+  const liftMin = win.filter(x => x.type === "lift").reduce((t, x) => t + (x.minutes || 0), 0);
+  if (runMin > 0 && liftMin > 0){
+    const pct = Math.round(runMin / (runMin + liftMin) * 100);
+    items.push(['Run vs lift share', pct + '% / ' + (100 - pct) + '%', 'Last 30 days']);
+  }
+  const legRe = /squat|deadlift|lunge|rdl|split|leg press|calf|hip thrust/i;
+  const heavyLog = liftLog.filter(x => x.date <= a.date && legRe.test(x.ex || "")).sort((x, y) => y.date.localeCompare(x.date))[0];
+  const heavyAct = all.filter(x => x.id !== a.id && x.type === "lift" && x.date <= a.date).sort((x, y) => (y.start_local || y.date).localeCompare(x.start_local || x.date))[0];
+  const legDate = heavyLog && (!heavyAct || heavyLog.date >= heavyAct.date) ? heavyLog.date : heavyAct ? (heavyAct.start_local || heavyAct.date) : null;
+  if (legDate){
+    const dStr = legDate.slice(0, 10), t1 = new Date(a.start_local || a.date + "T12:00:00").getTime(), t0 = new Date(legDate.length > 10 ? legDate : dStr + "T12:00:00").getTime();
+    const hrs = Math.max(1, Math.round((t1 - t0) / 3600000));
+    if (hrs <= 240) items.push(['Hours since heavy legs', hrs + 'h', dStr === a.date ? 'Earlier today' : fmtD(dStr)]);
+  }
+  if (!items.length) return "";
+  return '<section class="srb-card"><div class="srb-ch"><h3>What it did to you</h3></div><div class="srb-kv">' +
+    items.map(([k, v, s]) => '<div class="srb-kv-item"><span>' + esc(k) + '</span><b>' + esc(v) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') + '</div>').join("") + '</div></section>';
+}
+function srbFuelHtml(a){
+  const entries = food[a.date] || []; if (!entries.length) return "";
+  const e = eaten(a.date), f = plan ? fuelFor(plan.profile, dayOf(a.date), a.date) : null;
+  const startH = a.start_local && a.start_local.length >= 13 ? +a.start_local.slice(11, 13) : null;
+  const preMeals = entries.filter(x => {
+    if (/pre|breakfast/i.test(String(x.meal || ""))) return true;
+    if (startH != null && x.t){ const mh = +String(x.t).slice(0, 2); return mh <= startH; }
+    return false;
+  });
+  const carbsBefore = Math.round((preMeals.length ? preMeals : entries).reduce((t, x) => t + n0(x.carbs), 0));
+  const addedCal = f && f.train > 0 ? f.train : (a.cal > 0 ? Math.round(a.cal) : 0);
+  const proNeed = f && f.pro > 0 ? Math.max(0, Math.round(f.pro - e.protein)) : null;
+  const cols = [];
+  if (carbsBefore > 0) cols.push(['Carbs before', carbsBefore + ' g']);
+  if (addedCal > 0) cols.push(['Calories added today', '+' + comma(addedCal)]);
+  if (proNeed != null) cols.push(['Protein to eat next', proNeed > 0 ? proNeed + ' g' : 'Target hit']);
+  if (!cols.length) return "";
+  return '<section class="srb-card"><div class="srb-ch"><h3>Fuel</h3><span class="srb-meta">from food log</span></div>' +
+    '<div class="srb-kv three">' + cols.map(([k, v]) => '<div class="srb-kv-item"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>').join("") + '</div></section>';
+}
+function srbCompareList(a){
+  if (a.type !== "run" || !(a.mi > 0) || !(a.minutes > 0)) return [];
+  const pts = ptsOf(a);
+  return feedActs().filter(x => x.id !== a.id && x.type === "run" && x.mi > 0 && x.minutes > 0 && x.date <= a.date).filter(x => {
+    if (Math.abs(x.mi - a.mi) / a.mi <= .15) return true;
+    const xp = ptsOf(x); return pts && pts.length && xp && xp.length && srbHaversine(pts[0], xp[0]) <= 400;
+  }).slice(0, 3);
+}
+function srbCompareHtml(a){
+  const list = srbCompareList(a); if (!list.length) return "";
+  const curP = HP.runSecs(a) / a.mi;
+  return '<section class="srb-card" id="srb-compare"><div class="srb-ch"><h3>Compare</h3><span class="srb-meta">same route or distance · last ' + list.length + '</span></div><div class="srb-cmp">' +
+    list.map(x => {
+      const p = HP.runSecs(x) / x.mi, diff = Math.round(uPO(p - curP));
+      const chip = Math.abs(diff) <= 1 ? srbChip("mut", "Same pace") : diff > 0 ? srbChip("good", "▲ " + srbSec(diff) + uPU()) : srbChip("bad", "▼ " + srbSec(-diff) + uPU());
+      return '<div class="srb-cmpr"><div class="srb-cmpr-l"><b>' + esc(x.name) + '</b><span>' + fmtD(x.date) + ' · ' + uD(x.mi, 2) + '</span></div>' +
+        '<div class="srb-cmpr-r"><b>' + uPn(p) + uPU() + '</b>' + chip + '</div></div>';
+    }).join("") + '</div></section>';
+}
+function srbStrengthPRs(a){
+  const todayLogs = liftLog.filter(x => x.date === a.date);
+  if (!todayLogs.length) return {html: "", hasPr: false};
+  const ps = srbPlanMatch(a), e1 = x => x.weight ? x.weight * (1 + Math.min(12, x.reps || 0) / 30) : (x.reps || 0);
+  const rows = []; let hasPr = false;
+  todayLogs.forEach(x => {
+    const key = String(x.ex || "").toLowerCase();
+    const prior = liftLog.filter(y => y.date < a.date && String(y.ex || "").toLowerCase() === key);
+    const prevBest = prior.reduce((b, y) => Math.max(b, e1(y)), 0);
+    const isMiss = x.hit === 0 || (x.sets_hit != null && x.sets > 0 && x.sets_hit < x.sets);
+    if (isMiss){
+      let totalS = x.sets || 3, doneS = x.sets_hit != null ? x.sets_hit : Math.max(1, totalS - 1);
+      if (ps && ps.steps){ const st = ps.steps.find(z => exName(z[0]).toLowerCase() === key); if (st){ const tg = exTarget(st[0]); if (tg && tg.sets > doneS){ totalS = tg.sets; doneS = x.sets || doneS; } } }
+      rows.push({name: x.ex, chip: srbChip("bad", "✕ " + doneS + " of " + totalS + " sets hit")});
+    } else if (x.weight > 0 && prior.length && e1(x) > prevBest + .1){
+      hasPr = true;
+      rows.push({name: x.ex, chip: srbChip("good", "✓ " + Math.round(uWn(x.weight, 0)) + " " + uWU() + " × " + (x.reps || 1) + " · PR")});
+    } else if (prior.length && !x.weight && (x.reps || 0) > prevBest){
+      hasPr = true;
+      rows.push({name: x.ex, chip: srbChip("good", "✓ " + x.reps + " reps · PR")});
+    }
+  });
+  if (!rows.length) return {html: "", hasPr: false};
+  return {hasPr, html: '<section class="srb-card"><div class="srb-ch"><h3>Personal records</h3></div><div class="srb-pr-list">' +
+    rows.map(r => '<div class="srb-pr-row"><b>' + esc(r.name) + '</b>' + r.chip + '</div>').join("") + '</div></section>'};
+}
+function srbStrengthVolHtml(a){
+  const byDay = {};
+  liftLog.filter(x => x.date && x.date <= a.date).forEach(x => {
+    const v = (x.weight || 0) * (x.reps || 0) * (x.sets || 1);
+    if (v > 0) byDay[x.date] = (byDay[x.date] || 0) + v;
+  });
+  const dates = Object.keys(byDay).sort().slice(-6);
+  if (dates.length < 2) return "";
+  const vals = dates.map(d => byDay[d]), mx = Math.max(...vals), cur = vals[vals.length - 1], prev = vals[vals.length - 2];
+  const diffPct = prev > 0 ? Math.round((cur - prev) / prev * 100) : 0;
+  const chip = diffPct > 0 ? srbChip("good", "▲ +" + diffPct + "%") : diffPct < 0 ? srbChip("bad", "▼ " + diffPct + "%") : srbChip("mut", "Same volume");
+  return '<section class="srb-card"><div class="srb-ch"><h3>Volume vs last time</h3>' + chip + '</div>' +
+    '<div class="srb-vol-bars" role="img" aria-label="Strength session volume over the last ' + dates.length + ' sessions">' +
+    dates.map((d, i) => '<div class="srb-vcol' + (i === dates.length - 1 ? ' cur' : '') + '"><div class="srb-vbar-wrap"><i class="srb-vbar" style="height:' + Math.max(10, Math.round(vals[i] / mx * 100)) + '%"></i></div><span>' + (d === a.date ? 'Today' : shortD(d)) + '</span></div>').join("") +
+    '</div></section>';
+}
+function srbNextRunHtml(a){
+  const hasRuns = (plan && plan.weeks && plan.weeks.some(w => w.days.some(d => d.sessions.some(x => x.type !== "lift" && (x.mi > 0 || x.type === "easy" || x.type === "long" || x.type === "workout"))))) || feedActs().some(x => x.type === "run");
+  if (!hasRuns) return "";
+  const tom = addDays(a.date, 1), td = plan ? dayOf(tom) : null;
+  const tomRun = td && td.sessions.find(x => !x.skipped && x.type !== "lift");
+  const legRe = /squat|deadlift|lunge|rdl|split|leg/i;
+  const legs = liftLog.some(x => x.date === a.date && legRe.test(x.ex || ""));
+  const line = tomRun && tomRun.type === "easy" ? "Heavy legs today, so tomorrow's run stays easy."
+    : legs || (a.rpe || 0) >= 7 ? "Heavy legs today, so tomorrow's run stays easy."
+    : tomRun ? "Solid lift today, setting up tomorrow's " + tomRun.title.split(" · ")[0].toLowerCase() + "."
+    : "Solid strength work today, keeping tomorrow's run feeling fresh.";
+  return '<section class="srb-card"><div class="srb-ch"><h3>Next run</h3></div><p class="srb-sub" style="color:var(--srb-ink)">' + esc(line) + '</p></section>';
+}
+function srbOpenSub(id, title, bodyHtml){
+  let b = $(".back.srb-b:not(.out)");
+  if (!b){ b = document.createElement("div"); b.className = "back srb-b"; b.dataset.close = "1"; document.body.appendChild(b); }
+  b.innerHTML = '<div class="sheet srb-sh" role="dialog" aria-modal="true" aria-labelledby="' + id + '">' +
+    '<div class="apl-top"><div class="apl-tt"><p class="apl-k" id="' + id + '">' + esc(title) + '</p></div>' +
+    '<button class="apl-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+    bodyHtml + '</div>';
+}
+function srbRenameSheet(){
+  const a = apl && acts.find(x => x.id === apl.id); if (!a) return;
+  srbOpenSub("srb-sh-h", "Rename workout",
+    '<form id="srb-rform" style="display:grid;gap:12px">' +
+    '<input id="srb-q" class="apl-in" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(apl.f.name) + '">' +
+    '<div style="display:flex;gap:10px"><button class="btn" type="button" data-act="close" style="flex:1">Cancel</button><button class="btn primary" type="submit" style="flex:2">Done</button></div></form>');
+  const q = $("#srb-q"); if (q){ q.focus(); q.select(); }
+}
+function srbShoesSheet(){
+  const a = apl && acts.find(x => x.id === apl.id); if (!a) return;
+  const shoes = gear.filter(g => !g.retired || g.id === apl.f.gear_id);
+  const rows = ['<button type="button" class="btn block" data-act="srbshoepick" data-id="" aria-pressed="' + (!apl.f.gear_id) + '">No shoes</button>']
+    .concat(shoes.map(g => '<button type="button" class="btn block' + (apl.f.gear_id === g.id ? ' primary' : '') + '" data-act="srbshoepick" data-id="' + esc(g.id) + '" aria-pressed="' + (apl.f.gear_id === g.id) + '">' + esc(g.name) + ' · ' + comma(Math.round(uDn(g.mi, 0))) + ' ' + uDU() + '</button>'));
+  const addBox = apl.addShoe
+    ? '<div class="apl-shoe"><input id="apl-sn" class="apl-in" type="text" maxlength="40" placeholder="Shoe name, e.g. Pegasus 41" aria-label="Shoe name" value="' + esc(apl.addShoe.name) + '"><input id="apl-sm" class="apl-in" type="number" inputmode="decimal" min="0" max="3000" placeholder="' + uDC() + ' on them" aria-label="' + uDC() + ' already on them" value="' + esc(apl.addShoe.mi) + '"><button class="btn primary" type="button" data-act="aplshoeadd">Add</button></div>'
+    : '<button class="btn block apl-add" type="button" data-act="srbshoeaddopen">+ Add new shoes</button>';
+  srbOpenSub("srb-sh-h", "Shoes", '<div style="display:grid;gap:8px">' + rows.join("") + addBox + (apl.err ? '<p class="err" role="alert">' + esc(apl.err) + '</p>' : '') + '</div>');
+}
+function srbNotesSheet(){
+  const a = apl && acts.find(x => x.id === apl.id); if (!a) return;
+  srbOpenSub("srb-sh-h", "Notes",
+    '<form id="srb-nform" style="display:grid;gap:10px">' +
+    '<label style="display:grid;gap:4px"><span class="sub">Description</span><textarea id="srb-d" class="apl-in" rows="3" maxlength="600" placeholder="How\'d it go? Share more about your workout." aria-label="Description">' + esc(apl.f.descr) + '</textarea></label>' +
+    '<label style="display:grid;gap:4px"><span class="sub">Private notes (only you can see)</span><textarea id="srb-n" class="apl-in" rows="3" maxlength="600" placeholder="Private notes. Only you can see these." aria-label="Private notes">' + esc(apl.f.note) + '</textarea></label>' +
+    '<div style="display:flex;gap:10px"><button class="btn" type="button" data-act="close" style="flex:1">Cancel</button><button class="btn primary" type="submit" style="flex:2">Done</button></div></form>');
+  const d = $("#srb-d"); if (d) d.focus();
+}
+function srbMoreSheet(){
+  const a = apl && acts.find(x => x.id === apl.id); if (!a) return;
+  const f = apl.f;
+  srbOpenSub("srb-sh-h", "Workout options",
+    '<div style="display:grid;gap:12px">' +
+    '<div class="apl-g" role="group" aria-label="Workout type">' + TYPES.map(([k, l]) => '<button type="button" data-act="srbtype" data-k="' + k + '" aria-pressed="' + (f.type === k) + '">' + l + '</button>').join("") + '</div>' +
+    '<div class="apl-g" role="group" aria-label="Tag">' + TAGS.map(([k, l]) => '<button type="button" data-act="srbtag" data-k="' + k + '" aria-pressed="' + (f.tag === k) + '">' + l + '</button>').join("") + '</div>' +
+    '<button class="btn block" type="button" data-act="srbfull">Open full workout</button>' +
+    (apl.delAsk
+      ? '<div style="display:flex;gap:8px"><button class="btn" type="button" data-act="srbdelno" style="flex:1">Keep workout</button><button class="btn" type="button" data-act="srbdelgo" style="flex:1;color:var(--crit)">Confirm delete</button></div>'
+      : '<button class="btn block" type="button" data-act="srbdelask" style="color:var(--crit)">Delete workout</button>') + '</div>');
+}
+function srbClose(){
+  const el = $("#saverun");
+  if (el){ const m = el.querySelector(".srb-map[data-map]"); if (m && m._map){ try { m._map.remove(); } catch(e){} } el.remove(); }
+  document.documentElement.classList.remove("srb-open");
+}
+function srbDismiss(){ aplFlush(); srbClose(); }
+function srbDraw(a){
+  let el = $("#saverun");
+  if (!el){ el = document.createElement("div"); el.id = "saverun"; document.body.appendChild(el); }
+  document.documentElement.classList.add("srb-open");
+  const f = apl.f, st = el.scrollTop || 0;
+  const oldMap = el.querySelector(".srb-map[data-map]"), keep = oldMap && oldMap._map && oldMap.dataset.map === a.id ? oldMap : null;
+  const effType = f.type || a.type, viewAct = {...a, type: effType, name: f.name, descr: f.descr, note: f.note, gear_id: f.gear_id, rpe: f.rpe, tag: f.tag};
+  const ps = srbPlanMatch(viewAct), kind = srbKind(viewAct, ps), isLift = effType === "lift";
+  el.className = "srb " + kind.cls;
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", kind.label);
+
+  // Hero big metric & stat grid
+  let bigHtml = "", stats = [];
+  if (isLift){
+    const dayLifts = liftLog.filter(x => x.date === a.date);
+    const vol = dayLifts.reduce((t, x) => t + (x.weight || 0) * (x.reps || 0) * (x.sets || 1), 0) || (a.volume > 0 ? a.volume : 0);
+    const totalSets = dayLifts.reduce((t, x) => t + (x.sets || 1), 0) || (a.sets > 0 ? a.sets : 0);
+    if (vol > 0) bigHtml = '<h1 class="srb-big">' + comma(Math.round(uWn(vol, 0))) + '<small>' + uWU() + '</small></h1>';
+    else if (a.minutes > 0) bigHtml = '<h1 class="srb-big">' + Math.round(a.minutes) + '<small>min</small></h1>';
+    if (a.minutes > 0) stats.push(["Minutes", String(Math.round(a.minutes))]);
+    if (totalSets > 0) stats.push(["Sets", String(totalSets)]);
+    if (a.avg_hr > 0) stats.push(["Avg HR", Math.round(a.avg_hr) + " bpm"]);
+  } else {
+    if (a.mi > 0) bigHtml = '<h1 class="srb-big">' + uDn(a.mi, 2) + '<small>' + uDU() + '</small></h1>';
+    else if (a.minutes > 0) bigHtml = '<h1 class="srb-big">' + Math.round(a.minutes) + '<small>min</small></h1>';
+    if (a.minutes > 0) stats.push(["Time", durTxt(a.minutes)]);
+    if (a.mi > 0 && a.minutes > 0) stats.push([effType === "bike" ? "Avg speed" : "Avg pace", effType === "bike" ? uS(a.mi / a.minutes * 60) : uPn(HP.runSecs(a) / a.mi) + uPU()]);
+    if (a.avg_hr > 0) stats.push(["Avg HR", Math.round(a.avg_hr) + " bpm"]);
+    if (a.max_hr > 0) stats.push(["Max HR", Math.round(a.max_hr) + " bpm"]);
+    if (a.elev_ft > 0) stats.push(["Climb", uE(a.elev_ft)]);
+    if (a.cal > 0) stats.push(["Calories", comma(a.cal)]);
+  }
+  const subTxt = (f.name || a.name) + (ps ? " · counts for " + (a.date === TODAY ? "today's" : DAYF[dow(a.date)] + "'s") + " plan" : "");
+
+  // Route card
+  const pts = !isLift ? ptsOf(a) : null;
+  const routeHtml = pts && pts.length > 1 ? '<section class="srb-card srb-map-card"><div class="amap srb-map" data-map="' + esc(a.id) + '">' + srbRouteSvg(pts) + '</div></section>' : '';
+
+  // Record / Strength PRs
+  const runRec = !isLift ? srbRunRecord(viewAct) : null;
+  const strPRs = isLift ? srbStrengthPRs(viewAct) : {html: "", hasPr: false};
+  const recHtml = runRec ? '<section class="srb-card"><div class="srb-rec"><b>' + esc(runRec.label) + '</b>' + srbChip("good", esc(runRec.delta)) + '</div></section>' : '';
+  const hasRecord = !!(runRec || strPRs.hasPr);
+  if (hasRecord && !apl.recPlayed){ apl.recPlayed = true; haptic("success"); }
+
+  // Action tiles (4-col; Photos and To Strava intentionally omitted)
+  const cmpList = !isLift ? srbCompareList(viewAct) : [];
+  const tiles = [
+    ["srbshare", "share", "Share card"],
+    ["srbrename", "pencil", "Rename"],
+    !isLift ? ["srbshoes", "run", "Shoes"] : null,
+    ["srbnotes", "note", "Notes"],
+    cmpList.length ? ["srbcompare", "bars", "Compare"] : null,
+    ["srbfull", "full", isLift ? "Full workout" : "Full run"]
+  ].filter(Boolean);
+  const tilesHtml = '<div class="srb-actions" role="group" aria-label="Workout actions">' +
+    tiles.map(([act, icon, lbl]) => '<button class="srb-tile srb-tap" type="button" data-act="' + act + '" aria-label="' + esc(lbl) + '">' + ic(icon) + '<span>' + esc(lbl) + '</span></button>').join("") + '</div>';
+
+  // Deeper cards (all hidden when data missing)
+  const deeper = isLift
+    ? strPRs.html + srbStrengthVolHtml(viewAct) + srbNextRunHtml(viewAct)
+    : srbPlanVsHtml(viewAct, ps) + srbSplitsHtml(viewAct) + srbHrZonesHtml(viewAct) + srbAerobicEffHtml(viewAct) + srbImpactHtml(viewAct) + srbFuelHtml(viewAct) + srbCompareHtml(viewAct);
+
+  // Effort 1-10 pills (always visible; selected red pills increase opacity 1 -> 10)
+  const feelHtml = '<section class="srb-card"><div class="srb-ch"><h3>How did it feel?</h3><span class="srb-meta">' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : 'Tap 1 to 10') + '</span></div>' +
+    '<div class="srb-eff" role="group" aria-label="How hard it felt, 1 to 10">' +
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => {
+      const fill = f.rpe && n <= f.rpe, op = (0.28 + n * 0.072).toFixed(2);
+      return '<button type="button" class="srb-e srb-tap' + (fill ? ' fill' : '') + '" style="--srb-op:' + op + '" data-act="srbrpe" data-n="' + n + '" aria-pressed="' + (f.rpe === n) + '" aria-label="' + n + ' of 10, ' + FEEL[n] + '">' + n + '</button>';
+    }).join("") + '</div><div class="srb-eff-ends"><span>Very easy</span><span>All-out</span></div></section>';
+
+  // Shoes & Notes display cards (only shown when populated)
+  const chosenShoe = !isLift && f.gear_id ? gear.find(g => g.id === f.gear_id) : null;
+  const shoeMiles = chosenShoe ? chosenShoe.mi + (a.gear_id === chosenShoe.id ? 0 : (a.mi || 0)) : 0;
+  const shoeHtml = chosenShoe ? '<section class="srb-card" data-act="srbshoes" role="button" tabindex="0" aria-label="Edit shoes ' + esc(chosenShoe.name) + '"><div class="srb-ch"><h3>Shoes</h3></div><div class="srb-shoe"><b>' + esc(chosenShoe.name) + '</b><span>' + comma(Math.round(uDn(shoeMiles, 0))) + ' ' + uDU() + '</span></div></section>' : '';
+  const hasNotes = !!(String(f.descr || "").trim() || String(f.note || "").trim());
+  const notesHtml = hasNotes ? '<section class="srb-card"><div class="srb-ch"><h3>Notes</h3></div><div class="srb-notes">' +
+    (String(f.descr || "").trim() ? '<p>' + esc(f.descr) + '</p>' : '') +
+    (String(f.note || "").trim() ? '<div class="srb-priv">' + ic("lock") + '<span>' + esc(f.note) + '</span></div>' : '') + '</div></section>' : '';
+
+  const saveLbl = isLift || effType !== "run" ? "Save workout" : "Save run";
+  el.innerHTML = '<div class="srb-in">' +
+    '<div class="srb-top">' +
+      '<button class="srb-topbtn srb-tap" type="button" data-act="srbclose" aria-label="Close">' + ic("close") + '</button>' +
+      '<span class="srb-when">' + esc(srbWhen(a)) + '</span>' +
+      '<button class="srb-topbtn srb-tap" type="button" data-act="srbmore" aria-label="More options">' + ic("dots") + '</button>' +
+    '</div>' +
+    '<section class="srb-hero"><p class="srb-kick">' + kind.kicker + '</p>' + bigHtml + '<p class="srb-sub">' + esc(subTxt) + '</p>' +
+      (stats.length ? '<div class="srb-stats">' + stats.map(([k, v]) => '<div class="srb-stat"><b>' + esc(v) + '</b><span>' + esc(k) + '</span></div>').join("") + '</div>' : '') +
+    '</section>' +
+    routeHtml + recHtml + tilesHtml + deeper + feelHtml + shoeHtml + notesHtml +
+    (apl.err ? '<p class="srb-err" role="alert">' + esc(apl.err) + '</p>' : '') +
+    '</div>' +
+    '<div class="srb-foot"><div class="srb-foot-in">' +
+      '<button class="srb-btn-share srb-tap" type="button" data-act="srbshare" aria-label="Share">' + ic("share") + '<span>Share</span></button>' +
+      '<button class="srb-btn-save srb-tap" type="button" data-act="aplsave" aria-label="' + saveLbl + '"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving' : saveLbl) + '</button>' +
+    '</div></div>';
+  const nm = el.querySelector(".srb-map[data-map]");
+  if (nm && keep){ nm.replaceWith(keep); try { keep._map.invalidateSize(false); } catch(e){} } else if (nm) mountMaps();
+  if (st) el.scrollTop = st;
 }
 /* pull any card down to close it (Dec 5: every sheet, like Strava and Oura): it follows your finger, and a long or quick pull closes it.
    A tap outside already closes every sheet, so a pull never closes one that could not be closed before. */
@@ -4568,17 +5117,20 @@ function mountMaps(){
     if (!el.isConnected || el._map || el.dataset.fallback) return;
     const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); if (!pts) return;
     const big = !!el.dataset.big, cs = getComputedStyle(document.documentElement);
-    const col = "#FF5A5F";
+    const srbMap = el.classList.contains("srb-map");
+    const col = srbMap ? "#FF4D5E" : "#FF5A5F";
+    const light = document.documentElement.dataset.theme === "light";
+    const ring = srbMap && light ? "#FFFFFF" : "#0A0B0F";
     el.innerHTML = "";
     const m = L.map(el, {zoomControl: false, attributionControl: true, dragging: big && !matchMedia("(pointer:coarse)").matches, touchZoom: big, doubleClickZoom: big, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false});
     const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, className: "dark-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
     let okT = 0, badT = 0; tl.on("tileload", () => okT++);
-    tl.on("tileerror", () => { if (++badT >= 4 && !okT && el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = routeSvg(pts); } });
+    tl.on("tileerror", () => { if (++badT >= 4 && !okT && el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = el.classList.contains("srb-map") ? srbRouteSvg(pts) : routeSvg(pts); } });
     m.attributionControl.setPrefix(false);
-    L.polyline(pts, {color: "#0A0B0F", weight: 8, opacity: .55, smoothFactor: .4, interactive: false}).addTo(m);
+    L.polyline(pts, {color: ring, weight: 8, opacity: srbMap && light ? .7 : .55, smoothFactor: .4, interactive: false}).addTo(m);
     const line = L.polyline(pts, {color: col, weight: big ? 4.5 : 3.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false}).addTo(m);
-    L.circleMarker(pts[0], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#34D399", fillOpacity: 1, interactive: false}).addTo(m);
-    L.circleMarker(pts[pts.length - 1], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
+    L.circleMarker(pts[0], {radius: 6, color: ring, weight: 2, fillColor: srbMap && light ? "#1E9E47" : "#30D158", fillOpacity: 1, interactive: false}).addTo(m);
+    L.circleMarker(pts[pts.length - 1], {radius: 6, color: ring, weight: 2, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
     m.fitBounds(line.getBounds(), {padding: [22, 22]});
     el.querySelectorAll(".leaflet-control-attribution a").forEach(x => { x.target = "_blank"; x.rel = "noopener"; x.addEventListener("click", e => e.stopPropagation()); });
     el._map = m;
@@ -6115,6 +6667,10 @@ const IC = {
   camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
   cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  dots:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  note:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  full:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   dumbbell:'<path d="M14.4 14.4 9.6 9.6"/><path d="M18.66 21.49a2 2 0 1 1-2.83-2.83l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.37-6.36a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.83 2.83z"/><path d="m21.5 21.5-1.4-1.4M3.9 3.9 2.5 2.5"/><path d="M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z"/>'
 };
 const ic = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || "") + '</svg>';
@@ -10320,7 +10876,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "308";
+const APP_VERSION = "309";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10736,8 +11292,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-19.2";
+const NEW_ID = "2026-12-22";
 const NEWS = [
+  ["run", "A new workout complete screen", "Right after a workout saves or syncs, you get your big headline number, splits, heart-rate zones, comparisons, effort pills and save bar on one calm page.", null, null, "2026-12-22"],
   ["user", "Your profile, one tap from Today", "Tap your initials next to Today for your race, your linked watch, settings and your workouts. My workouts, Log a workout and the rest of More are right there.", null, null, "2026-12-19.2"],
   ["bolt", "Fuel, then train", "Once you have logged food and today's session is still open, Today shows one card that opens the workout. Tap Not now to hide it for the day.", null, null, "2026-12-19"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
@@ -12080,6 +12637,25 @@ document.addEventListener("click", ev => {
   if (act === "aedit"){ const x = acts.find(y => y.id === a.dataset.id); if (x && canEdit(x)) aplOpen(x, false); return; }
   if (act === "aplshare"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (x){ closeMenu(); shareSheet(x); } return; }
   if (act === "aplopen"){ const id = apl && apl.id; closeMenu(); if (id) nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
+  if (act === "srbclose"){ srbDismiss(); return; }
+  if (act === "srbmore"){ srbMoreSheet(); return; }
+  if (act === "srbshare"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (x) shareSheet(x); return; }
+  if (act === "srbrename"){ srbRenameSheet(); return; }
+  if (act === "srbshoes"){ aplKeep(); srbShoesSheet(); return; }
+  if (act === "srbshoepick"){ const x = apl && acts.find(y => y.id === apl.id); if (!x) return; apl.f.gear_id = a.dataset.id || ""; apl.addShoe = null; closeMenu(); srbDraw(x); return; }
+  if (act === "srbshoeaddopen"){ aplKeep(); if (!apl) return; apl.addShoe = {name: "", mi: ""}; apl.err = ""; srbShoesSheet(); const q = $("#apl-sn"); if (q) q.focus(); return; }
+  if (act === "srbnotes"){ srbNotesSheet(); return; }
+  if (act === "srbcompare"){ const el = $("#srb-compare"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
+  if (act === "srbfull"){ const id = apl && apl.id; closeMenu(); srbDismiss(); if (id) nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
+  if (act === "srbrpe"){ const x = apl && acts.find(y => y.id === apl.id); if (!x) return; const n = +a.dataset.n; apl.f.rpe = apl.f.rpe === n ? 0 : n; haptic("light"); srbDraw(x); return; }
+  if (act === "srbtype"){ const x = apl && acts.find(y => y.id === apl.id); if (!x) return; apl.f.type = a.dataset.k; srbDraw(x); srbMoreSheet(); return; }
+  if (act === "srbtag"){ const x = apl && acts.find(y => y.id === apl.id); if (!x) return; apl.f.tag = apl.f.tag === a.dataset.k ? "" : a.dataset.k; srbDraw(x); srbMoreSheet(); return; }
+  if (act === "srbdelask"){ if (apl){ apl.delAsk = true; srbMoreSheet(); } return; }
+  if (act === "srbdelno"){ if (apl){ apl.delAsk = false; srbMoreSheet(); } return; }
+  if (act === "srbdelgo"){ const id = apl && apl.id, i = id ? acts.findIndex(y => y.id === id) : -1;
+    if (i >= 0){ const gone = acts.splice(i, 1)[0]; apl = null; closeMenu(); srbClose(); save(); render(); toast("Workout removed.");
+      if (mode === "account") api("DELETE", "/api/activity/" + gone.id).catch(e => { acts.splice(i, 0, gone); render(); toast(e.message); }); }
+    return; }
   if (act === "recapq"){ const x = feedActs().find(y => y.id === a.dataset.id), q = a.textContent.replace(/↗/g, "").trim(), rv = x && reviewFor(x);
     if (!askOn() || !x) return;   // Strava rows: the coach gets only the planned session's name, never the workout's numbers
     const s = HP.dayMatches && plan ? (() => { const d = dayOf(x.date), m = d ? dayMatches(x.date) : {}, i = Object.keys(m).find(k => m[k].id === x.id); return i != null && d ? d.sessions[+i] : null; })() : null;
@@ -12854,11 +13430,14 @@ function readBody(p, pre, optional){
   return "";
 }
 function readStepSoft(){ const keep = setup.err; if (setup.step === -4 && setup.d1) readD1Body(setup.d1, false); else if (runFlow(setup) && rsOf(setup) > 0) readRun(setup, RUN_FLOW[rsOf(setup)]); else readStep(); setup.err = keep && ""; }
-document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape"){ if ($(".back:not(.out)")) closeMenu(); else if ($("#saverun")) srbDismiss(); } if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } });
 document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); });
-document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); if (q) askSend(q.value, q); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
+document.addEventListener("submit", ev => {
+  if (ev.target.id === "srb-rform"){ ev.preventDefault(); aplKeep(); const x = apl && acts.find(y => y.id === apl.id); closeMenu(); if (x) srbDraw(x); return; }
+  if (ev.target.id === "srb-nform"){ ev.preventDefault(); aplKeep(); const x = apl && acts.find(y => y.id === apl.id); closeMenu(); if (x) srbDraw(x); return; }
+  if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); if (q) askSend(q.value, q); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
 /* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
    stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
    check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
