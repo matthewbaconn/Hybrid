@@ -3109,11 +3109,11 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .onb-list{display:grid;gap:2px;margin:0 0 20px;border-radius:16px;overflow:hidden;background:#1A1A1C}
 .onb-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px 10px 14px;background:#1A1A1C}
 .onb-row + .onb-row{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
-.onb-row .atile{flex:none}
+.onb-row .atile{flex:none;display:grid}   /* the row's own span rule made it a block, which left the icon in the corner */
 .onb-row > div{flex:1;min-width:0} .onb-row b{display:block;font-size:1rem;font-weight:600} .onb-row span{display:block;color:#8E8E93;font-size:0.8125rem;line-height:1.35}
 .onb-row.off{opacity:.42}
 .onb-con{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:999px;background:#242427;color:#F5F6FA;font:600 0.875rem var(--f-body);transition:transform .12s,background-color .15s}
-.onb-con:active{transform:scale(.95)}
+.onb-con:active{transform:scale(.95)} html[data-theme="light"] .onb-con{background:#F2F1F3}
 .onb-ok{flex:none;display:flex;align-items:center;gap:7px;color:#F5F6FA;font-size:0.875rem;font-weight:600}
 .onb-ok i{width:24px;height:24px;border-radius:50%;background:#FF4D5E;display:grid;place-items:center}
 .onb-ok svg,.onb-ok2 svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -3174,7 +3174,7 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .astat.soon{color:var(--warn)}.astat.wait{color:var(--ink);font-variant-numeric:tabular-nums}
 .arow > .rchev{flex:none;margin-left:-6px;color:var(--d-t2)}
 .arow .abtn{flex:none;min-height:34px;padding:0 15px}
-.stvask .stbtn{margin:6px auto 14px}
+.stvask{outline:none}.stvask .stbtn{margin:6px auto 14px}
 .arow.amini{min-height:52px;padding:9px 16px;gap:12px}.arow.amini + .arow.amini:before{left:56px}
 .amini .atile{width:28px;height:28px;border-radius:7px}.amini .atile .ic{width:16px;height:16px}.amini b{font-size:0.9375rem;line-height:1.25rem}.amini > div > span{font-size:0.78125rem;line-height:1rem}
 .apnote{margin:-12px 4px 0;padding:0;background:none;font-size:0.8125rem;line-height:1.45;color:var(--d-t2)}
@@ -4843,12 +4843,12 @@ function stvSheet(from){   // the small sheet with Strava's own button; Not now,
   if ($(".back:not(.out)")) closeMenu();
   haptic("light");
   const again = !!(strava.connected && strava.reconnect), b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet nask stvask" role="dialog" aria-modal="true" aria-labelledby="stva-h" aria-describedby="stva-p"><h2 id="stva-h">' + (again ? "Reconnect Strava" : "Connect Strava") + '</h2>' +
+  b.innerHTML = '<div class="sheet nask stvask" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="stva-h" aria-describedby="stva-p"><h2 id="stva-h">' + (again ? "Reconnect Strava" : "Connect Strava") + '</h2>' +
     '<p id="stva-p">' + (again ? "Sign in again to keep your workouts syncing." : "Your workouts, routes and heart rate come in on their own. " + (stvOpenLine() || "Spots are limited right now.")) + '</p>' +
     (from === "onb" ? stvOfficial("onbcon", ' data-dev="strava"') : stvOfficial("stconnect")) +
     '<button class="btn block" type="button" data-act="close">Not now</button></div>';
   document.body.appendChild(b);
-  try { b.querySelector(".stbtn").focus({preventScroll: true}); } catch(e){}
+  try { b.querySelector(".stvask").focus({preventScroll: true}); } catch(e){}
 }
 addEventListener("pageshow", e => { if (e.persisted) stvShut(); });   // back from Strava's page without connecting
 function stvStart(done){ const onFail = () => { stvShut(); if (done) done(); }; return api("POST", "/api/strava/start").then(j => {
