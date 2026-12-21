@@ -132,7 +132,7 @@ async function runSuite(name, ctxOpt){
   const PRIV = {v: 1, t: iso(1), d: [], f: [], a: [], money: {today: 0.5, today_cap: 5},
     inc: {rows: [["inc1", "critical", "open", "Engineering", "worker", "TEST broken cron", "TEST evidence", iso(10), "", "", 0, 0, "", ""]]}, x: {}, hq2: {mode: "normal", holds: [], approved: []}};
   let can = ["reply", "retry"];
-  const tel = () => ({can, at: Math.round(now()) - 15, spend: {today: 0.5, cap: 5, paused: false}, pc_kdf: KDF,
+  const tel = () => ({can, runs: ["audit"], at: Math.round(now()) - 15, spend: {today: 0.5, cap: 5, paused: false}, pc_kdf: KDF,
     apv: {v: 1, waiting: Object.values(items).filter(i => i.st === "waiting").length, passcode: PC.set,
       w: listing().filter(i => i.st === "waiting").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: i.own_tap, sign: i.sign, url: i.url || ""}))}});
 
@@ -300,6 +300,9 @@ async function runSuite(name, ctxOpt){
   const acts = await page.$$eval("#hbroken li", L => L.map(li => li.innerText.replace(/\s+/g, " ")));
   check(acts.some(t => /TEST broken cron/.test(t)) && acts.filter(t => /Live smoke check|failed today/.test(t)).every(t => /Open/.test(t) && !/Retry/.test(t)) && acts.length === 3,
     T("GitHub checks and the app's own jobs only open, never retry (" + acts.join(" / ") + ")"));
+
+  { const b = await page.evaluate(() => ({ok: HQ.v2.retryBtn("run", "audit", "x"), mail: HQ.v2.retryBtn("run", "monday-email", "x"), gate: HQ.v2.retryBtn("run", "worker", "x")}));
+    check(/data-retry-id="audit"/.test(b.ok) && !b.mail && !b.gate, T("A run Vesper never repeats (the member email, the ship gate) gets no Retry button")); }
 
   // 6b. An older Vesper that doesn't know Reply or Retry: neither control shows, and calling them sends nothing
   can = undefined; await syncPoll(() => !HQ.v2.can("retry") && !document.querySelector("#hbroken [data-retry-kind]"));

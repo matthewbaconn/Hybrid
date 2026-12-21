@@ -119,7 +119,9 @@ async function sendRetry(kind, id, title){
   if (!rec || rec.st === "failed" || rec.st === "manual"){ retryFree(key); draw(); } else RT.push({rec, key});     // never went out: the button comes back
   return rec; }
 function retrySettle(){ for (const w of RT.splice(0)) if (!HQ.FINAL.includes(w.rec.st)) RT.push(w); else if (w.rec.st !== "completed") retryFree(w.key); }   // Vesper didn't run it: free again
-function retryBtn(kind, id, title){ if (!can("retry") || !RETRY_KINDS.has(kind) || !id) return ""; const rt = retryInfo(kind, id);
+function retryBtn(kind, id, title){ if (!can("retry") || !RETRY_KINDS.has(kind) || !id) return "";
+  if (kind === "run" && S.tel && Array.isArray(S.tel.runs) && !S.tel.runs.includes(id)) return "";     // Vesper says this one is never run again by hand (paused, or a send)
+  const rt = retryInfo(kind, id);
   return `<button type="button" class="row-btn" data-retry-kind="${esc(kind)}" data-retry-id="${esc(id)}" data-retry-title="${esc(title || id)}"${rt.cool ? " disabled" : ""}>${esc(rt.label)}</button>`; }
 let M = null, fin = null, finRec = null;
 

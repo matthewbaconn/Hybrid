@@ -79,7 +79,7 @@ function vNeeds(C, N){
 const INCST = {open: "Open", fixing: "Being fixed", verifying: "Checking the fix"};
 function broken(C){ const out = [], late = (C.M && C.M.late) || [];
   for (const r of C.incidents || []){ if (!Array.isArray(r) || /resolved|closed/.test(r[2] || "")) continue; const at = toMs(r[7]);
-    out.push({kind: "incident", id: String(r[0] || ""), h: /critical|high/.test(r[1] || "") ? "bad" : "warn", state: INCST[r[2]] || "Open", title: tidy(r[5]) || "Open incident", note: tidy(r[6]), when: at ? "Opened " + C.ago(at) : "", url: r[9] || "", retry: true}); }
+    out.push({kind: "incident", id: String(r[0] || ""), h: /critical|high/.test(r[1] || "") ? "bad" : "warn", state: INCST[r[2]] || "Open", title: tidy(r[5]) || "Open incident", note: tidy(r[6]), when: at ? "Opened " + C.ago(at) : "", url: r[9] || "", retry: !/^background-/.test(r[0] || "")}); }     // a missed background job runs again by itself, nothing to check
   for (const t of C.tasks || []) if (t && t.id) out.push({kind: "task", id: String(t.id), h: "bad", state: "Task failed", title: tidy(t.title) || "Coding task", when: toMs(t.at) ? C.ago(toMs(t.at)) : "", retry: true});
   const seen = new Set();
   for (const d of (C.desks || []).filter(x => x.room !== "front" && (x.st === "stuck" || x.st === "warn"))){ seen.add(d.id);

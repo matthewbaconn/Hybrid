@@ -180,7 +180,7 @@ function thread(id){ const r = rows().find(x => x.id === id), th = M.th[id];
       <p>${esc(head.who)}${head.dom ? " · " + esc(head.dom) : ""} ${head.turn ? '<b class="mi-pill turn">Your turn</b>' : `<b class="mi-pill" data-st="${esc(head.st)}">${esc(ST[head.st] || head.st)}</b>`}${head.tag ? ` <b class="mi-pill">${esc(head.tag)}</b>` : ""}</p></div></div>
     <div class="mi-msgs">${msgs}</div>
     ${canReply() ? `<div class="mi-foot">
-      <textarea data-mi-reply-input rows="3" maxlength="4000" placeholder="Write your reply" aria-label="Your reply"${busy ? " disabled" : ""}>${esc(draft)}</textarea>
+      <textarea data-mi-reply-input rows="3" maxlength="1000" placeholder="Write your reply" aria-label="Your reply"${busy ? " disabled" : ""}>${esc(draft)}</textarea>
       <div class="mi-foot-bar">
         <span class="mi-reply-st${rm ? " " + esc(rm.tone) : ""}" role="status" aria-live="polite">${esc(rm ? rm.text : "Goes to Approvals first. It sends from hello@milesetapp.com after your passcode.")}</span>
         <button type="button" class="mi-b mi-send" data-mi-send="${esc(id)}"${busy ? " disabled" : ""}>${busy ? "Sending to Approvals" : "Send for approval"}</button>
