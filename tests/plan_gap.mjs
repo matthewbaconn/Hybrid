@@ -65,6 +65,16 @@ for (const [label, p] of [["v3 running plan", base], ["older running plan (pv 2)
   t(fut.start === "2026-12-07" && sess(wk).length > 0, "built again later in the gap: same start, this week still has workouts");
 }
 
+// Dec 21: a plan built from SAFE21 on builds over up to 40 weeks itself, so a race 39 weeks out climbs from week 1 with no
+// flat gap weeks; one built before keeps its gap weeks exactly as above (the app rebuilds from the saved profile on load)
+{
+  const nw = {...base, start: "2026-12-21", built: "2026-12-21"}, pl = HP.buildPlan(nw, "2026-12-21");
+  t(pl.start === "2026-12-21" && !pl.raceStart && pl.weeks.every(w => !w.gap), "built from Dec 21, race 37 weeks out: one plan from the start week, no flat gap weeks");
+  t(Math.max(...pl.weeks.slice(4, 8).map(w => w.miles)) > pl.weeks[0].miles + 1, "built from Dec 21: climbs in the first 8 weeks (" + pl.weeks.slice(0, 8).map(w => w.miles).join(" ") + ")");
+  const far = HP.buildPlan({...nw, raceDate: "2027-11-28"}, "2026-12-21");
+  t(far.raceStart && far.weeks.filter(w => w.gap).length === 9, "built from Dec 21, race 50 weeks out: 40-week plan, 9 base weeks before it");
+}
+
 console.log(bad ? bad + " FAILED" : "ALL PASS");
 export default bad;
 if (process.argv[1] && process.argv[1].endsWith("plan_gap.mjs")) process.exit(bad ? 1 : 0);
