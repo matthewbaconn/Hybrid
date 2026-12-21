@@ -76,7 +76,7 @@ try {
     if (!pz.runs) t(!rw.test(sh), pz.name + ": Day 1 and the first week say nothing about running" + (pz.long ? "" : " or miles") + " (" + (sh.match(rw) || [""])[0] + ")");
     await shot(p, "show-" + pz.name.split(" ")[0]);
     await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
-    await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!");
+    await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123");
     if (await p.locator('[data-act="heardpick"][data-v="instagram"]').count()) await p.click('[data-act="heardpick"][data-v="instagram"]');
     await p.check("#a-agree"); await p.click('#authform [type="submit"]');
     await until(p, () => st.saved);

@@ -42,7 +42,7 @@ async function open(query, {native = false, storedSrc} = {}){
 
 async function fillSignup(p){
   await p.fill("#a-email", "ad+" + Date.now() + "@example.com");
-  await p.fill("#a-pass", "Strongpass123-1!");
+  await p.fill("#a-pass", "strongpass123");
   await p.fill("#a-name", "Alex");
   await p.check("#a-agree");
   await p.click('#authform button[type="submit"]');
