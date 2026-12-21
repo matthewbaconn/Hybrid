@@ -72,7 +72,10 @@ for (const [label, p] of [["v3 running plan", base], ["older running plan (pv 2)
   t(pl.start === "2026-12-21" && !pl.raceStart && pl.weeks.every(w => !w.gap), "built from Dec 21, race 37 weeks out: one plan from the start week, no flat gap weeks");
   t(Math.max(...pl.weeks.slice(4, 8).map(w => w.miles)) > pl.weeks[0].miles + 1, "built from Dec 21: climbs in the first 8 weeks (" + pl.weeks.slice(0, 8).map(w => w.miles).join(" ") + ")");
   const far = HP.buildPlan({...nw, raceDate: "2027-11-28"}, "2026-12-21");
-  t(far.raceStart && far.weeks.filter(w => w.gap).length === 9, "built from Dec 21, race 50 weeks out: 40-week plan, 9 base weeks before it");
+  t(!far.raceStart && far.weeks.every(w => !w.gap), "built from Dec 21, race 50 weeks out: one 50-week plan, no flat gap weeks");
+  t(Math.max(...far.weeks.slice(4, 8).map(w => w.miles)) > far.weeks[0].miles + 1, "built from Dec 21, race 50 weeks out: climbs in the first 8 weeks");
+  const yr = HP.buildPlan({...nw, raceDate: "2028-01-30"}, "2026-12-21");
+  t(yr.raceStart && yr.weeks.filter(w => w.gap).length === 6, "built from Dec 21, race 58 weeks out: 52-week plan, 6 base weeks before it");
 }
 
 console.log(bad ? bad + " FAILED" : "ALL PASS");
