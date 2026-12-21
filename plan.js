@@ -2868,9 +2868,11 @@ function applyEvents(plan){
   const by = {}; evs.forEach(e => { by[e.date] = e; });
   plan.weeks.forEach(w => {
     let changed = false;
+    const tookRest = [];   // NEW22: added races that landed on a rest day
     w.days.forEach(d => {
       if (preStart(plan, d.date)) return;
       const e = by[d.date], nx = by[addDays(d.date, 1)], pv = NEW22 && by[addDays(d.date, -1)], nx2 = NEW22 && by[addDays(d.date, 2)];
+      if (e && NEW22 && !d.sessions.some(s => !s.skipped)) tookRest.push(d.date);
       if (e){
         d.event = {name: e.name};
         d.sessions = [{type: "race", title: e.name, event: 1, mi: NEW22 ? eventMi(e.name) : 0, steps: [["Race day: warm up easy, then race your race", null, null]], why: "A race you added. The day before " + (NEW22 ? "and the day after are" : "is") + " kept easy.", o: d.date + "-0"}];
@@ -2884,6 +2886,14 @@ function applyEvents(plan){
         // NEW22: no hard workout two days before an added race either
         d.sessions = d.sessions.map(s => !s.skipped && s.type === "workout" && !s.base ? easeEvent(s, nx2.name) : s); changed = true;
       }
+    });
+    // NEW22 (Dec 21, plan check): a race added on the week's only rest day used to leave the week with none (a marathon plan with
+    // a 5K and a 10K added). The day before that race, or else the day after, becomes the rest day: it was already kept easy.
+    const free = x => !x.sessions.some(s => !s.skipped);
+    tookRest.forEach(date => {
+      if (w.days.some(x => free(x) && !x.event)) return;
+      const c = [addDays(date, -1), addDays(date, 1)].map(t => w.days.find(x => x.date === t)).find(x => x && !x.event && !preStart(plan, x.date) && !x.sessions.some(s => s.type === "race"));
+      if (c){ c.sessions = []; c.restFor = by[date].name; changed = true; }
     });
     if (changed) weekTotals(w);
   });
