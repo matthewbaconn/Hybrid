@@ -23,6 +23,9 @@ const gs = x => G(x).segments[0].steps, kids = b => (b || {}).steps || [];
 { const x = find("workout", /Fartlek/), s = gs(x), i = s.findIndex(b => b.steps); t(i > 0 && i < s.length - 1, "fartlek: the pick-ups sit inside the run"); }
 { const x = find("swim", /Technique|Threshold/), s = gs(x), a = A(x); t(G(x).sport === "LAP_SWIMMING" && s.some(b => kids(b).some(k => k.durationType === "FIXED_REST")), "swim, Garmin: reps with timed wall rests");
   t(a.act === "swimming" && a.blocks.some(b => b.n > 1 && b.steps[0].m > 0 && b.steps[1].sec > 0), "swim, Apple: the same reps and rests"); }
+{ const m = (o, u) => { const a = A(o, u); return [a.warm, ...a.blocks.flatMap(b => b.steps), a.cool].filter(Boolean); }, f = find("workout", /Fartlek/), w = find("swim", /Technique/), k = find("workout", /km at race effort/);
+  t(m(f, "imperial").every(s => !s.m || s.mi) && m(f, "metric").every(s => !s.mi) && !/\d/.test(m(f, "imperial")[0].name), "Apple: miles for a member on miles, metres for one on km, and the name never says another distance");
+  t(m(w, "imperial").some(s => s.yd === 50) && m(w, "metric").every(s => !s.yd), "Apple: a 50 yard rep says 50 yards"); t(m(k, "imperial").some(s => s.m === 1000 && !s.mi), "Apple: a 1 km rep stays 1 km"); }
 { const x = find("bike", /intervals · 1 h 10|intervals · 55/) || find("bike", /intervals/), a = A(x); t(G(x).sport === "CYCLING" && a.act === "cycling" && a.blocks.some(b => b.n > 1 && b.steps[0].sec > 0), "ride: work and easy blocks on both"); }
 { const x = find("easy", /Brick run/), r = all.find(y => y.date === x.date && y.s.type === "bike"); t(r && A(r).act === "cycling" && A(x).act === "running", "brick: the ride and the run go as two workouts, in order"); }
 { const x = find("hyrox", /intervals/), a = A(x), r = find("race", /HYROX/), ra = A(r); t(a.act === "mixed" && a.blocks.length === 8, "HYROX intervals: run and station take turns");

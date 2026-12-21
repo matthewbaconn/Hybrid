@@ -12,6 +12,8 @@ struct WatchStep: Codable {
     var name: String?
     var sec: Double?      // neither sec nor m: the step is open and the athlete moves on from the watch
     var m: Double?
+    var mi: Double?       // the same distance the way the member reads it: "1 mile", not "0.99", and 50 yards, not 45 m
+    var yd: Double?
     var hr: [Double]?     // [low, high] beats a minute
     var mps: [Double]?    // [low, high] metres a second
 }
@@ -59,18 +61,15 @@ enum WatchWorkouts {
         return false
     }
 
-    // A mile arrives as 1609 m: say 1 mile, so the watch doesn't count down from 0.99.
-    static func distance(_ m: Double) -> WorkoutGoal {
-        let twentieths = (m / 1609.344 * 20).rounded()
-        if twentieths > 0, abs(twentieths / 20 * 1609.344 - m) <= 1, m.truncatingRemainder(dividingBy: 50) != 0 {
-            return .distance(twentieths / 20, .miles)
-        }
+    static func distance(_ s: WatchStep, _ m: Double) -> WorkoutGoal {
+        if let mi = s.mi, mi > 0 { return .distance(mi, .miles) }
+        if let yd = s.yd, yd > 0 { return .distance(yd, .yards) }
         return .distance(m, .meters)
     }
 
     static func goal(_ s: WatchStep, _ a: HKWorkoutActivityType, _ l: HKWorkoutSessionLocationType) -> WorkoutGoal {
         var g = WorkoutGoal.open
-        if let sec = s.sec, sec > 0 { g = .time(sec, .seconds) } else if let m = s.m, m > 0 { g = distance(m) }
+        if let sec = s.sec, sec > 0 { g = .time(sec, .seconds) } else if let m = s.m, m > 0 { g = distance(s, m) }
         return CustomWorkout.supportsGoal(g, activity: a, location: l) ? g : .open
     }
 

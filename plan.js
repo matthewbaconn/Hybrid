@@ -2364,7 +2364,7 @@ function garminWorkout0(plan, s, offs, extra, date, simple){
 /* ---------- Apple Watch (Dec 21, Build 11): the same steps for Apple's Workout app ----------
    Built from the Garmin workout above so both watches say the same thing. The iPhone app hands it to WorkoutKit
    (ios/App/App/MilesetWatchPlugin.swift), which puts it at the top of the Workout app on the member's Apple Watch.
-   {act, loc, name, warm, cool, blocks: [{n, steps: [step]}]}, step {work, name, sec | m | nothing = open, hr | mps: [low, high]}.
+   {act, loc, name, warm, cool, blocks: [{n, steps: [step]}]}, step {work, name, sec | m (with mi or yd: say it in those) | nothing = open, hr | mps: [low, high]}.
    Apple has no rep counting, so a set of 5 is an open step called "Back squat · 5"; a lift's rests are open steps too. */
 function appleWorkout(plan, s, offs, extra, date, units){
   const g = garminWorkout(plan, s, offs, extra, date, units); if (!g) return null;
@@ -2375,8 +2375,14 @@ function appleWorkout(plan, s, offs, extra, date, units){
     if (names[d]) return tx(names[d]);
     let v = d.split(" · ")[0].replace(/\s*\([^)]*\)/g, ""); if (inRep) v = v.replace(/^(?:Finish with )?\d+ × /i, "").replace(/[,/].*$/, "").trim();
     return v.replace(/^./, c => c.toUpperCase()).slice(0, 60); };
-  const one = (x, inRep) => { const o = {work: !/REST|RECOVERY/.test(x.intensity) ? 1 : 0, name: nice(x, inRep)};
+  const one = (x, inRep) => { const d = String(x.description || ""), o = {work: !/REST|RECOVERY/.test(x.intensity) ? 1 : 0, name: nice(x, inRep)};
     if (x.durationType === "TIME" || x.durationType === "FIXED_REST") o.sec = x.durationValue; else if (x.durationType === "DISTANCE") o.m = x.durationValue;
+    // the watch shows the step's own time or distance under its name, so the name doesn't say it again (or a different one)
+    const cut = re => { const v = o.name.replace(re, " ").replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/^[\s,:·]+|[\s,:·]+$/g, ""); if (v) o.name = v.replace(/^./, c => c.toUpperCase()); };
+    if (o.sec) cut(new RegExp("(?:\\bfor )?\\b(?:\\d+–)?(?:" + o.sec + " s|" + o.sec / 60 + " min)\\b"));
+    if (o.m && act === "swimming") cut(/\b\d+( (yd|m))?\b/);
+    else if (o.m) cut(/\b\d+(\.\d+)? (mi|km)\b/);
+    if (o.m && units !== "metric"){ if (act === "swimming") o.yd = Math.round(o.m / 0.9144 / 5) * 5; else if (!/\d ?(m|km)\b/.test(d.split(" · ")[0])) o.mi = Math.max(0.05, Math.round(o.m / 1609.344 * 20) / 20); }
     if (x.targetType === "HEART_RATE") o.hr = [x.targetValueLow, x.targetValueHigh]; else if (x.targetType === "PACE") o.mps = [Math.min(x.targetValueLow, x.targetValueHigh), Math.max(x.targetValueLow, x.targetValueHigh)];
     return o; };
   const st = g.segments[0].steps.slice(), out = {act, loc: act === "swimming" || s.venue === "treadmill" || act === "strength" || act === "mixed" || act === "hiit" ? "indoor" : "outdoor", name: g.workoutName, blocks: []};
@@ -2386,8 +2392,8 @@ function appleWorkout(plan, s, offs, extra, date, units){
   // Apple repeats the rest after the last set too. In a lift that's the walk to the next exercise, so it stays.
   return out;
 }
-/* The next days' workouts for the Apple Watch, soonest first. sent: what's already done or skipped is left out, so finishing or moving
-   a session takes it off the watch at the next sync. id changes when the workout does. 50 is Apple's own limit per app. */
+/* The next 7 days for the Apple Watch, soonest first. What's done or skipped is left out, so finishing or moving a session takes it
+   off the watch at the next sync. Apple allows 50 per app. */
 function appleWeek(plan, acts, today, units, doneOf){
   const F = feedback(plan, acts, today), out = [];
   for (let d = 0; d < 7; d++){
