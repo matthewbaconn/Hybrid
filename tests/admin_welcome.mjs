@@ -33,7 +33,7 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const t0 = Date.now();
   for (const [e, n] of [["owner-" + t0 + "@aw.test", "Owner"], ["ana-" + t0 + "@aw.test", "Ana Runner"], ["ben-" + t0 + "@aw.test", "Ben"]])
-    await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email: e, password: "admin-welcome-1", name: n, agree: true})});
+    await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email: e, password: "Admin-welcome-1!", name: n, agree: true})});
   await sleep(1500); mails.length = 0;
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
   sql(`UPDATE users SET no_mail = 1 WHERE id = '${id.Ben}'`);
