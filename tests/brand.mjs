@@ -138,7 +138,10 @@ t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use
 
 // Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.
 const wel = (appJs.match(/if \(st\.step === -1\)\{[\s\S]*?<\/section>';/) || [""])[0];
-t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0 && wel.includes("worksWith()"), "the welcome screen names the brands only through the Works-with line");
+// Dec 19 (Build 11, Option A as Matthew approved it): the welcome is calm, the icon, one line and two paths; the watches and apps are
+// named once, on "Connect your wearable" (GUIDED_WEARABLES), never as loose text on the welcome
+t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0, "the welcome screen names no brands (they're on Connect your wearable)");
+t(/const GUIDED_WEARABLES = \[[\s\S]*?"Apple Health"[\s\S]*?"Garmin"[\s\S]*?"Oura"[\s\S]*?"WHOOP"[\s\S]*?"COROS"[\s\S]*?"Strava"/.test(appJs), "Connect your wearable lists Apple Health, Garmin, Oura, WHOOP, COROS and Strava");
 // Dec 15 (Matthew: "only two different paths, make an account or login"): Create my plan (d1, the one primary, which ends in the
 // account form) and Log in; the separate sign-up button is gone. The sample link stays for test browsers only.
 t(["d1", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go(?: [^"]*)?"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps Create my plan (the one primary) and Log in");
