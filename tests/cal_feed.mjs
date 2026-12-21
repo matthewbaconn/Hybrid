@@ -36,7 +36,7 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, p, data) => fetch(API + p, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   const json = async r => { try { return await r.json(); } catch(e){ return {}; } };
-  const signup = async (email, name) => (await json(await call(null, "POST", "/api/signup", {email, password: "cal-feed-test-123", name, agree: true, adult: true}))).token;
+  const signup = async (email, name) => (await json(await call(null, "POST", "/api/signup", {email, password: "Cal-feed-test-123!", name, agree: true, adult: true}))).token;
   const A = await signup("cal-a@mileset-test.dev", "Cal A"), B = await signup("cal-b@mileset-test.dev", "Cal B");
   ok(!!A && !!B, "signed up two throwaway local members");
   const utcToday = new Date().toISOString().slice(0, 10), dw = d => (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7;
@@ -132,7 +132,7 @@ try {
     if (u.pathname === "/api/cal/token" && m === "DELETE"){ on = false; return r.fulfill({json: {ok: true, on: false}}); }
     return r.fulfill({json: {ok: true}}); });
   await p.goto("http://localhost:" + APP + "/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(600);
-  await p.click("[data-act=tabmenu]"); await p.click("#lpm [data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForSelector("[data-act=calon]", {timeout: 5000});
+  await p.click("[data-act=profile]"); await p.click(".pfs [data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForSelector("[data-act=calon]", {timeout: 5000});
   const card = await p.textContent(".calsub");
   ok(/Your plan, always up to date in your calendar\./.test(card) && /Sync to calendar/.test(card), "Settings > Notifications: Sync to calendar, \"Your plan, always up to date in your calendar.\"");
   ok(!!(await p.$(".calsub [data-act=calics]")), "the one-time download is still there, as a quieter link");

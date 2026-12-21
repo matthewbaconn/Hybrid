@@ -133,7 +133,7 @@ const SCENES = {
     await wizard(n.p, false); await n.p.waitForSelector(".nask", {timeout: 8000}); await n.p.waitForTimeout(500);
     await shot(n.p, "calendar-first-plan-sheet-" + view); await n.ctx.close();
     const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now())});
-    await click(p, "[data-act=tabmenu]"); await click(p, "#lpm [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700);
+    await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700);
     if (await p.$("[data-act=calics]")) await show(p, "[data-act=calics]");
     await shot(p, "calendar-settings-notifications-" + view);
     await ctx.close();
@@ -153,7 +153,7 @@ const SCENES = {
         await click(p, '.tabbar [data-tab="training"]'); await p.waitForTimeout(500); await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(600);
         await show(p, ".rrows"); await shot(p, "devices-recovery-" + view);
       }
-      await click(p, "[data-act=tabmenu]"); await click(p, "#lpm [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+      await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
       await show(p, ".devbtn, .icard:nth-of-type(4)"); await shot(p, name + "-" + view);
       await ctx.close();
     }
@@ -162,7 +162,7 @@ const SCENES = {
   async stravawait(view){
     for (const [name, wait] of [["strava-waitlist", {position: 3, open: false}], ["strava-spot-open", {position: 1, open: true}]]){
       const {p, ctx} = await page(view, {...me(REST), strava_wait: wait}, {"hy-nask": String(Date.now())});
-      await click(p, "[data-act=tabmenu]"); await click(p, "#lpm [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+      await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
       await show(p, ".icard"); await shot(p, name + "-" + view);
       await ctx.close();
     }
@@ -172,7 +172,7 @@ const SCENES = {
   async stravafull(view){
     const {p, ctx} = await page(view, {...me(REST), strava_full: true}, {"hy-nask": String(Date.now())});
     await p.route(/hybrid-api\.hybridapp\.workers\.dev\/api\/strava\/start/, r => r.fulfill({json: {waitlist: {position: 1, open: false}}}));
-    await click(p, "[data-act=tabmenu]"); await click(p, "#lpm [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+    await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
     await show(p, ".icard"); await shot(p, "strava-full-" + view);
     await click(p, '[data-act=stconnect]'); await p.waitForTimeout(900); await shot(p, "strava-full-joined-" + view);
     await ctx.close();
@@ -186,7 +186,7 @@ const SCENES = {
       garmin: {available: true, connected: true, last_push: ago(1), workouts: 4}, sleep: {sources: ["garmin", "apple"], pref: "auto"}, health_link: {on: true, last_used: ago(9)}}};
     for (const [st, extra] of Object.entries(states)) for (const th of ["dark", "light"]){
       const {p, ctx} = await page(view, {...me(REST), ...extra}, {"hy-nask": String(Date.now()), "hy-theme": th});
-      await click(p, "[data-act=tabmenu]"); await click(p, "#lpm [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(900);
+      await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(900);
       await shot(p, "devices-" + st + "-" + th + "-" + view, {fullPage: true});
       await ctx.close();
     }
@@ -365,9 +365,9 @@ const SCENES = {
       // 4b. (Dec 18) the iPhone app asks with Apple's own prompt on the first open, so there is no Mileset sheet to show
       // 5. Settings > Notifications: the web (off, as the page can't subscribe here), then the iPhone app with Training reminders on
       { const {p, ctx} = await page(view, m(run), {...quiet, "hy-theme": th});
-        await click(p, "[data-act=tabmenu]"); await click(p, "#lpm [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-web")); await ctx.close(); }
+        await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-web")); await ctx.close(); }
       { const {p, ctx} = await page(view, m(run, {push: {...PUSH, ios: 1, ios_push: true, ios_ready: true}, settings: {tz: "America/New_York", morning: "07:00", bedtime: "21:30", n_evening: true, n_recap: true}}), {...quiet, "hy-theme": th, "hp-iosn-u1": JSON.stringify({workoutOn: true, workoutTime: "07:00", mealOn: true, mealTime: "12:30"})}, IOS);
-        await click(p, "[data-act=tabmenu]"); await click(p, "#lpm [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-iphone")); await ctx.close(); }
+        await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-iphone")); await ctx.close(); }
     }
   },
   // Plan tab week row, before and after #519 (week view colors, calendar, time off, Send to watch). A hybrid week built 3 weeks

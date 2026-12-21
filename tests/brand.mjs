@@ -2,7 +2,7 @@
 // been caught by workers"). Fails when a member email, the app or the site points at a retired logo or uses an old
 // brand name (HYBRD, HYBRD Running, Hybrid as the brand). Pure Node, no network, runs in a second.
 //   node tests/brand.mjs      (tests/plan_features.mjs also runs it, so every pull request's checks include it)
-// Legit leftovers are allowed by name below: the @hybrdrunning Instagram handle (until the rename), the old
+// Legit leftovers are allowed by name below: the @milesetapp Instagram handle (until the rename), the old
 // hybrdrunning.com domain (still served and rewritten to milesetapp.com by brandLinks), internal ids and AI rules.
 import {readFileSync, readdirSync, existsSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -79,7 +79,7 @@ t(mf.name === "Mileset" && (mf.short_name || "Mileset") === "Mileset", "home-scr
 t(/<title>Mileset/.test(read("index.html")), "app title is Mileset");
 
 // 5. the check itself catches what it should (so it can't silently pass)
-t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app")) && !OLD.test(strip("Follow @hybrdrunning at https://app.hybrdrunning.com/")) && !OLD.test(strip("a hybrid athlete plan")),
+t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app")) && !OLD.test(strip("Follow @milesetapp at https://app.hybrdrunning.com/")) && !OLD.test(strip("a hybrid athlete plan")),
   "brand check: flags old names, keeps the handle, the domain and 'hybrid athlete'");
 
 // 4. partner logos (Dec 5, 2026): only live integrations, official unmodified files, every file's source written down
@@ -121,12 +121,13 @@ const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
 t(wf.includes("mix-blend-mode") === false && /<p class="ww">/.test(wf) && !/class="wwc|<span class="wk-l"/.test(wf), "worksWith() is one bare inline row (no chips)");
 t(/<p class="ww"><span class="ww-row">/.test(wf) && !/ww-l(?![a-z-])|>Connects to</.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the logo row has no label (Matthew, Dec 8), just the logos on their own row");
 t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "").replace('alt="Works with Apple Health"', "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
-t(/<p class="ww"><img class="ww-s"/.test(read("home/index.html")) && !/Works with|Connects to/.test(read("home/index.html")), "the homepage logo row has no label (Matthew, Dec 8), so nothing sits next to Strava's 'Compatible with Strava' logo");
+// Dec 18 launch: the new homepage names the apps it connects to in plain text and shows no partner logo, so there is no Strava logo row to label.
+t(!/brand\/(strava|garmin|oura|whoop|wahoo|polar|suunto|coros)/i.test(read("home/index.html")) && /<ul class="apps"/.test(read("home/index.html")), "the homepage names its apps in plain text and carries no partner logo files");
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
 // Dec 8: the Devices and apps redesign builds its rows with row(...) instead of card(...); the sentence itself must stay word for word.
 t(/(?:card|row)\(A\("garmin"\), "[^"]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");
 t(/return '<div class="fbwrap"><div class="fbanner">/.test(appJs) && !/\.view > \.fbanner/.test(appJs), "the Founding 100 banner is never a direct child of a screen, so side-padding rules inset its wrapper, not its text");
-t(/mix-blend-mode:screen/.test(appJs) && /mix-blend-mode:screen/.test(read("home/index.html")), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app and homepage)");
+t(/mix-blend-mode:screen/.test(appJs), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app; the new homepage shows no Garmin picture)");
 t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|png)[^\n]*(?:a\.source|t\.source)/.test(appJs), "workout sources are plain text, with no logo image next to an activity");
 t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");
 t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");
@@ -137,7 +138,10 @@ t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use
 
 // Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.
 const wel = (appJs.match(/if \(st\.step === -1\)\{[\s\S]*?<\/section>';/) || [""])[0];
-t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0 && wel.includes("worksWith()"), "the welcome screen names the brands only through the Works-with line");
+// Dec 19 (Build 11, Option A as Matthew approved it): the welcome is calm, the icon, one line and two paths; the watches and apps are
+// named once, on "Connect your wearable" (GUIDED_WEARABLES), never as loose text on the welcome
+t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0, "the welcome screen names no brands (they're on Connect your wearable)");
+t(/const GUIDED_WEARABLES = \[[\s\S]*?"Apple Health"[\s\S]*?"Garmin"[\s\S]*?"Oura"[\s\S]*?"WHOOP"[\s\S]*?"COROS"[\s\S]*?"Strava"/.test(appJs), "Connect your wearable lists Apple Health, Garmin, Oura, WHOOP, COROS and Strava");
 // Dec 15 (Matthew: "only two different paths, make an account or login"): Create my plan (d1, the one primary, which ends in the
 // account form) and Log in; the separate sign-up button is gone. The sample link stays for test browsers only.
 t(["d1", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go(?: [^"]*)?"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps Create my plan (the one primary) and Log in");

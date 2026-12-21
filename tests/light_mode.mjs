@@ -134,7 +134,7 @@ t(await L.p.evaluate(() => { const c = getComputedStyle(document.querySelector("
 { const c = await L.p.evaluate(() => { const m = document.querySelector("#askbar .cav .mark"), g = document.querySelector("#askbar .go"); return [m ? getComputedStyle(m).color : "", g ? getComputedStyle(g).backgroundColor : ""]; });
   t(isRed(c[0]) && !isGold(c[0]), "Light, coach bar: the coach's logo is red", c[0]); t(isRed(c[1]), "Light, coach bar: the send button is red", c[1]); }
 let redSeen = 0;
-for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => p.click('[data-act="tabmenu"]').then(() => p.click('#lpm [data-tab="more"]')).then(() => p.mouse.move(0, 0))], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
+for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", async p => { await p.click('[data-act="profile"]'); await p.click('.pfs [data-tab="more"]'); }], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
   // Tinted (Dec 7): cards stand out from the tinted page by their fill, as in Dark, not by a drawn edge
   if (name === "Plan"){ const f = await L.p.evaluate(() => { const c = document.querySelector("#app .view .wkstats"); return [getComputedStyle(document.body).backgroundColor, c ? getComputedStyle(c).backgroundColor : ""]; });

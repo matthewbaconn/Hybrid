@@ -74,7 +74,7 @@ await p.waitForTimeout(700);
 if (ed && await p.$('[data-act="aedit"]')){ await measure("sheet-open", () => p.evaluate(() => document.querySelector('[data-act="aedit"]').click()), 500);
   await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); document.documentElement.classList.remove("sheet-open"); }); }
 
-await p.evaluate(() => document.querySelector('[data-act="tabmenu"]').click()); await p.waitForSelector('#lpm [data-tab="more"]', {timeout: 5000}); await p.evaluate(() => document.querySelector('#lpm [data-tab="more"]').click()); await p.waitForTimeout(600);
+await p.evaluate(() => document.querySelector('[data-act="profile"]').click()); await p.waitForSelector('.pfs [data-tab="more"]', {timeout: 5000}); await p.evaluate(() => document.querySelector('.pfs [data-tab="more"]').click()); await p.waitForTimeout(600);
 await p.evaluate(() => document.querySelector('[data-scr="settings"]').click()); await p.waitForTimeout(700);
 await p.evaluate(() => scrollTo(0, 120)); await p.waitForTimeout(150);
 await measure("push", () => p.evaluate(() => document.querySelector('[data-scr="set-acct"]').click()), 450);

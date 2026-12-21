@@ -53,15 +53,15 @@ async function appSignup(ctx, query){
   if (!(await p.$('.welcome')) && await p.$('[data-act="d1pick"]')){ await p.click('[data-act="prev"]'); await p.waitForTimeout(200); }
   if (await p.$('.welcome [data-act="authlogin"]')){ await p.click('.welcome [data-act="authlogin"]'); await p.waitForTimeout(150); }   // Dec 8: a no-plan sign-up starts from Log in
   await p.click('[data-act="authsignup"]'); await p.fill("#a-name", "Src Test"); await p.fill("#a-email", "src" + Date.now() + "@t.test");
-  await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform button[type="submit"]');
+  await p.fill("#a-pass", "Testpass123-1!"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform button[type="submit"]');
   for (let i = 0; i < 30 && !body; i++) await p.waitForTimeout(100);
   await p.close(); return {stored: st, body};
 }
 
 try {
   if (useApi){
-    const own = await signup({email: "owner-" + Date.now() + "@sp.test", password: "srcpersist123", name: "Owner", agree: true});
-    const inv = await signup({email: "inviter-" + Date.now() + "@sp.test", password: "srcpersist123", name: "Inviter", agree: true});
+    const own = await signup({email: "owner-" + Date.now() + "@sp.test", password: "Srcpersist123-1!", name: "Owner", agree: true});
+    const inv = await signup({email: "inviter-" + Date.now() + "@sp.test", password: "Srcpersist123-1!", name: "Inviter", agree: true});
     sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${own.user.id}', 'owner', '2026-11-27');`);
     inviter = inv.user.id.slice(0, 8);
   }
@@ -79,6 +79,24 @@ try {
   await p.goto(SITE + "/home/race-pace-calculator.html?src=google"); await p.waitForTimeout(300);
   t((await ctas(p)).every(h => q(h).get("src") === "instagram"), "a later tag doesn't overwrite the first touch");
   t(!(await p.evaluate(() => [...document.querySelectorAll('a[href*="app.milesetapp.com/privacy"]')].some(a => /src=/.test(a.href)))), "non-app links (privacy) are left alone");
+  await ctx.close();
+
+  // a2) Dec 18: a Meta ad lands on the website with ?fbclid=: every app link carries it (and src=fb), the next page too,
+  //     and the app keeps it as the ad click ID (fbc) that the sign-up request sends for the server's copy of the event
+  ctx = await b.newContext(); p = await ctx.newPage(); await block(p);
+  await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 80}}));
+  const FBCLID = "IwAR0testClick_123-abc";
+  await p.goto(SITE + "/home/index.html?fbclid=" + FBCLID); await p.waitForTimeout(300);
+  await p.goto(SITE + "/home/5k-plan-for-beginners.html"); await p.waitForTimeout(300);
+  links = await ctas(p);
+  t(links.length > 0 && links.every(h => q(h).get("fbclid") === FBCLID && q(h).get("src") === "fb"), "Meta ad click: the next page's app links still carry fbclid and src=fb (" + links.length + " links)");
+  const fbq = new URL(links[0]).search;
+  await ctx.close();
+  ctx = await b.newContext(); await ctx.addInitScript(() => { try { localStorage.setItem("ms-px-test", "1"); } catch(e){} });
+  const viaAd = await appSignup(ctx, fbq);
+  const fbc = viaAd.body && viaAd.body.px && viaAd.body.px.fbc;
+  t(viaAd.body && viaAd.body.src === "fb" && /^fb\.1\.\d{10,14}\./.test(fbc || "") && fbc.endsWith("." + FBCLID) && /^[a-f0-9-]{32,36}$/.test(viaAd.body.px.eid || ""),
+    "the sign-up request sends src=fb and the ad click ID with one event ID (" + JSON.stringify(viaAd.body && {src: viaAd.body.src, px: viaAd.body.px}) + ")");
   await ctx.close();
 
   // b) no tag at all: the page's own tag stays (that IS the source: this page)
@@ -115,7 +133,7 @@ try {
 
   // ---------- part 2: API -> users.src -> first workout -> funnel_daily.by_source ----------
   if (useApi){
-    const mk = async (body, tag) => { const j = await signup({...body, email: tag + "-" + Date.now() + "@sp.test", password: "srcpersist123", name: tag, agree: true}); return j.user && j.user.id; };
+    const mk = async (body, tag) => { const j = await signup({...body, email: tag + "-" + Date.now() + "@sp.test", password: "Srcpersist123-1!", name: tag, agree: true}); return j.user && j.user.id; };
     const ids = {invite: await mk(viaSite.body || {ref: inviter}, "Invited"), bio: await mk(bio.body || {src: "ig_bio"}, "Bio"), direct: await mk(direct.body || {}, "Direct")};
     const row = id => sql(`SELECT src, ref FROM users WHERE id = '${id}'`)[0] || {};
     t(row(ids.invite).src === "invite" && row(ids.invite).ref && row(ids.invite).ref.slice(0, 8) === inviter, "API: invite sign-up stored src=invite and the inviter (" + JSON.stringify(row(ids.invite)) + ")");

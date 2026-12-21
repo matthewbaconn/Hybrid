@@ -13,7 +13,7 @@ Allowed sources: `git log --oneline -n 10` (and `git show --stat <sha>` for a su
 Jobs:
 1. Translate recent commits into athlete benefits ("your workout now adjusts to last night's sleep"),
    skipping tests, workflows and internal fixes.
-2. Draft Instagram posts for @hybrdrunning: hook line, 2–4 short lines, a CTA to the link in bio,
+2. Draft Instagram posts for @milesetapp: hook line, 2–4 short lines, a CTA to the link in bio,
    3–5 relevant hashtags. Formats that work for Mileset: bold single-message graphics, the founder story
    (21, nursing student, ex-football and lifter, Marine Corps Marathon finisher), app screenshots with
    one benefit each. Voice: experienced endurance/hybrid coach, practical, no fluff, never invent claims.

@@ -54,7 +54,7 @@ const PRIV = {v: 1, t: iso(1),
         ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}},
   // Dec 1: HQ's Social section (Vesper's social.py, read only)
   soc: {at: iso(30), every_h: 6, fol: [[day(-3), 70, 0], [day(-2), 71, 0], [day(-1), 72, 0], [day(0), 73, 0]], tt: {connected: false, why: "No Mileset TikTok account is connected yet."},
-    ig: {ok: true, user: "hybrdrunning", followers: 73, following: 40, count: 21, read: iso(30), d7: {views: 195, reach: 55, engaged: 12, interactions: 26},
+    ig: {ok: true, user: "milesetapp", followers: 73, following: 40, count: 21, read: iso(30), d7: {views: 195, reach: 55, engaged: 12, interactions: 26},
       reach_days: Array.from({length: 14}, (_, i) => [day(i - 14), [3, 9, 20, 111, 6, 14, 8, 40, 12, 5, 7, 96, 15, 6][i]]),
       posts: [{t: iso(3 * 1440), kind: "Reel", cap: "TEST Leg day ruined your tempo run? Here's the fix", url: "https://www.instagram.com/reel/test1/", reach: 38, views: 90, likes: 4, comments: 0, saves: 1, shares: 0},
         {t: iso(10 * 1440), kind: "Carousel", cap: "TEST 5 hybrid sessions for a busy week", url: "https://www.instagram.com/p/test2/", reach: 96, views: 140, likes: 9, comments: 2}]},
@@ -322,7 +322,7 @@ async function run(name, ctxOpt, phone){
   check(await page.getAttribute('#score .row:has-text("Run clubs") .meter', "data-h") === "off" && await page.getAttribute('#score .row:has-text("Organic social") .meter', "data-h") === "ok", T("scorecard colors: winners green, auto-retired gray"));
   check(/Instagram followers/.test(await txt("#channels")) && /\b73\b/.test(await txt("#channels")) && /Not connected yet/.test(await txt("#channels")), T("channel breakdown with Meta Ads and TikTok marked not connected"));
   const soc = await txt("#socials");
-  check(/Social media/.test(soc) && /\b73\b/.test(soc) && /@hybrdrunning · 21 posts/.test(soc) && /Mileset Page/.test(soc) && /195/.test(soc) && /Accounts reached/.test(soc), T("Social media: Instagram and Facebook followers and the last 7 days"));
+  check(/Social media/.test(soc) && /\b73\b/.test(soc) && /@milesetapp · 21 posts/.test(soc) && /Mileset Page/.test(soc) && /195/.test(soc) && /Accounts reached/.test(soc), T("Social media: Instagram and Facebook followers and the last 7 days"));
   check((await page.$$eval('#socials [data-soc=instagram] .sposts .row', L => L.length)) === 2 && /Reel/.test(soc) && /38 reached · 90 views · 4 likes · 0 comments · 1 save(?!s)/.test(soc) && (await page.$$eval('#socials a.so', L => L.map(a => a.target + " " + a.rel + " " + a.href))).every(x => /^_blank noopener noreferrer https:\/\/www\.(instagram|facebook)\.com\//.test(x)), T("Social media: recent posts with their numbers and an Open link to each"));
   check(/TikTok/.test(await txt('#socials [data-soc=tiktok]')) && /Not connected yet/.test(await txt('#socials [data-soc=tiktok]')) && await page.locator("#socials .bars").count() === 2 && /Read only/.test(soc), T("Social media: TikTok says not connected yet, followers and reach charts, read only"));
   if (SHOTS) await pic(page, "#socials", {path: `${SHOTS}/${name}-4a-social.png`, style: "#bar, #toast { visibility: hidden !important; }"});

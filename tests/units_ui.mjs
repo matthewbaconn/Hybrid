@@ -46,7 +46,7 @@ async function run(units){
     await tab("plan"); out.plan = await txt(); await shot((units || "imperial") + "-plan");
     await tab("training"); out.progress = await txt();
     await p.evaluate(() => { const e = document.querySelector('#tabbar [data-tab="plan"]'); if (e) e.click(); }); await p.waitForTimeout(300);
-    await p.evaluate(() => (document.querySelector('[data-act="tabmenu"]').click(), document.querySelector('#lpm [data-act="menu"]').click())); await p.waitForTimeout(500);
+    await p.evaluate(() => (document.querySelector('[data-act="profile"]').click(), document.querySelector('.pfs [data-act="menu"]').click())); await p.waitForTimeout(500);
     out.settings = await txt(); await p.evaluate(() => { const e = document.querySelector('[data-act="units"]'); if (e) e.scrollIntoView({block: "center"}); }); await shot((units || "imperial") + "-settings");
     out.checked = await p.evaluate(() => (document.querySelector('[data-act="units"][aria-checked="true"]') || {}).dataset?.v || null);
     if (units === "metric"){
@@ -56,7 +56,7 @@ async function run(units){
       out.afterChecked = await p.evaluate(() => (document.querySelector('[data-act="units"][aria-checked="true"]') || {}).dataset?.v || null);
       out.noReload = await p.evaluate(m => window.__unitsMark === m, marker);
       await tab("plan"); out.planImp = await txt();
-      await p.evaluate(() => (document.querySelector('[data-act="tabmenu"]').click(), document.querySelector('#lpm [data-act="menu"]').click())); await p.waitForTimeout(400);
+      await p.evaluate(() => (document.querySelector('[data-act="profile"]').click(), document.querySelector('.pfs [data-act="menu"]').click())); await p.waitForTimeout(400);
       await p.click('[data-act="units"][data-v="metric"]'); await p.waitForTimeout(400);
       await tab("plan"); out.planBack = await txt();
       out.puts = puts;

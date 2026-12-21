@@ -31,7 +31,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.
 const click = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
 try {
   await p.goto("http://localhost:" + PORT + "/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(800);
-  await click("[data-act=tabmenu]"); await click("#lpm [data-act=menu]"); await p.waitForTimeout(400); await click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
+  await click("[data-act=profile]"); await click(".pfs [data-act=menu]"); await p.waitForTimeout(400); await click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
   t(!!(await p.$("[data-act=calics]")), "Settings > Notifications has Add workouts to my calendar");
   const [dl] = await Promise.all([p.waitForEvent("download", {timeout: 5000}), click("[data-act=calics]")]);
   t(dl.suggestedFilename() === "mileset-workouts.ics", "tapping it hands the phone mileset-workouts.ics (" + dl.suggestedFilename() + ")");

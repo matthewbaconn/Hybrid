@@ -19,7 +19,7 @@ const PORT = 8802, MOCK = 8803, API = "http://127.0.0.1:" + PORT, NOW = "2026-12
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const IG = "https://www.instagram.com/hybrdrunning/";
+const IG = "https://www.instagram.com/milesetapp/";
 const good = {subject: "Your lifts, tracked", message: "Hey {name},\n\nThank you for being part of Mileset and for all the support. Big things are coming soon.\n\nAs a founding member, Mileset is free for you for life. Share it with a friend before the Founding 100 spots run out.\n\nWe're on Instagram at " + IG + " for training tips.\n\nGot an idea? Just reply. We read every one.\n\nThe Mileset Team"};
 let reply = good, rejectEffort = false;
 const seenAI = [], mails = [];
@@ -60,7 +60,7 @@ const due = () => sql(`UPDATE weekly_drafts SET send_after = '${new Date(Date.pa
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   for (const [e, n] of [[OWNER, "Matthew Owner"], ["ana-" + Date.now() + "@wa.test", "Ana Runner"], ["ben-" + Date.now() + "@wa.test", "Ben"], ["robot-" + Date.now() + "@example.com", "Robot"]])
-    await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email: e, password: "weekly-auto-123", name: n, agree: true})});
+    await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email: e, password: "Weekly-auto-123!", name: n, agree: true})});
   sql("UPDATE users SET no_mail = 1 WHERE name = 'Ben'");
   await sleep(1500); mails.length = 0;
   const membersBefore = sql("SELECT COUNT(*) AS n FROM users")[0].n;

@@ -32,7 +32,7 @@ for (const theme of ["dark", "light"]){
   const c = await ctx.newCDPSession(p);
   const title = () => p.evaluate(() => { const h = document.querySelector("#app .scrbar h1"); return h ? h.textContent : "(none)"; });
   // Settings, scrolled down, then a screen inside it
-  await p.click('[data-act="tabmenu"]').then(() => p.click('#lpm [data-tab="more"]')); await p.waitForTimeout(500); await p.click('[data-scr="settings"]'); await p.waitForSelector(".scrbar"); await p.waitForTimeout(600);
+  await p.click('[data-act="profile"]'); await p.click('.pfs [data-tab="more"]'); await p.waitForTimeout(500); await p.click('[data-scr="settings"]'); await p.waitForSelector(".scrbar"); await p.waitForTimeout(600);
   const y0 = await p.evaluate(() => { scrollTo(0, Math.min(260, document.documentElement.scrollHeight - innerHeight)); return scrollY; });
   await p.waitForTimeout(150);
   await p.evaluate(() => document.querySelector('[data-scr="set-acct"]').click()); await p.waitForTimeout(700);   // a tap where it sits (Playwright's click would scroll it into view first)

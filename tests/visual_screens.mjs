@@ -226,7 +226,7 @@ try {
 
     // Plan, Food, Progress (Training + Recovery), More
     for (const tb of ["plan", "food", "training", "more"]){
-      if (tb === "more") await p.click('[data-act="tabmenu"]'); await p.click(tb === "more" ? '#lpm [data-act="gotab"][data-tab="more"]' : `[data-tab="${tb}"]`);
+      if (tb === "more") await p.click('[data-act="profile"]'); await p.click(tb === "more" ? '.pfs [data-tab="more"]' : `[data-tab="${tb}"]`);
       await p.waitForTimeout(250);
       await checkNoOverflow(p, `${sz.name} tab=${tb}`);
     }
@@ -237,7 +237,7 @@ try {
     await checkNoOverflow(p, `${sz.name} tab=recovery`);
 
     // Paywall / Settings checks
-    await p.click('[data-act="tabmenu"]').then(() => p.click('#lpm [data-act="menu"]'));
+    await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
     await p.waitForSelector('[data-act="go"][data-scr="set-train"]');
     await checkNoOverflow(p, `${sz.name} settings`);
     if (sz.name === "promax") await p.screenshot({ path: path.join(out, "settings-after.png") });

@@ -159,8 +159,9 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
 </ul>
 <p class="note">Related: <a href="/fueling-calculator">carbs during a long run</a>, <a href="/carb-loading-calculator">carb loading before race day</a>, and <a href="/marathon-plan-with-lifting">a marathon plan with lifting</a>.</p>
 <p class="note">Estimates for healthy adults, not medical or nutrition advice. If you have a medical condition, are pregnant, or have a history of disordered eating, talk to your doctor or a registered dietitian first.</p>
+<p class="note">Trying to lose weight during a marathon build? See <a href="/lose-weight-marathon-training">losing weight while marathon training</a>.</p>
 </main>
-<footer class="wrap">© Mileset · <a href="/">Home</a> · <a href="/fueling-calculator">Fueling calculator</a> · <a href="/carb-loading-calculator">Carb loading calculator</a> · <a href="/race-pace-calculator">Race pace calculator</a> · <a href="/hyrox-pace-calculator">HYROX pace calculator</a> · <a href="/marathon-plan-with-lifting">Marathon plan with lifting</a> · <a href="/running-and-strength-training-plan">Running and strength training plan</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms">Terms</a></footer>
+<footer class="wrap">© Mileset · <a href="/">Home</a> · <a href="/fueling-calculator">Fueling calculator</a> · <a href="/carb-loading-calculator">Carb loading calculator</a> · <a href="/race-pace-calculator">Race pace calculator</a> · <a href="/hyrox-pace-calculator">HYROX pace calculator</a> · <a href="/marathon-plan-with-lifting">Marathon plan with lifting</a> · <a href="/running-and-strength-training-plan">Running and strength training plan</a> · <a href="/5k-plan-for-beginners">5K plan for beginners</a> · <a href="/half-marathon-plan-for-lifters">Half marathon plan for lifters</a> · <a href="/marathon-plan-that-adapts-to-sleep">Marathon plan that adapts to sleep</a> · <a href="/hyrox-training-plan">HYROX training plan</a> · <a href="/triathlon-training-plan">Triathlon training plan</a> · <a href="/training-load-check">Training load check</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
 <script>
 (function(){
   const $ = id => document.getElementById(id);
@@ -226,13 +227,16 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
   var r = String(q.get("ref") || "").toLowerCase();
   if (/^[a-z0-9_-]{1,48}$/.test(s) && !L.getItem("ms-src")) L.setItem("ms-src", s);
   if (/^[a-f0-9]{8}$/.test(r) && !L.getItem("ms-ref")) L.setItem("ms-ref", r);
-  s = L.getItem("ms-src"); r = L.getItem("ms-ref"); if (!s && !r) return;
+  var f = String(q.get("fbclid") || ""); if (/^[A-Za-z0-9_-]{8,500}$/.test(f)) L.setItem("ms-fbclid", f);   // Dec 18: the latest Meta ad click ID rides along to the app (it keeps it only where its pixel may run)
+  s = L.getItem("ms-src"); r = L.getItem("ms-ref"); f = L.getItem("ms-fbclid"); if (!s && !r && !f) return;
   var a = document.querySelectorAll('a[href^="https://app.milesetapp.com/"]');
   for (var i = 0; i < a.length; i++){
     var u = new URL(a[i].href); if (!/^\/(index\.html)?$/.test(u.pathname)) continue;
     if (s) u.searchParams.set("src", s); else if (r) u.searchParams.delete("src");   // invite with no channel tag: the app labels it "invite"
-    if (r) u.searchParams.set("ref", r); a[i].href = u.toString();
+    if (r) u.searchParams.set("ref", r);
+    if (f) u.searchParams.set("fbclid", f); a[i].href = u.toString();
   }
 } catch(e){} })();</script>
+<script src="/jan.js" data-jan="calorie"></script><!-- Starting in January? line until Jan 1 (Dec 10) -->
 </body>
 </html>

@@ -220,9 +220,9 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.click('#authform [data-act="authsignup"]');
   await p.waitForSelector("#authform #a-agree");
   ok(!(await p.locator("#gbtn").count()), "iOS signup: web Google Sign-In popup skipped");
-  ok(await p.isVisible('[data-act="appleauth"]'), "iOS signup: Sign in with Apple shown");
+  ok(await p.isVisible('[data-act="appleauth"]'), "iOS signup: Continue with Apple shown");
   await p.fill("#a-email", "ios-test@example.com");
-  await p.fill("#a-pass", "supersecret1");
+  await p.fill("#a-pass", "SuperSecret1!");
   await p.check("#a-agree");
   await p.click('#authform [type="submit"]');
   await p.waitForTimeout(500);
@@ -239,7 +239,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   // Settings > Notifications (Native Local Notifications, permission asked ONLY on toggle)
   ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 0, "HealthKit permission NOT requested on launch");
   ok((await p.evaluate(() => window.__cap.notifPermCount)) === 0, "Notifications permission NOT requested on launch");
-  await p.click('[data-act="tabmenu"]').then(() => p.click('#lpm [data-act="menu"]'));
+  await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
   await p.waitForSelector('[data-scr="set-notif"]');
   await p.click('[data-scr="set-notif"]');
   await p.waitForSelector(".nset");
@@ -288,8 +288,8 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   const code = "a".repeat(64);
   await p.evaluate(c => (window.__cap.listeners.appUrlOpen || []).forEach(fn => fn({ url: "mileset://app/#reset=" + c })), code);
   await p.waitForSelector("#a-pass2");
-  await p.fill("#a-pass", "newpassword123");
-  await p.fill("#a-pass2", "newpassword123");
+  await p.fill("#a-pass", "NewPassword123!");
+  await p.fill("#a-pass2", "NewPassword123!");
   await p.click('#authform [type="submit"]');
   await p.waitForSelector("#tabbar:not([hidden])");
   ok(state.resetCalls === 1, "iOS password reset deep link logs user back in");
@@ -357,7 +357,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   ok(state.verifyCalls === 1 && !(await p.locator('.sheet.paywall').count()), "StoreKit purchase verifies receipt with backend and dismisses paywall");
 
   // Delete account confirmation sheet
-  await p.click('[data-act="tabmenu"]').then(() => p.click('#lpm [data-act="menu"]'));
+  await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
   await p.waitForSelector('[data-scr="set-acct"]');
   await p.click('[data-scr="set-acct"]');
   await p.waitForSelector('[data-scr="set-account"]');

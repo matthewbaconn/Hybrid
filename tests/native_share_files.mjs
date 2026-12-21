@@ -41,7 +41,7 @@ async function open(native){
   return {ctx, p};
 }
 const click = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
-const goCal = async p => { if (!(await p.$("[data-act=calics]"))){ await click(p, "[data-act=tabmenu]"); await click(p, "#lpm [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600); } };
+const goCal = async p => { if (!(await p.$("[data-act=calics]"))){ await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600); } };
 const addToCal = async p => { await goCal(p); await click(p, "[data-act=calics]"); };
 const exportCsv = async p => { await click(p, '[data-tab="activities"]'); await p.waitForTimeout(600); await click(p, "[data-act=actcsv]"); };
 const toastText = p => p.evaluate(() => { const e = document.querySelector(".toast"); return e ? e.textContent : ""; });

@@ -83,13 +83,14 @@ if (bx){ await hold(bx.x + 60, bx.y + 30); const m = await menu(); ok(m.includes
 await tab("plan"); await p.evaluate(() => scrollTo(0, 0)); bx = await box(".strip .sd");
 if (bx){ await hold(bx.x + bx.w / 2, bx.y + bx.h / 2); const m = await menu(); ok(m.includes("See the day"), "a long press on a Plan day opens its menu", m); await closeMenu(); } else ok(false, "a Plan strip day to press");
 
-// 9. the … menu
+// 9. the Profile button (option C, Dec 19: it replaced the … menu; More, Settings and Help sit in its sheet)
 await tab("today"); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
-ok(await p.evaluate(() => !document.querySelector('[data-act="menu"]:not(#lpm *)') || [...document.querySelectorAll('[data-act="menu"]')].every(e => e.closest(".pane.off"))), "the tab bar has no separate gear, the … menu holds Settings");
-await act("tabmenu"); await p.waitForTimeout(400); let m = await menu();
-ok(["More", "Settings", "Help and support"].every(x => m.includes(x)), "… opens a menu with More, Settings and Help", m);
-await p.click('#lpm [data-tab="more"]'); await p.waitForTimeout(600);
-ok(await p.evaluate(() => [...document.querySelectorAll("#app .scard")].some(e => !e.closest(".pane.off") && /Find a race/.test(e.textContent))), "More in the menu opens More");
+ok(await p.evaluate(() => !document.querySelector('[data-act="menu"]:not(.pfs *)') || [...document.querySelectorAll('[data-act="menu"]')].every(e => e.closest(".pane.off"))), "the tab bar has no separate gear, the Profile sheet holds Settings");
+ok(await p.evaluate(() => !document.querySelector('#app [data-act="tabmenu"]')), "no … button is left next to the Profile button");
+await act("profile"); await p.waitForTimeout(600); let m = await p.evaluate(() => [...document.querySelectorAll(".pfs .pf-row")].map(b => b.textContent.trim()));
+ok(["More", "All settings", "Help and support"].every(x => m.some(r => r.startsWith(x))), "Profile opens a sheet with More, All settings and Help", m);
+await p.click('.pfs [data-tab="more"]'); await p.waitForTimeout(600);
+ok(await p.evaluate(() => [...document.querySelectorAll("#app .scard")].some(e => !e.closest(".pane.off") && /Find a race/.test(e.textContent))), "More in the sheet opens More");
 
 // 5. a sub-screen's bar
 await go("settings"); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);

@@ -505,8 +505,8 @@ function retFor(req){ return returnFor(req.headers.get("Origin") || ""); }
 const PAGES = "https://mileset-site.pages.dev";   // Nov 28, 2026: site files on Cloudflare Pages (project mileset-site, deployed by .github/workflows/pages.yml)
 async function site(req, host, env, ctx){
   const u = new URL(req.url);
-  const go = siteRoute(host, u.pathname, u.search, env);
-  if (go.redirect) return Response.redirect(go.redirect, 301);
+  const go = siteRoute(host, u.pathname, u.search, env, u.protocol);
+  if (go.redirect) return Response.redirect(go.redirect, go.temporary ? 302 : 301);
   if (/^\/c\/[a-z0-9_-]{1,40}\/?$/i.test(u.pathname) && env && env.APPLE_LIMITER){
     try { await limitBurst(env, "creator-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); }
     catch(e){ if (e instanceof HttpError) return new Response(e.message, {status: e.status}); }
@@ -2443,10 +2443,10 @@ async function welcomeMail(env, id, name, email){
   const fno = await foundingNo(env, id);
   const paras = ["Hey " + first + ",", "Welcome to Mileset. We're really glad you're here."].concat(fno ? ["You're Founding Member #" + fno + " of 100. That means Mileset is free for you for life, including anything paid we add later. Thank you for being here early."] : []).concat(["A few things to get the most out of it:"]);
   const steps = ["Build your plan: pick a race, or everyday fitness if you just want to get fitter.", "Connect Strava or Garmin in Settings so your workouts come in on their own.", "Do the 20-second morning check-in. Your day adjusts to how you slept and feel.", "On iPhone, add Mileset to your home screen so it opens like an app."];
-  const end = ["Follow along on Instagram @hybrdrunning for tips and early looks at what's coming.", "If you have a question or an idea, just reply to this email. We read every one."];
+  const end = ["Follow along on Instagram @milesetapp for tips and early looks at what's coming.", "If you have a question or an idea, just reply to this email. We read every one."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") + '<ul style="margin:0 0 16px;padding-left:20px">' + steps.map(t => '<li style="margin:0 0 6px">' + esc2(t) + '</li>').join("") + '</ul>' +
-    '<p style="margin:0 0 14px">Follow along on Instagram <a href="https://www.instagram.com/hybrdrunning/" style="color:#B02A30">@hybrdrunning</a> for tips and early looks at what\'s coming.</p><p style="margin:0 0 14px">' + esc2(end[1]) + '</p>' +
+    '<p style="margin:0 0 14px">Follow along on Instagram <a href="https://www.instagram.com/milesetapp/" style="color:#B02A30">@milesetapp</a> for tips and early looks at what\'s coming.</p><p style="margin:0 0 14px">' + esc2(end[1]) + '</p>' +
     '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
     '<p style="margin:0">The Mileset Team</p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this because you just made a Mileset account.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
@@ -2684,7 +2684,7 @@ async function outbox(env){
    if the AI is off or fails twice. Matthew gets a [Test] copy with a cancel link and a push; it goes to every member
    2 hours later unless he cancels, and he gets the members' copy too (sendUpdate). Same id as mail/outbox.json ("<date>-weekly") and the same mail_sent claim, so a
    week can never be sent twice. WEEKLY_AUTO="0" switches it off. WEEKLY_NOW and NEWS_URL are for tests only. */
-const IG_URL = "https://www.instagram.com/hybrdrunning/", WEEKLY_HOLD = 2 * 3600e3;
+const IG_URL = "https://www.instagram.com/milesetapp/", WEEKLY_HOLD = 2 * 3600e3;
 const WEEKLY_DAY = "Fri", WEEKLY_FIRST = "2026-12-11";
 // Oura and WHOOP were announced to every member in their own email on Dec 4, 2026, so the first Friday email
 // doesn't repeat them even if a What's new entry about them lands that week.

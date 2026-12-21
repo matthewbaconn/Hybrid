@@ -39,7 +39,7 @@ const results = []; let crashed = null;
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {Connection: "close", "Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const token = (await (await call(null, "POST", "/api/signup", {email: OWNER, password: "ask-real-test-123", name: "Jordan Real", agree: true, adult: true})).json()).token;
+  const token = (await (await call(null, "POST", "/api/signup", {email: OWNER, password: "Ask-real-test-123!", name: "Jordan Real", agree: true, adult: true})).json()).token;
   await call(token, "PUT", "/api/settings", {tz: "UTC"});
   const today = new Date().toISOString().slice(0, 10), monday = HP.mondayOf(today), d1 = HP.addDays(today, 1), d2 = HP.addDays(today, 2), sat = HP.addDays(today, (5 - HP.dow(today) + 7) % 7);
   const profile = {name: "Jordan Real", goal: "half", raceDate: HP.addDays(monday, 11 * 7 + 6), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, easyPace: null, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [1, 2, 3, 5, 6], longDay: 6, heightIn: 71, age: 29, sex: "m", daily: "some"};

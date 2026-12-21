@@ -239,28 +239,44 @@ try {
   let userTok = "";
   await runStep("P1-signup-onboarding", "Email signup & no-device onboarding in web UI", page, async () => {
     await page.goto(ORIGIN + "/");
-    if (await page.locator('[data-act="d1"]').count()){
-      await page.click('[data-act="d1"]');
-      await page.waitForSelector('[data-act="d1full"], #s-name', { timeout: 6000 });
+    // Dec 18: today's flow, as tests/signup_flow.mjs (the scheduled sign-up test) walks it: the welcome's "Create my plan"
+    // turns on once something is picked (Dec 15), then the full setup, one question per screen, ends on the account form;
+    // a new account then picks its training days (Dec 15) before Today opens.
+    await page.waitForSelector('#s-name, .welcome [data-act="d1"], .welcome [data-act="next"], .d1 [data-act="d1full"]', { timeout: 15000 });
+    if (await page.locator('.welcome [data-act="d1"]').count()){
+      if (await page.locator('.welcome [data-act="d1"][disabled]').count()) await page.click('.welcome [data-act="intent"][data-v="run"]');
+      await page.click('.welcome [data-act="d1"]');
+      await page.waitForSelector('.d1 [data-act="d1full"], .d1 [data-act="d1show"], #s-name', { timeout: 8000 });
     }
-    if (await page.locator('[data-act="d1full"]').count()) await page.click('[data-act="d1full"]');
-    await page.waitForSelector("#s-name", { timeout: 8000 });
-    await page.fill("#s-name", "Taylor");
-    await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-weekly", { timeout: 6000 });
-    await page.click('[data-act="next"]');
-    await answerTracking(page);
-    await page.waitForSelector("#s-w", { timeout: 6000 });
-    await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "175");
-    await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-week", { timeout: 6000 });
-    await page.click('[data-act="next"]');
+    if (!await page.locator('.d1 [data-act="d1full"]').count() && await page.locator('.d1 [data-act="d1show"]').count()){
+      // the short Day 1 setup (goal, lifts, then the plan preview and Save, which opens the account form)
+      if (await page.locator('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]');
+      if (await page.locator('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]');
+      await page.click('.d1 [data-act="d1show"]'); await answerTracking(page, false);
+      if (await page.locator('[data-act="d1bodyskip"]').count()) await page.click('[data-act="d1bodyskip"]');
+      await page.waitForSelector('[data-act="d1save"]', { timeout: 15000 });
+      await page.click('[data-act="d1save"]');
+    } else {
+      if (await page.locator('.d1 [data-act="d1full"]').count()) await page.click('.d1 [data-act="d1full"]');
+      else if (!await page.locator("#s-name").count() && await page.locator('.welcome [data-act="next"]').count()) await page.click('.welcome [data-act="next"]');
+      await page.waitForSelector("#s-name", { timeout: 8000 });
+      await page.fill("#s-name", "Taylor");
+      await page.click('[data-act="next"]');
+      await page.waitForSelector("#s-weekly", { timeout: 6000 });
+    }
+    for (let i = 0; i < 14 && !await page.locator("#authform").count(); i++){
+      await answerTracking(page);
+      if (await page.locator("#s-w").count() && !await page.inputValue("#s-w")){ await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "175"); }
+      if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]');
+      await page.waitForTimeout(400);
+    }
     await page.waitForSelector("#authform", { timeout: 8000 });
     await page.fill("#a-email", "taylor@e2e.test");
     await page.fill("#a-pass", "StrongPass123!");
     await page.check("#a-agree");
     await page.click('#authform [type="submit"]');
-    await page.waitForSelector(".hub-hero", { timeout: 10000 });
+    await page.waitForSelector(".hub-hero, .dask", { timeout: 10000 });
+    if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero", { timeout: 10000 }); }
     userTok = await page.evaluate(() => localStorage.getItem("hp-token"));
     assert.ok(userTok);
     const me = await apiDirect("GET", "/api/me", userTok);
@@ -284,7 +300,7 @@ try {
   });
 
   await runStep("P3-strava-waitlist-onboarding", "Devices settings prioritize Garmin/WHOOP/Oura & Strava waitlist works", page, async () => {
-    await page.click('[data-act="tabmenu"]').then(() => page.click('#lpm [data-act="menu"]'));
+    await page.click('[data-act="profile"]'); await page.click('.pfs [data-act="menu"]');
     await page.waitForSelector('[data-scr="set-watch"]', { timeout: 5000 });
     await page.click('[data-scr="set-watch"]');
     await page.waitForSelector(".apps", { timeout: 5000 });
@@ -343,13 +359,13 @@ try {
     const todayStr = new Date().toISOString().slice(0, 10);
     await apiDirect("PUT", "/api/profile", u.j.token, { profile: { name: "OfflineUser", start: todayStr, raceDate: "2027-04-01", goal: "half", days: [1, 3, 5], longDay: 5, lifts: 2, sex: "m", wt: 165, goalWt: 165, age: 29, ht: 70, act: "mod", runDays: [1, 3, 5], liftDays: [2, 4] } });
     await page.goto(ORIGIN + "/");
-    await page.waitForSelector('[data-act="authlogin"], [data-act="tabmenu"]', { timeout: 6000 });
+    await page.waitForSelector('[data-act="authlogin"], [data-act="profile"]', { timeout: 6000 });
     await page.evaluate((tok) => { localStorage.setItem("hp-token", tok); }, u.j.token);
     await page.reload();
-    await page.waitForSelector('[data-act="tabmenu"]', { timeout: 8000 });
+    await page.waitForSelector('[data-act="profile"]', { timeout: 8000 });
     await page.route(/^https:\/\/hybrid-api\.hybridapp\.workers\.dev\//, r => r.abort("internetdisconnected"));
     await page.reload();
-    await page.waitForSelector('[data-act="tabmenu"], .tdy', { timeout: 6000 });
+    await page.waitForSelector('[data-act="profile"], .tdy', { timeout: 6000 });
     const offlineText = await page.innerText("body");
     assert.ok(offlineText.length > 40 && !/undefined|NaN/.test(offlineText), "cached offline UI renders gracefully");
     await ctxWeb.unroute(/^https:\/\/hybrid-api\.hybridapp\.workers\.dev\//);
@@ -424,9 +440,9 @@ try {
     const me0 = await apiDirect("GET", "/api/me", tok);
     await db.prepare("UPDATE users SET created = '2027-02-01T00:00:00.000Z', referral_free_until = NULL WHERE id = ?").bind(me0.j.user.id).run();
     await iosPage.reload();
-    await iosPage.waitForSelector('[data-act="tabmenu"]', { timeout: 8000 });
+    await iosPage.waitForSelector('[data-act="profile"]', { timeout: 8000 });
     // Connect Apple Health
-    await iosPage.click('[data-act="tabmenu"]').then(() => iosPage.click('#lpm [data-act="menu"]'));
+    await iosPage.click('[data-act="profile"]'); await iosPage.click('.pfs [data-act="menu"]');
     await iosPage.waitForSelector('[data-scr="set-watch"]', { timeout: 5000 });
     await iosPage.click('[data-scr="set-watch"]');
     await iosPage.waitForSelector("[data-act='hkconnect']", { timeout: 5000 });
