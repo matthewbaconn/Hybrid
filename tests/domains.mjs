@@ -14,6 +14,18 @@ ok(r("milesetapp.com", "/", "", ON, "https:").serve === true && r("milesetapp.co
 ok(!r("app.milesetapp.com", "/", "", ON, "http:").redirect, "http: the app is left as it is");
 ok(/siteRoute\(host, u\.pathname, u\.search, env, u\.protocol\)/.test(readFileSync(new URL("../api/worker.js", import.meta.url), "utf8")), "http: the site proxy passes the scheme");
 
+// milesetapp.com/join (inbox task 124): the Instagram bio link goes to /get-the-app and keeps its src
+for (const env of [OFF, ON]) {
+  ok(r("milesetapp.com", "/join", "", env, "https:").redirect === "https://milesetapp.com/get-the-app?src=ig-bio", "join: no src gets ig-bio");
+  ok(r("milesetapp.com", "/join/", "?src=", env, "https:").redirect === "https://milesetapp.com/get-the-app?src=ig-bio", "join: a blank src gets ig-bio, a trailing slash works");
+  ok(r("milesetapp.com", "/join", "?src=ambassador-jane&utm_medium=bio", env, "https:").redirect === "https://milesetapp.com/get-the-app?src=ambassador-jane&utm_medium=bio", "join: src and every other query part are kept");
+  ok(r("milesetapp.com", "/join", "", env, "https:").temporary === true, "join: a 302, not a cached 301");
+}
+ok(r("milesetapp.com", "/join", "?src=x", OFF, "http:").redirect === "https://milesetapp.com/join?src=x", "join: plain http still goes to https first, then /join");
+ok(r("www.milesetapp.com", "/join", "", ON).redirect === "https://milesetapp.com/join" && r("app.milesetapp.com", "/join", "", ON).serve === true, "join: www hops to the site; the app address is untouched");
+ok(r("milesetapp.com", "/joint", "", ON).serve === true && r("milesetapp.com", "/join-us", "", ON).serve === true && r("milesetapp.com", "/", "", ON).serve === true, "join: only /join itself");
+ok(/go\.redirect\) return Response\.redirect\(go\.redirect, go\.temporary \? 302 : 301\)/.test(readFileSync(new URL("../api/worker.js", import.meta.url), "utf8")), "join: the site proxy sends it as a 302");
+
 // the switch
 ok(!isLive(OFF) && !isLive({}) && isLive(ON) && isLive({MILESET_DOMAIN: "ON"}), "switch: off by default, on only when set");
 ok(appHome(OFF) === "https://app.hybrdrunning.com/" && appHome(ON) === "https://app.milesetapp.com/", "app home follows the switch");
