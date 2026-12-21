@@ -15,6 +15,7 @@
 - [Founder](https://milesetapp.com/founder): who built Mileset and why
 - [Support](https://milesetapp.com/support): connecting devices, plans and prices, accounts
 - [Train together](https://milesetapp.com/train-together): start a plan with one friend
+- [Run clubs](https://milesetapp.com/run-clubs): start a club with one join link and a weekly meetup
 - [Ambassadors](https://milesetapp.com/ambassadors): the founding ambassador program
 
 ## Free calculators

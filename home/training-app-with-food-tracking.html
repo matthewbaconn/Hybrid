@@ -53,9 +53,9 @@ h1 em{font-style:normal;color:var(--accent-2)}
 .phone{position:relative;width:min(310px,100%);border-radius:36px;padding:9px;background:#1b1d24;border:1px solid #2b2f3a;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03) inset;transform:rotate(3deg)}
 .phone img{border-radius:28px;width:100%;height:auto}
 .phone::after{content:"Training + food, one screen";position:absolute;left:-34px;bottom:70px;transform:rotate(-6deg);background:var(--accent);color:#fff;font:800 13px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:10px 14px;border-radius:6px;box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
-.duo{margin:64px 0 0;display:grid;grid-template-columns:1fr auto 1fr;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
-.duo>div{padding:34px 32px}
-.duo .plus{display:grid;place-items:center;padding:0;width:64px;background:linear-gradient(180deg,rgba(128,0,0,.35),rgba(190,56,62,.12));font:800 34px/1 var(--f-display);color:#ff8a8f;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.duo{margin:64px 0 0;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.duo>div{padding:32px 24px}
+.duo .plus{display:grid;place-items:center;padding:0;width:44px;font:800 34px/1 var(--f-display);color:#ff8a8f;border-left:1px solid var(--line);border-right:1px solid var(--line)}
 .kicker{font:700 13px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--c,#ff8a8f)}
 .duo h2{max-width:none}
 .duo h2,.duo h3{font:800 26px/1.15 var(--f-display);letter-spacing:-.02em;margin:12px 0 16px}
@@ -134,7 +134,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
       <p class="fine">Your plan in under two minutes, on any phone. No download.</p>
       <div class="bibcard"><i></i><i></i><i></i><i></i><b>Founding 100</b><strong class="fnum" id="fspots">Limited spots</strong><span>The first 100 members get Mileset free for life, including anything paid we add later. Ends Jan 1, 2027.</span></div>
     </div>
-    <div class="shot"><div class="phone"><picture><source media="(prefers-color-scheme: light)" srcset="today-light.webp" type="image/webp"><img src="today.jpg" alt="The Mileset Today tab: 78 days to a half marathon, calories left today with a Log food button, and today's 3-mile easy run" width="780" height="1688" loading="eager"></picture></div></div>
+    <div class="shot"><div class="phone"><picture><source media="(prefers-color-scheme: light)" srcset="today-light.webp" type="image/webp"><img src="today.jpg" alt="The Mileset Today tab: recovery, this week and food left today, with today's 5-mile tempo run" width="780" height="1688" loading="eager"></picture></div></div>
   </div>
 </section>
 <div class="wrap">
@@ -143,6 +143,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     <div style="--c:#E0464C"><span class="kicker">Training</span><h2>AI coaching for running, triathlon, HYROX, swimming and cycling.</h2><ul class="ticks"><li>A week-by-week plan around the days you can train</li><li>An AI coach you can ask about any session, with your OK to read your data</li><li>Readiness from sleep, resting heart rate and HRV</li><li>Garmin, Strava and Apple Health sync</li></ul></div>
     <div class="plus" aria-hidden="true">+</div>
     <div style="--c:#FF8A8F"><span class="kicker">Food</span><h2>Food tracking and nutrition guidance.</h2><ul class="ticks"><li>Log a meal with a photo, a barcode or a few words</li><li>Calorie, protein, carb and fat targets for today</li><li>Targets that add what your workouts burn</li><li>Meal prep plans with a grocery list, and race fueling</li></ul></div>
+    <div class="plus" aria-hidden="true">+</div>
+    <div style="--c:#8F897F"><span class="kicker">People</span><h2>Train with friends and your run club.</h2><ul class="ticks"><li>Invite a friend to a run or lift in your plan</li><li>Run clubs with one join link and a weekly meetup</li><li>See friends doing the same race and count down together</li><li>Off until you turn it on, and you pick what to share</li></ul></div>
   </section>
 <!--ANSWER:days-->
 <section class="blk"><span class="kicker">How it works</span><h2>Food targets that follow your training.</h2><p class="sub">Most food logs give you the same number every day. In Mileset, each run and lift adds what it burns, so a long-run day gets more food than a rest day.</p>

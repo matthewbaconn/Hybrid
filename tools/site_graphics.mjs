@@ -159,11 +159,12 @@ async function compose(){
     return shoot(`<div class="glow"></div><div class="grain"></div><div class="brand"><img src="/home/mark-96.png">MILESET</div>
       <h1 style="top:176px;width:600px;font-size:68px">${title}</h1><p class="s" style="top:${sub[1]}px;width:540px">${sub[0]}</p>${ph}`, 1200, 630, [{file, type: "jpg", w: 1200, h: 630, q: .84}]);
   };
-  await og("home/og-home.jpg", "Train for anything. Eat for it too.", ["Plan, lifts and food in one app, built around your week.", 392], [["today-dark", 690, 100, 236], ["plan-dark", 946, 150, 236]]);
+  await og("home/og-home.jpg", "Train for anything. Eat for it too.", ["Your training, food, recovery and the people you train with, in one app.", 392], [["today-dark", 690, 100, 236], ["together-dark", 946, 150, 236]]);
+  await og("home/og-clubs.jpg", "Your club’s week, in one place.", ["One link, one weekly meetup, everyone on their own plan.", 392], [["club-dark", 690, 100, 236], ["clubinvite-dark", 946, 150, 236]]);
   await og("home/og-plan.jpg", "Every session, laid out to race day.", ["Runs, lifts and rest, moved when your week changes.", 392], [["plan-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
   await og("home/og-fuel.jpg", "Food targets that move with your training.", ["Calories and macros that add what you burn.", 392], [["fuel-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
   await og("home/og-recovery.jpg", "Tired? Your plan already knows.", ["Sleep, HRV and a morning check-in set today's workout.", 392], [["recovery-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
-  await og("home/og-compare.jpg", "Training plan and food, in one app.", ["Not a plan in one app and calories in another.", 392], [["today-dark", 690, 100, 236], ["fuel-dark", 946, 150, 236]]);
+  await og("home/og-compare.jpg", "Training, food and friends, in one app.", ["Your plan, your food log and the people you train with.", 392], [["today-dark", 690, 100, 236], ["fuel-dark", 946, 150, 236]]);
   // "Connects to" graphic: the official logos unmodified (Garmin tag, WHOOP and Oura wordmarks), Strava and Apple Health as text: Apple's badge may not be shared on social media (brand/README.txt)
   const conn = `<div class="glow"></div><div class="grain"></div><div class="brand"><img src="/home/mark-96.png">MILESET</div>
     <h1 style="top:158px;width:600px;font-size:60px">Connects to the watch and apps you already use.</h1>
