@@ -2735,11 +2735,12 @@ button.cam{border:0}
 @media (prefers-reduced-motion:reduce){.apl-badge.play,.apl-badge.play path{animation:none;stroke-dashoffset:0}.apls .apl-scale button,.apl-more summary svg{transition:none}}
 /* ===== Run complete (Save run B, Dec 21, 2026, Build 11): the after-workout screen is full screen. Its own block: .svb-* ===== */
 .back.apl.svb-back{padding:0;align-items:stretch;justify-items:center}
-.back.apl .sheet.apls.svb{display:block;width:100%;max-width:640px;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:0 16px;background:var(--bg);overflow-x:hidden;overflow-y:auto}
+.back.apl .sheet.apls.svb{display:flex;flex-direction:column;width:100%;max-width:640px;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:0 16px;background:var(--bg);overflow-x:hidden;overflow-y:auto}
 .svb-bar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;min-height:52px;margin:0 -16px;padding:env(safe-area-inset-top,0px) 16px 0;background:var(--bg)}
 .svb .svb-x{margin:0;color:var(--ink)}
 .svb-when{grid-column:2;margin:0;text-align:center;font:500 0.8125rem/1.3 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
-.sheet.apls.svb .apl-f{gap:12px;padding:4px 0 16px}
+.sheet.apls.svb .apl-f{flex:1 0 auto;align-content:start;gap:12px;padding:4px 0 16px}   /* a short workout still has Share and Save at the very bottom */
+.svb-bar,.svb-foot{flex:none}
 .svb-hero{display:grid;gap:4px;padding:4px 0 6px}
 .sheet.apls.svb .svb-k{display:flex;align-items:center;gap:8px;margin:0;font:700 0.8125rem/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--svc)}
 .svb-k .apl-badge{width:24px;height:24px} .svb-k .apl-badge svg{width:15px;height:15px}

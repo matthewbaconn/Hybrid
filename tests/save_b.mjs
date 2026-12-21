@@ -104,6 +104,7 @@ const txt = (p, s) => p.$eval(".svb " + s, e => e.textContent).catch(() => "");
 // 2. a run without laps or heart rate, no plan session that day, no food, no other runs: the deeper cards hide, no record
 { const {p, ctx, errs} = await open({acts: [runToday({laps: null, avg_hr: null, max_hr: null, poly: null})], days: NOT_TODAY, hrmax: 190});
   t(await has(p, ".svb-big"), "a bare run still shows its big number");
+  t(await p.$eval(".svb-foot", e => Math.abs(e.getBoundingClientRect().bottom - innerHeight) <= 1), "with little to show, Share and Save still sit at the bottom of the screen");
   for (const [s, n] of [[".svb-spl", "splits"], [".svb-zon", "zones"], [".svb-aer", "aerobic efficiency"], [".svb-fue", "fuel"], ["#svb-cmp", "compare"], [".svb-rec", "record"], [".svb-pvd", "plan vs done"], [".svb-map", "route"], [".apl-plan", "plan line"], ['[data-act="svbcmp"]', "Compare tile"]])
     t(!(await has(p, s)), "no data, no " + n + " card");
   const grid = await txt(p, ".svb-grid");
