@@ -33,7 +33,7 @@ t(link && /family=Archivo/.test(link[1]) && /family=Instrument\+Sans/.test(link[
 
 // 3. chosen options are never red (the last rule for a selector wins, as in the browser)
 const SEL = /\[aria-pressed="true"\]|\[aria-selected="true"\]|\[aria-checked="true"\]|:checked|\.(?:on|sel|selected|active|picked)\b(?![-\w])/;
-const RED = /var\(--(?:accent|d-red|red)\)|#BE383E|#C8102E|#E5484D/i, last = new Map();
+const RED = /var\(--(?:accent|d-red|red)\)|#BE383E|#FF4D5E|#C8102E|#E5484D/i, last = new Map();
 for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
   const bg = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(m[2]); if (!bg) continue;
   for (let sel of m[1].split(",")) { sel = sel.replace(/\s+/g, " ").trim(); if (SEL.test(sel) && !/steps-bar|rwbar|\.logo|tabbar|\.tl-|::/.test(sel)) last.set(sel, {bg: bg[1], line: lineOf(html.indexOf(m[1].trim()))}); }
