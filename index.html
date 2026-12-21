@@ -3443,6 +3443,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;z-index:28;pointer
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 60px)}
 body.has-ask::after{height:calc(196px + env(safe-area-inset-bottom,0px))}
 body.kb-open::after,body.asking::after,html.sheet-open body::after{display:none}
+body:has(#tabbar[hidden])::after{display:none}   /* no tab bar (sign-up, onboarding, log in): no fade, so it never dims their own bottom buttons */
 html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--lg-bg-strong)!important;-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;box-shadow:0 .5px 0 var(--lg-border)}
 .view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:0 .5px 0 var(--lg-border)}
 .sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
@@ -11521,7 +11522,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "300";
+const APP_VERSION = "301";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
