@@ -8382,7 +8382,7 @@ function readStep(){
     if (fit && HP.keepMiOf(p) && !runs.length) return uX("Tick at least one run day to keep your miles, or turn off Keep my running mileage.");
     if (!fit && p.days.length < 3) return "Tick at least 3 run days.";
   } else if (st.step === 3){
-    p.days = Array.from(document.querySelectorAll('input[name="days"]:checked')).map(e => +e.value);
+    if (document.querySelector('input[name="days"]')) p.days = Array.from(document.querySelectorAll('input[name="days"]:checked')).map(e => +e.value);   // Dec 21: only on the screen that shows the days (a saved profile once had no run days)
     const ld = document.getElementById("s-long"); p.longDay = ld ? +ld.value : p.longDay;
     if (p.days.length < 3 || p.days.length > 6) return "Pick between 3 and 6 days.";
     if (!p.days.includes(p.longDay)) p.longDay = p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : p.days[p.days.length - 1];
