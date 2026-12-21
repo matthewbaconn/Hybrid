@@ -7,6 +7,8 @@ those members to connect Strava again; their workouts are then read again from S
 statement for statement. What members typed (strava_own) is theirs and stays.
 
   python3 tools/backup_strip.py in.sql out.sql      prints counts only, never a row
+
+Undo: remove the "strip" step from d1-backup.yml and the nightly dump is whole again; older dumps are never rewritten.
 """
 import re, sqlite3, sys
 
