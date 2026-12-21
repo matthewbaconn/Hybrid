@@ -62,10 +62,10 @@ try {
 
   // an existing member, made the normal way
   const emailA = "member" + stamp + "@mileset-test.dev";
-  const s = await call("POST", "/api/signup", null, {email: emailA, password: "google-test-pass-1", name: "Mia", agree: true, src: "test-src"});
+  const s = await call("POST", "/api/signup", null, {email: emailA, password: "Google-test-pass-1!", name: "Mia", agree: true, src: "test-src"});
   ok(s.status === 200 && !!s.j.token, "email sign-up still works (shared after-sign-up step)");
   ok(sql("SELECT src FROM users WHERE email = '" + emailA + "'")[0].src === "test-src", "email sign-up still keeps its source tag");
-  ok((await call("POST", "/api/login", null, {email: emailA, password: "google-test-pass-1"})).status === 200, "email login still works");
+  ok((await call("POST", "/api/login", null, {email: emailA, password: "Google-test-pass-1!"})).status === 200, "email login still works");
 
   // bad tokens: none signs anyone in
   const bad = [

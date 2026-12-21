@@ -67,7 +67,7 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const t0 = Date.now(), names = ["Yes", "No", "Err", "Obj", "Odd", "Deny", "Far"], tokOf = {};
   for (const n of names){
-    const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "gwc-" + n.toLowerCase() + "-" + t0 + "@example.com", password: "garmin-cron-test-123", name: n, agree: true})});
+    const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "gwc-" + n.toLowerCase() + "-" + t0 + "@example.com", password: "Garmin-cron-test-123!", name: n, agree: true})});
     const j = await r.json(); tokOf[n] = j.token;
     ok(!!j.token, "signed up a throwaway local member " + n);
   }

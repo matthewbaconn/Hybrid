@@ -22,7 +22,7 @@ const call = async (method, path, o = {}) => {
   return {s: r.status, j: j || {}};
 };
 const today = new Date().toISOString().slice(0, 10);
-const email = "integrations-" + Date.now() + "@example.com", pass = "nightly-int-" + Math.random().toString(36).slice(2, 10);
+const email = "integrations-" + Date.now() + "@example.com", pass = "Nightly-int-" + Math.random().toString(36).slice(2, 10) + "!";
 let token = null;
 try {
   const su = await call("POST", "/api/signup", {body: {email, password: pass, name: "Nightly", agree: true}});

@@ -53,15 +53,15 @@ async function appSignup(ctx, query){
   if (!(await p.$('.welcome')) && await p.$('[data-act="d1pick"]')){ await p.click('[data-act="prev"]'); await p.waitForTimeout(200); }
   if (await p.$('.welcome [data-act="authlogin"]')){ await p.click('.welcome [data-act="authlogin"]'); await p.waitForTimeout(150); }   // Dec 8: a no-plan sign-up starts from Log in
   await p.click('[data-act="authsignup"]'); await p.fill("#a-name", "Src Test"); await p.fill("#a-email", "src" + Date.now() + "@t.test");
-  await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform button[type="submit"]');
+  await p.fill("#a-pass", "Testpass123-1!"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform button[type="submit"]');
   for (let i = 0; i < 30 && !body; i++) await p.waitForTimeout(100);
   await p.close(); return {stored: st, body};
 }
 
 try {
   if (useApi){
-    const own = await signup({email: "owner-" + Date.now() + "@sp.test", password: "srcpersist123", name: "Owner", agree: true});
-    const inv = await signup({email: "inviter-" + Date.now() + "@sp.test", password: "srcpersist123", name: "Inviter", agree: true});
+    const own = await signup({email: "owner-" + Date.now() + "@sp.test", password: "Srcpersist123-1!", name: "Owner", agree: true});
+    const inv = await signup({email: "inviter-" + Date.now() + "@sp.test", password: "Srcpersist123-1!", name: "Inviter", agree: true});
     sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${own.user.id}', 'owner', '2026-11-27');`);
     inviter = inv.user.id.slice(0, 8);
   }
@@ -133,7 +133,7 @@ try {
 
   // ---------- part 2: API -> users.src -> first workout -> funnel_daily.by_source ----------
   if (useApi){
-    const mk = async (body, tag) => { const j = await signup({...body, email: tag + "-" + Date.now() + "@sp.test", password: "srcpersist123", name: tag, agree: true}); return j.user && j.user.id; };
+    const mk = async (body, tag) => { const j = await signup({...body, email: tag + "-" + Date.now() + "@sp.test", password: "Srcpersist123-1!", name: tag, agree: true}); return j.user && j.user.id; };
     const ids = {invite: await mk(viaSite.body || {ref: inviter}, "Invited"), bio: await mk(bio.body || {src: "ig_bio"}, "Bio"), direct: await mk(direct.body || {}, "Direct")};
     const row = id => sql(`SELECT src, ref FROM users WHERE id = '${id}'`)[0] || {};
     t(row(ids.invite).src === "invite" && row(ids.invite).ref && row(ids.invite).ref.slice(0, 8) === inviter, "API: invite sign-up stored src=invite and the inviter (" + JSON.stringify(row(ids.invite)) + ")");
