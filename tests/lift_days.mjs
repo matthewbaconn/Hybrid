@@ -23,7 +23,7 @@ const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {rec
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "Lift-days-test-123!", name: "Lift Test", agree: true, adult: true})).json()).token;
+  const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "lift-days-test-123", name: "Lift Test", agree: true, adult: true})).json()).token;
   const owner = await signup(OWNER), member = await signup("member-" + Date.now() + "@example.com");
   ok(!!owner && !!member, "signed up a throwaway owner and a throwaway member");
   const meO = await (await call(owner, "GET", "/api/me")).json(), meM = await (await call(member, "GET", "/api/me")).json();
