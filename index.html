@@ -3829,10 +3829,10 @@ html[data-theme="light"]{--wk-away:#9A9AA0;--wk-miss:#A9A9AE}
 .swb{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:44px;margin:0;padding:0 14px;border:0;border-radius:6px;background:var(--d-surf);color:var(--ink);font:600 0.90625rem/1.2 var(--f-body);text-align:left}
 .swb .ic{width:18px;height:18px;flex:none;color:var(--act,#EC8589)}.swb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.swb svg:last-child{flex:none;opacity:.5}
 .swb:active{transform:scale(.99)}
-.sws .swt{display:grid;gap:10px;padding:14px;border-radius:10px;background:var(--d-surf2)}
+.sws .swt .linkbtn{justify-self:start;padding:0;text-align:left}.sws .swl{border-radius:16px;background:var(--d-surf2);overflow:hidden}.sws .swt{display:grid;gap:10px;padding:16px}.sws .swt+.swt{border-top:.5px solid var(--line)}
 .sws .swt .sub{margin:0}.sws .swh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}.sws .swh b{font-size:0.9375rem;min-width:0}
 .sws .swsoon,.sws .swon{flex:none;font:600 0.75rem/1 var(--f-body);padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--d-t2)}
-html[data-theme="light"] .swb{background:#fff}html[data-theme="light"] .sws .swt{background:#EEEEF1}html[data-theme="light"] .sws .swsoon,html[data-theme="light"] .sws .swon{background:rgba(0,0,0,.07);color:#5A5A60}
+html[data-theme="light"] .swb{background:#fff}html[data-theme="light"] .sws .swl{background:#EEEEF1}html[data-theme="light"] .sws .swsoon,html[data-theme="light"] .sws .swon{background:rgba(0,0,0,.07);color:#5A5A60}
 @media (prefers-reduced-motion:reduce){.swb{transition:none}.swb:active{transform:none}}
 /* day menu (press and hold a day) and the time-off sheet */
 .dhs .dhs-acts{display:grid;gap:8px}
@@ -4737,7 +4737,7 @@ function loadAccount(j){
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
   restoreUnsavedDraft();
 }
-function signedOut(keepDraft){ twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(keepDraft){ try { awOff(); } catch(e){} twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -7938,6 +7938,7 @@ const watchRec = () => mode === "account" && (garmin.connected || strava.connect
 const garminPush = () => mode === "account" && garmin.connected && garmin.workouts != null && garmin.workouts >= 0;
 function startHtml(s, key){
   const tm = s.venue === "treadmill", phone = '<button class="btn block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Use my phone instead</button>';
+  if (awLive()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Apple Watch</b><span>Open the Workout app on your watch and pick ' + escU(s.title.split(" ·")[0]) + '. It guides each step' + (hkState.connected ? ' and checks off here after' : '') + '.</span></div></div>' + phone;
   if (garminPush()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Garmin</b><span>Open Workouts on your watch and pick ' + escU(s.title.split(" ·")[0]) + (tm ? ' (labeled Treadmill)' : '') + '. It guides each step and checks off here after you sync.</span></div></div>' + phone;
   // Dec 9: Garmin linked but the workout isn't on it yet: one tap sends it from here (before, only Settings, Devices and apps could)
   const gsend = mode !== "account" || !garmin.connected ? '' : !planLimits.watch_workouts ? milesetLock("watch_workouts", "Send workouts to watch", "Push structured pace & HR workouts directly to Garmin.") : garmin.workouts === -1 ? '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + ' Allow workouts on my Garmin</button>' : '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (gwBusy ? ' Sending…' : ' Send to my Garmin') + '</button>';
@@ -8676,10 +8677,46 @@ function calTotalsOpen(){
   const sh = calSheet("calw", '<h2 id="cs-h">Weekly totals</h2><div class="cw-l">' + rows + '</div><button class="btn block" type="button" data-act="close">Close</button>');
   const el = sh.querySelector(".cw-r.now"); if (el) sh.scrollTop += el.getBoundingClientRect().top - sh.getBoundingClientRect().top - (sh.clientHeight - el.offsetHeight) / 2;
 }
-/* Send to watch (Dec 10): one button on the Plan tab, one sheet. Garmin is the only watch Mileset can push planned workouts to today
-   (gwsync, same call as Settings > Devices and apps); Apple Health / Apple Watch is shown as coming soon and never calls the API. */
+/* Send to watch (Dec 10): one button on the Plan tab, one sheet. Garmin goes through the server (gwsync, same call as Settings >
+   Devices and apps). Apple Watch (Dec 21, Build 11) goes from the iPhone app itself: MilesetWatchPlugin.swift hands plan.js
+   appleWeek() to Apple's Workout app. It's a switch, kept per member on this phone; once on, any change to the week (moved, skipped,
+   done, new paces, miles or km) goes over on its own a moment later, and signing out takes the workouts off. */
+let awS = {state: "", n: null, busy: false}, awSent = "", awT = 0;
+const awPlug = () => { const w = capPlugin("MilesetWatch"); return w && typeof w.sync === "function" ? w : null; };
+const awKey = () => "hy-aw-" + ((me && me.id) || "");
+const awOn = () => { try { return mode === "account" && !!awPlug() && localStorage.getItem(awKey()) === "1"; } catch(e){ return false; } };
+const awLive = () => awOn() && awS.state === "on" && awS.n > 0;
+function awTick(){ if (awOn() && plan && planLimits.watch_workouts){ clearTimeout(awT); awT = setTimeout(() => { awSync().catch(() => {}); }, 1500); } }
+async function awSync(){
+  const w = awPlug(); if (!w || !awOn() || !plan) return;
+  const items = HP.appleWeek(plan, planActs(), TODAY, units(), (d, i) => !!done[d + "-" + i]), sig = TODAY + JSON.stringify(items); if (sig === awSent) return;
+  awSent = sig;
+  try { const who = awKey(), r = await w.sync({items}); if (who !== awKey() || !awOn()) return;
+    const was = awLive() + "|" + awS.n; awS.state = r.state; awS.n = r.total == null ? null : r.total; if (r.state !== "on") awSent = "";
+    if (was !== awLive() + "|" + awS.n) safeRender(); swRender(); }
+  catch(e){ awSent = ""; throw e; }
+}
+async function awSwitch(on){
+  const w = awPlug(); if (!w || awS.busy) return;
+  if (!on){ awOff(); try { localStorage.removeItem(awKey()); } catch(e){} render(); swRender(); toast("Taken off your Apple Watch."); return; }
+  if (!planLimits.watch_workouts){ upgradeFeature("watch_workouts"); return; }
+  awS.busy = true; swRender();
+  try { awS.state = (await w.request()).state;
+    if (awS.state === "on"){ localStorage.setItem(awKey(), "1"); awSent = ""; await awSync(); toast(awS.n ? awS.n + " workout" + (awS.n === 1 ? "" : "s") + " sent to your Apple Watch." : "Apple Watch is on."); } }
+  catch(e){ toast("Couldn't reach your Apple Watch. Try again."); }
+  awS.busy = false; render(); swRender();
+}
+function awOff(){ const w = awPlug(); clearTimeout(awT); awSent = ""; awS.n = null; if (w && awOn()) Promise.resolve(w.clear()).catch(() => {}); }
+function awRow(){
+  const w = awPlug(), on = awOn() && awS.state !== "denied" && awS.state !== "restricted", sw = mode === "account" && w && !["old", "none"].includes(awS.state);
+  const t = !w ? 'Sending workouts to Apple Watch is on the way.' : mode !== "account" ? 'Sign in to send your plan to it.' : awS.state === "old" ? 'Needs iOS 17 or later on this iPhone.' : awS.state === "none" ? "This iPhone can't send workouts to an Apple Watch."
+    : awS.state === "denied" || awS.state === "restricted" ? 'Workouts are turned off for Mileset. Allow them in your iPhone Settings, then turn this on.'
+    : awS.busy ? 'Sending…' : on ? (awS.n ? awS.n + ' workout' + (awS.n === 1 ? ' is' : 's are') + ' in the Workout app on your watch.' : 'Nothing planned to send in the next 7 days.') + ' Updates each time you open Mileset.' : 'Your next 7 days show up in the Workout app, step by step.';
+  return '<div class="swt"><div class="swh"><b>Apple Watch</b>' + (!w ? '<span class="swsoon">Coming soon</span>' : sw ? '<label class="np-sw"><input type="checkbox" role="switch" data-aw="1"' + (on ? ' checked' : '') + (awS.busy ? ' disabled' : '') + ' aria-label="Send workouts to Apple Watch"><i></i></label>' : '') + '</div><p class="sub">' + t + '</p>' +
+    (on && !hkState.connected ? '<button class="linkbtn" type="button" data-act="hkconnect">Link Apple Health to check them off</button>' : '') + '</div>';
+}
 function sendWatchBtn(){
-  const n = mode === "account" && garmin.connected ? garmin.workouts : null, on = n != null && n > 0;
+  const n = awLive() ? awS.n : mode === "account" && garmin.connected ? garmin.workouts : null, on = n != null && n > 0;
   return '<div class="swwrap"><button class="swb" type="button" data-act="swopen">' + ic("watch") + '<span>' + (on ? 'On your watch · ' + n + ' workout' + (n === 1 ? '' : 's') : 'Send to watch') + '</span>' + D_CHEV + '</button></div>';
 }
 function openSendWatch(){
@@ -8688,20 +8725,20 @@ function openSendWatch(){
   b.innerHTML = '<div class="sheet sws" role="dialog" aria-modal="true" aria-labelledby="sw-h"></div>';
   document.body.appendChild(b); swRender();
   const f = b.querySelector(".btn"); if (f) f.focus({preventScroll: true});
+  const w = awPlug(); if (w) w.status().then(r => { awS.state = r.state; swRender(); }).catch(() => {});
 }
 function swRender(){
   const el = $(".sheet.sws"); if (!el) return;
-  const acct = mode === "account", n = garmin.workouts, ok = n != null && n >= 0;
+  const acct = mode === "account", n = garmin.workouts, ok = n != null && n >= 0, ap = !!awPlug();
   let g;
   if (!acct) g = '<p class="sub">Sign in and connect a watch to send your plan to it.</p>';
-  else if (!garmin.connected) g = '<p class="sub">Link your Garmin and your next 7 days of workouts can go to its calendar.</p><button class="btn primary block" type="button" data-act="swconnect">Connect Garmin</button>';
+  else if (!garmin.connected) g = '<p class="sub">Link your Garmin and your next 7 days of workouts can go to its calendar.</p><button class="btn' + (ap ? '' : ' primary') + ' block" type="button" data-act="swconnect">Connect Garmin</button>';
   else if (n === -1) g = '<p class="sub">Garmin needs your OK first: reconnect it and allow <b>Workout import</b>.</p><button class="btn primary block" type="button" data-act="gmconnect">Reconnect Garmin</button>';
-  else g = '<p class="sub">' + (ok && n ? n + ' upcoming workout' + (n === 1 ? ' is' : 's are') + ' on your Garmin calendar. ' : '') + 'Your next 7 days go over with warm-up, reps and pace targets. Sync your watch to load them.</p>' +
+  else g = '<p class="sub">' + (ok && n ? n + ' upcoming workout' + (n === 1 ? ' is' : 's are') + ' on your Garmin calendar. ' : '') + 'Your next 7 days go over step by step, runs, strength, rides and swims. Sync your watch to load them.</p>' +
     '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : ok && n ? 'Send my plan again' : 'Send my plan to Garmin') + '</button>';
-  el.innerHTML = '<h2 id="sw-h">Send to watch</h2>' +
-    '<div class="swt"><div class="swh"><b>Garmin</b>' + (acct && garmin.connected && ok ? '<span class="swon">Connected</span>' : '') + '</div>' + g + '</div>' +
-    '<div class="swt"><div class="swh"><b>Apple Health</b><span class="swsoon">Coming soon</span></div><p class="sub">Sending workouts to Apple Watch is on the way.</p></div>' +
-    '<button class="btn block" type="button" data-act="close">Close</button>';
+  g = '<div class="swt"><div class="swh"><b>Garmin</b>' + (acct && garmin.connected && ok ? '<span class="swon">Connected</span>' : '') + '</div>' + g + '</div>';
+  el.innerHTML = '<h2 id="sw-h">Send to watch</h2><div class="swl">' + (ap ? awRow() + g : g + awRow()) + '</div>' +
+    '<button class="btn block" type="button" data-act="close">Done</button>';
 }
 /* ---------- Plan v6 (Dec 21, Build 11): a colour-coded week with the mileage ramp ----------
    Top to bottom: the week line and the large title, the 7-day strip (swipe for other weeks), the "This week" card (miles done, the
@@ -11940,7 +11977,7 @@ function render(){
   if (tabWasHidden || selected?.dataset.tab !== activeTab || !bar.classList.contains("lens-on")) tabLens(tabWasHidden);
   qa(".amap[data-map]", app).forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && $(".amap[data-map]", app)) mountMaps();
-  countUp(); fitEffort(); fitHs();
+  countUp(); fitEffort(); fitHs(); awTick();
   if (fsh) foodSheetRender();   
   if (pds) pdsRender();   // the Plan day sheet follows the plan (done, moved, skipped)   // the Food tab's add sheet follows the food state (photo read, barcode result, food added)
   qa(".afilt", app).forEach(r => { const f = () => { r.classList.toggle("more", r.scrollWidth > r.clientWidth + 1); r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2); }; f(); r.onscroll = f; });
@@ -12888,7 +12925,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "329";
+const APP_VERSION = "330";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13308,8 +13345,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.4";
+const NEW_ID = "2026-12-22.5";
 const NEWS = [
+  ["watch", "Every workout on your watch", "Garmin now gets your strength, rides, swims and HYROX step by step, not just runs. In the iPhone app, Plan > Send to watch has a new switch that puts your next 7 days in the Workout app on your Apple Watch.", "plan", null, "2026-12-22.5"],
   ["dumbbell", "Strength that builds", "Lifts now get heavier block by block: more reps to start, then more sets, then your heaviest weeks before race day. Pick where you lift and how long a session is in Edit goals.", "plan", null, "2026-12-22.4"],
   ["fork", "Food targets that follow your training", "Big ride, swim, HYROX and brick days now raise your calories and carbs, not just runs. The three days before a long race ask for more carbs, and the workout card and Race fueling give the same in-race number.", "food", null, "2026-12-22.4"],
   ["bell", "Cleaner notifications", "Notifications are now two short lines, and tapping one opens what it's about: a workout opens its recap.", null, null, "2026-12-22.4"],
@@ -13337,7 +13375,7 @@ const NEWS = [
   ["watch", "Link a watch from Today", "No watch linked yet? A card on Today opens Devices and apps: link Garmin, Strava, Oura or WHOOP and workouts check off on their own.", "set-watch", null, "2026-12-15.2"],
   ["heart", "Pace vs heart rate", "Open Progress and find Pace vs heart rate: it compares your easy runs with a heart rate over 12 weeks, so you can see the same effort getting faster.", "progress", null, "2026-12-15"],
   ["check", "Check off a workout in one tap", "Tap the big Done on Today. On a lift day, Did it as planned saves the suggested weights and reps, and Change lets you fix any. Workouts from your watch check off on their own; for a lift, Today asks once so the weights get saved too. Want a nudge? Turn on reminders: at most 2 a day, never overnight.", null, null, "2026-12-11.2"],
-  ["watch", "Send your plan to your watch", "On Plan, tap Send to watch under the week's totals. Garmin gets your next 7 days with warm-up, reps and pace targets. Apple Watch is coming soon.", "plan", null, "2026-12-11"],
+  ["watch", "Send your plan to your watch", "On Plan, tap Send to watch under the week's totals. Garmin gets your next 7 days with warm-up, reps and pace targets.", "plan", null, "2026-12-11"],
   ["cal", "Your plan as a month calendar", "On Plan, tap the calendar button next to the week arrows. Each day shows its workouts, like Easy 3 or Lift. Swipe between months, tap the month name to jump to any month, and tap a day to open its workouts.", "cal", null, "2026-12-11"],
   ["flag", "Races, busy days and weekly totals", "In the calendar, tap the three dots. Add a race and it shows as a gold diamond with an easy day before it. Mark days you can't train and those workouts move to open days that week. Weekly totals shows miles and sessions done against planned.", "cal", null, "2026-12-11"],
   ["cal", "Your week in color", "The 7-day row on Plan shows a colored block under each date for every session: solid when done, outlined when planned, struck through when missed. Tap What the colors mean under the row for the key.", "plan", null, "2026-12-11"],
@@ -15935,6 +15973,7 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.ai){ setAi(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }
   if (ev.target.dataset && ev.target.dataset.hknutr){ hkToggleNutrition(ev.target.checked); return; }
+  if (ev.target.dataset && ev.target.dataset.aw){ awSwitch(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.np){ const k = ev.target.dataset.np, on = ev.target.checked; if (nprime) nprime[k] = on; const row = ev.target.closest(".np-row"), tm = row && row.querySelector(".np-tm"); if (tm) tm.hidden = !on; return; }
   if (ev.target.dataset && ev.target.dataset.npt){ if (nprime && /^\d\d:\d\d$/.test(ev.target.value)) nprime[ev.target.dataset.npt] = ev.target.value; return; }
   if (ev.target.dataset && ev.target.dataset.iospush && ev.target.checked && !iosPushOn()){ const el = ev.target; el.checked = false;   // Apple not asked yet: the notifications sheet first

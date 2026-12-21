@@ -25,5 +25,5 @@ jobs:
           npm run ios:sync > /dev/null
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > log.txt 2>&1; R=$?
           grep -E "MilesetWatch.*(warning|error)|error:|BUILD" log.txt | sort -u | head -30
-          B=$(find dd/Build/Products -name "App.app" | head -1); for f in "$B"/App "$B"/*.dylib; do otool -l "$f" 2>/dev/null | grep -B2 -A2 WorkoutKit; done
+          B=$(find dd/Build/Products -name "App.app" | head -1); for f in "$B"/App "$B"/*.dylib; do otool -l "$f" 2>/dev/null | grep -B2 -A2 WorkoutKit || true; done
           exit $R
