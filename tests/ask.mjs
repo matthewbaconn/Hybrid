@@ -147,7 +147,7 @@ try {
 
   // 5. adding workouts (strength today + 3 mile easy run Saturday), saving on profile, and move/swap still work
   await sleep(62000);   // 10 AI calls/min per account: reset the minute window before the add checks
-  const sat = addDays(today, (5 - dow + 7) % 7);
+  const sat = addDays(today, (5 - dow + 7) % 7 || 7);   // the next Saturday after today (on a Saturday both adds landed on today and the check failed)
   reply = {answer: "Tap below to add those to your plan.", actions: [
     {type: "add", date: today, kind: "lift", title: "Strength · full body", min: 45, html: "<script>"},
     {type: "add", date: sat, kind: "easy", title: "Easy run · 3 mi", mi: 3}
