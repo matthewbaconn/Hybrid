@@ -1126,8 +1126,8 @@ html[data-theme="light"] .welcome .btn.primary:disabled,html[data-theme="light"]
 .ww .ww-lt{display:none} html[data-theme="light"] .ww .ww-lt{display:block} html[data-theme="light"] .ww .ww-dk{display:none}
 #authform > .ww{margin:6px 0 0;gap:8px;font-size:0.75rem;width:100%;min-width:0} #authform > .ww .ww-row{gap:8px 14px;width:100%} #authform > .ww .ww-row>*{opacity:1}
 #authform > .ww img{height:10px} #authform > .ww .ww-g{height:30px;margin:-10px} #authform > .ww b{font-size:0.75rem}
-.oldicon{margin:0 0 4px;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:0.875rem;line-height:1.45;color:var(--muted)}
-.oldicon b{color:var(--ink)} .oldicon a{display:inline-block;margin-top:8px;font-weight:600;color:var(--accent-2,#E0565C)}
+.oldicon{margin:4px 0 0;text-align:center;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
+.oldicon a{color:var(--ink);font-weight:500;text-decoration:none}
 .ww img.ww-ahb,.welcome .ww img.ww-ahb,#authform > .ww img.ww-ahb{display:block;height:30px;width:auto;margin:8px;flex:none;opacity:1;filter:none;mix-blend-mode:normal}   /* Apple badge: 30px minimum, 8px (a quarter) clear space, Apple's artwork untouched */ .ww .ww-ot{display:none} html[data-theme="light"] .ww .ww-ot{display:inline} html[data-theme="light"] .ww img.ww-o{display:none}   /* Oura ships only a white wordmark: light mode names it in text */
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:0.9375rem;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-o{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:1.0625rem}}
@@ -1348,19 +1348,23 @@ span.obg-skip{display:block}
 .obg-h{display:grid;gap:8px}
 .obg-h h2{margin:0;font:700 1.875rem/1.12 var(--f-display);letter-spacing:-.03em;color:var(--ink);max-width:15ch}
 .obg-h p{margin:0;font-size:0.9375rem;line-height:1.45;color:var(--muted)}
-.ob-list{display:grid;border-radius:14px;background:var(--surface);border:1px solid rgba(255,255,255,.06);overflow:hidden}
+.ob-list{display:grid;border-radius:16px;background:var(--surface);border:1px solid rgba(255,255,255,.06);overflow:hidden}
 .ob-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 16px;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font-family:var(--f-body);transition:background-color .15s ease}
 .ob-row + .ob-row,.ob-list > * + *{border-top:1px solid rgba(255,255,255,.06)}
 .ob-row:active{background:var(--sunk)}
 .ob-row-t{flex:1;min-width:0}
 .ob-row-t b{display:block;font:500 1rem/1.25 var(--f-body);color:var(--ink)}
 .ob-row-t span{display:block;margin-top:1px;font-size:0.8125rem;line-height:1.3;color:var(--muted)}
-.ob-gic{width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;background:rgba(142,142,147,.32);color:#fff}
+.ob-gic{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;background:rgba(142,142,147,.32);color:#fff}
 .ob-gic .ic{width:16px;height:16px}
 .ob-chk{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid rgba(142,142,147,.45);display:grid;place-items:center;box-sizing:border-box;color:transparent;transition:border-color .18s var(--ease),background-color .18s var(--ease),color .18s var(--ease)}
 .ob-chk svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.6);transition:opacity .16s ease,transform .2s cubic-bezier(.2,.9,.25,1.25)}
-.ob-row[aria-pressed="true"] .ob-chk{border-color:#E8545A;background:rgba(190,56,62,.28);color:#fff}
+.ob-row[aria-pressed="true"] .ob-chk{border-color:#BE383E;background:#BE383E;color:#fff}
 .ob-row[aria-pressed="true"] .ob-chk svg{opacity:1;transform:none}
+/* Dec 21 polish (version A): the separator starts after the icon, as in an iPhone inset list */
+.ob-list .ob-row:has(.ob-gic) + .ob-row{border-top:0;position:relative}
+.ob-list .ob-row:has(.ob-gic) + .ob-row::before{content:"";position:absolute;top:0;left:58px;right:0;height:1px;background:rgba(255,255,255,.07);pointer-events:none}
+html[data-theme="light"] .ob-list .ob-row:has(.ob-gic) + .ob-row::before{background:rgba(10,12,18,.08)}
 .ob-other input{width:100%}
 .ob-note{margin:-8px 2px 0;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
 .obg-foot{display:grid;gap:4px;margin-top:auto;padding-top:8px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:6}
@@ -1379,20 +1383,30 @@ span.obg-skip{display:block}
 .wel-a .wel-mark{width:28px;height:28px;border-radius:7px;box-shadow:none}
 .wel-a .wel-word{font:800 0.9375rem/1 var(--f-display);letter-spacing:.12em;color:var(--ink)}
 .wel-a .betabtn{margin-top:14px;align-self:stretch}
-.wel-art{position:relative;flex:1;display:grid;place-items:center;width:100%;min-height:0;margin:clamp(6px,2.5vh,28px) 0}
-.wel-art svg{position:relative;width:min(58vw,25vh,240px);height:auto;overflow:visible}
-.wel-art-glow{position:absolute;width:min(58vw,25vh,240px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(190,56,62,.42),rgba(190,56,62,.1) 62%,transparent);animation:wa-breathe 6s ease-in-out 2.4s infinite;will-change:opacity}
-.wa-track{fill:none;stroke:rgba(190,56,62,.16);stroke-width:5}
-.wa-ring{fill:none;stroke:#BE383E;stroke-width:5;stroke-linecap:round;stroke-dasharray:653.5;stroke-dashoffset:150;animation:wa-ring 2.2s cubic-bezier(.32,.72,0,1) .2s both}
-.wa-track.in{stroke:rgba(245,246,250,.07);stroke-width:4}
-.wa-ring.in{stroke:rgba(232,84,90,.75);stroke-width:4;stroke-dasharray:502.7;stroke-dashoffset:200;animation:wa-ring-in 2.4s cubic-bezier(.32,.72,0,1) .5s both}
-@keyframes wa-ring-in{from{stroke-dashoffset:502.7}}
-.wel-art .wa-icon{position:absolute;width:min(17vw,8vh,64px);height:auto;border-radius:22%;box-shadow:0 10px 30px rgba(190,56,62,.45);animation:wi-in .8s cubic-bezier(.22,1,.36,1) .3s both}
-@keyframes wa-ring{from{stroke-dashoffset:653.5}}
-@keyframes wa-breathe{0%,100%{opacity:1}50%{opacity:.55}}
-@media (prefers-reduced-motion:reduce){.wa-ring,.wa-icon,.wel-art-glow{animation:none}}
-html[data-theme="light"] .wa-track.in{stroke:rgba(10,12,18,.08)}
-html[data-theme="light"] .wel-art-glow{opacity:.6}
+/* Dec 21 polish (version A): the route line and three sample cards; sized by the screen height so the welcome never scrolls */
+.wel-art{position:relative;flex:1 1 0;display:grid;place-items:center;width:100%;min-height:150px;margin:clamp(4px,1.5vh,20px) 0}
+.wa-box{position:relative;height:100%;max-height:400px;max-width:100%;aspect-ratio:300/280;container-type:size}
+.wrap:has(> .welcome.wel-a){padding-bottom:calc(4px + env(safe-area-inset-bottom,0px));gap:0;min-height:0}
+.wa-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wa-cont{fill:none;stroke:rgba(245,246,250,.07);stroke-width:1}
+.wa-route{fill:none;stroke:url(#wa-grad);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0;animation:wa-draw .7s cubic-bezier(.45,0,.2,1) .1s both}
+.wa-halo{fill:rgba(190,56,62,.32);animation:wa-pop .25s ease-out .75s both}
+.wa-dot{fill:#fff;animation:wa-pop .25s ease-out .75s both}
+.wa-chip{position:absolute;display:grid;gap:2px;padding:2.6cqw 4cqw;border-radius:12px;background:rgba(44,44,50,.82);box-shadow:0 0 0 1px rgba(255,255,255,.06);text-align:left;white-space:nowrap;animation:wa-chip .3s cubic-bezier(.22,1,.36,1) both}
+.wa-chip small{font:600 clamp(0.5625rem,3.2cqw,0.75rem)/1.1 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:rgba(235,235,245,.6)}
+.wa-chip b{font:700 clamp(0.875rem,5.6cqw,1.25rem)/1.15 var(--f-body);letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
+.wa-chip.c1{left:34%;top:0;animation-delay:.55s}
+.wa-chip.c2{left:5%;top:47%;animation-delay:.7s}
+.wa-chip.c3{right:2%;top:61%;animation-delay:.85s}
+@container (max-width:260px){.wa-chip.c2,.wa-chip.c3{display:none}.wa-chip.c1{left:22%}}
+@keyframes wa-draw{from{stroke-dashoffset:1}}
+@keyframes wa-pop{from{opacity:0;transform:scale(.4)}}
+.wa-halo,.wa-dot{transform-box:fill-box;transform-origin:center}
+@keyframes wa-chip{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.wa-route,.wa-halo,.wa-dot,.wa-chip{animation:none}}
+html[data-theme="light"] .wa-cont{stroke:rgba(10,12,18,.08)}
+html[data-theme="light"] .wa-chip{background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(10,12,18,.08),0 6px 18px rgba(10,12,18,.08)}
+html[data-theme="light"] .wa-chip small{color:rgba(60,60,67,.6)}
 .wel-a .wel-hero{display:flex;flex-direction:column;align-items:center;margin:0}
 .wel-a h1{margin:0;font:700 clamp(1.875rem,9vw,2.375rem)/1.08 var(--f-display);letter-spacing:-.035em;text-align:center}
 .wel-a h1 .nw{white-space:nowrap}
@@ -1400,7 +1414,7 @@ html[data-theme="light"] .wel-art-glow{opacity:.6}
 .wel-a .wo-nav{align-self:stretch;margin-top:clamp(14px,3.5vh,32px);gap:4px}
 .wel-a .wo-nav .btn.go{min-height:52px;border-radius:999px;font-size:1.0625rem;font-weight:600;margin:0}
 .welcome.wel-a .linkbtn.wel-login{align-self:center;min-height:44px;color:var(--ink)!important;font-weight:600;font-size:0.9375rem}
-@media (max-height:620px){.wel-art svg,.wel-art-glow{width:min(50vw,21vh,240px)}.wel-a .wel-top{margin-top:6px}.wel-a h1{font-size:1.75rem}.wel-a .lead{font-size:0.875rem}}
+@media (max-height:620px){.wel-a .wel-top{margin-top:6px}.wel-a h1{font-size:1.75rem}.wel-a .lead{font-size:0.875rem}}
 /* A03 weight */
 .ob-unit-seg{display:inline-grid;grid-template-columns:repeat(2,64px);gap:2px;padding:3px;border-radius:10px;background:var(--surface);border:1px solid rgba(255,255,255,.06);justify-self:start;align-self:flex-start}
 .ob-unit-seg button{min-height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 0.8125rem/1 var(--f-body);cursor:pointer;transition:background-color .18s ease,color .18s ease}
@@ -1445,6 +1459,24 @@ input.ob-pill::placeholder{color:var(--muted)}
 .ob-days button{min-height:44px;border-radius:50%;aspect-ratio:1;border:1.5px solid rgba(142,142,147,.4);background:transparent;color:var(--ink);font:600 0.9375rem/1 var(--f-body);cursor:pointer;padding:0}
 .ob-days button[aria-pressed="true"]{background:#F5F6FA;border-color:#F5F6FA;color:#0A0B0F}
 .ob-arow-e .ob-note{margin:0}
+.ob-arow-h em.on{color:#E8545A}
+/* Dec 21 polish (version A): the height / birthday sheet, iOS style (grabber, Cancel / title / Done, dimmed page behind) */
+.ob-psheet-back{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.48);animation:ob-fade .25s ease both}
+@keyframes ob-fade{from{opacity:0}}
+.ob-psheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:520px;box-sizing:border-box;display:grid;gap:12px;padding:8px 20px calc(20px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;background:var(--lg-bg-strong,#1C1C1E);animation:ob-sheet .38s cubic-bezier(.32,.72,0,1) both;transition:transform .2s ease;touch-action:none}
+.ob-psheet .ob-grab{margin-bottom:0}
+.ob-psheet-hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px}
+.ob-psheet-hd b{font:600 1.0625rem/1.2 var(--f-body);color:var(--ink);text-align:center}
+.ob-psheet-x,.ob-psheet-ok{min-height:44px;min-width:44px;border:0;background:none;cursor:pointer;font:400 1.0625rem/1 var(--f-body);padding:0}
+.ob-psheet-x{justify-self:start;color:var(--muted)}
+.ob-psheet-ok{justify-self:end;color:#E8545A;font-weight:600}
+.ob-psheet-body{display:grid;gap:10px;touch-action:auto}
+.ob-psheet-body input[type="date"],.ob-psheet-body select{width:100%;box-sizing:border-box;min-height:52px;border-radius:12px;border:0;background:var(--sunk);color:var(--ink);font:500 1.0625rem/1 var(--f-body);padding:0 14px;text-align:center}
+.ob-psheet-body input[type="date"]:focus,.ob-psheet-body select:focus{outline:2px solid #E8545A;outline-offset:-2px;box-shadow:none}
+.ob-psheet .err:empty{display:none}
+.ob-psheet-note{margin:0;text-align:center;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
+html[data-theme="light"] .ob-psheet{background:#F2F2F7;box-shadow:0 -8px 28px rgba(10,12,18,.12)}
+@media (prefers-reduced-motion:reduce){.ob-psheet,.ob-psheet-back{animation:none}}
 /* A07 wearables */
 .ob-wrow{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px 8px 12px}
 .ob-wrow .atile{width:36px;height:36px;border-radius:9px;flex:none;display:grid;place-items:center;overflow:hidden}
@@ -1496,7 +1528,7 @@ input.ob-pill::placeholder{color:var(--muted)}
 .ob-rhead span{font:600 0.8125rem/1 var(--f-body);color:#E8545A}
 .ob-rhead h2{margin:0;font:700 2rem/1.1 var(--f-display);letter-spacing:-.03em;max-width:14ch}
 .ob-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
-.ob-stats > div{padding:12px;border-radius:14px;background:var(--surface);border:1px solid rgba(255,255,255,.06)}
+.ob-stats > div{padding:12px;border-radius:16px;background:var(--surface);border:1px solid rgba(255,255,255,.06)}
 .ob-stats b{display:block;font:700 1.5rem/1 var(--f-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ob-stats span{display:block;margin-top:6px;font-size:0.75rem;line-height:1.25;color:var(--muted)}
 .ob-week-l{display:block;margin:0 0 8px;font:600 0.6875rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -1519,23 +1551,73 @@ input.ob-pill::placeholder{color:var(--muted)}
 .ob-dimmed{pointer-events:none;filter:brightness(.42) saturate(.8);transition:filter .3s ease}
 .ob-dimmed .obg-foot{visibility:hidden}
 .ob-sheet-back{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.28)}
-.ob-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:520px;display:grid;gap:10px;padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;border-bottom:0;background:var(--lg-bg-strong);animation:ob-sheet .42s cubic-bezier(.32,.72,0,1) both}
+.ob-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:520px;display:grid;gap:10px;padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;border-bottom:0;background:var(--lg-bg-strong);animation:ob-sheet .42s cubic-bezier(.32,.72,0,1) both}
 @keyframes ob-sheet{from{transform:translateY(100%)}}
 .ob-grab{justify-self:center;width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin-bottom:6px}
 .ob-sheet h2{margin:0;font:700 1.5rem/1.15 var(--f-display);letter-spacing:-.02em}
-.ob-sheet > p#a-saveplan{margin:0;font-size:0.9375rem;line-height:1.45;color:var(--muted)}
-.ob-sheet > p#a-saveplan b{color:#E8545A;font-weight:600}
-.ob-sheet .gsi{display:grid;gap:10px;margin:8px 0 0}
-.ob-sheet .applebtn,.ob-sheet .googlebtn,.ob-sheet .emailbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;width:100%;border-radius:999px;font:600 1rem/1 var(--f-body);cursor:pointer}
-.ob-sheet .applebtn{background:#fff;color:#07080B;border:0}
-.ob-sheet .googlebtn{background:#fff;color:#07080B;border:0}
-.ob-sheet .emailbtn{background:rgba(142,142,147,.24);color:var(--ink);border:1px solid rgba(255,255,255,.08)}
+.ob-psum{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(142,142,147,.14)}
+.ob-psum .ob-gic{width:40px;height:40px;border-radius:12px}
+.ob-psum .ob-gic .ic{width:20px;height:20px}
+.ob-psum > div{min-width:0;display:grid;gap:2px}
+.ob-psum b{font:600 1rem/1.25 var(--f-body);color:var(--ink)}
+.ob-psum span{font-size:0.875rem;line-height:1.3;color:var(--muted)}
+.ob-fbar{display:grid;gap:6px;margin-top:2px}
+.ob-fbar[hidden]{display:none}
+.ob-fbar-l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:0.8125rem;line-height:1.3;color:var(--muted)}
+.ob-fbar-l b{color:#E8545A;font-weight:600;white-space:nowrap}
+.ob-fbar-t{height:6px;border-radius:999px;background:rgba(142,142,147,.24);overflow:hidden}
+.ob-fbar-t i{display:block;height:100%;border-radius:999px;background:#E5484D}
+#authform.ob-sheet .gsi{display:grid;gap:10px;margin:8px 0 0}
+#authform.ob-sheet .applebtn,#authform.ob-sheet .googlebtn,#authform.ob-sheet .emailbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;width:100%;border-radius:12px;font:600 1rem/1 var(--f-body);cursor:pointer}
+#authform.ob-sheet .applebtn{background:#fff;color:#07080B;border:0}
+#authform.ob-sheet .googlebtn{background:#0A0B0F;color:#fff;border:1px solid rgba(255,255,255,.28)}
+.ob-sheet .emailbtn{background:transparent;color:var(--ink);border:0;min-height:44px}
 .ob-sheet .emailbtn .ic{width:18px;height:18px}
 .ob-sheet #gbtn{display:flex;justify-content:center;min-height:44px}
 .ob-sheet .err:empty{display:none}
 .ob-terms{margin:2px 0 0;text-align:center;font-size:0.75rem;line-height:1.45;color:var(--muted)}
 .ob-terms .linkbtn{font-size:inherit;color:var(--ink)}
 .ob-sheet-alt{justify-self:center;min-height:44px;border:0;background:none;color:var(--muted);font:500 0.875rem/1 var(--f-body);cursor:pointer}
+/* Log in (Dec 21 polish, version A): iPhone grouped fields, a switch, the button low in the thumb zone */
+#authform.lgA{display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.wrap:has(> #authform.lgA){padding-bottom:calc(4px + env(safe-area-inset-bottom,0px));gap:0;min-height:0}
+#authform.lgA .gsi{margin-inline:16px}
+#authform.lgA .gsi-or span{padding:0 2px}
+.lgA-h{display:grid;gap:6px}
+.lgA-h .sec-t{margin:0;font:700 2rem/1.1 var(--f-display);letter-spacing:-.03em;text-align:left}
+.lgA-h p{margin:0;font-size:0.9375rem;line-height:1.4;color:var(--muted)}
+#authform.lgA .applebtn,#authform.lgA .googlebtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;width:100%;border-radius:12px;font:600 1rem/1 var(--f-body);cursor:pointer}
+#authform.lgA .applebtn{background:#fff;color:#07080B;border:0}
+#authform.lgA .googlebtn{background:#0A0B0F;color:#fff;border:1px solid rgba(255,255,255,.28)}
+html[data-theme="light"] #authform.lgA .applebtn{background:#07080B;color:#fff}
+html[data-theme="light"] #authform.lgA .googlebtn{background:#fff;color:#07080B;border-color:rgba(10,12,18,.16)}
+.lgA-card{display:grid;border-radius:16px;background:var(--surface);border:1px solid rgba(255,255,255,.06);overflow:hidden}
+html[data-theme="light"] .lgA-card{border-color:rgba(10,12,18,.08)}
+.lgA-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;font:400 1rem/1.2 var(--f-body);color:var(--ink);cursor:text}
+.lgA-card > .lgA-row + .lgA-row{position:relative}
+.lgA-card > .lgA-row + .lgA-row::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:rgba(255,255,255,.08);pointer-events:none}
+html[data-theme="light"] .lgA-card > .lgA-row + .lgA-row::before{background:rgba(10,12,18,.08)}
+.lgA-row > span:first-child{flex:none;width:88px}
+.lgA-row input[type="email"],.lgA-row input[type="password"],.lgA-row input[type="text"]{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--ink);font:400 1rem/1.2 var(--f-body);padding:0;outline:none;box-shadow:none;border-radius:0}
+.lgA-row input::placeholder{color:rgba(142,142,147,.7)}
+.lgA-row .pwrap{flex:1;min-width:0;display:flex;align-items:center}
+.lgA-row .pwrap input{padding-right:60px}
+.lgA-row .pwshow{right:-8px}
+.lgA-card:focus-within{box-shadow:0 0 0 2px rgba(232,84,90,.55)}
+#authform .lgA-sw{cursor:pointer;justify-content:space-between;padding-inline:16px !important}   /* beats the .view > * padding-inline:0 !important reset */
+.lgA-sw > span:first-child{width:auto;flex:1}
+.lgA-sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.lgA-sw i{position:relative;flex:none;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.32);transition:background-color .2s ease}
+.lgA-sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.32,.72,0,1)}
+.lgA-sw input:checked + i{background:#BE383E}   /* Mileset red, not iOS green (Matthew's "no green" rule) */
+.lgA-sw input:checked + i::after{transform:translateX(20px)}
+.lgA-sw input:focus-visible + i{outline:2px solid #E8545A;outline-offset:2px}
+.lgA-forgot{align-self:flex-start;min-height:44px;margin:-6px 0 0;padding:0 16px;border:0;background:none;color:#E8545A;font:500 0.9375rem/1 var(--f-body);cursor:pointer}
+#authform.lgA .err:empty{display:none}
+.lgA-foot{display:grid;gap:6px;margin-top:auto;padding-top:8px}
+.lgA-foot .btn.primary{background:#BE383E;min-height:52px;border-radius:999px;border:0;font-size:1.0625rem;font-weight:600;margin:0}
+.lgA-new{justify-self:center;min-height:44px;border:0;background:none;color:var(--ink);font:600 0.9375rem/1 var(--f-body);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.lgA-sw i,.lgA-sw i::after{transition:none}}
 /* sign-up form header: the real app icon */
 .ob-logo{width:28px;height:28px;border-radius:7px;display:block;flex:none}
 .ob-brand{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:4px 0 0}
@@ -1545,8 +1627,8 @@ input.ob-pill::placeholder{color:var(--muted)}
 html[data-theme="light"] .ob-list,html[data-theme="light"] .ob-stats > div,html[data-theme="light"] .ob-week li{border-color:rgba(10,12,18,.08)}
 html[data-theme="light"] .ob-row + .ob-row,html[data-theme="light"] .ob-list > * + *{border-color:rgba(10,12,18,.08)}
 html[data-theme="light"] .ob-sheet,html[data-theme="light"] .ob-lock-msg{background:rgba(255,255,255,.82);border-color:rgba(10,12,18,.1);box-shadow:0 8px 28px rgba(10,12,18,.12),inset 0 1px 0 rgba(255,255,255,.9)}
-html[data-theme="light"] .ob-sheet .applebtn{background:#07080B;color:#fff}
-html[data-theme="light"] .ob-sheet .googlebtn{background:#fff;color:#07080B;border:1px solid rgba(10,12,18,.16)}
+html[data-theme="light"] #authform.ob-sheet .applebtn{background:#07080B;color:#fff}
+html[data-theme="light"] #authform.ob-sheet .googlebtn{background:#fff;color:#07080B;border:1px solid rgba(10,12,18,.16)}
 html[data-theme="light"] .ob-glow{opacity:.55}
 @media (prefers-reduced-motion:reduce){.ob-ring .ring-spin,.obg-segs i.now::after,.ob-sheet,.ob-arow-e{animation:none}.ob-ring .ring-fg{transition:none}.obg-bar i,.ob-chk,.ob-chk svg{transition:none}}
 .tfa-codes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
@@ -3330,6 +3412,12 @@ const setupDraft = {
   get(uid){ try { const d = JSON.parse(localStorage.getItem("hp-setup") || "null"); return d && d.uid === uid && d.p && Date.now() - (d.ts || 0) < 30 * 864e5 ? d : null; } catch(e){ return null; } },
   set(uid, st){ try { localStorage.setItem("hp-setup", JSON.stringify({uid, step: st.step, askWeight: st.askWeight, rs: st.rs, p: st.p, ts: Date.now()})); } catch(e){} },
   clear(){ try { localStorage.removeItem("hp-setup"); } catch(e){} } };
+// Dec 21 (onboarding polish A): the signed-out guided answers, kept on this phone for a day so a refresh or a closed app
+// comes back to the same screen with the same answers. Never sent anywhere; cleared on the start page and once a plan is saved.
+const obDraft = {
+  get(){ try { const d = JSON.parse(localStorage.getItem("hp-obdraft") || "null"); return d && d.g && d.g.scr && Date.now() - (d.ts || 0) < 864e5 ? d : null; } catch(e){ return null; } },
+  set(st){ try { const g = Object.assign({}, st.g, {open: null, sheetPrev: null, err: "", phase: null, pct: 0}); localStorage.setItem("hp-obdraft", JSON.stringify({g, d1: st.d1 || null, picks: st.picks || [], p: st.p || null, ts: Date.now()})); } catch(e){} },
+  clear(){ try { localStorage.removeItem("hp-obdraft"); } catch(e){} } };
 // the app's home: app.hybrdrunning.com, then app.milesetapp.com once the server says so (Nov 21, /api/home). Older addresses
 // forward a browser tab there and carry the login along (#move=<token>) and the #part it was opened with (&then=...).
 // An icon on the Home Screen stays where it is: its login, workout reminders and the icon itself belong to that address.
@@ -3588,7 +3676,7 @@ async function applyPending(){
       try { const apns = localStorage.getItem("hy-apns"); if (apns && /^[0-9a-fA-F]{64,200}$/.test(apns)) api("POST", "/api/push/ios", {token: apns, env: "prod"}).then(j => { if (j && j.ios_push) pushInfo = {...pushInfo, ios_push: true}; }).catch(() => {}); } catch(e){}
     }
     if (meta.healthAsk === "allowed" && hkState && hkState.connected) hkSyncNow(true);
-    plan = buildPlan(prof); setup = null; setupDraft.clear(); tab = "today";
+    plan = buildPlan(prof); setup = null; setupDraft.clear(); obDraft.clear(); tab = "today";
     // Dec 19 (Option A): after the account, the rest of OB_ORDER (watches, the two primers, the ring, "Your plan is ready"), then Today
     const og = meta.g || (pendingSetupKeep && pendingSetupKeep.g), od = meta.d1 || (pendingSetupKeep && pendingSetupKeep.d1); pendingSetupKeep = null;
     if (og && od && obPostOpen(og, od, prof)) return true;
@@ -3618,7 +3706,7 @@ async function daysAskSave(){
   a.busy = true; a.err = ""; render();
   try { await api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}); } catch(e){ a.busy = false; a.err = e.message; render(); return; }
   pendingProf = null; pendingSetup = null; daysAsk = null; try { localStorage.removeItem("hp-pending"); } catch(e){}
-  plan = buildPlan(prof); setup = null; setupDraft.clear(); tab = "today"; render(); window.scrollTo(0, 0); firstRemind(); toast("Your plan is saved. Day 1 is on Today.");
+  plan = buildPlan(prof); setup = null; setupDraft.clear(); obDraft.clear(); tab = "today"; render(); window.scrollTo(0, 0); firstRemind(); toast("Your plan is saved. Day 1 is on Today.");
 }
 if (resetCode && API){ token = null; loading = false; authv = {view: "reset", code: resetCode}; }
 addEventListener("hashchange", () => { if (/^#reset=[a-f0-9]{64}$/.test(location.hash)) location.reload(); });
@@ -8404,9 +8492,10 @@ const GUIDED_WEARABLES = [
   ["coros", "COROS", "Workouts, through Strava"],
   ["strava", "Strava", "Workouts"]
 ];
-// the goal rows' icon and tile colour (A02). Red for running and weight loss as in the mockup; the app's own blue for water and
-// wheels; neutral for the rest (the mockup's green and teal tiles break Matthew's "no green" rule)
-const OB_GOAL_IC = {run: ["run", "#BE383E"], strength: ["dumbbell", ""], hyrox: ["timer", ""], bike: ["bike", "color-mix(in srgb,var(--swim) 55%,#0A0B0F)"], swim: ["wave", "color-mix(in srgb,var(--swim) 85%,#0A0B0F)"], tri: ["flag", "color-mix(in srgb,var(--swim) 70%,#0A0B0F)"], lose: ["scale", "#BE383E"], other: ["spark", ""]};
+// the goal rows' icon and tile colour (A02). Dec 21 polish (version A): every goal its own colour, like an iPhone Settings list,
+// taken from colours the app already uses (Look v2 brand red and sky, the workout-type colours --cat-*); still no green or teal
+// (Matthew's "no green" rule), so cycling is sky blue instead of the mockup's green
+const OB_GOAL_IC = {run: ["run", "#E5484D"], strength: ["dumbbell", "#FA921F"], hyrox: ["timer", "#EDD338"], bike: ["bike", "#47B8FF"], swim: ["wave", "color-mix(in srgb,var(--swim) 85%,#0A0B0F)"], tri: ["flag", "#8D6CEF"], lose: ["scale", "color-mix(in srgb,#8D6CEF 50%,#E5484D)"], other: ["spark", "#8E8E93"]};
 const OB_LIFTS = [[0, "None"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]];
 let gBuildTimer = null;
 function guidedNew(st){
@@ -8544,7 +8633,18 @@ const obHt = h => !h ? "" : uM() ? Math.round(h * 2.54) + " cm" : Math.floor(Mat
 const OB_BIRTH_MAX = () => addDays(TODAY, -Math.ceil(18 * 365.25));
 function obAge(bday){ if (!/^\d{4}-\d\d-\d\d$/.test(bday || "")) return null; let a = +TODAY.slice(0, 4) - +bday.slice(0, 4); if (TODAY.slice(5) < bday.slice(5)) a--; return a; }
 /* A05 "A bit about you": one row each (iOS inset list), tap to open it in place. Every row is optional except the days. */
+/* Dec 21 polish (version A): height and birthday open a bottom sheet with Cancel and Done, as on an iPhone. Inside it is the phone's
+   own picker (a native date input and selects, so iOS shows Apple's wheel); Cancel puts back what was there, Done keeps it. */
+const OB_SHEET_ROWS = {height: ["Height", "Used for your daily calories. Only you see it."], bday: ["Birthday", "Used for your heart rate zones. Only you see it."]};
+function obPickSheet(key, editor, err){
+  const [t, note] = OB_SHEET_ROWS[key];
+  return '<div class="ob-psheet-back" data-act="gsheetx" aria-hidden="true"></div>' +
+    '<div class="ob-psheet" role="dialog" aria-modal="true" aria-labelledby="obp-h"><span class="ob-grab" aria-hidden="true"></span>' +
+    '<div class="ob-psheet-hd"><button type="button" class="ob-psheet-x" data-act="gsheetx">Cancel</button><b id="obp-h">' + t + '</b><button type="button" class="ob-psheet-ok" data-act="gsheetok">Done</button></div>' +
+    '<div class="ob-psheet-body">' + editor + '</div>' + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '') + '<p class="ob-psheet-note">' + note + '</p></div>';
+}
 function obAboutRow(c, key, label, value, editor){
+  if (OB_SHEET_ROWS[key]) return '<div class="ob-arow"><button type="button" class="ob-arow-h" data-act="gsheet" data-v="' + key + '" aria-haspopup="dialog"><span>' + label + '</span><em' + (value ? (c.g.open === key ? ' class="on"' : '') : ' class="unset"') + '>' + (value || 'Add') + '</em>' + OB_RCHEV + '</button></div>';
   const open = c.g.open === key;
   return '<div class="ob-arow' + (open ? ' open' : '') + '"><button type="button" class="ob-arow-h" data-act="gopen" data-v="' + key + '" aria-expanded="' + open + '"><span>' + label + '</span><em' + (value ? '' : ' class="unset"') + '>' + (value || 'Add') + '</em>' + OB_RCHEV + '</button>' +
     (open ? '<div class="ob-arow-e">' + editor + '</div>' : '') + '</div>';
@@ -8556,7 +8656,7 @@ function renderObScreen(c){
   if (scr === "ready") return renderObReady(c);
   if (scr === "applehealth") return renderObHealth(c);
   if (scr === "notifications") return renderObNotif(c);
-  let body = "", foot = "", skip = false;
+  let body = "", foot = "", skip = false, sheet = "";
   if (scr === "train"){
     body = obHead("What are you working toward?", "Pick all that apply.") +
       '<div class="ob-list" role="group" aria-labelledby="obg-h">' +
@@ -8597,10 +8697,12 @@ function renderObScreen(c){
     const htEd = M ? '<div class="ob-sel"><select id="g-cm" aria-label="Height in centimeters">' + Array.from({length: 81}, (_, i) => 140 + i).map(v => '<option value="' + v + '"' + (v === cm ? ' selected' : '') + '>' + v + ' cm</option>').join("") + '</select></div>'
       : '<div class="ob-sel two"><select id="g-ft" aria-label="Feet">' + [4, 5, 6, 7].map(v => '<option value="' + v + '"' + (v === ft ? ' selected' : '') + '>' + v + ' ft</option>').join("") + '</select><select id="g-in" aria-label="Inches">' + Array.from({length: 12}, (_, i) => i).map(v => '<option value="' + v + '"' + (v === inch ? ' selected' : '') + '>' + v + ' in</option>').join("") + '</select></div>';
     const sexL = {m: "Male", f: "Female", x: "Prefer not to say"}[d.sex] || "";
+    const bdEd = '<input id="g-bday" type="date" max="' + OB_BIRTH_MAX() + '" min="1920-01-01" value="' + esc(d.bday || "") + '" aria-label="Birthday">';
+    if (OB_SHEET_ROWS[g.open]) sheet = obPickSheet(g.open, g.open === "height" ? htEd : bdEd, g.err);
     body = obHead("A bit about you", "Sets your heart rate zones and daily calories.") +
       '<div class="ob-list ob-about">' +
       obAboutRow(c, "height", "Height", ht, htEd) +
-      obAboutRow(c, "bday", "Birthday", d.bday ? fmtD(d.bday) + ', ' + d.bday.slice(0, 4) : "", '<input id="g-bday" type="date" max="' + OB_BIRTH_MAX() + '" min="1920-01-01" value="' + esc(d.bday || "") + '" aria-label="Birthday">') +
+      obAboutRow(c, "bday", "Birthday", d.bday ? fmtD(d.bday) + ', ' + d.bday.slice(0, 4) : "", bdEd) +
       obAboutRow(c, "sex", "Sex", sexL, obSeg("sex", [["m", "Male"], ["f", "Female"], ["x", "Prefer not to say"]], d.sex || "")) +
       obAboutRow(c, "days", "Training days", ds.length ? ds.map(i => DAYS[i]).join(", ") : "", '<div class="ob-days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => '<button type="button" data-act="gpick" data-k="days" data-v="' + i + '" aria-pressed="' + ds.includes(i) + '" aria-label="' + DAYF[i] + '">' + x.slice(0, 1) + '</button>').join("") + '</div><p class="ob-note">Pick 3 to 6.</p>') +
       obAboutRow(c, "lifts", "Lifting days", d.lifts ? d.lifts + ' a week' : 'None', obSeg("lifts", OB_LIFTS, d.lifts)) +
@@ -8616,8 +8718,8 @@ function renderObScreen(c){
       (g.wearables.some(x => x !== "apple") ? '<p class="ob-note">We\'ll link the ones you added right after your plan is ready.</p>' : '');
     skip = true; foot = obFoot("Continue");
   }
-  return '<section class="setup view obg obg-' + scr + '">' + obTop(c, skip) + body +
-    '<p class="err" id="s-err" role="alert">' + esc(g.err || "") + '</p>' + foot + '</section>';
+  return '<section class="setup view obg obg-' + scr + (sheet ? ' ob-psheet-open' : '') + '">' + obTop(c, skip) + body +
+    '<p class="err" id="s-err" role="alert">' + esc(g.err || "") + '</p>' + foot + '</section>' + sheet;
 }
 // A08: Apple Health, before Apple's own sheet. Each row is something Mileset really does with it (MilesetHealthKitPlugin.swift)
 function renderObHealth(c){
@@ -8786,11 +8888,16 @@ function renderObSheet(a){
   let bg = ""; try { if (ps && ps.g && ps.d1){ const cx = {g: ps.g, d1: ps.d1}, steps = OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => obWants(cx, s));
     bg = renderObScreen({post: false, g: ps.g, d1: ps.d1, picks: ps.picks || ps.g.picks, steps, scr: steps[steps.length - 1]}).replace('<section class="setup view', '<section class="setup view ob-still'); } } catch(e){ bg = ""; }
   const showNativeG = isNativeIOS && !!GSI.iosCid, showWebG = !isNativeIOS && !!GSI.cid;
+  // Dec 21 polish (version A): the plan as one summary row, the live Founding 100 count as a bar, then Apple's order of buttons
+  const sd = (ps && ps.d1) || {}, picks = (ps && (ps.picks || (ps.g && ps.g.picks))) || [], gi = OB_GOAL_IC[picks[0]] || ["spark", "#8E8E93"];
+  const nd = (sd.days || []).length, sub = picks.slice(0, 2).map(v => (PICK_A.find(x => x[0] === v) || [, ""])[1]).filter(Boolean).concat(nd ? [nd + ' days a week' + (sd.lifts ? ', lift ' + sd.lifts : '')] : []).join(' · ');
   return '<div class="ob-dimmed" aria-hidden="true" inert>' + bg + '</div>' +
     '<div class="ob-sheet-back" aria-hidden="true"></div>' +
     '<form class="ob-sheet lg-glass" id="authform" novalidate role="dialog" aria-modal="true" aria-labelledby="obs-h"><span class="ob-grab" aria-hidden="true"></span>' +
-    '<h2 id="obs-h">Save your plan</h2><p id="a-saveplan">' + esc(obPlanLine(prof || {})) + ', ready to start this week.' + foundAuthPromo(true) + '</p>' +
-    '<div class="gsi">' + (isNativeIOS ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Continue with Apple</span></button>' : '') +
+    '<h2 id="obs-h">Save your plan</h2>' +
+    '<div class="ob-psum"><span class="ob-gic" style="background:' + gi[1] + '">' + ic(gi[0]) + '</span><div><b id="a-saveplan">' + esc(obPlanLine(prof || {})) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></div>' +
+    obFoundBar() +
+    '<div class="gsi">' + (capPlugin("MilesetAppleAuth") ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Sign up with Apple</span></button>' : '') +
     (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>Continue with Google</span></button>' : '') +
     (showWebG ? '<div id="gbtn" aria-label="Continue with Google"></div>' : '') +
     '<button class="emailbtn" type="button" data-act="authemail">' + ic("mail") + '<span>Continue with email</span></button></div>' +
@@ -8811,11 +8918,18 @@ function renderSetup(){
     const signedOut = mode !== "account";
     return '<section class="setup view welcome wel-a' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '><div class="ob-glow wel-glow" aria-hidden="true"></div>' +
       // the website keeps its Get app pill and, on an iPhone, the beta button (both hidden in the iPhone app itself)
-      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><span class="wel-word">MILESET</span></div>' +
+      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><img class="wel-mark" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><span class="wel-word">MILESET</span></div>' +
       (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</header>' + betaBtn() +
-      '<div class="wel-art" aria-hidden="true"><span class="wel-art-glow"></span><svg viewBox="0 0 240 240"><circle class="wa-track" cx="120" cy="120" r="104"/><circle class="wa-ring" cx="120" cy="120" r="104" transform="rotate(-90 120 120)"/>' +
-      '<circle class="wa-track in" cx="120" cy="120" r="80"/><circle class="wa-ring in" cx="120" cy="120" r="80" transform="rotate(-90 120 120)"/></svg>' +
-        '<img class="wel-mark wa-icon" src="brand/mileset-mark-192.png" alt="Mileset" width="64" height="64"></div>' +
+      /* Dec 21 polish (version A, Matthew picked it): a route line draws itself across faint contour lines, then three sample
+         cards ease in beside it (a day's fuel, a run, a lift). CSS only, done in under 1.2 s; a still frame with reduced motion. */
+      '<div class="wel-art" aria-hidden="true"><div class="wa-box"><svg class="wa-svg" viewBox="0 0 300 280" preserveAspectRatio="none"><defs><linearGradient id="wa-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#BE383E" stop-opacity="0"/><stop offset=".35" stop-color="#BE383E"/><stop offset="1" stop-color="#F08A8E"/></linearGradient><radialGradient id="wa-bg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#BE383E" stop-opacity=".28"/><stop offset="1" stop-color="#BE383E" stop-opacity="0"/></radialGradient></defs>' +
+        '<ellipse cx="150" cy="150" rx="150" ry="130" fill="url(#wa-bg)"/>' +
+        [40, 80, 120, 160, 200, 240].map(y => '<path class="wa-cont" d="M-10 ' + y + ' C 60 ' + (y - 14) + ', 120 ' + (y + 16) + ', 180 ' + (y - 4) + ' S 280 ' + (y - 18) + ', 320 ' + (y + 6) + '"/>').join("") +
+        '<path class="wa-route" pathLength="1" d="M18 268 C 40 236, 52 196, 92 176 C 130 158, 152 166, 166 128 C 180 84, 206 54, 262 38"/>' +
+        '<circle class="wa-halo" cx="262" cy="38" r="15"/><circle class="wa-dot" cx="262" cy="38" r="6.5"/></svg>' +
+        '<div class="wa-chip c1"><small>Fuel today</small><b>2,450 kcal</b></div>' +
+        '<div class="wa-chip c2"><small>Tempo run</small><b>' + (uM() ? '8.0 km' : '5.0 mi') + '</b></div>' +
+        '<div class="wa-chip c3"><small>Strength</small><b>Lower · 45m</b></div></div></div>' +
       '<div class="wel-hero"><h1 class="wi"' + d(140) + '>Start anywhere. <span class="nw">Train for anything.</span></h1>' +
       '<p class="lead wi"' + d(220) + '>Training and food in one plan that adapts every day to how you slept and recovered.</p></div>' +
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
@@ -9517,6 +9631,7 @@ function renderAuth(){
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button></form>';
   // Dec 7 (#391): name + autocomplete="username"/"current-password"/"new-password" let the phone's password manager save and fill it
   if (a.sheet && up && pendingProf) return renderObSheet(a);   // Option A (A06): the "Save your plan" sheet; its "By continuing" line is the agreement
+  if (!up) return renderLoginA(a);
   const seen = pendingSetup && (pendingSetup.d1 || pendingSetup.fr);   // they already saw the week on the screen before: fold it away
   const hasSoc = (isNativeIOS && (true)) || GSI.cid;
   const showNativeG = isNativeIOS && !!GSI.iosCid;
@@ -9527,8 +9642,8 @@ function renderAuth(){
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
     (up ? foundAuthPromo(false) : '') +
     // Dec 19 (sign-up order): one-tap Apple and Google first, then email, so the quickest way in is the first thing seen
-    ((isNativeIOS || showWebG) && !a.viaSheet ? '<div class="gsi gsi-first">' +
-      (isNativeIOS ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Continue with Apple</span></button>' : '') +
+    ((capPlugin("MilesetAppleAuth") || showNativeG || showWebG) && !a.viaSheet ? '<div class="gsi gsi-first">' +
+      (capPlugin("MilesetAppleAuth") ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Continue with Apple</span></button>' : '') +
       (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>Continue with Google</span></button>' : '') +
       (showWebG ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '<p class="gsi-or"><span>or use email</span></p></div>' : '') +
     '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
@@ -9545,6 +9660,26 @@ function renderAuth(){
     // Dec 7 (Matthew: "I want the 'already have an account' above the integrations"): the logos sit under the log-in link
     (up ? worksWith() : '') +
     (up ? '<p class="ob-foot">Your plan and food log follow you to any phone. Delete them any time in Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') + '</form>';
+}
+/* Log in, Dec 21 polish (version A, Matthew picked it): iPhone-style. Apple (iPhone app only) and Google first, then email and
+   password in one inset card, Remember me as an iOS switch, Forgot password? as a text link, Log in full width low on the screen,
+   and the old-icon notice as one quiet line. Same fields, ids and calls as before. */
+function renderLoginA(a){
+  const showNativeG = isNativeIOS && !!GSI.iosCid, showWebG = !isNativeIOS && !!GSI.cid, apple = !!capPlugin("MilesetAppleAuth");
+  return '<form class="setup view lgA" id="authform" novalidate>' + authTopHtml("authback") +
+    '<div class="lgA-h"><h2 class="sec-t">Log in</h2><p>Welcome back. Today\'s workout is waiting.</p></div>' +
+    (apple || showNativeG || showWebG ? '<div class="gsi gsi-first">' +
+      (apple ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Sign in with Apple</span></button>' : '') +
+      (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>Continue with Google</span></button>' : '') +
+      (showWebG ? '<div id="gbtn" aria-label="Continue with Google"></div>' : '') + '<p class="gsi-or"><span>or</span></p></div>' : '') +
+    '<div class="lgA-card">' +
+      '<label class="lgA-row" for="a-email"><span>Email</span><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="' + esc(a.email || lastEmail()) + '"></label>' +
+      '<label class="lgA-row" for="a-pass"><span>Password</span><span class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="current-password" enterkeyhint="done" minlength="1" maxlength="1024" placeholder="Required"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></span></label></div>' +
+    '<label class="lgA-card lgA-row lgA-sw" for="a-remember"><span>Remember me</span><input type="checkbox" switch role="switch" id="a-remember"' + (remembered() ? ' checked' : '') + '><i aria-hidden="true"></i></label>' +
+    '<button class="lgA-forgot" type="button" data-act="authforgot">Forgot password?</button>' +
+    '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
+    '<div class="lgA-foot"><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : 'Log in') + '</button>' +
+    '<button class="lgA-new" type="button" data-act="authsignup">New here? Create an account</button>' + oldIconNote() + '</div></form>';
 }
 async function submitAuth(){
   const a = authv, up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
@@ -9605,12 +9740,14 @@ async function submitAuth(){
    log-in and sign-up screens say so and point to the new address. */
 function oldIconNote(){
   if (isNativeIOS || !isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
-  return '<p class="oldicon"><b>This is the old Mileset icon.</b> Your phone would save your password under the old address. Open Mileset in Safari at app.milesetapp.com, log in there, then tap Share and Add to Home Screen for the new icon.<br><a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">Open app.milesetapp.com</a></p>';
+  // Dec 21 polish (version A): one quiet line under the form, not a card
+  return '<p class="oldicon">Old icon on your home screen? Open <a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">app.milesetapp.com</a></p>';
 }
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
 async function authFinish(j, up){
   const ga = authv && authv.getapp;
   if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
+  if (up && isNativeIOS) haptic("success");   // Dec 21 polish: a success tap when the account is made (iPhone app only)
   token = j.token; tokenStore.set(token); authv = null; loading = true; if (up) CR.clear(); render();
   if (up && ga){
     const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {});
@@ -10026,7 +10163,7 @@ function render(){
   if (daysAsk){ bar.hidden = true; askBarShow(false); app.innerHTML = renderDaysAsk(); return; }
   if (obPost && (mode !== "account" || !plan)) obPost = null;
   if (obPost){ bar.hidden = true; askBarShow(false); app.innerHTML = renderObPost(); return; }
-  if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); if (mode === "none") frSend(setup.fr ? (setup.step === -2 ? "fr_days" : setup.step === -3 ? "fr_week_seen" : "") : "");
+  if (setup){ bar.hidden = true; askBarShow(false); if (mode === "none"){ if (setup.step === -2 && setup.g && !setup.fr) obDraft.set(setup); else if (setup.step === -1) obDraft.clear(); } app.innerHTML = renderSetup(); if (mode === "none") frSend(setup.fr ? (setup.step === -2 ? "fr_days" : setup.step === -3 ? "fr_week_seen" : "") : "");
     gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : setup.step === -2 && !setup.fr ? "d1_ask" : setup.step === -4 && !setup.fr ? "d1_body" : setup.step === -3 && !setup.fr ? "d1_show" : ""); return; }
   if (!plan){ const cp = calcPick, go = startPlan && API && mode === "none"; calcPick = null; startPlan = false; setup = {step: go ? 0 : -1, p: Object.assign(blankProfile(), cp || {})};
     // Day 1 first for site visitors too (Dec 3, Matthew: "Add the Day 1 preview"): a plan button on milesetapp.com opens
@@ -10040,7 +10177,10 @@ function render(){
     /* Dec 15 (Matthew: "if you arent logged in, it should alwasy pull that page up"): a signed-out visitor always lands on the start
        page, whatever link brought them. A plan button on milesetapp.com only ticks its goal there (and its distance carries to the next
        screen, d1FromLink); nothing skips ahead. */
-    if (API && mode === "none"){ setup.step = -1; const pk = linkPicks(cp); if (pk.length){ setup.picks = pk; setup.intent = pk[0]; } if (dg) setup.link = {goal: dGoal, sport: dSport}; return render(); }
+    if (API && mode === "none"){ setup.step = -1; const pk = linkPicks(cp); if (pk.length){ setup.picks = pk; setup.intent = pk[0]; } if (dg) setup.link = {goal: dGoal, sport: dSport};
+      const od = !pk.length && !dg ? obDraft.get() : null;   // a refresh mid-way: back to the same screen and answers (a new plan link starts fresh)
+      if (od){ setup.step = -2; setup.g = od.g; setup.d1 = od.d1 || undefined; setup.picks = od.picks; if (od.p) setup.p = Object.assign(blankProfile(), od.p); if (!setup.d1) guidedSync(setup); }
+      return render(); }
     if (go && dg !== undefined){ setup.step = -2; setup.d1 = {goal: dGoal, sport: dSport, lifts: null, longDay: null, date: addDays(TODAY, 84)}; }
     // First run split (Dec 4): everyone who lands on the welcome page or the Day 1 screen is in it. Straight-to-question-1 visits
     // (a calculator result with a goal time, HYROX, triathlon) keep the questions and are not in the split.
@@ -12281,10 +12421,19 @@ function foundAuthPromo(inline){
   return inline ? '<span id="auth-founding">' + copy + '</span>' :
     '<p id="auth-founding" class="fline"' + (copy ? '' : ' hidden') + '>' + copy + '</p>';
 }
+/* the "Save your plan" sheet (Dec 21 polish): Founding 100 as a bar, filled by the members who already have a spot. The count is
+   the live /api/founding answer only; with no answer (or none left) the bar isn't shown. */
+function obFoundBarInner(){
+  if (!API || !(fspots > 0)) return '';
+  const taken = Math.max(0, Math.min(100, 100 - fspots));
+  return '<div class="ob-fbar-l"><span>Founding 100: free for life</span><b>' + fspots + ' spot' + (fspots === 1 ? '' : 's') + ' left</b></div><div class="ob-fbar-t" role="progressbar" aria-label="Founding 100 spots taken" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + taken + '"><i style="width:' + taken + '%"></i></div>';
+}
+function obFoundBar(){ foundBanner(); const h = obFoundBarInner(); return '<div class="ob-fbar" id="auth-founding"' + (h ? '' : ' hidden') + '>' + h + '</div>'; }
 function refreshFounding(){
   if (!authv){ render(); return; }
   const promo = document.getElementById("auth-founding");
   if (!promo) return;
+  if (promo.classList.contains("ob-fbar")){ const h = obFoundBarInner(); promo.innerHTML = h; promo.hidden = !h; return; }
   const copy = foundAuthCopy(promo.tagName === "SPAN");
   promo.innerHTML = copy;
   promo.hidden = !copy;
@@ -12598,7 +12747,7 @@ document.addEventListener("click", ev => {
   if (act === "gpick" && obCtx()){
     const c = obCtx(), g = c.g, d = c.d1, k = a.dataset.k, v = a.dataset.v;
     const oe = document.getElementById("g-other"); if (oe) g.other = d.other = otherVal("g-other") || "";
-    if (k === "pick"){ g.picks = g.picks.includes(v) ? g.picks.filter(x => x !== v) : g.picks.concat(v); if (setup && !c.post){ setup.d1Touched = false; guidedSync(setup); } }
+    if (k === "pick"){ g.picks = g.picks.includes(v) ? g.picks.filter(x => x !== v) : g.picks.concat(v); if (setup && !c.post){ setup.d1Touched = false; guidedSync(setup); } if (isNativeIOS) haptic("light"); }
     else if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } }
     else if (k === "goal"){ d.goal = v; if (!["5k", "10k", "half", "marathon"].includes(v)) d.goalSec = null; }
     else if (k === "lifts"){ d.lifts = +v; d.liftChosen = true; }
@@ -12612,6 +12761,20 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "gopen" && obCtx()){ const c = obCtx(), y = window.scrollY; c.g.open = c.g.open === a.dataset.v ? null : a.dataset.v; c.g.err = ""; render(); window.scrollTo(0, y); return; }
+  // the height / birthday sheet (A05): open keeps a copy so Cancel can put it back; Done saves what the picker shows
+  if (act === "gsheet" && obCtx()){ const c = obCtx(), d = c.d1, y = window.scrollY; c.g.open = a.dataset.v; c.g.sheetPrev = {heightIn: d.heightIn == null ? null : d.heightIn, bday: d.bday || null, age: d.age == null ? null : d.age}; c.g.err = ""; render(); window.scrollTo(0, y);
+    const f = document.querySelector(".ob-psheet-body input, .ob-psheet-body select"); if (f) f.focus({preventScroll: true}); return; }
+  if ((act === "gsheetok" || act === "gsheetx") && obCtx()){
+    const c = obCtx(), d = c.d1, g = c.g, y = window.scrollY, key = g.open, num = id => +((document.getElementById(id) || {}).value || 0);
+    if (act === "gsheetok"){
+      if (g.open === "height") d.heightIn = document.getElementById("g-cm") ? Math.round(num("g-cm") / 2.54 * 10) / 10 : num("g-ft") * 12 + num("g-in");
+      if (g.open === "bday"){ const v = (document.getElementById("g-bday") || {}).value || "";
+        if (v && !(/^\d{4}-\d\d-\d\d$/.test(v) && v <= OB_BIRTH_MAX())){ g.err = "Mileset is for people 18 and older. Check your birthday."; render(); return; }
+        if (v){ d.bday = v; d.age = obAge(v); } }
+      if (isNativeIOS) haptic("light");
+    } else if (g.sheetPrev){ d.heightIn = g.sheetPrev.heightIn; d.bday = g.sheetPrev.bday; d.age = g.sheetPrev.age; }
+    g.open = null; g.sheetPrev = null; if (act === "gsheetx") g.err = ""; render(); window.scrollTo(0, y);
+    const r = document.querySelector('[data-act="gsheet"][data-v="' + key + '"]'); if (r) r.focus({preventScroll: true}); return; }
   if (act === "gunit" && obCtx()){
     const c = obCtx(); gWheelSync("wh-cur"); gWheelSync("wh-goal");
     c.g.weightUnit = a.dataset.v === "metric" ? "metric" : "imperial";
@@ -13527,6 +13690,14 @@ app.addEventListener("scroll", ev => {
   const t = ev.target;
   if (t && t.classList && t.classList.contains("ob-wh")) gWheelSync(t.id);
 }, true);
+/* the height / birthday sheet: swipe it down (from the grabber or its title bar) or press Escape to close it, like Cancel */
+(() => { let sy = null, sh = null;
+  const cancel = () => { const x = document.querySelector(".ob-psheet-x"); if (x) x.click(); };
+  app.addEventListener("touchstart", ev => { const h = ev.target.closest && ev.target.closest(".ob-grab, .ob-psheet-hd"); sh = h && h.closest(".ob-psheet"); sy = sh ? ev.touches[0].clientY : null; }, {passive: true});
+  app.addEventListener("touchmove", ev => { if (sy == null || !sh) return; const dy = Math.max(0, ev.touches[0].clientY - sy); sh.style.transform = dy ? "translateY(" + dy + "px)" : ""; }, {passive: true});
+  app.addEventListener("touchend", ev => { if (sy == null || !sh) return; const dy = ev.changedTouches[0].clientY - sy, s = sh; sy = null; sh = null; if (dy > 80) cancel(); else s.style.transform = ""; }, {passive: true});
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".ob-psheet")) cancel(); });
+})();
 document.addEventListener("change", ev => {
   if ((ev.target.id === "g-ft" || ev.target.id === "g-in" || ev.target.id === "g-cm") && obCtx()){
     const c = obCtx(), num = id => +((document.getElementById(id) || {}).value || 0);
