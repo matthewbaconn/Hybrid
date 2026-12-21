@@ -196,6 +196,7 @@ try {
   assert.equal((await call(envOn, "POST", "/api/device/oura/sync", freeU.tok)).s, 402, "paused extra device blocked on sync");
   // Dec 21: Strava is free for everyone (its API Policy 5.8): connecting works beside a full device spot, it never takes that
   // spot, is never paused, and its workouts aren't cut to 30 days
+  // Strava 5.8: connecting it is free on every plan, so none of these calls may ever answer 402 (Pro needed)
   const st = await call(envOn, "POST", "/api/strava/start", freeU.tok);
   assert.equal(st.s, 200, "a Free member with a device linked can still connect Strava"); assert.ok(/oauth/.test(st.j.url || ""), "…and gets Strava's sign-in");
   await db.prepare("INSERT INTO strava_links (user_id, athlete_id, athlete_name, access_token, refresh_token, expires_at, last_sync) VALUES (?, '77', 'Free', 't', 'r', ?, '2020-01-01T00:00:00Z')").bind(freeU.uid, futureExp).run();
