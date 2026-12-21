@@ -102,7 +102,8 @@ a member-facing PR without a NEWS/NEW_ID update gets one added (or is sent back)
 1. Real athletes use Mileset. Never change, reset or delete members' data; only fix code.
    Schema changes go through new migrations that keep existing rows intact.
 2. Matthew's own "Strong at 180" plan and his separate `garmin-sync` repo are off limits.
-3. Strava data never goes into AI prompts and is shown only to the athlete it belongs to.
+3. Strava data never goes into AI prompts, is shown only to the athlete it belongs to, is in no count or statistic, and is
+   kept 7 days at most (Dec 21: `api/strava_cache.mjs`; read again when the member opens the app; no cron may poll Strava).
    When Garmin and Strava both have a workout, the GARMIN copy is the one kept (Nov 17), so the coach can read it.
    Never copy a field or a review from a Strava row onto a Garmin row; only what the member typed (name, effort) moves.
    AI is the member's choice (Nov 17, Garmin's developer terms): `settings.ai`, read through `aiState()` in api/worker.js.

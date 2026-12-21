@@ -74,7 +74,7 @@ Checked Strava's own pages on Dec 1, 2026 (API Agreement and API Policy, both ef
   Strava data"; it "may not be used to enable, any commercial or third-party access".
 - §5.4: no processing of Strava Data "for the purposes of analytics", even aggregated or anonymized, and no combining
   it with other customer data. So Strava workouts never go to PostHog or HQ funnels.
-- §2.3: a user's Strava Data may be shown only to that user. §6.2: cache at most 7 days.
+- §2.3: a user's Strava Data may be shown only to that user. §6.2: cache at most 7 days. Built Dec 21, 2026 (`api/strava_cache.mjs`, `tests/strava_cache.mjs`).
 - The brand guidelines (revised Sep 29, 2025) have no AI rule.
 
 What this means: no worker, routine or Claude session reads Strava data (members' or Matthew's) for business work,
