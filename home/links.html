@@ -103,6 +103,8 @@ footer a{color:var(--muted)}
   }
 } catch(e){} })();</script>
 <script src="/jan.js"></script><!-- Jan 1 start link until Jan 1 (Dec 9) -->
+<script>/* From Jan 1, 2027 /launch.js updates the Founding 100 wording; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>
 
