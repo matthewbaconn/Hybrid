@@ -86,10 +86,17 @@ try {
   ok(jS.answer === "See them on the Training paces screen, or change your race in Coaching and training. Your set-up is fine.", "screen ids in the answer become the names members see: " + jS.answer);
 
   // 2b. week changes (Dec 14, 2026): the coach may offer a "plan" change; days come back as 0-6, junk is dropped
-  reply = {answer: "Lift Monday, Wednesday and Friday.", actions: [{type: "plan", lifts: 9}, {type: "plan", race_date: "2001-01-01"}, {type: "plan"}, {type: "plan", days: ["Mon"]}, {type: "plan", lift_days: ["Mon", "Wednesday", "fri"], long_day: "Sun"}]};
+  reply = {answer: "Lift Monday, Wednesday and Friday.", actions: [{type: "plan", lifts: 9}, {type: "plan", race_date: "2001-01-01"}, {type: "plan"}, {type: "plan", days: ["Mon"]}, {type: "plan", weekly: 500}, {type: "plan", weekly: "lots"}, {type: "plan", lift_days: ["Mon", "Wednesday", "fri"], long_day: "Sun"}, {type: "plan", weekly: 8.2}]};
   const jW = await (await call(owner, "POST", "/api/ask", {q: "Can I lift Mon, Wed and Fri?"})).json();
-  ok(JSON.stringify(jW.actions) === JSON.stringify([{type: "plan", lift_days: [0, 2, 4], long_day: 6}]), "week change: a sane plan change is kept; impossible counts, past race dates, empty changes and a 1-day week are dropped: " + JSON.stringify(jW.actions));
+  ok(JSON.stringify(jW.actions) === JSON.stringify([{type: "plan", lift_days: [0, 2, 4], long_day: 6}, {type: "plan", weekly: 8}]), "week change: sane plan changes are kept (weekly miles rounded to the half mile, Dec 21); impossible counts, past race dates, absurd or junk weekly miles, empty changes and a 1-day week are dropped: " + JSON.stringify(jW.actions));
   ok(/your_week/.test(JSON.stringify(seen[seen.length - 1])) && /lifting_days/.test(JSON.stringify(seen[seen.length - 1])), "week change: the coach is told the member's current week");
+  // Dec 21 (a member's coach said he runs 4 a week when his plan had 2, and 5 run days changed nothing): the coach gets the runs
+  // the plan really holds, never the picked days as a run count, and may offer the miles a week they run now (weekly)
+  const yw = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context;
+  ok(Number.isInteger(yw.your_week.runs_planned_this_week) && Number.isInteger(yw.your_week.runs_planned_next_week) && yw.run_days_per_week === undefined && Number.isInteger(yw.run_days_picked),
+    "week change: the coach is told the runs planned this week and next (" + yw.your_week.runs_planned_this_week + ", " + yw.your_week.runs_planned_next_week + "), not picked days as a run count");
+  ok(/never run_days_picked/.test(seen[seen.length - 1].system) && /why_fewer_runs/.test(seen[seen.length - 1].system), "week change: the coach is told to count runs from the plan, and what to say when there are fewer runs than days");
+
   // 3. a reply that isn't JSON still comes back as plain text with no actions; an empty question is refused
   reply = "Just rest today.";
   const jP = await (await call(owner, "POST", "/api/ask", {q: "Should I rest?"})).json();

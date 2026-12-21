@@ -7277,6 +7277,14 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
     if (!o.raceDate || p.goal === "fitness" || p.goal === "everyday") return bad("Your plan doesn't have a race date.");
     p.raceDate = a.race_date;
   }
+  // Dec 21: the miles a week they run now (running plans): the plan starts there and climbs. No big jump over what they have run.
+  if (a.weekly != null){
+    if (fam !== "run") return bad("Weekly miles only apply to running plans.");
+    const from = addDays(TODAY, -14), ran = planActs().filter(x => x.type === "run" && x.date >= from && x.date < TODAY).reduce((t, x) => t + (x.mi || 0), 0) / 2;
+    const base = Math.max(+o.weekly || 0, ran), cap = HP.half(base * 1.5 + 3);
+    if (a.weekly > cap) return bad("That's a big jump from what you've been running (about " + uD(HP.half(base)) + " a week). Ask for up to " + uD(cap) + " a week for now.");
+    p.weekly = a.weekly;
+  }
   const rl = fam === "run" ? "run on" : fam === "fit" ? "cardio on" : "train on", same = (x, y) => x.join() === y.join();
   let np; try { np = buildPlan(askWeekProf(p)); } catch(e){ return bad("That week doesn't work with your plan."); }
   const nr = runsOf(p).slice().sort((x, y) => x - y), nl = askLiftWeek(np), ol = askLiftWeek(plan);
@@ -7285,8 +7293,14 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
   if (!same(nl, ol)) say.push(nl.length ? "lift on " + askDl(nl) : "no lifting");
   if (Number.isInteger(p.longDay) && p.longDay !== o.longDay) say.push((fam === "run" ? "long run on " : "longer session on ") + DAYF[p.longDay]);
   if (p.raceDate !== o.raceDate) say.push("race day " + fmtD(p.raceDate) + " " + p.raceDate.slice(0, 4));
+  if ((+p.weekly || 0) !== (+o.weekly || 0)) say.push("start from " + uD(p.weekly) + " a week");
   if (!say.length) return bad("Your week already looks like that.");
-  return {p, say, np};
+  // Dec 21: the new week can hold fewer runs than the days picked (small weekly miles): say so, so "more days" never looks ignored
+  let note = "";
+  if (fam === "run"){ const mon = addDays(mondayOf(TODAY), 7); let n = 0, mi = 0;
+    for (let i = 0; i < 7; i++){ const dy = HP.dayOf(np, addDays(mon, i)); if (dy) dy.sessions.forEach(x => { if (["easy", "long", "workout", "race"].includes(x.type)){ n++; mi += x.mi || 0; } }); }
+    if (n < nr.length) note = "Next week has " + n + " run" + (n === 1 ? "" : "s") + ": at " + uD(HP.half(mi)) + " a week, more runs would each be very short. More of your days fill in as your miles grow, or ask the coach to raise the miles you run now."; }
+  return {p, say, np, note};
 }
 function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
   const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V};
@@ -7312,7 +7326,7 @@ function askMsgHtml(m, mi){
   let h = '<p class="ask-m a">' + esc(m.text) + '</p>' + gAttr(m.garmin);
   if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<small>✓ ' + esc(a.done) + '</small>';
     if (a.type === "plan" && a.prev) return '<div class="ask-wk"><b>Your new week</b>' + (a.prev.rows ? '<ul>' + a.prev.rows.map(r => '<li><span>' + r[0] + '</span>' + esc(r[1]) + '</li>').join("") + '</ul>' : '') +
-      '<p>Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
+      '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
@@ -7432,7 +7446,7 @@ function askDo(mi, i){
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
-  if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np)}; askRender(); }
+  if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np), note: w.note}; askRender(); }
 }
 /* trade two days (the Move sheet's confirm button, and the coach's "move" button) */
 function doMove(A, B, msg){
@@ -10220,7 +10234,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "303";
+const APP_VERSION = "307";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
