@@ -55,7 +55,7 @@ const read = p => p.evaluate(() => {
     macs: [...document.querySelectorAll(".fz-mac .fz-mh span")].map(x => x.textContent), pBar: bg(".fz-p .fz-bar i"), cBar: bg(".fz-c .fz-bar i"), fBar: bg(".fz-f .fz-bar i"),
     around: [...document.querySelectorAll(".fz-ar .fz-at")].map(x => x.textContent), logs: document.querySelectorAll('[data-act="fzlog"]').length,
     rows: [...document.querySelectorAll(".fz .fd-r .fd-n b")].map(x => x.textContent), addRow: document.querySelectorAll('.fz [data-act="faddopen"]').length, addAll: document.querySelectorAll('[data-act="faddopen"]').length,
-    input: !!q("#fz-text"), cam: !!q("#fz-photo"), bar: !!q("#fz-barcode"), sheet: !!q(".sheet.fadd"), sheetItems: [...document.querySelectorAll(".sheet.fadd .fa-item input[id^='est-name']")].map(x => x.value),
+    input: !!q("#fz-text"), cam: !!q("#fz-photo"), bar: !!q("#fz-barcode"), ways: [...document.querySelectorAll(".fz-ways .fz-way span")].map(x => x.textContent), recent: [...document.querySelectorAll(".fz-rec .fz-rc span")].map(x => x.textContent), sheet: !!q(".sheet.fadd"), sheetItems: [...document.querySelectorAll(".sheet.fadd .fa-item input[id^='est-name']")].map(x => x.value),
     strip: document.querySelectorAll(".fz .fd-strip .fd-d").length, redText: [...document.querySelectorAll(".fz *")].some(e => /over/i.test(e.textContent || "") && e.children.length === 0 && /rgb\(2(2|3|4|5)\d, (4|5|6|7|8)\d, (5|6|7|8|9)\d\)/.test(getComputedStyle(e).color))}; });
 // layout: nothing sideways, nothing hidden under the coach bar or the tab bar once scrolled into view, tap targets 44px
 const layout = p => p.evaluate(async () => {
@@ -94,6 +94,8 @@ for (const theme of ["dark", "light"]){
   ok(s.fBar && s.fBar !== s.pBar && s.fBar !== s.cBar, T + ": the fat bar is Stone", s.fBar);
   ok(s.rows.includes("Oatmeal with berries") && s.rows.includes("Chicken rice bowl") && s.addRow === 1 && s.addAll === 1, T + ": today's meals, with one Add row", s);
   ok(s.input && s.cam && s.bar, T + ": the log row has What did you eat?, camera and barcode", s);
+  ok(s.ways.join() === "Photo,Scan,Type", T + ": Photo, Scan and Type sit under the field as labeled buttons", s.ways);
+  ok(s.recent.length >= 1 && s.recent.length <= 4, T + ": recent foods show as chips (up to 4)", s.recent);
   // the coach bar is up, and the log field sits in the page: on the first screen, clear of the coach bar and tab bar
   const cb = await p.evaluate(() => { const a = document.getElementById("askbar"), f = document.querySelector(".fz-in"), t = document.getElementById("tabbar");
     const ar = a && !a.hidden ? a.getBoundingClientRect() : null, fr = f.getBoundingClientRect(), tr = t.getBoundingClientRect();

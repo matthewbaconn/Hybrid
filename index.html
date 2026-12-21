@@ -2681,6 +2681,16 @@ html[data-theme="light"] body:has(#app .fz){--bg:#F6F2EB;background:#F6F2EB}   /
 .fz-in:focus-within{box-shadow:inset 0 0 0 1.5px var(--fz-red)}
 .fz-ib{flex:none;position:relative;display:grid;place-items:center;width:max(44px,2.75rem);height:max(44px,2.75rem);border:0;border-radius:50%;background:var(--d-surf2);color:var(--fz-bone);overflow:hidden;cursor:pointer}
 .fz-ib .ic{width:1.25rem;height:1.25rem}
+.fz-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:8px;margin-top:8px}
+.fz-way{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:max(44px,2.75rem);padding:0 12px;border:0;border-radius:999px;background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi);color:var(--fz-bone);font:600 0.9375rem/1.2 var(--f-body);overflow:hidden;cursor:pointer}
+.fz-way .ic{width:1.125rem;height:1.125rem;flex:none}
+.fz-way input[type="file"]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.fz-rec{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fz-rec::-webkit-scrollbar{display:none}
+.fz-rc{flex:none;display:flex;align-items:center;gap:4px;max-width:100%;min-height:max(44px,2.75rem);padding:6px 14px 6px 10px;text-align:left;border:0;border-radius:999px;background:var(--d-surf2);color:var(--fz-bone);font:500 0.875rem/1.2 var(--f-body);cursor:pointer}
+.fz-rc span{min-width:0;overflow-wrap:anywhere}
+.fz-rc .ic{width:1rem;height:1rem;flex:none;color:var(--fz-red)}
+@media (prefers-reduced-motion:no-preference){.fz-way:active,.fz-rc:active{transform:scale(.97);transition:transform .12s}}
 .fz-ib input[type="file"]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .fz-go{background:var(--fz-red);color:var(--fz-on-red)}.fz-go .ic{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .fz-log,.fz-ib,.fz-addrow,.fz .fd-d{transition:transform .12s ease}
@@ -6135,12 +6145,15 @@ function renderFood(){
   }
   // the bottom input row: a few words go to the food read (then the review sheet); the camera and barcode use the add sheet's own paths
   const ai = aiOn();
-  const camBtn = !ai ? '' : isNativeIOS ? '<button class="fz-ib" type="button" data-act="nativephoto" aria-label="Take a photo of your food">' + ic("camera") + '</button>'
-    : '<label class="fz-ib">' + ic("camera") + '<input type="file" id="fz-photo" accept="image/*" capture="environment" aria-label="Take a photo of your food"></label>';
+  const camBtn = !ai ? '' : isNativeIOS ? '<button class="fz-way" type="button" data-act="nativephoto" aria-label="Take a photo of your food">' + ic("camera") + '<span>Photo</span></button>'
+    : '<label class="fz-way">' + ic("camera") + '<span>Photo</span><input type="file" id="fz-photo" accept="image/*" capture="environment" aria-label="Take a photo of your food"></label>';
+  const recent = recentFoods().slice(0, 4);
   const input = '<form class="fz-in" id="fz-form" role="search" aria-label="Log food">' +
     '<input id="fz-text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="What did you eat?" aria-label="What did you eat?">' +
     '<button class="fz-ib fz-go" type="submit" aria-label="Read what I ate"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>' +
-    camBtn + '<label class="fz-ib">' + ic("barcode") + '<input type="file" id="fz-barcode" accept="image/*" capture="environment" aria-label="Scan a barcode"></label></form>' +
+    '</form><div class="fz-ways" role="group" aria-label="Other ways to log">' + camBtn + '<label class="fz-way">' + ic("barcode") + '<span>Scan</span><input type="file" id="fz-barcode" accept="image/*" capture="environment" aria-label="Scan a barcode"></label>' +
+    '<button class="fz-way" type="button" data-act="fztype" aria-label="Type in the calories and macros">' + ic("pencil") + '<span>Type</span></button></div>' +
+    (recent.length ? '<div class="fz-rec" role="group" aria-label="Log a recent food again">' + recent.map((x, i) => '<button class="fz-rc" type="button" data-act="frecent" data-i="' + i + '" aria-label="Log ' + esc(x.name) + ' again, ' + Math.round(x.cal) + ' cal">' + ic("plus") + '<span>' + esc(x.name) + '</span></button>').join("") + '</div>' : '') +
     (ai ? '' : mode === "sample" ? '<p class="fd-fine">Create an account to log food from a few words or a photo. Barcode and typed entries work now.</p>' : '');
   // 7-day average of the days with food logged, against those days' targets
   const lg = d7.filter(d => d < TODAY && (food[d] || []).length), n = lg.length;   // F-05: today is not over yet
@@ -14059,6 +14072,8 @@ document.addEventListener("click", ev => {
   }
   if (act === "fpick"){ fdate = a.dataset.date > TODAY ? TODAY : a.dataset.date; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "faddopen"){ openFoodAdd(); return; }
+  if (act === "fztype"){ haptic("light"); openFoodAdd(true); fsh.view = "manual"; fs.manual = true; foodSheetRender(); return; }   /* Food: Type opens the numbers form */
+  if (act === "frecent" && !document.querySelector(".sheet.fadd")){ haptic("light"); }
   if (act === "todayfood"){ fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); openFoodAdd(true); return; }   // the diary is underneath, so the new food shows there
   if (act === "fmeal"){ fs.meal = a.dataset.m; const h = $("#food-meal"); if (h) h.value = fs.meal; qa('.fa-seg [data-act="fmeal"]').forEach(b => b.setAttribute("aria-checked", String(b === a))); haptic("selection"); return; }
   if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
