@@ -52,7 +52,7 @@ try {
   t(!/copied/i.test(await toastText(p)), "closing the sheet copies nothing");
   await p.evaluate(() => { window.__shareHow = "done"; window.__shares = []; });
   await p.reload(); await p.waitForSelector("[data-act=profile]", {timeout: 15000}); await p.waitForTimeout(600);
-  await click(p, '[data-act="profile"]'); await click(p, '.pfs [data-tab="more"]'); await p.waitForSelector('[data-act="go"][data-scr="crews"]', {timeout: 5000});
+  await click(p, '#tabbar [data-tab="activities"]'); await p.waitForSelector('[data-act="go"][data-scr="crews"]', {timeout: 5000});
   await click(p, '[data-act="go"][data-scr="crews"]'); await p.waitForSelector('[data-act="crewopen"]', {timeout: 5000});
   await click(p, '[data-act="crewopen"]'); await p.waitForTimeout(500);
   await click(p, '[data-act="crewshare"]'); await p.waitForTimeout(400);

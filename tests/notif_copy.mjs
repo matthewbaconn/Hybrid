@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HP = globalThis.HP;
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
 
-const TABS = ["today", "plan", "activities", "recovery", "training", "more", "food"];
+const TABS = ["today", "plan", "activities", "recovery", "training", "food"];
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const ASK = JSON.parse(html.match(/const ASK_SCREENS = (\[[^\]]+\])/)[1]);
 const linkOk = u => { const h = String(u || "").replace(/^\.\/(\?[^#]*)?/, ""); const m = /^#(go=([a-z-]+)|recap=[A-Za-z0-9%_-]+|checkin|([a-z]+))$/.exec(h);
