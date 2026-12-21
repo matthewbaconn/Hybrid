@@ -11232,7 +11232,8 @@ function healthHtml(){
   const btn = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
   const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
   const linked = [], add = [];
-  const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || strava.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
+  // Strava never takes the Free plan's one device spot and is never paused: its rules (5.8) don't let us charge for it
+  const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
   const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn pro-btn" type="button" data-act="' + proAct("devices") + ' aria-label="Connect ' + esc(lbl) + ', Mileset Pro">' + LOCK_SVG + 'Pro</button>' : fallbackBtn;
   // Connected items first (Linked), then Add: Garmin, Apple Health, Oura/WHOOP/Wahoo right away before Strava (limited spots)
   if (garmin.connected && garmin.paused)
@@ -11273,9 +11274,7 @@ function healthHtml(){
     else if (d.connected) linked.push(row(x, d.last_sync ? "Last sync " + agoText(d.last_sync) : "Your first sync is on the way", stat("Linked", "on")));
     else add.push(row(x, esc(d.brings), lockDevBtn(d.name, btn("devconnect", "Connect", "Connect " + esc(d.name), dv)), {cls: "devbtn"})); });
   // Strava: shown after Garmin, Apple Health, WHOOP & Oura when adding new devices because spots are limited right now
-  if (strava.connected && strava.paused)
-    linked.push(row(A("strava"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing.", stat("Paused", "soon")));
-  else if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
+  if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
     linked.push(row(A("strava"), "Sign in again to keep your workouts syncing", stat("Reconnect", "soon") + stvOfficial("stconnect")));
   else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on"),
     {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
