@@ -124,7 +124,7 @@ const call = async (env, method, path, tok, bodyObj, hdrs = {}) => {
 for (let i = 0; i < 101; i++) store.users.push({id: "f" + i, email: `f${i}@mileset-test.dev`, created: i === 0 ? "2025-12-01T00:00:00Z" : "2026-01-01T00:00:00Z"});
 
 // User A: referred web user
-const suA = await call(envOn, "POST", "/api/signup", null, {email: "web@mileset-test.dev", password: "password123", name: "WebUser", agree: true, referral_code: "partner-lee"});
+const suA = await call(envOn, "POST", "/api/signup", null, {email: "web@mileset-test.dev", password: "Password123-1!", name: "WebUser", agree: true, referral_code: "partner-lee"});
 const uA = store.users.find(x => x.email === "web@mileset-test.dev");
 
 // Checkout OFF when PAYWALL_ENABLED=off

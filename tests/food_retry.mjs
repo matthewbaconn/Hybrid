@@ -37,7 +37,7 @@ const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rm
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const token = (await (await call(null, "POST", "/api/signup", {email: "food-" + Date.now() + "@example.com", password: "food-retry-test-123", name: "Food Test", agree: true, adult: true})).json()).token;
+  const token = (await (await call(null, "POST", "/api/signup", {email: "food-" + Date.now() + "@example.com", password: "Food-retry-test-123!", name: "Food Test", agree: true, adult: true})).json()).token;
   ok(!!token, "signed up a throwaway local member");
   const used = () => { const r = sql("SELECT COALESCE(SUM(count), 0) AS n FROM ai_usage"); return r[0].n; };
   const read = async (steps) => { script = [...steps]; const c0 = calls; systems = [];
@@ -85,7 +85,7 @@ try {
 
   // Dec 6: the food save and delete run through the busy retry with a fresh copy of the request each try (api/d1_busy.mjs);
   // a normal save still reads its body, saves once and deletes once
-  const day = new Date().toISOString().slice(0, 10);
+  const day = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
   const sv = await call(token, "POST", "/api/food", {date: day, meal: "Lunch", items: [{name: "Toast", cal: 80, protein: 3, carbs: 14, fat: 1}, {name: "2 eggs", cal: 140, protein: 12, carbs: 1, fat: 10}]});
   const saved = await sv.json().catch(() => ({}));
   ok(sv.status === 200 && Array.isArray(saved.items) && saved.items.length === 2, "a food save through the retry path works (" + sv.status + ")");

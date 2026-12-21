@@ -88,7 +88,7 @@ if (!process.env.NO_API){
       if (!(await p.$('.welcome')) && await p.$('[data-act="d1pick"]')){ await p.click('[data-act="prev"]'); await p.waitForTimeout(300); }
       if (await p.$('.welcome [data-act="authlogin"]')){ await p.click('.welcome [data-act="authlogin"]'); await p.waitForTimeout(200); }
       await p.click('[data-act="authsignup"]'); await p.waitForTimeout(300);
-      await p.fill("#a-name", "Meta Ad Test"); await p.fill("#a-email", email); await p.fill("#a-pass", "metaadtest123");
+      await p.fill("#a-name", "Meta Ad Test"); await p.fill("#a-email", email); await p.fill("#a-pass", "Metaadtest123-1!");
       if (await p.$('[data-act="heardpick"][data-v="instagram"]')) await p.click('[data-act="heardpick"][data-v="instagram"]');
       await p.check("#a-agree"); await p.click('#authform button[type="submit"]');
       for (let i = 0; i < 40; i++){ if (sql(`SELECT COUNT(*) AS n FROM users WHERE email = '${email}'`)[0].n) break; await sleep(250); }
@@ -96,13 +96,13 @@ if (!process.env.NO_API){
     } else {
       const post = (u, j) => fetch(API + u, {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify(j)});
       t((await post("/api/guest-step", {step: "door", src: TAG})).status === 200, "API: the front-door guest step with the ad tag is accepted");
-      t((await post("/api/signup", {email, password: "metaadtest123", name: "Meta Ad Test", agree: true, src: TAG, heard: "instagram"})).status === 200, "API: the sign-up with the ad tag is accepted");
+      t((await post("/api/signup", {email, password: "Metaadtest123-1!", name: "Meta Ad Test", agree: true, src: TAG, heard: "instagram"})).status === 200, "API: the sign-up with the ad tag is accepted");
     }
     const u = sql(`SELECT src FROM users WHERE email = '${email}'`)[0] || {};
     t(u.src === TAG, "users.src = " + TAG + " for the @example.com sign-up (" + JSON.stringify(u) + ")");
     // iPhone app installed from TestFlight after tapping an ad: no tag on the device, the member picks the ad answer
     const app = "meta-ad-app-" + Date.now() + "@example.com";
-    const r2 = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: app, password: "metaadtest123", name: "App Ad Test", agree: true, heard: "ad"})});
+    const r2 = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: app, password: "Metaadtest123-1!", name: "App Ad Test", agree: true, heard: "ad"})});
     const u2 = sql(`SELECT COALESCE(src, '') AS src, src_answer FROM users WHERE email = '${app}'`)[0] || {};
     t(r2.status === 200 && u2.src_answer === "ad" && !/meta/.test(u2.src), "an untagged app sign-up that picks the ad answer is saved as src_answer = ad (" + JSON.stringify(u2) + ")");
     const g = sql("SELECT src, step, n FROM guest_steps ORDER BY step");
