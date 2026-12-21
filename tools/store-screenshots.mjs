@@ -343,7 +343,7 @@ console.log("ok   captured screen 1 (food photo)");
 await clearModals();
 
 // 04. Apple Health / Garmin / WHOOP connections
-await appPage.click('[data-act="menu"][aria-label="Settings"]');
+await appPage.click('[data-act="profile"]'); await appPage.click('.pfs [data-act="menu"]');
 await appPage.waitForTimeout(350);
 await appPage.click('[data-act="go"][data-scr="set-watch"]');
 await appPage.waitForTimeout(450);

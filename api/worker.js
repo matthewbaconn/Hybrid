@@ -506,7 +506,7 @@ const PAGES = "https://mileset-site.pages.dev";   // Nov 28, 2026: site files on
 async function site(req, host, env, ctx){
   const u = new URL(req.url);
   const go = siteRoute(host, u.pathname, u.search, env, u.protocol);
-  if (go.redirect) return Response.redirect(go.redirect, 301);
+  if (go.redirect) return Response.redirect(go.redirect, go.temporary ? 302 : 301);
   if (/^\/c\/[a-z0-9_-]{1,40}\/?$/i.test(u.pathname) && env && env.APPLE_LIMITER){
     try { await limitBurst(env, "creator-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); }
     catch(e){ if (e instanceof HttpError) return new Response(e.message, {status: e.status}); }

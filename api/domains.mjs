@@ -51,6 +51,13 @@ export function siteRoute(host, pathname, search, env, scheme){
   if (host === NEW.www) return {redirect: "https://" + NEW.site + path + q};
   if (host === OLD.www || host === OLDEST.site || host === OLDEST.www) return {redirect: home + path + q};
   if (host === OLD.site && live && !VERIFY_FILE.test(path)) return {redirect: home + path + q};
+  // milesetapp.com/join (Dec 20, inbox task 124): the short link for the Instagram bio. It goes to /get-the-app, keeps every
+  // query part the link came with (?src= included) and tags a link with no src as ig-bio. A 302, so it can be changed later.
+  if (host === NEW.site && /^\/join\/?$/i.test(path)){
+    const sp = new URLSearchParams(q);
+    if (!(sp.get("src") || "").trim()) sp.set("src", "ig-bio");
+    return {redirect: "https://" + NEW.site + "/get-the-app?" + sp.toString(), temporary: true};
+  }
   if (host === OLD.app && live){
     if (/^\/hq(\/|$)/.test(path)) return {hop: true};
     if (/^\/vesper-hud(\/|$)/.test(path)) return {redirect: "https://" + NEW.app + path + q};   // its data rides in the #part, which the browser keeps

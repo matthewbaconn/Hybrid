@@ -1556,7 +1556,7 @@ html[data-theme="light"] .ob-glow{opacity:.55}
    one big red visual with his own day on it (today's session, fuel and recovery), a short headline, two plans side by side with the
    yearly one picked, the trial reminder, one big button, and Apple's full subscription terms underneath. Prices and the trial still
    come only from the App Store (Dec 11 fix). It rises like an iPhone sheet: a soft spring, then the content settles in. */
-.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased;animation:pw-up .52s cubic-bezier(.32,.72,0,1) both}
+.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased;animation:pw-up .52s cubic-bezier(.32,.72,0,1) both}
 .sheet.paywall.pw-first > *{animation:pw-in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 45ms + 120ms)}
 @keyframes pw-up{from{transform:translateY(100%)}to{transform:none}} @keyframes pw-in{from{opacity:0;transform:translateY(10px)}}
 /* the creator gift month sheet and the web upgrade sheet keep the plain header */
@@ -1780,7 +1780,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 /* ===== Dec 5: the Today redesign (Matthew approved the iOS inset-grouped mockup). Matte surfaces, hairlines, grey sentence-case headers, red only on the hero tint, I did it, Save, progress fills, the active tab and send. Everything is scoped to .tdy, plus the shared tab bar and coach bar. ===== */
 .view > .tdy{padding-inline:0!important}
 .wrap:has(.tdy){gap:0}
-.tdy{--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-red2:#A52F35;--d-tint:#E8545A;--d-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;font-family:var(--d-font);font-size:0.9375rem;line-height:1.25rem;color:var(--ink);display:block;-webkit-font-smoothing:antialiased}
+.tdy{--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-red2:#A52F35;--d-tint:#E8545A;--d-font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-family:var(--d-font);font-size:0.9375rem;line-height:1.25rem;color:var(--ink);display:block;-webkit-font-smoothing:antialiased}
 .view:has(.tdy){grid-template-columns:minmax(0,1fr)} .tdy{min-width:0;max-width:100%} .tdy .dhead h1{min-width:0;max-width:100%} .tdy .dhead .dtxt{min-width:min(100%,7.25rem);max-width:100%}
 .tdy .dcol{min-width:0}
 .tdy button{font:inherit}
@@ -2516,6 +2516,64 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 @media (max-width:440px){.top:has(.pill.demo):has(.hdr-act){gap:8px}.top:has(.pill.demo) .getapp span{display:none}.top:has(.pill.demo) .getapp{padding:0 11px}.top:has(.pill.demo) .getapp + .hdr-act{margin-left:8px}}
 @media (max-width:370px){.wrap > .top:has(.pill.demo):has(.hdr-act){padding-left:14px;padding-right:14px}.top:has(.pill.demo) .hdr-act button{min-width:38px;width:38px}}
 @media (max-width:340px){.top:has(.pill.demo):has(.hdr-act) .getapp{display:none}}
+/* Profile option C (Dec 19): the initials button and the Profile page sheet. Colours come only from the app's variables,
+   so Light and Dark follow the theme; type, insets and 44pt rows follow iOS grouped lists. */
+.pfav{border:0;background:none;padding:0;width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pfav > span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,var(--accent-2),var(--d-red));color:#fff;font:600 0.8125rem/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.02em;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22);transition:transform .2s cubic-bezier(.32,.72,0,1)}
+.pfav > span .ic{width:18px;height:18px;stroke-width:1.9}
+.hdr-act .pfav,.pfav:active{background:none;transform:none;opacity:1}
+.pfav:active > span{transform:scale(.92)}
+.pfav:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.tdy .dhead.pfc .dtxt{flex:1 1 0}
+.tdy .dhead.pfc .pf-ttl{align-self:flex-start;margin:12px -6px 0 0}
+.tdy .dhead.pfc .pf-ttl > span{width:40px;height:40px;font-size:0.9375rem}
+.tdy .dhead.pfc .dquick{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:2px 0 0;align-self:auto}
+.tdy .dhead.pfc .dqt{width:auto;min-width:0;min-height:56px;flex-direction:row;justify-content:center;gap:10px;padding:10px 12px;border-radius:14px}
+.tdy .dhead.pfc .dqt .lab{font-size:0.9375rem;line-height:1.25rem;min-width:0;white-space:nowrap;text-align:left}
+@media (max-width:360px){.tdy .dhead.pfc .dquick{gap:8px}.tdy .dhead.pfc .dqt{gap:6px;padding:10px 8px}.tdy .dhead.pfc .dqt .lab{font-size:0.875rem}.tdy .dhead.pfc .qring,.tdy .dhead.pfc .qcirc{width:28px;height:28px}}
+@media (min-width:1024px){.tdy .dhead.pfc .dquick{padding-right:calc(50% + 12px)}}   /* its own row, under the countdown in the left half */
+.sheet.pfs{background:var(--bg);border:0;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px));gap:0;max-height:calc(100dvh - 10px - env(safe-area-inset-top,0px));
+  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:1.0625rem;line-height:1.375rem;letter-spacing:-.01em;color:var(--ink);-webkit-font-smoothing:antialiased}
+.sheet.pfs::before{margin:6px 0 0;width:36px;height:5px;border-radius:3px}
+.pfs button{font:inherit;letter-spacing:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.pf-nav{position:sticky;top:0;z-index:2;margin:0 -16px;padding:0 8px;min-height:52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+.pf-nav h2{margin:0;font-size:1.0625rem;line-height:1.375rem;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.pfs .pf-done{justify-self:end;border:0;background:none;min-width:44px;min-height:44px;padding:0 8px;color:var(--act);font-weight:600;text-align:right}
+.pf-me{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;margin-top:6px;padding:12px 14px;border:0;border-radius:12px;background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi)}
+.pf-me-av{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(160deg,var(--accent-2),var(--d-red));color:#fff;font-size:1.375rem;font-weight:600;letter-spacing:.01em}
+.pf-me-av .ic{width:26px;height:26px}
+.pf-me-t{flex:1;min-width:0;display:grid;gap:2px}
+.pf-me-t b{font-size:1.25rem;line-height:1.5rem;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
+.pf-me-t > span{font-size:0.9375rem;line-height:1.25rem;color:var(--d-t2);overflow-wrap:anywhere}
+.pf-fm{display:inline-flex;align-items:center;gap:4px;width:fit-content;margin-top:4px;padding:2px 9px 2px 7px;border-radius:999px;font:600 0.75rem/1.25rem inherit;font-style:normal;color:var(--act);background:color-mix(in srgb,var(--d-red) 16%,transparent)}
+.pf-fm .ic{width:12px;height:12px}
+.pf-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.pf-tile{display:grid;align-content:start;gap:2px;min-width:0;min-height:80px;padding:11px 14px 12px;border:0;border-radius:12px;background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi)}
+.pf-tile.goal{background:color-mix(in srgb,var(--d-red) 14%,var(--d-surf))}
+.pf-k{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:0.75rem;line-height:1rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--d-t2)}
+.pf-k .dc{width:6px;height:11px;flex:none;opacity:.7}
+.pf-tile b{font-size:1.0625rem;line-height:1.375rem;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-s{font-size:0.8125rem;line-height:1.125rem;color:var(--d-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-sec{margin-top:22px}
+.pf-gh{margin:0;padding:0 16px 7px;font-size:0.8125rem;line-height:1.125rem;font-weight:400;letter-spacing:.02em;text-transform:uppercase;color:var(--d-t2)}
+.pf-grp{border-radius:12px;background:var(--d-surf);overflow:hidden;box-shadow:inset 0 0 0 1px var(--d-hi)}
+.pfs > .pf-grp:last-child{margin-top:22px}
+.pf-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 14px;border:0;border-radius:0;background:none}
+.pf-row + .pf-row::before{content:"";position:absolute;top:0;left:55px;right:0;height:1px;background:var(--d-sep);transform:scaleY(.5);transform-origin:top}
+.pfs .pf-row:active,.pfs .pf-me:active,.pfs .pf-tile:active{transform:none;opacity:1;background-color:color-mix(in srgb,var(--ink) 9%,var(--d-surf))}
+.pf-ic{width:29px;height:29px;border-radius:7px;flex:none;display:grid;place-items:center;background:var(--pf);color:#fff}
+.pf-ic .ic{width:17px;height:17px;stroke-width:2}
+.pf-l{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-v{flex:0 1 auto;max-width:45%;font-size:1.0625rem;color:var(--d-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-chev{flex:none;display:grid;color:var(--d-t2);opacity:.55;margin-left:-2px}
+.pf-chev .dc{width:7px;height:12px}
+.pf-row.pf-out{justify-content:center;text-align:center;color:var(--act)}
+.pf-row.pf-out + .pf-row::before{left:0}
+@media (max-width:350px){.pf-tiles{grid-template-columns:minmax(0,1fr)}.pf-v{display:none}}
+@media (prefers-reduced-motion:reduce){.pfav > span{transition:none}}
+html[data-theme="light"] button.pfav > span,html[data-theme="light"] .sheet.pfs .pf-me-av,html[data-theme="light"] .sheet.pfs .pf-ic{color:#fff}   /* white on the coloured fills in Light too */
+.pfs:focus{outline:none}
 .fd-s{display:grid;gap:8px}
 .fd-s > .gh,.mgrp > .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .fd-box{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);overflow:hidden}
@@ -6478,11 +6536,64 @@ function askSheet(title, text, label, go){
   document.body.appendChild(b);
   try { b.querySelector('[data-act="close"]').focus({preventScroll: true}); } catch(e){}
 }
+/* Profile option C (Dec 19, 2026, Matthew: "No Garmin badge on Today's top right, and an easier way into More, since people use
+   it for their workouts. It must look and feel like native iOS"). One round button with the member's initials replaces the
+   header's ••• and gear: on Today it sits on the large-title row, on the other tabs at the header's right. It slides up the
+   Profile sheet (an iOS page sheet): who you are, Goal race and Connected tiles (the watch status lives here, not on Today),
+   then grouped inset lists. Training puts More's most used rows one tap away (My workouts, Log a workout, Find a race, Meal
+   prep) with a row into all of More; Settings and Support hold what the gear held. Every row opens a screen that already
+   exists: nothing new is added. tests/profile_option_c.mjs */
+function pfInitials(){
+  const raw = String((me && me.name) || (plan && plan.profile && plan.profile.name) || "").trim(), w = raw.split(/\s+/).filter(Boolean);
+  return w.length > 1 ? (w[0][0] + w[w.length - 1][0]).toUpperCase() : w.length ? w[0].slice(0, 1).toUpperCase() : "";
+}
+const pfBtn = cls => '<button class="pfav' + (cls ? ' ' + cls : '') + '" type="button" data-act="profile" aria-haspopup="dialog" aria-label="Profile, settings and more"><span aria-hidden="true">' + (pfInitials() ? esc(pfInitials()) : ic("user")) + '</span></button>';
+function profileSheet(){
+  if (!plan) return;
+  if ($(".back:not(.out)")) closeMenu();
+  haptic("light");
+  const pr = plan.profile || {}, acct = mode === "account", nm = (me && me.name) || pr.name || "";
+  const CH = '<i class="pf-chev" aria-hidden="true">' + D_CHEV + '</i>';
+  const row = (attrs, icon, tone, label, val) => '<button class="pf-row" type="button" ' + attrs + '><span class="pf-ic" style="--pf:var(' + tone + ')">' + icon + '</span><span class="pf-l">' + label + '</span>' + (val ? '<span class="pf-v">' + val + '</span>' : '') + CH + '</button>';
+  const grp = (t, rows) => rows ? '<section class="pf-sec">' + (t ? '<h3 class="pf-gh">' + t + '</h3>' : '') + '<div class="pf-grp">' + rows + '</div></section>' : '';
+  const DOTS = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+  // who: the same account row Settings opens with
+  const who = '<span class="pf-me-av" aria-hidden="true">' + (pfInitials() ? esc(pfInitials()) : ic("user")) + '</span><span class="pf-me-t"><b id="pf-h">' + esc(nm || (mode === "sample" ? "Sample plan" : "Your plan")) + '</b>' +
+    '<span>' + esc(acct && me && me.email ? me.email : mode === "sample" ? "Sample · nothing is saved" : "Saved on this phone") + '</span>' + (founding ? '<em class="pf-fm">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</span>';
+  const head = acct ? '<button class="pf-me" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button>' : '<div class="pf-me">' + who + '</div>';
+  // the two tiles: the goal, and what's linked (what the old watch badge told, one tap from Devices and apps)
+  const rn = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
+  const linked = [garmin.connected && "Garmin", strava.connected && "Strava", isNativeIOS && hkState.connected && "Apple Health", !isNativeIOS && healthLink && healthLink.on && "Apple Health"]
+    .concat(devices.filter(d => d.connected).map(d => d.name)).filter(Boolean);
+  const dv = devices.find(x => x.connected), last = garmin.connected ? garmin.last_push : strava.connected ? strava.last_sync : dv ? dv.last_sync : null;
+  const tile = (scrTo, k, b, s, cls) => '<button class="pf-tile' + (cls ? ' ' + cls : '') + '" type="button" data-act="go" data-scr="' + scrTo + '" data-pf="' + (cls || "watch") + '"><span class="pf-k">' + k + D_CHEV + '</span><b>' + b + '</b><span class="pf-s">' + s + '</span></button>';
+  const tiles = '<div class="pf-tiles">' + tile("set-train", plan.raceDate ? "Goal race" : "Goal", esc(HP.raceName(pr)), plan.raceDate ? esc(fmtD(plan.raceDate)) + (rn > 0 ? ' · ' + rn + (rn === 1 ? ' day' : ' days') : rn === 0 ? ' · today' : '') : 'Change your plan', "goal") +
+    tile(acct ? "set-watch" : "set-train", "Connected", linked.length ? esc(linked.slice(0, 2).join(" · ")) + (linked.length > 2 ? ' +' + (linked.length - 2) : '') : acct ? "No watch yet" : "Sign in to link",
+      linked.length ? (last ? 'Updated ' + agoText(last) : 'Linked') : acct ? 'Garmin, Oura, WHOOP and more' : 'Your watch and apps') + '</div>';
+  const nW = mywList().length;
+  const train = row('data-act="go" data-scr="myw"', ic("dumbbell"), "--d-red", "My workouts", nW ? String(nW) : '') +
+    row('data-act="go" data-scr="workouts"', ic("plus"), "--cat-easy", "Log a workout") +
+    (acct ? row('data-act="racefind"', ic("flag"), "--cat-long", "Find a race") : '') +
+    row('data-act="go" data-scr="meals"', ic("fork"), "--cat-tempo", "Meal prep and groceries") +
+    row('data-act="gotab" data-tab="more"', DOTS, "--d-t2", "More", "Crews, fueling, FAQ");
+  const sets = (acct ? row('data-act="go" data-scr="set-watch"', ic("watch"), "--cat-easy", "Devices and apps") : '') +
+    row('data-act="go" data-scr="set-train"', ic("cal"), "--cat-long", "Coaching and training") +
+    (acct ? row('data-act="go" data-scr="set-notif"', ic("bell"), "--d-red", "Notifications") : '') +
+    row('data-act="menu"', ic("gear"), "--d-t2", "All settings", "Appearance, units");
+  const help = (mode !== "sample" ? row('data-act="wnopen"', ic("star"), "--cat-tempo", "What's new") : '') + row('data-act="go" data-scr="set-help"', ic("help"), "--d-t2", "Help and support");
+  const b = document.createElement("div"); b.className = "back pfb"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet pfs" role="dialog" aria-modal="true" aria-labelledby="pf-t" tabindex="-1">' +
+    '<header class="pf-nav"><span class="pf-sp" aria-hidden="true"></span><h2 id="pf-t">Profile</h2><button class="pf-done" type="button" data-act="close">Done</button></header>' +
+    head + tiles + grp("Training", train) + grp("Settings", sets) + grp("Support", help) +
+    (acct ? '<div class="pf-grp"><button class="pf-row pf-out" type="button" data-act="logout">Log out</button></div>' : '') + '</div>';
+  document.body.appendChild(b);
+  try { b.querySelector(".pfs").focus({preventScroll: true}); } catch(e){}
+}
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') +
-    (plan ? '<div class="hdr-act"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>' + betaBtn();
+    (plan && tab !== "today" ? '<div class="hdr-act">' + pfBtn() + '</div>' : '') + '</header>' + betaBtn();   // Today: the button sits on the large-title row (option C)
 }
 const WKEND = new WeakMap(), wkEnd = w => { let e = WKEND.get(w); if (!e || e[0] !== w.start){ e = [w.start, addDays(w.start, 6)]; WKEND.set(w, e); } return e[1]; };   // a week's last day, worked out once (speed, Dec 7)
 function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= wkEnd(w)); }
@@ -6924,7 +7035,7 @@ function renderToday(){
      the AI-consent ask, the one quick question, the header's Add food button and the coach bar. Weather, readiness, fuel, weight, the week, the plan rows, invites and the extra
      questions come back after the first workout. Nothing is removed: Settings, More and every screen stay the same. */
   const d1o = mode !== "sample" && !trainedYet();
-  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + '<div class="dquick">' + (d1o ? '' : rt) + st + '</div>' + '</section>';
+  const head = '<section class="hello dhead pfc"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + pfBtn("pf-ttl") + '<div class="dquick">' + (d1o ? '' : rt) + st + '</div>' + '</section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
   if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
@@ -10848,7 +10959,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "294";
+const APP_VERSION = "296";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11264,8 +11375,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-19";
+const NEW_ID = "2026-12-19.2";
 const NEWS = [
+  ["user", "Your profile, one tap from Today", "Tap your initials next to Today for your race, your linked watch, settings and your workouts. My workouts, Log a workout and the rest of More are right there.", null, null, "2026-12-19.2"],
   ["bolt", "Fuel, then train", "Once you have logged food and today's session is still open, Today shows one card that opens the workout. Tap Not now to hide it for the day.", null, null, "2026-12-19"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
   ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-16.2"],
@@ -12465,10 +12577,12 @@ function wkBack(dx){ const t = wkTrack(); if (!t || !dx) return; const at = +t.d
 
 document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.getAttribute && ev.target.getAttribute("role") === "button" && ev.target.dataset.act){ ev.preventDefault(); ev.target.click(); } });
 document.addEventListener("click", ev => {
-  const tb = ev.target.closest("[data-tab]"); if (tb && tb.closest("#tabbar, .hdr-act")){ setTab(tb.dataset.tab, true, true); return; }   // the header ••• is the More tab: it keeps its place and a second tap goes back to its top, like the tab bar
+  const tb = ev.target.closest("[data-tab]"); if (tb && tb.closest("#tabbar, .hdr-act, .pfs")){ if (tb.closest(".pfs")) closeMenu(); setTab(tb.dataset.tab, true, true); return; }   // More (the Profile sheet's row, as the header ••• was): it keeps its place and a second tap goes back to its top, like the tab bar
   if (ev.target.classList && ev.target.classList.contains("back")){ closeMenu(); return; }
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
+  if (act === "profile"){ profileSheet(); return; }
+  if (act !== "close" && a.closest(".pfs")) closeMenu();   // a Profile row: the sheet slides down as its screen pushes in, or the next sheet takes its place
   if (/^onb/.test(act || "") && onbAct(act, a)) return;   // post-plan onboarding (Dec 7)
   if (act === "intent" && setup){ const st = setup, k = a.dataset.k || "a", v = a.dataset.v; st.picks = st.picks || [];
     if (k === "a") st.picks = st.picks.includes(v) ? st.picks.filter(x => x !== v) : st.picks.concat(v);
