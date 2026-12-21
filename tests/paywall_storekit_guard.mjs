@@ -11,7 +11,9 @@ function fn(name){
   let d = 0, j = html.indexOf("{", i);
   for (let k = j; k < html.length; k++){ if (html[k] === "{") d++; else if (html[k] === "}" && --d === 0) return html.slice(i, k + 1); }
 }
-const src = ["skProd", "skTrialDays", "loadSkProducts", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
+// the Free/Pro table and the words above it (Dec 21) are drawn by the same sheet
+const line = name => { const m = html.match(new RegExp("^const " + name + " ?=.*$", "m")); if (!m) throw new Error("missing " + name); return m[0]; };
+const src = "var plan = null;\n" + ["GOAL_PRO", "goalHead", "PW_YES"].map(line).join("\n") + "\n" + ["pwTable", "pwWords", "skProd", "skTrialDays", "loadSkProducts", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
 const P = (id, price, extra) => Object.assign({id, displayPrice: "$" + price, price}, extra || {});
 const both = extra => [P("mileset_yearly", 79.99, extra), P("mileset_monthly", 12.99, extra)];
 function ctxOf(state, plugin){

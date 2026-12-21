@@ -23,7 +23,7 @@ The demo account already includes an active half-marathon hybrid plan, 5 logged 
   - `mileset_monthly` — \$12.99 / month (7-day free trial)
   - `mileset_yearly` — \$79.99 / year (7-day free trial)
 - **What stays free:** Fixed training plan, manual & device-synced workout logging, 1 active connected device (Garmin/Strava/Apple Health/WHOOP/Oura/Polar/Wahoo), manual nutrition logging, barcode scanning, 1 AI meal photo estimate per day, 3 AI coach questions per week, and last 30 days of history.
-- **What requires Mileset:** Auto-adjusting plan, dynamic training-day nutrition targets, all connected devices, up to 30 AI meal photo reads per day, unlimited AI coach conversations, Garmin watch workout push, race search & taper planning, weekly meal prep + grocery list, and full history.
+- **What requires Mileset:** Auto-adjusting plan, dynamic training-day nutrition targets, all connected devices, up to 30 AI meal photo reads per day, up to 40 AI coach questions a day, Garmin watch workout push, race search & taper planning, weekly meal prep + grocery list, and full history.
 - The paywall can be opened from **Settings -> Upgrade to Mileset**, after using the daily free meal photo estimate, on locked features, or after 3 weekly coach questions.
 - No external web checkout or Stripe links are shown inside the iOS app.
 
