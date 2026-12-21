@@ -118,7 +118,7 @@ try {
         if (kind === "lift") t(v.lifts && !v.shape, tag + ": strength shows the main lifts");
         if (kind === "run") t(!o.dayOne ? v.fuel : !v.fuel, tag + ": Fuel ahead " + (o.dayOne ? "waits for the first workout" : "shows"));
         t(o.watch && !o.dayOne ? v.tiles >= 2 : v.tiles === 0 || v.tiles >= 2, tag + ": tiles " + v.tiles);
-        t(o.watch ? v.recAct === "gotab" && v.recTab === "recovery" : v.recAct === "ringsci", tag + ": the Recovery ring opens " + (o.watch ? "Progress > Recovery" : "the check-in"));
+        t(o.watch ? v.recAct === "t6rec" : v.recAct === "ringsci", tag + ": the Recovery ring opens " + (o.watch ? "today's recovery" : "the check-in"));
         if (kind !== "rest") t(v.chips.includes("Rough night"), tag + ": coach chips " + JSON.stringify(v.chips));
         if (SHOTS && (w === 393)){ fs.mkdirSync(SHOTS, {recursive: true}); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({path: path.join(SHOTS, name.replace(/ /g, "-") + "-" + theme + ".png")}); await p.screenshot({path: path.join(SHOTS, name.replace(/ /g, "-") + "-" + theme + "-full.png"), fullPage: true}); }
       }
@@ -131,8 +131,10 @@ try {
     fs.mkdirSync(process.env.FULL, {recursive: true}); await p.screenshot({path: path.join(process.env.FULL, "today-full-" + theme + ".png")}); await ctx.close(); }
   // taps: Recovery ring > Progress > Recovery; no-watch ring > the check-in opens on Today; Start opens the phone coach or the timer
   { const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, "dark");
-    await p.click(".tdy.t6 .t6ring >> nth=0"); await p.waitForTimeout(500);
-    t(await p.evaluate(() => /Resting heart rate|HRV/.test(document.querySelector("#app").innerText)), "Recovery ring opens Progress > Recovery");
+    await p.click(".tdy.t6 .t6ring >> nth=0"); await p.waitForTimeout(600);
+    t(await p.evaluate(() => { const s = document.querySelector(".back:not(.out) .sheet.t6recs"); return !!s && /\d/.test(s.innerText) && !!s.querySelector('[data-act="t6rectrend"]'); }), "Recovery ring opens today's recovery card (watch numbers and the coach's note), with Recovery trends");
+    await p.click('.sheet.t6recs [data-act="t6rectrend"]'); await p.waitForTimeout(700);
+    t(await p.evaluate(() => /Resting heart rate|HRV/.test(document.querySelector("#app").innerText)), "Recovery trends opens Progress > Recovery");
     await ctx.close(); }
   { const {p, ctx} = await open(profile("run"), {city: true}, 393, "dark");
     await p.click(".tdy.t6 .t6ring >> nth=0"); await p.waitForTimeout(500);

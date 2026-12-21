@@ -3503,6 +3503,8 @@ html[data-theme="light"] .tdy.t6{--t6-card:#FFFFFF;--t6-fill:#EFEAE2;--t6-trk:#E
 .tdy.t6 .t6t{margin:0;font-family:var(--f-num);font-weight:700;font-size:min(2rem,9vw);line-height:1.1;letter-spacing:-.02em;color:var(--t6-tx);overflow-wrap:anywhere}
 .tdy.t6 .t6d{margin:0;font-size:0.8125rem;line-height:1.35;color:var(--t6-lab);overflow-wrap:anywhere}
 .tdy.t6 .t6note{margin:0;font-size:0.8125rem;line-height:1.35;color:var(--t6-tx)}
+.tdy.t6 .t6coach{color:var(--t6-lab)}
+.sheet.t6recs .card{margin:8px 0}
 .tdy.t6 .t6shape{margin:8px 0 4px;min-width:0}
 .tdy.t6 .t6shape .effort{display:flex;align-items:flex-end;gap:3px;height:44px;margin:0;padding:0;background:none}
 .tdy.t6 .t6shape .eg{display:flex;flex-direction:column;min-width:0}
@@ -3511,7 +3513,9 @@ html[data-theme="light"] .tdy.t6{--t6-card:#FFFFFF;--t6-fill:#EFEAE2;--t6-trk:#E
 .tdy.t6 .t6shape .eb i{display:block;min-width:3px;border-radius:4px;background:var(--t6-easy)}
 .tdy.t6 .t6shape .eb i.z3,.tdy.t6 .t6shape .eb i.z4,.tdy.t6 .t6shape .eb i.z5{background:var(--t6-red)}
 .tdy.t6 .t6lifts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.tdy.t6 .t6lifts li{font-size:0.9375rem;line-height:1.3;padding:8px 12px;border-radius:12px;background:var(--t6-fill);overflow-wrap:anywhere}
+.tdy.t6 .t6lifts{gap:0}
+.tdy.t6 .t6lifts li{font-size:0.9375rem;line-height:1.3;padding:8px 0;overflow-wrap:anywhere}
+.tdy.t6 .t6lifts li + li{border-top:.5px solid var(--t6-trk)}
 .tdy.t6 .t6lifts li.t6more{background:none;padding:0 2px;color:var(--t6-lab);font-size:0.8125rem}
 .tdy.t6 .t6ok{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 0;font-size:0.875rem;color:var(--t6-tx)}
 .tdy.t6 .t6ok .ic{width:18px;height:18px;color:var(--t6-good)}
@@ -7400,10 +7404,20 @@ const t6Min = m => m >= 100 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart
 function t6SessMin(s){ if (!s) return 0; try { return HP.sessionMinutes(plan, s) || 0; } catch(e){ return s.min || 0; } }
 const t6Clock = hm => { const h = +hm.slice(0, 2), m = hm.slice(3, 5); return (h % 12 || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM'); };
 function t6Name(s){ const t = uX(String(s.title || "")), m = /^(.*?) · ([^·]+)$/.exec(t); return m ? {kind: m[1], main: m[2].charAt(0).toUpperCase() + m[2].slice(1)} : {kind: typeLab(s) || "", main: t}; }
+/* Recovery ring tap: today's readiness card as it was on Today (the watch's numbers against your normal, the coach's morning
+   note, Edit or Add how you feel), then one tap to the Recovery trends in Progress */
+function t6RecSheet(){
+  closeMenu();
+  const card = watchFeeding() ? watchReadyCard() : checkins[TODAY] ? checkinCard() : '';
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet rings t6recs" role="dialog" aria-modal="true" aria-labelledby="t6r-h"><div class="rghd"><h2 id="t6r-h">Today\'s recovery</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
+    (card || '<p class="sub">No recovery score yet today.</p>') + '<button class="dr rgmore" type="button" data-act="t6rectrend"><span class="dgrow">Recovery trends</span>' + D_CHEV + '</button></div>';
+  document.body.appendChild(b); const sh = b.querySelector(".sheet"); sh.tabIndex = -1; sh.focus({preventScroll: true});
+}
 function t6Rings(day, w){
   const c = checkins[TODAY], r = readiness(c, sigOn(TODAY)), feeding = watchFeeding();
-  const rec = r ? t6Ring({frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: 'Recovery', sub: '<i class="t6sym t6-' + T6_ST[r.level] + '" aria-hidden="true">' + ["✓", "!", "✕"][r.level] + '</i>' + (T6_WORD[r.level] || ''), act: 'gotab', tab: 'recovery', aria: 'Recovery ' + r.score + ', ' + (T6_WORD[r.level] || '') + '. Open recovery details'})
-    : feeding ? t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.watch + '</svg>', lab: 'Recovery', sub: 'Waiting', act: 'gotab', tab: 'recovery', aria: 'Recovery, waiting for your watch. Open recovery details'})
+  const rec = r ? t6Ring({frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: 'Recovery', sub: '<i class="t6sym t6-' + T6_ST[r.level] + '" aria-hidden="true">' + ["✓", "!", "✕"][r.level] + '</i>' + (T6_WORD[r.level] || ''), act: 't6rec', aria: 'Recovery ' + r.score + ', ' + (T6_WORD[r.level] || '') + '. Open today\'s recovery'})
+    : feeding ? t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.watch + '</svg>', lab: 'Recovery', sub: 'Waiting', act: 't6rec', aria: 'Recovery, waiting for your watch. Open today\'s recovery'})
     : t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.check + '</svg>', lab: 'Recovery', sub: 'Check in', act: 'ringsci', aria: 'Recovery: no score yet. Open the morning check-in'});
   // Training: today's planned minutes; the ring is the share of this week's sessions done
   let wn = 0, wd = 0; if (w) w.days.forEach(d => { const m = d.date <= TODAY ? dayMatches(d.date) : []; d.sessions.forEach((s, i) => { if (s.skipped) return; wn++; if (d.date <= TODAY && sessDone(d.date, i, m)) wd++; }); });
@@ -7431,7 +7445,7 @@ function t6Wx(){
   const best = b ? (b.day === TODAY ? 'best ' + runWord() + ' window ' : 'best tomorrow ') + span(b.h0, b.h0 + 3) : '';
   return '<button class="t6wx" type="button" data-act="go" data-scr="weather" aria-label="' + esc('Weather: ' + uTn(n.temp_f) + ' degrees' + cond + (best ? '. ' + best : '') + '. Open the weather') + '">' + icon + '<b>' + uTn(n.temp_f) + '°' + esc(cond) + '</b>' + (best ? '<span>· ' + esc(best) + '</span>' : '') + '</button>';
 }
-function t6Hero(day, d1o){
+function t6Hero(day, d1o, sub){
   if (HP.pauseOn(plan, TODAY) && day.paused) return '<section class="ds dhero">' + heroSummary(day, '') + '</section>';
   if (!day.sessions.length) return '<section class="ds dhero"><article class="t6hero t6rest"><div class="t6lab">Rest day</div><h3 class="t6t">Recover</h3><p class="t6d">An easy walk or mobility is plenty. Sleep and food do the work today.</p>' +
     (askOn() ? '<button class="t6link" type="button" data-act="t6ask" data-q="Give me a 10 minute stretch routine for a rest day">Ask your coach for a 10 minute stretch' + D_CHEV + '</button>' : '') + '</article></section>';
@@ -7449,6 +7463,7 @@ function t6Hero(day, d1o){
       : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="medium" aria-label="Start ' + escU(s.title) + '">Start</button>';
     return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + '">' +
       '<div class="t6lab">' + (i ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (det.filter(x => x !== nm.main).length ? '<p class="t6d">' + det.filter(x => x !== nm.main).map(esc).join(' · ') + '</p>' : '') +
+      (!i && sub && !isDone ? '<p class="t6note t6coach">' + sub + '</p>' : '') +
       (s.back ? '<p class="t6note">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj && !isDone ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (shape ? '<div class="t6shape">' + shape + '</div>' : '') +
@@ -7534,7 +7549,7 @@ function renderToday(){
   const weighS = !wt && wskip !== TODAY && wAsk() && !d1o ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? uWn(aw7).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>' : '';
   const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
   const asks = S(aiCard()) + (d1o ? '' : S(autoCard()) + appleNudge());
-  const rings = t6Rings(day, w), hero = t6Hero(day, d1o);
+  const g = drillGreet(greeting(p, w)), rings = t6Rings(day, w), hero = t6Hero(day, d1o, g.sub);
   if (d1o) return col(head, asks + rings + hero + ckS + S(liftAskCard()) + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
   const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(missedCard()) + S(foodWorkoutCard()) + S(linkCard()) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
@@ -13828,6 +13843,8 @@ document.addEventListener("click", ev => {
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
   if (act === "gotab"){ setTab(a.dataset.tab, true); return; }
   if (act === "ringsopen"){ openRings(); return; }
+  if (act === "t6rec"){ t6RecSheet(); return; }
+  if (act === "t6rectrend"){ closeMenu(); setTab("recovery", true); return; }
   if (act === "ringsgo"){ closeMenu(); go(a.dataset.scr); return; }
   if (act === "ringsci"){ closeMenu(); ciForce = !watchFeeding(); render(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
   if (act === "ringsjump"){ closeMenu(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
