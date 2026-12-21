@@ -146,6 +146,12 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
             if self.bridge?.viewController?.overrideUserInterfaceStyle != ui {
                 self.bridge?.viewController?.overrideUserInterfaceStyle = ui
             }
+            // Dec 21 (simulator, third pass): the window behind the page shows through the keyboard's rounded corners, so it
+            // takes the same style and page colour (it was black in Light)
+            if let w = self.bridge?.viewController?.view.window {
+                w.overrideUserInterfaceStyle = ui
+                w.backgroundColor = MilesetViewController.pageColor
+            }
             call.resolve()
         }
     }
