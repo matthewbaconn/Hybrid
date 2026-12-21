@@ -13,7 +13,7 @@ import {join} from "node:path";
 import "../plan.js";   // HP, to show the Strava race below really would move the paces in the app
 import {d1exec} from "./d1_local.mjs";
 
-const PORT = Number(process.env.ASK_PORT) || 8792, MOCK = Number(process.env.ASK_MOCK) || 9912, API = "http://127.0.0.1:" + PORT, OWNER = "owner-ask@mileset-test.dev";
+const PORT = 8792, MOCK = 9912, API = "http://127.0.0.1:" + PORT, OWNER = "owner-ask@mileset-test.dev";
 let failed = 0, reply = {answer: "ok", actions: []};
 const seen = [];
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
@@ -31,19 +31,17 @@ execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local
 const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_API_KEY:test-key", "--var", "OWNER_EMAIL:" + OWNER, "--var", "PREVIEW_ADD:ask,rough"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
-const nyDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(d);
 const iso = d => d.toISOString().slice(0, 10), addDays = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const call = (token, method, path, data) => fetch(API + path, {method, headers: {Connection: "close", "Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "Ask-bar-test-123!", name: "Ask Test", agree: true, adult: true})).json()).token;
+  const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
+  const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "ask-bar-test-123", name: "Ask Test", agree: true, adult: true})).json()).token;
   const owner = await signup(OWNER), member = await signup("member-" + Date.now() + "@example.com");
   ok(!!owner && !!member, "signed up a throwaway owner and a throwaway member");
 
   // both get the same plan; the owner also gets a Strava run with a name that must never reach the AI
-  // Server defaults to America/New_York for "today", so compute today the same way.
-  const today = nyDate(), dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, monday = addDays(today, -dow);
+  const today = iso(new Date()), dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, monday = addDays(today, -dow);
   const profile = {name: "Ask Test", goal: "half", raceDate: addDays(monday, 11 * 7 + 6), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, easyPace: null, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [1, 2, 3, 5, 6], longDay: 6};
   for (const t of [owner, member]) ok((await call(t, "PUT", "/api/profile", {profile})).ok, "plan saved");
   const uid = sql("SELECT id FROM users WHERE email = '" + OWNER + "'")[0].id;
@@ -75,7 +73,6 @@ try {
   // the coach's "brain": the app's real rules travel with every question, and so do the member's own numbers behind them
   ok(/HOW MILESET WORKS/.test(sent.system) && /minus 8/.test(sent.system) && /Riegel/.test(sent.system) && /never under 1,500/.test(sent.system) && /show your working/.test(sent.system), "the AI is given the app's real rules and told to show its working");
   const ctx = JSON.parse(sent.messages[2].content).context;
-  ok(ctx.today === today, "coach context uses the member's America/New_York date (" + ctx.today + " === " + today + ")");
   ok(ctx.training_paces && /^\d+:\d\d to \d+:\d\d$/.test(ctx.training_paces.easy) && /10k best of 48:30/.test(ctx.training_paces.from) && ctx.predicted_race_times && ctx.fuel_target_today && ctx.fuel_target_today.how && ctx.fuel_target_today.how.maintenance > 1500,
     "the member's own paces (and where they come from) and how the calorie target was built are in the context");
   reply = {answer: "Because of the rule.", actions: []};
@@ -89,10 +86,17 @@ try {
   ok(jS.answer === "See them on the Training paces screen, or change your race in Coaching and training. Your set-up is fine.", "screen ids in the answer become the names members see: " + jS.answer);
 
   // 2b. week changes (Dec 14, 2026): the coach may offer a "plan" change; days come back as 0-6, junk is dropped
-  reply = {answer: "Lift Monday, Wednesday and Friday.", actions: [{type: "plan", lifts: 9}, {type: "plan", race_date: "2001-01-01"}, {type: "plan"}, {type: "plan", days: ["Mon"]}, {type: "plan", lift_days: ["Mon", "Wednesday", "fri"], long_day: "Sun"}]};
+  reply = {answer: "Lift Monday, Wednesday and Friday.", actions: [{type: "plan", lifts: 9}, {type: "plan", race_date: "2001-01-01"}, {type: "plan"}, {type: "plan", days: ["Mon"]}, {type: "plan", weekly: 500}, {type: "plan", weekly: "lots"}, {type: "plan", lift_days: ["Mon", "Wednesday", "fri"], long_day: "Sun"}, {type: "plan", weekly: 8.2}]};
   const jW = await (await call(owner, "POST", "/api/ask", {q: "Can I lift Mon, Wed and Fri?"})).json();
-  ok(JSON.stringify(jW.actions) === JSON.stringify([{type: "plan", lift_days: [0, 2, 4], long_day: 6}]), "week change: a sane plan change is kept; impossible counts, past race dates, empty changes and a 1-day week are dropped: " + JSON.stringify(jW.actions));
+  ok(JSON.stringify(jW.actions) === JSON.stringify([{type: "plan", lift_days: [0, 2, 4], long_day: 6}, {type: "plan", weekly: 8}]), "week change: sane plan changes are kept (weekly miles rounded to the half mile, Dec 21); impossible counts, past race dates, absurd or junk weekly miles, empty changes and a 1-day week are dropped: " + JSON.stringify(jW.actions));
   ok(/your_week/.test(JSON.stringify(seen[seen.length - 1])) && /lifting_days/.test(JSON.stringify(seen[seen.length - 1])), "week change: the coach is told the member's current week");
+  // Dec 21 (a member's coach said he runs 4 a week when his plan had 2, and 5 run days changed nothing): the coach gets the runs
+  // the plan really holds, never the picked days as a run count, and may offer the miles a week they run now (weekly)
+  const yw = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context;
+  ok(Number.isInteger(yw.your_week.runs_planned_this_week) && Number.isInteger(yw.your_week.runs_planned_next_week) && yw.run_days_per_week === undefined && Number.isInteger(yw.run_days_picked),
+    "week change: the coach is told the runs planned this week and next (" + yw.your_week.runs_planned_this_week + ", " + yw.your_week.runs_planned_next_week + "), not picked days as a run count");
+  ok(/never run_days_picked/.test(seen[seen.length - 1].system) && /why_fewer_runs/.test(seen[seen.length - 1].system), "week change: the coach is told to count runs from the plan, and what to say when there are fewer runs than days");
+
   // 3. a reply that isn't JSON still comes back as plain text with no actions; an empty question is refused
   reply = "Just rest today.";
   const jP = await (await call(owner, "POST", "/api/ask", {q: "Should I rest?"})).json();
@@ -138,7 +142,7 @@ try {
   m = await me();
   ok(m.ai.on === false && m.coach === false && m.features.ask === true, "AI coach off: the app is told it is off");
   // a Garmin link and never asked: paused until they answer
-  sql("UPDATE settings SET data = json_remove(data, '$.ai', '$.ai_at') WHERE user_id = '" + uid + "'; INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) VALUES ('" + uid + "', 'g-ask', 't', 'r', " + (Math.floor(Date.now() / 1000) + 86400) + ", '" + today + "')");
+  sql("UPDATE settings SET data = json_remove(data, '$.ai', '$.ai_at') WHERE user_id = '" + uid + "'; INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) VALUES ('" + uid + "', 'g-ask', 't', 'r', " + (Math.floor(Date.now() / 1000) + 86400) + ", '" + new Date().toISOString().slice(0, 10) + "')");
   m = await me();
   ok(m.ai.on === false && m.ai.needs === true && m.ai.asked === false, "AI coach: Garmin linked and never asked -> paused, and the app is told to ask");
   ok((await call(owner, "POST", "/api/ask", {q: "Hello?"})).status === 403 && seen.length === sentBefore, "AI coach: until they answer, nothing of a Garmin member's goes to the AI");

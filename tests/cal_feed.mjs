@@ -36,7 +36,7 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, p, data) => fetch(API + p, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   const json = async r => { try { return await r.json(); } catch(e){ return {}; } };
-  const signup = async (email, name) => (await json(await call(null, "POST", "/api/signup", {email, password: "Cal-feed-test-123!", name, agree: true, adult: true}))).token;
+  const signup = async (email, name) => (await json(await call(null, "POST", "/api/signup", {email, password: "cal-feed-test-123", name, agree: true, adult: true}))).token;
   const A = await signup("cal-a@mileset-test.dev", "Cal A"), B = await signup("cal-b@mileset-test.dev", "Cal B");
   ok(!!A && !!B, "signed up two throwaway local members");
   const utcToday = new Date().toISOString().slice(0, 10), dw = d => (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7;

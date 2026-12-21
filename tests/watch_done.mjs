@@ -205,7 +205,7 @@ try {
   { const {p, ctx, calls} = await open(me(runner, {push, done: [yday + "-0"]}), {theme: "light"});
     await p.waitForSelector(".sheet.nask", {timeout: 6000}).catch(() => {});
     const sh = await p.$eval(".sheet.nask", e => e.innerText).catch(() => "");
-    t(/Want a nudge to train\?/.test(sh) && /At most 2 a day/.test(sh) && /Never overnight/.test(sh), "plan, notifications off, never answered: the sheet asks (" + sh.replace(/\s+/g, " ").slice(0, 80) + ")");
+    t(/Want a nudge to train\?/.test(sh) && /Your plan in the morning/.test(sh) && /Never overnight/.test(sh), "plan, notifications off, never answered: the sheet asks (" + sh.replace(/\s+/g, " ").slice(0, 80) + ")");
     const labels = await p.$$eval(".sheet.nask button", bs => bs.map(x => x.textContent.trim())).catch(() => []);
     t(labels[0] === "Turn on" && labels[1] === "Not now", "buttons: Turn on, Not now (" + labels.join(", ") + ")");
     await shot(p, "nudge-sheet-light.png");
@@ -234,7 +234,7 @@ try {
     const {p, ctx, calls} = await open(me(runner, {push: iosPush, done: [yday + "-0"]}), {ios: true, init: {"hp-iosn-u1": JSON.stringify({workoutOn: true, workoutTime: "07:00", mealOn: true, mealTime: "12:30"})}});
     await p.waitForSelector(".sheet.nprime", {timeout: 6000}).catch(() => {});
     const sh = await p.$eval(".sheet.nprime", e => e.innerText).catch(() => "");
-    t(/Notifications/.test(sh) && /Today's plan/.test(sh) && /Evening reminder/.test(sh) && /6:00 PM/.test(sh) && /Workout logged/.test(sh) && /Sunday recap/.test(sh) && /Log your meals/.test(sh) && /At most 2 a day/.test(sh) && /Allow notifications/.test(sh) && /Not now/.test(sh),
+    t(/Notifications/.test(sh) && /Today's plan/.test(sh) && /Evening reminder/.test(sh) && /6:00 PM/.test(sh) && /Workout logged/.test(sh) && /Sunday recap/.test(sh) && /Log your meals/.test(sh) && /Never overnight/.test(sh) && /Allow notifications/.test(sh) && /Not now/.test(sh),
       "iPhone app, server push ready: the Notifications sheet lists each kind with its time (" + sh.replace(/\s+/g, " ").slice(0, 90) + ")");
     t((await p.$$eval('.sheet.nprime input[role="switch"]', a => a.length)) === 5 && (await p.$eval('.sheet.nprime input[data-npt="morning"]', e => e.value).catch(() => "")) === "07:00", "five switches, the morning time is editable (07:00)");
     t((await p.evaluate(() => window.__pn.requests)) === 0, "Apple hasn't been asked while the sheet is open");

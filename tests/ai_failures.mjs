@@ -23,7 +23,7 @@ ok(/AbortSignal\.timeout\(timeoutMs\)/.test(G) && /\.catch\(\(\) => null\)/.test
 const callers = [...W.matchAll(/AI\.paidFetch\(env, \{feature: "(\w+)"/g)].map(m => m[1]);
 for (const f of ["food", "ask", "weekly", "race", "meal"]) ok(callers.includes(f), "the " + f + " feature goes through the guard");
 const slice = (from, n = 4000) => { const i = W.indexOf(from); return i < 0 ? "" : W.slice(i, i + n); };
-const food = slice('const ask = nudge => AI.paidFetch(env, {feature: "food"'), coach = slice("async function askCoach("),
+const food = slice('const ask = (nudge, tokens, noEffort) => AI.paidFetch(env, {feature: "food"'), coach = slice("async function askCoach("),
   chat = slice('const send = extra => AI.paidFetch(env, {feature: "ask"'), weekly = slice('const send = extra => AI.paidFetch(env, {feature: "weekly"'),
   race = slice('const r = await AI.paidFetch(env, {feature: "race"'), meal = slice('const ask = sys => AI.paidFetch(env, {feature: "meal"');
 ok(/if \(!r\)/.test(food) && /if \(!r\.ok\)/.test(food) && /Try again in a minute/.test(food), "food photo and text: no reply or an error reply ends in a plain message");

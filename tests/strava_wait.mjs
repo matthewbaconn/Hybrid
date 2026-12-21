@@ -40,7 +40,7 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   const t0 = Date.now(), tok = {};
-  for (const n of ["Owner", "Linka", "Linkb", "Ann", "Bob", "Cy", "Dee", "Eve"]){ tok[n] = (await (await call(null, "POST", "/api/signup", {email: n.toLowerCase() + "-" + t0 + "@sw.test", password: "Strava-wait-123!", name: n, agree: true, adult: true})).json()).token; ok(!!tok[n], "signed up " + n); }
+  for (const n of ["Owner", "Linka", "Linkb", "Ann", "Bob", "Cy", "Dee", "Eve"]){ tok[n] = (await (await call(null, "POST", "/api/signup", {email: n.toLowerCase() + "-" + t0 + "@sw.test", password: "strava-wait-123", name: n, agree: true, adult: true})).json()).token; ok(!!tok[n], "signed up " + n); }
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
   // two members already linked: 2 of the 3 spots are taken
   sql(`INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) VALUES ('${id.Linka}', 'a1', 't', 'r', 1), ('${id.Linkb}', 'a2', 't', 'r', 1);

@@ -12,7 +12,7 @@ const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {stdio: "ignore", detached: true});
 const H = {"Content-Type": "application/json", Origin: "https://milesetapp.com"};
-const su = async (email, name) => (await (await fetch(BASE + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email, password: "Leaving-box-123!", name, agree: true})})).json()).token;
+const su = async (email, name) => (await (await fetch(BASE + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email, password: "leaving-box-123", name, agree: true})})).json()).token;
 const del = (tok, raw, extra = {}) => fetch(BASE + "/api/account", {method: "DELETE", headers: {...(raw === undefined ? {Origin: H.Origin} : H), Authorization: "Bearer " + tok, ...extra}, body: raw});
 const gone = email => sql("SELECT COUNT(*) AS n FROM users WHERE email = '" + email + "'")[0].n === 0;
 try {

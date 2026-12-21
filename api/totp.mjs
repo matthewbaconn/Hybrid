@@ -23,12 +23,6 @@ export function checkNewPassword(pw, email = ""){
   if (COMMON_PASSWORDS.has(low) || /^(.)\1+$/.test(s)){
     return "That password is too common or easy to guess. Pick a stronger passphrase.";
   }
-  if (!/[A-Z]/.test(s)){
-    return "Include at least one capital letter.";
-  }
-  if (!/[^A-Za-z0-9\s]/.test(s)){
-    return "Include at least one special character.";
-  }
   const em = String(email || "").trim().toLowerCase();
   const local = em.split("@")[0];
   if (em && (low === em || (local && local.length >= 4 && low === local))){

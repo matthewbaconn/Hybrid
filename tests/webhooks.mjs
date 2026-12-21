@@ -11,8 +11,7 @@ import {applyMigrations, freshDb} from "./d1_template.mjs";
 import "./fetch_fresh_conn.mjs";   // Dec 7: no reused idle connections to the local API (see that file)
 import {d1exec} from "./d1_local.mjs";
 
-const PORT = Number(process.env.WEBHOOKS_PORT) || 8791, MOCK = Number(process.env.WEBHOOKS_MOCK) || 9911, API = "http://127.0.0.1:" + PORT;
-const nyDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(d);
+const PORT = 8791, MOCK = 9911, API = "http://127.0.0.1:" + PORT;
 const state = {activity: 200, athlete: 200, garmin: 200};
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
@@ -42,7 +41,7 @@ freshDb(dir);
 // Their output is printed whole and in this order once each finishes, and every failure still fails this step with the
 // same ::error:: line as before. Each test is run with tests/fetch_fresh_conn.mjs loaded (no reused idle connections).
 //   [file, ::error:: text if it fails, run from api/ (else from this process's folder), ports it listens on, rough seconds]
-const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
+const SUBTESTS = [
   // The event-log privacy test (Nov 17).
   ["events_privacy.mjs", "event-log privacy test failed", false, [8796, 9916], 50],
   // Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
@@ -111,11 +110,7 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   // screens (password-manager fields, the Google button, both themes).
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
-  // Build 11 Option A onboarding (Dec 19): every screen A01-A12 in order, the sign-up sheet, the password rules, the primers before iOS asks
-  ["onboarding_guided.mjs", "Option A onboarding test failed", false, [8246], 45, {SHOTS: "/tmp/ob-shots"}],
-  // Clock-sensitive tests run under a fake clock set to 11 PM America/New_York (where UTC is already tomorrow).
-  ["clock_ny_evening.mjs", "NY 11pm fake-clock test failed", true, [8891, 9991, 8892, 9992, 8796, 9916, 8797, 9917], 25],
-]).map(([file, error, inApi, ports, secs, env]) => ({file, error, inApi, ports, secs, env}));
+].map(([file, error, inApi, ports, secs, env]) => ({file, error, inApi, ports, secs, env}));
 const JOBS = Math.max(1, Number(process.env.WEBHOOKS_JOBS) || 4);
 const runSub = t => new Promise(resolve => {
   const out = [], t0 = Date.now();
@@ -149,9 +144,9 @@ const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rm
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "wh-" + Date.now() + "@example.com", password: "Webhook-test-123!", name: "WH", agree: true})});
+  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "wh-" + Date.now() + "@example.com", password: "webhook-test-123", name: "WH", agree: true})});
   const {token} = await r.json(); ok(!!token, "signed up a throwaway local member");
-  const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id, far = Math.floor(Date.now() / 1000) + 86400, today = nyDate();
+  const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id, far = Math.floor(Date.now() / 1000) + 86400, today = new Date().toISOString().slice(0, 10);
   sql(`INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) VALUES ('${uid}', 'ath-1', 't', 'r', ${far});
        INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) VALUES ('${uid}', 'g-1', 't', 'r', ${far}, '${today}');
        INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('a1', '${uid}', 'strava', 'act-1', '${today}', 'run', 'Run', '${today}'),

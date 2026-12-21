@@ -32,7 +32,7 @@ try {
   const ev = JSON.stringify(sql("SELECT * FROM events"));
   t(/amb_apply/.test(ev) && !/jane|example\.org|Runner/i.test(ev), "event logged with no name or email in the events table");
   t((await fetch(BASE + "/api/admin/applications")).status === 401, "admin list needs sign-in");
-  const su = async (email, name) => (await (await fetch(BASE + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email, password: "Amb-apply-123!", name, agree: true})})).json()).token;
+  const su = async (email, name) => (await (await fetch(BASE + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email, password: "amb-apply-123", name, agree: true})})).json()).token;
   const owner = await su("owner-amb@amb.test", "Owner"), other = await su("other-amb@amb.test", "Other");
   const get = tok => fetch(BASE + "/api/admin/applications", {headers: {Authorization: "Bearer " + tok}});
   t((await get(other)).status === 403, "a non-owner is refused");
