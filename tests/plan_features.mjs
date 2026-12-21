@@ -16,6 +16,10 @@ import driftBad from "./cardiac_drift.mjs";   // Dec 15: cardiac drift on every 
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
+{ // a running plan always has runs, even when the saved profile has no run days (Dec 21 member audit)
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./plan_no_days.mjs", import.meta.url))], {encoding: "utf8"});
+  t(r.status === 0, "no run days saved: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
+}
 for (const goal of ["5k", "10k", "half", "marathon", "50k", "hyrox", "tri_sprint", "tri_half", "tri_full", "swim", "bike"]) for (const d of [1, 4, 9, 13]) {
   const pl = HP.buildPlan({goal, raceDate: HP.addDays(today, d), days: [0, 1, 3, 5, 6], longDay: 6, weekly: 25, longest: 10, hours: 5}, today);
   const race = pl.weeks.flatMap(w => w.days).find(x => x.sessions.some(s => s.type === "race"));

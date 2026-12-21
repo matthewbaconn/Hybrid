@@ -847,7 +847,10 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .fbnote .ic{color:var(--easy);margin-top:1px;flex:none}
 .nset{display:grid;gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
 .tgl{display:flex;align-items:center;gap:10px;font-size:0.9375rem;min-height:36px}
-.tgl input{width:22px;height:22px;min-height:0;accent-color:var(--accent)}
+.tgl input{-webkit-appearance:none;appearance:none;flex:none;margin:0;width:22px;height:22px;min-height:0;border:2px solid var(--muted);border-radius:6px;background:transparent;display:grid;place-content:center}   /* Dec 21: an unchecked box was solid black on the dark card */
+.tgl input:checked{background:var(--ink);border-color:var(--ink)}   /* a chosen option is white, never brand red (design_guard) */
+.tgl input:checked::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.tgl input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tm{display:flex;align-items:center;gap:10px;font-size:0.8125rem;color:var(--muted);margin:-4px 0 4px 32px}
 .tm input{width:auto;min-height:38px}
 .syncline{margin-top:10px;font-size:0.78125rem;color:var(--muted)} .syncline .ok{color:var(--good)}
@@ -3109,10 +3112,16 @@ html[data-theme="light"] .swb{background:#fff}html[data-theme="light"] .sws .swt
 .dhs .dhs-acts{display:grid;gap:8px}
 .pzs .pzf{display:grid;gap:8px;margin:14px 0 0}
 .pzs .pzf > span{font-size:0.8125rem;font-weight:600;color:var(--d-t2)}
+.pzs .pzlen{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pzs .pzstep{display:flex;align-items:center;gap:6px}
+.pzs .pzstep button{width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;border:0;background:var(--d-surf2);color:var(--ink);display:grid;place-items:center;flex:none}
+.pzs .pzstep button:disabled{opacity:.4}
+.pzs .pzstep input[type="number"]{width:64px;min-height:44px;text-align:center;font:600 1rem/1 var(--f-body);padding:0 6px;-moz-appearance:textfield}
+.pzs .pzstep input[type="number"]::-webkit-inner-spin-button,.pzs .pzstep input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .pzs .pzch{display:flex;flex-wrap:wrap;gap:8px}
 .pzs .pzch button{min-height:40px;padding:0 14px;border-radius:999px;background:var(--d-surf2);color:var(--ink);font:500 0.90625rem/1 var(--f-body);border:0}
 .pzs .pzch button[aria-pressed="true"]{background:#F5F6FA;color:#0A0B0F}
-.pzs input[type="date"]{min-height:44px;width:100%;box-sizing:border-box;border-radius:10px;border:0;background:var(--d-surf2);color:var(--ink);padding:0 12px;font:500 0.9375rem/1 var(--f-body)}
+.pzs input[type="date"]{min-height:44px;width:100%;box-sizing:border-box;border-radius:10px;border:0;background:var(--d-surf2);color:var(--ink);padding:0 12px;font:500 1rem/1 var(--f-body)}
 .pzs .pzramp{margin:16px 0 4px;font-size:0.875rem;line-height:1.25rem;color:var(--ink)}
 .pzs .pzramp + .sub{margin-top:4px}
 .pzs .btn + .btn{margin-top:8px}
@@ -5263,7 +5272,7 @@ addEventListener("pointermove", e => {
    zones, and every number it comes from next to your own normal) and one chart (14 or 30 days) you switch between readiness, sleep,
    HRV and resting heart rate, in place of four charts stacked with no numbers on them. */
 let recM = null, recN = 14;
-const REC_SAY = ["Train as planned.", "Today's session is trimmed. See the note on the Today tab.", "Today is easy or rest. Your workout moves later in the week."];
+const REC_SAY = ["Train as planned.", "Take today's session easier. The note on the Today tab says how.", "Today is easy or rest. Your workout moves later in the week."];
 const hm = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm'; };
 const hmShort = h => { const m = Math.round(h * 60); return m < 60 ? m + ' min' : hm(h); };
 const SLEEP_GOAL = 7.5;
@@ -6791,7 +6800,7 @@ function greeting(p, w){
   else if (n != null && n > 0 && n <= 7) { head = n + (n === 1 ? " day" : " days") + " out" + who + "."; sub = "The hay is in the barn. Stay fresh."; }
   else if (HP.preStart(plan, TODAY)) { head = tod + who + "."; sub = "You're in. Your plan starts " + (HP.startOnOf(plan.profile) === addDays(TODAY, 1) ? "tomorrow" : fmtD(HP.startOnOf(plan.profile))) + "."; }
   else if (!ss.length) { head = "Rest day" + who + "."; sub = lastSport && lastSport.rpe >= 7 ? "After yesterday's " + esc(lastSport.name.toLowerCase()) + ", you earned it." : "Walk, stretch, eat well. Fitness is built today."; }
-  else if (r && r.level >= 1 && hard) { head = tod + who + ". Go easy on yourself."; sub = (r.watchOnly ? "Your watch shows a rough night." : "Your check-in says tired.") + " The plan already softened today's " + esc(hard.title.toLowerCase().split(" ·")[0]) + "."; }
+  else if (r && r.level >= 1 && hard) { head = tod + who + ". Go easy on yourself."; sub = (r.watchOnly ? "Your watch shows a rough night." : "Your check-in says tired.") + " Take today's " + esc(hard.title.toLowerCase().split(" ·")[0]) + " easier: the card says how."; }
   else if (hard && hard.type === "long") { head = "Long run day" + who + "."; sub = "Slow is correct. Bring fuel if it's over 75 minutes."; }
   else if (hard) { head = esc(hard.title.split(" ·")[0]) + " day" + who + "."; sub = r && r.level === 0 && r.score >= 80 ? "Check-in looks great. Go get it." : "Warm up properly, then hit your paces."; }
   else { head = tod + who + "."; const own = ss.find(ownSess);
@@ -6857,7 +6866,7 @@ function heroSummary(day, sub){
   const m = dayMatches(TODAY), F = fb(), r = readiness(checkins[TODAY], sigOn(TODAY));
   const pz = HP.pauseOn(plan, TODAY);
   if (pz && day.paused) return '<article class="hub-hero hero hrest t-rest pzhero" style="cursor:default"><h3>Plan paused' + (pz.why ? '<span class="pzwhy"> · ' + PZ_WHY[pz.why] + '</span>' : '') + '</h3><p class="hcoach">Rest up. Nothing counts as missed and check-in reminders stay quiet. ' +
-    (pz.open ? 'Tap I\'m back when you\'re ready: your plan picks back up with ' + HP.rampOf({from: pz.from, to: addDays(TODAY, -1), why: pz.why}).days + ' easier days.' : 'Your plan picks back up ' + DAYF[dow(addDays(pz.to, 1))] + ', ' + fmtD(addDays(pz.to, 1)) + ', easing in over ' + HP.rampOf(pz).days + ' days.') + '</p>' +
+    (pz.open ? 'Tap I\'m back when you\'re ready: your plan picks back up with ' + (d => d === 1 ? '1 easier day.' : d + ' easier days.')(HP.rampOf({from: pz.from, to: addDays(TODAY, -1), why: pz.why}).days) : 'Your plan picks back up ' + DAYF[dow(addDays(pz.to, 1))] + ', ' + fmtD(addDays(pz.to, 1)) + ', easing in over ' + (d => d === 1 ? '1 day.' : d + ' days.')(HP.rampOf(pz).days)) + '</p>' +
     '<div class="hgo"><button class="hbtn pri hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hbtn glass hsee" type="button" data-act="pauseopen">' + (pz.open ? 'Change' : 'Change dates') + '</button></div></article>';
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
@@ -6872,7 +6881,7 @@ function heroSummary(day, sub){
     return '<article class="hub-hero hero t-' + s.type + (i ? ' hero2' : '') + (isDone ? ' hdn' : '') + '" data-act="go" data-scr="session"' + (inner ? '' : ' role="button" tabindex="0" aria-label="Open today\'s session"') + '>' +
       (i ? '<div class="hlab">Also today <i class="tw">' + esc(typeLab(s)) + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
       (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
-      (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
+      (adj ? '<p class="hadj">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '') +   // Dec 21: the session itself isn't changed, so the card says what to change instead of "trimmed" 
       (i ? '' : effortBar(s)) +
       '<div class="hs hs' + stats.length + (stats.length === 3 && /–/.test(stats[2][1]) ? ' hsr' : '') + '">' + stats.map(([k, v]) => '<div><b>' + unit(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' +
       (d1 ? '<p class="hfirst"><b>' + escU(d1.line) + '</b> ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start with my phone talks you through it, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
@@ -7594,6 +7603,14 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
     if (!o.raceDate || p.goal === "fitness" || p.goal === "everyday") return bad("Your plan doesn't have a race date.");
     p.raceDate = a.race_date;
   }
+  // Dec 21: the miles a week they run now (running plans): the plan starts there and climbs. No big jump over what they have run.
+  if (a.weekly != null){
+    if (fam !== "run") return bad("Weekly miles only apply to running plans.");
+    const from = addDays(TODAY, -14), ran = planActs().filter(x => x.type === "run" && x.date >= from && x.date < TODAY).reduce((t, x) => t + (x.mi || 0), 0) / 2;
+    const base = Math.max(+o.weekly || 0, ran), cap = HP.half(base * 1.5 + 3);
+    if (a.weekly > cap) return bad("That's a big jump from what you've been running (about " + uD(HP.half(base)) + " a week). Ask for up to " + uD(cap) + " a week for now.");
+    p.weekly = a.weekly;
+  }
   const rl = fam === "run" ? "run on" : fam === "fit" ? "cardio on" : "train on", same = (x, y) => x.join() === y.join();
   let np; try { np = buildPlan(askWeekProf(p)); } catch(e){ return bad("That week doesn't work with your plan."); }
   const nr = runsOf(p).slice().sort((x, y) => x - y), nl = askLiftWeek(np), ol = askLiftWeek(plan);
@@ -7602,8 +7619,14 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
   if (!same(nl, ol)) say.push(nl.length ? "lift on " + askDl(nl) : "no lifting");
   if (Number.isInteger(p.longDay) && p.longDay !== o.longDay) say.push((fam === "run" ? "long run on " : "longer session on ") + DAYF[p.longDay]);
   if (p.raceDate !== o.raceDate) say.push("race day " + fmtD(p.raceDate) + " " + p.raceDate.slice(0, 4));
+  if ((+p.weekly || 0) !== (+o.weekly || 0)) say.push("start from " + uD(p.weekly) + " a week");
   if (!say.length) return bad("Your week already looks like that.");
-  return {p, say, np};
+  // Dec 21: the new week can hold fewer runs than the days picked (small weekly miles): say so, so "more days" never looks ignored
+  let note = "";
+  if (fam === "run"){ const mon = addDays(mondayOf(TODAY), 7); let n = 0, mi = 0;
+    for (let i = 0; i < 7; i++){ const dy = HP.dayOf(np, addDays(mon, i)); if (dy) dy.sessions.forEach(x => { if (["easy", "long", "workout", "race"].includes(x.type)){ n++; mi += x.mi || 0; } }); }
+    if (n < nr.length) note = "Next week has " + n + " run" + (n === 1 ? "" : "s") + ": at " + uD(HP.half(mi)) + " a week, more runs would each be very short. More of your days fill in as your miles grow, or ask the coach to raise the miles you run now."; }
+  return {p, say, np, note};
 }
 function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
   const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V};
@@ -7629,7 +7652,7 @@ function askMsgHtml(m, mi){
   let h = '<p class="ask-m a">' + esc(m.text) + '</p>' + gAttr(m.garmin);
   if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<small>✓ ' + esc(a.done) + '</small>';
     if (a.type === "plan" && a.prev) return '<div class="ask-wk"><b>Your new week</b>' + (a.prev.rows ? '<ul>' + a.prev.rows.map(r => '<li><span>' + r[0] + '</span>' + esc(r[1]) + '</li>').join("") + '</ul>' : '') +
-      '<p>Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
+      '<p>' + (a.prev.note ? esc(a.prev.note) + ' ' : '') + 'Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
@@ -7749,7 +7772,7 @@ function askDo(mi, i){
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
-  if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np)}; askRender(); }
+  if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np), note: w.note}; askRender(); }
 }
 /* trade two days (the Move sheet's confirm button, and the coach's "move" button) */
 function doMove(A, B, msg){
@@ -7772,14 +7795,18 @@ let mv = null;
    and the days after ease in over 1 to 2 weeks, gentler the longer the time off (HP.applyPause / HP.rampOf in plan.js).
    Stored as profile.pauses [{from, to, why}] or [{from, open: 1, why}]. Entry points: Today, Settings, and press and hold a
    day in the Plan tab's 7-day row. */
-const PZ_UNTIL = [["open", "Until I'm back"], ["3", "3 days"], ["7", "1 week"], ["14", "2 weeks"], ["date", "Pick a date"]];
+const PZ_UNTIL = [["open", "Until I'm back"], ["1", "1 day"], ["2", "2 days"], ["3", "3 days"], ["7", "1 week"], ["14", "2 weeks"], ["date", "Pick a date"]];
+const PZ_PRESETS = ["1", "2", "3", "7", "14"];
 let pzs = null;
 function pauseStart(){ const pz = HP.pauseOn(plan, TODAY); return pz ? pz.from : untouched(TODAY) ? TODAY : addDays(TODAY, 1); }
 function openPause(from){
   closeMenu(); if (!plan) return;
-  const cur = HP.pauseNext(plan, TODAY), edit = cur && (!from || (from >= cur.from && from <= cur.to)) ? cur : null;
+  const edit = from ? HP.pauseOn(plan, from) : HP.pauseNext(plan, TODAY);
   const f = edit ? edit.from : from && from >= addDays(TODAY, -7) ? from : pauseStart();
-  pzs = {edit, from: f, why: edit ? edit.why || null : null, until: edit ? (edit.open ? "open" : "date") : "open", to: edit && !edit.open ? edit.to : addDays(f, 6)};
+  const defTo = f > TODAY ? f : TODAY;
+  const len = edit && !edit.open ? HP.daysBetween(edit.from, edit.to) + 1 : 0;
+  const until = edit ? (edit.open ? "open" : PZ_PRESETS.includes(String(len)) ? String(len) : "date") : "open";
+  pzs = {edit, from: f, why: edit ? edit.why || null : null, until, to: edit && !edit.open ? edit.to : defTo};
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet pzs" role="dialog" aria-modal="true" aria-labelledby="pz-h"></div>';
   document.body.appendChild(b); pzRender();
@@ -7787,25 +7814,90 @@ function openPause(from){
 }
 function pzEntry(){
   if (!pzs) return null; const s = pzs, e = {from: s.from};
-  if (s.until === "open") e.open = 1; else e.to = s.until === "date" ? s.to : addDays(s.from, +s.until - 1);
+  if (s.until === "open") e.open = 1; else e.to = s.to;
   if (s.why) e.why = s.why;
   return e;
 }
+function pzInfo(){
+  const s = pzs, e = pzEntry(), iso = /^\d{4}-\d{2}-\d{2}$/;
+  const fromOk = iso.test(s.from || ""), toOk = !e.open && iso.test(e.to || "");
+  const days = fromOk && toOk ? HP.daysBetween(e.from, e.to) + 1 : 0;
+  const ok = fromOk && (e.open || (toOk && e.to >= e.from && e.to >= TODAY && days >= 1 && days <= HP.PAUSE_MAX && !s.daysBad));
+  const race = fromOk && plan.raceDate && plan.raceDate >= s.from && (e.open || (toOk && plan.raceDate <= e.to)) ? plan.raceDate : null;
+  const r = ok && !e.open ? HP.rampOf(HP.cleanPauses([e])[0]) : null, back = r ? addDays(e.to, 1) : null;
+  const rampText = !ok ? (s.daysBad ? 'Pick between 1 and ' + HP.PAUSE_MAX + ' days (up to 13 weeks).' : 'Pick a last day from today on, up to 13 weeks after the start.')
+    : e.open ? 'Your plan waits until you tap I\'m back. Then it eases you in over 1 to 2 weeks, depending on how long you were off.'
+    : (days === 1 ? '1 day off' : days + ' days off') + ' · Back ' + DAYF[dow(back)] + ', ' + fmtD(back) + '. The next ' + (r.days === 1 ? 'day starts' : r.days + ' days start') + ' easier and shorter, about ' + Math.round(r.f0 * 100) + '% of your usual distance, and build back to your full plan.';
+  return {s, e, ok, days, race, rampText};
+}
+function pzSync(skip){
+  const el = document.querySelector(".sheet.pzs"); if (!el || !pzs) return;
+  const {s, ok, days, race, rampText} = pzInfo();
+  el.querySelectorAll('.pzch [data-k="until"]').forEach(b => b.setAttribute("aria-pressed", String(s.until === b.dataset.v)));
+  const fe = el.querySelector("#pz-from"); if (fe && skip !== fe) fe.value = s.from;
+  const te = el.querySelector("#pz-to");
+  if (te){ te.min = s.from > TODAY ? s.from : TODAY; te.max = addDays(s.from, HP.PAUSE_MAX - 1); if (skip !== te) te.value = s.to; }
+  const de = el.querySelector("#pz-days"); if (de && skip !== de) de.value = days >= 1 ? String(days) : "";
+  const dn = el.querySelector('[data-act="pzstep"][data-d="-1"]'), up = el.querySelector('[data-act="pzstep"][data-d="1"]');
+  if (dn) dn.disabled = days <= 1;
+  if (up) up.disabled = days >= HP.PAUSE_MAX;
+  const rp = el.querySelector(".pzramp"); if (rp) rp.textContent = rampText;
+  const rn = el.querySelector(".pzrace-note");
+  if (rn){ rn.hidden = !race; if (race) rn.textContent = 'Your race on ' + fmtD(race) + ' stays in the plan.'; }
+  const go = el.querySelector(".pzgo"); if (go) go.disabled = !ok;
+}
+function pzSetDays(n){
+  if (!pzs || !/^\d{4}-\d{2}-\d{2}$/.test(pzs.from)) return;
+  const d = Math.max(1, Math.min(HP.PAUSE_MAX, Math.round(n)));
+  pzs.daysBad = false;
+  pzs.to = addDays(pzs.from, d - 1);
+  pzs.until = PZ_PRESETS.includes(String(d)) ? String(d) : "date";
+  pzSync();
+}
+function pzInput(el){
+  if (!pzs || !el) return;
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (el.id === "pz-from"){
+    if (!iso.test(el.value)) return;
+    pzs.from = el.value;
+    if (PZ_PRESETS.includes(pzs.until)) pzs.to = addDays(pzs.from, +pzs.until - 1);
+    else if (pzs.to < pzs.from) pzs.to = pzs.from;
+    pzs.daysBad = false; pzSync(el); return;
+  }
+  if (el.id === "pz-to"){
+    if (!iso.test(el.value)) return;
+    pzs.to = el.value; pzs.daysBad = false;
+    const d = HP.daysBetween(pzs.from, pzs.to) + 1;
+    pzs.until = d >= 1 && PZ_PRESETS.includes(String(d)) ? String(d) : "date";
+    pzSync(el); return;
+  }
+  if (el.id === "pz-days"){
+    const raw = el.value.trim(), n = Number(raw);
+    if (!raw || !Number.isInteger(n) || n < 1 || n > HP.PAUSE_MAX){ pzs.daysBad = true; pzSync(el); return; }
+    pzs.daysBad = false;
+    pzs.to = addDays(pzs.from, n - 1);
+    pzs.until = PZ_PRESETS.includes(String(n)) ? String(n) : "date";
+    pzSync(el);
+  }
+}
 function pzRender(){
   const el = document.querySelector(".sheet.pzs"); if (!el || !pzs) return;
-  const s = pzs, e = pzEntry(), on = s.edit && s.edit.from <= TODAY, ok = e.open || (e.to >= e.from && e.to >= TODAY && HP.daysBetween(e.from, e.to) < HP.PAUSE_MAX);
-  const race = plan.raceDate && plan.raceDate >= s.from && (e.open || plan.raceDate <= e.to) ? plan.raceDate : null;
-  const r = ok && !e.open ? HP.rampOf(HP.cleanPauses([e])[0]) : null, back = r ? addDays(e.to, 1) : null;
+  const {s, ok, days, race, rampText} = pzInfo(), on = s.edit && s.edit.from <= TODAY;
+  const minFrom = s.edit && s.edit.from < addDays(TODAY, -7) ? s.edit.from : addDays(TODAY, -7);
   const chip = (k, v, lab) => '<button type="button" data-act="pzpick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (s[k] === v) + '">' + lab + '</button>';
   el.innerHTML = '<h2 id="pz-h">' + (s.edit ? 'Change your time off' : 'Take time off') + '</h2>' +
     '<p class="sub">Your workouts pause and nothing counts as missed. Check-in reminders stay quiet. When you\'re back, the first days ease you in.</p>' +
     '<div class="pzf" role="group" aria-labelledby="pz-why"><span id="pz-why">Reason</span><div class="pzch">' + Object.keys(PZ_WHY).map(k => chip("why", k, PZ_WHY[k])).join("") + '</div></div>' +
-    '<label class="pzf"><span>Starting</span><input type="date" id="pz-from" value="' + s.from + '" min="' + addDays(TODAY, -7) + '" max="' + addDays(TODAY, 120) + '"></label>' +
-    '<div class="pzf" role="group" aria-labelledby="pz-until"><span id="pz-until">Until</span><div class="pzch">' + PZ_UNTIL.map(([v, lab]) => chip("until", v, lab)).join("") + '</div>' +
-      (s.until === "date" ? '<input type="date" id="pz-to" aria-label="Last day off" value="' + s.to + '" min="' + (s.from > TODAY ? s.from : TODAY) + '" max="' + addDays(s.from, HP.PAUSE_MAX - 1) + '">' : '') + '</div>' +
-    '<p class="pzramp">' + (!ok ? 'Pick a last day from today on, up to 13 weeks after the start.' : e.open ? 'Your plan waits until you tap I\'m back. Then it eases you in over 1 to 2 weeks, depending on how long you were off.'
-      : 'Back ' + DAYF[dow(back)] + ', ' + fmtD(back) + '. The next ' + r.days + ' days start easier and shorter, about ' + Math.round(r.f0 * 100) + '% of your usual distance, and build back to your full plan.') + '</p>' +
-    (race ? '<p class="sub">Your race on ' + fmtD(race) + ' stays in the plan.</p>' : '') +
+    '<label class="pzf"><span>Starting</span><input type="date" id="pz-from" value="' + s.from + '" min="' + minFrom + '" max="' + addDays(TODAY, 120) + '"></label>' +
+    '<div class="pzf" role="group" aria-labelledby="pz-until"><span id="pz-until">Until</span><div class="pzch">' + PZ_UNTIL.map(([v, lab]) => chip("until", v, lab)).join("") + '</div></div>' +
+    (s.until !== "open" ? '<div class="pzf pzlen"><span id="pz-days-l">Days away</span><div class="pzstep">' +
+      '<button type="button" data-act="pzstep" data-d="-1" aria-label="Fewer days"' + (days <= 1 ? ' disabled' : '') + '><svg class="stp" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>' +
+      '<input type="number" id="pz-days" min="1" max="' + HP.PAUSE_MAX + '" inputmode="numeric" aria-labelledby="pz-days-l" value="' + (days >= 1 ? days : 1) + '">' +
+      '<button type="button" data-act="pzstep" data-d="1" aria-label="More days"' + (days >= HP.PAUSE_MAX ? ' disabled' : '') + '><svg class="stp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>' +
+    '</div></div>' +
+    '<label class="pzf"><span>Last day off</span><input type="date" id="pz-to" aria-label="Last day off" value="' + s.to + '" min="' + (s.from > TODAY ? s.from : TODAY) + '" max="' + addDays(s.from, HP.PAUSE_MAX - 1) + '"></label>' : '') +
+    '<p class="pzramp">' + rampText + '</p>' +
+    '<p class="sub pzrace-note"' + (race ? '' : ' hidden') + '>' + (race ? 'Your race on ' + fmtD(race) + ' stays in the plan.' : '') + '</p>' +
     '<p class="sub">' + (s.why === "surgery" ? 'Follow your surgeon\'s timeline before you train again.' : s.why === "travel" ? 'A walk or a short easy run while you\'re away is a bonus, never required.' : 'Pain that doesn\'t ease, or a fever? Check with a doctor before you train again.') + '</p>' +
     '<button class="btn primary block pzgo" type="button" data-act="pzsave"' + (ok ? '' : ' disabled') + '>' + (s.edit ? 'Save changes' : 'Start time off') + '</button>' +
     (on ? '<button class="btn block" type="button" data-act="pauseend">I\'m back: start today</button>' : s.edit ? '<button class="btn block" type="button" data-act="pzdrop">Cancel this time off</button>' : '') +
@@ -7819,9 +7911,15 @@ function savePause(list, msg){
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 function setPause(){
+  if (!pzs) return;
+  const fe = document.getElementById("pz-from"), te = document.getElementById("pz-to"), de = document.getElementById("pz-days");
+  if (fe && /^\d{4}-\d{2}-\d{2}$/.test(fe.value) && fe.value !== pzs.from) pzInput(fe);
+  if (de && de.value !== "" && Number(de.value) !== HP.daysBetween(pzs.from, pzs.to) + 1) pzInput(de);
+  if (te && /^\d{4}-\d{2}-\d{2}$/.test(te.value) && te.value !== pzs.to) pzInput(te);
+  if (pzs.daysBad){ toast("Pick between 1 and " + HP.PAUSE_MAX + " days."); return; }
   const e = pzEntry(); if (!e) return;
   // dates that can't work say so in plain words instead of doing nothing (an overlap still replaces the old entry, as before)
-  const bad = HP.pauseCheck([], e, TODAY); if (bad){ toast(bad); return; }
+  const bad = HP.pauseCheck([], {...e, was: pzs.edit && pzs.edit.from}, TODAY); if (bad){ toast(bad); return; }
   const end = e.open ? addDays(e.from, HP.OPEN_MAX - 1) : e.to; if (end < TODAY) return;
   const rest = HP.cleanPauses(plan.profile.pauses).filter(x => !(pzs.edit && x.from === pzs.edit.from) && (x.to < e.from || x.from > end));
   const back = e.open ? null : addDays(e.to, 1);
@@ -7831,7 +7929,7 @@ function endPause(){
   const pz = HP.pauseOn(plan, TODAY); if (!pz) return;
   const rest = HP.cleanPauses(plan.profile.pauses).filter(x => x.from !== pz.from), ended = {from: pz.from, to: addDays(TODAY, -1)}; if (pz.why) ended.why = pz.why;   // "open" goes: the real length sets the ramp
   const days = pz.from < TODAY ? HP.rampOf(ended).days : 0;
-  savePause(pz.from < TODAY ? rest.concat([ended]) : rest, pz.from < TODAY ? "Welcome back. The next " + days + " days ease you in." : "Time off removed. Your plan is back as it was.");
+  savePause(pz.from < TODAY ? rest.concat([ended]) : rest, pz.from < TODAY ? "Welcome back. " + (days === 1 ? "The next day eases" : "The next " + days + " days ease") + " you in." : "Time off removed. Your plan is back as it was.");
 }
 function dropPause(){ if (!pzs || !pzs.edit) return; savePause(HP.cleanPauses(plan.profile.pauses).filter(x => x.from !== pzs.edit.from), "Time off removed."); }
 /* press and hold a day in the 7-day row (or right-click): that day's options in one small sheet */
@@ -8060,6 +8158,8 @@ function loadGauge(st){
 }
 /* What a low-readiness day changes in a session (Dec 7, Matthew: "everything should be working towards what they signed up for"):
    the member's own sport (soccer, CrossFit, a class) gets advice for that sport, not the circuit's "2–3 rounds" or "skip the circuit" */
+// the Today card's one line on a level-1 day (Dec 21, Build 11 test: the card said "trimmed for how you feel" but the sets and minutes were the plan's own)
+function easierTip(s){ const t = String(adjOf(1, s) || "").replace(/^Easier today: /, ""); return "Go easier today: " + t.charAt(0).toLowerCase() + t.slice(1); }
 function adjOf(level, s){
   const own = plan && plan.profile.cardio === "own" && s.type === "cardio" && !/^Circuit/.test(s.title) ? s.title.split(" ·")[0] : "";
   const nm = own === "Your sport" ? "your sport" : own;
@@ -9016,7 +9116,7 @@ function readStep(){
     if (fit && HP.keepMiOf(p) && !runs.length) return uX("Tick at least one run day to keep your miles, or turn off Keep my running mileage.");
     if (!fit && p.days.length < 3) return "Tick at least 3 run days.";
   } else if (st.step === 3){
-    p.days = Array.from(document.querySelectorAll('input[name="days"]:checked')).map(e => +e.value);
+    if (document.querySelector('input[name="days"]')) p.days = Array.from(document.querySelectorAll('input[name="days"]:checked')).map(e => +e.value);   // Dec 21: only on the screen that shows the days (a saved profile once had no run days)
     const ld = document.getElementById("s-long"); p.longDay = ld ? +ld.value : p.longDay;
     if (p.days.length < 3 || p.days.length > 6) return "Pick between 3 and 6 days.";
     if (!p.days.includes(p.longDay)) p.longDay = p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : p.days[p.days.length - 1];
@@ -10645,7 +10745,7 @@ function settingsScreen(k){
       '<button type="button" role="radio" aria-checked="' + (units() === v) + '" data-act="units" data-v="' + v + '"><i class="unt-s" aria-hidden="true">' + x + '</i><b>' + l + '</b></button>').join("") +
       '</div><p class="thm-n">Distances, paces, weights and temperatures everywhere in Mileset, your watch workouts and your coach.</p>');
   const iosSubGroup = () => {
-    if (!isNativeIOS || mode !== "account") return '';
+    if (!isNativeIOS || mode !== "account" || isOwner) return '';   // Dec 21: the owner isn't a member (not_members), so never an upgrade prompt
     if (ent.tier === "founding" || founding){
       return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
     }
@@ -10666,7 +10766,7 @@ function settingsScreen(k){
       row("", "Restore purchases", "", "check", "skrestore"), "pro");
   };
   const webSubGroup = () => {
-    if (isNativeIOS || mode !== "account" || !ent.paywall) return '';
+    if (isNativeIOS || mode !== "account" || !ent.paywall || isOwner) return '';
     if (ent.tier === "founding" || founding) return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
     if (ent.tier === "comp") return group("Membership", row("", "Mileset Pro · Complimentary", ent.expires_at ? "Free until " + fmtD(ent.expires_at.slice(0, 10)) : "Free for life", "bolt"));
     if (ent.tier === "referral" && ent.referral_free_until){
@@ -11345,7 +11445,7 @@ function notifHtml(){
   const tgOn = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] !== false ? ' checked' : '') + '><span>' + label + '</span></label>';   // on unless turned off (server default)
   const meal = '<label class="tgl"><input type="checkbox" data-iosn="mealOn"' + (iosNotif.mealOn ? ' checked' : '') + '><span>Meal log reminder <small style="color:var(--muted)">(optional)</small></span></label>' +
       '<label class="tm">at<input type="time" data-iosn-t="mealTime" value="' + esc(iosNotif.mealTime || "12:30") + '"></label></div>';
-  if (isNativeIOS && (iosPushOn() || iosPushCan())){   // Dec 11: training reminders come from Mileset's server (at most 2 a day), the meal one stays on this iPhone
+  if (isNativeIOS && (iosPushOn() || iosPushCan())){   // Dec 11: training reminders come from Mileset's server, the meal one stays on this iPhone
     const on = iosPushOn();
     return h + '<p class="sub">' + nudgeText() + '</p>' +
       '<label class="tgl"><input type="checkbox" data-iospush="1"' + (on ? ' checked' : '') + '><span>Training reminders</span></label>' +
@@ -11578,7 +11678,7 @@ const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" dat
 function iosPushOn(){ return isNativeIOS && !!(pushInfo && pushInfo.ios_push); }
 function pushAnyOn(){ return !!pushState.on || iosPushOn(); }
 function iosPushCan(){ return isNativeIOS && !!capPlugin("PushNotifications") && !!(pushInfo && pushInfo.ios_ready); }
-function nudgeText(){ return 'At most 2 a day: your plan in the morning, and an evening reminder only if the workout isn\'t done yet. Never overnight.'; }
+function nudgeText(){ return 'Your plan in the morning, an evening reminder only if the workout isn\'t done yet, and a short summary after each workout. Never overnight.'; }   // Dec 21: not "at most 2 a day", the summary after a workout made it 3
 let apnsBound = false, apnsWait = null;
 function iosPushListen(){
   const PN = capPlugin("PushNotifications"); if (!PN || apnsBound) return PN; apnsBound = true;
@@ -11698,7 +11798,7 @@ function askNotif(first){
   const d1 = first ? dayOne() : null;   // Day 1 has a session: the sheet leads with starting it (Day-1 nudge, Nov 24)
   if (isNativeIOS && !d1){ iosNotifSheet(); return; }   // iPhone app: the notifications sheet, then Apple's prompt on Allow
   const h = d1 && !denied ? 'Day 1 is today' : ios ? 'Get reminders for your workouts' : denied ? 'Notifications are off' : 'Want a nudge to train?';
-  const p = d1 && !denied ? escU(d1.what) + '. Start it now, or ' + (ios ? 'add Mileset to your Home Screen (3 taps) and it sends today\'s workout each morning.' : 'turn on reminders: at most 2 a day, never overnight.')
+  const p = d1 && !denied ? escU(d1.what) + '. Start it now, or ' + (ios ? 'add Mileset to your Home Screen (3 taps) and it sends today\'s workout each morning.' : 'turn on reminders. Never overnight.')
     : ios ? 'Your plan is ready. On iPhone, Mileset can send reminders once it\'s on your Home Screen: today\'s workout each morning and a summary after each run. It takes 3 taps.'
     : denied ? 'Mileset can\'t reach you. To get your morning readiness and workout summaries, open your phone\'s Settings → Notifications → Mileset and allow them.'
     : (first ? 'Your plan is ready. ' : '') + nudgeText() + ' You can change this any time in Settings.';
@@ -11729,7 +11829,7 @@ function iosNotifSheet(){
   try { localStorage.setItem("hy-nask", Date.now()); } catch(e){}
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet nask nprime" role="dialog" aria-modal="true" aria-labelledby="np-h"><div class="nask-i">' + ic("bell") + '</div><h2 id="np-h">Notifications</h2>' +
-    '<p>Pick what Mileset sends you. At most 2 a day, never overnight.</p><div class="np-list">' +
+    '<p>Pick what Mileset sends you. Never overnight.</p><div class="np-list">' +
     nprimeRow("n_morning", "Today's plan", "Your workout each morning", "morning") +
     nprimeRow("n_evening", "Evening reminder", "6:00 PM, only if the workout isn't done") +
     nprimeRow("n_run", "Workout logged", "Right after each workout comes in") +
@@ -13440,7 +13540,8 @@ document.addEventListener("click", ev => {
   }
   if (act === "chgreset"){ setCustom(null, "Back to the planned workout."); return; }
   if (act === "pauseopen"){ openPause(a.dataset.date); return; }
-  if (act === "pzpick"){ if (pzs){ pzs[a.dataset.k] = a.dataset.v; if (a.dataset.k === "until" && a.dataset.v === "date" && pzs.to < pzs.from) pzs.to = addDays(pzs.from, 6); pzRender(); const f = document.querySelector('.pzs [data-k="' + a.dataset.k + '"][data-v="' + a.dataset.v + '"]'); if (f) f.focus({preventScroll: true}); } return; }
+  if (act === "pzpick"){ if (pzs){ const k = a.dataset.k, v = a.dataset.v; if (k === "until"){ if (v === "open") pzs.until = "open"; else if (v === "date"){ if (pzs.until === "open" || pzs.to < pzs.from) pzs.to = pzs.from > TODAY ? pzs.from : TODAY; pzs.until = "date"; } else { pzs.until = v; pzs.to = addDays(pzs.from, +v - 1); } pzs.daysBad = false; } else pzs[k] = v; pzRender(); const f = document.querySelector('.pzs [data-k="' + k + '"][data-v="' + v + '"]'); if (f) f.focus({preventScroll: true}); } return; }
+  if (act === "pzstep"){ if (pzs) pzSetDays((HP.daysBetween(pzs.from, pzs.to) + 1) + +a.dataset.d); return; }
   if (act === "pzsave"){ setPause(); return; }
   if (act === "pzdrop"){ dropPause(); return; }
   if (act === "calopen"){ if (plan) calOpen(); return; }
@@ -13524,6 +13625,7 @@ document.addEventListener("input", ev => {
   }
   if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = uDn(+ev.target.value, 0); return; }
   if (ev.target.id === "chg-q" && chg){ chg.q = ev.target.value; const r = $("#chg-res"); if (r) r.innerHTML = chgList(); return; }
+  if (["pz-from", "pz-to", "pz-days"].includes(ev.target.id)){ pzInput(ev.target); return; }
   if (!["s-goal", "s-pr", "s-easy", "a-wp"].includes(ev.target.id)) return;
   const el = ev.target, f = fmtDigits(el.value);
   if (el.value !== f) el.value = f;
@@ -13566,6 +13668,7 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.vc){ if (ev.target.dataset.vc === "voice") voiceSet(ev.target.checked); else beepSet(ev.target.checked); return; }
   if (ev.target.id === "w-ask"){ try { localStorage.setItem("hy-wask", ev.target.checked ? "on" : "off"); } catch(e){} return; }
   if (ev.target.id === "food-barcode"){ const file = ev.target.files && ev.target.files[0]; if (file){ captureFood(); scanBarcode(file); } return; }
+  if (["pz-from", "pz-to", "pz-days"].includes(ev.target.id)){ pzInput(ev.target); return; }
   if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); return; }
   if (!setup) return;
   const n = ev.target.name;
