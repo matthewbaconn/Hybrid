@@ -23,8 +23,8 @@
    "bodyFs": 15,
    "scrollW": 393,
    "textMedian": 13.5,
-   "textMean": 14.3,
-   "texts": 97,
+   "textMean": 13.7,
+   "texts": 181,
    "cardLeft": 16,
    "cardWidth": 361,
    "cards": 11,
@@ -41,7 +41,7 @@
    "texts": 83,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 6,
+   "cards": 12,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -55,7 +55,7 @@
    "texts": 87,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 12,
+   "cards": 18,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -69,7 +69,7 @@
    "texts": 32,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 17,
+   "cards": 23,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -93,8 +93,8 @@
    "bodyFs": 15,
    "scrollW": 393,
    "textMedian": 13.5,
-   "textMean": 14.3,
-   "texts": 97,
+   "textMean": 13.7,
+   "texts": 181,
    "cardLeft": 16,
    "cardWidth": 361,
    "cards": 11,
@@ -111,7 +111,7 @@
    "texts": 83,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 6,
+   "cards": 12,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -125,7 +125,7 @@
    "texts": 87,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 12,
+   "cards": 18,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -139,7 +139,7 @@
    "texts": 36,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 20,
+   "cards": 26,
    "titleLeft": 16,
    "titleFs": 34
   }

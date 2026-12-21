@@ -50,7 +50,10 @@ const swipe = async (p, ctx, dx) => { const cdp = await ctx.newCDPSession(p), r 
   for (let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: pt(r.x + dx * i / 6)}); await p.waitForTimeout(16); }
   await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await p.waitForTimeout(600); };
 const SH = process.env.SHOTS, shot = async (p, name) => { if (SH) await p.screenshot({path: SH + "/" + name + (DARK ? "-dark" : "-light") + (W !== 390 ? "-" + W : "") + ".png"}); };
-const openCal = async p => { await p.click('[data-act="calopen"]'); await p.waitForSelector(".cal-track", {timeout: 4000}); await p.waitForTimeout(450); };
+// Plan v6 keeps a month calendar card on the Plan tab (Dec 21); the Plan pane stays in the page behind the Calendar screen, so its
+// copy is taken out here and every check below reads the Calendar screen alone
+const dropPlanCal = p => p.evaluate(() => document.querySelectorAll(".pane.off .pv6-cal").forEach(e => e.remove()));
+const openCal = async p => { await p.click('.weekhead-card [data-act="calopen"]'); await p.waitForTimeout(150); await dropPlanCal(p); await p.waitForSelector(".cal-track", {timeout: 4000}); await p.waitForTimeout(450); await dropPlanCal(p); };
 const openMenu = async p => { await p.click('[data-act="calmenu"]'); await p.waitForSelector(".sheet.calm", {timeout: 3000}); await p.waitForTimeout(350); };
 const nextTitle = d => { const x = new Date(d + "T12:00:00"); x.setDate(1); x.setMonth(x.getMonth() + 1); return monthOf(iso(x)); };
 const prevTitle = d => { const x = new Date(d + "T12:00:00"); x.setDate(1); x.setMonth(x.getMonth() - 1); return monthOf(iso(x)); };

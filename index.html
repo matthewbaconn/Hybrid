@@ -3098,6 +3098,15 @@ html[data-theme="light"] .pblk-b.k-base,html[data-theme="light"] .pblk-s.k-base{
 .pblk-st > div{background:var(--pv-fill);border-radius:14px;padding:12px;display:grid;gap:2px}
 .pblk-st b{font:700 1.25rem/1.1 var(--f-num);color:var(--pv-ink)}
 .pblk-st small{font:500 0.75rem/1.2 var(--f-body);color:var(--pv-lbl)}
+.pv6-cal{display:grid;gap:4px}
+.pv6-cal .cal-h{margin:0}
+.pv6-cal .cal-t{font:600 1rem/1.2 var(--f-body);font-stretch:normal;letter-spacing:0;color:var(--pv-ink)}
+.pv6-cal .cal-m{grid-template-rows:repeat(6,minmax(4rem,auto))}
+.pv6-cal .cal-wd{color:var(--pv-lbl)}
+.pv6-cal .wkkey{margin:0}
+.pv6-calo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0 -4px -6px;padding:0 4px;border:0;border-top:1px solid var(--pv-line);background:none;color:var(--pv-ink);font:600 0.9375rem/1.25 var(--f-body);cursor:pointer;text-align:left}
+.pv6-calo svg{width:16px;height:16px;flex:none;stroke:var(--pv-lbl)}
+.pv6-calo span{text-align:left;min-width:0}
 @media (prefers-reduced-motion:reduce){.pv6-day{transition:none}.pv6-day:active{transform:none}}
 </style>
 <script>/* Light look (Matthew, Dec 5: "fix ... light mode"). The app is drawn dark; light is worked out from it here, once, before the first
@@ -7584,14 +7593,15 @@ function calTop(){
     '<button class="cal-more" type="button" data-act="calmenu" aria-label="Calendar options"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>';
 }
 function calCommit(dir){ mcal.ix += dir; const y = window.scrollY; render(); window.scrollTo(0, y); }
+const calTrk = () => qa(".cal-track").find(t => !t.closest(".pane.off")) || null;
 function calSlide(dir, dx){   // glide the three months by one, then show that month
-  const t = $(".cal-track"), at = t ? +t.dataset.at : 0, n = t ? t.children.length : 0;
+  const t = calTrk(), at = t ? +t.dataset.at : 0, n = t ? t.children.length : 0;
   if (!t || calBusy || at + dir < 0 || at + dir >= n){ if (t && dx) calBack(dx); return; }
   if (reduceMotion){ calCommit(dir); return; }
   calBusy = true; const W = t.parentNode.clientWidth;
   t.animate([{transform: "translateX(" + (-at * W + dx) + "px)"}, {transform: "translateX(" + (-(at + dir) * W) + "px)"}], {duration: WK_MS, easing: WK_EASE, fill: "forwards"}).onfinish = () => { calBusy = false; calCommit(dir); };
 }
-function calBack(dx){ const t = $(".cal-track"); if (!t || !dx) return; const at = +t.dataset.at, W = t.parentNode.clientWidth;
+function calBack(dx){ const t = calTrk(); if (!t || !dx) return; const at = +t.dataset.at, W = t.parentNode.clientWidth;
   t.style.transform = "translateX(" + (-at * W + dx) + "px)"; t.animate([{transform: t.style.transform}, {transform: "translateX(" + (-at * W) + "px)"}], {duration: 220, easing: WK_EASE}); t.style.transform = "translateX(" + (-100 * at) + "%)"; }
 { let sx = null, sy = 0, st = 0, lock = null, dx = 0, t = null;
   document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".cal-vp"); t = c && !calBusy && e.touches.length === 1 && scr === "cal" && e.touches[0].clientX > 32 ? c.firstElementChild : null;   // the left 32px edge stays swipe back's (same EDGE), so one swipe never changes the month and goes back
@@ -7757,6 +7767,14 @@ function pv6Ramp(planMi, lastMi){
     : {k: "good", chip: "▲ " + pct + "% vs last week", sub: "Safe ramp, under 10%", pct};
 }
 const pv6HasBlock = () => !!(plan && plan.raceDate && plan.weeks.some(w => /^Taper/.test(w.phase || "")));
+/* the totals the old week header showed, kept (Dec 21): the week's hours for every plan, plus the longest ride on a ride plan and the
+   swim distance on a swim plan (those have no running miles) */
+function pv6Extra(w){
+  const sp = t => '<span>' + t + '</span>';
+  const lr = plan.multi === "bike" ? Math.max(0, ...w.days.flatMap(d => d.sessions.filter(x => x.type === "bike" && !x.skipped).map(x => x.min || 0))) : 0;
+  const yd = plan.multi === "swim" ? w.days.reduce((t, d) => t + d.sessions.reduce((u, x) => u + (x.skipped ? 0 : x.yd || 0), 0), 0) : 0;
+  return (w.hours ? sp('about ' + w.hours + ' h') : '') + (lr ? sp('long ride ' + durTxt(lr)) : '') + (yd ? sp(uSw(yd) + ' swim') : '');
+}
 function pv6WeekCard(wi){
   const W = pv6Week(wi), dist = plan.weeks.some(w => w.miles > 0), u = uDU();
   const chip = W.tot ? (W.future ? '<span class="pv6-chip k-low">' + W.tot + (W.tot === 1 ? ' session' : ' sessions') + '</span>'
@@ -7774,7 +7792,7 @@ function pv6WeekCard(wi){
   }
   const C = W.cnt, cl = [["run", C.run, C.run === 1 ? "run" : "runs"], ["str", C.str, "strength"], ["bike", C.bike, C.bike === 1 ? "ride" : "rides"], ["swim", C.swim, C.swim === 1 ? "swim" : "swims"], ["oth", C.oth, "other"]].filter(x => x[1] > 0);
   return '<section class="card pv6-wk" aria-label="This week"><div class="pv6-wkh"><h3>This week</h3>' + chip + '</div>' + big + bars +
-    (cl.length ? '<p class="pv6-cnt">' + cl.map(([k, n, l]) => '<span><i class="pv6-dot c-' + k + '"></i>' + n + ' ' + l + '</span>').join("") + '</p>' : '') +
+    (cl.length || W.w.hours ? '<p class="pv6-cnt">' + cl.map(([k, n, l]) => '<span><i class="pv6-dot c-' + k + '"></i>' + n + ' ' + l + '</span>').join("") + pv6Extra(W.w) + '</p>' : '') +
     (pv6HasBlock() ? '<button class="pv6-blk" type="button" data-act="go" data-scr="pblock" aria-label="Your block: every week of your plan"><span>Your block</span>' + D_CHEV + '</button>' : '') + '</section>';
 }
 function pv6Strip(w){
@@ -7799,13 +7817,23 @@ function pv6Day(d, k){
   return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '')) + '. Press and hold to move or skip.">' +
     '<div class="pv6-cbs">' + bars + '</div><div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + title + '</b><p class="pv6-dd">' + det + '</p>' + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
 }
+/* Plan v6 keeps the month calendar on the page (Matthew, Dec 21: "for the plan tab, we need to have a spot where we can put the calendar
+   right before ... all the recent upgrades I've done to the app I want to stay"): the same month view as the Calendar screen (month and
+   year picker, arrows, each day's marks), right above the day list, with the colour key under it. It opens on the shown week's month;
+   tapping a day opens that day's sheet. The full Calendar screen (time off, races, busy days, moving, weekly totals) is one tap away. */
+function pv6CalCard(wi){
+  if (!mcal || mcal.wi !== wi) mcal = {ix: mIx(addDays(plan.weeks[wi].start, 3)), pick: false, py: 0, wi};
+  const cal = calHtml().replace(/<div class="cal-key">[^]*$/, '</div>').replace(/data-act="calday"/g, 'data-act="pv6calday"');
+  return '<section class="card pv6-cal" aria-label="Calendar">' + cal + wkKey() +
+    '<button class="pv6-calo" type="button" data-act="calopen"><span>Full calendar: time off, races, busy days</span>' + D_CHEV + '</button></section>';
+}
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + ' · ' + esc(phT(w.phase)) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span><h2 class="sec-t pv6-h">Plan</h2></div>' +
     '<div class="pv6-btns"><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button>' +
     '<button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
-    pv6Track(wi) + '</section>' + pv6WeekCard(wi) + sendWatchBtn() + '<div class="days pv6-days">';
+    pv6Track(wi) + '</section>' + pv6WeekCard(wi) + sendWatchBtn() + pv6CalCard(wi) + '<div class="days pv6-days">';
   w.days.forEach((d, k) => { h += pv6Day(d, k); });
   return h + '</div>';
 }
@@ -11719,7 +11747,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "303";
+const APP_VERSION = "304";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -14282,6 +14310,7 @@ document.addEventListener("click", ev => {
   if (act === "calyr"){ mcal.py += +a.dataset.dir; render(); const b2 = $('.cal-yr [data-dir="' + a.dataset.dir + '"]'); if (b2 && !b2.disabled) b2.focus({preventScroll: true}); return; }
   if (act === "calpm"){ mcal.ix = +a.dataset.ix; mcal.pick = false; render(); const t = $(".cal-t"); if (t) t.focus({preventScroll: true}); return; }
   if (act === "caltoday"){ mcal.ix = mIx(TODAY); mcal.pick = false; render(); return; }
+  if (act === "pv6calday"){ if (performance.now() - wkNoClick < 400) return; const wi2 = weekOf(a.dataset.date); if (wi2 < 0) return; if (wi2 !== (wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)))){ wkSel = wi2; if (mcal) mcal.wi = wi2; const y = window.scrollY; render(); window.scrollTo(0, y); } pdsOpen(a.dataset.date); return; }
   if (act === "calday"){ if (performance.now() - wkNoClick < 400) return; calGoDay(a.dataset.date); return; }
   if (act === "calkey"){ try { localStorage.setItem("hy-wkkey", keyOn() ? "0" : "1"); } catch(e){} closeMenu(); render(); return; }
   if (act === "calev"){ calEventOpen(); return; }
