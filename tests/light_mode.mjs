@@ -137,7 +137,7 @@ let redSeen = 0;
 for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", async p => { await p.click('[data-act="profile"]'); await p.click('.pfs [data-tab="more"]'); }], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
   // Tinted (Dec 7): cards stand out from the tinted page by their fill, as in Dark, not by a drawn edge
-  if (name === "Plan"){ const f = await L.p.evaluate(() => { const c = document.querySelector("#app .view .wkstats"); return [getComputedStyle(document.body).backgroundColor, c ? getComputedStyle(c).backgroundColor : ""]; });
+  if (name === "Plan"){ const f = await L.p.evaluate(() => { const c = document.querySelector("#app .view .pv6-wk");   /* Plan v6 (Dec 22): the This week card */ return [getComputedStyle(document.body).backgroundColor, c ? getComputedStyle(c).backgroundColor : ""]; });
     t(f[0] === "rgb(246, 242, 235)" && f[1] === "rgb(255, 255, 255)", "Light, Plan: a tinted page with white cards that stand out by their fill", f.join(" | ")); }
   if (name === "More"){ const ce = await cardEdges(L.p); t(ce.n > 0 && !ce.out.length, "Light, More: the outer card edge is soft, not dark (" + ce.n + " cards)", ce.out.slice(0, 4).join(" | ")); }
   if (name === "Today") await L.p.evaluate(() => scrollTo(0, 0));
