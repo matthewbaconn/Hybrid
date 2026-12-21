@@ -980,6 +980,12 @@ function buildMulti(p, today){
   const bikeEventMi = goal === "bike" ? (BIKE_EVENTS[p.bikeEvent || "62"] || BIKE_EVENTS["62"])[1] : R.bikeMi || 0;
   let prevH = 0, prevSwim = 0, rideX = 0, prevPh = "", prevLt = false;   // rideX (NEW22): how far the long ride runs over its share of the week's bike time
   const weeks = []; let prevLong = Math.max(3, p.longest || 3), prevRide = Math.max(45, (p.longRide || 15) * 4);
+  // NEW22 (Dec 21, plan check): the long ride starts from the member's own longest ride (about 15 mph; week 1 at most a quarter or
+  // 20 min over it, never under 30 min) and grows about 15% a week (15 min, up to 30 min once it is past 3 h), not 30 min a week
+  const haveRide = (p.longRide || 15) * 4, rideStep = r => NEW22 ? Math.max(15, Math.min(30, Math.round(r * .15 / 5) * 5)) : 30;
+  const rideW1 = NEW22 ? Math.max(30, Math.min(haveRide * 1.25, haveRide + 20)) : Infinity;
+  if (NEW22) prevRide = Math.max(30, haveRide);
+  let lastRide = 0;   // NEW22: the plan's own last full-week long ride, which the next week grows from (a member who already rides longer still builds gently)
   const S = (type, title, min, steps, why, extra) => ({type, title, min: Math.max(15, Math.round(min / 5) * 5), mi: 0, steps: steps.map(x => Array.isArray(x) ? x : [x, null, null]), why, ...(extra || {})});
   const hySim = {};
   if (NEW22 && kind === "hyrox" && raceDate && N >= 6 && isProFeature(p, "hyroxSims")){   // which weeks rehearse the race (see the hyrox branch below)
@@ -1032,13 +1038,13 @@ function buildMulti(p, today){
       // NEW22 (Dec 21): 70.3 and full-distance long rides grow to the race's needs (3 h 45 / 5 h 30) for anyone past beginner, not only
       // to 58% of the week's bike time (a full-distance plan stopped at 3-4 h); beginners keep the cap and get the honest note (info.extra)
       const rideCap = NEW22 && (goal === "tri_full" || goal === "tri_half") && p.fitLevel !== "new" ? Math.max(45, bikeB * .58, LONG_RIDE[goal] * Math.min(1, .5 + frac * .7)) : Math.max(45, bikeB * .58);
-      let longRide = Math.min(LONG_RIDE[goal] * (light ? .7 : 1), rideCap, prevRide + 30);
+      let longRide = Math.min(LONG_RIDE[goal] * (light ? .7 : 1), rideCap, prevRide + rideStep(prevRide), i === 0 ? rideW1 : Infinity, NEW22 && lastRide ? lastRide + (ph === "Build" && prevPh === "Base" ? 0 : rideStep(lastRide)) : Infinity);   // the first Build week holds the ride: its harder sessions are the growth
       // the part over the week's bike share grows only in a week whose own time grows gently (not after a lighter week or into Build),
       // so the week never jumps more than about a quarter
-      if (NEW22 && !light){ const base = Math.max(45, bikeB * .58), room = ph === "Build" && prevPh === "Base" ? rideX : prevLt ? rideX + 15 : rideX + 30; longRide = Math.min(longRide, base + room); rideX = Math.max(0, longRide - base); }
+      if (NEW22 && !light){ const base = Math.max(45, bikeB * .58), room = ph === "Build" && prevPh === "Base" ? rideX : prevLt && ph !== "Peak" ? rideX + 15 : rideX + 30; longRide = Math.min(longRide, base + room); rideX = Math.max(0, longRide - base); }
       prevPh = ph; prevLt = light;
-      if (NEW22 && light) longRide = Math.min(longRide, Math.max(45, prevRide * (ph === "Taper" || ph === "Race week" ? .7 : .85)));   // a lighter or taper week never rides longer than the build did
-      if (!light) prevRide = Math.max(prevRide, longRide);
+      if (NEW22 && light) longRide = Math.min(longRide, Math.max(45, (lastRide || prevRide) * (ph === "Taper" || ph === "Race week" ? .7 : .85)));   // a lighter or taper week never rides longer than the build did
+      if (!light){ prevRide = Math.max(prevRide, longRide); lastRide = Math.max(lastRide, longRide); }
       const peakish = ph === "Peak" || ph === "Build";
       list.push({s: S("bike", "Long ride · " + hm(longRide), longRide, ["Steady, conversational effort (zone 2)", peakish && longRide >= 90 ? "Middle " + Math.round(longRide * .3) + " min at race effort" : "Keep the cadence smooth, around 85–90 rpm", longRide >= 75 ? "Eat 40–60 g of carbs an hour and drink every 15 min" : "Bring a bottle"], "The long ride builds the endurance the whole race sits on.", {long: true, bmi: Math.round(longRide / 60 * 15)}), long: true});
       if (peakish && i % 2 === 0) list.push({s: runEasy(half(Math.max(1.5, Math.min(4, runB * .15 * 60 / easyPace))), "Brick run", "Running straight off the bike teaches your legs the switch. Start right after the ride."), with: "long"});
@@ -1152,15 +1158,28 @@ function buildMulti(p, today){
       // beginner, instead of stopping at 40% of the week's hours (a century topped out at 4 h)
       const evMin = bikeEventMi / 15 * 60, grow = NEW22 && p.fitLevel !== "new";
       const peakRide = grow ? Math.min(330, Math.max(evMin * .85, Math.min(evMin, 120))) : Math.min(330, bikeEventMi * .8 / 15 * 60);
-      let longRide = Math.max(45, Math.min(peakRide * (light ? .7 : grow && raceDate && i === N - 2 ? .6 : 1), prevRide + 30, grow ? peakRide : Math.max(60, mins * .4)));
-      if (NEW22 && light) longRide = Math.max(45, Math.min(longRide, prevRide * .85));   // a lighter week never rides longer than the build did
-      if (!light) prevRide = Math.max(prevRide, longRide);   // the week before the event: a shorter long ride
+      let longRide = Math.max(NEW22 ? 30 : 45, Math.min(peakRide * (light ? .7 : grow && raceDate && i === N - 2 ? .6 : 1), prevRide + rideStep(prevRide), grow ? peakRide : Math.max(60, mins * .4), i === 0 ? rideW1 : Infinity, NEW22 && lastRide ? lastRide + rideStep(lastRide) : Infinity));
+      if (NEW22 && light) longRide = Math.max(30, Math.min(longRide, (lastRide || prevRide) * .85));   // a lighter week never rides longer than the build did
+      if (!light){ prevRide = Math.max(prevRide, longRide); lastRide = Math.max(lastRide, longRide); }   // the week before the event: a shorter long ride
       list.push({s: S("bike", "Long ride · " + hm(longRide), longRide, ["Steady, conversational (zone 2)", longRide >= 120 && ph !== "Base" ? "Last hour a little stronger, still controlled" : "Smooth cadence, 85–90 rpm", longRide >= 75 ? "Eat 40–60 g of carbs an hour, drink every 15 min" : "Bring a bottle"], "Time in the saddle is what gets you through a long event.", {long: true, bmi: Math.round(longRide / 60 * 15)}), long: true});
       list.push({s: S("bike", ph === "Base" ? "Cadence ride · 50 min" : "Bike intervals · 1 h", ph === "Base" ? 50 : 60, ph === "Base" ? ["Easy riding", "8 × 1 min high cadence (100+ rpm), 2 min easy"] : ["Warm up 15 min", (ph === "Peak" ? "3 × 12" : "5 × 6") + " min hard (effort 7–8 of 10), equal easy between", "Cool down 10 min"], "Harder efforts raise the power you can hold."), hard: ph !== "Base"});
       const tempo = Math.max(45, mins * .2);
       list.push({s: S("bike", "Tempo ride · " + hm(tempo), tempo, ["Warm up 10 min", Math.round(Math.max(20, tempo - 20)) + " min at a steady, focused effort (6 of 10)", "Cool down 10 min"], "Tempo is what most of a long ride feels like late on.")});
       if (days.length >= 5) list.push({s: S("bike", "Recovery spin · 40 min", 40, ["Very easy, light gears"], "Easy spinning helps you recover.")});
       list.push({s: S("lift", "Strength for cyclists · 40 min", 40, ["Back squat 3 × 6", "Single-leg RDL 3 × 8 / leg", "Step-ups 3 × 8 / leg", "Plank 3 × 45 s", "Side plank 3 × 30 s / side"], "Strength keeps knees and back happy on long rides.")});
+    }
+    // NEW22 (Dec 21, plan check): an easy ride is never longer than the week's long ride, so a beginner who starts with a 30 min
+    // long ride doesn't get a 50 min cadence ride in week 1 (the long ride sets the week's longest time in the saddle)
+    if (NEW22 && (kind === "bike" || kind === "tri")){
+      const lr = list.find(x => x.long && x.s.type === "bike"), L = lr ? lr.s.min : 0;
+      if (L) list.forEach(x => { const s = x.s; if (x === lr || s.type !== "bike" || x.hard || s.min <= L || !/^(Cadence ride|Endurance ride with spin-ups|Tempo ride|Recovery spin) · /.test(s.title)) return;
+        s.min = L; s.title = s.title.replace(/ · .*$/, " · " + hm(L));
+        if (/^Tempo ride/.test(s.title)) s.steps = [["Warm up 10 min", null, null], [Math.max(10, L - 20) + " min at a steady, focused effort (6 of 10)", null, null], ["Cool down 10 min", null, null]]; });
+      // week 1 stays near the hours the member said they have: the long ride gives back what the week runs over (never under 30
+      // min or the member's own longest ride), and later weeks grow from there
+      const tot = list.reduce((a, x) => a + (x.s.min || 0), 0), want = (p.hours || 0) * 60 * 1.1;
+      if (i === 0 && lr && want && tot > want){ const m = Math.max(30, Math.min(L, haveRide), Math.round((L - (tot - want)) / 5) * 5);
+        if (m < L){ lr.s.min = m; lr.s.title = lr.s.title.replace(/ · .*$/, " · " + hm(m)); if (lr.s.bmi) lr.s.bmi = Math.round(m / 60 * 15); lastRide = m; } }
     }
     // extra lifting days the person asked for (multisport: at most 2, HYROX 3)
     const wantL = Math.min(kind === "hyrox" ? 3 : 2, p.lifts || 0), haveL = list.filter(x => x.s.type === "lift").length, LK = ["full", "upper", "lower"];

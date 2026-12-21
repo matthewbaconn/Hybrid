@@ -2,7 +2,7 @@
 //   2 HYROX: a half race simulation about 5 weeks out and a full one about 3 weeks out (beginners and short plans: the half one,
 //     3 weeks out); never in a lighter week, the taper or race week; that week has no threshold run, and the day after is not hard
 //     and never in a week with an added race (or right next to one)
-//   3 long rides: 70.3 reaches 3 h 45, full distance 5 h by 16 weeks (5 h 30 by 24), a metric century 3 h 30, a century 5 h 30,
+//   3 long rides: 70.3 reaches 3 h 45, full distance about 4 h 45 by 16 weeks (5 h 30 by 24; rides grow about 15% a week), a metric century 3 h 30, a century 5 h 30,
 //     for anyone past beginner; a lighter or taper week never rides longer than the build did; the week before a bike event rides shorter;
 //     no week of these plans grows more than +30% (or +60 min) on the week before
 //   4 swim events, sprint and Olympic tri, the 31 mi ride: the week builds from week 1 to the peak even when the member's hours are
@@ -49,7 +49,7 @@ for (const lv of Object.keys(LV)) for (const wk of [6, 8, 10, 16, 24]){
 // 3 long rides
 const ride = w => Math.max(0, ...sessions(w).filter(s => s.type === "bike" && /^Long ride/.test(s.title)).map(s => s.min));
 const wkMin = (pl, w) => sessions(w).reduce((a, s) => a + (s.type === "race" ? 0 : s.min || HP.sessionMinutes(pl, s) || 0), 0);
-for (const [g, x, want16, want24] of [["tri_half", {}, 225, 225], ["tri_full", {}, 300, 330], ["bike", {bikeEvent: "62"}, 210, 210], ["bike", {bikeEvent: "100"}, 330, 330]])
+for (const [g, x, want16, want24] of [["tri_half", {}, 225, 225], ["tri_full", {}, 285, 330], ["bike", {bikeEvent: "62"}, 210, 210], ["bike", {bikeEvent: "100"}, 330, 330]])
   for (const lv of ["some", "regular"]) for (const wk of [16, 24]){
     const pl = HP.buildPlan(prof(g, lv, wk, x), mon), tag = "3 " + g + (x.bikeEvent ? " " + x.bikeEvent + " mi" : "") + " · " + lv + " · " + wk + " wk: ";
     const pre = pl.weeks.filter(w => !/Taper|Race week/.test(w.phase)), top = Math.max(...pre.map(ride));
@@ -58,6 +58,9 @@ for (const [g, x, want16, want24] of [["tri_half", {}, 225, 225], ["tri_full", {
     t(!lt.length, tag + "lighter and taper weeks ride no longer than the build", lt.map(({w}) => w.n + ":" + ride(w)).join(", "));
     const jumps = pl.weeks.map((w, i) => i && !sessions(w).some(s => s.type === "race") ? [wkMin(pl, pl.weeks[i - 1]), wkMin(pl, w), w.n] : null).filter(Boolean).filter(([a, b]) => b > Math.max(a * 1.3, a + 60) + 1);
     t(!jumps.length, tag + "no week jumps over +30%", jumps.map(([a, b, n]) => n + ": " + a + "->" + b).join(", "));
+    // Dec 21 plan check: the long ride grows about 15% a week (never more than a fifth or 20 min over the longest full week before it)
+    let hi = 0; const fast = []; pre.forEach(w => { const r = ride(w); if (hi && !/lighter/.test(w.phase) && r > Math.max(hi * 1.2, hi + 20) + 1) fast.push(w.n + ": " + hi + "->" + r); if (!/lighter/.test(w.phase)) hi = Math.max(hi, r); });
+    t(!fast.length, tag + "the long ride grows gently week to week", fast.join(", "));
     if (g === "bike"){ const N = pl.weeks.length; t(ride(pl.weeks[N - 2]) <= top * .65, tag + "the week before the event rides shorter (" + ride(pl.weeks[N - 2]) + " min)"); }
   }
 { const a = HP.buildPlan(prof("tri_full", "new", 16), mon), b = HP.buildPlan(prof("tri_full", "new", 16, {pv: 3}), mon);
@@ -86,6 +89,17 @@ for (const g of ["tri_half", "tri_full"]) for (const lv of Object.keys(LV)) for 
 t(!HP.buildPlan(prof("tri_olympic", "new", 16), mon).note && !HP.buildPlan(prof("tri_full", "new", 16, {pv: 3}), mon).note, "5 no note for an Olympic plan or a pv 3 plan");
 { const pl = HP.buildPlan(prof("hyrox", "some", 16, {pv: 3}), mon);
   t(!pl.weeks.some(w => sessions(w).some(s => /simulation/.test(s.title))), "2 pv 3: no simulation (plan unchanged)"); }
+// 6 (Dec 21 plan check) long rides start from the member's own longest ride and the week stays near their hours
+for (const [g, x] of [["bike", {bikeEvent: "62"}], ["bike", {bikeEvent: "100"}], ["bike", {bikeEvent: "31"}], ["tri_half", {}], ["tri_full", {}]])
+  for (const lv of ["new", "some", "regular"]) for (const wk of [6, 8, 16]){
+    const pf = prof(g, lv, wk, x), pl = HP.buildPlan(pf, mon), tag = "6 " + g + (x.bikeEvent ? " " + x.bikeEvent + " mi" : "") + " · " + lv + " · " + wk + " wk: ";
+    const have = pf.longRide * 4, w1 = pl.weeks[0], all = sessions(w1).filter(s => s.type === "bike").map(s => s.min);
+    t(Math.max(...all) <= Math.max(30, have * 1.25, have + 20), tag + "no week-1 ride well over the member's longest (" + Math.max(...all) + " vs " + have + ")");
+  }
+{ const pf = prof("bike", "some", 6, {bikeEvent: "62", hours: 3, days: [1, 3, 5, 6], lifts: 0, noLift: true}), pl = HP.buildPlan(pf, mon);
+  const w1 = wkMin(pl, pl.weeks[0]), rides = pl.weeks.filter(w => !/Taper|Race week|lighter/.test(w.phase)).map(ride);
+  t(w1 <= 3 * 60 * 1.15, "6 metric century, 3 h a week: week 1 stays near 3 h (" + w1 + " min)");
+  t(rides.every((r, i) => !i || r <= Math.max(rides[i - 1] * 1.2, rides[i - 1] + 20)), "6 metric century, 3 h a week: the long ride grows gently (" + rides.join(", ") + ")"); }
 t(HP.isProFeature({}, "hyroxSims") && HP.isProFeature({}, "strengthProgression") && HP.PRO_PLAN.includes("hyroxSims"), "Pro-bound plan features ask isProFeature, on for everyone until the Pro switch");
 
 console.log(bad ? bad + " of " + n + " checks failed" : "all " + n + " checks passed"); process.exit(bad ? 1 : 0);
