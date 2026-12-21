@@ -1577,13 +1577,37 @@ function adapt3(plan, acts, today){
     if (n) weekTotals(w); else delete plan._adOrig[i]; return n; };
   const lastP = prev ? planned(prev) : 0, lastR = prev ? ran(prev.start, addDays(prev.start, 6)) : 0;
   const curP = planned(cur), doneCur = ran(cur.start, addDays(today, loggedToday ? 0 : -1)), remP = planned(cur, dt => dt > today || (dt === today && !loggedToday));
-  if (prev && prev.v3 && lastP >= 3 && lastR < lastP * AD_LOW && !preStart(plan, prev.start)){
-    const f1 = Math.max(.6, Math.min(1, lastR * 1.1 / curP)), want = curP * f1 - doneCur, g = remP > 0 ? Math.max(.5, Math.min(1, want / remP)) : 1;
-    const f2 = Math.min(1, Math.max(f1 * 1.1, (f1 + 1) / 2));
-    const why = "You ran " + half(lastR) + " of " + half(lastP) + " mi last week, so this week builds back from there instead of jumping to the full plan.";
+  // Dec 21: what each recent week asked for, walking forward from 4 weeks back. A week run at under 70% of what it asked
+  // starts the next one from what was really run (at least 60% of the plan after 1 week off, 50% after 2, 40% after 3 or more);
+  // a member who then runs the lighter week climbs back about 25% a week until the plan is met (before, the week after a
+  // missed one jumped from 60% to ~85% of the plan, and 3 weeks off restarted as high as 1 week off).
+  // the scale for the open days' runs that lands week i on `target` miles (workouts keep their shape at 75% and up, so the
+  // easy and long runs take the rest of the cut)
+  const gFor = (i, target) => { const w = plan.weeks[i]; let g = 1;
+    for (let it = 0; it < 3; it++){ let fixed = 0, flex = 0;
+      w.days.forEach(d => { if (d.paused || d.pre) return; d.sessions.forEach(x => { const m = x.type === "race" || x.skipped ? 0 : x.mi || 0; if (!m) return;
+        if (!open(d) || x.type === "lift" || x.back || x.custom || (x.type === "workout" && g >= .75)) fixed += m; else flex += m; }); });
+      g = flex > 0 ? Math.max(.4, Math.min(1, (target - fixed) / flex)) : 1; }
+    return g; };
+  let ask = null, off = 0, lastAsk = lastP;
+  for (let j = Math.max(1, wi - 4); j <= wi; j++){
+    const w = plan.weeks[j], pw = plan.weeks[j - 1], P = planned(w);
+    if (!pw || !pw.v3 || preStart(plan, pw.start) || /Taper|Race week/.test(w.phase)){ ask = null; off = 0; continue; }
+    const pa = ask != null ? ask : planned(pw), R = ran(pw.start, addDays(pw.start, 6)); if (j === wi) lastAsk = pa;
+    if (pa >= 3 && R < pa * AD_LOW){ off++; ask = Math.min(P, Math.max(R * 1.1, P * (off >= 3 ? .4 : off === 2 ? .5 : .6))); }
+    else { off = 0; ask = ask != null && ask < planned(pw) * .95 ? Math.min(P, R * 1.25) : null; }
+  }
+  if (ask != null && ask < curP * .95){
+    const f1 = ask / curP, g = remP > 0 ? gFor(wi, ask) : 1;
+    const why = off > 1 ? "You've run little for " + off + " weeks, so this week builds back from there instead of jumping to the full plan."
+      : off === 1 ? "You ran " + half(lastR) + " of " + half(lastAsk) + " mi last week, so this week builds back from there instead of jumping to the full plan."
+      : "Building back after time off: about a quarter more each week until you're back on plan.";
     if (g < .95) scaleWeek(wi, g, why);
-    if (f2 < .95) scaleWeek(wi + 1, f2, "Still building back after a lighter week. Your plan is back to normal the week after.");
-    plan.adapt = {kind: "missed", lastRan: half(lastR), lastPlanned: half(lastP), f1: Math.round(f1 * 100) / 100, f2: Math.round(f2 * 100) / 100, why};
+    let T = Math.max(doneCur, ask), f2 = 1;
+    for (let k = 1; k <= 4; k++){ const w = plan.weeks[wi + k]; if (!w || !w.v3 || /Taper|Race week/.test(w.phase)) break; const P = planned(w); if (!(P > 0)) break;
+      T = Math.min(P, T * 1.25); const fk = T / P; if (k === 1) f2 = fk; if (fk >= .95) break;
+      scaleWeek(wi + k, gFor(wi + k, T), "Still building back: about a quarter more each week until you're back on plan."); }
+    plan.adapt = {kind: "missed", lastRan: half(lastR), lastPlanned: half(lastAsk), off, f1: Math.round(f1 * 100) / 100, f2: Math.round(f2 * 100) / 100, why};
   } else if ((prev && prev.v3 && lastP >= 3 && lastR > lastP * AD_HIGH) || (doneCur + remP > curP * 1.1 && doneCur > 0)){
     const over = doneCur + remP - curP * 1.05;
     if (over > .5 && remP > 0){

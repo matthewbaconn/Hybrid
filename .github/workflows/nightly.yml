@@ -62,6 +62,8 @@ jobs:
         run: node tests/live_integrations.mjs
       - name: No plan starts with an empty first week (every goal, start day and race distance, for today's date)
         run: node tests/plan_never_empty.mjs
+      - name: Every plan builds safely and adapts safely (every sport, level, age; time off, extra runs, double syncs)
+        run: node tests/plan_safe_build.mjs && node tests/plan_long_share.mjs && node tests/plan_adapt_safe.mjs
 
   # The result goes into the live event log as nightly_audit (codes only): a failed run opens a Vesper incident that sends
   # a worker to read this run's errors and fix them; a clean run closes it. Runs even when a job above failed.
