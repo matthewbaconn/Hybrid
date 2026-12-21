@@ -1,0 +1,116 @@
+// Every member notification looks the same way (Dec 21, 2026, Matthew: "I want to make sure all notifications look nice, smooth,
+// and aesthetic. Maybe like Whoop and Oura and Runna combined" and "all of them actually have landing pages that match what they
+// are saying"). He picked the WHOOP style: "Full body · 62 min" / "Logged. Easy 8.5 mi tomorrow."
+// Pure, no server, no member data. Builds each push from made-up plans and workouts and checks:
+//   - title at most 34 characters, body at most 90, one line each, nothing cut off mid-word, ends in . or ?
+//   - no emoji, no "Tap to", no internal words ("check: ok", verdict codes, undefined, NaN)
+//   - each link opens a real screen (a tab, #go=<screen>, #checkin or a workout's #recap=<id>), and the one it talks about
+//   - the fixed-text pushes in api/worker.js follow the same rules
+// Run: node tests/notif_copy.mjs
+import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
+import "../units.js";
+import "../plan.js";
+import { workoutPush, nextLine, loggedCopy, eveningCopy, recapCopy, foodNudge, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
+import { weeklyPush } from "../api/weekly_push.mjs";
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const HP = globalThis.HP;
+let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+
+const TABS = ["today", "plan", "activities", "recovery", "training", "more", "food"];
+const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+const ASK = JSON.parse(html.match(/const ASK_SCREENS = (\[[^\]]+\])/)[1]);
+const linkOk = u => { const h = String(u || "").replace(/^\.\/(\?[^#]*)?/, ""); const m = /^#(go=([a-z-]+)|recap=[A-Za-z0-9%_-]+|checkin|([a-z]+))$/.exec(h);
+  return !!m && (m[2] ? ASK.includes(m[2]) : m[3] ? TABS.includes(m[3]) : true); };
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+function look(name, m){
+  if (!m){ ok(false, name + ": nothing built"); return; }
+  const t = String(m.title || ""), b = String(m.body || "");
+  const fails = [];
+  if (!t || t.length > TITLE_MAX) fails.push("title " + t.length + " chars");
+  if (b.length > BODY_MAX) fails.push("body " + b.length + " chars");
+  if (/\n/.test(t + b)) fails.push("line break");
+  if (EMOJI.test(t + b)) fails.push("emoji");
+  if (/\btap to\b/i.test(b)) fails.push("'Tap to'");
+  if (/check:|verdict|undefined|null\b|NaN|\{|\}/i.test(t + b)) fails.push("internal words");
+  if (b && !/[.?]$/.test(b)) fails.push("body doesn't end a sentence");
+  if (m.url !== undefined && !linkOk(m.url)) fails.push("link " + m.url);
+  ok(!fails.length, name + ": " + t + "  |  " + b + (m.url ? "  -> " + m.url : "") + (fails.length ? "  [" + fails.join(", ") + "]" : ""));
+}
+
+// a half-marathon plan, a HYROX plan and a lifting plan, three weeks in
+const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const T = day(0), start = HP.addDays(HP.mondayOf(T), -14);
+const base = {name: "Christopher", start, weight: 178, goalWeight: 172, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, age: 30, sex: "m", heightIn: 70};
+const plans = {
+  half: HP.applyAuto(HP.buildPlan({...base, goal: "half", raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, lifts: 3, liftExp: "Some"}, T), [], T),
+  hyrox: HP.buildPlan({...base, goal: "hyrox", raceDate: day(80), weekly: 15, longest: 6, easyPace: 600, lifts: 2, liftExp: "Some"}, T),
+  lift: HP.buildPlan({...base, goal: "everyday", bodyGoal: "lose", fitLevel: "some", cardio: "walk", lifts: 3, liftExp: "Some"}, T)
+};
+
+// 1. The workout push right after a sync (the one Matthew found too long)
+const lift = {id: "a1b2c3d4e5", type: "lift", name: "Strength", mi: 0, minutes: 62};
+const wp = workoutPush({act: lift, sessionTitle: "Strength · Full body", verdict: "unknown", next: "Easy 8.5 mi run tomorrow.", units: "imperial"});
+ok(wp.title === "Full body · 62 min" && wp.body === "Logged. Easy 8.5 mi run tomorrow.", "his example: Full body · 62 min / Logged. Easy 8.5 mi run tomorrow.");
+ok(wp.url === "./#recap=a1b2c3d4e5" && wp.tag === "run-a1b2c3d4e5", "the workout push opens that workout's recap");
+look("workout, lift", wp);
+const run = {id: "r9", type: "run", name: "Morning Run", mi: 6.24, minutes: 52};
+for (const [v, sess] of [["ok", "Easy run · 6 mi"], ["easy", "Tempo run · 6 mi"], ["hard", "Long run 10 mi"], ["unknown", null], ["extra", "Intervals · 6 × 800 m"]])
+  for (const [pn, p] of Object.entries(plans)){
+    const tm = HP.dayOf(p, HP.addDays(T, 1));
+    look("workout, " + v + ", " + pn, workoutPush({act: run, sessionTitle: sess, verdict: v, next: nextLine(tm && tm.sessions, "imperial"), units: "imperial"}));
+  }
+look("workout, Strava (asks how it felt)", workoutPush({act: run, sessionTitle: "Easy run · 6 mi", verdict: "ok", askFeel: true, units: "imperial"}));
+look("workout, metric", workoutPush({act: run, sessionTitle: "Easy run · 6 mi", verdict: "ok", next: "Rest day tomorrow.", units: "metric"}));
+ok(/ · 10 km$/.test(workoutPush({act: run, sessionTitle: "Easy run · 6 mi", verdict: "ok", units: "metric"}).title), "workout, metric: the distance in km");
+look("workout, long watch name", workoutPush({act: {...run, name: "Afternoon Trail Run With The Saturday Group"}, verdict: "ok", next: "Strength session with upper body focus and accessory work tomorrow.", units: "imperial"}));
+ok(shortName("Strength · upper body · light") === "Upper body" && shortName("Long run 10 mi") === "Long run" && shortName("Easy run · 3 mi") === "Easy run", "short names: Upper body, Long run, Easy run");
+
+// 2. Checked off by the server
+for (const [pn, p] of Object.entries(plans)){
+  const s = (HP.dayOf(p, T) || {sessions: []}).sessions[0] || {type: "easy", title: "Easy run · 3 mi"};
+  look("logged, " + pn, loggedCopy({...run, type: s.type === "lift" ? "lift" : "run"}, s, T, T, "imperial"));
+  look("logged yesterday, " + pn, loggedCopy(run, s, HP.addDays(T, -1), T, "imperial"));
+  ok(loggedCopy(run, s, T, T).url === "./#recap=r9", "logged, " + pn + ": opens that workout's recap");
+}
+
+// 3. Evening reminder, Sunday recap, lunch, stats, weekly, next-day lines
+for (const [pn, p] of Object.entries(plans)){
+  look("evening, " + pn, eveningCopy(p, [], T, new Set(), "imperial") || {title: "Still time today", body: "Nothing open.", url: "./#today"});
+  const sun = HP.addDays(HP.mondayOf(T), 6);
+  const rc = recapCopy(p, [], sun, new Set(), "imperial"); if (rc) { look("Sunday recap, " + pn, rc); ok(rc.url === "./#plan", "Sunday recap, " + pn + ": opens Plan, where next week is"); }
+  const U = {plan: p, acts: [], weights: {}, eaten: {}, dev: {}, checkins: {}};
+  look("Monday week, " + pn, {...weeklyPush(U, HP.mondayOf(T), "imperial"), url: "./#training"});
+  look("Monday week metric, " + pn, {...weeklyPush(U, HP.mondayOf(T), "metric"), url: "./#training"});
+  for (let k = 0; k < 7; k++){ const d = HP.dayOf(p, HP.addDays(T, k)); const nl = nextLine(d && d.sessions, "imperial");
+    look("bed, " + pn + " +" + k, tidy({title: "Wind down · aim for 7.5 h", body: "6.8 h a night this week. " + nl, url: "./#recovery"}));
+    look("morning cron, " + pn + " +" + k, tidy({title: "Morning check-in", body: "Yesterday got away. Sleep hasn't synced yet. " + nextLine(d && d.sessions, "imperial", "today"), url: "./#checkin"})); }
+}
+look("lunch", foodNudge({eatenToday: false}));
+const A = (date, minutes) => ({date, type: "run", minutes});
+const wed = HP.addDays(HP.mondayOf(T), 9);
+look("stats", statsLine([A(HP.addDays(wed, -9), 40), A(HP.addDays(wed, -7), 40), A(HP.addDays(wed, -2), 50), A(wed, 50)], wed));
+
+// 4. Morning readiness (watch) and stress, every tier and line, a long first name and the longest reason
+for (const tier of Object.keys(HP.MORNING)) for (const sd of ["a", "b", "c", "d", "e", "f"]) for (const nm of ["Christopher", "Al", ""]){
+  const r = {score: tier === "primed" ? 90 : 75, level: {rest: 2, easy: 1}[tier] || 0, watch: ["HRV 14% below your normal", "resting HR below normal"]};
+  const m = HP.morningPush({name: nm, r, hard: tier === "primed" || tier === "ready", odd: sd === "f" ? {hours: 5.2, diff: -2.1, dir: "short"} : null, sessions: tier === "off" || tier === "rest" ? "Rest day" : "Long run · 10 mi", date: HP.addDays("2026-12-03", sd.charCodeAt(0) % 3), seed: sd, lead: sd === "e" ? "Yesterday got away." : ""});
+  look("morning " + tier + "/" + sd + "/" + (nm || "no name"), {title: m.title, body: m.body, url: "./#recovery"});
+  ok(/ · \d+$/.test(m.title), "morning " + tier + "/" + sd + ": the score stays on the title");
+}
+for (const [lbl, t, lvl] of [["breathe", {high_s: 50 * 60, avg: 45, qualifier: "stressful"}, 0], ["hours", {high_s: 100 * 60, avg: 60, qualifier: "stressful"}, 1], ["very", {high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 1], ["rest", {high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 2]])
+  look("stress, " + lbl, {...HP.stressNudge(t, 30, lvl), url: "./#recovery"});
+
+// 5. The fixed-text pushes in api/worker.js
+const w = fs.readFileSync(path.join(ROOT, "api/worker.js"), "utf8");
+for (const m of w.matchAll(/\{title: "([^"]+)", body: "([^"]+)", tag: "([^"]+)", url: "([^"]+)"\}/g)) look("worker: " + m[3], {title: m[1], body: m[2], url: m[4]});
+ok(!/url: "\.\/#set-watch"/.test(w), "no link to #set-watch (not a tab: it opened Today); Devices is #go=set-watch");
+ok(/title: "Garmin stopped syncing", [^}]*url: "\.\/#go=set-watch"/.test(w) && /title: "Reconnect Strava", [^}]*url: "\.\/#go=set-watch"/.test(w), "Garmin and Strava sync problems open Devices");
+ok(/workoutPush\(\{act: a0/.test(w) && !/title: rv\.title \+ ": " \+ rv\.headline/.test(w), "the post-workout push is the short one, not the AI review");
+// the iPhone's own reminders
+for (const m of html.matchAll(/\{id: 10[12], title: "([^"]+)", body: "([^"]+)", extra: \{url: "([^"]+)"\}/g)) look("iPhone reminder", {title: m[1], body: m[2], url: m[3]});
+ok(/localNotificationActionPerformed/.test(html), "tapping an iPhone reminder opens its screen");
+// the safety net
+ok(fit("One two three four five", 12) === "One two" && fit("a\nb", 10) === "a b", "fit trims at a word and keeps one line");
+ok(workoutTitle("Strength · Full body", {type: "lift", minutes: 61.6}) === "Full body · 62 min", "lift title uses minutes");
+
+console.log(bad ? bad + " failed" : "all passed"); process.exit(bad ? 1 : 0);

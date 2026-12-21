@@ -71,10 +71,64 @@ export function openSessions(plan, acts, date, doneKeys){
   return day.sessions.map((s, i) => ({s, i})).filter(({s, i}) => !s.skipped && !doneKeys.has(date + "-" + i) && !m[i]);
 }
 const join2 = xs => xs.length > 2 ? xs.slice(0, 2).join(", ") + " and 1 more" : xs.join(" and ");
+/* ---------- the look (Dec 21, 2026) ----------
+   Matthew, Dec 21: "I want to make sure all notifications look nice, smooth, and aesthetic. Maybe like Whoop and Oura and
+   Runna combined." He picked the WHOOP style: two short lines that read at a glance on the lock screen, e.g.
+   "Full body · 62 min" / "Logged. Easy 8.5 mi tomorrow." So every member notification follows these rules:
+   - title: what it's about, plus its one number when there is one ("Easy run · 4.2 mi", "Readiness 82 · Green light"),
+     at most TITLE_MAX characters
+   - body: one short line, at most BODY_MAX characters (two lines on an iPhone lock screen), no line breaks
+   - no emoji, no "Tap to ..." filler, no internal words (verdict codes, "check: ok"), nothing cut off
+   - tapping it opens the screen it talks about (tests/notif_links.mjs, tests/notif_copy.mjs) */
+export const TITLE_MAX = 34, BODY_MAX = 90;
+const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+/** Last safety net: one line, trimmed at a word with no ellipsis (the copy is written to fit, so this rarely bites). */
+export function fit(t, n){
+  t = String(t || "").replace(/\s*\n+\s*/g, " ").replace(/\s+/g, " ").trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n + 1).replace(/[\s,;:·–-]+\S*$/, "").replace(/[\s,;:·–-]+$/, "");
+  return cut || t.slice(0, n).trim();
+}
+export const tidy = m => ({...m, title: fit(m.title, TITLE_MAX), body: fit(m.body, BODY_MAX)});
+/** A session's short name: "Strength · Full body · light" -> "Full body", "Easy run · 3 mi" -> "Easy run", "Long run 10 mi" -> "Long run". */
+export function shortName(t){
+  t = String(t || "").trim(); let m;
+  if ((m = t.match(/^Strength\s*·\s*([^·]+)/i))) t = m[1].trim();
+  else t = t.split(/\s*·\s*/)[0].replace(/\s+[\d.]+\s*(mi|km|min|yd|m)\b.*$/i, "").replace(/\s*\(.*\)\s*$/, "").trim();
+  return cap1(t || "Workout").slice(0, 22).trim();
+}
+/** "Full body · 62 min", "Easy run · 4.2 mi": the workout's name (the planned session's, else the watch's) and its main number. */
+export function workoutTitle(name, a, units){
+  const run = a && a.type !== "lift" && a.mi > 0;
+  const n = run ? Math.round(a.mi * 10) / 10 + " mi" : a && a.minutes > 0 ? Math.round(a.minutes) + " min" : "";
+  const t = shortName(name) + (n ? " · " + n : "");
+  return HU() ? HU().text(t, units) : t;
+}
+/** "Easy 8.5 mi run tomorrow." / "Rest day tomorrow." from the planned sessions of a day (null = no plan that day). */
+export function nextLine(sessions, units, when = "tomorrow"){
+  if (!sessions) return "";
+  const ss = sessions.filter(s => !s.skipped);
+  if (!ss.length) return "Rest day " + when + ".";
+  return cap1(dayPhrase(ss, units)) + " " + when + ".";
+}
+/** "easy 3 mi run + lift", "hill sprints, 4 mi": a day's first session, and a short word for a second one */
+export function dayPhrase(sessions, units){
+  const ss = (sessions || []).filter(s => !s.skipped); if (!ss.length) return "rest day";
+  const p = sessionPhrase(ss[0], units).replace(/^(.+) \((.+)\)$/, "$1, $2");
+  return p + (ss.length > 1 ? (ss[1].type === "lift" && ss[0].type !== "lift" ? " + lift" : " + 1 more") : "");
+}
+const VERDICT = {ok: "On target.", easy: "Came in fast.", hard: "Harder than planned."};
+/** The notification right after a workout syncs (api/worker.js afterNewActivities). rv = its saved review (headline etc. are
+    not used here: the AI's words stay in the app), next = the next day's planned sessions. Opens that workout's recap. */
+export function workoutPush({act, sessionTitle, verdict, askFeel, next, units}){
+  const lead = VERDICT[verdict] || "Logged.";
+  const body = askFeel ? lead + " How did it feel?" : lead + (next ? " " + next : "");
+  return tidy({title: workoutTitle(sessionTitle || act.name, act, units), body, tag: "run-" + act.id, url: "./#recap=" + encodeURIComponent(act.id)});
+}
 /** 18:00 reminder: today has a planned workout that isn't done. null = nothing to say. */
 export function eveningCopy(plan, acts, today, doneKeys, units){
   const open = openSessions(plan, acts, today, doneKeys); if (!open.length) return null;
-  return {title: "Your workout's still open", body: "Still time for today's " + join2(open.map(o => sessionPhrase(o.s, units))) + ".", tag: "evening-" + today, url: "./#today"};
+  return tidy({title: "Still time today", body: "Your " + join2(open.map(o => sessionPhrase(o.s, units))) + " is still open.", tag: "evening-" + today, url: "./#today"});
 }
 /** One line for the next morning's push when yesterday's planned workout was missed (nothing about the plan moving it).
     joined = the member's sign-up day: a day before they joined was never theirs to miss. */
@@ -84,7 +138,7 @@ export function comebackLine(plan, acts, today, doneKeys, joined = ""){
   return openSessions(plan, acts, y, doneKeys).length ? "Yesterday got away." : "";
 }
 /** Sunday 18:00: this week's done vs planned, and next week's key session (a race, else the long run, else the hardest
-    session, else the longest). */
+    session, else the longest). Opens Plan, where next week is. */
 export function recapCopy(plan, acts, today, doneKeys, units, joined = ""){
   const H = HP(), mon = H.mondayOf(today);
   let planned = 0, done = 0;
@@ -101,18 +155,18 @@ export function recapCopy(plan, acts, today, doneKeys, units, joined = ""){
       if (sc > 0 && (!key || sc > key.sc)) key = {s, d, sc}; });
   }
   if (!planned && !key) return null;
-  const title = !planned ? "Your week is set" : done >= planned ? "Every workout done this week" : "This week: " + done + " of " + planned + " workouts done";
-  const body = key ? "Next week's key session: " + H.DAYF[H.dow(key.d)] + "'s " + sessionPhrase(key.s, units) + "." : "Rest up. Next week's plan is on Plan.";
-  return {title, body, tag: "recap-" + today, url: "./#training", planned, done};
+  const title = !planned ? "Your week is set" : done >= planned ? "Every workout done · " + done + " of " + planned : "Week · " + done + " of " + planned + " workouts done";
+  const body = key ? "Next week's key session: " + H.DAYF[H.dow(key.d)] + "'s " + sessionPhrase(key.s, units) + "." : "Rest up. Next week is ready on Plan.";
+  return {...tidy({title, body, tag: "recap-" + today, url: "./#plan"}), planned, done};
 }
 const KIND_WORD = {easy: "run", long: "long run", workout: "run", race: "race", bike: "ride", swim: "swim", walk: "walk", hyrox: "HYROX session", cardio: "workout", brick: "brick"};
-/** The push after the server checked a session off from a synced workout. a = the activity, s = the planned session. */
+/** The push after the server checked a session off from a synced workout. a = the activity, s = the planned session.
+    Opens that workout's recap. */
 export function loggedCopy(a, s, date, today, units){
-  const H = HP(), when = date === today ? "Today's" : H.DAYF[H.dow(date)] + "'s";
-  if (s.type === "lift") return {title: "Workout checked off", body: "Lift logged from your watch. Tap to check your weights.", tag: "logged-" + today, url: "./#today"};
-  const amt = a.mi > 0 ? Math.round(a.mi * 10) / 10 + " mi" : a.minutes > 0 ? Math.round(a.minutes) + " min" : "";
-  const word = KIND_WORD[s.type] || "workout", t = (amt ? "Nice " + amt + ". " : "Nice work. ") + when + " " + word + " is done.";
-  return {title: "Workout checked off", body: HU() ? HU().text(t, units) : t, tag: "logged-" + today, url: "./#today"};
+  const H = HP(), lift = s.type === "lift";
+  const body = date === today ? (lift ? "Checked off from your watch. Add your weights." : "Checked off from your watch.")
+    : H.DAYF[H.dow(date)] + "'s " + (lift ? "lift" : KIND_WORD[s.type] || "workout") + ", checked off from your watch.";
+  return tidy({title: workoutTitle(s.title || a.name, a, units), body, tag: "logged-" + today, url: "./#recap=" + encodeURIComponent(a.id)});
 }
 
 /* ---------- Dec 18: the lunch photo nudge and the stats line ---------- */
@@ -121,7 +175,7 @@ export const FOOD_AT = "12:30";
 export function foodNudge({eatenToday, foodNudges3d = 0, eaten3d = false}){
   if (eatenToday) return null;
   if (foodNudges3d >= 3 && !eaten3d) return null;
-  return {title: "Snap your lunch", body: "Nothing logged yet today. Take a photo of your plate and Mileset fills in the calories and macros.", url: "./#food"};
+  return {title: "Snap your lunch", body: "A photo of your plate logs the calories and macros.", url: "./#food"};
 }
 const hm2 = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + r + " min" : "") : r + " min"; };
 /** Training minutes this week so far against the same days last week, from the member's own workouts only.
@@ -142,5 +196,5 @@ export function statsLine(acts, today){
   if (now < 60 || then < 60) return null;
   const pct = Math.round((now - then) / then * 20) * 5;
   if (pct < 20) return null;
-  return {title: "Your training is up " + pct + "% this week", body: hm2(now) + " so far this week, against " + hm2(then) + " by this point last week. Keep the easy days easy.", url: "./#training", now: Math.round(now), then: Math.round(then), pct};
+  return {...tidy({title: "Training up " + pct + "% this week", body: hm2(now) + " so far, vs " + hm2(then) + " by now last week. Keep easy days easy.", url: "./#training"}), now: Math.round(now), then: Math.round(then), pct};
 }

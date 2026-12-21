@@ -35,7 +35,7 @@ ok(foodNudge({eatenToday: true}) === null, "food: something logged today, nothin
 ok(foodNudge({eatenToday: false, foodNudges3d: 3, eaten3d: false}) === null && !!foodNudge({eatenToday: false, foodNudges3d: 3, eaten3d: true}), "food: three ignored days in a row and it goes quiet, until they log again");
 { const wed = "2026-12-16", A = (date, minutes, type = "easy") => ({date, minutes, type});
   const s1 = statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-14", 50), A("2026-12-16", 50)], wed);
-  ok(s1 && s1.pct === 25 && s1.title === "Your training is up 25% this week" && /1 h 40 min so far this week, against 1 h 20 min by this point last week/.test(s1.body), "stats: 100 min vs 80 min by Wednesday is up 25% (" + (s1 && s1.title) + ")");
+  ok(s1 && s1.pct === 25 && s1.title === "Training up 25% this week" && /1 h 40 min so far, vs 1 h 20 min by now last week/.test(s1.body), "stats: 100 min vs 80 min by Wednesday is up 25% (" + (s1 && s1.title) + ")");
   ok(statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-10", 90), A("2026-12-14", 50), A("2026-12-16", 50)], wed).pct === 25, "stats: last week's Thursday isn't counted against this Wednesday");
   ok(statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-14", 50), A("2026-12-16", 50), A("2026-12-16", 48)], wed).pct === 25, "stats: a Garmin and Strava copy of one workout counts once");
   ok(statsLine([A("2026-12-07", 40), A("2026-12-09", 40), A("2026-12-14", 45), A("2026-12-16", 45)], wed) === null, "stats: up under 20%, nothing");
@@ -71,7 +71,7 @@ const T = day(0), plan = HP.applyAuto(HP.buildPlan(profile, T), [], T), s0 = HP.
 ok(sessionPhrase({title: "Easy run · 3 mi"}) === "easy 3 mi run" && sessionPhrase({title: "Easy run · 3 mi"}, "metric") === "easy 4.8 km run", "session phrase: easy 3 mi run (metric: km)");
 ok(sessionPhrase({title: "Strength · lower body · light"}) === "light lower body strength session", "session phrase: lifts");
 let ev = eveningCopy(plan, [], T, new Set(), "imperial");
-ok(ev && /^Still time for today's .+\.$/.test(ev.body) && ev.body.includes(sessionPhrase(s0)), "evening copy: " + (ev && ev.title + " / " + ev.body));
+ok(ev && ev.title === "Still time today" && /^Your .+ is still open\.$/.test(ev.body) && ev.body.includes(sessionPhrase(s0)) && ev.url === "./#today", "evening copy: " + (ev && ev.title + " / " + ev.body));
 const run = {id: "r1", date: T, type: "run", mi: 4.2, minutes: 38};
 const runOnly = HP.dayOf(plan, T).sessions.length === 1;
 ev = eveningCopy(plan, [run], T, new Set(), "imperial");
@@ -88,13 +88,15 @@ ok(comebackLine(plan, [], T, new Set(), T) === "", "comeback: nothing for a memb
 // Today's word follows today's planned session (a long-run day says "long run"), so the check holds on every weekday.
 const w0 = s0.type === "long" ? "long run" : "run";
 const lg = loggedCopy(run, s0, T, T, "imperial");
-ok(lg.title === "Workout checked off" && lg.body === "Nice 4.2 mi. Today's " + w0 + " is done.", "logged copy: " + lg.body);
+ok(lg.title === HP.dayOf(plan, T).sessions[0].title.split(" · ")[0].replace(/\s+[\d.]+\s*mi\b.*$/, "") + " · 4.2 mi" && lg.body === "Checked off from your watch." && lg.url === "./#recap=r1", "logged copy: " + lg.title + " / " + lg.body + " -> " + lg.url);
+void w0;
 const yd = HP.addDays(T, -1), lgY = loggedCopy({...run, date: yd}, {type: "easy"}, yd, T, "imperial");
-ok(lgY.body === "Nice 4.2 mi. " + HP.DAYF[HP.dow(yd)] + "'s run is done.", "logged copy, yesterday: " + lgY.body);
-ok(loggedCopy({...run, mi: 0, minutes: 50, type: "lift"}, {type: "lift"}, T, T).body === "Lift logged from your watch. Tap to check your weights.", "logged copy: lifts");
-ok(loggedCopy(run, s0, T, T, "metric").body === "Nice 6.8 km. Today's " + w0 + " is done.", "logged copy: metric");
+ok(lgY.body === HP.DAYF[HP.dow(yd)] + "'s run, checked off from your watch.", "logged copy, yesterday: " + lgY.body);
+{ const lf = loggedCopy({...run, mi: 0, minutes: 50, type: "lift"}, {type: "lift", title: "Strength · full body"}, T, T);
+  ok(lf.title === "Full body · 50 min" && lf.body === "Checked off from your watch. Add your weights.", "logged copy: lifts (" + lf.title + " / " + lf.body + ")"); }
+ok(/ · 6\.8 km$/.test(loggedCopy(run, s0, T, T, "metric").title), "logged copy: metric");
 const sun = HP.addDays(mon0, 6), rc = recapCopy(plan, [], sun, new Set([mon0 + "-0"]), "imperial");
-ok(rc && /^This week: 1 of \d+ workouts done$/.test(rc.title) && /^Next week's key session: \w+'s .+\.$/.test(rc.body), "recap copy: " + (rc && rc.title + " / " + rc.body));
+ok(rc && /^Week · 1 of \d+ workouts done$/.test(rc.title) && /^Next week's key session: \w+'s .+\.$/.test(rc.body) && rc.url === "./#plan", "recap copy: " + (rc && rc.title + " / " + rc.body));
 ok(/long \d+(\.\d)? mi run/.test(rc.body), "recap: the key session is next week's long run");
 const rcNew = recapCopy(plan, [], sun, new Set(), "imperial", sun);
 ok(rcNew && rcNew.planned <= HP.dayOf(plan, sun).sessions.length, "recap: days before the member joined are not counted");
@@ -228,18 +230,20 @@ try {
   // pushes, through the stand-in Apple server
   const to = k => apple.filter(x => x.token === tokOf[k]);
   const bodyOf = k => to(k).map(x => x.body.aps.alert.title + " / " + x.body.aps.alert.body);
-  const lgd = to("Auto").filter(x => x.body.aps.alert.title === "Workout checked off");
-  ok(lgd.length === 1 && lgd[0].body.aps.alert.body === "Nice 4.2 mi. Today's " + w0 + " is done.", "logged push: " + bodyOf("Auto"));
+  const isLogged = x => /^logged-/.test(x.body.aps["thread-id"] || "");
+  const lgd = to("Auto").filter(isLogged);
+  // Dec 21: WHOOP style, "<session> · 4.2 mi" / "Checked off from your watch.", and it opens that workout's recap
+  ok(lgd.length === 1 && / · 4\.2 mi$/.test(lgd[0].body.aps.alert.title) && lgd[0].body.aps.alert.body === "Checked off from your watch." && /^\.\/#recap=[\w-]+$/.test(lgd[0].body.url || ""), "logged push: " + bodyOf("Auto") + " -> " + (lgd[0] && lgd[0].body.url));
   const ah = (lgd[0] || {}).headers || {};
   ok(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(ah.authorization || "") && ah["apns-topic"] === "com.milesetapp.app" && ah["apns-push-type"] === "alert", "APNs request carries the provider token and topic");
-  ok(!to("Own").some(x => x.body.aps.alert.title === "Workout checked off"), "no logged push for a session the member checked off themselves");
+  ok(!to("Own").some(isLogged), "no logged push for a session the member checked off themselves");
   ok(to("Robot").length === 0, "no push for a test account");
   const ev1 = to("Evening").filter(x => !/^Week done/.test(x.body.aps.alert.title));   // on a Monday the "Week done" push can go too (its own test is weekly_push_goal)
-  ok(ev1.length === 1 && ev1[0].body.aps.alert.title === "Your workout's still open" && ev1[0].body.aps.alert.body === "Still time for today's " + (HP.dayOf(lplan, LT).sessions.length > 1 ? sessionPhrase(today0) + " and " + sessionPhrase(HP.dayOf(lplan, LT).sessions[1]) : sessionPhrase(today0)) + ".", "evening reminder: " + bodyOf("Evening"));
+  ok(ev1.length === 1 && ev1[0].body.aps.alert.title === "Still time today" && ev1[0].body.aps.alert.body === "Your " + (HP.dayOf(lplan, LT).sessions.length > 1 ? sessionPhrase(today0) + " and " + sessionPhrase(HP.dayOf(lplan, LT).sessions[1]) : sessionPhrase(today0)) + " is still open.", "evening reminder: " + bodyOf("Evening"));
   const cb = bodyOf("Comeback");
   // Dec 18 (build 11): the cap went from 2 to 3 a day, so this member, who has never logged a workout, now also gets the
   // first-workout nudge, which stands in for the evening reminder (one push names today's workout, not two). Still 2 pushes.
-  ok(cb.length === 2 && cb.some(x => /Yesterday got away\. Today: /.test(x)) && cb.some(x => /^(Your workout's still open|Your first workout is waiting) \//.test(x)), "comeback line folded into the morning push, plus one push naming today's workout: " + JSON.stringify(cb));
+  ok(cb.length === 2 && cb.some(x => /Yesterday got away\. .+ today\.$/.test(x)) && cb.some(x => /^(Still time today|Your first workout is ready) \//.test(x)), "comeback line folded into the morning push, plus one push naming today's workout: " + JSON.stringify(cb));
   ok(to("Budget").length === 0, "a member who already had 3 pushes today gets no fourth");
   ok(sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Dead}'`)[0].n === 0, "a token Apple says is gone (410) is removed");
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 0 AND detail LIKE 'expired token removed%'")[0].n === 0 && sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 1 AND detail LIKE 'expired token removed%'")[0].n >= 1, "a removed dead token is logged as housekeeping, not a failure (incident fail-other)");
