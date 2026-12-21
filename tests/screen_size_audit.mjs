@@ -78,7 +78,7 @@ for (const mode of MODES){
   await p.goto(ORIGIN + "/"); await p.waitForTimeout(1500);
   await p.evaluate(() => document.fonts && document.fonts.ready);
   for (const [name, tab] of SCREENS){
-    const opened = await p.evaluate(tab => { const e = tab ? document.querySelector('.tabbar [data-tab="' + tab + '"]') : document.querySelector('[data-act="menu"]'); if (!e) return false; e.click(); return true; }, tab);
+    const opened = await p.evaluate(tab => { const e = tab ? document.querySelector('.tabbar [data-tab="' + tab + '"]') : (document.querySelector('[data-act="profile"]')?.click(), document.querySelector('.pfs [data-act="menu"]')); if (!e) return false; e.click(); return true; }, tab);
     if (!opened){ errors.push(mode + "/" + name + ": could not open the screen"); continue; }
     await p.waitForTimeout(700); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(250);
     got[mode + "/" + name] = await p.evaluate(measure);

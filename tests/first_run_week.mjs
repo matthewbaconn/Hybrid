@@ -237,7 +237,7 @@ try {
     return r.fulfill({json: {}}); });
   await ap.goto("http://localhost:" + PORT + "/"); await ap.waitForSelector("#tabbar", {timeout: 15000});
   t(!aCalls.some(c => c === "POST /api/first-run") && await ap.evaluate(() => localStorage.getItem("hp-fr")) === null, "a signed-in member is never given a variant and sends no first-run step");
-  await ap.click('[data-tab="more"]'); await ap.waitForSelector(".scard");
+  await ap.click('[data-act="profile"]'); await ap.click('.pfs [data-tab="more"]'); await ap.waitForSelector(".scard");
   const more = await ap.locator(".scard b").allInnerTexts();
   t(more.includes("Food log and calorie targets") && more.includes("Meal prep and grocery list") && more.includes("HYROX calculator"), "More has the food log, meal prep and grocery list, and the HYROX calculator: " + more.join(" | "));
   t(await ap.locator('a.scard[href="https://milesetapp.com/hyrox-pace-calculator"]').count() === 1, "the HYROX calculator opens the website's calculator");

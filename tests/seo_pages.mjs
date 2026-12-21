@@ -38,7 +38,8 @@ for (const [slug, src] of Object.entries(PAGES)){
   t(!!fp && qs.length >= 3 && fp.mainEntity.length === qs.length && fp.mainEntity.every((q, i) => q.name === strip(qs[i][1]) && q.acceptedAnswer.text === strip(qs[i][2])),
     slug + ": FAQ structured data matches the " + qs.length + " visible questions");
 }
-t(Object.keys(PAGES).filter(k => k !== "hyrox-training-plan").every(k => home("index.html").includes('href="/' + k + '"')), "home page footer links every new page");
+// Dec 18 launch: the new homepage footer writes its links in full (https://milesetapp.com/<page>); either spelling counts.
+t(Object.keys(PAGES).filter(k => k !== "hyrox-training-plan").every(k => home("index.html").includes('href="/' + k + '"') || home("index.html").includes('href="https://milesetapp.com/' + k + '"')), "home page footer links every new page");
 
 const types = {".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg"};
 const srv = http.createServer((q, r) => { const p = path.join(root, "home", decodeURIComponent(q.url.split("?")[0]));

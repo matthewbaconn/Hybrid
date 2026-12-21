@@ -39,7 +39,7 @@ async function open(native){
 }
 const click = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
 const has = (p, sel) => p.evaluate(sel => !!document.querySelector(sel), sel);
-const invite = async p => { if (!(await has(p, "[data-act=invite]"))){ await click(p, "[data-act=menu]"); await p.waitForSelector("[data-act=invite]", {timeout: 5000}); await p.waitForTimeout(300); } await click(p, "[data-act=invite]"); };
+const invite = async p => { if (!(await has(p, "[data-act=invite]"))){ await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForSelector("[data-act=invite]", {timeout: 5000}); await p.waitForTimeout(300); } await click(p, "[data-act=invite]"); };
 const toastText = p => p.evaluate(() => { const e = document.querySelector(".toast"); return e ? e.textContent : ""; });
 try {
   const {ctx, p} = await open(true);
@@ -51,8 +51,8 @@ try {
   await invite(p); await p.waitForTimeout(400);
   t(!/copied/i.test(await toastText(p)), "closing the sheet copies nothing");
   await p.evaluate(() => { window.__shareHow = "done"; window.__shares = []; });
-  await p.reload(); await p.waitForSelector("[data-act=gotab][data-tab=more]", {timeout: 15000}); await p.waitForTimeout(600);
-  await click(p, '[data-act="gotab"][data-tab="more"]'); await p.waitForSelector('[data-act="go"][data-scr="crews"]', {timeout: 5000});
+  await p.reload(); await p.waitForSelector("[data-act=profile]", {timeout: 15000}); await p.waitForTimeout(600);
+  await click(p, '[data-act="profile"]'); await click(p, '.pfs [data-tab="more"]'); await p.waitForSelector('[data-act="go"][data-scr="crews"]', {timeout: 5000});
   await click(p, '[data-act="go"][data-scr="crews"]'); await p.waitForSelector('[data-act="crewopen"]', {timeout: 5000});
   await click(p, '[data-act="crewopen"]'); await p.waitForTimeout(500);
   await click(p, '[data-act="crewshare"]'); await p.waitForTimeout(400);

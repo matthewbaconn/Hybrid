@@ -262,7 +262,7 @@ try {
     await p.evaluate(() => window.__pnFire("pushNotificationActionPerformed", {actionId: "tap", notification: {data: {url: "./#training"}}})); await p.waitForTimeout(700);
     t(await p.evaluate(() => location.hash === "#training" && (document.querySelector("#tabbar [aria-current]") || {dataset: {}}).dataset.tab === "training"), "tapping a notification opens the screen in its url (#training)");
     // Settings: Training reminders, with the evening and Sunday switches (push is on now: the server said ios_push)
-    await p.click("[data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);   // the app keeps go() in its closure
+    await p.click("[data-act=profile]"); await p.click(".pfs [data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);   // the app keeps go() in its closure
     const set = await p.$eval(".nset", e => e.innerText).catch(() => "");
     t(/Training reminders/.test(set) && /Evening reminder if the workout isn't done/.test(set) && /Summary after each workout/.test(set) && /Sunday recap of your week/.test(set) && /Meal log reminder/.test(set) && !/Daily workout reminder/.test(set),
       "Settings on iPhone: Training reminders with the evening and Sunday switches, the meal reminder stays (" + set.replace(/\s+/g, " ").slice(0, 120) + ")");
@@ -276,7 +276,7 @@ try {
     await p.click('.sheet.nprime [data-act="nasknot"]').catch(() => {}); await p.waitForTimeout(500);
     t((await p.evaluate(() => window.__pn.requests)) === 0 && !(await p.$(".back:not(.out) .sheet.nprime")) && calls.some(c => c.u === "/api/settings" && c.body && c.body.notif_ask),
       "Not now: the sheet closes, Apple isn't asked, notif_ask is saved");
-    await p.click("[data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
+    await p.click("[data-act=profile]"); await p.click(".pfs [data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
     await p.click('.nset input[data-iospush]').catch(() => {}); await p.waitForTimeout(600);
     t(!!(await p.$(".back:not(.out) .sheet.nprime")) && (await p.evaluate(() => window.__pn.requests)) === 0 && !(await p.$eval('.nset input[data-iospush]', e => e.checked).catch(() => true)),
       "Settings > Training reminders, Apple not asked yet: the switch opens the Notifications sheet instead of Apple's prompt");

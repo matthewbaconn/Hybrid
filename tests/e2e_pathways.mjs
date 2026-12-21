@@ -300,7 +300,7 @@ try {
   });
 
   await runStep("P3-strava-waitlist-onboarding", "Devices settings prioritize Garmin/WHOOP/Oura & Strava waitlist works", page, async () => {
-    await page.click('[data-act="menu"]');
+    await page.click('[data-act="profile"]'); await page.click('.pfs [data-act="menu"]');
     await page.waitForSelector('[data-scr="set-watch"]', { timeout: 5000 });
     await page.click('[data-scr="set-watch"]');
     await page.waitForSelector(".apps", { timeout: 5000 });
@@ -359,13 +359,13 @@ try {
     const todayStr = new Date().toISOString().slice(0, 10);
     await apiDirect("PUT", "/api/profile", u.j.token, { profile: { name: "OfflineUser", start: todayStr, raceDate: "2027-04-01", goal: "half", days: [1, 3, 5], longDay: 5, lifts: 2, sex: "m", wt: 165, goalWt: 165, age: 29, ht: 70, act: "mod", runDays: [1, 3, 5], liftDays: [2, 4] } });
     await page.goto(ORIGIN + "/");
-    await page.waitForSelector('[data-act="authlogin"], [data-act="menu"]', { timeout: 6000 });
+    await page.waitForSelector('[data-act="authlogin"], [data-act="profile"]', { timeout: 6000 });
     await page.evaluate((tok) => { localStorage.setItem("hp-token", tok); }, u.j.token);
     await page.reload();
-    await page.waitForSelector('[data-act="menu"]', { timeout: 8000 });
+    await page.waitForSelector('[data-act="profile"]', { timeout: 8000 });
     await page.route(/^https:\/\/hybrid-api\.hybridapp\.workers\.dev\//, r => r.abort("internetdisconnected"));
     await page.reload();
-    await page.waitForSelector('[data-act="menu"], .tdy', { timeout: 6000 });
+    await page.waitForSelector('[data-act="profile"], .tdy', { timeout: 6000 });
     const offlineText = await page.innerText("body");
     assert.ok(offlineText.length > 40 && !/undefined|NaN/.test(offlineText), "cached offline UI renders gracefully");
     await ctxWeb.unroute(/^https:\/\/hybrid-api\.hybridapp\.workers\.dev\//);
@@ -440,9 +440,9 @@ try {
     const me0 = await apiDirect("GET", "/api/me", tok);
     await db.prepare("UPDATE users SET created = '2027-02-01T00:00:00.000Z', referral_free_until = NULL WHERE id = ?").bind(me0.j.user.id).run();
     await iosPage.reload();
-    await iosPage.waitForSelector('[data-act="menu"]', { timeout: 8000 });
+    await iosPage.waitForSelector('[data-act="profile"]', { timeout: 8000 });
     // Connect Apple Health
-    await iosPage.click('[data-act="menu"]');
+    await iosPage.click('[data-act="profile"]'); await iosPage.click('.pfs [data-act="menu"]');
     await iosPage.waitForSelector('[data-scr="set-watch"]', { timeout: 5000 });
     await iosPage.click('[data-scr="set-watch"]');
     await iosPage.waitForSelector("[data-act='hkconnect']", { timeout: 5000 });

@@ -2,7 +2,7 @@
 // been caught by workers"). Fails when a member email, the app or the site points at a retired logo or uses an old
 // brand name (HYBRD, HYBRD Running, Hybrid as the brand). Pure Node, no network, runs in a second.
 //   node tests/brand.mjs      (tests/plan_features.mjs also runs it, so every pull request's checks include it)
-// Legit leftovers are allowed by name below: the @hybrdrunning Instagram handle (until the rename), the old
+// Legit leftovers are allowed by name below: the @milesetapp Instagram handle (until the rename), the old
 // hybrdrunning.com domain (still served and rewritten to milesetapp.com by brandLinks), internal ids and AI rules.
 import {readFileSync, readdirSync, existsSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -79,7 +79,7 @@ t(mf.name === "Mileset" && (mf.short_name || "Mileset") === "Mileset", "home-scr
 t(/<title>Mileset/.test(read("index.html")), "app title is Mileset");
 
 // 5. the check itself catches what it should (so it can't silently pass)
-t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app")) && !OLD.test(strip("Follow @hybrdrunning at https://app.hybrdrunning.com/")) && !OLD.test(strip("a hybrid athlete plan")),
+t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app")) && !OLD.test(strip("Follow @milesetapp at https://app.hybrdrunning.com/")) && !OLD.test(strip("a hybrid athlete plan")),
   "brand check: flags old names, keeps the handle, the domain and 'hybrid athlete'");
 
 // 4. partner logos (Dec 5, 2026): only live integrations, official unmodified files, every file's source written down
@@ -121,12 +121,13 @@ const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
 t(wf.includes("mix-blend-mode") === false && /<p class="ww">/.test(wf) && !/class="wwc|<span class="wk-l"/.test(wf), "worksWith() is one bare inline row (no chips)");
 t(/<p class="ww"><span class="ww-row">/.test(wf) && !/ww-l(?![a-z-])|>Connects to</.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the logo row has no label (Matthew, Dec 8), just the logos on their own row");
 t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "").replace('alt="Works with Apple Health"', "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
-t(/<p class="ww"><img class="ww-s"/.test(read("home/index.html")) && !/Works with|Connects to/.test(read("home/index.html")), "the homepage logo row has no label (Matthew, Dec 8), so nothing sits next to Strava's 'Compatible with Strava' logo");
+// Dec 18 launch: the new homepage names the apps it connects to in plain text and shows no partner logo, so there is no Strava logo row to label.
+t(!/brand\/(strava|garmin|oura|whoop|wahoo|polar|suunto|coros)/i.test(read("home/index.html")) && /<ul class="apps"/.test(read("home/index.html")), "the homepage names its apps in plain text and carries no partner logo files");
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
 // Dec 8: the Devices and apps redesign builds its rows with row(...) instead of card(...); the sentence itself must stay word for word.
 t(/(?:card|row)\(A\("garmin"\), "[^"]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");
 t(/return '<div class="fbwrap"><div class="fbanner">/.test(appJs) && !/\.view > \.fbanner/.test(appJs), "the Founding 100 banner is never a direct child of a screen, so side-padding rules inset its wrapper, not its text");
-t(/mix-blend-mode:screen/.test(appJs) && /mix-blend-mode:screen/.test(read("home/index.html")), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app and homepage)");
+t(/mix-blend-mode:screen/.test(appJs), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app; the new homepage shows no Garmin picture)");
 t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|png)[^\n]*(?:a\.source|t\.source)/.test(appJs), "workout sources are plain text, with no logo image next to an activity");
 t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");
 t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");

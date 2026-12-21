@@ -66,7 +66,7 @@ async function capture(){
     if (await p.$('#tabbar [data-tab="food"]')) await click(p, '#tabbar [data-tab="food"]'); else await goScr(p, "fuel");   // a Food tab, or More > Food log
     await p.waitForTimeout(900); await top(p); await shot(p, "fuel-" + theme);
     // Settings > Devices and apps (Apple Health + the sleep pick) and Appearance
-    await click(p, "[data-act=menu]").catch(() => {}); await p.waitForTimeout(400);
+    await click(p, "[data-act=profile]").catch(() => {}); await click(p, ".pfs [data-act=menu]").catch(() => {}); await p.waitForTimeout(400);
     await goScr(p, "set-watch"); await top(p); await shot(p, "devices-" + theme);
     await p.evaluate(() => { const e = [...document.querySelectorAll(".icard")].find(x => /^Apple Health/.test(x.textContent.trim())); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -80); } }); await p.waitForTimeout(350); await shot(p, "apple-" + theme);
     if (await p.$(".sleeppick")){ await p.evaluate(() => { document.body.style.paddingBottom = "700px"; const e = document.querySelector(".sleeppick").closest(".card") || document.querySelector(".sleeppick"); e.scrollIntoView({block: "start"}); window.scrollBy(0, -150); }); await p.waitForTimeout(400); await shot(p, "sleep-" + theme); }

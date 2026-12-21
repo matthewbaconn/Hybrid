@@ -77,6 +77,46 @@ function runJan(now, endHref){
   t(b.lj.style.display === "none", "after Jan 1 the bio-link Jan 1 row stays hidden");
 }
 
+// 4b. the same line on the plan and calculator pages (Dec 10): inside the "Start free" card (white in light, dark grey in dark since the site restyle), own ?src=start-jan-<page>, gone on Jan 1
+function runPage(now, pg, ref){
+  const els = {}, cta = {children: [], appendChild(c){ this.children.push(c); return c; }};
+  const mk = tag => ({tag, children: [], style: {}, appendChild(c){ this.children.push(c); return c; }, set id(v){ this._id = v; els[v] = this; }, get id(){ return this._id; }});
+  const doc = {currentScript: {getAttribute: k => k === "data-jan" ? pg : null}, getElementById: id => els[id] || null, querySelector: q => q === "section.cta" ? cta : null,
+    createElement: mk, createTextNode: s => ({text: s}), head: {appendChild(c){ cta.css = (cta.css || "") + (c.textContent || ""); }}};
+  const store = {getItem: k => k === "ms-ref" ? (ref || null) : null};
+  class D extends Date { constructor(...a){ super(...(a.length ? a : [now])); } static now(){ return now; } }
+  vm.runInNewContext(readFileSync(new URL("../home/jan.js", import.meta.url), "utf8"), {document: doc, Date: D, localStorage: store});
+  return cta;
+}
+{
+  const c = runPage(Date.parse("2026-12-10T15:00:00Z"), "calorie"), p = c.children[0], a = p && p.children.find(x => x.tag === "a");
+  t(c.children.length === 1 && p.id === "janline" && p.className === "jan-cta", "December: a plan or calculator page gets one Jan 1 line in its Start free card");
+  t(a && a.href === "https://app.milesetapp.com/?src=start-jan-calorie&go=plan&start=jan1", "its link carries the page's own ?src=start-jan-<page> and pre-picks Jan 1");
+  t(p && /food targets/.test(p.children.map(x => x.text || "").join("")) && !/[\u2013\u2014]/.test(p.children.map(x => x.text || x.textContent || "").join("")), "the line mentions food targets and has no dashes");
+  const r = runPage(Date.parse("2026-12-10T15:00:00Z"), "5k", "1a2b3c4d").children[0];
+  t(r && r.children.find(x => x.tag === "a").href === "https://app.milesetapp.com/?src=start-jan-5k&go=plan&start=jan1&ref=1a2b3c4d", "an invite's ref is kept on the page's Jan 1 link");
+  t(runPage(Date.parse("2027-01-01T06:00:00Z"), "5k").children.length === 0, "after Jan 1 the plan page line is gone");
+  t(runPage(Date.parse("2026-12-10T15:00:00Z"), "bad tag!").children.length === 0, "a malformed page tag adds nothing");
+  // Dec 20: the pre-check caught pale pink text on the now white card; the line takes the card's own colours from site.css
+  const css = runPage(Date.parse("2026-12-10T15:00:00Z"), "5k").css || "", rules = css.split("}").filter(x => /jan-cta/.test(x)).join("}");
+  t(/\.jan-cta\{[^}]*color:var\(--muted\)/.test(css) && /\.jan-cta a\{[^}]*color:var\(--ink\)/.test(css) && !/#ffe3e4|#fff\b|rgba\(255,255,255/i.test(rules), "the Jan 1 line uses the card's own text colours, no hard-coded pale pink or white");
+  {
+    const site = readFileSync(new URL("../home/site.css", import.meta.url), "utf8"), lum = h => { const v = [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    const theme = sel => { const m = new RegExp(sel.replace(/[[\]"]/g, "\\$&") + "\\{([^}]*)").exec(site), o = {}; for (const [, k, v] of m[1].matchAll(/--(surface|muted|ink):(#[0-9A-Fa-f]{6})/g)) o[k] = v; return o; };
+    for (const [name, th] of [["dark", theme(":root")], ["light", theme(':root[data-theme="light"]')]])
+      t(ratio(th.muted, th.surface) >= 4.5 && ratio(th.ink, th.surface) >= 4.5, "the Jan 1 line is readable on the " + name + " Start free card (" + ratio(th.muted, th.surface).toFixed(1) + ":1)");
+  }
+  const fs = await import("node:fs"), dir = new URL("../home/", import.meta.url), seen = new Set();
+  const pages = ["5k-plan-for-beginners", "half-marathon-plan-for-lifters", "hyrox-training-plan", "marathon-plan-with-lifting", "marathon-plan-that-adapts-to-sleep", "running-and-strength-training-plan",
+    "triathlon-training-plan", "calorie-calculator-for-runners", "carb-loading-calculator", "fueling-calculator", "hyrox-pace-calculator", "race-pace-calculator", "training-load-check"];
+  for (const f of pages){
+    const h = fs.readFileSync(new URL(f + ".html", dir), "utf8"), m = /<script src="\/jan\.js" data-jan="([a-z0-9-]+)"><\/script>/.exec(h);
+    t(m && !seen.has(m[1]) && h.indexOf(m[0]) > h.indexOf("First-touch source") && /<section class="card cta">/.test(h), f + " loads jan.js after the first-touch script with its own tag" + (m ? " (start-jan-" + m[1] + ")" : ""));
+    if (m) seen.add(m[1]);
+  }
+}
+
 // 5. the worker's morning, bedtime, weekly and wake pushes wait for Day 1 (the guards sit in api/worker.js)
 {
   const src = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");

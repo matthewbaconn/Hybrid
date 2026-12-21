@@ -80,7 +80,7 @@ const CONTEXT = {
   model: "Free while building: the Founding 100 (the first 100 members before Jan 1, 2027) are free for life. No paid plan yet and the price after the Founding 100 is not set, so revenue is $0.",
   positioning: "Competitors the team tracks: Runna, Fuelin, Endorphins, TrainingPeaks. Mileset's angle: one plan for running and lifting together, with food and recovery built in, adapting to wearable data.",
   founder: "Solo founder (Matthew): a full-time nursing student and marathoner who builds Mileset between school and work, often from his phone.",
-  channels: "Web app (app.milesetapp.com, installable to the Home Screen), website (milesetapp.com), Instagram @hybrdrunning, member email from hello@milesetapp.com via Resend. No native App Store app yet.",
+  channels: "Web app (app.milesetapp.com, installable to the Home Screen), website (milesetapp.com), Instagram @milesetapp, member email from hello@milesetapp.com via Resend. No native App Store app yet.",
   stack: "Single-page web app (index.html + plan.js) on Cloudflare Pages; Cloudflare Worker API with a D1 (SQLite) database, cron jobs, Strava/Garmin sync, Resend email and web push; Anthropic models for the in-app coach (every call through a per-account and whole-app daily dollar cap). GitHub repo (public), pull requests only, protected main.",
   team: [
     ["Matthew", "Founder and owner. Approves anything public, anything that spends money, and security changes, in HQ with his owner passcode."],
