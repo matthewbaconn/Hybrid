@@ -12,6 +12,7 @@ import "../units.js";
 import "../plan.js";
 import { workoutPush, nextLine, loggedCopy, eveningCopy, recapCopy, foodNudge, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
 import { weeklyPush } from "../api/weekly_push.mjs";
+import { socialPush } from "../api/community.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HP = globalThis.HP;
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
@@ -46,6 +47,15 @@ const plans = {
   hyrox: HP.buildPlan({...base, goal: "hyrox", raceDate: day(80), weekly: 15, longest: 6, easyPace: 600, lifts: 2, liftExp: "Some"}, T),
   lift: HP.buildPlan({...base, goal: "everyday", bodyGoal: "lose", fitLevel: "some", cardio: "walk", lifts: 3, liftExp: "Some"}, T)
 };
+
+// 0. What other people did (Dec 21): requests, kudos and clubs, with a short name and the longest name allowed
+for (const [w, nm] of [["short", "Maya"], ["longest", "Maximilianalexander Featherstonehaugh"]]){
+  look("friend request, " + w, socialPush("request", {names: [nm], ref: "x"}));
+  look("request accepted, " + w, socialPush("accepted", {names: [nm], ref: "x"}));
+  look("one kudos, " + w, socialPush("kudos", {names: [nm], what: "100.2 km strength workout", ref: "x"}));
+  look("five kudos, " + w, socialPush("kudos", {names: [nm, nm, nm, nm, nm], what: "10.2 mi run", ref: "x"}));
+  look("joined your club, " + w, socialPush("club", {names: [nm], club: "Sunday Long Run Club of Dayton", members: 212, ref: "x"}));
+}
 
 // 1. The workout push right after a sync (the one Matthew found too long)
 const lift = {id: "a1b2c3d4e5", type: "lift", name: "Strength", mi: 0, minutes: 62};
