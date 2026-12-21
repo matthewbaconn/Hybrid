@@ -1,0 +1,37 @@
+name: Preview shots
+# PREVIEW ONLY (branch claude/preview-shots-maps, never merged): map pictures for Matthew's pick. Made-up member, mocked API,
+# no secrets, no live data. A Mac runner because Apple Maps only draws on Apple systems. Pictures go to preview-out/<run id>.
+on:
+  push:
+    branches: ["claude/preview-shots-maps"]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Browser
+        run: npm i --no-save playwright@1.56.1 && npx playwright install chromium
+      - name: Pictures
+        run: |
+          set -ex
+          O="$GITHUB_WORKSPACE/shots"; mkdir -p "$O" Snap.app
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -target arm64-apple-ios17.0-simulator previews/maps/main.swift -o Snap.app/Snap 2>/dev/null || xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator previews/maps/main.swift -o Snap.app/Snap
+          printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.preview.snap</string><key>CFBundleExecutable</key><string>Snap</string><key>CFBundleName</key><string>Snap</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>LSRequiresIPhoneOS</key><true/><key>UILaunchScreen</key><dict/></dict></plist>' > Snap.app/Info.plist
+          D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1])")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b
+          xcrun simctl install $D Snap.app; C=$(xcrun simctl get_app_container $D com.preview.snap data)/Documents
+          go(){ rm -f "$C/done"; xcrun simctl launch --terminate-running-process $D com.preview.snap; for i in $(seq 90); do [ -f "$C/done" ] && break; sleep 2; done; cat "$C/log.txt" || true; }
+          go; cp "$C/routes.json" "$O/"
+          ROUTES="$O/routes.json" LIVE=1 OUT="$O" node previews/maps/now.mjs
+          cp "$O/rects.json" "$C/"; go; cp "$C"/*.png "$C/log.txt" "$O/"
+      - name: Pictures branch
+        if: always()
+        run: |
+          cd shots; git init -q -b out; git add -A
+          git -c user.name="preview-shots" -c user.email="actions@users.noreply.github.com" commit -q -m "Map preview ${GITHUB_SHA::7}"
+          git push -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "out:refs/heads/preview-out/${GITHUB_RUN_ID}"
