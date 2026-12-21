@@ -7474,16 +7474,16 @@ function fuelPlanHtml(){
   const W = weightNow(), v = fp || (fp = {min: raceMinutes(), temp: 70});
   const est = Math.round(Math.max(12, Math.min(48, 24 * (W / 160) * (1 + Math.max(0, v.temp - 60) * .012))));
   const sweat = uset.sweat_oz || est, measured = !!uset.sweat_oz, hrs = v.min / 60;
-  const carbs = v.min < 75 ? 0 : v.min < 150 ? 45 : v.min < 240 ? 65 : 80;
+  const rf = HP.raceFuel(plan.profile, v.min), carbs = rf.perHour, gels = rf.gels;   // the same numbers as the workout card (tests/fuel_days.mjs)
   const fluid = Math.min(27, Math.round(sweat * .7)), sodium = sweat >= 32 ? 700 : sweat >= 22 ? 500 : 350;
-  const gels = carbs ? Math.ceil(carbs * Math.max(0, hrs - .25) / 25) : 0, bottles = Math.round(fluid * hrs / 20 * 10) / 10;
+  const bottles = Math.round(fluid * hrs / 20 * 10) / 10;
   let h = '<section class="card form"><div class="card-h" style="--tone:var(--work)"><span class="lbl">Your race</span><span class="r">' + esc(HP.raceName(plan.profile)) + '</span></div>' +
     '<div class="two"><label>Expected time<small>Hours:minutes</small><input id="fp-time" inputmode="numeric" value="' + Math.floor(v.min / 60) + ':' + String(v.min % 60).padStart(2, "0") + '" placeholder="1:45"></label><label>Temperature<small>Race-day forecast</small><span class="unit"><input id="fp-temp" inputmode="numeric" value="' + uTn(v.temp) + '"> ' + HU.tu(units()) + '</span></label></div>' +
     '<button class="btn" type="button" data-act="fpcalc">Update plan</button></section>';
   if (plan.profile.goal === "swim") h += '<section class="card"><p class="sub">Swims are different: you can\'t eat or drink much in the water. Eat a carb-rich meal 2–3 hours before, and only use the numbers below at feed stops in long swims (5K and up).</p></section>';
   h += '<section class="card"><div class="card-h" style="--tone:var(--long)"><span class="lbl">Per hour</span><span class="r">after the first 15 min</span></div><div class="wsum">' +
     '<div><span>Carbs</span><b>' + (carbs ? carbs + ' g' : 'Optional') + '</b></div><div><span>Fluid</span><b>' + uF(fluid) + '</b></div><div><span>Sodium</span><b>' + sodium + ' mg</b></div></div>' +
-    '<p class="sub">' + (carbs ? 'That\'s about ' + gels + ' gel' + (gels === 1 ? '' : 's') + ' worth of carbs in total (25 g each). Mix gels, drink mix and chews however you like: roughly one gel every ' + Math.max(20, Math.round(60 * 25 / carbs)) + ' minutes. ' : 'Under about 75 minutes, water is enough. A gel is optional. ') +
+    '<p class="sub">' + (carbs ? 'That\'s about ' + gels + ' gel' + (gels === 1 ? '' : 's') + ' worth of carbs in total (25 g each). Mix gels, drink mix and chews however you like: roughly one gel every ' + rf.every + ' minutes. ' : 'Under about 75 minutes, water is enough. A gel is optional. ') +
     'Drink about ' + uF(fluid / 4) + ' every 15 min' + (bottles >= .5 ? ' (around ' + bottles + ' bottles of ' + (uM() ? '600 ml' : '20 oz') + ' in total)' : '') + '. Get sodium from electrolyte drink, salt tabs or salty gels.</p>' +
     '<p class="fine">Based on ' + (measured ? 'your measured sweat rate of ' + uF(sweat) + ' an hour' : 'an estimate of ' + uF(est) + ' an hour for your weight and the heat. Do the sweat test below for a real number') + '. Fluid is capped at ' + uF(27) + ' an hour: drinking more than you sweat can be dangerous. Drink to thirst, practice this in long training sessions, and use nothing new on race day.</p></section>';
   h += '<section class="card form"><div class="card-h" style="--tone:var(--easy)"><span class="lbl">Sweat test</span><span class="r">' + (measured ? uF(sweat) + '/h saved' : 'not done yet') + '</span></div>' +
