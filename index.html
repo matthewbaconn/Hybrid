@@ -4673,7 +4673,7 @@ function obApply(){
     else if (p === "/api/checkin") checkins[d.date] = d;
     else if (p === "/api/weight") weights[d.date] = Math.round(d.lb * 10) / 10;
     else if (p === "/api/profile" && d.profile) plan = buildPlan(d.profile);
-    else if (p === "/api/activity"){ if (!acts.some(a => a.cid === d.cid)) acts.push({...d, id: "q" + d.cid, source: "manual"}); }
+    else if (p === "/api/activity"){ if (!acts.some(a => a.cid === d.cid)) acts.push({...d, route: undefined, id: "q" + d.cid, source: "manual"}); }
     else if (p === "/api/lifts") (d.sets || []).forEach(x => { liftLog = liftLog.filter(y => !(y.date === d.date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date: d.date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); });
     else { const m = /^\/api\/activity\/([^/]+)\/(name|details)$/.exec(p), a = m && acts.find(y => y.id === decodeURIComponent(m[1])); if (a){ if (m[2] === "name") a.name = d.name; else Object.assign(a, d); } }
   } catch(e){} });
@@ -4903,7 +4903,7 @@ const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", 
    "Secondary screens": the attribution "can include the Garmin tag logo ... or simply be listed in appropriately sized text: 'Garmin [device model]'.
    If the device model is not provided or unknown via the API, list Garmin as the data source." We store no device model, so it says "Garmin".
    Strava: "Strava" here and the "View on Strava" link on the workout (Strava guidelines section 3). */
-const srcName = (s, none) => s === "strava" ? "Strava" : s === "garmin" ? "Garmin" : s === "sample" ? "Sample" : DEV_NAME[s] || none;
+const srcName = (s, none) => s === "strava" ? "Strava" : s === "garmin" ? "Garmin" : s === "sample" ? "Sample" : s === "apple" ? "Apple Health" : DEV_NAME[s] || none;
 const DEV_SCORE = {oura: "Oura readiness", whoop: "WHOOP recovery", polar: "Nightly Recharge"};
 let ci = null, wf = null, aw = {open: false, err: "", busy: false};
 let reviews = {}, notes = [], uset = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true}, pushInfo = {key: null, devices: 0}, coachOn = false;
@@ -5434,7 +5434,7 @@ function driftCard(a){
 /* ---------- colored route maps (Dec 21, 2026, option A) ----------
    The route on a workout's own screen in green, yellow and red: pace (speed on rides), heart rate, hills, power. The maths is
    HP.trackView / HP.lapView (plan.js); the points come from GET /api/activity/<id>/track, only for a workout that can have them:
-   Garmin's stored track (a.trk) or a Strava workout, read from Strava on opening and kept in memory only. Anything else keeps the
+   a stored track (a.trk: Garmin, Apple Health, a run tracked in Mileset) or a Strava workout, read from Strava on opening and kept in memory only. Anything else keeps the
    plain red route. Feed cards and share images always use the plain route. */
 const rcT = new Map(), rcSel = {};   // id -> {s: "load" | "ok" | "none", t, pts};  id -> the picked colouring
 const RC_L = {pace: "Pace", speed: "Speed", hr: "Heart rate", hills: "Hills", power: "Power"};
@@ -5585,7 +5585,7 @@ function actDetail(a){
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
       '<div class="an-row"><button class="btn primary" type="submit"' + (actName.busy ? ' disabled aria-busy="true"' : '') + '>' + (actName.busy ? 'Saving…' : 'Save') + '</button><button class="btn" type="button" data-act="ancancel">Cancel</button>' +
       (a.src_name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
-    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + srcName(a.source, 'Logged by hand') + '</span></div>' +
+    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + srcName(a.source, a.source === "manual" && a.trk ? "Tracked in Mileset" : 'Logged by hand') + '</span></div>' +
     (canRename(a) && !(actName && actName.id === a.id) ? '<button class="an-edit" type="button" data-act="anedit" aria-label="Rename this workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></button>' : '') + '</div>';
   const noMap = !(pts && pts.length > 1), bars = noMap ? rcLaps(a) : '';
   h += noMap ? bars : rcTop(a, pts);
@@ -12166,20 +12166,33 @@ async function hkConnect(){
   try {
     const auth = await hk.requestAuthorization();
     if (!auth || !auth.granted){ toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset."); return; }
-    hkState.connected = true; hkSaveLocal();
+    hkState.connected = true; hkSaveLocal(); hkRouteAsked(true);
     await hk.enableBackgroundDelivery().catch(() => {});
     await hkSyncNow(true);
     toast("Apple Health connected.");
   } catch(e){ toast("Couldn't connect Apple Health. Try again, or check Settings → Privacy & Security → Health → Mileset."); }   // never iOS's own error text
   hkConnecting = false;
 }
+/* Dec 21: members who connected Apple Health before Build 11 were never asked for workout routes. iPhone shows its sheet once
+   more, the first time they open an Apple Health workout that has no map or tap Sync now, never on its own. */
+function hkRouteAsked(set){ try { if (set) localStorage.setItem("hy-hk-route-ask", "1"); return !!localStorage.getItem("hy-hk-route-ask"); } catch(e){ return true; } }
+async function hkAskRoutes(){
+  const hk = capPlugin("MilesetHealthKit");
+  if (!isNativeIOS || !hkState.connected || hkRouteAsked() || !hk || typeof hk.requestAuthorization !== "function") return false;
+  hkRouteAsked(true);
+  try { await hk.requestAuthorization(); return true; } catch(e){ return false; }
+}
 async function hkSyncNow(quiet){
   const hk = capPlugin("MilesetHealthKit");
   if (!hk || typeof hk.syncData !== "function") return;
   hkState.syncing = true; render();
   try {
-    const data = await hk.syncData({days: 14});
+    /* Dec 21: a workout's route is sent once per member and phone (skipRoutes), not on every sync */
+    const sentK = "hy-hk-routes:" + (me ? me.id : ""); let sent = []; try { sent = JSON.parse(localStorage.getItem(sentK) || "[]"); } catch(e){}
+    const data = await hk.syncData({days: 14, skipRoutes: sent});
     const res = await api("POST", "/api/healthkit/sync", data || {});
+    const got = ((data && data.workouts) || []).filter(w => w.route && w.uuid).map(w => w.uuid);
+    if (got.length) try { localStorage.setItem(sentK, JSON.stringify([...new Set([...sent, ...got])].slice(-200))); } catch(e){}
     hkState.connected = true;
     hkState.last_sync = (res && res.synced_at) || new Date().toISOString();
     hkSaveLocal();
@@ -12517,7 +12530,7 @@ function plFmt(sec){ sec = Math.max(0, Math.round(sec)); const h = Math.floor(se
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
   const steps = playerSteps(s, key && key.slice(0, 10) === TODAY ? heatOffs(s, TODAY, fb().offs) : fb().offs); if (!steps.length) return toast("This session has no steps to play.");
-  PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: voiceOn(), gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0, prev: null};
+  PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: voiceOn(), gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0, prev: null, pts: [], gap: 5};
   plMount(); plSave();
   plSay("Starting " + uX(s.title) + ". " + plCue(steps[0])); plDraw();
 }
@@ -12533,13 +12546,13 @@ const PLKEY = "hy-run";
 function plWake(){ try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { if (PL) PL.wake = w; else w.release(); }).catch(() => {}); } catch(e){} }
 function plSave(){
   if (!PL) return; PL.saved = Date.now();
-  try { localStorage.setItem(PLKEY, JSON.stringify({u: me ? me.id : null, s: PL.s, key: PL.key, steps: PL.steps, i: PL.i, left: PL.left, start: PL.start, run: PL.run, mi: PL.mi, split: PL.split, splitAt: PL.splitAt, paused: PL.paused, voice: PL.voice, gps: PL.gps != null, prev: PL.prev, at: Date.now()})); } catch(e){}
+  try { localStorage.setItem(PLKEY, JSON.stringify({u: me ? me.id : null, s: PL.s, key: PL.key, steps: PL.steps, i: PL.i, left: PL.left, start: PL.start, run: PL.run, mi: PL.mi, split: PL.split, splitAt: PL.splitAt, paused: PL.paused, voice: PL.voice, gps: PL.gps != null, prev: PL.prev, pts: PL.pts, gap: PL.gap, at: Date.now()})); } catch(e){}
 }
 const plStored = () => { try { const r = JSON.parse(localStorage.getItem(PLKEY) || "null"); return r && r.s && r.steps && r.steps.length && r.start && (!r.u || (me && r.u === me.id)) ? r : null; } catch(e){ return null; } };
 const plClear = () => { try { localStorage.removeItem(PLKEY); } catch(e){} };
 document.addEventListener("visibilitychange", () => { if (!PL) return; if (document.visibilityState === "visible") plWake(); else plSave(); });
 addEventListener("pagehide", () => plSave());
-function plBack(r, last){ return {s: r.s, key: r.key, steps: r.steps, i: Math.min(+r.i || 0, r.steps.length - 1), left: r.left, start: r.start, last, paused: !!r.paused, voice: r.voice !== false, gps: null, mi: +r.mi || 0, wake: null, run: +r.run || 0, split: +r.split || 0, splitAt: +r.splitAt || 0, prev: r.prev || null}; }
+function plBack(r, last){ return {s: r.s, key: r.key, steps: r.steps, i: Math.min(+r.i || 0, r.steps.length - 1), left: r.left, start: r.start, last, paused: !!r.paused, voice: r.voice !== false, gps: null, mi: +r.mi || 0, wake: null, run: +r.run || 0, split: +r.split || 0, splitAt: +r.splitAt || 0, prev: r.prev || null, pts: Array.isArray(r.pts) ? r.pts : [], gap: +r.gap || 5}; }
 function plResume(r){
   PL = plBack(r, r.paused ? Date.now() : r.at);   // time while Mileset was closed counts: the run kept going
   plMount(); if (r.gps) plGps();
@@ -12587,12 +12600,12 @@ function plEnd(end){
      trained". Finishing early (or tapping Next through it) keeps that pre-filled form, so a 2-minute try never logs a 40-minute run. */
   const planned = PL.steps.reduce((t, x) => t + (x.sec || 0), 0), secs = (t1 - PL.start) / 1000;
   const full = planned > 0 ? secs >= planned / 2 : PL.i >= PL.steps.length - 1, key = PL.key, venue = s.venue || (PL.mi > .05 ? "outside" : "");
-  const pre = {name: s.title, minutes: min, mi: mi || "", venue};
+  const route = venue !== "treadmill" && PL.mi > .05 && PL.pts.length >= 10 ? PL.pts : undefined, pre = {name: s.title, minutes: min, mi: mi || "", venue, route};
   PL = null; tab = "today";
   if (!full){ aw = {open: true, err: "", busy: false, pre}; return plForm(); }
   const type = s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : ["easy", "long", "workout", "race"].includes(s.type) ? "run" : "other";
   plLog({type, name: s.title, mi: mi || 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date: String(key || "").slice(0, 10) || TODAY,
-    sport: type === "other" ? (s.type === "walk" ? "Walk" : "") : "", venue, rpe: 0}, key, pre);
+    sport: type === "other" ? (s.type === "walk" ? "Walk" : "") : "", venue, rpe: 0, route}, key, pre);
 }
 function plForm(){ go("workouts"); setTimeout(() => { const f = $(".aform"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 60); }
 function plLog(x, key, pre, after){
@@ -12600,7 +12613,7 @@ function plLog(x, key, pre, after){
   if (key && !done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
   save(); nav("back", () => { scr = null; render(); }); window.scrollTo(0, 0);   // back to the page you came from, sliding like Back does (Dec 15)
   const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // one workout, however many times it's sent
-  (mode === "account" ? api("POST", "/api/activity", {...x, cid}).then(j => j.queued ? {...x, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual"}))
+  (mode === "account" ? api("POST", "/api/activity", {...x, cid}).then(j => j.queued ? {...x, route: undefined, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, route: undefined, id: Date.now().toString(36), source: "manual"}))
     .then(saved => {
       acts.push(saved); save(); render();
       if (saved.queued) return toast("No signal. Your run is saved on your phone and checked off. It syncs when you're back online.");
@@ -12629,8 +12642,17 @@ function plGps(){
     if (PL.prev){ const d = plDist(PL.prev, c), h = (c.t - (PL.prev.t || 0)) / 3600e3;
       /* Dec 8: a gap (screen locked, app in the background) counts in a straight line when the speed is believable
          (under 15 mph); a far jump in a moment is a GPS glitch and still doesn't count */
-      if (d < .2 || (h > 0 && d / h < 15)){ PL.mi += d; plSplit(); } }
+      if (d < .2 || (h > 0 && d / h < 15)){ PL.mi += d; plSplit(); plPoint(p.coords); } }
+    else plPoint(p.coords);
     PL.prev = c; }, () => { toast("Location wasn't shared. Time still counts."); if (PL){ PL.gps = null; plDraw(); } }, {enableHighAccuracy: true, maximumAge: 2000});
+}
+/* Dec 21: the route itself, for the colored map: [lat, lon, seconds moving, metres, metres up], a point every few seconds.
+   Past 600 points every other one goes and the gap doubles, so a marathon stays small enough to keep on the phone. */
+function plPoint(c){
+  const t = Math.round(PL.run + (Date.now() - PL.last) / 1000), last = PL.pts[PL.pts.length - 1], f = v => Math.round(v * 1e5) / 1e5;
+  if (last && t - last[2] < PL.gap) return;
+  PL.pts.push([f(c.latitude), f(c.longitude), t, Math.round(PL.mi * 1609.344), typeof c.altitude === "number" ? Math.round(c.altitude * 10) / 10 : null]);
+  if (PL.pts.length > 600){ PL.pts = PL.pts.filter((_, i) => i % 2 === 0); PL.gap *= 2; }
 }
 /* GPS splits (Dec 7): every whole mile, or kilometer for metric, the voice says the distance and that split's pace */
 function plSplit(){
@@ -13501,7 +13523,7 @@ function healthHtml(){
         (hkState.paused ? stat("Paused", "soon") : '<span style="display:flex;align-items:center;gap:6px;flex:none">' + btn("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", "Sync Apple Health now", hkState.syncing ? ' disabled' : '') +
         '<button class="iconbtn" type="button" data-act="hlsetup" aria-label="Apple Health settings">' + CHEV + '</button></span>')));
     } else {
-      add.push(row(A("apple-health"), "Connects right away · workouts, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep",
+      add.push(row(A("apple-health"), "Connects right away · workouts, routes, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep",
         lockDevBtn("Apple Health", btn("hkconnect", "Connect", "Connect Apple Health"))));
     }
   } else {
@@ -13619,7 +13641,7 @@ function healthSteps(){
   if (isNativeIOS){
     return '<div class="hstat ' + (hkState.connected ? 'on' : '') + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + (hkState.connected ? HDOT.live : HDOT.off) + '</svg></i>' +
       '<div><b>' + (hkState.connected ? 'Apple Health connected' : 'Not connected yet') + '</b>' +
-      '<span>' + (hkState.connected ? (hkState.last_sync ? 'Last synced ' + agoText(hkState.last_sync) + '. Duplicate Garmin or Strava workouts are merged automatically.' : 'Reading workouts, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep.') : 'Connect in one tap. No Shortcut needed.') + '</span></div></div>' +
+      '<span>' + (hkState.connected ? (hkState.last_sync ? 'Last synced ' + agoText(hkState.last_sync) + '. Duplicate Garmin or Strava workouts are merged automatically.' : 'Reading workouts, routes, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep.') : 'Connect in one tap. No Shortcut needed.') + '</span></div></div>' +
       (hkState.connected
         ? '<div class="fbtns" style="margin:12px 0"><button class="btn primary" type="button" data-act="hksyncnow"' + (hkState.syncing ? ' disabled' : '') + '>' + (hkState.syncing ? 'Syncing…' : 'Sync now') + '</button>' +
           '<button class="btn" type="button" data-act="hkdisc" style="color:var(--crit)">Disconnect</button></div>' +
@@ -13762,7 +13784,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-22.6";
 const NEWS = [
-  ["run", "Your route in color", "Open a workout from Activities: the route turns green, yellow or red by pace, heart rate or hills. Easy and long runs are judged against your plan. Tap the map for full screen and drag the chart to read any spot. Works with new Garmin workouts and with Strava.", "activities", null, "2026-12-22.6"],
+  ["run", "Your route in color", "Open a workout from Activities: the route turns green, yellow or red by pace, heart rate or hills. Easy and long runs are judged against your plan. Tap the map for full screen and drag the chart to read any spot. Works with new Garmin workouts, Strava, Apple Watch workouts from Apple Health, and runs you start in Mileset with GPS on.", "activities", null, "2026-12-22.6"],
   ["heart", "Ease today in one tap", "When your recovery is low, Today offers an easier version of the session. Tap Ease today to swap it and your food target follows. Put it back undoes it.", "today", null, "2026-12-22.5"],
   ["flag", "What's next after your plan", "The day after a plan ends, Today shows what it added up to and two ways on: pick your next race, or stay fit without one.", null, null, "2026-12-22.5"],
   ["dumbbell", "Strength that builds", "Lifts now get heavier block by block: more reps to start, then more sets, then your heaviest weeks before race day. Pick where you lift and how long a session is in Edit goals.", "plan", null, "2026-12-22.4"],
@@ -15632,7 +15654,9 @@ document.addEventListener("click", ev => {
     const about = x.source === "strava" ? (s ? "Workout done: " + s.title : "") : [x.name + (x.date === TODAY ? " today" : " on " + x.date), rv && rv.headline, rv && rv.meaning, rv && rv.next ? "Next: " + rv.next : ""].filter(Boolean).map(x => String(x).replace(/[.\s]+$/, "")).join(". ").slice(0, 480);
     askOpen("Ask about this workout", "", about); askSend(q); return; }
   if (act === "recapfull"){ const id = a.dataset.id; recapId = null; scr = null; tab = "activities"; actSel = id; try { history.replaceState(null, "", location.pathname + location.search + "#activities"); } catch(e){} nav("fwd", () => { render(); window.scrollTo(0, 0); }); return; }
-  if (act === "actopen"){ const id = a.dataset.id; scrollMem[viewKey()] = window.scrollY; histPush(); nav("fwd", () => { actSel = id; render(); window.scrollTo(0, 0); }); return; }
+  if (act === "actopen"){ const id = a.dataset.id; scrollMem[viewKey()] = window.scrollY; histPush(); nav("fwd", () => { actSel = id; render(); window.scrollTo(0, 0); });
+    const x = acts.find(y => y.id === id); if (x && x.source === "apple" && !x.poly && x.mi > 0) hkAskRoutes().then(did => { if (did) hkSyncNow(true); });
+    return; }
   if (act === "actback"){ nav("back", () => { actSel = null; actName = null; render(); restoreScroll(viewKey()); }); return; }
   if (act === "anedit"){ const x = acts.find(y => y.id === actSel); if (x && canRename(x)){ actName = {id: x.id, v: x.name, err: "", busy: false}; render(); const q = $("#an-q"); if (q){ q.focus(); q.select(); } } return; }
   if (act === "ancancel"){ actName = null; render(); return; }
@@ -16000,7 +16024,7 @@ document.addEventListener("click", ev => {
   if (act === "skmanage"){ manageAppleSubscriptions(); return; }
   if (act === "exturl"){ if (a.dataset.url) openOAuth(a.dataset.url); return; }
   if (act === "hkconnect"){ hkConnect(); return; }
-  if (act === "hksyncnow"){ hkSyncNow(false); return; }
+  if (act === "hksyncnow"){ hkAskRoutes().then(() => hkSyncNow(false)); return; }
   if (act === "hkdisc"){ hkDisconnect(); return; }
   if (act === "hksavedismiss"){ hkOffer = null; render(); return; }
   if (act === "hksaveoff"){
@@ -16131,8 +16155,9 @@ document.addEventListener("click", ev => {
     if (x.sport && x.type === "run" && !/run|jog|treadmill/i.test(x.sport)) x.type = "other";   // typed a sport but left Run selected
     if (!x.mi && !x.minutes){ aw.err = "Add a distance or a time."; render(); return; }
     if (x.date > TODAY){ aw.err = "Pick today or an earlier day."; render(); return; }
+    const rt = aw.pre && aw.pre.route && x.venue !== "treadmill" && ["run", "bike", "other"].includes(x.type) ? aw.pre.route : undefined;   // a run finished early keeps the route it tracked
     aw.busy = true; render();
-    (mode === "account" ? api("POST", "/api/activity", x).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
+    (mode === "account" ? api("POST", "/api/activity", {...x, route: rt}).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
       .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
         if (isNativeIOS && hkState.connected) hkOffer = {type: saved.type || "run", minutes: saved.minutes || 30, miles: saved.mi || 0, cal: saved.cal || 0};
         save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (mode === "account" && coachOn) waitForReview(saved.id); })

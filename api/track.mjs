@@ -1,5 +1,5 @@
-// Colored route maps (Dec 21, 2026): one small shape for a workout's point-by-point data, from Garmin's activity samples or
-// Strava's streams. {v: 1, p: encoded route, t: seconds moving, d: metres, h: bpm, e: metres up, w: watts}. h, e and w are
+// Colored route maps (Dec 21, 2026): one small shape for a workout's point-by-point data, from Garmin's activity samples,
+// Strava's streams, an Apple Health route or a run tracked in Mileset. {v: 1, p: encoded route, t: seconds moving, d: metres, h: bpm, e: metres up, w: watts}. h, e and w are
 // there only when most points have them. HP.trackView (plan.js) turns it into colours in the app. It never goes to the AI.
 export const TRACK_MAX = 500;
 const num = v => typeof v === "number" && Number.isFinite(v) ? v : null;
@@ -34,6 +34,15 @@ export function packTrack(rows, encodePolyline){
 export function garminRows(samples){
   const s = Array.isArray(samples) ? samples : [], timer = s.length && s.every(x => num(x.timerDurationInSeconds) !== null);
   return s.map(x => ({la: x.latitudeInDegree, ln: x.longitudeInDegree, t: timer ? x.timerDurationInSeconds : x.startTimeInSeconds, d: x.totalDistanceInMeters, h: x.heartRate, e: x.elevationInMeters, w: x.powerInWatts}));
+}
+// Points our own app sends (Dec 21): Apple Health routes read by the iPhone app, and runs tracked in Mileset with GPS on.
+// Each point is [lat, lon, seconds moving, metres, metres up, bpm]; the last two may be missing. GPS wobble makes the summed
+// distance run a little long, so it's scaled to the workout's own distance when the two are close.
+export const POINTS_MAX = 1200;
+export function pointRows(list, metres){
+  if (!Array.isArray(list) || list.length > POINTS_MAX) return [];
+  const p = list.filter(Array.isArray), end = p.length ? num(p[p.length - 1][3]) : null, k = end > 0 && metres > 0 && Math.abs(metres / end - 1) <= .15 ? metres / end : 1;
+  return p.map(x => ({la: x[0], ln: x[1], t: x[2], d: num(x[3]) === null ? null : x[3] * k, h: x[5], e: x[4]}));
 }
 // Strava streams (key_by_type=true). Time standing still (moving = false) is taken out, like Strava's own moving time.
 export function stravaRows(j, power){

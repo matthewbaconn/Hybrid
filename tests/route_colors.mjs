@@ -1,13 +1,14 @@
 // Colored route maps (Dec 21, 2026, option A). Part 1 checks the maths (api/track.mjs, HP.trackView, HP.lapView). Part 2 opens
 // workouts in the app with a fake member and a mocked API: Garmin run, long run against the plan, ride, open-water swim, pool swim,
 // treadmill, Apple Health, WHOOP, Oura, an older Garmin workout, a failed read, km, light and dark, small and big phones, big text.
+// Apple Watch and runs tracked in Mileset with a route (Dec 21, second pass).
 // No street tiles here (blank tile), nothing leaves the machine.
 // Run: node tests/route_colors.mjs        SHOTS=<dir> also saves phone pictures.
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {fileURLToPath} from "node:url";
 import "../plan.js";
-import {packTrack, garminRows, stravaRows, TRACK_MAX} from "../api/track.mjs";
+import {packTrack, garminRows, stravaRows, TRACK_MAX, pointRows} from "../api/track.mjs";
 const HP = globalThis.HP, here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(process.env.ROOT || path.join(here, "..")), SHOTS = process.env.SHOTS || "";
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 function enc(pts){ let out = "", pl = 0, pg = 0; const one = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 0x20){ s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
@@ -64,11 +65,15 @@ const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 
 const plan = HP.buildPlan(PROFILE, today) || HP.buildPlan(PROFILE), E = plan.P.E[0];
 let longD = "", longMi = 0; for (let n = -1; n > -14 && !longD; n--){ const d = HP.dayOf(plan, add(today, n)), s = d && d.sessions.find(x => x.type === "long"); if (s){ longD = add(today, n); longMi = s.mi; } }
 t(!!longD, "the test member has a long run on the plan (" + longD + ", " + longMi + " mi, easy range from " + HP.fmtPace(E) + ")");
+// the shape our own app sends: [lat, lon, seconds, metres, metres up, bpm]
+const own = (v, mi, hr) => Object.assign(v, {m: mi * 1609.344, pts: v.filter((_, i) => i % Math.ceil(v.length / 480) === 0).map(x => [x.latitudeInDegree, x.longitudeInDegree, Math.round(x.timerDurationInSeconds), Math.round(x.totalDistanceInMeters), x.elevationInMeters, hr ? Math.round(x.heartRate) : null])});
 const T = {
   long: samples({mi: longMi, speed: f => mph(E + step(f, [[.42, 22], [.55, -9], [.74, 14], [.9, -42], [2, 10]]) + 5 * Math.sin(f * 60)), hr: f => step(f, [[.42, 138], [.55, 149], [.74, 146], [.9, 172], [2, 152]]) + 3 * Math.sin(f * 40), ele: f => 18 + 34 * Math.max(0, Math.sin(f * 9)) + 10 * Math.sin(f * 25)}),
   ride: samples({mi: 22, speed: f => 8 + 1.6 * Math.sin(f * 11), hr: f => 128 + 22 * Math.sin(f * 7), ele: f => 40 + 90 * Math.max(0, Math.sin(f * 8)), watts: f => 185 + 60 * Math.sin(f * 11), at: [38.93, -77.12, .035, 2.2]}),
-  swim: samples({mi: .93, speed: f => step(f, [[.4, 1.0], [.7, .92], [2, .82]]), at: [38.80, -77.03, .003, .6]})};
-const tr = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, packTrack(garminRows(v), enc)]));
+  swim: samples({mi: .93, speed: f => step(f, [[.4, 1.0], [.7, .92], [2, .82]]), at: [38.80, -77.03, .003, .6]}),
+  watch: samples({mi: 5, speed: f => mph(560 + 45 * Math.sin(f * 14)), hr: f => 150 + 16 * Math.sin(f * 12), ele: f => 30 + 20 * Math.sin(f * 9), at: [38.95, -77.05, .01, 1.1]}), phone: samples({mi: 3, speed: f => mph(590 + 40 * Math.sin(f * 10)), ele: f => 30 + 12 * Math.sin(f * 9), at: [38.90, -77.00, .008, .4]})};
+T.watch = own(T.watch, 5, 1); T.phone = own(T.phone, 3, 0);
+const tr = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, packTrack(v.pts ? pointRows(v.pts, v.m) : garminRows(v), enc)]));
 const id = n => String(n).padStart(20, "0"), A = (n, source, date, type, name, mi, minutes, x) => ({id: id(n), source, ext_id: source === "strava" ? "9" + n : "g" + n, date, start_local: date + "T07:1" + n % 10, type, name, mi, minutes, avg_hr: 148, max_hr: 176, ...x});
 const mins = s => +(s[s.length - 1].timerDurationInSeconds / 60).toFixed(1), W = longD >= add(today, -1) ? -3 : -1;
 const ACTS = [
@@ -77,11 +82,12 @@ const ACTS = [
   A(3, "garmin", add(today, -4), "swim", "Open water swim", .93, mins(T.swim), {poly: tr.swim.p, trk: 1}),
   A(4, "garmin", add(today, -5), "swim", "Pool swim", .497, 16.7, {laps: [[100, 118, 124], [100, 121, 131], [100, 124, 138], [100, 129, 146], [100, 131, 151], [100, 126, 149], [100, 119, 156], [100, 134, 158]]}),
   A(5, "garmin", add(today, -6), "run", "Treadmill run", 5, 44, {laps: [[1609, 560, 134], [1609, 548, 141], [1609, 530, 150], [1609, 505, 163], [1609, 497, 171]]}),
-  A(6, "apple", add(today, -7), "run", "Apple Watch run", 3, 27, {}), A(7, "whoop", add(today, -7), "bike", "WHOOP ride", 0, 40, {}), A(8, "oura", add(today, -8), "run", "Oura run", 3, 28, {}),
+  A(6, "apple", add(today, -7), "run", "Apple Watch treadmill", 3, 27, {}), A(7, "whoop", add(today, -7), "bike", "WHOOP ride", 0, 40, {}), A(8, "oura", add(today, -8), "run", "Oura run", 3, 28, {}),
   A(9, "garmin", add(today, -9), "run", "Older Garmin run", 5, 45, {poly: enc(Array.from({length: 60}, (_, i) => blob(i / 59, 38.889, -77.035, .01, 1)))}),
   A(10, "strava", add(today, -10), "run", "Strava can't answer", 5, 45, {poly: enc(Array.from({length: 60}, (_, i) => blob(i / 59, 38.889, -77.035, .01, 2)))}),
-  A(11, "garmin", add(today, -11), "bike", "Trainer ride", 15, 45, {laps: [[8000, 960, 130], [8000, 840, 152], [8000, 900, 145]]})];
-const TRK = {[id(1)]: tr.long, [id(2)]: tr.ride, [id(3)]: tr.swim};
+  A(11, "garmin", add(today, -11), "bike", "Trainer ride", 15, 45, {laps: [[8000, 960, 130], [8000, 840, 152], [8000, 900, 145]]}),
+  A(12, "apple", add(today, -24), "run", "Apple Watch run", 5, mins(T.watch), {poly: tr.watch.p, trk: 1}), A(13, "manual", add(today, -25), "run", "Easy run", 3, mins(T.phone), {ext_id: undefined, poly: tr.phone.p, trk: 1})];
+const TRK = {[id(1)]: tr.long, [id(2)]: tr.ride, [id(3)]: tr.swim, [id(12)]: tr.watch, [id(13)]: tr.phone};
 const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const b = await chromium.launch();
 async function open({width = 393, height = 852, theme = "dark", scale = 1, dsf = 1, metric = false, reduced = false} = {}){
@@ -138,6 +144,8 @@ async function screens(theme){
   await go(5); t(await p.locator(".rc-l > div").count() === 6 && await p.getByText("Lap distances").count() === 1 && await p.getByText("Splits", {exact: true}).count() === 0, theme + ": a treadmill run has bars, its lap distances, and no second splits card"); await shot(p, "treadmill-" + theme, ".rc");
   await go(11); t(await p.locator(".rc-l > div").count() === 4 && (await press(p)).startsWith("Speed*"), theme + ": a trainer ride has speed bars");
   for (const [i, w] of [[6, "Apple Health"], [7, "WHOOP"], [8, "Oura"]]){ await go(i); t(await p.locator(".rc, .amap.big").count() === 0 && !/route|map/i.test(await p.locator("#app").innerText().then(x => x.split("\n").filter(l => /color|colour/i.test(l)).join())), theme + ": " + w + " has no map, no colours and no empty box"); }
+  await go(12); t(await press(p) === "Pace*,Heart rate,Hills" && /· Apple Health/.test(await p.innerText(".adet-h")), theme + ": an Apple Watch run has a colored map (" + await press(p) + ")"); await shot(p, "apple-" + theme, ".rc");
+  await go(13); t(await press(p) === "Pace*,Hills" && /· Tracked in Mileset/.test(await p.innerText(".adet-h")), theme + ": a run tracked in Mileset has a colored map, without heart rate (" + await press(p) + ")"); await shot(p, "phone-" + theme, ".rc");
   await go(9); t(await p.locator(".rc").count() === 0 && await p.locator(".amap.big").count() === 1 && !asked.includes(id(9)), theme + ": an older Garmin run keeps its plain route"); await shot(p, "older-" + theme, ".amap.big");
   await go(10); t(await p.locator(".rc").count() === 0 && await p.locator(".amap.big").count() === 1, theme + ": when Strava can't answer, the plain route stays and no empty space is left");
   t(errs.length === 0, theme + ": no script errors " + errs.join(" | ")); await ctx.close();
