@@ -239,12 +239,14 @@ try {
     // Paywall / Settings checks
     await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
     await p.waitForSelector('[data-act="go"][data-scr="set-train"]');
+    await p.waitForTimeout(450);
     await checkNoOverflow(p, `${sz.name} settings`);
     if (sz.name === "promax") await p.screenshot({ path: path.join(out, "settings-after.png") });
 
     // Settings -> Coaching and training -> Running / Workout time screen (verifying 7:00 AM box fix!)
     await p.click('[data-act="go"][data-scr="set-train"]');
     await p.waitForSelector('[data-act="go"][data-scr="set-run"]');
+    await p.waitForTimeout(450);
     await checkNoOverflow(p, `${sz.name} set-train`);
     await p.click('[data-act="go"][data-scr="set-run"]');
     await p.waitForSelector('input[type="time"]');
@@ -259,6 +261,7 @@ try {
     await p.waitForSelector('[data-act="go"][data-scr="set-acct"]');
     await p.click('[data-act="go"][data-scr="set-acct"]');
     await p.waitForSelector('[data-act="go"][data-scr="set-2fa"]');
+    await p.waitForTimeout(450);
     await checkNoOverflow(p, `${sz.name} set-acct`);
     await p.click('[data-act="go"][data-scr="set-2fa"]');
     await p.waitForSelector('[data-act="tfasetup"]');

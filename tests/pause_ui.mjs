@@ -124,15 +124,15 @@ try {
     const d2 = add(today, 5);
     if (await p.$('.strip .sd[data-date="' + d2 + '"]')){
       await p.dispatchEvent('.strip .sd[data-date="' + d2 + '"]', "contextmenu"); await p.waitForTimeout(300);
-      t(!!(await p.$(".sheet.dhs")) && /Take time off from/.test(await txt(p, ".sheet.dhs")), "press and hold (or right-click) a day: its menu offers time off");
+      t(!!(await p.$("#lpm .lp-menu")) && /Take time off from/.test(await txt(p, "#lpm .lp-menu")), "press and hold (or right-click) a day: its menu offers time off");
       await shot(p, "pause-dayhold");
-      await p.click('.dhs [data-act="pauseopen"]'); await p.waitForTimeout(300);
+      await p.click('#lpm [data-act="pauseopen"]'); await p.waitForTimeout(300);
       t(await p.$eval("#pz-from", e => e.value).catch(() => "") === d2, "Take time off from that day: the sheet starts on it");
       await p.click('.pzs [data-act="close"]'); await p.waitForTimeout(200);
     }
     await p.dispatchEvent('.strip .sd[data-date="' + from + '"]', "contextmenu"); await p.waitForTimeout(300);
-    t(/Change time off/.test(await txt(p, ".sheet.dhs")), "holding a time-off day offers Change time off");
-    await p.click('.dhs [data-act="pauseopen"]'); await p.waitForTimeout(300);
+    t(/Change time off/.test(await txt(p, "#lpm .lp-menu")), "holding a time-off day offers Change time off");
+    await p.click('#lpm [data-act="pauseopen"]'); await p.waitForTimeout(300);
     t(/Change your time off/.test(await txt(p, ".sheet.pzs")) && !!(await p.$('.pzs [data-act="pzdrop"]')), "an upcoming time off can be changed or cancelled");
     await p.click('.pzs [data-k="until"][data-v="7"]'); await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(500);
     const ps = saved[saved.length - 1].pauses;

@@ -6,8 +6,8 @@
 //  - opening the app with no signal shows the last saved copy (with what's waiting), not the sign-in screen
 // Run: node tests/smooth.mjs  (serves this folder itself)
 import {chromium} from "playwright";
-import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8099);
@@ -53,7 +53,8 @@ t(back && back !== moved && !back.body.profile.swaps, "Undo puts the plan back o
 t(/Put back/.test(await p.textContent(".toast").catch(() => "")), "Undo says it put it back");
 
 // 3. a workout being built is kept as a draft
-const GO = x => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
+const VIEW = ".pane:not(.off) .view, #app > .view";
+const GO = x => p.evaluate(({x, VIEW}) => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(VIEW).appendChild(b); b.click(); }, {x, VIEW});
 const TAB = x => p.evaluate(x => [...document.querySelectorAll("#tabbar button")].find(b => b.textContent.trim().toLowerCase().startsWith(x)).click(), x);
 const rows = () => p.$$eval('[data-act="mywedit"], [data-act="mywopen"], .mywc', x => x.length);
 await GO("myw"); await p.waitForTimeout(400);
@@ -72,7 +73,7 @@ const ed2 = await p.$('[data-act="mywedit"]');
 if (ed2){ await ed2.click(); await p.waitForSelector(".sheet.myws"); await p.click('[data-act="mywdel"]'); await p.waitForTimeout(400);
   t(!!(await p.$(".toast .toast-undo")) && /deleted/.test(await p.textContent(".toast")), "Delete is one tap, with Undo");
   await p.click(".toast .toast-undo"); await p.waitForTimeout(400); await GO("myw"); await p.waitForTimeout(300);
-  t(/Shoulder day/.test(await p.textContent(".view")), "Undo brings the workout back"); }
+  t(/Shoulder day/.test(await p.textContent(VIEW)), "Undo brings the workout back"); }
 else t(false, "the saved workout has an Edit button");
 
 // 4. no signal: done waits, a pill shows, it sends itself later

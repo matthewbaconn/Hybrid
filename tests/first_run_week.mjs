@@ -242,7 +242,7 @@ try {
   t(more.includes("Food log and calorie targets") && more.includes("Meal prep and grocery list") && more.includes("HYROX calculator"), "More has the food log, meal prep and grocery list, and the HYROX calculator: " + more.join(" | "));
   t(await ap.locator('a.scard[href="https://milesetapp.com/hyrox-pace-calculator"]').count() === 1, "the HYROX calculator opens the website's calculator");
   await ap.click('.scard:has-text("Food log and calorie targets")'); await ap.waitForSelector(".scrbar");
-  t(/Fuel and food/.test(await ap.innerText(".scrbar")), "Food log and calorie targets opens the Fuel and food screen");
+  t(/Food targets/.test(await ap.innerText(".scrbar")), "Food log and calorie targets opens the Food targets screen");
   await ap.click('#tabbar [data-tab="today"]'); await ap.waitForSelector(".hello");
   const today = await ap.innerText("#app");;
   t(!/grocer|meal prep|calculator/i.test(today), "Today after sign-up has no meal prep, grocery list or HYROX card before the first workout");

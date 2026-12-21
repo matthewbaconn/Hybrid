@@ -25,9 +25,15 @@ class MilesetViewController: CAPBridgeViewController {
             webView.isOpaque = false
             webView.backgroundColor = MilesetViewController.pageColor
             webView.scrollView.backgroundColor = MilesetViewController.pageColor
-            webView.scrollView.bounces = false
-            webView.scrollView.alwaysBounceVertical = false
+            // Dec 19 (build 11, the Mac's review): the page bounces at its ends like every iOS list, and pulling down at the top
+            // is the native refresh control (it runs the page's own refresh, window.__nativeRefresh, and stops when that's done)
+            webView.scrollView.bounces = true
+            webView.scrollView.alwaysBounceVertical = true
             webView.scrollView.alwaysBounceHorizontal = false
+            let refresh = UIRefreshControl()
+            refresh.tintColor = UIColor(white: 0.62, alpha: 1.0)
+            refresh.addTarget(self, action: #selector(pulledToRefresh(_:)), for: .valueChanged)
+            webView.scrollView.refreshControl = refresh
             webView.scrollView.contentInsetAdjustmentBehavior = .never
             // Native feel (Dec 11): no pinch zoom and no link preview pop-ups on a long press, like Strava or Runna.
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
@@ -39,6 +45,16 @@ class MilesetViewController: CAPBridgeViewController {
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    @objc private func pulledToRefresh(_ sender: UIRefreshControl) {
+        guard let webView = webView else { sender.endRefreshing(); return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        // the page's refresh resolves when the data is back (or straight away when a sheet or sign-in is open); 20 s at most
+        let done: () -> Void = { [weak sender] in DispatchQueue.main.async { if sender?.isRefreshing == true { sender?.endRefreshing() } } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20, execute: done)
+        webView.callAsyncJavaScript("if (window.__nativeRefresh) { await window.__nativeRefresh(); } return true;",
+                                    arguments: [:], in: nil, in: .page) { _ in done() }
     }
 
     deinit {
@@ -61,8 +77,13 @@ class MilesetViewController: CAPBridgeViewController {
         let bodyPt = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
         let basePt = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
         guard basePt > 0 else { return 1.0 }
-        return Double(bodyPt / basePt)
+        // Dec 21 (Build 11 simulator test): uncapped, the largest Accessibility sizes reached 3.1x and pushed the Plan
+        // cards' buttons and the Settings gear off the screen. 1.75x (between Accessibility Medium and Large) still
+        // grows every step up to there; above it the text stays at 1.75x.
+        return min(MilesetViewController.maxTextScale, Double(bodyPt / basePt))
     }
+
+    static let maxTextScale = 1.75
 
     // iPhone Settings > Display & Brightness > Text Size (and Larger Text): scale root rem font size instead of
     // webView.pageZoom so text grows/shrinks with Dynamic Type while the viewport stays exact device width and centered.
@@ -103,8 +124,20 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "MilesetAppearancePlugin"
     public let jsName = "MilesetAppearance"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
     ]
+
+    // Dec 18: "Turn on notifications" for a member who said Don't Allow. iOS never shows its prompt twice, so this opens
+    // Mileset's own page in iPhone Settings (its Notifications page on iOS 16+), where they can allow them.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            var target = UIApplication.openSettingsURLString
+            if #available(iOS 16.0, *) { target = UIApplication.openNotificationSettingsURLString }
+            guard let url = URL(string: target) else { call.reject("no settings url"); return }
+            UIApplication.shared.open(url, options: [:]) { ok in ok ? call.resolve() : call.reject("couldn't open settings") }
+        }
+    }
 
     @objc func set(_ call: CAPPluginCall) {
         let style = call.getString("style") ?? "dark"

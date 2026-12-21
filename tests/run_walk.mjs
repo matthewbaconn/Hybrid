@@ -4,6 +4,8 @@
 // "lift", "long", "body", "preview"), or until the running setup is left when key is "build" (Build my plan tapped).
 export async function answerTracking(p, on = true){
   // Smoke tests can also run against an earlier release.
+  // Build 11 (O-01): a Lose weight pick goes straight to "Your weight and goal"; these walks skip it.
+  if (await p.locator('[data-act="d1bodyskip"]').count()){ await p.click('[data-act="d1bodyskip"]'); return; }
   if (!await p.locator('[data-act="wtnext"]').count()) return;
   await p.click('[data-act="wtpick"][data-v="' + on + '"]');
   await p.click('[data-act="wtnext"]');

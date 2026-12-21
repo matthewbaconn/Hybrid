@@ -40,7 +40,7 @@ async function texts(who, screens){
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2000);
   const out = {};
   for (const s of screens){ if (["today", "training", "more"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350);
-    out[s] = await p.evaluate(() => document.querySelector("#app").innerText.replace(/\s+/g, " ")); }
+    out[s] = await p.evaluate(() => { const bk = [...document.querySelectorAll("#app .ibar-back")]; bk.forEach(e => e.style.setProperty("display", "none", "important")); const t = document.querySelector("#app").innerText.replace(/\s+/g, " "); bk.forEach(e => e.style.removeProperty("display")); return t; }); }   // build 11: the bar's Back label names the screen before; the title comes first after it
   t(!errs.length, who + ": no page errors", errs.join(" | "));
   await ctx.close(); return out;
 }

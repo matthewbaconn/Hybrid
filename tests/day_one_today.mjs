@@ -57,7 +57,7 @@ async function open(prof, x = {}){
 }
 const view = p => p.evaluate(() => { const a = document.querySelector("#app"), txt = a ? a.innerText : "", has = s => !!document.querySelector(s);
   return {txt, hero: has(".tdy .dhero .hub-hero:not(.hrest)"), rest: has(".tdy .hub-hero.hrest"), fwc: has(".tdy .fwc"), fwnow: has('.tdy [data-act="fwnow"]'), start: has(".tdy .hstart"), did: has(".tdy .hcheck"),
-    quick: has(".tdy .dquick .drings"), food: has('.tdy .dquick [data-act="todayfood"]'), wx: has(".tdy .dwx"), ready: has("#d-ready"), fuel: /\bFuel\b/.test(txt) && has(".tdy .dfuel"), week: /This week/.test(txt), pause: has('.tdy [data-act="pauseopen"]'), move: has('.tdy [data-act="mvopen"]'),
+    quick: has(".tdy .dquick .drings"), food: has('.tdy .dquick [data-act="todayfood"]'), wx: has(".tdy .dwx"), ready: has("#d-ready"), fuel: /\b(Fuel|Food)\b/.test(txt) && has(".tdy .dfuel"), week: /This week/.test(txt), pause: has('.tdy [data-act="pauseopen"]'), move: has('.tdy [data-act="mvopen"]'),
     tomorrow: has(".tdy .dtm") || [...document.querySelectorAll(".tdy .dh span")].some(e => e.textContent === "Tomorrow"), invite: has(".tdy .invc"), ai: has(".tdy .aiask"), askbar: has("#askbar:not([hidden])"), wnew: has(".sheet.wnew") }; });
 
 try {

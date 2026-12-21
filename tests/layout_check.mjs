@@ -147,7 +147,7 @@ const measure = p => p.evaluate(() => {
     }
   }
   // 7. at the top of the page, nothing in the view starts underneath the floating header
-  const hdr = [...document.querySelectorAll("#app header.top, #app header.scrbar")].find(e => vis(e) && /fixed|sticky/.test(getComputedStyle(e).position));
+  const hdr = [...document.querySelectorAll("#app header.ibar, #app header.scrbar")].find(e => vis(e) && /fixed|sticky/.test(getComputedStyle(e).position));
   if (hdr && scrollY < 2){ const hb = hdr.getBoundingClientRect().bottom; for (const el of all){ if (!el.closest(".view") || el.closest("header") || fixed(el)) continue; if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = el.getBoundingClientRect(); if (r.top < hb - 1 && r.bottom > 0) out.under.push(name(el) + " starts under the header (" + Math.round(r.top) + " < " + Math.round(hb) + ")"); } }
   // 8. cards in one column share their left and right edges (no card nudged in or out of line with the rest)
   for (const v of document.querySelectorAll(".view")){
