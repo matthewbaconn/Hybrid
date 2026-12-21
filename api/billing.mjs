@@ -18,7 +18,17 @@ export const CREATOR_COMMISSION_DAYS = 365;
 // Apple Root CA - G3 SHA-256 fingerprint (hex lowercase)
 export const APPLE_ROOT_G3_SHA256 = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179";
 
-export const paywallOn = env => env && (env.PAYWALL_ENABLED === "1" || env.PAYWALL_ENABLED === "true");
+/* The paywall is on when PAYWALL_ENABLED says so, or once the PAYWALL_FROM date has passed (Dec 21, 2026, Matthew: charging
+   for new members starts Jan 1 by date; Founding 100 members stay free for life through foundingNo). PAYWALL_ENABLED "off"
+   (or "0") keeps it off even after that date, as an emergency stop. */
+export const paywallOn = (env, now = Date.now()) => {
+  if (!env) return false;
+  const v = String(env.PAYWALL_ENABLED || "").toLowerCase();
+  if (v === "1" || v === "true") return true;
+  if (v === "0" || v === "off") return false;
+  const from = Date.parse(env.PAYWALL_FROM || "");
+  return Number.isFinite(from) && now >= from;
+};
 
 const unb64url = s => {
   const b = String(s || "").replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(String(s || "").length / 4) * 4, "=");

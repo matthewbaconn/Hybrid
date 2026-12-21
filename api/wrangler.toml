@@ -75,6 +75,10 @@ AI_ALERT_PCT = "80"
 AI_USER_INFLIGHT = "2"
 AI_INFLIGHT = "20"
 AI_PAUSE = ""
+# Paywall start (Dec 21, 2026, Matthew: "it ends January 1"; api/billing.mjs paywallOn). From this moment new members get the
+# free limits and the 7-day App Store trial; the first 100 members who joined before it (Founding 100) stay free for life.
+# Midnight Jan 1 in New York. PAYWALL_ENABLED "off" (a var or secret) stops it at once, even after this date.
+PAYWALL_FROM = "2027-01-01T05:00:00.000Z"
 # Sign in with Google (Dec 7, 2026): the OAuth Web client ID from Google Cloud project mileset-search. It is public (it is
 # in every sign-in page), not a secret. Empty or missing = Google sign-in off. Allowed origins in Google Cloud:
 # app.milesetapp.com, app.hybrdrunning.com, app.hybridrunnin.com.
