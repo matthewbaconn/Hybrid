@@ -7209,8 +7209,13 @@ const WK_ST = {done: "done", planned: "planned", missed: "missed", skipped: "ski
 const PZ_WHY = {sick: "Sick", injured: "Injured", surgery: "Surgery or recovery", travel: "Travel", other: "Other"};
 function wkBlocks(d, mm){
   const bl = HP.dayBlocks(plan, d.date, d.sessions.map((q, qi) => sessDone(d.date, qi, mm)), TODAY);
+  /* a workout done that the plan didn't ask for (strength on a rest day, a walk on a lift day) shows as a done block too
+     (Dec 21: a member's Apple Health strength showed in Activities but the Plan day still read "rest") */
+  if (!d.pre && d.date <= TODAY){ const used = new Set(Object.values(mm || {}).map(a => a && a.id)), seen = new Set();
+    planActs().forEach(a => { if (a.date !== d.date || used.has(a.id) || !(a.minutes > 0 || a.mi > 0)) return;
+      const cat = a.type === "lift" ? "strength" : a.type === "run" ? "easy" : "cross"; if (seen.has(cat)) return; seen.add(cat); bl.push({cat, state: "done", extra: 1}); }); }
   const rest = !bl.length && !d.pre && !d.paused, mk = x => '<em class="wb c-' + x.cat + ' s-' + x.state + '"></em>';
-  const lab = bl.map(x => x.state === "away" ? "time off" + (x.why && PZ_WHY[x.why] ? ", " + PZ_WHY[x.why].toLowerCase() : "") : x.cat === "busy" ? "busy, can't train" : WK_LAB[x.cat] + " " + WK_ST[x.state]).join(", ") || (rest ? "rest" : "");
+  const lab = bl.map(x => x.state === "away" ? "time off" + (x.why && PZ_WHY[x.why] ? ", " + PZ_WHY[x.why].toLowerCase() : "") : x.cat === "busy" ? "busy, can't train" : x.extra ? "extra " + WK_LAB[x.cat].toLowerCase() + " done" : WK_LAB[x.cat] + " " + WK_ST[x.state]).join(", ") || (rest ? "rest" : "");
   return {bl, lab, h: '<span class="wbk" aria-hidden="true">' + (rest ? '<em class="wb c-rest s-rest"></em>' : bl.slice(0, 3).map(mk).join("")) + '</span>'};
 }
 function stripHtml(w){ return '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)), wb = wkBlocks(d, mm);
@@ -11099,7 +11104,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "299";
+const APP_VERSION = "302";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
