@@ -114,6 +114,11 @@ t(/<img class="ww-o" src="brand\/oura-white\.svg" alt="Oura"/.test(appJs) && !/<
 t(!/brand\/garmin-(white|black)\.png/.test(appJs + read("home/index.html") + read("sw.js")), "the old unsourced Garmin pictures are gone");
 t(/const FILES = [^;]*garmin-tag-on-black\.png/.test(read("sw.js")), "the service worker caches the logo files");
 function wf0(){ return (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0]; }
+// Dec 21 (Matthew: "make sure we are using the actual brands logos"): a brand shows its own official file or a plain tile, never a look-alike
+t(!/APP_LOOK|ob-ahtile/.test(appJs) && !/#FC5200|#C8102E|#F0631E/i.test((appJs.match(/function appTile[^\n]*/) || [""])[0]), "no tile imitates a brand's icon or colours");
+{ const line = (appJs.match(/const BRAND_LINE = \{[\s\S]*?\};/) || [""])[0];
+  t(/strava: [^\n]*compatible-strava-white\.svg" alt="Compatible with Strava"/.test(line), "the Strava row always carries Strava's official logo");
+  t(/"apple-health": [^\n]*works-with-apple-health\.svg" alt="Works with Apple Health"/.test(line) && /\.arow \.ahline\{[^}]*margin-top:8px;padding-bottom:8px/.test(appJs) && /\.arow \.ahline img\{display:block;height:30px;width:auto\}/.test(appJs), "the Apple Health row carries Apple's official badge, 30px high with its clear space"); }
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
 for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
 // Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.

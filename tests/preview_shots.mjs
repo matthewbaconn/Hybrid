@@ -191,6 +191,20 @@ const SCENES = {
       await ctx.close();
     }
   },
+  // Real brand logos (Dec 21, Matthew: "make sure we are using the actual brands logos"): Devices and apps with every brand that can
+  // show there, nothing linked and most things linked, at 393 wide in dark and light.
+  async logos(){
+    const ago = h => new Date(Date.now() - h * 36e5).toISOString(), dv = (id, name, on) => ({id, name, brings: "Sleep, HRV and resting heart rate", available: true, connected: on, last_sync: on ? ago(1) : null});
+    const devs = on => [dv("oura", "Oura", on), dv("whoop", "WHOOP", on)];
+    const states = {new: {devices: devs(false)}, linked: {devices: devs(true), strava: {available: true, connected: true, name: "Casey R.", last_sync: ago(2), apple_seen: ago(3)},
+      garmin: {available: true, connected: true, last_push: ago(1), workouts: 4}, sleep: {sources: ["garmin", "apple"], pref: "auto"}, health_link: {on: true, last_used: ago(9)}}};
+    for (const [st, extra] of Object.entries(states)) for (const th of ["dark", "light"]){
+      const {p, ctx} = await page({viewport: {width: 393, height: 852}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, {...me(REST), ...extra}, {"hy-nask": String(Date.now()), "hy-theme": th});
+      await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(900);
+      await shot(p, "logos-" + st + "-" + th + "-393", {fullPage: true});
+      await ctx.close();
+    }
+  },
   // Workout recap (Dec 7 redesign): the screen the after-workout notification opens, for a strength session and a run, in
   // Light and Dark, at the top and scrolled to the bottom (Done and Back to my week). A Garmin workout with its coach's note.
   async recap(view){

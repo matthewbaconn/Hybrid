@@ -58,5 +58,15 @@ Not here on purpose:
     unchanged. Matthew accepted Apple's Developer Artwork License Agreement for it on Dec 15, 2026 (Mileset uses HealthKit in the
     iPhone app). Rules: resize only; 30px minimum height on screen; clear space a quarter of its height; smaller than the headline;
     one badge; never on social media.
-  Polar, Suunto (built, waiting on keys): no logo until they are live. COROS and Zwift (only via Strava): no logo.
+    It is also on the Apple Health row in Devices and apps (Dec 21), one badge on that screen.
+  Plain grey tile with our own icon, never a look-alike in the brand's colours (rules read Dec 21, 2026):
+  Strava: no square mark is supplied and its logos may not be altered, so its row carries "Compatible with Strava" under the text.
+  Apple Health icon: allowed in a list of health apps (https://developer.apple.com/design/human-interface-guidelines/healthkit), but only
+    Apple's own file (Icon-Apple-Health.dmg, https://developer.apple.com/design/resources/), no mask, border or effect, clear space 1/10.
+    Not added yet: the file has to be downloaded first. Never draw our own.
+  COROS: https://coros.com/terms section 6, no use of its marks without prior written consent.
+  Polar: https://www.polar.com/en/legal/polar-api-agreement 7.3 and 7.4, naming Polar is fine, its logo follows Polar's brand
+    guidelines or written consent; those guidelines have not been read yet.
+  Zwift: its 2022 logo guide (https://news.zwift.com/en-WW/assets/240366/) ties partner use to Zwift's approval; ask brand@zwift.com.
+  Suunto: https://brand.suunto.com/ offers its logo (never altered, clear space the height of the O) but says nothing about partner apps.
 

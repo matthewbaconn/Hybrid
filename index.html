@@ -1612,8 +1612,6 @@ html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28p
 .ob-wrow > .ob-row-t{flex:1;min-width:0}   /* Dec 21: at 320 wide and large text the name wraps, Connect stays whole (tests/onboarding_layout.mjs) */
 .ob-wrow .atile{width:36px;height:36px;border-radius:var(--r-sm);flex:none;display:grid;place-items:center;overflow:hidden}
 .ob-wrow .atile img{width:36px;height:36px}
-.ob-ahtile{background:#fff;color:#FF2D55}
-.ob-ahtile .ic{width:20px;height:20px;fill:currentColor}
 .ob-conn{min-height:34px;min-width:84px;padding:0 14px;border-radius:var(--r-pill);border:0;background:var(--track);color:var(--ink);font:600 min(var(--fs-15),4.6vw)/1 var(--f-body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;position:relative}
 .ob-conn::after{content:"";position:absolute;inset:-6px -2px}
 .ob-conn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2)}
@@ -3197,14 +3195,15 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .arow.icard{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:64px;border:0;border-radius:0;background:none;box-shadow:none;grid-template-columns:none;color:var(--ink);text-align:left;width:100%}
 .arow + .arow:before{left:66px}
 .arow > div{flex:1;min-width:0}.arow > div > span{margin-top:1px;color:var(--muted)}.arow > div > span b{display:inline;font-size:inherit;line-height:inherit;font-weight:600;letter-spacing:0;color:var(--ink)}
-.arow .atile{flex:none}.slist .arow .atile .ic{color:inherit}.arow .cws{margin-top:7px}
+.arow .atile{flex:none}.slist .arow .atile .ic{color:inherit}.arow .cws{margin-top:8px;padding-bottom:4px}
+.arow .ahline{display:block;margin-top:8px;padding-bottom:8px;line-height:0}.arow .ahline img{display:block;height:30px;width:auto}   /* Apple: 30px minimum on screen, a quarter of its height clear on every side, never recoloured */
 .astat{flex:none;display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:var(--fs-13);font-weight:600;color:var(--muted);white-space:nowrap}
 .astat.on{color:var(--ink)}.astat.on:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good)}
 .astat.soon{color:var(--warn)}.astat.wait{color:var(--ink);font-variant-numeric:tabular-nums}
 .arow > .rchev{flex:none;margin-left:-6px;color:var(--muted)}
 .arow .abtn{flex:none;min-height:34px;padding:0 15px}
-.arow.amini{min-height:52px;padding:9px 16px;gap:12px}.arow.amini + .arow.amini:before{left:56px}
-.amini .atile{width:28px;height:28px;border-radius:var(--r-sm)}.amini .atile .ic{width:16px;height:16px}.amini b{font-size:var(--fs-15);line-height:1.25rem}.amini > div > span{font-size:var(--fs-13);line-height:1rem}
+.arow.amini{min-height:52px;padding:9px 16px}
+.amini b{font-size:var(--fs-15);line-height:1.25rem}.amini > div > span{font-size:var(--fs-13);line-height:1rem}
 .apnote{margin:-12px 4px 0;padding:0;background:none;font-size:var(--fs-13);line-height:1.45;color:var(--muted)}
 .apps + .card,.apps ~ .card{margin-top:0}
 @media (min-width:720px){.arow.icard{padding:14px 20px}.arow + .arow:before{left:70px}}
@@ -10476,7 +10475,6 @@ function gWheelInit(){
   snap("wh-cur", d.weight, 180); snap("wh-goal", d.goalWeight, 165);
 }
 function gWearTile(id){
-  if (id === "apple") return '<span class="atile ob-ahtile">' + ic("heart") + '</span>';
   return appTile({id});
 }
 const obHt = h => !h ? "" : uM() ? Math.round(h * 2.54) + " cm" : Math.floor(Math.round(h) / 12) + " ft " + (Math.round(h) % 12) + " in";
@@ -13075,7 +13073,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "334";
+const APP_VERSION = "336";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13165,11 +13163,11 @@ const APPS = [
 /* Official logos (Dec 5): footnotes, not features. Every file's source and guideline is in brand/README.txt.
    BRAND_LOGOS: the card tile. Garmin: the Garmin Connect tile (Garmin API Brand Guidelines, "Authenticating applications": the full
    name "Garmin Connect" with the tile). WHOOP: its Puck, the icon WHOOP provides for small scale. Strava has no square mark and its
-   guidelines bar using a Strava logo as an icon, so it keeps the plain tile. Oura (Dec 7): its white logomark from Oura's public
+   guidelines bar using a Strava logo as an icon, so it keeps a plain tile with "Compatible with Strava" under its text (BRAND_LINE). Oura (Dec 7): its white logomark from Oura's public
    brand portal on Oura Black (#151619) with clear space round it; the white wordmark in the Connects-to row at 16px+ high, so it is
    never under Oura's 50px digital minimum. WHOOP's wordmark is 16px high everywhere (100px wide, WHOOP's minimum). Wahoo (Dec 7):
    the whole files from the Wahoo Fitness Media Kit, uncropped (its terms: "used in full"), white-on-black in dark, black in light;
-   card tile only, never in the Connects-to row or on the website (Wahoo API Agreement: no Wahoo Marks in advertising without OK). Apple Health: Apple's Works with Apple Health badge, under the license Matthew accepted (Dec 15), in the start-screen logo row only (worksWith).
+   card tile only, never in the Connects-to row or on the website (Wahoo API Agreement: no Wahoo Marks in advertising without OK). Apple Health: Apple's Works with Apple Health badge, under the license Matthew accepted (Dec 15), in the start-screen logo row (worksWith) and on its own row in Devices and apps (BRAND_LINE).
    Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
 const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg", oura: "brand/oura-logomark-white.png", wahoo: "brand/wahoo-white-on-black.jpg"};
 const BRAND_LOGOS_LIGHT = {whoop: "brand/whoop-puck-black.svg", wahoo: "brand/wahoo-black.png"};   /* light theme: WHOOP's black Puck (WHOOP: white or black only); Wahoo's black-on-transparent file */
@@ -13196,9 +13194,14 @@ function worksWith(){
     '<img class="ww-ahb" src="brand/works-with-apple-health.svg" alt="Works with Apple Health" width="123" height="34">' +
     '</p>';
 }
-const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
-  wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
-function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt brt-' + x.id + (BRAND_LOGOS_LIGHT[x.id] ? ' brt-d' : '') + '" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36">' + (BRAND_LOGOS_LIGHT[x.id] ? '<img class="brt brt-' + x.id + ' brt-l" src="' + BRAND_LOGOS_LIGHT[x.id] + '" alt="" width="36" height="36">' : '') + '</span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
+/* Dec 21 (Matthew: "make sure we are using the actual brands logos"): a brand either shows its own official file or a plain grey tile with
+   our icon. No tile imitates a brand (no Strava-orange square, no pink heart on white: Apple's rules forbid a look-alike Health icon).
+   Strava and Apple Health have an official logo that isn't square, so theirs sits under the row's text (BRAND_LINE). */
+const APP_ICON = {strava: "run", garmin: "watch", "apple-health": "heart", apple: "heart", coros: "watch", polar: "watch", suunto: "watch", wahoo: "bike", zwift: "bike", whoop: "heart", oura: "moon"};
+const BRAND_LINE = {
+  strava: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>',
+  "apple-health": '<i class="ahline"><img src="brand/works-with-apple-health.svg" alt="Works with Apple Health" width="123" height="34"></i>'};
+function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt brt-' + x.id + (BRAND_LOGOS_LIGHT[x.id] ? ' brt-d' : '') + '" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36">' + (BRAND_LOGOS_LIGHT[x.id] ? '<img class="brt brt-' + x.id + ' brt-l" src="' + BRAND_LOGOS_LIGHT[x.id] + '" alt="" width="36" height="36">' : '') + '</span>'; return '<span class="atile">' + ic(APP_ICON[x.id] || "watch") + '</span>'; }
 /* Devices and apps (Dec 8 redesign, Matthew: "redesign the look of that devices and apps section so it matches the rest of the app aesthetically,
    and easy to navigate, make it work for light and dark mode"). Same grouped lists as the other Settings screens: what's linked first, then
    what you can add (each with the app's one compact Connect button, .abtn, as Strava's brand guideline and the other screens use), then the watches that come in through Strava or Apple Health, then Disconnect at the bottom.
@@ -13210,7 +13213,7 @@ function healthHtml(){
   const CHEV = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
   // a row: act makes the whole row the button (data-act plus any extra attributes; only Apple Health's setup link), right is the status or a Connect button
   const row = (x, sub, right, o) => { o = o || {};
-    const inner = appTile(x) + '<div><b>' + nm(x) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + (o.extra || '') + '</div>' + (right || '');
+    const inner = appTile(x) + '<div><b>' + nm(x) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + (o.cls === "amini" ? '' : BRAND_LINE[x.id] || '') + '</div>' + (right || '');
     return o.act ? '<button class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '" type="button" data-act="' + o.act + '"' + (o.attrs || '') + (o.label ? ' aria-label="' + o.label + '"' : '') + '>' + inner + '</button>'
       : '<div class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '">' + inner + '</div>'; };
   const btn = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
@@ -13261,8 +13264,7 @@ function healthHtml(){
     linked.push(row(A("strava"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing.", stat("Paused", "soon")));
   else if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
     linked.push(row(A("strava"), "Sign in again to keep your workouts syncing", stat("Reconnect", "soon") + btn("stconnect", "Reconnect", "Reconnect Strava")));
-  else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on"),
-    {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
+  else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on")));
   else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
   else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine().replace(/<\/?b>/g, ""), stat("#" + stravaWait.position, "wait")));
   else add.push(row(A("strava"), stvFull() ? stvOpenLine().replace(/<\/?b>/g, "") :   // plain in this row: a <b> here reads as a second title
