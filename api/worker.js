@@ -24,7 +24,7 @@ import {
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
-import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
+import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
 import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy } from "./member_push.mjs";   // the daily push budget and the new pushes
@@ -990,11 +990,23 @@ function healthUpsert(env, userId, date, saved, src){
    can pick which one Mileset shows (settings.sleep_src). health_daily above still holds the merged day ("whichever has the
    night", the default). */
 const NIGHT_KEYS = ["sleep_h", "rhr", "hrv", "sleep_score", "recovery"];
+/* Sleep stages (Dec 21, migration 0069): minutes of deep, REM, light and awake, kept only on the tracker's own night (never on
+   health_daily, never in an AI prompt). The app gets them beside the night it shows (stagesFor), so the stages always belong
+   to the same tracker as the hours. A night is saved with all four or none: a tracker that sends no stages leaves them NULL. */
+const STAGE_KEYS = ["deep_m", "rem_m", "light_m", "awake_m"];
+const ALL_NIGHT = NIGHT_KEYS.concat(STAGE_KEYS);
 function nightUpsert(env, userId, date, saved, src){
-  const nk = NIGHT_KEYS.filter(k => saved[k] != null);
-  if (!nk.length || !isDate(date) || !src) return null;
-  return env.DB.prepare("INSERT INTO health_nights (user_id, date, source, " + NIGHT_KEYS.join(", ") + ", updated) VALUES (?, ?, ?, " + NIGHT_KEYS.map(() => "?").join(", ") + ", ?) ON CONFLICT (user_id, date, source) DO UPDATE SET " +
-    nk.map(k => k + " = excluded." + k).join(", ") + ", updated = excluded.updated").bind(userId, date, src, ...NIGHT_KEYS.map(k => saved[k] ?? null), now());
+  const nk = ALL_NIGHT.filter(k => saved[k] != null);
+  if (!NIGHT_KEYS.some(k => saved[k] != null) || !isDate(date) || !src) return null;
+  return env.DB.prepare("INSERT INTO health_nights (user_id, date, source, " + ALL_NIGHT.join(", ") + ", updated) VALUES (?, ?, ?, " + ALL_NIGHT.map(() => "?").join(", ") + ", ?) ON CONFLICT (user_id, date, source) DO UPDATE SET " +
+    nk.map(k => k + " = excluded." + k).join(", ") + ", updated = excluded.updated").bind(userId, date, src, ...ALL_NIGHT.map(k => saved[k] ?? null), now());
+}
+/* the app's copy only: each shown night gets the stages its own tracker sent (the member's pick when it replaced the night,
+   otherwise the day's source). A night whose tracker sent none gets nothing, so nothing is guessed. */
+async function stagesFor(env, userId, rows, since){
+  const n = (await env.DB.prepare("SELECT date, source, sleep_h, " + STAGE_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND date >= ? AND deep_m IS NOT NULL AND rem_m IS NOT NULL AND light_m IS NOT NULL").bind(userId, since).all().catch(() => ({results: []}))).results;
+  const by = {}; n.forEach(x => by[x.date + "|" + x.source] = x);
+  return rows.map(r => { const x = by[r.date + "|" + (r.sleep_src || r.source)]; if (!x || r.sleep_h == null || x.sleep_h !== r.sleep_h) return r; const o = {...r}; STAGE_KEYS.forEach(k => o[k] = x[k] ?? 0); return o; });
 }
 // both writes for one day of numbers: the merged day and the tracker's own night
 const healthOps = (env, userId, date, saved, src) => [healthUpsert(env, userId, date, saved, src), nightUpsert(env, userId, date, saved, src)].filter(Boolean);
@@ -1202,8 +1214,9 @@ async function garminPush(env, data, ctx, trusted){
   const woke = {};
   for (const s of data.sleeps || []){
     const u = uid(s); if (!u) continue; seen[u] = 1; if (!woke[u] || s.calendarDate > woke[u]) woke[u] = s.calendarDate;
-    const h = (s.durationInSeconds || 0) / 3600, sc = s.overallSleepScore && s.overallSleepScore.value;
-    await saveHealth(env, u, s.calendarDate, {sleep_h: h >= 1 && h <= 16 ? Math.round(h * 100) / 100 : null, sleep_score: sc >= 0 && sc <= 100 ? Math.round(sc) : null}, "garmin");
+    const h = (s.durationInSeconds || 0) / 3600, sc = s.overallSleepScore && s.overallSleepScore.value, sh = h >= 1 && h <= 16 ? Math.round(h * 100) / 100 : null;
+    const stg = sh != null && s.deepSleepDurationInSeconds != null ? sleepStages(s.deepSleepDurationInSeconds / 60, s.remSleepInSeconds == null ? null : s.remSleepInSeconds / 60, s.lightSleepDurationInSeconds == null ? null : s.lightSleepDurationInSeconds / 60, (s.awakeDurationInSeconds || 0) / 60) : null;
+    await saveHealth(env, u, s.calendarDate, {sleep_h: sh, sleep_score: sc >= 0 && sc <= 100 ? Math.round(sc) : null, ...(stg || {})}, "garmin");
   }
   for (const d of data.dailies || []){
     const u = uid(d); if (!u) continue; seen[u] = 1;
@@ -1303,7 +1316,7 @@ async function deviceSave(env, userId, provider, out, from, L, ctx){
   const t = now();
   // days: sleep, resting heart rate, HRV, sleep score, recovery
   const ops = [];
-  for (const x of out.days || []) ops.push(...healthOps(env, userId, x.date, {sleep_h: x.sleep_h, rhr: x.rhr, hrv: x.hrv, sleep_score: x.sleep_score, recovery: x.recovery}, provider));
+  for (const x of out.days || []) ops.push(...healthOps(env, userId, x.date, {sleep_h: x.sleep_h, rhr: x.rhr, hrv: x.hrv, sleep_score: x.sleep_score, recovery: x.recovery, ...(x.sleep_h != null && x.stages ? sleepStages(x.stages.deep, x.stages.rem, x.stages.light, x.stages.awake) || {} : {})}, provider));
   // workouts: a copy already here from Garmin (or another linked device) wins; a Strava copy is replaced (what the member
   // added to it moves over, like garminPush does)
   const rows = (await env.DB.prepare("SELECT id, source, ext_id, date, type, mi, minutes, start_local, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(from, -1)).all()).results;
@@ -3640,7 +3653,7 @@ async function route(req, env, path, ctx){
     const prof = p.results[0] ? JSON.parse(p.results[0].data) : null;
     const sWait = await stravaWait(env, user.id).catch(() => null), sFull = !s.results[0] && !sWait ? await stravaLinked(env).then(n => n >= stravaCap(env)).catch(() => false) : false;
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
-    const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
+    const meSet = await settingsOf(env, user.id), health = await stagesFor(env, user.id, await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), since), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
     const localDay = localNow(meSet.tz).date, weekStart = HP.mondayOf(localDay);
     const fpRow = await env.DB.prepare("SELECT count FROM food_photo_usage WHERE user_id = ? AND date = ?").bind(user.id, localDay).first().catch(() => null);
     const photoUsed = fpRow ? fpRow.count : 0;
