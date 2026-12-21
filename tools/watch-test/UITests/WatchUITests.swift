@@ -35,9 +35,10 @@ final class WatchUITests: XCTestCase {
     func testB_Previews() {
         continueAfterFailure = true
         app.launch()
-        for b in app.buttons.allElementsBoundByIndex.map({ $0.label }).filter({ $0.hasPrefix("show ") }) {
+        for b in ["easy-run", "interval-run", "long-run", "lift", "ride", "swim", "brick-ride", "brick-run", "hyrox", "race-day", "circuit", "walk"].map({ "show " + $0 }) {
+
             app.launch(); app.buttons[b].tap(); sleep(5); shot("preview-" + b.dropFirst(5))
-            print("RESULT preview \(b): \(app.staticTexts.allElementsBoundByIndex.prefix(40).map { $0.label }.joined(separator: " / "))")
+            XCTAssertTrue(app.buttons["Add to Apple Watch"].exists, "Apple's preview opens: " + b)
         }
     }
 }
