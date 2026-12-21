@@ -81,6 +81,8 @@ first workout (below).
   - Upgrade sheet (iPhone and web): Free and Pro side by side, the words follow what was just tapped, trial timeline, Keep Free.
   - "Keep Pro?" at the end of a trial and "What Pro did for you" every month (Settings too), from the member's own counts (`pro_used` in `/api/me`).
   - Race-week carbs line for Free members with a long race close.
+  - Strength that progresses and HYROX race rehearsals are Pro (`HP.isProFeature`, plan.js). Free lifts keep the same sets and reps all block, still for the member's equipment and session length. Plans built before Jan 1, 2027 never change, and a member whose Pro ends keeps the weeks they already had. `tests/pro_plan_gate.mjs`.
+  - Buying or restoring Pro, or a trial ending, takes effect right away without reopening the app.
   - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones.
 - What's next (Dec 21, everyone): when a plan ends, Today shows the result, the block's totals, how long to keep it easy, and Pick your next race or Stay fit.
 - Ease today (Dec 21, Pro once charging is on, everyone until then): on a low recovery day one tap swaps today's sessions for easier ones through Change workout, the food target follows, and Put it back undoes it.

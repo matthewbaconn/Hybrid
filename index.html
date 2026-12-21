@@ -1788,19 +1788,19 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-top .pw-brand{font:600 0.8125rem/1.125rem var(--pw-font,inherit);color:var(--d-t2)}
 .sheet .pw-top h2{margin:2px 0 0;font:700 1.375rem/1.75rem var(--pw-font,inherit);letter-spacing:-.3px;color:var(--ink);text-wrap:balance}
 .pw-top p{margin:4px 0 0;font:400 0.9375rem/1.25rem var(--pw-font,inherit);color:var(--d-t2)}
-.pw-tb{background:var(--d-surf);border-radius:var(--r-card,16px);padding:6px 6px 6px 14px;color:var(--ink)}
+.pw-tb{position:relative;isolation:isolate;background:var(--d-surf);border-radius:var(--r-card,16px);padding:6px 6px 6px 14px;color:var(--ink)}
 .pw-tb>div{display:grid;grid-template-columns:minmax(0,1fr) 4.75rem 5.375rem;align-items:stretch}
 .pw-tb>div>span{display:flex;align-items:center;min-height:2rem;padding:3px 0;border-top:.5px solid var(--d-sep);font-size:0.9375rem;line-height:1.2}
 .pw-tb>div:first-child>span{border:0;font-size:0.8125rem;font-weight:600;color:var(--d-t2)}
 .pw-tb>div>span:nth-child(n+2){justify-content:center;text-align:center;font-size:0.8125rem}
 .pw-tb>div>span:nth-child(2){color:var(--d-t2)}
-.pw-tb>div>span:nth-child(3){background:var(--d-surf2);font-weight:600;color:var(--ink);border-color:transparent}
-.pw-tb>div:first-child>span:nth-child(3){border-radius:12px 12px 0 0}.pw-tb>div:last-child>span:nth-child(3){border-radius:0 0 12px 12px}
+.pw-tb::before{content:"";position:absolute;z-index:-1;top:6px;bottom:6px;right:6px;width:5.375rem;border-radius:12px;background:var(--d-surf2)}
+.pw-tb>div>span:nth-child(3){font-weight:600;color:var(--ink);border-color:transparent}
 .pw-tb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .pw-also{margin:10px 4px 0;font-size:0.8125rem;line-height:1.125rem;color:var(--d-t2)}
-.pw-tb.prc>div{grid-template-columns:minmax(0,1fr) 5.25rem 6rem}.pw-tb.prc>div:not(:first-child)>span{min-height:3.125rem}
+.pw-tb.prc::before{width:6rem}.pw-tb.prc>div{grid-template-columns:minmax(0,1fr) 5.25rem 6rem}.pw-tb.prc>div:not(:first-child)>span{min-height:3.125rem}
 .pw-tb.prc>div:not(:first-child)>span:nth-child(2){font-size:0.9375rem}.pw-tb.prc>div:not(:first-child)>span:nth-child(3){font:700 1.25rem/1.2 var(--f-num);font-variant-numeric:tabular-nums}
-html[data-theme="light"] .pw-tb>div>span:nth-child(3){background:#EFEAE2}
+html[data-theme="light"] .pw-tb::before{background:#EFEAE2}
 .sheet.paywall:not(.pw-inline) .pw-plans{margin-top:14px}.sheet.paywall:not(.pw-inline) .pw-plan{min-height:0;padding:12px 14px}
 .pw-web{--pw-font:var(--f-body)}.pw-web .pw-plans{margin:14px 0 0;gap:0}.pw-web .pw-plans .btn{flex-direction:column;gap:2px}.sheet .linkbtn.pw-keep{display:block;margin:4px auto 0;min-height:44px;color:var(--ink)!important;font-weight:600}
 .pw-links .linkbtn.pw-no{color:var(--ink)!important;font-weight:600}
@@ -3737,7 +3737,7 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .cd .wbk{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:21px;min-width:0}
 .cd .cls{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:0 1px;box-sizing:border-box}
 /* day labels (Dec 10): one small chip per session in its kind's colour. done = solid fill, planned = tint + edge, missed = faded and struck, skipped = faded line, time off = grey hatch, busy = grey. --ct is the text on a solid fill (>= 4.5:1, checked) */
-.cl{display:block;box-sizing:border-box;min-height:0.875rem;height:auto;min-width:0;padding:0 3px 0 5px;border-radius:4px;overflow:hidden;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;text-align:left;font:600 0.625rem/1.4 var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
+.cl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;box-sizing:border-box;min-height:0.875rem;height:auto;min-width:0;padding:0 3px 0 5px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;text-align:left;font:600 0.625rem/1.4 var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
 .cl.c-easy{--wc:var(--cat-easy);--ct:#F6F2EB}.cl.c-tempo{--wc:var(--cat-tempo);--ct:#fff}.cl.c-long{--wc:var(--cat-long);--ct:#fff}.cl.c-strength{--wc:var(--cat-strength);--ct:#090A0D}.cl.c-cross{--wc:var(--cat-cross);--ct:#090A0D}.cl.c-race{--wc:var(--cat-race);--ct:#fff}.cl.c-rest{--wc:var(--cat-rest)}
 html[data-theme="light"] .cl.c-easy,html[data-theme="light"] .cl.c-tempo{--ct:#090A0D}html[data-theme="light"] .cl.c-strength{--ct:#F6F2EB}
 .cl.s-done{background:var(--wc);color:var(--ct);box-shadow:none}
@@ -4672,7 +4672,7 @@ const GOAL_PRO = {"5k": "A 5K", "10k": "A 10K", half: "A half marathon", maratho
 const goalHead = () => ((plan && GOAL_PRO[plan.profile.goal]) || "A training") + " plan that adapts to you";
 const PW_YES = '<svg viewBox="0 0 24 24" role="img" aria-label="Yes"><path d="M5 13l4 4L19 7"/></svg>', PW_NO = '<svg viewBox="0 0 24 24" role="img" aria-label="No"><path d="M7 12h10"/></svg>';
 function pwTable(){
-  const rows = [["Training plan", 1, 1], ["Food log and readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Food targets", "Fixed", "By training"], ["Race-week carbs", 0, 1], ["Ease a hard day", 0, 1]]
+  const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food targets", "Fixed", "By training"], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Ease a hard day", 0, 1]]
     .concat([["Coach questions", "3 a week", "40 a day"], ["Food photos", "1 a day", "30 a day"]]);
   const c = v => v === 1 ? PW_YES : v === 0 ? PW_NO : esc(v);
   return '<div class="pw-tb" role="table" aria-label="Free and Pro side by side"><div role="row"><span role="columnheader"><span class="vh">What you get</span></span><span role="columnheader">Free</span><span role="columnheader">Pro</span></div>' +
@@ -4793,10 +4793,7 @@ function loadAccount(j){
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
-  ent = j.entitlement || {tier: founding ? "founding" : "free", active: !!founding, paid: !!founding, source: founding ? "founding" : null, expires_at: null, trial: false, founding_no: founding, referral_code: null, referral_free_until: null, paywall: false};
-  planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
-  proUsed = j.pro_used || null;
-  photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
+  takeTier(j);
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
   setTimeout(shiftTick, 0);   // self-adjusting week: after this account's fresh data is in
   twoFactor = j.two_factor || {enabled: false, backup_remaining: 0}; tfaView = null;
@@ -4818,7 +4815,7 @@ function loadAccount(j){
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
   restoreUnsavedDraft();
 }
-function signedOut(keepDraft){ twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(keepDraft){ HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -6142,6 +6139,14 @@ function waitForReview(id){
   const before = Object.keys(reviews).length;
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
+// who this member is (Free, Pro, Founding...) and what that opens, from /api/me. The plan is built after this: see plan.js setFree
+function takeTier(j){
+  ent = j.entitlement || {tier: founding ? "founding" : "free", active: !!founding, paid: !!founding, source: founding ? "founding" : null, expires_at: null, trial: false, founding_no: founding, referral_code: null, referral_free_until: null, paywall: false};
+  planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
+  HP.setFree(HP.freeSince(ent, TODAY));   // before the plan is built below
+  proUsed = j.pro_used || null;
+  photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
+}
 /* the plan and check-offs from the account, put in place when another phone or the web changed them (Dec 14). Left alone
    while this phone has a change waiting or on its way, one made after the read started, or a sheet that edits the plan open. */
 function syncFromAccount(j, t0){
@@ -6159,7 +6164,10 @@ function syncFromAccount(j, t0){
   return changed;
 }
 async function refreshMe(){
-  try { const t0 = Date.now(), j = await api("GET", "/api/me"); const synced = syncFromAccount(j, t0); const before = JSON.stringify([acts, reviews]), dev0 = JSON.stringify([garmin, strava, devices]);
+  try { const t0 = Date.now(), j = await api("GET", "/api/me");
+    // Pro bought, restored or ended since the app opened: unlock (or lock) now, not at the next launch
+    let moved = false; if (j.entitlement && mode === "account"){ const lim = () => planLimits.limited + "|" + HP.freeSince(ent, TODAY), was = lim(); takeTier(j); if (was !== lim()){ moved = true; if (plan){ plan = buildPlan(plan.profile); fbCache = null; } } }
+    const synced = syncFromAccount(j, t0) || moved; const before = JSON.stringify([acts, reviews]), dev0 = JSON.stringify([garmin, strava, devices]);
     acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || garmin; devices = j.devices || devices; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link; if ("ios_beta_url" in j) iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null;
     if (JSON.stringify([acts, reviews]) !== before || (scr === "set-health" && JSON.stringify(healthLink) !== hl0) || (scr === "set-watch" && JSON.stringify([garmin, strava, devices]) !== dev0) || synced) safeRender();
@@ -13160,7 +13168,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "331";
+const APP_VERSION = "334";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

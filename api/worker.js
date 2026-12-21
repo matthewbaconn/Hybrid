@@ -1591,8 +1591,9 @@ async function loadUser(env, userId, today){
     env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -21))
   ]);
   if (!p.results[0]) return null;
-  const profile = JSON.parse(p.results[0].data), built = HP.buildPlan(profile, today);
-  const free = paywallOn(env) && !(await userEntitlement(env, u.results[0])).active;
+  const profile = JSON.parse(p.results[0].data), ent = paywallOn(env) ? await userEntitlement(env, u.results[0]) : null, free = !!ent && !ent.active;
+  // Free: no strength progression or HYROX rehearsals (plan.js isProFeature). Set and cleared around one synchronous build.
+  let built; try { HP.setFree(HP.freeSince(ent, today)); built = HP.buildPlan(profile, today); } finally { HP.setFree(null); }
   const plan = free ? built : HP.applyAuto(built, a.results, today);   // paces follow their runs, as in the app (Pro once charging starts)
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);

@@ -988,11 +988,12 @@ function buildMulti(p, today){
   let lastRide = 0;   // NEW22: the plan's own last full-week long ride, which the next week grows from (a member who already rides longer still builds gently)
   const S = (type, title, min, steps, why, extra) => ({type, title, min: Math.max(15, Math.round(min / 5) * 5), mi: 0, steps: steps.map(x => Array.isArray(x) ? x : [x, null, null]), why, ...(extra || {})});
   const hySim = {};
-  if (NEW22 && kind === "hyrox" && raceDate && N >= 6 && isProFeature(p, "hyroxSims")){   // which weeks rehearse the race (see the hyrox branch below)
+  if (NEW22 && kind === "hyrox" && raceDate && N >= 6){   // which weeks rehearse the race (see the hyrox branch below)
     const evs = (Array.isArray(p.events) ? p.events : []).map(e => e && e.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || ""));
     const evWk = i => { const a = addDays(start, i * 7 - 3), b = addDays(start, i * 7 + 9); return evs.some(d => d >= a && d <= b); };   // an added race that week or right next to it
     const lightW = i => i % 4 === 3, at = (k, tag) => { let i = N - 1 - k; while (i > 0 && (lightW(i) || hySim[i] || evWk(i))) i--; if (i > 0) hySim[i] = tag; };
     if (p.fitLevel === "new" || N < 8){ at(3, "half"); } else { at(3, "full"); at(5, "half"); }
+    Object.keys(hySim).forEach(i => { if (!isProFeature(p, "hyroxSims", addDays(start, i * 7))) delete hySim[i]; });   // Free: that week is a normal HYROX week
   }
   for (let i = 0; i < N; i++){
     const ws = addDays(start, i * 7);
@@ -2294,11 +2295,23 @@ function weekTotals(w){
   w.miles = half(w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.skipped ? 0 : s.mi || 0), 0), 0));   // a skipped run stays on the card but is not in the week's miles
   if (w.hours != null) w.hours = Math.round(w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.skipped ? 0 : s.min || 0), 0), 0) / 6) / 10;
 }
-/* Pro-bound plan features (Boss, Dec 21: "whatever you think should be apart of pro make it part of pro"). Each one asks
-   isProFeature(p, name) and nothing else, so the Jan 1 Pro switch only changes this function. Until gating lands every member
-   gets them (default on). Names: strengthProgression (liftProg), hyroxSims (race rehearsals in HYROX plans). */
-const PRO_PLAN = ["strengthProgression", "hyroxSims"];
-function isProFeature(p, name){ return true; }   // the Pro switch goes here, for example: PRO_PLAN.includes(name) ? !!(p && p.pro) : true
+/* Pro plan features (Boss, Dec 21: "whatever you think should be apart of pro make it part of pro"). Each one asks
+   isProFeature(p, name, week) and nothing else. Names: strengthProgression (liftProg), hyroxSims (race rehearsals in HYROX plans).
+   FREE_FROM is the member's own status, set by the app and the Worker with setFree(freeSince(entitlement, today)) right before
+   buildPlan, never read from the saved profile. null = everything on: charging is off (PAYWALL_ENABLED), or the member has Pro.
+   Two things never change: a plan built before charging starts (PRO_FROM), and the weeks a lapsed member already had Pro for. */
+const PRO_PLAN = ["strengthProgression", "hyroxSims"], PRO_FROM = "2027-01-01";
+let FREE_FROM = null;
+function setFree(d){ FREE_FROM = d || null; }
+function freeSince(ent, today){   // the day Pro ended, "0000-01-01" for a member who never had it, null for no limits
+  if (!ent || !ent.paywall || ent.active) return null;
+  const d = [ent.expires_at, ent.referral_free_until].map(x => String(x || "").slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort().pop();
+  return !d ? "0000-01-01" : d > today ? today : d;
+}
+function isProFeature(p, name, week){
+  if (!FREE_FROM || !PRO_PLAN.includes(name) || !p || !/^\d{4}-\d{2}-\d{2}$/.test(p.built || "") || p.built < PRO_FROM) return true;
+  return !!week && week <= FREE_FROM;   // the week Pro ended in stays as it was
+}
 /* NEW22 (Dec 21, Build 11): strength that progresses. Every planned lift (not the member's own) follows the plan's phases:
    Base/Foundation learns the moves (more reps, lighter), Build adds sets then load, Peak/Push lifts heaviest, lighter weeks
    and the taper drop a set at the same weight. Level (liftExp New/Some/Lots), equipment (liftGear gym/db/home) and session
@@ -2333,12 +2346,13 @@ function liftStage(weeks){   // 0-3 per week from its phase; a Build run splits 
   return out;
 }
 function liftProg(plan){
-  if (!NEW22 || !plan || !plan.profile || !Array.isArray(plan.weeks) || !isProFeature(plan.profile, "strengthProgression")) return plan;
+  if (!NEW22 || !plan || !plan.profile || !Array.isArray(plan.weeks)) return plan;
   const p = plan.profile, lvl = p.liftExp === "New" ? "New" : p.liftExp === "Lots" || p.liftExp === "Regular" ? "Lots" : "Some";
   const gear = LIFT_GEAR[p.liftGear] ? p.liftGear : "gym", len = [30, 45, 60].includes(+p.liftMin) ? +p.liftMin : 0, stage = liftStage(plan.weeks);
   plan.weeks.forEach((w, wi) => w.days.forEach(d => { d.sessions = d.sessions.map(s => {
+    const flat = !isProFeature(p, "strengthProgression", w.start);   // Free: the same sets and reps all block, still for their equipment and time
     if (s.type !== "lift" || s.custom || !/^(Strength|HYROX strength|Dryland strength)\b/.test(s.title || "") || !Array.isArray(s.steps)) return s;
-    const st = stage[wi], light = /light/i.test(s.title) || /lighter|Taper|Race week/.test(w.phase || ""), kind = (Object.keys(LIFTS).find(k => LIFTS[k].title === s.title.replace(/ · light$/, "")) || "");
+    const st = flat ? 0 : stage[wi], light = /light/i.test(s.title) || /lighter|Taper|Race week/.test(w.phase || ""), kind = (Object.keys(LIFTS).find(k => LIFTS[k].title === s.title.replace(/ · light$/, "")) || "");
     let steps = s.steps.map(x => x[0]);
     if (len === 30) steps = steps.slice(0, 3); else if (len === 60 && LIFT_EXTRA[kind] && !steps.some(x => x.indexOf(LIFT_EXTRA[kind].split(" 3 ×")[0]) === 0)) steps = steps.concat(LIFT_EXTRA[kind]);
     let body = 0; const used = new Set();
@@ -2354,6 +2368,7 @@ function liftProg(plan){
       const sw = (LIFT_GEAR[gear] || {})[name] ? gsw(name) : null; if (sw){ name = sw; side = PER_SIDE.test(sw) ? (sw === "Single-arm row" ? " / arm" : " / leg") : ""; }
       const own = gear === "home" && /^(Push-ups|Pike push-ups|Inverted row|Bodyweight squat|Dips|Bulgarian split squat|Single-leg RDL|Single-leg glute bridge|Single-leg calf raise)$/.test(name);
       let sets, r;
+      if (flat && !own) return name + " " + Math.min(lvl === "New" ? 3 : 9, +m[2]) + " × " + reps + (m[4] || "") + side;
       if (m[4]){ sets = lvl === "New" ? 2 + (st >= 1 ? 1 : 0) : 3; r = Math.min(60, reps + (lvl === "New" ? 5 : 10) * st); return name + " " + Math.max(2, sets - (light ? 1 : 0)) + " × " + r + " s" + side; }
       if (own){ body++; [sets, r] = LIFT_BODY[st]; if (/calf/i.test(name)) r = [15, 15, 20, 20][st]; else if (side) r = Math.max(8, r - 2); if (lvl === "New"){ sets = [2, 3, 3, 3][st]; r = Math.min(r, 12); } }
       else if (reps <= 8 && !side) [sets, r] = LIFT_MAIN[lvl][st];
@@ -2361,7 +2376,7 @@ function liftProg(plan){
       return name + " " + Math.max(2, sets - (light ? 1 : 0)) + " × " + r + side;
     });
     const cue = light ? "Lighter week: one set less at the same weight, so you recover." : (body * 2 > steps.length ? LIFT_CUE_BODY : LIFT_CUE)[st];
-    const out = {...s, steps: steps.map(x => [x, null, null]), why: cue + " " + String(s.why || "").replace(/^(Foundation|Build|Strength|Peak) block:[^.]*\.( [^.]*\.)? |^Lighter week:[^.]*\. /, "")};
+    const out = {...s, steps: steps.map(x => [x, null, null]), why: flat ? s.why : cue + " " + String(s.why || "").replace(/^(Foundation|Build|Strength|Peak) block:[^.]*\.( [^.]*\.)? |^Lighter week:[^.]*\. /, "")};
     if (len){ out.min = len; out.title = out.title.replace(/· \d+ min\b/, "· " + len + " min"); }
     return out;
   }); }));
@@ -2868,9 +2883,11 @@ function applyEvents(plan){
   const by = {}; evs.forEach(e => { by[e.date] = e; });
   plan.weeks.forEach(w => {
     let changed = false;
+    const tookRest = [];   // NEW22: added races that landed on a rest day
     w.days.forEach(d => {
       if (preStart(plan, d.date)) return;
       const e = by[d.date], nx = by[addDays(d.date, 1)], pv = NEW22 && by[addDays(d.date, -1)], nx2 = NEW22 && by[addDays(d.date, 2)];
+      if (e && NEW22 && !d.sessions.some(s => !s.skipped)) tookRest.push(d.date);
       if (e){
         d.event = {name: e.name};
         d.sessions = [{type: "race", title: e.name, event: 1, mi: NEW22 ? eventMi(e.name) : 0, steps: [["Race day: warm up easy, then race your race", null, null]], why: "A race you added. The day before " + (NEW22 ? "and the day after are" : "is") + " kept easy.", o: d.date + "-0"}];
@@ -2884,6 +2901,14 @@ function applyEvents(plan){
         // NEW22: no hard workout two days before an added race either
         d.sessions = d.sessions.map(s => !s.skipped && s.type === "workout" && !s.base ? easeEvent(s, nx2.name) : s); changed = true;
       }
+    });
+    // NEW22 (Dec 21, plan check): a race added on the week's only rest day used to leave the week with none (a marathon plan with
+    // a 5K and a 10K added). The day before that race, or else the day after, becomes the rest day: it was already kept easy.
+    const free = x => !x.sessions.some(s => !s.skipped);
+    tookRest.forEach(date => {
+      if (w.days.some(x => free(x) && !x.event)) return;
+      const c = [addDays(date, -1), addDays(date, 1)].map(t => w.days.find(x => x.date === t)).find(x => x && !x.event && !preStart(plan, x.date) && !x.sessions.some(s => s.type === "race"));
+      if (c){ c.sessions = []; c.restFor = by[date].name; changed = true; }
     });
     if (changed) weekTotals(w);
   });
@@ -3185,5 +3210,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, isProFeature, PRO_PLAN};
+root.HP = {weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
 })(typeof globalThis !== "undefined" ? globalThis : self);

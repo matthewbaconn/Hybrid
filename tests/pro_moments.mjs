@@ -85,6 +85,19 @@ const jobs = [
    t(/^Short easy run/.test((await txt(p, ".t6hero .t6lab")).replace(/^.*· /, "")) || await txt(p, ".t6hero .t6t") !== was, "Pro, low recovery: one tap makes today easier (" + was + " to " + await txt(p, ".t6hero .t6t") + ")");
    t(puts[0] && Object.values(puts[0].custom || {}).some(c => /^Eased for a low recovery day/.test(c.why)), "saved with the plan, as a changed workout");
    await p.click('[data-act="easeback"]'); await p.waitForTimeout(500); t(await txt(p, ".t6hero .t6t") === was && puts[1] && !puts[1].custom, "Put it back returns the planned session"); }),
+ // Free: lifts keep the same sets; buying Pro brings the Pro plan and unlocks everything right away, without closing the app
+ () => { let me; const P4 = p => ({...p, pv: 4}); (0, eval)(fs.readFileSync(root + "/plan.js", "utf8"));
+   const H = globalThis.HP, lift = free => { try { H.setFree(free); return H.buildPlan(P4(prof), "2027-03-15").weeks.filter(w => w.start >= "2027-03-08" && !/lighter/.test(w.phase)).flatMap(w => w.days.flatMap(d => d.sessions.length === 1 && d.sessions[0].type === "lift" ? [[d.date, d.sessions[0].steps[0][0]]] : []))[0]; } finally { H.setFree(null); } };
+   const [day, freeStep] = lift("0000-01-01"), [, proStep] = lift(null), nums = x => / \d+ × \d+/.exec(x)[0].trim();
+   return run({native: true, now: day + "T09:41:00-04:00", pmod: P4, mod: m => { me = m; }}, async p => {
+   const hero = () => txt(p, ".t6hero"), h1 = await hero();
+   t(nums(freeStep) !== nums(proStep) && h1.includes(nums(freeStep)) && !h1.includes(nums(proStep)), "Free, lift day: Today shows " + freeStep + ", not the Pro sets");
+   await p.evaluate(() => { window.Capacitor.Plugins.MilesetStoreKit.purchase = async () => ({signedTransaction: "x"}); const e = document.createElement("button"); e.dataset.act = "openpaywall"; e.dataset.f = "upgrade"; document.body.append(e); e.click(); e.remove(); });
+   await p.waitForSelector('.sheet.paywall [data-act="skbuy"]:not([disabled])'); await p.waitForTimeout(900);
+   tier({expires_at: "2028-03-19T14:00:00Z"})(me); await p.click('.sheet.paywall [data-act="skbuy"]'); await p.waitForTimeout(1500);
+   t((await hero()).includes(nums(proStep)), "bought Pro: the same lift is now " + proStep + ", without a restart");
+   await p.evaluate(() => document.querySelector('#tabbar [data-tab="food"]').click()); await p.waitForTimeout(700);
+   t(await p.locator(".pro-lock, .pm").count() === 0, "and Food has no locks left"); }); },
 ];
 let i = 0; await Promise.all(Array.from({length: 4}, async () => { while (i < jobs.length) await jobs[i++](); }));
 await b.close(); console.log(bad ? bad + " of " + n + " failed" : "pro_moments: " + n + " checks pass"); process.exit(bad ? 1 : 0);

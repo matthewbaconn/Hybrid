@@ -71,5 +71,16 @@ for (const [goal, peak, want] of [["marathon", 20, 30], ["50k", 25, 35], ["half"
 }
 { const p = prof({goal: "marathon", weekly: 40, longest: 14, peak: 50, days: [0, 1, 3, 4, 6], longDay: 6, raceDate: add(mon, 20 * 7 - 2)}), pl = HP.buildPlan(p, mon);
   t(!pl.v3.note, "6 a marathon at 50 mi a week has no note"); }
+// 7 an added race on the week's only rest day (Dec 21 plan check: marathon + 5K + 10K left 2 weeks with no rest day)
+{ const L = {weekly: 45, longest: 15, days: [0, 1, 2, 3, 4, 5], longDay: 6, lifts: 2, liftExp: "Regular", hours: 10, fitLevel: "regular", prDist: "half", prSec: 5400};
+  for (const wk of [16, 24]) for (const pvv of [4, 3]){
+    const ev = [{date: add(mon, 3 * 7 + 6), name: "5K"}, {date: add(mon, 9 * 7 + 6), name: "10K"}, {date: add(mon, 6 * 7 + 5), name: "Half marathon"}];
+    const p = prof({goal: "marathon", ...L, raceDate: add(mon, wk * 7 - 2), events: ev, pv: pvv}), pl = HP.buildPlan(p, mon);
+    const noRest = pl.weeks.filter(w => w.days.every(d => d.event || d.sessions.some(s => !s.skipped)));
+    const races = ev.filter(e => pl.weeks.some(w => w.days.some(d => d.date === e.date && d.event)));
+    if (pvv === 4){ t(!noRest.length, "7 marathon " + wk + " wk with races added on rest days: every week keeps a rest day", noRest.map(w => w.n).join());
+      t(races.length === ev.length, "7 every added race stays in the plan"); }
+    else t(noRest.length > 0, "7 a pv 3 plan is unchanged (still no rest day in a race week)"); }
+}
 console.log(bad ? bad + " of " + n + " checks FAILED" : "all " + n + " checks passed");
 process.exit(bad ? 1 : 0);
