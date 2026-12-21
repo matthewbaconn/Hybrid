@@ -5,13 +5,25 @@ on:
 permissions:
   contents: read
 jobs:
-  probe:
+  sim:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: ls -d /Applications/Xcode*; xcrun simctl list runtimes; brew install -q xcodegen
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version; tools/watch-test/run.sh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: watch-out, path: "${{ runner.temp }}/out"}
+  app:
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: |
-          xcodebuild -version; sw_vers
-          D=$(xcode-select -p)/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
-          grep -h -A6 -E "struct (HeartRateRangeAlert|SpeedRangeAlert)|static func heartRate|static func speed|maxAllowed|enum WorkoutAlertMetric" $D/System/Library/Frameworks/WorkoutKit.framework/Versions/A/Modules/WorkoutKit.swiftmodule/arm64e-apple-macos.swiftinterface | head -90
-      - run: cd tools/tmp-wk && swiftc -target arm64-apple-macos15.0 probe.swift -o probe && ./probe
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          npm run ios:sync > /dev/null
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > log.txt 2>&1; R=$?
+          grep -E "MilesetWatch.*(warning|error)|error:|BUILD" log.txt | sort -u | head -30
+          B=$(find dd/Build/Products -name "App.app" | head -1); for f in "$B"/App "$B"/*.dylib; do otool -l "$f" 2>/dev/null | grep -B2 -A2 WorkoutKit; done
+          exit $R
