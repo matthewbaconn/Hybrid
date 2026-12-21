@@ -44,7 +44,7 @@ const TABS = [
   {tab: "approvals", file: "02-approvals", subs: ["queue", "approved"]},
   {tab: "members", file: "03-members", subs: ["all", "training", "quiet"]},
   {tab: "app", file: "04-app", subs: ["builds", "shipped", "checks", "store"]},
-  {tab: "growth", file: "05-growth", subs: ["founding", "social", "outreach", "search", "emails", "ads"]},
+  {tab: "growth", file: "05-growth", subs: ["revenue", "founding", "social", "outreach", "search", "emails", "ads"]},
   {tab: "office", file: "06-team", subs: ["agents", "live", "workers", "usage"]},
   {tab: "system", file: "07-settings", subs: ["budgets", "devices", "keys", "logs"]}
 ];
@@ -54,7 +54,12 @@ function makeFixtures(){
   [[9, 4, 3], [10, 5, 3], [10, 5, 4], [12, 6, 4], [13, 7, 5], [13, 7, 6], [15, 8, 6], [16, 9, 7], [18, 11, 8], [19, 12, 9], [19, 13, 10], [21, 14, 10], [23, 15, 11], [24, 16, 12]].forEach((h, k) => hist.push([dayAgo(13 - k), ...h, 2]));   // sums to the totals below
   const visDays = [];
   for (let i = 13; i >= 0; i--) visDays.push([dayAgo(i), 25 + (i % 7) * 5, 8 + (i % 3) * 2]);
+  // made-up revenue for the pictures and layout only; REV=0 shows HQ before anyone has paid
+  const REV0 = {any: false, charging: false, charging_from: "2027-01-01T05:00:00.000Z", month: "2026-12", mrr_cents: 0, paying: 0, trials: {running: 0, finished: 0, became_paid: 0}, founding_charged: 0, other_currency: 0, test_left_out: 0};
+  const REV1 = {any: true, charging: true, charging_from: "2027-01-01T05:00:00.000Z", month: "2027-02", mrr_cents: 22117, mrr_apple_cents: 17554, mrr_web_cents: 4563, paying: 19, paying_apple: 15, paying_web: 4, paying_yearly: 2, new_month: 8, cancelled_month: 2, leaving: 1,
+    trials: {running: 6, finished: 21, became_paid: 12}, this_month: {gross_cents: 30082, refunds_cents: 1299, fees_cents: 2998, net_cents: 25785, apple_net_cents: 14354, web_net_cents: 11431}, all_time: {net_cents: 46312}, apple_fee_pct: 15, other_currency: 1, founding_charged: 0, test_left_out: 3};
   const HS = {
+    revenue: process.env.REV === "0" ? REV0 : REV1,
     founding: {claimed: 24, max: 100, left: 76, ends: "2027-01-01"},
     activation: {signed_up: 24, plan: 16, first_workout: 12, first_meal: null, within_72h: {trained: 8, eligible: 12}},
     signups: {d7: 6}, training: {trained_7d: 11, workouts_7d: 29},
@@ -162,7 +167,7 @@ async function runViewport(name, ctxOpt, prefix){
     }, null, {timeout: 12000}).catch(() => {});
     if (spec.tab === "overview") await page.waitForSelector("#hneeds [data-mail]", {timeout: 15000});
     await page.waitForTimeout(350);
-    if (prefix) await page.screenshot({path: path.join(prefix === "light" ? os.tmpdir() : SHOT_DIR, `${prefix}-${spec.file}.png`), fullPage: false});
+    if (prefix && process.env.REV !== "0") await page.screenshot({path: path.join(prefix === "light" ? os.tmpdir() : SHOT_DIR, `${prefix}-${spec.file}.png`), fullPage: false});
     if (prefix === "light") check(await page.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(12, 13, 16)" && getComputedStyle(document.documentElement).colorScheme === "dark"), T(`${spec.tab}: HQ stays dark when the phone is in light mode`));
 
     if (spec.tab === "approvals"){
@@ -182,6 +187,12 @@ async function runViewport(name, ctxOpt, prefix){
       const sb = page.locator(`#subtabBar [data-subtab="${sub}"]`);
       check((await sb.count()) === 1, T(`${spec.tab} -> ${sub} subtab button exists`));
       if (await sb.count()){ await sb.click(); await page.waitForTimeout(220); }
+      const size = page.viewportSize(); if (sub === "revenue" && prefix){ await page.setViewportSize({width: size.width, height: process.env.REV === "0" ? size.height : /phone/.test(name) ? 1420 : 1080}); await page.waitForTimeout(150); }   // tall enough to show the whole section
+      const shot = {revenue: "08-revenue"}[sub] || (sub === "founding" ? "05-growth" : "");
+      if (prefix && shot && (process.env.REV !== "0" || sub === "revenue")) await page.screenshot({path: path.join(prefix === "light" ? os.tmpdir() : SHOT_DIR, `${prefix}-${shot}${process.env.REV === "0" ? "-before-anyone-pays" : ""}.png`)});
+      if (sub === "revenue") await page.setViewportSize(size);
+      if (sub === "revenue"){ const t = await page.innerText("#t-growth");
+        check(process.env.REV === "0" ? /No revenue yet/.test(t) && /start January 1/.test(t) && !/\$/.test(t) : /\$221\.17/.test(t) && /12 of 21/.test(t) && /\$257\.85/.test(t) && !/NaN|undefined|null/.test(t), T("Revenue: " + (process.env.REV === "0" ? "says there is no revenue yet, with no dollar figure" : "MRR, trials and money after fees show"))); }
       const layout = await page.evaluate(ph => {
         const docSw = document.documentElement.scrollWidth, iw = window.innerWidth;
         const mainClips = [...document.querySelectorAll("main section:not([hidden]) .card, main section:not([hidden]) .hsec, main section:not([hidden]) .kpi-strip")]

@@ -80,7 +80,7 @@ const SECTIONS = {
   approvals: {title: "Approvals", subs: [["queue", "Waiting"], ["approved", "Going live"]]},
   members: {title: "Members", subs: [["all", "All"], ["training", "Training"], ["quiet", "Quiet"]]},
   app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
-  growth: {title: "Growth", subs: [["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["emails", "Emails"], ["ads", "Ads"]]},
+  growth: {title: "Growth", subs: [["revenue", "Revenue"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["emails", "Emails"], ["ads", "Ads"]]},
   office: {title: "Team", subs: [["agents", "Agents"], ["live", "Live office"], ["workers", "Growth workers"], ["usage", "Usage"]]},
   system: {title: "Settings", subs: [["budgets", "Budgets"], ["devices", "Devices"], ["keys", "Keys"], ["logs", "Logs"]]}
 };
@@ -88,7 +88,7 @@ const SECTIONS = {
 const WHERE = {incidents: ["overview", "incidents"], apv: ["approvals", "queue"], passcode: ["approvals", "queue"], addkey: ["approvals", "queue"], "ap-approved": ["approvals", "approved"],
   "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
   "app-builds": ["app", "builds"], "app-shipped": ["app", "shipped"], server: ["app", "checks"], appstore: ["app", "store"],
-  pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
+  revenue: ["growth", "revenue"], pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
   search: ["growth", "search"], "growth-emails": ["growth", "emails"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
   "team-ops": ["office", "agents"], live: ["office", "live"], ao: ["office", "live"], office: ["office", "live"], score: ["office", "workers"], directive: ["office", "workers"], usage: ["office", "usage"],
   money: ["system", "budgets"], devices: ["system", "devices"], mailbox: ["system", "devices"], missing: ["system", "keys"], "ads-setup": ["system", "keys"], tools: ["system", "keys"], history: ["system", "logs"], rawfeed: ["system", "logs"]};
@@ -273,8 +273,7 @@ function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
     h += `<div class="m" id="ads-money"><div class="l"><span>Engine ad today</span><b class="num">${esc(money(AD.today || 0))} of ${esc(money(AD.cap || 5))}</b></div>${meter(100 * (AD.today || 0) / (AD.cap || 5), hOf(100 * (AD.today || 0) / (AD.cap || 5)))}
       <p class="xs mut" style="margin:6px 0 0">${L ? "Running. " : st ? "An ad waits for your Approve in the Ship Gate. " : "No engine ad running. "}${outsideLine(AD)}${esc(money(AD.spend_total || 0))} spent in all · ${esc(AD.clicks_total || 0)} clicks · ${esc(AD.signups_total || 0)} sign-ups · pauses itself at ${esc(money(AD.pause_at || 10))} with no sign-ups.</p></div>`; }
   const runners = hs && hs.activation ? hs.activation.first_workout : null;
-  h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div>
-    <div><span>Monthly revenue (MRR)</span>${M.h2.mrr != null ? `<b class="num">${esc(money(M.h2.mrr))}</b>` : `<b>–</b><span class="pill" data-h="off">Not connected yet</span>`}<span>${esc(F && F.revenue_note ? plain(F.revenue_note) : "No pricing data reaches HQ yet.")}</span></div></div>`;
+  h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div></div>`;
   return h + `</section>`; }
 
 function outsideLine(AD){ const O = (AD.outside || []).filter(a => a.status === "active");
@@ -706,8 +705,37 @@ function vEmails(){
       `<tr><td><b>${esc(x.who || x.dom || "Unknown")}</b></td><td data-lbl="Subject">${esc(cut(x.s || "(no subject)", 80))}</td><td data-lbl="State"><span class="badge ${x.turn ? "amber" : "green"}">${x.turn ? "Your turn" : "Answered"}</span></td><td data-lbl="Action"><div class="row-acts"><button type="button" class="row-btn${x.turn && can("reply") ? " primary" : ""}" data-mail-open="${esc(x.id)}">${x.turn && can("reply") ? "Reply" : "Open"}</button></div></td></tr>`).join("")}</tbody></table></div>`
     : empty("Nobody has written back yet.")) + `</section>`; }
 
+// ---------- Revenue (Dec 21, Boss: "can you add a section for revenue") ----------
+// From /api/hq-state `revenue` (api/revenue.mjs): our own Apple and Stripe payment records, totals only. Before the first
+// real payment it says so in words; it never fills a number in.
+const cents = c => (c < 0 ? "−$" : "$") + (Math.abs(+c || 0) / 100).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function vRevenue(){ const hs = M.hs, R = hs && hs.revenue;
+  if (!R) return `<section class="card" id="revenue"><h2>Revenue</h2>${empty(!HQ.keyStr() ? "Unlock HQ to see revenue." : hs ? "The app's server hasn't reported revenue yet." : "Waiting for the live numbers from the app.")}</section>`;
+  const T = R.trials || {}, mo = R.this_month || {}, all = R.all_time || {}, name = new Date(R.month + "-15T12:00:00Z").toLocaleDateString("en-US", {month: "long", timeZone: "UTC"});
+  const from = Date.parse(R.charging_from || "") || 0, day = from ? new Date(from).toLocaleDateString("en-US", {month: "long", day: "numeric", timeZone: "America/New_York"}) : "";
+  const row = (l, v, note, b) => `<div class="mrow"><div class="tt"><b>${esc(l)}</b>${note ? `<span class="sm mut">${esc(note)}</span>` : ""}</div><span class="num">${b ? `<b>${esc(v)}</b>` : esc(v)}</span></div>`;
+  const trialRow = `<div class="kv"><div><span>Free trials running</span><b class="num">${esc(nf(T.running))}</b><span>${+T.running ? "not counted as paying yet" : "none right now"}</span></div>
+      <div><span>Trials that became paid</span><b class="num">${+T.finished ? esc(nf(T.became_paid)) + " of " + esc(nf(T.finished)) : "–"}</b><span>${+T.finished ? share(T.became_paid, T.finished) + "% of finished trials" : "no trial has finished yet"}</span></div></div>`;
+  const notes = [
+    +R.founding_charged ? plural(R.founding_charged, "Founding member was", "Founding members were") + " charged even though Mileset is free for them. Worth a refund; not counted here." : "",
+    +R.other_currency ? plural(R.other_currency, "paying member pays", "paying members pay") + " in another currency. They count as paying, but their money isn't in the dollar totals." : "",
+    +R.test_left_out ? plural(R.test_left_out, "test purchase") + " left out." : ""].filter(Boolean);
+  const say = notes.map(n => `<p class="sm mut">${esc(n)}</p>`).join("");
+  if (!R.any) return `<section class="card" id="revenue"><h2>No revenue yet</h2><p class="sub">Nobody has paid for Mileset yet.${R.charging ? " Paid plans are on, and the first payment shows here within a few minutes." : day ? " Paid plans start " + esc(day) + "." : ""} Founding members stay free and never count as revenue.</p>${+T.running || +T.finished ? trialRow : ""}${say}</section>`;
+  const strip = kpis([
+    {label: "Monthly revenue (MRR)", val: cents(R.mrr_cents), meta: "before store fees, yearly plans as a twelfth"},
+    {label: "Paying members", val: nf(R.paying), meta: +R.paying_yearly ? nf(R.paying - R.paying_yearly) + " monthly, " + nf(R.paying_yearly) + " yearly" : "all monthly"},
+    {label: "New in " + name, val: nf(R.new_month), meta: "paid for the first time"},
+    {label: "Cancelled in " + name, val: nf(R.cancelled_month), meta: +R.leaving ? nf(R.leaving) + " still paid up, won't renew" : "renewal off, refunded or ended", h: +R.cancelled_month > +R.new_month ? "warn" : ""}]);
+  return strip + `<section class="card" id="revenue"><h2>Money in ${esc(name)}</h2><div class="mrows">${
+      row("Members paid", cents(mo.gross_cents)) + (+mo.refunds_cents ? row("Refunds", cents(-mo.refunds_cents)) : "") + row("Apple and Stripe fees", cents(-mo.fees_cents), "Estimate: Apple " + R.apple_fee_pct + "%, Stripe 2.9% + 30¢") + row("Left for Mileset", cents(mo.net_cents), cents(all.net_cents) + " since the first payment", true)}</div></section>
+    <section class="card" id="rev-split"><h2>Apple and web</h2><div class="table-wrap"><table><thead><tr><th>Where they pay</th><th class="num">Members</th><th class="num">MRR</th><th class="num">After fees, ${esc(name)}</th></tr></thead><tbody>${
+      [["iPhone app (Apple)", R.paying_apple, R.mrr_apple_cents, mo.apple_net_cents], ["Website (Stripe)", R.paying_web, R.mrr_web_cents, mo.web_net_cents]].map(([l, n, m, net]) => `<tr><td><b>${esc(l)}</b></td><td class="num" data-lbl="Members">${esc(nf(n))}</td><td class="num" data-lbl="MRR">${esc(cents(m))}</td><td class="num" data-lbl="After fees">${esc(cents(net))}</td></tr>`).join("")}</tbody></table></div></section>
+    <section class="card" id="rev-trials"><h2>Free trials</h2>${trialRow}${say}</section>`; }
+
 function vGrowth(){
   const sub = activeSub("growth");
+  if (sub === "revenue") return vRevenue();
   if (sub === "social") return vSocialSec() + vChannels();
   if (sub === "outreach") return vPartners() + vCreators() + vSources();
   if (sub === "search") return HQ.search ? HQ.search.html() : empty("Waiting for the search worker's first run.");
@@ -841,7 +869,7 @@ const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: 
 const apvLive = () => !!(S.tel && S.tel.apv);
 // Dec 2 (Matthew, 8:54pm: "It was buggy and not mobile friendly"): Vesper's answer stays on the tab instead of a toast that
 // vanishes; a batch Vesper hasn't answered in AP_LATE says so but keeps its buttons held (no double send) until AP_GIVEUP; on a
-// phone Approve all sits at the bottom of the screen.
+// phone Approve all sits above the list, so it never covers an item (Dec 21).
 const AP_LATE = 180e3, AP_GIVEUP = 600e3;
 /** the passcode line from the full list (`read approvals`.passcode) or the heartbeat's short list: set? locked until when? */
 const pcOf = L => { const p = L && L.passcode, set = !!(p && p.set), until = p && +p.locked_until ? +p.locked_until * 1000 : 0; return {set, locked: set && until > Date.now(), until}; };

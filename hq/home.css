@@ -102,3 +102,5 @@
   .hbars li{grid-template-columns:minmax(80px,42%) minmax(0,1fr) 3ch}
 }
 @media (prefers-reduced-motion:reduce){ .hchev{transition:none} }
+/* Revenue: name on the left, amount on the right, one line on every screen */
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)} .mrow:last-child{border-bottom:0;padding-bottom:0} .mrow > .num{white-space:nowrap;font-size:15px}

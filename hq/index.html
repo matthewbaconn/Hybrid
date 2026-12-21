@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HQ">
-<link rel="stylesheet" href="home.css?v=7">
+<link rel="stylesheet" href="home.css?v=8">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <style>
 /* HQ Redesign B — Whop Obsidian dark shell */
@@ -242,8 +242,7 @@ footer{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);color:v
 .apdev input{flex:1;min-width:0}
 @media (max-width:700px){
   .apv .gate{gap:10px} .apv .item{padding:12px;gap:8px} .apv .item .t{font-size:15px;line-height:1.35} .apv .acts .btn{min-height:42px;font-size:14px}
-  .apv .bulk{order:3;position:sticky;bottom:calc(var(--sb,0px) + 68px);z-index:6;grid-template-columns:1fr;gap:8px;padding:10px;border-radius:14px;
-    background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line2)}
+  .apv .bulk{grid-template-columns:1fr}   /* Dec 21: above the list, like on a computer. Stuck to the bottom it covered the next item. */
   .apv .bulk .btn{min-height:44px} .apv .bulk [data-ap=sel]:disabled{display:none}
   .apv .pick input{width:22px;height:22px}
 }
@@ -395,11 +394,11 @@ a.so{flex:none;align-self:center;min-height:32px;display:inline-flex;align-items
 <div id="toast" role="status" hidden></div>
 <script src="core.js?v=14"></script>
 <script src="signup-test.js?v=2"></script>
-<script src="v2.js?v=37"></script>
+<script src="v2.js?v=38"></script>
 <script src="home.js?v=10"></script>
 <script src="board.js?v=1"></script>
 <script src="search.js?v=2"></script>
 <script src="inbox.js?v=6"></script>
 <script src="office.js?v=4"></script>
-<script src="report.js?v=1"></script>
+<script src="report.js?v=2"></script>
 </body></html>
