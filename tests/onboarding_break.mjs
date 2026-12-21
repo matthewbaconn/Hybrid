@@ -106,7 +106,8 @@ try {
     await startGuided(p, ["lose"]);
     await tap(p, '[data-act="gnext"]'); await wait(p, "#wh-cur");
     t(await has(p, "#wh-cur") && await has(p, "#wh-goal"), "Lose weight opens weight scroll wheels immediately next");
-    await p.reload(); t(await wait(p, START), "refresh mid-flow: safely returns to welcome");
+    // Dec 21 (polish A): a refresh comes back to the same screen with the same answers (kept on the phone only, hp-obdraft)
+    await p.reload(); t(await wait(p, "#wh-cur") && await has(p, "#wh-goal"), "refresh mid-flow: back on the same screen with the answers");
     await done("weight and refresh", o); }
 
   // Double taps & unpicking
