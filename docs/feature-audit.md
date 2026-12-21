@@ -129,7 +129,8 @@ first workout (below).
 - Personal records: longest run, fastest mile, 5K and 10K pace, biggest week.
 - Strength progress per lift with sparklines.
 - Plan details: race predictions, training paces, weekly miles or hours, weight and calories, your setup.
-- Recovery tab: readiness today, 14- or 30-day trends of readiness, sleep, HRV and resting HR, and how the plan adapts.
+- Progress tab, version A (Dec 22, Build 11): large title Progress with a Recovery | Progress switch that remembers the last side. Progress: a status word (Building, Holding, Recovering, Easing off, Overreaching) from fitness and form, the fitness ring with its 6-week change and form, Load / Plan done / Streak tiles, fitness and fatigue for 14 days, the race prediction against the goal, weekly volume for 8 weeks (run, strength, other), Easy vs hard this week (aim about 80% easy), strength per lift with estimated one-rep max (Epley), records with stars; the older cards stay under More numbers.
+- Recovery (same tab, Dec 22): readiness ring with a chip and one sentence naming today's plan, What's driving it (HRV, resting HR, sleep, recent load against your normal), Body Battery and Stress for Garmin, WHOOP recovery for WHOOP, HRV / sleep / resting HR charts (tap for 7, 14, 30 or 90 days with low, high and average; only the last 3 weeks are kept), Muscle freshness (legs, upper body, core over 72 hours from plan lifts, logged lifts and runs), a note that sleep stages, SpO2 and skin temp aren't saved yet, and how the plan adapts.
 
 ## 6. Food and fueling
 - Fuel today: calories left and protein, carbs and fat against targets set from your body, activity and training. Protein is 0.9 g per lb of body weight (1.0 when gaining); when losing toward a goal more than 15% below current weight it is 1.0 g per lb of goal weight, with a one-line why under the macros.

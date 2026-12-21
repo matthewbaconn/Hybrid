@@ -110,7 +110,7 @@ const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", ful
 // Dec 8: More lives in the header (•••), which a tab's own open screen covers with its Back bar (the tab keeps that screen,
 // Mobile 4). A member taps Back first, so the test does too, instead of waiting 30 s for a button that isn't there.
 const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('[data-act="profile"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
-const tab = async t => { if (t === "more") await toMore(); if (t === "more"){ await page.click('[data-act="profile"]'); await page.click('.pfs [data-tab="more"]'); } else await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
+const tab = async t => { if (t === "more") await toMore(); if (t === "more"){ await page.click('[data-act="profile"]'); await page.click('.pfs [data-tab="more"]'); } else await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery" || t === "training"){ const sg = page.locator('.pa-seg [data-tab2="' + t + '"]'); if (await sg.count() && (await sg.getAttribute("aria-selected")) !== "true"){ await sg.click(); await page.waitForTimeout(400); } } };   /* Progress, version A (Dec 22): Recovery | Progress switch at the top of the tab */
 const open = async sc => { if (!(await page.$('[data-scr="' + sc + '"]'))) await tab(sc === "fuel" ? "more" : "today");   // build 11 (F-01): Today's Food card opens the Food tab; Food targets is reached from More
   await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
@@ -286,7 +286,7 @@ await check("Log weights and reps, see strength progress", async () => {
   await page.fill("#lw-0", "100"); await page.fill("#lr-0", "8"); await page.click('[data-act="lsave"]'); await page.waitForTimeout(800);
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300);
   await tab("training"); await page.waitForSelector("text=Strength progress", {timeout: 5000});
-  const t = await page.locator(".pc:has-text('Strength progress')").innerText(); await shot("02g-strength");
+  const t = await page.locator(".pa-card:has-text('Strength progress')").innerText(); await shot("02g-strength");
   if (!t.includes(ex) || !/100 lb × 8/.test(t)) throw new Error("progress card: " + t.replace(/\n/g, " ").slice(0, 160));
   await tab("today"); return ex + " 100 lb × 8 saved and shown";
 });
@@ -305,7 +305,9 @@ await check("My workouts: build a shoulder day, log it, it's kept, progress show
   await tab("more"); await page.click('.scard[data-scr="myw"]'); await page.waitForSelector(".mywc"); if (!/Shoulder day/.test(await page.innerText(".mywl"))) throw new Error("the workout wasn't kept after a reload");
   await page.click(".mywc"); await page.waitForSelector(".mywp"); await noOverflow(); await shot("02i-myw-do");
   const prog = await page.innerText(".mywp >> nth=0"); if (!/95 lb × 8/.test(prog)) throw new Error("progress didn't show the logged set: " + prog.replace(/\n/g, " "));
-  await tab("training"); const sp = await page.locator(".pc:has-text('Strength progress')").innerText(); if (!/Overhead press/.test(sp)) throw new Error("Strength progress doesn't include it");
+  await tab("training"); const spc = page.locator(".pa-card:has-text('Strength progress')");
+  if (!(await spc.count())) throw new Error("no Strength progress card on " + (await page.evaluate(() => { const v = [...document.querySelectorAll(".view")].filter(e => e.offsetParent).sort((a, b) => b.innerText.length - a.innerText.length)[0]; return (location.hash + " " + (v ? v.innerText : "")).replace(/\s+/g, " ").slice(0, 200); })));
+  const sp = await spc.first().innerText(); if (!/Overhead press/.test(sp)) throw new Error("Strength progress doesn't include it");
   await tab("more"); if (!(await page.$('[data-act="mywedit"]'))){ await page.click('.scard[data-scr="myw"]'); await page.click(".mywc"); }   // More keeps the workout you had open (Nov 20 tab memory)
   await page.click('[data-act="mywedit"]'); await page.waitForSelector(".sheet.myws");
   await page.click('[data-act="mywdel"]'); await page.waitForSelector(".sheet.myws", {state: "detached"});   // one tap since Dec 5, with Undo in the toast
@@ -349,19 +351,19 @@ await check("Watch connected: readiness and sleep replace the morning survey, an
     const t = (await page.textContent(".ci-done.wr")).replace(/\s+/g, " ");
     if (!/From your Garmin/.test(t) || !/Insights derived in part from Garmin device-sourced data\./.test(t) || !/7\.2 h sleep/.test(t) || !/sleep score 82/.test(t) || !/HRV 61 ms/.test(t) || !/resting HR 49/.test(t)) throw new Error("watch card wrong: " + t.slice(0, 200));
     await noSurvey("on Today"); await noOverflow();
-    await shut(); await tab("recovery"); await page.waitForSelector(".rscale"); await noSurvey("on Recovery");
+    await shut(); await tab("recovery"); await page.waitForSelector(".pa-rec .pa-ring"); await noSurvey("on Recovery");
     // a check-in saved earlier today (before this change) must not bring the survey or its Edit link back
     saved = true; await load();
     const t2 = (await page.textContent(".ci-done.wr")).replace(/\s+/g, " ");
     if (!/From your Garmin/.test(t2) || !/HRV 61 ms/.test(t2)) throw new Error("with a check-in saved today the watch card is gone: " + t2.slice(0, 200));
     await noSurvey("on Today (check-in already saved)");
-    await shut(); await tab("recovery"); await page.waitForSelector(".rscale"); await noSurvey("on Recovery (check-in already saved)");
+    await shut(); await tab("recovery"); await page.waitForSelector(".pa-rec .pa-ring"); await noSurvey("on Recovery (check-in already saved)");
     // with the coach on: how you feel is typed to the coach, from Today and from Recovery
     saved = false; coachOn = true; await load(); await noSurvey("on Today (coach on)");
     await page.click('.ci-done.wr [data-act="askfeel"]'); await page.waitForSelector(".sheet.asks #ask-q");
     const ph = await page.getAttribute("#ask-q", "placeholder"); if (!/how do you feel/i.test(ph || "")) throw new Error("the coach did not open asking how you feel: " + ph);
     await page.click('.sheet.asks [data-act="askclose"]'); await page.waitForSelector(".sheet.asks", {state: "detached"});
-    await shut(); await tab("recovery"); await page.waitForSelector(".rscale"); await noSurvey("on Recovery (coach on)");
+    await shut(); await tab("recovery"); await page.waitForSelector(".pa-rec .pa-ring"); await noSurvey("on Recovery (coach on)");
     if (!(await page.locator('#app [data-act="askfeel"]').count())) throw new Error("Recovery has no 'Tell your coach how you feel' link with the coach on");
   } finally {
     await page.unroute("**/api/me", fake); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar");
@@ -534,8 +536,8 @@ await check("Readiness card: ring, plain sentence, 3 numbers vs normal, small", 
     // Dec 7 (Matthew): tapping Sleep, HRV or Resting HR opens Recovery on that number's chart, in view
     for (const [k, name] of [["hrv", "HRV"], ["rhr", "Resting HR"], ["sleep", "Sleep"]]){
       await tab("today"); await page.click('[data-act="t6rec"] >> visible=true'); await page.waitForSelector('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForTimeout(400);
-      await page.click('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForSelector(".rtrend");
-      const r = await page.evaluate(k => { const b = document.querySelector('.rtrend [data-act="recm"][aria-pressed="true"]'), c = document.querySelector(".rtrend").getBoundingClientRect();
+      await page.click('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForSelector('.pa-card[data-act="pachart"][data-k="' + k + '"]');   /* Progress A (Dec 22): the chart is its own card */
+      const r = await page.evaluate(k => { const b = document.querySelector('.pa-card[data-act="pachart"][data-k="' + k + '"]'), c = b.getBoundingClientRect();
         return {k: b && b.dataset.k, top: Math.round(c.top), vh: innerHeight}; }, k);
       if (r.k !== k || r.top < 0 || r.top > r.vh * 0.5) throw new Error("tapping " + name + " should open its chart in view: " + JSON.stringify(r));
     }
@@ -693,8 +695,8 @@ await check("Plan tab", async () => {
   await tab("plan"); await noOverflow(); const n = await page.locator(".day").count(); if (n !== 7) throw new Error(n + " day cards");
   await page.click('[data-act="wk"][data-dir="1"]'); await page.waitForTimeout(200); const tips = await page.locator(".fueltip").count(); await shot("04-plan"); return n + " days · " + tips + " fuel tips next week";
 });
-await check("Recovery tab", async () => { await tab("recovery"); await noOverflow(); await page.waitForSelector(".rscale"); await shot("05-recovery"); return (await page.innerText(".verdict b")); });
-await check("Progress tab", async () => { await tab("training"); await noOverflow(); await page.waitForSelector(".prog-top"); if ((await page.locator(".pc").count()) < 6) throw new Error("progress cards missing"); await page.click('[data-act="pwk"][data-i="10"]'); await page.waitForTimeout(150); await shot("06-progress"); const cards = [];
+await check("Recovery tab", async () => { await tab("recovery"); await noOverflow(); await page.waitForSelector(".pa-rec"); await shot("05-recovery"); if (!(await page.$(".pa-rec .pa-ring"))) throw new Error("no readiness ring"); return (await page.innerText(".pa-rec")).replace(/\s+/g, " ").slice(0, 60); });
+await check("Progress tab", async () => { await tab("training"); await noOverflow(); await page.waitForSelector(".pa-fit, .pa-empty"); if (await page.$(".pa-fit") && (await page.locator(".view .pa-card").count()) < 6) throw new Error("progress cards missing"); await shot("06-progress"); const cards = [];
   for (const k of ["races", "paces", "miles", "body", "setup"]){ await open("t-" + k); await noOverflow(); cards.push(...await page.locator(".card-h .lbl").allInnerTexts()); await back(); } for (const need of ["Race predictions", "Your training paces", "Weekly miles", "Calories · last 7 days", "Calorie check · 14 days"]) if (!cards.some(c => c.toLowerCase() === need.toLowerCase())) throw new Error("missing " + need); return cards.length + " cards"; });
 await check("Activities tab (feed + detail)", async () => {
   await tab("activities"); await noOverflow(); await page.waitForSelector(".actc", {timeout: 5000}); const n = await page.locator(".actc").count(); await shot("06b-activities");
@@ -717,12 +719,12 @@ await check("Export workouts as CSV (Activities): the file has a header and this
   return dl.suggestedFilename() + " · " + j.activities.length + " workout" + (j.activities.length === 1 ? "" : "s") + ", " + (lines.length - 1) + " rows";
 }, {needs: "Log a workout (with rep pace)"});
 await check("Back lands where you were (Progress card -> back, Activities detail -> back)", async () => {
-  await tab("training"); await page.waitForSelector('.pc[data-scr="p-fit"]');
-  await page.evaluate(() => { const c = document.querySelector('.pc[data-scr="p-fit"]'); window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 200)); });
+  await tab("training"); await page.waitForSelector('.pa-card[data-scr="p-fit"]');
+  await page.evaluate(() => { const c = document.querySelector('.pa-card[data-scr="p-fit"]'); window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 200)); });
   await page.waitForTimeout(150); const y0 = await page.evaluate(() => Math.round(window.scrollY));
   if (y0 < 50) throw new Error("the test page is too short to scroll (" + y0 + ")");
-  await page.click('.pc[data-scr="p-fit"]'); await page.waitForSelector(".scrbar"); await page.waitForTimeout(250);
-  await page.click('[data-act="back"]'); await page.waitForSelector('.pc[data-scr="p-fit"]'); await page.waitForTimeout(350);
+  await page.click('.pa-card[data-scr="p-fit"]'); await page.waitForSelector(".scrbar"); await page.waitForTimeout(250);
+  await page.click('[data-act="back"]'); await page.waitForSelector('.pa-card[data-scr="p-fit"]'); await page.waitForTimeout(350);
   const y1 = await page.evaluate(() => Math.round(window.scrollY));
   if (Math.abs(y1 - y0) > 4) throw new Error("back from Your fitness went to " + y1 + ", was " + y0);
   return "Progress: back to " + y1 + "px (was " + y0 + ")";
