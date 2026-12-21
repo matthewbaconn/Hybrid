@@ -27,7 +27,7 @@ for (const id of ["s1", "s3"]){
   await p.click('.a6[data-id="' + id + '"]'); await p.waitForSelector(".adet-h");
   const chips = await p.$$eval(".adet-chips span", x => x.map(e => e.textContent));
   hr = hr || chips.some(c => /\d+ bpm/.test(c)) || await p.$$eval(".astats", x => /Avg HR/.test(x.map(e => e.textContent).join(" ")));
-  pl = pl || chips.find(c => /on target|faster than easy|slower than target|faster than target|done|of \d|Extra|Counted/.test(c)) || "";
+  pl = pl || chips.find(c => /on target|faster than easy|slower than target|faster than target|done|of \d|Extra|Counted/.test(c)) || await p.$eval(".pmx .pmx-c, .apl-plan", e => e.textContent.trim()).catch(() => "") || (await p.$$eval(".asum p", x => x.map(e => e.textContent))).find(l => /Checked off|Counted as|Bonus on a rest day|Extra on top of the plan/.test(l)) || "";   // Activities A: the Plan match card, the "Counts for" line, or the plain "What it did" line holds it
   await p.click('[data-act="actback"]'); await p.waitForSelector(".afilt");
 }
 t(hr, "a run's own screen shows heart rate");
