@@ -115,7 +115,7 @@ export function medals(acts, lifts, metric){
 const first = (n, max = 14) => { const w = String(n || "").trim().split(/\s+/)[0] || "Someone"; return w.length > max ? w.slice(0, max - 1) + "…" : w; };
 export const SOCIAL = {request: "n_freq", accepted: "n_fyes", kudos: "n_kudos", club: "n_club", ...MORE_SOCIAL};
 export function socialPush(kind, x){
-  const url = "./#activities", who = first(x.names[0]);
+  const url = "./#go=friends", who = first(x.names[0]);
   if (kind === "request") return {title: who + " wants to be friends", body: "Accept or decline.", url, tag: "fr-" + x.ref};
   if (kind === "accepted") return {title: first(x.names[0], 12) + " accepted your request", body: "You can see each other's shared workouts now.", url, tag: "fy-" + x.ref};
   if (kind === "club") return {title: who + " joined your club", body: x.club + " has " + x.members + " members.", url, tag: "cl-" + x.ref};
@@ -194,6 +194,18 @@ export function community(D){
     return medals(acts, lifts, st.units_pref === "metric").map(m => own ? m : {key: m.key, n: m.n, u: m.u, t: m.t, date: m.date, src: m.src});
   };
   const ping = (env, to, kind, from, ref = "") => env.DB.prepare("INSERT OR IGNORE INTO community_pings (user_id, kind, from_id, ref, created) VALUES (?, ?, ?, ?, ?)").bind(to, kind, from, ref, now()).run();
+  /* one row of the queue into words, or null when it's no longer true (the pushes and the bell both read these) */
+  const nameFor = async (env, id, x) => { const q = await env.DB.prepare("SELECT p.name FROM community_profiles p WHERE p.user_id = ?2 AND p.status = 'on' AND " + NOT_BLOCKED("?1", "?2")).bind(id, x).first(); return q ? clean(q.name, "Someone") : null; };
+  const kudosOn = (env, r) => env.DB.prepare("SELECT 1 FROM community_kudos WHERE share_id = ? AND user_id = ?").bind(r.ref, r.from_id).first();
+  async function clubNews(env, id, r){
+    const c = await env.DB.prepare("SELECT c.id, c.name, m.nickname, (SELECT COUNT(*) FROM crew_members WHERE crew_id = c.id) AS n FROM crews c JOIN crew_members m ON m.crew_id = c.id AND m.user_id = ?3 WHERE c.id = ?2 AND c.owner_id = ?1 AND " + NOT_BLOCKED("?1", "?3")).bind(id, r.ref, r.from_id).first();
+    return c ? {...socialPush("club", {names: [clean(c.nickname, "Someone")], club: clean(c.name, "Your club"), members: c.n, ref: c.id}), who: clean(c.nickname, "Someone")} : null;
+  }
+  async function kudosNews(env, id, st, sid, names){
+    const a = await env.DB.prepare("SELECT COALESCE(a.type_set, a.type) AS type, a.mi" + FROM + " WHERE s.id = ? AND s.user_id = ? AND s.hidden = 0").bind(sid, id).first(); if (!a) return null;
+    const km = st.units_pref === "metric", d = Math.round((a.mi || 0) * (km ? 1.60934 : 1) * 10) / 10, w = {run: "run", bike: "ride", swim: "swim", lift: "strength workout"}[a.type] || "workout";
+    return socialPush("kudos", {names, what: (d > 0 && a.type !== "lift" ? d + (km ? " km " : " mi ") : "") + w, ref: sid.slice(0, 8)});
+  }
   /* Sends what's waiting for one member. Everything is looked at again first: a request taken back, a kudos undone, a workout no
      longer shared, a block or a switched-off kind sends nothing. Quiet hours keep it all for the morning. */
   async function flush(env, id, kudosToo){
@@ -202,27 +214,61 @@ export function community(D){
     // the claim: one statement, so two runs at once can't both send the same thing
     const rows = await all(env.DB.prepare("UPDATE community_pings SET sent = ?1 WHERE user_id = ?2 AND sent IS NULL AND (kind != 'kudos' OR (?3 = 1 AND EXISTS (SELECT 1 FROM community_pings k WHERE k.user_id = ?2 AND k.kind = 'kudos' AND k.sent IS NULL AND k.created <= ?4))) RETURNING kind, from_id, ref").bind(now(), id, kudosOk ? 1 : 0, old));
     if (!rows.length) return 0;
-    const p = await mine(env, id), msgs = [], kud = {}, nameOf = async (x) => { const q = await env.DB.prepare("SELECT p.name FROM community_profiles p WHERE p.user_id = ?2 AND p.status = 'on' AND " + NOT_BLOCKED("?1", "?2")).bind(id, x).first(); return q ? clean(q.name, "Someone") : null; };
+    const p = await mine(env, id), msgs = [], kud = {};
     for (const r of rows){
       if (st[SOCIAL[r.kind]] === false) continue;
       if (r.kind === "meet" || r.kind === "skip"){ msgs.push(await X.meetMessage(env, id, r)); continue; }
       if (r.kind === "club"){
-        const c = await env.DB.prepare("SELECT c.id, c.name, m.nickname, (SELECT COUNT(*) FROM crew_members WHERE crew_id = c.id) AS n FROM crews c JOIN crew_members m ON m.crew_id = c.id AND m.user_id = ?3 WHERE c.id = ?2 AND c.owner_id = ?1 AND " + NOT_BLOCKED("?1", "?3")).bind(id, r.ref, r.from_id).first();
-        if (c) msgs.push(socialPush("club", {names: [clean(c.nickname, "Someone")], club: clean(c.name, "Your club"), members: c.n, ref: c.id})); continue; }
+        const m = await clubNews(env, id, r); if (m){ const {who, ...x} = m; msgs.push(x); } continue; }
       if (!p || p.status !== "on") continue;
-      const name = await nameOf(r.from_id); if (!name) continue;
-      if (r.kind === "kudos"){ if (await env.DB.prepare("SELECT 1 FROM community_kudos WHERE share_id = ? AND user_id = ?").bind(r.ref, r.from_id).first()) (kud[r.ref] = kud[r.ref] || []).push(name); continue; }
+      const name = await nameFor(env, id, r.from_id); if (!name) continue;
+      if (r.kind === "kudos"){ if (await kudosOn(env, r)) (kud[r.ref] = kud[r.ref] || []).push(name); continue; }
       if (r.kind in MORE_SOCIAL){ msgs.push(await X.message(env, id, r, name)); continue; }
       const want = r.kind === "request" ? "asked" : "friends";
       if (await rel(env, id, r.from_id) === want) msgs.push(socialPush(r.kind, {names: [name], ref: (await refOf("ping", r.from_id)).slice(0, 8)}));
     }
     // kudos: one push for the workout with the most; kudos on others from the same stretch wait in the app, not on the lock screen
     const top = Object.entries(kud).sort((a, b) => b[1].length - a[1].length)[0];
-    if (top){ const a = await env.DB.prepare("SELECT COALESCE(a.type_set, a.type) AS type, a.mi" + FROM + " WHERE s.id = ? AND s.user_id = ? AND s.hidden = 0").bind(top[0], id).first();
-      if (a){ const km = st.units_pref === "metric", d = Math.round((a.mi || 0) * (km ? 1.60934 : 1) * 10) / 10, w = {run: "run", bike: "ride", swim: "swim", lift: "strength workout"}[a.type] || "workout";
-        msgs.push(socialPush("kudos", {names: top[1], what: (d > 0 && a.type !== "lift" ? d + (km ? " km " : " mi ") : "") + w, ref: top[0].slice(0, 8)})); } }
+    if (top) msgs.push(await kudosNews(env, id, st, top[0], top[1]));
     let n = 0; for (const m of msgs.filter(Boolean).slice(0, 4)) if (await pushTo(env, id, m).catch(() => 0) > 0) n++;
     return n;
+  }
+  /* the Notifications bell (Dec 21): the same news as the pushes, read back from the same queue and checked again the same way, so
+     something taken back, a block or a workout no longer shared is gone from here too. Nothing extra is stored but when it was last opened.
+     A switched-off push still shows here: the switch is about the lock screen. No user id leaves the server. */
+  const KIND = {request: "friend_request", accepted: "friend_accepted", joined: "friend_accepted", train: "invite", trainyes: "invite", trainno: "invite", cheer: "likes", club: "club", meet: "club", skip: "club"};
+  const initials = t => String(t || "").trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+  async function inbox(env, id){
+    const p = await mine(env, id); if (!p || p.status !== "on") return {unseen: 0, items: []};
+    const st = await settingsOf(env, id), rows = await all(env.DB.prepare("SELECT rowid AS n, kind, from_id, ref, created FROM community_pings WHERE user_id = ? AND created > ? ORDER BY created DESC LIMIT 80").bind(id, new Date(Date.now() - 30 * 864e5).toISOString()));
+    const items = [], kud = {}, add = (r, m, who, photo, more) => { if (m) items.push({id: "n" + r.n, kind: KIND[r.kind] || "likes", title: m.title, line: m.body, at: r.created, seen: !!p.inbox_at && r.created <= p.inbox_at, photo: photo || null, initials: initials(who), open: "#go=friends", ...more}); };
+    for (const r of rows){
+      if (r.kind === "meet" || r.kind === "skip"){ const c = await env.DB.prepare("SELECT name FROM crews WHERE id = ?").bind(String(r.ref).split("|")[0]).first("name"); add(r, await X.meetMessage(env, id, r), clean(c, "Club")); continue; }
+      if (r.kind === "club"){ const m = await clubNews(env, id, r); add(r, m, m && m.who); continue; }
+      const name = await nameFor(env, id, r.from_id); if (!name) continue;
+      if (r.kind === "kudos"){ if (await kudosOn(env, r)) (kud[r.ref] = kud[r.ref] || {names: [], r}).names.push(name); continue; }
+      const photo = await photoOf(env, id, r.from_id);
+      if (r.kind in MORE_SOCIAL) add(r, await X.message(env, id, r, name), name, photo, r.kind === "train" ? {answers: [{label: "I'm in", yes: true}, {label: "Can't make it", yes: false}]} : null);
+      else if (await rel(env, id, r.from_id) === (r.kind === "request" ? "asked" : "friends")) add(r, socialPush(r.kind, {names: [name], ref: "x"}), name, photo, r.kind === "request" ? {answers: [{label: "Accept", yes: true}, {label: "Decline", yes: false}]} : null);
+    }
+    for (const sid in kud){ const {names, r} = kud[sid], m = await kudosNews(env, id, st, sid, names); add({...r, kind: "kudos"}, m, names[0], names.length === 1 ? await photoOf(env, id, r.from_id) : null); }
+    items.sort((a, b) => a.at < b.at ? 1 : -1);
+    return {unseen: items.filter(x => !x.seen).length, items: items.slice(0, 50)};
+  }
+  /* the bell's own three calls. Answering goes through the same code as the buttons in Friends */
+  async function bell(req, env, M, path, user, ctx){
+    if (env.COMMUNITY_OFF === "1") throw bad(404, "Not found.");
+    const me = user.id;
+    if (M === "GET" && path === "/api/notifications") return inbox(env, me);
+    if (M === "POST" && path === "/api/notifications/seen"){ await env.DB.prepare("UPDATE community_profiles SET inbox_at = ? WHERE user_id = ?").bind(now(), me).run(); return {ok: true, unseen: 0}; }
+    if (M === "POST" && path === "/api/notifications/answer"){
+      const b = (await body(req)) || {}, r = /^n\d{1,12}$/.test(String(b.id)) ? await env.DB.prepare("SELECT kind, from_id, ref FROM community_pings WHERE rowid = ? AND user_id = ? AND kind IN ('request', 'train')").bind(Number(String(b.id).slice(1)), me).first() : null;
+      if (!r || typeof b.yes !== "boolean") throw bad(404, "That's not waiting anymore.");
+      if (r.kind === "train") await act(env, M, "/train-answer", {id: r.ref, yes: b.yes, kind: b.kind, mi: b.mi}, me, ctx);
+      else { const t = await env.DB.prepare("SELECT handle FROM community_profiles WHERE user_id = ?").bind(r.from_id).first("handle"); if (!t || (await rel(env, me, r.from_id)) !== "asked") throw bad(404, "That request was taken back."); await act(env, M, "/friend", {handle: t, do: b.yes ? "accept" : "decline"}, me, ctx); }
+      return inbox(env, me);
+    }
+    throw bad(404, "Not found.");
   }
   const X = more({bad, all, clean, okName, badText: t => badWords(t, nickKey), mine, rel, byHandle, isClub, PHOTO, FRIENDS, NOT_BLOCKED, ping, flush, later: (c, p) => later(c, p), limit, limitBurst, rand, now, cleanText, settingsOf, localNow, friendCount, MAX_FRIENDS});
   const later = (ctx, p) => { const q = p.catch(e => console.log("community ping", e && e.message)); return ctx ? ctx.waitUntil(q) : q; };
@@ -241,7 +287,9 @@ export function community(D){
     const me = user.id, at = path.replace("/api/community", "") || "/";
     if (M === "GET" && at === "/") return self(env, me);
     if (M === "GET" && at === "/medals") return {medals: await medalsOf(env, me, true)};   // your own, with or without a profile
-    const b = M === "POST" ? (await body(req)) || {} : {};
+    return act(env, M, at, M === "POST" ? (await body(req)) || {} : {}, me, ctx);
+  }
+  async function act(env, M, at, b, me, ctx){
     if (M === "POST" && at === "/profile"){
       await limit(env, "comm-p:" + me);
       const old = await mine(env, me); if (old && old.status === "suspended") throw bad(403, "Your community profile was taken down. Email hello@milesetapp.com if that's a mistake.");
@@ -410,7 +458,7 @@ export function community(D){
   /* every 15 minutes: kudos that waited long enough, and whatever quiet hours held back */
   const sendDue = async env => { if (env.COMMUNITY_OFF === "1") return; await X.remind(env).catch(e => console.log("club reminder", e && e.message)); for (const r of await all(env.DB.prepare("SELECT DISTINCT user_id FROM community_pings WHERE sent IS NULL ORDER BY created LIMIT 60"))) await flush(env, r.user_id, true).catch(e => console.log("community ping", e && e.message)); };
   const leftClub = (env, crew, id) => env.DB.prepare("DELETE FROM community_share_clubs WHERE crew_id = ? AND share_id IN (SELECT id FROM community_shares WHERE user_id = ?)").bind(crew, id);
-  return {route, admin, leftClub, joined, sendDue,
+  return {route, bell, admin, leftClub, joined, sendDue,
     peek: async (env, code) => { if (env.COMMUNITY_OFF === "1") throw bad(404, "Not found."); return X.peek(env, code); },
     nameOk: t => !badWords(t, nickKey) && !reservedName(t, nickKey),
     /* everything about a member, for account deletion (no foreign key is relied on) */

@@ -212,6 +212,22 @@ try {
   const lk2 = await C("ann", "/link", {}); ok(lk2.code !== lk.code, "and a new one is made"); sql("UPDATE community_links SET uses = 0"); ok((await C("cat", "/use-link", {code: lk2.code})).s === 404, "a used-up link too");
   await C("dan", "/friend", {handle: "ann_runs", do: "remove"});
 
+  // the Notifications bell: the same news as the pushes, checked again, with the answers
+  { const N = (w, sub = "", b) => call(w, b ? "POST" : "GET", "/api/notifications" + sub, b);
+    await C("ann", "/kudos", {sid: g.sid}); await C("eve", "/kudos", {sid: g.sid}); await C("dan", "/friend", {handle: "ann_runs", do: "add"}); await sleep(900);
+    ok((await call("ann", "GET", "/api/me")).features.friends === true, "features.friends is on");
+    const n1 = await N("ann"), rq = n1.items.find(x => x.kind === "friend_request"), lk1 = n1.items.find(x => x.kind === "likes" && /kudos/.test(x.title));
+    ok(rq && /Dan/.test(rq.title) && rq.initials === "D" && rq.open === "#go=friends" && rq.answers.length === 2 && rq.seen === false && n1.unseen > 0, "the bell shows Dan's request with Accept and Decline: " + JSON.stringify(rq));
+    ok(!!lk1 && !lk1.answers && /6\.2 mi run/.test(lk1.title), "and the kudos on one line: " + JSON.stringify(lk1));
+    ok(n1.items.every(x => JSON.stringify(Object.keys(x).filter(k => k !== "answers").sort()) === '["at","id","initials","kind","line","open","photo","seen","title"]') && !Object.values(id).some(v => JSON.stringify(n1.items).includes(v)), "nothing else in it, and no account ids");
+    ok((await N("eve", "/answer", {id: rq.id, yes: true})).s === 404 && (await N("ann", "/answer", {id: rq.id})).s === 404 && (await N("ann", "/answer", {id: lk1.id, yes: true})).s === 404, "only the person asked can answer, only yes or no, only what can be answered");
+    await N("ann", "/seen", {}); const n2 = await N("ann"); ok(n2.unseen === 0 && n2.items.length === n1.items.length && n2.items.every(x => x.seen), "opening it marks everything seen");
+    const n3 = await N("ann", "/answer", {id: rq.id, yes: true}); ok(!n3.items.some(x => x.id === rq.id) && (await C("ann", "/friends")).friends.some(f => f.handle === (rq.h || "dan_runs") || f.name === "Dan"), "Accept in the bell makes them friends");
+    ok((await N("ann", "/answer", {id: rq.id, yes: true})).s === 404, "and it can't be answered twice");
+    const dn1 = await N("dan"); ok(dn1.items.some(x => x.kind === "friend_accepted" && /Ann/.test(x.title)), "Dan's bell says Ann accepted");
+    await C("ann", "/block", {handle: "eve_rides"}); ok(!(await N("ann")).items.some(x => /Eve/.test(x.title + x.line)), "after a block, nothing from them is left in the bell"); const bl = (await C("ann", "/blocked")).blocked.find(x => x.name === "Eve"); await C("ann", "/unblock", {id: bl.id}); await C("eve", "/friend", {handle: "ann_runs", do: "add"}); await C("ann", "/friend", {handle: "eve_rides", do: "accept"});
+    await C("dan", "/friend", {handle: "ann_runs", do: "remove"}); const np = await N("own"); ok(np.unseen === 0 && !np.items.length && (await call(null, "GET", "/api/notifications")).s === 401, "no profile: an empty bell; signed out: nothing"); }
+
   // train together
   const soon = day(-3), t0 = pushes.length;
   ok((await C("cat", "/train", {handle: "ann_runs", date: soon, kind: "long"})).s === 400, "only friends can be invited");
@@ -303,8 +319,9 @@ try {
   await C("cat", "/delete", {}); ok((await C("cat", "/profile", {name: "Cat", handle: "cat_again"})).s === 403 && (await C("ann", "/find", {handle: "cat_rows"})).s === 404, "a suspended member can't come back by deleting the profile");
 
   /* the big one: nothing of ann's ever left */
-  const leak = [["real name", "Realnameann"], ["email", email("ann")], ["member id", id.ann], ["a workout's own id", "actann"], ["notes, laps, venue or the watch's own name for it", "SECRET"], ["calories", "4321"], ["average heart rate", "147"], ["max heart rate", "199"], ["time of day", "05:43"], ["location in a photo", Buffer.from("GPS-38").toString("base64").slice(0, 7)]];
-  for (const [what, s] of leak){ const hit = seen.find(([, , t]) => t.includes(s)); ok(!hit, "in all " + seen.length + " answers others got, never ann's " + what + (hit ? " (" + hit[0] + " " + hit[1] + ")" : "")); }
+  const leak = [["real name", "Realnameann"], ["email", email("ann")], ["member id", "MEMBERID"], ["a workout's own id", "actann"], ["notes, laps, venue or the watch's own name for it", "SECRET"], ["calories", "4321"], ["average heart rate", "147"], ["max heart rate", "199"], ["time of day", "05:43"], ["location in a photo", Buffer.from("GPS-38").toString("base64").slice(0, 7)]];
+  const bare = t => String(t).replace(new RegExp(id.ann, "g"), "MEMBERID").replace(/"[0-9a-f]{8,64}"/g, '""').replace(/"\d{4}-\d\d-\d\dT[\d:.]+Z"/g, '""');   // random ids and our own time stamps can hold any digits
+  for (const [what, s] of leak){ const hit = seen.find(([, , t]) => bare(t).includes(s)); ok(!hit, "in all " + seen.length + " answers others got, never ann's " + what + (hit ? " (" + hit[0] + " " + hit[1] + ")" : "")); }
 
   // deleting the account clears everything
   const before = sql("SELECT (SELECT COUNT(*) FROM community_shares WHERE user_id = '" + id.ann + "') AS s, (SELECT COUNT(*) FROM community_pings WHERE user_id = '" + id.ann + "' OR from_id = '" + id.ann + "') AS p")[0];

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS community_profiles (
   status TEXT NOT NULL DEFAULT 'on',   -- on | off (the member turned it off) | suspended (the owner did)
   medals INTEGER NOT NULL DEFAULT 0,   -- 1 = friends may see the medals (off until the member turns it on)
   race INTEGER NOT NULL DEFAULT 0,     -- 1 = friends in the same race may see it (off until the member turns it on)
+  inbox_at TEXT,                       -- when the Notifications bell was last opened
   salt TEXT NOT NULL,                  -- moves the hidden circle off the true start of a route
   created TEXT NOT NULL
 );

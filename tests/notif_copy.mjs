@@ -21,8 +21,9 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
 const TABS = ["today", "plan", "activities", "recovery", "training", "more", "food"];
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const ASK = JSON.parse(html.match(/const ASK_SCREENS = (\[[^\]]+\])/)[1]);
+const GO_EXTRA = [...html.matchAll(/g\[1\] === "([a-z-]+)"/g)].map(m => m[1]);   // screens a link may open that the coach may not (Friends)
 const linkOk = u => { const h = String(u || "").replace(/^\.\/(\?[^#]*)?/, ""); const m = /^#(go=([a-z-]+)|recap=[A-Za-z0-9%_-]+|checkin|([a-z]+))$/.exec(h);
-  return !!m && (m[2] ? ASK.includes(m[2]) : m[3] ? TABS.includes(m[3]) : true); };
+  return !!m && (m[2] ? ASK.includes(m[2]) || GO_EXTRA.includes(m[2]) : m[3] ? TABS.includes(m[3]) : true); };
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 function look(name, m){
   if (!m){ ok(false, name + ": nothing built"); return; }

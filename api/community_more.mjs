@@ -32,7 +32,7 @@ export function nextMeet(c, L){
 }
 /* two short lines each, WHOOP style */
 export function morePush(kind, x){
-  const url = "./#activities", first = (n, max) => { const w = String(n || "").trim().split(/\s+/)[0] || "Someone"; return w.length > max ? w.slice(0, max - 1) + "…" : w; };
+  const url = "./#go=friends", first = (n, max) => { const w = String(n || "").trim().split(/\s+/)[0] || "Someone"; return w.length > max ? w.slice(0, max - 1) + "…" : w; };
   const when = x.date ? DAYS[dow(x.date)] + (x.time ? " at " + clock(x.time) : "") : "", what = (TRAIN[x.kind] || "Workout").toLowerCase();
   if (kind === "train") return {title: first(x.name, 13) + " invited you " + (VERB[x.kind] || "to run"), body: when + ", " + what + ".", url, tag: "tr-" + x.ref};
   if (kind === "trainyes") return {title: first(x.name, 14) + " is in", body: (TRAIN[x.kind] || "Workout") + ", " + when + ".", url, tag: "tr-" + x.ref};
