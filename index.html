@@ -11769,11 +11769,11 @@ async function iosNotifApply(changedKey){
   const list = [];
   if (train){
     const [h, m] = String(iosNotif.workoutTime || "07:00").split(":").map(x => parseInt(x, 10) || 0);
-    list.push({id: 101, title: "Time to train", body: "Open Mileset to see today's workout and recovery.", schedule: {on: {hour: h, minute: m}, repeats: true, allowWhileIdle: true}});
+    list.push({id: 101, title: "Time to train", body: "Today's workout and readiness are ready.", extra: {url: "./#today"}, schedule: {on: {hour: h, minute: m}, repeats: true, allowWhileIdle: true}});
   }
   if (iosNotif.mealOn){
     const [h, m] = String(iosNotif.mealTime || "12:30").split(":").map(x => parseInt(x, 10) || 0);
-    list.push({id: 102, title: "Log your meals", body: "Snap a meal photo or log macros to stay on target today.", schedule: {on: {hour: h, minute: m}, repeats: true, allowWhileIdle: true}});
+    list.push({id: 102, title: "Log your meals", body: "Snap a photo of your plate to stay on target.", extra: {url: "./#food"}, schedule: {on: {hour: h, minute: m}, repeats: true, allowWhileIdle: true}});
   }
   if (list.length) await LN.schedule({notifications: list}).catch(() => {});
 }
@@ -12877,7 +12877,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "323";
+const APP_VERSION = "324";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13299,6 +13299,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-22.4";
 const NEWS = [
+  ["bell", "Cleaner notifications", "Notifications are now two short lines, and tapping one opens what it's about: a workout opens its recap.", null, null, "2026-12-22.4"],
   ["swap", "Your week adjusts when you miss a day", "If a workout from yesterday or the day before wasn't checked off, Plan moves it to your next open day and tells you. Tap Undo to put it back, or I did it if you trained and forgot to check it off.", "plan", null, "2026-12-22.3"],
   ["moon", "Sleep stages", "Recovery now shows last night's deep, REM and light sleep when your Garmin, Oura or WHOOP sends them.", "recovery", null, "2026-12-22.4"],
   ["check", "Run complete screen", "After a workout syncs, a full screen shows your main number, stats, route, splits and any new record. Rename it, pick shoes, rate the effort and tap Save.", "activities", null, "2026-12-22.3"],
@@ -13451,6 +13452,14 @@ function pushAnyOn(){ return !!pushState.on || iosPushOn(); }
 function iosPushCan(){ return isNativeIOS && !!capPlugin("PushNotifications") && !!(pushInfo && pushInfo.ios_ready); }
 function nudgeText(){ return 'Your plan in the morning, a lunch photo nudge if nothing\'s logged, an evening reminder only if the workout isn\'t done, and a short summary after each workout. Never overnight.'; }   // Dec 21: no "at most" count, the summary after each workout can make it more
 let apnsBound = false, apnsWait = null;
+/* Dec 21: the iPhone's own reminders (Time to train, Log your meals) open the screen they name, like the server's pushes */
+let lnBound = false;
+function iosLocalListen(){
+  const LN = capPlugin("LocalNotifications"); if (!LN || lnBound || typeof LN.addListener !== "function") return; lnBound = true;
+  try { LN.addListener("localNotificationActionPerformed", e => { const u = String((e && e.notification && e.notification.extra && e.notification.extra.url) || ""), h = u.slice(u.indexOf("#"));
+    if (u.indexOf("#") < 0 || !/^#[a-z0-9=_-]{1,40}$/i.test(h)) return;
+    if (location.hash !== h) location.hash = h; else hashRoute(true); }); } catch(e){}
+}
 function iosPushListen(){
   const PN = capPlugin("PushNotifications"); if (!PN || apnsBound) return PN; apnsBound = true;
   const fin = v => { const f = apnsWait; apnsWait = null; if (f) f(v); };
@@ -16068,7 +16077,7 @@ function hideSplash(){
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local"){ setTimeout(plRestore, 1200); setTimeout(whatsNew, 1600); }
 if (pendingMove) setTimeout(moveFlow, 300);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } if (isNativeIOS) iosLocalListen(); })
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });

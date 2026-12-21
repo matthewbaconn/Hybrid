@@ -10,7 +10,7 @@ import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
-import { weeklySummary } from "./weekly_push.mjs";
+import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { parseNews, pickFeatures } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
@@ -27,7 +27,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, FOOD_AT } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
 const HP = globalThis.HP;
@@ -492,7 +492,7 @@ async function stravaWaitNudges(env){
     const claim = await env.DB.prepare("UPDATE strava_waitlist SET notified = ? WHERE user_id = ? AND (notified IS NULL OR notified < ?)").bind(now(), user_id, new Date(Date.now() - 48 * 3600e3).toISOString()).run();
     if (!claim.meta.changes) continue;
     tried++;
-    if ((await pushTo(env, user_id, {title: "A Strava spot just opened for you", body: "Tap to connect Strava. It takes one tap.", tag: "strava-spot", url: "./?strava=spot#today"})) > 0) sent++;
+    if ((await pushTo(env, user_id, {title: "Your Strava spot is open", body: "Connect now and your workouts come straight in.", tag: "strava-spot", url: "./?strava=spot#go=set-watch"})) > 0) sent++;
   }
   if (tried) await logEvent(env, "strava_wait", sent > 0, free + " open, " + tried + " sent");
 }
@@ -683,7 +683,7 @@ async function stravaToken(env, link){
 }
 async function stravaNeedsReconnect(env, userId){
   const u = await env.DB.prepare("UPDATE strava_links SET status = 'reconnect' WHERE user_id = ? AND status IS NOT 'reconnect'").bind(userId).run();
-  if (u.meta.changes) await pushTo(env, userId, {title: "Strava needs you to sign in again", body: "Your workouts stopped coming in from Strava. Tap to reconnect, it takes one tap.", tag: "strava-reconnect", url: "./#set-watch"}).catch(() => 0);
+  if (u.meta.changes) await pushTo(env, userId, {title: "Reconnect Strava", body: "Your workouts stopped coming in. It takes one tap.", tag: "strava-reconnect", url: "./#go=set-watch"}).catch(() => 0);
 }
 // Webhook helpers (Nov 16): act on a Strava notice only after Strava confirms it with this member's own token.
 async function stravaGet(env, userId, path){
@@ -1808,6 +1808,9 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 const noStrava = (U, today) => { const acts = U.acts.filter(a => !NO_AI.has(a.source));
   return {...U, acts, dev: Object.fromEntries(Object.entries(U.devAi || U.dev || {}).filter(([, x]) => !(x && (NO_AI.has(x.source) || NO_AI.has(x.sleep_src))))),
     plan: U.plan && U.plan.P0 ? HP.applyAuto({...U.plan}, acts, today) : U.plan}; };
+/* Dec 21: the AI is given {check: {verdict: "ok"}} and sometimes wrote "check: ok" into the numbers line members read. Only
+   real numbers stay: a part naming a check, verdict or explanation is dropped. */
+const cleanNumbers = x => String(x || "").split(/\s*·\s*/).filter(p => p && !/^(check|verdict|explanation|status)\b|:\s*(ok|easy|hard|unknown)$/i.test(p.trim())).join(" · ");
 async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the member's AI coach is off, so the fixed-rule review only
   const strava = NO_AI.has(act.source), A = noStrava(U, today), P = A.plan;   // "strava": any source the AI may not read; paces from the AI-readable runs only
   const fbkAll = HP.feedback(P, U.acts, HP.addDays(act.date, 1));
@@ -1836,7 +1839,7 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
     const out = await askCoach(env, prompt + " " + HU.aiLine(u), data, {feature: "review", user: userId});
     // HU.text: a safety net for a mile the model left in (a no-op for imperial members)
     review = out && out.headline
-      ? {headline: tx(String(out.headline).slice(0, 60)), numbers: strava ? ruleBased.numbers : clip(tx(String(out.numbers || "")), 140), meaning: clip(tx(String(out.meaning || "")), 240), next: clip(tx(String(out.next || "")), 240), verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name, ...(strava ? {feel: feel.feel} : {})}
+      ? {headline: tx(String(out.headline).slice(0, 60)), numbers: strava ? ruleBased.numbers : clip(tx(cleanNumbers(out.numbers)), 140), meaning: clip(tx(String(out.meaning || "")), 240), next: clip(tx(String(out.next || "")), 240), verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name, ...(strava ? {feel: feel.feel} : {})}
       : {...ruleBased, ...(strava ? {feel: feel.feel} : {})};
   }
   await env.DB.prepare("INSERT INTO reviews (activity_id, user_id, date, data, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT (activity_id) DO UPDATE SET data = excluded.data")
@@ -1880,7 +1883,10 @@ async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: 
     let rv;
     try { rv = await runReview(env, userId, U, a0, L.date, undefined, !ai); }
     catch(e){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind IN (?, ?)").bind(userId, "v:" + a.id, tell ? runMark(a) : "-").run(); throw e; }   // not reviewed: a later call may try again
-    if (tell) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id, collapse: runCollapse(a)});
+    // Dec 21 (Matthew: "this notification is a little too long ... a little annoying looking"): two short lines, WHOOP style,
+    // built from the plan and the workout itself (the AI's review stays in the app's recap, which the tap opens)
+    if (tell){ const d1 = HP.addDays(L.date, 1), tm = U.plan ? HP.dayOf(U.plan, d1) : null, paused = !tm || HP.preStart(U.plan, d1) || HP.pauseOn(U.plan, d1);
+      await pushTo(env, userId, {...workoutPush({act: a0, sessionTitle: rv.title || null, verdict: rv.verdict, askFeel: rv.askFeel, next: paused ? "" : nextLine(tm.sessions, st.units_pref), units: st.units_pref}), collapse: runCollapse(a)}); }
   }
 }
 async function morningNote(env, userId, today){
@@ -1920,14 +1926,14 @@ async function wakeUp(env, userId, date){
   await logEvent(env, "wake_read", true, String(r.score));
   if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId, st.tz))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
   if (st.n_morning){
-    const fbk = HP.feedback(U.plan, U.acts, L.date);
     const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
     if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
     // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
-    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: HU.text(sessionsText(U, L.date, fbk), st.units_pref), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId});
     // Dec 11: a planned workout missed yesterday gets one line in this push (comeback), never a push of its own
     const cb = comebackLine(U.plan, U.acts, L.date, await doneKeysOf(env, userId, HP.addDays(L.date, -1)), await joinedOf(env, userId));
-    const n = await memberPush(env, userId, "morning", {title: m.title, body: (cb ? cb + " " : "") + m.body, tag: "morning-" + L.date, url: "./#recovery"}, st, L);   // the watch already sent the numbers: no "check in" ask
+    // Dec 21: only the day's first session goes in, so the push stays two lines
+    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: (d0 => d0 && d0.sessions.length ? (x => x[0].toUpperCase() + x.slice(1))(dayPhrase(d0.sessions, st.units_pref)) : "Rest day")(HP.dayOf(U.plan, L.date)), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId, lead: cb});
+    const n = await memberPush(env, userId, "morning", tidy({title: m.title, body: m.body, tag: "morning-" + L.date, url: "./#recovery"}), st, L);   // the watch already sent the numbers: no "check in" ask
     if (n !== -1) await once(env, userId, "morning", L.date);   // no second morning reminder (held by quiet hours: the scheduled one still goes)
   }
 }
@@ -1944,7 +1950,7 @@ async function stressCheck(env, userId, date, today){
   const n = HP.stressNudge(today, usual, level); if (!n) return;
   if (!(await once(env, userId, "stress", L.date))) return;
   await logEvent(env, "stress_nudge", true, n.kind);
-  await memberPush(env, userId, "stress", {title: n.title, body: n.body, tag: "stress-" + L.date, url: "./#recovery"}, st, L);
+  await memberPush(env, userId, "stress", tidy({title: n.title, body: n.body, tag: "stress-" + L.date, url: "./#recovery"}), st, L);
 }
 /* ---------- push notifications ---------- */
 /* Matthew's own alerts (Dec 8: "two signups over night and heard nothing from mileset at all"): each one gets its own tag.
@@ -2195,7 +2201,7 @@ async function syncWatch(env){
   for (const g of quiet){   // once per quiet spell (keyed on the day the data stopped)
     const qd = String(g.last_push).slice(0, 10);
     if (!(await once(env, g.user_id, "gquiet", qd))) continue;
-    const n = await memberPush(env, g.user_id, "gquiet", {title: "Your Garmin data stopped coming in", body: "Open Garmin Connect on your phone so your watch syncs. Still nothing? Tap to reconnect.", tag: "garmin-quiet", url: "./#set-watch"}).catch(() => 0);
+    const n = await memberPush(env, g.user_id, "gquiet", {title: "Garmin stopped syncing", body: "Open Garmin Connect to sync your watch. Still nothing? Reconnect here.", tag: "garmin-quiet", url: "./#go=set-watch"}).catch(() => 0);
     if (n === -1) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = 'gquiet' AND day = ?").bind(g.user_id, qd).run();   // held by the daily budget: tomorrow's check tries again
     else if (n > 0) told++;
   }
@@ -2215,7 +2221,7 @@ async function loggedPushes(env, marked){
     if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(x.act.id).first()) continue;
     if (await runAnnounced(env, x.user_id, {...x.act, start_local: (await startsOf(env, x.user_id, [x.act.id]))[x.act.id]})) continue;   // its post-run push already went (Dec 15)
     seen.add(x.user_id);
-    await memberPush(env, x.user_id, "logged", {...loggedCopy(x.act, x.session, x.date, x.today, x.st.units_pref), url: "./#today"}, x.st).catch(e => console.log("logged push", e && e.message));
+    await memberPush(env, x.user_id, "logged", loggedCopy(x.act, x.session, x.date, x.today, x.st.units_pref), x.st).catch(e => console.log("logged push", e && e.message));
   }
 }
 async function cron(env, ctx){
@@ -2281,7 +2287,7 @@ async function cron(env, ctx){
       if (/@example\.com$/.test(email || "")) continue;   // Dec 14: the nightly robot's test accounts get no reminder pushes (the Strava backup sync above still runs)
       let U0; const U = async () => U0 === undefined ? (U0 = await loadUser(env, id, L.date)) : U0;
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
-        const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date), todayS = HU.text(sessionsText(u, L.date, fbk), st.units_pref);
+        const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ 
           // Dec 6 (Matthew: "I got a notification this morning that my readiness and sleep were in, but nothing is synced"):
           // "are in" only when last night's sleep or HRV is really saved for today, from any tracker. Any data in the last
           // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
@@ -2289,14 +2295,16 @@ async function cron(env, ctx){
           const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);
           // Dec 11: yesterday's planned workout missed: one line folded in here (comeback), never an extra push
           const cb = comebackLine(u.plan, u.acts, L.date, await doneKeysOf(env, id, HP.addDays(L.date, -1)), await joinedOf(env, id)), pre = cb ? cb + " " : "";
-          await memberPush(env, id, "morning", landed ? {title: "Good morning", body: pre + "Today: " + todayS + ". Your readiness and sleep are in.", tag: "morning-" + L.date, url: "./#recovery"}
-            : watch ? {title: "Good morning", body: pre + "Today: " + todayS + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date, url: "./#checkin"}
-            : {title: "Morning check-in · 20 seconds", body: pre + "Today: " + todayS + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date, url: "./#checkin"}, st, L); }
+          // Dec 21: two short lines (WHOOP style, api/member_push.mjs); the check-in ones open the check-in itself
+          const todayL = nextLine(((HP.dayOf(u.plan, L.date) || {}).sessions) || [], st.units_pref, "today");
+          await memberPush(env, id, "morning", tidy(landed ? {title: "Your readiness is in", body: pre + todayL, tag: "morning-" + L.date, url: "./#recovery"}
+            : watch ? {title: "Morning check-in", body: pre + "Sleep hasn't synced yet. " + todayL, tag: "morning-" + L.date, url: "./#checkin"}
+            : {title: "Morning check-in · 20 sec", body: pre + todayL, tag: "morning-" + L.date, url: "./#checkin"}), st, L); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
-        const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm) && !HP.pauseOn(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
+        const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm) && !HP.pauseOn(u.plan, tm)){   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
-          await memberPush(env, id, "bed", {title: "Wind down for tomorrow", body: "Tomorrow: " + HU.text(sessionsText(u, tm, fbk), st.units_pref) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date, url: "./#recovery"}, st, L); }
+          await memberPush(env, id, "bed", tidy({title: "Wind down · aim for 7.5 h", body: (avg ? avg.toFixed(1) + " h a night this week. " : "") + nextLine(((HP.dayOf(u.plan, tm) || {}).sessions) || [], st.units_pref), tag: "bed-" + L.date, url: "./#recovery"}), st, L); }
       }
       // Dec 11: 18:00 reminder when today's planned workout is still open (done row or matched synced workout counts as
       // done); on Sundays the week's recap instead. Paused days have no sessions, and nothing goes before Day 1.
@@ -2308,7 +2316,7 @@ async function cron(env, ctx){
             const keys = await doneKeysOf(env, id, sun ? HP.mondayOf(L.date) : L.date);
             const firstToday = await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'p:first' AND day = ?").bind(id, L.date).first();
             const c = sun ? recapCopy(u.plan, u.acts, L.date, keys, st.units_pref, await joinedOf(env, id)) : firstToday ? null : eveningCopy(u.plan, u.acts, L.date, keys, st.units_pref);   // the first-workout nudge already named today's workout
-            if (c) await memberPush(env, id, kind, sun ? {title: c.title, body: c.body, tag: c.tag, url: "./#training"} : {title: c.title, body: c.body, tag: c.tag, url: "./#today"}, st, L);
+            if (c) await memberPush(env, id, kind, {title: c.title, body: c.body, tag: c.tag, url: c.url}, st, L);   // recap -> Plan (next week), evening -> Today
             // Dec 18: nothing to remind (done, or a rest day): a real number from their own week instead, at most once a week,
             // never on a day a member email went out
             else if (!sun && st.n_stats !== false && !(await mailedToday(env)) && !(await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'p:stats' AND day > ?").bind(id, HP.addDays(L.date, -7)).first())){
@@ -2325,13 +2333,13 @@ async function cron(env, ctx){
         if (u && u.plan && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){
           const d3 = HP.addDays(L.date, -3), n3 = await env.DB.prepare("SELECT COUNT(*) AS n FROM notif_log WHERE user_id = ? AND kind = 'p:food' AND day >= ? AND day < ?").bind(id, d3, L.date).first();
           const f = foodNudge({eatenToday: u.eaten[L.date] !== undefined, foodNudges3d: (n3 && n3.n) || 0, eaten3d: Object.keys(u.eaten).some(d => d >= d3 && d < L.date)});
-          if (f) await memberPush(env, id, "food", {title: f.title, body: f.body, tag: "food-" + L.date, url: "./#food"}, st, L);
+          if (f) await memberPush(env, id, "food", tidy({title: f.title, body: f.body, tag: "food-" + L.date, url: "./#food"}), st, L);
         }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
         // Dec 11: a member who got last night's Sunday recap doesn't get a second recap of the same week
         const recapped = await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'p:recap' AND day = ?").bind(id, HP.addDays(L.date, -1)).first();
-        const u = recapped ? null : await U(); if (u && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)) await memberPush(env, id, "weekly", {...weeklySummary(u, L.date, st.units_pref), url: "./#training"}, st, L);
+        const u = recapped ? null : await U(); if (u && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)) await memberPush(env, id, "weekly", tidy({...weeklyPush(u, L.date, st.units_pref), url: "./#training"}), st, L);
       }
     } catch(e){ console.log("cron user", id, e && e.stack || e); await logEvent(env, "cron_user", false, errName(e)); }
   }
@@ -2512,7 +2520,7 @@ async function firstWorkoutNudges(env){
     }
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO lifecycle_mail (user_id, kind, sent_at) VALUES (?, 'first_workout', ?)").bind(u.id, now()).run();
     if (!claim.meta.changes) continue;   // already sent once
-    const pn = push ? await memberPush(env, u.id, "first", {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap Done on Today.", tag: "first-workout", url: "./#today"}, st, L) : 0;
+    const pn = push ? await memberPush(env, u.id, "first", tidy({title: "Your first workout is ready", body: when + ": " + next.title + ".", tag: "first-workout", url: "./#today"}), st, L) : 0;
     if (pn === -1){ await env.DB.prepare("DELETE FROM lifecycle_mail WHERE user_id = ? AND kind = 'first_workout'").bind(u.id).run(); continue; }   // held by the daily push budget (Dec 11): a later run tries again
     const ok = push ? pn > 0
       : await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
@@ -3617,7 +3625,7 @@ async function route(req, env, path, ctx){
     // the hourly smoke test files its own report: log it apart so member reports stand out (tools/signals.py, Nov 17)
     await logEvent(env, text.startsWith("Nightly test report.") ? "report_test" : "report", true, who ? "signed in" : "not signed in");
     const own = await ownerId(env);
-    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: ownTag("report")}).catch(() => {}));
+    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Problem reported", body: clip(text, 120), tag: ownTag("report")}).catch(() => {}));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/apply"){
@@ -3640,7 +3648,7 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO ambassador_apps (id, name, email, instagram, sport, about, src, created, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, name, email, ig, sport, aboutC, src, now()).run();
     await logEvent(env, "amb_apply", true);
     const own = await ownerId(env);
-    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: ownTag("amb")}).catch(() => {}));
+    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "New ambassador application", body: clip(name + " · " + sport, 100), tag: ownTag("amb")}).catch(() => {}));
     if (env.RESEND_API_KEY && ctx){
       const text = "New ambassador application\n\nName: " + name + "\nEmail: " + email + "\nInstagram: " + (ig ? "@" + ig : "(none)") + "\nSport: " + sport + (src ? "\nFrom: " + src : "") + "\n\n" + aboutC + "\n\nReply to this email to answer them.";
       ctx.waitUntil(sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], reply_to: email, subject: "New ambassador application: " + name.replace(/[\r\n]/g, " "), text}).then(r => logEvent(env, "amb_apply_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net")).catch(() => {}));
@@ -4269,7 +4277,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/push/test"){
     await limit(env, "push:" + user.id);
-    const n = await pushTo(env, user.id, {title: "Notifications are on", body: "You'll get your morning check-in, run summaries, a Monday recap and a bedtime reminder.", tag: "test", url: "./#go=set-notif"});
+    const n = await pushTo(env, user.id, {title: "Notifications are on", body: "Morning readiness, workout recaps and a few smart reminders.", tag: "test", url: "./#go=set-notif"});
     return {sent: n};
   }
   if (M === "POST" && path === "/api/review/feel"){
