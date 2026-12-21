@@ -13,7 +13,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/strava-rules:strava,stvgear:onboarding"
+  PREVIEW_BRANCHES: "claude/b11-strava:strava,stvgear:strava_capacity+ios_app+onboarding"
 
 jobs:
   shots:
@@ -34,7 +34,7 @@ jobs:
             git worktree add -q "/tmp/before-$name" origin/main
             git worktree add -q "/tmp/after-$name" "origin/$br"
             ln -s "$GITHUB_WORKSPACE/node_modules" "/tmp/after-$name/node_modules"
-            if [ -n "$test" ]; then (cd "/tmp/after-$name" && node "tests/$test.mjs") | tee "shots-$name-test.txt" || echo "TEST FAILED: $test" | tee -a "shots-$name-test.txt"; fi
+            if [ -n "$test" ]; then for t in ${test//+/ }; do (set -o pipefail; cd "/tmp/after-$name" && node "tests/$t.mjs" 2>&1) | tee -a "shots-$name-test.txt" || true; echo "== $t finished with ${PIPESTATUS[0]}" | tee -a "shots-$name-test.txt"; done; fi
             ROOT="/tmp/before-$name" OUT="shots/$name/before" SCENES="$scene" node tests/preview_shots.mjs
             ROOT="/tmp/after-$name" OUT="shots/$name/after" SCENES="$scene" node tests/preview_shots.mjs
           done
