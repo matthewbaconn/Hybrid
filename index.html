@@ -3285,8 +3285,8 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .cd .cls{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:0 1px;box-sizing:border-box}
 /* day labels (Dec 10): one small chip per session in its kind's colour. done = solid fill, planned = tint + edge, missed = faded and struck, skipped = faded line, time off = grey hatch, busy = grey. --ct is the text on a solid fill (>= 4.5:1, checked) */
 .cl{display:block;box-sizing:border-box;min-height:0.875rem;height:auto;min-width:0;padding:0 3px 0 5px;border-radius:4px;overflow:hidden;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;text-align:left;font:600 0.625rem/1.4 var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
-.cl.c-easy{--wc:var(--cat-easy);--ct:#0A0B0F}.cl.c-tempo{--wc:var(--cat-tempo);--ct:#0A0B0F}.cl.c-long{--wc:var(--cat-long);--ct:#fff}.cl.c-strength{--wc:var(--cat-strength);--ct:#0A0B0F}.cl.c-cross{--wc:var(--cat-cross);--ct:#0A0B0F}.cl.c-race{--wc:var(--cat-race);--ct:#0A0B0F}.cl.c-rest{--wc:var(--cat-rest)}
-html[data-theme="light"] .cl.c-easy,html[data-theme="light"] .cl.c-long,html[data-theme="light"] .cl.c-strength{--ct:#fff}
+.cl.c-easy{--wc:var(--cat-easy);--ct:#F6F2EB}.cl.c-tempo{--wc:var(--cat-tempo);--ct:#fff}.cl.c-long{--wc:var(--cat-long);--ct:#fff}.cl.c-strength{--wc:var(--cat-strength);--ct:#090A0D}.cl.c-cross{--wc:var(--cat-cross);--ct:#090A0D}.cl.c-race{--wc:var(--cat-race);--ct:#fff}.cl.c-rest{--wc:var(--cat-rest)}
+html[data-theme="light"] .cl.c-easy,html[data-theme="light"] .cl.c-tempo{--ct:#090A0D}html[data-theme="light"] .cl.c-strength{--ct:#F6F2EB}
 .cl.s-done{background:var(--wc);color:var(--ct);box-shadow:none}
 .cl.s-missed{opacity:.5;text-decoration:line-through}
 .cl.s-skipped{opacity:.55;text-decoration:line-through;background:none;box-shadow:inset 2px 0 0 var(--wk-miss)}
@@ -3355,8 +3355,9 @@ body.asking .tabbar,body.asking .askbar{opacity:0;pointer-events:none}
    easy = blue, tempo or intervals = amber, long = indigo, strength = brand red, cardio = cyan, race = gold (and a diamond, so it never
    rests on hue alone), rest = gray. State is the shape, not a new colour: solid = done, outline = planned, faded with a strike = missed,
    a thin line = skipped, gray hatch = time off, dashed bar = busy. No green anywhere. Checked by tests/cat_colors.mjs. */
-:root{--cat-easy:#6CA7F9;--cat-tempo:#FA921F;--cat-long:#8D6CEF;--cat-strength:#EA5C62;--cat-cross:#2CD5E6;--cat-race:#EDD338;--cat-rest:#8E8E93}
-html[data-theme="light"]{--cat-easy:#1C61CB;--cat-tempo:#9E4B00;--cat-long:#151172;--cat-strength:#85101D;--cat-cross:#006A4E;--cat-race:#736000;--cat-rest:#4E4E56}
+/* Dec 21: the locked color key v3 (launch/polish/color-key.md): run = Mileset Red by effort (easy 35%, workout 65%, long and race 100%), strength = Bone (Night in light), ride/swim/cardio = Rose, rest = Ash */
+:root{--cat-easy:#5F2127;--cat-tempo:#A93541;--cat-long:#FF4D5E;--cat-strength:#F6F2EB;--cat-cross:#FF9AA5;--cat-race:#FF4D5E;--cat-rest:#6F6A64}
+html[data-theme="light"]{--cat-easy:#F9B8BA;--cat-tempo:#FC8189;--cat-long:#FF4D5E;--cat-strength:#090A0D;--cat-cross:#E8697B;--cat-race:#FF4D5E;--cat-rest:#8F897F}
 :root{--wk-easy:var(--cat-easy);--wk-tempo:var(--cat-tempo);--wk-long:var(--cat-long);--wk-strength:var(--cat-strength);--wk-cross:var(--cat-cross);--wk-race:var(--cat-race);--wk-rest:var(--cat-rest);--wk-away:#8E8E93;--wk-miss:#6C6C71}
 html[data-theme="light"]{--wk-away:#9A9AA0;--wk-miss:#A9A9AE}
 /* kind colour for small dots and labels only: --kc is set per session type, the big surfaces keep reading --tc */
