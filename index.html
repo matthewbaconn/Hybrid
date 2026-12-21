@@ -1359,7 +1359,7 @@ span.obg-skip{display:block}
 .ob-gic .ic{width:16px;height:16px}
 .ob-chk{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid rgba(142,142,147,.45);display:grid;place-items:center;box-sizing:border-box;color:transparent;transition:border-color .18s var(--ease),background-color .18s var(--ease),color .18s var(--ease)}
 .ob-chk svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.6);transition:opacity .16s ease,transform .2s cubic-bezier(.2,.9,.25,1.25)}
-.ob-row[aria-pressed="true"] .ob-chk{border-color:#BE383E;background:#BE383E;color:#fff}
+.ob-row[aria-pressed="true"] .ob-chk{border-color:#fff;background:#fff;color:#07080B}   /* a chosen option is white (tests/design_guard.mjs 3) */
 .ob-row[aria-pressed="true"] .ob-chk svg{opacity:1;transform:none}
 /* Dec 21 polish (version A): the separator starts after the icon, as in an iPhone inset list */
 .ob-list .ob-row:has(.ob-gic) + .ob-row{border-top:0;position:relative}
@@ -1408,31 +1408,32 @@ html[data-theme="light"] .wa-cont{stroke:rgba(10,12,18,.08)}
 html[data-theme="light"] .wa-chip{background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(10,12,18,.08),0 6px 18px rgba(10,12,18,.08)}
 html[data-theme="light"] .wa-chip small{color:rgba(60,60,67,.6)}
 .wel-a .wel-hero{display:flex;flex-direction:column;align-items:center;margin:0}
-.wel-a h1{margin:0;font:700 clamp(1.875rem,9vw,2.375rem)/1.08 var(--f-display);letter-spacing:-.035em;text-align:center}
+.wel-a h1{margin:0;font:700 min(clamp(1.875rem,9vw,2.375rem),9.4vw)/1.08 var(--f-display);letter-spacing:-.035em;text-align:center}   /* min(...,9.4vw): "Train for anything." stays on screen at the largest iPhone text size (tests/onboarding_layout.mjs) */
 .wel-a h1 .nw{white-space:nowrap}
-.wel-a .lead{margin:10px auto 0;max-width:31ch;font-size:0.9375rem;text-align:center}
+.wel-a .lead{margin:10px auto 0;max-width:min(31ch,100%);font-size:0.9375rem;text-align:center}
 .wel-a .wo-nav{align-self:stretch;margin-top:clamp(14px,3.5vh,32px);gap:4px}
 .wel-a .wo-nav .btn.go{min-height:52px;border-radius:999px;font-size:1.0625rem;font-weight:600;margin:0}
 .welcome.wel-a .linkbtn.wel-login{align-self:center;min-height:44px;color:var(--ink)!important;font-weight:600;font-size:0.9375rem}
-@media (max-height:620px){.wel-a .wel-top{margin-top:6px}.wel-a h1{font-size:1.75rem}.wel-a .lead{font-size:0.875rem}}
+@media (max-height:620px){.wel-a .wel-top{margin-top:6px}.wel-a h1{font-size:min(1.75rem,9.4vw)}.wel-a .lead{font-size:0.875rem}}
 /* A03 weight */
 .ob-unit-seg{display:inline-grid;grid-template-columns:repeat(2,64px);gap:2px;padding:3px;border-radius:10px;background:var(--surface);border:1px solid rgba(255,255,255,.06);justify-self:start;align-self:flex-start}
 .ob-unit-seg button{min-height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 0.8125rem/1 var(--f-body);cursor:pointer;transition:background-color .18s ease,color .18s ease}
 .ob-unit-seg button[aria-checked="true"]{background:rgba(142,142,147,.34);color:var(--ink)}
-.ob-wbig{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:-2px}
+.ob-wbig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:-2px}
 .ob-wbig span{display:block;font:600 0.6875rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.ob-wbig b{display:flex;align-items:baseline;gap:4px;font:700 3.25rem/1 var(--f-display);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.ob-wbig b{display:flex;align-items:baseline;gap:4px;font:700 min(3.25rem,13vw)/1 var(--f-display);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
 .ob-wbig b i{font-style:normal}
 .ob-wbig b small{font:500 1rem/1 var(--f-body);color:var(--muted);letter-spacing:0}
 .ob-wbig .goal span,.ob-wbig .goal b{color:#E8545A}
 .ob-wh-delta{margin:-8px 0 0;font-size:0.84375rem;color:var(--muted);min-height:20px;text-align:left}
 .ob-wh-delta b{color:var(--ink);font-weight:600}
-.ob-wh-wrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;border:0;background:transparent}
+.ob-wh-wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding:0;border:0;background:transparent}
 .ob-wh-band{position:absolute;left:0;right:0;top:50%;height:42px;transform:translateY(-50%);border-radius:10px;background:var(--surface);border:0;pointer-events:none}
 .ob-wh{position:relative;height:210px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-block:84px;box-sizing:border-box;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 30%,#000 70%,transparent 100%)}
-.ob-wh-opt{height:42px;width:100%;scroll-snap-align:center;display:flex;align-items:baseline;justify-content:center;gap:4px;border:0;background:transparent;color:rgba(142,142,147,.75);font:500 1.0625rem/1 var(--f-body);font-variant-numeric:tabular-nums;cursor:pointer;padding:0}
+/* Dec 21: centred, not on the baseline, so the number stays inside its 42px row at large text */
+.ob-wh-opt{height:42px;width:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;color:rgba(142,142,147,.75);font:500 min(1.0625rem,5.4vw)/1 var(--f-body);font-variant-numeric:tabular-nums;cursor:pointer;padding:0}
 .ob-wh-opt small{font:inherit;color:inherit}
-.ob-wh-opt[aria-selected="true"]{color:var(--ink);font-size:1.1875rem;font-weight:600}
+.ob-wh-opt[aria-selected="true"]{color:var(--ink);font-size:min(1.1875rem,6vw);font-weight:600}
 /* A04 race */
 .ob-rcard{margin-top:-4px}
 .ob-frow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:7px 10px 7px 16px;cursor:pointer;color:var(--ink);font-size:1rem}
@@ -1442,8 +1443,9 @@ input.ob-pill{width:112px;min-width:0;border:0;text-align:center;outline:none}
 input.ob-pill::placeholder{color:var(--muted)}
 .ob-frow input[type="date"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;margin:0}
 /* A05 about you */
-.ob-arow-h{display:flex;align-items:center;gap:8px;width:100%;min-height:50px;padding:0 12px 0 16px;border:0;background:transparent;color:var(--ink);font:400 1rem/1 var(--f-body);text-align:left;cursor:pointer}
-.ob-arow-h span{flex:1}
+.ob-arow-h{display:flex;align-items:center;gap:8px;width:100%;min-height:50px;padding:6px 12px 6px 16px;line-height:1.2;border:0;background:transparent;color:var(--ink);font:400 1rem/1 var(--f-body);text-align:left;cursor:pointer}
+.ob-arow-h span{flex:1;min-width:0}
+.ob-arow-h em{min-width:0;text-align:right;line-height:1.2}   /* Dec 21: long values wrap inside the row at large text */
 .ob-arow-h em{font-style:normal;color:var(--muted);font-size:0.9375rem}
 .ob-arow-h em.unset{color:rgba(142,142,147,.7)}
 .ob-rchev{width:16px;height:16px;flex:none;stroke:rgba(142,142,147,.6);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--ease)}
@@ -1455,8 +1457,8 @@ input.ob-pill::placeholder{color:var(--muted)}
 .ob-seg{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--sunk)}
 .ob-seg button{flex:1;min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 0.875rem/1.1 var(--f-body);cursor:pointer;padding:0 4px}
 .ob-seg button[aria-pressed="true"]{background:rgba(142,142,147,.4);color:var(--ink)}
-.ob-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.ob-days button{min-height:44px;border-radius:50%;aspect-ratio:1;border:1.5px solid rgba(142,142,147,.4);background:transparent;color:var(--ink);font:600 0.9375rem/1 var(--f-body);cursor:pointer;padding:0}
+.ob-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.ob-days button{width:100%;max-width:48px;justify-self:center;min-height:0;border-radius:50%;aspect-ratio:1;border:1.5px solid rgba(142,142,147,.4);background:transparent;color:var(--ink);font:600 min(0.9375rem,4.2vw)/1 var(--f-body);cursor:pointer;padding:0}
 .ob-days button[aria-pressed="true"]{background:#F5F6FA;border-color:#F5F6FA;color:#0A0B0F}
 .ob-arow-e .ob-note{margin:0}
 .ob-arow-h em.on{color:#E8545A}
@@ -1479,11 +1481,12 @@ html[data-theme="light"] .ob-psheet{background:#F2F2F7;box-shadow:0 -8px 28px rg
 @media (prefers-reduced-motion:reduce){.ob-psheet,.ob-psheet-back{animation:none}}
 /* A07 wearables */
 .ob-wrow{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px 8px 12px}
+.ob-wrow > .ob-row-t{flex:1;min-width:0}   /* Dec 21: at 320 wide and large text the name wraps, Connect stays whole (tests/onboarding_layout.mjs) */
 .ob-wrow .atile{width:36px;height:36px;border-radius:9px;flex:none;display:grid;place-items:center;overflow:hidden}
 .ob-wrow .atile img{width:36px;height:36px}
 .ob-ahtile{background:#fff;color:#FF2D55}
 .ob-ahtile .ic{width:20px;height:20px;fill:currentColor}
-.ob-conn{min-height:34px;min-width:84px;padding:0 14px;border-radius:999px;border:0;background:rgba(142,142,147,.26);color:var(--ink);font:600 0.875rem/1 var(--f-body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;position:relative}
+.ob-conn{min-height:34px;min-width:84px;padding:0 14px;border-radius:999px;border:0;background:rgba(142,142,147,.26);color:var(--ink);font:600 min(0.875rem,4.6vw)/1 var(--f-body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;position:relative}
 .ob-conn::after{content:"";position:absolute;inset:-6px -2px}
 .ob-conn[aria-pressed="true"]{background:rgba(190,56,62,.18);color:#F08A8E}
 .ob-conn .ic,.ob-linked .ic{width:14px;height:14px}
@@ -1532,7 +1535,7 @@ html[data-theme="light"] .ob-psheet{background:#F2F2F7;box-shadow:0 -8px 28px rg
 .ob-stats b{display:block;font:700 1.5rem/1 var(--f-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ob-stats span{display:block;margin-top:6px;font-size:0.75rem;line-height:1.25;color:var(--muted)}
 .ob-week-l{display:block;margin:0 0 8px;font:600 0.6875rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.ob-week ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.ob-week ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .ob-week li{display:grid;justify-items:center;align-content:start;gap:6px;padding:8px 2px 8px;border-radius:12px;background:var(--surface);border:1px solid rgba(255,255,255,.06);min-height:112px}
 .ob-week li.first{border-color:#BE383E;box-shadow:0 0 0 1px #BE383E inset}
 .ob-week li.past{opacity:.5}
@@ -1541,7 +1544,7 @@ html[data-theme="light"] .ob-psheet{background:#F2F2F7;box-shadow:0 -8px 28px rg
 .ob-week i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--h);background:#BE383E;border-radius:3px}
 .ob-week li.rest i{width:4px;height:4px;margin-top:24px;border-radius:50%}
 .ob-week li.rest i + span{margin-top:21px}
-.ob-week span{font-size:0.6875rem;color:var(--ink);text-align:center;line-height:1.1}
+.ob-week span{font-size:min(0.6875rem,3.6vw);color:var(--ink);text-align:center;line-height:1.1;max-width:100%;overflow-wrap:anywhere}
 .ob-first{padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(190,56,62,.22),rgba(190,56,62,.06));border:1px solid rgba(190,56,62,.35)}
 .ob-first span{display:block;font:600 0.6875rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:#F08A8E}
 .ob-first h3{margin:8px 0 0;font:700 1.25rem/1.2 var(--f-display);letter-spacing:-.02em}
@@ -1568,7 +1571,8 @@ html[data-theme="light"] .ob-psheet{background:#F2F2F7;box-shadow:0 -8px 28px rg
 .ob-fbar-t{height:6px;border-radius:999px;background:rgba(142,142,147,.24);overflow:hidden}
 .ob-fbar-t i{display:block;height:100%;border-radius:999px;background:#E5484D}
 #authform.ob-sheet .gsi{display:grid;gap:10px;margin:8px 0 0}
-#authform.ob-sheet .applebtn,#authform.ob-sheet .googlebtn,#authform.ob-sheet .emailbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;width:100%;border-radius:12px;font:600 1rem/1 var(--f-body);cursor:pointer}
+#authform.ob-sheet .applebtn,#authform.ob-sheet .googlebtn,#authform.ob-sheet .emailbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;height:auto;width:100%;padding:8px 14px;border-radius:12px;font:600 1rem/1.2 var(--f-body);text-align:center;cursor:pointer}   /* height:auto + wrap: the words stay inside at the largest iPhone text (Build 11 simulator) */
+#authform.ob-sheet .gsi svg,#authform.ob-sheet .emailbtn .ic,#authform.lgA .gsi svg{flex:none}
 #authform.ob-sheet .applebtn{background:#fff;color:#07080B;border:0}
 #authform.ob-sheet .googlebtn{background:#0A0B0F;color:#fff;border:1px solid rgba(255,255,255,.28)}
 .ob-sheet .emailbtn{background:transparent;color:var(--ink);border:0;min-height:44px}
@@ -1586,7 +1590,7 @@ html[data-theme="light"] .ob-psheet{background:#F2F2F7;box-shadow:0 -8px 28px rg
 .lgA-h{display:grid;gap:6px}
 .lgA-h .sec-t{margin:0;font:700 2rem/1.1 var(--f-display);letter-spacing:-.03em;text-align:left}
 .lgA-h p{margin:0;font-size:0.9375rem;line-height:1.4;color:var(--muted)}
-#authform.lgA .applebtn,#authform.lgA .googlebtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;width:100%;border-radius:12px;font:600 1rem/1 var(--f-body);cursor:pointer}
+#authform.lgA .applebtn,#authform.lgA .googlebtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;height:auto;width:100%;padding:8px 14px;border-radius:12px;font:600 1rem/1.2 var(--f-body);text-align:center;cursor:pointer}
 #authform.lgA .applebtn{background:#fff;color:#07080B;border:0}
 #authform.lgA .googlebtn{background:#0A0B0F;color:#fff;border:1px solid rgba(255,255,255,.28)}
 html[data-theme="light"] #authform.lgA .applebtn{background:#07080B;color:#fff}
@@ -1609,20 +1613,21 @@ html[data-theme="light"] .lgA-card > .lgA-row + .lgA-row::before{background:rgba
 .lgA-sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 .lgA-sw i{position:relative;flex:none;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.32);transition:background-color .2s ease}
 .lgA-sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.32,.72,0,1)}
-.lgA-sw input:checked + i{background:#BE383E}   /* Mileset red, not iOS green (Matthew's "no green" rule) */
+.lgA-sw input:checked + i{background:var(--ink)}   /* on = white (dark: ink), never iOS green (Matthew's "no green" rule) nor red (design_guard 3) */
+.lgA-sw input:checked + i::after{background:var(--bg,#0A0B0F)}
 .lgA-sw input:checked + i::after{transform:translateX(20px)}
 .lgA-sw input:focus-visible + i{outline:2px solid #E8545A;outline-offset:2px}
 .lgA-forgot{align-self:flex-start;min-height:44px;margin:-6px 0 0;padding:0 16px;border:0;background:none;color:#E8545A;font:500 0.9375rem/1 var(--f-body);cursor:pointer}
 #authform.lgA .err:empty{display:none}
 .lgA-foot{display:grid;gap:6px;margin-top:auto;padding-top:8px}
 .lgA-foot .btn.primary{background:#BE383E;min-height:52px;border-radius:999px;border:0;font-size:1.0625rem;font-weight:600;margin:0}
-.lgA-new{justify-self:center;min-height:44px;border:0;background:none;color:var(--ink);font:600 0.9375rem/1 var(--f-body);cursor:pointer}
+.lgA-new{justify-self:center;min-height:44px;max-width:100%;padding:6px 8px;border:0;background:none;color:var(--ink);font:600 0.9375rem/1.25 var(--f-body);text-align:center;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.lgA-sw i,.lgA-sw i::after{transition:none}}
 /* sign-up form header: the real app icon */
 .ob-logo{width:28px;height:28px;border-radius:7px;display:block;flex:none}
 .ob-brand{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:4px 0 0}
 .ob-brand b{font:800 0.9375rem/1 var(--f-display);letter-spacing:.08em;color:var(--ink)}
-@media (max-width:370px){.obg-h h2{font-size:1.625rem}.ob-wbig b{font-size:2.75rem}.ob-week li{min-height:100px}.ob-week i{height:44px}}
+@media (max-width:370px){.obg-h h2{font-size:1.625rem}.ob-wbig b{font-size:min(2.75rem,13vw)}.ob-week li{min-height:100px}.ob-week i{height:44px}}
 @media (max-height:700px){.obg{gap:14px}.ob-row{min-height:44px;padding-block:8px}.ob-wh{height:170px;padding-block:64px}.ob-ring{width:150px;height:150px}.ob-ring svg.ring{width:150px;height:150px}}
 html[data-theme="light"] .ob-list,html[data-theme="light"] .ob-stats > div,html[data-theme="light"] .ob-week li{border-color:rgba(10,12,18,.08)}
 html[data-theme="light"] .ob-row + .ob-row,html[data-theme="light"] .ob-list > * + *{border-color:rgba(10,12,18,.08)}
@@ -9643,7 +9648,7 @@ function renderAuth(){
   const showWebG = !isNativeIOS && !!GSI.cid;
   const ga = !!a.getapp;
   return obAuthBrand() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
-    (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
+    (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : up && a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
     (up ? foundAuthPromo(false) : '') +
     // Dec 19 (sign-up order): one-tap Apple and Google first, then email, so the quickest way in is the first thing seen
@@ -11104,7 +11109,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "302";
+const APP_VERSION = "303";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11520,8 +11525,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-19.2";
+const NEW_ID = "2026-12-21";
 const NEWS = [
+  ["user", "A smoother sign-up", "New here, or helping a friend start? Goals are one clean list, height and birthday open in a quick sheet, and Log in keeps your email and password in one card with Forgot password right below.", null, null, "2026-12-21"],
   ["user", "Your profile, one tap from Today", "Tap your initials next to Today for your race, your linked watch, settings and your workouts. My workouts, Log a workout and the rest of More are right there.", null, null, "2026-12-19.2"],
   ["bolt", "Fuel, then train", "Once you have logged food and today's session is still open, Today shows one card that opens the workout. Tap Not now to hide it for the day.", null, null, "2026-12-19"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],

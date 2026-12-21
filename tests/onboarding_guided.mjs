@@ -138,7 +138,7 @@ try {
 
   // A01 welcome: the app icon and MILESET at the top left, the headline low, two paths only
   const wel = await p.evaluate(() => ({
-    mark: document.querySelector(".welcome .wel-art .wel-mark")?.getAttribute("src"),
+    mark: document.querySelector(".welcome .wel-brand .wel-mark")?.getAttribute("src"),
     h1: document.querySelector(".welcome h1")?.textContent,
     start: document.querySelector('.welcome [data-act="d1"]')?.textContent?.trim(),
     login: document.querySelector('.welcome [data-act="authlogin"]')?.textContent?.trim(),
@@ -151,9 +151,9 @@ try {
   t(wel.start === "Get started" && wel.login === "I already have an account" && wel.buttons === 2, "A01: exactly two paths", JSON.stringify(wel));
   t(!wel.header, "A01: no app header (no second MILESET, no bare mark)");
   t(wel.startTop > 852 * 0.6, "A01: Get started sits low, in the thumb zone", String(wel.startTop));
-  const ctr = await p.evaluate(() => ["#app .wel-brand", "#app .welcome h1", "#app .welcome .lead", '#app [data-act="d1"]', "#app .wel-art svg", "#app .wa-icon"].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round(r.left + r.width / 2); }));
+  const ctr = await p.evaluate(() => ["#app .wel-brand", "#app .welcome h1", "#app .welcome .lead", '#app [data-act="d1"]', "#app .wel-art svg", "#app .wa-box"].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round(r.left + r.width / 2); }));
   t(ctr.every(x => Math.abs(x - 393 / 2) <= 2), "A01: icon, headline, subline, button and the mark all on one centre line", ctr.join());
-  t(await p.evaluate(() => getComputedStyle(document.querySelector(".wa-ring")).animationName === "wa-ring" && !!document.querySelector(".wel-art img.wa-icon")), "A01: the training rings draw themselves around the Mileset app icon");
+  t(await p.evaluate(() => getComputedStyle(document.querySelector(".wa-route")).animationName === "wa-draw" && document.querySelectorAll(".wel-art .wa-chip").length === 3), "A01 (Dec 21 polish): the route line draws in, then three workout chips");
   await snap(p, "01-welcome.jpg");
 
   // A02 goals: pick all that apply, red checks
@@ -165,7 +165,7 @@ try {
   await p.click('[data-act="gpick"][data-k="pick"][data-v="lose"]');
   t(await p.locator('.ob-list [aria-pressed="true"]').count() === 2, "A02: several goals can be picked");
   const chk = await p.evaluate(() => getComputedStyle(document.querySelector('.ob-row[aria-pressed="true"] .ob-chk')).backgroundColor);
-  t(/190, 56, 62/.test(chk), "A02: the check is Mileset red", chk);
+  t(/255, 255, 255/.test(chk), "A02 (Dec 21 polish): a chosen goal shows a white check (design_guard: chosen options are white)", chk);
   await snap(p, "02-goals.jpg");
 
   // A03 weight: lb/kg, Now and Goal, the pace line, two wheels
@@ -197,9 +197,10 @@ try {
   t(await title(p) === "A bit about you", "A05: A bit about you");
   await p.click('[data-act="gopen"][data-v="sex"]');
   await p.click('[data-act="gpick"][data-k="sex"][data-v="m"]');
-  await p.click('[data-act="gopen"][data-v="height"]');
+  await p.click('[data-act="gsheet"][data-v="height"]');   // Dec 21 (polish A): height opens a bottom sheet, Cancel / Done
+  await p.waitForSelector(".ob-psheet");
   await p.selectOption("#g-ft", "5"); await p.selectOption("#g-in", "10");
-  await p.click('[data-act="gopen"][data-v="height"]');
+  await p.click(".ob-psheet-ok");
   t(/5 ft 10 in/.test(await p.innerText(".ob-about")) && /Male/.test(await p.innerText(".ob-about")), "A05: rows show what was picked");
   await snap(p, "05-about-you.jpg");
 
@@ -208,7 +209,7 @@ try {
   await p.waitForSelector(".ob-sheet");
   await p.waitForSelector('.ob-sheet [data-act="googleauth"]', { timeout: 5000 }).catch(() => {});
   const sh = await p.innerText(".ob-sheet");
-  t(/Save your plan/.test(sh) && /weeks to your half marathon/.test(sh) && /42 left/.test(sh), "A06: the sheet says the real plan and the real count", sh.slice(0, 160));
+  t(/Save your plan/.test(sh) && /weeks to your half marathon/.test(sh) && /42 spots left/.test(sh), "A06: the sheet says the real plan and the real count", sh.slice(0, 160));
   t(await p.locator('.ob-sheet [data-act="appleauth"]').count() === 1 && await p.locator('.ob-sheet [data-act="googleauth"]').count() === 1 && await p.locator('.ob-sheet [data-act="authemail"]').count() === 1, "A06: Continue with Apple, Google and email");
   t(await p.locator(".ob-sheet.lg-glass").count() === 1 && await p.locator(".ob-dimmed .ob-about").count() === 1, "A06: a Liquid Glass sheet over the dimmed last question");
   t(state.signupBodies.length === 0 && await p.evaluate(() => window.__cap.hkAuth + window.__cap.pushPerm) === 0, "no account and no permission asked before the sheet");

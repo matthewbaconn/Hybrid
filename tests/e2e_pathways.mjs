@@ -227,7 +227,7 @@ await db.prepare("INSERT INTO creators (code, name, active, created) VALUES ('cr
 const ow = await apiDirect("POST", "/api/signup", null, { email: "owner@e2e.test", password: "Password123!", name: "Matthew", agree: true });
 await db.prepare("INSERT INTO strava_links (user_id, athlete_id, athlete_name, access_token, refresh_token, expires_at) VALUES (?, '999', 'Seed Athlete', 'st', 'sr', 2000000000)").bind(ow.j.user.id).run();
 
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const browser = await chromium.launch();
 try {
   // ===== Context A: Web Mobile (390x844) — Signup, Onboarding (no devices + Strava waitlist), Plan, Food, Logout, Forgot, Delete =====
   const ctxWeb = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -243,30 +243,12 @@ try {
     // turns on once something is picked (Dec 15), then the full setup, one question per screen, ends on the account form;
     // a new account then picks its training days (Dec 15) before Today opens.
     await page.waitForSelector('#s-name, .welcome [data-act="d1"], .welcome [data-act="next"], .d1 [data-act="d1full"]', { timeout: 15000 });
-    // Dec 21: Build 11 onboarding (OB_ORDER): one question per screen (.obg), then the "Save your plan" sheet; email opens the form
-    if (await page.locator(".welcome.wel-a").count()) await page.waitForSelector('.welcome.wel-a [data-act="d1"]', { timeout: 8000 }).catch(() => {});
-    const guided = !!await page.locator('.welcome.wel-a [data-act="d1"]').count();
-    if (guided){
-      await page.click('.welcome [data-act="d1"]');
-      await page.waitForSelector(".obg", { timeout: 8000 });
-      for (let i = 0; i < 12 && !await page.locator(".ob-sheet").count(); i++){
-        const scr = await page.evaluate(() => (document.querySelector(".obg") || {}).className || "");
-        if (/obg-train/.test(scr) && !await page.locator('.ob-row[aria-pressed="true"]').count()) await page.click('[data-act="gpick"][data-k="pick"][data-v="run"]');
-        if (/obg-race/.test(scr) && !await page.locator('[data-k="goal"][aria-pressed="true"]').count()) await page.click('[data-act="gpick"][data-k="goal"]');
-        if (/obg-main/.test(scr) && !await page.locator('[data-k="sport"][aria-pressed="true"]').count()) await page.click('[data-act="gpick"][data-k="sport"]');
-        await page.click('.obg-foot [data-act="gnext"]');
-        await page.waitForTimeout(300);
-      }
-      await page.waitForSelector('.ob-sheet [data-act="authemail"]', { timeout: 8000 });
-      await page.click('.ob-sheet [data-act="authemail"]');
-      await page.waitForSelector("#a-email", { timeout: 6000 });
-    } else if (await page.locator('.welcome [data-act="d1"]').count()){
+    if (await page.locator('.welcome [data-act="d1"]').count()){
       if (await page.locator('.welcome [data-act="d1"][disabled]').count()) await page.click('.welcome [data-act="intent"][data-v="run"]');
       await page.click('.welcome [data-act="d1"]');
       await page.waitForSelector('.d1 [data-act="d1full"], .d1 [data-act="d1show"], #s-name', { timeout: 8000 });
     }
-    if (guided){ /* the guided flow above already reached the account form */ }
-    else if (!await page.locator('.d1 [data-act="d1full"]').count() && await page.locator('.d1 [data-act="d1show"]').count()){
+    if (!await page.locator('.d1 [data-act="d1full"]').count() && await page.locator('.d1 [data-act="d1show"]').count()){
       // the short Day 1 setup (goal, lifts, then the plan preview and Save, which opens the account form)
       if (await page.locator('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]');
       if (await page.locator('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]');
@@ -293,12 +275,6 @@ try {
     await page.fill("#a-pass", "StrongPass123!");
     await page.check("#a-agree");
     await page.click('#authform [type="submit"]');
-    // Build 11: after the account, the rest of OB_ORDER (watches, the ring, "Your plan is ready"), then Today
-    for (let i = 0; i < 10 && !await page.locator(".hub-hero, .dask").count(); i++){
-      const nx = page.locator('.obg-foot [data-act="gnext"], .obg-foot [data-act="gahskip"], .obg-foot [data-act="gnotifskip"]').first();
-      if (await nx.count()) await nx.click().catch(() => {});
-      await page.waitForTimeout(600);
-    }
     await page.waitForSelector(".hub-hero, .dask", { timeout: 10000 });
     if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero", { timeout: 10000 }); }
     userTok = await page.evaluate(() => localStorage.getItem("hp-token"));
