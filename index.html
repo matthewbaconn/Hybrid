@@ -4661,7 +4661,7 @@ const GOAL_PRO = {"5k": "A 5K", "10k": "A 10K", half: "A half marathon", maratho
 const goalHead = () => ((plan && GOAL_PRO[plan.profile.goal]) || "A training") + " plan that adapts to you";
 const PW_YES = '<svg viewBox="0 0 24 24" role="img" aria-label="Yes"><path d="M5 13l4 4L19 7"/></svg>', PW_NO = '<svg viewBox="0 0 24 24" role="img" aria-label="No"><path d="M7 12h10"/></svg>';
 function pwTable(){
-  const rows = [["Training plan", 1, 1], ["Food log and readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Food targets", "Fixed", "By training"], ["Race-week carbs", 0, 1], ["Ease a hard day", 0, 1]]
+  const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food targets", "Fixed", "By training"], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Ease a hard day", 0, 1]]
     .concat([["Coach questions", "3 a week", "40 a day"], ["Food photos", "1 a day", "30 a day"]]);
   const c = v => v === 1 ? PW_YES : v === 0 ? PW_NO : esc(v);
   return '<div class="pw-tb" role="table" aria-label="Free and Pro side by side"><div role="row"><span role="columnheader"><span class="vh">What you get</span></span><span role="columnheader">Free</span><span role="columnheader">Pro</span></div>' +
@@ -4782,10 +4782,7 @@ function loadAccount(j){
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
-  ent = j.entitlement || {tier: founding ? "founding" : "free", active: !!founding, paid: !!founding, source: founding ? "founding" : null, expires_at: null, trial: false, founding_no: founding, referral_code: null, referral_free_until: null, paywall: false};
-  planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
-  proUsed = j.pro_used || null;
-  photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
+  takeTier(j);
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
   setTimeout(shiftTick, 0);   // self-adjusting week: after this account's fresh data is in
   twoFactor = j.two_factor || {enabled: false, backup_remaining: 0}; tfaView = null;
@@ -4807,7 +4804,7 @@ function loadAccount(j){
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
   restoreUnsavedDraft();
 }
-function signedOut(keepDraft){ twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(keepDraft){ HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -6116,6 +6113,14 @@ function waitForReview(id){
   const before = Object.keys(reviews).length;
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
+// who this member is (Free, Pro, Founding...) and what that opens, from /api/me. The plan is built after this: see plan.js setFree
+function takeTier(j){
+  ent = j.entitlement || {tier: founding ? "founding" : "free", active: !!founding, paid: !!founding, source: founding ? "founding" : null, expires_at: null, trial: false, founding_no: founding, referral_code: null, referral_free_until: null, paywall: false};
+  planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
+  HP.setFree(HP.freeSince(ent, TODAY));   // before the plan is built below
+  proUsed = j.pro_used || null;
+  photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
+}
 /* the plan and check-offs from the account, put in place when another phone or the web changed them (Dec 14). Left alone
    while this phone has a change waiting or on its way, one made after the read started, or a sheet that edits the plan open. */
 function syncFromAccount(j, t0){
@@ -6133,7 +6138,10 @@ function syncFromAccount(j, t0){
   return changed;
 }
 async function refreshMe(){
-  try { const t0 = Date.now(), j = await api("GET", "/api/me"); const synced = syncFromAccount(j, t0); const before = JSON.stringify([acts, reviews]), dev0 = JSON.stringify([garmin, strava, devices]);
+  try { const t0 = Date.now(), j = await api("GET", "/api/me");
+    // Pro bought, restored or ended since the app opened: unlock (or lock) now, not at the next launch
+    let moved = false; if (j.entitlement && mode === "account"){ const lim = () => planLimits.limited + "|" + HP.freeSince(ent, TODAY), was = lim(); takeTier(j); if (was !== lim()){ moved = true; if (plan){ plan = buildPlan(plan.profile); fbCache = null; } } }
+    const synced = syncFromAccount(j, t0) || moved; const before = JSON.stringify([acts, reviews]), dev0 = JSON.stringify([garmin, strava, devices]);
     acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || garmin; devices = j.devices || devices; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link; if ("ios_beta_url" in j) iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null;
     if (JSON.stringify([acts, reviews]) !== before || (scr === "set-health" && JSON.stringify(healthLink) !== hl0) || (scr === "set-watch" && JSON.stringify([garmin, strava, devices]) !== dev0) || synced) safeRender();
@@ -6906,12 +6914,14 @@ async function addFood0(meal, items){
 }
 function fuelCard(f, extra){
   const e = eaten(TODAY), left = f.cal - e.cal, pc = (a, b) => b ? Math.min(100, a / b * 100) : 0;
+  // the target can already include food for today's training or a carb load (Dec 21): say so, and only call "more" what logging still adds
+  const load = f.load === "load", inn = f.cal - f.base - (f.logged ? f.train : 0), more = Math.max(0, f.base + f.planned - f.cal), sum = inn > 10;
   const mac = (k, a, b, c) => '<div class="mac" style="--mc:var(--' + c + ')"><span>' + k + '</span><b>' + a + '<small> / ' + b + ' g</small></b><div class="bar"><i style="width:' + pc(a, b) + '%"></i></div></div>';
   return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Fuel today</span><span class="r">' + (f.brk ? 'Diet break' : f.cut ? f.deficit + ' cal deficit' : f.gain ? '+' + f.surplus + ' cal to build' : 'Maintenance') + '</span></div>' +
     '<div class="left"><div class="big"><b class="' + (left < 0 ? 'over' : '') + '">' + comma(Math.abs(left)) + '</b><span>' + (left < 0 ? 'calories over' : 'calories left') + '</span></div>' +
     '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
     '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
-    '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
+    '<p class="sub">' + (sum ? 'Base ' + comma(f.base) + (f.logged ? ' + training ' + comma(f.train) : '') + ' + ' + comma(inn) + (load ? ' to carb load' : f.logged || !f.planned ? ' in carbs for the day' : ' for today\'s training') + ' = ' + comma(f.cal) + '.' + (!f.logged && more > 10 ? ' Logging it adds about +' + comma(more) + ' more.' : '') + (load ? ' ' + escU(f.loadWhy) : '') : f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. ' + esc(String(f.daily || "").replace(/^./, c => c.toUpperCase())) + ', you burn about ' + comma(f.maint) + ' calories a day before workouts.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
       (f.dynamicLocked ? milesetLock("fuel", "Dynamic food targets", "Targets scale up on long runs & lift days and ease on rest days.") : '') + (extra || '') +
@@ -6960,10 +6970,11 @@ function foodDayWord(date){ const k = daysBetween(date, TODAY); return k === 0 ?
 // grows once the workout is logged or synced, so before that the line says so ("Easy run day · +900 cal once it's done"), after it "added"
 function foodTrainLine(date){
   const day = dayOf(date); if (!day) return null;
-  const f = fuelFor(plan.profile, day, date), add = f.logged ? f.train : f.planned, names = [...new Set(day.sessions.map(s => TYPE[s.type] || "Workout"))];
+  const f = fuelFor(plan.profile, day, date), inn = f.cal - f.base - (f.logged ? f.train : 0), add = f.logged ? f.train : Math.max(0, f.planned - Math.max(0, inn)), names = [...new Set(day.sessions.map(s => TYPE[s.type] || "Workout"))];
+  if (f.load === "load" && inn > 10) return {t: "Carb-load day · +" + comma(inn) + " cal before your race", ic: "run"};
   if (!names.length && !f.logged) return {t: "Rest day · base target, no training added", ic: "moon"};
   const lead = names.length ? names.join(" + ") + " day" : "Workout logged";
-  return {t: lead + (add > 0 ? " · +" + comma(add) + " cal " + (f.logged ? "added" : "once it's done") : " · no change to your target"), ic: "run"};
+  return {t: lead + (add > 0 ? " · +" + comma(add) + " cal " + (f.logged ? "added" : "once it's done") : inn > 10 ? " · already in your target" : " · no change to your target"), ic: "run"};
 }
 function recentFoods(){
   const seen = new Set(), out = [];
@@ -6994,14 +7005,15 @@ function renderFood(){
     return '<button class="fd-d" type="button" data-act="fpick" data-date="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' + DAYF[dow(d)] + ', ' + fmtD(d) + ': ' + (ed.cal ? comma(ed.cal) + ' of ' + comma(tg) + ' calories' : 'nothing logged') + '"><span>' + (d === TODAY ? 'Today' : DAYS[dow(d)]) + '</span><i class="t" aria-hidden="true"><i style="height:' + Math.max(w ? 8 : 0, w) + '%"></i></i><b>' + +d.slice(8) + '</b></button>';
   }).join("") + '</div></div>';
   // hero: calories left of the target, and what the day's training adds ("Tempo day adds 480 cal")
-  const day = dayOf(sel), add = f.logged ? f.train : f.planned, names = day ? [...new Set(day.sessions.filter(s => !s.skipped && s.type !== "rest").map(s => TYPE[s.type] || "Workout"))] : [];
+  const day = dayOf(sel), add = f.logged ? f.train : Math.max(0, f.base + f.planned - f.cal), names = day ? [...new Set(day.sessions.filter(s => !s.skipped && s.type !== "rest").map(s => TYPE[s.type] || "Workout"))] : [];
   const trainLine = add > 0 ? (names.length ? names.join(" + ") + " day" : "Your workout") + " adds " + comma(add) + " cal" + (f.logged ? "" : " once it's done")
-    : names.length ? names.join(" + ") + " day · no change to your target" : "Rest day · your base target";
+    : names.length ? names.join(" + ") + " day" + (!f.logged && f.planned > 0 ? " · already in your target" : " · no change to your target") : "Rest day · your base target";
   const hero = '<div class="fd-box fz-hero"><div class="fz-big" role="img" aria-label="' + (over ? comma(-left) + ' calories past your target of ' + comma(f.cal) : comma(left) + ' calories left of your ' + comma(f.cal) + ' target') + '">' +
       '<b>' + comma(Math.abs(left)) + '</b><span>' + (over ? 'cal past your target' : 'cal left') + '</span></div>' +
     '<p class="fz-of">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' cal</p>' +
     '<div class="fz-meter" aria-hidden="true"><i style="width:' + pc(e.cal, f.cal) + '%"></i></div>' +
     (over ? '<p class="fz-note">That\'s fine on a hungry day. Your target resets tomorrow.</p>' : '') +
+    (f.load === "load" && f.loadWhy ? '<p class="fz-note">' + esc(f.loadWhy) + '</p>' : '') +   // Dec 21 (#762): a carb-load target says why
     '<div class="fz-tl">' + ic(add > 0 ? "bolt" : names.length ? "run" : "moon") + '<span>' + esc(trainLine) + '</span></div>' +
     '<div class="fz-macs">' + [["Protein", e.protein, f.pro, "p"], ["Carbs", e.carbs, f.carb, "c"], ["Fat", e.fat, f.fat, "f"]].map(([k, a, b, c]) =>
       '<div class="fz-mac fz-' + c + '"><div class="fz-mh"><span>' + k + '</span><b>' + comma(a) + '<small> / ' + comma(b) + ' g</small></b></div><div class="fz-bar" role="img" aria-label="' + k + ' ' + a + ' of ' + b + ' grams"><i style="width:' + pc(a, b) + '%"></i></div></div>').join("") + '</div></div>';
@@ -8425,7 +8437,7 @@ function t6Fuel(day){
   const row = (l, v) => v ? '<div class="t6fr"><span>' + l + '</span><b>' + esc(clean(v)) + '</b></div>' : '';
   const rows = row('Before', t.before) + row('During', t.during) + row('After the ' + word, t.after);
   if (!rows) return '';
-  return '<section class="ds t6s"><div class="t6card t6fuel"><div class="t6fh"><h3>Fuel ahead</h3>' + (f && f.planned > 0 ? '<span>+' + comma(f.planned) + ' cal for the ' + word + '</span>' : '') + '</div>' + rows + '</div></section>';
+  return '<section class="ds t6s"><div class="t6card t6fuel"><div class="t6fh"><h3>Fuel ahead</h3>' + (f && Math.max(0, f.base + f.planned - f.cal) > 0 ? '<span>+' + comma(Math.max(0, f.base + f.planned - f.cal)) + ' cal for the ' + word + '</span>' : '') + '</div>' + rows + '</div></section>';
 }
 function t6Tiles(){
   const sig = sigOn(TODAY), out = [], n1 = x => Math.round(x * 10) / 10;
@@ -9950,7 +9962,7 @@ function renderTraining(part){
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
     (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + uD(HP.keepMiOf(p)) + ' a week</dd>' : '') +
     (p.goal === "everyday" && p.cardioDays && p.cardioDays.length ? '<dt>Cardio days</dt><dd>' + p.cardioDays.map(d => DAYS[d]).join(", ") + '</dd>' : '') + (p.weight ? '<dt>Weight</dt><dd>' + uW(p.weight) + (p.goalWeight ? ' → ' + uW(p.goalWeight) : '') + '</dd>' : '') +
-    '</dl><button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
+    '</dl>' + (plan.note ? '<p class="rpv-note" role="status">' + esc(uX(plan.note)) + '</p>' : '') + '<button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
   if (part) return S[part] || '';
   const aw = avgWeight(TODAY), row = (k, label, sub, icon) => '<button class="srow" type="button" data-act="go" data-scr="t-' + k + '">' + ic(icon) + '<div><b>' + label + '</b><span>' + sub + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return paProgress() + '<section class="sgroup"><h2>Plan details</h2><div class="slist">' +
@@ -10250,6 +10262,11 @@ function keepMiField(p){
     (on ? '<div class="keepmi"><label for="s-keepmi"><b id="s-keepv">' + uDn(mi, 0) + '</b> ' + uDU() + ' a week</label><input id="s-keepmi" type="range" min="' + HP.KEEP_MI[0] + '" max="' + HP.KEEP_MI[1] + '" step="1" value="' + mi + '" aria-describedby="s-keepv"><div class="keepmi-ends" aria-hidden="true"><span>' + uDn(HP.KEEP_MI[0], 0) + '</span><span>' + uD(HP.KEEP_MI[1], 0) + '</span></div></div>' : '') + '</div>';
 }
 function blankProfile(){ return {name:"", goal:"half", raceDate: addDays(TODAY, 84), goalSec:null, weekly:15, longest:6, prDist:"none", prSec:null, easyPace:null, weight:null, goalWeight:null, lifts:2, liftExp:"Some", days:[0,2,4,6], longDay:6}; }
+/* strength setup (Dec 21, Build 11): what the member lifts with and how long a session is. New plans (pv 4) swap exercises
+   for the equipment and trim or add one exercise for the length; 45 min is the plan as written. */
+const liftMore = p => '<div class="q"><span class="ql">Where you lift</span>' + optList("liftGear", [["gym","Full gym"],["db","Dumbbells"],["home","No equipment"]], p.liftGear || "gym") + '</div>' +
+  '<div class="q"><span class="ql">Strength session length</span>' + optList("liftMin", [["30","30 min"],["45","45 min"],["60","60 min"]], String(p.liftMin || 45)) + '</div>';
+function liftMoreSave(p){ const v = n => { const e = $('input[name="' + n + '"]:checked'); return e ? e.value : null; }, g = v("liftGear"), m = v("liftMin"); if (g) p.liftGear = g; if (m) p.liftMin = +m; }
 function optList(name, items, cur, type){ return '<div class="opts' + (name === "days" || name === "liftDays" || name === "cardioDays" || name === "shortDays" ? ' days' : '') + '" role="group">' + items.map(([v, l]) => '<label class="opt"><input type="' + (type || "radio") + '" name="' + name + '" value="' + v + '"' + ((type === "checkbox" ? cur.includes(+v) : String(cur) === String(v)) ? ' checked' : '') + '><span>' + l + '</span></label>').join("") + '</div>'; }
 /* Quick start intro (Dec 5). The "I'm here for" chips: [value, label]. Nothing is picked until the visitor taps one; tapping it
    again clears it. */
@@ -10917,6 +10934,7 @@ function renderSetup(){
     body = '<h2 class="sec-t">' + (p.goal === "everyday" ? 'Strength and your body' : 'Strength and body') + '</h2>' +
       (grid ? '' : '<div class="q"><span class="ql">Lifting days per week</span>' + optList("lifts", [["0","None"],["1","1"],["2","2"],["3","3"],["4","4"]], p.lifts) + '</div>') +
       '<div class="q"><span class="ql">Lifting experience</span>' + optList("liftExp", [["New","New to it"],["Some","Some"],["Lots","Years"]], p.liftExp) + '</div>' +
+      liftMore(p) +
       bodyFields(p, "s");
   } else if (st.step === 3){
     const mk = !!(RACES[p.goal] || {}).kind, fit = p.goal === "everyday";
@@ -11036,6 +11054,7 @@ function readStep(){
   } else if (st.step === 2){
     if ($('input[name="lifts"]')) p.lifts = +(radio("lifts") || 0);
     p.liftExp = radio("liftExp") || p.liftExp;
+    liftMoreSave(p);
     if (p.liftDays && !p.ownWeek){ p.liftDays = p.liftDays.slice(0, p.lifts); if (!p.liftDays.length) delete p.liftDays; }
     const be = readBody(p, "s", p.goal !== "everyday"); if (be) return be;   // race and run goals: height and age optional (Dec 1 audit)
   } else if (st.step === 3 && readStart(st)){ return readStart(st);
@@ -11145,7 +11164,7 @@ function renderRunStep(st){
     ld = ld || [];
     body = '<h2 class="sec-t">Do you lift?</h2><p class="lead">Pick the days you lift. Hard runs are never planned the day after heavy legs.' + (seeded ? ' We picked ' + ld.length + ' to start: keep them, change them or clear them.' : '') + '</p>' +
       '<div class="q"><span class="ql">Lifting days <small>Leave blank for none</small></span>' + optList("liftDays", DAYS.map((d, j) => [j, d]), ld, "checkbox") + '</div>' +
-      '<div class="q"><span class="ql">Lifting experience</span>' + optList("liftExp", [["New","New to it"],["Some","Some"],["Lots","Years"]], p.liftExp || "Some") + '</div>';
+      '<div class="q"><span class="ql">Lifting experience</span>' + optList("liftExp", [["New","New to it"],["Some","Some"],["Lots","Years"]], p.liftExp || "Some") + '</div>' + liftMore(p);
   } else if (k === "long"){
     const open = (p.days || []).filter(d => !(p.shortDays || []).some(x => +x.d === d)).sort((a, b) => a - b);
     const ld = open.includes(p.longDay) ? p.longDay : open.includes(6) ? 6 : open.includes(5) ? 5 : open[open.length - 1];
@@ -11232,7 +11251,7 @@ function readRun(st, k){
   }
   if (k === "short") return readShort(p, "s");
   if (k === "lift"){
-    const d = picks("liftDays"); p.liftExp = radio("liftExp") || p.liftExp || "Some";
+    const d = picks("liftDays"); p.liftExp = radio("liftExp") || p.liftExp || "Some"; liftMoreSave(p);
     if (d.length > 5) return "Pick up to 5 lifting days.";
     if (d.length){ p.liftDays = d; p.lifts = d.length; p.ownWeek = 1; delete p.noLift; } else { delete p.liftDays; delete p.ownWeek; p.lifts = 0; p.noLift = true; }
     return "";
@@ -13123,7 +13142,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "328";
+const APP_VERSION = "330";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13547,6 +13566,7 @@ const NEW_ID = "2026-12-22.5";
 const NEWS = [
   ["heart", "Ease today in one tap", "When your recovery is low, Today offers an easier version of the session. Tap Ease today to swap it and your food target follows. Put it back undoes it.", "today", null, "2026-12-22.5"],
   ["flag", "What's next after your plan", "The day after a plan ends, Today shows what it added up to and two ways on: pick your next race, or stay fit without one.", null, null, "2026-12-22.5"],
+  ["dumbbell", "Strength that builds", "Lifts now get heavier block by block: more reps to start, then more sets, then your heaviest weeks before race day. Pick where you lift and how long a session is in Edit goals.", "plan", null, "2026-12-22.4"],
   ["fork", "Food targets that follow your training", "Big ride, swim, HYROX and brick days now raise your calories and carbs, not just runs. The three days before a long race ask for more carbs, and the workout card and Race fueling give the same in-race number.", "food", null, "2026-12-22.4"],
   ["bell", "Cleaner notifications", "Notifications are now two short lines, and tapping one opens what it's about: a workout opens its recap.", null, null, "2026-12-22.4"],
   ["swap", "Your week adjusts when you miss a day", "If a workout from yesterday or the day before wasn't checked off, Plan moves it to your next open day and tells you. Tap Undo to put it back, or I did it if you trained and forgot to check it off.", "plan", null, "2026-12-22.3"],
@@ -13554,7 +13574,6 @@ const NEWS = [
   ["check", "Run complete screen", "After a workout syncs, a full screen shows your main number, stats, route, splits and any new record. Rename it, pick shoes, rate the effort and tap Save.", "activities", null, "2026-12-22.3"],
   ["fork", "Copy yesterday's meal", "On Food, a meal you had yesterday shows under Today's meals with a Copy button. One tap logs the same foods again.", "food", null, "2026-12-22.4"],
   ["bars", "Your weekly food average", "Food shows your last 7 days as bars against each day's target, with your average calories and protein.", "food", null, "2026-12-22.4"],
-  ["fork", "A simpler Food screen", "Food shows calories left, what today's training adds, and your protein, carbs and fat. Type what you ate in the box at the bottom, or use the camera or barcode next to it.", "food", null, "2026-12-21.3"],
   ["fork", "A simpler Food screen", "Food shows calories left, what today's training adds, and your protein, carbs and fat. Type what you ate in the box at the bottom, or use the camera or barcode next to it.", "food", null, "2026-12-22.3"],
   ["heart", "Recovery and Progress, side by side", "Progress opens with Recovery or Progress on top. Recovery shows your readiness and what drives it, 14 days of HRV, sleep and resting heart rate, and how fresh your legs and upper body are. Progress shows how your fitness is trending, easy vs hard this week, weekly volume, strength and records. Tap a chart for longer ranges.", "recovery", null, "2026-12-22.3"],
   ["run", "A new Activities feed", "Each workout is one card with its three main numbers and the real route on a map. Strength cards list your lifts with a PR tag on a new best. Use the pills to show runs, strength or everything else.", "activities", null, "2026-12-22.2"],
@@ -13804,7 +13823,7 @@ function foodWorkoutCard(){
   const day = dayOf(TODAY); if (!day) return '';
   const m = dayMatches(TODAY), i = day.sessions.findIndex((s, k) => !s.skipped && s.type !== "race" && !sessDone(TODAY, k, m));
   if (i < 0 || !untouched(TODAY)) return '';
-  if ([-1, -2].some(k => !untouched(addDays(TODAY, k)) && dayOf(addDays(TODAY, k)))) return '';   // trained in the last 2 days: they are already coming back
+  if ([-1, -2].some(k => { const d = addDays(TODAY, k); return (dayOf(d) && !untouched(d)) || acts.some(a => a.date === d); })) return '';   // trained in the last 2 days (a planned session, or any workout, even on a rest day or moved by the self-adjusting week): they are already coming back
   const s = day.sessions[i];
   return '<section class="card mcard ftw" style="--tone:var(--accent)"><div class="card-h">' + ic("bolt") + '<span class="lbl">Fuel, then train</span></div>' +
     '<h3 class="sec-t" style="font-size:1.1875rem;margin:2px 0 4px">Your food is logged. Today\'s session is next.</h3><p><b>' + escU(s.title) + '</b>. Food does half the work; the session does the rest. Tap Done when you\'ve finished it.</p>' +

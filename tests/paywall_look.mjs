@@ -88,7 +88,7 @@ try {
     const reddish = c => { const m = c.match(/\d+/g) || []; return +m[0] > 200 && +m[1] < 120; };
     ok(!reddish(tb.bg) && tb.img === "none" && tb.h2 !== tb.bg, tag + ": flat table, readable heading");
     ok(/Free/.test(st.txt) && /Pro/.test(st.txt) && tb.rows.length === 9 && tb.rows.every(r => r.cells.length === 2 && r.cells[0] && r.cells[1] && r.name.length <= 26 && r.h < 48), tag + ": Free and Pro side by side, 9 one-line rows");
-    ok(tb.rows.filter(r => r.cells[0] === "Yes").length === 2 && !tb.rows.some(r => r.cells[1] === "No"), tag + ": what stays free is shown as free");
+    ok(tb.rows.filter(r => r.cells[0] === "Yes").length === 1 && !tb.rows.some(r => r.cells[1] === "No"), tag + ": what stays free is shown as free");
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){
