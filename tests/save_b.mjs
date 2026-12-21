@@ -73,8 +73,16 @@ const txt = (p, s) => p.$eval(".svb " + s, e => e.textContent).catch(() => "");
   t(/Time/.test(grid) && /Pace/.test(grid) && /Avg HR/.test(grid) && /Max HR/.test(grid) && /Climb/.test(grid) && /Calories/.test(grid), "the stat grid has time, pace, avg and max HR, climb and calories");
   t(await has(p, ".svb-map"), "the route is drawn");
   t(await has(p, ".svb-rec") && /Longest run/.test(await txt(p, ".svb-rec")), "a real record (longest run of 4) gets the record card");
-  for (const [act, name] of [["aplshare", "Share card"], ["svbren", "Rename"], ["svbshoe", "Shoes"], ["svbnote", "Notes"], ["svbcmp", "Compare"], ["aplopen", "Full run"]])
-    t(await p.$('.svb-tiles [data-act="' + act + '"]').then(x => !!x), "action tile: " + name);
+  t(JSON.stringify(await p.$$eval(".svb-tiles:not(.svb-more) .svb-t", x => x.map(e => e.dataset.act))) === JSON.stringify(["aplshare", "svbren", "svbnote", "svbmore"]), "four action tiles: Share card, Rename, Notes, More (no Photos: Mileset has no photo-on-workout yet)");
+  t(!(await p.$("#svb-more")), "the other actions wait behind More");
+  await p.click('.svb-tiles [data-act="svbmore"]'); await p.waitForSelector("#svb-more");
+  for (const [act, name] of [["svbshoe", "Shoes"], ["svbcmp", "Compare"], ["aplopen", "Full run"]])
+    t(await p.$('#svb-more [data-act="' + act + '"]').then(x => !!x), "behind More: " + name);
+  t(await p.getAttribute('[data-act="svbmore"]', "aria-expanded") === "true", "More says it is open to VoiceOver");
+  t(!(await p.$(".svb-conf")) && !/confetti/i.test(await p.content()), "no confetti");
+  t(/Personal record/.test(await txt(p, ".svb-rec")), "the record shows as a quiet Personal record card");
+  const caps = await p.$$eval(".svb *", xs => xs.filter(e => e.childElementCount === 0 && getComputedStyle(e).textTransform === "uppercase" && e.textContent.trim()).map(e => e.textContent.trim()).slice(0, 5));
+  t(!caps.length, "sentence case: no all-caps labels", JSON.stringify(caps));
   t(await has(p, ".svb-spl") && (await p.$$eval(".svb-spl .svb-chip.g", x => x.length)) === 1 && /Fastest/.test(await txt(p, ".svb-spl .svb-chip.g")), "splits with HR; only the fastest split has the green chip");
   t(/Z[1-5]/.test(await txt(p, ".svb-zon")), "heart rate zones from the splits and the member's zones");
   t(await has(p, ".svb-aer") && /4 weeks ago/.test(await txt(p, ".svb-aer")), "aerobic efficiency against a run at the same heart rate 4 weeks ago");
@@ -105,6 +113,7 @@ const txt = (p, s) => p.$eval(".svb " + s, e => e.textContent).catch(() => "");
 { const {p, ctx, errs} = await open({acts: [runToday({laps: null, avg_hr: null, max_hr: null, poly: null})], days: NOT_TODAY, hrmax: 190});
   t(await has(p, ".svb-big"), "a bare run still shows its big number");
   t(await p.$eval(".svb-foot", e => Math.abs(e.getBoundingClientRect().bottom - innerHeight) <= 1), "with little to show, Share and Save still sit at the bottom of the screen");
+  await p.click('.svb-tiles [data-act="svbmore"]'); await p.waitForSelector("#svb-more");
   for (const [s, n] of [[".svb-spl", "splits"], [".svb-zon", "zones"], [".svb-aer", "aerobic efficiency"], [".svb-fue", "fuel"], ["#svb-cmp", "compare"], [".svb-rec", "record"], [".svb-pvd", "plan vs done"], [".svb-map", "route"], [".apl-plan", "plan line"], ['[data-act="svbcmp"]', "Compare tile"]])
     t(!(await has(p, s)), "no data, no " + n + " card");
   const grid = await txt(p, ".svb-grid");
@@ -129,7 +138,8 @@ const txt = (p, s) => p.$eval(".svb " + s, e => e.textContent).catch(() => "");
   t(await has(p, ".svb-rec") && /Heaviest Back squat/.test(await txt(p, ".svb-rec")), "the record card names the lift PR");
   t(/last 6 sessions/.test(await txt(p, ".svb-vol")), "volume vs the last 6 sessions");
   t(!(await has(p, ".svb-spl")) && !(await has(p, ".svb-aer")), "run-only cards don't show on strength");
-  t(!(await has(p, '[data-act="svbshoe"]')), "no Shoes tile on a strength session");
+  await p.click('.svb-tiles [data-act="svbmore"]'); await p.waitForSelector("#svb-more");
+  t(!(await has(p, '[data-act="svbshoe"]')) && await has(p, '#svb-more [data-act="aplopen"]'), "no Shoes action on a strength session; Full session sits behind More");
   t(!errs.length, "no page errors", errs.join(" | "));
   await ctx.close(); }
 
