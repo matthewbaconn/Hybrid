@@ -1,0 +1,24 @@
+scale 2.0 2.0
+workout-standard-light.png (361.0, 300.0) @2.0
+scale 2.0 2.0
+workout-standard-dark.png (361.0, 300.0) @2.0
+scale 2.0 2.0
+workout-satellite-light.png (361.0, 300.0) @2.0
+scale 2.0 2.0
+workout-hybrid-light.png (361.0, 300.0) @2.0
+scale 2.0 2.0
+full-standard-light.png (393.0, 526.0) @2.0
+scale 2.0 2.0
+full-standard-dark.png (393.0, 526.0) @2.0
+scale 2.0 2.0
+full-satellite-light.png (393.0, 526.0) @2.0
+scale 2.0 2.0
+full-hybrid-light.png (393.0, 526.0) @2.0
+scale 2.0 2.0
+feed-standard-light.png (361.0, 170.0) @2.0
+scale 2.0 2.0
+feed-standard-dark.png (361.0, 170.0) @2.0
+scale 2.0 2.0
+feed-satellite-light.png (361.0, 170.0) @2.0
+scale 2.0 2.0
+feed-hybrid-light.png (361.0, 170.0) @2.0
