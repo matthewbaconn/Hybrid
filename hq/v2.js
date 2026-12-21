@@ -75,7 +75,36 @@ const ROLE = r => HQ.ROLE[r] || String(r || "").replace(/[-_]/g, " ").replace(/^
 
 // his decisions on this device (so a card leaves at once and says what happened), kept a day
 const DEC = HQ.ls.get("hq2-dec", {}); for (const k of Object.keys(DEC)) if (Date.now() - DEC[k].at > 864e5) delete DEC[k];
-const UI = {tab: HQ.OPEN === "approvals" ? "approvals" : HQ.ls.get("hq2-tab", "overview"), open: new Set(), q: "", arm: "", armT: 0};
+const SECTIONS = {
+  overview: {title: "Home", subs: [["overview", "Overview"], ["incidents", "Incidents"]]},
+  approvals: {title: "Approvals", subs: [["queue", "Passcode Queue"], ["approved", "Approved Queue"], ["history", "History"]]},
+  members: {title: "Members", subs: [["all", "All"], ["training", "Training"], ["quiet", "Quiet"], ["plans", "Plans"]]},
+  app: {title: "App", subs: [["builds", "Builds & PRs"], ["gate", "Ship Gate"], ["errors", "Errors"], ["store", "App Store"]]},
+  growth: {title: "Growth", subs: [["founding", "Founding 100"], ["instagram", "Instagram"], ["outreach", "Outreach"], ["emails", "Emails"], ["ads", "Ads"]]},
+  office: {title: "Team", subs: [["agents", "All Agents"], ["live", "Live Office"], ["workers", "Workers"], ["usage", "Usage"]]},
+  system: {title: "Settings", subs: [["budgets", "Budgets"], ["devices", "Devices"], ["keys", "Keys"], ["logs", "Logs"]]}
+};
+const UI = {tab: HQ.OPEN === "approvals" ? "approvals" : (SECTIONS[HQ.ls.get("hq2-tab", "overview")] ? HQ.ls.get("hq2-tab", "overview") : "overview"),
+  sub: HQ.ls.get("hq2-sub", {}) || {}, open: new Set(), q: "", arm: "", armT: 0};
+const activeSub = (tab = UI.tab) => { const S0 = SECTIONS[tab] && SECTIONS[tab].subs; if (!S0) return "";
+  const cur = UI.sub && UI.sub[tab]; return S0.some(([k]) => k === cur) ? cur : S0[0][0]; };
+const RETRY_KINDS = new Set(["task", "run", "incident", "worker"]), RETRY_TTL = 3600e3;
+function retryMap(){ const raw = HQ.ls.get("hq-retry-at", {}), t = Date.now(), out = {};
+  if (raw && typeof raw === "object") for (const [k, v] of Object.entries(raw)) if (+v && t - +v < RETRY_TTL) out[k] = +v;
+  return out; }
+function retryInfo(kind, id){ if (!RETRY_KINDS.has(kind) || !id) return {cool: false, label: "Retry"};
+  const at = retryMap()[kind + ":" + id]; if (!at) return {cool: false, label: "Retry"};
+  const mins = Math.max(1, Math.ceil((RETRY_TTL - (Date.now() - at)) / 60e3));
+  return {cool: true, mins, label: "Retried · " + mins + "m"}; }
+async function sendRetry(kind, id, title){
+  if (!RETRY_KINDS.has(kind)){ HQ.toast("Retry is only for tasks, runs, incidents, and workers.", "warn"); return null; }
+  id = String(id || "").trim(); if (!id) return null;
+  const info = retryInfo(kind, id);
+  if (info.cool){ HQ.toast("Already retried in the last hour (" + info.mins + "m left).", "warn"); return null; }
+  const map = retryMap(); map[kind + ":" + id] = Date.now(); HQ.ls.set("hq-retry-at", map); draw();
+  return HQ.send({t: "retry", kind, id, title: cut(plain(title || id), 120)}, "Retry " + kind + ": " + cut(plain(title || id), 60)); }
+function retryBtn(kind, id, title, label){ const rt = retryInfo(kind, id);
+  return `<button type="button" class="row-btn" data-retry-kind="${esc(kind)}" data-retry-id="${esc(id)}" data-retry-title="${esc(title || id)}"${rt.cool ? " disabled" : ""}>${esc(rt.cool ? rt.label : (label || "Retry"))}</button>`; }
 let M = null, fin = null, finRec = null;
 
 // ---------- the live model this page draws ----------
@@ -250,7 +279,7 @@ function vPixel(){ const P = M.hs && M.hs.meta_pixel;
     <p class="sm">Server copy of each sign-up <span class="pill" data-h="${P.server_on ? (sv.failed_24h ? "warn" : "ok") : "off"}">${P.server_on ? (sv.failed_24h ? "Some failed" : "On") : "Off: needs its key"}</span></p></div>`;
   h += `<div class="kv"><div><span>Sign-ups sent by the server</span><b class="num">${esc(sv.sent_24h || 0)}</b><span>last 24 hours</span></div><div><span>Last 7 days</span><b class="num">${esc(sv.sent_7d || 0)}</b><span>${sv.failed_7d ? esc(sv.failed_7d) + " failed" : "none failed"}</span></div></div>`;
   if (sv.last_fail) h += `<p class="xs mut" style="margin:6px 0 0">Last failure ${esc(ago(sv.last_fail.at))}: ${esc(sv.last_fail.code || "error")}.</p>`;
-  h += d7 ? `<h3>What Meta counted, last 7 days</h3><table><tbody>${Object.keys(d7).sort((a, b) => (PX_EV[b] ? 1 : 0) - (PX_EV[a] ? 1 : 0) || d7[b] - d7[a]).map(k => `<tr><td>${esc(PX_EV[k] || k)}</td><td class="num">${esc(d7[k])}</td></tr>`).join("")}</tbody></table>`
+  h += d7 ? `<h3>What Meta counted, last 7 days</h3><div class="table-wrap"><table><thead><tr><th>Event</th><th class="num">Count</th></tr></thead><tbody>${Object.keys(d7).sort((a, b) => (PX_EV[b] ? 1 : 0) - (PX_EV[a] ? 1 : 0) || d7[b] - d7[a]).map(k => `<tr><td>${esc(PX_EV[k] || k)}</td><td class="num" data-lbl="Count">${esc(d7[k])}</td></tr>`).join("")}</tbody></table></div>`
     : `<p class="xs mut" style="margin:8px 0 0">${P.server_on ? "Meta's own totals aren't readable with this key (" + esc(P.meta_why || "no answer") + ")." : "Meta's own totals show here once the server copy's key is added."} Events Manager always has them.</p>`;
   if (link) h += `<a class="btn small gap" href="${esc(link)}" target="_blank" rel="noopener">Open in Events Manager</a>`;
   return h + `</section>`; }
@@ -263,7 +292,7 @@ const crOwner = () => !!(S.me && S.me.owner);
 function vCreators(){ const L = M.hs && M.hs.creators;
   let h = `<section class="card" id="creators"><h2>Creator pages</h2><p class="sub">Each creator's page is app.milesetapp.com/c/their-code. Sign-ups come from the code they signed up with; started means they built a plan.</p>`;
   if (!L) return h + empty(M.hs ? "The server hasn't reported creators yet." : "Waiting for the live numbers.") + `</section>`;
-  h += L.length ? `<table><thead><tr><th>Creator</th><th class="num">Visits</th><th class="num">Sign-ups</th><th class="num">Started</th><th></th></tr></thead><tbody>${L.map(c => `<tr><td><b>${esc(c.name)}</b><br><span class="xs mut">/c/${esc(c.code)} · ${c.active ? "on" : "off"}</span></td><td class="num">${esc(c.visits)}</td><td class="num">${esc(c.signed_up)}</td><td class="num">${esc(c.started)}</td><td><button class="btn small" type="button" data-cr-edit="${esc(c.code)}">Edit</button></td></tr>`).join("")}</tbody></table>` : empty("No creators yet.");
+  h += L.length ? `<div class="table-wrap"><table><thead><tr><th>Creator</th><th class="num">Visits</th><th class="num">Sign-ups</th><th class="num">Started</th><th></th></tr></thead><tbody>${L.map(c => `<tr><td><b>${esc(c.name)}</b><br><span class="xs mut">/c/${esc(c.code)} · ${c.active ? "on" : "off"}</span></td><td class="num" data-lbl="Visits">${esc(c.visits)}</td><td class="num" data-lbl="Sign-ups">${esc(c.signed_up)}</td><td class="num" data-lbl="Started">${esc(c.started)}</td><td data-lbl="Action"><button class="btn small" type="button" data-cr-edit="${esc(c.code)}">Edit</button></td></tr>`).join("")}</tbody></table></div>` : empty("No creators yet.");
   if (!crOwner()) return h + `<p class="xs mut" style="margin:10px 0 0">To add or edit a creator, sign in to Mileset on this device as the owner (open the app here, then come back).</p></section>`;
   return h + `<h3>Add or edit a creator</h3><div class="stack">
     <input id="cr-code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Code, like maya (2-24 letters, digits, dashes)" aria-label="Creator code">
@@ -369,7 +398,7 @@ const JOB = {"ceo-shift": "Runs the business three times a day", worker: "Tests 
   graphics: "Sunday Instagram graphics", "dev-lead": "Vesper's own upgrades"};
 const DSK = {w: ["work", "Working"], x: ["stuck", "Stuck"], f: ["warn", "Last run failed"], i: ["idle", "Idle"], s: ["idle", "Idle"], n: ["idle", "Hasn't run yet"],
   p: ["paused", "Paused"], o: ["paused", "Off"], r: ["retired", "Retired"]};
-const DH = {work: "brand", stuck: "warn", warn: "warn", idle: "ok", paused: "off", retired: "off", asleep: "off"};
+const DH = {work: "ok", stuck: "bad", warn: "warn", idle: "ok", paused: "off", retired: "off", asleep: "off"};
 const RANK = {work: 0, stuck: 1, warn: 2, idle: 3, asleep: 4, paused: 5, retired: 6};
 const initials = s => String(s || "").replace(/[^A-Za-z ]/g, " ").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
 const agoT = v => { const ms = toMs(v); return ms > 0 ? ago(ms) : ""; };
@@ -430,14 +459,23 @@ function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.qu
   for (const p of Q) if (isHeldPr(p)) add(p.n, p.t, "");
   return out; }
 const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.test(p.b || "");
-function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: vInbox(), M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: A ? +A.waiting || 0 : 0,
-  apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [],
+function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: vInbox(), M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apCan: apCan(L), apvN: A ? +A.waiting || 0 : 0,
+  apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [], incidents: M.m.incidents || [], runs: S.runs || [],
   social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew, srcName, srcGroups, isOpen: k => UI.open.has(k)}; }
-// Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
-// list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
-// Dec 9 (Matthew: "HQ is scattered and hard to read"): Home is six sections (hq/home.js); the day-by-day charts moved to the
-// top of Growth & Money, so no number shows twice on Home.
-function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + vAppStore() + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
+function vIncidents(){ const B = [];
+  for (const x of M.m.incidents || []){ if (!x || x.status === "resolved" || x.status === "closed") continue;
+    B.push({kind: "incident", id: String(x.id || x.key || x.title || "inc"), sev: x.severity || "Open", bad: x.severity !== "amber" && x.severity !== "warn", title: plain(x.title || x.summary || "Open incident"), when: x.at ? ago(toMs(x.at)) : "–", url: x.url || ""}); }
+  for (const r of S.runs || []){ if (!/failure|timed_out|cancelled/.test(r.st || "")) continue;
+    B.push({kind: "run", id: String(r.id || r.name), sev: runSt(r.st), bad: true, title: r.name + (r.title ? " — " + plain(r.title) : ""), when: r.at ? ago(toMs(r.at)) : "–", url: r.url || ""}); }
+  for (const d of officeDesks().filter(x => x.room !== "front" && (x.st === "stuck" || x.st === "warn"))){
+    B.push({kind: "worker", id: String(d.id), sev: d.label, bad: d.st === "stuck", title: d.name + (d.line ? " — " + plain(d.line) : ""), when: "now", url: ""}); }
+  for (const ev of (M.hs && M.hs.server && M.hs.server.events_24h) || []) if (+ev.failed > 0){
+    B.push({kind: "task", id: String(ev.kind), sev: ev.failed + " failed (24h)", bad: false, title: "Server job: " + evKind(ev.kind), when: "last 24h", url: ""}); }
+  return `<section class="card" id="incidents"><div class="card-hd"><div><h2>Incidents &amp; broken items</h2><p class="sub" style="margin:0">Stuck agents, failed checks, server job failures and open incidents. Safe retry is capped at once per hour per item.</p></div><span class="badge ${B.length ? "red" : "green"}">${esc(B.length)} open</span></div>`
+    + (B.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Item</th><th>Severity</th><th>When</th><th>Actions</th></tr></thead><tbody>${B.map(x =>
+      `<tr><td><b>${esc(cut(x.title, 90))}</b><div class="xs mut">${esc(x.kind)}</div></td><td data-lbl="Severity"><span class="badge ${x.bad ? "red" : "amber"}">${esc(x.sev)}</span></td><td class="mut" data-lbl="When">${esc(x.when)}</td><td data-lbl="Actions"><div class="row-acts">${/^https:\/\//.test(x.url || "") ? `<a class="row-btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a>` : ""}${retryBtn(x.kind, x.id, x.title)}</div></td></tr>`).join("")}</tbody></table></div>` : empty("Nothing is broken right now.")) + `</section>`; }
+function vOverview(){ if (activeSub("overview") === "incidents") return vIncidents();
+  return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + vAppStore() + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
 // Dec 12 (Matthew: "one centralized App Store readiness checklist in HQ"): every requirement for Apple's first review,
 // marked verified, pending or blocked. Vesper sends it as hq2.appstore {at, items: [{id, area, text, status, proof, his}]}
 // from the relay's ceo/appstore-readiness.json. Nothing is marked verified there without the proof line that backs it.
@@ -463,7 +501,7 @@ function vDirective(){ const D = Array.isArray(M.h2 && M.h2.directive) ? M.h2.di
   return `<h3 id="directive">Directive checklist</h3><p class="xs mut" style="margin:0 0 6px">${esc(n)} of ${esc(D.length)} done. Your Dec 1 directive, from the roadmap.</p>` +
     D.map(x => `<div class="drow" style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span aria-hidden="true">${x.done ? "✓" : "○"}</span><span${x.done ? ' class="mut"' : ""}>${esc(x.text)}${x.done ? ` <span class="xs dim">· done ${esc(dayLbl(x.done))}</span>` : ""}</span></div>`).join(""); }
 function vScore(){ const sc = M.sc;
-  let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number and works on it by itself every day. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
+  let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number and works on it by itself every day. Ranked by how close it is to its target. Green is on track, yellow is behind, red is slipping, gray is retired.</p>`;
   if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + vDirective() + `</section>`;
   // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number.
   // Growth workers (Vesper #399, Dec 1) carry their number as text in `num` ("5 sign-ups, 2 first workouts"): show it as is.
@@ -564,16 +602,16 @@ function vAdsCard(){ const A = (M.h2 && M.h2.ads) || null, C = A && A.card;
     h += `</div>`; }
   return h + `</section>`; }
 function vSources(){ const L = srcGroups((M.hs && M.hs.sources) || {});
-  const tr = (r, sub) => `<tr${sub ? ' class="srcsub"' : ""}><td title="${esc(r.k)}">${sub ? "&nbsp;&nbsp;└ " + esc(r.k) : esc(r.name)}</td><td class="num">${esc(r.signed_up)}</td><td class="num">${esc(r.trained)}</td><td class="num">${esc(r.w2_7d)}</td></tr>`;
-  return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(r => tr(r) + (r.tags ? r.tags.map(x => tr(x, true)).join("") : "")).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
+  const tr = (r, sub) => `<tr${sub ? ' class="srcsub"' : ""}><td title="${esc(r.k)}">${sub ? "&nbsp;&nbsp;└ " + esc(r.k) : esc(r.name)}</td><td class="num" data-lbl="Signed up">${esc(r.signed_up)}</td><td class="num" data-lbl="Trained">${esc(r.trained)}</td><td class="num" data-lbl="Week 1 (2+)">${esc(r.w2_7d)}</td></tr>`;
+  return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<div class="table-wrap"><table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(r => tr(r) + (r.tags ? r.tags.map(x => tr(x, true)).join("") : "")).join("")}</tbody></table></div>` : empty("Waiting for the live numbers.")) + `</section>`; }
 function vHistory(){ const hs = M.hs, F = fin;
   let h = `<section class="card" id="history"><h2>Day by day</h2><p class="sub">AI spend, visits and new members, one day at a time.</p><h3>AI spend per day</h3>`;
   h += F && F.days && F.days.length > 1 ? bars(F.days, 1, "money", "AI spend per day") : empty("Waiting for Vesper's spend numbers.");
   if (F && F.by_job && Object.keys(F.by_job).length){ const tot = Object.values(F.by_job).reduce((a, b) => a + b, 0) || 1;
     h += `<h3>What the last 30 days of spend went on</h3>` + Object.entries(F.by_job).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `<div class="hbar"><span>${esc(ROLE(k))}</span>${meter(100 * v / tot, "ok")}<span class="v num">${esc(money(v))}</span></div>`).join(""); }
   const V = hs && hs.visits; h += `<h3>Visits per day, last 14 days</h3>` + (V && V.days && V.days.length ? bars(V.days.map(d => [d[0], d[1] + d[2]]), 1, "", "Visits per day") + `<p class="xs mut" style="margin:6px 0 0">Website plus app sign-in page. Last 7 days: ${esc(V.site_7d)} website and ${esc(V.app_7d)} app visits.</p>` : empty("No visit counts yet."));
-  const H = (hs && hs.history) || [];
-  h += `<h3>Members so far, by day</h3>` + (H.length ? `<table><thead><tr><th>Day</th><th>Signed up</th><th>Built a plan</th><th>Trained</th><th>Stuck</th></tr></thead><tbody>${H.slice(-14).reverse().map(r => `<tr><td>${esc(dayLbl(r[0]))}</td>${r.slice(1).map(x => `<td class="num">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : empty("No funnel history yet."));
+  const H = (hs && hs.history) || [], HL = ["Signed up", "Built a plan", "Trained", "Stuck"];
+  h += `<h3>Members so far, by day</h3>` + (H.length ? `<div class="table-wrap"><table><thead><tr><th>Day</th><th>Signed up</th><th>Built a plan</th><th>Trained</th><th>Stuck</th></tr></thead><tbody>${H.slice(-14).reverse().map(r => `<tr><td>${esc(dayLbl(r[0]))}</td>${r.slice(1).map((x, idx) => `<td class="num" data-lbl="${esc(HL[idx] || "Count")}">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : empty("No funnel history yet."));
   return h + `</section>`; }
 // HQ's Social section (Dec 1, Matthew on a call: "a section for my social media where it shows me the followers, the analytics, the
 // posts for TikTok, Instagram, and Facebook"). Vesper reads Instagram and the Facebook Page every 6 hours, read only, into the private office's "soc".
@@ -605,7 +643,85 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
   const R = (ig && ig.reach_days) || [];
   h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
   return h + `</section>`; }
-function vGrowth(){ return `${HQ.home ? `<div class="gap">${vPulse()}</div>` : ""}${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vPixel()}${vCreators()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+function vKpiStrip(items){
+  return `<div class="kpi-strip">${items.map(([lbl, val, badge, meta, series, col]) =>
+    `<div class="kpi-cell"><div class="kpi-lbl"><span>${esc(lbl)}</span>${badge || ""}</div><div class="kpi-val num">${esc(val)}</div>${HQ.home && HQ.home.kpiSpark ? HQ.home.kpiSpark(series, col || "#38BDF8") : ""}<div class="kpi-meta"><span>${esc(meta || "")}</span></div></div>`).join("")}</div>`; }
+
+function vMembers(){
+  const sub = activeSub("members"), hs = M.hs;
+  if (!hs) return `<section class="card" id="members-empty"><h2>Members</h2>${empty(HQ.keyStr() ? "Waiting for the live numbers from the app." : "Unlock HQ to see member numbers.")}</section>`;
+  const a = hs.activation || {}, su = hs.signups || {}, tr = hs.training || null, r = hs.retention || {}, st = hs.stalled_72h || null, f = hs.founding || {};
+  const hist = hs.history || [], D = dailyNew(hist).slice(-14), sSu = D.map(x => x[1]), sTr = D.map(x => x[2]);
+  const mem = +a.signed_up || 0, kpi = vKpiStrip([
+    ["Signed Up", nf(mem), su.d7 != null ? `<span class="badge green">+${esc(nf(su.d7))} 7d</span>` : "", "All-time members", sSu, "#10B981"],
+    ["First Workout", a.first_workout != null ? nf(a.first_workout) : "–", mem && a.first_workout != null ? `<span class="badge blue">${esc(Math.round(100 * a.first_workout / mem))}%</span>` : "", "Ever completed 1 workout", sTr, "#38BDF8"],
+    ["Active (7d)", tr ? nf(tr.trained_7d) : "–", tr ? `<span class="badge blue">${esc(nf(tr.workouts_7d))} runs</span>` : "", "Workouts logged this week", sTr, "#38BDF8"],
+    ["Week 2 Retention", r.eligible ? Math.round(100 * (r.week2 || 0) / r.eligible) + "%" : "–", r.eligible ? `<span class="badge dim">${esc(nf(r.week2))}/${esc(nf(r.eligible))}</span>` : "", "Still training in week 2", null, "#F59E0B"]]);
+  if (sub === "training"){
+    const ev = (hs.server && Array.isArray(hs.server.events_24h) ? hs.server.events_24h : []).filter(e => /garmin|strava|workout/i.test(e.kind || ""));
+    return kpi + `<div class="grid two gap"><section class="card"><h2>Training &amp; wearables</h2><p class="sub">Weekly training activity and wearable sync pipeline.</p>
+      <div class="kv"><div><span>Trained last 7 days</span><b class="num">${tr ? esc(nf(tr.trained_7d)) : "–"}</b></div><div><span>Workouts completed (7d)</span><b class="num">${tr ? esc(nf(tr.workouts_7d)) : "–"}</b></div><div><span>Guest plan previews (7d)</span><b class="num">${hs.guest_steps_7d != null ? esc(nf(hs.guest_steps_7d)) : "–"}</b></div></div>
+      ${ev.length ? `<h3>Wearable syncs (last 24h)</h3><div class="table-wrap"><table><thead><tr><th>Sync</th><th class="num">OK</th><th class="num">Failed</th><th>Action</th></tr></thead><tbody>${ev.map(e => `<tr><td>${esc(evKind(e.kind))}</td><td class="num" data-lbl="OK">${esc(e.ok)}</td><td class="num" data-lbl="Failed">${esc(e.failed)}</td><td data-lbl="Action">${+e.failed > 0 ? retryBtn("task", e.kind, "Wearable sync: " + e.kind) : `<span class="badge green">Healthy</span>`}</td></tr>`).join("")}</tbody></table></div>` : ""}</section>${vSources()}</div>`; }
+  if (sub === "quiet"){
+    return kpi + `<div class="grid two gap"><section class="card"><h2>Quiet &amp; stalled members</h2><p class="sub">Joined 3+ days ago with no first workout logged yet.</p>
+      <div class="kv"><div><span>Stalled 72h+</span><b class="num">${st ? esc(nf(st.total)) : "–"}</b><span>${st && st.total ? "awaiting first session" : "none stalled"}</span></div><div><span>First workout in 72h</span><b class="num">${a.within_72h && a.within_72h.eligible ? esc(Math.round(100 * a.within_72h.trained / a.within_72h.eligible)) + "%" : "–"}</b><span>${a.within_72h && a.within_72h.eligible ? esc(nf(a.within_72h.trained)) + " of " + esc(nf(a.within_72h.eligible)) + " eligible" : "not enough 3d cohort"}</span></div></div></section>${vCreators()}</div>`; }
+  if (sub === "plans"){
+    return kpi + `<div class="grid two gap"><section class="card"><h2>Plans &amp; Founding 100</h2><p class="sub">Founding cohort progress and plan retention.</p>
+      <div class="kv"><div><span>Founding spots claimed</span><b class="num">${f.max ? esc(nf(f.claimed)) + " / " + esc(nf(f.max)) : "–"}</b><span>${f.left != null ? esc(nf(f.left)) + " spots remaining" : "free for life before launch"}</span></div><div><span>Built a plan</span><b class="num">${a.plan != null ? esc(nf(a.plan)) : "–"}</b></div><div><span>Week 2 retention</span><b class="num">${r.eligible ? esc(nf(r.week2)) + " / " + esc(nf(r.eligible)) : "–"}</b></div></div></section>${vPulse()}</div>`; }
+  const funnel = [["Signed up", a.signed_up, mem ? "100%" : "–"], ["Built a plan", a.plan, mem && a.plan != null ? Math.round(100 * a.plan / mem) + "%" : "–"],
+    ["First workout", a.first_workout, mem && a.first_workout != null ? Math.round(100 * a.first_workout / mem) + "%" : "–"],
+    ["First workout in 72h", a.within_72h && a.within_72h.trained, a.within_72h && a.within_72h.eligible ? Math.round(100 * a.within_72h.trained / a.within_72h.eligible) + "%" : "–"],
+    ["Still training in week 2", r.week2, r.eligible ? Math.round(100 * r.week2 / r.eligible) + "%" : "–"]];
+  return kpi + `<div class="grid two gap"><section class="card" id="member-funnel"><h2>Activation funnel</h2><p class="sub">From sign-up through Week 2 training.</p><div class="table-wrap"><table><thead><tr><th>Stage</th><th class="num">Members</th><th class="num">Rate</th></tr></thead><tbody>${funnel.map(([k, v, p]) => `<tr><td>${esc(k)}</td><td class="num" data-lbl="Members">${esc(v != null ? nf(v) : "–")}</td><td class="num mut" data-lbl="Rate">${esc(p)}</td></tr>`).join("")}</tbody></table></div></section>${vCreators()}</div><div class="gap">${vSources()}</div>`; }
+
+function vApp(){
+  const sub = activeSub("app"), openPrs = (S.order || []).filter(p => p.open), shipped = (M.m && M.m.shipped) || [], Q = (M.m && M.m.queue) || [], R = S.runs || [];
+  const L = apList(), can = apCan(L);
+  const findApId = n => { if (!L || !Array.isArray(L.items)) return ""; const x = L.items.find(i => i.st === "waiting" && (i.id === "ship:" + n || i.id === "golive:" + n)); return x ? x.id : ""; };
+  const badRuns = R.filter(r => /failure|timed_out|cancelled/.test(r.st || ""));
+  const A = M.h2 && M.h2.appstore && Array.isArray(M.h2.appstore.items) ? M.h2.appstore.items : [];
+  const kpi = vKpiStrip([
+    ["Open PRs", nf(openPrs.length), openPrs.filter(isHeldPr).length ? `<span class="badge amber">${esc(openPrs.filter(isHeldPr).length)} held</span>` : `<span class="badge green">Clear</span>`, "Hybrid pull requests", null, "#38BDF8"],
+    ["Ship Queue", nf(Q.length), M.m && M.m.nextRun ? `<span class="badge dim">${esc(HQ.when(M.m.nextRun))}</span>` : "", "Waiting for ship gate", null, "#F59E0B"],
+    ["Live Checks", R.length ? `${nf(R.length - badRuns.length)}/${nf(R.length)}` : "–", badRuns.length ? `<span class="badge red">${esc(badRuns.length)} failed</span>` : `<span class="badge green">Passing</span>`, "GitHub workflow runs", null, badRuns.length ? "#EF4444" : "#10B981"],
+    ["App Store", A.length ? `${nf(A.filter(x => x.status === "verified").length)}/${nf(A.length)}` : "–", A.filter(x => x.status === "blocked").length ? `<span class="badge red">${esc(A.filter(x => x.status === "blocked").length)} blocked</span>` : "", "Verified readiness checks", null, "#38BDF8"]]);
+  if (sub === "gate") return kpi + `<div class="grid two gap"><section class="card"><h2>Ship gate queue</h2><p class="sub">Queued pull requests and today's automated runs.</p>${Q.length ? `<div class="table-wrap"><table><thead><tr><th>PR</th><th>Title</th><th>State</th><th>Open</th></tr></thead><tbody>${Q.map(p => `<tr><td class="num">#${esc(p.n)}</td><td data-lbl="Title">${esc(plain(p.t))}</td><td data-lbl="State"><span class="badge ${isHeldPr(p) ? "amber" : "blue"}">${isHeldPr(p) ? "Needs OK" : "Queued"}</span></td><td data-lbl="Link">${p.url ? `<a class="row-btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : "–"}</td></tr>`).join("")}</tbody></table></div>` : empty("Ship gate queue is empty.")}</section>${vServer()}</div>`;
+  if (sub === "errors") return kpi + `<div class="gap">${vIncidents()}</div><div class="gap">${vServer()}</div>`;
+  if (sub === "store") return kpi + (vAppStore() || `<section class="card gap"><h2>App Store readiness</h2>${empty("App Store checklist hasn't been synced yet.")}</section>`);
+  return kpi + `<section class="card gap" id="app-builds"><h2>Open pull requests</h2><p class="sub">Pending Hybrid changes. Approving requires your owner passcode; Open links straight to GitHub.</p>`
+    + (openPrs.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>PR</th><th>Title</th><th>Status</th><th>Actions</th></tr></thead><tbody>${openPrs.slice(0, 15).map(p => {
+      const apId = findApId(p.n), held = isHeldPr(p);
+      return `<tr><td class="num"><b>#${esc(p.n)}</b></td><td data-lbl="Title">${esc(cut(plain(p.t), 95))}<div class="xs mut">${esc(p.ref || "")}</div></td><td data-lbl="Status"><span class="badge ${held ? "amber" : "blue"}">${held ? "Needs Matthew" : "Automated gate"}</span></td>
+        <td data-lbl="Actions"><div class="row-acts">${p.url ? `<a class="row-btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : ""}
+        ${apId && can ? `<button type="button" class="row-btn primary" data-ap-row="yes" data-apid="${esc(apId)}">Approve</button><button type="button" class="row-btn" data-ap-row="no" data-apid="${esc(apId)}">Decline</button>` : `<button type="button" class="row-btn" data-go="approvals">In Approvals</button>`}</div></td></tr>`; }).join("")}</tbody></table></div>` : empty("No open PRs right now."))
+    + `<h3>Recently shipped</h3>` + (shipped.length ? `<div class="table-wrap"><table><thead><tr><th>PR</th><th>Title</th><th>Merged</th><th>Link</th></tr></thead><tbody>${shipped.slice(0, 8).map(p => `<tr><td class="num">#${esc(p.n)}</td><td data-lbl="Title">${esc(cut(plain(p.t), 85))}</td><td class="mut" data-lbl="Merged">${esc(p.m ? ago(toMs(p.m)) : "–")}</td><td data-lbl="Link">${p.url ? `<a class="row-btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>` : "–"}</td></tr>`).join("")}</tbody></table></div>` : empty("No recent merged PRs.")) + `</section>`; }
+
+function vEmails(){
+  if (HQ.keyStr() && HQ.inbox && HQ.inbox.load) HQ.inbox.load();
+  const B = HQ.inbox && HQ.inbox.badge ? HQ.inbox.badge() : {n: 0, turn: 0, ready: false};
+  const rows = HQ.inbox && HQ.inbox.rows ? HQ.inbox.rows() : [];
+  const sv = M.hs && M.hs.server && Array.isArray(M.hs.server.events_24h) ? M.hs.server.events_24h : [];
+  const emEv = sv.find(e => e.kind === "emails" || e.kind === "email") || {ok: null, failed: 0};
+  const wkEv = sv.find(e => e.kind === "weekly") || {ok: null, failed: 0};
+  const kpi = vKpiStrip([
+    ["Awaiting Reply", B.ready ? nf(B.turn) : "–", B.turn ? `<span class="badge red">Your turn</span>` : `<span class="badge green">Caught up</span>`, "Threads waiting on Matthew", null, B.turn ? "#E5484D" : "#10B981"],
+    ["Total Threads", B.ready ? nf(B.n) : "–", "", "hello@milesetapp.com inbox", null, "#38BDF8"],
+    ["Emails Sent (24h)", emEv.ok != null ? nf(emEv.ok) : "–", emEv.failed ? `<span class="badge amber">${esc(emEv.failed)} failed</span>` : "", "Outbound via Resend", null, "#10B981"],
+    ["Weekly Digest", wkEv.ok != null ? nf(wkEv.ok) : "–", "", "Weekly member check-in", null, "#F59E0B"]]);
+  return kpi + `<section class="card gap" id="growth-emails"><div class="card-hd"><div><h2>Member &amp; outreach emails</h2><p class="sub" style="margin:0">Replies stage on Approvals and send from hello@milesetapp.com via Resend only after your owner passcode.</p></div><button type="button" class="row-btn primary" data-mail-open="1">Open Mail Desk</button></div>`
+    + (!HQ.keyStr() ? empty("Unlock HQ to read sealed email threads.") : !B.ready ? empty("Loading email threads from Vesper…")
+    : rows.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>From</th><th>Subject</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.slice(0, 20).map(r =>
+      `<tr><td><b>${esc(r.who || r.dom || "Unknown")}</b></td><td data-lbl="Subject">${esc(cut(r.s || r.sub || "(No subject)", 80))}</td><td data-lbl="Status"><span class="badge ${r.turn ? "amber" : "green"}">${esc(r.turn ? "Needs reply" : r.st || "Handled")}</span></td>
+      <td data-lbl="Actions"><div class="row-acts"><button type="button" class="row-btn" data-mail-open="${esc(r.id)}">Open</button><button type="button" class="row-btn primary" data-mail-open="${esc(r.id)}">Reply</button></div></td></tr>`).join("")}</tbody></table></div>`
+    : empty("Inbox is empty.")) + `</section>`; }
+
+function vGrowth(){
+  const sub = activeSub("growth");
+  if (sub === "instagram") return `${vSocialSec()}<div class="gap">${vChannels()}</div>`;
+  if (sub === "outreach") return `${HQ.search ? HQ.search.html() : ""}<div class="grid two gap"><div class="stack">${vPartners()}${vSources()}</div><div class="stack">${vScore()}</div></div>`;
+  if (sub === "emails") return vEmails();
+  if (sub === "ads") return `<div class="grid two"><div class="stack">${vAdsCard()}${vPixel()}</div><div class="stack">${vMoney()}</div></div>`;
+  return `${HQ.search ? HQ.search.html() : ""}${HQ.home ? `<div class="gap">${vPulse()}</div>` : ""}<div class="gap">${vSocialSec()}</div><div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vPixel()}${vCreators()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
 // How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
 // today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
@@ -632,10 +748,10 @@ function vUsage(){ const u = usage(), du = M.h2.duet || null;
       + `<div><span>Last 7 days</span><b class="num">${has7 ? esc(fmtN(w(1))) + " min" : "–"}</b><span>${has7 ? esc(plural(w(0), "run")) : "Vesper hasn't sent the week yet"}</span></div>`
       + `<div><span>Most used${has7 ? " this week" : " today"}</span><b>${top ? esc(ROLE(top.id)) : "–"}</b><span>${top ? esc(fmtN(top.w ? top.w[1] : top.t[1])) + " min" : "nothing ran yet"}</span></div></div>`;
     if (u.per){ if (!("use" in PU.sel)) PU.sel.use = u.per.length - 1;     // today starts highlighted; tap it again for the week
-      h += `<h3>Minutes the scheduled jobs ran, per day</h3>` + vchart("use", u.per, [{cls: "s-red", label: "Minutes of Claude work", one: "min", many: "min"}], {span: "Last " + u.per.length + " days"}); }
+      h += `<h3>Minutes the scheduled jobs ran, per day</h3>` + vchart("use", u.per, [{cls: "s-sky", label: "Minutes of Claude work", one: "min", many: "min"}], {span: "Last " + u.per.length + " days"}); }
     else h += `<p class="xs mut" style="margin:10px 0 0">The day-by-day chart appears once Vesper's next update is installed.</p>`;
-    h += `<h3>By job</h3><table><thead><tr><th>Job</th><th>Today</th><th>Last 7 days</th></tr></thead><tbody>${R.filter(r => r.t[0] || r.t[1] || (r.w && (r.w[0] || r.w[1]))).map(r =>
-      `<tr data-use="${esc(r.id)}"><td>${esc(ROLE(r.id))}</td><td class="num">${r.t[0] || r.t[1] ? esc(plural(r.t[0], "run")) + " · " + esc(fmtN(r.t[1])) + " min" : "–"}</td><td class="num">${r.w ? esc(plural(r.w[0], "run")) + " · " + esc(fmtN(r.w[1])) + " min" : "–"}</td></tr>`).join("")}</tbody></table>`
+    h += `<h3>By job</h3><div class="table-wrap use-wrap"><table><thead><tr><th>Job</th><th>Today</th><th>Last 7 days</th></tr></thead><tbody>${R.filter(r => r.t[0] || r.t[1] || (r.w && (r.w[0] || r.w[1]))).map(r =>
+      `<tr data-use="${esc(r.id)}"><td>${esc(ROLE(r.id))}</td><td class="num">${r.t[0] || r.t[1] ? esc(plural(r.t[0], "run")) + " · " + esc(fmtN(r.t[1])) + " min" : "–"}</td><td class="num">${r.w ? esc(plural(r.w[0], "run")) + " · " + esc(fmtN(r.w[1])) + " min" : "–"}</td></tr>`).join("")}</tbody></table></div>`
       + `<p class="xs dim" style="margin:8px 0 0">Minutes run from each job's start to its finish, from Vesper's run log. A job still running counts as a run, and its minutes land when it finishes.</p>`; }
   // Dec 1 (Matthew: "fix duet usage tracker"): Duet's own part used to read "Not tracked". Claude reports no minutes
   // for Duet, but every chat, thread and routine logs one line per piece of work it finishes, and Vesper now keeps a
@@ -673,7 +789,7 @@ function partnerRows(src, list){ const R = new Map(), KIND = {club: "Run club", 
 function vPartners(){ const hs = M.hs, L = partnerRows(hs && hs.sources, partnerList()), tot = L.reduce((a, r) => [a[0] + r.s, a[1] + r.t], [0, 0]);
   let h = `<section class="card" id="partners"><h2>Partner clubs and gyms</h2><p class="sub">Sign-ups through each partner's Founding page, all time, real members. "Trained" means they did at least one workout.</p>`;
   if (!L.length) return h + empty(hs ? "No partner pages yet. Outreach adds one with tools/partner-pages.mjs once a club or gym says yes." : "Waiting for the live numbers.") + `</section>`;
-  h += `<table><thead><tr><th>Partner</th><th>Signed up</th><th>Trained</th><th>Trained rate</th></tr></thead><tbody>${L.map(r => `<tr><td title="${esc(r.tag)}">${esc(r.name)} <span class="xs mut">${esc(r.kind)}</span></td><td class="num">${esc(r.s)}</td><td class="num">${esc(r.t)}</td><td class="num">${r.s ? esc(pct(r.t, r.s)) + "%" : "–"}</td></tr>`).join("")}</tbody></table>`;
+  h += `<div class="table-wrap"><table><thead><tr><th>Partner</th><th>Signed up</th><th>Trained</th><th>Trained rate</th></tr></thead><tbody>${L.map(r => `<tr><td title="${esc(r.tag)}">${esc(r.name)} <span class="xs mut">${esc(r.kind)}</span></td><td class="num" data-lbl="Signed up">${esc(r.s)}</td><td class="num" data-lbl="Trained">${esc(r.t)}</td><td class="num" data-lbl="Trained rate">${r.s ? esc(pct(r.t, r.s)) + "%" : "–"}</td></tr>`).join("")}</tbody></table></div>`;
   return h + `<p class="xs mut" style="margin:8px 0 0">${esc(L.length)} partner${L.length === 1 ? "" : "s"} · ${esc(tot[0])} signed up · ${esc(tot[1])} trained.</p></section>`; }
 
 // ---------- Tab 3: System & Logs ----------
@@ -696,12 +812,13 @@ function vTools(){ const relay = M.beats.find(b => b.id === "relay"), T = M.h2.t
   return `<section class="card" id="tools"><h2>What Vesper can do</h2><p class="sub">The skills Vesper gives Claude. They're ready whenever Vesper is online.</p><div class="rows tools">${TOOLS.map(([k, w]) => { const t = T[k], h = t && t.ok === false ? "bad" : relay.h === "ok" ? "ok" : relay.h === "warn" ? "warn" : relay.h === "off" ? "off" : "bad";
     return `<div class="row" data-tool="${esc(k)}"><div class="g"><b>${esc(w)}</b></div><span class="pill" data-h="${h}">${h === "ok" ? "Ready" : h === "warn" ? "Slow" : h === "off" ? "Unknown" : "Unavailable"}</span></div>`; }).join("")}</div></section>`; }
 function vWorkers(){ const D = Object.values(M.m.desks || {}).sort((a, b) => String(a.id).localeCompare(b.id)), late = new Set(M.late.map(x => x.d.id));
-  return `<section class="card" id="workers"><h2>Scheduled workers</h2><p class="sub">Every worker that runs on a timer, and when it runs next.</p>` + (D.length ? `<table><thead><tr><th>Worker</th><th>Status</th><th>Last run</th><th>Next run</th></tr></thead><tbody>${D.map(d => `<tr><td>${esc(ROLE(d.id))}</td><td><span class="pill" data-h="${M.retired.has(d.id) ? "off" : late.has(d.id) || dst(d) === "failed" ? "bad" : /working|ok|idle/.test(dst(d)) ? "ok" : "warn"}">${esc(M.retired.has(d.id) ? "retired" : late.has(d.id) ? "late" : dst(d) === "failed" ? "last run failed" : dst(d) || "–")}</span></td><td>${esc(d.last ? ago(d.last) : "–")}</td><td>${esc(d.next ? when(d.next) : "–")}</td></tr>`).join("")}</tbody></table>` : empty("No worker roster yet.")) + `</section>`; }
+  return `<section class="card" id="workers"><h2>Scheduled workers</h2><p class="sub">Every worker that runs on a timer, and when it runs next.</p>` + (D.length ? `<div class="table-wrap"><table><thead><tr><th>Worker</th><th>Status</th><th>Last run</th><th>Next run</th></tr></thead><tbody>${D.map(d => `<tr><td>${esc(ROLE(d.id))}</td><td data-lbl="Status"><span class="pill" data-h="${M.retired.has(d.id) ? "off" : late.has(d.id) || dst(d) === "failed" ? "bad" : /working|ok|idle/.test(dst(d)) ? "ok" : "warn"}">${esc(M.retired.has(d.id) ? "retired" : late.has(d.id) ? "late" : dst(d) === "failed" ? "last run failed" : dst(d) || "–")}</span></td><td data-lbl="Last run">${esc(d.last ? ago(d.last) : "–")}</td><td data-lbl="Next run">${esc(d.next ? when(d.next) : "–")}</td></tr>`).join("")}</tbody></table></div>` : empty("No worker roster yet.")) + `</section>`; }
 function vServer(){ const sv = M.hs && M.hs.server, R = S.runs || [];
   return `<section class="card" id="server"><h2>Server and app checks</h2><p class="sub">The app server's own jobs, and the latest automatic tests on the live app.</p>
     <div class="kv"><div><span>Server's hourly job</span><b>${sv && sv.cron_last_ok ? esc(ago(sv.cron_last_ok)) : "–"}</b><span>last finished</span></div></div>
-    ${sv && sv.events_24h && sv.events_24h.length ? `<h3>Server jobs, last 24 hours</h3><table><thead><tr><th>Job</th><th>Worked</th><th>Failed</th></tr></thead><tbody>${sv.events_24h.map(e => `<tr><td>${esc(evKind(e.kind))}</td><td class="num">${esc(e.ok)}</td><td class="num">${esc(e.failed)}</td></tr>`).join("")}</tbody></table>` : ""}
-    <h3>Tests on the live app</h3>${R.length ? `<table><thead><tr><th>Test</th><th>Result</th><th>When</th></tr></thead><tbody>${R.slice(0, 12).map(r => `<tr><td>${esc(words(r.name))}</td><td><span class="pill" data-h="${r.st === "success" ? "ok" : /failure|timed_out|cancelled/.test(r.st) ? "bad" : "warn"}">${esc(runSt(r.st))}</span></td><td>${esc(ago(r.at))}</td></tr>`).join("")}</tbody></table>` : empty("No check results yet.")}</section>`; }
+    ${sv && sv.events_24h && sv.events_24h.length ? `<h3>Server jobs, last 24 hours</h3><div class="table-wrap"><table><thead><tr><th>Job</th><th>Worked</th><th>Failed</th><th>Action</th></tr></thead><tbody>${sv.events_24h.map(e => `<tr><td>${esc(evKind(e.kind))}</td><td class="num" data-lbl="Worked">${esc(e.ok)}</td><td class="num" data-lbl="Failed">${esc(e.failed)}</td><td data-lbl="Action">${+e.failed > 0 ? retryBtn("task", e.kind, "Server job: " + evKind(e.kind)) : "–"}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <h3>Tests on the live app</h3>${R.length ? `<div class="table-wrap"><table><thead><tr><th>Test</th><th>Result</th><th>When</th><th>Action</th></tr></thead><tbody>${R.slice(0, 12).map(r => { const fail = /failure|timed_out|cancelled/.test(r.st || "");
+      return `<tr><td>${esc(words(r.name))}</td><td data-lbl="Result"><span class="pill" data-h="${r.st === "success" ? "ok" : fail ? "bad" : "warn"}">${esc(runSt(r.st))}</span></td><td data-lbl="When">${esc(ago(r.at))}</td><td data-lbl="Action"><div class="row-acts">${r.url ? `<a class="row-btn" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a>` : ""}${fail ? retryBtn("run", r.id || r.name, "Check: " + r.name) : ""}</div></td></tr>`; }).join("")}</tbody></table></div>` : empty("No check results yet.")}</section>`; }
 function feedRows(){ const L = [];
   for (const f of M.m.feed || []) L.push({at: toMs(f[0]), who: f[1], text: f[3] || f[2] || "", bad: /fail|error|alert/i.test(f[2] || "")});
   for (const r of (M.m.pub && M.m.pub.tl) || []) L.push({at: toMs(r[0]), who: r[1], text: r[2] === false || r[2] === 0 ? "run did not finish" : "run finished", bad: r[2] === false || r[2] === 0});
@@ -711,7 +828,29 @@ function feedRows(){ const L = [];
 function feedHTML(){ const q = UI.q.trim().toLowerCase(), L = feedRows().filter(x => !q || (x.who + " " + x.text).toLowerCase().includes(q)).slice(0, 300);
   return L.length ? L.map(x => `<div class="${x.bad ? "bad" : ""}"><time>${esc(new Date(x.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</time> · ${esc(x.who)} · ${esc(x.text)}</div>`).join("") : `<div>Nothing matches.</div>`; }
 function vFeed(){ return `<section class="card" id="rawfeed"><details class="fold" data-open="feed"${UI.open.has("feed") ? " open" : ""}><summary><h2>Technical log</h2><p class="sub">The raw, unfiltered activity, for when something needs digging into. Tap to open.</p></summary><input type="search" id="q" placeholder="Search the log" value="${esc(UI.q)}" aria-label="Search the activity feed"><div class="feed" id="feedlist">${feedHTML()}</div></details></section>`; }
-function vSystem(){ return `<div class="gap">${vMissing()}</div><div class="grid two gap"><div class="stack">${vDevices()}${vWorkers()}${vMailbox()}</div><div class="stack">${vServer()}${vTools()}</div></div><div class="gap">${vFeed()}</div>`; }
+function vTeamTable(){
+  const K = officeDesks().filter(d => d.room !== "front" && d.st !== "retired");
+  const bad = k => k.st === "stuck" || k.st === "warn";
+  return `<section class="card" id="team-ops"><div class="card-hd"><div><h2>Team operations</h2><p class="sub" style="margin:0">Every scheduled agent, current state, and safe retry if one stalls.</p></div><span class="badge blue">${esc(K.length)} agents</span></div>
+    ${K.length ? `<div class="table-wrap"><table class="team-table"><thead><tr><th>Agent</th><th>Status</th><th>Activity</th><th>Actions</th></tr></thead><tbody>${K.map(k =>
+      `<tr><td><b>${esc(k.name)}</b><div class="xs mut">${esc(cut(k.job || "", 60))}</div></td><td data-lbl="Status"><span class="badge ${k.st === "stuck" ? "red" : k.st === "warn" ? "amber" : k.st === "work" ? "green" : "dim"}">${esc(k.label)}</span></td><td class="mut" data-lbl="Activity">${esc(cut(k.line || k.next || "–", 90))}</td>
+      <td data-lbl="Actions"><div class="row-acts">${bad(k) ? retryBtn("worker", k.id, k.name + ": " + (k.line || k.job)) : ""}<button type="button" class="row-btn" data-subtab="live">Office</button></div></td></tr>`).join("")}</tbody></table></div>` : empty("No agent roster yet.")}</section>`; }
+function vOfficePane(){ const sub = activeSub("office");
+  if (sub === "live") return vOffice();
+  if (sub === "workers") return `<div class="grid two"><div class="stack">${vWorkers()}</div><div class="stack">${vScore()}</div></div>`;
+  if (sub === "usage") return vUsage();
+  return `${vTeamTable()}<div class="gap">${vOffice()}</div><div class="gap">${vWorkers()}</div>`; }
+function vBudgets(){ const sp = M.sp, A = M.act, AD = M.h2 && M.h2.ads;
+  return `<section class="card" id="budgets"><h2>Spend limits &amp; circuit breakers</h2><p class="sub">Hard daily caps enforced before any paid call runs.</p><div class="table-wrap"><table><thead><tr><th>Limit</th><th>Current</th><th>Cap</th><th>Status</th></tr></thead><tbody>
+    <tr><td>Daily AI Spend</td><td class="num" data-lbl="Current">${sp.known ? esc(money(sp.today)) : "–"}</td><td class="num" data-lbl="Cap">${esc(money(M.spCap))}</td><td data-lbl="Status"><span class="badge ${M.ps.paused ? "red" : "green"}">${M.ps.paused ? "Paused at cap" : "Active"}</span></td></tr>
+    <tr><td>Daily Engine Ads</td><td class="num" data-lbl="Current">${AD ? esc(money(AD.today || 0)) : "–"}</td><td class="num" data-lbl="Cap">${AD ? esc(money(AD.cap || 5)) : "$5.00"}</td><td data-lbl="Status"><span class="badge ${AD && AD.live ? "blue" : "dim"}">${AD && AD.live ? "Running" : "Off / Waiting"}</span></td></tr>
+    <tr><td>GitHub Actions</td><td class="num" data-lbl="Current">${A && A.used != null ? esc(nf(A.used)) + " min" : "–"}</td><td class="num" data-lbl="Cap">${esc(nf((A && A.cap) || ACTIONS_CAP))} min</td><td data-lbl="Status"><span class="badge green">Public free</span></td></tr>
+  </tbody></table></div></section>`; }
+function vSystem(){ const sub = activeSub("system");
+  if (sub === "devices") return `<div class="grid two"><div class="stack">${vDevices()}</div><div class="stack">${vMailbox()}</div></div>`;
+  if (sub === "keys") return `<div class="gap">${vMissing()}</div><div class="gap">${vTools()}</div>`;
+  if (sub === "logs") return `<div class="gap">${vServer()}</div><div class="gap">${vFeed()}</div>`;
+  return `${vBudgets()}<div class="gap">${vMoney()}</div><div class="gap">${vMissing()}</div><div class="grid two gap"><div class="stack">${vDevices()}${vWorkers()}${vMailbox()}</div><div class="stack">${vServer()}${vTools()}</div></div><div class="gap">${vFeed()}</div>`; }
 
 // ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with his passcode ----------
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
@@ -842,12 +981,23 @@ function vApprovals(){
   loadApv(false);
   const L = apList();
   if (!L) return `<section class="card" id="apv"><h2>Approvals</h2>${empty(AP.rec && /failed|rejected/.test(AP.rec.st) ? "Vesper couldn't read the list just now." : "Asking Vesper for the list ($0, a few seconds).")}</section>`;
+  const sub = activeSub("approvals");
+  if (sub === "approved"){
+    const G = goingLive(), apd = L.items.filter(i => i.st === "approved" || i.st === "failed");
+    return `<section class="card" id="ap-approved"><h2>Approved Queue</h2><p class="sub">Approved with your passcode and waiting to merge, deploy, or settle.</p>`
+      + (G.length ? `<div class="table-wrap"><table><thead><tr><th>Change</th><th>Status</th><th>Link</th></tr></thead><tbody>${G.map(x => `<tr><td><b>#${esc(x.n)}</b> ${esc(x.title)}</td><td data-lbl="Status"><span class="pill" data-h="${esc(x.h)}">${esc(x.state)}</span></td><td data-lbl="Link"><a class="row-btn" href="https://github.com/matthewbaconn/Hybrid/pull/${esc(x.n)}" target="_blank" rel="noopener">Open</a></td></tr>`).join("")}</tbody></table></div>` : "")
+      + (apd.length ? `<h3>Recently approved commands</h3><div class="rows">${apd.slice(0, 10).map(i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + " · " + ago(toMs(i.upd || i.at)))}</span></div></div>`).join("")}</div>` : "")
+      + (!G.length && !apd.length ? empty("Nothing approved is waiting in the queue.") : "") + `</section>`; }
+  if (sub === "history"){
+    const past = L.items.filter(i => i.st !== "waiting").slice(0, 20);
+    return `<section class="card" id="ap-history"><h2>Approval History</h2><p class="sub">Settled approvals and signed commands from this device.</p>`
+      + (past.length ? `<div class="rows">${past.map(i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`).join("")}</div>` : empty("No settled approvals in history.")) + `</section>`; }
   const W = L.items.filter(i => i.st === "waiting"), bulk = apBulk(L, W), sel = bulk.filter(i => AP.sel.has(i.id));
   const can = apCan(L), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
   const busyN = W.filter(i => AP.busy[i.id] === "sent").length;
   let h = `<div class="grid two"><div class="stack"><section class="card apv" id="apv"><h2>Approvals${W.length ? ` <span class="pill" data-h="warn">${W.length} waiting</span>` : ""}</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
-  if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += AP.res.say.length > 220   // Dec 2: an 8-item batch's answer filled a whole phone screen above the cards
+  if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += AP.res.say.length > 220
     ? `<details class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres" data-open="ap-res"${UI.open.has("ap-res") ? " open" : ""}><summary>${esc(cut(AP.res.say, 120))} <span class="mut">· ${esc(ago(AP.res.at))}</span></summary><div>${esc(AP.res.say)}</div></details>`
     : `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
   if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
@@ -913,32 +1063,47 @@ function tryUnlock(){ const inp = $("#ukey"), msg = $("#umsg"), m = String((inp 
   inp.value = ""; msg.textContent = "Unlocking…"; $("#lock").hidden = true; location.hash = "k=" + m[1]; }
 
 // ---------- draw ----------
-const PANES = {overview: vOverview, growth: () => (HQ.search ? HQ.search.html() : "") + vGrowth(), office: vOffice, approvals: vApprovals, system: vSystem}, last = {};   // Search on Google: hq/search.js
+const PANES = {overview: vOverview, approvals: vApprovals, members: vMembers, app: vApp, growth: vGrowth, office: vOfficePane, system: vSystem}, last = {};
 let queued = false;
-function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock();
+function renderChrome(){
+  const secInfo = SECTIONS[UI.tab] || SECTIONS.overview, curSub = activeSub(UI.tab);
+  const pt = $("#pageTitle"), mt = $("#metaTime"), sb = $("#subtabBar"), sfS = $("#sf-sync"), sfF = $("#sf-f100");
+  if (pt) pt.textContent = secInfo.title;
+  const a = S.hsAt || S.telAt || S.at, f = M.hs && M.hs.founding;
+  if (mt) mt.innerHTML = `<span class="meta-live" aria-hidden="true"></span>${esc(S.busy ? "Syncing…" : a ? "LIVE · updated " + ago(a) : "LIVE")}${M.active != null ? " · " + esc(M.active) + " active workers" : ""}`;
+  const sh = secInfo.subs.map(([k, lbl]) => `<button type="button" role="tab" data-subtab="${esc(k)}" aria-selected="${k === curSub}">${esc(lbl)}</button>`).join("");
+  if (sb && sb.innerHTML !== sh) sb.innerHTML = sh;
+  if (sfS) sfS.textContent = a ? ago(a) : "–";
+  if (sfF) sfF.textContent = f && f.max ? `${f.claimed || 0} / ${f.max}` : "–"; }
+function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock(); renderChrome();
   for (const b of $$("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
   { const L = apList(), n = L ? apWaiting().length : S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, b = $("#tabs [data-tab=approvals]");
-    if (b){ const h = "Approvals" + (n ? `<span class="lg"> (${n})</span><b class="sh tn" aria-label="${n} waiting">${n}</b>` : ""); if (b.innerHTML !== h) b.innerHTML = h; } }
+    if (b){ const h = `<span class="nav-ic" aria-hidden="true">✓</span><span class="lg">Approvals</span><span class="sh">Approvals</span><b class="tn" aria-label="${n} waiting"${n ? "" : " hidden"}>${n}</b>`; if (b.innerHTML !== h) b.innerHTML = h; } }
   if (apvLive()) loadApv(false);
-  if (HQ.keyStr() && HQ.inbox && (UI.tab === "overview" || UI.tab === "office")) HQ.inbox.warm();
-  for (const k of Object.keys(PANES)){ const el = $("#t-" + k); el.hidden = k !== UI.tab; }
+  if (HQ.keyStr() && HQ.inbox && (UI.tab === "overview" || UI.tab === "office" || (UI.tab === "growth" && activeSub("growth") === "emails"))) HQ.inbox.warm();
+  for (const k of Object.keys(PANES)){ const el = $("#t-" + k); if (el) el.hidden = k !== UI.tab; }
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
   const typed = {}; for (const i of $$("input[id^=ask-], input[id^=ap-]", el)) typed[i.id] = i.value;
-  const box = UI.tab === "office" ? officeBox(el) : el;          // the live board sits above the office and is patched in place, never redrawn
+  const showBoard = UI.tab === "office" && (activeSub("office") === "agents" || activeSub("office") === "live");
+  const box = UI.tab === "office" ? officeBox(el, showBoard) : el;
   const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; morph(box, html);
     for (const id in typed){ const i = $("#" + id); if (i) i.value = typed[id]; }
     if (keep){ const i = $("#" + keep.id); if (i){ i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch(e){} } } }
-  if (UI.tab === "office" && HQ.board) try { HQ.board.draw($("#lb"), boardCtx()); } catch(e){ console.error(e); }
+  if (showBoard && HQ.board) try { HQ.board.draw($("#lb"), boardCtx()); } catch(e){ console.error(e); }
   if (HQ.keyStr() && !finRec && S.box.on !== false) loadFin(); }); }
-// The live board (board.js) gets its own box above the office, built once, so redrawing the office never touches it.
-function officeBox(el){ let rest = $("#office-rest", el); if (!rest){ el.innerHTML = `<div id="lb"></div><div id="office-rest" class="gap"></div>`; rest = $("#office-rest", el); last.office = null; } return rest; }
+function officeBox(el, showBoard){ let lb = $("#lb", el), rest = $("#office-rest", el);
+  if (!rest){ el.innerHTML = `<div id="lb"></div><div id="office-rest" class="gap"></div>`; lb = $("#lb", el); rest = $("#office-rest", el); last.office = null; }
+  if (lb) lb.hidden = !showBoard;
+  return rest; }
 function boardCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, gate: M.gate || [], JOB, setTab, relayAge: HQ.relayAge()}; }
 function loadFin(){ finRec = {st: "sending"}; HQ.ask({t: "read", q: "finance", range: "30d"}).then(r => { finRec = r || {st: "failed"}; if (!r) setTimeout(() => { finRec = null; draw(); }, 120e3); }); }
 HQ.on(() => { if (finRec && finRec.result && finRec.result.fin) fin = finRec.result.fin; apSettle(); draw(); });
 
-function setTab(t){ if (!PANES[t]) return; UI.tab = t; HQ.ls.set("hq2-tab", t); scrollTo(0, 0); draw(); }
+function setTab(t, sub){ if (!PANES[t]) return; UI.tab = t; if (sub && SECTIONS[t] && SECTIONS[t].subs.some(([k]) => k === sub)){ UI.sub[t] = sub; HQ.ls.set("hq2-sub", UI.sub); } HQ.ls.set("hq2-tab", t); scrollTo(0, 0); draw(); }
+function setSub(sub){ if (!SECTIONS[UI.tab] || !SECTIONS[UI.tab].subs.some(([k]) => k === sub)) return; UI.sub[UI.tab] = sub; HQ.ls.set("hq2-sub", UI.sub); scrollTo(0, 0); draw(); }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
-$("#tabs").addEventListener("keydown", e => { if (!/Arrow(Left|Right)/.test(e.key)) return; const T = Object.keys(PANES), i = T.indexOf(UI.tab), n = T[(i + (e.key === "ArrowRight" ? 1 : T.length - 1)) % T.length]; setTab(n); $(`#tabs [data-tab=${n}]`).focus(); });
+$("#tabs").addEventListener("keydown", e => { if (!/Arrow(Left|Right|Up|Down)/.test(e.key)) return; const T = Object.keys(PANES), i = T.indexOf(UI.tab), n = T[(i + (/Right|Down/.test(e.key) ? 1 : T.length - 1)) % T.length]; setTab(n); $(`#tabs [data-tab=${n}]`).focus(); });
+$("#subtabBar").addEventListener("click", e => { const b = e.target.closest("button[data-subtab]"); if (b) setSub(b.dataset.subtab); });
 // Which folds are open is what the person tapped, recorded on the tap itself (a click on the summary; Enter and Space on it
 // click too). Dec 9, two HQ check failures: (1) "toggle" fires a task after the tap, so a redraw in between (draw() runs in the
 // next frame and morphs <details open> back to UI.open) shut the section again; (2) "toggle" also fires when a render opens a
@@ -965,7 +1130,12 @@ function devSend(id){ const i = $("#ask-" + id), v = String((i && i.value) || ""
   const tool = {mac: "trigger_mac", stark: "trigger_stark", govee: "control_govee"}[id], name = {mac: "Mac", stark: "Stark", govee: "Govee lights"}[id];
   HQ.send({t: "text", text: "From HQ, for the " + name + " (" + tool + "): " + v}, name + ": " + cut(v, 60)).then(r => { if (r && i) i.value = ""; }); }
 document.addEventListener("click", e => {
-  if (e.target.closest("#ugo")) return tryUnlock();
+  if (e.target.closest("[data-ugo]") || e.target.closest("#ugo")) return tryUnlock();
+  const sb = e.target.closest("[data-subtab]"); if (sb && !sb.closest("#subtabBar")) return setSub(sb.dataset.subtab);
+  const go = e.target.closest("button[data-go]"); if (go && !go.closest("#home")){ const [tab, s] = go.dataset.go.split("#"); setTab(tab); if (s) requestAnimationFrame(() => requestAnimationFrame(() => { const el = $("#" + s); if (el) el.scrollIntoView({block: "start"}); })); return; }
+  const rt = e.target.closest("[data-retry-kind]"); if (rt && !rt.disabled) return sendRetry(rt.dataset.retryKind, rt.dataset.retryId, rt.dataset.retryTitle);
+  const mo = e.target.closest("[data-mail-open]"); if (mo && HQ.inbox){ HQ.inbox.open(mo); if (mo.dataset.mailOpen !== "1" && HQ.inbox.thread) HQ.inbox.thread(mo.dataset.mailOpen); return; }
+  const ar = e.target.closest("[data-ap-row]"); if (ar && !ar.disabled) return ar.dataset.apRow === "yes" ? apApprove([ar.dataset.apid]) : apDecline([ar.dataset.apid]);
   if (e.target.closest("[data-cr-save]")) return crSave();
   const ce = e.target.closest("[data-cr-edit]"); if (ce) return crEdit(ce.dataset.crEdit);
   if (e.target.closest("[data-inbox-refresh]")){ loadApv(true); draw(); return; }
@@ -1006,5 +1176,5 @@ let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent
 setInterval(draw, 15e3); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ loadApv(false); if (HQ.inbox) HQ.inbox.warm(); } });
                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {redraw: () => draw(), build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
+HQ.v2 = {redraw: () => draw(), build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, setSub, actRow: (id, dir) => dir === "yes" ? apApprove([id]) : apDecline([id]), retry: sendRetry, retryInfo, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();

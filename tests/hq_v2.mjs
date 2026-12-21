@@ -151,8 +151,10 @@ async function run(name, ctxOpt, phone){
   // 1. locked: unlock card, heartbeat bar, three tabs, nothing private
   await page.goto(BASE); await page.waitForSelector("#beats .beat");
   check(await page.isVisible("#lock") && /private link/.test(await txt("#lock")), T("without the key HQ says how to unlock"));
-  check(await page.locator("#tabs [role=tab]").count() === 5 && /Home/.test(await txt("#tabs")) && (phone ? /Growth/ : /Growth & Money/).test(await txt("#tabs")) && /Office/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && (phone ? /System/ : /System & Logs/).test(await txt("#tabs")), T("five tabs: Overview, Growth & Money, Office, Approvals, System & Logs (short names on a phone)"));
-  check(await page.evaluate(() => { const b = [...document.querySelectorAll("#tabs [role=tab]")].map(x => x.getBoundingClientRect()); return b.every(r => Math.abs(r.top - b[0].top) < 2 && r.height < 60); }), T("all five tabs fit on one line"));
+  check(await page.locator("#tabs [role=tab]").count() === 7 && /Home/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && /Members/.test(await txt("#tabs")) && /\bApp\b/.test(await txt("#tabs")) && /Growth/.test(await txt("#tabs")) && /Team/.test(await txt("#tabs")) && /Settings/.test(await txt("#tabs")), T("seven tabs: Home, Approvals, Members, App, Growth, Team, Settings"));
+  check(await page.evaluate(ph => { const b = [...document.querySelectorAll("#tabs [role=tab]")].map(x => x.getBoundingClientRect()), n = document.querySelector("#tabs").getBoundingClientRect();
+    return ph ? (n.top > innerHeight * 0.7 && n.bottom <= innerHeight + 2 && b.every(r => Math.abs(r.top - b[0].top) < 2 && r.height >= 40 && r.right <= innerWidth + 1))
+              : b.every((r, i) => i === 0 || r.top >= b[i - 1].bottom - 2); }, phone), T(phone ? "all seven tabs fit on a phone bottom tab bar" : "seven tabs stack in the desktop sidebar"));
   const locked = await page.content();   // GitHub's public change list may show; nothing from Vesper's sealed office may
   check(!/\bAna\b|nudge-17|TEST Vesper upgrade|TEST overnight|TEST ship gate|growth\.json|TEST post/.test(locked), T("without the key no private words are shown"));
   await shot("1-locked");
@@ -194,7 +196,7 @@ async function run(name, ctxOpt, phone){
   const order = await page.$$eval("#home > section", L => L.map(e => e.id));
   check(order.join(",") === "hneeds,hgrowth,hretention,hexp,hsys,hlog", T("home: six sections in order (" + order.join(",") + ")"));
   check(await page.$$eval("#home > section", L => L.every(e => e.querySelectorAll("h2").length <= 1)), T("home: one heading per section"));
-  check(/needs? you|Nothing needs you/i.test(await txt("#hneeds")), T("home: Needs you says what waits, or that nothing does"));
+  check(/needs? (you|Matthew)|Nothing needs/i.test(await txt("#hneeds")), T("home: Needs you says what waits, or that nothing does"));
   const gr = await txt("#hgrowth");
   check(/Members\s*18/.test(gr) && /18 of 100 Founding/.test(gr) && /First workout rate\s*50%/.test(gr) && /Ads spend/.test(gr) && /Google search clicks/.test(gr), T("home Growth: members, Founding, first workout rate, ads, Google clicks (" + gr.replace(/\s+/g, " ").slice(0, 160) + ")"));
   check(/Sign-ups by source/i.test(gr) && /Instagram bio link/.test(gr) && await page.locator("#hgrowth .hbars li").count() >= 1, T("home Growth: sign-ups by source, in plain words"));
@@ -515,7 +517,7 @@ async function run(name, ctxOpt, phone){
   await page.click('#mi-sheet [data-mi-open="g101"]'); await wait(() => document.querySelectorAll("#mi-sheet .mi-g").length >= 4);
   const th = await txt("#mi-sheet .mi-v"), kinds = await page.evaluate(() => [...document.querySelectorAll("#mi-sheet .mi-msgs > *")].map(e => e.classList.contains("us") ? "us" : e.classList.contains("them") ? "them" : "sys").join(","));
   check(kinds === "us,them,us,sys,them" && /We wrote/.test(th) && /group code/.test(th) && /Automatic reply/.test(th), T("mail desk: a thread shows what we sent, their reply, what we sent after, and auto-replies as a small note (" + kinds + ")"));
-  check(await page.getAttribute('#mi-sheet .mi-foot a', "href") === "https://mail.google.com/mail/u/0/#all/18c0ffee" && /Nothing sends from HQ/.test(th), T("mail desk: Reply in Gmail opens the thread in Gmail; nothing sends from HQ"));
+  check((await page.locator('#mi-sheet .mi-foot a').count()) === 0 && (await page.locator('#mi-sheet [data-mi-reply-input]').count()) === 1 && (await page.locator('#mi-sheet [data-mi-send="g101"]').count()) === 1 && /hello@milesetapp\.com/.test(th) && /passcode/i.test(th), T("mail desk: Reply in Gmail is removed; replies stage on Approvals and send from hello@milesetapp.com after passcode"));
   check(await page.evaluate(() => HQ.inbox.badge().n) === 2 && await page.evaluate(() => localStorage.getItem("hq-mail-seen") || "").then(s => /g101/.test(s) && !/Ana|example|group code/.test(s)), T("mail desk: an opened thread stops counting as new; the device keeps only thread ids, no names or mail text"));
   if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-4i-mail-thread.png`}); await logShot(page, `${name}-4i-mail-thread`); }
   if (phone){ await page.click("#mi-sheet [data-mi-back]"); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length); }
@@ -587,7 +589,7 @@ async function run(name, ctxOpt, phone){
   // 9. layout
   for (const t of ["overview", "growth", "office", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T(t + ": no sideways scroll")); }
-  const tw = await page.evaluate(() => { const n = document.querySelector("#tabs"), r = n.getBoundingClientRect(); return {ok: n.scrollWidth <= n.clientWidth + 1 && [...n.children].every(b => b.getBoundingClientRect().right <= r.right + 1), say: innerWidth + "px wide, row " + n.clientWidth + "/" + n.scrollWidth + ": " + [...n.children].map(b => b.innerText.replace(/\s+/g, " ") + " " + Math.round(b.getBoundingClientRect().width)).join(", ")}; });
+  const tw = await page.evaluate(() => { const n = document.querySelector("#tabs"), r = n.getBoundingClientRect(); return {ok: n.scrollWidth <= n.clientWidth + 1 && r.right <= innerWidth + 1 && [...n.children].every(b => b.getBoundingClientRect().right <= r.right + 1), say: innerWidth + "px wide, row " + n.clientWidth + "/" + n.scrollWidth + ": " + [...n.children].map(b => b.innerText.replace(/\s+/g, " ") + " " + Math.round(b.getBoundingClientRect().width)).join(", ")}; });
   check(tw.ok, T("the tab row fits, Approvals count included (" + tw.say + ")"));
   check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await browser.close();
