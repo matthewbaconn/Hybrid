@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import crypto from "node:crypto";
 import { testKdf } from "./hq_pc.mjs";
 
@@ -21,7 +22,8 @@ fs.mkdirSync(SHOT_DIR, {recursive: true});
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
 const KEYB = crypto.randomBytes(32), KEY = KEYB.toString("base64url");
 const KDF = testKdf();
-const PVJPG = "data:image/jpeg;base64," + fs.readFileSync(here("label.jpg")).toString("base64");
+const jpg = f => "data:image/jpeg;base64," + fs.readFileSync(here(f)).toString("base64");
+const PV = {mobile: jpg("fixtures/hq-preview-phone.jpg"), desktop: jpg("fixtures/hq-preview-desktop.jpg")};   // the app with a made-up member
 const seal = (obj, aad) => {
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", KEYB, iv);
   c.setAAD(Buffer.from(aad));
@@ -39,17 +41,17 @@ const now = () => Date.now() / 1000;
 
 const TABS = [
   {tab: "overview", file: "01-home", subs: ["overview", "incidents"]},
-  {tab: "approvals", file: "02-approvals", subs: ["queue", "approved", "history"]},
-  {tab: "members", file: "03-members", subs: ["all", "training", "quiet", "plans"]},
-  {tab: "app", file: "04-app", subs: ["builds", "gate", "errors", "store"]},
-  {tab: "growth", file: "05-growth", subs: ["founding", "instagram", "outreach", "emails", "ads"]},
+  {tab: "approvals", file: "02-approvals", subs: ["queue", "approved"]},
+  {tab: "members", file: "03-members", subs: ["all", "training", "quiet"]},
+  {tab: "app", file: "04-app", subs: ["builds", "shipped", "checks", "store"]},
+  {tab: "growth", file: "05-growth", subs: ["founding", "social", "outreach", "search", "emails", "ads"]},
   {tab: "office", file: "06-team", subs: ["agents", "live", "workers", "usage"]},
   {tab: "system", file: "07-settings", subs: ["budgets", "devices", "keys", "logs"]}
 ];
 
 function makeFixtures(){
   const hist = [];
-  for (let i = 13; i >= 0; i--) hist.push([dayAgo(i), 10 + (14 - i), 6 + Math.floor((14 - i) / 2), 5 + Math.floor((14 - i) / 2), 2]);
+  [[9, 4, 3], [10, 5, 3], [10, 5, 4], [12, 6, 4], [13, 7, 5], [13, 7, 6], [15, 8, 6], [16, 9, 7], [18, 11, 8], [19, 12, 9], [19, 13, 10], [21, 14, 10], [23, 15, 11], [24, 16, 12]].forEach((h, k) => hist.push([dayAgo(13 - k), ...h, 2]));   // sums to the totals below
   const visDays = [];
   for (let i = 13; i >= 0; i--) visDays.push([dayAgo(i), 25 + (i % 7) * 5, 8 + (i % 3) * 2]);
   const HS = {
@@ -74,7 +76,8 @@ function makeFixtures(){
     {key: "retention", name: "Retention", value: 11, of: 24, verdict: "flat", kpi: {value: 11, of: 24, rate_pct: 46, target_pct: 60}}
   ], retired: [], ai_today: 0.42, ai_limit: 5, slots: ["08:30", "14:00"]};
   const PRIV = {v: 1, t: iso(1), d: Object.values(desks), f: [[iso(20), "worker", "ok", "Ship gate checked PR #721"], [iso(70), "growth-sprint", "failed", "Outreach worker timed out"]], a: [], money: {today: 1.45, today_cap: 5},
-    inc: {rows: [{id: "inc-strava", severity: "red", at: iso(45), title: "Strava webhook queue lag"}]}, x: {exps: [["E12", "running", "Test Founding 100 onboarding card", "", "2026-12-28"]]},
+    // the real row Vesper sends: id, severity, state, dept, owner, title, evidence, opened, due, pr, escalation, regressions, last note, closed
+    inc: {rows: [["inc-strava", "high", "fixing", "Engineering", "worker", "Strava workouts are arriving late", "14 minutes behind at 2:10 PM", iso(45), iso(-600), "https://github.com/matthewbaconn/Hybrid/pull/722", 0, 0, "Fix is in review", ""]]}, x: {exps: [["E12", "running", "Test Founding 100 onboarding card", "", "2026-12-28"]]},
     hq2: {mode: "normal", duet: {t: iso(10), n24: 12}, scorecard: sc, dev: {stark: {ts: iso(3), ok: true, busy: false}, mac: {ts: iso(2000), ok: true}},
       ads: {ready: true, today: 1.27, cap: 5, pause_at: 10, spend_total: 28.5, clicks_total: 155, signups_total: 3, last_sync: {at: iso(15), ok: true}, outside: [],
         card: {mode: "live", at: iso(15), campaigns: [{id: "c1", name: "Mileset Intro Reel", status: "active", daily_cap: 5, src: ["meta_intro"], signups: 3, cps: 8.68, today: {spend: 1.27, impressions: 140, reach: 130, link_clicks: 12, cpc: 0.11, ctr: 8.5, cpm: 9.07, freq: 1.07}, d7: {spend: 24, impressions: 2100, reach: 1800, link_clicks: 120, cpc: 0.2, ctr: 5.7, cpm: 11.4, freq: 1.16}, life: {spend: 26.04, impressions: 2300, reach: 1900, link_clicks: 146, cpc: 0.18, ctr: 6.3, cpm: 11.3, freq: 1.2}, ads: []}]}},
@@ -90,7 +93,7 @@ function makeFixtures(){
 async function runViewport(name, ctxOpt, prefix){
   const browser = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
   const ctx = await browser.newContext(ctxOpt);
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   const cErr = [], box = [], {HS, PRIV, items} = makeFixtures();
   const srch = {t: dayAgo(0), src: "Google Search Console", sites: [{key: "milesetapp.com", kind: "Website", tracked: true, pos: 14, impr: 210, clicks: 18, ctr: 0.085, wk: {impr: [110, 90], clicks: [10, 8], pos: [14, 16]}, days: [[dayAgo(2), 4, 40, 15], [dayAgo(1), 6, 70, 14]], queries: [["hybrid training plan", 11, 80, 7, "/"]]}], ideas: [], tried: []};
   const soc = {at: iso(30), every_h: 6, ig: {ok: true, user: "milesetapp", count: 21, followers: 142, d7: {views: 920, reach: 610, interactions: 44, taps: 18}, posts: [{kind: "Reel", cap: "Hybrid taper week explained", t: dayAgo(1), reach: 310, views: 480, likes: 24, comments: 3, url: "https://www.instagram.com/reel/test"}]}, fb: {ok: true, name: "Mileset", followers: 31, d7: {views: 110, engaged: 12}, posts: []}, tt: {why: "Not linked"}};
@@ -112,16 +115,16 @@ async function runViewport(name, ctxOpt, prefix){
     ]);
     if (/check-runs/.test(u)) return json(route, {check_runs: [{name: "Ship Gate Guard", status: "completed", conclusion: "success"}]});
     if (/actions\/runs/.test(u)) return json(route, {workflow_runs: [{id: 501, name: "HQ check", status: "completed", conclusion: "failure", created_at: iso(30), html_url: "https://github.com/matthewbaconn/Hybrid/actions/runs/501"}]});
-    if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 1, ...seal({at: Math.round(now()) - 10, spend: {today: 1.45, cap: 5, paused: false}, pc_kdf: KDF,
+    if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 1, ...seal({at: Math.round(now()) - 10, can: ["reply", "retry"], tasks: [{id: "t-41", title: "Add the carb counter test", st: "failed", at: now() - 5400}], spend: {today: 1.45, cap: 5, paused: false}, pc_kdf: KDF,
       apv: {v: 1, waiting: items.length, passcode: true, w: items}}, "mileset-hq-tel-v1")}, now: new Date().toISOString()});
     if (/\/api\/hq\/box\//.test(u)){
       if (q.method() === "OPTIONS") return route.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}});
       if (q.method() === "POST"){
         const b = JSON.parse(q.postData()), c = open(b, "mileset-hq-cmd-v1");
         if (c.t === "read" && c.q === "approvals") say(c, "completed", {result: {title: "Approvals", lines: [], items, passcode: {set: true, locked_until: 0, kdf: KDF}, inbox: [{id: "n1", at: now() - 60, text: "2 PRs ready for review.", urgent: false}]}});
-        else if (c.t === "read" && c.q === "preview") say(c, "completed", {result: {img: PVJPG, v: c.v}});
+        else if (c.t === "read" && c.q === "preview") say(c, "completed", {result: {img: c.v === "desktop" ? PV.desktop : PV.mobile, v: c.v}});
         else if (c.t === "read" && c.q === "mail") say(c, "completed", {result: {synced: now() - 30, counts: {replied: 1}, turn: 1, rows: threads}});
-        else if (c.t === "read") say(c, "completed", {result: {fin: {burn: 21.4, run30: 21.4, days: [[dayAgo(1), 1.05], [dayAgo(0), 1.45]], by_job: {worker: 12.1}}}});
+        else if (c.t === "read") say(c, "completed", {result: {fin: {burn: 21.4, run30: 21.4, days: Array.from({length: 30}, (_, k) => [dayAgo(29 - k), k === 29 ? 1.45 : +(0.35 + ((k * 7) % 11) / 10).toFixed(2)]), by_job: {worker: 12.1}}}});
         else say(c, "completed", {say: "OK"});
         return json(route, {id: box.length}, 201);
       }
@@ -148,8 +151,8 @@ async function runViewport(name, ctxOpt, prefix){
       ok: sr.left <= 2 && sr.width >= 200 && sr.height >= innerHeight - 2 && btns.every((b, i) => i === 0 || b.getBoundingClientRect().top >= btns[i - 1].getBoundingClientRect().bottom - 2),
       say: `sidebar=${Math.round(sr.width)}x${Math.round(sr.height)}`
     };
-  }, name === "phone");
-  check(navGeo.ok, T((name === "phone" ? "Bottom tab bar fits cleanly" : "Desktop sidebar fits cleanly") + ` (${navGeo.say})`));
+  }, /phone/.test(name));
+  check(navGeo.ok, T((/phone/.test(name) ? "Bottom tab bar fits cleanly" : "Desktop sidebar fits cleanly") + ` (${navGeo.say})`));
 
   for (const spec of TABS){
     await page.click(`#tabs [data-tab="${spec.tab}"]`);
@@ -157,8 +160,10 @@ async function runViewport(name, ctxOpt, prefix){
       const imgs = [...document.querySelectorAll("#t-approvals [data-apid='golive:720'] .shots img")];
       return imgs.length === 2 && imgs.every(i => i.complete && i.naturalWidth > 0);
     }, null, {timeout: 12000}).catch(() => {});
+    if (spec.tab === "overview") await page.waitForSelector("#hneeds [data-mail]", {timeout: 15000});
     await page.waitForTimeout(350);
-    await page.screenshot({path: path.join(SHOT_DIR, `${prefix}-${spec.file}.png`), fullPage: false});
+    if (prefix) await page.screenshot({path: path.join(prefix === "light" ? os.tmpdir() : SHOT_DIR, `${prefix}-${spec.file}.png`), fullPage: false});
+    if (prefix === "light") check(await page.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(12, 13, 16)" && getComputedStyle(document.documentElement).colorScheme === "dark"), T(`${spec.tab}: HQ stays dark when the phone is in light mode`));
 
     if (spec.tab === "approvals"){
       const apInfo = await page.evaluate(() => {
@@ -200,17 +205,32 @@ async function runViewport(name, ctxOpt, prefix){
           return (!th || getComputedStyle(th).display === "none") && (!tr || getComputedStyle(tr).display === "grid");
         });
         return {overflow: docSw > iw + 1, docSw, iw, mainClips, smallText, stackedOk};
-      }, name === "phone");
+      }, /phone/.test(name));
       check(!layout.overflow && !layout.mainClips.length, T(`${spec.tab}/${sub}: zero horizontal overflow (${layout.docSw}/${layout.iw}, clips: ${layout.mainClips.join(",")})`));
       check(!layout.smallText.length, T(`${spec.tab}/${sub}: all visible text >= 12px` + (layout.smallText.length ? " (" + layout.smallText.slice(0, 4).join(", ") + ")" : "")));
-      if (name === "phone") check(layout.stackedOk, T(`${spec.tab}/${sub}: tables stack as rows on phone`));
+      if (/phone/.test(name)) check(layout.stackedOk, T(`${spec.tab}/${sub}: tables stack as rows on phone`));
     }
     await page.click(`#subtabBar [data-subtab="${spec.subs[0]}"]`).catch(() => {});
   }
 
+  // Every button and link in every section does something: it changes the page, opens a real address or sends a command.
+  if (name === "desktop") for (const spec of TABS) for (const sub of spec.subs){
+    const go = async () => { await page.evaluate(([t, u]) => { for (const x of document.querySelectorAll("#mi-sheet [data-mi-close], #lb-sheet [data-lb-close], [data-ao-exit]")) x.click(); HQ.v2.setTab(t, u); }, [spec.tab, sub]); await page.waitForFunction(u => { const b = document.querySelector("#subtabBar [aria-selected=true]"); return b && b.dataset.subtab === u; }, sub); await page.waitForTimeout(30); };
+    await go(); const n = await page.locator(`#t-${spec.tab} button:visible, #t-${spec.tab} summary:visible, #t-${spec.tab} a:visible`).count(), dead = [];
+    for (let i = 0; i < n; i++){ await go();
+      const what = await page.evaluate(async ([t, i]) => { const L = [...document.querySelectorAll(`#t-${t} button, #t-${t} summary, #t-${t} a`)].filter(x => x.getClientRects().length), b = L[i]; if (!b || b.disabled) return "";
+        const lab = b.textContent.trim().slice(0, 30) || b.getAttribute("aria-label") || b.className;
+        if (b.tagName === "A") return /^https:\/\//.test(b.href) ? "" : lab;
+        if (b.getAttribute("aria-pressed") === "true" || b.closest(".ao-stage")) return "";   // already the chosen one; the office picture draws on a canvas (tests/hq_office.mjs covers it)
+        let hit = 0; const ob = new MutationObserver(() => hit++); ob.observe(document.body, {subtree: true, childList: true, attributes: true, characterData: true});
+        b.click(); await new Promise(k => setTimeout(k, 90)); ob.disconnect(); return hit ? "" : lab; }, [spec.tab, i]);
+      if (what) dead.push(what); }
+    check(!dead.length, T(`${spec.tab}/${sub}: every button does something (${n} checked${dead.length ? ", dead: " + dead.join(" | ") : ""})`)); }
+  if (name === "desktop"){ await page.evaluate(() => { localStorage.removeItem("hq-retry-at"); }); await page.reload(); await page.waitForFunction(() => HQ.S.hs && HQ.v2.approvals() && HQ.v2.can("retry")); }
+
   // Test interactive buttons across sections
   await page.click("#tabs [data-tab='overview']");
-  await page.waitForSelector("#hneeds [data-mail]");
+  await page.waitForSelector("#hneeds [data-mail]", {timeout: 15000});
   await page.click("#hneeds [data-mail]");
   await page.waitForSelector("#mi-sheet:not([hidden])");
   check((await page.locator("#mi-sheet [data-mi-reply-input], #mi-sheet [data-mi-open]").count()) >= 1, T("Home Reply button opens Mail Desk"));
@@ -222,10 +242,10 @@ async function runViewport(name, ctxOpt, prefix){
   check(/^https:\/\/github\.com\/matthewbaconn\/Hybrid\/pull\/\d+$/.test(openHref || ""), T("App PR Open button links directly to GitHub PR"));
 
   await page.click("#tabs [data-tab='overview']");
-  await page.waitForSelector("#hbroken [data-retry-kind]");
-  await page.click("#hbroken [data-retry-kind] >> nth=0");
+  await page.waitForSelector("#hbroken [data-retry-kind=incident]");
+  await page.click("#hbroken [data-retry-kind=incident]");
   await page.waitForTimeout(200);
-  check(await page.isDisabled("#hbroken [data-retry-kind] >> nth=0"), T("Home Retry button transitions to disabled cooldown"));
+  check(await page.isDisabled("#hbroken [data-retry-kind=incident]"), T("Home Retry button transitions to disabled cooldown"));
 
   check(!cErr.length, T("No console/page errors (" + cErr.slice(0, 2).join(" | ") + ")"));
   await browser.close();
@@ -244,8 +264,13 @@ function serve(){
   return srvUrl = new Promise(k => srv.listen(0, "127.0.0.1", () => k(`http://127.0.0.1:${srv.address().port}`)));
 }
 
-await runViewport("desktop", {viewport: {width: 1440, height: 900}}, "desktop");
-await runViewport("phone", {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"}, "iphone");
+// One screen size on its own: node tests/hq_b_layout.mjs desktop | phone | "small phone" | "phone in light mode"
+const want = n => !process.argv[2] || process.argv[2] === n;
+const IPHONE = {isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"};
+if (want("desktop")) await runViewport("desktop", {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2}, "desktop");
+if (want("phone")) await runViewport("phone", {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, ...IPHONE}, "iphone");
+if (want("small phone")) await runViewport("small phone", {viewport: {width: 320, height: 640}, ...IPHONE}, "");
+if (want("phone in light mode")) await runViewport("phone in light mode", {viewport: {width: 390, height: 844}, colorScheme: "light", ...IPHONE}, "light");
 console.log(ok.length + " passed, " + errs.length + " failed");
 if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
 console.log("HQ B Layout OK: all 7 sections + subtabs, bottom tab bar + stacked rows on phone, >=12px text, 14 screenshots saved.");

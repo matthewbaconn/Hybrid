@@ -8,8 +8,8 @@
    - every email we sent with where it stands: replied, still waiting (under a week), no answer, bounced
    - filters by status and by outreach batch (the ?src= tag on our links)
    - tap a thread for the whole conversation: what we sent, their reply, what we sent after
-   - Reply stages through HQ.send() on Vesper's Approvals list so outside email sends from hello@milesetapp.com via
-     Resend ONLY after Matthew's owner passcode on Approvals (Gmail is read-only; core.js stays unchanged)
+   - Reply (Dec 21): his words go to Vesper, which puts them on Approvals; the email leaves from hello@milesetapp.com
+     (Resend) only after his owner passcode there. The box shows only when the installed Vesper can do that.
 
    Data: one sealed Tier 1 read (q "mail", vesper/hqmail.py on the server, $0) over HQ's own mailbox, so it stays
    behind HQ's key. Mail text lives in memory only and is never logged or stored on this device; this device keeps only
@@ -58,7 +58,7 @@ function sheet(){ let el = $("#mi-sheet"); if (el) return el;
 #mi-sheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.72)}
 #mi-sheet[hidden]{display:none}
 #mi-sheet .mi-p{position:relative;width:min(980px,100%);height:min(92vh,880px);background:#13151A;border:1px solid #242731;border-bottom:0;border-radius:16px 16px 0 0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);overflow:hidden;color:var(--ink,#F3F5F8);
-  padding-bottom:var(--sb,0px);box-shadow:0 -18px 50px rgba(0,0,0,.6)}
+  padding-bottom:var(--sb,0px)}
 @media (min-width:760px){ #mi-sheet{align-items:center;padding:24px} #mi-sheet .mi-p{border-radius:16px;border-bottom:1px solid #242731;height:min(86vh,860px)} }
 .mi-h{display:flex;align-items:center;gap:8px;padding:14px 16px 6px;min-width:0} .mi-h h2{min-width:0;white-space:nowrap}
 .mi-h h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
@@ -92,7 +92,7 @@ function sheet(){ let el = $("#mi-sheet"); if (el) return el;
 .mi-pill[data-st=replied],.mi-pill[data-st=inbound]{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.35);color:#6ee7b7}
 .mi-pill[data-st=waiting]{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.35);color:#fcd34d}
 .mi-pill[data-st=bounced]{background:rgba(190,56,62,.14);border-color:rgba(190,56,62,.42);color:#fca5a5}
-.mi-pill.turn{background:#BE383E;border-color:#BE383E;color:#fff}
+.mi-pill.turn{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.35);color:#fcd34d}
 .mi-dot{width:7px;height:7px;border-radius:50%;background:#BE383E;flex:none}
 .mi-v{overflow:auto;min-height:0;overscroll-behavior:contain;display:flex;flex-direction:column}
 .mi-v[hidden]{display:none}
@@ -104,13 +104,13 @@ function sheet(){ let el = $("#mi-sheet"); if (el) return el;
 .mi-g{max-width:86%;display:flex;flex-direction:column;gap:3px}
 .mi-g.us{align-self:flex-end;align-items:flex-end} .mi-g.them{align-self:flex-start}
 .mi-g header{font-size:12px;color:var(--mut,#9CA3B2)} .mi-g header b{color:var(--ink2,#C9CED8);font-weight:600}
-.mi-g .bub{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;padding:10px 13px;border-radius:12px}
+.mi-g .bub{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;padding:10px 13px;border-radius:12px}
 .mi-g.them .bub{background:#1A1D24;border:1px solid #242731;border-top-left-radius:4px}
 .mi-g.us .bub{background:#20242D;border:1px solid #2F3340;border-top-right-radius:4px}
 .mi-sys{align-self:center;font-size:12px;color:var(--mut,#9CA3B2);background:#1A1D24;border:1px dashed #2F3340;border-radius:999px;padding:4px 12px;text-align:center}
 .mi-sys.bounce{color:#fca5a5;border-color:rgba(190,56,62,.42)}
 .mi-foot{margin-top:auto;padding:12px 16px 16px;border-top:1px solid #242731;background:#13151A;display:grid;gap:8px;font-size:12.5px;color:var(--mut,#9CA3B2)}
-.mi-foot textarea{width:100%;min-height:74px;resize:vertical;border-radius:8px;border:1px solid #2F3340;background:#0C0D10;color:#F3F5F8;font:inherit;font-size:13.5px;padding:9px 11px;line-height:1.4}
+.mi-foot p{margin:0} .mi-foot textarea{width:100%;min-height:74px;resize:vertical;border-radius:8px;border:1px solid #2F3340;background:#0C0D10;color:#F3F5F8;font:inherit;font-size:16px;padding:9px 11px;line-height:1.4}
 .mi-foot textarea:focus-visible{outline:2px solid #38BDF8;outline-offset:1px}
 .mi-foot-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .mi-foot .mi-send{background:#BE383E;border-color:#BE383E;color:#fff;font-weight:600}
@@ -179,24 +179,25 @@ function thread(id){ const r = rows().find(x => x.id === id), th = M.th[id];
   return `<div class="mi-vh"><button type="button" class="mi-b mi-back" data-mi-back aria-label="Back to the list">‹</button><div><h3>${esc(head.s)}</h3>
       <p>${esc(head.who)}${head.dom ? " · " + esc(head.dom) : ""} ${head.turn ? '<b class="mi-pill turn">Your turn</b>' : `<b class="mi-pill" data-st="${esc(head.st)}">${esc(ST[head.st] || head.st)}</b>`}${head.tag ? ` <b class="mi-pill">${esc(head.tag)}</b>` : ""}</p></div></div>
     <div class="mi-msgs">${msgs}</div>
-    <div class="mi-foot">
-      <textarea data-mi-reply-input rows="3" maxlength="4000" placeholder="Draft a reply… (stages on Approvals; sends from hello@milesetapp.com only after your passcode)" aria-label="Reply from hello@milesetapp.com"${busy ? " disabled" : ""}>${esc(draft)}</textarea>
+    ${canReply() ? `<div class="mi-foot">
+      <textarea data-mi-reply-input rows="3" maxlength="4000" placeholder="Write your reply" aria-label="Your reply"${busy ? " disabled" : ""}>${esc(draft)}</textarea>
       <div class="mi-foot-bar">
-        <span class="mi-reply-st${rm ? " " + esc(rm.tone) : ""}" role="status" aria-live="polite">${esc(rm ? rm.text : "Stages on Approvals — sends from hello@milesetapp.com via Resend only after your owner passcode. Gmail is read-only.")}</span>
-        <button type="button" class="mi-b mi-send" data-mi-send="${esc(id)}"${busy ? " disabled" : ""}>${busy ? "Staging…" : "Stage reply for approval"}</button>
+        <span class="mi-reply-st${rm ? " " + esc(rm.tone) : ""}" role="status" aria-live="polite">${esc(rm ? rm.text : "Goes to Approvals first. It sends from hello@milesetapp.com after your passcode.")}</span>
+        <button type="button" class="mi-b mi-send" data-mi-send="${esc(id)}"${busy ? " disabled" : ""}>${busy ? "Sending to Approvals" : "Send for approval"}</button>
       </div>
-    </div>`; }
+    </div>` : `<div class="mi-foot"><p>Replying from HQ turns on with Vesper's next upgrade. Until then, ask Duet or Vesper to draft the answer.</p></div>`}`; }
+const canReply = () => !!(HQ.v2 && HQ.v2.can && HQ.v2.can("reply"));
 
 async function sendReply(id){
-  if (M.sending[id]) return;
+  if (M.sending[id] || !canReply()) return;
   if (navigator.onLine === false){ M.replyMsg[id] = {tone: "warn", text: "You're offline. Try again when you're back."}; draw(); return; }
   const r = rows().find(x => x.id === id) || (M.th[id] && M.th[id].t);
   if (!r) return;
   const inp = $("#mi-sheet [data-mi-reply-input]");
   const text = String((inp ? inp.value : M.drafts[id]) || "").trim();
   if (!text){ M.replyMsg[id] = {tone: "warn", text: "Type your reply first."}; draw(); if (inp) inp.focus(); return; }
-  M.drafts[id] = text; M.sending[id] = true; M.replyMsg[id] = {tone: "", text: "Sending draft to Vesper for Approvals…"}; draw();
-  const rec = await HQ.send({t: "reply", id, who: r.who || "", text}, "Stage reply to " + (r.who || "recipient") + " from hello@milesetapp.com");
+  M.drafts[id] = text; M.sending[id] = true; M.replyMsg[id] = {tone: "", text: "Sending it to Approvals"}; draw();
+  const rec = await HQ.send({t: "reply", id, who: r.who || "", text}, "Reply to " + (r.who || "this person"));
   if (rec){
     rec.mem = true;
     if (rec.cmd) rec.cmd = {command_id: rec.id, id: rec.id, ts: rec.at, origin: "hq", t: "reply", target: id};
@@ -204,17 +205,17 @@ async function sendReply(id){
   }
   if (!rec || rec.st === "failed" || rec.st === "rejected" || rec.st === "locked" || rec.st === "manual" || rec.st === "offline"){
     M.sending[id] = false;
-    M.replyMsg[id] = {tone: "warn", text: (rec && rec.say) || "Couldn't stage reply. Nothing was sent."};
+    M.replyMsg[id] = {tone: "warn", text: (rec && rec.say) || "That didn't reach Vesper. Nothing was sent."};
     draw(); return;
   }
   wait(rec, done => {
     M.sending[id] = false;
     if (done && (done.st === "completed" || done.st === "running" || done.st === "awaiting_telegram_approval" || done.st === "queued")){
       delete M.drafts[id];
-      M.replyMsg[id] = {tone: "ok", text: done.say || "Staged on Approvals — approve it there with your passcode to send from hello@milesetapp.com."};
+      M.replyMsg[id] = {tone: "ok", text: done.say || "It's on Approvals. Approve it there with your passcode to send it."};
       if (HQ.v2 && HQ.v2.refreshApprovals) HQ.v2.refreshApprovals();
     } else {
-      M.replyMsg[id] = {tone: "warn", text: (done && done.say) || "Reply wasn't staged. Nothing was sent."};
+      M.replyMsg[id] = {tone: "warn", text: (done && done.say) || "Vesper didn't take that reply. Nothing was sent."};
     }
     draw();
   }, true);
@@ -242,5 +243,6 @@ function close(){ const el = $("#mi-sheet"); if (!el || el.hidden) return; el.hi
 
 HQ.inbox = {open, close, isOpen: () => { const el = $("#mi-sheet"); return !!el && !el.hidden; }, warm, load,
   badge: () => ({n: rows().filter(isNew).length, turn: (res() || {}).turn || 0, ready: !!res(), replies: rows().filter(real).length}),
-  filter: f => { M.f = f; M.open = ""; draw(); }, thread: id => openThread(id), rows: () => shown().map(r => ({id: r.id, who: r.who, dom: r.dom, s: r.s, ts: r.ts, st: r.st, turn: r.turn, tag: r.tag, isNew: isNew(r)}))};
+  filter: f => { M.f = f; M.open = ""; draw(); }, thread: id => openThread(id), all: () => rows().map(brief), rows: () => shown().map(brief)};
+function brief(r){ return {id: r.id, who: r.who, dom: r.dom, s: r.s, ts: r.ts, st: r.st, turn: r.turn, tag: r.tag, isNew: isNew(r)}; }
 })();

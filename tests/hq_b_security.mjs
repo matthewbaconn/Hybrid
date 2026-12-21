@@ -130,8 +130,9 @@ async function runSuite(name, ctxOpt){
   };
 
   const PRIV = {v: 1, t: iso(1), d: [], f: [], a: [], money: {today: 0.5, today_cap: 5},
-    inc: {rows: [{id: "inc1", severity: "critical", at: iso(10), title: "TEST broken cron"}]}, x: {}, hq2: {mode: "normal", holds: [], approved: []}};
-  const tel = () => ({at: Math.round(now()) - 15, spend: {today: 0.5, cap: 5, paused: false}, pc_kdf: KDF,
+    inc: {rows: [["inc1", "critical", "open", "Engineering", "worker", "TEST broken cron", "TEST evidence", iso(10), "", "", 0, 0, "", ""]]}, x: {}, hq2: {mode: "normal", holds: [], approved: []}};
+  let can = ["reply", "retry"];
+  const tel = () => ({can, at: Math.round(now()) - 15, spend: {today: 0.5, cap: 5, paused: false}, pc_kdf: KDF,
     apv: {v: 1, waiting: Object.values(items).filter(i => i.st === "waiting").length, passcode: PC.set,
       w: listing().filter(i => i.st === "waiting").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: i.own_tap, sign: i.sign, url: i.url || ""}))}});
 
@@ -288,11 +289,24 @@ async function runSuite(name, ctxOpt){
     const b = await HQ.v2.retry("ship", "210", "unsafe ship");
     const c = await HQ.v2.retry("reply", "th1", "unsafe reply");
     const d = await HQ.v2.retry("ad", "ad1", "unsafe ad");
-    return [a, b, c, d].every(x => x === null);
+    const e = await HQ.v2.retry("job", "emails", "an app server job");
+    const f = await HQ.v2.retry("check", "901", "a GitHub check");
+    return [a, b, c, d, e, f].every(x => x === null);
   }, [rKind, rId]);
   await page.waitForTimeout(300);
   check(secondTry && cmds.filter(c => c.t === "retry").length === retryCountBefore + 1,
     T("Retry blocks repeats within 1 hour and refuses ship/reply/ad kinds"));
+
+  const acts = await page.$$eval("#hbroken li", L => L.map(li => li.innerText.replace(/\s+/g, " ")));
+  check(acts.some(t => /TEST broken cron/.test(t)) && acts.filter(t => /Live smoke check|failed today/.test(t)).every(t => /Open/.test(t) && !/Retry/.test(t)) && acts.length === 3,
+    T("GitHub checks and the app's own jobs only open, never retry (" + acts.join(" / ") + ")"));
+
+  // 6b. An older Vesper that doesn't know Reply or Retry: neither control shows, and calling them sends nothing
+  can = undefined; await syncPoll(() => !HQ.v2.can("retry") && !document.querySelector("#hbroken [data-retry-kind]"));
+  const n6 = cmds.filter(c => c.t === "retry" || c.t === "reply").length, off = await page.evaluate(async () => { localStorage.removeItem("hq-retry-at"); const x = await HQ.v2.retry("incident", "inc1", "x");
+    HQ.inbox.open(); HQ.inbox.thread("th1"); await new Promise(r => setTimeout(r, 200));
+    const s = document.querySelector("#mi-sheet"), o = {x, box: !!s.querySelector("[data-mi-reply-input], [data-mi-send]"), note: /turns on with Vesper/.test(s.innerText), btn: !!document.querySelector("[data-retry-kind]")}; HQ.inbox.close(); return o; });
+  check(off.x === null && !off.box && off.note && !off.btn && cmds.filter(c => c.t === "retry" || c.t === "reply").length === n6, T("Without Vesper's upgrade there is no Reply box and no Retry button (" + JSON.stringify(off) + ")"));
 
   // 7. Passcode & secrets NEVER stored or sent in clear
   const allClientText = await page.evaluate(() => ({
