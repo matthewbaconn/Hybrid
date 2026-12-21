@@ -1,7 +1,8 @@
 // Every kind of plan starts at a sensible level and builds safely (Matthew, Dec 21, 2026: "fixes like Colin's and Ryan's
 // must hold for literally everyone, every age, every sport and level"). Plan logic only: no server, no network, no member data.
 // For every goal (5K to 50K, run fitter, everyday strength, HYROX, every triathlon, swim, bike) x beginner / some / experienced
-// x ages 18, 40 and 68 x both sexes x race in 8/16/24/36 weeks, checks:
+// x ages 18, 40 and 68 x both sexes x race in 8/16/24/36 weeks, plus member-shaped setups from the Dec 21 audit and every
+// hybrid mix (everyday strength with each cardio and body goal, strength only, HYROX/tri/bike/swim with own lift days), checks:
 //   - a far-off race (36 weeks) from a small base still climbs in the first 8 weeks
 //   - running race plans: a lighter week at least every 5th week, a real taper, the longest run not in the last 2 weeks, hard
 //     running at most 25% of a week, the long run at most 55% of a 20+ mi week, no hard running days back to back
@@ -41,6 +42,14 @@ for (const goal of ["10k", "half", "marathon"]) for (const back of [1, 7]) cases
 for (const days of [[0, 2, 4, 6], [0, 2, 4]]) for (const goal of ["fitness", "half"]) cases.push({goal, lv: days.length + " runs + 4 lifts", L: {...L0, weekly: days.length === 3 ? 1 : 0, longest: 2, days, longDay: days[days.length - 1], lifts: 4, liftExp: "Lots"}, age: 21, sex: "m", wk: 9, raceDate: goal === "fitness" ? null : rd(9, 1)});
 // a marathon with a 45-minute short day and own lift days on the others
 cases.push({goal: "marathon", lv: "short day + own lifts", L: {...L0, weekly: 15, longest: 3.7, days: [0, 2, 4, 5], longDay: 5, shortDays: [{d: 2, min: 45}], liftDays: [0, 1, 3, 6], lifts: 4, ownWeek: 1}, age: 40, sex: "m", wk: 22, raceDate: rd(22, 1)});
+// every hybrid mix (Matthew, Dec 21: "all future plans will be good and smooth like endorphins and runna but for anything, because
+// we are hybrid"): everyday strength with each kind of cardio and body goal, HYROX, triathlon, cycling and swimming with their
+// own lifting days, and strength only, from 2 to 5 lifts
+for (const cardio of ["walk", "run", "bike", "mix", "own"]) for (const bodyGoal of ["lose", "maintain", "gain"]) for (const lifts of [2, 3, 5]) for (const fitLevel of ["some", "regular"])
+  cases.push({goal: "everyday", lv: cardio + " + " + lifts + " lifts, " + bodyGoal + ", " + fitLevel, L: {...L0, cardio, bodyGoal, fitLevel, otherSport: cardio === "own" ? "Climbing" : undefined, lifts, liftExp: "Some", days: [0, 1, 2, 3, 4, 5].slice(0, Math.max(3, lifts + 1)), longDay: 5}, age: 30, sex: bodyGoal === "gain" ? "m" : "f", wk: 0, raceDate: null});
+for (const liftDays of [[0], [0, 3], [0, 2, 4]]) cases.push({goal: "everyday", lv: "strength only, " + liftDays.length + " days", L: {...L0, cardio: "walk", bodyGoal: "gain", fitLevel: "some", days: liftDays, liftDays, lifts: liftDays.length, ownWeek: 1, longDay: liftDays[liftDays.length - 1]}, age: 45, sex: "m", wk: 0, raceDate: null});
+for (const goal of ["hyrox", "tri_sprint", "tri_olympic", "tri_half", "bike", "swim"]) for (const liftDays of [[1], [1, 3], [1, 3, 5]]) for (const wk of [12, 24])
+  cases.push({goal, lv: liftDays.length + " own lift days", L: {...L0, days: [0, 1, 2, 3, 5], longDay: 5, liftDays, lifts: liftDays.length, ownWeek: 1, hours: 7}, age: 35, sex: "f", wk, raceDate: rd(wk, 1)});
 for (const c of cases) one(c);
 function one({goal, lv, L, age, sex, wk, raceDate}){
   const p = {name: "T", goal, raceDate, ...L, age, sex, weight: sex === "m" ? 180 : 140, height: sex === "m" ? 70 : 64, start: mon, built: today, pv: 3};
@@ -58,7 +67,8 @@ function one({goal, lv, L, age, sex, wk, raceDate}){
   for (let i = 1; i < weeks.length; i++){
     const raceWk = weeks[i].days.some(d => d.sessions.some(s => s.type === "race"));
     if (raceWk) return;
-    const a = minsOf(pl, weeks[i - 1]), b = minsOf(pl, weeks[i]);
+    // coming back from a lighter week, compare with the full week before it (the build picks up where it left off)
+    const a = /lighter/.test(weeks[i - 1].phase) && i >= 2 ? Math.max(minsOf(pl, weeks[i - 1]), minsOf(pl, weeks[i - 2])) : minsOf(pl, weeks[i - 1]), b = minsOf(pl, weeks[i]);
     if (b > Math.max(a * 1.3, a + 60) + 1) fail(tag + ": week " + weeks[i].n + " jumps " + a + " -> " + b + " min");
   }
   // a race far away (36 weeks) still climbs from a small base in the first 8 weeks (Dec 21: weeks before the last 24 were flat at the start level)

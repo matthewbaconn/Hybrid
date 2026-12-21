@@ -65,6 +65,14 @@ features stay as they are (never remove something members use without his yes); 
 - Tools: `gh` (REST: `gh api`), `wrangler` (in `api/`), Resend, Buffer MCP, Meta Ads MCP.
 - The repo is **public**. Never commit secrets, member data, `.dev.vars` or `.claude/MEMORY.md`.
 
+## Plan safety bar (Matthew, Dec 21, 2026: "make sure all future plans will be good and smooth like endorphins and runna but for anything, because we are hybrid")
+- Every change to how plans are built or adapted (`plan.js`) must pass `tests/plan_safe_build.mjs` (1,155 plans: every goal, level,
+  age, sex and race date, member-shaped setups and every hybrid mix), `plan_adapt_safe.mjs`, `plan_long_share.mjs` and
+  `plan_update_card.mjs`. They run inside `plan_features` (the required `checks` PR check) and nightly. Never loosen a check to pass:
+  fix the plan. A new kind of plan or setup gets its cases added to the suite in the same PR.
+- The app rebuilds every plan from the saved profile on each load: gate build changes on `p.built >= SAFE21`-style dates so older
+  plans keep their weeks; members get them through the "We've improved your plan" update (`HP.planUpdate`).
+
 ## What's new pop-up (Matthew, Nov 14: "always do this when I add a feature")
 Every release that adds or changes something members can see must update the What's new pop-up in index.html
 (grep `NEW_ID`): add one entry per new feature at the top of `NEWS`: [icon, short title, one sentence on how to

@@ -2339,7 +2339,7 @@ function planCheck(plan, today){
   const all7 = new Set([...(p.days || []), ...(p.ownWeek ? p.liftDays || [] : [])].map(Number)).size >= 7;
   weeks.slice(cur).forEach(w => { if (!w.days.every(d => d.sessions.length)) return; if (isRace(w)) out.add("raceRest"); else if (!all7) out.add("rest"); });
   if (RUN && weeks.slice(cur).some(w => !isRace(w) && w.days.filter(d => d.sessions.some(s => ["easy", "long", "workout"].includes(s.type) && s.mi > 0)).length < 1)) out.add("none");
-  for (let i = Math.max(1, cur); i < weeks.length; i++){ if (isRace(weeks[i])) continue; const a = minW(weeks[i - 1]), b = minW(weeks[i]); if (b > Math.max(a * 1.3, a + 60) + 1){ out.add("jump"); break; } }
+  for (let i = Math.max(1, cur); i < weeks.length; i++){ if (isRace(weeks[i])) continue; const a = /lighter/.test(weeks[i - 1].phase) && i >= 2 ? Math.max(minW(weeks[i - 1]), minW(weeks[i - 2])) : minW(weeks[i - 1]), b = minW(weeks[i]); if (b > Math.max(a * 1.3, a + 60) + 1){ out.add("jump"); break; } }
   if (RUN && raceDate){
     const mi = weeks.map(miW), n = weeks.length, longs = weeks.map(longW), Lmax = Math.max(0, ...longs);
     if ((+p.weekly || 0) < 20 && n >= 9 && cur < 4 && !(Math.max(...mi.slice(4, 8)) > mi[0] + 1)) out.add("flat");
