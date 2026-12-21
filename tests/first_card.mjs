@@ -74,7 +74,7 @@ try {
   t(!(await p.$(".fwc")), "a day with a session: no rest-day card");
   const hint = await p.$eval(".t6first", e => e.innerText).catch(() => "");
   t(/Your plan is ready\. Day 1: /.test(hint) && /Tap Done/.test(hint) && /Link your watch/.test(hint), "plan built today, a day with a session: hint opens with Day 1 is today, says tap Done, keeps Link your watch (" + hint.slice(0, 60) + ")");
-  t(/Start with my phone/.test(hint), "run day: hint points to Start with my phone (no watch needed)");
+  t(/Start talks you through it on your phone|Start with my phone/.test(hint) && /no watch needed|on your Garmin/.test(hint), "run day: hint points to Start on the phone (no watch needed); Today v6 names the button Start");
   await open(base({...restProf, built: add(today, -3), days: [dw(today), dw(add(today, 3))], longDay: dw(add(today, 3))}));
   const hint2 = await p.$eval(".t6first", e => e.innerText).catch(() => "");
   t(/Your first workout is today: /.test(hint2) && !/Day 1/.test(hint2), "plan built 3 days ago, never trained: hint says the first workout is today, not Day 1 (" + hint2.slice(0, 60) + ")");
