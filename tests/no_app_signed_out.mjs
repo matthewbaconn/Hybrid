@@ -5,7 +5,8 @@
 //   node tests/no_app_signed_out.mjs
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = process.env.ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+import {fileURLToPath} from "node:url";
+const root = process.env.ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const PORT = 8237;
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
@@ -34,8 +35,8 @@ try {
     await p.waitForTimeout(600);
     t(!(await tabsShown(p)) && await p.locator(".setup").count() === 1, fr + ": a sample request is ignored; the builder stays");
     // the builder still works, with no tabs on the way
-    if (fr === "current"){ await p.click('.welcome [data-act="intent"][data-v="run"]'); await p.click('.welcome [data-act="d1"]'); await p.waitForTimeout(400);
-      t(!(await tabsShown(p)) && await p.locator('.d1').count() === 1, fr + ": the next builder screen opens, still no tabs"); }
+    if (fr === "current"){ await p.click('.welcome [data-act="d1"]'); await p.waitForTimeout(400);
+      t(!(await tabsShown(p)) && await p.locator('.obg').count() === 1, fr + ": the guided builder opens, still no tabs"); }
     await ctx.close();
   }
 } finally { await b.close(); srv.close(); }

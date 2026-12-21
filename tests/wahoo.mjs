@@ -81,7 +81,7 @@ const ownerEmail = "owner-" + Date.now() + "@mileset-test.dev";
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const signup = async email => (await (await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "wahoo-test-123", name: "Pat", agree: true})})).json()).token;
+  const signup = async email => (await (await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "Wahoo-test-123!", name: "Pat", agree: true})})).json()).token;
   const owner = await signup(ownerEmail), member = await signup("member-" + Date.now() + "@example.com");
   ok(!!owner && !!member, "signed up a throwaway owner and member");
   const uid = sql(`SELECT id FROM users WHERE email = '${ownerEmail}'`)[0].id;
