@@ -135,8 +135,9 @@ const apple = [];   // stand-in APNs: records every request; tokens starting "41
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => {
   const token = req.url.split("/").pop(); apple.push({token, path: req.url, headers: req.headers, body: (() => { try { return JSON.parse(b); } catch(e){ return {}; } })()});
   if (token.startsWith("41")){ res.writeHead(410, {"Content-Type": "application/json"}); res.end('{"reason":"Unregistered"}'); } else { res.writeHead(200); res.end(""); } }); }).listen(MOCK, "127.0.0.1");
-// a time zone where it's about noon now (quiet hours never in the way); the test's evening time and morning time are "now"
-let off = 12 - new Date().getUTCHours(); if (off > 12) off -= 24; if (off < -11) off += 24;
+// a time zone where it's about 11 am now (quiet hours never in the way, and before the 12:30 lunch photo nudge, which would add a
+// second push to the evening member between :30 and :59 of every hour); the test's evening time and morning time are "now"
+let off = 11 - new Date().getUTCHours(); if (off > 12) off -= 24; if (off < -11) off += 24;
 const tz = off === 0 ? "Etc/GMT" : "Etc/GMT" + (off > 0 ? "-" : "+") + Math.abs(off);
 const localHm = () => new Intl.DateTimeFormat("en-GB", {timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date());
 const localDay = n => new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date(Date.now() + n * 864e5));

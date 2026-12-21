@@ -151,7 +151,7 @@ try {
     const look = await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#cr .cr-pill")), p = document.querySelector("#cr .cr-ph"), bg = getComputedStyle(document.querySelector("#cr .cr-bg"));
       const css = [...document.querySelectorAll("style")].map(s => s.textContent).filter(t => t.includes("#cr")).join("");
       return {pill: c.backgroundColor, round: getComputedStyle(p).borderRadius, photo: p.tagName === "IMG" && p.getAttribute("src"), filter: bg.filter, hexes: css.match(/#[0-9a-fA-F]{3,8}\b/g) || [], rgbs: css.match(/rgba?\([^)]*\)/g) || []}; });
-    ok(look.pill === "rgb(190, 56, 62)" && look.photo === "brand/creator-test.svg" && /50%/.test(look.round), "the app's red pill and a round photo (" + look.pill + ")");
+    ok(look.pill === "rgb(255, 77, 94)" && look.photo === "brand/creator-test.svg" && /50%/.test(look.round), "the app's red pill and a round photo (" + look.pill + ")");
     ok(/blur/.test(look.filter) && /brightness/.test(look.filter), "background is blurred and darkened: " + look.filter);
     ok(look.hexes.every(h => h.toLowerCase() === "#fff" || h === "#cr") && look.rgbs.length === 2 && look.rgbs.includes("rgba(7,8,11,.58)") && look.rgbs.includes("rgba(240,228,228,.72)"), "the page adds no colours of its own: the app's variables, white button text, and the app's own dark and light background at partial strength (" + look.hexes.join(" ") + " " + look.rgbs.join(" ") + ")");
     ok(await page.evaluate(() => localStorage.getItem("hp-src")) === "creator_gift-demo" && JSON.parse(await page.evaluate(() => localStorage.getItem("hp-cr"))).c === "gift-demo", "the code is kept in this browser (hp-cr) and as the source (hp-src)");

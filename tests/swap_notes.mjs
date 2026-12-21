@@ -58,6 +58,7 @@ async function open(theme, me){
 const RUNCUE = /you should be able to talk|conversational|strides|\/mi\b|effort \d of 10|instead of (Easy|Warm|Repeat|Last|Finish)/i;
 // opens the Plan tab on the week that holds the day, and reads that session's card as the member sees it
 async function toDay(p, date){
+  await p.evaluate(() => document.querySelectorAll(".back").forEach(x => x.remove()));
   await p.evaluate(() => { const b = document.querySelector('#tabbar button[data-tab="plan"]'); if (b) b.click(); }); await p.waitForTimeout(250);
   for (let n = 0; n < 6; n++) {
     const where = await p.evaluate(d => { if (document.getElementById("d-" + d)) return 0; const a = [...document.querySelectorAll("article.day")].map(x => x.id.slice(2)); return a.length && d < a[0] ? -1 : 1; }, date);
@@ -66,9 +67,12 @@ async function toDay(p, date){
   }
   return false;
 }
+// Plan v6 (Dec 22): a day's workouts are in its sheet; tap the day card to open it
+async function openDay(p, date){ await p.click("#d-" + date); await p.waitForSelector(".back:not(.out) .sheet.pds", {timeout: 3000}); await p.waitForTimeout(150); }
 async function card(p, key){
   if (!await toDay(p, key.slice(0, 10))) return null;
-  return p.evaluate(key => { const el = document.querySelectorAll("#d-" + key.slice(0, 10) + " .sess")[+key.slice(11)]; if (!el) return null;
+  await openDay(p, key.slice(0, 10));
+  return p.evaluate(key => { const el = document.querySelectorAll(".back:not(.out) .sheet.pds .sess")[+key.slice(11)]; if (!el) return null;
     return {text: el.querySelector(".steps").textContent, opts: [...el.querySelectorAll("select[data-exsw] option")].map(o => o.textContent), was: [...el.querySelectorAll(".exwas")].map(x => x.textContent)}; }, key);
 }
 
@@ -88,7 +92,7 @@ c = await card(p, liftA.key);
 const plannedFirst = liftA.s.steps[0][0].replace(/\s+\d+\s*[×x].*$/, "").trim();
 t(c && c.was.length === 1 && c.was[0] === "instead of " + plannedFirst && c.opts.some(o => o === plannedFirst + " (planned)"), "an exercise swapped in the planned strength session still says 'instead of " + plannedFirst + "' and can go back", c && JSON.stringify(c));
 // putting the planned exercise back clears the swap, as before
-await toDay(p, liftA.key.slice(0, 10));
+await toDay(p, liftA.key.slice(0, 10)); await openDay(p, liftA.key.slice(0, 10));
 await p.locator('select[data-exsw="' + liftA.key + '"][data-i="0"]').selectOption(plannedFirst); await p.waitForTimeout(600);
 c = await card(p, liftA.key);
 t(c && !c.was.length && c.text.startsWith(liftA.s.steps[0][0]), "choosing the planned exercise again puts the session back", c && c.text.slice(0, 120));

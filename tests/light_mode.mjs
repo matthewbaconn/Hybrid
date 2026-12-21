@@ -63,7 +63,7 @@ const redLabels = p => p.evaluate(() => {
   const cv = document.createElement("canvas").getContext("2d");
   const rgba = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = "#000"; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
-  const isRed = ([r, g, b, a]) => a > 0.9 && r > 100 && r > g * 2 && r > b * 1.6 && r < 240;
+  const isRed = ([r, g, b, a]) => a > 0.9 && r > 100 && r > g * 2 && r > b * 1.6 && r <= 255;
   const redOf = el => { const cs = getComputedStyle(el), cols = [cs.backgroundColor, ...(cs.backgroundImage.match(/rgba?\([^)]*\)/g) || [])].map(rgba);
     if (/gradient/.test(cs.backgroundImage)) return cols.slice(1).filter(isRed).length && cols.slice(1).every(c => c[3] < 0.05 || isRed(c)) ? cols.slice(1).filter(isRed) : null;
     return isRed(cols[0]) ? [cols[0]] : null; };
@@ -113,11 +113,11 @@ const outlined = p => p.evaluate(() => {
 // gold is not a Mileset colour: a hue of 35-70 with real saturation is the cream logo run through the light converter
 const isGold = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number).map(v => v / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return false;
   const l = (M + m) / 2, s = d / (1 - Math.abs(2 * l - 1)); let h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return h >= 35 && h <= 70 && s > 0.4; };
-const isRed = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number); return r > 150 && g < 90 && b < 90; };
+const isRed = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number); return r > 150 && g < 90 && b < 100; };   // Mileset Red #FF4D5E (color key v3, Dec 21)
 // a member who has already trained gets "I did it" as the main (red) button on Today; it must not come out pale
 const R = await open("light", [{id: "a1", source: "garmin", type: "run", name: "Easy run", date: day(-2), dist_mi: 4, dur_s: 2400, start: day(-2) + "T07:00:00"}]);
 { const bg = await R.p.evaluate(() => { const e = document.querySelector(".hbtn.hcheck"); return e && getComputedStyle(e).backgroundColor; });
-  t(bg === "rgb(190, 56, 62)", "Light, Today: the main \"I did it\" button is solid red", String(bg)); }
+  t(bg === "rgb(255, 77, 94)", "Light, Today: the main \"I did it\" button is solid red", String(bg)); }
 await R.ctx.close();
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}}), sp = await ctx.newPage();
   await sp.route(/fonts\.|hybrid-api/, r => r.abort()); await ctx.addInitScript(() => localStorage.setItem("hy-theme", "light"));
@@ -137,8 +137,8 @@ let redSeen = 0;
 for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", async p => { await p.click('[data-act="profile"]'); await p.click('.pfs [data-tab="more"]'); }], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
   // Tinted (Dec 7): cards stand out from the tinted page by their fill, as in Dark, not by a drawn edge
-  if (name === "Plan"){ const f = await L.p.evaluate(() => { const c = document.querySelector("#app .view .wkstats"); return [getComputedStyle(document.body).backgroundColor, c ? getComputedStyle(c).backgroundColor : ""]; });
-    t(f[0] === "rgb(240, 228, 228)" && f[1] === "rgb(255, 255, 255)", "Light, Plan: a tinted page with white cards that stand out by their fill", f.join(" | ")); }
+  if (name === "Plan"){ const f = await L.p.evaluate(() => { const c = document.querySelector("#app .view .pv6-wk");   /* Plan v6 (Dec 22): the This week card */ return [getComputedStyle(document.body).backgroundColor, c ? getComputedStyle(c).backgroundColor : ""]; });
+    t(f[0] === "rgb(246, 242, 235)" && f[1] === "rgb(255, 255, 255)", "Light, Plan: a tinted page with white cards that stand out by their fill", f.join(" | ")); }
   if (name === "More"){ const ce = await cardEdges(L.p); t(ce.n > 0 && !ce.out.length, "Light, More: the outer card edge is soft, not dark (" + ce.n + " cards)", ce.out.slice(0, 4).join(" | ")); }
   if (name === "Today") await L.p.evaluate(() => scrollTo(0, 0));
   if (name === "Plan" || name === "More"){ const ol = await outlined(L.p); t(!ol.length, "Light, " + name + ": cards are filled surfaces, not boxed in with outline strokes", ol.slice(0, 6).join(" | ")); }
