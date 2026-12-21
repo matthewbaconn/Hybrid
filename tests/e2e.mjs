@@ -109,11 +109,11 @@ page.on("console", m => {
 const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", fullPage: !screen});   // screen = just what the phone shows (for things pinned to the bottom)
 // Dec 8: More lives in the header (•••), which a tab's own open screen covers with its Back bar (the tab keeps that screen,
 // Mobile 4). A member taps Back first, so the test does too, instead of waiting 30 s for a button that isn't there.
-const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('.hdr-act [data-tab="more"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
-const tab = async t => { if (t === "more") await toMore(); await page.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
+const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('[data-act="profile"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
+const tab = async t => { if (t === "more") await toMore(); if (t === "more"){ await page.click('[data-act="profile"]'); await page.click('.pfs [data-tab="more"]'); } else await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
 const open = async sc => { await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
-const settings = async () => { await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
+const settings = async () => { await page.click('[data-act="profile"]'); await page.click('.pfs [data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
 const noOverflow = async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) throw new Error("page is " + w + " px wide at 390 (sideways scroll)"); };
 const email = "e2e-" + Date.now() + "@example.com", pass = "nightly-check-" + Math.random().toString(36).slice(2, 8);
 
@@ -906,7 +906,7 @@ await check("Mobile 4: each tab keeps its screen, week and scroll when you switc
   await tab("today"); await settleNav(); await tab("more"); await settleNav();
   const h = await page.$eval(".scrbar h1", e => e.textContent).catch(() => ""); if (!h) out.push("More forgot its open screen (FAQ)");
   // More lives in the header (•••), which a full screen covers with its own Back bar (Dec 6, Food tab): there, Back is the way to More's top
-  if (await page.isVisible('.hdr-act [data-tab="more"]')){ await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen"); }
+  if (await page.isVisible('[data-act="profile"]')){ await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen"); }
   else { await back(); await settleNav(); if (await page.$(".scrbar") || !(await page.$('[data-scr="faq"]'))) out.push("Back from the kept FAQ did not land on More"); }
   await tab("today"); await settleNav();
   if (out.length) throw new Error(out.join("; ")); return "Plan kept " + w1.slice(0, 22) + " at " + y1 + "px · More kept FAQ · re-tap goes to the top";
@@ -973,8 +973,8 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   try {
     const ap = await actx.newPage(), atab = async t => {
       // More is the header's ••• (Dec 6, Food tab): an open screen covers it with its own Back bar, so a member goes Back to reach it
-      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('.hdr-act [data-tab="more"]')) && await ap.$('.scrbar [data-act="back"]'); i++){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); }
-      await ap.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
+      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('[data-act="profile"]')) && await ap.$('.scrbar [data-act="back"]'); i++){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); }
+      if (t === "more"){ await ap.click('[data-act="profile"]'); await ap.click('.pfs [data-tab="more"]'); } else await ap.click('#tabbar [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});
     await atab("more"); await settle(ap); await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await settle(ap);
     await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
@@ -993,7 +993,7 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
     await atab("today"); await atab("more"); await settle(ap); if (await ap.$('.scrbar [data-act="back"]')){ while (await ap.$('.scrbar [data-act="back"]')){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); } }
     await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await atab("today"); await atab("more");
     // the kept FAQ covers the header's More (•••) with its own Back bar (Dec 6, Food tab), so the second More tap is that Back
-    if (await ap.isVisible('.hdr-act [data-tab="more"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(400); }
+    if (await ap.isVisible('[data-act="profile"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(400); }
     await atab("today"); await ap.waitForTimeout(500);
     if (!(await ap.isVisible("#tabbar"))) out.push("quick tab switches with a screen open walked out of the app (" + ap.url() + ")");
   } finally { await actx.close().catch(() => {}); }
