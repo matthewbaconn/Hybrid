@@ -165,7 +165,7 @@ try {
   await p.click('[data-act="gpick"][data-k="pick"][data-v="lose"]');
   t(await p.locator('.ob-list [aria-pressed="true"]').count() === 2, "A02: several goals can be picked");
   const chk = await p.evaluate(() => getComputedStyle(document.querySelector('.ob-row[aria-pressed="true"] .ob-chk')).backgroundColor);
-  t(/190, 56, 62/.test(chk), "A02: the check is Mileset red", chk);
+  t(/255, 77, 94/.test(chk), "A02: the check is Mileset red", chk);
   await snap(p, "02-goals.jpg");
 
   // A03 weight: lb/kg, Now and Goal, the pace line, two wheels
