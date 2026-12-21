@@ -373,8 +373,9 @@ const v3On = p => isRun3(p) && (p.pv || 1) >= 3;
 const cycleOf = (p, C) => (p && +p.age >= 50) || C < 15 ? 3 : 4;   // newer runners and 50+: every 3rd week lighter; else every 4th
 // the long run's share of the week (Dec 21: a flat 30-35% left a zero-base marathon plan at a 4.5 mi longest run, and a 45 mi
 // marathon week at 13.5). Marathon/50K plans let it reach 40-45% at lower miles (as Higdon's and Pfitzinger's do: 20 mi in a
-// 40-55 mi week); half plans a little less; 5K/10K/fitness as before
-const longFrac = (mi, goal) => !NEW21 ? (mi < 30 ? .35 : .3) : goal === "marathon" || goal === "50k" ? (mi < 25 ? .45 : mi < 45 ? .42 : .36) : goal === "half" ? (mi < 25 ? .4 : .33) : mi < 30 ? .35 : .3;
+// 40-55 mi week); half plans a little less; 5K/10K/fitness as before. Marathon/50K: up to half the week at 40 mi and under
+// (beginner marathon plans reach 18-20 mi long runs in 35-40 mi weeks), then 20 mi until 36% of the week passes it
+const longFrac = (mi, goal) => !NEW21 ? (mi < 30 ? .35 : .3) : goal === "marathon" || goal === "50k" ? (mi <= 40 ? .5 : Math.max(.36, 20 / mi)) : goal === "half" ? (mi < 25 ? .4 : .33) : mi < 30 ? .35 : .3;
 const r1 = x => Math.round(x);
 function cleanShort(p){
   const out = {};
@@ -488,7 +489,11 @@ const HEAVY_LEGS = k => k === "lower" || k === "dura" || k === "full";
 function run3(o){
   const p = o.p, goal = p.goal, race = goal !== "fitness" && !!o.raceDate, N = o.N, C = Math.max(2, o.C);
   const asked = +p.peak > 0 ? clampN(+p.peak, 3, PEAK_MAX) : null, want = Math.max(C, asked || peakDefault(goal, C, 0, p.age));
-  const L = layout3(goal, N, race), cyc = cycleOf(p, C), curve = volCurve(C, want, L.R, cyc), top = L.short ? C : curve.top;
+  let L = layout3(goal, N, race); const cyc = cycleOf(p, C); let curve = volCurve(C, want, L.R, cyc);
+  // Dec 21 (NEW21): a race plan that can't reach its usual peak climbs through all but one of its peak-hold weeks instead of
+  // holding a lower peak for 2-3 weeks (a 15 mi runner 16 weeks from a marathon held 30.5 mi for 4 weeks with no lighter one)
+  if (NEW21 && race && !L.short && L.H > 1 && curve.top < want - .25){ L = {...L, R: L.R + L.H - 1, H: 1}; curve = volCurve(C, want, L.R, cyc); }
+  const top = L.short ? C : curve.top;
   const short = cleanShort(p), runDays = (p.days || []).map(Number).filter(d => d >= 0 && d <= 6).sort((a, b) => a - b), longDay = p.longDay;
   const P = o.P, eMid = (P.E[0] + P.E[1]) / 2, capOf = d => { const s = short[d]; if (!s) return null; const a = s.mi || 99, b = s.min ? s.min * 60 / eMid : 99; return Math.max(1, Math.floor(Math.min(a, b) * 2) / 2); };
   const gap = (a, b) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
@@ -504,7 +509,9 @@ function run3(o){
   for (let i = 0; i < N; i++){
     let ph, mi, cut = 0;
     if (i < L.R){ const c = curve.out[i]; mi = c.mi; cut = c.cut; ph = race ? (i < nb ? "Base" : "Build") : (i < 4 ? "Base" : "Build"); if (race && L.H === 0 && i === L.R - 1 && L.R >= 3 && !cut) ph = "Peak"; }
-    else if (i < L.R + L.H){ mi = top; ph = race ? "Peak" : "Build"; }
+    else if (i < L.R + L.H){ mi = top; ph = race ? "Peak" : "Build";
+      // Dec 21 (NEW21): the lighter-week rhythm carries on through the peak weeks (no more than cyc - 1 full weeks in a row)
+      if (NEW21){ let k = 0; for (let j = plan.length - 1; j >= 0 && !plan[j].cut; j--) k++; if (k >= cyc - 1){ mi = top * CUT; cut = 1; } } }
     else { const t = i - L.R - L.H; mi = top * (L.short ? TAPER3[goal][TAPER3[goal].length - N + t] : TAPER3[goal][t]); ph = race && i === N - 1 ? "Race week" : "Taper"; }
     plan.push({ph, mi, cut});
   }
@@ -561,6 +568,11 @@ function run3(o){
       const tries = [d0].concat(qOrder.filter(d => d !== d0 && !qUsed.includes(d) && !days[d].sessions.length && qUsed.every(u => gap(u, d) >= 2) && (raceIdx == null || d <= raceIdx - 3)));
       for (const d of tries){ if (days[d].sessions.length) continue; const s = q3Session({...w}, target, capOf(d)); if (!s) continue; days[d].sessions.push(s); used += s.mi; hard.add(d); qUsed.push(d); break; }
     });
+    // Dec 21 (NEW21): hard running at most a quarter of the week (most running stays easy, as the 80/20 plans do): in a small
+    // week with two sessions the second one becomes an easy run
+    const workMi = x => (x.steps || []).filter(st => Array.isArray(st) && ["T", "I", "R", "M", "H", "G"].includes(st[2])).reduce((a, st) => a + (st[1] || 0), 0);
+    if (NEW21 && raceIdx == null && qUsed.length > 1 && qUsed.reduce((a, d) => a + workMi(days[d].sessions[0]), 0) > target * .25){
+      const d = qUsed.pop(), x = days[d].sessions.pop(); used -= x.mi; hard.delete(d); }
     // easy runs fill the rest: short days up to their cap, the other days share what's left
     let easy = runDays.filter(d => !days[d].sessions.length && (raceIdx == null || d < raceIdx));
     if (raceIdx != null){
