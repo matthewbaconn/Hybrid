@@ -1,0 +1,72 @@
+ok   a new member with a plan and no workout gets the flow (a dialog)
+ok   four progress dots, the first one current
+ok   screen 1: Log your first meal
+ok   the main button is Log your first meal
+ok   Skip for now under it
+ok   today's calorie and protein target from the plan (2,340cal calories 155g protein)
+ok   the meal screen sets no colours of its own (the flow's red and greys only)
+ok   meal screen: main button on screen (bottom 776), no sideways scroll
+ok   Skip for now goes to Connect your gear, second dot current
+ok   Workouts: Garmin, Apple Health, Strava; Recovery: Oura, WHOOP (Garmin Connect, Apple Health, Strava, Oura, WHOOP)
+ok   Strava says it covers COROS and Zwift
+ok   Connect buttons for Strava and Garmin (the existing connect flows)
+ok   Strava's Connect opens the sheet with Strava's own 48px button, on top of the flow
+ok   Not now closes the sheet and stays on Connect your gear
+ok   Wahoo, Polar and Suunto shown as coming soon
+ok   not available here (Apple Health off iPhone, Oura and WHOOP without a link) are greyed
+ok   screen 1: main button on screen (bottom 826), no sideways scroll
+ok   screen 1 on a 664px-tall screen: no list is squashed, the last row (WHOOP) scrolls fully into view above the button, and the button stays on screen ({"squashed":0,"reach":true,"foot":true})
+ok   Skip for now goes to When do you start, third dot current
+ok   Today, Tomorrow and Jan 1 (Today, Tomorrow, Jan 1)
+ok   today is picked to start with
+ok   each option says what's first that day (Hill sprints, 50 min)
+ok   screen 2: main button on screen (bottom 826), no sideways scroll
+ok   Tomorrow shifts the plan: startOn = tomorrow, saved in the background
+ok   screen 3: Ready, Casey, first session on or after the start day, not today (Ready, Casey. / Thursday, Dec 24)
+ok   a later start: one button, Add to calendar
+ok   screen 3 shows the goal and a 7-day week preview
+ok   Back: screen 2 shows Tomorrow picked
+ok   Today shifts it back (no startOn)
+ok   today's run: one button, Start
+ok   screen 3: main button on screen (bottom 776), no sideways scroll
+ok   Start closes the flow and opens the phone coach
+ok   onboarding_step events: meal seen, meal skip, gear seen, gear skip, start seen, start tomorrow, first seen, start today, first start
+ok   a screen seen twice is counted once
+ok   Log your first meal opens the photo picker (snap or choose a photo)
+ok   the flow steps aside for the Food tab's own Add food sheet
+ok   the photo shows in the sheet with Add food (and a box to add words)
+ok   the photo is read and the meal saved through the existing food endpoints
+ok   the flow comes back: First meal logged, with the meal and its calories (Today, snack Chicken rice bowl 640cal eaten 42g protein 1,700cal left today Photo reads are estimates. Open Food to remo)
+ok   the sheet is closed, nothing left over
+ok   meal logged: main button on screen (bottom 826), no sideways scroll
+ok   Continue goes on to Connect your gear
+ok   meal seen, log, saved and next are counted: meal seen, meal log, meal saved, meal next, gear seen
+ok   no push, email or nudge is sent
+ok   closing the sheet brings back the meal screen, Skip for now still there
+ok   nothing counted as saved
+ok   a lift today: one button, Mark done
+ok   Mark done checks today's session off
+ok   Day 1 done, with what's next (Wednesday: Hill sprints)
+ok   Day 1 done: main button on screen (bottom 826), no sideways scroll
+ok   See Today: Today shows the session done
+ok   first done, day1 seen and day1 next are counted
+ok   rest day today: screen 3 offers the next workout today (Today, moved up from Wednesday)
+ok   the week preview marks today as Day 1
+ok   the workout is moved to today (the Do it today swap)
+ok   left on screen 2: opens on screen 2
+ok   the resume is counted
+ok   a finished flow never opens on its own
+ok   an existing member who has trained doesn't get it on their own
+ok   Settings has Setup guide
+ok   Setup guide opens it on screen 1, the first meal (counted as opened from Settings)
+ok   its steps are tagged settings
+ok   a member who has trained can't restart their plan here: Your plan is under way
+ok   the X closes it to Today (counted)
+ok   meta_day1: opens straight on the first-workout screen (unchanged)
+ok   its steps are tagged meta_day1
+ok   back from Strava: screen 1 with Strava marked Connected
+ok   the connection is counted once
+ok   with something connected the button reads Continue
+ok   the first I did it on Today shows Day 1 done
+ok   no flow for automated browsers without the test flag
+all onboarding checks pass
