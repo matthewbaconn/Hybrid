@@ -5,6 +5,8 @@
 //   3 long rides: 70.3 reaches 3 h 45, full distance 5 h by 16 weeks (5 h 30 by 24), a metric century 3 h 30, a century 5 h 30,
 //     for anyone past beginner; a lighter or taper week never rides longer than the build did; the week before a bike event rides shorter;
 //     no week of these plans grows more than +30% (or +60 min) on the week before
+//   4 swim events, sprint and Olympic tri, the 31 mi ride: the week builds from week 1 to the peak even when the member's hours are
+//     already at the top of the event's range (it was the same week for 24 weeks; at least +8% by the peak); the 10K swim's long swim reaches 7,000 yd
 //   + pv 3 plans: unchanged (no simulation, rides as before)
 // Run: node tests/plan_sports.mjs
 import "../plan.js";
@@ -58,6 +60,17 @@ for (const [g, x, want16, want24] of [["tri_half", {}, 225, 225], ["tri_full", {
   }
 { const a = HP.buildPlan(prof("tri_full", "new", 16), mon), b = HP.buildPlan(prof("tri_full", "new", 16, {pv: 3}), mon);
   t(Math.max(...a.weeks.map(ride)) === Math.max(...b.weeks.map(ride)), "3 beginners keep the longest ride they had (they get the plain note instead)", Math.max(...a.weeks.map(ride)) + " vs " + Math.max(...b.weeks.map(ride))); }
+// 4 swim events and short races build
+for (const [g, x] of [["swim", {swimEvent: "1500"}], ["swim", {swimEvent: "5000"}], ["swim", {swimEvent: "10000"}], ["tri_sprint", {}], ["tri_olympic", {}], ["bike", {bikeEvent: "31"}]])
+  for (const lv of Object.keys(LV)) for (const wk of [10, 16, 24]){
+    const pl = HP.buildPlan(prof(g, lv, wk, x), mon), tag = "4 " + g + (x.swimEvent ? " " + x.swimEvent + " m" : x.bikeEvent ? " " + x.bikeEvent + " mi" : "") + " · " + lv + " · " + wk + " wk: ";
+    const pre = pl.weeks.filter(w => !/Taper|Race week/.test(w.phase)), w1 = wkMin(pl, pre[0]), top = Math.max(...pre.map(w => wkMin(pl, w)));
+    t(top >= w1 * (wk < 16 ? 1.05 : 1.08), tag + "builds from " + Math.round(w1) + " to " + Math.round(top) + " min");
+    const jumps = pl.weeks.map((w, i) => i && !sessions(w).some(s => s.type === "race") ? [wkMin(pl, pl.weeks[i - 1]), wkMin(pl, w), w.n] : null).filter(Boolean).filter(([a, b]) => b > Math.max(a * 1.3, a + 60) + 1);
+    t(!jumps.length, tag + "no week jumps over +30%", jumps.map(([a, b, n]) => n + ": " + a + "->" + b).join(", "));
+    if (x.swimEvent === "10000" && lv !== "new" && wk >= 16){ const y = Math.max(...pre.flatMap(w => sessions(w).filter(s => s.type === "swim").map(s => s.yd || 0)));
+      t(y >= 7000, tag + "long swim reaches 7,000 yd (" + y + ")"); }
+  }
 { const pl = HP.buildPlan(prof("hyrox", "some", 16, {pv: 3}), mon);
   t(!pl.weeks.some(w => sessions(w).some(s => /simulation/.test(s.title))), "2 pv 3: no simulation (plan unchanged)"); }
 t(HP.isProFeature({}, "hyroxSims") && HP.isProFeature({}, "strengthProgression") && HP.PRO_PLAN.includes("hyroxSims"), "Pro-bound plan features ask isProFeature, on for everyone until the Pro switch");

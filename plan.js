@@ -967,8 +967,11 @@ function buildMulti(p, today){
   const TW = TAPER_W[goal] || [.65], short = !!raceDate && N <= Math.max(2, TW.length), tw = short ? N : Math.min(TW.length, Math.max(0, N - 2)), B = short ? 0 : Math.max(1, N - tw);
   const swimEv = goal === "swim" ? (p.swimEvent || "1500") : null;
   const fitH = kind === "fit" ? ({new: 1.5, some: 2.5, regular: 4})[p.fitLevel] || 2.5 : null;
-  const [hLo, hHi] = swimEv ? ({"1500": [2, 4], "5000": [3, 6], "10000": [4, 8]}[swimEv] || R.hours) : R.hours, h0 = Math.max(hLo * .7, Math.min(hHi, fitH || p.hours || (p.weekly ? p.weekly * easyPace / 3600 + 1 : hLo)));
+  let [hLo, hHi] = swimEv ? ({"1500": [2, 4], "5000": [3, 6], "10000": [4, 8]}[swimEv] || R.hours) : R.hours, h0 = Math.max(hLo * .7, Math.min(hHi, fitH || p.hours || (p.weekly ? p.weekly * easyPace / 3600 + 1 : hLo)));
   let hPeak = Math.min(hHi, Math.max(hLo, h0 * 1.5)); hPeak = Math.max(h0, Math.min(hPeak, h0 * Math.pow(1.1, Math.max(1, B - 1)))); if (short) hPeak = h0;
+  // NEW22 (Dec 21): a member whose hours are already at the top of the event's range got the same week from week 1 to race week
+  // (a 1500 m swim plan: 3.8 h every week for 24 weeks). Their plan now starts at three quarters of the peak and builds to it.
+  if (NEW22 && kind !== "fit" && !short && B >= 6 && hPeak <= h0 * 1.15) h0 = Math.max(hLo * .7, hPeak * .75);
   const days = p.days.slice().sort((a, b) => a - b), longDay = p.longDay;
   const gap = (a, b) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
   const swimPace = SWIM_PACE[p.swimLevel || "ok"], yd = min => Math.max(400, Math.round(min * 60 / swimPace * 100 / 50) * 50);
@@ -1084,7 +1087,7 @@ function buildMulti(p, today){
     } else if (kind === "swim"){
       const n = Math.min(4, Math.max(3, days.length - 1)), each = mins * .85 / n;
       for (let k = 0; k < n; k++){
-        const cap = Math.max(1500, swimEventYd * (k === 0 ? 1.3 : .9)), m = each * (k === 0 ? 1.3 : 1), y = Math.min(yd(m), Math.round(cap / 50) * 50), longSet = k === 0 && ph !== "Base", thr = k === 1 && ph !== "Base";
+        const cap = Math.max(1500, swimEventYd * (k === 0 ? 1.3 : .9)), m = each * (k === 0 ? (NEW22 && swimEventYd > 6000 && ph !== "Base" ? 1.6 : 1.3) : 1), y = Math.min(yd(m), Math.round(cap * (NEW22 && !short ? .7 + .3 * frac : 1) / 50) * 50), longSet = k === 0 && ph !== "Base", thr = k === 1 && ph !== "Base";
         const set = longSet ? ["Warm up 300 easy", "Continuous " + Math.max(800, Math.round(Math.min(swimEventYd * (ph === "Peak" ? .9 : .6), y - 500) / 50) * 50) + " yd steady, practice sighting", "Cool down 200"]
           : thr ? ["Warm up 400", Math.max(5, Math.round((y - 800) / 100)) + " × 100 at threshold (fast but repeatable), 10–15 s rest", "Cool down 300"]
           : ["Warm up 300", "8 × 50 drill/swim by 25", Math.max(3, Math.round((y - 900) / 200)) + " × 200 steady, 20 s rest", "Cool down 200"];
