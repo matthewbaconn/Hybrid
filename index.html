@@ -9876,10 +9876,10 @@ function renderRunPreview(st){
   const title = race ? HP.raceName(prof) + ' · ' + fmtD(prof.raceDate) : 'Run fitter · 12 weeks';
   const topW = Math.max(...pl.weeks.map(w => w.miles));
   const line = 'From ' + uD(v.current) + ' to ' + uD(v.lowDays ? topW : v.top) + ' a week over ' + pl.weeks.length + ' week' + (pl.weeks.length === 1 ? '' : 's') + '.';
-  const note = v.capped ? (race ? 'Your race is ' + v.weeks + ' weeks away, so your plan tops out at ' + uD(v.top) + ' a week instead of ' + uD(v.peak) + ': the safe climb from ' + uD(v.current) + '.'
+  const note = v.capped && !v.extra ? (race ? 'Your race is ' + v.weeks + ' weeks away, so your plan tops out at ' + uD(v.top) + ' a week instead of ' + uD(v.peak) + ': the safe climb from ' + uD(v.current) + '.'
     : 'In ' + v.weeks + ' weeks your plan tops out at ' + uD(v.top) + ' a week instead of ' + uD(v.peak) + ': the safe climb from ' + uD(v.current) + '.') : '';
   const nDays = (prof.days || []).length, hasShort = (prof.shortDays || []).length > 0;
-  const low = v.lowDays ? (hasShort ? 'Your short days leave about ' + uD(v.lowDays) + ' a week with nowhere to go. Add a run day or raise the cap to fit it.'
+  const low = v.extra ? uX(v.extra) : v.lowDays ? (hasShort ? 'Your short days leave about ' + uD(v.lowDays) + ' a week with nowhere to go. Add a run day or raise the cap to fit it.'
     : 'About ' + uD(v.lowDays) + ' a week won\'t fit in ' + nDays + ' run days. Add a run day to reach your peak.') : '';
   const phs = (v.phases || []).reduce((a, x) => { const nm = x.name === "Race week" && a.length && a[a.length - 1].name === "Taper" ? "Taper" : x.name; if (a.length && a[a.length - 1].name === nm) a[a.length - 1] = {...a[a.length - 1], n: a[a.length - 1].n + x.n}; else a.push({...x, name: nm}); return a; }, []);
   const tl = '<div class="rpv-ph" role="list" aria-label="Training phases">' + phs.map(x => '<span role="listitem" style="flex-grow:' + x.n + ';--tc:var(' + (PH_TONE[x.name] || "--muted") + ')"><b>' + esc(x.name) + '</b><small>' + x.n + ' wk</small></span>').join("") + '</div>';
