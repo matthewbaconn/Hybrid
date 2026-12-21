@@ -46,7 +46,7 @@ try {
   const call = (token, method, path) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}});
   const far = Math.floor(Date.now() / 1000) + 86400, who = {};
   for (const k of Object.keys(COUNT)){
-    const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "stp-" + k + "-" + Date.now() + "@example.com", password: "strava-pages-test-123", name: "S" + k, agree: true})});
+    const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "stp-" + k + "-" + Date.now() + "@example.com", password: "Strava-pages-test-123!", name: "S" + k, agree: true})});
     const token = (await r.json()).token; ok(!!token, "signed up a throwaway local member (" + k + ")");
     const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id; who[k] = {token, uid};
     sql(`INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) VALUES ('${uid}', 'ath-${k}', '${k}', 'r', ${far})`);
