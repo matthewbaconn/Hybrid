@@ -5,7 +5,7 @@ import "../plan.js";
 const HP = globalThis.HP, API = process.env.API || "http://localhost:8787"; let bad = 0;
 const t = (ok, n) => { console.log((ok ? "ok   " : "FAIL ") + n); if (!ok) bad++; };
 const call = async (tok, M, p, b) => { const r = await fetch(API + p, {method: M, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: b ? JSON.stringify(b) : undefined}); return {s: r.status, j: await r.json().catch(() => ({}))}; };
-const signup = async e => (await call(null, "POST", "/api/signup", {email: e, password: "Csv-test-12345!", name: "C", agree: true})).j.token;
+const signup = async e => (await call(null, "POST", "/api/signup", {email: e, password: "csv-test-12345", name: "C", agree: true})).j.token;
 const k = Date.now(), A = await signup("a-" + k + "@csv.test"), B = await signup("b-" + k + "@csv.test");
 const old = "2025-03-01", today = new Date().toISOString().slice(0, 10);
 await call(A, "POST", "/api/activity", {date: old, type: "run", name: "Old run", mi: 6.2, minutes: 50});
@@ -19,5 +19,5 @@ const me = await call(A, "GET", "/api/me"); t(me.j.activities.length === 1, "/ap
 t((await call(null, "GET", "/api/activities/export")).s === 401, "signed out is refused");
 const csv = HP.activityCsv(e.j.activities, e.j.lifts, e.j.gear);
 t(/Old run,,6\.2,50:00,8:04/.test(csv), "old run row with pace");
-for (const tok of [A, B]) await call(tok, "DELETE", "/api/account", {password: "Csv-test-12345!"});
+for (const tok of [A, B]) await call(tok, "DELETE", "/api/account", {password: "csv-test-12345"});
 process.exit(bad ? 1 : 0);

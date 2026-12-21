@@ -71,7 +71,7 @@ const crOf = async page => (await fbq(page)).filter(c => c[0] === "track" && c[1
 const openAuth = async (page, act) => { await page.evaluate(a => { const b = document.createElement("button"); b.type = "button"; b.dataset.act = a; document.body.appendChild(b); b.click(); b.remove(); }, act); await page.waitForSelector("#authform"); };
 const openSignup = page => openAuth(page, "authsignup");
 const google = async (page, tok) => { await page.waitForFunction(() => typeof window.__gcb === "function", null, {timeout: 10000}); await page.evaluate(t => window.__gcb({credential: t}), tok); };
-const emailSignup = async (page, email, name) => { await openSignup(page); await page.fill("#a-name", name); await page.fill("#a-email", email); await page.fill("#a-pass", "Pass-word-123!"); await page.check("#a-agree");
+const emailSignup = async (page, email, name) => { await openSignup(page); await page.fill("#a-name", name); await page.fill("#a-email", email); await page.fill("#a-pass", "pass-word-123"); await page.check("#a-agree");
   await page.click('#authform [type="submit"]'); await page.waitForTimeout(2500); await sleep(1500); };
 const metaFor = eid => metaGot.find(e => e.event_id === eid);
 

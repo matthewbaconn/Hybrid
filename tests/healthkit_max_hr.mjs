@@ -25,7 +25,7 @@ const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {rec
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const token = (await (await call(null, "POST", "/api/signup", {email: EMAIL, password: "Hk-maxhr-test-123!", name: "HK Test", agree: true, adult: true})).json()).token;
+  const token = (await (await call(null, "POST", "/api/signup", {email: EMAIL, password: "hk-maxhr-test-123", name: "HK Test", agree: true, adult: true})).json()).token;
   ok(!!token, "signed up a throwaway local member");
   const uid = sql("SELECT id FROM users WHERE email = '" + EMAIL + "'")[0].id;
   const at = h => new Date(Date.now() - h * 3600e3).toISOString().slice(0, 19);
