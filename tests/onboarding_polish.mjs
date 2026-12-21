@@ -75,7 +75,7 @@ const rowText = (p, k) => p.evaluate(k => { const n = document.querySelector('[d
   t(!cols.some(c => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return m[1] > m[0] + 40 && m[1] > m[2] + 40; }), "goals: no green icon (Matthew's no-green rule)");
   await tap(p, '.ob-list [data-act="gpick"][data-v="run"]');
   const chk = await p.evaluate(() => getComputedStyle(document.querySelector('.ob-row[aria-pressed="true"] .ob-chk')).backgroundColor);
-  t(chk === "rgb(255, 255, 255)", "goals: a chosen goal shows a white check", chk);
+  t(chk === "rgb(246, 242, 235)", "goals: a chosen goal shows a Bone check", chk);
   t(o.st.haptics.length === 0, "web app: no haptics call (iPhone only)");
   await o.ctx.close(); }
 
