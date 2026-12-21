@@ -61,7 +61,9 @@ struct Main: View {
             Button("sync") { Task { out = await run(week) } }
             Button("changed") { Task { var w = Array(week.dropLast()); w[0].w.name = "Moved run"; out = await run(w) } }
             Button("clear") { Task { await WorkoutScheduler.shared.removeAllWorkouts(); out = "CLEAR left=\(await WorkoutScheduler.shared.scheduledWorkouts.count)" } }
-            ForEach(week.indices, id: \.self) { i in Button("show " + (fx.pick[i].kind ?? "")) { plan = WatchWorkouts.plan(week[i]); show = true } }
+            Button("time") { Task { var t: [String] = []; for (i, it) in week.enumerated() { let a = Date(); await WorkoutScheduler.shared.schedule(WatchWorkouts.plan(it), at: WatchWorkouts.when(it)!); t.append("\(fx.pick[i].kind ?? "") \(Int(Date().timeIntervalSince(a) * 1000))ms"); print("TIME " + t.last!) }
+                await WorkoutScheduler.shared.removeAllWorkouts(); out = "TIME " + t.joined(separator: ", ") } }
+            ForEach(week.indices, id: \.self) { i in Button("show " + (fx.pick[i].kind ?? "")) { plan = WatchWorkouts.plan(week[i]); DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { show = true } } }
         }.padding() }
         .modifier(Preview(plan: plan, show: $show))
     }

@@ -8691,7 +8691,7 @@ async function awSync(){
   const w = awPlug(); if (!w || !awOn() || !plan) return;
   const items = HP.appleWeek(plan, planActs(), TODAY, units(), (d, i) => !!done[d + "-" + i]), sig = TODAY + JSON.stringify(items); if (sig === awSent) return;
   awSent = sig;
-  try { const who = awKey(), r = await w.sync({items}); if (who !== awKey() || !awOn()) return;
+  try { const who = awKey(), r = await Promise.race([w.sync({items}), new Promise((ok, no) => setTimeout(() => no(new Error("slow")), 45e3))]); if (who !== awKey() || !awOn()) return;
     const was = awLive() + "|" + awS.n; awS.state = r.state; awS.n = r.total == null ? null : r.total; if (r.state !== "on") awSent = "";
     if (was !== awLive() + "|" + awS.n) safeRender(); swRender(); }
   catch(e){ awSent = ""; throw e; }
