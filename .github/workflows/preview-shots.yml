@@ -13,7 +13,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/strava-button-mock:stvbtn:"
+  PREVIEW_BRANCHES: "claude/strava-rules:strava,stvgear:onboarding"
 
 jobs:
   shots:

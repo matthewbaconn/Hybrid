@@ -180,6 +180,14 @@ const SCENES = {
   // Every place Strava shows (Dec 21, Strava's app review): the Connect with Strava button, the linked row, the activity list, a run
   // with its splits and View on Strava, Today with the run checked off. Made-up runner, a made-up loop with no real street under it.
   // three quieter spots for Strava's official button on Devices and apps (mock branch reads hy-stvm)
+  async stvgear(view){   // the set-up screen's Connect your gear, and Strava's sheet over it
+    for (const th of ["dark", "light"]){
+      const {p, ctx} = await page(view, me({...REST, goal: "fitness"}), {"hy-nask": String(Date.now()), "hy-theme": th, "hy-onb-test": "1"});
+      await click(p, "#onb [data-act=onbmealskip]"); await p.waitForTimeout(1200); await shot(p, "stvgear-1-" + th + "-" + view);
+      if (await p.$("[data-act=stvask]")){ await click(p, "[data-act=stvask]"); await p.waitForTimeout(700); await shot(p, "stvgear-2-" + th + "-" + view); }
+      await ctx.close();
+    }
+  },
   async stvbtn(view){
     const open = async p => { await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(900); };
     for (const th of ["dark", "light"]) for (const m of ["a", "b", "c"]) for (const o of m === "b" ? ["", "1"] : [""]){
@@ -202,6 +210,7 @@ const SCENES = {
     for (const th of ["dark", "light"]){
       let {p, ctx} = await page(view, base, {...seen, "hy-theme": th});
       await settings(p); await shot(p, "strava-1-connect-" + th + "-" + view, {fullPage: true});
+      if (await p.$("[data-act=stvask]")){ await p.evaluate(() => { const e = document.querySelector("[data-act=stvask]"); e.scrollIntoView({block: "center"}); e.click(); }); await p.waitForTimeout(700); await shot(p, "strava-1-sheet-" + th + "-" + view); }
       await ctx.close();
       ({p, ctx} = await page(view, {...base, strava: link, activities: A}, {...seen, "hy-theme": th}));
       await shot(p, "strava-2-today-" + th + "-" + view);
