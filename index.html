@@ -9699,7 +9699,7 @@ function renderTraining(part){
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
     (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + uD(HP.keepMiOf(p)) + ' a week</dd>' : '') +
     (p.goal === "everyday" && p.cardioDays && p.cardioDays.length ? '<dt>Cardio days</dt><dd>' + p.cardioDays.map(d => DAYS[d]).join(", ") + '</dd>' : '') + (p.weight ? '<dt>Weight</dt><dd>' + uW(p.weight) + (p.goalWeight ? ' → ' + uW(p.goalWeight) : '') + '</dd>' : '') +
-    '</dl><button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
+    '</dl>' + (plan.note ? '<p class="rpv-note" role="status">' + esc(uX(plan.note)) + '</p>' : '') + '<button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
   if (part) return S[part] || '';
   const aw = avgWeight(TODAY), row = (k, label, sub, icon) => '<button class="srow" type="button" data-act="go" data-scr="t-' + k + '">' + ic(icon) + '<div><b>' + label + '</b><span>' + sub + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return paProgress() + '<section class="sgroup"><h2>Plan details</h2><div class="slist">' +
@@ -9999,6 +9999,11 @@ function keepMiField(p){
     (on ? '<div class="keepmi"><label for="s-keepmi"><b id="s-keepv">' + uDn(mi, 0) + '</b> ' + uDU() + ' a week</label><input id="s-keepmi" type="range" min="' + HP.KEEP_MI[0] + '" max="' + HP.KEEP_MI[1] + '" step="1" value="' + mi + '" aria-describedby="s-keepv"><div class="keepmi-ends" aria-hidden="true"><span>' + uDn(HP.KEEP_MI[0], 0) + '</span><span>' + uD(HP.KEEP_MI[1], 0) + '</span></div></div>' : '') + '</div>';
 }
 function blankProfile(){ return {name:"", goal:"half", raceDate: addDays(TODAY, 84), goalSec:null, weekly:15, longest:6, prDist:"none", prSec:null, easyPace:null, weight:null, goalWeight:null, lifts:2, liftExp:"Some", days:[0,2,4,6], longDay:6}; }
+/* strength setup (Dec 21, Build 11): what the member lifts with and how long a session is. New plans (pv 4) swap exercises
+   for the equipment and trim or add one exercise for the length; 45 min is the plan as written. */
+const liftMore = p => '<div class="q"><span class="ql">Where you lift</span>' + optList("liftGear", [["gym","Full gym"],["db","Dumbbells"],["home","No equipment"]], p.liftGear || "gym") + '</div>' +
+  '<div class="q"><span class="ql">Strength session length</span>' + optList("liftMin", [["30","30 min"],["45","45 min"],["60","60 min"]], String(p.liftMin || 45)) + '</div>';
+function liftMoreSave(p){ const v = n => { const e = $('input[name="' + n + '"]:checked'); return e ? e.value : null; }, g = v("liftGear"), m = v("liftMin"); if (g) p.liftGear = g; if (m) p.liftMin = +m; }
 function optList(name, items, cur, type){ return '<div class="opts' + (name === "days" || name === "liftDays" || name === "cardioDays" || name === "shortDays" ? ' days' : '') + '" role="group">' + items.map(([v, l]) => '<label class="opt"><input type="' + (type || "radio") + '" name="' + name + '" value="' + v + '"' + ((type === "checkbox" ? cur.includes(+v) : String(cur) === String(v)) ? ' checked' : '') + '><span>' + l + '</span></label>').join("") + '</div>'; }
 /* Quick start intro (Dec 5). The "I'm here for" chips: [value, label]. Nothing is picked until the visitor taps one; tapping it
    again clears it. */
@@ -10666,6 +10671,7 @@ function renderSetup(){
     body = '<h2 class="sec-t">' + (p.goal === "everyday" ? 'Strength and your body' : 'Strength and body') + '</h2>' +
       (grid ? '' : '<div class="q"><span class="ql">Lifting days per week</span>' + optList("lifts", [["0","None"],["1","1"],["2","2"],["3","3"],["4","4"]], p.lifts) + '</div>') +
       '<div class="q"><span class="ql">Lifting experience</span>' + optList("liftExp", [["New","New to it"],["Some","Some"],["Lots","Years"]], p.liftExp) + '</div>' +
+      liftMore(p) +
       bodyFields(p, "s");
   } else if (st.step === 3){
     const mk = !!(RACES[p.goal] || {}).kind, fit = p.goal === "everyday";
@@ -10785,6 +10791,7 @@ function readStep(){
   } else if (st.step === 2){
     if ($('input[name="lifts"]')) p.lifts = +(radio("lifts") || 0);
     p.liftExp = radio("liftExp") || p.liftExp;
+    liftMoreSave(p);
     if (p.liftDays && !p.ownWeek){ p.liftDays = p.liftDays.slice(0, p.lifts); if (!p.liftDays.length) delete p.liftDays; }
     const be = readBody(p, "s", p.goal !== "everyday"); if (be) return be;   // race and run goals: height and age optional (Dec 1 audit)
   } else if (st.step === 3 && readStart(st)){ return readStart(st);
@@ -10894,7 +10901,7 @@ function renderRunStep(st){
     ld = ld || [];
     body = '<h2 class="sec-t">Do you lift?</h2><p class="lead">Pick the days you lift. Hard runs are never planned the day after heavy legs.' + (seeded ? ' We picked ' + ld.length + ' to start: keep them, change them or clear them.' : '') + '</p>' +
       '<div class="q"><span class="ql">Lifting days <small>Leave blank for none</small></span>' + optList("liftDays", DAYS.map((d, j) => [j, d]), ld, "checkbox") + '</div>' +
-      '<div class="q"><span class="ql">Lifting experience</span>' + optList("liftExp", [["New","New to it"],["Some","Some"],["Lots","Years"]], p.liftExp || "Some") + '</div>';
+      '<div class="q"><span class="ql">Lifting experience</span>' + optList("liftExp", [["New","New to it"],["Some","Some"],["Lots","Years"]], p.liftExp || "Some") + '</div>' + liftMore(p);
   } else if (k === "long"){
     const open = (p.days || []).filter(d => !(p.shortDays || []).some(x => +x.d === d)).sort((a, b) => a - b);
     const ld = open.includes(p.longDay) ? p.longDay : open.includes(6) ? 6 : open.includes(5) ? 5 : open[open.length - 1];
@@ -10981,7 +10988,7 @@ function readRun(st, k){
   }
   if (k === "short") return readShort(p, "s");
   if (k === "lift"){
-    const d = picks("liftDays"); p.liftExp = radio("liftExp") || p.liftExp || "Some";
+    const d = picks("liftDays"); p.liftExp = radio("liftExp") || p.liftExp || "Some"; liftMoreSave(p);
     if (d.length > 5) return "Pick up to 5 lifting days.";
     if (d.length){ p.liftDays = d; p.lifts = d.length; p.ownWeek = 1; delete p.noLift; } else { delete p.liftDays; delete p.ownWeek; p.lifts = 0; p.noLift = true; }
     return "";
@@ -12880,7 +12887,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "327";
+const APP_VERSION = "328";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13302,6 +13309,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-22.4";
 const NEWS = [
+  ["dumbbell", "Strength that builds", "Lifts now get heavier block by block: more reps to start, then more sets, then your heaviest weeks before race day. Pick where you lift and how long a session is in Edit goals.", "plan", null, "2026-12-22.4"],
   ["fork", "Food targets that follow your training", "Big ride, swim, HYROX and brick days now raise your calories and carbs, not just runs. The three days before a long race ask for more carbs, and the workout card and Race fueling give the same in-race number.", "food", null, "2026-12-22.4"],
   ["bell", "Cleaner notifications", "Notifications are now two short lines, and tapping one opens what it's about: a workout opens its recap.", null, null, "2026-12-22.4"],
   ["swap", "Your week adjusts when you miss a day", "If a workout from yesterday or the day before wasn't checked off, Plan moves it to your next open day and tells you. Tap Undo to put it back, or I did it if you trained and forgot to check it off.", "plan", null, "2026-12-22.3"],
