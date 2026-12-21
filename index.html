@@ -847,7 +847,10 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .fbnote .ic{color:var(--easy);margin-top:1px;flex:none}
 .nset{display:grid;gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
 .tgl{display:flex;align-items:center;gap:10px;font-size:0.9375rem;min-height:36px}
-.tgl input{width:22px;height:22px;min-height:0;accent-color:var(--accent)}
+.tgl input{-webkit-appearance:none;appearance:none;flex:none;margin:0;width:22px;height:22px;min-height:0;border:2px solid var(--muted);border-radius:6px;background:transparent;display:grid;place-content:center}   /* Dec 21: an unchecked box was solid black on the dark card */
+.tgl input:checked{background:var(--accent);border-color:var(--accent)}
+.tgl input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.tgl input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tm{display:flex;align-items:center;gap:10px;font-size:0.8125rem;color:var(--muted);margin:-4px 0 4px 32px}
 .tm input{width:auto;min-height:38px}
 .syncline{margin-top:10px;font-size:0.78125rem;color:var(--muted)} .syncline .ok{color:var(--good)}
@@ -4946,7 +4949,7 @@ addEventListener("pointermove", e => {
    zones, and every number it comes from next to your own normal) and one chart (14 or 30 days) you switch between readiness, sleep,
    HRV and resting heart rate, in place of four charts stacked with no numbers on them. */
 let recM = null, recN = 14;
-const REC_SAY = ["Train as planned.", "Today's session is trimmed. See the note on the Today tab.", "Today is easy or rest. Your workout moves later in the week."];
+const REC_SAY = ["Train as planned.", "Take today's session easier. The note on the Today tab says how.", "Today is easy or rest. Your workout moves later in the week."];
 const hm = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm'; };
 const hmShort = h => { const m = Math.round(h * 60); return m < 60 ? m + ' min' : hm(h); };
 const SLEEP_GOAL = 7.5;
@@ -6474,7 +6477,7 @@ function greeting(p, w){
   else if (n != null && n > 0 && n <= 7) { head = n + (n === 1 ? " day" : " days") + " out" + who + "."; sub = "The hay is in the barn. Stay fresh."; }
   else if (HP.preStart(plan, TODAY)) { head = tod + who + "."; sub = "You're in. Your plan starts " + (HP.startOnOf(plan.profile) === addDays(TODAY, 1) ? "tomorrow" : fmtD(HP.startOnOf(plan.profile))) + "."; }
   else if (!ss.length) { head = "Rest day" + who + "."; sub = lastSport && lastSport.rpe >= 7 ? "After yesterday's " + esc(lastSport.name.toLowerCase()) + ", you earned it." : "Walk, stretch, eat well. Fitness is built today."; }
-  else if (r && r.level >= 1 && hard) { head = tod + who + ". Go easy on yourself."; sub = (r.watchOnly ? "Your watch shows a rough night." : "Your check-in says tired.") + " The plan already softened today's " + esc(hard.title.toLowerCase().split(" ·")[0]) + "."; }
+  else if (r && r.level >= 1 && hard) { head = tod + who + ". Go easy on yourself."; sub = (r.watchOnly ? "Your watch shows a rough night." : "Your check-in says tired.") + " Take today's " + esc(hard.title.toLowerCase().split(" ·")[0]) + " easier: the card says how."; }
   else if (hard && hard.type === "long") { head = "Long run day" + who + "."; sub = "Slow is correct. Bring fuel if it's over 75 minutes."; }
   else if (hard) { head = esc(hard.title.split(" ·")[0]) + " day" + who + "."; sub = r && r.level === 0 && r.score >= 80 ? "Check-in looks great. Go get it." : "Warm up properly, then hit your paces."; }
   else { head = tod + who + "."; const own = ss.find(ownSess);
@@ -6555,7 +6558,7 @@ function heroSummary(day, sub){
     return '<article class="hub-hero hero t-' + s.type + (i ? ' hero2' : '') + (isDone ? ' hdn' : '') + '" data-act="go" data-scr="session"' + (inner ? '' : ' role="button" tabindex="0" aria-label="Open today\'s session"') + '>' +
       (i ? '<div class="hlab">Also today <i class="tw">' + esc(typeLab(s)) + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
       (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
-      (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
+      (adj ? '<p class="hadj">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '') +   // Dec 21: the session itself isn't changed, so the card says what to change instead of "trimmed" 
       (i ? '' : effortBar(s)) +
       '<div class="hs hs' + stats.length + (stats.length === 3 && /–/.test(stats[2][1]) ? ' hsr' : '') + '">' + stats.map(([k, v]) => '<div><b>' + unit(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' +
       (d1 ? '<p class="hfirst"><b>' + escU(d1.line) + '</b> ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start with my phone talks you through it, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
@@ -7738,6 +7741,8 @@ function loadGauge(st){
 }
 /* What a low-readiness day changes in a session (Dec 7, Matthew: "everything should be working towards what they signed up for"):
    the member's own sport (soccer, CrossFit, a class) gets advice for that sport, not the circuit's "2–3 rounds" or "skip the circuit" */
+// the Today card's one line on a level-1 day (Dec 21, Build 11 test: the card said "trimmed for how you feel" but the sets and minutes were the plan's own)
+function easierTip(s){ const t = String(adjOf(1, s) || "").replace(/^Easier today: /, ""); return "Go easier today: " + t.charAt(0).toLowerCase() + t.slice(1); }
 function adjOf(level, s){
   const own = plan && plan.profile.cardio === "own" && s.type === "cardio" && !/^Circuit/.test(s.title) ? s.title.split(" ·")[0] : "";
   const nm = own === "Your sport" ? "your sport" : own;
@@ -9896,7 +9901,7 @@ function settingsScreen(k){
       '<button type="button" role="radio" aria-checked="' + (units() === v) + '" data-act="units" data-v="' + v + '"><i class="unt-s" aria-hidden="true">' + x + '</i><b>' + l + '</b></button>').join("") +
       '</div><p class="thm-n">Distances, paces, weights and temperatures everywhere in Mileset, your watch workouts and your coach.</p>');
   const iosSubGroup = () => {
-    if (!isNativeIOS || mode !== "account") return '';
+    if (!isNativeIOS || mode !== "account" || isOwner) return '';   // Dec 21: the owner isn't a member (not_members), so never an upgrade prompt
     if (ent.tier === "founding" || founding){
       return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
     }
@@ -9917,7 +9922,7 @@ function settingsScreen(k){
       row("", "Restore purchases", "", "check", "skrestore"), "pro");
   };
   const webSubGroup = () => {
-    if (isNativeIOS || mode !== "account" || !ent.paywall) return '';
+    if (isNativeIOS || mode !== "account" || !ent.paywall || isOwner) return '';
     if (ent.tier === "founding" || founding) return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
     if (ent.tier === "comp") return group("Membership", row("", "Mileset Pro · Complimentary", ent.expires_at ? "Free until " + fmtD(ent.expires_at.slice(0, 10)) : "Free for life", "bolt"));
     if (ent.tier === "referral" && ent.referral_free_until){
@@ -10215,7 +10220,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "295";
+const APP_VERSION = "300";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10596,7 +10601,7 @@ function notifHtml(){
   const tgOn = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] !== false ? ' checked' : '') + '><span>' + label + '</span></label>';   // on unless turned off (server default)
   const meal = '<label class="tgl"><input type="checkbox" data-iosn="mealOn"' + (iosNotif.mealOn ? ' checked' : '') + '><span>Meal log reminder <small style="color:var(--muted)">(optional)</small></span></label>' +
       '<label class="tm">at<input type="time" data-iosn-t="mealTime" value="' + esc(iosNotif.mealTime || "12:30") + '"></label></div>';
-  if (isNativeIOS && (iosPushOn() || iosPushCan())){   // Dec 11: training reminders come from Mileset's server (at most 2 a day), the meal one stays on this iPhone
+  if (isNativeIOS && (iosPushOn() || iosPushCan())){   // Dec 11: training reminders come from Mileset's server, the meal one stays on this iPhone
     const on = iosPushOn();
     return h + '<p class="sub">' + nudgeText() + '</p>' +
       '<label class="tgl"><input type="checkbox" data-iospush="1"' + (on ? ' checked' : '') + '><span>Training reminders</span></label>' +
@@ -10829,7 +10834,7 @@ const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" dat
 function iosPushOn(){ return isNativeIOS && !!(pushInfo && pushInfo.ios_push); }
 function pushAnyOn(){ return !!pushState.on || iosPushOn(); }
 function iosPushCan(){ return isNativeIOS && !!capPlugin("PushNotifications") && !!(pushInfo && pushInfo.ios_ready); }
-function nudgeText(){ return 'At most 2 a day: your plan in the morning, and an evening reminder only if the workout isn\'t done yet. Never overnight.'; }
+function nudgeText(){ return 'Your plan in the morning, an evening reminder only if the workout isn\'t done yet, and a short summary after each workout. Never overnight.'; }   // Dec 21: not "at most 2 a day", the summary after a workout made it 3
 let apnsBound = false, apnsWait = null;
 function iosPushListen(){
   const PN = capPlugin("PushNotifications"); if (!PN || apnsBound) return PN; apnsBound = true;
@@ -10949,7 +10954,7 @@ function askNotif(first){
   const d1 = first ? dayOne() : null;   // Day 1 has a session: the sheet leads with starting it (Day-1 nudge, Nov 24)
   if (isNativeIOS && !d1){ iosNotifSheet(); return; }   // iPhone app: the notifications sheet, then Apple's prompt on Allow
   const h = d1 && !denied ? 'Day 1 is today' : ios ? 'Get reminders for your workouts' : denied ? 'Notifications are off' : 'Want a nudge to train?';
-  const p = d1 && !denied ? escU(d1.what) + '. Start it now, or ' + (ios ? 'add Mileset to your Home Screen (3 taps) and it sends today\'s workout each morning.' : 'turn on reminders: at most 2 a day, never overnight.')
+  const p = d1 && !denied ? escU(d1.what) + '. Start it now, or ' + (ios ? 'add Mileset to your Home Screen (3 taps) and it sends today\'s workout each morning.' : 'turn on reminders. Never overnight.')
     : ios ? 'Your plan is ready. On iPhone, Mileset can send reminders once it\'s on your Home Screen: today\'s workout each morning and a summary after each run. It takes 3 taps.'
     : denied ? 'Mileset can\'t reach you. To get your morning readiness and workout summaries, open your phone\'s Settings → Notifications → Mileset and allow them.'
     : (first ? 'Your plan is ready. ' : '') + nudgeText() + ' You can change this any time in Settings.';
@@ -10980,7 +10985,7 @@ function iosNotifSheet(){
   try { localStorage.setItem("hy-nask", Date.now()); } catch(e){}
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet nask nprime" role="dialog" aria-modal="true" aria-labelledby="np-h"><div class="nask-i">' + ic("bell") + '</div><h2 id="np-h">Notifications</h2>' +
-    '<p>Pick what Mileset sends you. At most 2 a day, never overnight.</p><div class="np-list">' +
+    '<p>Pick what Mileset sends you. Never overnight.</p><div class="np-list">' +
     nprimeRow("n_morning", "Today's plan", "Your workout each morning", "morning") +
     nprimeRow("n_evening", "Evening reminder", "6:00 PM, only if the workout isn't done") +
     nprimeRow("n_run", "Workout logged", "Right after each workout comes in") +
