@@ -1,0 +1,17 @@
+name: tmp WorkoutKit probe
+on:
+  push:
+    branches: [claude/project-thread-hd6vmg]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcodebuild -version; sw_vers
+          D=$(xcode-select -p)/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
+          grep -h -A6 -E "struct (HeartRateRangeAlert|SpeedRangeAlert)|static func heartRate|static func speed|maxAllowed|enum WorkoutAlertMetric" $D/System/Library/Frameworks/WorkoutKit.framework/Versions/A/Modules/WorkoutKit.swiftmodule/arm64e-apple-macos.swiftinterface | head -90
+      - run: cd tools/tmp-wk && swiftc -target arm64-apple-macos15.0 probe.swift -o probe && ./probe
