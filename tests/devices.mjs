@@ -31,7 +31,7 @@ const mock = http.createServer((req, res) => {
   if (u === "/oura/v2/usercollection/daily_sleep") return send(200, {data: [{day: Y, score: 85}], next_token: null});
   if (u === "/oura/v2/usercollection/daily_readiness") return send(200, {data: [{day: Y, score: 81}]});
   if (u === "/oura/v2/usercollection/sleep") return send(200, {data: [
-    {day: Y, type: "long_sleep", total_sleep_duration: 27000, lowest_heart_rate: 48, average_hrv: 70},
+    {day: Y, type: "long_sleep", total_sleep_duration: 27000, lowest_heart_rate: 48, average_hrv: 70, deep_sleep_duration: 5400, rem_sleep_duration: 6300, light_sleep_duration: 15300, awake_time: 1200},
     {day: Y, type: "rest", total_sleep_duration: 1800, lowest_heart_rate: 60, average_hrv: 20},   // a nap: ignored
     {day: Y3, type: "long_sleep", total_sleep_duration: 28800, lowest_heart_rate: 47, average_hrv: 72},
     {day: Y4, type: "long_sleep", total_sleep_duration: 25200, lowest_heart_rate: 49, average_hrv: 66}]});
@@ -41,7 +41,7 @@ const mock = http.createServer((req, res) => {
   if (u === "/whoop/developer/v2/user/profile/basic") return send(200, {user_id: 777});
   if (u === "/whoop/developer/v2/user/access") return send(204, {});
   if (u === "/whoop/developer/v2/activity/sleep") return send(200, {records: [{id: "s1", nap: false, start: Y3 + "T03:00:00Z", end: Y2 + "T11:00:00Z", timezone_offset: "-05:00",
-    score: {sleep_performance_percentage: 90, stage_summary: {total_in_bed_time_milli: 8 * 3600e3, total_awake_time_milli: 1800e3}}}], next_token: null});
+    score: {sleep_performance_percentage: 90, stage_summary: {total_in_bed_time_milli: 8 * 3600e3, total_awake_time_milli: 1800e3, total_slow_wave_sleep_time_milli: 6000e3, total_rem_sleep_time_milli: 5400e3, total_light_sleep_time_milli: 15600e3}}}], next_token: null});
   if (u === "/whoop/developer/v2/recovery") return send(200, {records: [{sleep_id: "s1", score_state: "SCORED", score: {recovery_score: 60, resting_heart_rate: 50, hrv_rmssd_milli: 65.4}}]});
   if (u === "/whoop/developer/v2/activity/workout") return send(200, {records: [{id: "ww1", sport_name: "running", start: Y2 + "T12:00:00Z", end: Y2 + "T12:40:00Z", timezone_offset: "-05:00",
     score: {distance_meter: 6437, kilojoule: 2000, average_heart_rate: 150, max_heart_rate: 170}}]});
@@ -123,6 +123,11 @@ try {
   const om = (me.devices || []).find(d => d.id === "oura") || {};
   ok(om.connected === true && !!om.last_sync && om.reconnect === false, "/api/me shows Oura linked with its last sync");
   ok((me.health || []).some(x => x.date === Y && x.recovery === 81), "/api/me sends the recovery score to the app");
+  // sleep stages (Dec 21): only nights whose own tracker sent stages carry them, in minutes
+  const HM = (me.health || []).reduce((m, x) => (m[x.date] = x, m), {});
+  ok(HM[Y] && HM[Y].deep_m === 90 && HM[Y].rem_m === 105 && HM[Y].light_m === 255 && HM[Y].awake_m === 20, "/api/me sends Oura's sleep stages for that night " + JSON.stringify(HM[Y]));
+  ok(HM[Y2] && HM[Y2].deep_m === 100 && HM[Y2].rem_m === 90 && HM[Y2].light_m === 260 && HM[Y2].awake_m === 30, "/api/me sends WHOOP's sleep stages for its night " + JSON.stringify(HM[Y2]));
+  ok(HM[Y3] && HM[Y3].deep_m === undefined && HM[Y4] && HM[Y4].deep_m === undefined, "nights whose tracker sent no stages carry none (no guessing)");
   ok((me.activities || []).some(a => a.source === "oura"), "/api/me lists the Oura workout");
   const sy = await fetch(API + "/api/device/oura/sync", {method: "POST", headers: H(token)});
   ok(sy.ok && (await sy.json()).fresh === 0, "sync now works and finds nothing new the second time");
@@ -144,6 +149,7 @@ try {
   ok((await PUT({sleep_src: "oura"})).settings.sleep_src === "oura", "picking Oura is saved");
   H3 = await day3();
   ok(H3[Y3].sleep_h === 8 && H3[Y3].rhr === 47 && H3[Y3].hrv === 72 && H3[Y3].sleep_src === "oura", "with Oura picked, Oura's night shows on the Garmin day " + JSON.stringify(H3[Y3]));
+  ok(H3[Y3].deep_m === undefined, "Oura's Y3 night sent no stages, so none show with Oura picked");
   ok(H3[Y2].sleep_h === 7.5 && H3[Y2].recovery === 60 && !H3[Y2].sleep_src, "a night Oura missed comes from WHOOP");
   await PUT({sleep_src: "auto"}); H3 = await day3();
   ok(H3[Y3].sleep_h === 6 && !H3[Y3].sleep_src, "back to whichever has the night");
