@@ -26,7 +26,7 @@ const API = process.env.API || "https://hybrid-api.hybridapp.workers.dev";
 const APP = /^https:\/\/app\.(milesetapp|hybrdrunning)\.com\//;
 const SHOTS = "signup-shots";
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1 Playwright MilesetTest";
-const email = "signup-test-" + Date.now() + "@example.com", pass = "Signup-check-" + Math.random().toString(36).slice(2, 10) + "!";
+const email = "signup-test-" + Date.now() + "@example.com", pass = "signup-check-" + Math.random().toString(36).slice(2, 10);
 fs.mkdirSync(SHOTS, {recursive: true});
 
 // The visit counter must skip this browser, or every run adds a fake website visit (same guard as tests/e2e.mjs).
@@ -84,22 +84,8 @@ try {
     // Dec 15 (Matthew: "only two different paths, make an account or login"): signed out, the start page's "Create my plan" waits
     // for a pick, the quick answers end on week 1 with the rest locked, and "Unlock my full plan" opens the account form
     if (await page.locator('.welcome [data-act="d1"]').count()){
-      if (await page.locator('.welcome [data-act="d1"][disabled]').count()) await page.click('.welcome [data-act="intent"][data-v="run"]');   // the Dec 15 start page
-      await page.click('.welcome [data-act="d1"]'); await page.waitForSelector('.obg, .d1 [data-act="d1full"], .d1 [data-act="d1show"]');
-    }
-    // Build 11 (Option A, Guided): one question per screen. Pick Running and 10K, then Continue (or Skip) until the plan is
-    // ready; the number of screens depends on the answers, so the test follows whatever button the screen shows.
-    if (await page.locator('.obg').count()){
-      await page.click('[data-act="gpick"][data-k="pick"][data-v="run"]');
-      await page.click('[data-act="gnext"]');
-      await page.waitForSelector('[data-act="gpick"][data-k="goal"][data-v="10k"]');
-      await page.click('[data-act="gpick"][data-k="goal"][data-v="10k"]');
-      for (let i = 0; i < 16 && !await page.locator('[data-act="gsave"]').count(); i++){
-        const b = page.locator('.obg [data-act="gnext"]:not([disabled]), .obg [data-act="gnotifskip"], .obg [data-act="gahskip"]').first();
-        if (await b.count()) await b.click(); await page.waitForTimeout(300);
-      }
-      await page.waitForSelector('[data-act="gsave"]', {timeout: 15000});
-      await page.click('[data-act="gsave"]'); return;
+      if (await page.locator('.welcome [data-act="d1"][disabled]').count()) await page.click('.welcome [data-act="intent"][data-v="run"]');
+      await page.click('.welcome [data-act="d1"]'); await page.waitForSelector('.d1 [data-act="d1full"], .d1 [data-act="d1show"]');
     }
     if (!await page.locator('.d1 [data-act="d1full"]').count() && await page.locator('.d1 [data-act="d1show"]').count()){
       if (await page.locator('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]');

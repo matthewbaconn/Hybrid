@@ -19,7 +19,7 @@ const sql = q => JSON.parse(wr(["execute", "hybrid", "--local", "--persist-to", 
 wr(["migrations", "apply", "hybrid", "--local", "--persist-to", dir]);
 const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true});
 const H = token => ({"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})});
-const signup = async email => (await (await fetch(API + "/api/signup", {method: "POST", headers: H(), body: JSON.stringify({email, password: "Onboarding-test-123!", name: "Onb Test", agree: true})})).json()).token;
+const signup = async email => (await (await fetch(API + "/api/signup", {method: "POST", headers: H(), body: JSON.stringify({email, password: "onboarding-test-123", name: "Onb Test", agree: true})})).json()).token;
 const step = (token, data) => fetch(API + "/api/onboarding", {method: "POST", headers: H(token), body: JSON.stringify(data)});
 const me = async token => (await (await fetch(API + "/api/me", {headers: H(token)})).json());
 const events = () => sql("SELECT kind, detail FROM events WHERE kind = 'onboarding_step' ORDER BY rowid");

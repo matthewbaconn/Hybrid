@@ -60,7 +60,7 @@ const due = () => sql(`UPDATE weekly_drafts SET send_after = '${new Date(Date.pa
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   for (const [e, n] of [[OWNER, "Matthew Owner"], ["ana-" + Date.now() + "@wa.test", "Ana Runner"], ["ben-" + Date.now() + "@wa.test", "Ben"], ["robot-" + Date.now() + "@example.com", "Robot"]])
-    await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email: e, password: "Weekly-auto-123!", name: n, agree: true})});
+    await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email: e, password: "weekly-auto-123", name: n, agree: true})});
   sql("UPDATE users SET no_mail = 1 WHERE name = 'Ben'");
   await sleep(1500); mails.length = 0;
   const membersBefore = sql("SELECT COUNT(*) AS n FROM users")[0].n;

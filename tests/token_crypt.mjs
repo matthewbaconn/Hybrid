@@ -56,7 +56,7 @@ const H = token => ({"Content-Type": "application/json", Origin: "http://localho
 const enc = v => typeof v === "string" && /^enc1:[A-Za-z0-9+/=]{20,}$/.test(v);
 async function member(tag){
   const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"},
-    body: JSON.stringify({email: "tok-" + tag + "-" + Date.now() + "@example.com", password: "Token-test-123!", name: "Tok", agree: true})});
+    body: JSON.stringify({email: "tok-" + tag + "-" + Date.now() + "@example.com", password: "token-test-123", name: "Tok", agree: true})});
   const {token} = await r.json(); const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id; return {token, uid};
 }
 const stateOf = async (token, path) => new URL((await (await fetch(API + path, {method: "POST", headers: H(token)})).json()).url).searchParams.get("state");

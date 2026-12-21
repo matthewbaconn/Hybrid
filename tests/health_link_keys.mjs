@@ -19,7 +19,7 @@ const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const v2body = extra => ({tz: "America/New_York", rhr: [{value: 51, start: day(-1) + "T07:00:00-05:00", end: day(-1) + "T07:01:00-05:00"}], ...extra});
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(BASE + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const tok = (await call("POST", "/api/signup", null, {email: "keys@hk.test", password: "Health-keys-123!", name: "Kim", agree: true})).j.token;
+  const tok = (await call("POST", "/api/signup", null, {email: "keys@hk.test", password: "health-keys-123", name: "Kim", agree: true})).j.token;
   t(!!tok, "test member signed up");
   // 1. the old Shortcut: a link, then its morning run
   const link = (await call("POST", "/api/import-key", tok)).j.key;
@@ -37,7 +37,7 @@ try {
   r = await v1(link2, 54); t(r.status === 200, "the new link works", r.status);
   r = await v1(link, 55); t(r.status === 401, "the replaced link is refused", r.status);
   // 4. a member with only the old Shortcut who makes a new link: the old link stops, as before
-  const tok2 = (await call("POST", "/api/signup", null, {email: "keys2@hk.test", password: "Health-keys-123!", name: "Lee", agree: true})).j.token;
+  const tok2 = (await call("POST", "/api/signup", null, {email: "keys2@hk.test", password: "health-keys-123", name: "Lee", agree: true})).j.token;
   const l1 = (await call("POST", "/api/import-key", tok2)).j.key, l2 = (await call("POST", "/api/import-key", tok2)).j.key;
   t((await v1(l1, 50)).status === 401 && (await v1(l2, 50)).status === 200, "old-Shortcut-only member: a new link replaces the old one");
   // 5. another member's key never reaches this member, and Disconnect stops both Shortcuts
