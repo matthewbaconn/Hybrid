@@ -2733,6 +2733,69 @@ button.cam{border:0}
 .apls .apl-foot .apl-sh{flex:0 0 auto;padding:0 18px}
 .apl-full{justify-self:center;min-height:40px}
 @media (prefers-reduced-motion:reduce){.apl-badge.play,.apl-badge.play path{animation:none;stroke-dashoffset:0}.apls .apl-scale button,.apl-more summary svg{transition:none}}
+/* ===== Run complete (Save run B, Dec 21, 2026, Build 11): the after-workout screen is full screen. Its own block: .svb-* ===== */
+.back.apl.svb-back{padding:0;align-items:stretch;justify-items:center}
+.back.apl .sheet.apls.svb{display:block;width:100%;max-width:640px;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:0 16px;background:var(--bg);overflow-x:hidden;overflow-y:auto}
+.svb-bar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;min-height:52px;margin:0 -16px;padding:env(safe-area-inset-top,0px) 16px 0;background:var(--bg)}
+.svb .svb-x{margin:0;color:var(--ink)}
+.svb-when{grid-column:2;margin:0;text-align:center;font:500 0.8125rem/1.3 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+.sheet.apls.svb .apl-f{gap:12px;padding:4px 0 16px}
+.svb-hero{display:grid;gap:4px;padding:4px 0 6px}
+.sheet.apls.svb .svb-k{display:flex;align-items:center;gap:8px;margin:0;font:700 0.8125rem/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--svc)}
+.svb-k .apl-badge{width:24px;height:24px} .svb-k .apl-badge svg{width:15px;height:15px}
+.svb-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:2px 0 0;min-width:0}
+.svb-big b{font:700 clamp(2.75rem,17vw,4.75rem)/1 var(--f-num);font-stretch:78%;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+.svb-big small{font:600 1.125rem/1.2 var(--f-body);color:var(--muted)}
+.sheet.apls.svb .apl-f .svb-name{width:100%;margin:0;padding:2px 0;min-height:44px;font:700 1.375rem/1.25 var(--f-body);font-stretch:normal;letter-spacing:0;color:var(--ink);overflow-wrap:anywhere}
+@media (pointer:coarse){.sheet.apls.svb input.svb-name{font-size:1.375rem!important}}
+.sheet.apls.svb .apl-plan{margin:0}
+.svb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6.5rem),1fr));gap:14px 10px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.svb-grid div{min-width:0} .svb-grid b{display:block;font:600 1.25rem/1.15 var(--f-num);font-stretch:78%;color:var(--ink);overflow-wrap:anywhere}
+.svb-grid span{display:block;margin-top:3px;font:400 0.75rem/1.3 var(--f-body);color:var(--muted)}
+.sheet.apls.svb .svb-map{height:180px;border-radius:14px;overflow:hidden}
+.svb-rec{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--accent-2) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 40%,transparent)}
+.svb-ri{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent-2) 20%,transparent)}
+.svb-ri svg{width:22px;height:22px;fill:none;stroke:var(--accent-2);stroke-width:2;stroke-linejoin:round}
+.svb-rec div{min-width:0} .svb-rec p{margin:0;font:700 0.75rem/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-2)}
+.svb-rec b{display:block;margin-top:2px;font:600 1rem/1.3 var(--f-body);color:var(--ink);overflow-wrap:anywhere} .svb-rec span:not(.svb-ri){display:block;font:400 0.8125rem/1.3 var(--f-body);color:var(--muted)}
+.svb-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.svb-t{display:grid;justify-items:center;align-content:center;gap:6px;min-height:68px;padding:10px 4px;border:0;border-radius:14px;background:var(--surface);color:var(--ink);font:600 0.8125rem/1.2 var(--f-body);text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.svb-t span{min-width:0;max-width:100%;overflow-wrap:anywhere} .svb-t .ic{width:22px;height:22px;color:var(--svc)}
+.svb-card{display:grid;gap:10px;min-width:0;padding:14px 16px;border-radius:16px;background:var(--surface)}
+.svb-h{margin:0;font:600 0.9375rem/1.3 var(--f-body);color:var(--ink)}
+.svb-l{margin:0;font:400 0.9375rem/1.4 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+.svb-fine{margin:0;font:400 0.75rem/1.35 var(--f-body);color:var(--muted)}
+.svb-two{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 22px}
+.svb-two > div{min-width:0} .svb-two span{display:block;font:400 0.75rem/1.3 var(--f-body);color:var(--muted)} .svb-two b{display:block;font:600 1.25rem/1.2 var(--f-num);font-stretch:78%;color:var(--ink)}
+.svb-two .svb-cc{margin-left:auto}
+.svb-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr));gap:10px}
+.svb-three b{display:block;font:600 1.25rem/1.2 var(--f-num);font-stretch:78%;color:var(--ink)} .svb-three span{font:400 0.75rem var(--f-body);color:var(--muted)}
+.svb-rows{display:grid;min-width:0}
+.svb-tr{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 0;border-top:1px solid var(--line);font:500 0.875rem/1.3 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
+.svb-tr:first-child{border-top:0}
+.svb-tr > span{flex:1 1 0;min-width:0;overflow-wrap:anywhere} .svb-tr > span:first-child{flex-grow:1.4} .svb-tr > span:not(:first-child){text-align:right}
+.svb-tr > .svb-sx{flex-grow:1.2}
+.svb-th{min-height:0;font:500 0.75rem/1.3 var(--f-body);color:var(--muted)}
+.svb-tr.me{font-weight:700} .svb-tr.me > span:first-child{color:var(--svc)}
+.svb-zbar{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden} .svb-zbar i{min-width:4px}
+.svb-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;vertical-align:middle}
+.svb-kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)} .svb-kv:first-child{border-top:0;padding-top:0}
+.svb-kv span{min-width:0} .svb-kv b{display:block;font:600 0.875rem/1.3 var(--f-body);color:var(--ink);overflow-wrap:anywhere} .svb-kv small{display:block;font:400 0.75rem/1.3 var(--f-body);color:var(--muted)}
+.svb-kv em{flex:none;max-width:55%;font:600 1rem/1.25 var(--f-num);font-style:normal;color:var(--ink);text-align:right;overflow-wrap:anywhere}
+.svb-chip{display:inline-flex;align-items:center;gap:3px;max-width:100%;padding:2px 7px;border-radius:999px;font:600 0.6875rem/1.3 var(--f-body);vertical-align:middle;overflow-wrap:anywhere}
+.svb-chip svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.svb-chip.g{color:var(--st-good);background:color-mix(in srgb,var(--st-good) 16%,transparent)} .svb-chip.y{color:var(--st-warn);background:color-mix(in srgb,var(--st-warn) 16%,transparent)} .svb-chip.a{color:var(--st-bad);background:color-mix(in srgb,var(--st-bad) 16%,transparent)}
+.sheet.apls.svb .apl-more{display:block;padding:0 16px;border-top:0}
+.svb-foot{position:sticky;bottom:0;z-index:3;display:flex;gap:10px;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.svb-foot .btn{min-height:50px;margin:0}
+.svb-foot .svb-share{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px} .svb-foot .svb-share .ic{width:17px;height:17px}
+.svb-foot .svb-save{flex:1 1 auto;background:var(--accent-2);border-color:transparent;color:#fff}
+.svb .svb-t,.svb .btn,.svb .svb-x{transition:transform .12s ease}
+.svb .svb-t:active,.svb .btn:active,.svb .svb-x:active{transform:scale(.97)}
+.svb-conf{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.svb-conf i{position:absolute;top:-14px;left:var(--x);width:2px;height:14px;border-radius:1px;background:var(--c);transform:rotate(var(--r));animation:svb-fall 1.5s var(--d) cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes svb-fall{to{transform:translateY(75vh) rotate(calc(var(--r) + 220deg));opacity:0}}
+@media (prefers-reduced-motion:reduce){.svb .svb-t,.svb .btn,.svb .svb-x{transition:none}.svb .svb-t:active,.svb .btn:active,.svb .svb-x:active{transform:none}.svb-conf{display:none}}
 /* Back and step arrows (Dec 5): a drawn chevron instead of the "‹" character, which is hairline-thin in Instrument Sans */
 .chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
 svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;vertical-align:middle}
@@ -4974,35 +5037,170 @@ function aplKeep(){   // copy what's typed into the open sheet before it's redra
   for (const [id, k] of [["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
   if (apl.addShoe){ const n = v("apl-sn"), m = v("apl-sm"); if (n != null) apl.addShoe.name = n; if (m != null) apl.addShoe.mi = m; }
 }
+/* Run complete (Save run B, Dec 21, 2026, Build 11; Matthew: "Run complete screen; replaces the save-run sheet"). The same editor
+   (apl), now a full screen: what it was and the big number, the stats it has, the route, a record when one is really set, six
+   action tiles, then deeper cards that each show only when the member's own data has them (never a blank or a made-up number).
+   Strength gets its own version from the sets logged that day. Everything here is the member's own data on their own phone;
+   nothing goes to the AI. tests/save_b.mjs */
+const SVB_LEGS = /squat|deadlift|rdl|lunge|leg|step-?up|hip thrust|split|calf|hamstring|glute|box jump|bound|sled|wall ball|thruster|clean/i;
+const SVB_SYM = {up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', ok: '<path d="M5 12.5l4.2 4.2L19 7"/>', same: '<path d="M5 12h14"/>', star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'};
+const svbChip = (k, sym, word) => '<span class="svb-chip ' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + SVB_SYM[sym] + '</svg>' + word + '</span>';
+function svbKind(a){ return /hyrox/i.test((a.name || "") + " " + (a.tag || "")) ? "HYROX" : a.type === "run" ? "Run" : a.type === "lift" ? "Strength" : a.type === "bike" ? "Ride" : a.type === "swim" ? "Swim" : a.type === "walk" ? "Walk" : "Workout"; }
+const svbPace = x => x && x.type === "run" && x.mi > 0 && x.minutes > 0 ? HP.runSecs(x) / x.mi : 0;
+const svbAt = x => String(x.start_local || (x.date + "T12:00")).slice(0, 16);
+function svbPrior(a, f){ const t = svbAt(a); return acts.filter(x => x.id !== a.id && x.source !== "sample" && x.date && svbAt(x) < t && (!f || f(x))); }
+function svbLift(a){
+  const vol = x => (+x.weight || 0) * (+x.reps || 0) * (+x.sets || 1), rows = liftLog.filter(x => x.date === a.date);
+  const prs = rows.filter(x => +x.weight > 0).map(x => { const pw = liftLog.filter(y => y.date < a.date && y.ex.toLowerCase() === x.ex.toLowerCase() && +y.weight > 0).map(y => +y.weight);
+    return pw.length && +x.weight > Math.max(...pw) ? {ex: x.ex, w: +x.weight, was: Math.max(...pw)} : null; }).filter(Boolean);
+  const by = {}; liftLog.filter(x => x.date < a.date).forEach(x => { by[x.date] = (by[x.date] || 0) + vol(x); });
+  const last = Object.keys(by).filter(d => by[d] > 0).sort().slice(-6).map(d => by[d]);
+  return {rows, prs, total: rows.reduce((t, x) => t + vol(x), 0), sets: rows.reduce((t, x) => t + (+x.sets || 1), 0), hit: rows.filter(x => x.hit).length,
+    avg6: last.length >= 2 ? last.reduce((t, v) => t + v, 0) / last.length : 0, n6: last.length, legs: rows.some(x => SVB_LEGS.test(x.ex))};
+}
+// a record only when it beats at least 3 earlier workouts of the same kind (a first run is not a record)
+function svbRecord(a){
+  if (a.type === "run" && a.mi > 0 && a.minutes > 0){
+    const prev = svbPrior(a, x => x.type === "run" && x.mi > 0 && x.minutes > 0), p = svbPace(a);
+    const C = [["Longest run", 0, x => -x.mi], ["Fastest 10K+ run", 6.2, svbPace], ["Fastest 5K+ run", 3.1, svbPace], ["Fastest pace, " + (uM() ? "1.6 km+" : "1 mi+"), 1, svbPace]];
+    for (const [label, min, k] of C){ if (a.mi < min) continue; const q = prev.filter(x => x.mi >= min); if (q.length < 3) continue;
+      const best = Math.min(...q.map(k)); if (k(a) < best - 1e-6) return label === "Longest run" ? {label, val: uD(a.mi, 2), was: uD(-best, 2)} : {label, val: uP(p), was: uP(best)}; }
+  }
+  if (a.type === "lift"){ const pr = svbLift(a).prs[0]; if (pr) return {label: "Heaviest " + pr.ex, val: uW(pr.w), was: uW(pr.was)}; }
+  return null;
+}
+function svbCompare(a){
+  if (!(a.mi > 0) || !["run", "bike", "swim", "walk"].includes(a.type)) return null;
+  const p0 = (ptsOf(a) || [])[0], near = x => { const q = (ptsOf(x) || [])[0]; if (!p0 || !q) return false;
+    return Math.hypot((q[0] - p0[0]) * 111000, (q[1] - p0[1]) * 111000 * Math.cos(p0[0] * Math.PI / 180)) < 250; };
+  const xs = svbPrior(a, x => x.type === a.type && x.mi > 0 && x.minutes > 0);
+  const route = xs.filter(x => Math.abs(x.mi - a.mi) / a.mi <= .15 && near(x)), dist = xs.filter(x => Math.abs(x.mi - a.mi) / a.mi <= .1), pick = route.length ? route : dist;
+  return pick.length ? {by: route.length ? "route" : "distance", rows: pick.sort((x, y) => svbAt(y).localeCompare(svbAt(x))).slice(0, 3)} : null;
+}
+// pace at the same heart rate (within 4 bpm) as runs of 2+ miles 3 to 5 weeks earlier
+function svbAero(a){
+  if (a.type !== "run" || !(a.avg_hr > 0) || !(a.mi >= 2) || !(a.minutes > 0)) return null;
+  const lo = addDays(a.date, -35), hi = addDays(a.date, -21);
+  const xs = svbPrior(a, x => x.type === "run" && x.avg_hr > 0 && x.mi >= 2 && x.minutes > 0 && x.date >= lo && x.date <= hi && Math.abs(x.avg_hr - a.avg_hr) <= 4);
+  if (!xs.length) return null; const then = xs.reduce((t, x) => t + svbPace(x), 0) / xs.length, now = svbPace(a);
+  return now > 0 && then > 0 ? {now, then, d: then - now, n: xs.length} : null;
+}
+function svbZones(laps){
+  const z = hrZones(), L = laps.filter(l => l[2] > 0); if (!z || L.length < 2) return null;
+  const t = [0, 0, 0, 0, 0]; L.forEach(l => { t[zoneOf(l[2]) - 1] += l[1]; }); const all = t.reduce((s, v) => s + v, 0);
+  return all > 0 ? {t, all, z} : null;
+}
+function svbLoad(a){
+  const rows = [], d1 = addDays(a.date, 1), r0 = readiness(checkins[a.date], sigOn(a.date)), r1 = d1 <= TODAY ? readiness(checkins[d1], sigOn(d1)) : null;
+  if (r0 && r0.score != null) rows.push(["Readiness", 'Before ' + r0.score + (r1 && r1.score != null ? ' · after ' + r1.score : ''), r1 && r1.score != null ? 'That morning and the next' : 'That morning']);
+  const own = acts.filter(x => x.source !== "sample" && x.date), ws = mondayOf(a.date), we = addDays(ws, 6), min = xs => xs.reduce((t, x) => t + (x.minutes || 0), 0);
+  const wk = own.filter(x => x.date >= ws && x.date <= we), wm = min(wk), pm = min(own.filter(x => x.date >= addDays(ws, -7) && x.date < ws));
+  if (wm > 0) rows.push(["Week's training", hmin(wm), pm > 0 ? 'Last week ' + hmin(pm) : 'This week so far']);
+  const rm = min(wk.filter(x => x.type === "run")), lm = min(wk.filter(x => x.type === "lift"));
+  if (rm > 0 && lm > 0){ const rp = Math.round(rm / (rm + lm) * 100); rows.push(["Run vs lift", rp + '% run · ' + (100 - rp) + '% lift', 'Of this week\'s run and lift time']); }
+  const lg = liftLog.filter(x => x.date <= a.date && x.date >= addDays(a.date, -6) && SVB_LEGS.test(x.ex) && !(a.type === "lift" && x.date === a.date)).map(x => x.date).sort().pop();
+  if (lg){ const la = acts.find(x => x.type === "lift" && x.date === lg && x.start_local), h = la && a.start_local ? Math.round((Date.parse(a.start_local) - Date.parse(la.start_local)) / 36e5) : null, n = daysBetween(lg, a.date);
+    rows.push(["Since heavy legs", h != null && h >= 0 ? h + ' h' : n === 0 ? 'Same day' : n + ' day' + (n === 1 ? '' : 's'), 'Last leg work: ' + (n === 0 ? 'that day' : fmtD(lg))]); }
+  return rows;
+}
+function svbNextRun(a){
+  if (!plan) return null;
+  for (let k = 0; k <= 7; k++){ const d = addDays(a.date, k); if (d < TODAY) continue; const dd = dayOf(d); if (!dd) continue; const dm = dayMatches(d);
+    const i = dd.sessions.findIndex((s, j) => s.mi > 0 && !["lift", "bike", "swim"].includes(s.type) && !sessDone(d, j, dm)); if (i >= 0) return {date: d, s: dd.sessions[i]}; }
+  return null;
+}
+function svbData(a){
+  const pd = plan ? dayOf(a.date) : null, pm = pd ? dayMatches(a.date) : {}, pi = Object.keys(pm).find(k => pm[k] && pm[k].id === a.id), ps = pi != null && pd ? pd.sessions[+pi] : null;
+  const laps = ["run", "walk"].includes(a.type) ? stLaps(a) : [], lift = a.type === "lift" ? svbLift(a) : null, fe = (food[a.date] || []).length ? eaten(a.date) : null;
+  return {ps, laps, lift, rec: svbRecord(a), cmp: svbCompare(a), aero: svbAero(a), zones: svbZones(laps), load: svbLoad(a), fuel: fe && fe.cal > 0 ? fe : null, next: a.type === "lift" ? svbNextRun(a) : null};
+}
+const svbCard = (cls, title, body, id) => '<section class="svb-card ' + cls + '"' + (id ? ' id="' + id + '"' : '') + ' aria-label="' + esc(title) + '"><h3 class="svb-h">' + esc(title) + '</h3>' + body + '</section>';
+function svbCards(a, D, f){
+  let h = '';
+  // plan vs done: only when the planned session has a distance or a set time
+  const ps = D.ps;
+  if (ps && (ps.mi > 0 || ps.min > 0)){
+    const byMi = ps.mi > 0 && a.mi > 0, r = byMi ? a.mi / ps.mi : ps.min > 0 && a.minutes > 0 ? a.minutes / ps.min : 0;
+    const chip = !r ? '' : r >= .95 && r <= 1.15 ? svbChip("g", "ok", "On plan") : r < .95 ? svbChip("y", "down", "Shorter") : svbChip("y", "up", "Longer");
+    h += svbCard("svb-pvd", "Plan vs done", '<p class="svb-l">' + escU(ps.title) + '</p><div class="svb-two"><div><span>Planned</span><b>' + (byMi ? uD(ps.mi, 1) : durTxt(ps.min)) + '</b></div><div><span>Done</span><b>' + (byMi ? uD(a.mi, 2) : durTxt(a.minutes)) + '</b></div>' + (chip ? '<div class="svb-cc">' + chip + '</div>' : '') + '</div>');
+  }
+  // splits with heart rate; the fastest split gets the green chip
+  if (D.laps.length > 1){
+    const pc = D.laps.map(l => l[1] / (l[0] / 1609.34)), fast = pc.indexOf(Math.min(...pc)), hr = D.laps.some(l => l[2] > 0);
+    h += svbCard("svb-spl", "Splits", '<div class="svb-rows" role="table" aria-label="Splits"><div class="svb-tr svb-th" role="row"><span role="columnheader">' + (uM() ? 'Km' : 'Split') + '</span><span role="columnheader">Pace</span>' + (hr ? '<span role="columnheader">HR</span>' : '') + '</div>' +
+      D.laps.map((l, i) => '<div class="svb-tr" role="row"><span role="cell">' + (i + 1) + (i === fast ? ' ' + svbChip("g", "up", "Fastest") : '') + '</span><span role="cell">' + uP(pc[i]) + '</span>' + (hr ? '<span role="cell">' + (l[2] > 0 ? Math.round(l[2]) + ' bpm' : '–') + '</span>' : '') + '</div>').join("") + '</div>');
+  }
+  if (D.zones){ const Z = D.zones, ZC = ["var(--z1)", "var(--z2)", "var(--z3)", "var(--z4)", "var(--z5)"];
+    h += svbCard("svb-zon", "Heart rate zones", '<div class="svb-zbar" aria-hidden="true">' + Z.t.map((v, i) => v ? '<i style="flex-grow:' + v + ';background:' + ZC[i] + '"></i>' : '').join("") + '</div>' +
+      '<div class="svb-rows">' + Z.t.map((v, i) => v ? '<div class="svb-tr"><span><i class="svb-dot" style="background:' + ZC[i] + '"></i>Z' + (i + 1) + ' ' + HR_NAMES[i] + '</span><span>' + hmin(v / 60) + '</span><span>' + Math.round(v / Z.all * 100) + '%</span></div>' : '').join("") + '</div><p class="svb-fine">From each split\'s average heart rate and your zones.</p>'); }
+  if (D.aero){ const x = D.aero, s = Math.round(x.d);
+    h += svbCard("svb-aer", "Aerobic efficiency", '<div class="svb-two"><div><span>Now at ' + a.avg_hr + ' bpm</span><b>' + uP(x.now) + '</b></div><div><span>4 weeks ago</span><b>' + uP(x.then) + '</b></div><div class="svb-cc">' +
+      (Math.abs(s) < 5 ? svbChip("y", "same", "Same") : s > 0 ? svbChip("g", "up", "Faster") : svbChip("a", "down", "Slower")) + '</div></div><p class="svb-fine">Pace at the same heart rate (within 4 bpm), against ' + x.n + ' run' + (x.n === 1 ? '' : 's') + ' from 3 to 5 weeks before.</p>'); }
+  if (D.load.length) h += svbCard("svb-did", "What it did to you", '<div class="svb-rows">' + D.load.map(([k, v, s]) => '<div class="svb-kv"><span><b>' + esc(k) + '</b><small>' + esc(s) + '</small></span><em>' + esc(v) + '</em></div>').join("") + '</div>');
+  if (D.fuel){ const e = D.fuel; h += svbCard("svb-fue", "Fuel that day", '<div class="svb-three"><div><b>' + comma(Math.round(e.cal)) + '</b><span>cal</span></div><div><b>' + Math.round(e.carbs) + ' g</b><span>carbs</span></div><div><b>' + Math.round(e.protein) + ' g</b><span>protein</span></div></div><p class="svb-fine">From your food log for ' + (a.date === TODAY ? 'today' : fmtD(a.date)) + '.</p>'); }
+  if (D.cmp) h += svbCard("svb-cmp", D.cmp.by === "route" ? "Same route" : "Same distance", '<div class="svb-rows">' +
+    [a].concat(D.cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + uD(x.mi, 2) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : durTxt(x.minutes)) + '</span><span>' + (x.avg_hr ? x.avg_hr + ' bpm' : '–') + '</span></div>').join("") + '</div>', "svb-cmp");
+  return h;
+}
+function svbStrength(a, D){
+  const L = D.lift; if (!L || !L.rows.length) return '';
+  let h = svbCard("svb-sets", "Sets", '<div class="svb-rows">' + L.rows.map(x => { const pr = L.prs.find(p => p.ex.toLowerCase() === x.ex.toLowerCase());
+    return '<div class="svb-tr"><span>' + esc(x.ex) + (pr ? ' ' + svbChip("g", "star", "PR") : x.hit ? ' ' + svbChip("g", "ok", "Hit") : '') + '</span><span class="svb-sx">' + (x.sets || 1) + ' × ' + (x.reps || '–') + (x.weight > 0 ? ' @ ' + uW(x.weight) : '') + '</span></div>'; }).join("") + '</div>' +
+    '<p class="svb-fine">' + L.hit + ' of ' + L.rows.length + ' exercises with every rep hit.</p>');
+  if (L.total > 0 && L.avg6 > 0){ const pct = Math.round((L.total / L.avg6 - 1) * 100);
+    h += svbCard("svb-vol", "Volume vs last " + L.n6 + " sessions", '<div class="svb-two"><div><span>This session</span><b>' + comma(Math.round(uWn(L.total))) + ' ' + uWU() + '</b></div><div><span>Average</span><b>' + comma(Math.round(uWn(L.avg6))) + ' ' + uWU() + '</b></div><div class="svb-cc">' +
+      (Math.abs(pct) < 5 ? svbChip("y", "same", "About the same") : pct > 0 ? svbChip("g", "up", pct + '% more') : svbChip("y", "down", -pct + '% less')) + '</div></div>'); }
+  if (D.next){ const nm = (D.next.date === TODAY ? "today's " : recapWhen(D.next.date).replace(/^Tomorrow$/, "tomorrow") + "'s ") + D.next.s.title.split(" · ")[0].toLowerCase();
+    h += svbCard("svb-nxt", "For your next run", '<p class="svb-l">' + escU(L.legs ? 'Leg work today. Start ' + nm + ' at an easy effort and let your legs settle in.' : 'Upper-body work today, so ' + nm + ' should feel normal.') + '</p>'); }
+  return h;
+}
+function svbConfetti(){
+  if (reduceMotion) return; const b = $(".back.apl:not(.out)"); if (!b) return;
+  const c = document.createElement("div"); c.className = "svb-conf"; c.setAttribute("aria-hidden", "true");
+  c.innerHTML = Array.from({length: 26}, (_, i) => '<i style="--x:' + Math.round(Math.random() * 100) + '%;--r:' + Math.round(Math.random() * 360) + 'deg;--d:' + (Math.random() * .35).toFixed(2) + 's;--c:' + ["var(--accent-2)", "var(--ink)", "var(--act)"][i % 3] + '"></i>').join("");
+  b.appendChild(c); setTimeout(() => c.remove(), 1800);
+}
 function aplDraw(a){
-  let b = $(".back.apl:not(.out)"); if (!b){ b = document.createElement("div"); b.className = "back apl"; b.dataset.close = "1"; document.body.appendChild(b); }
+  let b = $(".back.apl:not(.out)"); if (!b){ b = document.createElement("div"); b.className = "back apl svb-back"; b.dataset.close = "1"; document.body.appendChild(b); }
   const pts = ptsOf(a), can = canRename(a), f = apl.f, st = b.querySelector(".apls") ? b.querySelector(".apls").scrollTop : 0;
   const shoes = gear.filter(g => !g.retired || g.id === f.gear_id);
   const oldMap = b.querySelector(".apl-map[data-map]"), keep = oldMap && oldMap._map && oldMap.dataset.map === a.id ? oldMap : null;   // redraws (tags, effort) keep the live map
-  // Dec 5 (Matthew: "the pop-up after a workout ... look better, smoother"): the result first (a check, the name, which
-  // planned session it counts for, the numbers, the route), one question (how it felt), and the editing under Add details
   const fresh = apl.fresh, more = apl.more != null ? apl.more : !fresh;
-  const pd = plan ? dayOf(a.date) : null, pm = pd ? dayMatches(a.date) : {}, pi = Object.keys(pm).find(k => pm[k] && pm[k].id === a.id), ps = pi != null && pd ? pd.sessions[+pi] : null;
-  const kind = a.type === "run" ? "Run" : a.type === "lift" ? "Strength" : a.type === "bike" ? "Ride" : a.type === "swim" ? "Swim" : "Workout";
-  const stx = actStats(a, true);
-  const laps = a.type === "run" ? stLaps(a) : [];
-  const big = v => { const m = String(v).match(/^([\d:.,]+(?:h \d+m|m)?)\s*(.*)$/); return m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : esc(v); };
+  const D = apl.d && apl.d.id === a.id ? apl.d.v : (apl.d = {id: a.id, v: svbData(a)}).v, kind = svbKind(a), lift = a.type === "lift";
   const zt = n => n <= 2 ? "z1" : n <= 4 ? "z2" : n <= 6 ? "z3" : n <= 8 ? "z4" : "z5";
-  b.innerHTML = '<div class="sheet apls' + (fresh ? ' fresh' : '') + '" role="dialog" aria-modal="true" aria-labelledby="apl-h">' +
-    '<div class="apl-top">' + (fresh ? '<span class="apl-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>' : '') +
-      '<div class="apl-tt"><p class="apl-k" id="apl-h">' + (fresh ? kind + (a.type === "run" || a.type === "other" ? ' complete' : ' done') : 'Edit workout') + '</p><p class="apl-w">' + esc(whenTxt(a)) + '</p></div>' +
-      '<button class="btn primary apl-sh-top" type="button" data-act="aplshare" aria-label="Share workout">' + ic("share") + '<span>Share</span></button>' +
-      '<button class="apl-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+  // the big number: distance for runs, rides and swims; volume (or time) for strength
+  const big = lift && D.lift && D.lift.total > 0 ? [comma(Math.round(uWn(D.lift.total))), uWU() + ' lifted'] : a.mi > 0 ? [uDn(a.mi, 2), uDU()] : a.minutes > 0 ? [durTxt(a.minutes), ''] : null;
+  const S = [];
+  if (a.minutes > 0 && !(big && big[0] === durTxt(a.minutes))) S.push(["Time", durTxt(a.minutes)]);
+  if (a.type === "run" && a.mi > 0 && a.minutes > 0) S.push(["Pace", uP(HP.runSecs(a) / a.mi)]);
+  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) S.push(["Speed", uS(a.mi / a.minutes * 60)]);
+  if (lift && D.lift && D.lift.sets) S.push(["Sets", String(D.lift.sets)]);
+  if (a.avg_hr) S.push(["Avg HR", a.avg_hr + ' bpm']); if (a.max_hr) S.push(["Max HR", a.max_hr + ' bpm']);
+  if (a.elev_ft > 0) S.push(["Climb", uE(a.elev_ft)]); if (a.cal > 0) S.push(["Calories", comma(a.cal)]);
+  const tone = lift ? "var(--ink)" : a.type === "run" ? "var(--accent-2)" : "var(--act)";
+  const tile = (act, icn, label, aria) => '<button type="button" class="svb-t" data-act="' + act + '" aria-label="' + aria + '">' + ic(icn) + '<span>' + label + '</span></button>';
+  const sh = shoes.find(g => g.id === f.gear_id);
+  b.innerHTML = '<div class="sheet apls svb' + (fresh ? ' fresh' : '') + (lift ? ' svb-lift' : '') + '" role="dialog" aria-modal="true" aria-labelledby="apl-h" style="--svc:' + tone + '">' +
+    '<div class="svb-bar"><button class="apl-x svb-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+      '<p class="svb-when">' + esc(whenTxt(a)) + ' · ' + esc(srcName(a.source, "Logged")) + '</p></div>' +
     '<form id="apl-form" class="apl-f">' +
-    (can ? '<input id="apl-q" class="apl-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name, tap to rename" value="' + esc(f.name) + '">' : '<h2 class="apl-name">' + esc(a.name) + '</h2>') +
-    (ps ? '<p class="apl-plan">' + ic("check") + '<span>Counts for ' + (a.date === TODAY ? 'today' : DAYF[dow(a.date)]) + '\'s ' + escU(ps.title) + '</span></p>' : '') +
-    (stx.length ? '<div class="apl-st">' + stx.map(([k, v]) => '<div><b>' + big(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' : '') +
-    (pts && pts.length > 1 ? '<div class="amap apl-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') +
-    (laps.length > 1 ? '<div class="apl-splits"><b>Splits</b>' + laps.slice(0, 6).map((l, i) => '<div class="apl-srow"><span>Split ' + (i + 1) + '</span><span>' + uP(l[1] / (l[0] / 1609.34)) + '</span></div>').join("") + (laps.length > 6 ? '<span class="sub" style="margin:2px 0 0">+' + (laps.length - 6) + ' more in full workout</span>' : '') + '</div>' : '') +
-    '<div class="apl-feel"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : '') + '</b></div><div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
+    '<header class="svb-hero"><p class="apl-k svb-k" id="apl-h">' + (fresh ? '<span class="apl-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>' : '') + '<span>' + (fresh ? kind + ' complete' : 'Edit workout') + '</span></p>' +
+      (big ? '<p class="svb-big" aria-label="' + esc(big[0] + ' ' + big[1]) + '"><b>' + esc(big[0]) + '</b>' + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '') + '</p>' : '') +
+      (can ? '<input id="apl-q" class="apl-name svb-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name, tap to rename" value="' + esc(f.name) + '">' : '<h2 class="apl-name svb-name">' + esc(a.name) + '</h2>') +
+      (D.ps ? '<p class="apl-plan">' + ic("check") + '<span>Counts for ' + (a.date === TODAY ? 'today' : DAYF[dow(a.date)]) + '\'s ' + escU(D.ps.title) + '</span></p>' : '') + '</header>' +
+    (S.length ? '<div class="svb-grid">' + S.map(([k, v]) => '<div><b>' + esc(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' : '') +
+    (pts && pts.length > 1 ? '<div class="amap apl-map svb-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') +
+    (D.rec ? '<section class="svb-rec" aria-label="New record"><span class="svb-ri" aria-hidden="true"><svg viewBox="0 0 24 24">' + SVB_SYM.star + '</svg></span><div><p>New record</p><b>' + esc(D.rec.label) + '</b><span>' + esc(D.rec.val) + ' · was ' + esc(D.rec.was) + '</span></div></section>' : '') +
+    '<div class="svb-tiles" role="group" aria-label="Workout actions">' + tile("aplshare", "share", "Share card", "Share card") +
+      (can ? tile("svbren", "pencil", "Rename", "Rename workout") : '') + (lift ? '' : tile("svbshoe", "run", "Shoes", "Pick shoes")) + tile("svbnote", "lock", "Notes", "Private notes") +
+      (D.cmp ? tile("svbcmp", "bars", "Compare", "Compare with your last runs like this") : '') + tile("aplopen", "watch", lift ? "Full session" : "Full " + kind.toLowerCase(), "See the full workout") + '</div>' +
+    (lift ? svbStrength(a, D) : svbCards(a, D, f)) +
+    '<div class="apl-feel svb-card"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : '') + '</b></div><div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button type="button" class="' + zt(n) + (f.rpe && n <= f.rpe ? ' fill' : '') + '" data-act="aplrpe" data-n="' + n + '" aria-pressed="' + (f.rpe === n) + '" aria-label="' + n + ' of 10, ' + FEEL[n] + '">' + n + '</button>').join("") + '</div>' +
       '<div class="apl-ends"><span>Very easy</span><span>All-out</span></div></div>' +
-    '<details class="apl-more"' + (more ? ' open' : '') + '><summary><span>Add details</span><small>Description, type, tag, notes, shoes</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="apl-mb">' +
+    (sh ? svbCard("svb-shoe", "Shoes", '<div class="svb-kv"><span><b>' + esc(sh.name) + '</b><small>' + (sh.retired ? 'Retired' : 'In rotation') + '</small></span><em>' + comma(Math.round(uDn(sh.mi, 0))) + ' ' + uDU() + '</em></div>') : '') +
+    (f.note ? svbCard("svb-nt", "Notes", '<p class="svb-l">' + esc(f.note) + '</p><p class="svb-fine">Only you can see these.</p>') : '') +
+    '<details class="apl-more svb-card"' + (more ? ' open' : '') + '><summary><span>Edit details</span><small>Description, type, tag, notes, shoes</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="apl-mb">' +
     '<textarea id="apl-d" class="apl-in" rows="3" maxlength="600" placeholder="How\'d it go? Share more about your workout." aria-label="Description">' + esc(f.descr) + '</textarea>' +
     '<label class="apl-row">' + ic(ACT_IC[f.type] || "watch") + '<select id="apl-t" aria-label="Workout type">' + TYPES.map(([k, l]) => '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
     '<div class="apl-g" role="group" aria-label="Tag">' + TAGS.map(([k, l]) => '<button type="button" data-act="apltag" data-k="' + k + '" aria-pressed="' + (f.tag === k) + '">' + l + '</button>').join("") + '</div>' +
@@ -5011,14 +5209,13 @@ function aplDraw(a){
     (apl.addShoe ? '<div class="apl-shoe"><input id="apl-sn" class="apl-in" type="text" maxlength="40" placeholder="Shoe name, e.g. Pegasus 41" aria-label="Shoe name" value="' + esc(apl.addShoe.name) + '"><input id="apl-sm" class="apl-in" type="number" inputmode="decimal" min="0" max="3000" placeholder="' + uDC() + ' on them" aria-label="' + uDC() + ' already on them" value="' + esc(apl.addShoe.mi) + '"><button class="btn" type="button" data-act="aplshoeadd">Add</button></div>'
       : '<button class="btn block apl-add" type="button" data-act="aplshoe">+ Add new shoes</button>') + '</div></details>' +
     (apl.err ? '<p class="err" role="alert">' + esc(apl.err) + '</p>' : '') + '</form>' +
-    '<div class="apl-foot"><div class="apl-b"><button class="btn primary" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button>' +
-    '</div>' +   // P-01: Share sits once, at the top
-    (fresh ? '<button class="btn block apl-full" type="button" data-act="aplopen">See the full workout</button>' : '') + '</div></div>';
+    '<div class="svb-foot"><button class="btn svb-share" type="button" data-act="aplshare" aria-label="Share workout">' + ic("share") + '<span>Share</span></button>' +
+      '<button class="btn primary svb-save" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button></div></div>';
   { const d = b.querySelector(".apl-more"); if (d) d.addEventListener("toggle", () => { if (apl) apl.more = d.open; }); }
-  if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); }
+  if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); if (D.rec){ svbConfetti(); haptic("success"); } }
   const nm = b.querySelector(".apl-map[data-map]");
   if (nm && keep){ nm.replaceWith(keep); try { keep._map.invalidateSize(false); } catch(e){} } else if (nm) mountMaps();   // street map behind the route, same as the workout cards
-  const sh = b.querySelector(".apls"); if (sh && st) sh.scrollTop = st;
+  const shx = b.querySelector(".apls"); if (shx && st) shx.scrollTop = st;
 }
 async function aplShoe(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || !apl.addShoe) return;
@@ -5045,7 +5242,7 @@ async function aplPut(a, c){
 async function aplSave(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || apl.busy) return;
   const c = aplChanges(a, apl.f);
-  if (!c.any){ apl = null; closeMenu(); return; }
+  if (!c.any){ apl = null; haptic("success"); closeMenu(); return; }
   apl.busy = true; apl.err = ""; aplDraw(a);
   try { await aplPut(a, c); save(); apl = null; haptic("success"); closeMenu(); render(); toast("Saved."); }
   catch(e){ if (apl){ apl.busy = false; apl.err = e.message || "That didn't save. Try again."; aplDraw(a); } }
@@ -11522,7 +11719,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "301";
+const APP_VERSION = "302";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11941,8 +12138,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-21";
+const NEW_ID = "2026-12-21.2";
 const NEWS = [
+  ["check", "Run complete screen", "After a workout syncs, a full screen shows your main number, stats, route, splits and any new record. Rename it, pick shoes, rate the effort and tap Save.", "activities", null, "2026-12-21.2"],
   ["plus", "Add workouts by asking the coach", "Tell the coach something like add an extra strength session today, or a 3 mile easy run Saturday. Check the card and tap Confirm; Undo takes it back.", null, null, "2026-12-21"],
   ["camera", "Food photos with the coach off", "Your AI coach can stay off: Add food still offers a photo or a few words, and asks before it sends that photo to be read.", "food", null, "2026-12-21"],
   ["user", "Your profile, one tap from Today", "Tap your initials next to Today for your race, your linked watch, settings and your workouts. My workouts, Log a workout and the rest of More are right there.", null, null, "2026-12-19.2"],
@@ -13435,11 +13633,15 @@ document.addEventListener("click", ev => {
   if (act === "shpick"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) shareRun(x, a.dataset.k); return; }
   if (act === "aplsave"){ aplSave(); return; }
   if (act === "apltag" || act === "aplrpe" || act === "aplshoe"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (!x) return;
-    if (act === "apltag") apl.f.tag = apl.f.tag === a.dataset.k ? "" : a.dataset.k; else if (act === "aplrpe"){ const n = +a.dataset.n; apl.f.rpe = apl.f.rpe === n ? 0 : n; haptic("light"); } else apl.addShoe = {name: "", mi: ""};
+    if (act === "apltag"){ apl.f.tag = apl.f.tag === a.dataset.k ? "" : a.dataset.k; haptic("light"); } else if (act === "aplrpe"){ const n = +a.dataset.n; apl.f.rpe = apl.f.rpe === n ? 0 : n; haptic("light"); } else apl.addShoe = {name: "", mi: ""};
     aplDraw(x); if (act === "aplshoe"){ const q = $("#apl-sn"); if (q) q.focus(); } return; }
   if (act === "aplshoeadd"){ aplShoe(); return; }
   if (act === "aedit"){ const x = acts.find(y => y.id === a.dataset.id); if (x && canEdit(x)) aplOpen(x, false); return; }
   if (act === "aplshare"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (x){ closeMenu(); shareSheet(x); } return; }
+  if (act === "svbren"){ const q = $("#apl-q"); if (q){ q.focus(); try { q.select(); } catch(e){} } haptic("light"); return; }   // Run complete tiles (Save run B)
+  if (act === "svbshoe" || act === "svbnote"){ const d = $(".apls .apl-more"); if (d && !d.open){ d.open = true; if (apl) apl.more = true; } const el = $(act === "svbshoe" ? "#apl-g" : "#apl-n"); haptic("light");
+    if (el){ el.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); try { el.focus({preventScroll: true}); } catch(e){} } return; }
+  if (act === "svbcmp"){ const el = $("#svb-cmp"); if (el) el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"}); haptic("light"); return; }
   if (act === "aplopen"){ const id = apl && apl.id; closeMenu(); if (id) nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
   if (act === "recapq"){ const x = feedActs().find(y => y.id === a.dataset.id), q = a.textContent.replace(/↗/g, "").trim(), rv = x && reviewFor(x);
     if (!askOn() || !x) return;   // Strava rows: the coach gets only the planned session's name, never the workout's numbers

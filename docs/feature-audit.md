@@ -72,7 +72,7 @@ first workout (below).
 - Fuel tile, morning weigh-in, Workouts, Weight and This week tiles.
 - Fuel, then train card (Dec 19): on Today, once food is logged today or yesterday and today's session is still open with nothing checked off in the last 2 days, one card opens the workout; Not now hides it for the day. In-app only, no AI, push or email (tests/food_to_workout.mjs).
 - Invite card (Bring 2 training partners) and Tomorrow preview.
-- After a synced workout, the Edit workout sheet opens once; What's new; notification ask.
+- After a synced workout, the Run complete screen opens once; What's new; notification ask.
 
 ## 3. Plans and how they adapt
 - Week card with phase, dates, 7-day strip that slides with your finger between weeks (springs back on a short drag; arrows glide it too) and weekly stats.
@@ -109,6 +109,7 @@ first workout (below).
 - Check-off by tap; Strava, Garmin and other watch workouts check off on their own, in the app and (Dec 11) on the server too (`api/autodone.mjs`: every cron run matches workouts synced in the last 3 hours to the plan, so emails, HQ and pushes count them; a session the member unticks is never added back).
 - Change workout: pick from the library, swap exercises or make your own; syncs to Garmin.
 - Edit workout: name, how it went, sport, tag, feel, private notes, shoes.
+- Run complete screen (Save run B, build 11, Dec 21; `aplDraw`, tests/save_b.mjs): full screen after a workout syncs and from Edit. Close with the time and source, RUN COMPLETE (or STRENGTH, RIDE, SWIM, HYROX) and the big number (distance; volume lifted or time for strength), the stats it has (time, pace, avg and max HR, climb, calories), the route, a record card only for a real record (longest or fastest run against 3+ earlier runs, or a heavier lift than before; line confetti and a success haptic), tiles (Share card, Rename, Shoes, Notes, Compare, Full run), then cards that each hide without data: plan vs done, splits with HR (fastest in green), HR zones from the splits, aerobic efficiency (pace at the same HR vs 3-5 weeks before), what it did to you (readiness before and after, the week's training, run vs lift share, time since leg work), fuel from the food log, same route or distance (last 3), effort 1-10, shoes with miles, notes. Strength: sets with PRs and reps hit from logged lifts, volume vs the last 6 sessions, a line for the next run. Share and Save stay pinned at the bottom; Edit details keeps description, type, tag, notes and shoes. No AI calls.
 - Workout recap after each workout: centred hero with the session's numbers, streak, the week as one segment per planned session, coach's note, what's next, effort, ask your coach, share, then Done and Back to my week (Plan tab).
 
 ## 5. Activities, progress and recovery
