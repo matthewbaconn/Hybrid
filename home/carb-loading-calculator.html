@@ -288,7 +288,7 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
   }
 } catch(e){} })();</script>
 <script src="/jan.js" data-jan="carbload"></script><!-- Starting in January? line until Jan 1 (Dec 10) -->
-<script>/* From Jan 1, 2027 /launch.js updates the Founding 100 wording; before that nothing loads (tests/launch_swap.mjs) */
-if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
+<script>/* From Jan 2, 2027 (launch day over, New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-02T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|2|jan2)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

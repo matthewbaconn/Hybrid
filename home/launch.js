@@ -1,49 +1,52 @@
-/* What the website says from Jan 1, 2027 (00:00 New York time). Nothing here runs, or is even downloaded, before that. Two parts:
-   1. BY DATE, on its own: the Founding 100 offer ends, so "the first 100 members get it free for life" becomes "Founding members keep
-      it" on every page that says it (Dec 21, 2026). Matches FOUNDING_END in api/worker.js and the terms.
-   2. THE APP STORE SWAP of the homepage and /get-the-app (wording approved Dec 10, 2026). SWITCHED OFF. To switch it on once Apple has
-      approved the app: put the real address in APP_STORE and set ON to true, in one PR. It needs both, and the date.
-   Preview on localhost only: ?launch=jan1 (part 1) or ?launch=1 (both). Tests: tests/launch_swap.mjs.
+/* What the website says from launch day on. Nothing here runs, or is even downloaded, before Jan 1, 2027 (New York time). Two parts:
+   1. AFTER LAUNCH DAY, on its own: from Jan 2, 2027 00:00 New York time no page shows the Founding 100 any more (Dec 21, 2026). Only
+      the advertising goes: members who have a spot keep it, and the terms and support pages still say so.
+   2. THE APP STORE SWAP of the homepage and /get-the-app, from Jan 1 (wording approved Dec 10, 2026). SWITCHED OFF. To switch it on
+      once Apple has approved the app: put the real address in APP_STORE and set ON to true, in one PR. It needs both, and the date.
+   Preview on localhost only: ?launch=1 (launch day, swap on), ?launch=jan2 (after it, swap off), ?launch=2 (after it, swap on).
+   Tests: tests/launch_swap.mjs.
    The homepage and /get-the-app load this just before they are first shown, so nobody sees the old words flash by; other pages load it last.
    Prices and the free plan's list are the app's own (index.html, terms, support): change them there and here together. */
 (function(){
   var ON = false;
   var APP_STORE = "";                                     // e.g. https://apps.apple.com/us/app/mileset/id0000000000
-  var START = Date.parse("2027-01-01T05:00:00Z");
-  var pv = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? (/[?&]launch=(1|jan1)\b/.exec(location.search) || [])[1] : "";
+  var START = Date.parse("2027-01-01T05:00:00Z"), AFTER = Date.parse("2027-01-02T05:00:00Z");
+  var pv = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? (/[?&]launch=(1|2|jan2)\b/.exec(location.search) || [])[1] : "";
   if (!pv && Date.now() < START) return;
-  var real = /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^\/]+\/id\d{6,}$/.test(APP_STORE), swap = pv === "1" || (!pv && ON && real);
+  var real = /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^\/]+\/id\d{6,}$/.test(APP_STORE), over = pv ? pv !== "1" : Date.now() >= AFTER, swap = pv === "1" || pv === "2" || (!pv && ON && real);
   var d = document, $ = function(q, r){ return (r || d).querySelector(q); };
   var ready = function(f){ if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", f); else f(); };
   var FREE = "Training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week.";
-  var FAQ = "There's a free plan: training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week. Mileset Pro is $12.99 a month or $79.99 a year, with 7 days free. Founding members, the first 100 who joined before January 1, 2027, have everything free for life.";
+  var FAQ = "There's a free plan: training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week. Mileset Pro is $12.99 a month or $79.99 a year, with 7 days free.";
 
-  /* ---- 1. by date ---- */
-  var KEEP = "Founding members, the first 100 who joined before Jan 1, 2027, keep everything free for life.";
+  /* ---- 1. after launch day ---- */
   var WORDS = [
-    ["The first 100 members before Jan 1, 2027 get it free for life.", "It's free to start. " + KEEP],
+    ["The first 100 members before Jan 1, 2027 get it free for life.", "It's free to start."],
     ["The first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.", FAQ],
     ["Yes, for the first 100 members. Everyone who joins as one of the first 100 before Jan 1, 2027 is free for life, including anything paid we add later. Spots are limited.", FAQ],
-    ["The first 100 members get Mileset free for life, including anything paid we add later. Ends Jan 1, 2027.", KEEP],
-    ["The first 100 members who join before Jan 1, 2027 keep Mileset free for life.", "It's free to start. " + KEEP],
-    ["Founding 100: the first 100 members before Jan 1, 2027 are free for life", "Free to start. Founding members keep everything free for life"],
+    ["The first 100 members get Mileset free for life, including anything paid we add later. Ends Jan 1, 2027.", FREE],
+    ["The first 100 members who join before Jan 1, 2027 keep Mileset free for life.", "It's free to start."],
+    ["Founding 100: the first 100 members before Jan 1, 2027 are free for life", "Free to start"],
     ["Mileset free for life, as one of our first 100 members", "Lifetime free access to Mileset"],
-    ["Claim a free-for-life spot", "Start free"],
+    ["Claim a free-for-life spot", "Start free"], ["Claim my free-for-life spot", "Start free"], ["Claim your spot.", "Open Mileset."],
     [", free for the first 100 members", ", free to start"],
+    ["Free for life for the first 100 members, until Jan 1, 2027.", "Free to start."],   // partner pages (tools/partner-page.template.html)
     ["Free for life for the first 100 members.", "Free to start."],
+    ["claim a Founding 100 spot and get Mileset free for life.", "start free with Mileset."],
+    [" · Founding 100", ""], ["Founding 100 · ", ""],
     ["The first 100 members who join before Jan 1, 2027 are free for life.", "It's free to start."]
   ];
   var say = function(t){ WORDS.forEach(function(w){ if (t.indexOf(w[0]) >= 0) t = t.split(w[0]).join(w[1]); }); return t; };
-  function byDate(){
+  function dropOffer(){
     var w = d.createTreeWalker(d.documentElement, NodeFilter.SHOW_TEXT), n, t;
     while ((n = w.nextNode())){ var tag = n.parentNode.nodeName; if (tag === "STYLE" || (tag === "SCRIPT" && n.parentNode.type !== "application/ld+json")) continue;
       t = say(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
     [].forEach.call(d.querySelectorAll("meta[content]"), function(m){ t = say(m.content); if (t !== m.content) m.content = t; });
-    var sp = $(".hero > .spots"); if (sp && $("[data-left]", sp)) sp.textContent = "Free to start. Founding members keep everything free for life.";   // homepage: the spots count and "App Store launch Jan 1"
+    var sp = $(".hero > .spots"); if (sp && $("[data-left]", sp)) sp.textContent = "Free to start.";   // homepage: the spots count and "App Store launch Jan 1"
     var fs = $("#fspots"); if (fs){ fs.removeAttribute("id"); fs.textContent = "Free to start"; $("b", fs.parentNode).textContent = "Your plan"; }   // comparison pages: the live count would say "All spots taken"
     [].forEach.call(d.querySelectorAll("h2"), function(h){ if (h.textContent === "Founding 100") h.textContent = "Start together"; });              // /train-together
   }
-  byDate(); ready(byDate);
+  if (over){ dropOffer(); ready(dropOffer); }
   if (!swap) return;
 
   /* ---- 2. the App Store swap ---- */
@@ -81,7 +84,7 @@
     $(".final").insertAdjacentElement("beforebegin", make('<section class="price" id="pricing" aria-labelledby="price-h"><div class="in"><h2 id="price-h">Pricing</h2><div class="two">' +
       '<div class="pc"><h3>Free</h3><p class="amt">$0</p><p>' + FREE + '</p></div>' +
       '<div class="pc"><h3>Mileset Pro</h3><p class="amt">$12.99 <small>a month</small></p><p>Or $79.99 a year (save 48%). 7 days free.</p></div></div>' +
-      '<p class="fm">Founding members: everything free for life. That\'s the first 100 qualifying members who joined before January 1.</p></div></section>'));
+      (over ? '' : '<p class="fm">Founding members: everything free for life. That\'s the first 100 qualifying members who joined before January 1.</p>') + '</div></section>'));
     var fc = $(".final .ctas"); fc.textContent = ""; fc.appendChild(make(badge("final-appstore")));
   }
   ready(function(){ text("#stk", "Get the app"); });   // the phone button at the bottom comes after this script in the page

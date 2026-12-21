@@ -101,7 +101,7 @@ https://app.milesetapp.com/?src=together-session</div></div>
 (function(){
   var b=document.getElementById("share"),m=document.getElementById("msg"),d=document.getElementById("done"),
       se=document.getElementById("sess"),wh=document.getElementById("when"),t=m.textContent;
-  var F=Date.now()<Date.parse("2027-01-01T05:00:00Z")?"and the first 100 people are free for life":"and it's free to start";   // the Founding 100 ends Jan 1, 2027
+  var F=Date.now()<Date.parse("2027-01-02T05:00:00Z")?"and the first 100 people are free for life":"and it's free to start";   // the Founding 100 comes off the site after launch day
   function upd(){var a=se.value.trim()||"an easy 30-minute run",w=wh.value.trim()||"on Saturday morning";
     t="I'm doing "+a+" "+w+". Want to do it with me? Mileset builds each of us a plan around our own days, "+F+":\nhttps://app.milesetapp.com/?src=together-session";
     m.textContent=t;d.textContent="";}
@@ -134,7 +134,7 @@ https://app.milesetapp.com/?src=together-session</div></div>
     if (f) u.searchParams.set("fbclid", f); a[i].href = u.toString();
   }
 } catch(e){} })();</script>
-<script>/* From Jan 1, 2027 /launch.js updates the Founding 100 wording; before that nothing loads (tests/launch_swap.mjs) */
-if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
+<script>/* From Jan 2, 2027 (launch day over, New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-02T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|2|jan2)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

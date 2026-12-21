@@ -11064,7 +11064,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "310";
+const APP_VERSION = "311";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11596,7 +11596,7 @@ function whatsNew(force){
   if (!force && !seen){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} return; }
   if (!force && !trainedYet()) return;   // day one (Dec 7): no What's new pop-up before the first workout; it waits, unseen
   wnPill(false);
-  const list = NEWS.filter(x => (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
+  const list = NEWS.filter(x => !(Date.now() >= Date.parse("2027-01-02T05:00:00Z") && /Founding 100/.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
@@ -12396,6 +12396,7 @@ function refreshFounding(){
 }
 function foundLine(){ if (!foundBanner()) return ''; return '<p class="fline"><b>Free for life</b> for the first 100 members. <span>' + fspots + ' left</span></p>'; }
 function foundBanner(){
+  if (Date.now() >= Date.parse("2027-01-01T05:00:00Z")) fspots = 0;   // the offer has closed: a screen left open overnight stops showing it too
   if (!API || fspots === 0) return '';
   if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; refreshFounding(); }).catch(() => { fspots = 0; }); return ''; }
   if (fspots < 0) return '';
