@@ -72,7 +72,7 @@ async function open(hash){
   await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); });
   await p.goto(`http://localhost:${PORT}/index.html${hash}`); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await p.waitForTimeout(900);
   return {p, ctx}; }
-const where = p => p.evaluate(() => { const h = document.querySelector("#app .scrbar h1"), s = document.querySelector('.segsw [aria-selected="true"]'), cur = document.querySelector("#tabbar [aria-current]");
+const where = p => p.evaluate(() => { const h = document.querySelector("#app .scrbar h1"), s = document.querySelector('.pa-seg [aria-selected="true"], .segsw [aria-selected="true"]'), cur = document.querySelector("#tabbar [aria-current]");
   const ci = document.querySelector(".card.ci") || document.getElementById("d-ready"), r = ci && ci.getBoundingClientRect();
   return {screen: h ? h.textContent : null, seg: s ? s.textContent : null, tab: cur ? cur.dataset.tab : null, hash: location.hash, ciInView: !!r && r.top < innerHeight && r.bottom > 0}; });
 let {p, ctx} = await open("#go=set-notif"); let at = await where(p);
