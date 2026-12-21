@@ -13,6 +13,7 @@
      first report until the owner decides, and after two taken down that member can't add another.
    COMMUNITY_OFF = "1" switches all of it off at once. */
 import { badWords, reservedName } from "./community_words.mjs";
+import { more, MORE_SOCIAL } from "./community_more.mjs";   // train together, same race, links, club meetups
 
 export const FOCUS = {both: "Runs and lifts", run: "Runs", lift: "Lifts", hyrox: "HYROX", tri: "Triathlon"};
 export const REASONS = ["name", "nudity", "hate", "violence", "fake", "spam", "other"];
@@ -112,7 +113,7 @@ export function medals(acts, lifts, metric){
 }
 /* ---------- notifications about what someone else did: two short lines, WHOOP style (tests/notif_copy.mjs rules) ---------- */
 const first = (n, max = 14) => { const w = String(n || "").trim().split(/\s+/)[0] || "Someone"; return w.length > max ? w.slice(0, max - 1) + "…" : w; };
-export const SOCIAL = {request: "n_freq", accepted: "n_fyes", kudos: "n_kudos", club: "n_club"};
+export const SOCIAL = {request: "n_freq", accepted: "n_fyes", kudos: "n_kudos", club: "n_club", ...MORE_SOCIAL};
 export function socialPush(kind, x){
   const url = "./#activities", who = first(x.names[0]);
   if (kind === "request") return {title: who + " wants to be friends", body: "Accept or decline.", url, tag: "fr-" + x.ref};
@@ -125,7 +126,7 @@ export function socialPush(kind, x){
 }
 
 export function community(D){
-  const {HttpError, body, limit, limitBurst, rand, now, cleanText, nickKey, ownerId, logEvent, notifyOwner, encodePolyline, checkPhoto, settingsOf, quietNow, pushTo} = D;
+  const {HttpError, body, limit, limitBurst, rand, now, cleanText, nickKey, ownerId, logEvent, notifyOwner, encodePolyline, checkPhoto, settingsOf, quietNow, pushTo, localNow} = D;
   const bad = (n, m, x) => new HttpError(n, m, x), nope = () => bad(404, "No one with that username. Check the spelling with them.");
   const all = async q => (await q.all()).results;
   const dayAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -174,13 +175,14 @@ export function community(D){
     env.DB.prepare("DELETE FROM community_share_clubs WHERE share_id IN (SELECT id FROM community_shares WHERE user_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM community_shares WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM community_friends WHERE from_id = ?1 OR to_id = ?1").bind(id),
+    ...X.wipe(env, id),
     env.DB.prepare("UPDATE community_photos SET id = NULL, data = NULL WHERE user_id = ?").bind(id)];   // the count of photos taken down stays, so deleting the profile doesn't reset it
   const photoOf = (env, v, who) => env.DB.prepare("SELECT " + PHOTO("?1", "?2") + " AS photo").bind(v, who).first("photo");
   const self = async (env, id) => {
     const p = await mine(env, id); if (!p) return {on: false};
     if (p.status === "suspended") return {on: false, suspended: true};
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_friends f JOIN community_profiles p ON p.user_id = f.from_id AND p.status = 'on' WHERE f.to_id = ? AND f.status = 'pending'").bind(id).first("n");
-    return {on: p.status === "on", name: p.name, handle: p.handle, focus: p.focus, focusName: FOCUS[p.focus] || "", medals: !!p.medals, friends: await friendCount(env, id), requests: n, photo: await photoOf(env, id, id)};
+    return {on: p.status === "on", name: p.name, handle: p.handle, focus: p.focus, focusName: FOCUS[p.focus] || "", medals: !!p.medals, race: !!p.race, friends: await friendCount(env, id), requests: n, photo: await photoOf(env, id, id)};
   };
   const people = async (env, me, where) => (await all(env.DB.prepare("SELECT p.name, p.handle, p.focus, " + PHOTO("?1", "p.user_id") + " AS photo FROM community_profiles p WHERE p.status = 'on' AND " + NOT_BLOCKED("?1", "p.user_id") + " AND " + where + " ORDER BY p.name COLLATE NOCASE LIMIT 500").bind(me))).map(p => ({name: clean(p.name, "Athlete"), handle: p.handle, focusName: FOCUS[p.focus] || "", photo: p.photo || null}));
 
@@ -203,12 +205,14 @@ export function community(D){
     const p = await mine(env, id), msgs = [], kud = {}, nameOf = async (x) => { const q = await env.DB.prepare("SELECT p.name FROM community_profiles p WHERE p.user_id = ?2 AND p.status = 'on' AND " + NOT_BLOCKED("?1", "?2")).bind(id, x).first(); return q ? clean(q.name, "Someone") : null; };
     for (const r of rows){
       if (st[SOCIAL[r.kind]] === false) continue;
+      if (r.kind === "meet" || r.kind === "skip"){ msgs.push(await X.meetMessage(env, id, r)); continue; }
       if (r.kind === "club"){
         const c = await env.DB.prepare("SELECT c.id, c.name, m.nickname, (SELECT COUNT(*) FROM crew_members WHERE crew_id = c.id) AS n FROM crews c JOIN crew_members m ON m.crew_id = c.id AND m.user_id = ?3 WHERE c.id = ?2 AND c.owner_id = ?1 AND " + NOT_BLOCKED("?1", "?3")).bind(id, r.ref, r.from_id).first();
         if (c) msgs.push(socialPush("club", {names: [clean(c.nickname, "Someone")], club: clean(c.name, "Your club"), members: c.n, ref: c.id})); continue; }
       if (!p || p.status !== "on") continue;
       const name = await nameOf(r.from_id); if (!name) continue;
       if (r.kind === "kudos"){ if (await env.DB.prepare("SELECT 1 FROM community_kudos WHERE share_id = ? AND user_id = ?").bind(r.ref, r.from_id).first()) (kud[r.ref] = kud[r.ref] || []).push(name); continue; }
+      if (r.kind in MORE_SOCIAL){ msgs.push(await X.message(env, id, r, name)); continue; }
       const want = r.kind === "request" ? "asked" : "friends";
       if (await rel(env, id, r.from_id) === want) msgs.push(socialPush(r.kind, {names: [name], ref: (await refOf("ping", r.from_id)).slice(0, 8)}));
     }
@@ -220,8 +224,18 @@ export function community(D){
     let n = 0; for (const m of msgs.filter(Boolean).slice(0, 4)) if (await pushTo(env, id, m).catch(() => 0) > 0) n++;
     return n;
   }
+  const X = more({bad, all, clean, okName, badText: t => badWords(t, nickKey), mine, rel, byHandle, isClub, PHOTO, FRIENDS, NOT_BLOCKED, ping, flush, later: (c, p) => later(c, p), limit, limitBurst, rand, now, cleanText, settingsOf, localNow, friendCount, MAX_FRIENDS});
   const later = (ctx, p) => { const q = p.catch(e => console.log("community ping", e && e.message)); return ctx ? ctx.waitUntil(q) : q; };
 
+  /* a club you're in: the meetup, who's in it, and (with your own profile on) the workouts shared with it, under club nicknames */
+  async function club(env, me, b, on){
+    const c = await isClub(env, me, b.club);
+    const rows = on ? await all(env.DB.prepare("SELECT " + COLS + ", m.nickname" + FROM + " JOIN community_share_clubs sc ON sc.share_id = s.id AND sc.crew_id = ?2 JOIN crew_members m ON m.crew_id = sc.crew_id AND m.user_id = s.user_id" + SEEN + " AND a.date >= ?3 ORDER BY a.date DESC, s.created DESC LIMIT " + FEED).bind(me, c.id, dayAgo(DAYS))) : [];
+    const ppl = await all(env.DB.prepare("SELECT m.user_id, m.nickname FROM crew_members m WHERE m.crew_id = ?2 AND " + NOT_BLOCKED("?1", "m.user_id") + " ORDER BY m.joined LIMIT 500").bind(me, c.id));
+    return {id: c.id, name: clean(c.name, "Club"), about: clean(c.about, null), owner: c.owner_id === me, code: c.code, meet: await X.meetOf(env, c, me), needProfile: !on,
+      members: await Promise.all(ppl.map(async m => ({ref: await refOf(c.id, m.user_id), nickname: clean(m.nickname, "Member"), you: m.user_id === me}))),
+      posts: await Promise.all(rows.map(async r => ({...await post(env, r, true), who: {name: clean(r.nickname, "Member"), ref: await refOf(c.id, r.uid)}, mine: r.uid === me})))};
+  }
   async function route(req, env, M, path, user, ctx){
     if (env.COMMUNITY_OFF === "1") throw bad(404, "Not found.");
     const me = user.id, at = path.replace("/api/community", "") || "/";
@@ -271,9 +285,12 @@ export function community(D){
       if (ctx) ctx.waitUntil(tell); else await tell;
       return {ok: true};
     }
-    const p = await mine(env, me);
-    if (!p || p.status !== "on") throw bad(403, "Turn on your community profile first.", {code: "COMMUNITY_OFF"});
+    const p = await mine(env, me), on = !!p && p.status === "on";
+    if (M === "POST" && X.FREE.includes(at)) return X.route(env, ctx, M, at, b, me, null);
+    if (M === "POST" && at === "/club") return club(env, me, b, on);
+    if (!on) throw bad(403, "Turn on your community profile first.", {code: "COMMUNITY_OFF"});
 
+    const x = await X.route(env, ctx, M, at, b, me, p); if (x) return x;
     if (M === "POST" && at === "/medals"){ await env.DB.prepare("UPDATE community_profiles SET medals = ? WHERE user_id = ?").bind(b.friends === true ? 1 : 0, me).run(); return self(env, me); }
     if (M === "GET" && at === "/friends") return {
       friends: await people(env, me, FRIENDS("?1", "p.user_id")),
@@ -311,6 +328,7 @@ export function community(D){
       const o = {name: clean(t.name, "Athlete"), handle: t.handle, focusName: FOCUS[t.focus] || "", rel: r, photo: await photoOf(env, me, t.user_id), posts: []};
       if (r === "friends" || r === "you") o.posts = await Promise.all((await all(env.DB.prepare("SELECT " + COLS + FROM + SEEN + " AND s.user_id = ?2 AND a.date >= ?3 ORDER BY a.date DESC, s.created DESC LIMIT 100").bind(me, t.user_id, dayAgo(DAYS)))).map(x => post(env, x)));
       if (r === "friends" && t.medals) o.medals = await medalsOf(env, t.user_id, false);
+      if (r === "friends") o.race = await X.sameRace(env, me, p, t.user_id);
       return o;
     }
     if (M === "POST" && at === "/photo"){   // {data} saves one, {remove: true} takes it away
@@ -361,18 +379,11 @@ export function community(D){
       if (b.on !== false) await later(ctx, ping(env, s.uid, "kudos", me, s.sid));   // goes out with the others, 15 minutes later
       return {kudos: await env.DB.prepare("SELECT COUNT(*) AS n FROM community_kudos WHERE share_id = ?").bind(s.sid).first("n"), you: b.on !== false};
     }
-    if (M === "POST" && at === "/club"){   // workouts shared with this club, under club nicknames
-      const c = await isClub(env, me, b.club);
-      const rows = await all(env.DB.prepare("SELECT " + COLS + ", m.nickname" + FROM + " JOIN community_share_clubs sc ON sc.share_id = s.id AND sc.crew_id = ?2 JOIN crew_members m ON m.crew_id = sc.crew_id AND m.user_id = s.user_id" + SEEN + " AND a.date >= ?3 ORDER BY a.date DESC, s.created DESC LIMIT " + FEED).bind(me, c.id, dayAgo(DAYS)));
-      const ppl = await all(env.DB.prepare("SELECT m.user_id, m.nickname FROM crew_members m WHERE m.crew_id = ?2 AND " + NOT_BLOCKED("?1", "m.user_id") + " ORDER BY m.joined").bind(me, c.id));
-      return {name: clean(c.name, "Club"), owner: c.owner_id === me, members: await Promise.all(ppl.map(async m => ({ref: await refOf(c.id, m.user_id), nickname: clean(m.nickname, "Member"), you: m.user_id === me}))),
-        posts: await Promise.all(rows.map(async r => ({...await post(env, r, true), who: {name: clean(r.nickname, "Member"), ref: await refOf(c.id, r.uid)}, mine: r.uid === me})))};
-    }
     if (M === "POST" && at === "/club-remove"){
       const c = await isClub(env, me, b.club); if (c.owner_id !== me) throw bad(403, "Only the person who made the club can remove someone.");
       const id = await byRef(env, c.id, String(b.ref || "")); if (id === me) throw bad(400, "Leave the club instead.");
       const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
-      await env.DB.batch([env.DB.prepare("DELETE FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(c.id, id), leftClub(env, c.id, id), env.DB.prepare("UPDATE crews SET code = ? WHERE id = ?").bind(code, c.id)]);   // the old invite stops working
+      await env.DB.batch([env.DB.prepare("DELETE FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(c.id, id), env.DB.prepare("DELETE FROM community_going WHERE crew_id = ? AND user_id = ?").bind(c.id, id), leftClub(env, c.id, id), env.DB.prepare("UPDATE crews SET code = ? WHERE id = ?").bind(code, c.id)]);   // the old invite stops working
       return {ok: true, code};
     }
     throw bad(404, "Not found.");
@@ -397,14 +408,15 @@ export function community(D){
   /* someone joined a club: its owner hears about it */
   const joined = (env, ctx, crew, id) => later(ctx, (async () => { const c = await env.DB.prepare("SELECT owner_id FROM crews WHERE id = ?").bind(crew).first(); if (c && c.owner_id !== id && env.COMMUNITY_OFF !== "1"){ await ping(env, c.owner_id, "club", id, crew); await flush(env, c.owner_id); } })());
   /* every 15 minutes: kudos that waited long enough, and whatever quiet hours held back */
-  const sendDue = async env => { if (env.COMMUNITY_OFF === "1") return; for (const r of await all(env.DB.prepare("SELECT DISTINCT user_id FROM community_pings WHERE sent IS NULL ORDER BY created LIMIT 40"))) await flush(env, r.user_id, true).catch(e => console.log("community ping", e && e.message)); };
+  const sendDue = async env => { if (env.COMMUNITY_OFF === "1") return; await X.remind(env).catch(e => console.log("club reminder", e && e.message)); for (const r of await all(env.DB.prepare("SELECT DISTINCT user_id FROM community_pings WHERE sent IS NULL ORDER BY created LIMIT 60"))) await flush(env, r.user_id, true).catch(e => console.log("community ping", e && e.message)); };
   const leftClub = (env, crew, id) => env.DB.prepare("DELETE FROM community_share_clubs WHERE crew_id = ? AND share_id IN (SELECT id FROM community_shares WHERE user_id = ?)").bind(crew, id);
   return {route, admin, leftClub, joined, sendDue,
+    peek: async (env, code) => { if (env.COMMUNITY_OFF === "1") throw bad(404, "Not found."); return X.peek(env, code); },
     nameOk: t => !badWords(t, nickKey) && !reservedName(t, nickKey),
     /* everything about a member, for account deletion (no foreign key is relied on) */
-    forget: (env, id) => [...wipe(env, id), env.DB.prepare("DELETE FROM community_pings WHERE user_id = ?1 OR from_id = ?1").bind(id), env.DB.prepare("DELETE FROM community_photos WHERE user_id = ?").bind(id), env.DB.prepare("DELETE FROM community_blocks WHERE user_id = ?1 OR blocked_id = ?1").bind(id), env.DB.prepare("DELETE FROM community_reports WHERE target_id = ?").bind(id), env.DB.prepare("UPDATE community_reports SET reporter_id = NULL WHERE reporter_id = ?").bind(id), env.DB.prepare("DELETE FROM community_profiles WHERE user_id = ?").bind(id)],
+    forget: (env, id) => [...wipe(env, id), env.DB.prepare("DELETE FROM community_going WHERE user_id = ?").bind(id), env.DB.prepare("DELETE FROM community_pings WHERE user_id = ?1 OR from_id = ?1").bind(id), env.DB.prepare("DELETE FROM community_photos WHERE user_id = ?").bind(id), env.DB.prepare("DELETE FROM community_blocks WHERE user_id = ?1 OR blocked_id = ?1").bind(id), env.DB.prepare("DELETE FROM community_reports WHERE target_id = ?").bind(id), env.DB.prepare("UPDATE community_reports SET reporter_id = NULL WHERE reporter_id = ?").bind(id), env.DB.prepare("DELETE FROM community_profiles WHERE user_id = ?").bind(id)],
     /* a watch's own copy replaced another copy of the same workout: what was shared stays shared. Never stops a sync. */
     move: (env, userId, oldId, source, ext) => env.DB.prepare("UPDATE OR IGNORE community_shares SET activity_id = (SELECT id FROM activities WHERE user_id = ?1 AND source = ?2 AND ext_id = ?3) WHERE activity_id = ?4 AND user_id = ?1 AND EXISTS (SELECT 1 FROM activities WHERE user_id = ?1 AND source = ?2 AND ext_id = ?3)").bind(userId, source, ext, oldId).run().catch(() => {}),
     /* shares whose workout is gone (they are already invisible: every read joins the workout) */
-    tidy: env => env.DB.batch([env.DB.prepare("DELETE FROM community_pings WHERE created < ?").bind(new Date(Date.now() - 60 * 864e5).toISOString()), env.DB.prepare("DELETE FROM community_shares WHERE activity_id NOT IN (SELECT id FROM activities)"), env.DB.prepare("DELETE FROM community_kudos WHERE share_id NOT IN (SELECT id FROM community_shares)"), env.DB.prepare("DELETE FROM community_share_clubs WHERE share_id NOT IN (SELECT id FROM community_shares)")])};
+    tidy: env => env.DB.batch([...X.tidy(env), env.DB.prepare("DELETE FROM community_pings WHERE created < ?").bind(new Date(Date.now() - 60 * 864e5).toISOString()), env.DB.prepare("DELETE FROM community_shares WHERE activity_id NOT IN (SELECT id FROM activities)"), env.DB.prepare("DELETE FROM community_kudos WHERE share_id NOT IN (SELECT id FROM community_shares)"), env.DB.prepare("DELETE FROM community_share_clubs WHERE share_id NOT IN (SELECT id FROM community_shares)")])};
 }

@@ -13,6 +13,7 @@ import "../plan.js";
 import { workoutPush, nextLine, loggedCopy, eveningCopy, recapCopy, foodNudge, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
 import { weeklyPush } from "../api/weekly_push.mjs";
 import { socialPush } from "../api/community.mjs";
+import { morePush } from "../api/community_more.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HP = globalThis.HP;
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
@@ -55,6 +56,11 @@ for (const [w, nm] of [["short", "Maya"], ["longest", "Maximilianalexander Feath
   look("one kudos, " + w, socialPush("kudos", {names: [nm], what: "100.2 km strength workout", ref: "x"}));
   look("five kudos, " + w, socialPush("kudos", {names: [nm, nm, nm, nm, nm], what: "10.2 mi run", ref: "x"}));
   look("joined your club, " + w, socialPush("club", {names: [nm], club: "Sunday Long Run Club of Dayton", members: 212, ref: "x"}));
+  for (const kind of ["easy", "long", "workout", "run", "lift", "bike", "swim", "other"]) for (const k of ["train", "trainyes", "trainno"]) look(k + " " + kind + ", " + w, morePush(k, {name: nm, kind, date: "2026-12-23", time: "10:30", ref: "x"}));   // a Wednesday: the longest day name
+  look("cheer, " + w, morePush("cheer", {name: nm, race: "Rock and Roll Running Series San Francisco Half Marathon 2027", days: 187, ref: "x"}));
+  look("joined from your link, " + w, morePush("joined", {name: nm, ref: "x"}));
+  look("meetup tomorrow, " + w, morePush("meet", {club: "Sunday Long Run Club of Dayton Ohio USA", time: "10:30", ref: "x"}));
+  look("meetup off, " + w, morePush("skip", {club: "Sunday Long Run Club of Dayton Ohio USA", date: "2026-12-23", ref: "x"}));
 }
 
 // 1. The workout push right after a sync (the one Matthew found too long)

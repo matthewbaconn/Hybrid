@@ -29,6 +29,7 @@ import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateB
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
 import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
+import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0071)
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
 const HP = globalThis.HP;
@@ -83,7 +84,7 @@ const COMMUNITY = community({HttpError, body: q => body(q), limit: (e, k) => lim
     const j = r && r.ok ? await r.json().catch(() => null) : null, t = j ? (j.content || []).filter(c => c.type === "text").map(c => c.text).join("").trim().toUpperCase() : "";
     await logEvent(e, "ai_photo", !!t, r ? "HTTP " + r.status : "net");
     return /^OK\b/.test(t) ? "ok" : /^NO\b/.test(t) ? "no" : j && j.stop_reason === "refusal" ? "no" : null; },
-  settingsOf: (e, id) => settingsOf(e, id), quietNow: st => isQuiet(localNow(st.tz).hm, st), pushTo: (e, id, m) => pushTo(e, id, m),
+  settingsOf: (e, id) => settingsOf(e, id), localNow: tz => localNow(tz), quietNow: st => isQuiet(localNow(st.tz).hm, st), pushTo: (e, id, m) => pushTo(e, id, m),
   notifyOwner: async (e, title, text) => { const own = await ownerId(e).catch(() => null);
     if (own) await pushTo(e, own, {title, body: text, tag: ownTag("community")}).catch(() => {});
     if (e.RESEND_API_KEY) await sendMail(e, {to: [e.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: title, text}).catch(() => {}); }});
@@ -535,6 +536,7 @@ async function site(req, host, env, ctx){
   if (me === "1" || me === "0") return ownSwitch(host, u, me === "1");   // Dec 6: the "this is me" link milesetapp.com/?me=1 (?me=0 undoes it)
   { const cm = siteKind(host) === "app" && u.pathname.match(/^\/c\/([^/]+)\/?$/i);   // creator gift page (Dec 9)
     if (cm) return await creatorLanding(req, env, ctx, u, cm[1]); }
+  { const jm = siteKind(host) === "app" && u.pathname.match(/^\/j\/([a-z0-9]{6,8})\/?$/i); if (jm) return await joinLanding(req, env, jm[1].toUpperCase()); }   // club and friend links (Dec 21)
   if (repoInternal(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
   const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
@@ -560,6 +562,17 @@ async function site(req, host, env, ctx){
   if (iosBanner){ h.delete("Content-Length"); h.delete("ETag"); const txt = (await r.text()).replace('<main id="top">', '<div class="ios-launch-banner" role="region" aria-label="iPhone app launch" style="background:#800000;color:#fff;text-align:center;padding:10px 16px;font:600 14px/1.4 var(--sans)"><a href="https://app.milesetapp.com/?src=ios-banner" style="color:#fff;text-decoration:none">Mileset for iPhone — <strong>Coming to the App Store in January</strong></a></div><main id="top">'); return new Response(tag ? addClarity(txt, tag) : txt, {status: r.status, headers: h}); }
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
+}
+/* /j/<code>: a club or friend link. Opens the app straight away (iPhones with the app never get here); the few lines are for the
+   preview a text message or Instagram draws. A code that stopped working still opens the app, which says so. */
+async function joinLanding(req, env, code){
+  let j = null; try { await limitBurst(env, "join-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); j = await COMMUNITY.peek(env, code); } catch(e){}
+  const e = t => String(t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), to = "/?join=" + code + "&src=invite-" + (code.length === 6 ? "club" : "friend");
+  const title = !j ? "Mileset" : j.kind === "club" ? "Join " + j.name + " on Mileset" : j.name + " wants to train with you on Mileset";
+  const line = j && j.kind === "club" ? j.about || "A club on Mileset, for people who run and lift." : "Running and strength in one plan, with your friends.";
+  const h = new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}); pageHeaders(h, {}); h.set("X-Robots-Tag", "noindex");
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + e(title) + '</title><meta property="og:title" content="' + e(title) + '"><meta property="og:description" content="' + e(line) +
+    '"><meta property="og:image" content="https://app.milesetapp.com/icon-512.png"><meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=' + e(to) + '"></head><body style="background:#0a0a0b;color:#f4f0e6;font:17px -apple-system,sans-serif;padding:40px 24px"><a style="color:inherit" href="' + e(to) + '">Open Mileset</a></body></html>', {headers: h});
 }
 /* /c/<code> on the app's address: an active creator counts one visit (real browsers only, like the site's counters) and lands
    on the app with ?src=creator_<code> (the app draws the gift page); anything else lands on the normal front door. */
@@ -1392,7 +1405,7 @@ async function wahooHook(env, wahooUserId, workoutId, ctx){
 }
 
 /* ---------- each person's data, in their own time zone ---------- */
-const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true, n_freq: true, n_fyes: true, n_kudos: true, n_club: true, show_medals: true};
+const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true, n_freq: true, n_fyes: true, n_kudos: true, n_club: true, n_train: true, show_medals: true};
 function localNow(tz){
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"})
     .formatToParts(new Date()).map(p => [p.type, p.value]));
@@ -1406,22 +1419,23 @@ async function gearOf(env, userId){
 }
 /* crew leaderboard: nickname + one weekly total per member. Nothing else about anyone is shared. */
 async function crewsFor(env, userId, weekOf){
-  const mine = (await env.DB.prepare("SELECT c.id, c.name, c.code, c.owner_id, c.metric, m.nickname FROM crews c JOIN crew_members m ON m.crew_id = c.id WHERE m.user_id = ? ORDER BY c.created").bind(userId).all()).results;
+  const mine = (await env.DB.prepare("SELECT c.*, m.nickname FROM crews c JOIN crew_members m ON m.crew_id = c.id WHERE m.user_id = ? ORDER BY c.created").bind(userId).all()).results;
   if (!mine.length) return [];
   const st = await settingsOf(env, userId), today = localNow(st.tz).date;
   const d = new Date(today + "T12:00:00Z"), mon = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10), sun = new Date(Date.parse(mon + "T12:00:00Z") + 6 * 864e5).toISOString().slice(0, 10);
   const out = [];
   for (const c of mine){
-    const rows = (await env.DB.prepare("SELECT m.user_id, m.nickname, " +
-      "COALESCE((SELECT SUM(minutes) FROM activities a WHERE a.user_id = m.user_id AND a.source NOT IN ('strava', " + DEV_SQL + ") AND a.date BETWEEN ? AND ?), 0) AS minutes, " +
-      "COALESCE((SELECT COUNT(*) FROM activities a WHERE a.user_id = m.user_id AND a.source NOT IN ('strava', " + DEV_SQL + ") AND a.date BETWEEN ? AND ?), 0) AS workouts, " +
-      "COALESCE((SELECT SUM(mi) FROM activities a WHERE a.user_id = m.user_id AND a.source NOT IN ('strava', " + DEV_SQL + ") AND a.type = 'run' AND a.date BETWEEN ? AND ?), 0) AS run_miles, " +
-      "COALESCE((SELECT COUNT(DISTINCT date) FROM activities a WHERE a.user_id = m.user_id AND a.source NOT IN ('strava', " + DEV_SQL + ") AND a.date BETWEEN ? AND ?), 0) AS days" +
-      ", EXISTS (SELECT 1 FROM activities a WHERE a.user_id = m.user_id AND a.source = 'garmin' AND a.date BETWEEN ? AND ?) AS garmin " +
+    // Dec 21: one pass over the week instead of five per member, since a club can have hundreds. A workout Apple Health got from
+    // Strava or Oura counts for nobody but its owner, like the direct ones.
+    const rows = (await env.DB.prepare("SELECT m.user_id, m.nickname, COALESCE(SUM(a.minutes), 0) AS minutes, COUNT(a.id) AS workouts, COALESCE(SUM(CASE WHEN a.type = 'run' THEN a.mi END), 0) AS run_miles, " +
+      "COUNT(DISTINCT a.date) AS days, MAX(CASE WHEN a.source = 'garmin' THEN 1 ELSE 0 END) AS garmin FROM crew_members m LEFT JOIN activities a ON a.user_id = m.user_id AND a.date BETWEEN ? AND ? " +
+      "AND a.source NOT IN ('strava', " + DEV_SQL + ") AND NOT (a.source = 'apple' AND COALESCE(a.origin, '') IN ('strava', 'oura')) " +
       // Dec 21: two people who blocked each other don't see each other on a board
-      "FROM crew_members m WHERE m.crew_id = ? AND NOT EXISTS (SELECT 1 FROM community_blocks b WHERE (b.user_id = m.user_id AND b.blocked_id = ?) OR (b.blocked_id = m.user_id AND b.user_id = ?))").bind(mon, sun, mon, sun, mon, sun, mon, sun, mon, sun, c.id, userId, userId).all()).results;
-    const board = rows.map(r => ({nickname: r.nickname, value: Math.round((r[c.metric] || 0) * 10) / 10, you: r.user_id === userId})).sort((a, b) => b.value - a.value);
-    out.push({id: c.id, name: c.name, code: c.code, metric: c.metric, owner: c.owner_id === userId, nickname: c.nickname, week: mon, members: board.length, board, garmin: rows.some(r => r.garmin)});   // garmin: Garmin asks to be named beside totals its data is part of
+      "WHERE m.crew_id = ? AND NOT EXISTS (SELECT 1 FROM community_blocks b WHERE (b.user_id = m.user_id AND b.blocked_id = ?) OR (b.blocked_id = m.user_id AND b.user_id = ?)) GROUP BY m.user_id, m.nickname").bind(mon, sun, c.id, userId, userId).all()).results;
+    const all = rows.map(r => ({nickname: r.nickname, value: Math.round((r[c.metric] || 0) * 10) / 10, you: r.user_id === userId})).sort((a, b) => b.value - a.value), at = all.findIndex(r => r.you);
+    const board = all.slice(0, 50); if (at >= 50) board.push({...all[at], rank: at + 1});   // a big club shows its top 50 and you
+    const m = nextMeet(c, localNow(c.meet_tz || "UTC"));
+    out.push({id: c.id, name: c.name, code: c.code, metric: c.metric, owner: c.owner_id === userId, nickname: c.nickname, week: mon, members: all.length, board, garmin: rows.some(r => r.garmin), ...(m ? {meet: {date: m.date, time: m.time, off: m.off}} : {})});   // garmin: Garmin asks to be named beside totals its data is part of
   }
   return out;
 }
@@ -2956,6 +2970,8 @@ async function calFeed(env, token){
 async function route(req, env, path, ctx){
   const M = req.method;
   if (M === "GET" && path === "/api/health") return {ok: true};
+  // what a club or friend link shows before you join or sign in: name, description, size and meeting time, never a member or the place
+  if (M === "GET" && path.startsWith("/api/join/")){ await limitBurst(env, "join-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); return COMMUNITY.peek(env, path.slice(10)); }
   // Nov 21: where the app and site live now. A browser tab on an older app address moves (with its login) only when
   // live is true, i.e. once Matthew turns MILESET_DOMAIN on after DNS and Resend are verified. Free: no database.
   if (M === "GET" && path === "/api/home") return {live: isLive(env), app: appHome(env), site: siteHome(env)};
@@ -4239,7 +4255,7 @@ async function route(req, env, path, ctx){
     for (const k of ["morning", "bedtime", "run_time"]) if (/^([01]\d|2[0-3]):[0-5]\d$/.test(b[k] || "")) next[k] = b[k];
     if (b.lat === null){ delete next.lat; delete next.lon; }
     else if (Number.isFinite(+b.lat) && Number.isFinite(+b.lon) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lon) <= 180){ next.lat = Math.round(+b.lat * 100) / 100; next.lon = Math.round(+b.lon * 100) / 100; if (typeof b.place === "string") next.place = b.place.slice(0, 60); }
-    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats", "n_freq", "n_fyes", "n_kudos", "n_club", "show_medals"]) if (typeof b[k] === "boolean") next[k] = b[k];
+    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats", "n_freq", "n_fyes", "n_kudos", "n_club", "n_train", "show_medals"]) if (typeof b[k] === "boolean") next[k] = b[k];
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
@@ -4524,7 +4540,7 @@ async function route(req, env, path, ctx){
   // 0/O, 1/l/I, spacing) is refused, so nobody can pass as someone else on the board. The member's own row never counts.
   const nickTaken = async (crewId, nn) => { const k = nickKey(nn); if (!k) return false;
     return (await env.DB.prepare("SELECT nickname FROM crew_members WHERE crew_id = ? AND user_id != ?").bind(crewId, user.id).all()).results.some(r => nickKey(r.nickname) === k); };
-  const TAKEN = "That nickname is already used in this crew. Pick another.";
+  const TAKEN = "That nickname is already used in this club. Pick another.";
   const okNames = (...t) => { if (!t.every(COMMUNITY.nameOk)) throw new HttpError(400, "Pick a different name."); };   // the word filter (Dec 21, Apple 1.2)
   if (M === "GET" && path === "/api/invites"){   // the member's own invite link stats: counts and join weeks only, never who
     const rows = (await env.DB.prepare("SELECT substr(u.created, 1, 10) AS day, EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id) AS plan FROM users u WHERE u.ref = ? AND u.id != ? AND " + REAL("u.") + " ORDER BY u.created").bind(user.id, user.id).all()).results;
@@ -4551,8 +4567,8 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/crews") return {crews: await crewsFor(env, user.id, String(new URL(req.url).searchParams.get("week") || ""))};
   if (M === "POST" && path === "/api/crews"){
     const b = await body(req), name = cleanText(b.name, 30), nn = nick(b.nickname);
-    if (!name || !nn) throw new HttpError(400, "Add a crew name and your nickname."); okNames(name, nn);
-    if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE user_id = ?").bind(user.id).first("n")) >= 10) throw new HttpError(400, "You can be in up to 10 crews.");
+    if (!name || !nn) throw new HttpError(400, "Add a club name and your nickname."); okNames(name, nn);
+    if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE user_id = ?").bind(user.id).first("n")) >= 10) throw new HttpError(400, "You can be in up to 10 clubs.");
     const id = rand(8), code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
     await env.DB.batch([env.DB.prepare("INSERT INTO crews (id, name, code, owner_id, metric, created) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, code, user.id, CREW_METRICS.includes(b.metric) ? b.metric : "minutes", now()),
       env.DB.prepare("INSERT INTO crew_members (crew_id, user_id, nickname, joined) VALUES (?, ?, ?, ?)").bind(id, user.id, nn, now())]);
@@ -4563,11 +4579,11 @@ async function route(req, env, path, ctx){
     const b = await body(req), code = String(b.code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, ""), nn = nick(b.nickname);
     if (!nn) throw new HttpError(400, "Pick a nickname."); okNames(nn);
     const c = await env.DB.prepare("SELECT id FROM crews WHERE code = ?").bind(code).first();
-    if (!c) throw new HttpError(404, "No crew with that code. Check it with whoever sent it.");
+    if (!c) throw new HttpError(404, "No club with that code. Check it with whoever sent it.");
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE crew_id = ?").bind(c.id).first("n");
-    if (n >= 50) throw new HttpError(400, "That crew is full.");
+    if (n >= CLUB_MAX) throw new HttpError(400, "That club is full.");
     if (await nickTaken(c.id, nn)) throw new HttpError(409, TAKEN);
-    if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE user_id = ?").bind(user.id).first("n")) >= 10) throw new HttpError(400, "You can be in up to 10 crews.");
+    if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE user_id = ?").bind(user.id).first("n")) >= 10) throw new HttpError(400, "You can be in up to 10 clubs.");
     const wasIn = await env.DB.prepare("SELECT 1 FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(c.id, user.id).first();
     await env.DB.prepare("INSERT INTO crew_members (crew_id, user_id, nickname, joined) VALUES (?, ?, ?, ?) ON CONFLICT (crew_id, user_id) DO UPDATE SET nickname = excluded.nickname").bind(c.id, user.id, nn, now()).run();
     if (!wasIn) await COMMUNITY.joined(env, ctx, c.id, user.id);
@@ -4576,16 +4592,16 @@ async function route(req, env, path, ctx){
   const mc = path.match(/^\/api\/crews\/([a-f0-9]{16})(\/leave|\/nickname|\/metric)?$/);
   if (mc){
     const crew = await env.DB.prepare("SELECT c.* FROM crews c JOIN crew_members m ON m.crew_id = c.id WHERE c.id = ? AND m.user_id = ?").bind(mc[1], user.id).first();
-    if (!crew) throw new HttpError(404, "Crew not found.");
+    if (!crew) throw new HttpError(404, "Club not found.");
     if (M === "POST" && mc[2] === "/leave"){
-      await env.DB.batch([env.DB.prepare("DELETE FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(crew.id, user.id), COMMUNITY.leftClub(env, crew.id, user.id)]);   // what they shared with it goes too
+      await env.DB.batch([env.DB.prepare("DELETE FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(crew.id, user.id), COMMUNITY.leftClub(env, crew.id, user.id), env.DB.prepare("DELETE FROM community_going WHERE crew_id = ? AND user_id = ?").bind(crew.id, user.id)]);   // what they shared with it goes too
       const next = await env.DB.prepare("SELECT user_id FROM crew_members WHERE crew_id = ? ORDER BY joined LIMIT 1").bind(crew.id).first();
       if (!next) await env.DB.prepare("DELETE FROM crews WHERE id = ?").bind(crew.id).run();
       else if (crew.owner_id === user.id) await env.DB.prepare("UPDATE crews SET owner_id = ? WHERE id = ?").bind(next.user_id, crew.id).run();
       return {crews: await crewsFor(env, user.id)};
     }
     if (M === "PUT" && mc[2] === "/nickname"){ const nn = nick((await body(req)).nickname); if (!nn) throw new HttpError(400, "Pick a nickname."); okNames(nn); if (await nickTaken(crew.id, nn)) throw new HttpError(409, TAKEN); await env.DB.prepare("UPDATE crew_members SET nickname = ? WHERE crew_id = ? AND user_id = ?").bind(nn, crew.id, user.id).run(); return {crews: await crewsFor(env, user.id)}; }
-    if (M === "PUT" && mc[2] === "/metric"){ if (crew.owner_id !== user.id) throw new HttpError(403, "Only the person who made the crew can change the challenge."); const m = (await body(req)).metric; if (!CREW_METRICS.includes(m)) throw new HttpError(400, "Pick a challenge."); await env.DB.prepare("UPDATE crews SET metric = ? WHERE id = ?").bind(m, crew.id).run(); return {crews: await crewsFor(env, user.id)}; }
+    if (M === "PUT" && mc[2] === "/metric"){ if (crew.owner_id !== user.id) throw new HttpError(403, "Only the person who made the club can change the challenge."); const m = (await body(req)).metric; if (!CREW_METRICS.includes(m)) throw new HttpError(400, "Pick a challenge."); await env.DB.prepare("UPDATE crews SET metric = ? WHERE id = ?").bind(m, crew.id).run(); return {crews: await crewsFor(env, user.id)}; }
   }
   if (M === "POST" && path === "/api/admin/mail"){
     const own = await ownerId(env); if (user.id !== own) throw new HttpError(403, "Not allowed.");

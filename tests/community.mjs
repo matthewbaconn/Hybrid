@@ -82,7 +82,7 @@ try {
   const tok = {}, id = {}, seen = [];   // seen: every answer someone other than ann got
   const call = async (who, method, path, data) => {
     const r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tok[who] ? {Authorization: "Bearer " + tok[who]} : {})}, body: data ? JSON.stringify(data) : undefined});
-    const text = await r.text(); if (who !== "ann" && path.startsWith("/api/c")) seen.push([who, path, text]);
+    const text = await r.text(); if (who !== "ann" && /^\/api\/(c|join)/.test(path)) seen.push([who, path, text]);
     let j = {}; try { j = JSON.parse(text); } catch(e){} return {s: r.status, ...j, text}; };
   const C = (who, at, data) => call(who, data ? "POST" : "GET", "/api/community" + at, data);
   const PEOPLE = ["ann", "ben", "cat", "dan", "eve", "own"];
@@ -162,7 +162,7 @@ try {
   ok(sentTo("ann", j0).length === 2 && sentTo("ann", j0)[0].body === "Dawn club has 2 members.", "the club's owner hears who joined: " + JSON.stringify(sentTo("ann", j0)));
   const cs = await C("ann", "/share", {activity: "actannclb", clubs: [crew.id], detail: true});
   ok((await C("ben", "/share", {activity: "actbenben", clubs: [crew.id]})).s === 404 && (await C("cat", "/club", {club: crew.id})).s === 404, "you can't share to or look at a club you're not in");
-  ok((await C("dan", "/club", {club: crew.id})).s === 403, "a club member without a profile sees the old club totals only");
+  const d0 = await C("dan", "/club", {club: crew.id}); ok(d0.needProfile && d0.posts.length === 0, "a club member without a profile doesn't see the shared workouts");
   await C("dan", "/profile", {name: "Dan", handle: "dan_swims"});
   const club = await C("dan", "/club", {club: crew.id}), cpst = club.posts[0] || {};
   ok(club.posts.length === 1 && cpst.sid === cs.sid && cpst.who.name === "Zip" && !cpst.route && !cpst.lifts && !cpst.who.handle && !cpst.who.photo, "the club sees only what was shared with it, under the club nickname, no map, no username, no photo");
@@ -198,6 +198,76 @@ try {
   ok((await C("cat", "/find", {handle: "ann_runs"})).rel === "sent", "a declined request still reads as sent");
   await C("cat", "/friend", {handle: "ann_runs", do: "cancel"}); await C("cat", "/friend", {handle: "ann_runs", do: "add"}); await sleep(1000);
   ok((await C("ann", "/friends")).requests.length === 0 && sentTo("ann", s0).length === 0, "taking it back and asking again doesn't reach ann a second time");
+
+  // friend link: two weeks, twenty people; signing in from it makes you friends
+  await C("dan", "/profile", {name: "Dan", handle: "dan_swims"});
+  const lk = await C("ann", "/link", {}), pk = await call(null, "GET", "/api/join/" + lk.code);
+  ok(/^[A-Z2-9]{8}$/.test(lk.code) && (await C("ann", "/link", {})).code === lk.code && pk.kind === "friend" && pk.name === "Ann" && JSON.stringify(Object.keys(pk).filter(k => !["s", "text"].includes(k)).sort()) === '["code","kind","name"]', "a friend link shows a first name and nothing else: " + pk.text);
+  ok((await C("own", "/use-link", {code: lk.code})).s === 403, "using it needs your own profile first");
+  ok((await C("ann", "/use-link", {code: lk.code})).s === 400, "not your own link");
+  const l0 = pushes.length, ul = await C("dan", "/use-link", {code: lk.code}); await sleep(1500);
+  ok(ul.rel === "friends" && (await C("dan", "/feed")).posts.length > 0 && sentTo("ann", l0).length === 1 && sentTo("ann", l0)[0].title === "Dan joined from your link", "friends straight away, and ann hears it: " + JSON.stringify(sentTo("ann", l0)));
+  await C("dan", "/use-link", {code: lk.code}); ok(sql("SELECT uses FROM community_links WHERE code = '" + lk.code + "'")[0].uses === 19, "using it again takes nothing");
+  sql("UPDATE community_links SET until = '2020-01-01'"); ok((await C("cat", "/use-link", {code: lk.code})).s === 404 && (await call(null, "GET", "/api/join/" + lk.code)).s === 404, "an old link stops working");
+  const lk2 = await C("ann", "/link", {}); ok(lk2.code !== lk.code, "and a new one is made"); sql("UPDATE community_links SET uses = 0"); ok((await C("cat", "/use-link", {code: lk2.code})).s === 404, "a used-up link too");
+  await C("dan", "/friend", {handle: "ann_runs", do: "remove"});
+
+  // train together
+  const soon = day(-3), t0 = pushes.length;
+  ok((await C("cat", "/train", {handle: "ann_runs", date: soon, kind: "long"})).s === 400, "only friends can be invited");
+  ok((await C("ann", "/train", {handle: "ben_lifts", date: day(3), kind: "long"})).s === 400 && (await C("ann", "/train", {handle: "ben_lifts", date: "2027-02-31", kind: "long"})).s === 400 && (await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "long", place: "fuck park"})).s === 400, "no past days, made-up dates or bad words");
+  const t1 = await C("ann", "/train", {handle: "ben_lifts", date: soon, time: "07:00", place: "River lot", kind: "long", mi: 12, title: "SECRETPLAN", pace: "8:10"}); await sleep(1500);
+  const bt = (await C("ben", "/train")).trains[0], tp = sentTo("ben", t0);
+  ok(t1.trains.length === 1 && t1.trains[0].mine && bt.who.name === "Ann" && bt.label === "Long run" && bt.mi === 12 && bt.place === "River lot" && !bt.mine && !/SECRETPLAN|8:10/.test(JSON.stringify(bt)), "ben gets the day, time, place and distance, no pace and no plan title");
+  ok(tp.length === 1 && tp[0].title === "Ann invited you to run" && / at 7:00 AM, long run\.$/.test(tp[0].body), "ben's phone: " + JSON.stringify(tp));
+  ok((await C("cat", "/train")).trains.length === 0 && (await C("cat", "/train-answer", {id: bt.id, yes: true})).s === 404 && (await C("ann", "/train-answer", {id: bt.id, yes: true})).s === 404, "nobody else can see or answer it, not even the one who asked");
+  ok((await C("ann", "/train", {handle: "ben_lifts", date: soon, time: "07:30", place: "River lot", kind: "long", mi: 12})).trains.length === 1, "asking again changes the time, no second invite"); await sleep(800); ok(sentTo("ben", t0).length === 1, "and no second push");
+  await C("ben", "/train-answer", {id: bt.id, yes: true, kind: "easy", mi: 5}); await sleep(1500);
+  const at1 = (await C("ann", "/train")).trains[0]; ok(at1.status === "yes" && at1.their.label === "Easy run" && at1.their.mi === 5 && sentTo("ann", t0).some(p => p.title === "Ben is in"), "a yes sends back what ben's plan says that day: " + JSON.stringify(sentTo("ann", t0)));
+  await C("ann", "/train-cancel", {id: bt.id}); await sleep(1500);
+  ok((await C("ben", "/train")).trains.length === 0 && sentTo("ben", t0).some(p => p.title === "Ann can't make it"), "taken back after a yes: ben hears it");
+  await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "lift"}); const b2 = (await C("ben", "/train")).trains[0]; await C("ben", "/train-answer", {id: b2.id, yes: false});
+  ok((await C("ben", "/train")).trains.length === 0 && (await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "lift"})).s === 400, "a no is a no: gone for ben, and it can't be sent again");
+  await call("ben", "PUT", "/api/settings", {n_train: false}); const t2 = pushes.length; await C("ann", "/train", {handle: "ben_lifts", date: soon, kind: "bike"}); await sleep(1200);
+  ok(sentTo("ben", t2).length === 0 && (await C("ben", "/train")).trains.length === 1, "switched off: no push, the invite still waits in the app"); await call("ben", "PUT", "/api/settings", {n_train: true});
+
+  // same race
+  const setRace = (n, name, d, goal) => sql("INSERT OR REPLACE INTO profiles (user_id, data, updated) VALUES ('" + id[n] + "', '" + JSON.stringify({raceName: name, raceDate: d, goal, goalTime: "SECRETGOAL"}) + "', 'x')");
+  const RD = day(-40); setRace("ann", "River City Half Marathon 2027", RD, "half"); setRace("ben", "the River City Half", RD, "half"); setRace("eve", "Lakefront Half", RD, "half"); setRace("cat", "River City Half", RD, "half");
+  ok((await C("ann", "/race")).on === false && (await C("ann", "/race", {on: true})).friends.length === 0 && (await C("ben", "/race")).friends.length === 0, "off until both turn it on");
+  await C("eve", "/race", {on: true}); await C("cat", "/race", {on: true}); const br = await C("ben", "/race", {on: true}), ar = await C("ann", "/race");
+  ok(br.friends.length === 1 && br.friends[0].name === "Ann" && br.race.name === "the River City Half" && br.race.days === 40 && ar.friends.length === 1 && ar.friends[0].name === "Ben" && !/SECRETGOAL/.test(br.text + ar.text), "both on: friends in the same race see each other, under their own race name; not a friend in another race, not a stranger in the same one");
+  ok((await C("ben", "/person", {handle: "ann_runs"})).race.days === 40 && !(await C("eve", "/person", {handle: "ann_runs"})).race, "a friend's profile has the countdown only for the same race");
+  const c0 = pushes.length; await C("ben", "/cheer", {handle: "ann_runs"}); await C("ben", "/cheer", {handle: "ann_runs"}); await sleep(1500);
+  ok(sentTo("ann", c0).length === 1 && sentTo("ann", c0)[0].title === "Ben is cheering you on" && sentTo("ann", c0)[0].body === "40 days to River City Half Marathon 2027." && (await C("ben", "/race")).friends[0].cheered, "one cheer a week: " + JSON.stringify(sentTo("ann", c0)));
+  ok((await C("eve", "/cheer", {handle: "ann_runs"})).s === 404 && (await C("cat", "/cheer", {handle: "ann_runs"})).s === 404, "no cheering for a race you're not in");
+  await C("ann", "/race", {on: false}); ok((await C("ben", "/race")).friends.length === 0 && !(await C("ben", "/person", {handle: "ann_runs"})).race, "switched off: gone for friends");
+
+  // the club: description, a weekly meetup, a link anyone can open
+  const code2 = (await call("ann", "GET", "/api/crews")).crews[0].code;
+  ok((await C("eve", "/club-edit", {club: crew.id, name: "Mine now"})).s === 403 && (await C("eve", "/club-meet", {club: crew.id, day: 1, time: "07:00"})).s === 403 && (await C("cat", "/club-meet", {club: crew.id, day: 1, time: "07:00"})).s === 404 && (await C("eve", "/club-link", {club: crew.id})).s === 403, "only the person who made the club can change it");
+  ok((await C("ann", "/club-edit", {club: crew.id, name: "Dawn club", about: "Easy miles and coffee."})).ok && (await C("ann", "/club-edit", {club: crew.id, name: "Dawn club", about: "fuck off"})).s === 400, "a description, with the word filter");
+  const tmr = new Date(Date.now() + off * 3600e3 + 864e5), tday = (tmr.getUTCDay() + 6) % 7, td = tmr.toISOString().slice(0, 10);
+  const mt = (await C("ann", "/club-meet", {club: crew.id, day: tday, time: "07:00", place: "SPOTPLACE fountain"})).meet; ok(mt.date === td && mt.going === 0, "a weekly meetup, next one tomorrow");
+  const pc = await call(null, "GET", "/api/join/" + code2);
+  ok(pc.kind === "club" && pc.name === "Dawn club" && pc.about === "Easy miles and coffee." && pc.members === 2 && pc.time === "07:00" && !/SPOTPLACE|Zip|Echo/.test(pc.text), "before joining: name, description, size and time; no names, no place: " + pc.text);
+  ok((await call(null, "GET", "/api/join/ZZZZZZ")).s === 404 && (await call(null, "GET", "/api/join/x'--")).s === 404, "a made-up code opens nothing");
+  await call("own", "POST", "/api/crews/join", {code: code2, nickname: "Boss"}); const oc = await C("own", "/club", {club: crew.id});
+  ok(oc.needProfile && oc.meet.place === "SPOTPLACE fountain" && oc.posts.length === 0 && oc.members.length === 3, "a member without a profile sees the meetup and who's in it, not the shared workouts");
+  ok((await C("own", "/going", {club: crew.id, date: td})).meet.you === true && (await C("eve", "/going", {club: crew.id, date: td})).meet.going === 2 && (await C("cat", "/going", {club: crew.id, date: td})).s === 404 && (await C("own", "/going", {club: crew.id, date: day(-9)})).s === 400, "members say they're going, only to the real date");
+  // the reminder: 6 pm where the club is, only to people who said yes, once
+  const eve6 = 18 - new Date().getUTCHours(), z6 = tz(eve6 > 14 ? eve6 - 24 : eve6 < -12 ? eve6 + 24 : eve6), loc6 = new Date(Date.now() + (eve6 > 14 ? eve6 - 24 : eve6 < -12 ? eve6 + 24 : eve6) * 3600e3 + 864e5), d6 = loc6.toISOString().slice(0, 10);
+  const m0 = pushes.length; await tick(); ok(sentTo("own", m0).length === 0, "no reminder at noon");
+  sql("UPDATE crews SET meet_tz = '" + z6 + "', meet_day = " + (loc6.getUTCDay() + 6) % 7 + " WHERE id = '" + crew.id + "'; UPDATE community_going SET date = '" + d6 + "'"); await Promise.all([tick(), tick()]); await tick();
+  ok(sentTo("own", m0).length === 1 && sentTo("own", m0)[0].title === "Club meetup tomorrow" && sentTo("own", m0)[0].body === "Dawn club, 7:00 AM." && !sentTo("ann", m0).length, "6 pm the evening before, once, only to those going: " + JSON.stringify(sentTo("own", m0)));
+  const sk = await C("ann", "/club-skip", {club: crew.id, date: d6}); await tick();
+  ok(sk.meet.off === true && sentTo("own", m0).some(p => p.title === "No club meetup this week"), "called off: those going hear it: " + JSON.stringify(sentTo("own", m0).slice(1)));
+  ok((await C("ann", "/club-skip", {club: crew.id, date: d6, skip: false})).meet.off === false && (await C("ann", "/club-meet", {club: crew.id, off: true})).meet === null && (await C("own", "/club", {club: crew.id})).meet === null, "back on, then no meetup at all");
+  const nc = (await C("ann", "/club-link", {club: crew.id})).code; ok(nc !== code2 && (await call(null, "GET", "/api/join/" + code2)).s === 404 && (await call(null, "GET", "/api/join/" + nc)).kind === "club", "a new link turns the old one off");
+  // a big club: top 50 and you
+  sql("INSERT INTO users (id, email, pass_hash, salt, created) SELECT 'bulk' || value, 'bulk' || value || '@x.test', 'x', 'x', 'x' FROM json_each('[" + Array.from({length: 60}, (_, i) => i).join() + "]')");
+  sql("INSERT INTO crew_members (crew_id, user_id, nickname, joined) SELECT '" + crew.id + "', 'bulk' || value, 'Runner ' || value, 'x' FROM json_each('[" + Array.from({length: 60}, (_, i) => i).join() + "]'); INSERT INTO activities (id, user_id, source, ext_id, date, type, name, minutes, created) SELECT 'bk' || value, 'bulk' || value, 'manual', 'bk' || value, '" + day(0) + "', 'run', 'x', 30 + value, 'x' FROM json_each('[" + Array.from({length: 60}, (_, i) => i).join() + "]')");
+  const big = (await call("own", "GET", "/api/crews")).crews[0]; ok(big.members === 63 && big.board.length === 51 && big.board[50].you && big.board[50].rank > 50 && big.board[0].value > 0, "63 people: the board has the top 50 and your own place (" + big.board[50].rank + ")");
 
   // blocked: exactly the same answer as someone who doesn't exist
   await C("ann", "/block", {handle: "eve_rides"});
@@ -239,7 +309,7 @@ try {
   // deleting the account clears everything
   const before = sql("SELECT (SELECT COUNT(*) FROM community_shares WHERE user_id = '" + id.ann + "') AS s, (SELECT COUNT(*) FROM community_pings WHERE user_id = '" + id.ann + "' OR from_id = '" + id.ann + "') AS p")[0];
   const del = await call("ann", "DELETE", "/api/account", {password: PASS, confirm: "DELETE"});
-  const T = ["profiles:user_id", "friends:from_id", "friends:to_id", "shares:user_id", "kudos:user_id", "photos:user_id", "pings:user_id", "pings:from_id", "blocks:user_id", "reports:target_id"];
+  const T = ["profiles:user_id", "friends:from_id", "friends:to_id", "shares:user_id", "kudos:user_id", "photos:user_id", "pings:user_id", "pings:from_id", "blocks:user_id", "reports:target_id", "trains:from_id", "trains:to_id", "links:user_id", "going:user_id"];
   const got = sql("SELECT " + T.map((x, i) => { const [t, c] = x.split(":"); return "(SELECT COUNT(*) FROM community_" + t + " WHERE " + c + " = '" + id.ann + "') AS n" + i; }).join(", "))[0], left = T.map((t, i) => ({t, n: got["n" + i]}));
   ok(del.s === 200 && before.s > 0 && before.p > 0 && left.every(r => r.n === 0), "account deleted: every community row went with it (" + del.s + " " + left.filter(r => r.n).map(r => r.t).join() + ")");
 } catch(e){ console.log("::error::test crashed: " + (e && e.stack || e)); failed++; }

@@ -5430,7 +5430,7 @@ function shareStats(a){
   if (st.length < 3 && a.avg_hr) st.push(["Avg HR", a.avg_hr + " bpm"]);
   return st.slice(0, 3);
 }
-async function drawCard(a){
+async function drawCard(a, medal){
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
   try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('600 32px Instrument Sans'); await document.fonts.load('700 26px Instrument Sans'); } catch(e){}
@@ -5440,7 +5440,7 @@ async function drawCard(a){
   if (pts && pts.length > 1){
     let y0 = 90, y1 = -90, x0 = 180, x1 = -180; pts.forEach(([y, x]) => { y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); });
     const k = Math.cos((y0 + y1) / 2 * Math.PI / 180), w = Math.max((x1 - x0) * k, 1e-5), h = Math.max(y1 - y0, 1e-5);
-    const bx = 110, by = 250, bw = W - 220, bh = 640, s = Math.min(bw / w, bh / h);
+    const bx = 110, by = 250, bw = W - 220, bh = medal ? 480 : 640, s = Math.min(bw / w, bh / h);
     const P = ([y, x]) => [bx + (bw - w * s) / 2 + (x - x0) * k * s, by + (bh - h * s) / 2 + (y1 - y) * s];
     const step = Math.max(1, Math.floor(pts.length / 1500)), q = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(P);
     const line = (wd, col) => { g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineWidth = wd; g.strokeStyle = col; g.lineJoin = g.lineCap = "round"; g.stroke(); };
@@ -5454,6 +5454,13 @@ async function drawCard(a){
   const day = a.date ? new Date(a.date + "T12:00:00").toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", year: "numeric"}) : "";
   const tm = a.start_local && a.start_local.length >= 16 ? new Date(a.start_local.slice(0, 16) + ":00").toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}) : "";
   g.fillStyle = "#A7ACB8"; g.font = "600 32px Instrument Sans, system-ui, sans-serif"; g.fillText(fit([day, tm].filter(Boolean).join(" · ") || whenTxt(a), g.font, W - 160), 82, 192);   // a real date: the picture outlives "yesterday"
+  if (medal){   // earned by this very workout (Build 11): the same ring as on the profile, between the route and the numbers
+    g.beginPath(); g.arc(146, 850, 64, 0, 7); g.lineWidth = 5; g.strokeStyle = "#F6F2EB"; g.stroke();
+    g.textAlign = "center"; g.fillStyle = "#F6F2EB"; g.font = "800 " + (medal.n.length > 3 ? 40 : 46) + "px Archivo, system-ui, sans-serif"; g.fillText(medal.n, 146, 858);
+    g.fillStyle = "#A7ACB8"; g.font = "600 24px Instrument Sans, system-ui, sans-serif"; g.fillText(medal.u, 146, 888); g.textAlign = "left";
+    g.fillStyle = "#FFFFFF"; g.font = "800 46px Archivo, system-ui, sans-serif"; g.fillText(medal.t, 240, 846);
+    g.fillStyle = "#A7ACB8"; g.font = "600 30px Instrument Sans, system-ui, sans-serif"; g.fillText("New medal", 240, 892);
+  }
   const st = shareStats(a), cw = (W - 160) / Math.max(1, st.length);
   st.forEach(([k, v], i) => {
     const x = 80 + i * cw;

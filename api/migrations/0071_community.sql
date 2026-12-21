@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS community_profiles (
   focus TEXT,                          -- one of a fixed list, never free text
   status TEXT NOT NULL DEFAULT 'on',   -- on | off (the member turned it off) | suspended (the owner did)
   medals INTEGER NOT NULL DEFAULT 0,   -- 1 = friends may see the medals (off until the member turns it on)
+  race INTEGER NOT NULL DEFAULT 0,     -- 1 = friends in the same race may see it (off until the member turns it on)
   salt TEXT NOT NULL,                  -- moves the hidden circle off the true start of a route
   created TEXT NOT NULL
 );
@@ -84,3 +85,40 @@ CREATE TABLE IF NOT EXISTS community_pings (
   PRIMARY KEY (user_id, kind, from_id, ref)
 );
 CREATE INDEX IF NOT EXISTS community_pings_due ON community_pings(sent, created);
+-- run clubs (crews) that can be shared by link: what the club is about, and one weekly meetup. All empty for existing crews.
+ALTER TABLE crews ADD COLUMN about TEXT;
+ALTER TABLE crews ADD COLUMN meet_day INTEGER;     -- 0 = Monday ... 6 = Sunday; NULL = no meetup
+ALTER TABLE crews ADD COLUMN meet_time TEXT;       -- HH:MM where the club is
+ALTER TABLE crews ADD COLUMN meet_place TEXT;      -- members only
+ALTER TABLE crews ADD COLUMN meet_tz TEXT;
+ALTER TABLE crews ADD COLUMN meet_skip TEXT;       -- the one date that is called off
+CREATE TABLE IF NOT EXISTS community_going (
+  crew_id TEXT NOT NULL REFERENCES crews(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  PRIMARY KEY (crew_id, date, user_id)
+);
+-- a personal invite link: works for two weeks and 20 people, then it stops
+CREATE TABLE IF NOT EXISTS community_links (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  code TEXT NOT NULL UNIQUE,
+  until TEXT NOT NULL,
+  uses INTEGER NOT NULL DEFAULT 20
+);
+-- Train together: one friend invited to one workout. Only what the inviter and the friend chose to send is kept here, never a plan.
+CREATE TABLE IF NOT EXISTS community_trains (
+  id TEXT PRIMARY KEY,
+  from_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  time TEXT,
+  place TEXT,
+  kind TEXT NOT NULL,                  -- one of a fixed list, never free text
+  mi REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending',   -- pending | yes | no | off
+  to_kind TEXT,                        -- what the friend's own plan says that day, sent when they say yes
+  to_mi REAL NOT NULL DEFAULT 0,
+  created TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS community_trains_one ON community_trains(from_id, to_id, date, kind);
+CREATE INDEX IF NOT EXISTS community_trains_to ON community_trains(to_id, date);
