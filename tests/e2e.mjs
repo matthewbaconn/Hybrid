@@ -115,14 +115,12 @@ const open = async sc => { await page.click('[data-scr="' + sc + '"]'); await pa
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
 const settings = async () => { await page.click('[data-act="profile"]'); await page.click('.pfs [data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
 const noOverflow = async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) throw new Error("page is " + w + " px wide at 390 (sideways scroll)"); };
-const email = "e2e-" + Date.now() + "@example.com", pass = "Nightly-Check-" + Math.random().toString(36).slice(2, 8) + "!";
+const email = "e2e-" + Date.now() + "@example.com", pass = "nightly-check-" + Math.random().toString(36).slice(2, 8);
 
 await check("Site loads", async () => { await page.goto(SITE, {waitUntil: "networkidle"}); await page.waitForSelector(".welcome h1", {timeout: 15000}); await noOverflow(); await shot("01-welcome"); return await page.title(); });
-// Build 11 (Option A): the signed-out welcome shows only Get started and "I already have an account"; Get app is in the app's header
-await check("Get app guide (iPhone)", async () => { if (!(await page.locator('[data-act="getapp"]').count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".hub-hero"); }
-  await page.click('[data-act="getapp"]'); await page.waitForSelector(".sheet.inst"); const t = await page.innerText(".sheet.inst"); await page.click('.sheet [data-act="close"]'); if (!/Add to Home Screen/.test(t)) throw new Error("guide text missing"); });
+await check("Get app guide (iPhone)", async () => { await page.click('[data-act="getapp"]'); await page.waitForSelector(".sheet.inst"); const t = await page.innerText(".sheet.inst"); await page.click('.sheet [data-act="close"]'); if (!/Add to Home Screen/.test(t)) throw new Error("guide text missing"); });
 await check("Sample runner", async () => {
-  if (!(await page.locator(".hub-hero").count())){ await page.click('[data-act="sample"]'); await page.waitForSelector(".hub-hero"); } for (const t of ["plan", "activities", "recovery", "training", "today"]){ await tab(t); await noOverflow(); }
+  await page.click('[data-act="sample"]'); await page.waitForSelector(".hub-hero"); for (const t of ["plan", "activities", "recovery", "training", "today"]){ await tab(t); await noOverflow(); }
   await settings(); await page.click('[data-act="authsignup"]'); await page.waitForSelector("#authform");
 });
 await check("Sign-up needs the 18+ / terms box", async () => { await page.fill("#a-name", "Nightly"); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('#authform [type="submit"]');

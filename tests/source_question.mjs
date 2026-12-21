@@ -3,7 +3,7 @@
 const API = process.env.API || "http://localhost:8787"; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const call = async (method, path, token, data) => { const r = await fetch(API + path, {method, headers: {"content-type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined}); return {status: r.status, j: await r.json().catch(() => ({}))}; };
-const signup = async (email, q = "") => (await call("POST", "/api/signup" + q, null, {email, password: "Password123-1!", name: "Test", agree: true})).j.token;
+const signup = async (email, q = "") => (await call("POST", "/api/signup" + q, null, {email, password: "password123", name: "Test", agree: true})).j.token;
 const id = Date.now().toString(36);
 const owner = await signup(`owner-${id}@test.dev`);   // the oldest real account on a fresh local DB is the owner
 const member = await signup(`m-${id}@test.dev`);

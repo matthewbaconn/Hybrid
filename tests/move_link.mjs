@@ -32,7 +32,7 @@ try {
   const call = async (method, path, tok, data) => { const r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", "CF-Connecting-IP": "10.0.0." + (++ipN % 250), ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: data ? JSON.stringify(data) : undefined});
     return {status: r.status, j: await r.json().catch(() => ({}))}; };
   const stamp = Date.now(), emailA = "victim" + stamp + "@mileset-test.dev", emailB = "attacker" + stamp + "@mileset-test.dev";
-  const mk = async (email, name) => (await call("POST", "/api/signup", null, {email, password: "Move-link-test-123!", name, agree: true, adult: true})).j.token;
+  const mk = async (email, name) => (await call("POST", "/api/signup", null, {email, password: "move-link-test-123", name, agree: true, adult: true})).j.token;
   const tokA = await mk(emailA, "Vera Victim"), tokB = await mk(emailB, "Abe Attacker");
   ok(!!tokA && !!tokB, "signed up two throwaway local members (the member and the attacker)");
 
@@ -69,7 +69,7 @@ try {
   ok((await call("POST", "/api/move/finish", null, {code: "zzz"})).status === 404 && (await call("POST", "/api/move/finish", null, {})).status === 404, "junk is a 404");
 
   // a code dies with the session that made it: log out, password change, password reset
-  const mkSess = async () => (await call("POST", "/api/login", null, {email: emailB, password: "Move-link-test-123!"})).j.token;
+  const mkSess = async () => (await call("POST", "/api/login", null, {email: emailB, password: "move-link-test-123"})).j.token;
   const sX = await mkSess(), cX = (await call("POST", "/api/move/start", sX, {})).j.code;
   ok((await call("POST", "/api/move/peek", null, {code: cX})).status === 200, "a code made by a session works while that session is signed in");
   await call("POST", "/api/logout", sX, {});
@@ -77,7 +77,7 @@ try {
   const sY = await mkSess(), cY = (await call("POST", "/api/move/start", sY, {})).j.code;
   const rc = "9".repeat(64), sha = (await import("node:crypto")).createHash("sha256").update(rc).digest("hex");
   sql("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES ('" + sha + "', (SELECT id FROM users WHERE email = '" + emailB + "'), '" + new Date(Date.now() + 3600e3).toISOString() + "')");
-  ok((await call("POST", "/api/password/reset", null, {code: rc, password: "Brand-new-pass-123!"})).status === 200, "password reset went through");
+  ok((await call("POST", "/api/password/reset", null, {code: rc, password: "brand-new-pass-123"})).status === 200, "password reset went through");
   ok((await call("POST", "/api/move/finish", null, {code: cY})).status === 404, "…and a code made before a password reset is dead");
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }

@@ -41,7 +41,7 @@ const call = async (method, p, token, data) => {
   return {status: r.status, j: await r.json().catch(() => ({}))};
 };
 const row = email => db.prepare("SELECT src, src_answer, src_note FROM users WHERE email = ?").get(email.toLowerCase()) || {};
-const signup = async (email, extra = {}) => call("POST", "/api/signup", null, {email, password: "Password123-1!", name: "Test", agree: true, ...extra});
+const signup = async (email, extra = {}) => call("POST", "/api/signup", null, {email, password: "password123", name: "Test", agree: true, ...extra});
 const id = Date.now().toString(36);
 
 await signup(`owner-${id}@sigsrc.test`, {heard: "matthew"});   // oldest account = owner
@@ -63,7 +63,7 @@ t(r.status === 200 && row(`bogus-${id}@sigsrc.test`).src_answer === null, "an un
 r = await signup(`skip-${id}@sigsrc.test`, {heard: "skip"});
 t(r.status === 200 && row(`skip-${id}@sigsrc.test`).src_answer === "skip" && row(`skip-${id}@sigsrc.test`).src_note === null, "skipping at sign-up saves as skip, no channel");
 t((await call("GET", "/api/me", r.j.token)).j.features.source === false, "...and a member who skipped isn't asked again on Today");
-const newTok = (await call("POST", "/api/login", null, {email: `plain-${id}@sigsrc.test`, password: "Password123-1!"})).j.token;
+const newTok = (await call("POST", "/api/login", null, {email: `plain-${id}@sigsrc.test`, password: "password123"})).j.token;
 t((await call("GET", "/api/me", newTok)).j.features.source === false, "a member who answered at sign-up is not asked again on Today");
 t((await call("POST", "/api/account/source", oldTok, {answer: "other", note: "podcast"})).status === 200, "Today card answer saves");
 u = row(`old-${id}@sigsrc.test`); t(u.src_answer === "other" && u.src_note === "podcast", "Today card Other keeps its note");
@@ -96,7 +96,7 @@ if (!process.env.NO_BROWSER){
       return x.fulfill({json: {left: 80}}); });
     await p.goto("http://localhost:8099/index.html" + (query || "")); await p.waitForTimeout(700);
     await p.click('.welcome [data-act="authlogin"]'); await p.click('#authform [data-act="authsignup"]');   // Dec 8: the welcome has Continue + Log in; a no-plan sign-up starts from Log in
-    await p.fill("#a-name", "Src Test"); await p.fill("#a-email", "q" + Date.now() + "@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree");
+    await p.fill("#a-name", "Src Test"); await p.fill("#a-email", "q" + Date.now() + "@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree");
     return {p, sent};
   };
   const submit = async p => { await p.click('#authform button[type="submit"]'); await p.waitForTimeout(400); };
@@ -107,7 +107,7 @@ if (!process.env.NO_BROWSER){
   t(/optional/i.test(await p.textContent("#a-heard-l")), "the question says it's optional");
   await submit(p);
   t(sent.length === 1 && sent[0].heard === "skip" && sent[0].src === "ig_bio" && !(await p.textContent("#authform .err")).includes("Pick where"), "it's optional: no pick still signs up, sent as skip with the tag kept");
-  t(await p.inputValue("#a-email") !== "" && await p.isChecked("#a-agree") && await p.inputValue("#a-pass") === "Testpass123-1!", "typed fields, the password too, survive a server error");
+  t(await p.inputValue("#a-email") !== "" && await p.isChecked("#a-agree") && await p.inputValue("#a-pass") === "testpass123", "typed fields, the password too, survive a server error");
   await p.click('[data-act=heardpick][data-v=tiktok]'); await p.click('[data-act=heardpick][data-v=tiktok]');
   t(await p.getAttribute('[data-act=heardpick][data-v=tiktok]', "aria-pressed") === "false", "tapping the picked answer again clears it");
   await submit(p);
@@ -118,7 +118,7 @@ if (!process.env.NO_BROWSER){
   await submit(p);
   t(sent.length === 1 && sent[0].heard === "instagram" && sent[0].src === "ig_bio" && sent[0].heard_note === undefined, "the sign-up sends the answer and keeps the ?src= tag");
   t(await p.getAttribute('[data-act=heardpick][data-v=instagram]', "aria-pressed") === "true", "the pick stays marked after the form re-renders");
-  t(await p.inputValue("#a-pass") === "Testpass123-1!", "a server error keeps the password too, so Create account works again without retyping");
+  t(await p.inputValue("#a-pass") === "testpass123", "a server error keeps the password too, so Create account works again without retyping");
   await p.close();
   ({p, sent} = await page(""));
   await p.click('[data-act=heardpick][data-v=other]');

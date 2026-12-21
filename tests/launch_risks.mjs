@@ -163,7 +163,7 @@ const apiCall = async (method, p, body, headers = {}) => {
 const IG_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22A3354 Instagram 350.0.0.10.90 (iPhone16,2; iOS 18_0; en_US; en; scale=3.00; 1290x2796; 600000000)";
 ok(visitKind(IG_UA, "Mozilla/5.0") === "in-app", "1a. Instagram in-app browser UA classified as in-app");
 const igSignup = await apiCall("POST", "/api/signup", {
-  email: "ig_athlete@mileset-test.com", password: "Password123-1!", name: "IG Athlete", agree: true, src: "ig-launch-jan"
+  email: "ig_athlete@mileset-test.com", password: "password123", name: "IG Athlete", agree: true, src: "ig-launch-jan"
 }, { "User-Agent": IG_UA, Origin: "https://app.milesetapp.com" });
 ok(igSignup.status === 200 && !!igSignup.json.token, "1b. Sign-up succeeds with Instagram in-app browser UA");
 
@@ -174,9 +174,9 @@ ok(igUser && igUser.src === "ig-launch-jan", "2. Campaign ?src= tag stored on us
 // 3. Password reset & return
 await apiCall("POST", "/api/password/forgot", { email: "ig_athlete@mileset-test.com" });
 ok(!!lastResetLink, "3a. Password reset request sends token link");
-const rst = await apiCall("POST", "/api/password/reset", { code: lastResetLink, password: "Newpassword456-1!" });
+const rst = await apiCall("POST", "/api/password/reset", { code: lastResetLink, password: "newpassword456" });
 ok(rst.status === 200 && !!rst.json.token, "3b. Password reset updates password and signs back in");
-const relogin = await apiCall("POST", "/api/login", { email: "ig_athlete@mileset-test.com", password: "Newpassword456-1!" });
+const relogin = await apiCall("POST", "/api/login", { email: "ig_athlete@mileset-test.com", password: "newpassword456" });
 ok(relogin.status === 200 && !!relogin.json.token, "3c. Member logs in with updated password");
 
 // 6. km / mile conversion (units.js HU)
@@ -335,7 +335,7 @@ const baseMe = {
   force401 = false;
   await p.click('[data-act="authlogin"]'); await p.waitForTimeout(250);
   await p.fill('#a-email', 'alex@t.test');
-  await p.fill('#a-pass', 'Password123-1!');
+  await p.fill('#a-pass', 'password123');
   await p.click('form button[type="submit"]'); await p.waitForTimeout(800);
   const restoredVal = await p.inputValue('#m-name').catch(() => "");
   ok(restoredVal === "Overnight Oats", "5b. Logging back in restores unsaved food draft into the form");

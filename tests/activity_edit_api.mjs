@@ -4,7 +4,7 @@
 const API = process.env.API || "http://localhost:8787"; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const call = async (tok, M, p, b) => { const r = await fetch(API + p, {method: M, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: b ? JSON.stringify(b) : undefined}); return {s: r.status, j: await r.json().catch(() => ({}))}; };
-const signup = async e => (await call(null, "POST", "/api/signup", {email: e, password: "Edit-test-12345!", name: "E", agree: true})).j.token;
+const signup = async e => (await call(null, "POST", "/api/signup", {email: e, password: "edit-test-12345", name: "E", agree: true})).j.token;
 const k = Date.now(), A = await signup("a-" + k + "@edit.test"), B = await signup("b-" + k + "@edit.test");
 const today = new Date().toISOString().slice(0, 10);
 const r1 = await call(A, "POST", "/api/activity", {date: today, type: "run", name: "Run", mi: 5, minutes: 45});
@@ -26,5 +26,5 @@ t((await call(B, "PUT", "/api/activity/" + id + "/details", {descr: "hacked"})).
 const cl = await call(A, "PUT", "/api/activity/" + id + "/details", {descr: "", note: "", tag: null, rpe: null, gear_id: null});
 t(cl.s === 200 && cl.j.activity.descr == null && cl.j.activity.note == null && cl.j.activity.tag == null && cl.j.activity.gear_id == null && cl.j.gear[0].mi === 120, "empty values clear each field, and the shoes drop back to 120 mi");
 t((await call(A, "PUT", "/api/gear/" + gid, {retired: true})).j.gear[0].retired === true, "shoes can be retired");
-const del = await call(A, "DELETE", "/api/account", {password: "Edit-test-12345!"}); t(del.s === 200, "deleting the account works with shoes on it (" + del.s + ")");
+const del = await call(A, "DELETE", "/api/account", {password: "edit-test-12345"}); t(del.s === 200, "deleting the account works with shoes on it (" + del.s + ")");
 process.exit(bad ? 1 : 0);

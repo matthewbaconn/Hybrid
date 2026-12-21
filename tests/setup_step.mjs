@@ -20,7 +20,7 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, data) => fetch(API + "/api/account/setup-step", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: JSON.stringify(data)});
   const email = "stp-" + Date.now() + "@example.com";
-  const token = (await (await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "Setup-step-test-123!", name: "Step Test", agree: true, adult: true})})).json()).token;
+  const token = (await (await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "setup-step-test-123", name: "Step Test", agree: true, adult: true})})).json()).token;
   ok(!!token, "signed up a throwaway local member");
   const step = () => sql(`SELECT setup_step AS s FROM users WHERE email = '${email}'`)[0].s;
   ok(step() === null, "a new member starts with no step recorded");
