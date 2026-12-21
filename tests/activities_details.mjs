@@ -16,14 +16,22 @@ await p.goto("http://localhost:8097/index.html?local=1");
 await p.click('[data-act="sample"]'); await p.waitForSelector(".dhero");
 await p.evaluate(() => { const b = [...document.querySelectorAll("nav button, .tabbar button, [data-tab]")].find(x => /activit/i.test(x.textContent + (x.dataset.tab || ""))); b && b.click(); });
 await p.waitForSelector('[data-act="actopen"]');
-const chips = await p.$$eval(".actc .achips span", x => x.map(e => e.textContent));
-t(chips.some(c => /\d+ bpm/.test(c)), "a workout box shows heart rate (with its zone when zones are set): " + (chips.find(c => /bpm/.test(c)) || "none"));
-t(chips.some(c => /on target|faster than easy|slower than target|faster than target|done|of \d|Extra|Counted/.test(c)), "and how it lined up with the plan: " + (chips.find(c => /·|Extra|Counted/.test(c) && !/bpm/.test(c)) || "none"));
-const wsum = await p.$eval(".wsum", e => e.textContent);
-t(/\/\s*\d/.test(wsum) && await p.$(".wbar i") !== null, "this week's box shows run miles against the plan, with a bar: " + wsum.replace(/\s+/g, " ").slice(0, 60));
+// Activities A (Build 11): the feed card is the main numbers and the route; heart rate, climb, effort and the plan line are one tap away
+const sub = await p.$eval(".a6-ttl .tsub", e => e.textContent);
+t(/This week · 0 workouts$/.test(sub) || /This week · .*\d+ of \d+(\.\d)? mi · \d+ workouts?/.test(sub), "the line over the title shows this week's run miles against the plan (or 0 workouts on a fresh week): " + sub);
 const fl = await p.$$eval(".afilt button", x => x.map(e => e.textContent.trim()));
-t(fl.every(l => /\d+$/.test(l)), "each filter shows its count: " + fl.join(" | "));
-t(await p.$$eval(".awk", x => x.length) >= 1 && /This week|Last week|–/.test(await p.$eval(".awk", e => e.textContent)), "the list is grouped by week");
+t(fl.every(l => !/\d/.test(l)), "the filter pills have no counts: " + fl.join(" | "));
+t(await p.$$eval(".a6 .a6-st > div", x => x.length) >= 3, "each card shows its main stats");
+let hr = false, pl = "";
+for (const id of ["s1", "s3"]){
+  await p.click('.a6[data-id="' + id + '"]'); await p.waitForSelector(".adet-h");
+  const chips = await p.$$eval(".adet-chips span", x => x.map(e => e.textContent));
+  hr = hr || chips.some(c => /\d+ bpm/.test(c)) || await p.$$eval(".astats", x => /Avg HR/.test(x.map(e => e.textContent).join(" ")));
+  pl = pl || chips.find(c => /on target|faster than easy|slower than target|faster than target|done|of \d|Extra|Counted/.test(c)) || "";
+  await p.click('[data-act="actback"]'); await p.waitForSelector(".afilt");
+}
+t(hr, "a run's own screen shows heart rate");
+t(!!pl, "and how it lined up with the plan: " + (pl || "none"));
 const wide = await p.evaluate(() => document.scrollingElement.scrollWidth);
 t(wide <= 390, "nothing scrolls sideways at 390px (" + wide + ")");
 // empty filter

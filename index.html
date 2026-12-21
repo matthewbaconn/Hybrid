@@ -325,6 +325,68 @@ button{cursor:pointer}
 .amap .leaflet-container,.amap.leaflet-container{background:#0F1218;font:0.6875rem var(--f-body)}
 .amap .leaflet-control-attribution{background:rgba(10,11,15,.7)!important;color:var(--muted)!important}
 .amap .leaflet-control-attribution a{color:var(--muted)!important}
+/* Activities feed, version A (Build 11, Dec 21). Colours from the locked key v3 as variables, set per theme on selectors that name
+   data-theme, so the generated Light pass leaves them alone and each mode gets exactly the key's colours. */
+html:not([data-theme="light"]){--a6-card:var(--d-surf,#1A1A1C);--a6-pill:#1E1F25;--a6-sel:#F6F2EB;--a6-selt:#090A0D;--a6-tx:#F6F2EB;--a6-lb:#B9B3AA;--a6-hint:#6F6A64;--a6-lift:#F6F2EB;--a6-rose:#FF9AA5;--a6-red:var(--accent,#FF4D5E);--a6-good:var(--st-good,#30D158);--a6-sep:rgba(246,242,235,.08);--a6-map:#191B1F;--a6-tiles:grayscale(.85) invert(1) hue-rotate(180deg) brightness(1.6) contrast(1.08)}
+html[data-theme="light"]{--a6-card:var(--d-surf,#FFFFFF);--a6-pill:#E6E0D6;--a6-sel:#090A0D;--a6-selt:#F6F2EB;--a6-tx:#090A0D;--a6-lb:#5E5952;--a6-hint:#8F897F;--a6-lift:#090A0D;--a6-rose:#E8697B;--a6-red:#FF4D5E;--a6-good:var(--st-good,#1E9E47);--a6-sep:rgba(9,10,13,.08);--a6-map:#EBE7E0;--a6-tiles:saturate(.6) sepia(.1) contrast(1.12) brightness(.98)}
+#app .a6-ttl{gap:2px;padding-top:2px}
+#app .a6-ttl .tsub{order:-1;font:500 0.8125rem/1.125rem var(--f-body);color:var(--a6-lb)}
+#app .a6-ttl .sec-t{font:700 2.125rem/2.5rem var(--f-display);letter-spacing:-.6px;color:var(--a6-tx)}
+#app .a6-f{display:flex;flex-wrap:wrap;gap:8px;overflow-x:visible;scrollbar-width:none;margin-top:2px;padding-top:0;padding-bottom:0;-webkit-mask-image:none;mask-image:none}
+#app .a6-f button{flex:none;min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:var(--a6-pill);color:var(--a6-lb);font:600 0.9375rem/1 var(--f-body);transition:transform .12s}
+#app .a6-f button[aria-pressed="true"]{background:var(--a6-sel);color:var(--a6-selt)}
+#app .a6-f button:active{transform:scale(.97)}
+#app .a6-list{display:grid;gap:12px}
+#app .a6{display:block;padding:0;margin:0;gap:0;border:0;border-radius:16px;background:var(--a6-card);box-shadow:none;overflow:hidden;cursor:pointer;color:var(--a6-tx);transition:transform .12s;-webkit-tap-highlight-color:transparent}
+#app .a6:active{transform:scale(.97)}
+#app .a6:focus-visible{outline:2px solid var(--a6-red);outline-offset:2px}
+#app .a6 .a6-h{display:flex;gap:10px;align-items:center;padding:16px 16px 0}
+#app .a6 .a6-ic{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--a6-tc)}
+#app .a6 .a6-ic .ic{width:20px;height:20px;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#app .a6 .a6-ht{min-width:0;display:grid;gap:1px}
+#app .a6 .a6-ht h3{order:0;grid-column:auto;margin:0;padding:0;font:600 1.0625rem/1.375rem var(--f-body);letter-spacing:-.2px;color:var(--a6-tx);overflow-wrap:anywhere}
+#app .a6 .a6-ht span{order:1;font:400 0.75rem/1rem var(--f-body);color:var(--a6-lb)}
+#app .a6 .a6-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr));gap:8px;padding:12px 16px 16px}
+#app .a6 .a6-st div{min-width:0;container-type:inline-size}
+#app .a6 .a6-st span{display:block;font:400 0.6875rem/0.875rem var(--f-body);color:var(--a6-lb)}
+#app .a6 .a6-st b{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:2px;margin-top:3px;font:700 1.25rem/1.2 var(--f-num);font-size:min(1.25rem,27cqi);letter-spacing:-.3px;color:var(--a6-tx)}
+#app .a6 .a6-st small{font:500 0.75rem/1rem var(--f-body);letter-spacing:0;color:var(--a6-lb)}
+#app .a6 .a6-fast{margin:-8px 16px 12px;font:600 0.75rem/1rem var(--f-body);color:var(--a6-good)}
+#app .a6 .a6-fast i{font-style:normal;margin-right:2px}
+#app .a6 .a6-lifts{list-style:none;margin:-4px 0 4px;padding:0 16px}
+#app .a6 .a6-lifts li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:40px;padding:6px 0}
+#app .a6 .a6-lifts li + li{border-top:.5px solid var(--a6-sep)}
+#app .a6 .a6-lifts b{flex:1;min-width:0;font:400 0.9375rem/1.25rem var(--f-body);color:var(--a6-tx);overflow-wrap:anywhere}
+#app .a6 .a6-lifts span{flex:0 1 auto;min-width:0;font:400 0.75rem/1rem var(--f-body);color:var(--a6-lb);text-align:right}
+#app .a6 .a6-lifts em{flex:none;font:600 0.6875rem/1 var(--f-body);font-style:normal;padding:4px 8px;border-radius:999px;color:var(--a6-tx);background:var(--a6-pill)}
+#app .a6 .a6-map{display:block;height:170px;margin:0;padding:0;border:0;border-radius:0;background:var(--a6-map);grid-column:auto}
+#app .a6 .a6-map .leaflet-container,#app .a6 .a6-map.leaflet-container{background:var(--a6-map)}
+#app .a6 .a6-map .leaflet-tile-pane{filter:var(--a6-tiles)}
+#app .a6 .a6-map .leaflet-control-attribution{background:color-mix(in srgb,var(--a6-card) 70%,transparent)!important;color:var(--a6-hint)!important;font-size:0.5625rem;line-height:1.2;padding:0 4px}
+#app .a6 .a6-map .leaflet-control-attribution a{color:var(--a6-hint)!important}
+#app .a6 .a6-map .leaflet-control-attribution{margin:0 12px 6px 0!important;border-radius:6px}
+#app .a6 .a6-map > svg polyline:first-child{stroke:var(--a6-hint);stroke-opacity:.3}
+#app .a6 .a6-map > svg polyline:last-child{stroke:var(--a6-red)}
+/* Plan match card (shared by Save run and the workout's screen) */
+html:not([data-theme="light"]){--pmx-good:var(--st-good,#30D158);--pmx-watch:var(--st-warn,#FFD60A);--pmx-alert:var(--st-bad,#FF6A3D);--pmx-sep:rgba(246,242,235,.08);--pmx-lb:#B9B3AA;--pmx-tx:#F6F2EB;--pmx-card:var(--d-surf,#1A1A1C)}
+html[data-theme="light"]{--pmx-good:var(--st-good,#1E9E47);--pmx-watch:var(--st-warn,#A87C00);--pmx-alert:var(--st-bad,#D9481A);--pmx-sep:rgba(9,10,13,.08);--pmx-lb:#5E5952;--pmx-tx:#090A0D;--pmx-card:var(--d-surf,#FFFFFF)}
+#app .pmx{display:block;padding:16px;border-radius:16px;background:var(--pmx-card);color:var(--pmx-tx)}
+#app .pmx .pmx-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+#app .pmx .pmx-h b{font:600 1.0625rem/1.375rem var(--f-body)}
+#app .pmx ul{list-style:none;margin:8px 0 0;padding:0}
+#app .pmx li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:9px 0}
+#app .pmx li + li{border-top:.5px solid var(--pmx-sep)}
+#app .pmx li div{min-width:0;display:grid;gap:1px}
+#app .pmx li span{font:400 0.75rem/1rem var(--f-body);color:var(--pmx-lb)}
+#app .pmx li b{font:600 0.9375rem/1.25rem var(--f-body)}
+#app .pmx p{margin:6px 0 0;font:400 0.8125rem/1.125rem var(--f-body);color:var(--pmx-lb)}
+#app .pmx .pmx-c{flex:none;font:600 0.75rem/1 var(--f-body);font-style:normal;padding:5px 8px;border-radius:999px;white-space:nowrap}
+#app .pmx .pmx-v{flex:none;font:600 0.8125rem/1 var(--f-body);font-style:normal;color:var(--pmx-lb);white-space:nowrap}
+#app .pmx .pmx-v.good{color:var(--pmx-good)}#app .pmx .pmx-v.watch{color:var(--pmx-watch)}#app .pmx .pmx-v.alert{color:var(--pmx-alert)}
+#app .pmx .pmx-c.good{color:var(--pmx-good);background:color-mix(in srgb,var(--pmx-good) 14%,transparent)}
+#app .pmx .pmx-c.watch{color:var(--pmx-watch);background:color-mix(in srgb,var(--pmx-watch) 14%,transparent)}
+#app .pmx .pmx-c.alert{color:var(--pmx-alert);background:color-mix(in srgb,var(--pmx-alert) 14%,transparent)}
+@media (prefers-reduced-motion:reduce){#app .a6,#app .a6:active,#app .a6-f button,#app .a6-f button:active{transition:none;transform:none}}
 .adet-h{display:flex;align-items:center;gap:10px}
 .adet-h .arrow{flex:none}
 .adet-h h1{font:800 1.5rem/1.2 var(--f-display);margin:0;overflow-wrap:anywhere}
@@ -4787,6 +4849,36 @@ function planVs(a){
   if (ss.mi > 0 && a.mi > 0 && a.mi < ss.mi * .8){ word = uDn(a.mi, 2) + " of " + uD(ss.mi); tone = "warn"; }
   return {t: short + " · " + word, tone};
 }
+/* Plan match (Build 11 additions, item 5/6): how a run lined up with the plan day it completed, as three plain rows with a chip each.
+   One shared helper, so Save run and Activities > workout detail always say the same thing. Only for a run matched to a plan run
+   session (easy, long, workout or race). No score number: there is no tested formula for one.
+   Rows: Distance (within 10% on plan, short by more, or more than 20% long), Pace (HP.assess), Heart rate (easy and long runs with
+   an average heart rate and zones: Z1-2 on plan, Z3 a bit high, Z4+ too high). */
+function planMatch(a){
+  if (!plan || !a || a.type !== "run" || !a.date || !HP.dayOf(plan, a.date)) return null;
+  const m = HP.dayMatches(plan, feedActs(), a.date), idx = Object.keys(m).find(i => m[i] && m[i].id === a.id); if (idx == null) return null;
+  const ss = HP.dayOf(plan, a.date).sessions[idx]; if (!ss || !["easy", "long", "workout", "race"].includes(ss.type)) return null;
+  const rows = [], G = "good", W = "watch", X = "alert";
+  if (ss.mi > 0 && a.mi > 0){ const r = a.mi / ss.mi;
+    rows.push({k: "Distance", v: uDn(a.mi, 2) + ' of ' + uD(ss.mi, 1), tone: r < .9 ? W : r > 1.2 ? W : G, chip: r < .9 ? "! Short" : r > 1.2 ? "! Long" : "✓ On plan"}); }
+  const v = HP.assess(plan, ss, a);
+  if (v && v.verdict !== "unknown") rows.push({k: "Pace", v: a.mi > 0 && a.minutes > 0 ? uP(HP.runSecs(a) / a.mi) : '', tone: v.verdict === "ok" ? G : W, chip: v.verdict === "ok" ? "✓ On plan" : "! Off pace", why: v.verdict === "ok" ? "" : uX(v.why || "")});
+  if ((ss.type === "easy" || ss.type === "long") && a.avg_hr){ const z = zoneOf(a.avg_hr);
+    if (z) rows.push({k: "Heart rate", v: a.avg_hr + ' bpm · Z' + z, tone: z <= 2 ? G : z === 3 ? W : X, chip: z <= 2 ? "✓ On plan" : z === 3 ? "! A bit high" : "✕ Too high"}); }
+  if (!rows.length) return null;
+  const n = rows.filter(r => r.tone === G).length, kind = ss.type === "long" ? "long run" : ss.type === "workout" ? "workout" : ss.type === "race" ? "race" : "easy run";
+  const off = rows.find(r => r.tone !== G);
+  const line = !off ? "This " + kind + " matched the plan." : off.k === "Pace" && off.why ? off.why : off.k === "Distance" ? (off.chip === "! Short" ? "Shorter than the plan's " + uD(ss.mi, 1) + ". One short day is fine; the week still counts." : "Longer than the plan's " + uD(ss.mi, 1) + ". Keep the next easy day easy.")
+    : "Heart rate ran higher than an " + (ss.type === "long" ? "long run" : "easy run") + " needs. Slow down a little next time so it stays easy.";
+  return {rows, n, m: rows.length, line, kind};
+}
+function planMatchHtml(a){
+  const pm = planMatch(a); if (!pm) return '';
+  const all = pm.n === pm.m;
+  return '<section class="card pmx"><div class="pmx-h"><b>Plan match</b><span class="pmx-c ' + (all ? 'good' : 'watch') + '">' + (all ? '✓ ' : '! ') + pm.n + ' of ' + pm.m + ' on plan</span></div>' +
+    '<ul>' + pm.rows.map(r => '<li><div><span>' + r.k + '</span>' + (r.v ? '<b>' + r.v + '</b>' : '') + '</div><em class="pmx-v ' + r.tone + '">' + r.chip + '</em></li>').join("") + '</ul>' +
+    '<p>' + esc(pm.line) + '</p></section>';
+}
 function actChips(a){
   const out = [], z = a.avg_hr ? zoneOf(a.avg_hr) : 0, mx = maxHrNow(), shown = actStats(a).some(([k]) => k === "Avg HR");
   if (a.avg_hr && (z || !shown)) out.push(['<i class="ac-hr">♥</i>' + a.avg_hr + ' bpm' + (z ? ' · Z' + z : ''), '']);
@@ -4798,12 +4890,66 @@ function actChips(a){
 // the plan's run miles for a week (Mon..Sun), to show "12.4 of 20 mi"
 function weekPlanMi(ws){ if (!plan) return 0; let t = 0; for (let i = 0; i < 7; i++){ const d = HP.dayOf(plan, addDays(ws, i)); if (d) d.sessions.forEach(x => { if (["easy", "long", "workout", "race"].includes(x.type)) t += x.mi || 0; }); } return Math.round(t * 10) / 10; }
 const weekLabel = ws => ws === mondayOf(TODAY) ? "This week" : ws === addDays(mondayOf(TODAY), -7) ? "Last week" : fmtD(ws) + " – " + fmtD(addDays(ws, 6));
+/* Activities feed, version A (Build 11, Dec 21: "Activities A with real route maps"). One card per workout, like Strava: a header
+   (icon, name, when and where from), three big stats, a green line only when it beat the member's own usual for that kind of run,
+   then the real route (`poly`) on a muted map, or, for strength, the logged lifts with PR chips. No route means no map. The old
+   chips (heart rate, climb, effort, plan) live one tap away on the workout's own screen, with the Plan match card. */
+const A6_TC = {run: "var(--a6-red)", lift: "var(--a6-lift)", bike: "var(--a6-rose)", swim: "var(--a6-rose)", other: "var(--a6-rose)"};
+function a6hms(sec){ sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return h ? h + ':' + pad(m) + ':' + pad(x) : m + ':' + pad(x); }
+// "8:41/mi" -> ["8:41", "/mi"]: the number big, the unit small and grey
+function a6vu(v){ const m = /^([\d:.,]+)\s*(.*)$/.exec(String(v)); return m ? [m[1], m[2]] : [String(v), '']; }
+function a6tone(a){ if (a.type !== "other") return A6_TC[a.type] || "var(--a6-rose)"; const s = HP.sportOf(a).label || ""; return /walk|hik/i.test(s) ? "var(--a6-lb)" : /hyrox/i.test(s + a.name) ? "var(--a6-red)" : "var(--a6-rose)"; }
+// the lifts logged that day go on the first strength card of that day (newest first), so two cards never repeat them
+function a6lifts(a, all){
+  if (a.type !== "lift" || !a.date) return [];
+  const first = all.find(x => x.type === "lift" && x.date === a.date); if (first && first.id !== a.id) return [];
+  return liftLog.filter(r => r.date === a.date && r.ex);
+}
+// a record = heavier than every earlier log of the same lift (a first-ever log is not called a PR)
+function a6pr(r){
+  if (!(r.weight > 0)) return false; const k = r.ex.toLowerCase();
+  const before = liftLog.filter(x => x.ex && x.ex.toLowerCase() === k && x.date < r.date && x.weight > 0);
+  return before.length > 0 && r.weight > Math.max(...before.map(x => x.weight));
+}
+function a6stats(a, rows){
+  const st = [];
+  if (a.type === "lift"){
+    const vol = rows.reduce((t, r) => t + (r.weight > 0 ? r.weight * (r.reps || 0) * (r.sets || 1) : 0), 0), sets = rows.reduce((t, r) => t + (r.sets || 0), 0);
+    if (vol > 0) st.push(["Volume", comma(Math.round(uWn(vol))), uWU()]);
+    if (sets > 0) st.push(["Sets", String(sets), ""]);
+    if (a.minutes > 0) st.push(["Time", String(Math.round(a.minutes)), "min"]);
+    if (st.length < 3 && a.avg_hr) st.push(["Avg HR", String(a.avg_hr), "bpm"]);
+    if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal), ""]);
+    return st.slice(0, 3);
+  }
+  if (a.mi > 0){ const d = +uDn(a.mi, 2); st.push(["Distance", d >= 100 ? String(Math.round(d)) : d.toFixed(1), uDU()]); }
+  if (a.type === "run" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uP(HP.runSecs(a) / a.mi)); st.push(["Pace", v, u]); }
+  else if (a.type === "bike" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uS(a.mi / a.minutes * 60)); st.push(["Speed", v, u]); }
+  if (a.minutes > 0) st.push(["Time", a6hms(a.type === "run" && a.mi > 0 ? HP.runSecs(a) : a.minutes * 60), ""]);
+  if (st.length < 3 && a.avg_hr) st.push(["Avg HR", String(a.avg_hr), "bpm"]);
+  if (st.length < 3 && a.elev_ft > 0){ const [v, u] = a6vu(uE(a.elev_ft)); st.push(["Climb", v, u]); }
+  if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal), ""]);
+  return st.slice(0, 3);
+}
+/* "12 s/mi faster than your usual easy run": only against at least 3 of the member's own runs of the same kind (runClass) in the
+   90 days before, by the median pace, and only when this one was at least 5 s/mi faster. Otherwise no line at all. */
+function a6faster(a, all){
+  if (a.type !== "run" || !(a.mi >= 1) || !(a.minutes > 0) || !a.date) return '';
+  const k = runClass(a), from = addDays(a.date, -90), pc = x => HP.runSecs(x) / x.mi;
+  const peers = all.filter(x => x.type === "run" && x.id !== a.id && x.mi >= 1 && x.minutes > 0 && x.date < a.date && x.date >= from && runClass(x) === k).map(pc).filter(v => v > 0).sort((x, y) => x - y);
+  if (peers.length < 3) return '';
+  const med = peers[peers.length >> 1], d = med - pc(a), per = uM() ? d / 1.609344 : d;
+  if (!(per >= 5)) return '';
+  return '<p class="a6-fast"><i aria-hidden="true">▲</i> ' + Math.round(per) + ' s' + uPU() + ' faster than your usual ' + ["easy", "steady", "hard"][k] + ' run</p>';
+}
 function actCard(a, all){
-  const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = srcName(a.source, "Logged");
-  return '<article class="card actc" style="--tc:var(--' + tone + ')" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
-    '<div class="ah"><span class="aic">' + ic(ACT_IC[a.type] || "watch") + '</span><div><b>' + esc((me && me.name) || (plan && plan.profile.name) || "You") + '</b><span><i class="tw">' + (TYPE_N[a.type] || 'Activity') + '</i> · ' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
-    '<h3>' + esc(a.name) + '</h3>' + (a.descr ? '<p class="acd">' + esc(a.descr) + '</p>' : '') + (plan && a.type !== "run" && a.type !== "lift" ? '<span class="asub">' + esc(HP.actSummary(plan, all, a, TODAY, maxHrNow()).headline) + '</span>' : '') + '<div class="ast">' + actStats(a).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + actChips(a) +
-    (pts && pts.length > 1 ? '<div class="amap" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') + '</article>';
+  const pts = ptsOf(a), rows = a6lifts(a, all), st = a6stats(a, rows), src = srcName(a.source, "Mileset");
+  let h = '<article class="card actc a6" style="--a6-tc:' + a6tone(a) + '" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
+    '<div class="a6-h"><span class="a6-ic' + (a.type === "lift" ? ' lift' : '') + '">' + ic(ACT_IC[a.type] || "watch") + '</span><div class="a6-ht"><h3>' + esc(a.name) + '</h3><span>' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
+    (st.length ? '<div class="a6-st">' + st.map(([k, v, u]) => '<div><span>' + k + '</span><b>' + v + (u ? '<small>' + u + '</small>' : '') + '</b></div>').join("") + '</div>' : '') + a6faster(a, all);
+  if (rows.length) h += '<ul class="a6-lifts">' + rows.slice(0, 3).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '') + '</span>' + (a6pr(r) ? '<em aria-label="Personal record">PR</em>' : '') + '</li>').join("") + '</ul>';
+  if (pts && pts.length > 1) h += '<div class="amap a6-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>';
+  return h + '</article>';
 }
 function feedActs(){
   let list = acts.slice();
@@ -4819,20 +4965,15 @@ function renderActivities(){
      for"): runners keep Run miles and Runs; a cycling plan shows ride miles and Rides, a swim plan swims and Swims, and a plan with no
      running (lifting, walking, their own sport) counts strength sessions against the plan. */
   const pg = plan ? plan.profile.goal : "", runner = !plan || all.some(a => a.type === "run") || plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))));
-  const main = runner ? "run" : pg === "bike" ? "bike" : pg === "swim" ? "swim" : null, wkPlan = plan && plan.weeks.find(w => w.start === ws);
-  const planN = t => wkPlan ? wkPlan.days.reduce((n, d) => n + d.sessions.filter(x => x.type === t).length, 0) : 0;
-  // done = the more of synced or logged sessions and the plan's sessions checked off this week (I did it counts too)
-  const doneN = t => Math.max(wk.filter(a => a.type === t).length, wkPlan ? wkPlan.days.filter(d => d.date <= TODAY).reduce((n, d) => { const mm = dayMatches(d.date); return n + d.sessions.filter((x, i) => x.type === t && sessDone(d.date, i, mm)).length; }, 0) : 0);
-  const st1 = main === "bike" ? ["Ride " + uDW(), uDn(wk.reduce((t, a) => t + (a.type === "bike" ? a.mi || 0 : 0), 0), 2), 0] : main === "swim" ? ["Swims", doneN("swim"), planN("swim")] : ["Strength", doneN("lift"), planN("lift")];
-  let h = '<div class="ttl-b"><h2 class="sec-t">Activities</h2><p class="tsub">' + wk.length + ' this week' + (wmi > 0 ? ' · ' + uD(wmi, 2) : '') + '</p></div>';
-  const pmi = weekPlanMi(ws), pct = pmi > 0 ? Math.min(100, Math.round(wmi / pmi * 100)) : 0;
-  h += '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("bars") + '<span class="lbl">This week</span><span class="r">' + wk.length + ' activit' + (wk.length === 1 ? 'y' : 'ies') + '</span></div>' +
-    '<div class="wsum"><div><span>' + (runner ? 'Run ' + uDW() : st1[0]) + '</span><b>' + (runner ? uDn(wmi, 2) + (pmi > 0 ? '<small> / ' + uDn(pmi) + '</small>' : '') : st1[1] + (st1[2] ? '<small> / ' + st1[2] + '</small>' : '')) + '</b></div><div><span>Time</span><b>' + durTxt(wmin) + '</b></div><div><span>Activities</span><b>' + wk.length + '</b></div></div>' +
-    (pmi > 0 && runner ? '<div class="wbar" role="img" aria-label="' + uDn(wmi, 2) + ' of ' + uDn(pmi) + ' planned run ' + uDW() + '"><i' + (wmi > pmi * 1.15 ? ' class="sb-w"' : wmi >= pmi ? ' class="sb-g"' : '') + ' style="width:' + pct + '%"></i></div><p class="wnote">' + (wmi >= pmi ? 'Planned ' + uDW() + ' done this week.' : uD(Math.max(0, pmi - wmi), 2) + ' left on the plan this week.') + '</p>' : '') + '</section>';
+  const main = runner ? "run" : pg === "bike" ? "bike" : pg === "swim" ? "swim" : null;
+  const nW = wk.length, pmi = weekPlanMi(ws);
+  // the small grey line above the big title: this week's run distance (of the plan's, when there is one), total time and how many workouts (the old This week box, in one line)
+  const subl = 'This week' + (wmi > 0 ? ' · ' + (runner && pmi > 0 ? uDn(wmi, 1) + ' of ' + uD(pmi, 1) : uD(wmi, 1)) : '') + (wmin > 0 ? ' · ' + durTxt(wmin) : '') + ' · ' + nW + ' workout' + (nW === 1 ? '' : 's');
+  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + subl + '</p><h2 class="sec-t">Activities</h2></div>';
   const F = [["all", "All"]].concat(main ? [[main, {run: "Runs", bike: "Rides", swim: "Swims"}[main]]] : [], [["lift", "Strength"], ["other", "Other"]]);
   if (!F.some(([k]) => k === actFilter)) actFilter = "all";
   const inF = (a, k) => k === "all" || (k === "other" ? ![main, "lift"].includes(a.type) : a.type === k);
-  h += '<div class="afilt" role="group" aria-label="Filter activities">' + F.map(([k, l]) => { const n = all.filter(a => inF(a, k)).length; return '<button type="button" data-act="afilt" data-k="' + k + '" aria-pressed="' + (actFilter === k) + '">' + l + (all.length ? ' <em>' + n + '</em>' : '') + '</button>'; }).join("") + '</div>';
+  h += '<div class="afilt a6-f" role="group" aria-label="Filter activities">' + F.map(([k, l]) => '<button type="button" data-act="afilt" data-k="' + k + '" aria-pressed="' + (actFilter === k) + '" aria-label="Show ' + (k === "all" ? 'all activities' : l.toLowerCase()) + '">' + l + '</button>').join("") + '</div>';
   const list = all.filter(a => inF(a, actFilter));
   const EMPTY = {run: "No runs here yet. They come in from Strava or Garmin, or log one on the Today tab.", bike: "No rides here yet. They come in from Strava or Garmin, or log one on the Today tab.",
     swim: "No swims here yet. They come in from Strava or Garmin, or log one on the Today tab.", lift: "No strength sessions yet. Log one on the Today tab after you lift.",
@@ -4847,27 +4988,7 @@ function renderActivities(){
     }
   }
   else {
-    const weeks = new Map();
-    for (const a of list){
-      if (!a.date) continue;
-      const w = mondayOf(a.date);
-      let totals = weeks.get(w);
-      if (!totals) weeks.set(w, totals = {count: 0, miles: 0, minutes: 0});
-      totals.count++;
-      if (a.type === "run") totals.miles += a.mi || 0;
-      totals.minutes += a.minutes || 0;
-    }
-    let lastW = "", openA = false;
-    for (const a of list.slice(0, 40)){
-      const w = a.date ? mondayOf(a.date) : "";
-      if (w && w !== lastW){
-        const {count, miles, minutes} = weeks.get(w);
-        h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + count + ' · ' + (miles > 0 ? uD(miles, 2) : durTxt(minutes)) + '</em></h3><div class="alist">';
-        lastW = w; openA = true;
-      }
-      h += actCard(a, all);
-    }
-    if (openA) h += '</div>';
+    h += '<div class="a6-list">' + list.slice(0, 40).map(a => actCard(a, all)).join("") + '</div>';
   }
   // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
   let ft = '';
@@ -4970,6 +5091,8 @@ function actDetail(a){
   const shareOk = a.mi > 0 || (pts && pts.length > 1);
   if (shareOk || canEdit(a)) h += '<div class="adet-b">' + (canEdit(a) ? '<button class="btn shbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') + (shareOk ? '<button class="btn shbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share image</button>' : '') + '</div>';
   h += '<section class="card astats" style="--tone:var(--' + tone + ')"><div class="agrid">' + actStats(a, true).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + gapNote(a) + (rv ? reviewHtml(rv, a) : '') + summaryHtml(a) + '</section>';
+  h += actChips(a).replace('class="achips"', 'class="achips adet-chips"');   // heart rate, climb, effort and the plan line, moved here from the feed cards (Activities A)
+  h += planMatchHtml(a);   // Build 11: how this run lined up with its plan day (same card as Save run)
   const laps = lapsOf(a);
   if (a.type === "run" && laps.length > 1){
     const paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
@@ -5470,25 +5593,51 @@ function mountMaps(){
     if (!el.isConnected || el._map || el.dataset.fallback) return;
     const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); if (!pts) return;
     const big = !!el.dataset.big, cs = getComputedStyle(document.documentElement);
-    const col = "#FF5A5F";
+    const col = el.classList.contains("a6-map") ? "#FF4D5E" : "#FF5A5F";   // Activities A: Mileset red from the locked key v3
     el.innerHTML = "";
     const m = L.map(el, {zoomControl: false, attributionControl: true, dragging: big && !matchMedia("(pointer:coarse)").matches, touchZoom: big, doubleClickZoom: big, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false});
-    const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, className: "dark-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+    const a6 = el.classList.contains("a6-map");   // the Activities list: a muted street style per theme (CSS), new start and finish dots
+    const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, className: a6 ? "a6-tiles" : "dark-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
     let okT = 0, badT = 0; tl.on("tileload", () => okT++);
     tl.on("tileerror", () => { if (++badT >= 4 && !okT && el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = routeSvg(pts); } });
     m.attributionControl.setPrefix(false);
-    L.polyline(pts, {color: "#0A0B0F", weight: 8, opacity: .55, smoothFactor: .4, interactive: false}).addTo(m);
+    const lt = document.documentElement.getAttribute("data-theme") === "light";
+    L.polyline(pts, {color: "#0A0B0F", weight: a6 ? 6.5 : 8, opacity: a6 && lt ? .18 : .55, smoothFactor: .4, interactive: false}).addTo(m);
     const line = L.polyline(pts, {color: col, weight: big ? 4.5 : 3.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false}).addTo(m);
-    L.circleMarker(pts[0], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#34D399", fillOpacity: 1, interactive: false}).addTo(m);
-    L.circleMarker(pts[pts.length - 1], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
-    m.fitBounds(line.getBounds(), {padding: [22, 22]});
+    if (a6){   // start: a white dot with a dark ring; finish: a red dot with a light ring (Activities A)
+      L.circleMarker(pts[0], {radius: 5, color: "#090A0D", weight: 2.5, fillColor: "#FFFFFF", fillOpacity: 1, interactive: false}).addTo(m);
+      L.circleMarker(pts[pts.length - 1], {radius: 5, color: "#F6F2EB", weight: 2.5, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
+    } else {
+      L.circleMarker(pts[0], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#34D399", fillOpacity: 1, interactive: false}).addTo(m);
+      L.circleMarker(pts[pts.length - 1], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
+    }
+    m.fitBounds(line.getBounds(), {padding: a6 ? [18, 18] : [22, 22]});
+    if (a6) a6Live.push(el);
     el.querySelectorAll(".leaflet-control-attribution a").forEach(x => { x.target = "_blank"; x.rel = "noopener"; x.addEventListener("click", e => e.stopPropagation()); });
     el._map = m;
   }).catch(() => {});
+  a6Live = a6Live.filter(x => x.isConnected);
   if ("IntersectionObserver" in window){
-    mapObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ mapObs.unobserve(e.target); go(e.target); } }), {rootMargin: "300px"});
+    /* List maps (Activities A) stay observed: one mounts when its card comes within 300px of the screen and is taken down again
+       when it scrolls well away, and at most A6_MAX are live at once (the farthest goes first), so a long feed scrolls
+       smoothly on an older iPhone. The workout's own big map mounts once, as before. */
+    mapObs = new IntersectionObserver(es => es.forEach(e => { const el = e.target, a6 = el.classList.contains("a6-map");
+      if (e.isIntersecting){ if (!a6) mapObs.unobserve(el); if (a6) a6Trim(el); go(el); }
+      else if (a6 && el._map) a6Drop(el); }), {rootMargin: "300px"});
     els.forEach(el => mapObs.observe(el));
-  } else els.forEach(go);
+  } else els.slice(0, A6_MAX).forEach(go);
+}
+const A6_MAX = 6;
+let a6Live = [];
+function a6Drop(el){
+  try { el._map.remove(); } catch(e){} el._map = null; a6Live = a6Live.filter(x => x !== el);
+  const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); el.innerHTML = pts ? routeSvg(pts) : "";
+}
+function a6Trim(keep){
+  a6Live = a6Live.filter(x => x.isConnected && x._map);
+  if (a6Live.length < A6_MAX) return;
+  const mid = innerHeight / 2, far = x => { const r = x.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - mid); };
+  a6Live.filter(x => x !== keep).sort((x, y) => far(y) - far(x)).slice(0, a6Live.length - A6_MAX + 1).forEach(a6Drop);
 }
 /* sample runner: a few made-up activities so the tab isn't empty */
 function loopPts(lat, lng, w, h, n){ const out = []; for (let i = 0; i <= n; i++){ const t = i / n * 4, side = Math.floor(t) % 4, f = t - Math.floor(t);
@@ -12205,7 +12354,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "314";
+const APP_VERSION = "315";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -12626,6 +12775,8 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-22.2";
 const NEWS = [
+  ["run", "A new Activities feed", "Each workout is one card with its three main numbers and the real route on a map. Strength cards list your lifts with a PR tag on a new best. Use the pills to show runs, strength or everything else.", "activities", null, "2026-12-22.2"],
+  ["check", "Plan match on your runs", "Open a run from Activities: if it was a run on your plan, a card shows whether the distance, pace and heart rate matched what the plan asked for.", "activities", null, "2026-12-22.2"],
   ["bolt", "A calmer Today", "Today now shows three rings for recovery, training and fuel, then your session with Start. Tap a ring for its details.", null, null, "2026-12-22.2"],
   ["cal", "Your week at a glance", "Plan shows miles done against the plan, how much this week ramps up on last week, and one card per day. Tap a day for its workout; press and hold to move or skip it. Race plans add Your block.", "plan", null, "2026-12-22.2"],
   ["star", "Founding 100, right in sign-up", "New athletes now see how many Founding 100 spots are left and claim one before making an account. Free for life, until Jan 1: a good week to invite a training partner.", null, null, "2026-12-22.2"],
@@ -14164,7 +14315,7 @@ document.addEventListener("click", ev => {
   if (act === "anedit"){ const x = acts.find(y => y.id === actSel); if (x && canRename(x)){ actName = {id: x.id, v: x.name, err: "", busy: false}; render(); const q = $("#an-q"); if (q){ q.focus(); q.select(); } } return; }
   if (act === "ancancel"){ actName = null; render(); return; }
   if (act === "anreset"){ if (actName) saveActName(actName.id, ""); return; }
-  if (act === "afilt"){ actFilter = a.dataset.k; render(); return; }
+  if (act === "afilt"){ if (actFilter !== a.dataset.k) haptic("light"); actFilter = a.dataset.k; render(); return; }
   if (act === "actcsv"){ exportCsv(); return; }
   if (act === "gwsync"){
     gwBusy = true; render(); swRender();
