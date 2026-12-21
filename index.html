@@ -6927,14 +6927,15 @@ function renderFood(){
     return '<button class="fd-d" type="button" data-act="fpick" data-date="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' + DAYF[dow(d)] + ', ' + fmtD(d) + ': ' + (ed.cal ? comma(ed.cal) + ' of ' + comma(tg) + ' calories' : 'nothing logged') + '"><span>' + (d === TODAY ? 'Today' : DAYS[dow(d)]) + '</span><i class="t" aria-hidden="true"><i style="height:' + Math.max(w ? 8 : 0, w) + '%"></i></i><b>' + +d.slice(8) + '</b></button>';
   }).join("") + '</div></div>';
   // hero: calories left of the target, and what the day's training adds ("Tempo day adds 480 cal")
-  const day = dayOf(sel), add = f.logged ? f.train : f.planned, names = day ? [...new Set(day.sessions.filter(s => !s.skipped && s.type !== "rest").map(s => TYPE[s.type] || "Workout"))] : [];
+  const day = dayOf(sel), add = f.logged ? f.train : Math.max(0, f.base + f.planned - f.cal), names = day ? [...new Set(day.sessions.filter(s => !s.skipped && s.type !== "rest").map(s => TYPE[s.type] || "Workout"))] : [];
   const trainLine = add > 0 ? (names.length ? names.join(" + ") + " day" : "Your workout") + " adds " + comma(add) + " cal" + (f.logged ? "" : " once it's done")
-    : names.length ? names.join(" + ") + " day · no change to your target" : "Rest day · your base target";
+    : names.length ? names.join(" + ") + " day" + (!f.logged && f.planned > 0 ? " · already in your target" : " · no change to your target") : "Rest day · your base target";
   const hero = '<div class="fd-box fz-hero"><div class="fz-big" role="img" aria-label="' + (over ? comma(-left) + ' calories past your target of ' + comma(f.cal) : comma(left) + ' calories left of your ' + comma(f.cal) + ' target') + '">' +
       '<b>' + comma(Math.abs(left)) + '</b><span>' + (over ? 'cal past your target' : 'cal left') + '</span></div>' +
     '<p class="fz-of">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' cal</p>' +
     '<div class="fz-meter" aria-hidden="true"><i style="width:' + pc(e.cal, f.cal) + '%"></i></div>' +
     (over ? '<p class="fz-note">That\'s fine on a hungry day. Your target resets tomorrow.</p>' : '') +
+    (f.load === "load" && f.loadWhy ? '<p class="fz-note">' + esc(f.loadWhy) + '</p>' : '') +   // Dec 21 (#762): a carb-load target says why
     '<div class="fz-tl">' + ic(add > 0 ? "bolt" : names.length ? "run" : "moon") + '<span>' + esc(trainLine) + '</span></div>' +
     '<div class="fz-macs">' + [["Protein", e.protein, f.pro, "p"], ["Carbs", e.carbs, f.carb, "c"], ["Fat", e.fat, f.fat, "f"]].map(([k, a, b, c]) =>
       '<div class="fz-mac fz-' + c + '"><div class="fz-mh"><span>' + k + '</span><b>' + comma(a) + '<small> / ' + comma(b) + ' g</small></b></div><div class="fz-bar" role="img" aria-label="' + k + ' ' + a + ' of ' + b + ' grams"><i style="width:' + pc(a, b) + '%"></i></div></div>').join("") + '</div></div>';
@@ -8356,7 +8357,7 @@ function t6Fuel(day){
   const row = (l, v) => v ? '<div class="t6fr"><span>' + l + '</span><b>' + esc(clean(v)) + '</b></div>' : '';
   const rows = row('Before', t.before) + row('During', t.during) + row('After the ' + word, t.after);
   if (!rows) return '';
-  return '<section class="ds t6s"><div class="t6card t6fuel"><div class="t6fh"><h3>Fuel ahead</h3>' + (f && f.planned > 0 ? '<span>+' + comma(f.planned) + ' cal for the ' + word + '</span>' : '') + '</div>' + rows + '</div></section>';
+  return '<section class="ds t6s"><div class="t6card t6fuel"><div class="t6fh"><h3>Fuel ahead</h3>' + (f && Math.max(0, f.base + f.planned - f.cal) > 0 ? '<span>+' + comma(Math.max(0, f.base + f.planned - f.cal)) + ' cal for the ' + word + '</span>' : '') + '</div>' + rows + '</div></section>';
 }
 function t6Tiles(){
   const sig = sigOn(TODAY), out = [], n1 = x => Math.round(x * 10) / 10;
