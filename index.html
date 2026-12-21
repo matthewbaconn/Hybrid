@@ -387,6 +387,51 @@ html[data-theme="light"]{--pmx-good:var(--st-good,#1E9E47);--pmx-watch:var(--st-
 #app .pmx .pmx-c.watch{color:var(--pmx-watch);background:color-mix(in srgb,var(--pmx-watch) 14%,transparent)}
 #app .pmx .pmx-c.alert{color:var(--pmx-alert);background:color-mix(in srgb,var(--pmx-alert) 14%,transparent)}
 @media (prefers-reduced-motion:reduce){#app .a6,#app .a6:active,#app .a6-f button,#app .a6-f button:active{transition:none;transform:none}}
+/* ===== Colored route maps (Dec 21, 2026, option A): its own block, .rc-* on the workout's screen, .rcf on the full-screen map.
+   The three stat colours from the locked key keep their dark-mode values in both themes: on a line, light mode's yellow and
+   orange can't be told apart. The Night outline and the ticks on red carry the meaning without colour. ===== */
+html:not([data-theme="light"]){--rc-0:#30D158;--rc-1:#FFD60A;--rc-2:#FF6A3D;--rc-ol:#090A0D}
+html[data-theme="light"]{--rc-0:#30D158;--rc-1:#FFD60A;--rc-2:#FF6A3D;--rc-ol:#090A0D}   /* the same on purpose: said twice so the automatic light colours leave them alone */
+.rc{display:grid;gap:12px;min-width:0}
+.rc-p{display:flex;flex-wrap:wrap;gap:8px;min-height:44px}
+.rc-p button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:var(--a6-pill);color:var(--a6-lb);font:600 0.9375rem/1 var(--f-body)}
+.rc-p button[aria-pressed="true"]{background:var(--a6-sel);color:var(--a6-selt)}
+.rc-m{position:relative}
+.amap.big.rc-map{border-radius:16px;border:0;background:var(--a6-map)}
+.rc-m:has(.rc-x) .rc-map{cursor:pointer}
+.amap.big.rc-map.leaflet-container,.rcf .rcf-m.leaflet-container{background:var(--a6-map)}
+.rc-tiles{filter:var(--a6-tiles)}
+.rc-map .leaflet-control-attribution,.rcf-m .leaflet-control-attribution{background:color-mix(in srgb,var(--a6-card) 70%,transparent)!important;color:var(--a6-lb)!important;border-radius:6px;margin:0 10px 6px 0!important}
+.rc-map .leaflet-control-attribution a,.rcf-m .leaflet-control-attribution a{color:var(--a6-lb)!important}
+.rc-x{position:absolute;right:8px;top:8px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:var(--a6-card);color:var(--a6-tx);display:grid;place-items:center}
+.rc-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.rc-k{display:grid;gap:8px;min-width:0}
+.rc-k p{margin:0;font:400 0.8125rem/1.125rem var(--f-body);color:var(--a6-lb)}
+.rc-k ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.25rem),1fr));gap:8px}
+.rc-k li{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:8px;align-items:center}
+.rc-k li svg{width:22px;height:10px;display:block}
+.rc-k li b{font:600 0.8125rem/1.125rem var(--f-body);color:var(--a6-tx)}
+.rc-k li span{grid-column:2;font:400 0.75rem/1rem var(--f-body);color:var(--a6-lb);font-variant-numeric:tabular-nums}
+.rc-wait .rc-k{min-height:60px}
+.rc-l{background:var(--a6-card);border-radius:16px;padding:12px 16px;display:grid;gap:4px}
+.rc-l div{display:grid;grid-template-columns:minmax(1.25rem,auto) 3.25rem minmax(0,1fr) 2.25rem;gap:10px;align-items:center;min-height:30px;font:400 0.9375rem/1.25rem var(--f-body);color:var(--a6-tx);font-variant-numeric:tabular-nums}
+.rc-l div>span{font-size:0.8125rem;color:var(--a6-lb)}.rc-l div>span:last-child{text-align:right}.rc-l b{font-weight:600}
+.rc-l .hd{min-height:20px}.rc-l .hd *{font-size:0.8125rem;font-weight:400;color:var(--a6-lb)}
+.rc-l i{display:block;height:12px;border-radius:4px;background:var(--rc-c)}
+.rc-l i.r2{background:repeating-linear-gradient(90deg,var(--rc-2) 0 5px,var(--rc-ol) 5px 7px)}
+.back.rcf-back{padding:0;align-items:stretch;background:var(--a6-map)}
+.back.rcf-back .sheet.rcf{display:flex;flex-direction:column;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg);overflow:hidden}
+.back.rcf-back .sheet.rcf::before{display:none}
+.rcf-m{flex:1 1 0;min-height:180px;position:relative;z-index:0}
+.rcf-m .leaflet-bottom{bottom:20px}
+.rcf .rc-x{left:calc(16px + env(safe-area-inset-left,0px));right:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.rcf-s{flex:0 1 auto;max-height:62%;overflow-y:auto;position:relative;z-index:1;margin-top:-20px;border-radius:20px 20px 0 0;background:var(--bg);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;width:100%;max-width:640px;margin-inline:auto}
+.rcf-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;min-height:2.125rem}
+.rcf-v b{font:700 1.75rem/2.125rem var(--f-num,var(--f-display));color:var(--a6-tx)}.rcf-v span{font:400 0.9375rem/1.25rem var(--f-body);color:var(--a6-lb)}
+.rcf-c{display:block;width:100%;height:auto;touch-action:none;cursor:ew-resize;border-radius:8px;overflow:visible}
+.rcf-c text{font:400 12px var(--f-body);fill:var(--a6-lb);font-variant-numeric:tabular-nums}
+.rcf-m .rcf-mk{display:grid!important;place-items:center;border-radius:50%;background:var(--a6-card);border:1.5px solid var(--a6-tx);color:var(--a6-tx);font:600 11px/1 var(--f-body)}
+@media (max-height:600px){.rcf-s{gap:8px;max-height:70%}.rcf-m{min-height:120px}}
 .adet-h{display:flex;align-items:center;gap:10px}
 .adet-h .arrow{flex:none}
 .adet-h h1{font:800 1.5rem/1.2 var(--f-display);margin:0;overflow-wrap:anywhere}
@@ -5386,6 +5431,154 @@ function driftCard(a){
     '<p class="fine">' + (D.mixed ? 'This run changed pace on purpose, so heart rate swings and drift is a rough read here. It is clearest on a steady easy or long run. ' : '') +
     'Drift compares your heart rate with your pace in the first and second half of the run' + (D.warm ? ' after the warm-up' : '') + '. Under 5% is steady.</p></div>';
 }
+/* ---------- colored route maps (Dec 21, 2026, option A) ----------
+   The route on a workout's own screen in green, yellow and red: pace (speed on rides), heart rate, hills, power. The maths is
+   HP.trackView / HP.lapView (plan.js); the points come from GET /api/activity/<id>/track, only for a workout that can have them:
+   Garmin's stored track (a.trk) or a Strava workout, read from Strava on opening and kept in memory only. Anything else keeps the
+   plain red route. Feed cards and share images always use the plain route. */
+const rcT = new Map(), rcSel = {};   // id -> {s: "load" | "ok" | "none", t, pts};  id -> the picked colouring
+const RC_L = {pace: "Pace", speed: "Speed", hr: "Heart rate", hills: "Hills", power: "Power"};
+const rcWant = a => mode === "account" && !!a.poly && !!(a.trk || (a.source === "strava" && a.ext_id));
+// the easy range's fast end when this run completed an easy or long run on the plan (all of it easy), else 0
+function rcEasy(a){
+  if (!plan || a.type !== "run" || !a.date || !HP.dayOf(plan, a.date)) return 0;
+  const m = HP.dayMatches(plan, feedActs(), a.date), i = Object.keys(m).find(k => m[k] && m[k].id === a.id && !m[k].sub); if (i == null) return 0;
+  const s = HP.dayOf(plan, a.date).sessions[i];
+  if (!s || !["easy", "long"].includes(s.type) || (s.steps || []).some(x => x[2] && x[2] !== "E" && x[2] !== "L")) return 0;
+  return plan.P && plan.P.E ? plan.P.E[0] : 0;
+}
+const rcOpt = a => ({type: a.type, easy: rcEasy(a), zones: zonesNow()});
+const rcKinds = a => { const r = rcT.get(a.id); return r && r.s === "ok" ? HP.trackKinds(r.t, a.type, zonesNow()) : []; };
+const rcKind = (a, K) => K.includes(rcSel[a.id]) ? rcSel[a.id] : K[0];
+const rcSwimU = () => units() === "metric" ? ["/100 m", 16.09344] : ["/100 yd", 17.6];
+const rcPace = (a, x) => a.type === "swim" ? HP.fmtPace(Math.round(x / rcSwimU()[1])) : uPn(x);
+const rcPU = a => a.type === "swim" ? rcSwimU()[0] : uPU();
+const rcTxt = (a, k, x) => k === "pace" ? rcPace(a, x) + " " + rcPU(a) : k === "speed" ? uS(x) : k === "hr" ? Math.round(x) + " bpm" : k === "hills" ? (x < -.05 ? "−" : "") + Math.abs(x).toFixed(1) + "% grade" : Math.round(x) + " W";
+// the key: what each colour means, with this workout's own numbers, and what it is compared with
+function rcKey(a, V){
+  const [p, q] = V.lim, w = a.type === "run" ? "run" : a.type === "bike" ? "ride" : a.type === "swim" ? "swim" : "workout", P = x => rcPace(a, x), S = x => uSn(x).toFixed ? (+uSn(x)).toFixed(1) : uSn(x);
+  const z = V.vs === "zones" ? zonesNow() : null;
+  const [t, r] = V.kind === "pace" && V.vs === "plan" ? ["Pace " + rcPU(a) + " against your plan's easy range", [["Easy pace", P(p) + " or slower"], ["A bit fast", P(q) + "–" + P(p)], ["Too fast", "under " + P(q)]]]
+    : V.kind === "pace" ? ["Pace " + rcPU(a) + " against this " + w + "'s average", [["Faster", "under " + P(p)], ["Your average", P(p) + "–" + P(q)], ["Slower", "over " + P(q)]]]
+    : V.kind === "speed" ? ["Speed in " + uSU() + " against this " + w + "'s average", [["Faster", "over " + S(p)], ["Your average", S(q) + "–" + S(p)], ["Slower", "under " + S(q)]]]
+    : V.kind === "hr" ? [z && z.estimated ? "Heart rate in bpm, zones estimated from your age" : "Heart rate in bpm against your zones", [["Easy", "under " + p], ["Steady", p + "–" + (q - 1)], ["Hard", q + " and up"]]]
+    : V.kind === "hills" ? ["How steep the route was", [["Flat or down", "under " + p + "%"], ["Climb", p + "–" + q + "%"], ["Steep", "over " + q + "%"]]]
+    : ["Power in watts against this " + w + "'s average", [["Higher", "over " + Math.round(p)], ["Your average", Math.round(q) + "–" + Math.round(p)], ["Lower", "under " + Math.round(q)]]];
+  const sw = i => '<svg viewBox="0 0 22 10" aria-hidden="true"><path d="M4 5h14" stroke="var(--rc-ol)" stroke-width="8" stroke-linecap="round"/><path d="M4 5h14" stroke="var(--rc-' + i + ')" stroke-width="5" stroke-linecap="round"/>' + (i === 2 ? '<path d="M5 5h14" stroke="var(--rc-ol)" stroke-width="5" stroke-dasharray="1.6 4.4"/>' : '') + '</svg>';
+  return '<p>' + t + '</p><ul>' + r.map(([b, x], i) => '<li>' + sw(i) + '<b>' + b + '</b><span>' + x + '</span></li>').join("") + '</ul>';
+}
+const rcPills = (a, K, k) => '<div class="rc-p" role="group" aria-label="Color by">' + K.map(x => '<button type="button" data-act="rckind" data-id="' + esc(a.id) + '" data-k="' + x + '" aria-pressed="' + (x === k) + '">' + RC_L[x] + '</button>').join("") + '</div>';
+function rcTop(a, pts){
+  const map = '<div class="amap big rc-map" data-map="' + esc(a.id) + '" data-big="1">' + routeSvg(pts) + '</div>';
+  const K = rcKinds(a), r = rcT.get(a.id), wait = rcWant(a) && (!r || r.s === "load"), V = K.length ? HP.trackView(r.t, rcKind(a, K), rcOpt(a)) : null;
+  if (!wait && !V) return map;
+  return '<div class="rc' + (wait ? ' rc-wait' : '') + '" data-rc="' + esc(a.id) + '">' + (V ? rcPills(a, K, V.kind) : '<div class="rc-p" aria-hidden="true"></div>') +
+    '<div class="rc-m">' + map + (V ? '<button class="rc-x" type="button" data-act="rcfull" data-id="' + esc(a.id) + '" aria-label="Open the map full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>' : '') + '</div>' +
+    '<div class="rc-k">' + (V ? rcKey(a, V) : '') + '</div></div>';
+}
+// no route (pool, treadmill, trainer): the laps as bars in the same colours. '' when the watch sent no laps.
+function rcLaps(a){
+  if (!["run", "bike", "swim"].includes(a.type)) return '';
+  const L = lapsOf(a), o = rcOpt(a), K = [a.type === "bike" ? "speed" : "pace", "hr"].filter(k => HP.lapView(L, k, o)); if (!K.length) return '';
+  const V = HP.lapView(L, rcKind(a, K), o), nums = V.v.filter(x => x != null), lo = Math.min(...nums), hi = Math.max(...nums), up = V.kind !== "pace";
+  const wide = x => hi > lo ? 35 + 65 * (up ? x - lo : hi - x) / (hi - lo) : 100, one = K[0], sp = l => l[1] / l[0] * 1609.344;
+  return '<div class="rc" data-rc="' + esc(a.id) + '">' + rcPills(a, K, V.kind) + '<div class="rc-l"><div class="hd"><span>Lap</span><b>' + (one === "speed" ? uSU() : rcPU(a)) + '</b><span></span><span>bpm</span></div>' +
+    L.map((l, i) => '<div><span>' + (i + 1) + '</span><b>' + (one === "speed" ? (+uSn(l[0] / l[1] * 2.236936)).toFixed(1) : rcPace(a, sp(l))) + '</b>' + (V.cls[i] == null ? '<span></span>' : '<i class="r' + V.cls[i] + '" style="--rc-c:var(--rc-' + V.cls[i] + ');width:' + wide(V.v[i]).toFixed(0) + '%"></i>') + '<span>' + (l[2] || '–') + '</span></div>').join("") + '</div>' +
+    '<div class="rc-k">' + rcKey(a, V) + '</div></div>';
+}
+function rcLoad(a){
+  if (!rcWant(a) || rcT.has(a.id)) return;
+  rcT.set(a.id, {s: "load"}); const tk = token;
+  api("GET", "/api/activity/" + a.id + "/track").then(j => {
+    const t = j && j.track, pts = t && t.p ? decodePoly(t.p) : null;
+    return pts && t.d && pts.length === t.d.length && HP.trackView(t, a.type === "bike" ? "speed" : "pace", {type: a.type}) ? {s: "ok", t, pts} : {s: "none"};
+  }).catch(() => ({s: "none", err: true})).then(r => { if (tk !== token){ rcT.delete(a.id); return; } rcT.set(a.id, r); if (actSel === a.id && tab === "activities" && !scr) render(); if (r.err) rcT.delete(a.id); });
+}
+const rcVar = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+// the coloured lines for one Leaflet map: a dark outline, one line per stretch, ticks on red, start and finish
+function rcLines(L, r, V, w){
+  const g = L.layerGroup(), P = r.pts, ol = rcVar("--rc-ol"), o = {interactive: false, smoothFactor: 1.2, lineJoin: "round"};
+  L.polyline(P, {...o, color: ol, weight: w + 3.5}).addTo(g);
+  V.runs.forEach(x => { const q = P.slice(x.a, x.b + 1); L.polyline(q, {...o, color: rcVar("--rc-" + x.k), weight: w, className: "rc-s" + x.k}).addTo(g);
+    if (x.k === 2) L.polyline(q, {...o, color: ol, weight: w, dashArray: "2 6", lineCap: "butt", className: "rc-tick"}).addTo(g); });
+  L.circleMarker(P[P.length - 1], {radius: 6, color: "#FFFFFF", weight: 2.5, fillColor: ol, fillOpacity: 1, interactive: false}).addTo(g);
+  L.circleMarker(P[0], {radius: 6, color: ol, weight: 2.5, fillColor: "#FFFFFF", fillOpacity: 1, interactive: false}).addTo(g);
+  return g;
+}
+// the same drawing without street tiles (before the map loads, or when it can't)
+function rcSvg(r, V){
+  const base = routeSvg(r.pts), P = r.pts; let a = 90, b = -90, c = 180, d = -180; P.forEach(([y, x]) => { a = Math.min(a, y); b = Math.max(b, y); c = Math.min(c, x); d = Math.max(d, x); });
+  const k = Math.cos((a + b) / 2 * Math.PI / 180), w = Math.max((d - c) * k, 1e-5), h = Math.max(b - a, 1e-5), s = Math.min(300 / w, 160 / h), xy = ([y, x]) => ((x - c) * k * s + (340 - w * s) / 2).toFixed(1) + ',' + ((b - y) * s + (200 - h * s) / 2).toFixed(1);
+  const ln = (q, col, wd, x) => '<polyline points="' + q.map(xy).join(" ") + '" fill="none" stroke="' + col + '" stroke-width="' + wd + '" stroke-linejoin="round"' + (x || ' stroke-linecap="round"') + '/>';
+  return base.replace(/<polyline.*<\/svg>$/, ln(P, "var(--rc-ol)", 8) + V.runs.map(x => { const q = P.slice(x.a, x.b + 1); return ln(q, "var(--rc-" + x.k + ")", 4.5, ' class="rc-s' + x.k + '"') + (x.k === 2 ? ln(q, "var(--rc-ol)", 4.5, ' stroke-dasharray="2 6"') : ''); }).join("") + '</svg>');
+}
+function rcPaint(el){
+  const a = feedActs().find(x => x.id === el.dataset.map), r = a && rcT.get(a.id); if (!a || !r || r.s !== "ok") return;
+  const K = rcKinds(a), V = K.length && HP.trackView(r.t, rcKind(a, K), rcOpt(a)); if (!V) return;
+  if (!el._map){ el.innerHTML = rcSvg(r, V); return; }
+  const sig = V.kind + "|" + V.lim.join(); if (el._rcSig === sig) return; el._rcSig = sig;
+  (el._base || []).forEach(x => x.remove()); el._base = [];
+  if (el._rcG) el._rcG.remove(); el._rcG = rcLines(window.L, r, V, 5).addTo(el._map);
+}
+function rcAfter(){   // after each render: read the open workout's points, paint its map
+  if (tab !== "activities" || scr || !actSel) return;
+  const a = feedActs().find(x => x.id === actSel); if (!a) return;
+  rcLoad(a); const el = $(".rc-map", app); if (el) rcPaint(el);
+}
+function rcPick(id, k){
+  const a = feedActs().find(x => x.id === id); if (!a) return; rcSel[id] = k; haptic("light");
+  if ($(".rcf")) rcFullDraw(a);
+  const box = $('.rc[data-rc]', app); if (!box || actSel !== id) return;
+  if (!$(".rc-map", box)){ box.outerHTML = rcLaps(a); if (!$(".rcf")){ const b = $('.rc [data-k="' + k + '"]', app); if (b) b.focus({preventScroll: true}); } return; }
+  const V = HP.trackView(rcT.get(id).t, k, rcOpt(a)); qa(".rc-p button", box).forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); $(".rc-k", box).innerHTML = rcKey(a, V); rcPaint($(".rc-map", box));
+}
+/* the full-screen map: drag and pinch it, mile (or km) dots, and a chart under it. Drag the chart to read any spot. */
+let rcF = null;
+function rcFull(a){
+  const r = rcT.get(a.id); if (!r || r.s !== "ok" || $(".rcf")) return;
+  if (rcF && rcF.m) try { rcF.m.remove(); } catch(e){}   // the last one opened
+  const b = document.createElement("div"); b.className = "back rcf-back";
+  b.innerHTML = '<div class="sheet rcf" role="dialog" aria-modal="true" aria-label="Map of ' + esc(a.name) + '"><div class="rcf-m"></div><button class="rc-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="rcf-s"></div></div>';
+  document.body.appendChild(b); haptic("light"); rcF = {id: a.id, b, i: -1}; rcFullDraw(a); $(".rc-x", b).focus({preventScroll: true});
+  leaflet().then(L => {
+    const el = $(".rcf-m", b); if (!b.isConnected || b.classList.contains("out")) return;
+    const m = L.map(el, {zoomControl: false, attributionControl: true, scrollWheelZoom: true, keyboard: true, zoomSnap: .25});
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, className: "rc-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(m); m.attributionControl.setPrefix(false);
+    m.fitBounds(L.latLngBounds(r.pts), {paddingTopLeft: [28, 72], paddingBottomRight: [28, 48]}); rcF.m = m; rcFullDraw(a);
+  }).catch(() => {});
+}
+function rcFullDraw(a){
+  const F = rcF, r = rcT.get(a.id); if (!F || !F.b.isConnected || F.id !== a.id) return;
+  const K = rcKinds(a), k = rcKind(a, K), V = HP.trackView(r.t, k, rcOpt(a)), n = V.v.length, D = V.d, end = D[n - 1], metric = units() === "metric", U = a.type === "swim" ? (metric ? 1 : .9144) : metric ? 1000 : 1609.344;
+  // the spot shown first: the middle of the longest red stretch, or halfway
+  if (F.i < 0){ const red = V.runs.filter(x => x.k === 2).sort((x, y) => D[y.b] - D[y.a] - D[x.b] + D[x.a])[0]; F.i = red ? red.a + red.b >> 1 : n >> 1; }
+  const y = k === "hills" ? r.t.e.map((x, i, q) => x == null ? q.find(z => z != null) : x) : V.v, so = y.slice().sort((p, q) => p - q), inv = k === "pace"; let lo = so[Math.floor(n * .02)], hi = so[Math.ceil(n * .98) - 1];
+  if (k !== "hills"){ lo = Math.min(lo, ...V.lim); hi = Math.max(hi, ...V.lim); } if (hi - lo < 1e-6) hi = lo + 1;
+  const W = 361, X = d => 4 + d / end * 296, Y = v => { const f = (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo); return 8 + 84 * (inv ? f : 1 - f); };
+  const short = x => k === "pace" ? rcPace(a, x) : k === "speed" ? (+uSn(x)).toFixed(1) : k === "hills" ? uE(x * 3.28084) : String(Math.round(x));
+  let G = k === "hills" ? [lo, hi] : V.lim.slice(); if (Math.abs(Y(G[0]) - Y(G[1])) < 15) G = [G[0]];
+  let c = G.map(g => '<path d="M4 ' + Y(g).toFixed(1) + 'H300" stroke="var(--a6-sep)" stroke-width="1.5"/><text x="306" y="' + (Y(g) + 4).toFixed(1) + '">' + short(g) + '</text>').join("");
+  V.runs.forEach(x => { let d = ""; for (let i = x.a; i <= x.b; i++) d += (d ? "L" : "M") + X(D[i]).toFixed(1) + " " + Y(y[i]).toFixed(1);
+    c += '<path d="' + d + '" fill="none" stroke="var(--rc-ol)" stroke-width="5" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="var(--rc-' + x.k + ')" stroke-width="3" stroke-linejoin="round"/>'; });
+  const tot = end / U, stp = [.1, .25, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(q => tot / q <= 4.5) || 5000, du = a.type === "swim" ? (metric ? "m" : "yd") : uDU();
+  for (let q = 0; q <= tot; q += stp) c += '<text x="' + X(q * U).toFixed(1) + '" y="118" text-anchor="' + (q ? "middle" : "start") + '">' + (q ? +q.toFixed(2) : "0 " + du) + '</text>';
+  $(".rcf-s", F.b).innerHTML = rcPills(a, K, k) + '<p class="rcf-v" aria-live="off"></p><svg class="rcf-c" viewBox="0 0 ' + W + ' 122" role="slider" tabindex="0" aria-label="' + RC_L[k] + ' along the route" aria-valuemin="0" aria-valuemax="' + (n - 1) + '">' + c +
+    '<g class="rcf-u"><path d="M0 0V98" stroke="var(--a6-tx)" stroke-width="1.5"/><circle r="5.5" fill="var(--a6-tx)" stroke="var(--bg)" stroke-width="2"/></g></svg><div class="rc-k">' + rcKey(a, V) + '</div>';
+  const at = i => { F.i = i = Math.max(0, Math.min(n - 1, i)); const d = D[i] / U, hr = r.t.h && k !== "hr" ? r.t.h[i] : null;
+    const where = a.type === "swim" ? "at " + comma(Math.round(d)) + " " + du : "at " + (metric ? "km " : "mile ") + d.toFixed(1), extra = k === "hr" ? rcTxt(a, a.type === "bike" ? "speed" : "pace", F.pv[i]) : hr ? hr + " bpm" : "";
+    $(".rcf-v", F.b).innerHTML = '<b>' + rcTxt(a, k, V.v[i]) + '</b><span>' + where + (extra ? ' · ' + extra : '') + '</span>';
+    const s = $(".rcf-c", F.b), u = $(".rcf-u", s); u.setAttribute("transform", "translate(" + X(D[i]).toFixed(1) + " 0)"); u.lastChild.setAttribute("cy", Y(y[i]).toFixed(1));
+    s.setAttribute("aria-valuenow", i); s.setAttribute("aria-valuetext", rcTxt(a, k, V.v[i]) + ", " + where); if (F.dot) F.dot.setLatLng(r.pts[i]); };
+  if (!F.pv) F.pv = HP.trackView(r.t, a.type === "bike" ? "speed" : "pace", {type: a.type}).v;
+  const s = $(".rcf-c", F.b), px = e => { const q = s.getBoundingClientRect(), d = ((e.clientX - q.left) / q.width * W - 4) / 296 * end; let i = D.findIndex(x => x >= d); if (d <= 0) i = 0; at(i < 0 ? n - 1 : i); };
+  s.onpointerdown = e => { try { s.setPointerCapture(e.pointerId); } catch(x){} px(e); }; s.onpointermove = e => { if (e.pointerType === "mouse" && !e.buttons) return; px(e); };
+  ["touchstart", "touchmove"].forEach(t => s.addEventListener(t, e => e.stopPropagation(), {passive: true}));   // the sheet's own swipe and the page behind stay out of it
+  s.onkeydown = e => { const j = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10}[e.key]; if (e.key === "Home") at(0); else if (e.key === "End") at(n - 1); else if (j) at(F.i + j * Math.max(1, Math.round(n / 100))); else return; e.preventDefault(); };
+  if (F.m){ const L = window.L; if (F.g) F.g.remove(); F.g = rcLines(L, r, V, 5).addTo(F.m);
+    if (a.type !== "swim"){ const q = [1, 2, 5, 10, 20, 50].find(x => tot / x <= 14) || 100; for (let x = q, i = 0; x < tot - q * .15; x += q){ while (i < n - 1 && D[i] < x * U) i++; L.marker(r.pts[i], {interactive: false, keyboard: false, icon: L.divIcon({className: "rcf-mk", iconSize: [x > 99 ? 26 : 20, 20], html: String(x)})}).addTo(F.g); } }
+    F.dot = L.circleMarker(r.pts[F.i], {radius: 9, color: rcVar("--rc-ol"), weight: 3, fillColor: "#FFFFFF", fillOpacity: 1, interactive: false}).addTo(F.g); }
+  at(F.i);
+}
 function actDetail(a){
   const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", rv = reviewFor(a);
   let h = '<div class="adet-h"><button class="arrow" type="button" data-act="actback" aria-label="Back to activities"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div>' + (actName && actName.id === a.id
@@ -5394,7 +5587,8 @@ function actDetail(a){
       (a.src_name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
     : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + srcName(a.source, 'Logged by hand') + '</span></div>' +
     (canRename(a) && !(actName && actName.id === a.id) ? '<button class="an-edit" type="button" data-act="anedit" aria-label="Rename this workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></button>' : '') + '</div>';
-  if (pts && pts.length > 1) h += '<div class="amap big" data-map="' + esc(a.id) + '" data-big="1">' + routeSvg(pts) + '</div>';
+  const noMap = !(pts && pts.length > 1), bars = noMap ? rcLaps(a) : '';
+  h += noMap ? bars : rcTop(a, pts);
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
   const meta = [a.tag && (TAGS.find(t => t[0] === a.tag) || [])[1], a.gear_id && (gear.find(g => g.id === a.gear_id) || {}).name, a.rpe && 'Felt ' + a.rpe + '/10'].filter(Boolean);
   if (meta.length) h += '<div class="achips adet-chips">' + meta.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>';
@@ -5405,7 +5599,8 @@ function actDetail(a){
   h += actChips(a).replace('class="achips"', 'class="achips adet-chips"');   // heart rate, climb, effort and the plan line, moved here from the feed cards (Activities A)
   h += planMatchHtml(a);   // Build 11: how this run lined up with its plan day (same card as Save run)
   const laps = lapsOf(a);
-  if (a.type === "run" && laps.length > 1){
+  if (bars && a.type === "run") h += '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p>';   // the bars at the top are this run's splits
+  else if (a.type === "run" && laps.length > 1){
     const paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
     h += '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">Splits</span><span class="r">' + laps.length + ' laps</span></div><div class="splits"><div class="sp hd"><span>Lap</span><span>Pace</span><span></span><em>HR</em></div>' +
       laps.map((l, i) => '<div class="sp' + (paces[i] === fast && laps.length > 2 ? ' best' : '') + '"><span>' + (i + 1) + '</span><b>' + uPn(paces[i]) + '</b><i style="width:' + (slow > fast ? 35 + 65 * (slow - paces[i]) / (slow - fast) : 100) + '%"></i><em>' + (l[2] || '–') + '</em></div>').join("") + '</div>' +
@@ -6034,28 +6229,30 @@ function mountMaps(){
     if (!el.isConnected || el._map || el.dataset.fallback) return;
     const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); if (!pts) return;
     const big = !!el.dataset.big, cs = getComputedStyle(document.documentElement);
-    const col = el.classList.contains("a6-map") ? "#FF4D5E" : "#FF5A5F";   // Activities A: Mileset red from the locked key v3
+    const col = el.classList.contains("a6-map") || el.classList.contains("rc-map") ? "#FF4D5E" : "#FF5A5F";   // Activities A: Mileset red from the locked key v3
     el.innerHTML = "";
     const m = L.map(el, {zoomControl: false, attributionControl: true, dragging: big && !matchMedia("(pointer:coarse)").matches, touchZoom: big, doubleClickZoom: big, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false});
     const a6 = el.classList.contains("a6-map");   // the Activities list: a muted street style per theme (CSS), new start and finish dots
-    const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, className: a6 ? "a6-tiles" : "dark-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+    const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, className: a6 ? "a6-tiles" : el.classList.contains("rc-map") ? "rc-tiles" : "dark-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
     let okT = 0, badT = 0; tl.on("tileload", () => okT++);
-    tl.on("tileerror", () => { if (++badT >= 4 && !okT && el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = routeSvg(pts); } });
+    tl.on("tileerror", () => { if (++badT >= 4 && !okT && el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = routeSvg(pts); rcPaint(el); } });
     m.attributionControl.setPrefix(false);
     const lt = document.documentElement.getAttribute("data-theme") === "light";
-    L.polyline(pts, {color: "#0A0B0F", weight: a6 ? 6.5 : 8, opacity: a6 && lt ? .18 : .55, smoothFactor: .4, interactive: false}).addTo(m);
+    const base = el._base = [];   // the plain route: rcPaint swaps it for the coloured one
+    base.push(L.polyline(pts, {color: "#0A0B0F", weight: a6 ? 6.5 : 8, opacity: a6 && lt ? .18 : .55, smoothFactor: .4, interactive: false}).addTo(m));
     const line = L.polyline(pts, {color: col, weight: big ? 4.5 : 3.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false}).addTo(m);
     if (a6){   // start: a white dot with a dark ring; finish: a red dot with a light ring (Activities A)
       L.circleMarker(pts[0], {radius: 5, color: "#090A0D", weight: 2.5, fillColor: "#FFFFFF", fillOpacity: 1, interactive: false}).addTo(m);
       L.circleMarker(pts[pts.length - 1], {radius: 5, color: "#F6F2EB", weight: 2.5, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
     } else {
-      L.circleMarker(pts[0], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#34D399", fillOpacity: 1, interactive: false}).addTo(m);
-      L.circleMarker(pts[pts.length - 1], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
+      base.push(L.circleMarker(pts[0], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#34D399", fillOpacity: 1, interactive: false}).addTo(m),
+        L.circleMarker(pts[pts.length - 1], {radius: 6, color: "#0A0B0F", weight: 2, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m));
     }
-    m.fitBounds(line.getBounds(), {padding: a6 ? [18, 18] : [22, 22]});
+    base.push(line); m.fitBounds(line.getBounds(), {padding: a6 ? [18, 18] : [22, 22]});
     if (a6) a6Live.push(el);
     el.querySelectorAll(".leaflet-control-attribution a").forEach(x => { x.target = "_blank"; x.rel = "noopener"; x.addEventListener("click", e => e.stopPropagation()); });
     el._map = m;
+    if (el.classList.contains("rc-map")){ rcPaint(el); m.on("click", () => { const x = feedActs().find(y => y.id === el.dataset.map); if (x) rcFull(x); }); }
   }).catch(() => {});
   a6Live = a6Live.filter(x => x.isConnected);
   if ("IntersectionObserver" in window){
@@ -12194,6 +12391,7 @@ function render(){
   if (tabWasHidden || selected?.dataset.tab !== activeTab || !bar.classList.contains("lens-on")) tabLens(tabWasHidden);
   qa(".amap[data-map]", app).forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && $(".amap[data-map]", app)) mountMaps();
+  rcAfter();
   countUp(); fitEffort(); fitHs();
   if (fsh) foodSheetRender();   
   if (pds) pdsRender();   // the Plan day sheet follows the plan (done, moved, skipped)   // the Food tab's add sheet follows the food state (photo read, barcode result, food added)
@@ -13142,7 +13340,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "333";
+const APP_VERSION = "334";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13562,8 +13760,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.5";
+const NEW_ID = "2026-12-22.6";
 const NEWS = [
+  ["run", "Your route in color", "Open a workout from Activities: the route turns green, yellow or red by pace, heart rate or hills. Easy and long runs are judged against your plan. Tap the map for full screen and drag the chart to read any spot. Works with new Garmin workouts and with Strava.", "activities", null, "2026-12-22.6"],
   ["heart", "Ease today in one tap", "When your recovery is low, Today offers an easier version of the session. Tap Ease today to swap it and your food target follows. Put it back undoes it.", "today", null, "2026-12-22.5"],
   ["flag", "What's next after your plan", "The day after a plan ends, Today shows what it added up to and two ways on: pick your next race, or stay fit without one.", null, null, "2026-12-22.5"],
   ["dumbbell", "Strength that builds", "Lifts now get heavier block by block: more reps to start, then more sets, then your heaviest weeks before race day. Pick where you lift and how long a session is in Edit goals.", "plan", null, "2026-12-22.4"],
@@ -15410,6 +15609,8 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "actgo"){ const id = a.dataset.id; nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
+  if (act === "rckind"){ rcPick(a.dataset.id, a.dataset.k); return; }
+  if (act === "rcfull"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) rcFull(x); return; }
   if (act === "ashare"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) shareSheet(x); return; }
   if (act === "shpick"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) shareRun(x, a.dataset.k); return; }
   if (act === "aplsave"){ aplSave(); return; }

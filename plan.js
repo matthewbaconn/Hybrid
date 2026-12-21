@@ -3210,5 +3210,70 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
+/* ---------- colored route maps (Dec 21, 2026, option A: easy and long runs are judged against the plan) ----------
+   A track (api/track.mjs) -> a colour for each stretch: 0 green, 1 yellow, 2 red. Reads nothing else and changes no plan.
+   trackKinds: what this workout has data for. trackView: {cls, v, d, lim, avg, vs}: cls[i] is the stretch from point i to i+1,
+   v[i] the value at point i (pace in s/mi, speed in mph, bpm, % grade, watts), d the metres so far, lim the two cut-offs. */
+const EASY_HOT = 20;   // s/mi faster than the easy range before it's "too fast": the same cut-off as assess()
+const TRK_OFF = {pace: .04, speed: .08, power: .1}, TRK_WIN = {run: 40, swim: 60, bike: 20};
+const trkOk = t => !!(t && t.v === 1 && Array.isArray(t.t) && Array.isArray(t.d) && t.t.length === t.d.length && t.t.length >= 10 && t.d[t.d.length - 1] > 0 && t.t[t.t.length - 1] > 0);
+function trackKinds(t, type, zones){
+  if (!trkOk(t)) return [];
+  const out = [type === "bike" ? "speed" : "pace"], e = t.e ? t.e.filter(x => x != null) : [];
+  if (t.h && zones) out.push("hr");
+  if (e.length && type !== "swim" && Math.max(...e) - Math.min(...e) >= 10) out.push("hills");
+  if (t.w && type === "bike") out.push("power");
+  return out;
+}
+function trackView(t, kind, o){
+  o = o || {}; if (!trkOk(t)) return null;
+  const n = t.t.length, D = t.d, T = t.t, avgOf = a => { const x = a.filter(q => q != null); return x.length ? x.reduce((p, q) => p + q, 0) / x.length : null; };
+  // the points around i that are within `half` of it (seconds or metres), and always at least one on each side
+  const near = (S, i, half) => { let a = i, b = i; while (a > 0 && (a === i || S[i] - S[a - 1] <= half)) a--; while (b < n - 1 && (b === i || S[b + 1] - S[i] <= half)) b++; return [a, b]; };
+  let v, lim, avg = null, vs = "own", cls;
+  if (kind === "pace" || kind === "speed"){
+    const half = (TRK_WIN[o.type] || 40) / 2, ms = T.map((_, i) => { const [a, b] = near(T, i, half); return T[b] > T[a] ? (D[b] - D[a]) / (T[b] - T[a]) : 0; });
+    const am = D[n - 1] / T[n - 1], pc = m => Math.min(3600, 1609.344 / Math.max(m, .01));
+    if (kind === "speed"){ v = ms.map(m => m * 2.236936); avg = am * 2.236936; lim = [avg * (1 + TRK_OFF.speed), avg * (1 - TRK_OFF.speed)]; cls = x => x > lim[0] ? 0 : x < lim[1] ? 2 : 1; }
+    else { v = ms.map(pc); avg = pc(am);
+      if (o.easy > 0){ vs = "plan"; lim = [o.easy, o.easy - EASY_HOT]; cls = x => x < lim[1] ? 2 : x < lim[0] ? 1 : 0; }
+      else { lim = [avg * (1 - TRK_OFF.pace), avg * (1 + TRK_OFF.pace)]; cls = x => x < lim[0] ? 0 : x > lim[1] ? 2 : 1; } }
+  } else if (kind === "hr"){
+    if (!t.h || !o.zones) return null; let last = t.h.find(x => x != null);
+    v = t.h.map(x => (last = x == null ? last : x)); avg = avgOf(t.h); vs = "zones"; lim = [o.zones.z[2][0], o.zones.z[3][0]]; cls = x => x >= lim[1] ? 2 : x >= lim[0] ? 1 : 0;
+  } else if (kind === "hills"){
+    if (!t.e) return null; let last = t.e.find(x => x != null); const e = t.e.map(x => (last = x == null ? last : x));
+    v = e.map((_, i) => { const [a, b] = near(D, i, 100); return D[b] - D[a] >= 40 ? (e[b] - e[a]) / (D[b] - D[a]) * 100 : 0; }); vs = "grade"; lim = [2, 5]; cls = x => x > lim[1] ? 2 : x >= lim[0] ? 1 : 0;
+  } else if (kind === "power"){
+    if (!t.w) return null; v = t.w.map((_, i) => { const [a, b] = near(T, i, 15); return avgOf(t.w.slice(a, b + 1)) || 0; });
+    avg = avgOf(t.w); lim = [avg * (1 + TRK_OFF.power), avg * (1 - TRK_OFF.power)]; cls = x => x > lim[0] ? 0 : x < lim[1] ? 2 : 1;
+  } else return null;
+  const c = []; for (let i = 0; i < n - 1; i++) c.push(cls((v[i] + v[i + 1]) / 2));
+  // no confetti: a stretch shorter than 1.5% of the workout takes the colour of its longer neighbour, shortest first
+  const min = D[n - 1] * .015;
+  let R = []; c.forEach((k, i) => { const r = R[R.length - 1]; if (r && r.k === k) r.b = i + 1; else R.push({k, a: i, b: i + 1}); });
+  const len = r => D[r.b] - D[r.a];
+  while (R.length > 1){
+    let s = 0; R.forEach((r, i) => { if (len(r) < len(R[s])) s = i; }); if (len(R[s]) >= min) break;
+    const l = R[s - 1], r = R[s + 1]; R[s].k = !l ? r.k : !r ? l.k : len(l) >= len(r) ? l.k : r.k;
+    R = R.reduce((q, x) => { const y = q[q.length - 1]; if (y && y.k === x.k) y.b = x.b; else q.push({...x}); return q; }, []);
+  }
+  R.forEach(r => { for (let i = r.a; i < r.b; i++) c[i] = r.k; });
+  return {kind, cls: c, runs: R, v, d: D, avg, lim, vs};
+}
+// workouts with no route (pool, treadmill, trainer): the same three colours for each lap. laps: [[metres, seconds, bpm], ...]
+function lapView(laps, kind, o){
+  o = o || {}; const L = (laps || []).filter(l => l[0] > 0 && l[1] > 0); if (L.length < 2) return null;
+  const am = L.reduce((x, l) => x + l[0], 0) / L.reduce((x, l) => x + l[1], 0);
+  if (kind === "hr"){
+    if (!o.zones || L.filter(l => l[2] > 0).length < L.length * .7) return null;
+    const lim = [o.zones.z[2][0], o.zones.z[3][0]]; return {kind, vs: "zones", lim, v: L.map(l => l[2] || null), cls: L.map(l => !l[2] ? null : l[2] >= lim[1] ? 2 : l[2] >= lim[0] ? 1 : 0)};
+  }
+  if (kind === "speed"){ const avg = am * 2.236936, lim = [avg * (1 + TRK_OFF.speed), avg * (1 - TRK_OFF.speed)], v = L.map(l => l[0] / l[1] * 2.236936); return {kind, vs: "own", avg, lim, v, cls: v.map(x => x > lim[0] ? 0 : x < lim[1] ? 2 : 1)}; }
+  const avg = 1609.344 / am, v = L.map(l => l[1] / l[0] * 1609.344);
+  if (o.easy > 0){ const lim = [o.easy, o.easy - EASY_HOT]; return {kind: "pace", vs: "plan", avg, lim, v, cls: v.map(x => x < lim[1] ? 2 : x < lim[0] ? 1 : 0)}; }
+  const lim = [avg * (1 - TRK_OFF.pace), avg * (1 + TRK_OFF.pace)]; return {kind: "pace", vs: "own", avg, lim, v, cls: v.map(x => x < lim[0] ? 0 : x > lim[1] ? 2 : 1)};
+}
+
+root.HP = {trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
 })(typeof globalThis !== "undefined" ? globalThis : self);
