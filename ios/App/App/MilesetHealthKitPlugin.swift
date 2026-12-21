@@ -168,9 +168,20 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: - Workout route (Dec 21)
     // The points Apple Watch (or another app) saved with a workout, as [lat, lon, seconds moving, metres, metres up, bpm], thinned
-    // to 500. nil when there is no route or the member didn't allow it (iOS doesn't say which). Completion runs exactly once.
+    // to 500. nil when there is no route, the member didn't allow it (iOS doesn't say which), or it takes over 8 seconds: the
+    // workout itself is always sent, and a route that was missed is tried again on the next sync. Completion runs exactly once.
 
-    private func workoutRoute(_ w: HKWorkout, store: HKHealthStore, completion: @escaping ([[Any]]?) -> Void) {
+    private func workoutRoute(_ w: HKWorkout, store: HKHealthStore, completion done: @escaping ([[Any]]?) -> Void) {
+        let once = NSLock()
+        var answered = false
+        let completion: ([[Any]]?) -> Void = { points in
+            once.lock()
+            let first = !answered
+            answered = true
+            once.unlock()
+            if first { done(points) }
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 8) { completion(nil) }
         let pred = HKQuery.predicateForObjects(from: w)
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
         let q = HKSampleQuery(sampleType: HKSeriesType.workoutRoute(), predicate: pred, limit: 20, sortDescriptors: [sort]) { [weak self] _, results, _ in
@@ -265,7 +276,11 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             var hr: Any = NSNull()
             if b < beats.count, abs(l.timestamp.timeIntervalSince(beats[b].0)) <= 60 { hr = Int(beats[b].1.rounded()) }
             let up: Any = l.verticalAccuracy > 0 ? (r(l.altitude, 10) as Any) : (NSNull() as Any)
-            out.append([r(l.coordinate.latitude, 100000), r(l.coordinate.longitude, 100000), Int(moving(l.timestamp).rounded()), Int(metres.rounded()), up, hr])
+            let lat: Double = r(l.coordinate.latitude, 100000)
+            let lon: Double = r(l.coordinate.longitude, 100000)
+            let secs: Int = Int(moving(l.timestamp).rounded())
+            let point: [Any] = [lat, lon, secs, Int(metres.rounded()), up, hr]
+            out.append(point)
         }
         return out
     }
