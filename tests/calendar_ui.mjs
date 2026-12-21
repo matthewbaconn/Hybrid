@@ -183,7 +183,7 @@ try {
     t(now === 1 && rowsN >= 10, "weekly totals: " + rowsN + " weeks, this week highlighted");
     const vis = await p.evaluate(() => { const e = document.querySelector(".cw-r.now").getBoundingClientRect(), s = document.querySelector(".sheet.calw").getBoundingClientRect(); return e.top >= s.top - 1 && e.bottom <= s.bottom + 1; });
     t(vis, "this week is scrolled into view");
-    t(/\d of \d+ (mi|km)/.test(await txt(p, ".cw-r.now")) && /\d of \d+ sessions/.test(await txt(p, ".cw-r.now")), "this week reads planned against done (" + (await txt(p, ".cw-r.now")).replace(/\n/g, " | ") + ")");
+    t(/\d of [\d.]+ (mi|km)/.test(await txt(p, ".cw-r.now")) && /\d of \d+ sessions/.test(await txt(p, ".cw-r.now")), "this week reads planned against done (" + (await txt(p, ".cw-r.now")).replace(/\n/g, " | ") + ")");
     await shot(p, "calendar-totals");
     await ctx.close(); }
   // day labels: what is on each day, in words (Dec 10). A rest day, a planned easy run, a busy day and an added race, at 390 and 320.
@@ -201,7 +201,7 @@ try {
       const e = await cell(ev); t(e.lab.join().startsWith("Jingle Bell") && e.cls[0].includes("c-race"), "an added race shows its name (" + e.lab.join() + ")");
       t(await p.$eval('.cd[data-date="' + bz + '"]', e => !!e.getAttribute("aria-label")) && (await p.$eval('.cd[data-date="' + ev + '"]', e => e.getAttribute("aria-label"))).includes("Race"), "the cell's aria-label still lists the sessions");
     }
-    const fit = await p.evaluate(() => { const bad = []; document.querySelectorAll(".cal-m .cd").forEach(c => { const r = c.getBoundingClientRect(); c.querySelectorAll(".cl").forEach(l => { const q = l.getBoundingClientRect(); if (q.right > r.right + .5 || q.left < r.left - .5 || q.height > 14.5) bad.push(c.dataset.date); }); });
+    const fit = await p.evaluate(() => { const bad = [];   /* labels wrap to at most 2 lines since Build 11 fix P-02 (c2d4c2d): no clipped words */ document.querySelectorAll(".cal-m .cd").forEach(c => { const r = c.getBoundingClientRect(); c.querySelectorAll(".cl").forEach(l => { const q = l.getBoundingClientRect(); if (q.right > r.right + .5 || q.left < r.left - .5 || q.height > 29.5) bad.push(c.dataset.date); }); });
       const m = [...document.querySelectorAll(".cal-m")].map(e => e.getBoundingClientRect().height); return {bad, same: new Set(m.map(Math.round)).size === 1, sx: document.documentElement.scrollWidth <= innerWidth}; });
     t(fit.bad.length === 0 && fit.same && fit.sx, w + "px: labels stay inside their cells, every month is the same height, no sideways scroll" + (fit.bad.length ? " (" + fit.bad.slice(0, 3) + ")" : ""));
     await ctx.close(); }
