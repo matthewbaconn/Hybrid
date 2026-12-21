@@ -15,11 +15,13 @@
 <!-- Light, dark or system look (Matthew, Dec 4: "add a light, dark, or system theme"). Read before the first paint so the
      app never flashes the other look; dark stays the default. The choice lives on this device (Settings > Appearance). -->
 <script>(function(){var t="dark",d=document.documentElement;try{t=localStorage.getItem("hy-theme")||"dark"}catch(e){}
+var c=window.Capacitor,nat=!!(location.protocol==="capacitor:"||(c&&((typeof c.isNativePlatform==="function"&&c.isNativePlatform())||c.isNative)&&(typeof c.getPlatform==="function"?c.getPlatform()==="ios":c.platform==="ios")));
+if(nat)d.classList.add("native-ios");
 var l=t==="light"||t==="system"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);d.setAttribute("data-theme",l?"light":"dark");
-if(l){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light";
+if(l){if(!nat)d.style.background="#F0E4E4";var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light";
 /* light: the iPhone status bar (time, battery) draws dark text on a light bar, not white text over the page */
 var sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(sb)sb.content="default";
-document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.content="#F2F2F7"})}})();</script>
+document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.content=nat?"#F0E4E4":"#F2F2F7"})}})();</script>
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
@@ -68,13 +70,22 @@ input[type="time"],input[type="date"],input[type="datetime-local"]{width:100%;ma
 input[type="time"]::-webkit-date-and-time-value,input[type="date"]::-webkit-date-and-time-value{text-align:left;max-width:100%;overflow:hidden}
 button,[role="button"],.tabbar,.tabbar *,.top,.card-h,.row,.srow,.scard,.actc,.day-h,.askbar,.ask-chips,.pill,.chip,.sd,.deep,.swatch,.afilt{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea,select,.tfa-codes code{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-/* iPhone app (Dec 11, build 5 polish): behave like a native app, not a web page. No pinch or double-tap zoom, no text
-   selection or long-press callout on buttons, labels and cards, no tap flash, no image drag or link preview. Typing fields,
-   2FA codes and the coach's answers stay selectable so they can still be copied. html.native-ios is set only inside the app. */
-html.native-ios,html.native-ios body{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* iPhone app (Dec 11, build 5 polish + Build 11+ polish pass): behave like a native app, not a web page.
+   Use the iPhone system font, no pinch/double-tap zoom, no text selection or long-press link preview/callout on buttons,
+   links and cards, no grey tap flash, no image/link drag, no rubber-band drag on fixed headers or the tab bar.
+   Typing fields, 2FA codes, invite links and coach answers stay selectable. html.native-ios is set only inside the app. */
+html.native-ios,html.native-ios .tdy{--f-display:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--f-num:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--f-brand:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--d-font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--sans:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--f-head:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+html.native-ios .sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+html.native-ios,html.native-ios body{touch-action:pan-x pan-y;overscroll-behavior:none;overscroll-behavior-x:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}
+html.native-ios *,html.native-ios *::before,html.native-ios *::after{-webkit-tap-highlight-color:rgba(0,0,0,0)!important;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html.native-ios a,html.native-ios button,html.native-ios [role="button"],html.native-ios label,html.native-ios summary{touch-action:manipulation}
-html.native-ios img,html.native-ios svg{-webkit-user-drag:none;-webkit-touch-callout:none}
-html.native-ios input,html.native-ios textarea,html.native-ios select,html.native-ios [contenteditable],html.native-ios .tfa-codes code,html.native-ios .ask-m.a{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html.native-ios a,html.native-ios img,html.native-ios svg{-webkit-user-drag:none;-webkit-touch-callout:none}
+html.native-ios input,html.native-ios textarea,html.native-ios select,html.native-ios [contenteditable],html.native-ios .tfa-codes code,html.native-ios .ask-m.a,html.native-ios .invurl,html.native-ios .code{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html.native-ios .scard:active,html.native-ios .srow:active,html.native-ios a.scard:active,html.native-ios a.srow:active,html.native-ios .actc:active,html.native-ios .rc-q:active{opacity:.76}
+html.native-ios .wrap > .top,html.native-ios .ibar,html.native-ios .tabbar,html.native-ios .askbar{touch-action:none;overscroll-behavior:none}
+html.native-ios .view > .scrbar,html.native-ios .view > .adet-h{touch-action:pan-x;overscroll-behavior:none}
+html.native-ios #splash{background:#07080B!important}
+html.native-ios #splash .logo *{animation:none!important;opacity:1!important;transform:none!important}
 html,body{overflow-x:clip;max-width:100%}
 body{margin:0;color:var(--ink);font:0.9375rem/1.55 var(--f-body);font-variant-numeric:tabular-nums;
   background:var(--bg);
@@ -2159,6 +2170,22 @@ body .toast.up,body.has-ask .toast.up{top:calc(12px + env(safe-area-inset-top,0p
 .actc .achips span.good{color:var(--st-good)}.actc .achips span.warn{color:var(--st-warn)}
 .matched .ic{color:var(--st-good)}
 .sd.dn i{background:var(--st-good)!important}
+/* iPhone app safe areas (notch / Dynamic Island & home bar) + keyboard form clearance & Done accessory bar */
+html.native-ios .view > .scrbar{top:0;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding:calc(env(safe-area-inset-top,0px) + 6px) calc(16px + env(safe-area-inset-right,0px)) 8px calc(16px + env(safe-area-inset-left,0px))!important}
+html.native-ios .wrap > .top{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+html.native-ios #player{padding:calc(env(safe-area-inset-top,0px) + 16px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(20px,env(safe-area-inset-left,0px))}
+html.native-ios #gtimer{padding:calc(env(safe-area-inset-top,0px) + 12px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(20px,env(safe-area-inset-left,0px))}
+html.native-ios #app > .setup,html.native-ios #app > .view:not(:has(> .scrbar)):not(:has(> .adet-h)){padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+html.native-ios.kb-open .tabbar,html.native-ios.kb-open .askbar,html.native-ios.kb-open #wnpill{opacity:0;visibility:hidden;pointer-events:none;transition:none!important}
+html.native-ios.kb-open{scroll-padding-bottom:calc(108px + var(--kb-h,0px))}
+html.native-ios.kb-open .wrap{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px) + var(--kb-h,0px))}
+html.native-ios.kb-open .sheet{scroll-padding-bottom:68px}
+#ios-kb-bar{position:fixed;left:0;right:0;bottom:var(--kb-dock,0px);z-index:260;height:44px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(30,31,36,.94);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-top:.5px solid rgba(255,255,255,.14);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#ios-kb-bar[hidden]{display:none}
+#ios-kb-bar .kb-lbl{font-size:0.8125rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ios-kb-bar .kb-done{margin-left:auto;min-height:36px;padding:0 8px;border:0;background:none;color:#E8545A;font:600 1rem/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+html[data-theme="light"] #ios-kb-bar{background:rgba(242,242,247,.95);border-top-color:rgba(0,0,0,.14)}
+html[data-theme="light"] #ios-kb-bar .kb-done{color:#BE383E}
 /* ===== look: Modern minimal (Instrument Sans; figures in Archivo, the wordmark's face) ===== */
 body,button,input,textarea,select{font-family:var(--f-body)}
 body :not(#_){font-family:var(--f-body)}
@@ -3010,16 +3037,37 @@ function themeApply(){
   const t = themePref(), light = t === "light" || (t === "system" && !!(themeMq && themeMq.matches)), m = document.querySelector('meta[name="color-scheme"]');
   if (light && window.__hyLight) window.__hyLight();   // the light styles are made the first time they're needed
   document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); if (m) m.content = light ? "light" : "dark";
-  document.querySelectorAll('meta[name="theme-color"]').forEach(x => { x.content = light ? "#F2F2F7" : "#07080B"; });
+  let nat = false; try { nat = !!isNativeIOS; } catch(e){}
+  if (!document.querySelector("#splash:not(.out)")) document.documentElement.style.background = light ? "#F0E4E4" : "#07080B";
+  document.querySelectorAll('meta[name="theme-color"]').forEach(x => { x.content = light ? (nat ? "#F0E4E4" : "#F2F2F7") : "#07080B"; });
   nativeChrome(light);
 }
-// iPhone app (Dec 11): the clock/battery row and the keyboard follow the app's Appearance. Before this a member on Light got
-// white status-bar text on a light screen (unreadable) and a dark keyboard on a light page.
+// iPhone app (Dec 11 + Build 11+ polish): status bar style & native chrome follow both Appearance and the active screen
+// (#splash while loading, #onb, and modal sheets over a dark scrim keep light status-bar text; light-mode screens get dark text).
+let _lastSbStyle = null;
+function effectiveStatusBarStyle(){
+  try {
+    if (typeof loading !== "undefined" && loading && document.querySelector("#splash:not(.out)")) return "DARK";
+    const onbEl = document.getElementById("onb");
+    if (onbEl && !onbEl.hidden) return "DARK";
+    if (document.querySelector(".back:not(.out):not([data-gone])")) return "DARK";
+  } catch(e){}
+  return document.documentElement.getAttribute("data-theme") === "light" ? "LIGHT" : "DARK";
+}
+function syncNativeStatusBar(){
+  try { if (!isNativeIOS) return; } catch(e){ return; }
+  const st = effectiveStatusBarStyle();
+  if (st === _lastSbStyle) return;
+  _lastSbStyle = st;
+  const Sb = capPlugin("StatusBar");
+  try { if (Sb && typeof Sb.setStyle === "function") Sb.setStyle({style: st}); } catch(e){}
+}
 function nativeChrome(light){
   try { if (!isNativeIOS) return; } catch(e){ return; }   // runs once before isNativeIOS exists; the app start calls it again
-  const st = light ? "LIGHT" : "DARK", Sb = capPlugin("StatusBar"), Kb = capPlugin("Keyboard"), Ap = capPlugin("MilesetAppearance");
+  const st = light ? "LIGHT" : "DARK", Kb = capPlugin("Keyboard"), Ap = capPlugin("MilesetAppearance");
   try { if (Ap && typeof Ap.set === "function") Ap.set({style: themePref()}); } catch(e){}   // pickers, menus and alerts match too
-  try { if (Sb && typeof Sb.setStyle === "function") Sb.setStyle({style: st}); } catch(e){}
+  _lastSbStyle = null;
+  syncNativeStatusBar();
   try { if (Kb && typeof Kb.setStyle === "function") Kb.setStyle({style: st}); } catch(e){}
 }
 function themeSet(t){ try { t === "dark" ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, t); } catch(e){} themeApply(); }
@@ -3063,6 +3111,21 @@ if (isNativeIOS){ try {
 const capPlugin = name => {
   try { return isNativeIOS && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name] || null; } catch(e){ return null; }
 };
+const nativeUI = () => {
+  const p = capPlugin("MilesetNativeUI");
+  return p && typeof p.alert === "function" ? p : null;
+};
+function nativeAlert(title, message, buttonTitle){
+  const ui = nativeUI(); if (!ui) return Promise.resolve(false);
+  return ui.alert({title, message, actions: [{id: "ok", title: buttonTitle || "OK", style: "default"}]}).then(() => true).catch(() => false);
+}
+function nativeAsk(title, message, label, destructive){
+  const ui = nativeUI(); if (!ui) return Promise.resolve(null);
+  return ui.alert({title, message, actions: [
+    {id: "go", title: label || "OK", style: destructive === false ? "default" : "destructive"},
+    {id: "cancel", title: "Cancel", style: "cancel"}
+  ]}).then(r => !!(r && r.id === "go")).catch(() => false);
+}
 const hash0 = location.hash;   // the #part it was opened with, before anything below rewrites it
 const noMailHop = q => q.replace(/([?&])m=1(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // ?m=1 marks an email link (below)
 const noHop = q => q.replace(/([?&])hn=[a-f0-9]{16}(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // &hn= is the one-time check below
@@ -4227,7 +4290,7 @@ async function shareSheet(a){
 async function shareText(text, title){
   const Share = capPlugin("Share");
   if (Share && typeof Share.share === "function"){
-    try { await Share.share({title: title || "Mileset", text, dialogTitle: title || "Share Mileset"}); return "sent"; }
+    try { const r = await Share.share({title: title || "Mileset", text, dialogTitle: title || "Share Mileset"}); return r && r.activityType === "" ? "cancel" : "sent"; }
     catch(e){ if (/cancel/i.test(String((e && e.message) || e))) return "cancel"; }
   }
   if (navigator.share){ try { await navigator.share({title: title || "Mileset", text}); return "sent"; } catch(e){ return "cancel"; } }
@@ -4258,6 +4321,7 @@ async function shareRun(a, k){
         return;
       } catch(e){ if (e && /cancel/i.test(String(e.message || e))) return; }
     }
+    return toast("Sharing isn't available on this device right now.");
   }
   try { if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file]}); return; } }
   catch(e){ if (e && e.name === "AbortError") return; }
@@ -4821,10 +4885,36 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 })();
 
 /* pull down from the top to refresh: reloads your data, Strava and the forecast */
+const PTR_TABS = new Set(["today", "plan", "food", "training", "recovery", "activities"]);
+let _ptrLastEnabled = null;
+function syncNativeRefresh(){
+  const ui = nativeUI(); if (!ui || typeof ui.setRefreshEnabled !== "function") return;
+  const ok = !!(plan && !setup && !authv && !loading && !scr && !actSel && PTR_TABS.has(tab) && !$(".back:not(#ptr):not(.out)") && !$(".sheet"));
+  if (ok === _ptrLastEnabled) return;
+  _ptrLastEnabled = ok;
+  ui.setRefreshEnabled({enabled: ok}).catch(() => {});
+}
+async function reloadAppData(){
+  if (mode === "account"){
+    const j = await api("GET", "/api/me"); loadAccount(j);
+    if (strava.connected) await stravaSync(true);
+    if (isNativeIOS && hkState.connected && !hkState.syncing) await hkSyncNow(true);
+  }
+  if (wxLoc()){ wxState = "idle"; await loadWeather(true); }
+  render();
+}
 (function(){
   const ptr = document.getElementById("ptr"), appEl = document.getElementById("app"), MAX = 120, GO = 72;
   let y0 = null, d = 0, busy = false;
   const blocked = () => !plan || setup || authv || loading || $(".back:not(#ptr):not(.out)") || $(".sheet") || window.scrollY > 0;
+  window.__nativeRefresh = async opts => {
+    if (busy || !plan || setup || authv || loading || scr || actSel || !PTR_TABS.has(tab) || $(".back:not(#ptr):not(.out)") || $(".sheet")) return;
+    if (!opts || !opts.nativeHaptic) haptic("light");
+    busy = true;
+    try { await reloadAppData(); } catch(e){ toast(e.message); }
+    busy = false;
+  };
+  if (isNativeIOS && nativeUI()) return;
   const inner = t => { for (let n = t; n && n !== document.body; n = n.parentElement){ if (n.nodeType !== 1) continue; if (n.matches(".leaflet-container,.amap,input,textarea,select,[contenteditable]")) return true; if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1) return true; } return false; };
   const show = (dist, spin) => { const p = Math.min(1, dist / GO); ptr.style.opacity = p; ptr.style.transform = "translateY(" + (Math.min(dist, MAX) * .6 - 50 + 50 * p) + "px) rotate(" + dist * 3 + "deg)"; appEl.style.transform = dist ? "translateY(" + Math.min(dist, MAX) * .4 + "px)" : ""; if (spin) ptr.classList.add("go"); };
   const reset = () => { ptr.classList.add("ptr-back"); appEl.classList.add("settle"); ptr.style.opacity = 0; ptr.style.transform = "translateY(-50px)"; appEl.style.transform = ""; ptr.classList.remove("go");
@@ -4842,14 +4932,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
     if (y0 == null) return; y0 = null; appEl.classList.remove("pulling");
     if (d < GO){ reset(); return; }
     busy = true; show(GO, true);
-    try {
-      if (mode === "account"){
-        const j = await api("GET", "/api/me"); loadAccount(j);
-        if (strava.connected) await stravaSync(true);
-      }
-      if (wxLoc()){ wxState = "idle"; await loadWeather(true); }
-      render();
-    } catch(e){ toast(e.message); }
+    try { await reloadAppData(); } catch(e){ toast(e.message); }
     busy = false; reset();
   });
 })();
@@ -6201,7 +6284,18 @@ function ahWebSheet(){
 }
 /* Dec 15 (Matthew: "how come when i log out theres no are you sure you want to log out pop up"): Log out opens this sheet first.
    It slides up like the app's other sheets; Cancel, the backdrop or a swipe down closes it and nothing changes. */
+function doLogout(){
+  closeMenu(); scr = null; setupDraft.clear(); const t = token;
+  api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); });
+}
 function logoutSheet(){
+  if (nativeUI()){
+    if ($(".back:not(.out)")) closeMenu();
+    haptic("light");
+    nativeAsk("Log out of Mileset?", "Your plan, workouts and food log stay saved. Log back in any time to pick up where you left off.", "Log out", true)
+      .then(yes => { if (yes) doLogout(); });
+    return;
+  }
   if ($(".back:not(.out) .lgout")) return;
   if ($(".back:not(.out)")) closeMenu();
   haptic("light");
@@ -6218,6 +6312,12 @@ function logoutSheet(){
    Cancel, the backdrop or a swipe down closes it and nothing changes. */
 let askFn = null;
 function askSheet(title, text, label, go){
+  if (nativeUI()){
+    if ($(".back:not(.out)")) closeMenu();
+    haptic("light");
+    nativeAsk(title, text, label, true).then(yes => { if (yes && go) go(); });
+    return;
+  }
   if ($(".back:not(.out)")) closeMenu();
   haptic("light"); askFn = go;
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
@@ -6940,6 +7040,27 @@ function calSheet(cls, html){
 }
 const CS_CHEV = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
 function calMenu(){
+  const ui = nativeUI();
+  if (ui && typeof ui.actionSheet === "function"){
+    closeMenu(); haptic("light");
+    ui.actionSheet({title: "Calendar", actions: [
+      {id: "pauseopen", title: "Pause training"},
+      {id: "calev", title: "Add race or event"},
+      {id: "calbz", title: "Mark busy days"},
+      {id: "calmv", title: "Move a workout"},
+      {id: "calkey", title: keyOn() ? "Hide color key" : "Show color key"},
+      {id: "calwk", title: "Weekly totals"}
+    ], cancelTitle: "Cancel"}).then(r => {
+      if (!r || r.cancelled) return;
+      if (r.id === "pauseopen") openPause();
+      else if (r.id === "calev") calEventOpen();
+      else if (r.id === "calbz") calBusyOpen();
+      else if (r.id === "calmv") calMoveOpen();
+      else if (r.id === "calkey"){ try { localStorage.setItem("hy-wkkey", keyOn() ? "0" : "1"); } catch(e){} render(); }
+      else if (r.id === "calwk") calTotalsOpen();
+    }).catch(() => {});
+    return;
+  }
   const row = (act, icon, t, s) => '<button class="srow" type="button" data-act="' + act + '">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + CS_CHEV + '</button>';
   calSheet("calm", '<h2 id="cs-h">Calendar</h2><div class="slist">' +
     row("pauseopen", "moon", "Pause training", "Sick, hurt or away. Then an easy week back.") +
@@ -7388,15 +7509,118 @@ function queueSheetFit(){
 if (window.visualViewport){ visualViewport.addEventListener("resize", queueSheetFit); visualViewport.addEventListener("scroll", queueSheetFit); }
 window.addEventListener("resize", queueSheetFit);
 if (isNativeIOS){
+  let baseWinH = window.innerHeight, kbCurH = 0, kbBar = null, kbFocus = null;
+  const kbNeedsDone = el => {
+    if (!el || el.id === "ask-q" || el.readOnly || el.disabled) return false;
+    if (el.tagName === "TEXTAREA") return true;
+    if (el.tagName !== "INPUT") return false;
+    const t = (el.type || "text").toLowerCase(), im = (el.getAttribute("inputmode") || "").toLowerCase();
+    if (t === "number" || t === "tel" || im === "numeric" || im === "decimal" || im === "tel") return true;
+    const ek = (el.getAttribute("enterkeyhint") || "").toLowerCase();
+    if (ek === "send" || ek === "search" || ek === "go") return false;
+    return !!el.closest(".sheet, .manual, .aform, .an-form, .wform, .pzl, .pzrace, .hrin, .zones, .apl-f, #authform, .setup");
+  };
+  const kbLabelOf = el => {
+    const ph = el.getAttribute("aria-label") || el.getAttribute("placeholder") || "";
+    const lbl = el.id ? document.querySelector('label[for="' + el.id + '"]') : el.closest("label");
+    const txt = lbl ? lbl.textContent.replace(/\s+/g, " ").trim() : "";
+    return (txt || ph || "").slice(0, 42);
+  };
+  const kbBarSync = () => {
+    const el = document.activeElement, open = document.documentElement.classList.contains("kb-open");
+    if (!open || !kbNeedsDone(el)){
+      if (kbBar) kbBar.hidden = true;
+      return;
+    }
+    if (!kbBar){
+      kbBar = document.createElement("div");
+      kbBar.id = "ios-kb-bar";
+      kbBar.setAttribute("role", "toolbar");
+      kbBar.setAttribute("aria-label", "Keyboard controls");
+      kbBar.innerHTML = '<span class="kb-lbl"></span><button class="kb-done" type="button">Done</button>';
+      const done = kbBar.querySelector(".kb-done");
+      done.addEventListener("pointerdown", e => e.preventDefault());
+      done.addEventListener("click", () => {
+        const cur = document.activeElement;
+        if (cur && typeof cur.blur === "function") cur.blur();
+        const Kb = capPlugin("Keyboard");
+        try { if (Kb && typeof Kb.hide === "function") Kb.hide(); } catch(e){}
+      });
+      document.body.appendChild(kbBar);
+    }
+    const dock = Math.max(0, kbCurH - Math.max(0, baseWinH - window.innerHeight));
+    document.documentElement.style.setProperty("--kb-dock", dock + "px");
+    kbBar.querySelector(".kb-lbl").textContent = kbLabelOf(el);
+    kbBar.hidden = false;
+  };
+  const kbScrollIntoView = el => {
+    if (!el || !el.isConnected || el.id === "ask-q") return;
+    if (!el.matches("input,textarea,select")) return;
+    const t = (el.type || "").toLowerCase();
+    if (/^(checkbox|radio|range|file|button|submit|reset|hidden)$/.test(t)) return;
+    const barH = kbBar && !kbBar.hidden ? 44 : 0;
+    const dock = Math.max(0, kbCurH - Math.max(0, baseWinH - window.innerHeight));
+    const visBottom = window.innerHeight - dock - barH - 14;
+    const sh = el.closest(".sheet");
+    if (sh){
+      const r = el.getBoundingClientRect(), sr = sh.getBoundingClientRect();
+      const lim = Math.min(sr.bottom, visBottom);
+      if (r.bottom > lim) sh.scrollTop += (r.bottom - lim) + 12;
+      else if (r.top < sr.top + 12) sh.scrollTop -= (sr.top + 12 - r.top);
+      return;
+    }
+    const topEl = document.querySelector("#app > .top, .view > .scrbar, .view > .adet-h");
+    const topLim = (topEl ? topEl.getBoundingClientRect().bottom : 0) + 12;
+    const r = el.getBoundingClientRect();
+    if (r.bottom > visBottom) window.scrollBy({top: r.bottom - visBottom + 16, behavior: "smooth"});
+    else if (r.top < topLim) window.scrollBy({top: r.top - topLim, behavior: "smooth"});
+  };
+  window.addEventListener("resize", () => {
+    if (!document.documentElement.classList.contains("kb-open")) baseWinH = window.innerHeight;
+    else kbBarSync();
+  });
   window.addEventListener("keyboardWillShow", e => {
     if (e.keyboardHeight > 0){
+      kbCurH = Math.round(e.keyboardHeight);
       coachKeyboardTop = Math.round(window.innerHeight - e.keyboardHeight);
-      document.documentElement.style.setProperty("--kb-h", Math.round(e.keyboardHeight) + "px");
+      document.documentElement.classList.add("kb-open");
+      document.documentElement.style.setProperty("--kb-h", kbCurH + "px");
     }
     fitSheets();
+    kbBarSync();
     $(".askback.await-keyboard")?.classList.remove("await-keyboard");
+    requestAnimationFrame(() => kbScrollIntoView(document.activeElement));
   });
-  window.addEventListener("keyboardDidHide", () => { coachKeyboardTop = null; document.documentElement.style.removeProperty("--kb-h"); fitSheets(); });
+  window.addEventListener("keyboardDidShow", () => {
+    kbBarSync();
+    kbScrollIntoView(document.activeElement);
+  });
+  window.addEventListener("keyboardDidHide", () => {
+    kbCurH = 0; coachKeyboardTop = null;
+    document.documentElement.classList.remove("kb-open");
+    document.documentElement.style.removeProperty("--kb-h");
+    document.documentElement.style.removeProperty("--kb-dock");
+    if (kbBar) kbBar.hidden = true;
+    fitSheets();
+  });
+  document.addEventListener("focusin", e => {
+    const el = e.target;
+    if (!el || !el.matches || !el.matches("input,textarea,select")) return;
+    kbFocus = el;
+    if (document.documentElement.classList.contains("kb-open")){
+      kbBarSync();
+      setTimeout(() => { if (document.activeElement === el) kbScrollIntoView(el); }, 60);
+    }
+  });
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      if (!document.activeElement || !document.activeElement.matches || !document.activeElement.matches("input,textarea,select")){
+        if (kbBar) kbBar.hidden = true;
+      } else {
+        kbBarSync();
+      }
+    }, 30);
+  });
 }
 /* the coach bar's first suggestion is about what they signed up for (Dec 7, Matthew: "everything should be working towards what they
    signed up for"): their race by name, their weight goal, or their own sport next to lifting */
@@ -7619,6 +7843,35 @@ function dropPause(){ if (!pzs || !pzs.edit) return; savePause(HP.cleanPauses(pl
 function openDayHold(date){
   closeMenu(); if (!plan || !dayOf(date)) return;
   const pz = HP.pauseOn(plan, date), d = dayOf(date), k = dow(date);
+  const ui = nativeUI();
+  if (ui && typeof ui.actionSheet === "function"){
+    const title = (date === TODAY ? "Today" : DAYF[k]) + ", " + fmtD(date);
+    const msg = pz ? "Time off" + (pz.why ? ": " + PZ_WHY[pz.why].toLowerCase() : "") + ". " + (pz.open ? "Until you're back." : "Back " + fmtD(addDays(pz.to, 1)) + ".")
+      : d.sessions.length ? uX(d.sessions.map(x => x.title).join(" + ")) : "Rest day";
+    const actions = [];
+    if (pz){
+      actions.push({id: "pauseopen", title: "Change time off"});
+      if (HP.pauseOn(plan, TODAY) && pz.from === HP.pauseOn(plan, TODAY).from) actions.push({id: "pauseend", title: "I'm back: start today"});
+    } else if (date >= addDays(TODAY, -7)){
+      actions.push({id: "pauseopen", title: "Take time off from " + (date === TODAY ? "today" : DAYF[k])});
+    }
+    if (!pz && d.sessions.some(x => !x.skipped) && canMoveFrom(date) && moveTargets(date).length){
+      actions.push({id: "mvopen", title: "Move this workout"});
+    }
+    if (!pz && canSkip(date)){
+      actions.push({id: "skipday", title: "Skip this workout", style: "destructive"});
+    }
+    actions.push({id: "goday", title: "See the day"});
+    ui.actionSheet({title, message: msg, actions, cancelTitle: "Cancel"}).then(r => {
+      if (!r || r.cancelled) return;
+      if (r.id === "pauseopen") openPause(date);
+      else if (r.id === "pauseend") endPause();
+      else if (r.id === "mvopen"){ if (canMoveFrom(date)) openMove(date); }
+      else if (r.id === "skipday"){ if (canSkip(date)) doSkip(date, true); }
+      else if (r.id === "goday"){ const el = document.getElementById("d-" + date); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); }
+    }).catch(() => {});
+    return;
+  }
   const acts = (pz ? '<button class="btn primary block" type="button" data-act="pauseopen" data-date="' + date + '">Change time off</button>' + (HP.pauseOn(plan, TODAY) && pz.from === HP.pauseOn(plan, TODAY).from ? '<button class="btn block" type="button" data-act="pauseend">I\'m back: start today</button>' : '')
       : (date >= addDays(TODAY, -7) ? '<button class="btn primary block" type="button" data-act="pauseopen" data-date="' + date + '">Take time off from ' + (date === TODAY ? 'today' : DAYF[k]) + '</button>' : '')) +
     (!pz && d.sessions.some(x => !x.skipped) && canMoveFrom(date) && moveTargets(date).length ? '<button class="btn block" type="button" data-act="mvopen" data-date="' + date + '">Move this workout</button>' : '') +
@@ -9213,9 +9466,34 @@ async function manageAppleSubscriptions(){
   }
   openOAuth("https://apps.apple.com/account/subscriptions");
 }
+function doDeleteAccount(why, btn){
+  const uid = me && me.id;
+  // if the phone can't send the answer with the delete for any reason, delete again without it: the answer never blocks it
+  return api("DELETE", "/api/account", why ? {reason: why} : undefined)
+    .catch(e => why && e.status !== 401 && e.status !== 403 ? api("DELETE", "/api/account") : Promise.reject(e))
+    .then(() => {
+      try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); localStorage.removeItem(LAST_EMAIL); } catch(e){}
+      closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
+    }).catch(e => { if (btn){ btn.disabled = false; btn.textContent = "Delete my account for good"; } toast(e.message); });
+}
 function openDeleteSheet(){
   closeMenu();
   const hasAppleSub = ent && ent.active && ent.source === "apple";
+  const ui = nativeUI();
+  if (ui){
+    const msg = "This permanently deletes your Mileset account, training plan, workouts, food diary, and linked apps. This cannot be undone." +
+      (hasAppleSub ? "\n\nDeleting your account does not cancel your App Store subscription." : "");
+    const actions = [{id: "go", title: "Delete my account for good", style: "destructive"}];
+    if (hasAppleSub) actions.push({id: "manage", title: "Manage Apple subscription", style: "default"});
+    actions.push({id: "cancel", title: "Keep my account", style: "cancel"});
+    ui.alert({title: "Delete your account?", message: msg, input: {placeholder: "Why are you leaving? (Optional)"}, actions})
+      .then(r => {
+        if (!r) return;
+        if (r.id === "manage"){ manageAppleSubscriptions(); return; }
+        if (r.id === "go") doDeleteAccount(String(r.value || "").trim().slice(0, 300));
+      }).catch(() => {});
+    return;
+  }
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet del-sheet" role="dialog" aria-modal="true" aria-labelledby="del-h">' +
     '<h2 id="del-h" style="margin:0 0 8px;color:var(--crit)">Delete your account?</h2>' +
@@ -9237,7 +9515,18 @@ async function hkConnect(){
   if (hkConnecting) return; hkConnecting = true;   // a second tap asked iPhone twice and ran two syncs (Dec 15, build 9 audit)
   try {
     const auth = await hk.requestAuthorization();
-    if (!auth || !auth.granted){ toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset."); return; }
+    if (!auth || !auth.granted){
+      const ui = nativeUI(), Ap = capPlugin("MilesetAppearance");
+      if (ui){
+        const acts = Ap && typeof Ap.openSettings === "function"
+          ? [{id: "settings", title: "Open Settings", style: "default"}, {id: "ok", title: "OK", style: "cancel"}]
+          : [{id: "ok", title: "OK", style: "default"}];
+        ui.alert({title: "Apple Health access is off", message: "Open iPhone Settings → Privacy & Security → Health → Mileset to allow access.", actions: acts})
+          .then(r => { if (r && r.id === "settings") Ap.openSettings().catch(() => {}); }).catch(() => {});
+      } else toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset.");
+      hkConnecting = false;
+      return;
+    }
     hkState.connected = true; hkSaveLocal();
     await hk.enableBackgroundDelivery().catch(() => {});
     await hkSyncNow(true);
@@ -9433,6 +9722,7 @@ function render(){
   countUp(); fitEffort(); fitHs();
   if (fsh) foodSheetRender();   // the Food tab's add sheet follows the food state (photo read, barcode result, food added)
   app.querySelectorAll(".afilt").forEach(r => { const f = () => { r.classList.toggle("more", r.scrollWidth > r.clientWidth + 1); r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2); }; f(); r.onscroll = f; });
+  syncNativeRefresh();
 }
 /* Today's stats row: a pace range that runs past the card (larger text, long times) moves to its own row. Re-checked whenever the row or one of its cells resizes (bigger text changes a cell, not the row). */
 let hsRO = null;
@@ -10320,7 +10610,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "307";
+const APP_VERSION = "308";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11413,6 +11703,8 @@ function syncSheetLock(){
     document.body.style.top = "";
     window.scrollTo(0, y);
   }
+  if (typeof syncNativeStatusBar === "function") syncNativeStatusBar();
+  syncNativeRefresh();
 }
 /* a new sheet takes the place of one still sliding away at once, before anything looks inside the page for the new sheet
    (an opener appends its backdrop, then fills it by class: a leaving sheet of the same kind must not be found first) */
@@ -11483,7 +11775,7 @@ function obMotion(){
   const v = app.querySelector(".view"); if (!v || /\bnav-/.test(v.className)) return;
   v.classList.add(o.k === "app" ? "nav-fade" : o.r > prev.r ? "nav-fwd" : "nav-back");
 }
-{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { obMotion(); } catch(e){} return r; }; }
+{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { obMotion(); } catch(e){} try { syncNativeStatusBar(); } catch(e){} return r; }; }
 /* Once a slide or fade has finished, drop it from the page. An animation that holds its end frame keeps the screen in its own layer,
    and that layer hid the page colour from the Garmin logo, so its black field showed as a box on the sign-up form (Dec 15). */
 app.addEventListener("animationend", e => { const v = e.target; if (v && v.classList && v.classList.contains("view") && /\bnav-/.test(v.className)) v.style.animation = "none"; });
@@ -12398,7 +12690,7 @@ document.addEventListener("click", ev => {
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ logoutSheet(); return; }
   if (act === "askgo"){ const f = askFn; askFn = null; closeMenu(); if (f) f(); return; }
-  if (act === "logoutgo"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
+  if (act === "logoutgo"){ doLogout(); return; }
   if (act === "appleauth"){ appleAuthStart(); return; }
   if (act === "googleauth"){ googleAuthStart(); return; }
   if (act === "tfasetup"){ tfaView = {busy: true, err: ""}; render(); api("POST", "/api/account/2fa/setup", {}).then(j => { tfaView = {secret: j.secret, uri: j.otpauth_uri, err: ""}; render(); }).catch(e => { tfaView = {err: e.message}; render(); }); return; }
@@ -12432,7 +12724,13 @@ document.addEventListener("click", ev => {
   if (act === "exturl"){ if (a.dataset.url) openOAuth(a.dataset.url); return; }
   if (act === "hkconnect"){ hkConnect(); return; }
   if (act === "hksyncnow"){ hkSyncNow(false); return; }
-  if (act === "hkdisc"){ hkDisconnect(); return; }
+  if (act === "hkdisc"){
+    if (nativeUI()){
+      nativeAsk("Disconnect Apple Health?", "Mileset stops syncing your workouts, sleep, and heart rate from Apple Health.", "Disconnect", true)
+        .then(yes => { if (yes) hkDisconnect(); });
+    } else hkDisconnect();
+    return;
+  }
   if (act === "hksavedismiss"){ hkOffer = null; render(); return; }
   if (act === "hksaveoff"){
     const off = hkOffer; hkOffer = null; render();
@@ -12447,12 +12745,8 @@ document.addEventListener("click", ev => {
   if (act === "delacct"){ openDeleteSheet(); return; }
   if (act === "delacctgo"){
     a.disabled = true; a.textContent = "Deleting…";
-    const uid = me && me.id, why = ((document.getElementById("del-why") || {}).value || "").trim().slice(0, 300);
-    // if the phone can't send the answer with the delete for any reason, delete again without it: the answer never blocks it
-    api("DELETE", "/api/account", why ? {reason: why} : undefined).catch(e => why && e.status !== 401 && e.status !== 403 ? api("DELETE", "/api/account") : Promise.reject(e)).then(() => {
-      try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); localStorage.removeItem(LAST_EMAIL); } catch(e){}
-      closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
-    }).catch(e => { a.disabled = false; a.textContent = "Delete my account for good"; toast(e.message); });
+    const why = ((document.getElementById("del-why") || {}).value || "").trim().slice(0, 300);
+    doDeleteAccount(why, a);
     return;
   }
   if (act === "getapp"){
@@ -12575,8 +12869,14 @@ document.addEventListener("click", ev => {
   if (act === "stconnect"){ try { if (scr === "set-health") localStorage.setItem("hy-ah-back", String(Date.now())); } catch(e){} a.disabled = true; stvStart(() => { a.disabled = false; }); return; }
   if (act === "stsync"){ toast("Syncing Strava…"); stravaSync(false); return; }
   if (act === "stdisc"){
+    const run = () => api("POST", "/api/strava/disconnect").then(() => { strava.connected = false; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected."); }).catch(e => toast(e.message));
+    if (nativeUI()){
+      nativeAsk("Disconnect Strava?", "Mileset stops getting your Strava data and deletes the Strava workouts it saved.", "Disconnect", true)
+        .then(yes => { if (yes) run(); });
+      return;
+    }
     if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to disconnect"; return; }
-    api("POST", "/api/strava/disconnect").then(() => { strava.connected = false; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected."); }).catch(e => toast(e.message)); return;
+    run(); return;
   }
   if (act === "fpick"){ fdate = a.dataset.date > TODAY ? TODAY : a.dataset.date; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "faddopen"){ openFoodAdd(); return; }
@@ -12622,12 +12922,20 @@ document.addEventListener("click", ev => {
     mailv = {subject, message};
     if (!subject || message.length < 5){ mailv.err = "Add a subject and a message."; render(); return; }
     const reach = (mem && mem.list || []).filter(m => !m.no_mail).length;
+    const send = () => {
+      mailv.busy = true; render();
+      api("POST", "/api/admin/mail", {subject, message, test}).then(j => {
+        mailv = test ? {subject, message, done: "Test sent to your email. Check it, then send to everyone."} : {done: "Sent to " + j.sent + " member" + (j.sent === 1 ? "" : "s") + (j.failed ? " · " + j.failed + " failed" : "") + "."};
+        render();
+      }).catch(e => { mailv.busy = false; mailv.err = e.message; render(); });
+    };
+    if (!test && nativeUI()){
+      nativeAsk("Send to " + reach + " members?", "Send \"" + subject + "\" to " + reach + " members? This can't be undone.", "Send", true)
+        .then(yes => { if (yes) send(); });
+      return;
+    }
     if (!test && !confirm("Send \"" + subject + "\" to " + reach + " members? This can't be undone.")) return;
-    mailv.busy = true; render();
-    api("POST", "/api/admin/mail", {subject, message, test}).then(j => {
-      mailv = test ? {subject, message, done: "Test sent to your email. Check it, then send to everyone."} : {done: "Sent to " + j.sent + " member" + (j.sent === 1 ? "" : "s") + (j.failed ? " · " + j.failed + " failed" : "") + "."};
-      render();
-    }).catch(e => { mailv.busy = false; mailv.err = e.message; render(); });
+    send();
     return;
   }
   if (act === "compgrant"){
@@ -12796,6 +13104,8 @@ document.addEventListener("change", ev => {
     shrink(file).then(d => { fs.photo = d; fs.err = ""; if (fsh && fsh.quick){ fsh.view = "describe"; foodAddNow(); } else render(); }).catch(e => { fs.err = e.message; render(); });
     return;
   }
+  if (ev.target.id === "pz-from" && pzs){ pzs.from = ev.target.value || pzs.from; if (pzs.to < pzs.from) pzs.to = addDays(pzs.from, 6); pzRender(); return; }
+  if (ev.target.id === "pz-to" && pzs){ pzs.to = ev.target.value || pzs.to; pzRender(); return; }
   if (ev.target.id === "food-meal"){ fs.meal = ev.target.value; return; }
   if (ev.target.dataset && ev.target.dataset.vc){ if (ev.target.dataset.vc === "voice") voiceSet(ev.target.checked); else beepSet(ev.target.checked); return; }
   if (ev.target.id === "w-ask"){ try { localStorage.setItem("hy-wask", ev.target.checked ? "on" : "off"); } catch(e){} return; }
@@ -12925,7 +13235,23 @@ let splashReady = !token;
 /* Opening animation (Dec 5, option 3). The logo shows for at least 1.5s (its reveal ends at about 1.3s), waits for the account
    the same way as before and never holds the app back past 4s, then the whole splash fades out in 0.3s. */
 function hideSplash(){
-  const el = document.getElementById("splash"); if (!el || el.dataset.go) return; el.dataset.go = "1";
+  const el = document.getElementById("splash");
+  if (isNativeIOS){
+    if (hideSplash._ran) return;
+    hideSplash._ran = true;
+    const finish = () => {
+      const light = document.documentElement.getAttribute("data-theme") === "light";
+      document.documentElement.style.background = light ? "#F0E4E4" : "";
+      if (el){ el.classList.add("out"); el.remove(); }
+      introKick();
+      syncNativeStatusBar();
+      const Sp = capPlugin("SplashScreen");
+      try { if (Sp && typeof Sp.hide === "function") Sp.hide({fadeOutDuration: 220}); } catch(e){}
+    };
+    requestAnimationFrame(() => requestAnimationFrame(finish));
+    return;
+  }
+  if (!el || el.dataset.go) return; el.dataset.go = "1";
   const wait = Math.max(0, 1500 - (performance.now() - (window.__splashAt || 0)));
   setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", e => { if (e.target === el) el.remove(); }); setTimeout(() => el.remove(), 600); }, wait);
 }
@@ -12937,6 +13263,44 @@ if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; re
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 if (isNativeIOS){
+  // Native touch polish: stop long-press context/link-preview menus & drag ghosts on UI controls/cards/links,
+  // while keeping inputs, 2FA codes, invite links and coach answers selectable.
+  document.addEventListener("contextmenu", e => {
+    const t = e.target;
+    if (t && t.closest && t.closest("input,textarea,select,[contenteditable],.tfa-codes code,.ask-m.a,.invurl,.code")) return;
+    e.preventDefault();
+  }, true);
+  document.addEventListener("dragstart", e => {
+    if (e.target && e.target.closest && e.target.closest("a,img,svg,button,[role='button']")) e.preventDefault();
+  }, true);
+  // Stop page-level rubber-band dragging when touching fixed headers or the tab/coach bars (preserve left-edge swipe-back).
+  let fixedTouchX = 999, fixedTouchY = 0;
+  document.addEventListener("touchstart", e => {
+    if (e.touches.length === 1){ fixedTouchX = e.touches[0].clientX; fixedTouchY = e.touches[0].clientY; }
+  }, {passive: true});
+  document.addEventListener("touchmove", e => {
+    const el = e.target && e.target.closest && e.target.closest(".tabbar,.askbar,.wrap > .top,.ibar,.view > .scrbar,.view > .adet-h");
+    if (!el || !e.cancelable) return;
+    if (el.matches(".view > .scrbar,.view > .adet-h") && fixedTouchX <= 32){
+      const t = e.touches[0];
+      if (t && Math.abs(t.clientX - fixedTouchX) >= Math.abs(t.clientY - fixedTouchY)) return;
+    }
+    e.preventDefault();
+  }, {passive: false});
+  // Keep status bar style synchronized when full-screen overlays (#onb, #player, #gtimer) appear or hide.
+  if (typeof MutationObserver === "function"){
+    let onbObs = null;
+    const watchOnb = () => {
+      const ob = document.getElementById("onb");
+      if (ob && !onbObs){
+        onbObs = new MutationObserver(() => syncNativeStatusBar());
+        onbObs.observe(ob, {attributes: true, attributeFilter: ["hidden"]});
+      }
+      syncNativeStatusBar();
+    };
+    new MutationObserver(watchOnb).observe(document.body, {childList: true});
+    watchOnb();
+  }
   // Links in the iPhone app (Dec 11): a web page opens in an in-app Safari sheet with a Done button, like Strava and Runna,
   // instead of replacing the app with a page that has no way back. The bundled privacy.html opens the live policy page.
   // mailto:, tel:, webcal: and iCloud Shortcut links still go to the app iOS picks for them.
@@ -12954,6 +13318,72 @@ if (isNativeIOS){
     try { if (typeof Kb.setResizeMode === "function") Kb.setResizeMode({mode: "native"}); } catch(e){}
   }
   nativeChrome(document.documentElement.getAttribute("data-theme") === "light");
+  syncNativeRefresh();
+  // Native iOS action sheets for <select> option lists and native iOS wheel pickers for date/time inputs.
+  let nativePickerBusy = false;
+  const fieldTitle = el => {
+    const aria = el.getAttribute("aria-label"); if (aria) return aria;
+    let lab = el.id ? document.querySelector('label[for="' + el.id + '"]') : null;
+    if (!lab) lab = el.closest("label");
+    if (!lab) return "";
+    const c = lab.cloneNode(true);
+    c.querySelectorAll("input,select,textarea,small,svg").forEach(n => n.remove());
+    return c.textContent.replace(/\s+/g, " ").trim();
+  };
+  document.addEventListener("mousedown", e => {
+    const ui = nativeUI(); if (!ui) return;
+    const t = e.target && e.target.closest && e.target.closest('select, input[type="date"], input[type="time"]');
+    if (!t || t.disabled) return;
+    if (t.tagName === "SELECT" && typeof ui.actionSheet === "function") e.preventDefault();
+    else if (t.type === "date" && typeof ui.pickDate === "function") e.preventDefault();
+    else if (t.type === "time" && typeof ui.pickTime === "function") e.preventDefault();
+  }, true);
+  document.addEventListener("click", async e => {
+    const ui = nativeUI(); if (!ui) return;
+    const t = e.target && e.target.closest && e.target.closest('select, input[type="date"], input[type="time"]');
+    if (!t || t.disabled || e.defaultPrevented) return;
+    if (t.tagName === "SELECT" && typeof ui.actionSheet === "function"){
+      e.preventDefault(); e.stopPropagation(); t.blur();
+      if (nativePickerBusy) return; nativePickerBusy = true;
+      try {
+        const opts = [...t.options].filter(o => !o.disabled || o.value === "__other");
+        if (!opts.length) return;
+        const markSel = !t.dataset.exsw;
+        const actions = opts.map((o, idx) => {
+          const txt = o.textContent.trim();
+          const chosen = markSel && o.selected && !o.disabled;
+          return {id: "idx:" + idx, title: chosen ? "✓ " + txt : txt, style: "default"};
+        });
+        const title = fieldTitle(t) || "Choose an option";
+        const r = await ui.actionSheet({title, actions, cancelTitle: "Cancel"}).catch(() => null);
+        if (r && !r.cancelled && typeof r.id === "string" && r.id.startsWith("idx:")){
+          const pick = opts[+r.id.slice(4)];
+          if (pick){
+            t.value = pick.value;
+            t.dispatchEvent(new Event("change", {bubbles: true}));
+          }
+        }
+      } finally { nativePickerBusy = false; }
+      return;
+    }
+    if ((t.type === "date" && typeof ui.pickDate === "function") || (t.type === "time" && typeof ui.pickTime === "function")){
+      e.preventDefault(); e.stopPropagation(); t.blur();
+      if (nativePickerBusy) return; nativePickerBusy = true;
+      try {
+        const isTime = t.type === "time";
+        const title = fieldTitle(t) || (isTime ? "Select Time" : "Select Date");
+        const r = await (isTime
+          ? ui.pickTime({title, value: t.value || ""})
+          : ui.pickDate({title, value: t.value || "", min: t.min || "", max: t.max || ""})
+        ).catch(() => null);
+        if (r && !r.cancelled && typeof r.value === "string" && r.value){
+          t.value = r.value;
+          t.dispatchEvent(new Event("input", {bubbles: true}));
+          t.dispatchEvent(new Event("change", {bubbles: true}));
+        }
+      } finally { nativePickerBusy = false; }
+    }
+  }, true);
   const App = capPlugin("App"), Browser = capPlugin("Browser");
   // Ad tags in the iPhone app (Dec 15): the app keeps its own storage, apart from Safari and Instagram's browser, so a ?src= tag
   // on a link that opens the app (at launch or while it runs) is kept here too, the same way as on the web: same clean-up,
