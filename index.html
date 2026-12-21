@@ -2811,6 +2811,8 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .arow > .rchev{flex:none;margin-left:-6px;color:var(--d-t2)}
 .arow .abtn{flex:none;min-height:34px;padding:0 15px}
 .arow:has(.stbtn),.onb-row:has(.stbtn){flex-wrap:wrap}.arow .stbtn,.onb-row .stbtn{flex:0 0 100%;margin:2px 0 4px}
+.stvd summary{list-style:none;cursor:pointer}.stvd summary::-webkit-details-marker{display:none}.stvd .rchev{transition:transform .2s}.stvd[open] .rchev{transform:rotate(90deg)}.stvd-b{padding:6px 16px 16px;display:grid}.stvd+.arow:before{left:56px}
+.stvask .stbtn{margin:6px auto 14px}
 .arow.amini{min-height:52px;padding:9px 16px;gap:12px}.arow.amini + .arow.amini:before{left:56px}
 .amini .atile{width:28px;height:28px;border-radius:7px}.amini .atile .ic{width:16px;height:16px}.amini b{font-size:0.9375rem;line-height:1.25rem}.amini > div > span{font-size:0.78125rem;line-height:1rem}
 .apnote{margin:-12px 4px 0;padding:0;background:none;font-size:0.8125rem;line-height:1.45;color:var(--d-t2)}
@@ -6544,6 +6546,15 @@ function ahWebSheet(){
 }
 /* Dec 15 (Matthew: "how come when i log out theres no are you sure you want to log out pop up"): Log out opens this sheet first.
    It slides up like the app's other sheets; Cancel, the backdrop or a swipe down closes it and nothing changes. */
+function stvSheet(){
+  if ($(".back:not(.out) .stvask")) return;
+  haptic("light");
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask stvask" role="dialog" aria-modal="true" aria-labelledby="stva-h"><h2 id="stva-h">Connect Strava</h2>' +
+    '<p>Your workouts, routes and heart rate come in on their own. Spots are limited right now.</p>' + stvOfficial("stconnect") +
+    '<button class="btn block" type="button" data-act="close">Not now</button></div>';
+  document.body.appendChild(b);
+}
 function logoutSheet(){
   if ($(".back:not(.out) .lgout")) return;
   if ($(".back:not(.out)")) closeMenu();
@@ -11231,7 +11242,7 @@ function healthHtml(){
       : '<div class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '">' + inner + '</div>'; };
   const btn = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
   const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
-  const linked = [], add = [];
+  const linked = [], add = []; let stvLow = ""; const STVM = localStorage.getItem("hy-stvm") || "a";
   // Strava never takes the Free plan's one device spot and is never paused: its rules (5.8) don't let us charge for it
   const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
   const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn pro-btn" type="button" data-act="' + proAct("devices") + ' aria-label="Connect ' + esc(lbl) + ', Mileset Pro">' + LOCK_SVG + 'Pro</button>' : fallbackBtn;
@@ -11280,14 +11291,17 @@ function healthHtml(){
     {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
   else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
   else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine(), stat("#" + stravaWait.position, "wait")));
-  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and heart rate.", stvBtn()));
+  else if (stvFull()) add.push(row(A("strava"), stvOpenLine(), stvBtn()));
+  else if (STVM === "a") add.push(row(A("strava"), "Workouts, routes and heart rate · limited spots", btn("stvask", "Connect", "Connect Strava")));
+  else if (STVM === "b") stvLow = '<details class="stvd"' + (localStorage.getItem("hy-stvo") ? ' open' : '') + '><summary class="srow arow icard amini">' + appTile(A("strava")) + '<div><b>Strava</b><span>Not connected</span></div>' + CHEV + '</summary><div class="stvd-b">' + stvOfficial("stconnect") + '</div></details>';
+  else stvLow = '<div class="stvd-b">' + stvOfficial("stconnect") + '</div>';
   const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id) && !(isNativeIOS && SOON.includes(x.id))).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
   const anyOwn = devices.some(d => d.connected);
   return '<div class="apps">' +
     group("Linked", linked.join("")) +
     group(linked.length ? "Add another" : "Connect a watch or app", add.join("")) +
     (anyOwn ? '<p class="apnote">Workouts, sleep and recovery from these feed your readiness score and workout checks. The AI coach doesn\'t read them for now.</p>' : '') +
-    group("Works through Strava", via("strava", "Link it to Strava once")) +
+    group("Works through Strava", STVM === "b" ? stvLow + via("strava", "Link it to Strava once") : via("strava", "Link it to Strava once") + stvLow) +
     group("Works through Apple Health", via("health", "Sleep comes in with Apple Health")) +
     '<p class="apnote">To link a watch to Strava, open the Strava app, then Settings, then Applications, Services, and Devices.</p></div>';
 }
@@ -13213,6 +13227,7 @@ document.addEventListener("click", ev => {
     try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
   if (act === "hlsetup"){ go("set-health"); return; }
   if (act === "ahweb"){ ahWebSheet(); return; }
+  if (act === "stvask"){ stvSheet(); return; }
   if (act === "hloff"){ askSheet("Disconnect Apple Health?", "Your Shortcut stops sending data until you tap Connect again.", "Disconnect", () => api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message))); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ wkSlide(+a.dataset.dir, 0); return; }
