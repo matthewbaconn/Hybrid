@@ -1372,7 +1372,7 @@ async function wahooHook(env, wahooUserId, workoutId, ctx){
 }
 
 /* ---------- each person's data, in their own time zone ---------- */
-const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true};
+const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, show_food: true};
 function localNow(tz){
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"})
     .formatToParts(new Date()).map(p => [p.type, p.value]));
@@ -1615,7 +1615,7 @@ function askWeek(plan, p, today){
     long_day: Number.isInteger(p.longDay) ? HP.DAYS[p.longDay] : null,
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};
 }
-function askContext(U, L){
+function askContext(U, L, st){
   const plan = U.plan, p = U.profile || plan.profile || {}, today = L.date, cal = [];
   for (let k = -3; k <= 13; k++){
     const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (!dy) continue;
@@ -1624,7 +1624,8 @@ function askContext(U, L){
       sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = HP.readiness(U.checkins[today], sig), c = U.checkins[today];
-  let fuel = null; try { const f = HP.fuel(plan, U.weights, U.acts, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
+  const showFood = !st || st.show_food !== false;
+  let fuel = null; if (showFood) try { const f = HP.fuel(plan, U.weights, U.acts, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
     how: {maintenance: f.maint, resting_burn: f.bmr, daily_activity: f.daily, deficit_today: f.deficit || 0, surplus_today: f.surplus || 0, training_logged_today: f.train, note: f.why || undefined, protein_basis: f.proGoal ? "goal weight" : "body weight"}}; } catch(e){}
   const pts = x => Math.round(x * 10) / 10;
   const score_parts = !r ? null : c ? {sleep_hours_pts: pts(Math.min(1, c.sleep_h / 8) * 30), sleep_quality_pts: pts((c.sleep_q - 1) / 4 * 20), soreness_pts: pts((5 - c.soreness) / 4 * 20), energy_pts: pts((c.energy - 1) / 4 * 20), stress_pts: pts((5 - c.stress) / 4 * 10), watch_penalty: sig && sig.pen ? -sig.pen : 0}
@@ -1645,7 +1646,7 @@ function askContext(U, L){
     training_paces: paces, predicted_race_times: pred, plan_feedback: fb,
     watch_today: sig ? {sleep_hours: sig.sleep_h, sleep_score: sig.sleep_score, hrv_ms: sig.hrv, usual_hrv_ms: sig.hrvA ? Math.round(sig.hrvA) : null, resting_hr: sig.rhr, usual_resting_hr: sig.rhrA ? Math.round(sig.rhrA) : null} : null,
     morning_checkin: c ? {sleep_hours: c.sleep_h, sleep_quality_1to5: c.sleep_q, leg_soreness_1to5: c.soreness, energy_1to5: c.energy, stress_1to5: c.stress} : null,
-    fuel_target_today: fuel, run_days_per_week: Array.isArray(p.days) ? p.days.length : null, lifts_per_week: p.lifts || 0, your_week: askWeek(plan, p, today), calendar: cal, workouts_done_last_10_days: done};
+    ...(showFood ? {fuel_target_today: fuel} : {}), run_days_per_week: Array.isArray(p.days) ? p.days.length : null, lifts_per_week: p.lifts || 0, your_week: askWeek(plan, p, today), calendar: cal, workouts_done_last_10_days: done};
 }
 /* A week change the coach proposes: only clean fields come back, and the app checks them again against the plan before it
    shows the new week (askPlan in index.html). Nothing changes until the member taps Confirm there. */
@@ -1670,7 +1671,7 @@ async function askAnything(env, user, b){
   // and given back when the coach doesn't answer, so only answered questions still count toward the day's 40.
   if (!(await AI.takeQuota(env, user.id, day, 40))) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
   const unanswered = async (why, err) => { await AI.giveBack(env, user.id, day); if (why) await logEvent(env, "ai_ask", false, why); throw err || new HttpError(502, "The coach didn't answer. Try again in a moment."); };
-  const ctx = askContext(noStrava(U0, L.date), L);
+  const ctx = askContext(noStrava(U0, L.date), L, st);
   const hist = (Array.isArray(b.history) ? b.history : []).slice(-6).map(m => ({role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.text) || "").slice(0, 800)})).filter(m => m.content);
   while (hist.length && hist[0].role !== "user") hist.shift();
   const msgs = []; for (const m of hist){ if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += "\n" + m.content; else msgs.push(m); }
@@ -4094,7 +4095,7 @@ async function route(req, env, path, ctx){
     for (const k of ["morning", "bedtime", "run_time"]) if (/^([01]\d|2[0-3]):[0-5]\d$/.test(b[k] || "")) next[k] = b[k];
     if (b.lat === null){ delete next.lat; delete next.lon; }
     else if (Number.isFinite(+b.lat) && Number.isFinite(+b.lon) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lon) <= 180){ next.lat = Math.round(+b.lat * 100) / 100; next.lon = Math.round(+b.lon * 100) / 100; if (typeof b.place === "string") next.place = b.place.slice(0, 60); }
-    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap"]) if (typeof b[k] === "boolean") next[k] = b[k];
+    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "show_food"]) if (typeof b[k] === "boolean") next[k] = b[k];
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;

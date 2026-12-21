@@ -176,7 +176,7 @@ first workout (below).
 - Crews: private groups with a weekly challenge and leaderboard.
 
 ## 11. Settings, help and the app itself
-- Account and profile: body and goals, email, password, delete account.
+- Account and profile: body and goals (including "Show food and fuel" switch to hide the Food tab, Today fuel/meal cards, meal reminder, and coach fuel target without deleting data), email, password, delete account.
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
 - Devices and apps (Dec 8, 2026 redesign): grouped lists like the rest of Settings. Linked first (status and last sync), then Connect a watch or app (the whole row is the button; Join waitlist when Strava is full), then Works through Strava and Works through Apple Health as compact rows, then Workouts on your watch and Sleep and recovery from, and Disconnect rows at the bottom. Light and Dark.
 - Notifications; Help, Report a problem, FAQ, How Mileset works.
