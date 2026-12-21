@@ -192,6 +192,7 @@ const SCENES = {
     for (const th of ["dark", "light"]){
       let {p, ctx} = await page(view, base, {...seen, "hy-theme": th});
       await settings(p); await shot(p, "strava-1-connect-" + th + "-" + view, {fullPage: true});
+      if (await p.$("[data-act=stvask]")){ await p.evaluate(() => { const e = document.querySelector("[data-act=stvask]"); e.scrollIntoView({block: "center"}); e.click(); }); await p.waitForTimeout(700); await shot(p, "strava-1-sheet-" + th + "-" + view); }
       await ctx.close();
       ({p, ctx} = await page(view, {...base, strava: link, activities: A}, {...seen, "hy-theme": th}));
       await shot(p, "strava-2-today-" + th + "-" + view);
