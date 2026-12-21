@@ -3055,6 +3055,11 @@ html[data-theme="light"]{--pa-card:#FFFFFF;--pa-trk:#E6E0D6;--pa-fill:#EFEAE2;--
 .pa-tb u.c-good{background:var(--pa-good)}.pa-tb u.c-watch{background:var(--pa-watch)}.pa-tb u.c-alert{background:var(--pa-alert)}.pa-tb u.c-low{background:var(--pa-lbl)}.pa-tb u.c-run{background:var(--pa-red)}
 .pa-split{height:10px;border-radius:5px;gap:2px;background:none}
 .pa-split u.c-easy{background:var(--pa-str);border-radius:5px}.pa-split u.c-hard{background:var(--pa-red);border-radius:5px}
+.pa-stbar u,.pa-sw{border-radius:5px}.pa-stbar u.c-deep,.pa-sw.c-deep{background:var(--pa-ink)}.pa-stbar u.c-rem,.pa-sw.c-rem{background:color-mix(in srgb,var(--pa-ink) 55%,transparent)}.pa-stbar u.c-light,.pa-sw.c-light{background:color-mix(in srgb,var(--pa-ink) 24%,transparent)}
+.pa-stl{display:grid;gap:8px}
+.pa-stl .pa-drh>span:first-child{display:flex;align-items:center;gap:8px}
+.pa-sw{display:inline-block;width:10px;height:10px;flex:none}
+.pa-stl .pa-wd{min-width:36px;text-align:right}
 .pa-tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr))}
 .pa-tile{gap:6px;align-content:start}
 .pa-num{font:700 1.75rem/1.1 var(--f-num);color:var(--pa-ink);font-variant-numeric:tabular-nums}
@@ -11626,7 +11631,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "304";
+const APP_VERSION = "305";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -12045,8 +12050,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.3";
+const NEW_ID = "2026-12-22.4";
 const NEWS = [
+  ["moon", "Sleep stages", "Recovery now shows last night's deep, REM and light sleep when your Garmin, Oura, WHOOP or Polar sends them.", "recovery", null, "2026-12-22.4"],
   ["heart", "Recovery and Progress, side by side", "Progress opens with Recovery or Progress on top. Recovery shows your readiness and what drives it, 14 days of HRV, sleep and resting heart rate, and how fresh your legs and upper body are. Progress shows how your fitness is trending, easy vs hard this week, weekly volume, strength and records. Tap a chart for longer ranges.", "recovery", null, "2026-12-22.3"],
   ["plus", "Add workouts by asking the coach", "Tell the coach something like add an extra strength session today, or a 3 mile easy run Saturday. Check the card and tap Confirm; Undo takes it back.", null, null, "2026-12-21"],
   ["camera", "Food photos with the coach off", "Your AI coach can stay off: Add food still offers a photo or a few words, and asks before it sends that photo to be read.", "food", null, "2026-12-21"],
@@ -13069,6 +13075,7 @@ function paRecovery(){
     const chip = worst ? {k: "alert", t: "✕ " + DAYS[dow(d7[worst[1]])] + " short, " + hm(worst[0])} : {k: "good", t: "✓ " + hm(avg) + " average"};
     h += '<section class="pa-card pa-tap" data-act="pachart" data-k="sleep" role="button" tabindex="0" aria-label="Sleep, last 7 nights. Open for more ranges."><div class="pa-ch-h"><h3>Sleep <small>7 nights</small></h3>' + paChip(chip.k, chip.t) + '</div>' +
       paSpark(sl, {bars: (v, i) => i === li ? "c-latest" : "", zero: true}) + '<div class="pa-xl">' + d7.map(d => '<span>' + DAYS[dow(d)].slice(0, 1) + '</span>').join("") + '</div></section>'; }
+  h += paStages(tDay);
   if (rhr.filter(paN).length >= 2){ const tr = paTrend(rhr, "down"), a = lastSig && lastSig.rhrA;
     h += '<section class="pa-card pa-tap" data-act="pachart" data-k="rhr" role="button" tabindex="0" aria-label="Resting heart rate, last 14 days. Open for more ranges."><div class="pa-ch-h"><h3>Resting HR <small>14 days</small></h3>' + (tr ? paChip(tr.k, tr.t) : '') + '</div>' +
       paSpark(rhr, {band: a ? [a - 1.5, a + 1.5] : null, cls: "c-ink"}) + '<p class="pa-hint">' + (a ? 'Shaded: your normal, about ' + Math.round(a) + ' bpm. Lower is better.' : 'Lower is better.') + '</p></section>'; }
@@ -13083,6 +13090,22 @@ function paRecovery(){
     '<li><b class="pa-rk">Under 50</b><span>Or under 5 h sleep: today becomes easy or rest and the workout moves later in the week.</span></li></ul>' +
     '<p class="pa-hint">Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
   return h;
+}
+/* Sleep stages (Dec 21): last night's deep, REM and light sleep, only when the tracker that sent the night sent all three
+   (Garmin, Oura, WHOOP, Polar; the server attaches them only to that tracker's own night). No stages, no card: nothing guessed.
+   One bar, one plain list, no chip; the typical ranges are the commonly cited adult ones. */
+function paStages(d){
+  const n = d && dev[d];
+  if (!n || !paN(n.deep_m) || !paN(n.rem_m) || !paN(n.light_m)) return '';
+  const S = [["deep", "Deep", n.deep_m], ["rem", "REM", n.rem_m], ["light", "Light", n.light_m]], tot = n.deep_m + n.rem_m + n.light_m;
+  if (tot < 60) return '';
+  const pc = m => Math.round(m / tot * 100), src = n.sleep_src || n.source, aw = paN(n.awake_m) && n.awake_m > 0 ? n.awake_m : 0;
+  const lbl = S.map(([, t, m]) => t + ' ' + hmin(m) + ', ' + pc(m) + '%').join(', ');
+  return '<section class="pa-card pa-stg"><div class="pa-ch-h"><h3>Sleep stages <small>' + (d === TODAY ? 'last night' : 'night before last') + '</small></h3></div>' +
+    '<p class="pa-big"><b>' + hmin(tot) + '</b><span>asleep' + (aw ? ' · ' + hmin(aw) + ' awake' : '') + '</span></p>' +
+    '<i class="pa-split pa-stbar" role="img" aria-label="' + esc(lbl) + '">' + S.map(([k, , m]) => m > 0 ? '<u class="c-' + k + '" style="width:' + (m / tot * 100).toFixed(1) + '%"></u>' : '').join("") + '</i>' +
+    '<div class="pa-stl">' + S.map(([k, t, m]) => '<div class="pa-drh"><span><i class="pa-sw c-' + k + '" aria-hidden="true"></i>' + t + '</span><b>' + hmin(m) + '</b><span class="pa-wd">' + pc(m) + '%</span></div>').join("") + '</div>' +
+    '<p class="pa-hint">' + (src ? 'From your ' + esc(sleepName(src)) + '. ' : '') + 'Most adults spend about 13–23% of the night in deep sleep and 20–25% in REM.</p>' + gAttr(src === "garmin") + '</section>';
 }
 /* Muscle freshness (addendum A4): Legs, Upper body, Core from the last 72 hours of checked-off plan lifts (by session kind),
    logged exercises (by name) and run / HYROX / ride minutes. Age weights: 0-24 h 1, 24-48 h .5, 48-72 h .25.
