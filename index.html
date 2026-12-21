@@ -2697,6 +2697,21 @@ html[data-theme="light"] body:has(#app .fz){--bg:#F6F2EB;background:#F6F2EB}   /
 .fz-log:active,.fz-ib:active,.fz-addrow:active,.fz .fd-d:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.fz-log,.fz-ib,.fz-addrow,.fz .fd-d{transition:none}.fz-log:active,.fz-ib:active,.fz-addrow:active,.fz .fd-d:active{transform:none}}
 .fz .fd-d[aria-pressed="true"]{background:var(--fz-red);color:var(--fz-on-red)}.fz .fd-d[aria-pressed="true"] b{color:var(--fz-on-red)}
+/* Copy yesterday's meal and Weekly average (Build 11) */
+.fz-cp{display:flex;align-items:center;gap:12px;min-height:3.75rem;padding:8px 12px 8px 16px;position:relative}
+.fz-cp + .fz-cp:before,.fd-r + .fz-cp:before,.fz-none + .fz-cp:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
+.fz-cp .fz-at span{overflow-wrap:anywhere}
+.fz-copy:disabled{opacity:.5}
+.fz-wbox{padding-top:14px}
+.fz-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:2px 10px 0}
+.fz-wd{display:grid;justify-items:center;gap:6px;min-width:0;padding:4px 0;color:var(--d-t2);font:500 0.75rem/1rem var(--f-body)}
+.fz-wt{position:relative;display:block;width:min(100%,1.5rem);height:5.5rem;border-radius:6px;background:var(--d-surf2);overflow:hidden}
+.fz-wf{position:absolute;left:0;right:0;bottom:0;display:block;border-radius:6px;background:var(--fz-bone)}
+.fz-wg{position:absolute;left:0;right:0;display:block;height:2px;margin-bottom:-1px;background:var(--fz-stone)}
+.fz-wkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:8px 16px 0;font:400 0.75rem/1rem var(--f-body);color:var(--d-t2)}
+.fz-wkey i{display:block;width:14px;height:2px;background:var(--fz-stone)}.fz-wn{margin-left:auto}
+.fz-wkey + .fd-ar{margin-top:6px}
+
 .fd-in .skc{padding:0}
 .sheet.fadd{gap:14px}
 .fa-hd{display:flex;align-items:center;gap:10px}.fa-hd .iconbtn{margin:0;width:36px;height:36px;border-radius:50%;color:var(--ink)}.fa-hd .iconbtn .chev{width:18px;height:18px}
@@ -6139,8 +6154,9 @@ function renderFood(){
   if (!ready) meals = '<div class="fd-box fd-in">' + skBox("Loading your food", 3, true) + '</div>';
   else {
     let rows = '';
-    MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
+    MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length){ rows += fzCopyRow(sel, m); return; }
       rows += '<div class="fz-mt"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></div>' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '" data-fid="' + esc(x.id) + '"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join(""); });
+    if (!list.length && rows) rows = '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>' + rows;
     meals = '<div class="fd-box">' + (rows || '<div class="fz-none">' + ic("fork") + '<span>Nothing logged ' + (sel === TODAY ? 'yet today' : 'this day') + '</span></div>') + addRow + '</div>';
   }
   // the bottom input row: a few words go to the food read (then the review sheet); the camera and barcode use the add sheet's own paths
@@ -6155,16 +6171,7 @@ function renderFood(){
     '<button class="fz-way" type="button" data-act="fztype" aria-label="Type in the calories and macros">' + ic("pencil") + '<span>Type</span></button></div>' +
     (recent.length ? '<div class="fz-rec" role="group" aria-label="Log a recent food again">' + recent.map((x, i) => '<button class="fz-rc" type="button" data-act="frecent" data-i="' + i + '" aria-label="Log ' + esc(x.name) + ' again, ' + Math.round(x.cal) + ' cal">' + ic("plus") + '<span>' + esc(x.name) + '</span></button>').join("") + '</div>' : '') +
     (ai ? '' : mode === "sample" ? '<p class="fd-fine">Create an account to log food from a few words or a photo. Barcode and typed entries work now.</p>' : '');
-  // 7-day average of the days with food logged, against those days' targets
-  const lg = d7.filter(d => d < TODAY && (food[d] || []).length), n = lg.length;   // F-05: today is not over yet
-  let avg;
-  if (!n) avg = '<div class="fd-box fd-empty">' + ic("bars") + '<b>No full days logged yet</b><span>Your 7-day average starts once a day you logged is over.</span></div>';
-  else {
-    const ac = Math.round(lg.reduce((t, d) => t + eaten(d).cal, 0) / n), ap = Math.round(lg.reduce((t, d) => t + eaten(d).protein, 0) / n);
-    const tc = Math.round(lg.reduce((t, d) => t + fuelFor(p, dayOf(d), d).cal, 0) / n / 10) * 10, tp = Math.round(lg.reduce((t, d) => t + fuelFor(p, dayOf(d), d).pro, 0) / n);
-    const row = (k, a, b, u) => '<div class="fd-ar"><div class="h"><span>' + k + '</span><b>' + comma(a) + '<small> of ' + comma(b) + u + '</small></b></div><div class="bar" role="img" aria-label="' + k + ' average ' + a + ' of ' + b + '"><i style="width:' + pc(a, b) + '%"></i></div></div>';
-    avg = '<div class="fd-box">' + row("Calories", ac, tc, " cal") + row("Protein", ap, tp, " g") + '</div><p class="fd-fine">Average of the ' + n + (n === 1 ? ' day' : ' days') + ' you logged in the last week, today not counted. Estimates, not medical advice.</p>';
-  }
+  const avg = fzWeek(p, sel);
   const card = (scrTo, title, sub, icon) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
   const ahead = card("meals", "Meal prep", mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list", "The shopping list for your meal prep", "check") +
     (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "bolt") : "");
@@ -6173,8 +6180,46 @@ function renderFood(){
     '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + hero + '</section>' +
     '<section class="fd-s"><h3 class="gh"><span>Log food</span></h3>' + input + '</section>' + around +
     '<section class="fd-s"><h3 class="gh"><span>' + (sel === TODAY ? "Today's meals" : "Meals") + '</span></h3>' + meals + '</section>' +
-    '<section class="fd-s"><h3 class="gh"><span>7-day average</span></h3>' + avg + '</section>' +
+    '<section class="fd-s"><h3 class="gh"><span>Weekly average</span></h3>' + avg + '</section>' +
     '<section class="mgrp"><h3 class="gh">Plan ahead</h3><div class="scards">' + ahead + '</div></section></div>';
+}
+/* Copy yesterday's meal (Build 11, Dec 21): a meal that's empty on the shown day but was logged the day before gets one row,
+   "Yesterday's breakfast · Oats, banana · 540 cal", and Copy logs those same foods again (one POST, the server keeps 12 at most). */
+function fzYest(sel, m){ return (food[addDays(sel, -1)] || []).filter(x => x.meal === m && String(x.name || "").trim()).slice(0, 12); }
+function fzCopyRow(sel, m){
+  const xs = fzYest(sel, m); if (!xs.length) return '';
+  const prev = addDays(sel, -1), who = prev === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(prev)];
+  const cal = xs.reduce((t, x) => t + n0(x.cal), 0), names = xs.map(x => x.name).join(", "), w = MEAL_H[m].toLowerCase();
+  return '<div class="fz-cp"><div class="fz-at"><b>' + who + '\'s ' + w + '</b><span>' + esc(names) + ' · ' + comma(cal) + ' cal</span></div>' +
+    '<button class="fz-log fz-copy" type="button" data-act="fzcopy" data-m="' + m + '" aria-label="Copy ' + who + '\'s ' + w + ' to ' + esc(foodDayWord(sel).toLowerCase()) + ': ' + esc(names) + ', ' + comma(cal) + ' calories">Copy</button></div>';
+}
+const fzCopying = new Set();
+function fzCopy(m){
+  const sel = fdate > TODAY ? TODAY : fdate, xs = fzYest(sel, m), k = sel + "|" + m;
+  if (!xs.length || fzCopying.has(k) || (food[sel] || []).some(x => x.meal === m)) return;
+  fzCopying.add(k); fdate = sel; const n = (food[sel] || []).length;
+  addFood(m, xs.map(x => ({name: x.name, cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}))).then(() => {
+    foodNew = new Set((food[sel] || []).slice(n).map(x => x.id)); toast("Copied to " + foodDayWord(sel).toLowerCase() + "."); render();
+    setTimeout(() => { foodNew = null; }, 2400);
+  }).catch(e => toast(e.message)).finally(() => fzCopying.delete(k));
+}
+/* Weekly average (Build 11, Dec 21): the 7 full days before the shown day, one bar each (calories against that day's target tick),
+   then the average calories and protein of the days logged. Days with nothing logged are left out of the average, never counted as 0. */
+function fzWeek(p, sel){
+  const end = sel === TODAY ? addDays(TODAY, -1) : sel, ds = Array.from({length: 7}, (_, i) => addDays(end, i - 6));
+  const rows = ds.map(d => ({d, n: (food[d] || []).length, e: eaten(d), t: fuelFor(p, dayOf(d), d)})), lg = rows.filter(r => r.n), n = lg.length;
+  if (!n) return '<div class="fd-box fd-empty">' + ic("bars") + '<b>No full days logged yet</b><span>Log a day of meals and your weekly average starts here tomorrow.</span></div>';
+  const pc = (a, b) => b ? Math.min(100, a / b * 100) : 0, top = Math.max(...rows.map(r => Math.max(r.t.cal, r.n ? r.e.cal : 0)), 1) * 1.12;   // headroom so the target tick shows
+  const ac = Math.round(lg.reduce((t, r) => t + r.e.cal, 0) / n), ap = Math.round(lg.reduce((t, r) => t + r.e.protein, 0) / n);
+  const tc = Math.round(lg.reduce((t, r) => t + r.t.cal, 0) / n / 10) * 10, tp = Math.round(lg.reduce((t, r) => t + r.t.pro, 0) / n);
+  const chart = '<div class="fz-wk" role="group" aria-label="Calories each day, ' + fmtD(ds[0]) + ' to ' + fmtD(end) + '">' + rows.map(r =>
+    '<div class="fz-wd" role="img" aria-label="' + DAYF[dow(r.d)] + ', ' + fmtD(r.d) + ': ' + (r.n ? comma(r.e.cal) + ' of ' + comma(r.t.cal) + ' calories' : 'nothing logged') + '">' +
+      '<i class="fz-wt" aria-hidden="true"><i class="fz-wf" style="height:' + (r.n ? Math.max(4, r.e.cal / top * 100) : 0).toFixed(1) + '%"></i><i class="fz-wg" style="bottom:' + (r.t.cal / top * 100).toFixed(1) + '%"></i></i>' +
+      '<span aria-hidden="true">' + DAYS[dow(r.d)].slice(0, 1) + '</span></div>').join("") + '</div>';
+  const row = (k, a, b, u) => '<div class="fd-ar"><div class="h"><span>' + k + '</span><b>' + comma(a) + '<small> of ' + comma(b) + u + '</small></b></div><div class="bar" role="img" aria-label="' + k + ' average ' + a + ' of ' + b + '"><i style="width:' + pc(a, b) + '%"></i></div></div>';
+  return '<div class="fd-box fz-wbox">' + chart +
+    '<p class="fz-wkey"><i aria-hidden="true"></i><span>Your target that day</span><span class="fz-wn">' + n + ' of 7 days logged</span></p>' + row("Calories", ac, tc, " cal") + row("Protein", ap, tp, " g") + '</div>' +
+    '<p class="fd-fine">Average a day, ' + fmtD(ds[0]) + ' to ' + fmtD(end) + '. Days you didn\'t log are left out. Estimates, not medical advice.</p>';
 }
 /* Food A wiring: the "What did you eat?" row and Around your run's Log it. Kept beside renderFood so the Food screen is one block. */
 function fzRead(text){
@@ -6199,6 +6244,7 @@ document.addEventListener("change", ev => {
 }, true);
 document.addEventListener("click", ev => {
   if (ev.target.closest && ev.target.closest('.fz [data-act="fpick"]')) haptic("light");
+  const cp = ev.target.closest && ev.target.closest('[data-act="fzcopy"]'); if (cp){ ev.stopPropagation(); haptic("light"); fzCopy(cp.dataset.m); return; }
   const a = ev.target.closest && ev.target.closest('[data-act="fzlog"]'); if (!a) return;
   ev.stopPropagation(); haptic("light"); fs.meal = "Snack"; openFoodAdd(true);
 }, true);
@@ -11642,7 +11688,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "302";
+const APP_VERSION = "313";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -12061,8 +12107,10 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-21.3";
+const NEW_ID = "2026-12-22.4";
 const NEWS = [
+  ["fork", "Copy yesterday's meal", "On Food, a meal you had yesterday shows under Today's meals with a Copy button. One tap logs the same foods again.", "food", null, "2026-12-22.4"],
+  ["bars", "Your weekly food average", "Food shows your last 7 days as bars against each day's target, with your average calories and protein.", "food", null, "2026-12-22.4"],
   ["fork", "A simpler Food screen", "Food shows calories left, what today's training adds, and your protein, carbs and fat. Type what you ate in the box at the bottom, or use the camera or barcode next to it.", "food", null, "2026-12-21.3"],
   ["plus", "Add workouts by asking the coach", "Tell the coach something like add an extra strength session today, or a 3 mile easy run Saturday. Check the card and tap Confirm; Undo takes it back.", null, null, "2026-12-21"],
   ["camera", "Food photos with the coach off", "Your AI coach can stay off: Add food still offers a photo or a few words, and asks before it sends that photo to be read.", "food", null, "2026-12-21"],
