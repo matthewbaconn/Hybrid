@@ -70,11 +70,12 @@ export async function browserCheck(){
       if (LONG_FORMS.includes(s)){
         await p.evaluate(async () => { for (let i = 0; i < 3; i++){ scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 120)); } });
         const c = await p.evaluate(() => { const bars = [...document.querySelectorAll("#tabbar, #askbar")].filter(x => !x.hidden && x.getBoundingClientRect().height > 0).map(x => x.getBoundingClientRect()); if (!bars.length) return null;
-          const top = Math.min(...bars.map(r => r.top)), last = [...document.querySelectorAll("#app button, #app input, #app select, #app textarea, #app a")].filter(e => e.getBoundingClientRect().height > 0).pop();
+          const top = Math.min(...bars.map(r => r.top)), last = [...document.querySelectorAll("#app button, #app input, #app select, #app textarea, #app a")].filter(e => e.getBoundingClientRect().height > 0 && !e.closest(".pane.off")).pop();
           return last && last.getBoundingClientRect().bottom > top + 2 ? (last.innerText || last.id || last.tagName).trim().slice(0, 40) : null; });
         if (c) probs.cover.push(s + ": the last control (\"" + c + "\") is under the bottom bar at the end of the page");
-        // keyboard up: every text box, with the page shrunk by the keyboard as the iPhone app does
-        const ids = await p.evaluate(() => [...document.querySelectorAll("#app input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), #app textarea")].filter(e => e.getBoundingClientRect().height > 0).map((e, i) => { if (!e.id) e.id = "bac-" + i; return e.id; }));
+        // keyboard up: every text box, with the page shrunk by the keyboard as the iPhone app does. A kept tab (.pane.off) is invisible
+        // and inert, so its boxes (Food's "What did you eat?" since Food A) can't be typed in and aren't checked.
+        const ids = await p.evaluate(() => [...document.querySelectorAll("#app input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), #app textarea")].filter(e => e.getBoundingClientRect().height > 0 && !e.closest(".pane.off")).map((e, i) => { if (!e.id) e.id = "bac-" + i; return e.id; }));
         for (const id of ids.slice(0, 8)){
           await p.setViewportSize({width: w, height: h}); await p.evaluate(() => scrollTo(0, 0));
           await p.evaluate(id => document.getElementById(id).focus({preventScroll: true}), id);
