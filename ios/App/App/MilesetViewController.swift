@@ -77,8 +77,13 @@ class MilesetViewController: CAPBridgeViewController {
         let bodyPt = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
         let basePt = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
         guard basePt > 0 else { return 1.0 }
-        return Double(bodyPt / basePt)
+        // Dec 21 (Build 11 simulator test): uncapped, the largest Accessibility sizes reached 3.1x and pushed the Plan
+        // cards' buttons and the Settings gear off the screen. 1.75x (between Accessibility Medium and Large) still
+        // grows every step up to there; above it the text stays at 1.75x.
+        return min(MilesetViewController.maxTextScale, Double(bodyPt / basePt))
     }
+
+    static let maxTextScale = 1.75
 
     // iPhone Settings > Display & Brightness > Text Size (and Larger Text): scale root rem font size instead of
     // webView.pageZoom so text grows/shrinks with Dynamic Type while the viewport stays exact device width and centered.
