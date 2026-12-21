@@ -430,23 +430,29 @@ async function analyze(env, user, b){
   // Nov 17: 6 failed food reads in 3 days. A busy or overloaded API (429/5xx/529), a dropped connection or a reply
   // without JSON now gets one more try; a bad request (4xx) does not. A read that fails on our side gives the
   // member's daily read back, so a hiccup never costs them one of their 30.
-  const ask = nudge => AI.paidFetch(env, {feature: "food", user: user.id},
-    {model: env.MODEL || "claude-sonnet-5-5", max_tokens: 2000, system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
+  // Dec 21: the model thinks before it answers and thinking counts toward max_tokens, so with 2000 a photo read could
+  // use it all on thinking and return no JSON ("unreadable reply 0 chars"); the retry sent the same request and failed
+  // the same way. Now: low effort, more room, and a retry after a cut-off reply gets even more room. A 400 that
+  // blames the effort setting is retried once without it. tests/food_retry.mjs
+  const ask = (nudge, tokens, noEffort) => AI.paidFetch(env, {feature: "food", user: user.id},
+    {model: env.MODEL || "claude-sonnet-5-5", max_tokens: tokens, ...(noEffort ? {} : {output_config: {effort: "low"}}), system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
   const refund = async () => { await AI.giveBack(env, user.id, day); await refundPhoto(); };
   let parsed = null, fail = null;
+  let noEffort = false, cutOff = false;
   for (let tries = 0; tries < 2 && !parsed; tries++){
-    let r; try { r = await ask(tries > 0 && fail && fail.kind === "unreadable"); } catch(e){ await refund(); throw e; }   // the guard said no: nothing was sent
+    let r; try { r = await ask(tries > 0 && fail && fail.kind === "unreadable", cutOff ? 6000 : 4000, noEffort); } catch(e){ await refund(); throw e; }   // the guard said no: nothing was sent
     if (!r){ fail = {kind: "net", why: "network"}; continue; }
     if (!r.ok){
       const t = (await r.text()).slice(0, 300); console.log("anthropic error", r.status, t);
       fail = {kind: "api", why: r.status + " " + apiErrType(t)};
+      if (r.status === 400 && !noEffort && /effort|output_config/i.test(t)){ noEffort = true; tries--; continue; }   // a model that refuses the effort setting
       if (r.status === 429 || r.status >= 500) continue;
       break;                                   // a bad request won't get better on a second try
     }
     const out = await r.json().catch(() => ({}));
     const raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
     try { parsed = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); }
-    catch { fail = {kind: "unreadable", why: "unreadable reply " + raw.length + " chars"}; }
+    catch { cutOff = out.stop_reason === "max_tokens"; fail = {kind: "unreadable", why: "unreadable reply (" + out.stop_reason + ", " + raw.length + " chars)"}; }
   }
   if (!parsed){
     // give the read back only when the failure was on our side (provider busy, network, a bad request we built);
