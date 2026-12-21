@@ -52,9 +52,7 @@ for (const theme of ["light", "dark"]) for (const [name, js] of Object.entries(S
     const cs = e => getComputedStyle(e), alpha = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return 0; const v = m[1].split(",").map(Number); return v.length > 3 ? v[3] : 1; };
     const sheetBg = cs(sh).backgroundColor, flagged = [];
     for (const e of sh.querySelectorAll("*")) {
-      if (e.closest("svg")) continue;
-      if (e.closest(".pw-tb") && e.getAttribute("role") !== "table") continue;   // Free/Pro table (#764): the Pro column's cells make one shaded column, rounded at its top and bottom cells only
-      const s = cs(e), rc = e.getBoundingClientRect();
+      if (e.closest("svg")) continue; const s = cs(e), rc = e.getBoundingClientRect();
       if (rc.width < 24 || rc.height < 18 || s.visibility === "hidden" || s.display === "none" || +s.opacity === 0) continue;
       const fill = alpha(s.backgroundColor) > 0.02 && s.backgroundColor !== sheetBg;
       const line = ["Top","Right","Bottom","Left"].filter(k => parseFloat(s["border"+k+"Width"]) > 0 && alpha(s["border"+k+"Color"]) > 0.05).length;
