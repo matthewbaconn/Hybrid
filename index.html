@@ -8622,8 +8622,8 @@ function easeOf(s, level){
   if (s.type === "workout" && s.mi) x = easy(level > 1 ? hf(s.mi * .5) : s.mi);
   else if (s.type === "long" && s.mi){ const mi = hf(s.mi * (level > 1 ? .5 : .75)); x = level > 1 ? easy(mi) : {type: "long", title: "Shorter long run · " + mi + " mi", mi, k: "L", steps: [["Easy, conversational the whole way", mi, "L"]]}; }
   else if (s.type === "easy" && s.mi >= 3){ const mi = hf(s.mi * (level > 1 ? .5 : .75)); x = {...easy(mi), title: "Short easy run · " + mi + " mi"}; }
-  else if (s.type === "lift"){ let cut = 0; const st = (s.steps || []).map(z => [String(z[0]).replace(/(\d+)(\s*[×x]\s*\d)/, (m, a, b) => { const n = level > 1 ? Math.max(1, Math.ceil(a / 2)) : Math.max(1, a - 1); cut += a - n; return n + b; }), null, null]); if (cut) x = {type: "lift", title: "Lighter " + s.title.charAt(0).toLowerCase() + s.title.slice(1), steps: st}; }
-  else if (s.min >= 20){ const min = Math.max(15, Math.round(s.min * (level > 1 ? .5 : .75) / 5) * 5), w = {bike: "ride", swim: "swim", cardio: "session", hyrox: "session"}[s.type] || "session"; x = {type: s.type === "hyrox" ? "cardio" : s.type, title: "Easy " + w + " · " + min + " min", min, steps: [["Easy effort the whole way for " + min + " min, you should be able to talk", null, null]]}; }
+  else if (s.type === "lift"){ let cut = 0; const st = (s.steps || []).map(z => [String(z[0]).replace(/(\d+)(\s*[×x]\s*\d)/, (m, a, b) => { const n = level > 1 ? Math.max(1, Math.ceil(a / 2)) : Math.max(1, a - 1); cut += a - n; return n + b; }), null, null]); if (cut) x = {type: "lift", title: "Lighter " + s.title.charAt(0).toLowerCase() + s.title.slice(1), steps: st, ...(s.min ? {min: Math.round(s.min * (level > 1 ? .6 : .8) / 5) * 5} : {})}; }
+  else if (s.min >= 20 && s.type !== "easy" && s.type !== "long"){ const min = Math.max(15, Math.round(s.min * (level > 1 ? .5 : .75) / 5) * 5), w = {bike: "ride", swim: "swim", cardio: "session", hyrox: "session"}[s.type] || "session"; x = {type: s.type === "hyrox" ? "cardio" : s.type, title: "Easy " + w + " · " + min + " min", min, steps: [["Easy effort the whole way for " + min + " min, you should be able to talk", null, null]]}; }
   if (x && s.min && x.mi && s.mi) x.min = Math.max(10, Math.round(s.min * x.mi / s.mi));
   return x && x.title !== s.title ? HP.cleanSession({...x, why: EASED + " The plan had: " + s.title + "."}) : null;
 }
@@ -11827,14 +11827,14 @@ function renderPaywall(feature){
   const head = inline ? (trial ? "Your first week is on us" : "Train with Mileset Pro")
     : words[0];
   const who = typeof fmembers === "number" && fmembers > 0 ? "Join " + fmembers + " athletes training with Mileset." : "";
-  const tline = inline && trial > 2 ? '<ol class="pw-tl" aria-label="How the free trial works"' + D() + '>' +
+  const tline = trial > 2 ? '<ol class="pw-tl" aria-label="How the free trial works"' + D() + '>' +
       '<li class="on"><i></i><b>Today</b><span>Full access</span></li>' +
       '<li><i></i><b>Day ' + (trial - 2) + '</b><span>Reminder</span></li>' +
       '<li><i></i><b>Day ' + trial + '</b><span>First charge</span></li></ol>' : '';
   sh.innerHTML =
     (inline ? '<div class="pw-vis"' + D() + '><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">' + esc(head) + '</h2>' + (who ? '<p>' + esc(who) + '</p>' : '') + '</div>' + tline +
       '<div class="pw-get"' + D() + '><h3>What you get with Pro</h3><ul>' + gets.map(g => '<li>' + g[0] + '<span>' + g[1] + '</span></li>').join("") + '</ul></div>'
-    : '<div class="pw-top"' + D() + '><span class="pw-brand">Mileset Pro</span><h2 id="pw-h">' + esc(head) + '</h2>' + (reason ? '<p>' + esc(reason) + '</p>' : '') + '</div><div' + D() + '>' + pwTable() + '</div>') +
+    : '<div class="pw-top"' + D() + '><span class="pw-brand">Mileset Pro</span><h2 id="pw-h">' + esc(head) + '</h2>' + (reason ? '<p>' + esc(reason) + '</p>' : '') + '</div><div' + D() + '>' + pwTable() + '</div>' + tline) +
     '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan"' + D() + '>' +
       plan1("mileset_yearly", "Yearly", yr, "/yr", yrEq ? esc(yrEq) + ', billed yearly' : 'Billed yearly') +
       plan1("mileset_monthly", "Monthly", mo, "/mo", 'Billed monthly') +

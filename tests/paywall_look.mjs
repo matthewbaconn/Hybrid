@@ -81,15 +81,14 @@ try {
     });
     ok(st.side && st.yrOn, tag + ": Yearly and Monthly side by side, Yearly picked");
     ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && !/Save \d+%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices and $6.67/mo shown, no Save sticker (Dec 21 design review)");
-    // Dec 21 design review: a flat Card, not a red hero; the heading uses the page's ink so it reads in Light and Dark
-    const card = await p.evaluate(() => { const v = document.querySelector(".sheet.paywall .pw-vis"), cs = getComputedStyle(v);
-      return {bg: cs.backgroundColor, img: cs.backgroundImage, h2: getComputedStyle(v.querySelector("h2")).color, ink: getComputedStyle(document.body).color}; });
+    // Dec 21 (Boss picked 2B): Free and Pro side by side on a flat card, in the page's own ink so it reads in Light and Dark
+    const tb = await p.evaluate(() => { const v = document.querySelector(".sheet.paywall .pw-tb"), h = document.querySelector(".sheet.paywall h2"), cs = getComputedStyle(v);
+      const rows = [...v.querySelectorAll('[role="row"]')].slice(1).map(r => ({name: r.querySelector('[role="rowheader"]').textContent.trim(), cells: [...r.querySelectorAll('[role="cell"]')].map(c => c.textContent.trim() || c.querySelector("svg").getAttribute("aria-label")), h: r.getBoundingClientRect().height}));
+      return {bg: cs.backgroundColor, img: cs.backgroundImage, h2: getComputedStyle(h).color, rows}; });
     const reddish = c => { const m = c.match(/\d+/g) || []; return +m[0] > 200 && +m[1] < 120; };
-    ok(!reddish(card.bg) && card.img === "none" && card.h2 !== card.bg, tag + ": flat card, readable heading " + JSON.stringify(card));
-    // v2 (Matthew, Dec 14: "somewhere on there that explains what you get with pro ... don't overcrowd it"): four short lines
-    const gets = await p.evaluate(() => [...document.querySelectorAll(".sheet.paywall .pw-get li")].map(li => li.textContent.trim()));
-    const oneLine = await p.evaluate(() => [...document.querySelectorAll(".sheet.paywall .pw-get li span")].every(e => e.getBoundingClientRect().height < 30));
-    ok(/What you get with Pro/i.test(st.txt) && gets.length === 4 && gets.every(t => t.length <= 40), tag + ": What you get with Pro, 4 short lines" + (oneLine ? ", one row each" : ""));
+    ok(!reddish(tb.bg) && tb.img === "none" && tb.h2 !== tb.bg, tag + ": flat table, readable heading");
+    ok(/Free/.test(st.txt) && /Pro/.test(st.txt) && tb.rows.length === 9 && tb.rows.every(r => r.cells.length === 2 && r.cells[0] && r.cells[1] && r.name.length <= 26 && r.h < 48), tag + ": Free and Pro side by side, 9 one-line rows");
+    ok(tb.rows.filter(r => r.cells[0] === "Yes").length === 2 && !tb.rows.some(r => r.cells[1] === "No"), tag + ": what stays free is shown as free");
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){
@@ -156,8 +155,8 @@ try {
       await p.click(".rec.pro-lock");
       await p.waitForSelector('.sheet.paywall [data-act="skbuy"]:not([disabled])', {timeout: 8000}).catch(() => {});
       await p.waitForTimeout(1300);
-      const why = await p.evaluate(() => { const e = document.querySelector(".sheet.paywall .pw-vis > p"); return e ? {t: e.textContent, c: getComputedStyle(e).color} : null; });
-      ok(why && /Food targets that change with your training/.test(why.t), tag + ": the tap opens the paywall with a line about that feature");
+      const why = await p.evaluate(() => { const e = [...document.querySelectorAll(".sheet.paywall h2")].pop(); return e ? {t: e.textContent, c: getComputedStyle(e).color} : null; });
+      ok(why && /Food that follows your training/.test(why.t), tag + ": the tap opens the paywall with a line about that feature");
       await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + "-open.png")});
     }
     ok(!errs.length, tag + ": no page errors " + errs.join("; "));
