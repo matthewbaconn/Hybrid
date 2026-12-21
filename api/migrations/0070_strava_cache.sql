@@ -26,3 +26,6 @@ CREATE TABLE IF NOT EXISTS strava_own (
 INSERT OR IGNORE INTO app_config (key, value) VALUES ('strava_expire', 'off');
 -- Strava's own line in the daily totals we kept (policy 5.4: no statistics on Strava data, even as totals).
 UPDATE funnel_daily SET synced_7d = json_remove(synced_7d, '$.strava') WHERE synced_7d LIKE '%"strava"%';
+-- Who we can't say "hasn't trained" about: a member with Strava linked may train there, and that is in no count. A list of ids
+-- only, for the "hasn't trained yet" lists (Vesper never reads strava_links itself).
+CREATE VIEW IF NOT EXISTS trained_unknown AS SELECT user_id FROM strava_links;

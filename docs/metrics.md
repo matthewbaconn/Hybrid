@@ -106,4 +106,5 @@ Strava data never goes into AI prompts, and since Dec 21, 2026 it is in no count
 for analytics, even as totals. `COUNTED` and `COUNTED_DONE` in `api/trained.mjs` leave out Strava workouts and the sessions the
 server checked off because of one (`done_auto.src = 'strava'`). So a member who only trains through Strava counts as trained
 once they check off a session, log a lift or log a workout in Mileset, and the counts step down on the day this went live.
-"Not trained" can't be read as "didn't train" for a member with Strava linked: don't email them as if they were quiet.
+"Not trained" can't be read as "didn't train" for a member with Strava linked: don't email them as if they were quiet. The view
+`trained_unknown` (migration 0070) lists those member ids and nothing else.
