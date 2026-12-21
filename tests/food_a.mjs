@@ -38,7 +38,7 @@ async function open({theme = "dark", w = 393, h = 852, food = FOOD, profile = PR
   await p.route(/world\.openfoodfacts\.org/, r => { seen.off++; return r.fulfill({json: {status: 1, product: {product_name: "Rye crackers", brands: "Nordic", serving_size: "2 crackers", nutriments: {"energy-kcal_serving": 90, proteins_serving: 3, carbohydrates_serving: 17, fat_serving: 1}}}}); });
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => { const u = new URL(r.request().url()), m = r.request().method();
     if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], health: [], food,
-      ai: {on: ai, asked: true, needs: false, available: true}, coach: ai, strava: {available: true, connected: false}}});
+      features: {ask: ai}, ai: {on: ai, asked: true, needs: false, available: true}, coach: ai, strava: {available: true, connected: false}}});
     if (u.pathname === "/api/food" && m === "GET") return r.fulfill({json: {food}});
     if (u.pathname === "/api/food/analyze"){ seen.analyze++; await new Promise(z => setTimeout(z, 200)); return r.fulfill({json: {items: [{name: "Two eggs", cal: 140, protein: 12, carbs: 1, fat: 10}, {name: "Toast", cal: 160, protein: 5, carbs: 28, fat: 2}], note: ""}}); }
     if (u.pathname === "/api/food" && m === "POST"){ const j = JSON.parse(r.request().postData()); seen.posts.push(j); return r.fulfill({json: {items: j.items.map(x => ({...x, id: "f" + (++nid), meal: j.meal, date: j.date}))}}); }
@@ -93,8 +93,20 @@ for (const theme of ["dark", "light"]){
   ok(theme === "dark" ? s.cBar === "rgb(246, 242, 235)" : s.cBar.match(/\d+/g).reduce((t, x) => t + +x, 0) < 60, T + ": the carbs bar is Bone (Night in light mode)", s.cBar);
   ok(s.fBar && s.fBar !== s.pBar && s.fBar !== s.cBar, T + ": the fat bar is Stone", s.fBar);
   ok(s.rows.includes("Oatmeal with berries") && s.rows.includes("Chicken rice bowl") && s.addRow === 1 && s.addAll === 1, T + ": today's meals, with one Add row", s);
-  ok(s.input && s.cam && s.bar, T + ": the bottom row has What did you eat?, camera and barcode", s);
-  if (SHOTS) await p.screenshot({path: path.join(SHOTS, "food-a-" + theme + "-top.png")});
+  ok(s.input && s.cam && s.bar, T + ": the log row has What did you eat?, camera and barcode", s);
+  // the coach bar is up, and the log field sits in the page: on the first screen, clear of the coach bar and tab bar
+  const cb = await p.evaluate(() => { const a = document.getElementById("askbar"), f = document.querySelector(".fz-in"), t = document.getElementById("tabbar");
+    const ar = a && !a.hidden ? a.getBoundingClientRect() : null, fr = f.getBoundingClientRect(), tr = t.getBoundingClientRect();
+    return {ask: !!ar, fTop: fr.top, fBottom: fr.bottom, askTop: ar ? ar.top : null, tabTop: tr.top, fixed: getComputedStyle(f).position, bg: getComputedStyle(document.body).backgroundColor}; });
+  ok(cb.ask, T + ": the coach bar shows on Food", cb);
+  ok(cb.fixed === "static" && cb.fBottom <= Math.min(cb.askTop || 1e9, cb.tabTop), T + ": the log field is in the page, above the coach bar, never over it", cb);
+  if (theme === "light") ok(cb.bg === "rgb(246, 242, 235)", "Light: the Food page is Bone", cb.bg);
+  // every way to log that exists stays one tap away: the Add row opens the full sheet
+  await p.click('.fz [data-act="faddopen"]'); await p.waitForTimeout(450);
+  const ways = await p.evaluate(() => [...document.querySelectorAll(".sheet.fadd .slist .srow b")].map(x => x.textContent));
+  ok(["Photo", "Describe it", "Scan a barcode", "Recent foods", "Enter the numbers"].every(w => ways.includes(w)), T + ": Add food keeps photo, describe, barcode, recent foods and enter the numbers", ways);
+  await p.click('.sheet.fadd [data-act="close"]'); await p.waitForTimeout(500);
+  if (SHOTS){ await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({path: path.join(SHOTS, "food-a-" + theme + "-top.png")}); }
   if (runDay){
     await p.click('.fz .fd-d[data-date="' + runDay + '"]'); await p.waitForTimeout(300); s = await read(p);
     ok(s.around.length === 2 && /\d+ g carbs/.test(s.around[0]) && /\d+ g protein \+ \d+ g carbs/.test(s.around[1]) && s.logs === 2, T + ": Around your run on a run day: carbs before, protein and carbs after, Log it", s.around);
@@ -105,7 +117,7 @@ for (const theme of ["dark", "light"]){
     if (SHOTS){ await p.click('.sheet.fadd [data-act="close"]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelector(".fz-ar").scrollIntoView({block: "center"})); await p.waitForTimeout(200); await p.screenshot({path: path.join(SHOTS, "food-a-" + theme + "-run.png")}); }
     else { await p.click('.sheet.fadd [data-act="close"]'); await p.waitForTimeout(500); }
   } else ok(true, T + ": (no run day in the last week of this plan: Around your run not checked here)");
-  if (SHOTS){ await p.click('.fz .fd-d[data-date="' + todayD + '"]'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector(".fz-in").scrollIntoView({block: "center"})); await p.waitForTimeout(200); await p.screenshot({path: path.join(SHOTS, "food-a-" + theme + "-meals.png")}); }
+  if (SHOTS){ await p.click('.fz .fd-d[data-date="' + todayD + '"]'); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector(".fz-addrow").scrollIntoView({block: "center"})); await p.waitForTimeout(200); await p.screenshot({path: path.join(SHOTS, "food-a-" + theme + "-meals.png")}); }
   await ctx.close();
 }
 

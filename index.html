@@ -2646,8 +2646,9 @@ html[data-theme="light"] button.pfav > span,html[data-theme="light"] .sheet.pfs 
 .fd-ar .bar{height:5px}
 .fd-fine{margin:0;padding:0 16px;font:400 0.8125rem/1.125rem var(--f-body);color:var(--d-t2)}
 /* Food A (Build 11, Dec 21): its own palette (Mileset red, Bone, Stone), scoped to the Food screen */
-.fz{--fz-red:#FF4D5E;--fz-red-t:#FF4D5E;--fz-bone:#F6F2EB;--fz-stone:#A39E96;--fz-on-red:#090A0D;display:grid;gap:22px}
-html[data-theme="light"] .fz{--fz-bone:#090A0D;--fz-stone:#77716A;--fz-red-t:#C21A2E}
+.fz{--fz-red:#FF4D5E;--fz-bone:#F6F2EB;--fz-stone:#A39E96;--fz-on-red:#090A0D;display:grid;gap:22px}
+html[data-theme="light"] .fz{--fz-bone:#090A0D;--fz-stone:#77716A}
+html[data-theme="light"] body:has(#app .fz){--bg:#F6F2EB;background:#F6F2EB}   /* Food A: Bone page in light mode; cards stay white */
 .fz .fd-s{gap:8px}
 .fz-hero{padding:18px 16px 16px;display:grid;gap:10px}
 .fz-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
@@ -2657,7 +2658,7 @@ html[data-theme="light"] .fz{--fz-bone:#090A0D;--fz-stone:#77716A;--fz-red-t:#C2
 .fz-meter{height:6px;border-radius:3px;background:var(--d-surf2);overflow:hidden}.fz-meter i{display:block;height:100%;border-radius:3px;background:var(--fz-bone)}
 .fz-note{margin:0;font:400 0.875rem/1.25rem var(--f-body);color:var(--d-t2)}
 .fz-tl{display:flex;align-items:center;gap:10px;padding:10px 0 2px;border-top:.5px solid var(--d-sep);font:500 0.9375rem/1.25rem var(--f-body);color:var(--fz-bone)}
-.fz-tl .ic{width:1.125rem;height:1.125rem;flex:none;color:var(--fz-red-t)}.fz-tl span{flex:1;min-width:0}
+.fz-tl .ic{width:1.125rem;height:1.125rem;flex:none;color:var(--fz-red)}.fz-tl span{flex:1;min-width:0}
 .fz-macs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));gap:12px 14px;padding-top:4px}
 .fz-mac{display:grid;gap:6px;min-width:0}
 .fz-mh{display:grid;gap:1px}.fz-mh span{font:500 0.8125rem/1.125rem var(--f-body);color:var(--d-t2)}
@@ -2666,13 +2667,13 @@ html[data-theme="light"] .fz{--fz-bone:#090A0D;--fz-stone:#77716A;--fz-red-t:#C2
 .fz-p .fz-bar i{background:var(--fz-red)}.fz-c .fz-bar i{background:var(--fz-bone)}.fz-f .fz-bar i{background:var(--fz-stone)}
 .fz-ar{display:flex;align-items:center;gap:12px;min-height:3.75rem;padding:8px 12px 8px 16px;position:relative}
 .fz-ar + .fz-ar:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
-.fz-ai{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:color-mix(in srgb,var(--fz-red) 16%,transparent);color:var(--fz-red-t)}.fz-ai .ic{width:1rem;height:1rem}
+.fz-ai{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:color-mix(in srgb,var(--fz-red) 16%,transparent);color:var(--fz-red)}.fz-ai .ic{width:1rem;height:1rem}
 .fz-at{flex:1;min-width:0}.fz-at b{display:block;font:600 0.9375rem/1.25rem var(--f-body);color:var(--fz-bone)}.fz-at span{display:block;font:400 0.875rem/1.25rem var(--f-body);color:var(--d-t2)}
 .fz-log{flex:none;min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:22px;background:var(--d-surf2);color:var(--fz-bone);font:600 0.875rem/1 var(--f-body)}
 .fz-mt{display:flex;justify-content:space-between;gap:12px;padding:12px 16px 2px;font:600 0.8125rem/1.125rem var(--f-body);color:var(--d-t2);text-transform:uppercase;letter-spacing:.04em}
 .fz-none{display:flex;align-items:center;gap:10px;padding:16px;font:400 0.9375rem/1.25rem var(--f-body);color:var(--d-t2)}.fz-none .ic{width:1.25rem;height:1.25rem;flex:none}
-.fz-addrow{display:flex;align-items:center;gap:10px;width:100%;min-height:3rem;padding:10px 16px;border:0;border-top:.5px solid var(--d-sep);background:none;color:var(--fz-red-t);font:600 1rem/1.25rem var(--f-body);text-align:left}
-.fz-addrow .ic{width:1.25rem;height:1.25rem;flex:none}
+.fz-addrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:3rem;padding:10px 16px;border:0;border-top:.5px solid var(--d-sep);background:none;color:var(--fz-bone);font:600 1rem/1.25rem var(--f-body);text-align:left}
+.fz-addrow .ic{width:1.25rem;height:1.25rem;flex:none;color:var(--fz-red)}.fz-addrow small{margin-left:auto;font:400 0.8125rem/1.125rem var(--f-body);color:var(--d-t2);text-align:right}
 .fz-in{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;padding:5px 5px 5px 16px;border-radius:1.625rem;background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi);min-width:0}
 .fz-in #fz-text{flex:1 1 9.5rem;min-width:0;min-height:max(44px,2.75rem);border:0;background:none;color:var(--fz-bone);font:400 1rem/1.25rem var(--f-body);padding:0;outline:none}
 .fz-in #fz-text::placeholder{color:var(--d-t2)}
@@ -6122,7 +6123,7 @@ function renderFood(){
     '<div class="fz-ar"><i class="fz-ai">' + ic("check") + '</i><div class="fz-at"><b>After</b><span>' + rf.proPost + ' g protein + ' + rf.carbPost + ' g carbs within an hour</span></div><button class="fz-log" type="button" data-act="fzlog" data-m="after" aria-label="Log what you ate after your ' + rf.word + '">Log it</button></div>' +
     '</div><p class="fd-fine">From your body weight. Rules of thumb, not medical advice.</p></section>';
   // meals: every food of the day, grouped by meal, with an Add row at the end
-  const addRow = '<button class="fz-addrow" type="button" data-act="faddopen">' + ic("plus") + '<span>Add food</span></button>';
+  const addRow = '<button class="fz-addrow" type="button" data-act="faddopen" aria-label="Add food: photo, describe it, barcode, recent foods or enter the numbers">' + ic("plus") + '<span>Add food</span><small>' + (aiOn() ? 'Photo, words, barcode, recent, numbers' : 'Barcode, recent, numbers') + '</small></button>';
   let meals = '';
   if (!ready) meals = '<div class="fd-box fd-in">' + skBox("Loading your food", 3, true) + '</div>';
   else {
@@ -6155,9 +6156,9 @@ function renderFood(){
     (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "bolt") : "");
   return '<div class="fz"><div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
     '<section class="fd-s">' + strip + '</section>' +
-    '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + hero + '</section>' + around +
+    '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + hero + '</section>' +
+    '<section class="fd-s"><h3 class="gh"><span>Log food</span></h3>' + input + '</section>' + around +
     '<section class="fd-s"><h3 class="gh"><span>' + (sel === TODAY ? "Today's meals" : "Meals") + '</span></h3>' + meals + '</section>' +
-    '<section class="fd-s">' + input + '</section>' +
     '<section class="fd-s"><h3 class="gh"><span>7-day average</span></h3>' + avg + '</section>' +
     '<section class="mgrp"><h3 class="gh">Plan ahead</h3><div class="scards">' + ahead + '</div></section></div>';
 }
