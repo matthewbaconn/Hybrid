@@ -8882,7 +8882,7 @@ function renderTraining(part){
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
     (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + uD(HP.keepMiOf(p)) + ' a week</dd>' : '') +
     (p.goal === "everyday" && p.cardioDays && p.cardioDays.length ? '<dt>Cardio days</dt><dd>' + p.cardioDays.map(d => DAYS[d]).join(", ") + '</dd>' : '') + (p.weight ? '<dt>Weight</dt><dd>' + uW(p.weight) + (p.goalWeight ? ' → ' + uW(p.goalWeight) : '') + '</dd>' : '') +
-    '</dl><button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
+    '</dl>' + (plan.note ? '<p class="rpv-note" role="status">' + esc(uX(plan.note)) + '</p>' : '') + '<button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
   if (part) return S[part] || '';
   const aw = avgWeight(TODAY), row = (k, label, sub, icon) => '<button class="srow" type="button" data-act="go" data-scr="t-' + k + '">' + ic(icon) + '<div><b>' + label + '</b><span>' + sub + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return progressHtml() + '<section class="sgroup"><h2>Plan details</h2><div class="slist">' +

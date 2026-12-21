@@ -7,6 +7,8 @@
 //     no week of these plans grows more than +30% (or +60 min) on the week before
 //   4 swim events, sprint and Olympic tri, the 31 mi ride: the week builds from week 1 to the peak even when the member's hours are
 //     already at the top of the event's range (it was the same week for 24 weeks; at least +8% by the peak); the 10K swim's long swim reaches 7,000 yd
+//   5 a 70.3 or full-distance plan whose longest ride, run or swim falls well short of the race says so in plain words (plan.note),
+//     naming only what falls short; plans that reach it, and other goals, have no note
 //   + pv 3 plans: unchanged (no simulation, rides as before)
 // Run: node tests/plan_sports.mjs
 import "../plan.js";
@@ -71,6 +73,17 @@ for (const [g, x] of [["swim", {swimEvent: "1500"}], ["swim", {swimEvent: "5000"
     if (x.swimEvent === "10000" && lv !== "new" && wk >= 16){ const y = Math.max(...pre.flatMap(w => sessions(w).filter(s => s.type === "swim").map(s => s.yd || 0)));
       t(y >= 7000, tag + "long swim reaches 7,000 yd (" + y + ")"); }
   }
+// 5 honest note
+for (const g of ["tri_half", "tri_full"]) for (const lv of Object.keys(LV)) for (const wk of [10, 16, 24]){
+  const pl = HP.buildPlan(prof(g, lv, wk), mon), tag = "5 " + g + " · " + lv + " · " + wk + " wk: ";
+  const pre = pl.weeks.filter(w => !/Taper|Race week/.test(w.phase)).flatMap(sessions), need = g === "tri_full" ? [300, 16, 3500] : [180, 11, 2100];
+  const r = Math.max(...pre.filter(s => s.type === "bike").map(s => s.min)), y = Math.max(...pre.filter(s => s.type === "swim").map(s => s.yd || 0)), m = Math.max(...pre.filter(s => s.mi > 0).map(s => s.mi));
+  const shortOf = r < need[0] * .75 || m < need[1] * .75 || y < need[2] * .75;
+  t(!!pl.note === shortOf, tag + (shortOf ? "short of the race, says so" : "reaches the race, no note"), pl.note || "(no note)");
+  if (pl.note){ t(/^At the hours you have now, your longest /.test(pl.note) && !/undefined|NaN/.test(pl.note) && pl.note.length < 320, tag + "the note reads plainly", pl.note);
+    t((r < need[0] * .75) === /ride/.test(pl.note) && (y < need[2] * .75) === /swim/.test(pl.note), tag + "names only what falls short", pl.note); }
+}
+t(!HP.buildPlan(prof("tri_olympic", "new", 16), mon).note && !HP.buildPlan(prof("tri_full", "new", 16, {pv: 3}), mon).note, "5 no note for an Olympic plan or a pv 3 plan");
 { const pl = HP.buildPlan(prof("hyrox", "some", 16, {pv: 3}), mon);
   t(!pl.weeks.some(w => sessions(w).some(s => /simulation/.test(s.title))), "2 pv 3: no simulation (plan unchanged)"); }
 t(HP.isProFeature({}, "hyroxSims") && HP.isProFeature({}, "strengthProgression") && HP.PRO_PLAN.includes("hyroxSims"), "Pro-bound plan features ask isProFeature, on for everyone until the Pro switch");

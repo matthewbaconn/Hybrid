@@ -714,6 +714,7 @@ function migrate3(plan, p, today){
 const SWIM_PACE = {new: 165, ok: 130, strong: 105};   // seconds per 100 yd including short rests
 const TAPER_W = {everyday: [], hyrox: [.6], tri_sprint: [.6], tri_olympic: [.65], tri_half: [.75, .55], tri_full: [.75, .6, .45], swim: [.6], bike: [.65]};
 const LONG_RIDE = {tri_sprint: 100, tri_olympic: 150, tri_half: 225, tri_full: 330};   // peak long ride, minutes
+const TRI_NEED = {tri_half: [180, 11, 2100], tri_full: [300, 16, 3500]};   // what a finisher's plan typically reaches before the taper: [long ride min, long run mi, long swim yd]
 const LONG_RUN_CAP = {hyrox: 9, tri_sprint: 6, tri_olympic: 9, tri_half: 13, tri_full: 18};
 const hm = m => { m = Math.round(m / 5) * 5; return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; };
 /* Lifting days the athlete pinned in setup (0 = Mon … 6 = Sun), cleaned: whole days, no repeats, at most 4. Empty = the plan picks. */
@@ -1230,7 +1231,21 @@ function buildMulti(p, today){
     weeks.push({n: i + 1, start: ws, phase: kind === "fit" ? phase.replace("Base", "Foundation").replace("Peak", "Push") : phase, miles: half(wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), hours: Math.round(totMin / 6) / 10, days: wk});
   }
   if (NEW22 && !p.ownWeek) multiLegs(weeks, liftPins(p));
-  return {profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today, multi: kind};
+  const out = {profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today, multi: kind};
+  // NEW22 (Dec 21): a 70.3 or full-distance plan that tops out far below what the race asks says so, in plain words, like a running
+  // plan's "tops out at" note (a beginner full-distance plan peaked at a 2 h ride and 2,450 yd swim with no message)
+  const need = TRI_NEED[goal];
+  if (NEW22 && need && raceDate){
+    const pre = weeks.filter(w => !/Taper|Race week/.test(w.phase)).flatMap(w => w.days.flatMap(d => d.sessions));
+    const ride = Math.max(0, ...pre.filter(s => s.type === "bike").map(s => s.min || 0)), run = Math.max(0, ...pre.filter(s => s.mi > 0 && s.type !== "race").map(s => s.mi));
+    const swim = Math.max(0, ...pre.filter(s => s.type === "swim").map(s => s.yd || 0));
+    const gaps = [ride < need[0] * .75 ? ["ride", hm(ride), "a " + hm(need[0]) + " ride"] : null, run < need[1] * .75 ? ["run", run + " mi", "a " + need[1] + " mi run"] : null,
+      swim < need[2] * .75 ? ["swim", swim.toLocaleString("en-US") + " yd", "a " + need[2].toLocaleString("en-US") + " yd swim"] : null].filter(Boolean);
+    const list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    if (gaps.length) out.note = "At the hours you have now, " + list(gaps.map(x => "your longest " + x[0] + " is " + x[1])) + ". Most people finishing a " +
+      (goal === "tri_full" ? "full-distance triathlon" : "70.3") + " build to about " + list(gaps.map(x => x[2])) + ". If you can, add training hours, or pick a race further out" + (weeks.length < 24 ? " (plans go up to 24 weeks)" : "") + ".";
+  }
+  return out;
 }
 
 /* ============ shared tracking logic (app + server) ============ */
