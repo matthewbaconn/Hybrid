@@ -76,6 +76,17 @@ first workout (below).
 - Invite card (Bring 2 training partners) and Tomorrow preview.
 - After a synced workout, the Run complete screen opens once; What's new; notification ask.
 
+- Pro moments (Dec 21, Build 11; all hidden until charging is switched on with `PAYWALL_ENABLED`, and never shown to Founding, comp, gift or paying members or the owner). `tests/pro_moments.mjs`, `tests/pro_free_leak.mjs`:
+  - First moment card on Today or Food for a Free member: the race time their runs point to, or that a food target moved. Never the paces, calories or carbs Pro sells. Closing it hides it for a while.
+  - Upgrade sheet (iPhone and web): Free and Pro side by side, the words follow what was just tapped, trial timeline, Keep Free.
+  - "Keep Pro?" at the end of a trial and "What Pro did for you" every month (Settings too), from the member's own counts (`pro_used` in `/api/me`).
+  - Race-week carbs line for Free members with a long race close.
+  - Strength that progresses and HYROX race rehearsals are Pro (`HP.isProFeature`, plan.js). Free lifts keep the same sets and reps all block, still for the member's equipment and session length. Plans built before Jan 1, 2027 never change, and a member whose Pro ends keeps the weeks they already had. `tests/pro_plan_gate.mjs`.
+  - Buying or restoring Pro, or a trial ending, takes effect right away without reopening the app.
+  - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones.
+- What's next (Dec 21, everyone): when a plan ends, Today shows the result, the block's totals, how long to keep it easy, and Pick your next race or Stay fit.
+- Ease today (Dec 21, Pro once charging is on, everyone until then): on a low recovery day one tap swaps today's sessions for easier ones through Change workout, the food target follows, and Put it back undoes it.
+
 ## 3. Plans and how they adapt
 - Week card with phase, dates, 7-day strip that slides with your finger between weeks (springs back on a short drag; arrows glide it too) and weekly stats.
 - Day cards with steps, pace, heart-rate zone or feel targets, fuel tips, the reason for the session, Move, Change workout, lift swaps, log weights and reps, Mark as done, and how it went.
