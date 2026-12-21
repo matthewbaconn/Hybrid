@@ -80,7 +80,7 @@ try {
         buy: q('[data-act="skbuy"]').textContent};
     });
     ok(st.side && st.yrOn, tag + ": Yearly and Monthly side by side, Yearly picked");
-    ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && /Save 49%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices, Save 49% and $6.67/mo shown");
+    ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && !/Save \d+%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices and $6.67/mo shown, no Save sticker (Dec 21 design review)");
     // the red card reads the same in Light as in Dark: white words on red
     const card = await p.evaluate(() => [".pw-vis h2", ".pw-vis .pw-brand"].map(s => getComputedStyle(document.querySelector(".sheet.paywall " + s)).color));
     ok(card.every(c => /^rgba?\(255, 255, 255/.test(c)), tag + ": white words on the red card " + card.join(" | "));
