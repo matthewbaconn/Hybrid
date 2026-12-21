@@ -91,7 +91,7 @@ try {
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){
-      ok(/Start 7-day free trial/.test(st.buy) && /remind you 2 days before your trial ends/.test(st.txt), tag + ": trial button and the 2-days-before reminder line");
+      ok(/Start 7-day free trial/.test(st.buy) && /Today\s*Full access\s*Day 5\s*Reminder\s*Day 7\s*First charge/.test(st.txt), tag + ": trial button and the trial timeline (Today, Day 5 reminder, Day 7 first charge; Dec 21 purchase screen 2)");
     } else {
       ok(/Subscribe/.test(st.buy) && !/free trial|remind you/i.test(st.txt), tag + ": trial already used: no trial and no reminder promised");
     }

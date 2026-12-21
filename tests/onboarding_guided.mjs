@@ -204,6 +204,13 @@ try {
   t(/5 ft 10 in/.test(await p.innerText(".ob-about")) && /Male/.test(await p.innerText(".ob-about")), "A05: rows show what was picked");
   await snap(p, "05-about-you.jpg");
 
+  // After sign-up A (Dec 21): the Founding 100 offer comes before the account, with the real (mocked) count
+  await next(p);
+  await p.waitForSelector(".obg-offer");
+  const of = await p.innerText(".obg-offer");
+  t(/42/.test(of) && /Claim spot #59/.test(of) && /\$0/.test(of) && /\$79\.99/.test(of), "offer: the live count, the next spot and the real prices struck through", of.slice(0, 200));
+  await snap(p, "05b-founding-offer.jpg");
+
   // A06 the "Save your plan" sheet: Apple, Google, email; the real plan line and the real Founding count
   await next(p);
   await p.waitForSelector(".ob-sheet");
