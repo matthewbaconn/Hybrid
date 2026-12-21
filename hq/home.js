@@ -1,14 +1,6 @@
 "use strict";
-/* HQ home. Dec 9, 2026 reorganization (Matthew: "HQ is scattered and hard to read ... open it and understand where things
-   stand in 10 seconds"). Six sections, top to bottom, one heading each and one card style:
-     1. Needs you        approvals, replies waiting on him, red and amber alerts. One quiet line when empty.
-     2. Growth           members, first workout rate, ads, Google search clicks, sign-ups by source.
-     3. Retention        active this week, stalled members, first workout within 3 days, first meal, still training in week 2.
-     4. Experiments      running ones with their review date; results as won, flopped, measuring.
-     5. Workers and system health   collapsed, opens by itself when something is red.
-     6. Activity log     collapsed, the last 24 hours, newest first (Vesper's messages sit here too).
-   Each number appears once. Read-only: nothing here sends, spends or approves. Approving stays on the Approvals tab with his
-   passcode. Data comes from v2.js (HQ.v2.homeCtx), so the numbers match the rest of HQ exactly. */
+/* HQ home — Redesign B (Whop Obsidian): top KPI strip + side-by-side Needs Matthew & Anything Broken,
+   then Growth, Retention, Experiments, System health, Activity log. All numbers come live from v2.js (HQ.v2.homeCtx). */
 (() => {
 const {S, plain, money} = HQ;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
@@ -25,40 +17,110 @@ const BAD = /\b(fail(ed|ure)?|error|crash(ed)?|stuck|didn'?t (finish|run)|timed 
 const locked = () => !HQ.keyStr();
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
-// ---------- shared pieces: a section, a tile, a row ----------
-// sec: one heading, an optional "open the tab" button, the body. fold: the same, collapsible (sections 5 and 6).
 const head = (title, go, goLabel, note) => `<header class="hsh"><h2>${esc(title)}</h2>${note ? `<span class="hsn">${note}</span>` : ""}${go ? `<button type="button" class="hgo" data-go="${esc(go)}">${esc(goLabel)}</button>` : ""}</header>`;
 const sec = (id, title, go, goLabel, body, cls) => `<section class="hsec${cls ? " " + cls : ""}" id="${id}" aria-label="${esc(title)}">${head(title, go, goLabel)}${body}</section>`;
 const fold = (id, key, open, title, note, body, cls) => `<section class="hsec hfold${cls ? " " + cls : ""}" id="${id}" aria-label="${esc(title)}"><details data-open="${esc(key)}"${open ? " open" : ""}><summary><h2>${esc(title)}</h2><span class="hsn">${note}</span><i class="hchev" aria-hidden="true"></i></summary><div class="hfb">${body}</div></details></section>`;
-// a tile: label, one big number, one line of context. h: "bad" | "warn" | "" tints the number.
 const tile = (k, label, big, sub, h, go) => `<${go ? `button type="button" data-go="${esc(go)}"` : "div"} class="htile" data-k="${esc(k)}"${h ? ` data-h="${h}"` : ""}><span class="htl">${esc(label)}</span><b class="htn">${esc(big)}</b><span class="hts">${esc(sub)}</span></${go ? "button" : "div"}>`;
 const tiles = L => `<div class="htiles">${L.join("")}</div>`;
 const none = t => `<p class="h0">${esc(t)}</p>`;
 const row = (k, title, st, h, go, attr) => `<li><button type="button" class="hrow"${go ? ` data-go="${esc(go)}"` : ""}${attr || ""}><span class="hk">${esc(k)}</span><span class="htitle">${esc(title)}</span>${st ? `<span class="hst" data-h="${esc(h || "off")}">${esc(st)}</span>` : ""}</button></li>`;
 
-// ---------- 1. Needs you: the Approvals list (the same list read_waiting returns), replies waiting on him, alerts ----------
-// Dec 7 (#383): the approval count is exactly the Approvals list. Alerts and mail are listed under it, not counted in it.
+// ---------- Top 4 KPI strip with live sparklines ----------
+function kpiSpark(vals, color){
+  const a = Array.isArray(vals) && vals.length >= 2 ? vals.map(v => +v || 0) : null;
+  if (!a) return `<svg class="kpi-spark" viewBox="0 0 120 26" aria-hidden="true"><line x1="0" y1="18" x2="120" y2="18" stroke="#242731" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`;
+  const mn = Math.min(...a), mx = Math.max(...a), span = Math.max(1, mx - mn);
+  const pts = a.map((v, i) => `${((i / (a.length - 1)) * 120).toFixed(1)},${(22 - ((v - mn) / span) * 18).toFixed(1)}`).join(" ");
+  return `<svg class="kpi-spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+function kpiCell(label, val, badge, meta, series, color){
+  return `<div class="kpi-cell"><div class="kpi-lbl"><span>${esc(label)}</span>${badge || ""}</div><div class="kpi-val num">${esc(val)}</div>${kpiSpark(series, color)}<div class="kpi-meta"><span>${esc(meta)}</span></div></div>`;
+}
+function kpiStrip(C){
+  const hs = C.M.hs, a = (hs && hs.activation) || {}, su = (hs && hs.signups) || {}, tr = (hs && hs.training) || null, f = (hs && hs.founding) || {};
+  const hist = (hs && hs.history) || [], daily = hist.length && C.dailyNew ? C.dailyNew(hist).slice(-14) : [];
+  const sSignups = daily.length ? daily.map(d => d[1]) : null;
+  const sTrained = daily.length ? daily.map(d => d[2]) : null;
+  const ad = adsLine(C), waitN = needs(C).n;
+  return `<div class="kpi-strip">` +
+    kpiCell("Members", hs ? nf(a.signed_up) : "–", su.d7 != null ? `<span class="badge green">+${esc(nf(su.d7))} 7d</span>` : "", hs && a.first_workout != null ? nf(a.first_workout) + " trained ever" : locked() ? "Locked" : "Waiting", sSignups, "#10B981") +
+    kpiCell("Active (7d)", tr ? nf(tr.trained_7d) : "–", tr && a.signed_up ? `<span class="badge blue">${esc(pc(tr.trained_7d, a.signed_up))}%</span>` : "", tr ? plural(tr.workouts_7d, "workout") + " (7d)" : locked() ? "Locked" : "Not reported", sTrained, "#38BDF8") +
+    kpiCell("Founding 100", f.max ? `${nf(f.claimed)}/${nf(f.max)}` : "–", f.max ? `<span class="badge amber">${esc(Math.max(0, (+f.max || 0) - (+f.claimed || 0)))} left</span>` : "", f.max ? `${nf(Math.max(0, (+f.max || 0) - (+f.claimed || 0)))} spots left · free for life` : "Founding cohort", sSignups, "#F59E0B") +
+    kpiCell("Ad Spend", ad.big, waitN ? `<span class="badge red">${esc(waitN)} waiting</span>` : `<span class="badge green">Queue clear</span>`, ad.sub, null, waitN ? "#E5484D" : "#10B981") +
+    `</div>`;
+}
+
+// ---------- 1. Needs Matthew: Approvals + Emails awaiting reply + Alerts ----------
 const WKIND = {install: "Vesper upgrade", ship: "App change", golive: "Goes live when you approve", card: "Vesper is asking"};
 function needs(C){ const L = [];
-  if (C.waiting){ for (const it of C.waiting) L.push({kind: WKIND[it.kind] || "Vesper is asking", title: plain(it.title) || String(it.title || it.what || ""), n: it.n, go: "approvals"});
+  if (C.waiting){ for (const it of C.waiting) L.push({id: it.id, kind: WKIND[it.kind] || "Vesper is asking", rawKind: it.kind, own_tap: !!it.own_tap, title: plain(it.title) || String(it.title || it.what || ""), n: it.n, url: it.url || "", go: "approvals"});
     return {L, n: L.length}; }
-  if (C.apvLive){ for (const it of C.apvW || []) L.push({kind: WKIND[it.kind] || "Vesper is asking", title: "", n: it.n, go: "approvals"});   // the heartbeat's short list until the full one loads
+  if (C.apvLive){ for (const it of C.apvW || []) L.push({id: it.id, kind: WKIND[it.kind] || "Vesper is asking", rawKind: it.kind, own_tap: !!it.own_tap, title: "", n: it.n, url: it.url || "", go: "approvals"});
     return {L, n: Math.max(L.length, C.apvN || 0)}; }
-  for (const it of C.gate || []) L.push({kind: {pr: "App change", upgrade: "Vesper upgrade", email: "Founder email", spend: "Spend", server: "Server change", ask: "Decision"}[it.kind] || "Decision", title: it.title, n: it.n, go: "approvals"});
+  for (const it of C.gate || []) L.push({id: it.key, kind: {pr: "App change", upgrade: "Vesper upgrade", email: "Founder email", spend: "Spend", server: "Server change", ask: "Decision"}[it.kind] || "Decision", rawKind: it.kind, title: it.title, n: it.n, url: it.url || "", go: "approvals"});
   return {L, n: L.length}; }
 function mailTurn(){ const B = HQ.inbox && HQ.inbox.badge ? HQ.inbox.badge() : null; return B && B.ready && B.turn ? B.turn : 0; }
-function vNeeds(C, N){ const A = (C.M.alerts || []).filter(a => a.h === "bad" || a.h === "warn").sort((a, b) => (a.h === "bad" ? 0 : 1) - (b.h === "bad" ? 0 : 1)), mt = mailTurn();
-  const total = N.n + A.length + (mt ? 1 : 0);
-  if (!total) return `<section class="hsec hneeds" id="hneeds" aria-label="Needs you" data-n="0"><p class="hclear"><i aria-hidden="true"></i>Nothing needs you.</p></section>`;
-  const items = N.L.slice(0, 5).map(x => row(x.kind + (x.n ? " #" + x.n : ""), cut(x.title, 90) || "Open Approvals to read it", "", "", x.go)).join("")
-    + (N.L.length > 5 ? `<li class="hmore">and ${esc(N.L.length - 5)} more on Approvals</li>` : "")
-    + (mt ? row("Mail desk", plural(mt, "reply", "replies") + " waiting on you", "", "", "", ' data-mail="1"') : "")
-    + A.map(a => `<li class="halert" data-h="${a.h}"><i aria-hidden="true"></i><span>${esc(a.text)}</span></li>`).join("");
-  const say = [N.n ? plural(N.n, "item") + " waiting for your OK" : "", mt ? "replies to answer" : "", A.length ? plural(A.length, "alert") : ""].filter(Boolean).join(" · ");
-  return `<section class="hsec hneeds on" id="hneeds" aria-label="Needs you" data-n="${esc(N.n)}">${head("Needs you", N.n ? "approvals" : "", "Approvals", `<b class="hcount" aria-label="${esc(total)} in all">${esc(total)}</b>`)}
-    <p class="hoff">${esc(cap(say))}.</p><ul class="hlist">${items}</ul></section>`; }
+function retryMeta(kind, id){ return HQ.v2 && HQ.v2.retryInfo ? HQ.v2.retryInfo(kind, id) : {cool: false, label: "Retry"}; }
 
-// ---------- 2. Growth: who is coming in, and from where ----------
+function vNeeds(C, N){
+  const A = (C.M.alerts || []).filter(a => a.h === "bad" || a.h === "warn").sort((a, b) => (a.h === "bad" ? 0 : 1) - (b.h === "bad" ? 0 : 1)), mt = mailTurn();
+  const threads = HQ.inbox && HQ.inbox.rows ? HQ.inbox.rows().filter(r => r && r.turn === true) : [];
+  const total = N.n + A.length + (mt ? Math.max(1, threads.length) : 0);
+  if (!total) return `<section class="hsec hneeds" id="hneeds" aria-label="Needs Matthew" data-n="0">${head("Needs Matthew", "", "")}<p class="hclear"><i aria-hidden="true"></i>Nothing needs you.</p></section>`;
+  const apCan = !!C.apCan;
+  const apRows = N.L.slice(0, 5).map(x => {
+    const canAct = !!(x.id && apCan && C.waiting);
+    const openBtn = /^https:\/\//.test(x.url || "")
+      ? `<a class="row-btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a>`
+      : `<button type="button" class="row-btn" data-go="${esc(x.go)}">Open</button>`;
+    const actBtns = canAct
+      ? `<button type="button" class="row-btn primary" data-home-ap="yes" data-apid="${esc(x.id)}">Approve</button><button type="button" class="row-btn" data-home-ap="no" data-apid="${esc(x.id)}">Decline</button>`
+      : "";
+    return `<li><div class="hitem"><div class="hitem-main"><span class="hk">${esc(x.kind + (x.n ? " #" + x.n : ""))}${x.own_tap ? ` <span class="badge amber">Own tap</span>` : ""}</span><span class="htitle">${esc(cut(x.title, 90) || "Open Approvals to review")}</span></div><div class="row-acts">${openBtn}${actBtns}</div></div></li>`;
+  }).join("");
+  const mailRows = threads.length
+    ? threads.slice(0, 3).map(th => `<li><div class="hitem"><div class="hitem-main"><span class="hk">Email · ${esc(th.who || th.dom || "Member")}</span><span class="htitle">${esc(cut(th.s || th.sub || "(No subject)", 85))}</span></div><div class="row-acts"><button type="button" class="row-btn primary" data-mail="${esc(th.id)}">Reply</button></div></div></li>`).join("")
+    : (mt ? `<li><div class="hitem"><div class="hitem-main"><span class="hk">Mail desk</span><span class="htitle">${esc(plural(mt, "reply", "replies"))} waiting on you</span></div><div class="row-acts"><button type="button" class="row-btn primary" data-mail="1">Reply</button></div></div></li>` : "");
+  const alertRows = A.map(a => `<li class="halert" data-h="${a.h}"><i aria-hidden="true"></i><span>${esc(a.text)}</span></li>`).join("");
+  const say = [N.n ? plural(N.n, "item") + " waiting for your OK" : "", mt ? plural(mt, "email") + " awaiting reply" : "", A.length ? plural(A.length, "alert") : ""].filter(Boolean).join(" · ");
+  return `<section class="hsec hneeds on" id="hneeds" aria-label="Needs Matthew" data-n="${esc(N.n)}">${head("Needs Matthew", N.n ? "approvals" : "", "Approvals", `<b class="hcount" aria-label="${esc(total)} in all">${esc(total)}</b>`)}
+    <p class="hoff">${esc(cap(say))}.</p><ul class="hlist">${apRows}${N.L.length > 5 ? `<li class="hmore">+ ${esc(N.L.length - 5)} more in Approvals</li>` : ""}${mailRows}${alertRows}</ul></section>`;
+}
+
+// ---------- Anything Broken: stuck tasks, failed runs, incidents + safe Retry ----------
+function brokenItems(C){
+  const out = [];
+  for (const inc of C.incidents || []){
+    if (!inc || inc.status === "resolved" || inc.status === "closed") continue;
+    const sevRaw = String(inc.severity || "").toLowerCase();
+    const sev = sevRaw === "red" || sevRaw === "critical" ? "Critical" : sevRaw === "amber" || sevRaw === "warn" ? "Watch" : (inc.severity || "Incident");
+    out.push({kind: "incident", id: String(inc.id || inc.key || inc.title || "inc"), sev, h: sevRaw === "amber" || sevRaw === "warn" ? "warn" : "bad", title: plain(inc.title || inc.summary || "Open incident"), url: inc.url || ""});
+  }
+  for (const r of S.runs || []){
+    if (!/failure|timed_out|cancelled/.test(r.st || "")) continue;
+    out.push({kind: "run", id: String(r.id || r.name), sev: "Failed check", h: "bad", title: r.name + (r.title ? " — " + cut(plain(r.title), 70) : ""), url: r.url || ""});
+  }
+  for (const d of (C.desks || []).filter(x => x.room !== "front" && (x.st === "stuck" || x.st === "warn"))){
+    out.push({kind: "worker", id: String(d.id), sev: d.st === "stuck" ? "Stuck agent" : "Watch", h: d.st === "stuck" ? "bad" : "warn", title: d.name + (d.line ? " — " + cut(plain(d.line), 70) : ""), url: ""});
+  }
+  const sv = C.M.hs && C.M.hs.server;
+  for (const ev of (sv && Array.isArray(sv.events_24h) ? sv.events_24h : [])){
+    if (+ev.failed > 0) out.push({kind: "task", id: String(ev.kind), sev: `${ev.failed} failed (24h)`, h: "warn", title: "Server job: " + String(ev.kind).replace(/[_-]+/g, " "), url: ""});
+  }
+  return out;
+}
+function vBroken(C){
+  const B = brokenItems(C);
+  if (!B.length) return `<article class="hsec hbroken" id="hbroken" aria-label="Anything Broken">${head("Anything Broken", "app", "App & Errors")}<p class="hclear"><i aria-hidden="true"></i>Nothing is broken. No failed runs or open incidents.</p></article>`;
+  const rows = B.slice(0, 6).map(x => {
+    const rt = retryMeta(x.kind, x.id);
+    const openBtn = /^https:\/\//.test(x.url || "") ? `<a class="row-btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a>` : "";
+    return `<li><div class="hitem"><div class="hitem-main"><span class="hk"><span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.sev)}</span><span>${esc(x.kind)}</span></span><span class="htitle">${esc(cut(x.title, 90))}</span></div><div class="row-acts">${openBtn}<button type="button" class="row-btn" data-retry-kind="${esc(x.kind)}" data-retry-id="${esc(x.id)}" data-retry-title="${esc(x.title)}"${rt.cool ? " disabled" : ""}>${esc(rt.label)}</button></div></div></li>`;
+  }).join("");
+  return `<article class="hsec hbroken on" id="hbroken" aria-label="Anything Broken">${head("Anything Broken", "app", "App & Errors", `<span class="badge red">${esc(B.length)} open</span>`)}<ul class="hlist">${rows}</ul></article>`;
+}
+
+// ---------- 2. Growth ----------
 function adsLine(C){ const A = C.M.h2 && C.M.h2.ads, Cd = A && A.card;
   if (Cd && Cd.mode === "live" && Array.isArray(Cd.campaigns)){ let sp = 0, im = 0; for (const c of Cd.campaigns){ const l = c.life || {}; sp += +l.spend || 0; im += +l.impressions || 0; }
     return {big: money(sp), sub: sp || im ? nf(im) + " views, all time" : "No ad has delivered yet"}; }
@@ -70,32 +132,32 @@ function seoLine(C){ const d = C.M.P && C.M.P.srch, L = d && Array.isArray(d.sit
   if (wk.length) return {big: nf(now), sub: "this week · " + nf(prev) + " the week before"};
   return {big: nf(L.reduce((t, s) => t + (+s.clicks || 0), 0)), sub: "recent clicks from Google"}; }
 function vGrowth(C){ const hs = C.M.hs;
-  if (!hs) return sec("hgrowth", "Growth", "growth", "Growth & Money", none(locked() ? "Unlock HQ to see the live numbers." : "Waiting for the live numbers from the app."));
+  if (!hs) return sec("hgrowth", "Growth", "growth", "Growth", none(locked() ? "Unlock HQ to see the live numbers." : "Waiting for the live numbers from the app."));
   const a = hs.activation || {}, su = hs.signups || {}, f = hs.founding || {}, mem = +a.signed_up || 0, fw = pc(a.first_workout, mem), ad = adsLine(C), seo = seoLine(C);
-  const T = [tile("members", "Members", nf(a.signed_up), (su.d7 != null ? "+" + nf(su.d7) + " this week" : "this week: –") + (f.max ? " · " + nf(f.claimed) + " of " + nf(f.max) + " Founding" : "")),
-    tile("firstrate", "First workout rate", fw == null ? "–" : fw + "%", mem ? nf(a.first_workout) + " of " + plural(mem, "member") + " ever trained" : "no members yet"),
+  const T = [tile("members", "Members", nf(a.signed_up), (su.d7 != null ? "+" + nf(su.d7) + " this week" : "this week: –") + (f.max ? " · " + nf(f.claimed) + " of " + nf(f.max) + " Founding" : ""), "", "members"),
+    tile("firstrate", "First workout rate", fw == null ? "–" : fw + "%", mem ? nf(a.first_workout) + " of " + plural(mem, "member") + " ever trained" : "no members yet", "", "members"),
     tile("ads", "Ads spend", ad.big, ad.sub, "", "growth#adscard"),
     tile("seo", "Google search clicks", seo.big, seo.sub, "", "growth#search")];
-  const src = (C.srcGroups ? C.srcGroups(hs.sources).map(r => ({name: r.name, s: r.signed_up})) : Object.entries(hs.sources || {}).map(([k, v]) => ({name: C.srcName ? C.srcName(k) : k, s: +v.signed_up || 0}))).filter(r => r.s).sort((x, y) => y.s - x.s);   // Dec 15: Meta ad tags as one "Meta ads" bar
+  const src = (C.srcGroups ? C.srcGroups(hs.sources).map(r => ({name: r.name, s: r.signed_up})) : Object.entries(hs.sources || {}).map(([k, v]) => ({name: C.srcName ? C.srcName(k) : k, s: +v.signed_up || 0}))).filter(r => r.s).sort((x, y) => y.s - x.s);
   const top = src.slice(0, 5), rest = src.slice(5).reduce((m, r) => m + r.s, 0); if (rest) top.push({name: "Everything else", s: rest});
   const mx = Math.max(1, ...top.map(r => r.s));
   const bars = top.length ? `<h3 class="hsub">Sign-ups by source</h3><ul class="hbars">${top.map(r => `<li><span class="hbn">${esc(r.name)}</span><span class="hbt" aria-hidden="true"><u style="width:${Math.max(3, Math.round(100 * r.s / mx))}%"></u></span><b>${esc(nf(r.s))}</b></li>`).join("")}</ul>` : `<h3 class="hsub">Sign-ups by source</h3>` + none("No sign-up sources yet.");
-  return sec("hgrowth", "Growth", "growth", "Growth & Money", tiles(T) + bars); }
+  return sec("hgrowth", "Growth", "growth", "Growth", tiles(T) + bars); }
 
-// ---------- 3. Retention: are the people who joined still training ----------
+// ---------- 3. Retention ----------
 function vRetention(C){ const hs = C.M.hs;
-  if (!hs) return sec("hretention", "Retention", "", "", none(locked() ? "Unlock HQ to see the live numbers." : "Waiting for the live numbers from the app."));
+  if (!hs) return sec("hretention", "Retention", "members", "Members", none(locked() ? "Unlock HQ to see the live numbers." : "Waiting for the live numbers from the app."));
   const a = hs.activation || {}, tr = hs.training, r = hs.retention || {}, st = hs.stalled_72h, w72 = a.within_72h || {}, mem = +a.signed_up || 0;
   const act = tr ? pc(tr.trained_7d, mem) : null, w72p = pc(w72.trained, w72.eligible), wk2 = pc(r.week2, r.eligible);
-  const meal = a.first_meal != null ? a.first_meal : null;     // not in hq-state yet: shown as not measured, never as 0
+  const meal = a.first_meal != null ? a.first_meal : null;
   const T = [tile("active", "Active this week", tr ? nf(tr.trained_7d) : "–", tr ? (act != null ? act + "% of members · " : "") + plural(tr.workouts_7d, "workout") + " done" : "Not reported yet"),
     tile("stalled", "Stalled members", st ? nf(st.total) : "–", st ? "joined 3+ days ago, no workout yet" : "Not reported yet", st && +st.total ? "warn" : ""),
     tile("w72", "First workout in 3 days", w72p == null ? "–" : w72p + "%", w72.eligible ? nf(w72.trained) + " of " + nf(w72.eligible) + " new members" : "no one 3 days in yet"),
     tile("meal", "First meal logged", meal == null ? "–" : nf(meal), meal == null ? "Not measured yet" : mem ? pc(meal, mem) + "% of members" : ""),
     tile("wk2", "Still training in week 2", wk2 == null ? "–" : wk2 + "%", r.eligible ? nf(r.week2) + " of " + nf(r.eligible) + " with a plan" : "no one 14 days in yet")];
-  return sec("hretention", "Retention", "", "", tiles(T)); }
+  return sec("hretention", "Retention", "members", "Members", tiles(T)); }
 
-// ---------- 4. Experiments: what's running and when it's judged, then what won, flopped or is still measuring ----------
+// ---------- 4. Experiments ----------
 const reviewDay = s => { const m = String(s || "").match(/(\d{4}-\d{2}-\d{2})|([A-Z][a-z]{2,8}\.? \d{1,2})/); return m ? m[0] : cut(s, 24); };
 function vExperiments(C){ const X = (X0 => Array.isArray(X0) ? X0 : [])(C.M.m && C.M.m.x && C.M.m.x.exps), run = X.filter(e => e[1] === "running"), L = C.M.P && C.M.P.loop;
   if (!X.length && !L) return sec("hexp", "Experiments", "growth#score", "Growth workers", none(locked() ? "Unlock HQ to see the experiments." : "No experiments reported yet."));
@@ -105,18 +167,19 @@ function vExperiments(C){ const X = (X0 => Array.isArray(X0) ? X0 : [])(C.M.m &&
     + (R.length ? `<ul class="hlist">${R.slice(0, 5).map(([v, h, x]) => row(v, cut(plain(x.action || ""), 90), nf(x.signed_up) + " joined · " + nf(x.trained) + " trained", h, "growth#score")).join("")}</ul>` : none("No results yet: nothing has won or flopped this week.")) : "";
   return sec("hexp", "Experiments", "growth#score", "Growth workers", `<h3 class="hsub">Running <span class="hsn">${esc(plural(run.length, "experiment"))}</span></h3>` + running + res); }
 
-// ---------- 5. Workers and system health (collapsed unless something is red) ----------
+// ---------- 5. Workers and system health ----------
 function workers(C){ const sc = C.M.sc; if (!sc || !sc.cards) return null;
   const txt = x => typeof x === "string" && x.trim() ? x.trim() : null;
   return sc.cards.filter(c => !C.M.retired.has(c.key)).map(c => { const k = c.kpi && c.kpi.value != null ? c.kpi : {value: c.value, of: c.of}, of = k.of || null;
-    const r = k.rate_pct != null ? k.rate_pct : of && k.value != null ? Math.round(100 * k.value / of) : null, tgt = k.target_pct || null;
+    const r = k.rate_pct != null ? k.rate_pct : of && k.value != null ? Math.round(100 * vOr(k.value) / of) : null, tgt = k.target_pct || null;
     const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : Math.min(100, r);
     const num = txt(c.num) || txt(c.kpi && c.kpi.num) || (of ? nf(k.value) + " / " + nf(of) : nf(k.value));
     const h = c.verdict === "up" || (tgt && r >= tgt) ? "ok" : c.verdict === "down" ? "bad" : "warn";
     return {name: plain(c.name), doing: plain(c.doing || (c.kpi && c.kpi.kpi) || c.number || ""), num, prog, h, r, tgt, v: c.verdict}; }).sort((a, b) => b.prog - a.prog); }
+const vOr = v => v == null ? 0 : v;
 const VER = {up: "Up", down: "Down", flat: "Steady"};
 const openW = new Set();
-const DSTH = {stuck: "bad", warn: "warn", work: "brand", idle: "off", paused: "off", retired: "off", asleep: "off"};
+const DSTH = {stuck: "bad", warn: "warn", work: "ok", idle: "off", paused: "off", retired: "off", asleep: "off"};
 function vSystem(C, W){ const beats = C.M.beats || [], team = (C.desks || []).filter(d => d.room !== "front"), G = C.going || [];
   const badB = beats.filter(b => b.h === "bad"), warnB = beats.filter(b => b.h === "warn"), stuck = team.filter(d => d.st === "stuck"), look = team.filter(d => d.st === "warn"), gBad = G.filter(g => g.h === "bad");
   const red = badB.length + stuck.length + gBad.length, amber = warnB.length + look.length + G.filter(g => g.h === "warn").length;
@@ -131,29 +194,28 @@ function vSystem(C, W){ const beats = C.M.beats || [], team = (C.desks || []).fi
   const body = gate + beatL + deskL + lb || none(locked() ? "Unlock HQ to see the workers." : "Nothing reporting yet.");
   return fold("hsys", "home:sys", red > 0 || (C.isOpen && C.isOpen("home:sys")), "Workers and system health", note, body, red ? "red" : ""); }
 
-// ---------- 6. Activity log: the last 24 hours, newest first (collapsed) ----------
+// ---------- 6. Activity log ----------
 function events(C){ const out = [], tel = S.tel || {}, t0 = Date.now() - 864e5;
   for (const e of Array.isArray(tel.ev) ? tel.ev : []){ const at = toMs(e[0]); if (!(at > t0)) continue; out.push({at, who: who(e[1]), text: tidy(e[3]), bad: BAD.test(e[2] + " " + e[3]) && !/\bnot (the app|a failure)\b/i.test(e[3])}); }
   for (const f of (C.M.m.feed || [])){ const at = toMs(f[0]); if (!(at > t0)) continue; out.push({at, who: who(f[1]), text: tidy(f[3] || f[2]), bad: f[2] === "failed"}); }
   return out.filter(e => e.text).sort((a, b) => b.at - a.at); }
 function vLog(C){ const E = events(C), bad = E.filter(e => e.bad).length;
   const note = esc(plural(E.length, "update")) + (bad ? ` · <span class="hwarn">${esc(plural(bad, "problem"))}</span>` : "");
-  const feed = E.length ? `<ol class="hfeed">${E.slice(0, 40).map(e => `<li${e.bad ? ' class="bad"' : ""}><time>${esc(clock(e.at))}</time><div><b>${esc(e.who)}</b><span>${esc(cut(e.text, 160))}</span></div></li>`).join("")}</ol>${E.length > 40 ? `<p class="hmore">${esc(E.length - 40)} older updates on the System tab's technical log.</p>` : ""}`
+  const feed = E.length ? `<ol class="hfeed">${E.slice(0, 40).map(e => `<li${e.bad ? ' class="bad"' : ""}><time>${esc(clock(e.at))}</time><div><b>${esc(e.who)}</b><span>${esc(cut(e.text, 160))}</span></div></li>`).join("")}</ol>${E.length > 40 ? `<p class="hmore">${esc(E.length - 40)} older updates on Settings → Logs.</p>` : ""}`
     : none(locked() ? "Unlock HQ to see today's work." : "Nothing reported in the last 24 hours.");
   return fold("hlog", "home:log", C.isOpen && C.isOpen("home:log"), "Activity log", note, feed + String(C.inbox || "").replace("<h2>From Vesper</h2>", '<h3 class="hsub">From Vesper</h3>'), ""); }
 
 function html(C){ const N = needs(C), W = workers(C);
-  return `<div id="home">${vNeeds(C, N)}${vGrowth(C)}${vRetention(C)}${vExperiments(C)}${vSystem(C, W)}${vLog(C)}</div>`; }
+  return `<div id="home">${kpiStrip(C)}${vNeeds(C, N)}${vBroken(C)}${vGrowth(C)}${vRetention(C)}${vExperiments(C)}${vSystem(C, W)}${vLog(C)}</div>`; }
 
-// ---------- taps. Nothing here sends, spends or approves. ----------
+// ---------- Taps ----------
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("#home button"); if (!t) return;
-  // a worker: open or close its detail
   if (t.classList.contains("hwb")){ const k = t.dataset.w, o = !openW.has(k); o ? openW.add(k) : openW.delete(k); t.setAttribute("aria-expanded", String(o)); t.parentElement.classList.toggle("open", o); return; }
-  if (t.dataset.mail){ if (HQ.inbox) HQ.inbox.open(t); return; }
-  // everything else with data-go opens the tab ("tab" or "tab#section") with the full detail
+  if (t.dataset.homeAp && HQ.v2 && HQ.v2.actRow){ HQ.v2.actRow(t.dataset.apid, t.dataset.homeAp); return; }
+  if (t.dataset.mail){ if (HQ.inbox){ const id = t.dataset.mail; HQ.inbox.open(t); if (id && id !== "1" && HQ.inbox.thread) HQ.inbox.thread(id); } return; }
   if (!t.dataset.go || !HQ.v2 || !HQ.v2.setTab) return;
   const [tab, s] = t.dataset.go.split("#"); HQ.v2.setTab(tab);
   if (s) requestAnimationFrame(() => requestAnimationFrame(() => { const el = document.getElementById(s); if (el) el.scrollIntoView({block: "start"}); })); });
 
-HQ.home = {html, needs};     // needs: tests/hq_v2.mjs and tests/hq_approvals.mjs (Needs you count == the Approvals list)
+HQ.home = {html, needs, kpiSpark};
 })();
