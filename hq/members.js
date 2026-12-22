@@ -12,6 +12,7 @@ const TOK = "hp-token", DAY = 864e5, PAGE = 40;
 const D = {list: null, at: 0, busy: false, err: "", need: false, f: "all", src: "", q: "", n: PAGE};   // the list and what's picked on it
 const L = {busy: false, err: "", cid: ""};                                                               // the sign-in card
 const T = {id: "", step: "", mode: "lifetime", until: "", note: "", busy: false, err: ""};      // the open member
+const R = {list: null, at: 0, busy: false, err: "", ask: "", saving: false, bad: ""};                    // problem reports, and the one being marked done
 const token = () => { try { return localStorage.getItem(TOK) || ""; } catch(e){ return ""; } };
 const redraw = () => HQ.v2 && HQ.v2.redraw();
 async function api(method, path, body, tok){
@@ -26,6 +27,15 @@ async function load(force){
   try { const j = await api("GET", "/api/admin/members", null, t); D.list = (j.members || []).filter(m => m && m.id); D.err = ""; D.need = false; }
   catch(e){ if (e.status === 401){ D.need = true; D.list = null; L.err = ""; } else if (e.status === 403){ D.need = true; D.list = null; L.err = "That Mileset account isn't the owner's. Sign in with yours."; } else D.err = e.status ? plain(e.message) : "Couldn't reach Mileset. Check the connection and try again."; }
   D.at = Date.now(); D.busy = false; redraw(); drawSheet(); }
+
+/** problem reports (Settings, Report a problem): the same owner-only list the app shows him */
+async function loadR(force){
+  if (R.busy || !HQ.keyStr()) return; const t = token(); if (!t){ D.need = true; return; }
+  if (!force && R.at && Date.now() - R.at < 60e3) return;
+  R.busy = true;
+  try { const j = await api("GET", "/api/admin/reports", null, t); R.list = (j.reports || []).filter(r => r && r.id); R.err = ""; }
+  catch(e){ if (e.status === 401 || e.status === 403){ D.need = true; R.list = null; L.err = e.status === 403 ? "That Mileset account isn't the owner's. Sign in with yours." : ""; } else R.err = e.status ? plain(e.message) : "Couldn't reach Mileset. Check the connection and try again."; }
+  R.at = Date.now(); R.busy = false; redraw(); }
 
 // ---------- words ----------
 const day = s => { const t = Date.parse(String(s).length === 10 ? s + "T12:00:00" : s); if (isNaN(t)) return ""; const d = new Date(t), y = d.getFullYear() !== new Date().getFullYear();
@@ -50,7 +60,7 @@ function shown(){ const q = D.q.trim().toLowerCase(), f = (F.find(x => x[0] === 
   return D.list.filter(m => f(m) && (!D.src || from(m).name === D.src) && (!q || (name(m) + " " + m.email + " " + from(m).name + " " + from(m).detail).toLowerCase().includes(q))); }
 
 // ---------- the page ----------
-function signIn(){ return `<section class="card" id="people"><h2>Sign in to see your members</h2><p class="sub">Use your own Mileset account, the one that owns the app. Names and emails only open for that account, and this device stays signed in.</p>
+function signIn(what){ return `<section class="card" id="people"><h2>Sign in to see ${what || "your members"}</h2><p class="sub">Use your own Mileset account, the one that owns the app. Names and emails only open for that account, and this device stays signed in.</p>
   <form id="mb-login" class="mb-login" data-step="${L.cid ? "code" : "pw"}">${L.cid
     ? `<input id="ap-mb-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from your authenticator app" aria-label="Sign-in code">`
     : `<input id="ap-mb-email" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email" aria-label="Email"><input id="ap-mb-pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">`}
@@ -70,6 +80,28 @@ function view(){
     ${top.length ? `<div class="mb-h" aria-hidden="true"><span>Member</span><span>Came from</span><span>Joined</span><span>Last active</span><span>Workouts</span><span>Access</span></div><ul class="mb-l">${top.map(m => { const s = from(m), a = access(m);
       return `<li data-k="${esc(m.id)}"><button type="button" data-mb-open="${esc(m.id)}"><span class="mb-n"><b>${esc(name(m))}</b><i>${esc(m.email)}</i></span><span class="mb-s"><b>${esc(s.name)}</b>${s.detail ? `<i>${esc(s.detail)}</i>` : ""}</span><span class="mb-j"><em>Joined </em>${esc(day(m.created))}</span><span class="mb-a"><em>Active </em>${esc(seen(m))}</span><span class="mb-w num">${esc(m.workouts_total)}<em> ${+m.workouts_total === 1 ? "workout" : "workouts"}</em></span><span class="mb-x"><span class="badge ${a[1]}">${esc(a[0])}</span></span></button></li>`; }).join("")}</ul>${R.length > top.length ? `<button type="button" class="btn mb-more" data-mb-more>Show ${Math.min(PAGE, R.length - top.length)} more</button>` : ""}`
     : `<p class="h0">No members match that.</p>`}</section>`; }
+
+// ---------- problem reports ----------
+const SCREEN = {today: "Today", plan: "Plan", food: "Food", activities: "Activities", friends: "Friends", more: "More", recovery: "Recovery"};
+const when = s => { const t = Date.parse(s); return isNaN(t) ? "" : new Date(t).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}); };
+function about(r){ let i = {}; try { i = JSON.parse(r.info || "{}") || {}; } catch(e){}
+  const d = String(i.device || ""), dev = /iPhone|iPad/.test(d) ? "iPhone" : /Android/.test(d) ? "Android" : d ? "Computer" : "";
+  return [SCREEN[i.screen] ? SCREEN[i.screen] + " screen" : "", dev, /^\d+$/.test(i.version || "") ? "App version " + i.version : ""].filter(Boolean); }
+function problems(){
+  if (!HQ.keyStr()) return `<section class="card" id="problems"><p class="sub">Unlock HQ to see problem reports.</p></section>`;
+  if (!token()) D.need = true; else if (!R.busy) setTimeout(loadR, 0);
+  if (D.need) return signIn("problem reports");
+  if (!R.list) return `<section class="card" id="problems"><p class="sub">${R.err ? esc(R.err) : "Loading problem reports…"}</p>${R.err ? `<button type="button" class="row-btn" data-pr-again>Try again</button>` : ""}</section>`;
+  return `<section class="card" id="problems"><div class="card-hd"><h2>${R.list.length ? esc(plural(R.list.length, "problem")) + " reported" : "Problems"}</h2><button type="button" class="row-btn" data-pr-again>Refresh</button></div>${R.err ? `<p class="mb-err" role="alert">${esc(R.err)}</p>` : ""}
+    ${R.list.length ? `<ul class="pr-l">${R.list.map(r => { const who = r.name || r.email || "Someone not signed in", ask = R.ask === r.id;
+      return `<li data-k="${esc(r.id)}"><p class="pr-t">${esc(r.text)}</p><p class="pr-w"><b>${esc(who)}</b>${r.name && r.email ? ` <span>${esc(r.email)}</span>` : ""}</p><p class="pr-m">${esc([when(r.created), ...about(r)].join(" · "))}</p>${
+        ask ? `<p class="pr-ask">Mark this done? It's deleted from here and from the app.</p>${R.bad ? `<p class="mb-err" role="alert">${esc(R.bad)}</p>` : ""}<div class="row-acts"><button type="button" class="row-btn primary" data-pr-yes="${esc(r.id)}"${R.saving ? " disabled" : ""}>${R.saving ? "Saving…" : "Yes, it's done"}</button><button type="button" class="row-btn" data-pr-no${R.saving ? " disabled" : ""}>Cancel</button></div>`
+        : `<div class="row-acts"><button type="button" class="row-btn" data-pr-ask="${esc(r.id)}">Mark done</button></div>`}</li>`; }).join("")}</ul>`
+    : `<p class="h0">No problems waiting. When a member uses Report a problem, it shows here.</p>`}</section>`; }
+async function prDone(id){ if (R.saving || R.ask !== id) return; R.saving = true; R.bad = ""; redraw();
+  try { await api("DELETE", "/api/report/" + encodeURIComponent(id), null, token()); R.list = (R.list || []).filter(r => r.id !== id); R.ask = ""; HQ.toast("Marked done.", "ok"); }
+  catch(e){ R.bad = e.status ? plain(e.message) : "That didn't reach Mileset. Try again."; }
+  R.saving = false; redraw(); }
 
 // ---------- one member ----------
 const kv = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -119,7 +151,7 @@ async function login(){ if (L.busy) return; const v = id => (($("#" + id) || {})
   const body = cid ? {challenge_id: cid, code: v("ap-mb-code")} : {email: v("ap-mb-email"), password: pw}; L.busy = true; L.err = ""; redraw();
   try { const j = await api("POST", cid ? "/api/login/2fa" : "/api/login", body);
     if (j.two_factor_required) L.cid = j.challenge_id; else if (j.token){ await api("GET", "/api/admin/comp", null, j.token);   // only the owner's account is kept on this device
-      try { localStorage.setItem(TOK, j.token); } catch(e){} L.cid = ""; D.need = false; D.err = ""; D.list = null; setTimeout(() => load(true), 0); } }
+      try { localStorage.setItem(TOK, j.token); } catch(e){} L.cid = ""; D.need = false; D.err = ""; D.list = null; R.list = null; R.at = 0; D.at = 0; } }
   catch(e){ if (e.status === 403){ L.err = "That Mileset account isn't the owner's. Sign in with yours."; L.cid = ""; } else { L.err = e.status ? plain(e.message) : "Couldn't reach Mileset. Try again."; if (/expired/i.test(L.err)) L.cid = ""; } }
   L.busy = false; const p = $("#ap-mb-pw"); if (p) p.value = ""; redraw(); }
 
@@ -135,7 +167,11 @@ document.addEventListener("click", e => { const c = s => e.target.closest && e.t
   if ((b = c("[data-mb-f]"))){ D.f = b.dataset.mbF; D.n = PAGE; return redraw(); }
   if (c("[data-mb-more]")){ D.n += PAGE; return redraw(); }
   if (c("[data-mb-again]")){ D.err = ""; load(true); HQ.toast("Refreshing your members."); return; }
+  if (c("[data-pr-again]")){ R.err = ""; loadR(true); HQ.toast("Refreshing problem reports."); return; }
+  if ((b = c("[data-pr-ask]"))){ R.ask = b.dataset.prAsk; R.bad = ""; return redraw(); }
+  if (c("[data-pr-no]")){ R.ask = ""; return redraw(); }
+  if ((b = c("[data-pr-yes]"))) return prDone(b.dataset.prYes);
   if ((b = c("[data-mb-mode]"))){ keep(); T.mode = b.dataset.mbMode; T.err = ""; drawSheet(); const x = $(`[data-mb-mode="${T.mode}"]`); if (x) x.focus(); return; }
   if ((b = c("[data-mb-do]"))) return act(b.dataset.mbDo); });
-HQ.members = {view, load};
+HQ.members = {view, load, problems};
 })();
