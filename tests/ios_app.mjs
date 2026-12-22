@@ -236,7 +236,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   ok(!(await p.locator('[data-act="getapp"]').count()), "iOS signed-in: no Get app button");
   ok(!(await p.locator(".sheet.nask, .sheet.inst").count()), "iOS signed-in: no PWA install or home-screen notification prompt");
 
-  // Settings > Notifications (Native Local Notifications, permission asked ONLY on toggle)
+  // Settings > Notifications (one switch, sent by the server)
   ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 0, "HealthKit permission NOT requested on launch");
   ok((await p.evaluate(() => window.__cap.notifPermCount)) === 0, "Notifications permission NOT requested on launch");
   await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
@@ -244,10 +244,8 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.click('[data-scr="set-notif"]');
   await p.waitForSelector(".nset");
   const nText = await p.innerText(".nset");
-  ok(/Daily workout reminder/i.test(nText) && /Meal log reminder/i.test(nText) && !/Add Mileset to your home screen|tap Get app/i.test(nText), "iOS Settings > Notifications shows native local reminders without Home Screen prompt", nText);
-  await p.check('input[data-iosn="workoutOn"]');
-  await p.waitForTimeout(300);
-  ok((await p.evaluate(() => window.__cap.notifPermCount)) === 1 && (await p.evaluate(() => window.__cap.scheduledNotifs.length)) === 1, "Toggling local notification asks permission & schedules daily reminder");
+  ok(!/Daily workout reminder|Meal log reminder|Add Mileset to your home screen|tap Get app/i.test(nText) && !(await p.locator('.nset input[type="time"]').count()), "iOS Settings > Notifications: no reminders of the phone's own, no times, no Home Screen prompt (Dec 22, the server sends everything: tests/one_switch_notif.mjs)", nText);
+  ok((await p.evaluate(() => window.__cap.notifPermCount)) === 0 && (await p.evaluate(() => (window.__cap.scheduledNotifs || []).length)) === 0, "nothing is scheduled on the phone");
   await p.click('[data-act="back"]');
 
   // Garmin + Strava OAuth via Browser plugin + Apple HealthKit Connect/Sync
