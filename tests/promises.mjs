@@ -22,12 +22,14 @@ export function checkPromises(){
   // [what was wrong, the words] : none of these may come back anywhere
   const none = (name, re) => { const hit = []; for (const f of FILES) for (const m of TEXT[f].matchAll(re)) hit.push(f + ":" + TEXT[f].slice(0, m.index).split("\n").length + "  " + m[0].slice(0, 140)); t(!hit.length, name, hit); };
 
-  // 1. a low score: the app suggests, the member decides. Only a tap on Ease today swaps a workout.
-  // (the page title "Marathon Plan That Adapts to Your Sleep" keeps its name until Matthew decides whether Ease today should be automatic)
-  none("no line says the app changes the workout on its own after a bad night",
+  // 1. a low score: with automatic adjusting (Pro once charging is on) today's workout changes by itself and can be undone; Free, or
+  // with the switch off, gets a suggestion (Dec 22). The words outside the app don't know who is reading, so they don't promise it.
+  // (the page title "Marathon Plan That Adapts to Your Sleep" keeps its name)
+  none("no line promises everyone that the workout changes on its own after a bad night",
     /(adapts? (every day )?to (your|how you) (sle|recover)(?!ep · Mileset)|adjusts? (it )?to (your|how (you|I)) (sleep|slept)|adjusts workouts to your sleep|adjusts today's session|today's session is adjusted|sessions are adjusted|workouts? moves? (to )?later in the week|hard work moves later|eases a session off|your plan eases off|on low (-recovery )?days the workout gets|low-recovery days, Mileset scales|moves hard days when you sleep|adjusts when you're tired)[^"<\n]{0,60}/gi);
-  const eased = [...app.matchAll(/\beaseToday\(\)/g)].map(m => app.slice(Math.max(0, m.index - 60), m.index)).filter(x => !/function $/.test(x));
-  t(eased.length === 1 && /act === "easetoday"/.test(eased[0]), "Ease today runs only from its own button (if it ever runs by itself, the words can say so)", eased);
+t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust && !planLimits\.limited && HP\.autoAdjOn/.test(app) && /function easeNext\(\)\{[^\n]*\n\s*if \(!autoOn\(\)\) return null/.test(app), "the app changes today by itself only with automatic adjusting (Pro) on");
+  t(/async function easeDay\([^)]*\)\{\n\s*if \(!U \|\| !U\.plan \|\| U\.free/.test(srv), "the server never changes a Free member's day by itself");
+  t(/Pro makes today's workout shorter or easier by itself, and you can undo it\. Free suggests it/.test(app) && !/never changes a workout on its own because of your score/.test(app), "the help says which is Pro and which is Free");
 
   // 2. how many notifications a day
   const say = [...app.matchAll(/\b(one|two|three|four|five|\d) a day at most/gi)].map(m => m[1].toLowerCase());

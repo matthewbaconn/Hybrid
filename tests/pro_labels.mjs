@@ -60,7 +60,7 @@ const PLACES = [
   ["more", {act: "gotab", tab: "more"}, ["Find a race", "Meal prep and grocery list"]],
   ["profile", {act: "profile"}, ["Find a race", "Meal prep and groceries"], '.pf-row [class="ptag"]'],
   ["send to watch", {act: "swopen"}, ["Send to watch"]],
-  ["whats new", {act: "wnopen"}, ["Ease today in one tap", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"], ".wnew .ptag"],
+  ["whats new", {act: "wnopen"}, ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"], ".wnew .ptag"],
   ["faq", {act: "go", scr: "faq"}, ["How do I find my race?"]],
   ["about", {act: "go", scr: "set-about"}, null]];
 try {

@@ -1565,8 +1565,10 @@ async function loadUser(env, userId, today){
   const done = await doneKeysOf(env, userId, since);   // Dec 22: a workout checked off by hand isn't a missed one when the plan eases back
   const profile = JSON.parse(p.results[0].data), ent = paywallOn(env) ? await userEntitlement(env, u.results[0]) : null, free = !!ent && !ent.active;
   // Free: no strength progression or HYROX rehearsals (plan.js isProFeature). Set and cleared around one synchronous build.
-  let built; try { HP.setFree(HP.freeSince(ent, today)); built = HP.buildPlan(profile, today); } finally { HP.setFree(null); }
-  const plan = (free ? HP.applySafe : HP.applyAuto)(built, a.results, today, done);   // paces follow their runs, as in the app (Pro once charging starts; Free keeps the easing down)
+  // rebuild(q): the same plan with other settings (easeDay); paces follow their runs, as in the app (Pro once charging starts; Free keeps the easing down)
+  const rebuild = q => { let built; try { HP.setFree(HP.freeSince(ent, today)); built = HP.buildPlan(q, today); } finally { HP.setFree(null); }
+    return (free ? HP.applySafe : HP.applyAuto)(built, a.results, today, done); };
+  const plan = rebuild(profile);
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);
   const eaten = {}; f.results.forEach(x => eaten[x.date] = (eaten[x.date] || 0) + x.cal);
@@ -1574,7 +1576,7 @@ async function loadUser(env, userId, today){
   const dev = {}, devAi = {}, st = await settingsOf(env, userId), since21 = HP.addDays(today, -21);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, false)).forEach(x => dev[x.date] = x);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, true)).forEach(x => devAi[x.date] = x);
-  return {profile, raw: p.results[0].data, done, plan, acts: a.results, weights, checkins, eaten, dev, devAi, free, name: (u.results[0] || {}).name || ""};
+  return {profile, raw: p.results[0].data, done, rebuild, plan, acts: a.results, weights, checkins, eaten, dev, devAi, free, name: (u.results[0] || {}).name || ""};
 }
 /* A low recovery day changes itself before the member wakes up (Dec 22, 2026, Build 11; Matthew: "plans should change by
    themselves, thats the whole point of it being adaptive"). The rules are HP.autoEase in plan.js, the same the app runs when it opens:
@@ -1587,7 +1589,7 @@ async function easeDay(env, userId, U, L){
   if (!U || !U.plan || U.free || L.hm >= EASE_UNTIL || HP.preStart(U.plan, L.date) || HP.pauseOn(U.plan, L.date)) return null;
   const day = HP.dayOf(U.plan, L.date); if (!day) return null;
   const m = HP.dayMatches(U.plan, U.acts, L.date), r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date));
-  const x = HP.autoEase(U.plan, {date: L.date, r, isOpen: i => !m[i] && !U.done.has(L.date + "-" + i), build: q => HP.applyAuto(HP.buildPlan(q, L.date), U.acts, L.date, U.done)});
+  const x = HP.autoEase(U.plan, {date: L.date, r, isOpen: i => !m[i] && !U.done.has(L.date + "-" + i), build: U.rebuild});
   if (!x) return null; const s = JSON.stringify(x.profile); if (s.length > 60000) return null;
   const w = await env.DB.prepare("UPDATE profiles SET data = ?, updated = ? WHERE user_id = ? AND data = ?").bind(s, now(), userId, U.raw).run(); if (!w.meta.changes) return null;
   await logEvent(env, "auto_ease", true, x.kind + " " + x.level);

@@ -44,7 +44,7 @@ RUNNING + LIFTING IN ONE PLAN
 READINESS FROM SLEEP & HRV
 • Apple Health (HealthKit): Native iPhone sync for workouts, distance, duration, heart rate, active energy, steps, resting heart rate, HRV, and sleep — with automatic 5-minute deduplication against Garmin/Strava. Optionally save manually logged Mileset workouts back to Apple Health and log dietary nutrition with separate explicit permission.
 • Connect Garmin, WHOOP and Oura right inside the app. Strava spots are limited right now.
-• On low-recovery days, Mileset suggests an easier version of the session. You decide.
+• On low-recovery days, Mileset suggests an easier version of the session. With Pro it makes the change for you, and you can undo it.
 
 PRIVACY BY DEFAULT
 • Never sells your health or nutrition data. Never shows third-party ads.

@@ -4690,7 +4690,7 @@ function pwWords(feature){
     mealplan: ["Your week of meals, shopping list included", "Weekly meal prep is part of Mileset Pro."],
     fuel: ["Food that follows your training", "Pro raises your calories and carbs on the days you train."],
     carbload: ["Carbs set for race week", "Pro sets your carbs for each of the 3 days before your race."],
-    ease: ["Let your plan adjust itself", "Pro makes today easier when your recovery is low and moves missed days. Your food target follows."],
+    ease: ["Let your plan adjust itself", "Pro eases today when your recovery is low and moves missed days. Your food follows."],
     race_search: ["Find your race", "Race search is part of Mileset Pro. You can always type your race and date yourself."],
     history: ["See more of your history", "Free shows your last 30 days. Pro shows the last 120."],
     watch_workouts: ["Send workouts to your watch", "Sending workouts to your watch is part of Mileset Pro."]
@@ -8615,7 +8615,7 @@ function t6Hero(day, d1o, sub){
       (!i && sub && !isDone ? '<p class="t6note t6coach">' + sub + '</p>' : '') +
       (s.back ? '<p class="t6note">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (isDone ? '' : easeRow(i) || (adj ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '')) +
-      (!isDone && !isEased(s) && (s.adapt || s.adj) && s.was ? '<p class="t6note">' + escU(s.adj ? s.adj.why : s.why) + ' The plan had ' + escU(s.was) + '.</p>' : '') +
+      (!isDone && !isEased(s) && (s.adapt || s.adj) && s.was ? '<p class="t6note">' + escU(s.adj ? s.adj.why : s.why) + ' The plan had ' + escU(inLine(s.was)) + '.</p>' : '') +
       (shape ? '<div class="t6shape">' + shape + '</div>' : '') +
       (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</p>' : '') +
       (d1 ? '<p class="t6note t6first">' + escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.' +
@@ -8843,13 +8843,14 @@ function easeTick(force){   // after fresh account data or a check-in; never in 
   safeRender(); return x;
 }
 /* the line on today's session: what changed and why, or the easier version on offer */
+const inLine = t => String(t).replace(" · ", ", ").replace(/ (mi|min|h|yd)\b/g, "\u00a0$1");   // a workout's name inside a sentence, its number kept on one line
 function easeRow(i){
   const d = dayOf(TODAY), s = d && d.sessions[i]; if (!s || mode === "sample") return '';
   const r = readiness(checkins[TODAY], sigOn(TODAY)), score = r && r.level ? 'your recovery is ' + r.score : 'of low recovery';
-  if (isEased(s)) return '<p class="t6note">Easier today because ' + score + '. The plan had ' + escU(s.was || "a harder session") + '.</p>' +
+  if (isEased(s)) return '<p class="t6note">Easier today because ' + score + '. The plan had ' + escU(inLine(s.was || "a harder session")) + '.</p>' +
     (d.sessions.findIndex(isEased) === i ? '<button class="t6link ez" type="button" data-act="easeback">Undo, keep the plan\'s workout' + D_CHEV + '</button>' : '');
   const e = easePlan(), me = e.find(x => x[2] === i); if (!me) return '';
-  const say = '<p class="t6note">Your recovery is ' + r.score + '. Easier version: ' + escU(me[1].title) + '.</p>', first = e[0][2] === i;
+  const say = '<p class="t6note">Your recovery is ' + r.score + '. Easier version: ' + escU(inLine(me[1].title)) + '.</p>', first = e[0][2] === i;
   if (onFree()) return say + (first ? '<button class="t6link ez" type="button" data-act="' + proAct("ease") + '><span>Adjust my plan automatically' + proTag() + '</span>' + D_CHEV + '</button>' : '');
   if (planLimits.limited) return '';
   return say + (first ? '<button class="t6link ez" type="button" data-act="easetoday">Ease today' + D_CHEV + '</button>' : '');
@@ -13037,7 +13038,7 @@ function undoPlan(prev, msg){
 function openMenu(){ go("settings"); }
 function autoAdjRow(){   // the switch for changes the plan makes by itself; the safety easing (missed weeks, time off, injury) isn't part of it
   if (!plan || mode !== "account" || (planLimits.limited && !onFree())) return '';
-  const t = '<b>Adjust my plan automatically' + proTag() + '</b><span>Easier on low recovery days, and missed days move</span>';
+  const t = '<b>Automatic adjusting' + proTag() + '</b><span>Low recovery days get easier, missed days move</span>';
   if (onFree()) return '<button class="srow" type="button" data-act="' + proAct("ease") + '>' + ic("gauge") + '<div>' + t + '</div>' + D_CHEV + '</button>';
   return '<div class="srow aadj">' + ic("gauge") + '<div>' + t + '</div><label class="np-sw"><input type="checkbox" role="switch" data-autoadj="1"' + (HP.autoAdjOn(plan.profile) ? ' checked' : '') + ' aria-label="Adjust my plan automatically"><i></i></label></div>';
 }
@@ -15635,6 +15636,8 @@ document.addEventListener("click", ev => {
       const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
       { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
         prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
+      // a day made easier for low recovery belonged to the old plan: the new one is looked at fresh
+      if (prof.custom){ const cu = Object.fromEntries(Object.entries(prof.custom).filter(([, c]) => !String((c || {}).why || "").startsWith(HP.EASED))); if (Object.keys(cu).length) prof.custom = cu; else delete prof.custom; } delete prof.autoEz;
       delete prof.swaps; delete prof.adds; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved or added days   // built: the day they made it, so earlier days that week never read as missed
       // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
       const cur = (wxLoc() || {}).place || "", city = setup.city || "";
@@ -16049,7 +16052,7 @@ document.addEventListener("click", ev => {
   if (act === "prrkeep"){ try { localStorage.setItem("hy-prr", a.dataset.k); } catch(e){} const bk = $('.scrbar [data-act="back"]'); if (bk) bk.click(); toast("Nothing else to do. Pro carries on unless you canceled it."); return; }
   if (act === "easetoday"){ easeToday(); return; }
   if (act === "easeback"){ easeBack(); return; }
-  if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
+  if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "autoEz", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
   if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
   if (act === "skpick"){ skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
