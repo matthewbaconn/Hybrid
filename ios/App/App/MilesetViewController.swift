@@ -1,4 +1,5 @@
 import UIKit
+import StoreKit
 import WebKit
 import Capacitor
 
@@ -17,6 +18,7 @@ class MilesetViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MilesetAppleAuthPlugin())
         bridge?.registerPluginInstance(MilesetGoogleAuthPlugin())
         bridge?.registerPluginInstance(MilesetAppearancePlugin())
+        bridge?.registerPluginInstance(MilesetReviewPlugin())
 
         // Dark until the page says otherwise (Settings > Appearance can pick Light or System; see MilesetAppearancePlugin).
         overrideUserInterfaceStyle = .dark
@@ -147,6 +149,34 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
                 self.bridge?.viewController?.overrideUserInterfaceStyle = ui
             }
             call.resolve()
+        }
+    }
+}
+
+// Apple's own star rating popup (Build 11, Dec 22). The page picks the moment (rateTry in index.html); iOS decides whether to
+// show it, at most three times a year, and never says whether it did. In TestFlight it never shows, so that answers
+// asked: false and the page doesn't count it. App Store and Xcode builds answer asked: true.
+@objc(MilesetReviewPlugin)
+public class MilesetReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MilesetReviewPlugin"
+    public let jsName = "MilesetReview"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise)]
+
+    private static var isTestFlight: Bool {
+        #if DEBUG
+        return false
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }
+
+    @objc func request(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard !MilesetReviewPlugin.isTestFlight,
+                  let scene = self.bridge?.viewController?.view.window?.windowScene,
+                  scene.activationState == .foregroundActive else { call.resolve(["asked": false]); return }
+            if #available(iOS 16.0, *) { AppStore.requestReview(in: scene) } else { SKStoreReviewController.requestReview(in: scene) }
+            call.resolve(["asked": true])
         }
     }
 }

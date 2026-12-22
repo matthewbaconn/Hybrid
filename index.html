@@ -4696,6 +4696,9 @@ async function api(method, path, data){
   return apiCall(method, path, data);
 }
 async function apiCall(method, path, data){
+  try { return await apiSend(method, path, data); } catch(e){ if (method !== "GET" || e.net || e.status >= 500) rateErr = Date.now() + RATE.ERR; throw e; }   // no rating popup soon after something went wrong
+}
+async function apiSend(method, path, data){
   let r; const wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
   try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : aiWait ? {signal: AbortSignal.timeout(aiWait)} : {})}); }
@@ -8150,6 +8153,53 @@ const bigDone = (s, key) => '<button class="hbtn pri hcheck hbig" type="button" 
    imports up to two weeks of older runs, and those used to count as "trained": Day 1, the rest-day first-workout card and
    the first-workout reminder all vanished the moment a member linked a watch (Nov 26, incident activation-none-trained).
    Same rule as the server's funnel count. Without a sign-up date (an older cached session) any workout counts, as before. */
+/* ---------- App Store rating (Boss, Dec 22, 2026, Build 11: Apple's own star popup) ----------
+   iPhone app only. Apple's rules: only its own popup, never tied to a button, never a "do you like it?" first, nothing offered
+   for a rating. So the app only picks a good moment, waits for a quiet screen, and iOS decides whether to show it (at most three
+   times a year, and never in TestFlight). A good moment is a finished week (every planned session done, none skipped or
+   missed) or a new medal, today or yesterday. Kept on this phone as hy-rate {at: last ask, hold: not before}. tests/rating_prompt.mjs */
+const RATE = {GAP: 122 * 864e5, DAYS: 6, AGE: 7, OPEN: 20e3, QUIET: 4e3, PAY: 864e5, ERR: 10 * 60e3};
+let rateT = 0, rateOpened = Date.now(), rateErr = 0, rateOff = false;
+const rateGet = () => JSON.parse(localStorage.getItem("hy-rate") || "null") || {};   // throws with no storage: then it never asks
+const rateSet = o => localStorage.setItem("hy-rate", JSON.stringify(o));
+function rateHold(){ try { rateSet({...rateGet(), hold: Date.now() + RATE.PAY}); } catch(e){} }   // a payment screen: not for a day
+function rateWeek(date){   // every session of this week done
+  const w = plan.weeks[weekOf(date)]; if (!w || w.days.some(d => d.paused)) return false;
+  let n = 0; for (const d of w.days){ const m = d.date <= TODAY ? dayMatches(d.date) : {}; for (let i = 0; i < d.sessions.length; i++){ n++; if (d.sessions[i].skipped || d.date > TODAY || !sessDone(d.date, i, m)) return false; } }
+  return n >= 2;
+}
+function rateMoment(){
+  const y = addDays(TODAY, -1);
+  // medals come with friends and clubs: cm.medals is this member's own list, each with the day it was earned
+  return rateWeek(TODAY) || rateWeek(y) || (typeof cm !== "undefined" && !!cm && (cm.medals || []).some(m => m.date >= y && m.date <= TODAY));
+}
+function rateEarned(){   // a week or more with Mileset and workouts on several different days since joining
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : ""; if (!j0 || daysBetween(j0, TODAY) < RATE.AGE) return false;
+  const days = new Set(Object.keys(done).map(k => k.slice(0, 10)).concat(planActs().map(a => String(a.date || "")), liftLog.map(x => String(x.date || ""))).filter(d => d >= j0 && d <= TODAY));
+  return days.size >= RATE.DAYS;
+}
+function rateCalm(){   // Today or Plan, nothing open, nothing being typed, timed or loaded, no message showing
+  const f = document.activeElement;
+  return document.visibilityState === "visible" && mode === "account" && !!plan && !loading && !setup && !authv && !needsConsent() && !daysAsk && !obPost && !onb && !PL && !GT && !scr && (tab === "today" || tab === "plan") &&
+    !$(".back, .toast, #gtimer") && !(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName));
+}
+async function rateTry(){
+  try {
+    if (Date.now() - rateOpened < RATE.OPEN) return rateLater();   // never right as the app opens
+    const pl = capPlugin("MilesetReview"), was = rateGet(), now = Date.now();
+    if (rateOff || !pl || !rateCalm() || now < rateErr || now < (was.hold || 0) || (was.at && now - was.at < RATE.GAP) || obMine().length) return;
+    if (dayOf(TODAY) && dayOf(TODAY).paused || [1, 2, 3].some(n => missedDay(addDays(TODAY, -n))) || !rateEarned() || !rateMoment()) return;
+    rateOff = true; rateSet({...was, at: now});   // once per opening, and saved first so a crash can't make it ask twice
+    let r = null; try { r = await pl.request(); } catch(e){}
+    if (!r || r.asked === false) rateSet(was);   // TestFlight or no window: Apple showed nothing, so it doesn't count
+  } catch(e){}
+}
+function rateLater(){ if (!isNativeIOS || rateOff) return; clearTimeout(rateT); rateT = setTimeout(rateTry, RATE.QUIET); }   // every screen change or touch starts the quiet wait again
+if (isNativeIOS){
+  document.addEventListener("pointerdown", rateLater, {passive: true, capture: true});
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ rateOpened = Date.now(); rateLater(); } });
+  for (const ev of ["error", "unhandledrejection"]) window.addEventListener(ev, e => { if (ev !== "error" || e.error) rateErr = Date.now() + RATE.ERR; });   // a harmless ResizeObserver notice has no error
+}
 function trainedYet(){
   // the sign-up day on the member's own calendar (Dec 15, build 9 audit): created is a UTC time, so an evening sign-up in the US read as
   // the next day and a run synced that same evening didn't count, leaving the first-workout tips up
@@ -11713,7 +11763,7 @@ function loadSkProducts(feature){
 }
 function openPaywall(feature){
   if (ent.tier === "founding" || ent.tier === "comp") return;
-  closeMenu();
+  closeMenu(); rateHold();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet paywall pw-first" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
   document.body.appendChild(b);
@@ -11823,7 +11873,7 @@ async function pwTrialReminder(days, priceLine){
   } catch(e){ tell(false); }
 }
 async function buySubscription(){
-  if (skBusy) return;
+  if (skBusy) return; rateHold();
   if (giftUntil()){ renderPaywall(); return; }   // no purchase during the creator gift month (see giftUntil)
   if (!skProd(skSel)){ renderPaywall(); return; }   // Dec 11: never buy a plan the App Store hasn't returned with its price
   const sk = capPlugin("MilesetStoreKit");
@@ -12075,6 +12125,7 @@ function paneShow0(key, html){
   if (p._html !== html){ p.innerHTML = html; p._html = html; }
 }
 function render(){
+  rateLater();
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
@@ -13077,7 +13128,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "335";
+const APP_VERSION = "336";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
