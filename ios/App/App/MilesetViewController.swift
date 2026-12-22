@@ -17,6 +17,7 @@ class MilesetViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MilesetAppleAuthPlugin())
         bridge?.registerPluginInstance(MilesetGoogleAuthPlugin())
         bridge?.registerPluginInstance(MilesetAppearancePlugin())
+        bridge?.registerPluginInstance(MilesetClipboardPlugin())
 
         // Dark until the page says otherwise (Settings > Appearance can pick Light or System; see MilesetAppearancePlugin).
         overrideUserInterfaceStyle = .dark
@@ -146,6 +147,28 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
             if self.bridge?.viewController?.overrideUserInterfaceStyle != ui {
                 self.bridge?.viewController?.overrideUserInterfaceStyle = ui
             }
+            call.resolve()
+        }
+    }
+}
+
+// Dec 21: Copy on the share screen (share.js). Puts the picture on the iPhone's clipboard as the PNG itself, not a UIImage, so its
+// see-through parts are kept as they were drawn. It only writes, so iOS shows no paste prompt.
+@objc(MilesetClipboardPlugin)
+public class MilesetClipboardPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MilesetClipboardPlugin"
+    public let jsName = "MilesetClipboard"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "image", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func image(_ call: CAPPluginCall) {
+        guard let text = call.getString("data"), let png = Data(base64Encoded: text), png.starts(with: [0x89, 0x50, 0x4E, 0x47]) else {
+            call.reject("no picture")
+            return
+        }
+        DispatchQueue.main.async {
+            UIPasteboard.general.setData(png, forPasteboardType: "public.png")
             call.resolve()
         }
     }
