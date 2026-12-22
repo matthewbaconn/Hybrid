@@ -30,15 +30,11 @@ class MilesetViewController: CAPBridgeViewController {
             webView.isOpaque = false
             webView.backgroundColor = MilesetViewController.pageColor
             webView.scrollView.backgroundColor = MilesetViewController.pageColor
-            // Dec 19 (build 11, the Mac's review): the page bounces at its ends like every iOS list, and pulling down at the top
-            // is the native refresh control (it runs the page's own refresh, window.__nativeRefresh, and stops when that's done)
+            // The page bounces at its ends like every iOS list. Pulling down at the top is the page's own refresh (index.html, #ptr):
+            // iOS's refresh control pulled the fixed coach and tab bars down with the page and turned behind the clock (Dec 22).
             webView.scrollView.bounces = true
             webView.scrollView.alwaysBounceVertical = true
             webView.scrollView.alwaysBounceHorizontal = false
-            let refresh = UIRefreshControl()
-            refresh.tintColor = UIColor(white: 0.62, alpha: 1.0)
-            refresh.addTarget(self, action: #selector(pulledToRefresh(_:)), for: .valueChanged)
-            webView.scrollView.refreshControl = refresh
             webView.scrollView.contentInsetAdjustmentBehavior = .never
             // Native feel (Dec 11): no pinch zoom and no link preview pop-ups on a long press, like Strava or Runna.
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
@@ -50,16 +46,6 @@ class MilesetViewController: CAPBridgeViewController {
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
-    }
-
-    @objc private func pulledToRefresh(_ sender: UIRefreshControl) {
-        guard let webView = webView else { sender.endRefreshing(); return }
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        // the page's refresh resolves when the data is back (or straight away when a sheet or sign-in is open); 20 s at most
-        let done: () -> Void = { [weak sender] in DispatchQueue.main.async { if sender?.isRefreshing == true { sender?.endRefreshing() } } }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 20, execute: done)
-        webView.callAsyncJavaScript("if (window.__nativeRefresh) { await window.__nativeRefresh(); } return true;",
-                                    arguments: [:], in: nil, in: .page) { _ in done() }
     }
 
     deinit {
