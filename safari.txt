@@ -1,0 +1,57 @@
+ZZ plugin false
+ZZ tap .tabbar [data-tab="activities"] true
+ZZ WARN [MapKit] Authorization token may have an "iat" value that is in the future (Tue Dec 22 2026 00:23:42 GMT+0000 (Coordinated Universal Time)).
+ZZ SHOT dark-1list
+ZZ state1 6.1.212 tiles 25 plain 0
+ZZ pics 0 tiles 0
+ZZ scroll first frames 300 median 39.0 p95 127.0 worst 438.0
+ZZ scroll again frames 300 median 32.0 p95 50.0 worst 106.0
+ZZ tap .tabbar [data-tab="today"] true
+ZZ tap .tabbar [data-tab="activities"] true
+ZZ street tiles 30 apple 0
+ZZ scroll street frames 300 median 33.0 p95 58.0 worst 127.0
+ZZ scroll street again frames 300 median 33.0 p95 61.0 worst 166.0
+ZZ tap .tabbar [data-tab="today"] true
+ZZ tap .tabbar [data-tab="activities"] true
+ZZ scroll apple once more frames 300 median 34.0 p95 107.0 worst 459.0
+ZZ apple 3
+ZZ SHOT dark-2scrolled
+ZZ SHOT dark-3workout
+ZZ tap .rc .rc-ly true
+ZZ SHOT dark-4menu
+ZZ tap #lpm [data-k="satellite"] true
+ZZ SHOT dark-5satellite
+ZZ tap .rc .rc-ly true
+ZZ tap #lpm [data-k="hybrid"] true
+ZZ SHOT dark-6hybrid
+ZZ tap .rc .rc-x true
+ZZ SHOT dark-7full-hybrid
+ZZ tap .rcf .rc-ly true
+ZZ tap #lpm [data-k="standard"] true
+ZZ SHOT dark-8full
+ZZ full pics 0 layer standard
+ZZ state 6.1.212 views 2 plain 0 res 38
+ZZ plugin false
+ZZ tap .tabbar [data-tab="activities"] true
+ZZ SHOT light-1list
+ZZ state1 6.1.212 tiles 25 plain 0
+ZZ pics 0 tiles 0
+ZZ scroll first frames 300 median 37.0 p95 120.0 worst 475.0
+ZZ scroll again frames 300 median 33.0 p95 48.0 worst 111.0
+ZZ SHOT light-2scrolled
+ZZ SHOT light-3workout
+ZZ tap .rc .rc-ly true
+ZZ SHOT light-4menu
+ZZ tap #lpm [data-k="satellite"] true
+ZZ SHOT light-5satellite
+ZZ tap .rc .rc-ly true
+ZZ tap #lpm [data-k="hybrid"] true
+ZZ SHOT light-6hybrid
+ZZ tap .rc .rc-x true
+ZZ SHOT light-7full-hybrid
+ZZ tap .rcf .rc-ly true
+ZZ tap #lpm [data-k="standard"] true
+ZZ SHOT light-8full
+ZZ full pics 0 layer standard
+ZZ END
+ZZ state 6.1.212 views 2 plain 0 res 35
