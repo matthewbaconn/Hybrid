@@ -19,7 +19,7 @@ jobs:
           npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
           git fetch -q --depth=1 origin main && git worktree add -q /tmp/before FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/before/node_modules; mkdir -p shots
       - name: Pictures
-        run: AFTER=$PWD BEFORE=/tmp/before OUT=$PWD/shots node previews/seo/shots.mjs 2>&1 | tee shots/shots.txt
+        run: echo skipped
       - name: Website tests, this branch and main
         if: always()
         run: |
@@ -32,7 +32,7 @@ jobs:
               open(r+"/tests/calc_handoff_goal.mjs","w").write(t)
           PY
           node previews/seo/handoff.mjs 2>&1 | tee shots/handoff.txt
-          for t in seo_overnight; do
+          for t in domains; do
             for r in "$PWD"; do [ -f $r/tests/$t.mjs ] || continue; (cd $r && timeout 240 node tests/$t.mjs > /tmp/o.txt 2>&1); c=$?; n=$([ $r = /tmp/before ] && echo main || echo new); echo "== $t $n exit $c"; [ $c = 0 ] || grep -v "^ok" /tmp/o.txt | tail -25; done
           done 2>&1 | tee shots/tests.txt
       - if: always()
