@@ -122,7 +122,7 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
     await p.evaluate(() => { const e = document.querySelector('[data-act="back"]'); e && e.click(); }); await p.waitForTimeout(600);
 
     // The profile button is on every other tab too, and what More held is in Plan, Food and Activities (Dec 21).
-    const HELD = {plan: ["Change goal or start a new plan", "Find a race", "My workouts", "HYROX calculator"], food: ["Meal prep", "Grocery list", "Race fueling and hydration", "Food targets"], activities: ["crew"]};
+    const HELD = {plan: ["Change goal or start a new plan", "Find a race", "My workouts", "HYROX calculator"], food: ["Meal prep", "Grocery list", "Race fueling", "Food targets"], activities: ["crew"]};
     for (const tab of ["plan", "food", "training", "activities"]){
       await p.locator('#tabbar [data-tab="' + tab + '"]').click();
       await p.waitForTimeout(400);
@@ -131,6 +131,35 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
       const txt = await p.evaluate(() => [...document.querySelectorAll("#app .view")].filter(e => e.offsetParent).map(e => e.innerText).join(" ")), miss = (HELD[tab] || []).filter(x => !txt.includes(x));
       check(!miss.length, tag + ": " + tab + " has its part of the old More page (missing: " + miss.join(", ") + ")");
     }
+    // a screen opened from Profile goes back to the tab it was opened over, never to a Settings screen nobody opened (the Dec 21 walk)
+    const row = async (tab, name) => { await p.locator('#tabbar [data-tab="' + tab + '"]').click(); await p.waitForTimeout(350); await p.evaluate(() => [...document.querySelectorAll('[data-act="profile"]')].find(e => e.offsetParent).click()); await p.waitForTimeout(500);
+      await p.evaluate(n => [...document.querySelectorAll(".pfs button")].find(x => (x.dataset.scr === n)).click(), name); await p.waitForTimeout(700); };
+    const back = () => p.evaluate(() => { const e = [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent); return e ? e.textContent.trim() : null; }), onTab = t => p.evaluate(t => ![...document.querySelectorAll('.ibar [data-act="back"]')].some(x => x.offsetParent) && document.querySelector('#tabbar [aria-current="page"]')?.dataset.tab === t, t);
+    for (const [scrn, tb, nm] of [["set-help", "plan", "Plan"], ["set-acct", "food", "Food"], ["set-watch", "activities", "Activities"], ["set-train", "today", "Today"], ["set-notif", "training", "Progress"]]){
+      await row(tb, scrn); const to = await back(); await p.evaluate(() => [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent).click()); await p.waitForTimeout(650);
+      check(to === nm && await onTab(tb), tag + ": " + scrn + " from Profile goes back to " + nm + " (said " + to + ")");
+    }
+    // the same by finger, with the tab showing under it halfway, and after a visit to another tab in between
+    await row("plan", "set-help"); await p.locator('#tabbar [data-tab="food"]').click(); await p.waitForTimeout(400); await p.locator('#tabbar [data-tab="plan"]').click(); await p.waitForTimeout(500);
+    check(await back() === "Plan", tag + ": Help still goes back to Plan after a visit to Food");
+    { const c = await ctx.newCDPSession(p), touch = (type, x) => c.send("Input.dispatchTouchEvent", {type, touchPoints: type === "touchEnd" ? [] : [{x, y: 420}]}); await touch("touchStart", 4);
+      for (let x = 20; x <= 220; x += 20){ await touch("touchMove", x); await p.waitForTimeout(14); }
+      const under = await p.evaluate(() => { const e = document.elementFromPoint(60, 300), all = [...document.querySelectorAll("body *")].filter(x => !x.children.length && x.textContent.trim() && !x.closest("#tabbar,.askbar")); return all.filter(x => { const r = x.getBoundingClientRect(); return r.width && r.left >= -120 && r.left < 170 && r.top > 100 && r.bottom < 700; }).map(x => x.textContent.trim()).slice(0, 40).join(" "); });
+      for (let x = 240; x <= 360; x += 20){ await touch("touchMove", x); await p.waitForTimeout(14); } await touch("touchEnd"); await p.waitForTimeout(800);
+      check(/run|strength|week/i.test(under), tag + ": swiping Help back shows Plan underneath, not a blank page"); check(await onTab("plan"), tag + ": and lands on Plan"); }
+    // Settings no longer repeats Profile's Invite a friend
+    await p.evaluate(() => [...document.querySelectorAll('[data-act="profile"]')].find(e => e.offsetParent).click()); await p.waitForTimeout(500); await tap(p, '.pfs [data-act="menu"]'); await p.waitForTimeout(700);
+    check(await p.evaluate(() => { const c = [...document.querySelectorAll(".me-card")].find(e => e.offsetParent), v = c && c.closest(".view"); return !!v && /Account and profile/.test(v.innerText) && !/Invite a friend/.test(v.innerText); }), tag + ": Invite a friend is in Profile only");
+    await p.evaluate(() => [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent).click()); await p.waitForTimeout(600);
+    // What's new > Show me lands on the moved rows
+    await p.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "wnopen"; document.querySelector("#app .view").appendChild(e); e.click(); }); await p.waitForTimeout(600);
+    await tap(p, '[data-act="wngo"][data-to="plan-tools"]'); await p.waitForTimeout(900);
+    check(await p.evaluate(() => { const r = document.getElementById("plan-tools").getBoundingClientRect(); return r.top > 40 && r.top < innerHeight - 200; }), tag + ": Show me scrolls to the rows under the week in Plan");
+    // Change goal: no profile button over it, and an old #more link can't open Profile there either
+    await p.evaluate(() => document.querySelector('#plan-tools [data-act="edit"]').click()); await p.waitForTimeout(700);
+    check(await p.evaluate(() => ![...document.querySelectorAll('[data-act="profile"]')].some(e => e.offsetParent)), tag + ": no profile button while changing the goal");
+    await p.evaluate(() => { location.hash = "more"; }); await p.waitForTimeout(500); check(await p.evaluate(() => !document.querySelector(".pfs")), tag + ": nor an old More link");
+    await p.goto("about:blank"); await p.goto(ORIGIN + "/"); await p.waitForSelector("#splash", {state: "hidden", timeout: 15000}); await p.waitForTimeout(400);
     // an old link to More: while the app is open, and as the address it opens with
     await p.evaluate(() => { location.hash = "more"; }); await p.waitForTimeout(700);
     check(await p.evaluate(() => !!document.querySelector(".pfs") && location.hash === "#today"), tag + ": an old #more link opens Today with Profile up");
