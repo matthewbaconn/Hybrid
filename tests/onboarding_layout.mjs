@@ -4,7 +4,7 @@
 //   NO_TAPS=1 / TAPS_ONLY=1                       only the layout part / only the tap-every-control part
 // Text size is set the way the iPhone app does it (MilesetViewController: the root font size, 16px x the text scale, capped at
 // 1.75x). Fails on: a page that scrolls sideways, text off the screen or cut off, the main button or a card more than 2px off
-// centre, a corner radius outside the app's scale (8, 12, 16, 24, or a full pill/circle), and, at 393 wide and 1x in the web
+// centre, a corner radius outside the app's scale (8, 12, 16, 20, or a full pill/circle), and, at 393 wide and 1x in the web
 // app and the iPhone app (fake plugins), any button or field that does nothing when tapped or a console error.
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -81,7 +81,7 @@ async function check(p, tag){
       if (Math.abs(c - W / 2) > 2) out.push("off centre: " + s + " (centre " + Math.round(c) + ", screen " + W / 2 + ")"); }
     for (const s of RADII) for (const e of document.querySelectorAll(s)){ if (!vis(e) || hidden(e)) continue; const cs = getComputedStyle(e), r = e.getBoundingClientRect();
       for (const k of ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"]){ const v = cs[k]; if (/%/.test(v)) continue; const px = parseFloat(v) || 0;
-        if (!(px === 0 || [8, 12, 16, 24].includes(px) || px >= Math.min(r.width, r.height) / 2 - 1)) out.push("radius " + px + "px on " + s + " (scale: 8, 12, 16, 24, pill)"); } }
+        if (!(px === 0 || [8, 12, 16, 20].includes(px) || px >= Math.min(r.width, r.height) / 2 - 1)) out.push("radius " + px + "px on " + s + " (scale: 8, 12, 16, 20, pill)"); } }
     return [...new Set(out)];
   }, [CENTRED, RADII]);
   t(!r.length, tag, r.slice(0, 6).join("\n     "));
