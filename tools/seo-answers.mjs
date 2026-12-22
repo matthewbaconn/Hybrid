@@ -35,7 +35,7 @@ ${table(["Weight"].concat(MILES.map(m => m === 13.1 ? "Half" : m + " mi")), WEIG
   },
   // finish time = eight 1 km runs + everything that isn't running (Dec 22): plain addition, checked against home/hyrox-math.js in the test
   "hyrox-pace-calculator.html": {
-    pace: `<h2>What HYROX finish time does your run pace give you?</h2>
+    pace: `<h2>HYROX pace chart: what finish time does your run pace give you?</h2>
 <p class="note">Eight times your 1 km pace, plus your time at the stations and in the Roxzone. Each column is a total for that second part. At 5:30 per km with 45 minutes for everything else, that's ${hms(8 * 330 + 45 * 60)}. Being 30 seconds per km faster is worth 4 minutes.</p>
 ${table(["1 km pace"].concat(OTHER.map(m => m + " min")), PACES.map(p => [hms(p) + "<br><small>" + hms(Math.round(p * 1.609344)) + " per mile</small>"].concat(OTHER.map(m => hms(8 * p + m * 60)))))}`,
   },
