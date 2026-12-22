@@ -114,7 +114,7 @@ first workout (below).
 ## 5. Activities, progress and recovery
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
 - Grade-adjusted pace (Dec 5): hilly runs show what the pace is worth on flat ground, on the feed card ("8:43/mi on flat") and the run's page, estimated from total climb; hidden on flat, treadmill, indoor and glitchy runs.
-- Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava.
+- Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava. An older Strava run's splits load when it's opened (Dec 21).
 - Cardiac drift (Dec 15): every run of 20 minutes or more with lap heart rate shows how much heart rate climbs for the same pace, first half against second half: Steady heart (under 5%), Some drift (5 to 10%) or Big drift (over 10%), with a note when the laps were intervals. The first 5 minutes are left out as a warm-up before the halves are cut (Dec 16), and the card says so.
 - Export workouts as CSV (Activities, bottom): every workout all time plus logged lifts, in miles; share sheet on phones, download elsewhere.
 - Progress chart: 12 weeks of run miles or training time.
@@ -150,7 +150,7 @@ first workout (below).
 - AI opt-in switch. Strava data never goes to the AI.
 
 ## 8. Watches and apps
-- Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
+- Strava: a small Connect button like the other apps, which opens a sheet with Strava's own "Connect with Strava" button (Dec 21, 2026), auto-sync, sync now; Mileset keeps a 7-day copy at most and reads the last 120 days again when the member opens the app (`api/strava_cache.mjs`), what the member typed stays; removing Mileset on Strava, or a workout there, deletes it here; no count or statistic includes Strava workouts; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
 - Strava waitlist (Dec 6, 2026): Strava caps the app at 10 connected athletes. A member who hits the cap is put on a waitlist, sees "On the Strava waitlist · #n" instead of a Connect button, and gets one push (and a Connect button) when a spot opens. One tap connects; Strava's own approval screen still needs them.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
 - Apple Health, two paths on one screen (Dec 7, 2026; Settings, Devices and apps, Apple Health). Workouts: Apple Watch runs through Strava (one tap connects Strava, then two picture steps turn on Strava's own Health sync); the server spots a Strava workout recorded on an Apple Watch and shows "Apple Health connected · last synced X ago" with Sync now. Recovery (optional): an iPhone Shortcut for sleep, resting HR, HRV (and weight, steps on the current Shortcut). The server also takes the Apple Health to Mileset Shortcut v2 at /api/apple/sync: a one-time setup code on its first run, the last 7 days on every run, each sample stored once by id so missed days fix themselves, partial posts saved with reasons, workouts from both Strava and the Shortcut counted once. The v2 Shortcut's link isn't published yet (SHORTCUT2_URL), so the screen shows the current Shortcut's steps until it is. Status per path, a Fix it button, and a Today nudge after 48 h with no recovery sync. Tested by tests/apple_v2.mjs and tests/apple_health.mjs.

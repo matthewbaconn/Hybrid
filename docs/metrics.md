@@ -9,7 +9,7 @@ A member **trained on a day** when that day has any completed workout:
 
 1. an in-app check-off (`done`), or
 2. a lift log (`lift_logs`), or
-3. a workout in `activities`: logged by hand, or synced from Strava, Garmin, Wahoo or any other linked device.
+3. a workout in `activities`: logged by hand, or synced from Garmin, Wahoo or any other linked device **except Strava** (Dec 21, 2026, see Strava below).
 
 Rules that go with it:
 
@@ -31,7 +31,7 @@ Rules that go with it:
 | `trained_ever` | members who trained on any day since joining |
 | `trained_7d` | members who trained in the last 7 days (today and the 6 days before) |
 | `workouts_7d` | training days in the last 7 days: one per member per day, however many check-offs, lifts or synced workouts that day held (a run checked off and synced counts once) |
-| `synced_7d` | workouts that came from a linked device in the last 7 days, per source: `{"strava": {"members": n, "workouts": n}, "garmin": {...}}` |
+| `synced_7d` | workouts that came from a linked device in the last 7 days, per source, never Strava: `{"garmin": {"members": n, "workouts": n}, "whoop": {...}}` |
 
 Everything that reports a trained count builds its SQL from `trainedIn`:
 
@@ -68,7 +68,7 @@ A member has **started** once, on or after their sign-up day, they:
 
 1. logged a workout: an in-app check-off (`done`), a lift log (`lift_logs`) or a workout logged by hand (`activities`,
    source `manual`), or
-2. synced a workout from Garmin or Strava (`activities`, source `garmin` or `strava`), or
+2. synced a workout from Garmin (`activities`, source `garmin`; not Strava since Dec 21), or
 3. logged a meal (`food`).
 
 Every real member counts, plan or not. Oura, WHOOP and Apple Health on their own don't make a member started.
@@ -102,8 +102,12 @@ subscription or an iPhone app token (`push_ios`).
 
 ## Strava
 
-Strava data never goes into AI prompts. These counts are totals (members and workouts per source). The AI-written
-morning brief gets totals only, never a per-member row.
+Strava data never goes into AI prompts, and since Dec 21, 2026 it is in no count either: Strava's API Policy 5.4 bars using it
+for analytics, even as totals. `COUNTED` and `COUNTED_DONE` in `api/trained.mjs` leave out Strava workouts and the sessions the
+server checked off because of one (`done_auto.src = 'strava'`). So a member who only trains through Strava counts as trained
+once they check off a session, log a lift or log a workout in Mileset, and the counts step down on the day this went live.
+"Not trained" can't be read as "didn't train" for a member with Strava linked: don't email them as if they were quiet. The view
+`trained_unknown` (migration 0070) lists those member ids and nothing else.
 
 # Revenue
 

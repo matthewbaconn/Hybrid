@@ -23,7 +23,7 @@ import {
   entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
-import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver } from "./trained.mjs";
+import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
@@ -31,6 +31,7 @@ import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch wor
 import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
+import { stravaActId, restoreOwn, dropStrava, dropMissing, forgetStrava, expireStrava, fillStrava, RELOAD_MS, YOUNG_MS, WINDOW_DAYS } from "./strava_cache.mjs";   // Strava workouts are a 7-day copy (Dec 21, migration 0070)
 const HP = globalThis.HP;
 const HU = globalThis.HU;   // units (Dec 7): stored numbers stay imperial; HU writes them in the member's units
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -676,6 +677,9 @@ async function stravaToken(env, link){
   const r = await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/token", {method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET, grant_type: "refresh_token", refresh_token: await unseal(env, link.refresh_token)})});
   if (!r.ok){
+    // Dec 21: two reads can refresh at once and Strava retires the older refresh token: the one that lost uses what the winner stored
+    const l2 = await env.DB.prepare("SELECT access_token, refresh_token, expires_at FROM strava_links WHERE user_id = ?").bind(link.user_id).first();
+    if (l2 && l2.refresh_token !== link.refresh_token && l2.expires_at > Date.now() / 1000) return unseal(env, l2.access_token);
     await logEvent(env, "strava_token", false, "refresh HTTP " + r.status);
     // Dec 8: Strava refused the sign-in for good (400/401: revoked or expired), so every sync from here on fails. Mark the
     // link so the app shows Reconnect and the member gets one push, instead of "synced 3 days ago" and nothing else.
@@ -685,11 +689,12 @@ async function stravaToken(env, link){
     throw new HttpError(502, "Strava needs you to reconnect. Open Settings and connect Strava again.");
   }
   const j = await r.json();
-  await env.DB.prepare("UPDATE strava_links SET access_token = ?, refresh_token = ?, expires_at = ?, status = NULL WHERE user_id = ?").bind(await seal(env, j.access_token), await seal(env, j.refresh_token), j.expires_at, link.user_id).run();
+  await env.DB.prepare("UPDATE strava_links SET access_token = ?, refresh_token = ?, expires_at = ?, status = NULL, off_at = NULL WHERE user_id = ?").bind(await seal(env, j.access_token), await seal(env, j.refresh_token), j.expires_at, link.user_id).run();
   return j.access_token;
 }
 async function stravaNeedsReconnect(env, userId){
-  const u = await env.DB.prepare("UPDATE strava_links SET status = 'reconnect' WHERE user_id = ? AND status IS NOT 'reconnect'").bind(userId).run();
+  const u = await env.DB.prepare("UPDATE strava_links SET status = 'reconnect', off_at = ? WHERE user_id = ? AND status IS NOT 'reconnect'").bind(now(), userId).run();
+  if (u.meta.changes) await forgetStrava(env, userId, "link");   // Dec 21: without a working sign-in we may not keep showing their Strava workouts (policy 7.1); they come back on reconnect
   if (u.meta.changes) await pushTo(env, userId, {title: "Strava needs you to sign in again", body: "Your workouts stopped coming in from Strava. Tap to reconnect, it takes one tap.", tag: "strava-reconnect", url: "./#set-watch"}).catch(() => 0);
 }
 // Webhook helpers (Nov 16): act on a Strava notice only after Strava confirms it with this member's own token.
@@ -704,14 +709,15 @@ async function stravaGet(env, userId, path){
 }
 async function stravaConfirmDelete(env, userId, extId){
   const {status} = await stravaGet(env, userId, "/api/v3/activities/" + encodeURIComponent(extId));
-  if (status === 404){ await env.DB.prepare("DELETE FROM activities WHERE user_id = ? AND source = 'strava' AND ext_id = ?").bind(userId, extId).run(); }
+  if (status === 404) await dropStrava(env, (await env.DB.prepare("SELECT id FROM activities WHERE user_id = ? AND source = 'strava' AND ext_id = ?").bind(userId, extId).all()).results || [], true);   // the coach note on it goes too
   await logEvent(env, "strava_delete", status === 404, status === 404 ? "confirmed" : "ignored: Strava says " + status);
 }
 async function stravaConfirmDeauth(env, athleteId){
   const link = await env.DB.prepare("SELECT user_id FROM strava_links WHERE athlete_id = ?").bind(athleteId).first();
   if (!link) return;
   const {status} = await stravaGet(env, link.user_id, "/api/v3/athlete");
-  if (status === 401 || status === 403) await env.DB.prepare("DELETE FROM strava_links WHERE athlete_id = ?").bind(athleteId).run();
+  // Dec 21: removing Mileset inside Strava deletes what disconnecting in Mileset does (policy 7.4). It used to leave their workouts here.
+  if (status === 401 || status === 403) await forgetStrava(env, link.user_id);
   await logEvent(env, "strava_deauth", true, (status === 401 || status === 403) ? "confirmed" : "ignored: Strava says " + status);
 }
 /* ---------- Apple Health v2: the iPhone Shortcut's daily post (Dec 7, 2026) ----------
@@ -836,6 +842,24 @@ async function stravaWebhookSync(env, userId, ctx, extId){
   return stravaSync(env, {id: userId}, ctx);
 }
 const STRAVA_PAGES = 5;   // up to 500 activities a sync (Dec 6)
+/* Dec 21: opening the app reads the member's Strava window again when the last full read is 6 days old (api/strava_cache.mjs),
+   before the screen is filled, so older workouts are there from the first moment. One read at a time per member; if Strava
+   is slow the app opens anyway and the read finishes behind it. */
+async function stravaReload(env, userId, ctx, waitMs = 5000){
+  const l = await env.DB.prepare("SELECT loaded_at, status FROM strava_links WHERE user_id = ?").bind(userId).first();
+  if (!l || l.status === "reconnect" || (l.loaded_at && Date.now() - Date.parse(l.loaded_at) < RELOAD_MS)) return;
+  const claim = await env.DB.prepare("UPDATE strava_links SET load_try = ? WHERE user_id = ? AND (load_try IS NULL OR load_try < ?)").bind(now(), userId, new Date(Date.now() - 60e3).toISOString()).run();
+  if (!claim.meta.changes) return;
+  const run = stravaSync(env, {id: userId}, ctx).catch(e => console.log("strava reload", e && e.message));
+  if (ctx) ctx.waitUntil(run);
+  let t; await Promise.race([run, new Promise(r => { t = setTimeout(r, waitMs); })]); clearTimeout(t);
+}
+// the laps, detailed route and calories that only Strava's full activity has
+async function stravaDetails(env, id, d){
+  const laps = (Array.isArray(d.laps) ? d.laps : []).slice(0, 80).map(l => [Math.round(l.distance || 0), Math.round(l.moving_time || 0), Math.round(l.average_heartrate || 0)]);
+  const route = d.map && d.map.polyline && d.map.polyline.length <= 60000 ? d.map.polyline : null, cal = n0(d.calories);
+  await env.DB.prepare("UPDATE activities SET laps = ?, poly = COALESCE(?, poly), cal = CASE WHEN ? > 0 THEN ? ELSE cal END WHERE id = ?").bind(JSON.stringify(laps), route, cal, cal, id).run();
+}
 async function stravaSync(env, user, ctx, only){
   const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
   if (!link) throw new HttpError(400, "Strava isn't connected.");
@@ -844,12 +868,13 @@ async function stravaSync(env, user, ctx, only){
     throw new HttpError(402, "Strava is paused on the Free plan. Upgrade to Mileset to sync multiple devices.", {code: "PAYWALL", feature: "devices"});
   }
   const tok = await stravaToken(env, link), base = env.STRAVA_BASE || STRAVA;
-  // first sync, or older runs still missing their route map: look back 60 days, otherwise 7 days before the last sync
-  // (Dec 8: was 3; a watch that uploads late, like Apple Health through the Strava app, can land days after the workout)
-  const d60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
-  const noMap = await env.DB.prepare("SELECT 1 FROM activities WHERE user_id = ? AND source = 'strava' AND start_local IS NULL AND date >= ? LIMIT 1").bind(user.id, d60).first();
-  const since = link.last_sync && !noMap ? Math.floor(Date.parse(link.last_sync) / 1000) - 7 * 86400 : Math.floor(Date.now() / 1000) - 60 * 86400;
-  // Dec 6: Strava gives at most 100 activities a page. The first sync looks back 60 days and read only page 1, so a member
+  // Dec 21: a full read (the first one, or the last is 6 days old) covers the 120 days the app shows and replaces the copies
+  // we hold, so none gets older than Strava's 7 days. Any other sync looks 7 days before the last one (Dec 8: was 3; a watch
+  // that uploads late, like Apple Health through the Strava app, can land days after the workout).
+  const began = now(), full = !link.loaded_at || !link.last_sync || Date.now() - Date.parse(link.loaded_at) > RELOAD_MS;
+  if (!only) await env.DB.prepare("UPDATE strava_links SET load_try = ? WHERE user_id = ?").bind(began, user.id).run();
+  const since = full ? Math.floor(Date.now() / 1000) - WINDOW_DAYS * 86400 : Math.floor(Date.parse(link.last_sync) / 1000) - 7 * 86400;
+  // Dec 6: Strava gives at most 100 activities a page. The first sync looked back 60 days and read only page 1, so a member
   // with more than 100 activities in that window lost the rest. Pages are read until one comes back short, at most
   // STRAVA_PAGES (each page is one call against Strava's app-wide limit). A failed page fails the whole sync, as before,
   // so last_sync doesn't move and nothing is skipped.
@@ -887,16 +912,43 @@ async function stravaSync(env, user, ctx, only){
   const near = (p, q) => { const d = Math.abs(Date.parse(String(p).slice(0, 16) + "Z") - Date.parse(String(q).slice(0, 16) + "Z")); return isFinite(d) && d <= 120e3; };
   const fromGarmin = a => { const x = sAct(a); return gRows.some(g => g.source === "garmin" ? (g.date === x.date && g.type === x.type && Math.abs(g.mi - x.mi) <= 0.2 && (Math.abs(g.minutes - x.minutes) <= 3 || (g.start_local && x.start_local && near(g.start_local, x.start_local)))) : sameWorkout(g, x)); };
   const all = Array.isArray(list) ? list : [], keep = all.filter(a => !fromGarmin(a)), skipped = all.length - keep.length;
-  const ops = keep.slice(0, 100 * STRAVA_PAGES).map(a => env.DB.prepare(
-    "INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, poly, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'strava', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-    "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = CASE WHEN excluded.cal > 0 THEN excluded.cal ELSE activities.cal END, avg_hr = excluded.avg_hr, " +
-    "poly = CASE WHEN COALESCE(length(activities.poly), 0) > COALESCE(length(excluded.poly), 0) THEN activities.poly ELSE excluded.poly END, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr")
-    .bind(rand(10), user.id, String(a.id), String(a.start_date_local || "").slice(0, 10), TYPE_MAP(a.sport_type || a.type || ""), String(a.name || "Activity").slice(0, 80),
+  // fetched_at (Dec 21) is the age of the OLDEST thing in the row. A full read of a copy over a day old replaces every Strava
+  // field (laps, the detailed route and calories are read again below or when the workout is opened) and starts its 7 days
+  // over; any other read leaves its clock alone. The id is made from Strava's, so a workout read again keeps the same one.
+  const ids = new Map(); for (const a of keep) ids.set(String(a.id), await stravaActId(user.id, a.id));
+  const redo = full ? "COALESCE(activities.fetched_at, '') < '" + new Date(Date.now() - YOUNG_MS).toISOString() + "'" : "0";
+  const save = a => env.DB.prepare(
+    "INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, poly, start_local, elev_ft, sport, max_hr, created, fetched_at) VALUES (?1, ?2, 'strava', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16) " +
+    "ON CONFLICT DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = CASE WHEN excluded.cal > 0 OR " + redo + " THEN excluded.cal ELSE activities.cal END, avg_hr = excluded.avg_hr, " +
+    "poly = CASE WHEN COALESCE(length(activities.poly), 0) > COALESCE(length(excluded.poly), 0) AND NOT (" + redo + ") THEN activities.poly ELSE excluded.poly END, laps = CASE WHEN " + redo + " THEN NULL ELSE activities.laps END, " +
+    "start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr, fetched_at = CASE WHEN " + redo + " OR activities.fetched_at IS NULL THEN excluded.fetched_at ELSE activities.fetched_at END")
+    .bind(ids.get(String(a.id)), user.id, String(a.id), String(a.start_date_local || "").slice(0, 10), TYPE_MAP(a.sport_type || a.type || ""), String(a.name || "Activity").slice(0, 80),
       Math.round((a.distance || 0) / 1609.34 * 100) / 100, Math.round((a.moving_time || 0) / 60), n0(a.calories || (a.kilojoules ? a.kilojoules * 1.1 : 0)), n0(a.average_heartrate),
-      (a.map && a.map.summary_polyline || "").slice(0, 20000) || null, String(a.start_date_local || "").slice(0, 16), Math.round((a.total_elevation_gain || 0) * 3.281), String(a.sport_type || a.type || "").slice(0, 30), n0(a.max_heartrate), t));
+      (a.map && a.map.summary_polyline || "").slice(0, 20000) || null, String(a.start_date_local || "").slice(0, 16), Math.round((a.total_elevation_gain || 0) * 3.281), String(a.sport_type || a.type || "").slice(0, 30), n0(a.max_heartrate), t);
+  const ops = keep.slice(0, 100 * STRAVA_PAGES).map(save);
   // stored 100 at a time (one page's worth, as before), last_sync only with the last group
   for (let i = 0; i < ops.length; i += 100) await env.DB.batch(ops.slice(i, i + 100));
-  if (!only) await env.DB.prepare("UPDATE strava_links SET last_sync = ? WHERE user_id = ?").bind(t, user.id).run();   // one notice isn't a full sync
+  // shoes: a workout from before the window still counts toward the pair it was put on, so those few are read again too
+  if (full && !only){
+    const lo = new Date((since + 2 * 86400) * 1000).toISOString().slice(0, 10);
+    const want = new Set((await env.DB.prepare("SELECT act_id AS k FROM strava_own WHERE user_id = ?1 AND gear_id IS NOT NULL UNION SELECT ext_id FROM activities WHERE user_id = ?1 AND source = 'strava' AND gear_id IS NOT NULL AND date < ?2").bind(user.id, lo).all()).results.map(x => String(x.k)));
+    for (const a of keep){ want.delete(ids.get(String(a.id))); want.delete(String(a.id)); }
+    for (let pg = 1; want.size && pg <= STRAVA_PAGES; pg++){
+      const r = await fetch(base + "/api/v3/athlete/activities?per_page=100&before=" + (since + 86400) + "&page=" + pg, {headers: {Authorization: "Bearer " + tok}}), arr = r.ok ? await r.json() : [];
+      for (const a of Array.isArray(arr) ? arr : []){
+        const k = await stravaActId(user.id, a.id); if (!want.has(k) && !want.has(String(a.id))) continue;
+        want.delete(k); want.delete(String(a.id)); ids.set(String(a.id), k); await save(a).run();
+      }
+      if (!Array.isArray(arr) || arr.length < 100) break;
+    }
+  }
+  const put = await restoreOwn(env, user.id);   // what the member typed on workouts that were read again
+  let gone = 0;
+  if (!only){   // one notice isn't a full sync
+    // Dec 21: anything in the window that Strava no longer lists was deleted there, so it goes here too (policy 6.3). Not when we stopped early.
+    if (!capped) gone = await dropMissing(env, user.id, new Set(all.map(a => String(a.id))), new Date((since + 2 * 86400) * 1000).toISOString().slice(0, 10), began);
+    await env.DB.prepare("UPDATE strava_links SET last_sync = ?" + (full ? ", loaded_at = ?1" : "") + " WHERE user_id = ?2").bind(t, user.id).run();
+  }
   // a Strava copy stored before its Garmin twin was known (older data): what the member added to it moves to the
   // Garmin copy, then the Strava copy and its review go (garminPush does the same when the Garmin copy arrives second)
   const SAME = "s.user_id = g.user_id AND s.date = g.date AND s.type = g.type AND ABS(s.mi - g.mi) <= 0.2 AND (ABS(s.minutes - g.minutes) <= 3 OR (s.start_local IS NOT NULL AND g.start_local IS NOT NULL AND ABS(strftime('%s', s.start_local) - strftime('%s', g.start_local)) <= 120))";
@@ -905,8 +957,9 @@ async function stravaSync(env, user, ctx, only){
     env.DB.prepare("UPDATE activities SET title = COALESCE(title, ?), rpe = COALESCE(rpe, ?), venue = COALESCE(venue, ?), descr = COALESCE(descr, ?), type_set = COALESCE(type_set, ?), tag = COALESCE(tag, ?), note = COALESCE(note, ?), gear_id = COALESCE(gear_id, ?) WHERE id = ?").bind(x.title, x.rpe, x.venue, x.descr, x.type_set, x.tag, x.note, x.gear_id, x.gid),
     env.DB.prepare("DELETE FROM reviews WHERE activity_id = ?").bind(x.sid),   // written from Strava's numbers: it does not move onto a copy the AI can read
     env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ? AND source = 'strava'").bind(x.sid, user.id)]);
-  // lap splits for runs from the last 2 weeks that don't have them yet (needed to check workout reps)
-  const need = (await env.DB.prepare("SELECT id, ext_id FROM activities WHERE user_id = ? AND source = 'strava' AND type = 'run' AND laps IS NULL AND date >= ? ORDER BY date DESC LIMIT 4")
+  // lap splits for runs from the last 2 weeks that don't have them yet (needed to check workout reps); a full read just
+  // cleared them, so it reads more of them at once
+  const need = (await env.DB.prepare("SELECT id, ext_id FROM activities WHERE user_id = ? AND source = 'strava' AND type = 'run' AND laps IS NULL AND date >= ? ORDER BY date DESC LIMIT " + (full ? 10 : 4))
     .bind(user.id, new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).all()).results;
   let appleHit = false;
   for (const x of need){
@@ -916,9 +969,7 @@ async function stravaSync(env, user, ctx, only){
       if (!lr.ok) break;
       const d = await lr.json();
       if (appleDevice(d)) appleHit = true;
-      const laps = (Array.isArray(d.laps) ? d.laps : []).slice(0, 80).map(l => [Math.round(l.distance || 0), Math.round(l.moving_time || 0), Math.round(l.average_heartrate || 0)]);
-      const full = d.map && d.map.polyline && d.map.polyline.length <= 60000 ? d.map.polyline : null;
-      await env.DB.prepare("UPDATE activities SET laps = ?, poly = COALESCE(?, poly) WHERE id = ?").bind(JSON.stringify(laps), full, x.id).run();
+      await stravaDetails(env, x.id, d);
     } catch(e){ break; }
   }
   const fresh = keep.filter(a => !known.has(String(a.id))).map(a => String(a.id)), toReview = fresh;
@@ -931,9 +982,11 @@ async function stravaSync(env, user, ctx, only){
     }
   }
   if (appleHit) await env.DB.prepare("UPDATE strava_links SET apple_seen = ? WHERE user_id = ?").bind(now(), user.id).run();
-  await logEvent(env, "strava_sync", true, all.length + " seen, " + fresh.length + " new" + (skipped ? ", " + skipped + " already from Garmin" : "") + (capped ? ", stopped after " + STRAVA_PAGES : ""));
+  await logEvent(env, "strava_sync", true, all.length + " seen, " + fresh.length + " new" + (skipped ? ", " + skipped + " already from Garmin" : "") + (gone ? ", " + gone + " removed" : "") + (put ? ", " + put + " keep" : "") + (capped ? ", stopped after " + STRAVA_PAGES : ""));
   if (toReview.length && ctx) ctx.waitUntil(afterNewActivities(env, user.id, toReview, "strava").catch(e => console.log("after-sync", e && e.stack || e)));
-  return {synced: all.length, fresh: fresh.length, last_sync: t};
+  // the app shows its after-workout sheet for a new workout, not for older ones that were read again (Dec 21)
+  const recent = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+  return {synced: all.length, fresh: keep.filter(a => !known.has(String(a.id)) && String(a.start_date_local || "").slice(0, 10) >= recent).length, last_sync: t};
 }
 
 /* ---------- Garmin Connect (OAuth2 PKCE + push notifications) ----------
@@ -1995,10 +2048,10 @@ async function funnelCounts(env){
   // on or after the sign-up day like synced workouts, so members who logged weights without tapping I did it count too.
   const LIFT = c => "EXISTS(SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND " + c + ")";
   // came back: any activity (check-off, food, check-in, workout, login) on a later day than sign-up
-  const BACK = "(EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) > " + D0 + ") OR " +
+  const BACK = "(EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND " + COUNTED_DONE("d") + " AND substr(d.key, 1, 10) > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM food x WHERE x.user_id = u.id AND x.date > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date > " + D0 + ") OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " + LIFT("l.date > " + D0) + " OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND " + COUNTED("a") + " AND a.date > " + D0 + ") OR " + LIFT("l.date > " + D0) + " OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) > " + D0 + "))";
   const S = "(" + P + " AND NOT " + trainedEver("u") + ")";
   const f = await env.DB.prepare(
@@ -2037,7 +2090,7 @@ async function funnelCounts(env){
     "SUM(" + P + " AND u.created <= ?3 AND " + trainedIn(D0, "date(u.created, '+4 days')", "u") + ") AS act72, " +
     "SUM(" + P + " AND " + trained7d("?2", "u") + ") AS trained_7d, " +
     "SUM(u.created <= ?1) AS d7_eligible, SUM(u.created <= ?1 AND (" +
-    "EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= " + d7 + ") OR " +
+    "EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND " + COUNTED_DONE("d") + " AND substr(d.key, 1, 10) >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " + LIFT("l.date >= " + d7) + " OR " +
     "EXISTS(SELECT 1 FROM food x WHERE x.user_id = u.id AND x.date >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date >= " + d7 + ") OR " +
@@ -2071,9 +2124,9 @@ async function sourceCounts(env){
   // angle by who came back for a second workout instead of by clicks. Counts only.
   const IN7 = c => c + " >= substr(u2.created, 1, 10) AND " + c + " < date(u2.created, '+7 days')";
   const W = "WITH w AS (SELECT user_id, COUNT(*) AS n FROM (" +
-    "SELECT d.user_id AS user_id, substr(d.key, 1, 10) AS dd FROM done d JOIN users u2 ON u2.id = d.user_id WHERE " + IN7("substr(d.key, 1, 10)") +
+    "SELECT d.user_id AS user_id, substr(d.key, 1, 10) AS dd FROM done d JOIN users u2 ON u2.id = d.user_id WHERE " + COUNTED_DONE("d") + " AND " + IN7("substr(d.key, 1, 10)") +
     " UNION SELECT l.user_id, l.date FROM lift_logs l JOIN users u2 ON u2.id = l.user_id WHERE " + IN7("l.date") +
-    " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + IN7("a.date") + ") GROUP BY user_id) ";
+    " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + COUNTED("a") + " AND " + IN7("a.date") + ") GROUP BY user_id) ";
   const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND " + trainedEver("u") + ") AS trained, " +
     "SUM(" + P + " AND COALESCE(w.n, 0) >= 1) AS w1_7d, SUM(" + P + " AND COALESCE(w.n, 0) >= 2) AS w2_7d " +
     "FROM users u LEFT JOIN w ON w.user_id = u.id WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
@@ -2124,24 +2177,25 @@ async function saveFunnelDaily(env){
 
 // Dec 11: member_trained (migration 0063) mirrors the ONE "trained" definition (api/trained.mjs) per member, so Vesper's
 // "not started" list, power users and milestones count a member who trains through watch sync. Only the member id and the
-// first and last day trained are stored (no workout details), and rows are only added or refreshed, never deleted.
+// first and last day trained are stored (no workout details). The table is a mirror: a row nobody earned any more goes.
 // Before the migration runs the write fails and is logged, and nothing else changes.
 async function saveMemberTrained(env){
   const m = await memberTraining(env, REAL), now = new Date().toISOString(), rows = [...m.entries()];
   const st = env.DB.prepare("INSERT OR REPLACE INTO member_trained (user_id, first_day, last_day, updated) VALUES (?, ?, ?, ?)");
   for (let i = 0; i < rows.length; i += 50) await env.DB.batch(rows.slice(i, i + 50).map(([id, t]) => st.bind(id, t.first, t.last, now)));
+  await env.DB.prepare("DELETE FROM member_trained WHERE updated < ?").bind(now).run();   // Dec 21: rows that only came from Strava workouts (no longer counted, api/trained.mjs)
   return rows.length;
 }
 
 /* Sync watch (Dec 8, Matthew: "I wanna be sure peoples workouts are going to be synced with the app when they are completed
    on Apple Watch and any other integrations"). Once a day it checks every link. A link that stopped syncing on our side (a
-   Strava or device link not synced in 8 hours, checked at midday US time, that isn't waiting for the member to sign in again, or Garmin silent for every
+   Strava link whose last read failed and hasn't worked for 8 hours, or a device link not synced in 8 hours, checked at midday US time, that isn't waiting for the member to sign in again, or Garmin silent for every
    member at once) logs a failed "sync_watch" event: Vesper opens an engineering incident and sends a worker to fix it. A
    Garmin watch that went quiet for 3 days is usually the member's phone, so the member gets one push. Counts only. */
 async function syncWatch(env){
   const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
   const q = async (sql, ...b) => (await env.DB.prepare(sql).bind(...b).first()) || {};
-  const st = await q("SELECT COUNT(*) AS n, SUM(status = 'reconnect') AS re, SUM(status IS NOT 'reconnect' AND (last_sync IS NULL OR last_sync < ?)) AS stale FROM strava_links", ago(8));
+  const st = await q("SELECT COUNT(*) AS n, SUM(status = 'reconnect') AS re, SUM(status IS NOT 'reconnect' AND load_try < ? AND (last_sync IS NULL OR last_sync < load_try)) AS stale FROM strava_links", ago(8));
   const dv = await q("SELECT COUNT(*) AS n, SUM(status = 'reconnect') AS re, SUM(status IS NOT 'reconnect' AND (last_sync IS NULL OR last_sync < ?) AND connected < ?) AS stale FROM device_links", ago(8), ago(8));
   const gm = await q("SELECT COUNT(*) AS n, SUM(last_push > ?) AS fresh, SUM(last_push < ?) AS quiet FROM garmin_links", ago(24), ago(72));
   const quiet = (await env.DB.prepare("SELECT user_id, last_push FROM garmin_links WHERE last_push < ?").bind(ago(72)).all()).results;
@@ -2181,6 +2235,10 @@ async function cron(env, ctx){
   await day7Nudges(env).catch(e => logEvent(env, "nudge_mail", false, "cron " + errName(e)));
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + errName(e)));
   await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + errName(e)));
+  await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
+    .catch(e => logEvent(env, "strava_cache", false, "first " + errName(e)));   // once, after migration 0070
+  await expireStrava(env).then(r => r.rows || r.notes || r.links ? logEvent(env, "strava_cache", true, r.rows + " activities removed, " + r.links + " link removed") : null)   // Dec 21: copies under 7 days only
+    .catch(e => logEvent(env, "strava_cache", false, "cron " + errName(e)));
   await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + errName(e)));
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + errName(e)));
   await saveMemberTrained(env).catch(e => logEvent(env, "funnel_daily", false, "member_trained " + errName(e)));
@@ -2221,18 +2279,16 @@ async function cron(env, ctx){
   await env.DB.prepare("DELETE FROM page_view_kinds WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // diagnostic counts: 30 days
   await env.DB.prepare("DELETE FROM notif_log WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
   // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
-  const usersSql = ios => "SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN push_subs p ON p.user_id = u.id LEFT JOIN strava_links s ON s.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
-    " WHERE p.user_id IS NOT NULL OR s.user_id IS NOT NULL" + (ios ? " OR i.user_id IS NOT NULL" : "");
+  const usersSql = ios => "SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN push_subs p ON p.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
+    " WHERE p.user_id IS NOT NULL" + (ios ? " OR i.user_id IS NOT NULL" : "");
   let users; try { users = (await env.DB.prepare(usersSql(true)).all()).results; } catch(e){ users = (await env.DB.prepare(usersSql(false)).all()).results; }
   for (const {id, email} of users){
     try {
       const st = await settingsOf(env, id), L = localNow(st.tz);
-      // Strava backup sync, hourly 5 am–10 pm local, in case a Strava notice was missed
-      const link = await env.DB.prepare("SELECT last_sync FROM strava_links WHERE user_id = ? AND status IS NOT 'reconnect'").bind(id).first();
-      const hr = +L.hm.slice(0, 2);
-      if (link && hr >= 5 && hr <= 22 && (!link.last_sync || Date.now() - Date.parse(link.last_sync) > 55 * 60e3)) await stravaSync(env, {id}, ctx).catch(e => console.log("cron sync", e.message));
+      // Dec 21: no Strava read here any more. It used to ask Strava about every member every hour, beside the notices Strava
+      // sends for each new workout. Now: the notice, and a read when the member opens the app (which also catches a missed one).
       if (!(await hasDevice(env, id))) continue;
-      if (/@example\.com$/.test(email || "")) continue;   // Dec 14: the nightly robot's test accounts get no reminder pushes (the Strava backup sync above still runs)
+      if (/@example\.com$/.test(email || "")) continue;   // Dec 14: the nightly robot's test accounts get no reminder pushes
       let U0; const U = async () => U0 === undefined ? (U0 = await loadUser(env, id, L.date)) : U0;
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
         const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date), todayS = HU.text(sessionsText(u, L.date, fbk), st.units_pref);
@@ -2427,6 +2483,8 @@ async function firstWorkoutNudges(env){
     // a Strava/Garmin history import of runs from BEFORE sign-up is not a first workout (same rule as funnelCounts):
     // linking a watch used to switch the reminder off for good (Nov 26, incident activation-none-trained)
     "AND NOT EXISTS (SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= substr(u.created, 1, 10)) " +
+    // Dec 21: Strava workouts are only here for up to 7 days, so for a member who linked Strava we can't tell: no reminder
+    "AND NOT EXISTS (SELECT 1 FROM strava_links sl WHERE sl.user_id = u.id) " +
     "AND NOT EXISTS (SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND l.date >= substr(u.created, 1, 10)) " +   // logged lift sets are a workout too (Dec 7)
     "AND NOT EXISTS (SELECT 1 FROM lifecycle_mail l WHERE l.user_id = u.id AND l.kind = 'first_workout') LIMIT 20"
   ).bind(iso(0.5), iso(2 / 24)).all()).results;   // 12+ hours a member, plan unchanged for 2 hours (Nov 28: was 3 days and 1 day)
@@ -3157,7 +3215,7 @@ async function route(req, env, path, ctx){
     if (!r.ok){ console.log("strava token error", r.status, JSON.stringify(j).slice(0, 300)); const full = /limit|exceed/i.test(JSON.stringify(j)) || r.status === 403; if (full) await env.DB.prepare("INSERT OR IGNORE INTO strava_waitlist (user_id, created) VALUES (?, ?)").bind(row.user_id, now()).run(); return go(full ? "limit" : "failed"); }
     const a = j.athlete || {};
     await env.DB.prepare("INSERT INTO strava_links (user_id, athlete_id, athlete_name, access_token, refresh_token, expires_at, last_sync) VALUES (?, ?, ?, ?, ?, ?, NULL) " +
-      "ON CONFLICT (user_id) DO UPDATE SET athlete_id = excluded.athlete_id, athlete_name = excluded.athlete_name, access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at, status = NULL")
+      "ON CONFLICT (user_id) DO UPDATE SET athlete_id = excluded.athlete_id, athlete_name = excluded.athlete_name, access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at, status = NULL, off_at = NULL, loaded_at = NULL, load_try = NULL")
       .bind(row.user_id, String(a.id || ""), ((a.firstname || "") + " " + (a.lastname || "")).trim().slice(0, 60), await seal(env, j.access_token), await seal(env, j.refresh_token), j.expires_at).run();
     await env.DB.prepare("DELETE FROM strava_waitlist WHERE user_id = ?").bind(row.user_id).run().catch(() => {});
     return go("connected");
@@ -3635,6 +3693,7 @@ async function route(req, env, path, ctx){
     return {ok: true};
   }
   if (M === "GET" && path === "/api/me"){
+    await stravaReload(env, user.id, ctx).catch(e => console.log("strava reload", e && e.message));
     const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
     const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
     const histDays = limited ? FREE_HISTORY_DAYS : 60, actDays = limited ? FREE_HISTORY_DAYS : 120;
@@ -4284,10 +4343,27 @@ async function route(req, env, path, ctx){
     return {url: (env.STRAVA_BASE || STRAVA) + "/oauth/mobile/authorize?client_id=" + encodeURIComponent(env.STRAVA_CLIENT_ID) + "&response_type=code&approval_prompt=auto&scope=activity:read_all&redirect_uri=" + encodeURIComponent(cb) + "&state=" + st};
   }
   if (M === "POST" && path === "/api/strava/sync"){ await limit(env, "strava:" + user.id); return stravaSync(env, user, ctx); }
+  // open a Strava workout: read its laps and full route again when they aren't here (Dec 21: we keep them 7 days at most)
+  m = path.match(/^\/api\/strava\/activity\/([a-f0-9]{20})$/);
+  if (M === "POST" && m){
+    await limit(env, "strava-act:" + user.id);
+    const a = await env.DB.prepare("SELECT id, ext_id, laps FROM activities WHERE id = ? AND user_id = ? AND source = 'strava'").bind(m[1], user.id).first();
+    if (!a) throw new HttpError(404, "That workout isn't here any more.");
+    if (a.laps === null){
+      const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
+      if (!link) throw new HttpError(400, "Strava isn't connected.");
+      const r = await fetch((env.STRAVA_BASE || STRAVA) + "/api/v3/activities/" + encodeURIComponent(a.ext_id), {headers: {Authorization: "Bearer " + await stravaToken(env, link)}, signal: AbortSignal.timeout(10000)});
+      if (r.status === 429) throw new HttpError(429, "Strava is busy. Try again in a few minutes.");
+      if (r.status === 404){ await dropStrava(env, [a], true); return {gone: true}; }
+      if (!r.ok) throw new HttpError(502, "Couldn't reach Strava right now.");
+      await stravaDetails(env, a.id, await r.json());
+    }
+    return {activity: await env.DB.prepare("SELECT id, laps, poly, cal FROM activities WHERE id = ?").bind(a.id).first()};
+  }
   if (M === "POST" && path === "/api/strava/disconnect"){
     const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
-    await env.DB.batch([env.DB.prepare("DELETE FROM strava_links WHERE user_id = ?").bind(user.id), env.DB.prepare("DELETE FROM activities WHERE user_id = ? AND source = 'strava'").bind(user.id)]);
+    await forgetStrava(env, user.id);   // Dec 21: with the coach notes and check-offs that came from those workouts
     return {ok: true};
   }
   /* ---------- race search: Claude + web search, so it covers races worldwide ---------- */
@@ -4576,7 +4652,7 @@ async function route(req, env, path, ctx){
       "SELECT u.id, u.name, u.email, u.created, u.no_mail, u.src, u.src_answer, u.src_note, u.plan, u.source, u.expires_at, u.trial, u.comp_note, u.referral_code, u.referral_free_until, (SELECT k.name FROM creators k WHERE k.code = u.referral_code) AS creator, u.first_plan_at, " + seenCol + " AS seen_at, p.data AS profile, " +
       "(SELECT name FROM users r WHERE r.id = u.ref) AS ref_name, (SELECT COUNT(*) FROM users c WHERE c.ref = u.id AND " + REAL("c.") + ") AS invited, " +
       "(SELECT v.status FROM plan_reviews v WHERE v.user_id = u.id) AS review, (SELECT v.note FROM plan_reviews v WHERE v.user_id = u.id) AS review_note, " +
-      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act, (SELECT MAX(date) FROM lift_logs l WHERE l.user_id = u.id) AS last_lift, " +
+      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id AND a.source != 'strava') AS last_act, (SELECT MAX(date) FROM lift_logs l WHERE l.user_id = u.id) AS last_lift, " +
       "(SELECT COUNT(DISTINCT date) FROM food f WHERE f.user_id = u.id) AS food_days, (SELECT COUNT(*) FROM checkins k WHERE k.user_id = u.id) AS checkins, (SELECT MAX(date) FROM checkins k WHERE k.user_id = u.id) AS last_checkin, " +
       "(SELECT MAX(sent_at) FROM lifecycle_mail m WHERE m.user_id = u.id AND m.ok = 1) AS last_mail " +
       "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE " + REAL("u.") + " ORDER BY u.created DESC").all();
@@ -4585,7 +4661,7 @@ async function route(req, env, path, ctx){
     // Dec 7: linked apps, training (the ONE definition, api/trained.mjs) and setup per member. Owner only; nothing here goes to Vesper.
     const all = async sql => { try { return (await env.DB.prepare(sql).all()).results || []; } catch(e){ return []; } };
     const [strava, waitlist, garmin, apple, devices, train, totals, bulk] = await Promise.all([
-      all("SELECT user_id, last_sync FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
+      all("SELECT user_id, last_sync, status FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
       all("SELECT user_id, created, last_used FROM import_keys"), all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
       memberTraining(env, REAL), trainedCounts(env, REAL),
       // the last email that went to every subscribed member: the weekly email or a one-off from mail/outbox.json
@@ -4629,7 +4705,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup", "subscription_status"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_own", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup", "subscription_status"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),

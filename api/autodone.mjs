@@ -37,7 +37,7 @@ export async function autoDone(env, deps, nowMs = Date.now()){
           const s = day.sessions[+i], a = m[i]; if (!s || s.skipped || !a || !a.id) continue;
           const key = date + "-" + i;
           const had = !!(await env.DB.prepare("SELECT 1 FROM done WHERE user_id = ? AND key = ?").bind(uid, key).first());
-          const ins = await env.DB.prepare("INSERT OR IGNORE INTO done_auto (user_id, key, act_id, created) VALUES (?, ?, ?, ?)").bind(uid, key, had ? null : a.id, new Date(nowMs).toISOString()).run();
+          const ins = await env.DB.prepare("INSERT OR IGNORE INTO done_auto (user_id, key, act_id, created, src) VALUES (?, ?, ?, ?, ?)").bind(uid, key, had ? null : a.id, new Date(nowMs).toISOString(), had ? null : a.source || null).run();
           if (!ins.meta.changes || had) continue;   // seen before (maybe unticked since), or the member's own check-off
           const d = await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(uid, key).run();
           if (d.meta.changes) marked.push({user_id: uid, key, date, i: +i, act: a, session: s, today: L.date, st});
