@@ -2,8 +2,8 @@
 // names, the main sheets, log in, sign-up and the setup questions with a made-up member on a fixed day (API mocked, nothing leaves
 // this machine) and measures every piece of text as it is drawn, in dark and light:
 //   contrast  WCAG AA: 4.5:1 for normal text, 3:1 for large text (24px, or 18.66px bold), with see-through layers and faded
-//             parents worked out. Switched-off buttons are exempt, as in WCAG. White on brand red is Boss's locked color
-//             (color key v3), so it is held to 3:1 and counted on its own line.
+//             parents worked out. Switched-off buttons are exempt, as in WCAG. White words sit on --accent-fill, the slightly
+//             deeper red Boss asked for (Dec 21).
 //   small     nothing under 11px as drawn (chart text shrinks with its chart); a sentence (60+ characters) is at least 12px
 //   big       at 1.75x, the largest size the iPhone app grows text to (MilesetViewController.maxTextScale): no sideways scroll,
 //             no text off the screen, cut off by its box, or drawn over other text
@@ -83,8 +83,7 @@ function audit({big}){
           // a faded parent fades the words and their own box alike; judged against what's behind the faded part
           if (svg) for (const q of e.ownerSVGElement.querySelectorAll("rect, circle")){ const z = q.getBoundingClientRect(); if (q.compareDocumentPosition(e) & 4 && z.left <= r.left && z.right >= r.right && z.top <= r.top + 3 && z.bottom >= r.bottom - 3){ const f = getComputedStyle(q), c = rgba(f.fill === "none" ? "rgba(0,0,0,0)" : f.fill); if (c[3]) for (let i = 0; i < bgs.length; i++) bgs[i] = over(c, bgs[i], c[3] * f.opacity * f.fillOpacity); } }   // a label on its own pill inside a chart
           const worst = bgs.map(b => { const f = over(col, b, col[3] * op); return [ratio(f, b), f, b]; }).sort((a, b) => a[0] - b[0])[0], [v, f, b] = worst;
-          const onRed = hex(col) === "#FFFFFF" && /^#(FF4D5E|E63E50)$/.test(hex(b)), need = large || onRed ? 3 : 4.5;
-          if (onRed && !large) out.push({kind: "onred", k: "onred|" + at(e), at: at(e), what: v.toFixed(2), text: t.slice(0, 40)});
+          const need = large ? 3 : 4.5;
           if (v < need - .005) row("contrast", v.toFixed(2) + ":1 needs " + need + " (" + hex(col) + (op < 1 ? " at " + op.toFixed(2) : "") + " on " + hex(b) + ", " + size.toFixed(0) + "px)"); }
         if (size < 10.95) row("small", size.toFixed(1) + "px"); else if (t.length >= 60 && size < 11.95) row("small", "a sentence at " + size.toFixed(1) + "px");
       } else {
@@ -107,7 +106,7 @@ const b = await chromium.launch(), hits = new Map(), counts = {screens: 0}, miss
 async function look(p, cfg, name){
   if (WANT.length && !WANT.some(w => name === w || name.startsWith(w + "/"))) return;
   await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 1500))])); await p.waitForTimeout(120);
-  const found = (await p.evaluate(audit, {big: cfg.scale > 1})).filter(f => f.kind === "onred" ? ONLY.includes("contrast") : ONLY.includes(f.kind)); counts.screens++;
+  const found = (await p.evaluate(audit, {big: cfg.scale > 1})).filter(f => ONLY.includes(f.kind)); counts.screens++;
   const tag = cfg.theme + (cfg.scale > 1 ? "/" + cfg.w : "");
   for (const f of found){ const k = cfg.theme + (cfg.scale > 1 ? "big" : "") + "|" + f.k; const key = f.kind === "big" ? f.k + f.what.replace(/\d+/g, "") : k; if (!hits.has(key)) hits.set(key, {...f, where: new Set()}); hits.get(key).where.add(tag + "/" + name); }
   if (SHOTS){ const dir = path.join(SHOTS, cfg.theme + "-" + cfg.w + (cfg.scale > 1 ? "-largest" : "")); fs.mkdirSync(dir, {recursive: true}); await p.screenshot({path: path.join(dir, name.replace(/[^a-z0-9-]+/gi, "_") + ".png"), fullPage: !(await p.$(".back:not(.out)"))}).catch(() => {}); }
@@ -149,9 +148,8 @@ const jobs = []; for (const theme of THEMES){ if (ONLY.some(k => k !== "big")) j
 const todo = jobs.flatMap(c => [() => walk(c), () => fresh(c)]); let stopped = 0;
 await Promise.all(Array.from({length: +(process.env.LANES || 4)}, async () => { while (todo.length){ const f = todo.shift(); try { await f(); } catch(e){ stopped++; console.log("FAIL a walk stopped early: " + e.message.split("\n")[0]); } } }));
 await b.close(); srv.close();
-const all = [...hits.values()], red = all.filter(h => h.kind === "onred"), list = all.filter(h => h.kind !== "onred").sort((a, b) => a.kind.localeCompare(b.kind) || b.where.size - a.where.size);
+const all = [...hits.values()], list = all.sort((a, b) => a.kind.localeCompare(b.kind) || b.where.size - a.where.size);
 for (const h of list) console.log("FAIL " + h.kind.padEnd(8) + " " + h.what + " · " + h.at + ' · "' + h.text + '" · ' + h.where.size + "x, " + [...h.where].slice(0, VERBOSE ? 99 : 2).join(", "));
-if (red.length) console.log("note: " + red.length + " labels are white on brand red (" + red[0].what + ":1, Boss's locked color)" + (VERBOSE ? "\n  " + red.map(h => h.at + ' "' + h.text + '"').join("\n  ") : ""));
 if (missed.size) console.log("not reached with this member: " + [...missed].join(", ")); for (const e of errs) console.log("FAIL page error: " + e);
 console.log(counts.screens + " screens checked" + (WANT.length ? " (only " + WANT.join(", ") + ")" : "") + "; " + (list.length ? list.length + " problem(s)" : "every text is readable"));
 process.exit(list.length || stopped || errs.size ? 1 : 0);
