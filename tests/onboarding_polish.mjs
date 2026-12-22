@@ -46,7 +46,7 @@ const has = async (p, sel) => (await p.locator(sel).count()) > 0;
 const wait = (p, sel, ms = 8000) => p.waitForSelector(sel, {timeout: ms}).then(() => true, () => false);
 const done = async (name, o) => { t(o.st.errors.length === 0, name + ": no page errors", o.st.errors[0]); await o.ctx.close(); };
 async function toAbout(p, picks = ["run", "strength"]){
-  if (await has(p, ".welcome h1")){ await tap(p, '.welcome [data-act="d1"]'); await wait(p, "#obg-h"); }
+  if (await has(p, '.welcome [data-act="d1"]')){ await tap(p, '.welcome [data-act="d1"]'); await wait(p, "#obg-h"); }
   for (const v of picks) await tap(p, '.ob-list [data-act="gpick"][data-v="' + v + '"]');
   for (let i = 0; i < 10 && !(await has(p, ".ob-about")); i++){
     if (await has(p, '.obg-foot [data-act="gnext"][disabled]') && await has(p, '.ob-list [data-act="gpick"]')) await tap(p, '.ob-list [data-act="gpick"]');

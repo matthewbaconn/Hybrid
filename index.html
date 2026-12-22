@@ -2393,6 +2393,8 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tdy .ds > .card .linkbtn{color:var(--muted);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
 .tdy .ds > .card .cio button.on{background:var(--accent)}
 .tdy .ds > .card .cio button{min-height:44px;min-width:0}
+/* Dec 22 (fit and feel): at the largest text sizes the check-in answers wrap onto a second row instead of running past the card */
+.cio{display:flex;flex-wrap:wrap}.cio button{flex:1 1 auto}.tdy .ds > .card .cio button{min-width:auto}
 .tdy .ds > .card.ci{min-width:0;overflow:hidden}.tdy .ds > .card .ciq{grid-template-columns:minmax(0,1fr);gap:4px}.tdy .ds > .card .ci-top{flex-wrap:wrap}.tdy .ds > .card .cio{min-width:0;display:flex;flex-wrap:wrap}.tdy .ds > .card .cio button{flex:1 1 auto;min-width:min-content;padding:0 3px;white-space:nowrap}
 .tdy .hero2 .hcheck{background:none;box-shadow:inset 0 0 0 1px var(--mark);color:var(--ink)}
 .tdy .ds > .card.srcq{padding:0;gap:0}
@@ -5181,7 +5183,7 @@ function loadAccount(j){
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
   restoreUnsavedDraft();
 }
-function signedOut(keepDraft){ dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(keepDraft){ dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -6764,7 +6766,13 @@ function sampleActs(){
    you're typing: it waits until you leave the field. */
 let syncing = false, pendingRender = false;
 function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || [...document.querySelectorAll(".back:not(.out)")].some(b => !b.querySelector(".dvs")); }   // a brand's sheet in Devices repaints itself, so a new link shows there and behind it
-function safeRender(){ if (typing()){ pendingRender = true; return; } pendingRender = false; captureFood(); render(); }
+/* Dec 22: a redraw that lands between finger down and finger up replaces the button being pressed, and the phone then drops the tap:
+   Log in or Save did nothing. Redraws the member didn't ask for wait until the finger is up and its tap has run. tests/late_reply.mjs */
+let pressing = false; const afterTap = new Set();
+addEventListener("pointerdown", () => { pressing = true; }, true);
+["pointerup", "pointercancel"].forEach(k => addEventListener(k, () => setTimeout(() => { pressing = false; const L = [...afterTap]; afterTap.clear(); L.forEach(f => f()); }, 50), true));
+const heldForTap = f => { if (pressing) afterTap.add(f); return pressing; };
+function safeRender(){ if (heldForTap(safeRender)) return; if (typing()){ pendingRender = true; return; } pendingRender = false; captureFood(); render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !typing()) safeRender(); }, 150));
 function waitForReview(id){
   const before = Object.keys(reviews).length;
@@ -13513,6 +13521,7 @@ async function googleAuthStart(){
 }
 // Dec 8: the answer can land after the member started typing; redraw with the Google button but keep what's in the boxes and where the cursor is
 function gsiRedraw(){
+  if (!authv || heldForTap(gsiRedraw)) return;
   const keep = {}, f = document.activeElement && document.activeElement.id;
   qa("#authform input").forEach(i => { if (i.id) keep[i.id] = i.type === "checkbox" ? i.checked : i.value; });
   render();
@@ -17879,6 +17888,7 @@ function hideSplash(){
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local"){ setTimeout(plRestore, 1200); setTimeout(whatsNew, 1600); }
 if (pendingMove) setTimeout(moveFlow, 300);
+if (!token) gsiCfg();   // ask about Google before the log-in screen opens, so its button is there from the start instead of pushing Log in down under a finger
 /* More is gone (Dec 21): opened from an old #more link, the app shows Today with the Profile sheet up */
 function oldMoreLink(){ if (hash0 !== "#more") return false; try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){} profileSheet(); return true; }
 if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else if (!oldMoreLink()) notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } if (isNativeIOS) iosLocalListen(); })

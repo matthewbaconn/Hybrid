@@ -22,7 +22,7 @@ function ctxOf(state, plugin){
   const ctx = Object.assign({ent: {tier: "free", active: false}, skProducts: [], skSel: "mileset_yearly", skBusy: false, skLoad: "idle",
     Intl, Date, Number, Math, Promise, setTimeout, clearTimeout, Array,
     $: q => q === ".sheet.paywall" ? sheet : null, esc: s => String(s), fmtD: d => "D" + d,
-    capPlugin: () => sk, toast(){}, closeMenu(){}, freeRise: () => false}, state);   // freeRise: #792, a free member losing weight (not this test)
+    capPlugin: () => sk, toast(){}, closeMenu(){}}, state);
   vm.createContext(ctx); vm.runInContext(src, ctx);
   return {ctx, sheet, calls};
 }
