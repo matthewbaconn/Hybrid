@@ -325,8 +325,13 @@ await check("Move check flags hard back-to-back days (plan logic)", async () => 
 await check("Morning check-in + AI coach note", async () => {
   if (!(await page.locator('[data-act="cisave"]').count())){ await tab("recovery"); await page.click('[data-act="gotoday"]'); await page.waitForSelector('[data-act="cisave"]', {timeout: 5000}); }   // after noon the check-in is hidden unless opened
   for (const [k, v] of [["sleep_h", "6"], ["sleep_q", "3"], ["soreness", "3"], ["energy", "3"], ["stress", "3"]]) await page.click('[data-act="ciset"][data-k="' + k + '"][data-v="' + v + '"]');
-  await page.click('[data-act="cisave"]'); await page.waitForSelector(".ci-row", {timeout: 30000});
+  await page.click('[data-act="cisave"]'); await page.waitForFunction(() => !document.querySelector('[data-act="cisave"]'), null, {timeout: 30000});
+  // 3 AM to noon the survey shows itself and leaves Today once saved: the result is one tap away, in the Recovery ring's sheet (as with a watch)
+  const sheet = !(await page.locator(".ci-row").count());
+  if (sheet) await page.click('[data-act="t6rec"] >> visible=true');
+  await page.waitForSelector(".ci-row", {timeout: 30000});
   const score = await page.innerText(".ci-row > b");
+  if (sheet){ await page.click('.t6recs [data-act="close"]'); await page.waitForSelector(".t6recs", {state: "detached"}); }
   if (FAST) return "readiness " + score;
   await page.waitForSelector(".ci-done .coach", {timeout: 30000});
   return "readiness " + score + " · " + (await page.innerText(".ci-done .coach b"));
