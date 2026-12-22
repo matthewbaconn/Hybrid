@@ -33,7 +33,7 @@ try {
   raw.exec("DELETE FROM activities; DELETE FROM notif_log");
   const off = 12 - new Date().getUTCHours(), tz = "Etc/GMT" + (off > 0 ? "-" + off : "+" + -off), loc = new Date(Date.now() + off * 36e5), hm = new Date(loc.getTime() + 30 * 6e4).toISOString().slice(11, 16), today = loc.toISOString().slice(0, 10), dw = (loc.getUTCDay() + 6) % 7;
   await call(token, "PUT", "/api/settings", {tz, run_time: hm, n_day1: true, n_morning: false, n_evening: false});
-  await call(token, "PUT", "/api/profile", {profile: {name: "Ready", goal: "half", raceDate: HP.addDays(today, 95), weekly: 15, longest: 6, prDist: "none", days: [...new Set([dw, (dw + 2) % 7, (dw + 4) % 7])].sort(), longDay: (dw + 4) % 7, lifts: 0, liftExp: "Some", weight: 170, start: today, built: today}});
+  await call(token, "PUT", "/api/profile", {profile: {name: "Ready", goal: "half", raceDate: HP.addDays(today, 95), weekly: 15, longest: 6, prDist: "none", days: [...new Set([dw, (dw + 2) % 7, (dw + 4) % 7])].sort(), longDay: (dw + 4) % 7, lifts: 0, liftExp: "Some", weight: 170, start: HP.mondayOf(today), startOn: today, built: today}});
   raw.exec(`INSERT INTO push_ios (token, user_id, env, created) VALUES ('${"ab".repeat(32)}', '${uid}', 'prod', '${today}')`);
   const tick = async () => { await worker.scheduled({}, env, ctx); await drain(); }, d1 = () => pushes.filter(p => /^Day 1 at /.test(p.title));
   await tick(); ok(d1().length === 1, "Day 1 reminder: one push, 30 minutes before", {pushes, hm, log: sql("SELECT kind, day FROM notif_log")});
