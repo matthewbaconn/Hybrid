@@ -117,7 +117,8 @@ try {
     const away = await p.$(SD(from) + '.off'), lab = await p.$eval(SD(from), e => e.getAttribute("aria-label")).catch(() => "");
     t(!!away && /time off, travel/.test(lab), "Plan row: a time-off day is shown as time off and says so (" + lab + ")");
     t(/Time off/.test(await txt(p, "#d-" + from)) && !!(await p.$(SD(today) + '.now')), "Plan: the time-off day's card says Time off; today has its ring");
-    t(!!(await p.$('.pv6-cal [data-act="wkkey"]')), "the colour key stays on the Plan tab, under the month calendar");
+    await p.click(".weekhead-card .calbtn"); await p.waitForTimeout(500);
+    t(!!(await p.$('.pv6-mo [data-act="wkkey"]')), "the colour key stays on the Plan tab, under the month calendar"); await p.click(".weekhead-card .calbtn"); await p.waitForTimeout(500);
     const d2 = add(today, 5);
     if (await p.$(SD(d2))){
       await p.dispatchEvent(SD(d2), "contextmenu"); await p.waitForTimeout(300);
