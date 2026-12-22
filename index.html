@@ -465,7 +465,7 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 .cm-pad{padding:16px 0}.cm-end{text-align:center}.cm-c{text-align:center;justify-self:center}
 .cm-clubn{margin-top:-14px;padding:0 16px}
 .cm-empty{display:grid;gap:12px;padding:20px 16px}.cm-empty h3{margin:0;font:700 var(--fs-22)/1.75rem var(--f-body);letter-spacing:-.4px}.cm-empty p{margin:0;font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--muted)}.cm-empty p b{color:var(--ink)}
-.cm-two2{display:flex;gap:8px;flex:none}.cm-two2 .btn{padding:0 16px;font-size:var(--fs-15)}.cm-x{width:44px;padding:0!important}.cm-x svg,.cm-dots svg,.cm-tr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.cm-two2{display:flex;gap:8px;flex:none;margin-left:auto}.cm-row:has(> .cm-two2){flex-wrap:wrap}.cm-row:has(> .cm-two2) > .cm-t{flex:1 1 6.5rem}.cm-two2 .btn{padding:0 16px;font-size:var(--fs-15)}.cm-x{width:44px;padding:0!important}.cm-x svg,.cm-dots svg,.cm-tr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .cm-sm{min-height:44px;padding:0 18px;font-size:var(--fs-15);flex:none}.cm-sm:disabled{opacity:.55}
 .cm-inv,.view > .cm-inv:not(.card){padding:0!important}.cm-inv .cm-kv{margin:0 16px}
 .cm-two{display:flex;gap:10px;padding:8px 16px 16px}.cm-two .btn{flex:1;min-width:0;padding:0 8px;font-size:var(--fs-15);text-decoration:none}
@@ -1292,7 +1292,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 /* who you are, on top of Settings */
 .view > .me-card.me-hero{display:grid;justify-items:center;gap:8px;padding:22px 16px 14px!important;text-align:center}.me-hero .avatar{width:84px;height:84px;font-size:var(--fs-34)!important}
 .me-hero > div b{font-size:var(--fs-22);line-height:1.75rem}.me-hero > div > span{font-size:var(--fs-15);line-height:1.25rem}
-.me-hero .me-f{display:flex;width:100%;gap:8px;margin-top:8px;padding-top:14px;border-top:1px solid var(--line);word-break:normal}.me-f > span{flex:1;min-width:0;word-break:normal;overflow-wrap:anywhere}
+.me-hero .me-f{display:flex;width:100%;gap:8px;margin-top:8px;padding-top:14px;border-top:1px solid var(--line);word-break:normal}.me-f > span{flex:1 1 0;min-width:min-content;word-break:normal;overflow-wrap:break-word}
 .me-f b{font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}.me-f i{display:block;font-style:normal;font-size:var(--fs-13);line-height:1.125rem;color:var(--muted)}
 .chg .mvo small{display:block;font-size:var(--fs-13);color:var(--muted);margin-top:4px} .chg .mvo .ty{display:inline-block;font-size:var(--fs-11);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tc,var(--muted));margin-bottom:2px}
 .del-why{display:grid;gap:6px;margin:0 0 14px;font-size:var(--fs-15);color:var(--ink)} .del-why small{color:var(--muted);font-weight:400;margin-left:4px} .del-why textarea{min-height:64px;box-sizing:border-box;resize:none;line-height:1.4}
@@ -3658,7 +3658,7 @@ html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;displa
   background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 .5px 0 transparent;
   transition:background-color .2s ease,box-shadow .2s ease,-webkit-backdrop-filter .2s ease,backdrop-filter .2s ease}
 html body .ibar.ibar.on{background:var(--lg-bg)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important;backdrop-filter:blur(20px) saturate(180%)!important;box-shadow:0 .5px 0 var(--line)}
-.ibar .ibar-t{position:absolute;left:max(96px,calc(36px + 4.25em));right:max(96px,calc(36px + 4.25em));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 var(--fs-17)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
+.ibar .ibar-t{position:absolute;left:max(96px,calc(36px + 4.25em));right:max(96px,calc(36px + 4.25em));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 min(var(--fs-17),5vw)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .18s ease;pointer-events:none}
 .ibar.on .ibar-t{opacity:1}
 .ibar .ibar-back{display:flex!important;align-items:center;gap:0;width:auto!important;max-width:44vw;height:44px!important;margin:0!important;padding:0 8px 0 0!important;background:none!important;
@@ -4134,7 +4134,7 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .cd .wbk{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:21px;min-width:0}
 .cd .cls{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:0 1px;box-sizing:border-box}
 /* day labels (Dec 10): one small chip per session in its kind's colour. done = solid fill, planned = tint + edge, missed = faded and struck, skipped = faded line, time off = grey hatch, busy = grey. --ct is the text on a solid fill (>= 4.5:1, checked) */
-.cl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;box-sizing:border-box;min-height:0.875rem;height:auto;min-width:0;padding:0 3px 0 5px;border-radius:var(--r-xs);overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;text-align:left;font:600 var(--fs-11)/1.3 var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
+.cl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;box-sizing:border-box;min-height:0.875rem;height:auto;min-width:0;padding:0 3px 0 5px;border-radius:var(--r-xs);overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;text-align:left;font:600 min(var(--fs-11),3.5vw)/1.3 var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
 .cl.c-easy{--wc:var(--cat-easy);--ct:var(--ink)}.cl.c-tempo{--wc:var(--cat-tempo);--ct:var(--ink)}.cl.c-long{--wc:var(--cat-long);--ct:var(--on-ink)}.cl.c-strength{--wc:var(--cat-strength);--ct:var(--on-ink)}.cl.c-cross{--wc:var(--cat-cross);--ct:var(--black)}.cl.c-race{--wc:var(--cat-race);--ct:var(--on-ink)}.cl.c-rest{--wc:var(--cat-rest)}
 html[data-theme="light"] .cl.c-easy,html[data-theme="light"] .cl.c-tempo{--ct:var(--ink)}html[data-theme="light"] .cl.c-strength{--ct:var(--on-ink)}
 .cl.c-easy,.cl.c-tempo{box-shadow:inset 2px 0 0 var(--cat-edge),inset 0 0 0 .5px color-mix(in srgb,var(--cat-edge) 55%,transparent)}
@@ -4494,9 +4494,9 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .tdy.t6 .t6coach{color:var(--muted)}
 .sheet.t6recs .card{margin:8px 0}
 /* the date line's tap target (44 tall, no added height) and the race page */
-.tdy.t6 .t6head .t6dl{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;margin:-14px 0 -12px}
+.tdy.t6 .t6head .t6dl{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
 .t6dl > span{white-space:nowrap}
-.t6ln{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:44px;padding:0 8px 0 0;background:none;border:0;font:600 var(--fs-13)/1.25 var(--f-body);color:var(--ink);text-align:left;cursor:pointer}
+.t6ln{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:44px;margin:-13px 0;padding:0 8px 0 0;background:none;border:0;font:600 var(--fs-13)/1.25 var(--f-body);color:var(--ink);text-align:left;cursor:pointer}
 .t6ln span{min-width:0;overflow-wrap:anywhere}
 .t6ln svg{width:6px;height:11px;flex:none;color:var(--muted)}
 .t6ln:active{opacity:.6}
@@ -4666,6 +4666,7 @@ html .setup .opts.days .opt input:checked + span{background:var(--ink)!important
 /* Build 11 (readability at the largest text, after joining #777 and #795): a value on the right of a Settings row wraps instead of
    running off the screen or ending in …, and a card's second line breaks a long address */
 html :is(.slist > .srow,.scards > .scard) > span.sval.sval{min-width:min-content;white-space:normal;overflow-wrap:break-word;text-overflow:clip}   /* whole words: "Richmond" never breaks inside (Dec 22) */
+html .slist > .srow > span.sval.sval.eml{min-width:0;overflow-wrap:anywhere}   /* an email address may */
 html .scards > .scard > span{overflow-wrap:break-word}html .scards > .scard > b,html .slist > .srow > div{min-width:0;overflow-wrap:anywhere}
 html .view:has(> .estate){grid-template-columns:minmax(0,1fr)}
 html .ibar-tab .ibar-t{left:72px;right:72px}   /* a tab has no back label to make room for: its compact title gets the middle of the bar */
@@ -4731,7 +4732,7 @@ html .card .wform-ios #w-lb{background:none;min-height:44px;padding:0;border:0}
 html .wsave-b{margin-top:4px}
 /* Dec 22: a Settings row's value ("Half marathon", "2 connected") sits in grey at body size on the right; on a narrow phone with large
    text it wraps to a second line instead of being cut with … or pushed off the screen (readability) */
-html .scards > .scard > span:not(.sval){margin:0;min-width:0;max-width:50%;white-space:normal;overflow-wrap:break-word;font-size:var(--fs-17)!important;line-height:1.375rem!important;color:var(--muted);text-align:right}
+html .scards > .scard > span:not(.sval){margin:0;min-width:min-content;max-width:50%;white-space:normal;overflow-wrap:break-word;font-size:var(--fs-17)!important;line-height:1.375rem!important;color:var(--muted);text-align:right}
 html .card > .wform-ios,html[data-theme="light"] .card > .wform-ios{border:0;border-radius:0;background:none;box-shadow:none;margin-inline:-16px}html .card > .wform-ios:focus-within{box-shadow:none}
 @media (pointer:coarse){html input[type="date"]::-webkit-calendar-picker-indicator{display:none}}
 /* Dec 22: Meal prep and Race fueling forms as inset lists; values and menus sit on the right like iPhone Settings */
@@ -15331,7 +15332,7 @@ function autoAdjRow(){   // the switch for changes the plan makes by itself; the
   return '<div class="srow aadj">' + ic("gauge") + '<div>' + t + '</div><label class="np-sw"><input type="checkbox" role="switch" data-autoadj="1"' + (HP.autoAdjOn(plan.profile) ? ' checked' : '') + ' aria-label="Adjust my plan automatically"><i></i></label></div>';
 }
 function settingsScreen(k){
-  const row = (to, label, sub, icon, act, cls) => '<button class="srow' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + ic(icon) + '<div><b>' + label + '</b></div>' + (sub && sTxt(sub).length <= 18 ? '<span class="sval">' + sub + '</span>' : '') + (to || act === "edit" ? '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>' : '') + '</button>';
+  const row = (to, label, sub, icon, act, cls) => '<button class="srow' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + ic(icon) + '<div><b>' + label + '</b></div>' + (sub && sTxt(sub).length <= 18 ? '<span class="sval' + (/@/.test(sub) ? ' eml' : '') + '">' + sub + '</span>' : '') + (to || act === "edit" ? '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>' : '') + '</button>';
   const group = (title, rows, cls) => '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist' + (cls ? ' ' + cls : '') + '">' + rows + '</div></section>';
   const pr = plan ? plan.profile : {}, nm = (me && me.name) || pr.name || "";
   const help = group("", (API ? row("set-report", "Report a problem", "Something broken or confusing? Tell us.", "flag") : '') + (mode === "account" && isOwner ? row("set-reports", "Reported problems", reports.length + ' waiting', "bars") : '') + row("set-about", "How Mileset works", "Your plan, readiness and calories, explained", "spark") +
