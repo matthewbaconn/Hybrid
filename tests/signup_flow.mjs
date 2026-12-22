@@ -47,7 +47,7 @@ page.on("response", async r => { if (/\/api\/signup$/.test(new URL(r.url()).path
 async function obNext(){
   const b = page.locator('.obg:not(.ob-still) .obg-foot :is([data-act="gnext"]:not([disabled]), [data-act="gnotifskip"], [data-act="gahskip"])').first();
   if (!await b.count()) return false;
-  await b.click(); return true;
+  await b.click({timeout: 5000}).catch(() => {}); return true;   // a screen that moved on mid-tap is looked at again
 }
 async function run(name, fn){ step = name; await fn(); done.push(name); console.log("ok   " + name); }
 const api = (method, path) => fetch(API + path, {method, headers: {Origin: "https://app.milesetapp.com", Authorization: "Bearer " + token}})
@@ -140,12 +140,19 @@ try {
       if (await page.inputValue("#a-email") === email && await page.inputValue("#a-pass") === pass && await page.isChecked("#a-agree")) break;
     }
     await page.click('#authform [type="submit"]');
-    try { await page.waitForSelector(".hub-hero, .dhero, .dask, .obg:not(.ob-still)", {timeout: 30000});
-      // Dec 22: Build 11 asks about watches, builds the plan and shows the first week after the account, then Today opens
-      for (let i = 0; i < 40 && !await page.locator(".hub-hero, .dhero, .dask").count(); i++){ await obNext(); await page.waitForTimeout(300); }
-      await page.waitForSelector(".hub-hero, .dhero, .dask", {timeout: 15000});
-      // Dec 15: a new account picks its training days next ("Which days can you train?"), then Today opens
-      if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero, .dhero", {timeout: 30000}); } }
+    try {
+      // Dec 22: Build 11 asks about watches, builds the plan and shows the first week after the account, then Today opens. The older
+      // "Which days can you train?" screen (Dec 15) can show for a moment while the plan is saving: give it 5 s to move on by
+      // itself, and only then answer it.
+      const today = page.locator(".hub-hero, .dhero"), dask = page.locator('.dask [data-act="dasksave"]:not([disabled])');
+      let daskAt = 0;
+      for (const end = Date.now() + 60000; !await today.count(); ){
+        if (Date.now() > end) throw new Error("Today never opened");
+        if (await dask.count()){ daskAt = daskAt || Date.now(); if (Date.now() - daskAt > 5000) await dask.click({timeout: 3000}).catch(() => {}); }
+        else await obNext();
+        await page.waitForTimeout(300);
+      }
+    }
     catch(e){
       const shown = await page.locator("#authform .err").first().innerText().catch(() => "");
       throw new Error(signupStatus && signupStatus !== 200 ? "the server refused it (HTTP " + signupStatus + (signupErr ? ": " + signupErr : "") + ")"
