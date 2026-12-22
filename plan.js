@@ -1438,8 +1438,21 @@ const SPORTS = [
   [/run|jog|treadmill|track/i, "Run", 4], [/weight|strength|lift|gym|workout/i, "Strength", 5]
 ];
 const TYPE_SPORT = {run: ["Run", 4], bike: ["Ride", 4], swim: ["Swim", 4], lift: ["Strength", 5], other: ["Activity", 4]};
+/* What the member said a workout was (Dec 22, 2026; Matthew: "we should ask them what it was, and then we can correlate the stats and
+   metrics to what they told us it was"). Kept in activities.said, beside what the watch or ring sent. [key, label, usual effort] */
+const SAID = [["class", "Class", 6], ["lift", "Strength", 5], ["run", "Run", 4], ["bike", "Ride", 4], ["swim", "Swim", 4], ["cardio", "Cardio machine", 4],
+  ["yoga", "Yoga", 2], ["sport", "Sport", 5], ["walk", "Walk", 2], ["other", "Something else", 4]];
+const SAID_MAP = Object.fromEntries(SAID.map(x => [x[0], x]));
+// the kind a workout counts as: what they said first, then what the watch sent
+const kindOf = a => !a.said || !SAID_MAP[a.said] || a.said === "other" ? a.type : TYPE_SPORT[a.said] ? a.said : "other";
+const rawTxt = a => (String(a.sport || "") + " " + String(a.src_name || a.name || "")).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").toLowerCase().trim();
+// housework that a ring files as a workout: never checks off, stands in for or asks about a planned session (unless they named it)
+const isChore = a => !a.said && a.type === "other" && /house ?work|yard ?work|garden|chore|cleaning|shovel|mow(ing)?\b|vacuum|laundry|cooking/.test(rawTxt(a));
+const isDance = a => !a.said && a.type === "other" && /danc|zumba/.test(rawTxt(a));
 function sportOf(a){
-  const t = (a.sport || "") + " " + (a.name || "");
+  const sd = a.said && SAID_MAP[a.said], t = (a.sport || "") + " " + (a.name || "");
+  if (sd && a.said !== "sport" && a.said !== "other") return {label: sd[1], rpe: sd[2]};
+  if (sd && a.said === "sport"){ const x = SPORTS.slice(0, 2).concat(SPORTS.slice(7)).find(([re, l]) => re.test(t) && !/^(HIIT|Ride|Swim|Run|Strength)$/.test(l)); return x ? {label: x[1], rpe: x[2]} : {label: sd[1], rpe: sd[2]}; }
   if (a.type !== "run" && a.type !== "lift") for (const [re, label, rpe] of SPORTS) if (re.test(t)) return {label, rpe};
   const [label, rpe] = TYPE_SPORT[a.type] || TYPE_SPORT.other; return {label, rpe};
 }
@@ -1455,25 +1468,98 @@ const PLAN_RPE = {easy: 3, long: 4, workout: 7, race: 8, lift: 5, hyrox: 7, walk
 const loadOf = (a, maxHr) => Math.round((a.minutes || 0) * effortOf(a, maxHr));
 const SUB_TYPES = new Set(["easy", "walk", "cardio"]);
 const maxHrFor = p => p ? (p.maxHr || (p.age ? Math.round(208 - .7 * p.age) : 0)) : 0;   // Tanaka 2001 when no max is set
-const niceSport = a => { const t = String(a.sport || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().trim(); return t && !/^(workout|other|activity|run|ride|swim|weight ?training)$/.test(t) ? t.replace(/^\w/, c => c.toUpperCase()) : ""; };
+const niceSport = a => { if (a.said && a.said !== "other") return sportOf(a).label; const t = String(a.sport || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().trim(); return t && !/^(workout|other|activity|run|ride|swim|weight ?training)$/.test(t) ? t.replace(/^\w/, c => c.toUpperCase()) : ""; };
 function dayMatches(plan, acts, date){
   const day = dayOf(plan, date); if (!day) return {};
-  const as = acts.filter(a => a.date === date), pools = {run: as.filter(a => a.type === "run"), lift: as.filter(a => a.type === "lift"), bike: as.filter(a => a.type === "bike"), swim: as.filter(a => a.type === "swim"), other: as.filter(a => a.type === "other" || a.type === "lift")}, used = new Set(), m = {};
+  const as = acts.filter(a => a.date === date && !isChore(a)), kind = k => as.filter(a => kindOf(a) === k), used = new Set(), m = {};
+  // a class they named goes through its own pass below, and dancing doesn't check off a session by itself
+  const pools = {run: kind("run"), lift: kind("lift"), bike: kind("bike"), swim: kind("swim"), other: as.filter(a => ["other", "lift"].includes(kindOf(a)) && a.said !== "class" && !isDance(a))};
   const take = k => { const a = (pools[k] || []).find(x => !used.has(x)); if (a) used.add(a); return a; };
   day.sessions.forEach((s, i) => {
     const k = s.type === "lift" ? "lift" : s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : s.type === "hyrox" || s.type === "walk" || s.type === "cardio" ? "other" : "run";
     const a = take(k) || (s.type === "race" && s.multi ? as.find(x => !used.has(x)) : null);
     if (a){ used.add(a); m[i] = a; }
   });
+  // Dec 22: a class or cardio machine they told us about takes the place of that day's cardio from 60% of its planned effort. Never a
+  // long run, long ride, race or two-sport session, and in a race plan never a key session either (keyIn).
+  for (const x of as.filter(a => a.said === "class" || a.said === "cardio")){
+    if (used.has(x)) continue;
+    const i = day.sessions.findIndex((s, k) => !m[k] && !s.skipped && standIn(plan, s, x.said) && loadOf(x, maxHrFor(plan.profile)) >= sessionMinutes(plan, s) * (PLAN_RPE[s.type] || 4) * .6);
+    if (i >= 0){ used.add(x); m[i] = {...x, sub: sportOf(x).label}; }
+  }
   // second pass: a different sport done instead of an easy session (pickleball on an easy-run day) counts for it
   // when it was at least ~60% of the planned effort. Runs, workouts, long runs and races still need the real thing.
   day.sessions.forEach((s, i) => {
     if (m[i] || !SUB_TYPES.has(s.type)) return;
     const want = sessionMinutes(plan, s) * (PLAN_RPE[s.type] || 3) * .6;
-    const a = as.find(x => !used.has(x) && x.type !== "run" && x.minutes > 0 && loadOf(x, maxHrFor(plan.profile)) >= want);
+    const a = as.find(x => !used.has(x) && kindOf(x) !== "run" && !isDance(x) && x.minutes > 0 && loadOf(x, maxHrFor(plan.profile)) >= want);
     if (a){ used.add(a); m[i] = {...a, sub: sportOf(a).label}; }
   });
+  // third pass (Dec 22): the planned lift done as another strength workout. A ring or watch files Pilates, barre or a plain "Other"
+  // as not a lift, so the lift day stayed "not done". It counts from 60% of the planned time.
+  day.sessions.forEach((s, i) => {
+    if (m[i] || s.type !== "lift") return;
+    const a = as.find(x => !used.has(x) && !x.said && x.type === "other" && x.minutes >= sessionMinutes(plan, s) * .6 && liftLike(x));
+    if (a){ used.add(a); m[i] = {...a, sub: niceSport(a) || sportOf(a).label}; }
+  });
   return m;
+}
+// a session another kind of workout can't replace: long and two-sport days and races always, and the hard days of a race plan
+const keyIn = (plan, s) => ["long", "race", "brick"].includes(s.type) || s.multi || /^long\b/i.test(s.title || "") ||
+  (!!plan.raceDate && (s.type === "workout" || s.type === "hyrox" || !!s.mk || /tempo|interval|threshold|race|rehears|simulat|\bset\b/i.test(s.title || "")));
+const standIn = (plan, s, said) => ["easy", "walk", "cardio", "bike", "swim"].concat(said === "class" ? ["workout", "hyrox"] : []).includes(s.type) && !keyIn(plan, s);
+// strength work by its name; a bare "Other" or "Workout" from a ring or watch gets the benefit of the doubt
+const liftLike = a => { const t = rawTxt(a);
+  return /strength|weight|lift|\bgym\b|\bcore\b|functional|cross ?(train|fit)|hiit|high intensity|pilates|barre|calisthen|kettlebell/.test(t) || /^(other|workout|activity|\s)*$/.test(t); };
+/* What they did instead (Dec 22, 2026): {session index: activity + {label, enough}} for the day's planned sessions that nothing
+   matched while another workout was done. A ride on a long run day isn't the long run, so it's never "done", but the day isn't
+   "missed" either. It takes at least 15 min and 40% of the planned time, so a short walk doesn't stand in for a long run. enough:
+   60% or more of the planned effort (the same bar as the easy-day rule), so the app doesn't move the session to another day. */
+function insteadOf(plan, acts, date, m){
+  const day = plan && dayOf(plan, date), out = {}; if (!day || day.paused || day.pre || day.preJoin) return out;
+  m = m || dayMatches(plan, acts, date); const used = new Set(Object.values(m).map(a => a && a.id)), mh = maxHrFor(plan.profile);
+  const left = acts.filter(a => a.date === date && a.minutes > 0 && !used.has(a.id) && !isChore(a)).sort((a, b) => loadOf(b, mh) - loadOf(a, mh));
+  day.sessions.forEach((s, i) => {
+    if (m[i] || s.skipped || s.type === "race") return;
+    const min = sessionMinutes(plan, s), k = left.findIndex(a => a.minutes >= Math.max(15, min * .4)); if (k < 0) return;
+    const a = left.splice(k, 1)[0];
+    out[i] = {...a, label: niceSport(a) || sportOf(a).label, enough: loadOf(a, mh) >= min * (PLAN_RPE[s.type] || 4) * .6};
+  });
+  return out;
+}
+/* The day's lift is optional once a class is done: a class already has some strength work in it. {session index: true} */
+function optionalOn(plan, acts, date, m){
+  const day = plan && dayOf(plan, date), out = {}; if (!day || !acts.some(a => a.date === date && a.said === "class" && a.minutes >= 30)) return out;
+  m = m || dayMatches(plan, acts, date); day.sessions.forEach((s, i) => { if (s.type === "lift" && !m[i] && !s.skipped) out[i] = true; });
+  return out;
+}
+/* Should the save sheet ask "What was this?" (Dec 22). Only for a synced workout that isn't the day's planned one: never for the real
+   thing, housework, anything under 15 minutes or a walk under 30. Once the day's plan is done, or on a rest day, only when the watch or
+   ring couldn't name it as a run, lift, ride or swim. */
+function askWhat(plan, acts, a){
+  if (!plan || !a || a.source === "manual" || a.source === "sample" || !(a.minutes >= 15)) return false;
+  if (a.said) return true;                       // answered: the sheet shows it, so it can be changed
+  if (isChore(a) || (guessSaid(a) === "walk" && a.minutes < 30)) return false;
+  const day = dayOf(plan, a.date); if (!day || day.paused || day.pre || day.preJoin) return false;
+  const m = dayMatches(plan, acts, a.date), hit = Object.values(m).find(x => x.id === a.id);
+  if (hit && !hit.sub) return false;
+  return !!hit || !guessSaid(a) || day.sessions.some((s, i) => !m[i] && !s.skipped);
+}
+// the likely answer from what the watch or ring sent, or null when it only says "Workout"
+function guessSaid(a){
+  if (TYPE_SPORT[a.type] && a.type !== "other") return a.type;
+  const t = rawTxt(a), l = /^(other|workout|activity|\s)*$/.test(t) ? "" : sportOf({...a, said: null, type: "other"}).label;
+  return /pilates|barre/.test(t) || l === "HIIT" || l === "Dance" ? "class" : l === "Yoga & mobility" ? "yoga" : l === "Walk" || l === "Hike" ? "walk" : l === "Rowing & paddling" || l === "Cardio machine" ? "cardio"
+    : /sport|Climbing|skate|Golf/i.test(l) ? "sport" : l === "Strength" ? "lift" : l === "Ride" ? "bike" : l === "Swim" ? "swim" : l === "Run" ? "run" : null;
+}
+/* The answer they gave last time for a workout like this one: same name from the watch or ring, about the same length, and about the
+   same time of day (a 20-minute row at noon isn't the 5 AM class). Only answers they gave themselves count, newest first. */
+function rememberSaid(acts, a){
+  const clock = x => { const h = String(x.start_local || "").match(/T(\d{2}):(\d{2})/); return h ? +h[1] * 60 + +h[2] : null; }, t = rawTxt(a), c = clock(a);
+  if (isChore({...a, said: null}) || !(a.minutes >= 15) || c == null) return null;
+  const like = acts.filter(x => x.id !== a.id && x.said && !x.said_auto && x.date <= a.date && rawTxt(x) === t && Math.abs(x.minutes - a.minutes) <= .35 * Math.max(x.minutes, a.minutes) &&
+    clock(x) != null && Math.min(Math.abs(clock(x) - c), 1440 - Math.abs(clock(x) - c)) <= 120).sort((x, y) => (y.start_local || y.date).localeCompare(x.start_local || x.date));
+  return like.length ? like[0].said : null;
 }
 /* what one activity did, in plain words, without AI (works for any sport and with no watch) */
 function actSummary(plan, acts, a, today, maxHr){
@@ -1487,8 +1573,11 @@ function actSummary(plan, acts, a, today, maxHr){
   if (!plan) return out;
   const m = dayMatches(plan, acts, a.date), idx = Object.keys(m).find(i => m[i].id === a.id), day = dayOf(plan, a.date);
   const s = idx != null && day ? day.sessions[idx] : null;
-  if (s && m[idx].sub) out.lines.push("Counted as today's " + (s.type === "easy" ? "easy run" : s.title.toLowerCase()) + ": same aerobic work, different sport.");
+  const inst = s ? null : insteadOf(plan, acts, a.date, m), ii = inst && Object.keys(inst).find(i => inst[i].id === a.id);
+  if (s && m[idx].sub && s.type === "lift") out.lines.push("Counted as today's strength session.");
+  else if (s && m[idx].sub) out.lines.push("Counted as today's " + (s.type === "easy" ? "easy run" : s.title.toLowerCase()) + ": same aerobic work, different sport.");
   else if (s) out.lines.push("Checked off: " + s.title + ".");
+  else if (ii != null) out.lines.push("Done instead of " + day.sessions[ii].title + ". It counts toward this week's load.");
   else if (day && !day.sessions.length) out.lines.push("Bonus on a rest day. It counts toward this week; keep tomorrow's first few minutes relaxed.");
   else out.lines.push("Extra on top of the plan. It counts toward this week's load.");
   // this week vs plan
@@ -2705,6 +2794,7 @@ const pauseNext = (plan, date) => cleanPauses(plan.profile && plan.profile.pause
      done     checked off or matched by a synced workout (doneArr[i] truthy)
      planned  today or later, not done yet
      missed   a past day's session that wasn't done, skipped or paused, from the plan's build day on
+     instead  a past day's session that wasn't done while another workout was (inst, from insteadOf)
      skipped  the member skipped it (profile.skips): a choice, not a miss
      away     one block for a time-off day (d.paused), with the reason when there is one
    Days before Day 1 and rest days have no blocks. Past days from before the plan was built read as "none" (no claim). */
@@ -2718,12 +2808,12 @@ function sessCat(s){
   if (s.type === "lift") return "strength";
   return "cross";
 }
-function dayBlocks(plan, date, doneArr, today){
+function dayBlocks(plan, date, doneArr, today, inst){
   const d = plan && dayOf(plan, date); if (!d || d.pre) return [];
   if (d.paused){ const pz = pauseOn(plan, date); return [{cat: "away", state: "away", why: pz && pz.why || null}]; }
   if (d.busy && !d.sessions.length) return [{cat: "busy", state: "busy"}];   // a busy day whose sessions all moved: one block (not a rest day)
   const built = (plan.profile && plan.profile.built) || "", dn = doneArr || [];
-  return d.sessions.map((s, i) => ({cat: sessCat(s), state: dn[i] ? "done" : s.skipped ? "skipped" : date >= today ? "planned" : date < built ? "none" : "missed", back: s.back ? 1 : 0}));
+  return d.sessions.map((s, i) => ({cat: sessCat(s), state: dn[i] ? "done" : s.skipped ? "skipped" : date >= today ? "planned" : date < built ? "none" : inst && inst[i] ? "instead" : "missed", back: s.back ? 1 : 0}));
 }
 function easeBack(s, back, f){
   if (s.type === "race" || s.custom) return s;
@@ -3405,5 +3495,5 @@ function lapView(laps, kind, o){
   const lim = [avg * (1 - TRK_OFF.pace), avg * (1 + TRK_OFF.pace)]; return {kind: "pace", vs: "own", avg, lim, v, cls: v.map(x => x < lim[0] ? 0 : x > lim[1] ? 2 : 1)};
 }
 
-root.HP = {trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
+root.HP = {insteadOf, optionalOn, askWhat, guessSaid, rememberSaid, kindOf, SAID, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
 })(typeof globalThis !== "undefined" ? globalThis : self);
