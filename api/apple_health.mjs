@@ -42,8 +42,12 @@ export function parseWhen(raw, tz){
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
   if (m){
     const [, y, mo, d, h, mi, se, z] = m;
+    /* Dec 22: "...Z" is a moment in UTC, not a member who lives there: the iPhone app writes every time that way. Read as an offset
+       of 0 it saved a 10:09 AM ride as 3:09 PM and put evening workouts on the next day, so the same ride from the ring was a second
+       workout. The day and clock time come from the member's time zone at that moment (daylight saving included). */
+    if (/^z$/i.test(z || "")){ const ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +(se || 0)); return isFinite(ms) ? {ms, off: tzOffset(tz, ms)} : null; }
     if (z){
-      const off = /z/i.test(z) ? 0 : (z[0] === "-" ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(-2));
+      const off = (z[0] === "-" ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(-2));
       const ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +(se || 0)) - off * 60000;
       return isFinite(ms) ? {ms, off} : null;
     }
@@ -136,7 +140,7 @@ export async function normalize(b, tz){
     const type = pick(r, "type", "Type", "activity", "name");
     const mi = milesOf(pick(r, "distance", "Distance")), cal = num(pick(r, "energy", "calories", "Energy", "active_energy")), hr = num(pick(r, "hr", "avg_hr", "heart_rate"));
     const mhr = num(pick(r, "max_hr", "maxHr", "hr_max"));
-    workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), type: wType(type), name: wName(type),
+    workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), utc: new Date(a.ms).toISOString().slice(0, 16), type: wType(type), name: wName(type),
       mi: mi > 0 && mi < 400 ? Math.round(mi * 100) / 100 : 0, minutes: Math.round(min), cal: cal > 0 && cal < 20000 ? Math.round(/kj/i.test(pick(r, "energy", "calories")) ? cal / 4.184 : cal) : 0,
       avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, max_hr: mhr >= 30 && mhr <= 230 ? Math.round(mhr) : 0, sport: type.slice(0, 30), origin: originOf([pick(r, "source_id"), pick(r, "source", "Source")].join(" ")), via_strava: /strava/i.test(String(pick(r, "source") || "")),
       elev_ft: Number(r.up) > 0 && Number(r.up) < 9000 ? Math.round(Number(r.up) * 3.281) : 0, stats: appleStats(r, min),   // Dec 22: climb, pool length, heart rate over time (api/act_stats.mjs)
@@ -144,14 +148,15 @@ export async function normalize(b, tz){
   }
   return {samples, workouts, skipped};
 }
-export const wType = t => /run|jog/i.test(t) ? "run" : /cycl|bik|ride|spin/i.test(t) ? "bike" : /swim/i.test(t) ? "swim" : /strength|weight|functional|hiit|cross|core|high intensity/i.test(t) ? "lift" : "other";
+export const wType = t => /run|jog/i.test(t) ? "run" : /cycl|bik|ride|spin/i.test(t) ? "bike" : /swim/i.test(t) ? "swim" : /strength|weight|lift|functional|hiit|cross[ _]?(train|fit)|gym|core|bootcamp|high[ _]?intensity/i.test(t) ? "lift" : "other";
 const wName = t => { const s = String(t || "").replace(/^HKWorkoutActivityType/i, "").replace(/([a-z])([A-Z])/g, "$1 $2").trim(); return (s ? s.charAt(0).toUpperCase() + s.slice(1) : "Workout").slice(0, 60); };
 
 // De-duplicate native Apple HealthKit workouts against existing Garmin / Strava / tracker entries:
 // same start time within 5 minutes and similar duration = same workout.
 export function sameHealthKitWorkout(a, b){
   if (a.date !== b.date) return false;
-  const typeCompat = a.type === b.type || (a.type === "walk" && b.type === "other") || (a.type === "other" && b.type === "walk");
+  // Dec 22: "other" from a ring next to a named kind from the watch, same start time: one workout (see sameWorkout, devices.mjs)
+  const typeCompat = a.type === b.type || ((a.type === "other" || b.type === "other") && a.start_local && b.start_local && a.source !== "strava" && b.source !== "strava") || (a.type === "walk" && b.type === "other") || (a.type === "other" && b.type === "walk");
   if (!typeCompat) return false;
   if (a.mi > 0 && b.mi > 0 && Math.abs(a.mi - b.mi) > Math.max(0.2, 0.10 * Math.max(a.mi, b.mi))) return false;
   const ma = a.minutes || 0, mb = b.minutes || 0;
@@ -161,6 +166,12 @@ export function sameHealthKitWorkout(a, b){
   }
   return Math.abs(ma - mb) <= 3;
 }
+
+/* An Apple Health workout already saved under another id: the Shortcut and the iPhone app name the same workout differently, and two
+   apps can each write a copy to Apple Health. Same start to the minute and same length (1 min). Rows saved before Dec 22 can carry the
+   UTC clock, so a new copy is checked against that too. Nothing already saved is changed. */
+export const sameAppleCopy = (a, w) => a.source === "apple" && a.ext_id !== w.uid && !!a.start_local && [w.start_local, w.utc].includes(String(a.start_local).slice(0, 16)) &&
+  Math.abs((a.minutes || 0) - (w.minutes || 0)) <= 1 && (a.type === w.type || a.type === "other" || w.type === "other");
 
 /* one day's numbers from every sample stored for it. Sleep: the asleep stretches joined, so a watch and a phone that both
    wrote the same night are not counted twice; only "in bed" when the night has no asleep stages at all. */

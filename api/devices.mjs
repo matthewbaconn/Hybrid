@@ -27,7 +27,7 @@ const hours = sec => { const h = sec / 3600; return h >= 1 && h <= 16 ? r2(h) : 
 const kcal = x => x > 0 && x < 20000 ? Math.round(x) : 0;
 export const SPORT = t => { t = String(t || "").toLowerCase();
   return /run|jog|trail|treadmill/.test(t) ? "run" : /cycl|bik|ride|spin|indoor_?cycling|mtb/.test(t) ? "bike" : /swim/.test(t) ? "swim"
-    : /weight|strength|lift|functional|crossfit|hiit|powerlift|gym|core|bootcamp/.test(t) ? "lift" : "other"; };
+    : /weight|strength|lift|functional|cross[ _]?(train|fit)|hiit|high[ _]?intensity|gym|core|bootcamp/.test(t) ? "lift" : "other"; };
 // local clock time "YYYY-MM-DDTHH:MM" (the format Strava and Garmin rows use), from a UTC instant and an offset in minutes
 export const localStamp = (utcMs, offMin) => isFinite(utcMs) && utcMs > 0 ? new Date(utcMs + (offMin || 0) * 60e3).toISOString().slice(0, 16) : null;
 // minutes a time zone is ahead of UTC at a moment ("America/New_York" in December -> -300); 0 when unknown
@@ -265,8 +265,11 @@ export function getter(env, id, tok, f = fetch){
 // same workout from two places: same day and kind; distance within 5% (or 0.2 mi) when both have one (WHOOP and Oura often
 // have none); with both start times, starts within 10 minutes and durations within 25% (devices count stops differently),
 // otherwise durations within 3 minutes
+// Dec 22: a ring often calls a workout just "Other" while the watch says Strength. When both start times agree, "other" next to
+// a named kind is the same workout. Never for a Strava copy: its name may not be copied onto another source's row.
 export function sameWorkout(a, b){
-  if (a.date !== b.date || a.type !== b.type) return false;
+  if (a.date !== b.date) return false;
+  if (a.type !== b.type && !((a.type === "other" || b.type === "other") && a.start_local && b.start_local && a.source !== "strava" && b.source !== "strava")) return false;
   if (a.mi > 0 && b.mi > 0 && Math.abs(a.mi - b.mi) > Math.max(0.2, 0.05 * Math.max(a.mi, b.mi))) return false;
   const ma = a.minutes || 0, mb = b.minutes || 0;
   if (a.start_local && b.start_local){
@@ -275,6 +278,9 @@ export function sameWorkout(a, b){
   }
   return Math.abs(ma - mb) <= 3;
 }
+// two copies of one workout: a, but with b's kind and name when a has no name of its own ("Rowing" from a ring stays Rowing)
+export const noName = a => a.type === "other" && /^(other|workout|activity|\s)*$/i.test(String(a.sport || "") + " " + String(a.name || ""));
+export const keepKind = (a, b) => noName(a) && b.type && b.type !== "other" ? {...a, type: b.type, sport: b.sport || a.sport, name: b.name || a.name} : a;
 // fetch with our User-Agent and a time limit, for the calls outside getter (register, revoke)
 export const uaFetch = (f = fetch) => (u, o = {}) => f(u, {...o, headers: {"User-Agent": UA, ...(o.headers || {})}, signal: AbortSignal.timeout(10000)});
 // which copy of one workout to keep: Garmin first (the coach may read it), then a direct device, then Strava

@@ -313,6 +313,7 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now.addingTimeInterval(-Double(days) * 86400)
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
+        iso.timeZone = TimeZone.current   // Dec 22: with the phone's own offset ("...-05:00"), not UTC; the server also reads the older UTC form
         // routes already sent from this phone, so each one travels once
         let skipRoutes = Set((call.getArray("skipRoutes") as? [String] ?? []).map { $0.uppercased() })
 
@@ -647,6 +648,13 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         case .swimming: return "Swimming"
         case .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining, .highIntensityIntervalTraining, .crossTraining:
             return "TraditionalStrengthTraining"
+        // Dec 22: the names the server uses to tell a class, yoga or dancing from a plain "Workout"
+        case .rowing: return "Rowing"
+        case .yoga: return "Yoga"
+        case .pilates: return "Pilates"
+        case .elliptical: return "Elliptical"
+        case .stairClimbing: return "StairClimbing"
+        case .cardioDance, .socialDance: return "Dance"
         default: return "Workout"
         }
     }

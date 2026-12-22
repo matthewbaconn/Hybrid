@@ -63,12 +63,13 @@ export function sessionPhrase(s, units){
   else out = lowerFirst(t);
   return HU() ? HU().text(out, units) : out;
 }
-/** Sessions of `date` still open: planned, not skipped, no done row, no matched synced workout. */
+/** Sessions of `date` still open: planned, not skipped, no done row, no matched synced workout, and nothing else done instead
+    (HP.insteadOf, Dec 22: someone who did yoga on a lift day is not told the day got away). */
 export function openSessions(plan, acts, date, doneKeys){
   const H = HP(), day = H.dayOf(plan, date); if (!day || !day.sessions.length || day.paused) return [];
   if (H.preStart(plan, date) || H.pauseOn(plan, date)) return [];
-  const m = H.dayMatches(plan, acts, date);
-  return day.sessions.map((s, i) => ({s, i})).filter(({s, i}) => !s.skipped && !doneKeys.has(date + "-" + i) && !m[i]);
+  const m = H.dayMatches(plan, acts, date), other = {...H.insteadOf(plan, acts, date), ...H.optionalOn(plan, acts, date)};
+  return day.sessions.map((s, i) => ({s, i})).filter(({s, i}) => !s.skipped && !doneKeys.has(date + "-" + i) && !m[i] && !other[i]);
 }
 const join2 = xs => xs.length > 2 ? xs.slice(0, 2).join(", ") + " and 1 more" : xs.join(" and ");
 /* ---------- the look (Dec 21, 2026) ----------
@@ -174,7 +175,7 @@ const KIND_WORD = {easy: "run", long: "long run", workout: "run", race: "race", 
 /** The push after the server checked a session off from a synced workout. a = the activity, s = the planned session.
     Opens that workout's recap. */
 export function loggedCopy(a, s, date, today, units){
-  const H = HP(), lift = s.type === "lift";
+  const H = HP(), lift = s.type === "lift" && !a.sub;   // no weights to add after Pilates
   const body = date === today ? (lift ? "Checked off from your watch. Add your weights." : "Checked off from your watch.")
     : H.DAYF[H.dow(date)] + "'s " + (lift ? "lift" : KIND_WORD[s.type] || "workout") + ", checked off from your watch.";
   return tidy({title: workoutTitle(s.title || a.name, a, units), body, tag: "logged-" + today, url: "./#recap=" + encodeURIComponent(a.id)});

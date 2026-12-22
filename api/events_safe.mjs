@@ -20,6 +20,7 @@ const WORDS = new Set(`
   RUNNING CYCLING LAP_SWIMMING STRENGTH_TRAINING CARDIO_TRAINING
   oura whoop coros polar suunto wahoo workouts days auth busy http register
   nightly browser health integrations
+  ease back
   stale quiet reconnect devices down nothing planned
   draft ai template cancelled bad shape subject frame length instagram words name founding number
   end_turn max_tokens stop_sequence tool_use refusal pause_turn undefined null missing parts bad json

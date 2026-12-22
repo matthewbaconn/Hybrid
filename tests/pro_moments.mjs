@@ -55,8 +55,8 @@ const jobs = [
  () => run({...FD, ls: {"hy-pm-pro-u1": JSON.stringify({x: "2027-01-20"})}}, async p => t(await p.locator(".pm").count() === 0, "hidden for 14 days after an X")),
  () => run({...FD, ls: {"hy-pm-pro-u1": JSON.stringify({at: "2027-01-27", k: "pace"})}}, async p => t(await p.locator(".pm").count() === 0, "at most one a week across Today and Food")),
  () => run({...FD, ls: {"hy-pm-pro-u1": JSON.stringify({at: "2027-01-24", k: "pace"})}}, async p => t(await p.locator(".pm").count() === 1, "and back after 7 days")),
- () => run({mod: low}, async p => { t(await p.locator(".pm").count() === 0, "never on a low recovery day"); t(/Ease today with Pro/.test(await txt(p, ".t6hero .ez")), "Free, low recovery: Ease today names Pro");
-   await p.click(".t6hero .ez"); await p.waitForTimeout(400); t(/Ease it in one tap/.test(await txt(p, ".sheet.pw-web")), "and opens the upgrade sheet, changing nothing"); }),
+ () => run({mod: low}, async p => { t(await p.locator(".pm").count() === 0, "never on a low recovery day"); t(/Adjust my plan automatically ?Pro/.test(await txt(p, ".t6hero .ez")), "Free, low recovery: a suggestion, and the automatic part has the Pro label");
+   await p.click(".t6hero .ez"); await p.waitForTimeout(400); t(/Let your plan adjust itself/.test(await txt(p, ".sheet.pw-web")), "and opens the upgrade sheet, changing nothing"); }),
  ...[["Founding", {tier: "founding", source: "founding"}], ["comp", {tier: "comp", source: "comp"}], ["gift", {tier: "referral", source: "referral", referral_free_until: "2027-03-01T00:00:00Z"}], ["paying", {expires_at: "2028-01-04T14:00:00Z"}], ["charging off", {tier: "free", active: false, paid: false, source: null, paywall: false}]]
    .flatMap(([nm, e]) => [{}, FD].map(o => () => run({...o, mod: tier(e)}, async p => t(await p.locator(".pm, .prr").count() === 0, nm + ": no Pro card on " + (o.hash ? "Food" : "Today"))))),
  () => run({mod: m => { m.owner = true; }}, async p => t(await p.locator(".pm").count() === 0, "the owner never sees it")),
@@ -81,12 +81,12 @@ const jobs = [
    await p.click('[data-act="nxrace"]'); await p.waitForTimeout(500); t(await p.locator(".setup").count() === 1, "Pick your next race opens the setup"); }),
  () => run({now: "2027-04-21T09:41:00-04:00", mod: m => { m.activities = []; m.done = []; }}, async p => { t(/No workouts were logged/.test(await txt(p, ".nx")), "nothing logged: it says so, no made-up numbers");
    await p.click('[data-act="nxfit"]'); await p.waitForTimeout(500); t(await p.locator(".setup").count() === 1, "Stay fit opens the setup"); }),
- () => run({mod: tier({expires_at: "2028-01-04T14:00:00Z"}, low)}, async p => {
+ () => run({pmod: p => ({...p, autoAdj: false}), mod: tier({expires_at: "2028-01-04T14:00:00Z"}, low)}, async p => {
    const puts = []; p.on("request", r => { if (r.method() === "PUT" && /\/api\/profile/.test(r.url())) puts.push(r.postDataJSON().profile); });
    const was = await txt(p, ".t6hero .t6t"); await p.click('[data-act="easetoday"]'); await p.waitForTimeout(500);
-   t(/^Short easy run/.test((await txt(p, ".t6hero .t6lab")).replace(/^.*· /, "")) || await txt(p, ".t6hero .t6t") !== was, "Pro, low recovery: one tap makes today easier (" + was + " to " + await txt(p, ".t6hero .t6t") + ")");
+   t(/^Short easy run/.test((await txt(p, ".t6hero .t6lab")).replace(/^.*· /, "")) || await txt(p, ".t6hero .t6t") !== was, "Pro, automatic adjusting off, low recovery: one tap makes today easier (" + was + " to " + await txt(p, ".t6hero .t6t") + ")");
    t(puts[0] && Object.values(puts[0].custom || {}).some(c => /^Eased for a low recovery day/.test(c.why)), "saved with the plan, as a changed workout");
-   await p.click('[data-act="easeback"]'); await p.waitForTimeout(500); t(await txt(p, ".t6hero .t6t") === was && puts[1] && !puts[1].custom, "Put it back returns the planned session"); }),
+   await p.click('[data-act="easeback"]'); await p.waitForTimeout(500); t(await txt(p, ".t6hero .t6t") === was && puts[1] && !puts[1].custom, "Undo returns the planned session"); }),
  // Free: lifts keep the same sets; buying Pro brings the Pro plan and unlocks everything right away, without closing the app
  () => { let me; const P4 = p => ({...p, pv: 4}); (0, eval)(fs.readFileSync(root + "/plan.js", "utf8"));
    const H = globalThis.HP, lift = free => { try { H.setFree(free); return H.buildPlan(P4(prof), "2027-03-15").weeks.filter(w => w.start >= "2027-03-08" && !/lighter/.test(w.phase)).flatMap(w => w.days.flatMap(d => d.sessions.length === 1 && d.sessions[0].type === "lift" ? [[d.date, d.sessions[0].steps[0][0]]] : []))[0]; } finally { H.setFree(null); } };
