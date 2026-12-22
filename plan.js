@@ -3343,6 +3343,44 @@ function trackView(t, kind, o){
   R.forEach(r => { for (let i = r.a; i < r.b; i++) c[i] = r.k; });
   return {kind, cls: c, runs: R, v, d: D, avg, lim, vs};
 }
+/* Full workout details (Dec 22, 2026): plain sums over the same track. Nothing is guessed: a value the track doesn't have is null.
+   trackSplits: one row per `step` metres, [{m, s, hr, up, dn, w}], times read between points; a last short piece counts from 5% of a step.
+   trackBest: the fastest seconds over `metres` anywhere in the workout. trackClimb: {up, dn, lo, hi} in metres, ignoring wobbles under 3 m.
+   zoneSecs: seconds in each of the five zones from heart rates and how long each one lasted. */
+const trkFill = a => { let last = a.find(x => x != null); return a.map(x => (last = x == null ? last : x)); };
+function trackAt(S, V, x){ let a = 0, b = S.length - 1; if (x <= S[0]) return V[0]; if (x >= S[b]) return V[b]; while (b - a > 1){ const m = a + b >> 1; if (S[m] <= x) a = m; else b = m; } return S[b] > S[a] ? V[a] + (V[b] - V[a]) * (x - S[a]) / (S[b] - S[a]) : V[b]; }
+function climbOf(e){   // each rise and fall from its lowest to its highest point, once it's 3 m or more
+  let up = 0, dn = 0, lo = e[0], hi = e[0], dir = 0;
+  for (const x of e){
+    if (dir >= 0 && x > hi) hi = x; if (dir <= 0 && x < lo) lo = x;
+    if (dir === 0){ if (hi - lo >= 3){ dir = x === hi ? 1 : -1; } }
+    else if (dir > 0 && hi - x >= 3){ up += hi - lo; dir = -1; lo = x; } else if (dir < 0 && x - lo >= 3){ dn += hi - lo; dir = 1; hi = x; }
+  }
+  if (dir > 0) up += hi - lo; if (dir < 0) dn += hi - lo;
+  return {up: Math.round(up), dn: Math.round(dn)};
+}
+function trackSplits(t, step){
+  if (!trkOk(t) || !(step > 0)) return []; const n = t.d.length, end = t.d[n - 1], out = [], e = t.e ? trkFill(t.e) : null;
+  for (let a = 0; a < end; a += step){
+    const b = Math.min(end, a + step); if (b - a < step * .05) break;
+    const s0 = trackAt(t.d, t.t, a), s1 = trackAt(t.d, t.t, b); let hs = 0, hw = 0, ws = 0, ww = 0; const es = e ? [trackAt(t.d, e, a)] : null;
+    for (let i = 1; i < n; i++){ const o = Math.min(b, t.d[i]) - Math.max(a, t.d[i - 1]); if (o <= 0) continue; const dt = (t.t[i] - t.t[i - 1]) * o / (t.d[i] - t.d[i - 1]);
+      if (t.h && t.h[i] != null){ hs += t.h[i] * dt; hw += dt; } if (t.w && t.w[i] != null){ ws += t.w[i] * dt; ww += dt; } if (es && t.d[i] <= b) es.push(e[i]); }
+    if (es) es.push(trackAt(t.d, e, b)); const c = es ? climbOf(es) : null;
+    out.push({m: b - a, s: s1 - s0, hr: hw ? Math.round(hs / hw) : null, up: c && c.up, dn: c && c.dn, w: ww ? Math.round(ws / ww) : null});
+  }
+  return out;
+}
+function trackBest(t, metres){
+  if (!trkOk(t) || !(metres > 0) || t.d[t.d.length - 1] < metres) return null; let best = Infinity; const end = t.d[t.d.length - 1];
+  for (let i = 0; i < t.d.length; i++){
+    if (t.d[i] + metres <= end) best = Math.min(best, trackAt(t.d, t.t, t.d[i] + metres) - t.t[i]);
+    if (t.d[i] - metres >= 0) best = Math.min(best, t.t[i] - trackAt(t.d, t.t, t.d[i] - metres));
+  }
+  return best > 0 && best < Infinity ? best : null;
+}
+function trackClimb(t){ if (!trkOk(t) || !t.e) return null; const e = trkFill(t.e); if (e[0] == null) return null; return {...climbOf(e), lo: Math.min(...e), hi: Math.max(...e)}; }
+function zoneSecs(hr, secs, z){ const out = [0, 0, 0, 0, 0]; hr.forEach((x, i) => { if (x == null || !(secs[i] > 0)) return; let k = 4; while (k > 0 && x < z[k][0]) k--; out[k] += secs[i]; }); return out; }
 // workouts with no route (pool, treadmill, trainer): the same three colours for each lap. laps: [[metres, seconds, bpm], ...]
 function lapView(laps, kind, o){
   o = o || {}; const L = (laps || []).filter(l => l[0] > 0 && l[1] > 0); if (L.length < 2) return null;
@@ -3357,5 +3395,5 @@ function lapView(laps, kind, o){
   const lim = [avg * (1 - TRK_OFF.pace), avg * (1 + TRK_OFF.pace)]; return {kind: "pace", vs: "own", avg, lim, v, cls: v.map(x => x < lim[0] ? 0 : x > lim[1] ? 2 : 1)};
 }
 
-root.HP = {trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
+root.HP = {trackKinds, trackView, lapView, trackSplits, trackBest, trackClimb, zoneSecs, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
 })(typeof globalThis !== "undefined" ? globalThis : self);

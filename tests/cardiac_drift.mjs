@@ -12,9 +12,9 @@ import {readFileSync} from "node:fs";
 const HU = globalThis.HU, html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const grab = re => { const m = html.match(re); return m ? m[0] : ""; };
-const src = grab(/function lapsOf\(a\)\{[\s\S]*?\nfunction actDetail/).replace(/\nfunction actDetail$/, "");
+const src = grab(/function lapsOf\(a\)\{[\s\S]*?\n\/\* -+ colored route maps/).replace(/\n\/\* -+ colored route maps$/, "");
 t(/function driftOf/.test(src) && /function driftCard/.test(src), "found lapsOf, driftOf and driftCard in index.html");
-const make = (u, code = src) => new Function("HU", "u", "const units = () => u, ic = () => '', uPn = p => HU.mss(HU.pace(p, units())), uPU = () => HU.pu(units());\n" + code + "\nreturn {driftOf, driftCard};")(HU, u);
+const make = (u, code = src) => new Function("HU", "u", "const units = () => u, uM = () => u === 'metric', rcT = new Map(), ic = () => '', uPn = p => HU.mss(HU.pace(p, units())), uPU = () => HU.pu(units());\n" + code + "\nreturn {driftOf, driftCard};")(HU, u);
 const M = make("metric"), I = make("imperial");
 t(/const DRIFT_WARM = 300;/.test(src), "the warm-up is 5 minutes");
 const OLD = make("imperial", src.replace("const DRIFT_WARM = 300;", "const DRIFT_WARM = 0;"));   // the calculation before Dec 16
@@ -65,6 +65,6 @@ t(/\/km/.test(cm) && !/\/mi/.test(cm), "the card's paces follow the km setting")
 t(/Big drift/.test(I.driftCard(big)) && /sv-w/.test(I.driftCard(big)), "a big drift card warns");
 t(/changed pace on purpose/.test(I.driftCard(intervals)), "an interval run's card says drift is a rough read");
 t(I.driftCard({type: "run", minutes: 10}) === "", "no card when there is nothing to show");
-t(/h \+= driftCard\(a\);/.test(html), "the run's detail screen shows the card");
+t(/h \+= [^;]*driftCard\(a\)/.test(html), "the run's detail screen shows the card");
 console.log(bad ? bad + " failed" : "cardiac drift: all pass"); if (process.argv[1] && process.argv[1].endsWith("cardiac_drift.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
