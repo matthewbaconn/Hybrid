@@ -838,7 +838,7 @@ await check("Glitch scan: every screen fits the phone, tab bar never covered", a
     const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) bad.push(t + " is " + w + "px wide");
     // the coach bar floats above the tab bar: the last thing on the tab must still scroll clear of it (#107 dropped the room for it and was rolled back in #112)
     const hid = await page.evaluate(async () => { const a = document.querySelector("#askbar"); if (!a || a.hidden) return ""; window.scrollTo(0, document.documentElement.scrollHeight); await new Promise(r => setTimeout(r, 150));
-      const els = [...document.querySelectorAll(".view button, .view a")].filter(e => e.offsetParent && e.getBoundingClientRect().height > 0); const last = els[els.length - 1]; if (!last) return "";
+      const els = [...document.querySelectorAll(".view button, .view a")].filter(e => !e.closest(".pane.off") && e.offsetParent && e.getBoundingClientRect().height > 0);   /* .pane.off: another tab, kept loaded but hidden */ const last = els[els.length - 1]; if (!last) return "";
       return last.getBoundingClientRect().bottom > a.getBoundingClientRect().top + 1 ? (last.innerText || last.className).trim().slice(0, 40) : ""; });
     if (hid) bad.push(t + ": the coach bar covers \"" + hid + "\" at the bottom");
   }
