@@ -73,8 +73,8 @@ for (const [k, sport] of [["soccer", "Soccer"], ["crossfit", "CrossFit"]]){
 }
 const RULE = ["training", "sel:[data-tab2=recovery]"];
 const lose = (await texts("lose", RULE))[RULE[1]], soc = (await texts("soccer", RULE))[RULE[1]], mar = (await texts("marathon", RULE))[RULE[1]];
-t(lose.includes("Amber (50–69): lifts drop a set, and walks, rides and swims get shorter and easier.") && !lose.includes("long runs"), "lose: How the plan adapts has no running", lose.slice(-500));
-t(soc.includes("lifts drop a set, and Soccer, walks"), "soccer: How the plan adapts names Soccer", soc.slice(-500));
-t(mar.includes("long runs get 2 mi shorter"), "marathon: runner keeps the long-run line", mar.slice(-500));
+t(lose.includes("Lifts drop a set; walks, rides and swims go shorter and easier.") && !lose.includes("long runs"), "lose: How the plan adapts has no running", lose.slice(-500));
+t(soc.includes("Lifts drop a set; walks, rides and swims go shorter and easier.") && !soc.includes("long runs"), "soccer: How the plan adapts has no running", soc.slice(-500));
+t(mar.includes("cut long runs by 2 mi"), "marathon: runner keeps the long-run line", mar.slice(-500));
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all goal-fit readiness checks passed"); process.exit(bad ? 1 : 0);

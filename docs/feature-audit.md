@@ -71,7 +71,7 @@ first workout (below).
 - Warm-up before a workout (Dec 22, Build 11, version A): an optional 5-minute guided warm-up offered from Start, in the guided timer (`WU` in index.html); it leads straight into the workout and can be skipped.
 - "Sick, hurt or away? Change your plan" (Dec 22, Build 11, version B) first asks How are you feeling?: A little sore (next 3 days easier), It hurts when I run (runs and leg days pause 7 days, then ease back), It hurts when I lift (lifting pauses 7 days, runs stay), I can't train or I'm sick or away (both open Time off as before). `profile.hurt`, applied by `applyHurt` in plan.js at build time; a card on Today ends it early or keeps it longer; paused sessions show "Paused" and never count as missed. Races are never paused. Tests: `tests/hurt.mjs`.
 - "Did you do today's Mileset lift?" (Dec 11): when a watch synced a strength workout that matches today's (or, if not answered, yesterday's) lift and no weights are logged, Today asks once: Did it as planned, Change, or Not now (hidden for that date, on the device).
-- "Want a nudge to train?" (Dec 11): asked once on Today after the plan is built while notifications are off (at most 2 a day, never overnight): Turn on (web push, or Apple's push in the iPhone app) or Not now (saved on the account as `settings.notif_ask`); then a small card on Today asks again at most once every 7 days while they're off.
+- "Want a nudge to train?" (Dec 11): asked once on Today after the plan is built while notifications are off (at most 3 a day plus a note when a workout syncs, quiet overnight): Turn on (web push, or Apple's push in the iPhone app) or Not now (saved on the account as `settings.notif_ask`); then a small card on Today asks again at most once every 7 days while they're off.
 - Not checked off: did you do it? (I did it, Move it, Skip it) for the last 3 days.
 - Training partner ask after the 3rd training day.
 - Day-7 question ("What almost made you quit?") with a tip card.
@@ -87,7 +87,9 @@ first workout (below).
   - Race-week carbs line for Free members with a long race close.
   - Strength that progresses and HYROX race rehearsals are Pro (`HP.isProFeature`, plan.js). Free lifts keep the same sets and reps all block, still for the member's equipment and session length. Plans built before Jan 1, 2027 never change, and a member whose Pro ends keeps the weeks they already had. `tests/pro_plan_gate.mjs`.
   - Buying or restoring Pro, or a trial ending, takes effect right away without reopening the app.
-  - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones.
+  - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones. While a Free member is losing weight, their food targets do rise on long and hard days and with logged training, free (Dec 22; `rises` in `HP.fuelFree`), so nothing there says Pro; the race-week carb load and a bigger cut on a stall stay Pro.
+  - Safety rules stay free (Dec 22): stopping at goal weight, a smaller cut when weight drops too fast, a break every 8th week, the calorie floor, easier weeks after missed or extra miles, a shorter next ride or swim after a bad one (`HP.fuelFree`, `HP.applySafe`; `tests/free_safety.mjs`).
+  - A small "Pro" label on Pro-only features where they're described, for Free members and at sign-up only (`proTag()`; `tests/pro_labels.mjs`).
 - What's next (Dec 21, everyone): when a plan ends, Today shows the result, the block's totals, how long to keep it easy, and Pick your next race or Stay fit.
 - Ease today (Dec 21, Pro once charging is on, everyone until then): on a low recovery day one tap swaps today's sessions for easier ones through Change workout, the food target follows, and Put it back undoes it.
 
@@ -98,7 +100,7 @@ first workout (below).
 - Lifting 0 to 4 days a week with full, lower, upper, durability and size splits; upper body the day before the long run.
 - Your own week layout followed exactly, double days included.
 - Drills for your sport (Dec 7): an Other member's typed sport maps to a family (field, court, ice hockey, combat, climbing, functional fitness, yoga/Pilates, dance, snow and skating, paddling, golf, hiking, or general; `HP.sportFamily` in plan.js). Sport days get a warm-up, "Your <sport> practice or game" and optional 10-15 min solo drills by phase; one sport session a week (when there are 2+) becomes a support session in the same slot and minutes (speed & agility, rounds, climber's strength, legs & balance...); lift days swap one or two exercises toward the sport (Nordic curls and Copenhagen planks for field sports, calves and face pulls for court, push work for climbers). Beginners get no sprints or deep jumps. Coach bar chip "What should I work on for <sport>?". tests/sport_drills.mjs.
-- Readiness adaptation: amber trims the session, red means easy or rest.
+- Readiness advice: amber suggests a lighter version of the session, red suggests easy or rest. The app never changes a workout on its own because of the score; the member does it (Ease today, Move, Skip).
 - Rough night: easier options as buttons.
 - Heat, wind and cold: today's outdoor paces (workouts, easy and long runs) slow for temperature and dew point (heat), wind over 6 mph (0.4% per mph, up to 5%) and cold under 32°F (0.2% per degree, up to 3%), with a note on the card; treadmill runs and other days unchanged.
 - Shorter base for seasoned runners (Dec 8): a race time plus 20+ mi a week means 15% of the build in base weeks (at least one) instead of 40%, so real workouts start sooner. Weeks from Dec 14 on; mileage unchanged (tests/short_base.mjs).
@@ -219,7 +221,7 @@ first workout (below).
 - Crews: private groups with a weekly challenge and leaderboard.
 
 ## 11. Settings, help and the app itself
-- Account and profile: body and goals, email, password, delete account.
+- Account and profile: body and goals, email, password, delete account (clears every record under the account's id; payment records stay with the link blanked, `tests/account_delete.mjs`).
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
 - Devices and apps (Dec 21, 2026, look A): a card for each connected device (last sync and what it sends), then Add another with Connect buttons, then the watches that come in through Strava, then Workouts on your watch and Sleep and recovery from. Every brand has a tile of one size: its own official file, or a plain letter until the brand gives permission (COROS, Polar, Suunto, Zwift). A card or row opens a sheet with what it sends, the AI choice, Connect or Disconnect. Settings matches: who you are with goal and days to race on top, one-line rows, small switches for Appearance and Units. Light and Dark.
 - Notifications; Help, Report a problem, FAQ, How Mileset works.

@@ -45,6 +45,7 @@ jobs:
         run: |
           cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
           node ../tests/leaving_reasons.mjs
+          node ../tests/account_delete.mjs
       # Dec 15 (Matthew, "Yes, add both"): the floating Message your coach bar never covers the end of a page on any tab.
       - name: Coach bar never covers the end of a page
         if: always()
@@ -91,7 +92,9 @@ jobs:
       # App Store answering, in Light and Dark, plans side by side, nothing off the screen. Pictures go in the iphone-sizes download.
       - name: Paywall in Light and Dark
         if: always()
-        run: node tests/paywall_look.mjs
+        run: |
+          node tests/paywall_look.mjs
+          node tests/pro_labels.mjs
       - name: Save iPhone size screenshots
         if: always()
         uses: actions/upload-artifact@v4

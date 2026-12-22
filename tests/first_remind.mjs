@@ -68,7 +68,7 @@ try {
     t(!!state.saved, "the first plan was saved");
     const s = await sheet(p), txt = s === "nask" ? await p.textContent(".nask") : "";
     t(s === "nask" && /Want a nudge to train\?/.test(txt) && /Your plan in the morning/.test(txt) && /Never overnight/.test(txt) && await p.$('.nask [data-act="naskyes"]') && await p.$('.nask [data-act="nasknot"]'),
-      "right after the first plan: 'Want a nudge to train?' (at most 2 a day) with Turn on and Not now (got: " + (s || "nothing") + ")");
+      "right after the first plan: 'Want a nudge to train?' (three a day at most) with Turn on and Not now (got: " + (s || "nothing") + ")");
     await p.click('.nask [data-act="nasknot"]'); await p.waitForTimeout(450);   // closeMenu fades the sheet out for 260 ms before removing it
     t(!(await sheet(p)), "Not now closes it");
     t(await p.evaluate(() => /^2026-/.test(localStorage.getItem("hy-new") || "")), "a new member's What's new is marked as seen (no history pop-up later)");

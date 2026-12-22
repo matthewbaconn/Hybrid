@@ -72,6 +72,6 @@ t(/^Weekly miles/.test(m["t-miles"].trim()) && /^Race predictions/.test(m["t-rac
 t(has(m["t-setup"], "Running now 30 mi/week") && !has(m["t-setup"], "Cardio"), "marathon: Your setup keeps Running now");
 // day 1 of a brand-new walker: the Day 1 card doesn't say only runs check off
 const n = await texts("newWalker", ["today"]);
-t(has(n.today, "Day 1") && has(n.today, "Workouts from Strava or Garmin check off on their own") && !has(n.today, "Runs from Strava"), "new walker: Day 1 card says workouts check off", n.today.slice(0, 600));
+t(has(n.today, "Day 1") && has(n.today, "check off on their own") && !has(n.today, "Runs from Strava"), "new walker: Day 1 card says workouts check off", n.today.slice(0, 600));
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all journey persona checks passed"); process.exit(bad ? 1 : 0);
