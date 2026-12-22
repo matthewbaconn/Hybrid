@@ -8895,7 +8895,7 @@ function cmRoute(lines){   // the pieces of a route the server chose to show; ne
   let L; try { L = (lines || []).map(decodePoly).filter(x => x.length > 1); } catch(e){ return ''; } if (!L.length) return '';
   const all = L.flat(), ys = all.map(p => p[0]), xs = all.map(p => p[1]), a = Math.min(...ys), b = Math.max(...ys), c = Math.min(...xs), d = Math.max(...xs), k = Math.cos((a + b) / 2 * Math.PI / 180);
   const w = Math.max((d - c) * k, 1e-5), h = Math.max(b - a, 1e-5), s = Math.min(300 / w, 160 / h), xy = ([y, x]) => ((x - c) * k * s + (340 - w * s) / 2).toFixed(1) + ',' + ((b - y) * s + (200 - h * s) / 2).toFixed(1);
-  return '<div class="amap a6-map cm-map"><svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + L.map(l => '<polyline points="' + l.map(xy).join(" ") + '" fill="none" stroke="var(--accent-2)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>').join("") + '</svg></div>';
+  return '<div class="amap a6-map cm-map"><svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + L.map(l => '<polyline points="' + l.map(xy).join(" ") + '" fill="none" stroke="var(--route)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>').join("") + '</svg></div>';
 }
 const cmKudos = p => '<button type="button" class="cm-k' + (p.you ? ' on' : '') + '" data-act="cmkudos" data-sid="' + esc(p.sid) + '" aria-pressed="' + !!p.you + '" aria-label="' + (p.you ? 'Take back kudos' : 'Give kudos') + '">' + CM_K + '<span>' + (p.kudos ? cmCount(p.kudos, "kudos", "kudos") : 'Kudos') + '</span></button>';
 // comments are for friends: null = the owner turned them off, and then nothing about them shows
@@ -9228,7 +9228,8 @@ function cmAct(act, a){
   return true;
 }
 function cmMeetSet(m){ const c = cmClub(); if (cm.club[crewSel]) cm.club[crewSel].meet = m; if (c){ if (m) c.meet = {date: m.date, time: m.time, off: m.off}; else delete c.meet; } haptic("success"); cmsDone(); cmPaint(); }
-function cmOpenClub(id){ crewSel = id; cmAllBoard = false; cmAgain("club", id); if (tab !== "activities"){ scr = null; tab = "activities"; } if (scr === "crew") render(); else cmGo("crew"); }
+function cmOpenClub(id){ crewSel = id; cmReload().then(cmPaint).catch(() => {});   // someone may have joined or left since the app opened
+  cmAllBoard = false; cmAgain("club", id); if (tab !== "activities"){ scr = null; tab = "activities"; } if (scr === "crew") render(); else cmGo("crew"); }
 function cmLink(fresh){ const s = cms; cmApi("/link", {new: fresh}).then(j => { if (cmsLive(s)){ s.code = j.code; cmsDraw(); } }).catch(e => { if (cmsLive(s)){ s.err = e.message; cmsDraw(); } }); }
 function cmShareClub(c){   // the server is older than this app: the code still works
   const msg = "Join my club \"" + c.name + "\" on Mileset. Open " + inviteUrl("invite-crew") + " and enter code " + c.code + " under Activities, Clubs. Clubs only see nicknames and weekly totals.";
@@ -9263,7 +9264,7 @@ function cmRevHtml(){
 const CMJ = "hy-join";
 const cmJoinGet = () => { try { const j = JSON.parse(localStorage.getItem(CMJ) || "null"); return j && /^[A-Z0-9]{6,8}$/.test(j.code) && Date.now() - j.at < 14 * 864e5 ? j : null; } catch(e){ return null; } };
 const cmJoinPut = (code, seen) => { try { localStorage.setItem(CMJ, JSON.stringify({code, at: Date.now(), seen: !!seen})); } catch(e){} };
-function cmJoinFrom(raw){ try { const u = new URL(raw, location.href), m = /^\/j\/([a-z0-9]{6,8})\/?$/i.exec(u.pathname), k = String((m && m[1]) || u.searchParams.get("join") || "").toUpperCase(); if (/^[A-Z0-9]{6}$|^[A-Z0-9]{8}$/.test(k)){ cmJoinPut(k); cmJoin = null; return true; } } catch(e){} return false; }
+function cmJoinFrom(raw){ try { const u = new URL(raw, location.href), m = /^\/j\/([a-z0-9]{6,8})\/?$/i.exec(u.pathname), k = String((m && m[1]) || u.searchParams.get("join") || "").toUpperCase(); if (/^[A-Z0-9]{6}$|^[A-Z0-9]{8}$/.test(k)){ cmJoinPut(k); cmJoin = null; cmJoinHide(); return true; } } catch(e){} return false; }
 const cmPeek = k => api("GET", "/api/join/" + k);
 /* signed out: the page shows at once, over the welcome screen. Signed in: once the plan is there and nothing else is on screen */
 let cmJoinT = 0;
@@ -9590,7 +9591,7 @@ function ntHtml(){
 /* a row's link: a screen opens on top of Notifications (its Back comes back here); a workout recap or a tab goes the way a push would */
 const ntScr = u => { const m = /^#go=([a-z-]{1,24})$/.exec(u || ""); return m ? m[1] : null; };
 const ntCan = u => { const s = ntScr(u); return s ? !!SCR_T[s] : /^#[a-z]+(=[\w-]+)?$/i.test(u || ""); };
-function ntOpen(x){ const s = ntScr(x.open); if (s){ if (SCR_T[s]){ ntFrom = s; go(s); } return; } if (!ntCan(x.open)) return; if (location.hash === x.open) hashRoute(true); else location.hash = x.open; }
+function ntOpen(x){ const s = ntScr(x.open); if (s && s !== "friends"){ if (SCR_T[s]){ ntFrom = s; go(s); } return; } if (!ntCan(x.open)) return; if (location.hash === x.open) hashRoute(true); else location.hash = x.open; }
 /* an answer: the row folds away at once under a tap you can feel, then the server's own list takes over; if it didn't go through, the row comes back */
 function ntFold(id){
   const row = document.querySelector('.nr[data-nt="' + CSS.escape(id) + '"]'); if (!row) return Promise.resolve();
@@ -15706,11 +15707,13 @@ function legalHtml(k){
   return '';
 }
 const DOC_T = {health: "Health and safety", terms: "Terms of use"};
+const cmAfterDoc = b => { const s = b.cmBack, at = scr; b.cmBack = null; setTimeout(() => { if (scr === at && !$(".back:not(.out)")) cmSheet(s.kind, {...s, busy: false}); }, reduceMotion ? 0 : 220); };
 function openDoc(k){
+  const from = cms && cms.el.isConnected && !cms.el.classList.contains("out") ? cms : null; if (from) cmsKeep();   // read from a Friends sheet: closing it brings that sheet back, with what was typed
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-label="' + DOC_T[k] + '"><h2 class="sec-t" style="font-size:var(--fs-22)">' + DOC_T[k] + '</h2>' + legalHtml(k) + '<button class="btn block" type="button" data-act="close">Close</button></div>';
-  document.body.appendChild(b); b.querySelector("button").focus();
+  b.cmBack = from; document.body.appendChild(b); b.querySelector("button").focus();
 }
 let consentv = null;
 const needsConsent = () => mode === "account" && me && !me.terms_at;
@@ -16881,7 +16884,7 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
   syncSheetLock(); }).observe(document.body, {childList: true});
 const closeTop = b => { const d = b && b.dataset.pds; closeMenu(); if (d) pdsOpen(d); };   // Cancel in Change workout or Move goes back to the day sheet it was opened from
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  document.body.classList.remove("asking");
+  document.body.classList.remove("asking"); if (b && b.cmBack) cmAfterDoc(b);
   if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.remove("await-keyboard"); b.classList.add("out");
     const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
     const af = b.querySelector("#ask-q"); if (af) af.blur();
@@ -18181,7 +18184,7 @@ document.addEventListener("click", ev => {
   if (act === "crewshare"){ const c = crews.find(x => x.id === a.dataset.id); if (c) cmShareClub(c); return; }
   if (act === "crewleave"){ const id = a.dataset.id;
     askSheet("Leave this club?", "You come off the club's list, and what you shared there goes with you. You can come back with an invite.", "Leave club", () =>
-      api("POST", "/api/crews/" + id + "/leave", {}).then(j => { crews = j.crews || crews; toast("You left the club."); go("crews"); }).catch(e => toast(e.message))); return; }
+      api("POST", "/api/crews/" + id + "/leave", {}).then(j => { crews = j.crews || crews; toast("You left the club."); if (scr === "crew") go(upOf("crew")); else cmPaint(); }).catch(e => toast(e.message))); return; }
   if (act === "gread"){ applyGoalText(); return; }
   if (act === "raceclear"){ readStepSoft(); Object.assign(setup.p, {raceName: null, raceCity: null, raceUrl: null}); render(); return; }
   if (act === "doc"){ openDoc(a.dataset.k); return; }
@@ -18889,7 +18892,8 @@ function readBody(p, pre, optional){
   return "";
 }
 function readStepSoft(){ const keep = setup.err; if (setup.step === -4 && setup.d1) readD1Body(setup.d1, false); else if (runFlow(setup) && rsOf(setup) > 0) readRun(setup, RUN_FLOW[rsOf(setup)]); else readStep(); setup.err = keep && ""; }
-document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } if (ev.target && ev.target.id === "cm-cq" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); cmTalkSend(); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } if (ev.target && ev.target.id === "cm-cq" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); cmTalkSend(); }
+  if (ev.key === "Enter" && !ev.isComposing && cms && ev.target && ev.target.matches && ev.target.matches(".cms input[data-f]:not([type=checkbox])")){ const go_ = cms.el.querySelector(".btn.primary:not(:disabled)"); if (go_){ ev.preventDefault(); ev.target.blur(); go_.click(); } } });   // Search or Return on the keyboard does what the button does
 document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); if (ev.target.id === "cm-cq"){ sizeCoachInput(ev.target); const b = ev.target.form.querySelector(".btn"); b.disabled = !ev.target.value.trim() || !!(cms && cms.busy); } });
@@ -18899,6 +18903,17 @@ document.addEventListener("submit", ev => { if (ev.target.id === "cm-cf"){ ev.pr
    check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
 var ckinDay = null;   // var: Today can render before this line runs
 function notifLink(h){
+  const own = /^#(club|shared)=([a-f0-9]{16}|[a-f0-9]{24})$/.exec(h || "");   // #club=<club>: that club. #shared=<shared workout>: your own workout, with its kudos
+  if (own){
+    try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){}
+    if (!plan || setup || authv || loading || needsConsent()) return true;
+    if ($(".back:not(.out)")) closeMenu();
+    if (own[1] === "club"){ cmReload().catch(() => {}).then(() => { if (crews.some(c => c.id === own[2])){ cmSeg = "friends"; cmOpenClub(own[2]); } else notifLink("#go=friends"); }); return true; }
+    cmSeg = "you"; actFilter = "all"; if (tab !== "activities" || scr || actSel){ actSel = null; setTab_("activities", true); } else render();
+    const k = cm; cmApi("/shared").then(s => { if (k !== cm) return; (s.shared || []).forEach(x => k.shared[x.activity] = x); const w = (s.shared || []).find(x => x.sid === own[2]); if (!w || tab !== "activities" || scr) return; render();
+      requestAnimationFrame(() => { const c = document.querySelector('.pane:not(.off) .a6[data-id="' + CSS.escape(w.activity) + '"]'); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); }); }).catch(() => {});
+    return true;
+  }
   const post = /^#post=([a-f0-9]{24})$/.exec(h || ""), g = post ? ["", "friends"] : /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";   // #post=<shared workout>: Friends, with that workout's comments open
   if (!(g && (ASK_SCREENS.includes(g[1]) || g[1] === "prorecap" || g[1] === "friends" || (g[1] === "notifs" && ntOn()))) && !ckin) return false;
   if (ckin){ ckinDay = TODAY; ciForce = !watchFeeding(); }   // day one hides the check-in on Today; arriving from "Tap to check in" brings it back for the day

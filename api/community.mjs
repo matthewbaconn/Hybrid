@@ -121,11 +121,11 @@ export function socialPush(kind, x){
   const url = "./#go=friends", who = first(x.names[0]);
   if (kind === "request") return {title: who + " wants to be friends", body: "Accept or decline.", url, tag: "fr-" + x.ref};
   if (kind === "accepted") return {title: first(x.names[0], 12) + " accepted your request", body: "You can see each other's shared workouts now.", url, tag: "fy-" + x.ref};
-  if (kind === "club") return {title: who + " joined your club", body: x.club + " has " + x.members + " members.", url, tag: "cl-" + x.ref};
+  if (kind === "club") return {title: who + " joined your club", body: x.club + " has " + x.members + " members.", url: "./#club=" + x.ref, tag: "cl-" + x.ref};
   if (kind !== "kudos" || !x.what) return null;
   const n = x.names.length, rest = x.names.slice(0, 2).map(t => first(t));
-  return n === 1 ? {title: who + " gave you kudos", body: "For your " + x.what + ".", url, tag: "ku-" + x.ref}
-    : {title: n + " kudos on your " + x.what, body: n === 2 ? rest.join(" and ") + "." : rest.join(", ") + " and " + (n - 2) + " more.", url, tag: "ku-" + x.ref};
+  return n === 1 ? {title: who + " gave you kudos", body: "For your " + x.what + ".", url: "./#shared=" + x.sid, tag: "ku-" + x.ref}
+    : {title: n + " kudos on your " + x.what, body: n === 2 ? rest.join(" and ") + "." : rest.join(", ") + " and " + (n - 2) + " more.", url: "./#shared=" + x.sid, tag: "ku-" + x.ref};
 }
 
 export function community(D){
@@ -209,7 +209,7 @@ export function community(D){
   async function kudosNews(env, id, st, sid, names){
     const a = await env.DB.prepare("SELECT COALESCE(a.type_set, a.type) AS type, a.mi" + FROM + " WHERE s.id = ? AND s.user_id = ? AND s.hidden = 0").bind(sid, id).first(); if (!a) return null;
     const km = st.units_pref === "metric", d = Math.round((a.mi || 0) * (km ? 1.60934 : 1) * 10) / 10, w = {run: "run", bike: "ride", swim: "swim", lift: "strength workout"}[a.type] || "workout";
-    return socialPush("kudos", {names, what: (d > 0 && a.type !== "lift" ? d + (km ? " km " : " mi ") : "") + w, ref: sid.slice(0, 8)});
+    return socialPush("kudos", {names, what: (d > 0 && a.type !== "lift" ? d + (km ? " km " : " mi ") : "") + w, sid, ref: sid.slice(0, 8)});
   }
   /* Sends what's waiting for one member. Everything is looked at again first: a request taken back, a kudos undone, a workout no
      longer shared, a block or a switched-off kind sends nothing. Quiet hours keep it all for the morning. */
@@ -251,7 +251,7 @@ export function community(D){
   async function inbox(env, id){
     const p = await mine(env, id); if (!p || p.status !== "on") return {unseen: 0, items: []};
     const st = await settingsOf(env, id), rows = await all(env.DB.prepare("SELECT rowid AS n, kind, from_id, ref, created FROM community_pings WHERE user_id = ? AND created > ? ORDER BY created DESC LIMIT 80").bind(id, new Date(Date.now() - 30 * 864e5).toISOString()));
-    const items = [], kud = {}, talk = {}, add = (r, m, who, photo, more) => { if (m) items.push({id: "n" + r.n, kind: KIND[r.kind] || "likes", title: m.title, line: m.body, at: r.created, seen: !!p.inbox_at && r.created <= p.inbox_at, photo: photo || null, initials: initials(who), open: "#go=friends", ...more}); };
+    const items = [], kud = {}, talk = {}, add = (r, m, who, photo, more) => { if (m) items.push({id: "n" + r.n, kind: KIND[r.kind] || "likes", title: m.title, line: m.body, at: r.created, seen: !!p.inbox_at && r.created <= p.inbox_at, photo: photo || null, initials: initials(who), open: String(m.url || "./#go=friends").slice(2), ...more}); };
     for (const r of rows){
       if (r.kind === "meet" || r.kind === "skip"){ const c = await env.DB.prepare("SELECT name FROM crews WHERE id = ?").bind(String(r.ref).split("|")[0]).first("name"); add(r, await X.meetMessage(env, id, r), clean(c, "Club")); continue; }
       if (r.kind === "club"){ const m = await clubNews(env, id, r); add(r, m, m && m.who); continue; }
