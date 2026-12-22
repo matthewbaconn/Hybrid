@@ -20,16 +20,17 @@ const calls = [...w.matchAll(/(?<!function )(?:pushTo|memberPush)\(env, (\w+(?:\
   return {who: m[1], text: w.slice(i, j)}; });
 const member = calls.filter(c => c.who !== "own" && c.text !== "msg)");   // not the definition itself
 ok(member.length >= 9, "found the member notifications (" + member.length + ")");
-const noLink = member.filter(c => !/url: "\.\/(\?[^"#]*)?#[a-z]/.test(c.text) && !/tag: "run-" \+/.test(c.text));
+// Dec 21: the workout pushes (workoutPush, loggedCopy) and the evening/recap copy carry their link from api/member_push.mjs; tests/notif_copy.mjs checks those
+const noLink = member.filter(c => !/url: "\.\/(\?[^"#]*)?#[a-z]/.test(c.text) && !/tag: "run-" \+/.test(c.text) && !/^(\{\.\.\.)?(workoutPush|loggedCopy)\(|url: c\.url\b/.test(c.text) && !/^c, \{\.\.\.st, morning/.test(c.text));   // Dec 21: the Day 1 reminder's copy (day1Copy) carries its link; notif_copy checks it
 ok(!noLink.length, "every member notification has its own link (a run's goes to its recap)", noLink.map(c => c.text.slice(0, 80)));
 const linkOf = re => { const c = member.find(c => re.test(c.text)); return c && (c.text.match(/url: "([^"]+)"/) || [])[1]; };
 ok(linkOf(/stress-/) === "./#recovery", "stress -> Recovery", linkOf(/stress-/));
 ok(linkOf(/bed-/) === "./#recovery", "wind down -> Recovery (sleep)", linkOf(/bed-/));
-ok(linkOf(/weeklySummary/) === "./#training", "Monday recap -> Progress", linkOf(/weeklySummary/));
+ok(linkOf(/weeklyPush/) === "./#training", "Monday recap -> Progress", linkOf(/weeklyPush/));
 ok(linkOf(/tag: "test"/) === "./#go=set-notif", "test notification -> Settings > Notifications", linkOf(/tag: "test"/));
 const morning = member.filter(c => /morning-/.test(c.text)).map(c => c.text);
 ok(morning.length >= 2 && morning.every(t => /readiness|m\.title/.test(t) ? /url: "\.\/#recovery"/.test(t) || /check in/.test(t) : true)
-  && /Tap to check in\.", tag: "morning-" \+ L\.date, url: "\.\/#checkin"/.test(w), "morning: readiness in -> Recovery, check-in asks -> the check-in");
+  && /title: "Morning check-in", body: [^}]*url: "\.\/#checkin"/.test(w), "morning: readiness in -> Recovery, check-in asks -> the check-in");
 const weekly = calls.find(c => c.who === "own" && /tag: "weekly-" \+ et\.date/.test(c.text));
 ok(weekly && /url: link\b/.test(weekly.text) && /link = API_BASE\(env\) \+ "\/api\/weekly\/" \+ token/.test(w), "Matthew's weekly email notification -> that email's preview page", weekly && weekly.text.slice(-80));
 
@@ -72,7 +73,7 @@ async function open(hash){
   await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); });
   await p.goto(`http://localhost:${PORT}/index.html${hash}`); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await p.waitForTimeout(900);
   return {p, ctx}; }
-const where = p => p.evaluate(() => { const h = document.querySelector("#app .scrbar h1"), s = document.querySelector('.segsw [aria-selected="true"]'), cur = document.querySelector("#tabbar [aria-current]");
+const where = p => p.evaluate(() => { const h = document.querySelector("#app .scrbar h1"), s = document.querySelector('.pa-seg [aria-selected="true"], .segsw [aria-selected="true"]'), cur = document.querySelector("#tabbar [aria-current]");
   const ci = document.querySelector(".card.ci") || document.getElementById("d-ready"), r = ci && ci.getBoundingClientRect();
   return {screen: h ? h.textContent : null, seg: s ? s.textContent : null, tab: cur ? cur.dataset.tab : null, hash: location.hash, ciInView: !!r && r.top < innerHeight && r.bottom > 0}; });
 let {p, ctx} = await open("#go=set-notif"); let at = await where(p);

@@ -19,6 +19,9 @@ const seal = (obj, aad) => { const iv = crypto.randomBytes(12), c = crypto.creat
 const open = (env, aad) => { const b = Buffer.from(env.ct, "base64url"), d = crypto.createDecipheriv("aes-256-gcm", KEYB, Buffer.from(env.iv, "base64url")); d.setAAD(Buffer.from(aad)); d.setAuthTag(b.subarray(b.length - 16));
   return JSON.parse(Buffer.concat([d.update(b.subarray(0, b.length - 16)), d.final()]).toString()); };
 const iso = m => new Date(Date.now() - m * 60000).toISOString().slice(0, 19) + "Z", day = n => new Date(Date.now() + n * 864e5).toLocaleDateString("en-CA");
+// The made-up exam and race dates are set when the run starts. A run that passes midnight (Dec 22: 23:50 to 00:02 UTC) sees one day fewer
+// on the page, which is right, so the checks count from the start day.
+const DAY0 = day(0), left = n => n - Math.round((Date.parse(day(0)) - Date.parse(DAY0)) / 864e5);
 const PRIV = {v: 1, t: iso(1), o: {streak: [2, 7], working: ["dev-lead"], attention: [], runs_today: 6, ok_today: 5, failed_today: 0, approvals: 1, spend: {spent: 0.67, cap: 0.86, runs: 29, by_model: {"claude-sonnet-5-5": 0.5, "claude-haiku-5-5": 0.17}, by_job: {"Matthew's messages": 0.3, "inbox replies": 0.07}}},
   d: [{id: "dev-lead", s: "w", last: iso(4), next: iso(-900), sum: "TEST PRIVATE fixing the reminder ask in tools/x.py (Hybrid #120)", hist: [[iso(300), "ok", "TEST PRIVATE shipped the header fix"]], runs: 2, min: 14, ok7: 9, fail7: 1},
       {id: "worker", s: "i", last: iso(20), next: iso(-37), sum: "TEST PRIVATE shipped app change", hist: [], runs: 7, min: 30, ok7: 40, fail7: 0},
@@ -235,10 +238,10 @@ async function run(name, ctxOpt, phone){
   // 9. personal wing
   await page.click('#dock [data-v="me"]'); await page.waitForSelector("#cap"); let me = await page.innerText("#views");
   check(/Daily focus/.test(me) && /TEST work shift/.test(me) && /Needs you today/.test(me) && /Vesper is handling/.test(me) && /TEST renew parking pass/.test(me), T("daily focus radar: your day vs what Vesper carries"));
-  check(/TEST Med-surg exam/.test(me) && /9 days/.test(me) && /No study cards yet/.test(me), T("nursing hub: exam countdowns and an honest empty study deck"));
+  check(/TEST Med-surg exam/.test(me) && me.includes(left(9) + " days") && /No study cards yet/.test(me), T("nursing hub: exam countdowns and an honest empty study deck"));
   await page.fill("#card-q", "Antidote for heparin?"); await page.fill("#card-a", "Protamine sulfate"); await page.click("[data-addcard]"); await page.waitForTimeout(1200);
   check(/1 card/.test(await page.innerText("#views")) && await page.locator("[data-audio]").count() === 1, T("add a study card, then a 1-tap audio active-recall button appears"));
-  check(/TEST City Marathon/.test(me) && /200/.test(me) && /Miles this week/.test(me) && /Food logged/.test(me) && /7\.5 h/.test(me), T("running: race countdowns, weekly miles, consistency, recovery (from the owner's own account)"));
+  check(/TEST City Marathon/.test(me) && me.includes(String(left(200))) && /Miles this week/.test(me) && /Food logged/.test(me) && /7\.5 h/.test(me), T("running: race countdowns, weekly miles, consistency, recovery (from the owner's own account)"));
   await page.fill("#cap", "pick up scrubs Thursday"); await page.click("[data-capture]"); await page.waitForTimeout(1200);
   check(cmds.some(c => c.t === "capture" && /scrubs/.test(c.text)) && /pick up scrubs/.test(await page.innerText("#views")), T("quick capture goes to Vesper and shows in the list"));
   await page.waitForFunction(() => /Completed/i.test(document.querySelector("#views").textContent), null, {timeout: 9000}).catch(() => {});

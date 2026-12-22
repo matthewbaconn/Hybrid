@@ -16,6 +16,7 @@
 // Run: node tests/layout_check.mjs            (the standard set; the design checks run it after the light mode test)
 //      FULL=1 node tests/layout_check.mjs     (every member x every size x Dark/Light x enlarged text)
 //      ONLY=tri,owner W=320 THEME=dark TEXT=1.15 node tests/layout_check.mjs   (narrow it down)
+import {strayBoxes} from "./box_fit.mjs";
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -70,12 +71,12 @@ async function open(view, theme, scen){
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};
 }
-const TAB = (p, x) => p.evaluate(x => { if (x === "more"){ const pf = document.querySelector('[data-act="profile"]'); if (pf) pf.click(); } const b = [...document.querySelectorAll("#tabbar button, .pfs button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
+const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 const TAB2 = (p, x) => p.evaluate(x => { const b = document.querySelector('[data-tab2="' + x + '"]'); if (b) b.click(); }, x);
 const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Activities", p => TAB(p, "activities")], ["Progress", p => TAB(p, "training")],
-  ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["More", p => TAB(p, "more")],
-  ["Settings", p => GO(p, "settings")], ["Food", p => TAB(p, "food")],
+  ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["Profile", p => p.evaluate(() => { const v = [...document.querySelectorAll('[data-act="profile"]')].find(e => e.offsetParent); if (v) v.click(); })],
+  ["Settings", async p => { await p.evaluate(() => { const d = document.querySelector('.pfs [data-act="close"]'); if (d) d.click(); }); await p.waitForTimeout(400); await GO(p, "settings"); }], ["Food", p => TAB(p, "food")],
   ["Food, a past day", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector(".fd-d:nth-child(6)"); if (b) b.click(); }); }],
   ["Food, add sheet", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="faddopen"]'); if (b) b.click(); }); }],
   ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")], ["Workouts", p => GO(p, "workouts")],
@@ -134,7 +135,7 @@ const measure = p => p.evaluate(() => {
   // 6b. the same for pictures, icons and small filled shapes (an avatar, an icon box, a chevron), not only text
   const filled = e => { const cs = getComputedStyle(e), bg = cs.backgroundColor; return (bg && bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg)) || (cs.backgroundImage && cs.backgroundImage !== "none") || /inset/.test(cs.boxShadow); };
   for (const el of all){
-    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, [role=group], [role=radiogroup], .bar, .wbar, .fbars, .dbar, .dbar4, .t")) continue;   // a progress fill sits flush in its track by design
+    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, .pa-seg, [role=group], [role=radiogroup], .bar, .wbar, .fbars, .dbar, .dbar4, .t")) continue;   // a progress fill sits flush in its track by design
     if (!el.matches("img, svg") && !el.textContent.trim() && el.parentElement && !el.parentElement.textContent.trim()) continue;   // a bar fill inside its track starts at the track's edge on purpose
     if (el.closest("svg") && el.tagName.toLowerCase() !== "svg" || (el.parentElement && el.parentElement.closest("svg"))) continue;
     const r = el.getBoundingClientRect();
@@ -147,7 +148,7 @@ const measure = p => p.evaluate(() => {
     }
   }
   // 7. at the top of the page, nothing in the view starts underneath the floating header
-  const hdr = [...document.querySelectorAll("#app header.top, #app header.scrbar")].find(e => vis(e) && /fixed|sticky/.test(getComputedStyle(e).position));
+  const hdr = [...document.querySelectorAll("#app header.ibar, #app header.scrbar")].find(e => vis(e) && /fixed|sticky/.test(getComputedStyle(e).position));
   if (hdr && scrollY < 2){ const hb = hdr.getBoundingClientRect().bottom; for (const el of all){ if (!el.closest(".view") || el.closest("header") || fixed(el)) continue; if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = el.getBoundingClientRect(); if (r.top < hb - 1 && r.bottom > 0) out.under.push(name(el) + " starts under the header (" + Math.round(r.top) + " < " + Math.round(hb) + ")"); } }
   // 8. cards in one column share their left and right edges (no card nudged in or out of line with the rest)
   for (const v of document.querySelectorAll(".view")){
@@ -187,7 +188,7 @@ const measure2 = p => p.evaluate(() => {
   const textRect = el => { const tn = ownText(el); if (!tn.length) return null; const rg = document.createRange(); rg.setStartBefore(tn[0]); rg.setEndAfter(tn[tn.length - 1]); return rg.getBoundingClientRect(); };
   const lines = el => { const tops = new Set(); ownText(el).forEach(n => { const rg = document.createRange(); rg.selectNodeContents(n); [...rg.getClientRects()].forEach(q => { if (q.width > 1) tops.add(Math.round(q.top / 4)); }); }); return tops.size; };
   const shown = k => { const cs = getComputedStyle(k), r = k.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > 0.05; };
-  const BTN = "button, [role=button], .chip, .chip2, .pill, [class*=pill], [class*=chip], .btn, .tag, .badge, .opt, .seg *, .mseg *, .segsw *";
+  const BTN = "button, [role=button], .chip, .chip2, .pill, [class*=pill], [class*=chip], .btn, .tag, .badge, .opt, .seg *, .mseg *, .segsw *, .pa-seg *";
   const lh = el => { const l = parseFloat(getComputedStyle(el).lineHeight); return l > 0 ? l : parseFloat(getComputedStyle(el).fontSize) * 1.25; };
   // 9a. letters outside the box they sit in (any filled or outlined box, not only ones that hide overflow), and labels cut with "..."
   for (const el of all){
@@ -243,7 +244,7 @@ const measure2 = p => p.evaluate(() => {
     const cs = getComputedStyle(el), flexC = /flex/.test(cs.display) && /center/.test(cs.justifyContent) && !/column/.test(cs.flexDirection);
     const txC = cs.textAlign === "center" && !/flex|grid/.test(cs.display);
     if (!(flexC || txC) || !(el.matches(BTN) || ((filled(el) || bordered(el)) && rad(el) >= 6 && el.getBoundingClientRect().width < 280))) continue;
-    if (el.closest(".seg, .mseg, .segsw") && !el.matches("button")) continue;
+    if (el.closest(".seg, .mseg, .segsw, .pa-seg") && !el.matches("button")) continue;
     const q = el.getBoundingClientRect();
     let L = Infinity, R = -Infinity;
     const tr = textRect(el); if (tr && tr.width > 0){ L = Math.min(L, tr.left); R = Math.max(R, tr.right); }
@@ -285,7 +286,7 @@ const measure2 = p => p.evaluate(() => {
   // 9f. stacked cards: same gap between each pair, same inside padding for the same kind of card
   for (const par of parents){
     const kids = [...par.children].filter(vis);
-    const isCard = k => (filled(k) || bordered(k)) && rad(k) >= 8 && k.getBoundingClientRect().width > par.getBoundingClientRect().width * .6 && !/absolute|fixed|sticky/.test(getComputedStyle(k).position) && !k.matches("button, .seg, .mseg, .segsw");
+    const isCard = k => (filled(k) || bordered(k)) && rad(k) >= 8 && k.getBoundingClientRect().width > par.getBoundingClientRect().width * .6 && !/absolute|fixed|sticky/.test(getComputedStyle(k).position) && !k.matches("button, .seg, .mseg, .segsw, .pa-seg");
     const gaps = [];
     for (let i = 0; i + 1 < kids.length; i++) if (isCard(kids[i]) && isCard(kids[i + 1])){ const a = kids[i].getBoundingClientRect(), c = kids[i + 1].getBoundingClientRect(); if (c.top >= a.bottom - 1 && Math.abs(c.left - a.left) < 2) gaps.push(Math.round((c.top - a.bottom) * 10) / 10); }
     if (gaps.length >= 2 && Math.max(...gaps) - Math.min(...gaps) > 2) out.gaps.push(name(par) + " has gaps " + gaps.join("/") + " between its cards");
@@ -356,6 +357,7 @@ async function run(R){
     const e = await measure(S.p), n2 = await measure2(S.p);
     const g = k => uniq([...m[k], ...e[k]]), side = g("side"), over = g("overlap"), clip = g("clip"), small = g("small"), flush = g("flush"), under = uniq(m.under), edge = g("edge");
     T(m.scrollW <= W + 1 && !side.length, nm + ": nothing sticks out past the edge", "page " + m.scrollW + " wide; " + side.slice(0, 6).join(" | "));
+    const st = await S.p.evaluate(strayBoxes); T(!st.length, nm + ": every box stays inside its row, its sheet and the button's width", st.slice(0, 6).join(" | "));
     // no plan yet ("setup"): the plan builder shows and the tab bar is hidden on purpose
     if ((nm === "Today" || nm === "Food") && R.scen !== "setup"){ const tb = await tabbar(S.p); T(!tb.length, nm + ": the tab bar is laid out cleanly", tb.slice(0, 6).join(" | ")); }
     T(!over.length, nm + ": no rows or cards on top of each other", over.slice(0, 6).join(" | "));

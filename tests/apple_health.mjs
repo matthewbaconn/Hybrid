@@ -73,7 +73,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
 
 // 1b. Strava is full (Dec 6 waitlist): the workouts path shows the member's place in line, no dead Connect button
 { const {p, ctx, errs} = await open({wait: {position: 4, open: false}});
-  t(/Strava is full right now/.test(await txt(p, W + " .hstat")) && /waitlist . #4/.test(await txt(p, W)) && !(await p.$(W + ' [data-act="stconnect"]')), "Strava full: shows the waitlist place, no Connect button", await txt(p, W));
+  t(/Strava is at capacity for now/.test(await txt(p, W + " .hstat")) && /waitlist . #4/.test(await txt(p, W)) && !(await p.$(W + ' [data-act="stconnect"]')), "Strava full: shows the waitlist place, no Connect button", await txt(p, W));
   t((await p.$$(R + " .hstep")).length === 3, "Strava full: recovery path still works");
   t(!errs.length, "no page errors", errs.join("; ")); await ctx.close(); }
 
@@ -168,8 +168,9 @@ const lastNight = () => { const d = new Date(); d.setDate(d.getDate() - 1); d.se
 
 // 7. Devices and apps card: one line per path
 { const {p, ctx} = await open({strava: {connected: true, apple_seen: ago(3)}, link: {on: true, last_used: ago(5)}, screen: "set-watch"});
-  const c = await p.evaluate(() => [...document.querySelectorAll(".icard")].map(x => x.innerText).find(x => /Apple Health/.test(x)) || "");
-  t(/Workouts synced 3 h ago/.test(c) && /Recovery synced 5 h ago/.test(c), "Devices card shows when each path last synced", c); await ctx.close(); }
+  t(/Last sync\s*3 h ago/.test(await p.evaluate(() => [...document.querySelectorAll(".icard")].map(x => x.innerText).find(x => /Apple Health/.test(x)) || "")), "Devices card shows the latest sync");
+  await p.click('[data-act="dvopen"][data-id="apple-health"]'); await p.waitForSelector(".dvs"); const c = await txt(p, ".dvs");
+  t(/Workouts synced 3 h ago/.test(c) && /Recovery synced 5 h ago/.test(c), "its sheet shows when each path last synced", c); await ctx.close(); }
 
 // 8. not an iPhone: the Strava path still works, recovery says it needs an iPhone
 { const {p, ctx} = await open({iphone: false, v2: true});
