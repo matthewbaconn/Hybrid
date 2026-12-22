@@ -110,7 +110,8 @@ for (const theme of ["dark", "light"]){
   await openGear(p);
   const g = await gearRow(p);
   t(/Connect/.test(g) && !/capacity|Waitlist/i.test(g), "Spots free: onboarding row offers Connect", g);
-  await p.click('#onb .onb-con[data-dev="strava"]'); await p.waitForTimeout(1500);
+  await p.click('#onb .onb-con[data-act="stvask"]'); await p.waitForTimeout(500);   // the sheet with Strava's own button
+  await p.click('.stvask [data-act="onbcon"][data-dev="strava"]'); await p.waitForTimeout(1500);
   t(calls.includes("POST /api/strava/start") && /strava-stand-in/.test(p.url()), "Spots free: Connect goes to Strava's sign-in", p.url());
   t(!errs.length, "no page errors", errs.join("; ")); await ctx.close(); }
 

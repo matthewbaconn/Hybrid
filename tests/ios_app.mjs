@@ -270,7 +270,9 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
 
   await shut();
   state.strava = true;
-  await p.click('[data-act="stconnect"]');
+  await p.click('[data-act="stvask"]');   // Dec 21: the row's Connect opens the sheet with Strava's own button
+  await p.waitForSelector('.sheet.stvask .stbtn img');
+  await p.click('.sheet.stvask [data-act="stconnect"]');
   await p.waitForTimeout(300);
   ok((await p.evaluate(() => window.__cap.openedUrls)).some(u => /strava\.com/.test(u)), "iOS Strava connect opens in Capacitor Browser");
   await p.evaluate(() => (window.__cap.listeners.browserFinished || []).forEach(fn => fn()));

@@ -49,6 +49,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
    Everything below uses the names below; tests/design_tokens.mjs fails on a raw size, color or corner anywhere else.
    To add a color: add it to BOTH blocks here. Text sizes and corners have no others: pick the nearest. */
 :root{
+  --strava:#FC5200;   /* "View on Strava" in Strava's own orange, their brand rule 3; both looks */
   /* text sizes: small labels 11 to 13, body 15 and 17, titles 20 to 34, hero numbers 44 to 72 (Archivo) */
   --fs-11:0.6875rem; --fs-12:0.75rem; --fs-13:0.8125rem; --fs-15:0.9375rem; --fs-17:1.0625rem; --fs-20:1.25rem; --fs-22:1.375rem;
   --fs-28:1.75rem; --fs-34:2.125rem; --fs-44:2.75rem; --fs-56:3.5rem; --fs-72:4.5rem;
@@ -87,6 +88,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   color-scheme:dark;
 }
 html[data-theme="light"]:root{
+  --strava:#FC5200;
   --bg:#F6F2EB; --surface:#FFFFFF; --sunk:#EFEAE2; --track:#E6E0D6; --mark:#D9D2C6; --line:#D6CFC4;
   --ink:#090A0D; --muted:#5E5952; --hint:#8F897F; --hint-t:#6B655D; --on-ink:#F6F2EB;
   --accent-2:#AE242A; --accent-soft:rgba(255,77,94,.13); --hero:#FFE1E5; --rose:#E8697B; --rose-t:#B23C52;
@@ -1114,6 +1116,10 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .btn .ic{width:16px;height:16px}
 .btn.strava{background:#FC4C02;color:#fff}
 .stv{display:grid;gap:8px}
+/* Strava's "Connect with Strava" button: their file at 48px, never recolored or stretched (developers.strava.com/guidelines 1.1) */
+.stbtn{border:0;padding:0;background:none;display:block;justify-self:center;line-height:0;border-radius:var(--r-sm);transition:opacity .12s}.stbtn img{display:block;height:48px;width:auto;margin:0 auto}.stbtn:active{opacity:.85}.stbtn:disabled{opacity:.55}
+html body a.linkbtn.stview.stview.stview{justify-self:center;color:var(--strava)!important;font-weight:700;text-decoration:underline}
+.stbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wrow{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .wrow > b{font:700 var(--fs-34)/1 var(--f-body);color:var(--lift)} .wrow small{font:600 var(--fs-13) var(--f-body);color:var(--muted)}
 .wrow span{font-size:var(--fs-13);color:var(--muted)} .wrow strong{color:var(--ink)}
@@ -3440,6 +3446,7 @@ button.dvm:active{background:var(--press)}.dvm > div{flex:1;min-width:0}
 .dvb p{margin:0 0 12px;font-size:var(--fs-15);line-height:1.45;color:var(--ink)}.dvb p b{font-weight:600}
 .dva{display:grid;gap:8px}.dva .abtn{width:100%;min-height:50px;justify-content:center;border-radius:var(--r-pill);font-size:var(--fs-17)}.dva .dvd{color:var(--crit)}
 @media (min-width:720px){.arow.icard{padding:0}}
+.stvask{outline:none}.stvask .stbtn{margin:6px auto 14px}
 /* Dec 18 (build 11, Matthew: "the after-workout pop-up feels web-like, a square box that slides up and down, not smooth. Rebuild
    it as a native iOS-style bottom sheet"): every bottom sheet rises and leaves on the curve iOS sheets use (fast, then settling
    softly; the old close sped up as it left, like a web page), with larger rounded top corners, a grabber, and a dim that fades
@@ -5108,8 +5115,14 @@ function obApply(){
     else { const m = /^\/api\/activity\/([^/]+)\/(name|details)$/.exec(p), a = m && acts.find(y => y.id === decodeURIComponent(m[1])); if (a){ if (m[2] === "name") a.name = d.name; else Object.assign(a, d); } }
   } catch(e){} });
 }
+/* Strava's rules (6.2, Dec 21): their workouts are never kept on the phone, only read fresh from the account. With no signal
+   the rest of the app still opens; Strava workouts and their coach notes come back with the connection. */
+function noStravaCopy(j){
+  const st = new Set((j.activities || []).filter(a => a.source === "strava").map(a => a.id)); if (!st.size) return j;
+  return {...j, activities: j.activities.filter(a => !st.has(a.id)), reviews: Object.fromEntries(Object.entries(j.reviews || {}).filter(([id]) => !st.has(id)))};
+}
 function meCacheSet(j){
-  try { j = {...j, reports: undefined}; let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
+  try { j = {...noStravaCopy(j), reports: undefined}; let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
   catch(e){ try { localStorage.removeItem(MECACHE); } catch(e2){} }
 }
 const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
@@ -5155,7 +5168,7 @@ function pwWords(feature){
   return ({
     food_photo: ["That was today's free photo", "Pro reads up to 30 meal photos a day."],
     coach: ["You used this week's free questions", "Free includes 3 a week. Pro answers up to 40 a day."],
-    devices: ["Sync every watch and app", "Free includes 1 device. Pro syncs all your watches and apps."],
+    devices: ["Sync every watch", "Free includes 1 device, and Strava is always free. Pro syncs all your watches."],
     mealplan: ["Your week of meals, shopping list included", "Weekly meal prep is part of Mileset Pro."],
     fuel: ["Food that follows your training", "Pro raises your calories and carbs on the days you train."],
     carbload: ["Carbs set for race week", "Pro sets your carbs for each of the 3 days before your race."],
@@ -5319,10 +5332,30 @@ const stvOpenLine = () => stvFull() ? '<b>Strava is at capacity for now.</b> Gar
 /* Strava full (Dec 8, Matthew: "Is the waiting list showing for people that can't connect Strava?"): when all spots are taken
    the button joins the waitlist in one tap, instead of sending the member through Strava's sign-in to find out. */
 const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
-const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
-function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
-  if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the list. We'll let you know.", null, 6000); render(); return; }
-  openOAuth(j.url, "strava", onFail); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+/* Strava's own button (guideline 1.1, Dec 21): whenever a tap opens Strava's sign-in it is their "Connect with Strava" artwork, 48px
+   high, unmodified. Matthew found it too loud in the lists ("put it somewhere more minimal"; he picked "Same as the others"), so the
+   lists show the same small Connect button as every other app, and that opens stvSheet(), which holds Strava's button. Joining the
+   waitlist opens no sign-in, so it stays one tap. */
+const stvOfficial = (act, attrs) => '<button class="stbtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="Connect with Strava"><img src="brand/strava-connect.svg" alt="Connect with Strava" width="237" height="48"></button>';
+const stvBtn = () => stvFull() ? '<button class="abtn" type="button" data-act="stconnect" aria-label="Join the Strava waitlist">Join waitlist</button>' : stvAsk();
+const stvAsk = (cls, from, label) => '<button class="' + (cls || 'abtn') + '" type="button" data-act="stvask"' + (from ? ' data-from="' + from + '"' : '') + ' aria-label="' + (label || "Connect") + ' Strava">' + (label || "Connect") + '</button>';
+const stvShut = () => { if ($(".back:not(.out) .stvask")) closeMenu(); };
+function stvSheet(from){   // the small sheet with Strava's own button; Not now, the backdrop or a swipe down closes it
+  if ($(".back:not(.out) .stvask")) return;
+  if ($(".back:not(.out)")) closeMenu();
+  haptic("light");
+  const again = !!(strava.connected && strava.reconnect), b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask stvask" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="stva-h" aria-describedby="stva-p"><h2 id="stva-h">' + (again ? "Reconnect Strava" : "Connect Strava") + '</h2>' +
+    '<p id="stva-p">' + (again ? "Sign in again to keep your workouts syncing." : "Your workouts, routes and heart rate come in on their own. " + (stvOpenLine() || "Spots are limited right now.")) + '</p>' +
+    (from === "onb" ? stvOfficial("onbcon", ' data-dev="strava"') : stvOfficial("stconnect")) +
+    '<button class="btn block" type="button" data-act="close">Not now</button></div>';
+  document.body.appendChild(b);
+  try { b.querySelector(".stvask").focus({preventScroll: true}); } catch(e){}
+}
+addEventListener("pageshow", e => { if (e.persisted) stvShut(); });   // back from Strava's page without connecting
+function stvStart(done){ const onFail = () => { stvShut(); if (done) done(); }; return api("POST", "/api/strava/start").then(j => {
+  if (j.waitlist){ stravaWait = j.waitlist; stvShut(); toast("You're on the list. We'll let you know.", null, 6000); render(); return; }
+  openOAuth(j.url, "strava", onFail); }).catch(e => { onFail(); toast(e.message); }); }
 let _oauthBusy = false;
 function openOAuth(url, kind, onDone){
   if (!isNativeIOS){ location.href = url; return; }
@@ -5895,6 +5928,17 @@ function driftCard(a){
     '<p class="fine">' + (D.mixed ? 'This run changed pace on purpose, so heart rate swings and drift is a rough read here. It is clearest on a steady easy or long run. ' : '') +
     'Drift compares your heart rate with your pace in the first and second half of the run' + (D.warm ? ' after the warm-up' : '') + '. Under 5% is steady.</p></div>';
 }
+/* Splits of a Strava run (Dec 21): a full read brings the list, not every run's laps, so opening a run without them asks once. */
+const stvAsked = {};
+function stvMore(a){
+  if (mode !== "account" || a.source !== "strava" || a.type !== "run" || Date.now() - (stvAsked[a.id] || 0) < 6e5 || lapsOf(a).length || !strava.connected || strava.reconnect || navigator.onLine === false) return;
+  stvAsked[a.id] = Date.now();
+  api("POST", "/api/strava/activity/" + encodeURIComponent(a.id)).then(j => {
+    if (j.gone){ acts = acts.filter(x => x.id !== a.id); if (actSel === a.id) actSel = null; safeRender(); toast("That workout was deleted on Strava, so it's gone here too."); return; }
+    const x = acts.find(y => y.id === a.id); if (!x || !j.activity) return;
+    const had = [x.laps, x.poly, x.cal].join("|"); Object.assign(x, j.activity); if ([x.laps, x.poly, x.cal].join("|") !== had && actSel === x.id) safeRender();
+  }).catch(() => {});
+}
 /* ---------- colored route maps (Dec 21, 2026, option A) ----------
    The route on a workout's own screen in green, yellow and red: pace (speed on rides), heart rate, hills, power. The maths is
    HP.trackView / HP.lapView (plan.js); the points come from GET /api/activity/<id>/track, only for a workout that can have them:
@@ -6188,6 +6232,7 @@ function adxMore(a){
 const askRow = a => !canEdit(a) || !plan || !HP.askWhat(plan, feedActs(), a) ? '' : '<p class="askrow">' + (a.said ? 'You said: <b>' + esc((HP.SAID.find(x => x[0] === a.said) || [])[1] || "") + '</b>' : 'Not the workout you had planned?') +
   ' <button class="linkbtn inl" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + (a.said ? 'Change' : 'Tell us what it was') + '</button></p>';
 function actDetail(a){
+  stvMore(a);
   const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", rv = reviewFor(a);
   let h = '<div class="adet-h"><button class="arrow" type="button" data-act="actback" aria-label="Back to activities"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div>' + (actName && actName.id === a.id
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
@@ -6218,7 +6263,7 @@ function actDetail(a){
   }
   h += adxMain(a) + driftCard(a) + adxMore(a);
   if (a.source === "manual") h += '<button class="btn block" type="button" data-act="adel" data-id="' + esc(a.id) + '" style="color:var(--crit-t)">Delete this workout</button>';
-  if (a.source === "strava" && a.ext_id) h += '<a class="linkbtn" style="justify-self:center" href="https://www.strava.com/activities/' + esc(a.ext_id) + '" target="_blank" rel="noopener" style="justify-self:center;color:#FC5200">View on Strava</a>';
+  if (a.source === "strava" && a.ext_id) h += '<a class="linkbtn stview" href="https://www.strava.com/activities/' + esc(a.ext_id) + '" target="_blank" rel="noopener">View on Strava</a>';
   return h;
 }
 /* Share pictures live in share.js; this hands it the helpers it needs, the first time someone taps Share */
@@ -15236,7 +15281,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "382";
+const APP_VERSION = "383";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -15311,10 +15356,11 @@ async function healthSync(){
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && healthPending && Date.now() - healthPending < 10 * 60e3){ healthPending = 0; [1200, 5000, 12000, 25000].forEach(ms => setTimeout(refreshMe, ms)); } });
 /* Connected apps. Logos: drop the official files from each brand's press/brand kit into brand/<id>.png
-   and add the id to BRAND_LOGOS; until then each app gets a plain initial tile. Strava: the "Connect with Strava" artwork is optional.
+   and add the id to BRAND_LOGOS; until then each app gets a plain initial tile. Strava: the "Connect with Strava" artwork is
+   shown wherever a tap opens Strava's sign-in (stvOfficial, Dec 21; Strava's review asks for it).
    Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025) says "All apps that choose to use the Connect with
-   Strava button for OAuth must link to https://www.strava.com/oauth/authorize", so Mileset uses its own compact Connect button
-   (data-act="stconnect") and keeps only the "Compatible with Strava" logo in the Works-with rows. */
+   Strava button for OAuth must link to https://www.strava.com/oauth/authorize" or to https://www.strava.com/oauth/mobile/authorize;
+   the server sends the second one. The "Compatible with Strava" logo stays in the Works-with rows. */
 const APPS = [
   {id: "strava", name: "Strava", group: "direct"},
   {id: "garmin", name: "Garmin", group: "direct"},
@@ -15367,7 +15413,8 @@ function dvItems(){
   const big = (act, t, attrs, cls) => '<button class="btn block' + (cls === undefined ? ' primary' : cls) + '" type="button" data-act="' + act + '"' + (attrs || '') + '>' + t + '</button>';
   const small = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
   const off = (act, name, attrs) => big(act, "Disconnect " + name, attrs, " dvd");
-  const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || strava.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
+  // Strava never takes the Free plan's one device spot and is never paused: its rules (5.8) don't let us charge for it
+  const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
   const lock = (lbl, o) => devLock ? (b => ({btn: b, acts: b}))('<button class="abtn pro-btn" type="button" data-act="' + proAct("devices") + ' aria-label="Connect ' + esc(lbl) + ', Mileset Pro">' + LOCK_SVG + 'Pro</button>') : o;
   const paused = {on: 1, sub: "Paused on the Free plan", warn: 1}, P = t => '<p>' + t + '</p>';
   const PAUSE = P("Paused on the Free plan (1 active device limit). Upgrade to resume syncing without reconnecting.");
@@ -15406,14 +15453,13 @@ function dvItems(){
     else add(x, {sub: d.sleep ? "Sleep and HRV" : "Workouts", body: P(esc(d.brings) + ".") + noAi, ...lock(d.name, {btn: small("devconnect", "Connect", "Connect " + n, dv), acts: big("devconnect", "Connect " + n, dv)})}); });
   // Strava comes last when adding: its spots are limited right now
   const sOff = off("stdisc", "Strava"), S = A("strava");
-  if (strava.connected && strava.paused) add(S, {...paused, body: PAUSE, acts: sOff});
-  else if (strava.connected && strava.reconnect) add(S, {on: 1, warn: 1, sub: "Sign in again to keep syncing", btn: small("stconnect", "Reconnect", "Reconnect Strava"), body: P("Sign in again to keep your workouts syncing."), acts: big("stconnect", "Reconnect Strava") + sOff});   // Dec 8
+  if (strava.connected && strava.reconnect) add(S, {on: 1, warn: 1, sub: "Sign in again to keep syncing", btn: stvAsk("", "", "Reconnect"), body: P("Sign in again to keep your workouts syncing."), acts: stvOfficial("stconnect") + sOff});   // Dec 8
   else if (strava.connected) add(S, {on: 1, sub: strava.last_sync ? "Synced " + agoText(strava.last_sync) : "Connected", facts: [["Last sync", strava.last_sync ? agoText(strava.last_sync) : "Not yet"], ["Sends", "Workouts, routes"]], body: (strava.name ? P("Linked as " + esc(strava.name)) : "") + P("Workouts, routes and heart rate sync on their own."), acts: sOff});
   else if (!strava.available) add(S, {sub: "Unavailable right now", body: P("Workouts, routes and heart rate from any watch."), acts: ""});
   else if (stvWaiting()) add(S, {sub: "Waitlist, #" + stravaWait.position + " in line", body: P(stvWaitLine()), acts: ""});
   else add(S, {sub: stvFull() ? "At capacity for now" : stravaWait && stravaWait.open ? "A spot is open for you" : "Workouts from any watch",
     body: P(stvFull() ? stvOpenLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch. Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away)."),
-    btn: stvBtn(), acts: big("stconnect", stvFull() ? "Join the waitlist" : "Connect Strava")});
+    btn: stvBtn(), acts: stvFull() ? big("stconnect", "Join the waitlist") : stvOfficial("stconnect")});
   return out;
 }
 const dvOwn = id => { const d = devices.find(d => d.id === id); return !!(d && (d.connected || (d.available && mode === "account"))); };
@@ -15540,7 +15586,7 @@ function healthSteps(){
   else if (!strava.connected && stvWaiting()) w += head("", "off", "Strava is at capacity for now", "") + '<p class="sub">' + stvWaitLine() + '</p>';
   else if (!strava.connected) w += head("", "off", "Not connected yet", "Two steps, about 20 seconds.") +
     '<ol class="hsteps">' + (stvFull() ? step("strava", "Strava is at capacity for now", "New Strava connections are paused. Join the waitlist and we'll let you know if a spot opens. Sleep and recovery below still work.", btn(true, "stconnect", "Join the waitlist"))
-      : step("strava", "Connect Strava", "Sign in and tap Authorize. You come straight back here.", btn(true, "stconnect", "Connect Strava"))) + '</ol>';
+      : step("strava", "Connect Strava", "Sign in and tap Authorize. You come straight back here.", stvOfficial("stconnect"))) + '</ol>';
   else if (seen) w += head("on", "live", "Apple Health connected", "Last synced " + agoText(strava.apple_seen) + ". New Apple Watch workouts come in on their own.", '<button class="linkbtn" type="button" data-act="ahwsync">Sync now</button>');
   else w += head("", "wait", "Waiting for an Apple Watch workout", "Turn on Strava's Health sync below. This updates once one arrives.", '<button class="linkbtn" type="button" data-act="ahwcheck">Check now</button>') +
     '<ol class="hsteps">' + step("strava", "Open Strava's settings", "In the Strava app, tap You, then the gear.", appleCrumbs(["Strava app", "Settings", "Applications, Services, and Devices", "Health"])) +
@@ -16134,7 +16180,7 @@ function onbGear(){
   return [
     {g: "w", id: "garmin", name: "Garmin Connect", sub: "Connects right away · workouts, sleep and HRV", on: garmin.connected, can: garmin.available},
     {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isNativeIOS ? "Connects right away · workouts, sleep and HRV" : "Connects in the Mileset iPhone app", on: isNativeIOS ? hkState.connected : (ah && !!healthLink.last_used), wait: !isNativeIOS && ah && !healthLink.last_used, can: isNativeIOS},   // Dec 15: Apple Health connects only in the iPhone app
-    {g: "w", id: "strava", name: "Strava", sub: stvFull() || stvWaiting() ? "At capacity for now · Garmin and Apple Health connect right away" : "Spots are limited right now (Garmin, Apple Health, WHOOP & Oura connect right away) · COROS and Zwift", on: strava.connected, can: strava.available, full: stvFull(), queued: stvWaiting()},
+    {g: "w", id: "strava", name: "Strava", sub: stvFull() || stvWaiting() ? "At capacity for now · Garmin and Apple Health connect right away" : "Workouts, routes and heart rate · COROS and Zwift too · limited spots", on: strava.connected, can: strava.available, full: stvFull(), queued: stvWaiting()},
     {g: "r", id: "oura", name: "Oura", sub: "Connects right away · sleep, HRV and readiness", on: !!D("oura").connected, can: !!D("oura").available},
     {g: "r", id: "whoop", name: "WHOOP", sub: "Connects right away · sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
 }
@@ -16174,6 +16220,7 @@ function onbGearHtml(){
     (x.on ? '<span class="onb-ok' + (onb.just === x.id ? ' pop' : '') + '"><i>' + ONB_CHK + '</i>Connected</span>' : x.wait ? '<span class="onb-wait">Waiting for sync</span>'
       : x.queued ? '<span class="onb-wait">On waitlist</span>'   // Dec 21: Strava at capacity and they're in line, so no Connect that goes nowhere
       : x.can && x.full ? '<button class="onb-con" type="button" data-act="onbcon" data-dev="' + x.id + '" aria-label="Join the Strava waitlist">Waitlist</button>'
+      : x.can && x.id === "strava" && !stvFull() ? stvAsk("onb-con", "onb")
       : x.can ? '<button class="onb-con" type="button" data-act="onbcon" data-dev="' + x.id + '" aria-label="Connect ' + x.name + '">Connect</button>'
       : '<span class="onb-wait">' + (x.id === "apple" ? 'iPhone app' : 'Soon') + '</span>') + '</div>';
   return '<h2 class="onb-h" id="onb-h" tabindex="-1">Connect your gear</h2><p class="onb-s">Workouts check off on their own, and your sleep sets your readiness each morning.</p>' +
@@ -16360,13 +16407,13 @@ function onbAct(act, a){
   if (act === "onbnext" || act === "onbskip"){ onbLog("gear", act === "onbnext" ? "next" : "skip"); onbGo(ONB_GEAR + 1); return true; }
   if (act === "onbshow"){ const el = $("#onb"); if (el) el.hidden = false; a.remove(); onbRefresh(); return true; }
   if (act === "onbcon"){
-    const id = a.dataset.dev, x0 = a.textContent; haptic(); a.disabled = true; a.textContent = "Opening";
+    const id = a.dataset.dev, art = !!a.querySelector("img"), x0 = a.textContent; haptic(); a.disabled = true; if (!art) a.textContent = "Opening";   // Strava's button is a picture: never swapped for words
     const go_ = () => {
       if (id === "apple"){
         if (isNativeIOS){ hkConnect().then(() => { if (hkState.connected) onbLog("gear", "connected", "apple"); onbRefresh(); a.disabled = false; a.textContent = "Connect"; }).catch(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
         const el = $("#onb"); if (el) el.hidden = true; go("set-health");
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
-      if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = x0; }).then(() => { if (onb && stravaWait) onbRefresh(); }); return; }   // Dec 21: joined the waitlist: repaint the row instead of a stuck "Opening"
+      if (id === "strava"){ stvStart(() => { a.disabled = false; if (!art) a.textContent = x0; }).then(() => { if (onb && stravaWait) onbRefresh(); }); return; }   // Dec 21: joined the waitlist: repaint the row instead of a stuck "Opening"
       const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
       api("POST", ep).then(j => { openOAuth(j.url, id, () => { a.disabled = false; a.textContent = "Connect"; }); }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
     };
@@ -17827,6 +17874,7 @@ document.addEventListener("click", ev => {
   if (act === "hlcheck"){ refreshMe().then(() => { if (!healthLink.last_used) toast("Nothing yet. Run the Shortcut, then check again."); }); return; }
   if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
     try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
+  if (act === "stvask"){ stvSheet(a.dataset.from); return; }
   if (act === "dvopen"){ devSheet(a.dataset.id); return; }
   if (act === "hlsetup"){ if ($(".back:not(.out) .dvs")) closeMenu(); go("set-health"); return; }
   if (act === "ahweb"){ if ($(".back:not(.out) .dvs")) closeMenu(); ahWebSheet(); return; }
@@ -18095,7 +18143,7 @@ document.addEventListener("click", ev => {
   if (act === "stsync"){ toast("Syncing Strava…"); stravaSync(false); return; }
   if (act === "stdisc"){
     if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to disconnect"; return; }
-    api("POST", "/api/strava/disconnect").then(() => { strava.connected = false; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected."); }).catch(e => toast(e.message)); return;
+    api("POST", "/api/strava/disconnect").then(() => { strava = {...strava, connected: false, reconnect: false, name: null, last_sync: null}; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected. Its workouts are deleted from Mileset."); refreshMe(); }).catch(e => toast(e.message)); return;
   }
   if (act === "fpick"){ fdate = a.dataset.date > TODAY ? TODAY : a.dataset.date; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "faddopen"){ openFoodAdd(); return; }

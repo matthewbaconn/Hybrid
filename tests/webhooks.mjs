@@ -105,6 +105,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["swipe_back.mjs", "swipe-back test failed", false, [8343], 30],
   // Dec 8: every Strava workout comes in (a notice reads its own activity, late uploads, reconnect, the daily sync watch).
   ["strava_hooks.mjs", "strava sync test failed", true, [8863, 9963], 70],
+  // Dec 21: Strava's rules (a copy is 7 days at most, deletes both ways, no cron reads, in no count, typed notes kept).
+  ["strava_cache.mjs", "strava 7-day copy test failed", false, [], 5],
   // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
   ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
   // Sign in with Google (Dec 7): Google ID token checks and accounts on its own local API, then the log-in / sign-up
