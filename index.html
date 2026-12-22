@@ -225,6 +225,7 @@ button{cursor:pointer}
 
 /* mini (tomorrow) */
 .mini{display:flex;align-items:center;gap:14px;background:var(--sunk);border-radius:var(--r-in);padding:14px 16px}
+.mini::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--tc,var(--rest))}   /* Dec 21: the type as a small dot, not a stripe down the left */
 .mini div{min-width:0}
 .mini b{display:block;font-weight:600}
 .mini span{font-size:var(--fs-13);color:var(--muted)}
@@ -313,7 +314,7 @@ button{cursor:pointer}
 .mvd[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)} .mvd[aria-pressed="true"] small{color:var(--ink)} .mvd[aria-pressed="true"] i{background:var(--ink)}
 .mvpv{display:grid;gap:8px;background:var(--sunk);border-radius:var(--r-sm);padding:12px 14px}
 .mvpv-h{font:700 var(--fs-11)/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.mvr{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;border-left:3px solid var(--tc,var(--rest));padding-left:10px}
+.mvr{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;padding-left:0}
 .mvr span{font-size:var(--fs-13);color:var(--muted);white-space:nowrap} .mvr b{font-weight:600;font-size:var(--fs-15);overflow-wrap:anywhere}
 .mvpv em{font-style:normal;font-size:var(--fs-13);color:var(--warn)} .mvpv .okm{display:flex;align-items:center;gap:6px;font-style:normal;font-size:var(--fs-13);color:var(--good)} .mvpv .okm .ic{width:15px;height:15px}
 .mvhint{margin:0;text-align:center;font-size:var(--fs-15);color:var(--muted);padding:6px 0}
@@ -664,7 +665,7 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .np-tm{display:flex;align-items:center;gap:8px;font-size:var(--fs-13);color:var(--muted);margin-top:6px}.np-tm[hidden]{display:none}.np-tm input{width:auto;min-height:34px;font-size:var(--fs-15)}
 .np-sw{position:relative;flex:none;width:51px;height:31px}.np-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
 .np-sw i{position:absolute;inset:0;border-radius:var(--r-pill);background:var(--line);transition:background .2s ease}.np-sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:var(--white);box-shadow:0 2px 5px var(--shade);transition:transform .22s cubic-bezier(.22,1,.36,1)}
-.np-sw input:checked+i{background:var(--good)}.np-sw input:checked+i::after{transform:translateX(20px)}.np-sw input:focus-visible+i{outline:2px solid var(--accent-2);outline-offset:2px}
+.np-sw input:checked+i{background:var(--ink)}.np-sw input:checked+i::after{background:var(--bg)}.np-sw input:checked+i::after{transform:translateX(20px)}.np-sw input:focus-visible+i{outline:2px solid var(--accent-2);outline-offset:2px}
 .np-fine{font-size:var(--fs-13)!important;margin:12px 0 0!important}
 @media (prefers-reduced-motion:reduce){.np-sw i,.np-sw i::after{transition:none}}
 /* lift Done sheet and the watch lift card (Dec 11): what "Did it as planned" saves, one row per exercise */
@@ -861,6 +862,7 @@ a.srow,a.scard{text-decoration:none}   /* a row that is a link (Privacy policy) 
 .srow > i{font-style:normal;color:var(--muted);font-size:var(--fs-20)}
 .day-h .mvb + .chip{display:none} .day-h .mvb{color:var(--accent-2);margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:var(--fs-13);min-width:44px;min-height:44px;padding:0 6px;flex:none} .day-h .mvb + .chip{margin-left:6px} .day-h .skb{color:var(--accent-2);font-size:var(--fs-13);min-width:44px;min-height:44px;justify-content:center;padding:0 6px;margin-right:-6px;flex:none} .day-h .mvb + .skb + .chip{display:none} .mvb .ic{width:15px;height:15px}
 .mvl{display:grid;gap:8px} .mvo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sunk);border:0;border-radius:var(--r-in);padding:12px 14px;color:var(--ink);min-height:56px}
+.mvo::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--tc,var(--rest))}
 .mvo div{flex:1;min-width:0} .mvo b{display:block;font-weight:600;font-size:var(--fs-15)} .mvo span{display:block;font-size:var(--fs-13);color:var(--muted);overflow-wrap:anywhere}
 .mvo em{display:block;font-style:normal;font-size:var(--fs-13);color:var(--warn);margin-top:4px} .mvo .okm{display:block;font-style:normal;font-size:var(--fs-13);color:var(--good);margin-top:4px} .mvo > i{font-style:normal;color:var(--muted);font-size:var(--fs-20)}
 .mvs h2{font:700 var(--fs-20)/1.2 var(--f-body);margin:0} .mvmark{font-size:var(--fs-13);color:var(--muted);margin:2px 0 0}
@@ -1014,7 +1016,7 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .adj.a2{background:color-mix(in srgb,var(--crit) 14%,transparent);border:1px solid color-mix(in srgb,var(--crit) 40%,transparent)}
 .matched{display:flex;gap:8px;align-items:flex-start;color:var(--good);font-weight:600;font-size:var(--fs-15)}
 .matched .ic{margin-top:2px}
-.fl li.act{border-left:4px solid var(--tc)}
+.fl li.act{border-left:0}
 .src{font:600 var(--fs-12)/1 var(--f-body);padding:5px 8px;border-radius:var(--r-pill);background:var(--surface);color:var(--muted);flex:none}
 .src.src-strava{color:#FC6A2C}
 .aform{display:grid;gap:10px}
@@ -1048,11 +1050,17 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .fbnote{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-13);color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,transparent);border-radius:var(--r-xs);padding:10px 12px}
 .fbnote .ic{color:var(--ink);margin-top:1px;flex:none}
 .nset{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;min-width:0}.card > .nset:first-child{border:0;padding:0}.nset > *{min-width:0}
-.tgl{display:flex;align-items:center;gap:10px;font-size:var(--fs-15);min-height:36px}
-.tgl input{-webkit-appearance:none;appearance:none;flex:none;margin:0;width:22px;height:22px;min-height:0;border:2px solid var(--muted);border-radius:var(--r-sm);background:transparent;display:grid;place-content:center}   /* Dec 21: an unchecked box was solid black on the dark card */
-.tgl input:checked{background:var(--ink);border-color:var(--ink)}   /* a chosen option is white, never brand red (design_guard) */
-.tgl input:checked::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
-.tgl input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tgl{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px;font-size:var(--fs-15);min-height:44px}
+.tgl>span{flex:1;min-width:0}
+/* Dec 21 (fit and feel): on/off settings are iOS switches, like Body and goals' "Track my weight" (.np-sw), not web check boxes.
+   On = the ink color (Bone in dark, near-black in light): green is only for stats (color key v3). */
+.tgl input,.agree.remember input{-webkit-appearance:none;appearance:none;position:relative;flex:none;margin:0;width:51px;height:31px;min-height:0;border:0;border-radius:var(--r-pill);background:var(--line);display:block;cursor:pointer;transition:background .2s ease}
+.tgl input::after,.agree.remember input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:var(--white);box-shadow:0 2px 5px var(--shade);transition:transform .22s cubic-bezier(.22,1,.36,1)}
+.tgl input:checked,.agree.remember input:checked{background:var(--ink)}
+.tgl input:checked::after,.agree.remember input:checked::after{background:var(--bg);transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.tgl input,.tgl input::after,.agree.remember input,.agree.remember input::after{transition:none}}
+.tgl input:focus-visible,.agree.remember input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.agree.remember{flex-direction:row-reverse;justify-content:space-between;min-height:44px}.agree.remember>span{flex:1;min-width:0}
 .tm{display:flex;align-items:center;gap:10px;font-size:var(--fs-13);color:var(--muted);margin:-4px 0 4px 32px}
 .tm input{width:auto;min-width:0;max-width:100%;flex:0 1 auto;min-height:38px}
 .syncline{margin-top:10px;font-size:var(--fs-13);color:var(--muted)} .syncline .ok{color:var(--good)}
@@ -1583,6 +1591,9 @@ html[data-theme="light"] .ob-list .ob-row:has(.ob-gic) + .ob-row::before{backgro
 .obg .obg-foot .linkbtn{justify-self:center;min-height:44px;color:var(--ink)!important;font-weight:600}
 /* a long list scrolls under the button: the button floats on Liquid Glass only while something is behind it */
 .obg-foot::before{content:"";position:absolute;inset:-10px -20px calc(-10px - env(safe-area-inset-bottom,0px));z-index:-1;background:linear-gradient(to bottom,transparent,var(--bg) 38%);pointer-events:none}
+/* Dec 21 (simulator): while typing (goal time, race day), Continue scrolls with the page instead of pinning over the field under the keyboard */
+body.kb-open .obg-foot{position:static}body.kb-open .obg-foot::before{display:none}
+.obg :is(input,select,textarea){scroll-margin:16px 0 24px}
 /* A01 welcome: one centre line, even spacing, safe-area aware, 320x568 to 430x932 */
 .welcome.wel-a{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 .ob-glow{position:absolute;z-index:-1;pointer-events:none;left:-30%;top:-18%;width:130%;height:62%;background:radial-gradient(closest-side,var(--accent-soft),var(--accent-soft) 55%,transparent);filter:blur(8px)}
@@ -1653,7 +1664,7 @@ input.ob-pill::placeholder{color:var(--muted)}
 .ob-frow input[type="date"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;margin:0}
 /* A05 about you */
 .ob-arow-h{display:flex;align-items:center;gap:8px;width:100%;min-height:50px;padding:6px 12px 6px 16px;line-height:1.2;border:0;background:transparent;color:var(--ink);font:400 var(--fs-17)/1 var(--f-body);text-align:left;cursor:pointer}
-.ob-arow-h span{flex:1;min-width:0}
+.ob-arow-h span{flex:1 1 0;min-width:min-content;line-height:1.2}   /* Dec 21 (simulator, largest text): the label never squeezes under its value */
 .ob-arow-h em{min-width:0;text-align:right;line-height:1.2}   /* Dec 21: long values wrap inside the row at large text */
 .ob-arow-h em{font-style:normal;color:var(--muted);font-size:var(--fs-15)}
 .ob-arow-h em.unset{color:var(--muted)}
@@ -1810,11 +1821,13 @@ html[data-theme="light"] .lgA-card{border-color:var(--line)}
 .lgA-card > .lgA-row + .lgA-row{position:relative}
 .lgA-card > .lgA-row + .lgA-row::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--press);pointer-events:none}
 html[data-theme="light"] .lgA-card > .lgA-row + .lgA-row::before{background:var(--line)}
-.lgA-row > span:first-child{flex:none;width:88px}
+.lgA-row > span:first-child{flex:none;width:5.5rem}   /* grows with Text Size, so a large "Password" never runs under its field (Dec 21) */
 .lgA-row input[type="email"],.lgA-row input[type="password"],.lgA-row input[type="text"]{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--ink);font:400 var(--fs-17)/1.2 var(--f-body);padding:0;outline:none;box-shadow:none;border-radius:0}
 .lgA-row input::placeholder{color:var(--muted)}
 .lgA-row .pwrap{flex:1;min-width:0;display:flex;align-items:center}
-.lgA-row .pwrap input{padding-right:60px}
+/* Dec 21 (simulator, largest text): a field too narrow for its words moves under its label, full width, as iOS forms do */
+.lgA-row{flex-wrap:wrap;row-gap:0}.lgA-row > .pwrap,.lgA-row > input[type="email"],.lgA-row > input[type="text"]{flex:1 1 9rem}
+.lgA-row .pwrap input{padding-right:4rem}
 .lgA-row .pwshow{right:-8px}
 .lgA-card:focus-within{box-shadow:0 0 0 2px var(--accent)}
 #authform .lgA-sw{cursor:pointer;justify-content:space-between;padding-inline:16px !important}   /* beats the .view > * padding-inline:0 !important reset */
@@ -1876,7 +1889,8 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-get li{display:flex;align-items:center;gap:12px;font:500 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
 .pw-get li svg{width:20px;height:20px;flex:none;color:var(--accent-2)}
 .pw-plans{display:grid;gap:10px;margin:24px 0 18px}
-.sheet.paywall .pw-plans{grid-template-columns:repeat(2,minmax(0,1fr));margin:22px 0 0}
+.sheet.paywall .pw-plans{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));margin:22px 0 0}
+.sheet:has(> .pw-grab)::before{display:none}.pw-plan strong{overflow-wrap:anywhere}
 .pw-plan{position:relative;display:grid;align-content:start;gap:2px;min-width:0;min-height:128px;text-align:left;padding:18px 14px 14px;border-radius:var(--r-card);border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-family:var(--f-body);-webkit-tap-highlight-color:transparent;transition:border-color .2s ease,background-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
 .pw-plan:active{transform:scale(.98)}
 .pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--surface)}
@@ -2047,7 +2061,8 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .mseg button{border:0;background:none;color:var(--muted);font:600 var(--fs-13)/1.2 var(--f-body);padding:6px 8px;min-width:44px;min-height:44px;border-radius:var(--r-sm);white-space:normal;overflow-wrap:anywhere;text-align:center;transition:background .15s,color .15s}
 .mseg button[aria-pressed="true"]{background:var(--sunk);color:var(--ink)}
 .pseg{display:flex;max-width:100%} .pseg .mseg{grid-auto-columns:auto;flex:0 1 auto;min-width:0;max-width:100%;background:var(--surface)} .pseg .mseg button{padding:6px 14px}
-@media (max-width:360px){.mseg{grid-auto-columns:auto}}
+@media (max-width:360px){.mseg{grid-auto-columns:auto}.mseg button{padding:6px 5px}}
+.mseg button{overflow-wrap:normal;word-break:normal}   /* Dec 21: "Readines/s" broke mid-word at 320 wide; labels only wrap at a space now */
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .figs > div{display:grid;gap:3px;align-content:start;min-width:0;padding:12px;border-radius:var(--r-sm);background:var(--sunk)}
 .figs span{font-size:var(--fs-12);color:var(--muted)} .figs b{font:700 var(--fs-20)/1.1 var(--f-body);white-space:nowrap} .figs small{font-size:var(--fs-12);line-height:1.3;color:var(--muted);min-height:15px}
@@ -2166,7 +2181,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tdy .qring svg{position:absolute;inset:0}
 .tdy .dtrack{stroke:var(--track);fill:none}
 .tdy .dfill{stroke:var(--ink);fill:none}
-.tdy .qcirc{width:40px;height:40px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;color:var(--ink)}
+.tdy .qcirc{width:40px;height:40px;border-radius:50%;background:none;display:grid;place-items:center;color:var(--ink)}
 .tdy .qcirc .ic{width:20px;height:20px}
 /* Dec 5 (Matthew: "make them smaller they seem too big"): compact tiles, top-aligned with the title block instead of stretched */
 .tdy .dquick{align-self:flex-start;margin-top:4px}
@@ -2248,7 +2263,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tdy .effort{margin-top:20px;display:flex;gap:3px;align-items:flex-end}
 .tdy .eg{min-width:0;display:flex;flex-direction:column;gap:8px}
 .tdy .eb{height:28px;display:flex;gap:2px;align-items:flex-end}
-.tdy .eb i{display:block;border-radius:var(--r-xs);min-width:3px}
+.tdy .eb i{display:block;border-radius:var(--r-xs);min-width:3px;padding:0;margin:0;border:0}   /* .rec (a card style) also matched the rest blocks: 30px boxes ran off the card on strides days */
 .tdy .eg span{font-size:var(--fs-13);line-height:1rem;color:var(--muted);white-space:nowrap;display:flex;justify-content:center}
 .tdy .eg span b{font-weight:inherit;flex:none}
 .tdy .eg:first-child:not(:last-child) span{justify-content:flex-start}.tdy .eg:last-child:not(:first-child) span{justify-content:flex-end}
@@ -2425,7 +2440,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .askbar{left:34px;right:34px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:none;min-height:clamp(44px,2.75rem,60px);height:auto;padding:4px 5px 4px 6px;gap:9px;border-radius:var(--r-pill);border:0;
   background:var(--lg-bg);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
   box-shadow:inset 0 0 0 .5px var(--line),inset 0 1px 0 var(--line),0 8px 22px var(--shade);color:var(--muted);font-size:clamp(15px,var(--fs-15),20px)}
-.askbar .t{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.askbar .t{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;padding-block:1px}
 .askbar:active{transform:scale(.98);opacity:1;background:var(--lg-bg)}
 .askbar .go{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent)}
 .askbar .go svg{width:15px;height:15px}
@@ -2523,7 +2538,7 @@ html:has(#pf-name){scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom
 .wrap{padding-inline:0;padding-top:8px;gap:6px}
 .wrap > .view{gap:24px}
 .view > :not(.tdy):not(.scrbar):not(.adet-h){margin-inline:16px}
-.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.fcard):not(.me-card):not(.ob-first){padding-inline:0!important}
+.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.fcard):not(.me-card):not(.ob-first):not(.wt-choice){padding-inline:0!important}
 /* Dec 6 (Matthew: "my gf signed up and her founders 100 box was uncentered"): the reset above stripped the Founding Member card's
    side padding, so its icon sat on the card's left edge. It keeps its own 16px 18px. */
 /* Dec 6 (Matthew: "the founding member box should have the mileset logo not the lightning bolt"): the app icon itself as the tile. */
@@ -2899,7 +2914,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .pf-me-t > span{font-size:var(--fs-15);line-height:1.25rem;color:var(--muted);overflow-wrap:anywhere}
 .pf-fm{display:inline-flex;align-items:center;gap:4px;width:fit-content;margin-top:4px;padding:2px 9px 2px 7px;border-radius:var(--r-pill);font:600 var(--fs-12)/1.25rem var(--f-body);font-style:normal;color:var(--accent-2);background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .pf-fm .ic{width:12px;height:12px}
-.pf-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:12px;margin-top:16px}
 .pf-tile{display:grid;align-content:start;gap:2px;min-width:0;min-height:80px;padding:11px 14px 12px;border:0;border-radius:var(--r-card);background:var(--surface);box-shadow:none}
 .pf-tile.goal{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
 .pf-k{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:var(--fs-12);line-height:1rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
@@ -3000,6 +3015,9 @@ html[data-theme="light"] body:has(#app .fz){background:var(--bg)}   /* Food A: B
 .fz-none{display:flex;align-items:center;gap:10px;padding:16px;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}.fz-none .ic{width:1.25rem;height:1.25rem;flex:none}
 .fz-addrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:3rem;padding:10px 16px;border:0;border-top:.5px solid var(--line);background:none;color:var(--ink);font:600 var(--fs-17)/1.25rem var(--f-body);text-align:left}
 .fz-addrow .ic{width:1.25rem;height:1.25rem;flex:none;color:var(--accent)}.fz-addrow small{margin-left:auto;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:right}
+/* Dec 22 (fit and feel): the hint sits under "Add food", left-aligned, at every width, instead of wrapping to the right edge */
+.fz-addrow{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center}.fz-addrow .ic{grid-row:1 / span 2}.fz-addrow small{grid-column:2;margin-left:0;text-align:left}
+.fz .fd-d{padding-inline:0}.fz .fd-d span{font-size:min(var(--fs-12),3.4vw)}
 .fz-in{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;padding:5px 5px 5px 16px;border-radius:var(--r-sheet);background:var(--surface);box-shadow:none;min-width:0}
 .fz-in #fz-text{flex:1 1 9.5rem;min-width:0;min-height:max(44px,2.75rem);border:0;background:none;color:var(--ink);font:400 var(--fs-17)/1.25rem var(--f-body);padding:0;outline:none}
 .fz-in #fz-text::placeholder{color:var(--muted)}
@@ -3375,11 +3393,15 @@ html[data-theme="light"] :is(.srow,.dr,.rs-item,.lrow,.mrow,.deep,.mvo,.rc-q):ac
 :is(.scards > .scard,.slist > .srow){display:flex!important;align-items:center;gap:14px!important;min-height:44px;padding:8px 16px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;position:relative;transform:none!important}
 :is(.scards > .scard,.slist > .srow) + :is(.scard,.srow):before{content:"";position:absolute;top:0;left:60px;right:0;height:.5px;background:var(--line)!important}
 .slist > .srow:not(:has(> svg.ic)) + .srow:before{left:16px}
+:is(.slist > .srow,.scards > .scard) > div{flex:1 1 0;min-width:0;max-width:100%}
+:is(.slist > .srow,.scards > .scard) > span.sval.sval{flex:0 1 auto;min-width:0;max-width:48%;margin:0!important;font-size:var(--fs-17)!important;line-height:1.375rem!important;color:var(--muted)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+:is(.slist > .srow,.scards > .scard){min-height:48px}
 :is(.scards > .scard,.slist > .srow) b{font:400 var(--fs-17)/1.375rem var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink)}
 :is(.scards > .scard,.slist > .srow) span:not(.atile){margin-top:1px!important;font-size:var(--fs-13)!important;line-height:1.125rem!important;color:var(--muted)!important}
 .slist > .srow.danger b{color:var(--accent-2)!important}
 .scards > .scard .mi{width:30px!important;height:30px!important;border-radius:var(--r-sm)!important;background:none!important;padding:0!important}
-:is(.scards > .scard .mi,.slist > .srow) > svg.ic{flex:none;box-sizing:border-box;width:30px!important;height:30px!important;padding:5px;border-radius:var(--r-sm);background:var(--sunk);stroke:var(--ink);color:var(--ink)}
+:is(.scards > .scard .mi,.slist > .srow) > svg.ic{flex:none;box-sizing:border-box;width:30px!important;height:30px!important;padding:4px;border-radius:var(--r-sm);background:none;stroke:currentColor;color:var(--muted)}   /* Dec 21 (looks-legit rules): the plain glyph, no icon tile */
+.slist > .srow.danger > svg.ic{color:var(--accent-2)!important}
 :is(.scards > .scard,.slist > .srow) > :is(.rchev,i:last-child:not(.mi)){color:var(--hint)!important;flex:none}
 :is(.scards > .scard,.slist > .srow) .rchev svg{width:18px;height:18px}
 :is(.scards > .scard,.slist > .srow):active{background:var(--press)!important;transition:none}
@@ -3394,7 +3416,7 @@ html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;displa
   background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 .5px 0 transparent;
   transition:background-color .2s ease,box-shadow .2s ease,-webkit-backdrop-filter .2s ease,backdrop-filter .2s ease}
 html body .ibar.ibar.on{background:var(--lg-bg)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important;backdrop-filter:blur(20px) saturate(180%)!important;box-shadow:0 .5px 0 var(--line)}
-.ibar .ibar-t{position:absolute;left:96px;right:96px;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 var(--fs-17)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
+.ibar .ibar-t{position:absolute;left:max(96px,calc(36px + 4.25em));right:max(96px,calc(36px + 4.25em));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 var(--fs-17)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .18s ease;pointer-events:none}
 .ibar.on .ibar-t{opacity:1}
 .ibar .ibar-back{display:flex!important;align-items:center;gap:0;width:auto!important;max-width:44vw;height:44px!important;margin:0!important;padding:0 8px 0 0!important;background:none!important;
@@ -3407,7 +3429,7 @@ html body .ibar.ibar.on{background:var(--lg-bg)!important;-webkit-backdrop-filte
 .ibar-tab{width:auto}
 .ibar-tab .ibar-l{display:flex;align-items:center;gap:8px;min-width:0;padding-left:8px}
 .ibar-tab .ibar-l .getapp{height:32px!important;min-height:0!important;padding:0 12px!important;gap:6px!important;font-size:var(--fs-15)!important;border-radius:var(--r-pill)!important}.ibar-tab .ibar-l .getapp svg{width:16px!important;height:16px!important}
-.ibar-tab .hdr-act{display:flex;margin-left:auto}
+.ibar-tab .hdr-act{display:flex;margin-left:auto;margin-right:11px}   /* Dec 21: the profile circle sits 16px in, on the page margin, on every tab */
 .ibar-more{width:44px!important;height:44px!important;display:grid!important;place-items:center;padding:0!important;border:0!important;background:none!important;color:var(--accent-2)!important}
 .ibar-more svg{width:26px;height:26px;fill:currentColor}
 .ibar-more svg .o{fill:none;stroke:currentColor;stroke-width:1.8}
@@ -3458,7 +3480,12 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .g-r b{font-weight:400;color:var(--muted)} .g-r b.none{color:var(--hint)}
 .g-r .rchev{margin-right:-4px;color:var(--hint)}
 .g-r:is(button):active{background-color:var(--press)}
-.g-h{margin:6px 16px -8px;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.2px}
+.estate{display:grid;justify-items:center;gap:6px;padding:56px 24px 24px;text-align:center}
+.estate > svg.ic{width:44px;height:44px;margin-bottom:6px;stroke:var(--hint);stroke-width:1.5;fill:none}
+.estate > b{font:600 var(--fs-20)/1.25 var(--f-body);color:var(--ink)}
+.estate > p{margin:0;max-width:22rem;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}
+.estate > .btn{margin-top:14px;min-width:12rem}
+.g-h{margin:6px 16px -8px;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);letter-spacing:0}   /* Dec 21 (looks-legit: one all-caps label a screen at most): sentence case, like the other section labels */
 .g-f{margin:-6px 16px 0;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
 .g-chk .opts{display:block!important;gap:0!important;margin:0!important}
 .g-chk .opt{position:relative;display:flex!important;align-items:center;min-height:44px;margin:0!important;padding:0 16px!important;border:0!important;background:none!important;border-radius:0!important}
@@ -3484,10 +3511,15 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 /* Plan v6 (Dec 21, Build 11): colours from the locked key v3, dark then light */
 :root{}   /* looks legit (Dec 21): the shared v3 tokens, which already flip in light mode */
 .pv6-head{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:12px!important}
-.pv6-top{display:flex;align-items:flex-end;gap:8px;min-width:0}
-.pv6-tt{flex:1;min-width:0;display:grid;gap:2px}
-.pv6-sub{text-wrap:balance;font:500 var(--fs-13)/1.25 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+.pv6-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:8px;row-gap:2px;min-width:0}
+.pv6-tt{display:contents}
+.pv6-top>.pv6-tt>.pv6-sub{grid-column:1/-1}
+.pv6-sub{font:500 var(--fs-13)/1.25 var(--f-body);color:var(--muted);overflow-wrap:normal;text-wrap:balance}
 .pv6-head .pv6-h{margin:0;font:700 var(--fs-34)/1.15 var(--f-body);letter-spacing:-.03em;color:var(--ink)}
+/* Dec 21 (simulator: "Plan is indented further than the other tabs ... Settings uses a different title font"): every large title starts
+   16px from the edge, like Today, Food and Activities, in one weight and spacing */
+.pv6-head > .pv6-top{margin-inline:-16px}
+:is(.tdy .dhead h1 .ttl,.ttl-b > h2.sec-t,.pv6-head .pv6-h,.view > .ibar-lt,.prog-h h2,h2.sec-t.pa-h){font-weight:700!important;letter-spacing:-.03em!important;font-stretch:100%!important}
 .pv6-btns{display:flex;gap:4px;flex:none}
 .pv6-btns .calbtn,.pv6-btns .arrow{width:44px;height:44px;min-width:44px;border-radius:50%}
 .pv6-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:0}
@@ -3620,7 +3652,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pa-rk{min-width:72px;font:600 var(--fs-15)/1.4 var(--f-num);color:var(--ink)}
 .pa-rec .pa-nts{font-size:var(--fs-13)}
 .pa-ctr{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-.pa-ring{position:relative;width:170px;max-width:60vw;aspect-ratio:1;margin:4px auto 0}
+.pa-ring{position:relative;width:clamp(170px,10.625rem,72vw);max-width:none;aspect-ratio:1;margin:4px auto 0}
 .pa-ring svg{width:100%;height:100%;display:block}
 .pa-rt{fill:none;stroke:var(--track);stroke-width:14}
 .pa-rf{fill:none;stroke-width:14;stroke-linecap:round}
@@ -3700,10 +3732,11 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 </style>
 <style id="lightfix">
 /* Light: colors come from the light tokens at the top. Only what a color name cannot say (brand logos, map tiles, glass) goes here. */
+html[data-theme="light"]{color-scheme:light}
 /* the paywall's red card (Dec 14): the same in Light as in Dark, white words on red (the generated pass would turn them dark) */
 html[data-theme="light"] .pw-vis{border:1px solid var(--line)}
 /* the Notifications sheet (Dec 11): white switch knobs and a light grey list, as on an iPhone (the generated pass would darken them) */
-html[data-theme="light"] .np-sw i::after{background:var(--white)}html[data-theme="light"] .np-sw i{background:var(--track)}html[data-theme="light"] .np-sw input:checked+i{background:var(--good)}html[data-theme="light"] .np-list{background:var(--sunk)}
+html[data-theme="light"] .np-sw i::after{background:var(--white)}html[data-theme="light"] .np-sw i{background:var(--track)}html[data-theme="light"] .np-sw input:checked+i{background:var(--ink)}html[data-theme="light"] .np-list{background:var(--sunk)}
 /* the glass bars in Light (Dec 8): white frosted glass, a solid red lens with white label */
 html[data-theme="light"] .tabbar,html[data-theme="light"] .askbar{background:var(--lg-bg-strong);border:0;box-shadow:inset 0 0 0 .5px var(--line),inset 0 1px 0 var(--lg-hi),0 10px 30px var(--line)}
 html[data-theme="light"] .askbar:active{background:var(--lg-bg-strong)}
@@ -3731,7 +3764,7 @@ html[data-theme="light"] .tdy .hero h3 span{color:var(--muted)}
 html[data-theme="light"] body{background:var(--bg)}
 html[data-theme="light"] :is(.gh,.dh,.ph,.pgh){color:var(--muted);font-weight:600}
 html[data-theme="light"] .scards > .scard{border:0;border-radius:0}
-/* More's rows are split by the same inset hairline as in Dark (the :before line, now in the tinted --d-sep), not a full-width rule */
+/* More's rows are split by the same inset hairline as in Dark (the :before line, now in the tinted --line), not a full-width rule */
 html[data-theme="light"] :is(.tdy .dr + .dr,.tdy .dhair,.fd-r + .fd-r):before{height:1px;background:var(--line)}
 html[data-theme="light"] .fd-tl{border-top:1px solid var(--line)}
 /* the glass bars (Dec 8) take the warm tint as frosted glass: no top rule on a rounded pill, the soft shadow stays */
@@ -3999,11 +4032,12 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--su
 .wt-stats{margin:14px 0 4px;text-align:center;font-size:var(--fs-12)}
 .pc .pv.wt-average{font-family:var(--f-body);margin-bottom:10px}
 .wt-stats b{display:block;font:700 var(--fs-17) var(--f-body);color:var(--ink);margin-bottom:4px}
-.wt-toggle input[type=checkbox]{appearance:none;width:48px;height:28px;border-radius:var(--r-pill);background:var(--mark);padding:3px;border:0;transition:background .2s}
-.wt-toggle input:checked{background:var(--good)}
+.wt-toggle input[type=checkbox]{-webkit-appearance:none;appearance:none;width:51px;height:31px;border-radius:var(--r-pill);background:var(--line);padding:2px;border:0;transition:background .2s}
+.wt-toggle input:checked{background:var(--ink)}   /* Dec 21: the same switch as everywhere else (color key: green is for stats) */
 .card.form label.wt-toggle{display:flex;grid-template-columns:none;align-items:center;justify-content:space-between;gap:12px}
-.card.form .wt-toggle input[type=checkbox]{flex:none;width:48px;height:28px;min-height:0;max-width:none;border-radius:var(--r-pill);padding:3px;box-sizing:border-box}
-.wt-toggle input:before{content:"";display:block;width:22px;height:22px;background:var(--white);border-radius:50%;transition:transform .2s}
+.card.form .wt-toggle input[type=checkbox]{flex:none;width:51px;height:31px;min-height:0;max-width:none;border-radius:var(--r-pill);padding:2px;box-sizing:border-box}
+.wt-toggle input:before{content:"";display:block;width:27px;height:27px;background:var(--white);border-radius:50%;box-shadow:0 2px 5px var(--shade);transition:transform .22s cubic-bezier(.22,1,.36,1)}
+.wt-toggle input:checked:before{background:var(--bg)}
 .wt-toggle input:checked:before{transform:translateX(20px)}
 html[data-theme="light"] .pw-chk li.met i{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 html[data-theme="light"] .ob-row[aria-pressed="true"]{background:var(--sunk)}
@@ -4030,7 +4064,7 @@ html[data-theme="light"] .obg-foot .linkbtn{color:var(--muted)!important}
 .tabbar button{min-height:54px;border-radius:var(--r-pill)}
 .tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span,
 html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar .tb-today[aria-current="page"]{color:var(--accent-2)!important}
-.tabbar .tb-today .ic.mark{width:7px;height:27px;margin:-2px 0;filter:none;stroke-width:2.1}   /* the real Mileset mark (index.html LOGO_MARK), its fine line kept */
+.tabbar .tb-today .ic.mark{width:7px;height:27px;margin:-2.5px 0;filter:none;stroke-width:2.1}   /* the real Mileset mark (index.html LOGO_MARK), its fine line kept */
 .tabbar .tb-lens,html[data-theme="light"] .tabbar .tb-lens{top:5px;height:54px;border-radius:var(--r-pill);
   background:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--lg-hi) 85%,transparent),color-mix(in srgb,var(--accent-2) 16%,transparent) 55%,color-mix(in srgb,var(--accent) 26%,transparent));
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 42%,transparent),0 4px 16px color-mix(in srgb,var(--accent) 26%,transparent)}
@@ -4155,6 +4189,8 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 .tdy.t6 .t6shape{margin:8px 0 4px;min-width:0}
 .tdy.t6 .t6shape .effort{display:flex;align-items:flex-end;gap:3px;height:44px;margin:0;padding:0;background:none}
 .tdy.t6 .t6shape .eg{display:flex;flex-direction:column;min-width:0}
+/* a strides or warm-up group is never narrower than its own blocks and gaps, so the last bars stay inside the card */
+.tdy.t6 .t6shape .eg[data-edge]{min-width:max-content!important}
 .tdy.t6 .t6shape .eg > span{display:none}
 .tdy.t6 .t6shape .eb{display:flex;align-items:flex-end;gap:3px;height:44px;min-width:0}
 .tdy.t6 .t6shape .eb i{display:block;min-width:3px;border-radius:var(--r-xs);background:var(--mark)}
@@ -4172,6 +4208,8 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 .tdy.t6 .t6go{flex:2 1 0;min-width:0;background:var(--accent);color:var(--on-accent)}
 .tdy.t6 .t6det{flex:1 1 0;min-width:0;background:var(--sunk);color:var(--ink)}
 .tdy.t6 .t6det.t6full{flex-basis:100%}
+/* Dec 21 (simulator, largest text): a button label never breaks mid-word ("Detail / s"); Details drops under Start instead */
+.tdy.t6 .t6go2{flex-wrap:wrap}.tdy.t6 .t6btn{overflow-wrap:normal}.tdy.t6 .t6go{flex:2 1 8rem}.tdy.t6 .t6det{flex:1 1 auto;white-space:nowrap}
 .tdy.t6 .t6done{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--track)}
 .tdy.t6 .t6done .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
 .tdy.t6 .t6mark{justify-self:center;min-height:44px;padding:4px 10px;background:none;border:0;color:var(--muted);font:inherit;font-size:var(--fs-13);cursor:pointer}
@@ -4232,6 +4270,110 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 .fls .fine{margin:0;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 .fls .btn + .btn{margin-top:0}
 @media (min-width:1024px){.tdy.t6{max-width:640px;margin:0 auto}}
+/* Dec 21 (simulator, second pass, Light): onboarding keeps its red (finished steps, Running / HYROX / Lose weight tiles, finished
+   build steps), a chosen answer gets a solid near-black check like the switches, the Add food meal you picked is the white
+   segment, the "your normal" band shows on Recovery's charts, and route maps use the plain street style */
+html[data-theme="light"] .obg-segs i.fill,html[data-theme="light"] .obg-segs i.now::after{background:var(--accent)}
+html[data-theme="light"] .ob-gic.gk-red{background:var(--accent);color:var(--white)}
+html[data-theme="light"] .ob-row[aria-pressed="true"] .ob-chk{border-color:var(--ink);background:var(--ink);color:var(--white)}
+html[data-theme="light"] .ob-bsteps li.done .ob-chk{border-color:var(--accent);background:var(--accent);color:var(--white)}
+html[data-theme="light"] .fa-seg{background:var(--sunk)}
+html[data-theme="light"] .fa-seg button[aria-checked="true"]{background:var(--white);color:var(--ink);box-shadow:0 3px 8px var(--shade)}
+.pa-band{fill:var(--press)}html[data-theme="light"] .pa-band{fill:var(--press)}
+html[data-theme="light"] .dark-tiles{filter:saturate(.8) contrast(.96)}
+/* Dec 21 (simulator: "the lower Today cards still look like the old app"): the weigh-in, every older card on Today ("not checked off",
+   the quick question, asks and nudges) and the quick
+   changes wear Today's new look. One card each on the page margin, a plain title inside, the only red left is the run's Start;
+   the quick changes are one grouped list (iOS Settings style), and Pause sits in its own row */
+html .tdy.t6 .ds > .dh{padding:14px 14px 0;margin:0;background:var(--surface);border-radius:var(--r-card) var(--r-card) 0 0;color:var(--ink);font:600 var(--fs-17)/1.25 var(--f-body);letter-spacing:0;text-transform:none}
+html .tdy.t6 .ds > .dh + .dg{background:var(--surface);border-radius:0 0 var(--r-card) var(--r-card);box-shadow:none;border:0}
+html .tdy.t6 .ds > .dh .dact{margin-right:-14px;color:var(--muted)!important;font-size:var(--fs-15);font-weight:500}
+html .tdy.t6 .dw{padding:12px 14px 14px}
+html .tdy.t6 .dw .wform input{background:var(--sunk);color:var(--ink);border-radius:var(--r-in)}
+html .tdy.t6 .dw .wform .btn{background:var(--ink);color:var(--surface);border-radius:var(--r-pill);height:44px;min-height:44px}
+html .tdy.t6 .ds > .card{background:var(--surface)!important;border:0!important;border-radius:var(--r-card)!important;box-shadow:none!important;padding:14px!important;color:var(--ink)}
+html .tdy.t6 .ds > .card::before{display:none}
+html .tdy.t6 .ds > .card .card-h{margin:0 0 2px!important;padding:0!important;border:0!important;background:none!important}
+html .tdy.t6 .ds > .card .card-h > svg{display:none}
+html .tdy.t6 .ds > .card .card-h .lbl{color:var(--ink)!important;font:600 var(--fs-17)/1.25 var(--f-body)!important;letter-spacing:0!important;text-transform:none!important}
+html .tdy.t6 .ds > .card p{margin:4px 0 12px!important;color:var(--muted);font-size:var(--fs-15);line-height:1.4}
+html .tdy.t6 .ds > .card p b{color:var(--ink);font-weight:600}
+html .tdy.t6 .ds > .card .row{gap:8px}
+html .tdy.t6 .ds > .card .row .btn{min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:0;box-shadow:none;background:var(--sunk);color:var(--ink);font-weight:600}
+html .tdy.t6 .ds > .card .row .btn.primary{background:var(--ink);color:var(--surface)}
+html .tdy.t6 .ds > .card .row .linkbtn{color:var(--muted)!important}
+html .tdy.t6 .t6chips{display:block;margin-top:0;padding:0;background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+html .tdy.t6 .t6chips .t6pill{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:10px 14px;border-radius:0;background:none;color:var(--ink);font-size:var(--fs-17);font-weight:500;text-align:left}
+html .tdy.t6 .t6chips .t6pill::after{content:"";flex:none;width:7px;height:7px;margin-left:12px;border:solid var(--hint);border-width:2px 2px 0 0;transform:rotate(45deg)}
+html .tdy.t6 .t6chips .t6pill + .t6pill::before{content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--sunk)}
+html .tdy.t6 .t6chips .t6pill:active{transform:none;background:var(--sunk)}
+html .tdy.t6 .t6pz{min-height:48px;margin:0;padding:10px 14px;background:var(--surface);border-radius:var(--r-card);color:var(--ink);font-size:var(--fs-17);font-weight:500}
+html .tdy.t6 .t6pz .dc{color:var(--hint)}
+/* Dec 21 (simulator: Progress "More numbers" still looked like the old app): the cards under version A's own are its cards too, a
+   plain title inside each, no outlines, the same surface and corners */
+.pa-more{display:grid;gap:12px;min-width:0}
+.pa-more > h3.pgh{margin:16px 0 0!important;padding:0!important;font:700 var(--fs-20)/1.2 var(--f-body)!important;letter-spacing:-.01em!important;text-transform:none!important;color:var(--ink)!important}
+.pa-more .pc.pc.pc,.pa-more .card.card.card{display:grid;gap:12px;min-width:0;margin:0!important;padding:16px!important;border:0!important;border-radius:var(--r-card)!important;background:var(--surface)!important;box-shadow:none!important;color:var(--ink)}
+.pa-more .pc.pc.pc::before,.pa-more .card.card.card::before{display:none!important}
+.pa-more .pc.pc.pc > .ph,.pa-more .card.card.card > .card-h{margin:0!important;padding:0!important;min-height:0}
+.pa-more .pc.pc.pc .ph > span,.pa-more .card.card.card .card-h .lbl{font:600 var(--fs-17)/1.25 var(--f-body)!important;color:var(--ink)!important}
+.pa-more .pc.pc.pc .ph i{color:var(--hint)}
+.pa-more .pc .pf,.pa-more .pc .pm{color:var(--muted)}
+/* Dec 21 (simulator: "Edit goals still looks like the old app"): Settings > Race, training days and lifting answers the way onboarding
+   does: each question's choices are one grouped list with a round check on the right (near-black / Bone when chosen, like the
+   switches), and the weekday pickers are round day buttons */
+html .setup .opts:not(.days){display:grid;gap:0;background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+html .setup .opts:not(.days) .opt{display:block}
+html .setup .opts:not(.days) .opt span{display:flex!important;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;min-height:50px;padding:12px 16px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none;color:var(--ink)!important;font-weight:500!important;text-align:left!important}
+html .setup .opts:not(.days) .opt + .opt span{box-shadow:inset 0 .5px 0 var(--line)}
+html[data-theme="light"] .setup .opts:not(.days) .opt + .opt span{box-shadow:inset 0 .5px 0 var(--line)}
+html .setup .opts:not(.days) .opt span::after{content:"";flex:none;width:22px;height:22px;margin-left:12px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--mark);background:none}
+html .setup .opts:not(.days) .opt input:checked + span::after{border-color:var(--ink);background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%2307080B' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+html[data-theme="light"] .setup .opts:not(.days) .opt input:checked + span::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23FFFFFF' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html .setup .opts:not(.days) .opt input:focus-visible + span{outline:2px solid var(--ink);outline-offset:-2px}
+html .setup .opts.days{gap:6px;justify-content:space-between;flex-wrap:nowrap}
+html .setup .opts.days .opt{flex:1 1 0;min-width:0;max-width:44px}
+html .setup .opts.days .opt span{width:100%;aspect-ratio:1;min-width:0!important;height:auto;min-height:0!important;font-size:var(--fs-15)!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--surface)!important;color:var(--ink)!important;font-weight:600}
+html .setup .opts.days .opt input:checked + span{background:var(--ink)!important;color:var(--bg)!important}
+/* Dec 21: the Privacy Policy link under the Free/Pro table matches Terms of Use beside it (it showed browser blue) */
+.pw-foot a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* Dec 21 (simulator, third pass: "Track your weight?" ran off the right edge, and in Light its cards were black with unreadable
+   titles): the two answers are the grouped-list cards of the rest of Edit goals, sized inside the screen, with the round check */
+html .wt-choice{box-sizing:border-box;width:100%;min-width:0;gap:12px;margin:10px 0;padding:16px;border:0!important;border-radius:var(--r-card);background:var(--surface)!important;color:var(--ink)!important;box-shadow:none}
+html .wt-choice > span{min-width:0;flex:1 1 auto}
+/* a direct child of the page gets the page's 16 px side margins: take them off its width so the round check stays on screen */
+html .view > .wt-choice{width:calc(100% - 32px)}
+html .wt-choice b{color:var(--ink)}
+html .wt-choice small{color:var(--muted)!important}
+html .wt-choice svg{flex:none}
+html .wt-choice::after{content:"";flex:none;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--mark)}
+html .wt-choice[aria-pressed=true]{background:var(--surface)!important;box-shadow:inset 0 0 0 2px var(--ink)}
+html .wt-choice[aria-pressed=true]::after{border-color:var(--ink);background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%2307080B' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+html[data-theme="light"] .wt-choice[aria-pressed=true]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23FFFFFF' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+/* Dec 21 (simulator, third pass: the month calendar ran past its card on the SE at the largest text, cutting off Sunday and the
+   next-month arrow): the card's one column may shrink to the screen, and the month name gives way first */
+html .card.pv6-cal,html .view:has(> .cal){grid-template-columns:minmax(0,1fr)}
+html .cal,html .cal-h{min-width:0}
+html .cal-h{flex-wrap:wrap}
+html .cal-t{font-size:min(var(--fs-20),(100vw - 160px)/8.1)}
+/* Dec 21 (simulator, third pass: at the largest text the Free column ran over the row names in Keep Pro, the recap and the
+   Free/Pro table): the two value columns stop growing at a share of the screen, and long values wrap inside their own column */
+html .pw-tb>div{grid-template-columns:minmax(0,1fr) min(4.75rem,22vw) min(5.375rem,25vw)}
+html .pw-tb::before{width:min(5.375rem,25vw)}
+html .pw-tb.prc>div{grid-template-columns:minmax(0,1fr) min(5.25rem,22vw) min(6rem,25vw)}
+html .pw-tb.prc::before{width:min(6rem,25vw)}
+/* paces at the largest text: the numbers shrink with the screen so Free and Pro never run into each other */
+html .pw-tb.prc>div:not(:first-child)>span:nth-child(2){font-size:min(var(--fs-15),4.2vw)}
+html .pw-tb.prc>div:not(:first-child)>span:nth-child(3){font-size:min(var(--fs-20),4.6vw)}
+html .pw-tb>div>span{min-width:0;overflow-wrap:break-word;hyphens:auto}
+html .pw-tb>div>span[role="rowheader"]{padding-right:8px}
+/* Dec 21 (simulator, third pass: "One quick question" was a card inside a card in the old font): the title and the question are
+   one Today card */
+html .tdy.t6 .ds > .dh + .card{margin:0!important;padding:8px 14px 14px!important;border:0!important;border-radius:0 0 var(--r-card) var(--r-card)!important;background:var(--surface)!important;box-shadow:none!important;color:var(--ink)}
+html .tdy.t6 .ds > .dh + .card::before{display:none!important}
+html .tdy.t6 .ds > .dh + .card .feelq{margin:0 0 10px;padding:0!important;font:400 var(--fs-15)/1.4 var(--f-body)!important;letter-spacing:0!important;font-stretch:100%!important;color:var(--muted)}
+html .tdy.t6 .ds > .dh + .card .chips button,html .tdy.t6 .ds > .dh + .card .chip{border:0!important;background:var(--sunk)!important;color:var(--ink)!important;border-radius:var(--r-pill)!important;min-height:40px}
+html .tdy.t6 .ds > .dh + .card .chips{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
@@ -4317,8 +4459,8 @@ function themePref(){ try { const t = localStorage.getItem(THEME_KEY); return t 
 function themeApply(){
   const t = themePref(), light = t === "light" || (t === "system" && !!(themeMq && themeMq.matches)), m = $('meta[name="color-scheme"]');
   document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); if (m) m.content = light ? "light" : "dark";
+  document.documentElement.style.background = "var(--bg)";   // Dec 21: the page under the page (strip under welcome, pull-down band) matches the theme
   qa('meta[name="theme-color"]').forEach(x => { x.content = light ? "#F6F2EB" : "#090A0D"; });
-  document.documentElement.style.background = "var(--bg)";   // the boot color is Night; without this a short page in light mode ends in a black band
   nativeChrome(light);
 }
 // iPhone app (Dec 11): the clock/battery row and the keyboard follow the app's Appearance. Before this a member on Light got
@@ -4848,6 +4990,13 @@ const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan"
 const wrote = {plan: 0, done: 0, planOut: 0, doneOut: 0};
 let lastMeAt = 0, acctProf = "";   // acctProf: the account's plan settings as last read or saved here, so an unchanged week is never rebuilt
 async function api(method, path, data){
+  if (method !== "GET" && typeof saveTapAt === "number" && saveTapAt && performance.now() - saveTapAt < 8000){   /* Dec 21 (feel): a Save tap ends in iPhone's success haptic */
+    const at = saveTapAt; saveTapAt = 0;
+    return apiSaved(method, path, data).then(j => { if (!(hapSuccessAt > at)) haptic("success"); return j; });
+  }
+  return apiSaved(method, path, data);
+}
+async function apiSaved(method, path, data){
   const wk = method === "PUT" && path === "/api/profile" ? "plan" : method === "PUT" && path === "/api/done" ? "done" : null;
   if (wk){ wrote[wk] = Date.now(); wrote[wk + "Out"]++; try { const j = await apiCall(method, path, data); if (wk === "plan" && j && !j.queued && data && data.profile) acctProf = JSON.stringify(data.profile); return j; } finally { wrote[wk + "Out"]--; wrote[wk] = Date.now(); } }
   return apiCall(method, path, data);
@@ -5892,7 +6041,7 @@ function recapData(a){
 }
 function recapHtml(){
   const a = recapId && feedActs().find(x => x.id === recapId);
-  if (!a || !plan) return '<section class="card"><p class="sub">This workout isn\'t in Mileset anymore.</p><button class="btn block" type="button" data-act="back">Back to Today</button></section>';
+  if (!a || !plan) return emptyState("run", "Workout not found", "This workout isn\'t in Mileset anymore.", '<button class="btn" type="button" data-act="back">Back to Today</button>');
   const R = recapData(a), stats = actStats(a).concat(a.rpe > 0 ? [["Effort", a.rpe + '/10']] : []).slice(0, 3);   // three even columns
   let h = '<section class="card rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + escU(R.title) + '</p>' +
     '<h2 class="rc-h" id="rc-h">' + esc(R.headline) + '</h2><p class="rc-you">' + esc(R.you) + '</p>' +
@@ -6241,9 +6390,13 @@ function aplFlush(){
       const a = document.activeElement; if (a && s.contains(a) && a.blur) a.blur();   // the keyboard goes down with the sheet, not after it
       if (reduceMotion){ closeMenu(); return; }
       // a hard flick goes faster than the finger would otherwise see it slow down (the curve starts at 2.25x its average speed)
-      const to = s.offsetHeight + 40; b.dataset.gone = "1"; const ms = v > 1 ? Math.round(Math.max(150, Math.min(200, 2.25 * Math.max(0, to - dy) / v))) : 240;
+      // Dec 21 (simulator: the coach "slides away, then flashes back while the keyboard drops, with half the page blurred"): with the
+      // keyboard up the backdrop is pinned above it, so the sheet's own height only took it to where the keyboard was. It now goes
+      // past the bottom of the whole screen, and the blur fades out with the dim instead of staying on the part above the keyboard.
+      const st = s.getBoundingClientRect().top, to = Math.max(s.offsetHeight + 40, Math.round(dy + Math.max(innerHeight, screen.height || 0) - st + 40)); b.dataset.gone = "1"; const ms = v > 1 ? Math.round(Math.max(150, Math.min(200, 2.25 * Math.max(0, to - dy) / v))) : 240;
       s.style.transition = "transform " + ms + "ms " + EASE; s.style.transform = "translate3d(0," + to + "px,0)";
-      b.style.transition = "background-color " + ms + "ms " + EASE; b.style.backgroundColor = dim(0);
+      b.style.transition = "background-color " + ms + "ms " + EASE + ",backdrop-filter " + ms + "ms " + EASE + ",-webkit-backdrop-filter " + ms + "ms " + EASE; b.style.backgroundColor = dim(0);
+      if (getComputedStyle(b).backdropFilter !== "none" || b.classList.contains("askback")){ b.style.webkitBackdropFilter = "blur(0px)"; b.style.backdropFilter = "blur(0px)"; }
       setTimeout(() => { if (b.isConnected){ if ($(".back:not(.out)") === b) closeMenu(); else b.remove(); } }, ms);
     } else { s.style.transition = reduceMotion ? "none" : "transform .24s " + EASE; s.style.transform = ""; if (b){ b.style.transition = s.style.transition.replace("transform", "background-color"); b.style.backgroundColor = ""; }
       setTimeout(() => { s.style.transition = ""; if (b) b.style.transition = ""; }, 260); }
@@ -6490,7 +6643,9 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 (function(){
   const appEl = document.getElementById("app"), EDGE = 32;
   let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false;
-  const backBtn = () => $('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"]');
+  /* Dec 21 (simulator): onboarding, sign-up and log-in swipe back too, on their own Back buttons */
+  const backBtn = () => [...document.querySelectorAll('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"], #app button.obg-back[data-act="gback"], #app .auth-top-back')]
+    .find(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== "hidden") || null;
   const paint = () => { raf = 0; const w = innerWidth, f = Math.min(1, dx / w);
     appEl.style.transform = "translate3d(" + dx + "px,0,0)";
     if (under){ under.style.transform = "translate3d(" + (-28 * (1 - f)).toFixed(2) + "%,0,0)"; if (under.firstChild) under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
@@ -6505,10 +6660,11 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
     // the copy is used only when it is the screen this Back lands on, at the scroll it will land at
     const snap = swipeSnaps[swipeSnaps.length - 1], act = btn && btn.dataset.act, up = act === "back" ? upOf(scr) : null;
     const to = act === "actback" ? "tab:activities" : act === "back" ? (up ? "scr:" + up : "tab:" + tab + (tab === "activities" && actSel ? ":" + actSel : "")) : null;
-    if (snap && to && snap.key === to){
-      const c = snap.el.cloneNode(true);
+    const obs = !to && btn && (/^(prev|gback)$/.test(act) || btn.classList.contains("auth-top-back")) ? obSnaps[obSnaps.length - 1] : null;
+    if (obs || (snap && to && snap.key === to)){
+      const c = (obs || snap).el.cloneNode(true);
       c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "var(--sunk)"; });
-      c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)";
+      c.style.transform = "translate3d(0," + (-(obs ? obs.y : scrollMem[to] || 0)) + "px,0)";
       // Dec 18 (build 11, the Mac's review): the page sits below the status bar (the body's top padding, 62 px on an iPhone with
       // a Dynamic Island), this layer is fixed to the top of the screen, so the copy was 62 px too high and jumped on letting go
       const bs = getComputedStyle(document.body); c.style.top = bs.paddingTop; c.style.left = bs.paddingLeft; c.style.right = bs.paddingRight;
@@ -7491,6 +7647,8 @@ async function rsSearch(){
 let liftLog = S.lifts || [], liftOpen = {};
 const exName = st => String(st).replace(/\s+\d+\s*[×x].*$/, "").replace(/\s+\d+\s*(rounds?|min).*$/i, "").trim();
 const exScheme = st => (String(st).match(/(\d+\s*[×x]\s*[^,]+)$/) || [])[1] || "";
+/* Dec 21 (simulator: planks showed "45 reps"): a hold logs its seconds in the reps box, so say seconds for it */
+const repU = ex => /plank|hollow|\bhold\b|dead hang|wall sit/i.test(ex || "") ? " s" : " reps";
 function exTarget(st){             // "Back squat 4 × 5" → {sets: 4, reps: 5, unit: "reps"}; "Plank 3 × 45 s" → unit "sec"; "Pull-ups 4 × max" → reps null
   const sc = exScheme(st), m = sc.match(/(\d+)\s*[×x]\s*(\d+)?/);
   return {sets: m ? +m[1] : null, reps: m && m[2] ? +m[2] : null, unit: /\d+\s*s\b/.test(sc) ? "sec" : "reps"};
@@ -7540,7 +7698,7 @@ function liftPlanSets(s){
 function liftPlanList(s){
   const sets = liftPlanSets(s);
   return '<ul class="ldl">' + s.steps.map(st => { const ex = exName(st[0]), x = sets.find(y => y.ex === ex), sc = exScheme(st[0]);
-    return '<li><b>' + esc(ex) + '</b><span>' + (x ? (x.weight != null ? esc(uW(x.weight)) + ' · ' : '') + esc(sc || (x.reps != null ? x.reps + ' reps' : '')) : 'No weight yet: add it in Change') + '</span></li>'; }).join("") + '</ul>';
+    return '<li><b>' + esc(ex) + '</b><span>' + (x ? (x.weight != null ? esc(uW(x.weight)) + ' · ' : '') + esc(sc || (x.reps != null ? x.reps + repU(ex) : '')) : 'No weight yet: add it in Change') + '</span></li>'; }).join("") + '</ul>';
 }
 function liftDoneOpen(key){
   const d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || s.type !== "lift") return;
@@ -7599,7 +7757,7 @@ function strengthHtml(){
     g.xs.forEach(x => { const m = mondayOf(x.date); if (!wk[m] || e1(x) > e1(wk[m])) wk[m] = x; });
     const weeks = Object.keys(wk).sort(), first = wk[weeks[0]], best = wk[weeks[weeks.length - 1]], wt = !!(last.weight);
     const d = weeks.length > 1 ? (wt ? Math.round(uWn((best.weight || 0) - (first.weight || 0), 1)) : (best.reps || 0) - (first.reps || 0)) : null;
-    const ch = d == null ? '<em class="sx">New</em>' : d > 0 ? '<em class="up">+' + d + (wt ? ' ' + uWU() : ' reps') + '</em>' : d < 0 ? '<em class="dn">' + d + (wt ? ' ' + uWU() : ' reps') + '</em>' : '<em class="sx">Same</em>';
+    const ch = d == null ? '<em class="sx">New</em>' : d > 0 ? '<em class="up">+' + d + (wt ? ' ' + uWU() : repU(g.name)) + '</em>' : d < 0 ? '<em class="dn">' + d + (wt ? ' ' + uWU() : repU(g.name)) + '</em>' : '<em class="sx">Same</em>';
     const vals = weeks.map(m => e1(wk[m])), mx = Math.max(...vals), mn = Math.min(...vals);
     const spark = vals.length > 1 ? '<svg class="spk" viewBox="0 0 60 20" aria-hidden="true"><polyline fill="none" stroke="var(--lift)" stroke-width="2" points="' + vals.map((v, i) => (i * 60 / (vals.length - 1)).toFixed(1) + ',' + (18 - (mx === mn ? 8 : (v - mn) / (mx - mn) * 16)).toFixed(1)).join(" ") + '"/></svg>' : '';
     return {date: last.date, h: '<div class="pr"><div><b>' + esc(g.name) + '</b><span>' + (last.weight ? uW(last.weight) : 'Bodyweight') + (last.reps ? ' × ' + last.reps : '') + ' · ' + shortD(last.date) + (weeks.length > 1 ? ' · ' + weeks.length + ' weeks logged' : '') + '</span></div>' + spark + ch + '</div>'};
@@ -7662,7 +7820,7 @@ function mywListHtml(){
   const L = mywList();
   let h = '<section class="card mywhero"><p class="sub" style="margin:0">Make your own workouts, like a shoulder day. Each time you do one, log the weight and reps. Next time Mileset shows what you did and what to try, so you can watch every lift go up.</p>' +
     '<button class="btn primary" type="button" data-act="mywnew">' + ic("plus") + ' New workout</button></section>';
-  if (!L.length) return h + '<p class="fine" style="text-align:center">No workouts yet. Tap New workout to make your first one.</p>';
+  if (!L.length) return h + emptyState("dumbbell", "No workouts yet", "Tap New workout to make your first one.");
   return h + '<div class="mywl">' + L.map(w => {
     const last = mywLast(w), ups = w.ex.map(mywChange).filter(c => c && c.up).length;
     return '<button class="mywc" type="button" data-act="mywopen" data-id="' + esc(w.id) + '"><span class="myw-ic" aria-hidden="true">' + ic("dumbbell") + '</span><span class="t"><b>' + esc(w.name) + '</b><small>' +
@@ -7984,6 +8142,8 @@ const IC = {
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   dumbbell:'<path d="M14.4 14.4 9.6 9.6"/><path d="M18.66 21.49a2 2 0 1 1-2.83-2.83l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.37-6.36a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.83 2.83z"/><path d="m21.5 21.5-1.4-1.4M3.9 3.9 2.5 2.5"/><path d="M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z"/>'
 };
+/* Dec 21 (every page native iOS): an empty page shows one centered message, like an iPhone app, not one grey line on a blank screen */
+const emptyState = (icon, title, line, btn) => '<div class="estate">' + ic(icon) + '<b>' + title + '</b>' + (line ? '<p>' + line + '</p>' : '') + (btn || '') + '</div>';
 const ic = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" data-i="' + n + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || "") + '</svg>';
 const TYPE = {easy:"Easy run", long:"Long run", workout:"Workout", race:"Race", lift:"Strength", rest:"Rest", swim:"Swim", bike:"Ride", hyrox:"HYROX", walk:"Walk", cardio:"Circuit"};
 /* a session's own label when plan.js gives one (Dec 7, drills for your sport: "Speed & agility", "Rounds", "Your sport"), else its type's.
@@ -8153,7 +8313,7 @@ function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles th
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
-    (plan && tab !== "today" ? '<span class="hdr-act">' + pfBtn() + '</span>' : '') +   // Profile option C: the initials button replaces the ••• (Today: on the large-title row)
+    (plan ? '<span class="hdr-act">' + pfBtn() + '</span>' : '') +   /* Dec 21 (simulator): Today too, so the button sits where it does on every tab and stays when you scroll */   // Profile option C: the initials button replaces the ••• (Today: on the large-title row)
     '</header>' + betaBtn();
 }
 const WKEND = new WeakMap(), wkEnd = w => { let e = WKEND.get(w); if (!e || e[0] !== w.start){ e = [w.start, addDays(w.start, 6)]; WKEND.set(w, e); } return e[1]; };   // a week's last day, worked out once (speed, Dec 7)
@@ -8680,7 +8840,7 @@ function t6Hero(day, d1o, sub){
     const det = s.type === "lift" ? [s.steps.length + ' exercises', (s.min || 50) + ' min']
       : [].concat(s.yd ? [uSw(s.yd)] : s.mi > 0 && !minOnly(s) ? [uD(s.mi)] : s.bmi ? ['about ' + uD(s.bmi)] : [], tt ? [fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')] : s.min ? [s.min + ' min'] : [],
         s.mi > 0 && !minOnly(s) && s.type !== "bike" ? [(s.venue === "treadmill" && s.type !== "race" ? headSpeed(s, offs, P) + ' ' + uSU() : headPace(s, offs, P) + uPU())] : []);
-    const shape = s.type === "lift" ? '<ul class="t6lifts">' + s.steps.slice(0, 3).map(st => '<li>' + esc(String(st[0])) + '</li>').join("") + (s.steps.length > 3 ? '<li class="t6more">+' + (s.steps.length - 3) + ' more</li>' : '') + '</ul>' : effortBar(s);
+    const shape = s.type === "lift" ? '<ul class="t6lifts">' + s.steps.slice(0, 3).map(st => '<li>' + esc(String(st[0])) + '</li>').join("") + (s.steps.length > 3 ? '<li class="t6more">+' + (s.steps.length - 3) + ' more</li>' : '') + '</ul>' : t6Shape(effortBar(s));
     const d1 = !i && x && x.key === key ? x : null, canStart = !isDone && s.type !== "race";
     const start = !canStart ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="medium">' + esc(d1.btn) + '</button>'
       : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="medium" aria-label="Start ' + escU(s.title) + '">Start</button>';
@@ -8952,7 +9112,7 @@ function proRecapCard(){
     '<div class="t6go2"><button class="t6btn t6det" type="button" data-act="go" data-scr="prorecap">See it</button><button class="t6btn t6det" type="button" data-act="prrx" data-k="' + k + '">Hide</button></div></div>';
 }
 function proRecapHtml(){
-  const sc = proScope(); if (!sc) return '<p class="sub">Your recap shows here while you have Mileset Pro.</p>';
+  const sc = proScope(); if (!sc) return emptyState("bars", "No recap yet", "Your monthly recap shows here while you have Mileset Pro.");
   const rows = proDid(sc), stripe = ent.source === "stripe", pr = proPrice();
   const tb = rows.length ? '<div class="pw-tb prc" role="table" aria-label="Free and Pro side by side"><div role="row"><span role="columnheader"><span class="vh">What changed</span></span><span role="columnheader">Free</span><span role="columnheader">Pro</span></div>' +
     rows.map(x => '<div role="row"><span role="rowheader">' + x[0] + '</span><span role="cell">' + esc(x[1]) + '</span><span role="cell">' + esc(x[2]) + '</span></div>').join("") + '</div>' : pwTable();
@@ -9038,7 +9198,7 @@ function renderToday(){
   const ib = iosBetaCard();
   const col = (hd, l) => '<div class="tdy t6">' + hd + '<div class="dcol">' + ib + l + '</div></div>';
   const d1o = mode !== "sample" && !trainedYet();
-  const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div>' + pfBtn("pf-ttl") + '</section>';
+  const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div></section>';   // the race line (#778); the profile button is in the bar, as on every tab (#755)
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   const wxl = d1o ? '' : t6Wx();
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head + wxl, startsCard(first));
@@ -9466,7 +9626,7 @@ function pcToggle(){ if (pcBusy) return; if (reduceMotion && !planCal) mcal = nu
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi], mo = planCal ? pv6Month(wi) : '', bd = calBounds();
   const off = dir => planCal ? mcal.pick || (dir < 0 ? mcal.ix <= bd.lo : mcal.ix >= bd.hi) : wi === (dir < 0 ? 0 : plan.weeks.length - 1);   // one pair of arrows: weeks, or months while the month is open
-  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + ' · ' + esc(phT(w.phase)) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span><h2 class="sec-t pv6-h">Plan</h2></div>' +
+  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + ' · ' + esc(phT(w.phase)) + ' · ' + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div>' +
     '<div class="pv6-btns"><button class="calbtn" type="button" data-act="pcal" aria-label="Month calendar" aria-expanded="' + planCal + '">' + ic("cal") + '</button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="-1" aria-label="Previous ' + (planCal ? 'month' : 'week') + '"' + (off(-1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="1" aria-label="Next ' + (planCal ? 'month' : 'week') + '"' + (off(1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
@@ -9649,6 +9809,11 @@ function tabLens(instant){
 }
 addEventListener("resize", () => tabLens(true));
 function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = LOGO_MARK; } document.body.classList.toggle("has-ask", show); }
+/* Dec 21 (fit): "Dec 21–27" inside one month, "Dec 28 – Jan 3" across two, so the line under Plan stays on one line */
+/* Dec 21 (coordinator: "an empty grey bar above Start"): a run that is one effort all the way (an easy run, no strides) has no shape to
+   show, and one flat grey block reads as an empty progress bar. The shape shows only when the run changes effort. */
+function t6Shape(h){ return new Set((String(h).match(/class="[^"]*\bz\d\b/g) || []).map(c => c.match(/z\d/)[0])).size > 1 ? h : ''; }
+const pv6Range = d => { const e = addDays(d, 6), a = fmtD(d), b = fmtD(e), m = x => x.split(" ")[0]; return m(a) === m(b) ? a + "–" + b.split(" ").slice(1).join(" ") : a + " – " + b; };
 const phT = s => String(s || "").replace(/ · lighter$/, " · easier week");   // T-02
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
 const addLine = s => uX(s.title) + (s.min && !/\bmin$/.test(s.title) ? ' · ' + s.min + ' min' : '');   // "Strength · full body · 45 min", "Easy run · 3 mi"
@@ -11035,7 +11200,7 @@ function renderObScreen(c){
     const htEd = M ? '<div class="ob-sel"><select id="g-cm" aria-label="Height in centimeters">' + Array.from({length: 81}, (_, i) => 140 + i).map(v => '<option value="' + v + '"' + (v === cm ? ' selected' : '') + '>' + v + ' cm</option>').join("") + '</select></div>'
       : '<div class="ob-sel two"><select id="g-ft" aria-label="Feet">' + [4, 5, 6, 7].map(v => '<option value="' + v + '"' + (v === ft ? ' selected' : '') + '>' + v + ' ft</option>').join("") + '</select><select id="g-in" aria-label="Inches">' + Array.from({length: 12}, (_, i) => i).map(v => '<option value="' + v + '"' + (v === inch ? ' selected' : '') + '>' + v + ' in</option>').join("") + '</select></div>';
     const sexL = {m: "Male", f: "Female", x: "Prefer not to say"}[d.sex] || "";
-    const bdEd = '<input id="g-bday" type="date" max="' + OB_BIRTH_MAX() + '" min="1920-01-01" value="' + esc(d.bday || "") + '" aria-label="Birthday">';
+    const bdEd = '<input id="g-bday" type="date" max="' + OB_BIRTH_MAX() + '" min="1920-01-01" value="' + esc(d.bday || ((TODAY.slice(0, 4) - 30) + TODAY.slice(4)).replace("-02-29", "-02-28")) + '" aria-label="Birthday">';   /* Dec 21 (simulator): an empty birthday opens 30 years back, not on this month */
     if (OB_SHEET_ROWS[g.open]) sheet = obPickSheet(g.open, g.open === "height" ? htEd : bdEd, g.err);
     body = obHead("A bit about you", "Sets your heart rate zones and daily calories.") +
       '<div class="ob-list ob-about">' +
@@ -12558,7 +12723,7 @@ function paneOff(p){ p.classList.add("off"); p.inert = true; p.setAttribute("ari
 function paneOn(p){ for (const e of p.querySelectorAll("[data-pid]")){ e.id = e.dataset.pid; delete e.dataset.pid; }
   for (const e of p.querySelectorAll("[data-pact],[data-pscr],[data-ptab]")) for (const [k, q] of PARK) if (q in e.dataset){ e.dataset[k] = e.dataset[q]; delete e.dataset[q]; }
   p.classList.remove("off"); p.inert = false; p.removeAttribute("aria-hidden"); }
-function paneShow(key, html){ paneShow0(key, html); const b = $("#app .ibar-tab"); if (b){ const v = b.parentElement.querySelector(":scope > .view"), t = v && v.querySelector(".sec-t"), bt = b.querySelector(".ibar-t"); if (t && bt && bt.textContent !== t.textContent.trim()) bt.textContent = t.textContent.trim(); } ibarSync(); }
+function paneShow(key, html){ paneShow0(key, html); const b = $("#app .ibar-tab"); if (b){ const v = tab !== "today" && b.parentElement.querySelector(":scope > .view"), t = v && v.querySelector(".sec-t"), bt = b.querySelector(".ibar-t"); if (t && bt && bt.textContent !== t.textContent.trim()) bt.textContent = t.textContent.trim(); } ibarSync(); }
 function paneShow0(key, html){
   if (!KEEP_TABS){ app.innerHTML = html; return; }
   if ([...app.children].some(c => !c.classList.contains("pane"))){ app.textContent = ""; for (const k in panes) delete panes[k]; }
@@ -13166,6 +13331,8 @@ function cycAct(act, a){
 }
 /* toast(msg, undo): with undo, the toast carries an Undo button for 6 seconds (Dec 5: undo instead of "Are you sure?") */
 function toast(msg, undo, ms){
+  /* Dec 21 (feel): a confirmation (Saved, Added, Logged...) gives iPhone's success haptic, unless the code that saved already did */
+  if (/^(Saved|Added|Logged|Updated|Moved|Done|Copied|Sent|Linked|Connected)\b/.test(String(msg)) && !(performance.now() - (hapSuccessAt || -1e9) < 400)) haptic("success");
   let t = $(".toast"); if (!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
   t.textContent = ""; const m = document.createElement("span"); m.textContent = msg; t.appendChild(m); t.classList.toggle("has-undo", !!undo);
   if (undo){ const b = document.createElement("button"); b.type = "button"; b.className = "toast-undo"; b.textContent = "Undo"; b.addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(toastT); t.remove(); undo(); }); t.appendChild(b); }
@@ -13200,17 +13367,20 @@ function undoPlan(prev, msg){
   if (mode === "account") api("PUT", "/api/profile", {profile: prev.profile}).catch(e => toast(e.message));
 }
 function openMenu(){ go("settings"); }
+/* Dec 21 (Boss: Settings "doesn't look very appealing"; every page native iOS): a settings row is one line, like iPhone Settings.
+   A short detail ("Off", an email, "By pace") sits on the right in grey; a longer description is left out (the page it opens explains). */
+const sTxt = h => String(h).replace(/<[^>]*>/g, "").replace(/&[a-z#0-9]+;/gi, "x").trim();
 function settingsScreen(k){
-  const row = (to, label, sub, icon, act, cls) => '<button class="srow' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + ic(icon) + '<div><b>' + label + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + (to || act === "edit" ? '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>' : '') + '</button>';
+  const row = (to, label, sub, icon, act, cls) => '<button class="srow' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + ic(icon) + '<div><b>' + label + '</b></div>' + (sub && sTxt(sub).length <= 18 ? '<span class="sval">' + sub + '</span>' : '') + (to || act === "edit" ? '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>' : '') + '</button>';
   const group = (title, rows, cls) => '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist' + (cls ? ' ' + cls : '') + '">' + rows + '</div></section>';
   const pr = plan ? plan.profile : {}, nm = (me && me.name) || pr.name || "";
   const help = group("", (API ? row("set-report", "Report a problem", "Something broken or confusing? Tell us.", "flag") : '') + (mode === "account" && isOwner ? row("set-reports", "Reported problems", reports.length + ' waiting', "bars") : '') + row("set-about", "How Mileset works", "Your plan, readiness and calories, explained", "spark") +
-    row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b><span>What we collect and how it\'s used</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>');
+    row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>');
   const training = group("Your plan", row("", "Race, training days and lifting", plan ? HP.raceName(pr) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · rebuilds your plan' : '', "cal", "edit") +
     (plan ? row("", "Time off", (pn => !pn ? 'Sick, injured or away: your plan pauses, then eases you back in' : pn.from > TODAY ? 'Starts ' + fmtD(pn.from) + (pn.why ? ' · ' + PZ_WHY[pn.why] : '') : (pn.open ? 'Until you\'re back' : 'Back ' + fmtD(addDays(pn.to, 1))) + (pn.why ? ' · ' + PZ_WHY[pn.why] : ''))(HP.pauseNext(plan, TODAY)), "moon", "pauseopen") : '') +
     row("set-hr", "Heart rate zones", hrSummary(), "heart") + (plan && planRuns() ? row("set-paces", "Training paces", HP.hasZones(plan.paces) ? 'Yours · interval ' + uPn(plan.P.I) + uPU() : 'Auto, from your runs', "gauge") : '') + row("set-run", plan && !planRuns() ? "Workout time" : "Running", (plan && planRuns() ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && planRuns() && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + (plan && !planRuns() ? 'Usual workout time ' : 'Usual run time ') + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
   const SET_IC = {"set-acct": "user", "set-watch": "watch", onbopen: "flag", "set-train": "run", "set-notif": "bell", "set-help": "help", invite: "share"};
-  const card = (to, title, sub, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<i class="mi">' + ic(SET_IC[to || act] || icon || "gear") + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
+  const card = (to, title, sub, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<i class="mi">' + ic(SET_IC[to || act] || icon || "gear") + '</i><div><b>' + title + '</b></div>' + (sub && sTxt(sub).length <= 18 ? '<span class="sval">' + sub + '</span>' : '') + D_NEXT + '</button>';
   const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"').replace('data-act="invite"', 'data-act="invite" data-from="settings"') : '';
   const helpCard = card("set-help", "Help and support", "Report a problem, how Mileset works, health and safety, terms and privacy");
   const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · ' + runWord().replace("train", "workout") + ' time' : 'Goal, heart rate zones and run time');
@@ -13587,7 +13757,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "342";
+const APP_VERSION = "343";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13640,7 +13810,7 @@ function reportForm(){
 }
 function reportsHtml(){
   let h = '<div class="rpl">';
-  if (!reports.length) return h + '<p class="sub">None right now. Only you see this list.</p></div>';
+  if (!reports.length) return h + emptyState("check", "No reported problems", "Only you see this list.") + '</div>';
   return h + reports.map(r => { let i = {}; try { i = JSON.parse(r.info || "{}"); } catch(e){}
     const dev = /iPhone|iPad/.test(i.device || "") ? "iPhone" : /Android/.test(i.device || "") ? "Android" : "computer";
     return '<div class="rp"><p>' + esc(r.text) + '</p><span>' + esc(r.email || "not signed in") + ' · ' + agoText(r.created) + (i.screen ? ' · ' + esc(i.screen) + ' tab' : '') + ' · ' + dev + (i.installed ? ' app' : '') + '</span><button class="linkbtn" type="button" data-act="rpdone" data-id="' + esc(r.id) + '">Mark done</button></div>'; }).join("") + '</div>';
@@ -14445,8 +14615,9 @@ let onb = null;   // {i: 0-3 the screens (ONB_SCR), 4 Day 1 done; meal: the food
 const onbWant = () => mode === "account" && !!API && (!navigator.webdriver || (() => { try { return !!localStorage.getItem("hy-onb-test"); } catch(e){ return false; } })());
 const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_day1" || new URLSearchParams(location.search).get("src") === "meta_day1"; } catch(e){ return false; } };
 /* haptics: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one light tap (iOS 17.4+) */
-let hapEl = null;
+let hapEl = null; var hapAt = 0, hapSuccessAt = 0, saveTapAt = 0;   // var: toast() reads it, and can run before this line
 async function haptic(kind){
+  hapAt = performance.now(); if (kind === "success") hapSuccessAt = hapAt;
   try {
     if (isNativeIOS){
       const Haptics = capPlugin("Haptics");
@@ -14465,6 +14636,15 @@ async function haptic(kind){
 /* one settings write at a time: the step log and the training time both save into the member's settings, so they go in order */
 let onbQ = Promise.resolve();
 const onbSend = (m, u, b) => { const p = onbQ.then(() => api(m, u, b)); onbQ = p.catch(() => {}); return p; };
+/* Dec 21 (fit and feel): every primary button, switch and segmented control gives a light tap on iPhone, like a native app.
+   Runs after the tap's own handler: if that handler already gave a haptic (a save's success, a tab change), nothing is added. */
+document.addEventListener("click", e => {
+  const sv = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+  if (sv && /save$/.test(sv.dataset.act) && !sv.disabled) saveTapAt = performance.now();
+  const t = e.target && e.target.closest ? e.target.closest('.btn.primary, .hbtn.pri, .tgl input, .np-sw input, input[role="switch"], .seg button, .mseg button, .pseg button, .zseg button, .fa-seg button, .segsw button, [role="tab"]') : null;
+  if (!t || t.disabled || !(isNativeIOS || isIOS || navigator.vibrate)) return;
+  const at = performance.now(); setTimeout(() => { if (hapAt < at) haptic("light"); }, 0);
+}, true);
 function onbLog(step, act, dev){
   if (mode !== "account" || !API) return Promise.resolve();
   const k = step + ":" + act + ":" + (dev || "");
@@ -14752,12 +14932,17 @@ function syncSheetLock(){
   const open = !!$(".back:not(.out):not([data-gone])");
   if (open && _bgScrollY === null){
     _bgScrollY = window.scrollY || 0;
+    /* Dec 21 (simulator): the page is pinned while a sheet is up, which un-sticks the top bar; hold each bar where it was so
+       the profile button doesn't jump away and back */
+    const bars = qa("#app .ibar").map(x => [x, x.getBoundingClientRect().top]);
     document.documentElement.classList.add("sheet-open");
     document.body.style.top = (-_bgScrollY) + "px";
+    bars.forEach(([x, t]) => { const d = t - x.getBoundingClientRect().top; if (Math.abs(d) > .5) x.style.transform = "translateY(" + d + "px)"; });
   } else if (!open && _bgScrollY !== null){
     const y = _bgScrollY; _bgScrollY = null;
     document.documentElement.classList.remove("sheet-open");
     document.body.style.top = "";
+    qa("#app .ibar").forEach(x => { x.style.transform = ""; });
     window.scrollTo(0, y);
   }
 }
@@ -14876,7 +15061,29 @@ function obMotion(){
   const v = app.querySelector(".view:not(.ob-still)"); if (!v || /\bnav-/.test(v.className)) return;
   v.classList.add(o.k === "app" ? "nav-fade" : o.r > prev.r ? "nav-fwd" : "nav-back");
 }
-{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { obMotion(); } catch(e){} return r; }; }
+/* Dec 21 (simulator, second pass: "swipe back in onboarding shows a blank screen underneath, then it fades in"): each step you leave
+   going forward is kept as a still copy, like the app's screens (swipeSnaps), so the edge swipe shows the step you go back to */
+const obSnaps = [];
+function obSnapKeep(dir){
+  if (dir === "back"){ obSnaps.pop(); return; }
+  const a = document.getElementById("app"); if (!a || !a.firstChild) return;
+  const el = document.createElement("div"); el.className = a.className.replace(/\b(swiping|swipe-settle|pulling)\b/g, "").trim() || "wrap";
+  for (const n of a.childNodes) el.appendChild(n.cloneNode(true));
+  el.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); el.querySelectorAll("[data-act]").forEach(n => n.removeAttribute("data-act"));
+  el.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").trim(); });
+  obSnaps.push({el, y: window.scrollY || 0}); if (obSnaps.length > 6) obSnaps.shift();
+}
+/* Dec 21 (simulator: "Continue flashes a blank frame, then nudges in; Back jumps with no slide"): a step change in start, sign-up and
+   onboarding is a real iOS push, like the app's screens: the step you leave stays on screen and slides away under or over the new one
+   (pushTake/pushPlay). A sheet coming up, landing in the app, a swipe-back (it already slid) and Reduce Motion keep the old behavior. */
+{ const draw = render; render = function(){
+  let take = null, prev = obLast, o = null;
+  try { o = obKey(); if (o && prev && prev.k !== o.k && o.k !== "app" && prev.k !== "app" && !/:sheet/.test(o.k + " " + prev.k)){
+    obSnapKeep(o.r > prev.r ? "fwd" : "back");
+    if (!reduceMotion && !noVT && !navDir){ pushEnd(); take = pushTake(); } } } catch(e){ take = null; }
+  const r = draw.apply(this, arguments);
+  try { if (take){ obLast = o; pushPlay(o.r > prev.r ? "fwd" : "back", take); } else obMotion(); } catch(e){}
+  return r; }; }
 /* Once a slide or fade has finished, drop it from the page. An animation that holds its end frame keeps the screen in its own layer,
    and that layer hid the page colour from the Garmin logo, so its black field showed as a box on the sign-up form (Dec 15). */
 app.addEventListener("animationend", e => { const v = e.target; if (v && v.classList && v.classList.contains("view") && /\bnav-/.test(v.className)) v.style.animation = "none"; });
@@ -15174,7 +15381,7 @@ function paFresh(){
   const tm = dayOf(addDays(TODAY, 1)), tl = tm ? tm.sessions.filter(s => !s.skipped) : [], tLift = tl.find(s => s.type === "lift"), tRun = tl.find(s => ["easy", "long", "workout", "race"].includes(s.type));
   const legsK = st(L.legs).k, upK = st(L.upper).k;
   const say = !tm || !tl.length ? (legsK === "good" && upK === "good" ? "Everything is fresh." : "Tomorrow is a rest day, so " + (legsK !== "good" ? "your legs" : "your upper body") + " get a full day to recover.")
-    : tRun && legsK === "alert" ? "Legs are loaded and tomorrow has a " + tRun.title.split(" · ")[0].toLowerCase() + ": keep it easy if they feel heavy."
+    : tRun && legsK === "alert" ? "Legs are loaded and tomorrow has " + ((w => (/^[aeiou]/.test(w) ? "an " : "a ") + w)(tRun.title.split(" · ")[0].toLowerCase())) + ": keep it easy if they feel heavy."
     : tLift && (legsK === "alert" || upK === "alert") ? "Tomorrow's " + tLift.title.split(" · ")[0].toLowerCase() + " comes while some muscles are still loaded: warm up well and stop a rep short."
     : "You're fresh enough for tomorrow's " + tl[0].title.split(" · ")[0].toLowerCase() + ".";
   return '<section class="pa-card pa-fresh"><div class="pa-ch-h"><h3>Muscle freshness</h3><span class="pa-hint">last 72 h</span></div>' +
@@ -15240,9 +15447,9 @@ function paStrength(){
   const rows = Object.values(by).sort((a, b) => b.xs.length - a.xs.length).map(g => {
     g.xs.sort((a, b) => a.date.localeCompare(b.date)); const last = g.xs[g.xs.length - 1], wk = {};
     g.xs.forEach(x => { const m = mondayOf(x.date); if (!wk[m] || e1(x) > e1(wk[m])) wk[m] = x; });
-    const bw = !last.weight, u = bw ? " reps" : " " + uWU(), ms = Object.keys(wk).sort(), vals = ms.map(m => e1(wk[m])), d = vals.length > 1 ? Math.round(bw ? vals[vals.length - 1] - vals[0] : uWn(vals[vals.length - 1] - vals[0], 1)) : null;
+    const bw = !last.weight, u = bw ? repU(g.name) : " " + uWU(), ms = Object.keys(wk).sort(), vals = ms.map(m => e1(wk[m])), d = vals.length > 1 ? Math.round(bw ? vals[vals.length - 1] - vals[0] : uWn(vals[vals.length - 1] - vals[0], 1)) : null;
     const chip = d == null ? {k: "low", t: "New"} : d > 0 ? {k: "good", t: "▲ +" + d + u} : d < 0 ? {k: "watch", t: "▼ " + d + u} : {k: "low", t: "Same"};
-    return '<div class="pa-lift"><div><b>' + esc(g.name) + '</b><span>' + (last.weight ? uW(last.weight) + ' × ' + (last.reps || 0) + ' · e1RM ' + uW(Math.round(e1(last))) : (last.reps || 0) + ' reps') + '</span></div>' + (vals.length > 1 ? paSpark(vals, {cls: "c-ink", h: 28}).replace('class="pa-ch"', 'class="pa-ch pa-spk"') : '<i></i>') + paWd(chip.t) + '</div>'; });
+    return '<div class="pa-lift"><div><b>' + esc(g.name) + '</b><span>' + (last.weight ? uW(last.weight) + ' × ' + (last.reps || 0) + ' · e1RM ' + uW(Math.round(e1(last))) : (last.reps || 0) + repU(g.name)) + '</span></div>' + (vals.length > 1 ? paSpark(vals, {cls: "c-ink", h: 28}).replace('class="pa-ch"', 'class="pa-ch pa-spk"') : '<i></i>') + paWd(chip.t) + '</div>'; });
   return '<section class="pa-card"><div class="pa-ch-h"><h3>Strength progress <small>12 weeks</small></h3><button class="linkbtn" type="button" data-act="go" data-scr="myw">My workouts</button></div>' +
     (rows.length ? rows.join("") + '<p class="pa-hint">e1RM: your estimated one-rep max from your best set (Epley).</p>' : '<p class="pa-hint">Open a strength session and tap "Log weights and reps". Your lifts show up here.</p>') + '</section>';
 }
@@ -15282,7 +15489,7 @@ function paProgress(){
     paSpark(f14.map(x => x.ctl), {area: true, cls: "c-run", zero: true, line2: f14.map(x => x.atl), band: [0, Math.max(...f14.map(x => Math.max(x.ctl, x.atl)))]}) +
     '<div class="pa-key"><span><i class="c-run"></i>Fitness</span><span><i class="c-str"></i>Fatigue</span></div></section>';
   h += paRace(p) + paVolume(all) + paEasyHard(all) + paStrength() + paRecords(all);
-  return h + progressHtml(true);
+  return h + '<div class="pa-more">' + progressHtml(true) + '</div>';   // Dec 21: the older cards below wear version A's look (CSS .pa-more)
 }
 function paRace(p){
   const runG = ["5k", "10k", "half", "marathon"].includes(p.goal); if (!runG) return '';
@@ -15490,7 +15697,7 @@ function invitesHtml(){
   let h = '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("share") + '<span class="lbl">Your link</span></div>' +
     '<p class="sub">Anyone who signs up from this link counts as joined through you.</p><div class="code invurl">' + esc(inviteUrl("invite-copy")) + '</div>' +
     '<div class="row2"><button class="btn primary" type="button" data-act="invite" data-from="page">' + ic("share") + 'Share</button><button class="btn" type="button" data-act="invcopy">Copy link</button></div></section>';
-  if (inv && inv.err && !d) return h + '<section class="card"><p class="sub">Couldn\'t load your stats: ' + esc(inv.err) + '</p></section>';
+  if (inv && inv.err && !d) return h + '<section class="card"><p class="sub">Couldn\'t load your invite stats right now. Your link above still works.</p></section>';
   if (!d) return h + '<section class="card">' + skBox("Loading your stats", 3) + '</section>';
   if (d.reward) h += '<section class="card" style="--tone:var(--accent-2)"><div class="card-h"><span class="lbl">Your plan review</span></div>' + rewardHtml(d.reward) + '</section>';
   h += '<section class="card"><div class="card-h"><span class="lbl">Joined through your link</span></div><div class="invbig" data-n="' + d.joined + '">' + d.joined + '</div>' +
@@ -16378,7 +16585,7 @@ document.addEventListener("click", ev => {
     const lb = HU.weightIn((document.getElementById("w-lb") || {}).value, units());   // typed in the member's unit, stored in lb
     const wd = ((document.getElementById("w-date") || {}).value || TODAY), date = /^\d{4}-\d{2}-\d{2}$/.test(wd) && wd <= TODAY ? wd : TODAY;
     if (!(lb >= 70 && lb <= 500)){ wf = {err: uM() ? "Enter your weight in kilograms, like 82.7." : "Enter your weight in pounds, like 182.4."}; render(); return; }
-    saveRemote("PUT", "/api/weight", {date, lb}).then(() => { weights[date] = Math.round(lb * 10) / 10; wf = null; save(); render(); if (date !== TODAY) toast("Saved for " + fmtD(date) + "."); }).catch(e => { wf = {err: e.message}; render(); });
+    saveRemote("PUT", "/api/weight", {date, lb}).then(() => { weights[date] = Math.round(lb * 10) / 10; wf = null; save(); haptic("success"); render(); if (date !== TODAY) toast("Saved for " + fmtD(date) + "."); }).catch(e => { wf = {err: e.message}; render(); });
     return;
   }
   if (/^cyc/.test(act) && cycAct(act, a)) return;

@@ -1,5 +1,5 @@
 {
- "made": "2026-12-21",
+ "made": "2026-12-22",
  "view": "393x852",
  "tol": 0.03,
  "screens": {
@@ -9,8 +9,8 @@
    "bodyFs": 15,
    "scrollW": 393,
    "textMedian": 15,
-   "textMean": 14.9,
-   "texts": 80,
+   "textMean": 15,
+   "texts": 81,
    "cardLeft": 16,
    "cardWidth": 361,
    "cards": 4,
@@ -28,7 +28,7 @@
    "cardLeft": 16,
    "cardWidth": 361,
    "cards": 12,
-   "titleLeft": 32,
+   "titleLeft": 16,
    "titleFs": 34
   },
   "web/food": {
@@ -41,7 +41,7 @@
    "texts": 91,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 13,
+   "cards": 14,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -55,7 +55,7 @@
    "texts": 66,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 18,
+   "cards": 19,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -64,12 +64,12 @@
    "rootFs": 16,
    "bodyFs": 15,
    "scrollW": 393,
-   "textMedian": 15,
-   "textMean": 15.9,
-   "texts": 32,
+   "textMedian": 16.9,
+   "textMean": 16.7,
+   "texts": 25,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 23,
+   "cards": 24,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -79,7 +79,7 @@
    "bodyFs": 15,
    "scrollW": 393,
    "textMedian": 15,
-   "textMean": 14.9,
+   "textMean": 15,
    "texts": 80,
    "cardLeft": 16,
    "cardWidth": 361,
@@ -98,7 +98,7 @@
    "cardLeft": 16,
    "cardWidth": 361,
    "cards": 11,
-   "titleLeft": 32,
+   "titleLeft": 16,
    "titleFs": 34
   },
   "ios/food": {
@@ -111,7 +111,7 @@
    "texts": 91,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 12,
+   "cards": 13,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -125,7 +125,7 @@
    "texts": 66,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 17,
+   "cards": 18,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -134,12 +134,12 @@
    "rootFs": 16,
    "bodyFs": 15,
    "scrollW": 393,
-   "textMedian": 15,
-   "textMean": 15.8,
-   "texts": 36,
+   "textMedian": 17,
+   "textMean": 16.6,
+   "texts": 28,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 25,
+   "cards": 26,
    "titleLeft": 16,
    "titleFs": 34
   }

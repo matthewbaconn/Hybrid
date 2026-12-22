@@ -61,7 +61,7 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
 
 // 1 the half-marathon week
 { const {ctx, p, errs} = await open();
-  t(/^Week 3 · Build · Dec 7 – Dec 13$/.test(await txt(p, ".pv6-sub") || ""), "header: Week 3 · Build · dates above the large Plan title", await txt(p, ".pv6-sub"));
+  t(/^Week 3 · Build · Dec 7–13$/.test(await txt(p, ".pv6-sub") || ""), "header: Week 3 · Build · dates above the large Plan title (same month reads Dec 7–13, so it fits on one line)", await txt(p, ".pv6-sub"));
   t(await txt(p, ".pv6-h") === "Plan", "large title Plan");
   const strip = await p.evaluate(() => [...document.querySelectorAll(".weekhead-card .strip-track > .pv6-strip:nth-child(" + (+document.querySelector(".strip-track").dataset.at + 1) + ") .pv6-sd")].map(e => ({d: e.dataset.date, now: e.classList.contains("now"), dn: e.classList.contains("dn"), w: Math.round(e.querySelector("b").getBoundingClientRect().width), ring: getComputedStyle(e.querySelector("b")).boxShadow, dots: e.querySelectorAll("i, em").length})));
   t(strip.length === 7 && strip.map(x => x.d)[0] === "2026-12-07", "strip: seven days, Monday first", JSON.stringify(strip.map(x => x.d)));

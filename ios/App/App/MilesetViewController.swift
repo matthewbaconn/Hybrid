@@ -3,11 +3,11 @@ import WebKit
 import Capacitor
 
 class MilesetViewController: CAPBridgeViewController {
-    // The app's two page colours (index.html: dark #07080B, Light #F2F2F7). A dynamic colour follows the interface style
+    // The app's two page colours (index.html: dark #07080B, Light Bone #F6F2EB). A dynamic colour follows the interface style
     // that MilesetAppearancePlugin sets, so the edges behind the page never flash the wrong colour.
     static let pageColor = UIColor { traits in
         traits.userInterfaceStyle == .light
-            ? UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
+            ? UIColor(red: 246.0 / 255.0, green: 242.0 / 255.0, blue: 235.0 / 255.0, alpha: 1.0)
             : UIColor(red: 7.0 / 255.0, green: 8.0 / 255.0, blue: 11.0 / 255.0, alpha: 1.0)
     }
 
@@ -146,6 +146,12 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
             let ui: UIUserInterfaceStyle = style == "light" ? .light : (style == "system" ? .unspecified : .dark)
             if self.bridge?.viewController?.overrideUserInterfaceStyle != ui {
                 self.bridge?.viewController?.overrideUserInterfaceStyle = ui
+            }
+            // Dec 21 (simulator, third pass): the window behind the page shows through the keyboard's rounded corners, so it
+            // takes the same style and page colour (it was black in Light)
+            if let w = self.bridge?.viewController?.view.window {
+                w.overrideUserInterfaceStyle = ui
+                w.backgroundColor = MilesetViewController.pageColor
             }
             call.resolve()
         }
