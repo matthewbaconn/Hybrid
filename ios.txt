@@ -1,0 +1,55 @@
+⚡️  [log] - ZZ plugin true
+⚡️  [log] - ZZ tap .tabbar [data-tab="activities"] true
+⚡️  [log] - ZZ SHOT dark-1list
+⚡️  [log] - ZZ pics 3 tiles 0
+⚡️  [log] - ZZ snapshot standard 1690ms 342KB
+⚡️  [log] - ZZ snapshot satellite 645ms 351KB
+⚡️  [log] - ZZ snapshot hybrid 694ms 602KB
+⚡️  [log] - ZZ scroll first frames 300 median 30.0 p95 54.0 worst 109.0
+⚡️  [log] - ZZ scroll again frames 300 median 33.0 p95 86.0 worst 201.0
+⚡️  [log] - ZZ tap .tabbar [data-tab="today"] true
+⚡️  [log] - ZZ tap .tabbar [data-tab="activities"] true
+⚡️  [log] - ZZ street map now 30 tiles
+⚡️  [log] - ZZ scroll street map frames 300 median 32.0 p95 58.0 worst 232.0
+⚡️  [log] - ZZ tap .tabbar [data-tab="today"] true
+⚡️  [log] - ZZ tap .tabbar [data-tab="activities"] true
+⚡️  [log] - ZZ SHOT dark-2scrolled
+⚡️  [log] - ZZ SHOT dark-3workout
+⚡️  [log] - ZZ tap .rc .rc-ly true
+⚡️  [log] - ZZ SHOT dark-4menu
+⚡️  [log] - ZZ tap #lpm [data-k="satellite"] true
+⚡️  [log] - ZZ SHOT dark-5satellite
+⚡️  [log] - ZZ tap .rc .rc-ly true
+⚡️  [log] - ZZ tap #lpm [data-k="hybrid"] true
+⚡️  [log] - ZZ SHOT dark-6hybrid
+⚡️  [log] - ZZ tap .rc .rc-x true
+⚡️  [log] - ZZ SHOT dark-7full-hybrid
+⚡️  [log] - ZZ tap .rcf .rc-ly true
+⚡️  [log] - ZZ tap #lpm [data-k="standard"] true
+⚡️  [log] - ZZ SHOT dark-8full
+⚡️  [log] - ZZ full pics 2 layer standard
+⚡️  [log] - ZZ plugin true
+⚡️  [log] - ZZ tap .tabbar [data-tab="activities"] true
+⚡️  [log] - ZZ SHOT light-1list
+⚡️  [log] - ZZ pics 3 tiles 0
+⚡️  [log] - ZZ snapshot standard 914ms 298KB
+⚡️  [log] - ZZ snapshot satellite 305ms 544KB
+⚡️  [log] - ZZ snapshot hybrid 514ms 495KB
+⚡️  [log] - ZZ scroll first frames 300 median 29.0 p95 45.0 worst 100.0
+⚡️  [log] - ZZ scroll again frames 300 median 27.0 p95 40.0 worst 127.0
+⚡️  [log] - ZZ SHOT light-2scrolled
+⚡️  [log] - ZZ SHOT light-3workout
+⚡️  [log] - ZZ tap .rc .rc-ly true
+⚡️  [log] - ZZ SHOT light-4menu
+⚡️  [log] - ZZ tap #lpm [data-k="satellite"] true
+⚡️  [log] - ZZ SHOT light-5satellite
+⚡️  [log] - ZZ tap .rc .rc-ly true
+⚡️  [log] - ZZ tap #lpm [data-k="hybrid"] true
+⚡️  [log] - ZZ SHOT light-6hybrid
+⚡️  [log] - ZZ tap .rc .rc-x true
+⚡️  [log] - ZZ SHOT light-7full-hybrid
+⚡️  [log] - ZZ tap .rcf .rc-ly true
+⚡️  [log] - ZZ tap #lpm [data-k="standard"] true
+⚡️  [log] - ZZ SHOT light-8full
+⚡️  [log] - ZZ full pics 2 layer standard
+⚡️  [log] - ZZ END
