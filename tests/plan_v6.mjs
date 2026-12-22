@@ -61,7 +61,7 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
 
 // 1 the half-marathon week
 { const {ctx, p, errs} = await open();
-  t(/^Week 3 · Build · Dec 7 – Dec 13$/.test(await txt(p, ".pv6-sub") || ""), "header: Week 3 · Build · dates above the large Plan title", await txt(p, ".pv6-sub"));
+  t(/^Week 3 · Build · Dec 7–13$/.test(await txt(p, ".pv6-sub") || ""), "header: Week 3 · Build · dates above the large Plan title (same month reads Dec 7–13, so it fits on one line)", await txt(p, ".pv6-sub"));
   t(await txt(p, ".pv6-h") === "Plan", "large title Plan");
   const strip = await p.evaluate(() => [...document.querySelectorAll(".weekhead-card .strip-track > .pv6-strip:nth-child(" + (+document.querySelector(".strip-track").dataset.at + 1) + ") .pv6-sd")].map(e => ({d: e.dataset.date, now: e.classList.contains("now"), dn: e.classList.contains("dn"), w: Math.round(e.querySelector("b").getBoundingClientRect().width), ring: getComputedStyle(e.querySelector("b")).boxShadow, dots: e.querySelectorAll("i, em").length})));
   t(strip.length === 7 && strip.map(x => x.d)[0] === "2026-12-07", "strip: seven days, Monday first", JSON.stringify(strip.map(x => x.d)));
@@ -158,7 +158,7 @@ for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! (2[5-9]|[3
     peak: (() => { const e = document.querySelector(".pblk-b.k-peak"); return e ? getComputedStyle(e).backgroundColor : ""; })(), lt: document.querySelectorAll(".pblk-b.lt").length, ltop: (() => { const e = document.querySelector(".pblk-b.lt"); return e ? getComputedStyle(e).opacity : ""; })()}));
   t(bl.n === bl.weeks && bl.n > 4, "Your block: one bar per week", bl.n + " of " + bl.weeks);
   t(bl.now === 2 && await isAccent(p, bl.out), "Your block: this week (week 3) outlined in red", JSON.stringify([bl.now, bl.out]));
-  t(await isAccent(p, bl.peak) && (!bl.lt || bl.ltop === "0.45"), "Your block: Peak in red, easier weeks at 45%", JSON.stringify([bl.peak, bl.lt, bl.ltop]));
+  t(!(await isAccent(p, bl.peak)) && !!bl.peak && (!bl.lt || bl.ltop === "0.45"), "Your block: Peak isn't red (red means bad on a stat, Boss, Dec 22), easier weeks at 45%", JSON.stringify([bl.peak, bl.lt, bl.ltop]));
   t(/Now: Build, weeks? \d/.test(bl.t) && /Biggest week/.test(bl.t) && /Taper starts/.test(bl.t), "Your block: Now, Biggest week, Taper starts", bl.t);
   await shot(p, "block-dark-393");
   await ctx.close(); }

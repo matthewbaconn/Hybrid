@@ -32,7 +32,9 @@ const FULL = {limited: false, paywall_enabled: true, auto_adjust: true, dynamic_
 const tier = (e, more) => m => { m.entitlement = {tier: "paid", active: true, paid: true, source: "apple", expires_at: null, trial: false, founding_no: null, paywall: true, ...e}; m.limits = {...FULL, ...(e.paywall === false ? {paywall_enabled: false} : {})}; if (more) more(m); };
 const USED = m => { m.pro_used = {from: "2026-12-01", photos: {"2027-01-20": 2, "2027-01-28": 4, "2027-01-29": 7}, coach: {"2027-01-28": 6}, watch: {}}; };
 const low = m => { m.checkins = [{date: "2027-01-28", sleep_h: 5.5, sleep_q: 2, soreness: 4, energy: 2, stress: 3}]; m.health = []; };
-const run = async (o, fn) => { const x = await open(b, root, o); try { await fn(x.p, x); } catch(e){ t(false, "threw: " + e.message.split("\n")[0]); } await x.ctx.close(); x.s.close(); };
+// SHOTS=<dir> [THEME=light] saves each case's first screen and its end screen (for the fit-and-feel picture set)
+let shotN = 0; const shot = async (p, tag) => { if (!process.env.SHOTS) return; fs.mkdirSync(process.env.SHOTS, {recursive: true}); await p.waitForTimeout(500); await p.screenshot({path: path.join(process.env.SHOTS, String(shotN).padStart(2, "0") + "-" + tag + "-" + (process.env.THEME || "dark") + ".png")}); };
+const run = async (o, fn) => { if (process.env.THEME && !o.theme) o = {...o, theme: process.env.THEME}; shotN++; const x = await open(b, root, o); try { await shot(x.p, "a"); await fn(x.p, x); await shot(x.p, "b"); } catch(e){ t(false, "threw: " + e.message.split("\n")[0]); } await x.ctx.close(); x.s.close(); };
 const txt = (p, s) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, " ") : ""; }, s);
 const FD = {now: "2027-01-31T09:41:00-05:00", hash: "#food"}, FEB2 = "2027-02-02T18:30:00-05:00";
 const jobs = [

@@ -21,7 +21,7 @@ const calls = [...w.matchAll(/(?<!function )(?:pushTo|memberPush)\(env, (\w+(?:\
 const member = calls.filter(c => c.who !== "own" && c.text !== "msg)");   // not the definition itself
 ok(member.length >= 9, "found the member notifications (" + member.length + ")");
 // Dec 21: the workout pushes (workoutPush, loggedCopy) and the evening/recap copy carry their link from api/member_push.mjs; tests/notif_copy.mjs checks those
-const noLink = member.filter(c => !/url: "\.\/(\?[^"#]*)?#[a-z]/.test(c.text) && !/tag: "run-" \+/.test(c.text) && !/^(\{\.\.\.)?(workoutPush|loggedCopy)\(|url: c\.url\b/.test(c.text));
+const noLink = member.filter(c => !/url: "\.\/(\?[^"#]*)?#[a-z]/.test(c.text) && !/tag: "run-" \+/.test(c.text) && !/^(\{\.\.\.)?(workoutPush|loggedCopy)\(|url: c\.url\b/.test(c.text) && !/^c, \{\.\.\.st, morning/.test(c.text));   // Dec 21: the Day 1 reminder's copy (day1Copy) carries its link; notif_copy checks it
 ok(!noLink.length, "every member notification has its own link (a run's goes to its recap)", noLink.map(c => c.text.slice(0, 80)));
 const linkOf = re => { const c = member.find(c => re.test(c.text)); return c && (c.text.match(/url: "([^"]+)"/) || [])[1]; };
 ok(linkOf(/stress-/) === "./#recovery", "stress -> Recovery", linkOf(/stress-/));

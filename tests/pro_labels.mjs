@@ -57,8 +57,9 @@ const shot = async (p, name, sel) => { if (!SHOTS) return; if (sel) await p.eval
 const PLACES = [
   ["food", {act: "gotab", tab: "food"}, ["Meal prep", "Grocery list"], ".fz .mgrp .scards"],
   ["food log", {act: "go", scr: "fuel"}, ["Meal prep and grocery list"]],
-  ["more", {act: "gotab", tab: "more"}, ["Find a race", "Meal prep and grocery list"]],
-  ["profile", {act: "profile"}, ["Find a race", "Meal prep and groceries"], '.pf-row [class="ptag"]'],
+  // Build 11 (#779): the More page is gone; Find a race sits under the week on Plan, meal prep at the bottom of Food
+  ["plan", {act: "gotab", tab: "plan"}, ["Find a race"], "#plan-tools .ptag"],
+  ["profile", {act: "profile"}, []],
   ["send to watch", {act: "swopen"}, ["Send to watch"]],
   ["whats new", {act: "wnopen"}, ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"], ".wnew .ptag"],
   ["faq", {act: "go", scr: "faq"}, ["How do I find my race?"]],

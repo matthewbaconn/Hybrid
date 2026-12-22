@@ -55,7 +55,7 @@ async function buildFirstPlan(p){
   const body = {body: {ft: 5, in: 9, age: 27, w: 160}};   // Dec 10: one running question per screen (tests/run_walk.mjs)
   await runDays(p, [(td + 1) % 7, (td + 3) % 7, (td + 5) % 7], body); await runTo(p, "build", body);
   await p.waitForSelector("#tabbar", {timeout: 15000});
-  await p.waitForTimeout(2600);   // 900 ms build wait + 1200 ms before the ask + the service worker check
+  await p.waitForSelector(".back .sheet", {timeout: 6000}).catch(() => {}); await p.waitForTimeout(300);   // 900 ms build wait + 1200 ms before the ask + the service worker check; Build 11's step slide adds about a second
 }
 try {
   const app = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -91,7 +91,7 @@ try {
 
   // 4. a new member's first open with a plan (no What's new seen yet): no history flood, and the ask is not blocked
   { const {p, ctx} = await open({profile: PROF});
-    await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(3200);
+    await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForSelector(".back .sheet", {timeout: 6000}).catch(() => {}); await p.waitForTimeout(300);
     const s = await sheet(p);
     t(s === "nask", "first open with a plan: the notification ask shows, not a What's new history (got: " + (s || "nothing") + ")");
     await ctx.close(); }

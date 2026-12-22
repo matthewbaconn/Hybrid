@@ -70,12 +70,12 @@ async function open(view, theme, scen){
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};
 }
-const TAB = (p, x) => p.evaluate(x => { if (x === "more"){ const pf = document.querySelector('[data-act="profile"]'); if (pf) pf.click(); } const b = [...document.querySelectorAll("#tabbar button, .pfs button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
+const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 const TAB2 = (p, x) => p.evaluate(x => { const b = document.querySelector('[data-tab2="' + x + '"]'); if (b) b.click(); }, x);
 const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Activities", p => TAB(p, "activities")], ["Progress", p => TAB(p, "training")],
-  ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["More", p => TAB(p, "more")],
-  ["Settings", p => GO(p, "settings")], ["Food", p => TAB(p, "food")],
+  ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["Profile", p => p.evaluate(() => { const v = [...document.querySelectorAll('[data-act="profile"]')].find(e => e.offsetParent); if (v) v.click(); })],
+  ["Settings", async p => { await p.evaluate(() => { const d = document.querySelector('.pfs [data-act="close"]'); if (d) d.click(); }); await p.waitForTimeout(400); await GO(p, "settings"); }], ["Food", p => TAB(p, "food")],
   ["Food, a past day", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector(".fd-d:nth-child(6)"); if (b) b.click(); }); }],
   ["Food, add sheet", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="faddopen"]'); if (b) b.click(); }); }],
   ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")], ["Workouts", p => GO(p, "workouts")],

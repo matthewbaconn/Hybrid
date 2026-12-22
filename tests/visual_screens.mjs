@@ -224,9 +224,9 @@ try {
     const yAfter = await p.evaluate(() => window.scrollY);
     ok(Math.abs(yAfter - yBefore) <= 2, `${sz.name} sheet close restores exact background scroll (${yAfter} vs ${yBefore})`);
 
-    // Plan, Food, Progress (Training + Recovery), More
-    for (const tb of ["plan", "food", "training", "more"]){
-      if (tb === "more") await p.click('[data-act="profile"]'); await p.click(tb === "more" ? '.pfs [data-tab="more"]' : `[data-tab="${tb}"]`);
+    // Plan, Food, Progress (Training + Recovery)
+    for (const tb of ["plan", "food", "training"]){
+      await p.click(`[data-tab="${tb}"]`);
       await p.waitForTimeout(250);
       await checkNoOverflow(p, `${sz.name} tab=${tb}`);
     }

@@ -13,6 +13,8 @@
 
    Every base URL can be pointed at a stand-in with a var (<ID>_BASE) so tests never call the real services. */
 
+import { whoopStats, ouraStats } from "./act_stats.mjs";
+
 const dateOf = s => String(s || "").slice(0, 10);
 const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const r2 = x => Math.round(x * 100) / 100;
@@ -64,7 +66,7 @@ export const DEVICES = {
       const acts = (await all("/v2/usercollection/workout")).map(w => { const a = fromIso(w.start_datetime), b = Date.parse(w.end_datetime);
         return act({ext_id: String(w.id || ""), date: a.date, start_local: a.start, type: SPORT(w.activity), sport: String(w.activity || "").slice(0, 40) || null,
           name: (w.label || String(w.activity || "Workout").replace(/_/g, " ").replace(/^./, c => c.toUpperCase())).slice(0, 80),
-          minutes: Math.round((b - Date.parse(w.start_datetime)) / 60e3), mi: mi(w.distance), cal: kcal(w.calories)}); }).filter(Boolean);
+          minutes: Math.round((b - Date.parse(w.start_datetime)) / 60e3), mi: mi(w.distance), cal: kcal(w.calories), stats: ouraStats(w)}); }).filter(Boolean);
       return {acts, days: Object.values(days)};
     }
   },
@@ -93,7 +95,7 @@ export const DEVICES = {
         return act({ext_id: String(w.id || ""), date: dateOf(s), start_local: s, type: SPORT(w.sport_name), sport: String(w.sport_name || "").slice(0, 40) || null,
           name: String(w.sport_name || "Workout").replace(/[-_]/g, " ").replace(/^./, c => c.toUpperCase()).slice(0, 80),
           minutes: Math.round((Date.parse(w.end) - Date.parse(w.start)) / 60e3), mi: mi(sc.distance_meter), cal: kcal((sc.kilojoule || 0) / 4.184),
-          avg_hr: hr(sc.average_heart_rate), max_hr: hr(sc.max_heart_rate), elev_ft: ft(sc.altitude_gain_meter)}); }).filter(Boolean);
+          avg_hr: hr(sc.average_heart_rate), max_hr: hr(sc.max_heart_rate), elev_ft: ft(sc.altitude_gain_meter), stats: whoopStats(sc)}); }).filter(Boolean);
       return {acts, days: Object.values(days)};
     }
   },

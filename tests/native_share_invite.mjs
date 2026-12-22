@@ -1,6 +1,6 @@
 // Invite and crew sharing in the iPhone app (Dec 15, Matthew: "Invite and crew sharing: use the native iOS share sheet").
 // Runs index.html with a mocked Capacitor iOS bridge and checks:
-//   - More > Invite a friend opens Capacitor's Share with the invite text and link
+//   - Profile > Invite a friend opens Capacitor's Share with the invite text and link
 //   - a crew's Share invite opens it with the crew name and code
 //   - closing the sheet copies nothing and shows nothing; on the web with no share sheet the invite is copied as before
 // Run: node tests/native_share_invite.mjs  (serves this folder itself)
@@ -39,7 +39,7 @@ async function open(native){
 }
 const click = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
 const has = (p, sel) => p.evaluate(sel => !!document.querySelector(sel), sel);
-const invite = async p => { if (!(await has(p, "[data-act=invite]"))){ await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForSelector("[data-act=invite]", {timeout: 5000}); await p.waitForTimeout(300); } await click(p, "[data-act=invite]"); };
+const invite = async p => { if (!(await has(p, "[data-act=invite]"))){ await click(p, "[data-act=profile]"); await p.waitForSelector(".pfs [data-act=invite]", {timeout: 5000}); await p.waitForTimeout(300); } await click(p, "[data-act=invite]"); };
 const toastText = p => p.evaluate(() => { const e = document.querySelector(".toast"); return e ? e.textContent : ""; });
 try {
   const {ctx, p} = await open(true);
@@ -52,7 +52,7 @@ try {
   t(!/copied/i.test(await toastText(p)), "closing the sheet copies nothing");
   await p.evaluate(() => { window.__shareHow = "done"; window.__shares = []; });
   await p.reload(); await p.waitForSelector("[data-act=profile]", {timeout: 15000}); await p.waitForTimeout(600);
-  await click(p, '[data-act="profile"]'); await click(p, '.pfs [data-tab="more"]'); await p.waitForSelector('[data-act="go"][data-scr="crews"]', {timeout: 5000});
+  await click(p, '#tabbar [data-tab="activities"]'); await p.waitForSelector('[data-act="go"][data-scr="crews"]', {timeout: 5000});
   await click(p, '[data-act="go"][data-scr="crews"]'); await p.waitForSelector('[data-act="crewopen"]', {timeout: 5000});
   await click(p, '[data-act="crewopen"]'); await p.waitForTimeout(500);
   await click(p, '[data-act="crewshare"]'); await p.waitForTimeout(400);

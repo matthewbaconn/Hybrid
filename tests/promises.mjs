@@ -37,7 +37,9 @@ t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust &&
   none("no older notification count", /never more than two a day|at most 2 a day, never/gi);
 
   // 3. watches: a brand that is still "coming soon" is never listed as a direct link
-  const soon = JSON.parse(app.match(/const SOON = (\[[^\]]*\])/)[1]), direct = [];
+  const soonM = app.match(/const SOON = (\[[^\]]*\])/), soonL = app.match(/class="onb-soon">Coming soon: (.*?)<\/p>/);   // Build 11 (#777) lists them on sign-up's "Coming soon" line
+  const soon = soonM ? JSON.parse(soonM[1]) : [...((soonL && soonL[1]) || "").matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1].toLowerCase()), direct = [];
+  t(soon.length >= 3, "the coming-soon watches are listed in the app (" + soon.join(", ") + ")");
   for (const f of FILES) for (const m of TEXT[f].matchAll(/[^.!?\n<>]*\b(connects? directly|connects? right away|links? directly|right inside the app)\b[^.!?\n<>]*/gi)) for (const b of soon) if (new RegExp("\\b" + b + "\\b", "i").test(m[0])) direct.push(f + ": " + b + " in \"" + m[0].trim().slice(0, 120) + "\"");
   t(!direct.length, "watches coming soon (" + soon.join(", ") + ") are never said to connect directly", direct);
 
