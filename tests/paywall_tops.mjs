@@ -141,12 +141,11 @@ try {
   /* 4. taps that did nothing, or showed only an error */
   const E402 = f => ({status: 402, json: {error: "That's part of Mileset Pro.", code: "PAYWALL", feature: f}});
   for (const native of [true, false]){
-    const n = native ? "iPhone: " : "website: ", p = await open({native, me: meOf({paused: true}), api: (u, m) => m === "POST" && /strava\/start|import-key|apple\/setup|garmin\/start/.test(u) ? E402("devices") : u === "/api/mealplan" ? E402("mealplan") : null});
+    const n = native ? "iPhone: " : "website: ", p = await open({native, me: meOf({paused: true}), api: (u, m) => m === "POST" && /import-key|apple\/setup|garmin\/start/.test(u) ? E402("devices") : u === "/api/mealplan" ? E402("mealplan") : null});
     const goes = async (label, want, tap) => { await p.evaluate(() => document.querySelectorAll(".back,.toast").forEach(x => x.remove())); await tap(); await p.waitForTimeout(450); const x = await look(p), t = await p.evaluate(() => (document.querySelector(".toast") || {}).textContent || ""); ok(x && x.key === want && !t, n + label + " opens the paywall on " + want + (x && x.key === want ? "" : " (got " + (x ? x.key : "nothing") + (t ? ', only the words "' + t + '"' : "") + ")")); };
     const go = async scr => { await hit(p, {act: "go", scr}); await p.waitForTimeout(350); };
     const click = s => p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error("not on the screen: " + s); e.click(); }, s);
     await go("set-watch"); await goes("a paused device", "devices", async () => { await click('[data-act="dvopen"][data-id="garmin"]'); await p.waitForTimeout(300); await click('.sheet.dvs [data-f="devices"]'); });
-    await goes("Connect Strava past the limit", "devices", () => hit(p, {act: "stconnect"}));
     if (!native) await goes("Apple Health sync past the limit", "devices", () => hit(p, {act: "hsync"}));
     await goes("a 3 month weight chart", "history", () => hit(p, {act: "wtperiod", n: "90"}));
     await goes("a 4 month weight chart", "history", () => hit(p, {act: "wrange", n: "120"}));

@@ -5607,7 +5607,7 @@ function stvSheet(from){   // the small sheet with Strava's own button; Not now,
 addEventListener("pageshow", e => { if (e.persisted) stvShut(); });   // back from Strava's page without connecting
 function stvStart(done){ const onFail = () => { stvShut(); if (done) done(); }; return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; stvShut(); toast("You're on the list. We'll let you know.", null, 6000); render(); return; }
-  openOAuth(j.url, "strava", onFail); }).catch(e => { onFail(); if (!proStop(e, "devices")) toast(e.message); }); }
+  openOAuth(j.url, "strava", onFail); }).catch(e => { onFail(); toast(e.message); }); }
 let _oauthBusy = false;
 function openOAuth(url, kind, onDone){
   if (!isNativeIOS){ location.href = url; return; }
@@ -15677,7 +15677,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "394";
+const APP_VERSION = "395";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
