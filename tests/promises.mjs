@@ -31,6 +31,9 @@ t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust &&
   t(/async function easeDay\([^)]*\)\{\n\s*if \(!U \|\| !U\.plan \|\| U\.free/.test(srv), "the server never changes a Free member's day by itself");
   t(/Pro makes today's workout shorter or easier by itself, and you can undo it\. Free suggests it/.test(app) && !/never changes a workout on its own because of your score/.test(app), "the help says which is Pro and which is Free");
 
+  { const cap = +(plan.match(/EASE1_MAX = (\d+)/) || [])[1], said = [...app.matchAll(/at most (\d+) days in 7/g)].map(m => +m[1]);
+    t(cap > 0 && said.length >= 2 && said.every(x => x === cap), "a slightly low score changes at most " + cap + " days in 7, and both Recovery explanations say so", said.join(", ")); }
+
   // 2. how many notifications a day
   const say = [...app.matchAll(/\b(one|two|three|four|five|\d) a day at most/gi)].map(m => m[1].toLowerCase());
   t(say.length >= 2 && say.every(x => x === WORD[MAX_PER_DAY] || x === String(MAX_PER_DAY)), "notifications: the app says " + MAX_PER_DAY + " a day at most, the server's own limit", say.join(", "));
