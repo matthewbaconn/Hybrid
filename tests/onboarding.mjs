@@ -81,7 +81,13 @@ try {
     const rows = await p.$$eval("#onb .onb-p:not(.gone) .onb-row b", e => e.map(x => x.textContent));
     t(JSON.stringify(rows) === JSON.stringify(["Garmin Connect", "Apple Health", "Strava", "Oura", "WHOOP"]), "Workouts: Garmin, Apple Health, Strava; Recovery: Oura, WHOOP (" + rows.join(", ") + ")");
     t(/COROS and Zwift/.test(await txt(p, "#onb .onb-p:not(.gone)")), "Strava says it covers COROS and Zwift");
-    t(!!(await p.$('#onb [data-act="onbcon"][data-dev="strava"]')) && !!(await p.$('#onb [data-act="onbcon"][data-dev="garmin"]')), "Connect buttons for Strava and Garmin (the existing connect flows)");
+    t(!!(await p.$('#onb [data-act="stvask"][data-from="onb"]')) && !!(await p.$('#onb [data-act="onbcon"][data-dev="garmin"]')), "Connect buttons for Strava and Garmin (the existing connect flows)");
+    // Dec 21: Strava's Connect looks like Garmin's and opens a small sheet over the flow with Strava's own button
+    await tap(p, '[data-act="stvask"]');
+    t(await p.evaluate(() => { const e = document.querySelector('.stvask [data-act="onbcon"][data-dev="strava"] img'); if (!e) return false; const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return r.height === 48 && r.bottom <= innerHeight && !!top && e.closest("button").contains(top); }), "Strava's Connect opens the sheet with Strava's own 48px button, on top of the flow");
+    await p.click('.stvask [data-act="close"]'); await p.waitForTimeout(500);
+    t(!(await p.$(".stvask")) && await head(p) === "Connect your gear", "Not now closes the sheet and stays on Connect your gear");
     t(/Coming soon: Wahoo, Polar and Suunto/.test(await txt(p, "#onb .onb-soon")), "Wahoo, Polar and Suunto shown as coming soon");
     t((await p.$$("#onb .onb-row.off")).length === 3, "not available here (Apple Health off iPhone, Oura and WHOOP without a link) are greyed");
     await fits(p, "screen 1"); await shot(p, "1-gear");
