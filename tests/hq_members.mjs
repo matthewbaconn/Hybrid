@@ -57,6 +57,7 @@ try {
   // the first 100 are Founding members for life, so put 100 plain accounts ahead of the ones that must not be
   S += `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99) INSERT INTO users (id, email, name, pass_hash, salt, created, src) SELECT 'bb' || printf('%030d', i), 'early' || i || '@people.test', 'Early Member ' || i, 'x', 'x', '2026-11-20T00:00:00.000Z', 'direct' FROM n;`;
   S += `UPDATE users SET created = '2026-11-19T00:00:00.000Z' WHERE email = 'plain@hq.test'; UPDATE users SET created = '2026-11-01T00:00:00.000Z' WHERE email = 'owner@hq.test';`;
+  S += `INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) SELECT id, '1', 'x', 'x', 4102444800 FROM users WHERE name = 'Jordan Vale';`;
   sql(S);
 
   browser = await chromium.launch();
@@ -105,6 +106,7 @@ try {
 
     // give, change and remove, on a made-up account
     const row = () => sql("SELECT plan, source, expires_at, comp_note FROM users WHERE name = 'Leo Brandt'")[0], others = () => JSON.stringify(sql("SELECT id, plan, source, expires_at FROM users WHERE name != 'Leo Brandt' ORDER BY id")), was = others();
+    await openM("Jordan"); ok(/Strava workouts not counted/.test(await page.innerText("#mb-sheet")), n + ": a Strava member's page says those workouts are not counted (Strava's rules, #767)"); await shut();
     await openM("Leo"); const sh = await page.innerText("#mb-sheet"); ok(/Instagram/.test(sh) && !/Link tag|ig_dm_1208|\w_\w/.test(sh) && await fits(page), n + ": the member's page has the plain source and no raw link tag"); await shot(page, n + "-2-member");
     await page.click('[data-mb-do="pick"]'); await page.click('[data-mb-mode="until"]'); await page.fill("#mb-until", "2020-01-01"); await page.click('[data-mb-do="check"]'); ok(/after today/.test(await page.innerText("#mb-sheet .mb-err")), n + ": a past date is refused");
     await page.fill("#mb-until", "2027-03-31"); await page.fill("#mb-note", "Race helper"); await shot(page, n + "-3-give"); await page.click('[data-mb-do="check"]');
