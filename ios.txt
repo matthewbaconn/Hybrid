@@ -1,0 +1,23 @@
+⚡️  [log] - ZZ plugin true
+⚡️  [log] - ZZ tap .tabbar [data-tab="activities"] true
+⚡️  [log] - ZZ SHOT dark-1list
+⚡️  [log] - ZZ pics 0 tiles 0
+⚡️  [log] - ZZ snapshot standard 4240ms 342KB
+⚡️  [log] - ZZ snapshot satellite 1123ms 419KB
+⚡️  [log] - ZZ snapshot hybrid 914ms 535KB
+⚡️  [log] - ZZ scroll frames 300 median 35.0 p95 79.0 worst 332.0
+⚡️  [log] - ZZ SHOT dark-2scrolled
+⚡️  [log] - ZZ SHOT dark-3workout
+⚡️  [log] - ZZ tap .rc .rc-ly true
+⚡️  [log] - ZZ SHOT dark-4menu
+⚡️  [log] - ZZ tap #lpm [data-k="satellite"] true
+⚡️  [log] - ZZ SHOT dark-5satellite
+⚡️  [log] - ZZ tap .rc .rc-ly true
+⚡️  [log] - ZZ tap #lpm [data-k="hybrid"] true
+⚡️  [log] - ZZ SHOT dark-6hybrid
+⚡️  [log] - ZZ tap .rc .rc-x true
+⚡️  [log] - ZZ SHOT dark-7full-hybrid
+⚡️  [log] - ZZ tap .rcf .rc-ly true
+⚡️  [log] - ZZ tap #lpm [data-k="standard"] true
+⚡️  [log] - ZZ SHOT dark-8full
+⚡️  [log] - ZZ full pics 2 layer standard

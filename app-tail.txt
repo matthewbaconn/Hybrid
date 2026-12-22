@@ -1,0 +1,43 @@
+68
+⚡️  TO JS {"image":"data:image\/jpeg;base64,\/9j\/4AAQSkZJRgABAQAA2ADYAAD\/4QCARXhpZgAATU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAADYAAAAAQAAANgAAAABAAKgAgAEAAAAAQAABLagAwAEAAAAAQAABcEAAAAA\/+0AOFBob3Rvc2hvcC
+⚡️  To Native ->  MilesetMap snapshot 47396469
+⚡️  [log] - ZZ SHOT dark-8full
+⚡️  TO JS {"image":"data:image\/jpeg;base64,\/9j\/4AAQSkZJRgABAQAA2ADYAAD\/4QCARXhpZgAATU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAADYAAAAAQAAANgAAAABAAKgAgAEAAAAAQAACWygAwAEAAAAAQAAC\/oAAAAA\/+0AOFBob3Rvc2hvc
+⚡️  [log] - ZZ full pics 2 layer standard
+⚡️  To Native ->  Keyboard setAccessoryBarVisible 105579659
+⚡️  To Native ->  Keyboard setResizeMode 105579660
+⚡️  To Native ->  MilesetAppearance set 105579661
+⚡️  To Native ->  StatusBar setStyle 105579662
+⚡️  To Native ->  Keyboard setStyle 105579663
+⚡️  To Native ->  App getLaunchUrl 105579664
+⚡️  To Native ->  App addListener 105579665
+⚡️  To Native ->  App addListener 105579666
+⚡️  To Native ->  MilesetStoreKit addListener 105579667
+⚡️  To Native ->  MilesetHealthKit addListener 105579668
+⚡️  To Native ->  MilesetHealthKit isAvailable 105579669
+2026-12-22 00:38:11.762 App[16584:56370] Accessory bar visible change 0
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"available":true}
+⚡️  To Native ->  LocalNotifications addListener 105579670
+⚡️  To Native ->  MilesetAppearance set 105579671
+⚡️  To Native ->  StatusBar setStyle 105579672
+⚡️  TO JS undefined
+⚡️  TO JS {}
+⚡️  To Native ->  Keyboard setStyle 105579673
+⚡️  TO JS undefined
+⚡️  To Native ->  MilesetMap snapshot 105579674
+⚡️  To Native ->  MilesetMap snapshot 105579675
+⚡️  To Native ->  MilesetMap snapshot 105579676
+⚡️  WebView loaded
+⚡️  TO JS {"image":"data:image\/jpeg;base64,\/9j\/4AAQSkZJRgABAQAA2ADYAAD\/4QCARXhpZgAATU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAADYAAAAAQAAANgAAAABAAKgAgAEAAAAAQAABFagAwAEAAAAAQAAAf4AAAAA\/+0AOFBob3Rvc2hvcC
+⚡️  TO JS {"image":"data:image\/jpeg;base64,\/9j\/4AAQSkZJRgABAQAA2ADYAAD\/4QCARXhpZgAATU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAADYAAAAAQAAANgAAAABAAKgAgAEAAAAAQAABFagAwAEAAAAAQAAAf4AAAAA\/+0AOFBob3Rvc2hvcC
+⚡️  TO JS {"image":"data:image\/jpeg;base64,\/9j\/4AAQSkZJRgABAQAA2ADYAAD\/4QCARXhpZgAATU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAADYAAAAAQAAANgAAAABAAKgAgAEAAAAAQAABFagAwAEAAAAAQAAAf4AAAAA\/+0AOFBob3Rvc2hvcC
+⚡️  [log] - ZZ plugin true
+⚡️  [log] - ZZ tap .tabbar [data-tab="activities"] true
+⚡️  To Native ->  Haptics impact 105579677
+⚡️  TO JS undefined
