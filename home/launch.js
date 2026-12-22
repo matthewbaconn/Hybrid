@@ -16,8 +16,8 @@
   var real = /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^\/]+\/id\d{6,}$/.test(APP_STORE), swap = pv === "1" || (!pv && ON && real);
   var d = document, $ = function(q, r){ return (r || d).querySelector(q); };
   var ready = function(f){ if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", f); else f(); };
-  var FREE = "Training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week.";
-  var FAQ = "There's a free plan: training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week. Mileset Pro is $12.99 a month or $79.99 a year, with 7 days free.";
+  var FREE = "Training plans, manual workouts, Strava, one more connected device, 1 daily meal photo estimate and 3 coach questions a week.";
+  var FAQ = "There's a free plan: training plans, manual workouts, Strava, one more connected device, 1 daily meal photo estimate and 3 coach questions a week. Mileset Pro is $12.99 a month or $79.99 a year, with 7 days free.";
 
   /* ---- 1. by date ---- */
   var WORDS = [
