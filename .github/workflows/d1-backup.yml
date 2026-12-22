@@ -1,7 +1,7 @@
 name: Member database backup (encrypted, off-server, restore-tested)
 # Nov 16 security directive: an off-server copy of the live D1 database that is proven restorable.
 # 1. Exports the live database (read-only). 2. Restores it into a throwaway local SQLite database on this runner and checks every
-# table's row count matches the live database. 3. Encrypts the dump to Matthew's backup key (age; only the private key
+# table's row count matches the live database. Then Strava's data is taken out (tools/backup_strip.py). 3. Encrypts the dump to Matthew's backup key (age; only the private key
 # he holds can open it) and keeps it as a 30-day artifact. Nothing readable is printed or uploaded: the repo is public.
 on:
   # GitHub quietly drops scheduled runs now and then (no run on Nov 28 or Dec 1) and starts others hours late, so the
@@ -116,6 +116,15 @@ jobs:
             console.log(bad ? "::error::restore check: " + bad + " table(s) differ" : "restore check: all " + Object.keys(R).length + " tables match");
             process.exit(bad ? 1 : 0);'
           shred -u "$RUNNER_TEMP/restore.sqlite"
+      - name: Leave Strava's data out of the kept copy
+        run: |
+          # Strava's API Policy 6.2: Strava data is kept 7 days at most, and these backups are kept 30. The dump above is
+          # compared whole first; then Strava workouts, the notes on them and the Strava links are taken out and the
+          # result is restored once more to prove nothing else changed. Counts only are printed.
+          umask 077
+          python3 tools/backup_strip.py "$RUNNER_TEMP/restore.sql" "$RUNNER_TEMP/kept.sql"
+          shred -u "$RUNNER_TEMP/d1.sql"
+          mv "$RUNNER_TEMP/kept.sql" "$RUNNER_TEMP/d1.sql"
       - name: Encrypt to Matthew's backup key and remove the plain copy
         run: |
           stamp=$(date -u +%Y%m%dT%H%MZ)

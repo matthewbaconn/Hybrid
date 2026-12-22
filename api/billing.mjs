@@ -265,7 +265,7 @@ export function computeCommission({userCreated, referralCode, source, grossCents
   return {netCents, commissionCents, eligible};
 }
 
-export async function recordSubscriptionPayment(env, {id, user, txId, source, productId, grossCents, currency = "USD", paidAt, periodEnd, isTrial}){
+export async function recordSubscriptionPayment(env, {id, user, txId, source, productId, grossCents, currency = "USD", paidAt, periodEnd, isTrial, test = false}){
   if (isTrial || !grossCents || grossCents <= 0 || !txId) return null;
   const referralCode = user && user.referral_code ? String(user.referral_code) : null;
   const netRate = Number(env.APPLE_NET_RATE) > 0 && Number(env.APPLE_NET_RATE) <= 1 ? Number(env.APPLE_NET_RATE) : 0.85;
@@ -273,17 +273,17 @@ export async function recordSubscriptionPayment(env, {id, user, txId, source, pr
     userCreated: user && user.created, referralCode, source, grossCents, paidAt, appleNetRate: netRate
   });
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created, test) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(
     id, user ? user.id : null, String(txId), source, productId || null, referralCode,
     Math.round(grossCents), netCents, String(currency || "USD").slice(0, 8),
-    commissionCents, eligible ? 1 : 0, paidAt, periodEnd || null, new Date().toISOString()
+    commissionCents, eligible ? 1 : 0, paidAt, periodEnd || null, new Date().toISOString(), test ? 1 : 0
   ).run();
   return {netCents, commissionCents, eligible};
 }
 
-export async function recordSubscriptionRefund(env, {id, user, txId, originalTxId = null, source, productId = null, refundCents = 0, currency = "USD", paidAt, periodEnd = null}){
+export async function recordSubscriptionRefund(env, {id, user, txId, originalTxId = null, source, productId = null, refundCents = 0, currency = "USD", paidAt, periodEnd = null, test = false}){
   if (!txId) return null;
   const orig = originalTxId
     ? await env.DB.prepare("SELECT product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(originalTxId)).first().catch(() => null)
@@ -304,17 +304,35 @@ export async function recordSubscriptionRefund(env, {id, user, txId, originalTxI
     }));
   }
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created, test) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(
     id, user ? user.id : null, "refund:" + String(txId), source, pId, refCode,
     -gross, -Math.abs(netCents), String((orig && orig.currency) || currency || "USD").slice(0, 8),
-    -Math.abs(commissionCents), eligible ? 1 : 0, paidAt || new Date().toISOString(), periodEnd, new Date().toISOString()
+    -Math.abs(commissionCents), eligible ? 1 : 0, paidAt || new Date().toISOString(), periodEnd, new Date().toISOString(), test ? 1 : 0
   ).run();
   return {amountCents: -gross, netCents: -Math.abs(netCents), commissionCents: -Math.abs(commissionCents)};
 }
 
 // Parse price from StoreKit 2 JWS transaction payload (milliunits in price, or known USD catalog fallback)
+/** Apple marks sandbox, TestFlight and App Review purchases in the signed transaction; none of them is real money */
+export const isTestTx = tx => !!(tx && tx.environment && tx.environment !== "Production");
+
+/* HQ Revenue (Dec 21): a subscription's trial dates and the day renewal was turned off (api/revenue.mjs). It only
+   keeps a record: it never changes what a member can use, and a failure here never stops a purchase or a webhook.
+   cancelledAt: a time = renewal is off (the first one is kept), null = it's on again, left out = no change. */
+export async function noteSubscription(env, {subId, userId, source, test = false, trialStarted = null, trialEnds = null, cancelledAt}){
+  if (!subId || !userId) return;
+  const id = source + ":" + subId, t = new Date().toISOString();
+  const set = cancelledAt === undefined ? "cancelled_at" : cancelledAt === null ? "NULL" : "COALESCE(cancelled_at, excluded.cancelled_at)";
+  try {
+    await env.DB.prepare("INSERT INTO subscription_status (sub_id, user_id, source, test, trial_started, trial_ends, cancelled_at, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT (sub_id) DO UPDATE SET user_id = excluded.user_id, test = excluded.test, trial_started = COALESCE(trial_started, excluded.trial_started), " +
+      "trial_ends = COALESCE(excluded.trial_ends, trial_ends), cancelled_at = " + set + ", updated = excluded.updated")
+      .bind(id, userId, source, test ? 1 : 0, trialStarted, trialEnds, cancelledAt || null, t).run();
+  } catch(e){ console.log("subscription_status", e && e.message); }
+}
+
 export function txGrossCents(tx){
   if (tx && typeof tx.price === "number" && tx.price >= 0) return Math.round(tx.price / 10); // Apple sends price in milliunits
   if (tx && tx.offerType === 1) return 0; // intro free trial
