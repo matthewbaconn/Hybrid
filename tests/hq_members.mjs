@@ -1,6 +1,6 @@
 // HQ > Members > Everyone (Dec 22): the real HQ page against the real API on a throwaway local database with made-up people.
 // Checks: nothing shows without the HQ key or the owner's sign-in (a member's own account is refused); every sign-up source
-// reads in plain words (never an underscore) with the raw tag only in the detail; search, filters and "came from" work;
+// reads in plain words (never an underscore) and the raw tag is on no member screen; search, filters and "came from" work;
 // giving and removing free access asks once more, changes only that account and is logged; a Founding or paying member
 // can't be given it by mistake; no names or emails are written to the device; nothing overflows on a phone or a desktop.
 //   cd api && node ../tests/hq_members.mjs            (SHOTS=<folder> saves the pictures)
@@ -105,7 +105,7 @@ try {
 
     // give, change and remove, on a made-up account
     const row = () => sql("SELECT plan, source, expires_at, comp_note FROM users WHERE name = 'Leo Brandt'")[0], others = () => JSON.stringify(sql("SELECT id, plan, source, expires_at FROM users WHERE name != 'Leo Brandt' ORDER BY id")), was = others();
-    await openM("Leo"); ok(/ig_dm_1208/.test(await page.innerText("#mb-sheet code")) && await fits(page), n + ": the raw link tag is kept, only inside the member's page"); await shot(page, n + "-2-member");
+    await openM("Leo"); const sh = await page.innerText("#mb-sheet"); ok(/Instagram/.test(sh) && !/Link tag|ig_dm_1208|\w_\w/.test(sh) && await fits(page), n + ": the member's page has the plain source and no raw link tag"); await shot(page, n + "-2-member");
     await page.click('[data-mb-do="pick"]'); await page.click('[data-mb-mode="until"]'); await page.fill("#mb-until", "2020-01-01"); await page.click('[data-mb-do="check"]'); ok(/after today/.test(await page.innerText("#mb-sheet .mb-err")), n + ": a past date is refused");
     await page.fill("#mb-until", "2027-03-31"); await page.fill("#mb-note", "Race helper"); await shot(page, n + "-3-give"); await page.click('[data-mb-do="check"]');
     ok(/Leo Brandt/.test(await page.innerText(".mb-ask")) && /Mar 31, 2027|Mar 31/.test(await page.innerText(".mb-ask")) && !row().plan && !sent.length, n + ": it asks once more, with the name and date, and nothing has been sent yet"); await shot(page, n + "-4-are-you-sure");
