@@ -2,7 +2,8 @@ import {chromium} from "playwright"; import http from "node:http"; import fs fro
 // The bars at the top and bottom of every tab, and your own photo (Dec 22, Matthew, on his phone: the title, bell and profile circle were
 // blurry once the page scrolled; the page behind the tab bar looked "blocked/blurred"; "can people add profile pictures?"):
 //   - a scrolled top bar is solid with no blur on it or on anything around it, its title is fully shown, and nothing covers the profile circle
-//   - the coach bar and the tabs sit on one solid bar: no page text behind or between them, on every tab and phone size
+//   - the coach bar and the tabs float, solid (his pick, "A, the floating no haze"): nothing fades or blurs above them, no page text shows between
+//     them, the page shows beside them, and the last line of every page scrolls fully clear
 //   - your photo takes the place of your initials in the header and the Profile sheet, and the camera there opens the photo card
 // Made-up member, no live API.  Run: node tests/bars_photo.mjs
 const src = fs.readFileSync("tests/coach_bar_clear.mjs","utf8"); const cut = (a,b)=>src.slice(src.indexOf(a), src.indexOf(b));
@@ -32,11 +33,16 @@ async function run(w, h, theme, photo){
       let blur = []; for (let e = bar; e && e !== document.documentElement; e = e.parentElement){ const c = getComputedStyle(e); if ((c.backdropFilter || "none") !== "none" || c.filter !== "none" || (e !== bar && +c.opacity < 1)) blur.push(e.className); }
       for (const e of bar.querySelectorAll("*")){ const c = getComputedStyle(e); if ((c.backdropFilter || "none") !== "none" || (c.filter !== "none" && !/svg/i.test(e.tagName))) blur.push(e.className); }
       const pf = bar.querySelector(".pfav"), q = pf.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
-      const af = getComputedStyle(document.body, "::after"), top = innerHeight - parseFloat(af.height), ask = document.getElementById("askbar").getBoundingClientRect(), tb = document.getElementById("tabbar").getBoundingClientRect();
+      const af = getComputedStyle(document.body, "::after"), top = innerHeight - parseFloat(af.bottom) - parseFloat(af.height), ask = document.getElementById("askbar").getBoundingClientRect(), tb = document.getElementById("tabbar").getBoundingClientRect();
       return {on: bar.classList.contains("on"), solid: solid(bar), title: +getComputedStyle(bar.querySelector(".ibar-t")).opacity, blur, hit: !!(hit && hit.closest(".pfav")), img: !!pf.querySelector("img"),
-        base: /rgb\(/.test(af.backgroundColor) && af.backgroundImage === "none" && +af.opacity === 1, top, ask: [ask.top, ask.bottom], tb: [tb.top, tb.bottom], w: [ask.left, innerWidth - ask.right, tb.left, innerWidth - tb.right]}; });
+        base: /^rgb\(/.test(af.backgroundColor) && af.backgroundImage === "none" && af.boxShadow === "none" && +af.opacity === 1, plate: [top, innerHeight - parseFloat(af.bottom), parseFloat(af.left), parseFloat(af.right)],
+        flat: [document.getElementById("askbar"), document.getElementById("tabbar")].every(e => { const c = getComputedStyle(e); return solid(e) && (c.backdropFilter || "none") === "none" && !/rgba?\([^)]*\) 0px \d*[1-9]\d*px(?!.*inset)/.test(c.boxShadow); }), top, ask: [ask.top, ask.bottom], tb: [tb.top, tb.bottom], w: [ask.left, innerWidth - ask.right, tb.left, innerWidth - tb.right]}; });
     if (r.on){ t(r.solid && !r.blur.length, tag + " " + tab + ": the scrolled top bar is solid, with no blur", r); t(r.title === 1 && r.hit, tag + " " + tab + ": its title is fully shown and nothing covers the profile circle", r); }
-    t(r.base && r.top <= r.ask[0] - 4 && r.ask[1] <= r.tb[0] + .5, tag + " " + tab + ": the coach bar and the tabs sit on one solid bar, apart from each other", r);
+    t(r.base && r.flat && r.plate[0] <= r.ask[0] - 4 && r.plate[1] >= r.tb[1] && r.ask[1] <= r.tb[0] - 4, tag + " " + tab + ": the coach bar and the tabs are solid, apart, with nothing showing between them", r);
+    t(r.plate[2] >= 6 && r.plate[3] >= 6 && r.ask[0] - r.plate[0] <= 8, tag + " " + tab + ": they float: the page shows beside them and right up to them", r);
+    await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(350);
+    const end = await p.evaluate(() => { let y = 0, s = ""; const v = document.querySelector("#app .pane:not(.off)"), w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); while (w.nextNode()){ const e = w.currentNode; if (!e.data.trim() || !e.parentElement.checkVisibility()) continue; const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); if (q.width > 1 && q.bottom > y){ y = q.bottom; s = e.data; } } return [y, s]; });
+    t(end[0] > 0 && end[0] <= r.plate[0], tag + " " + tab + ": the last line scrolls clear of both bars", [end, r.plate[0]]);
     t(r.img === photo, tag + " " + tab + ": the profile circle shows " + (photo ? "the photo" : "initials"));
   }
   await p.click("#app .pane:not(.off) .pfav"); await p.waitForTimeout(500);
