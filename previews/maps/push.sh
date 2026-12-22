@@ -1,0 +1,1 @@
+cd shots && git init -q -b out && git add -A && git -c user.name="preview-shots" -c user.email="actions@users.noreply.github.com" commit -q -m "Map preview ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:$T@github.com/${GITHUB_REPOSITORY}.git" "out:refs/heads/preview-out/${GITHUB_RUN_ID}-$JOB"

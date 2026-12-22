@@ -5,7 +5,7 @@
 // Apple Watch and runs tracked in Mileset with a route (Dec 21, second pass).
 // No street tiles here (blank tile), nothing leaves the machine.
 // Run: node tests/route_colors.mjs        SHOTS=<dir> also saves phone pictures.
-import {chromium} from "playwright";
+import {chromium, webkit} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {fileURLToPath} from "node:url";
 import "../../plan.js";
@@ -68,9 +68,9 @@ const TRK = {[id(1)]: tr.long, [id(2)]: tr.ride, [id(3)]: tr.swim, [id(12)]: tr.
 const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 const ACTS = [ACTS0[0], {...ACTS0.find(a => a.id === id(12)), date: add(longD, -2), start_local: add(longD, -2) + "T06:48", name: "Easy run", source: "garmin", mi: +R2.mi.toFixed(2)}];
-const SPY = ';(function(){L.Map.mergeOptions({fadeAnimation:false});var m=L.map;window.__maps=[];L.map=function(){var x=m.apply(L,arguments);window.__maps.push(x);return x};})();';
-const b = await chromium.launch();
-async function open({width = 393, height = 852, theme = "dark", scale = 1, dsf = 1, metric = false, reduced = false} = {}){
+let ME; const SPY = ';(function(){L.Map.mergeOptions({fadeAnimation:false});var m=L.map;window.__maps=[];L.map=function(){var x=m.apply(L,arguments);window.__maps.push(x);return x};})();';
+const b = await (process.env.WK ? webkit : chromium).launch(process.env.WK ? {} : {args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]});
+async function open({site = ORIGIN, width = 393, height = 852, theme = "dark", scale = 1, dsf = 1, metric = false, reduced = false} = {}){
   const ctx = await b.newContext({serviceWorkers: "block", viewport: {width, height}, isMobile: true, hasTouch: true, deviceScaleFactor: dsf, timezoneId: "America/New_York", locale: "en-US", reducedMotion: reduced ? "reduce" : "no-preference"});
   await ctx.clock.setFixedTime(new Date(NOW));
   await ctx.addInitScript(([theme, scale, ids, metric]) => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-theme", theme); localStorage.setItem("hy-actpop", JSON.stringify(ids)); } catch(e){}
@@ -79,16 +79,19 @@ async function open({width = 393, height = 852, theme = "dark", scale = 1, dsf =
   await p.route(/fonts\.googleapis\.com/, r => r.fulfill({contentType: "text/css", body: FONT_CSS})); if (!process.env.LIVE) await p.route(/tile\.openstreetmap/, r => r.fulfill({contentType: "image/png", body: TILE}));
   await p.route(/vendor\/leaflet\.js/, r => r.fulfill({contentType: "text/javascript", body: fs.readFileSync(path.join(root, "vendor/leaflet.js"), "utf8") + "\n" + SPY}));
   await p.route(/fonts\.gstatic|open-meteo|posthog|connect\.facebook\.net|googletagmanager/, r => r.abort());
-  const me = {user: {id: "u1", name: "Alex Runner", email: "fit@example.com", terms_at: "2026-11-01T10:00:00Z", created: add(today, -40)}, profile: PROFILE, activities: ACTS, lifts: [], done: [], features: {ask: true}, strava: {available: true, connected: true, last_sync: NOW}, garmin: {available: true, connected: true}, push: {key: "x", devices: 0},
+  const me = ME = {user: {id: "u1", name: "Alex Runner", email: "fit@example.com", terms_at: "2026-11-01T10:00:00Z", created: add(today, -40)}, profile: PROFILE, activities: ACTS, lifts: [], done: [], features: {ask: true}, strava: {available: true, connected: true, last_sync: NOW}, garmin: {available: true, connected: true}, push: {key: "x", devices: 0},
     settings: {tz: "America/New_York", run_time: "07:00", hr_max: 188, ...(metric ? {units_pref: "metric"} : {})}};
   await p.route(/workers\.dev|api\.milesetapp\.com|api\.hybrdrunning\.com/, r => { const u = new URL(r.request().url()), m = u.pathname.match(/^\/api\/activity\/(\d+)\/track$/);
     if (m){ asked.push(m[1]); if (m[1] === id(10)) return r.fulfill({status: 502, json: {error: "busy"}}); return r.fulfill({json: {track: TRK[m[1]] || null}}); }
     if (u.pathname === "/api/me") return r.fulfill({json: me}); return r.fulfill({json: {ok: true}}); });
-  await p.goto(ORIGIN + "/"); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.tabbar [data-tab="activities"]').click()); await p.waitForTimeout(500);
+  if (site !== ORIGIN) await p.route(u => u.origin === site, r => { const u = new URL(r.request().url()), f = path.join(root, u.pathname === "/" ? "index.html" : u.pathname); return fs.existsSync(f) ? r.fulfill({contentType: types[path.extname(f)] || "application/octet-stream", body: fs.readFileSync(f)}) : r.fulfill({status: 404, body: ""}); });
+  const net = []; p.on("response", r => { const u = new URL(r.url()); if (/apple/.test(u.hostname)) net.push(r.status() + " " + u.hostname + u.pathname.slice(0, 50)); }); p.on("console", m => { if (/mapkit/i.test(m.text())) net.push("console " + m.text().slice(0, 200)); });
+  await p.goto(site + "/"); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector('.tabbar [data-tab="activities"]').click()); await p.waitForTimeout(500);
   const go = async n => { if (await p.locator(".rcf").count()) await p.locator(".rcf .rc-x").click(); await p.evaluate(() => { const x = document.querySelector('.tabbar [data-tab="today"]'); x.click(); }); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('.tabbar [data-tab="activities"]').click()); await p.waitForTimeout(250);
     if (!await p.locator('.a6[data-id="' + id(n) + '"]').count()){ const bk = p.locator('[data-act="actback"]'); if (await bk.count()) await bk.first().click(); await p.waitForTimeout(250); }
     await p.evaluate(i => { const c = document.querySelector('.a6[data-id="' + i + '"]'), x = c.querySelector('[data-act="act"],[data-act="actsel"],[data-act="actopen"]') || c; x.click(); }, id(n)); await p.waitForTimeout(900); };
-  return {p, ctx, errs, asked, go};
+  return {p, ctx, errs, asked, go, net};
 }
 
+export const meOf = () => ME; export const DATA = {TRK, ACTS, NOW};
 export {open, b, srv, id, E, longMi, R1, R2};
