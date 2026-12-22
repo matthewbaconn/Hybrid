@@ -68,7 +68,7 @@ const rowText = (p, k) => p.evaluate(k => { const n = document.querySelector('[d
   await tap(p, '.welcome [data-act="d1"]'); await wait(p, "#obg-h");
   const cols = await p.evaluate(() => [...document.querySelectorAll(".ob-list .ob-gic")].map(n => getComputedStyle(n).backgroundColor));
   // color key v3 (Dec 21): run, weight loss and HYROX red; strength Bone; ride, swim and tri rose; other Stone
-  const KEY = {run: "rgb(255, 77, 94)", strength: "rgb(246, 242, 235)", hyrox: "rgb(255, 77, 94)", bike: "rgb(255, 154, 165)", swim: "rgb(255, 154, 165)", tri: "rgb(255, 154, 165)", lose: "rgb(255, 77, 94)", other: "rgb(185, 179, 170)"};
+  const KEY = {run: "rgb(168, 31, 35)", strength: "rgb(246, 242, 235)", hyrox: "rgb(168, 31, 35)", bike: "rgb(255, 154, 165)", swim: "rgb(255, 154, 165)", tri: "rgb(255, 154, 165)", lose: "rgb(168, 31, 35)", other: "rgb(185, 179, 170)"};
   const byGoal = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ob-list [data-act="gpick"]')].map(r => [r.dataset.v, getComputedStyle(r.querySelector(".ob-gic")).backgroundColor])));
   const off = Object.entries(KEY).filter(([k, c]) => byGoal[k] && byGoal[k] !== c);
   t(cols.length >= 6 && !off.length, "goals: icon tiles follow the color key (red, Bone, rose, Stone)", JSON.stringify(off));

@@ -12,7 +12,7 @@ import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {fileURLToPath} from "node:url";
 // Mileset Red comes from the shared --accent token (looks legit, Dec 21): read it from the page instead of a fixed rgb
-const isAccent = async (p, str) => { const a = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); e.style.color = "var(--accent)"; const c = getComputedStyle(e).color; e.parentNode.removeChild(e); return c; }); return String(str || "").replace(/\s/g, "").includes(a.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, "")); };
+const isAccent = async (p, str) => { const a = await p.evaluate(() => ["--accent", "--accent-2"].map(v => { const e = document.createElement("i"); document.body.append(e); e.style.color = "var(" + v + ")"; const c = getComputedStyle(e).color; e.remove(); return c; })); const x = String(str || "").replace(/\s/g, ""); return a.some(c => x.includes(c.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, ""))); };
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "..");
 const SHOTS = process.env.SHOTS || "";
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};

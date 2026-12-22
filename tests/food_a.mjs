@@ -135,7 +135,7 @@ for (const theme of ["dark", "light"]){
   const big = [{id: "x1", date: day(0), meal: "Dinner", name: "Holiday dinner", cal: 6000, protein: 150, carbs: 600, fat: 250}];
   const {p, ctx} = await open({food: big}); const s = await read(p);
   ok(/cal past your target/.test(s.bigWord) && /resets tomorrow/.test(s.note), "Over the target: a neutral note", s);
-  ok(s.bigColor !== "rgb(255, 77, 94)" && !s.redText, "Over the target: nothing in red", s.bigColor);
+  ok(!/168, 31, 35|240, 78, 83/.test(s.bigColor) && !s.redText, "Over the target: nothing in red", s.bigColor);
   await ctx.close();
 }
 

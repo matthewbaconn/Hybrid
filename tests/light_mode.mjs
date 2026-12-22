@@ -113,11 +113,11 @@ const outlined = p => p.evaluate(() => {
 // gold is not a Mileset colour: a hue of 35-70 with real saturation is the cream logo run through the light converter
 const isGold = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number).map(v => v / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return false;
   const l = (M + m) / 2, s = d / (1 - Math.abs(2 * l - 1)); let h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return h >= 35 && h <= 70 && s > 0.4; };
-const isRed = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number); return r > 150 && g < 90 && b < 100; };   // Mileset Red #FF4D5E (color key v3, Dec 21)
+const isRed = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number); return r > 150 && g < 90 && b < 100; };   // Mileset Red #A81F23 (color key v3, Dec 21)
 // a member who has already trained gets "I did it" as the main (red) button on Today; it must not come out pale
 const R = await open("light", [{id: "a1", source: "garmin", type: "run", name: "Easy run", date: day(-2), dist_mi: 4, dur_s: 2400, start: day(-2) + "T07:00:00"}]);
 { const bg = await R.p.evaluate(() => { const e = document.querySelector(".tdy.t6 .t6go"); return e && getComputedStyle(e).backgroundColor; });
-  t(bg === "rgb(255, 77, 94)", "Light, Today: the main Start button is solid brand red (#FF4D5E, Today v6)", String(bg)); }
+  t(bg === "rgb(168, 31, 35)", "Light, Today: the main Start button is solid brand red (#A81F23, Today v6)", String(bg)); }
 await R.ctx.close();
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}}), sp = await ctx.newPage();
   await sp.route(/fonts\.|hybrid-api/, r => r.abort()); await ctx.addInitScript(() => localStorage.setItem("hy-theme", "light"));

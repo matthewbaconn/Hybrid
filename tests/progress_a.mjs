@@ -74,7 +74,7 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
   t(/Progress/.test(await txt(p, '.pa-seg [aria-selected="true"]')), "Progress is picked first");
   await seg(p, "recovery");
   const sel = await p.evaluate(() => { const e = document.querySelector('.pa-seg [aria-selected="true"]'); return [e.textContent, getComputedStyle(e).backgroundColor, getComputedStyle(e).color]; });
-  t(sel[0] === "Recovery" && /255, 77, 94/.test(sel[1]) && /255, 255, 255/.test(sel[2]), "Recovery picked: red with white text", sel.join(" | "));
+  t(sel[0] === "Recovery" && /168, 31, 35/.test(sel[1]) && /255, 255, 255/.test(sel[2]), "Recovery picked: red with white text", sel.join(" | "));
   const ring = await p.evaluate(() => ({n: document.querySelector(".pa-rec .pa-rc b").textContent, w: document.querySelector(".pa-rec .pa-ring").getBoundingClientRect().width, sw: getComputedStyle(document.querySelector(".pa-rec .pa-rf")).strokeWidth, fs: getComputedStyle(document.querySelector(".pa-rec .pa-rc b")).fontSize}));
   t(/^\d+$/.test(ring.n) && Math.round(ring.w) === 170 && ring.sw === "14px" && ring.fs === "56px", "readiness ring: 170px, 14px stroke, score at 56px", JSON.stringify(ring));
   const rec = await txt(p, ".pa-rec");
@@ -92,7 +92,7 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
   const view = await txt(p, ".view");
   t(/HRV 14 days/.test(view) && /Sleep 7 nights ✕ Tue short, 6h 24m/.test(view) && /Resting HR 14 days/.test(view), "HRV, sleep (a short night as an alert chip) and resting HR charts", view.slice(0, 900));
   const bars = await p.evaluate(() => [...document.querySelectorAll('[data-k="sleep"] .pa-bar')].map(e => getComputedStyle(e).fill));
-  t(bars.length === 7 && /246, 242, 235/.test(bars[6]) && bars.slice(0, 6).every(f => !/255, 77, 94|255, 106, 61/.test(f)), "sleep bars grey, the latest in Bone, never red", bars.join(" ; "));
+  t(bars.length === 7 && /246, 242, 235/.test(bars[6]) && bars.slice(0, 6).every(f => !/168, 31, 35|240, 78, 83|255, 69, 58/.test(f)), "sleep bars grey, the latest in Bone, never red", bars.join(" ; "));
   t(/Muscle freshness/.test(view) && /Legs/.test(view) && /Upper body/.test(view) && /Core/.test(view), "muscle freshness: legs, upper body, core", view);
   const fr = await txt(p, ".pa-fresh");
   t(/Legs ✕ Loaded|Legs ! Recovering|Legs ✓ Fresh/.test(fr) && /Back squat, yesterday/.test(fr), "what loaded it: yesterday's squats", fr);

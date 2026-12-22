@@ -78,7 +78,7 @@ const card = p => p.evaluate(() => { const c = document.querySelector(".view .pa
   t(C && /From your Garmin\./.test(C.t) && C.attr, "says where it came from, with Garmin's attribution", C && C.t);
   t(C && C.chips === 0 && C.rad === "16px", "no chip, 16px card", C && C.chips + " " + C.rad);
   t(C && C.bar.length === 3 && Math.abs(C.bar.reduce((s, x) => s + x.w, 0) - 100) < .5, "one bar in three parts that add up to 100%", C && JSON.stringify(C.bar));
-  t(C && /246, 242, 235/.test(C.bar[0].bg) && C.bar.every(x => !/255, 77, 94|48, 209, 88|255, 214, 10|255, 106, 61/.test(x.bg)), "bar colors come from Bone (dark), never red or a status color", C && C.bar.map(x => x.bg).join(" ; "));
+  t(C && /246, 242, 235/.test(C.bar[0].bg) && C.bar.every(x => !/168, 31, 35|240, 78, 83|48, 209, 88|255, 214, 10|255, 69, 58/.test(x.bg)), "bar colors come from Bone (dark), never red or a status color", C && C.bar.map(x => x.bg).join(" ; "));
   t(C && /Deep 1h 32m, 21%/.test(C.aria), "the bar reads out for VoiceOver", C && C.aria);
   const order = await p.evaluate(() => [...document.querySelectorAll(".view .pa-card")].filter(c => c.offsetParent).map(c => (c.querySelector("h3") || {}).textContent || "").filter(Boolean));
   const si = order.findIndex(x => /^Sleep 7/.test(x)), gi = order.findIndex(x => /^Sleep stages/.test(x));

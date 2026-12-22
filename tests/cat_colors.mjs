@@ -53,7 +53,7 @@ function de00(a, b) {
 const lum = l => .2126 * l[0] + .7152 * l[1] + .0722 * l[2];
 const contrast = (a, b) => { const x = lum(sim(a, "normal")), y = lum(sim(b, "normal")); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 // the paler reds are drawn with an edge in --cat-edge, which is the red of a long run; the words on a filled day come from .cl's --ct
-if (!/--cat-edge:var\(--accent\)/.test(block) || !/\.wb\.c-easy[^{]*,\.wb\.c-tempo[^{]*\{box-shadow:[^}]*var\(--cat-edge\)/.test(html)) throw new Error("the easy and tempo marks lost their edge (--cat-edge)");
+if (!/--cat-edge:var\(--accent-2\)/.test(block) || !/\.wb\.c-easy[^{]*,\.wb\.c-tempo[^{]*\{box-shadow:[^}]*var\(--cat-edge\)/.test(html)) throw new Error("the easy and tempo marks lost their edge (--cat-edge)");
 const EDGED = ["easy", "tempo"], TOK = {dark: {ink: "#F6F2EB", "on-ink": "#090A0D", black: "#000000"}, light: {ink: "#090A0D", "on-ink": "#F6F2EB", black: "#000000"}};
 const words = (k, theme) => { const m = new RegExp("\\.cl\\.c-" + k + "\\{[^}]*--ct:var\\(--([a-z-]+)\\)").exec(html); if (!m || !TOK[theme][m[1]]) throw new Error("no text color for .cl.c-" + k); return TOK[theme][m[1]]; };
 let fail = 0; const mins = {};

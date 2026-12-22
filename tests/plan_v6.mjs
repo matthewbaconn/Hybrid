@@ -14,7 +14,7 @@ import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {fileURLToPath} from "node:url";
 // Mileset Red comes from the shared --accent token (looks legit, Dec 21): read it from the page instead of a fixed rgb
-const isAccent = async (p, str) => { const a = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); e.style.color = "var(--accent)"; const c = getComputedStyle(e).color; e.parentNode.removeChild(e); return c; }); return String(str || "").replace(/\s/g, "").includes(a.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, "")); };
+const isAccent = async (p, str) => { const a = await p.evaluate(() => ["--accent", "--accent-2"].map(v => { const e = document.createElement("i"); document.body.append(e); e.style.color = "var(" + v + ")"; const c = getComputedStyle(e).color; e.remove(); return c; })); const x = String(str || "").replace(/\s/g, ""); return a.some(c => x.includes(c.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, ""))); };
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "..");
 const SHOTS = process.env.SHOTS || "";
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
@@ -88,7 +88,7 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   t(D("2026-12-08").bars.join() === "c-run,c-str" && /Run \+ Strength · 6 mi · then/.test(D("2026-12-08").t) && D("2026-12-08").ok, "Tuesday (mixed): run and lift glyphs, Run + Strength · 6 mi · then ..., done", D("2026-12-08").t);
   t(/rest/.test(D("2026-12-09").cls) && D("2026-12-09").bars.join() === "" && !D("2026-12-09").ok && !D("2026-12-09").go && /Rest/.test(D("2026-12-09").t), "Wednesday: rest, grey text only", D("2026-12-09").t);
   // looks legit (Dec 21): no coloured stripe down any day; colours come from the shared tokens (--accent is Mileset Red)
-  const TOK = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); const g = v => { e.style.color = "var(" + v + ")"; return getComputedStyle(e).color; }; const r = {red: g("--accent"), warn: g("--warn")}; e.parentNode.removeChild(e); return r; });
+  const TOK = await p.evaluate(() => { const e = document.createElement("i"); document.body.append(e); const g = v => { e.style.color = "var(" + v + ")"; return getComputedStyle(e).color; }; const r = {red: g("--accent-2"), warn: g("--warn")}; e.parentNode.removeChild(e); return r; });
   const has = (str, rgb) => String(str || "").replace(/\s/g, "").includes(rgb.replace(/\s/g, "").replace(/^rgba?\(|\)$/g, ""));
   t(days.every(x => !x.stripe), "no coloured stripe on any day card");
   t(D(today).go && /Start ›/.test(D(today).t) && has(D(today).bs, TOK.red), "today: red Start › and the red border", D(today).bs);
