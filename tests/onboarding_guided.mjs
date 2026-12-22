@@ -246,6 +246,12 @@ try {
   t(await title(p) === "Connect your wearable", "A07: Connect your wearable");
   const wt = await p.innerText(".ob-wear");
   t(["Apple Health", "Garmin", "Oura", "WHOOP", "COROS", "Strava"].every(w => wt.includes(w)), "A07: Apple Health, Garmin, Oura, WHOOP, COROS, Strava");
+  // the same files Devices and apps uses (BRAND_LOGOS), and the same letter tile for a brand that hasn't said yes
+  const LOGOS = Object.fromEntries([...fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const BRAND_LOGOS = \{([^}]*)\}/)[1].matchAll(/"?([a-z-]+)"?: "(brand\/[^"]+)"/g)].map(m => [m[1], m[2]]));
+  const tiles = await p.$$eval(".ob-wear .ob-wrow", rows => rows.map(r => { const a = r.querySelector(".atile"), i = a.querySelector("img"), b = a.getBoundingClientRect();
+    return {id: r.querySelector("[data-v]").dataset.v, src: i && i.getAttribute("src"), letter: i ? "" : a.textContent, loaded: !i || i.naturalWidth > 0, size: Math.round(b.width) + "x" + Math.round(b.height)}; }));
+  const off = tiles.filter(x => { const f = LOGOS[x.id === "apple" ? "apple-health" : x.id]; return (f ? x.src !== f : x.src || x.letter !== x.id[0].toUpperCase()) || !x.loaded || x.size !== "56x56"; });
+  t(tiles.length === 6 && !off.length, "A07: the same logo tiles as Devices and apps, all one size " + JSON.stringify(off));
   await p.click('[data-act="gpick"][data-k="wearable"][data-v="apple"]');
   await p.click('[data-act="gpick"][data-k="wearable"][data-v="garmin"]');
   t(!/Connected/.test(await p.innerText(".ob-wear")), "A07: nothing says Connected before it really is");

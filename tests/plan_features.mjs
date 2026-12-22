@@ -39,6 +39,16 @@ const run = {id: "r", date: ez.date, type: "run", mi: 4, minutes: 40};
 t(HP.dayMatches(pl, [pk, run], ez.date)[0].id === "r", "a real run still takes the easy session first");
 const sm = HP.actSummary(pl, [pk], pk, ez.date);
 t(sm.name === "Pickleball" && /Counted as today's easy run/.test(sm.lines.join(" ")), "summary names the sport and how it counted");
+{ // Dec 22: a hard session never fills an easy day, on plans built with the new rules; an older plan keeps what it ticked
+  const nw = HP.buildPlan({...pl.profile, pv: 4, built: "2026-12-22"}, today), old = HP.buildPlan({...pl.profile, pv: 3, built: "2026-12-01"}, today), ed = q => q.weeks[1].days.find(x => x.sessions.some(s => s.type === "easy")), D = ed(nw).date, O = ed(old).date;
+  const ei = ed(nw).sessions.findIndex(s => s.type === "easy"), oi = ed(old).sessions.findIndex(s => s.type === "easy"), hy = {id: "h", type: "other", sport: "HYROX", name: "HYROX race", minutes: 73}, on = (q, a, d, i) => (HP.dayMatches(q, [{...a, date: d}], d)[i] || {}).id;
+  t(on(nw, {...hy, rpe: 8}, D, ei) === undefined && on(nw, hy, D, ei) === undefined, "a hard HYROX race doesn't fill an easy day, rated or not");
+  t(on(nw, {...hy, rpe: 5}, D, ei) === "h" && on(nw, {...pk, rpe: 6}, D, ei) === "p" && on(nw, {...pk, rpe: 7}, D, ei) === undefined, "moderate still counts for it; from 7 of 10 it doesn't");
+  t(on(nw, {id: "r", type: "run", mi: 5, minutes: 40, rpe: 9}, D, ei) === "r", "a run is still that day's run, however hard");
+  t(on(old, {...hy, rpe: 8}, O, oi) === "h", "a plan built before keeps the day it ticked off");
+  const L = (q, d, now) => HP.actSummary(q, [{...hy, rpe: 8, date: d}], {...hy, rpe: 8, date: d}, now).lines.join(" ");
+  t(/Too hard to count as today's easy run.*skip the easy run if your legs are tired/.test(L(nw, D, D)) && !/skip/.test(L(nw, D, HP.addDays(D, 2))) && /Ticked off today's easy run, but it was harder/.test(L(old, O, O)) && !/same aerobic work/.test(L(nw, D, D) + L(old, O, O)), "the summary says so plainly: " + L(nw, D, D));
+}
 t(HP.effortOf({type: "other", minutes: 30, rpe: 8}) === 8, "typed effort wins");
 t(HP.effortOf({type: "other", minutes: 30, avg_hr: 170}, 190) >= 7, "heart rate sets effort when there is no rating");
 const wk = pl.weeks[2].days.find(x => x.sessions.some(s => s.type === "workout")), wi = wk.sessions.findIndex(s => s.type === "workout");
@@ -478,5 +488,5 @@ for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
   t(!miss.size, g + ": every non-race session type has a watch workout" + (miss.size ? " (missing " + [...miss] + ")" : ""));
 }
 const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
-t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].description === "Back squat 4 × 5", "a strength day goes to the watch as one step per exercise");
+t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].repeatValue === 4 && lw.segments[0].steps[0].steps[0].description === "Back squat 4 × 5" && lw.segments[0].steps[0].steps[0].durationValue === 5, "a strength day goes to the watch set by set (Dec 21)");
 bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + insteadBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

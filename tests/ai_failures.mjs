@@ -45,7 +45,7 @@ ok(wait["/api/mealplan"] > 2 * Number((meal.match(/\}, (\d+)\);/) || [])[1] || 1
 ok(wait["/api/races/search"] > 2 * 60000, "race search waits past the server's two tries");
 // run the app's own request helper with a fetch that times out, and one that can't connect
 const fn = H.slice(H.indexOf("async function api(method, path, data){"), H.indexOf("function loadAccount(j){"));
-const run = new Function("AI_WAIT", "fetch", "AbortSignal", "token", "canWait", "obMine", "API", fn + "; return api;");
+const run = new Function("AI_WAIT", "fetch", "AbortSignal", "token", "canWait", "obMine", "API", "let rateErr = 0; const RATE = {ERR: 1};" + fn + "; return api;");   // rateErr: the App Store rating popup waits after an error
 const sig = {timeout: () => ({})};
 const timedOut = run(wait, async () => { const e = new Error("signal timed out"); e.name = "TimeoutError"; throw e; }, sig, "t", () => false, () => [], "");
 const offline = run(wait, async () => { throw new TypeError("Load failed"); }, sig, "t", () => false, () => [], "");

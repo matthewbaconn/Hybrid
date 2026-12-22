@@ -28,13 +28,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // fake Garmin: the permissions answer depends on the member's access token
 const PERMS = {"tok-yes": [200, ["ACTIVITY_EXPORT", "HEALTH_EXPORT", "WORKOUT_IMPORT"]], "tok-no": [200, ["ACTIVITY_EXPORT", "HEALTH_EXPORT"]], "tok-err": [500, {}],
   "tok-obj": [200, {userId: "g-obj", permissions: ["HEALTH_EXPORT", "WORKOUT_IMPORT"]}], "tok-odd": [200, "ok"], "tok-deny": [200, "ok"],
-  "tok-far": [200, ["ACTIVITY_EXPORT", "HEALTH_EXPORT", "WORKOUT_IMPORT", "COURSE_IMPORT"]]};
+  "tok-far": [200, ["ACTIVITY_EXPORT", "HEALTH_EXPORT", "WORKOUT_IMPORT", "COURSE_IMPORT"]], "tok-plain": [200, ["ACTIVITY_EXPORT", "HEALTH_EXPORT", "WORKOUT_IMPORT"]]};
 const seen = [];
 let wid = 0;
 const mock = http.createServer((req, res) => {
   const u = req.url.split("?")[0], tok = (req.headers.authorization || "").replace(/^Bearer /, "");
-  seen.push({method: req.method, path: u, tok});
+  const row = {method: req.method, path: u, tok, body: ""}; seen.push(row);
   const send = (code, body) => { res.writeHead(code, {"Content-Type": "application/json"}); res.end(JSON.stringify(body)); };
+  if (u === "/workoutportal/workout/v2" && tok === "tok-plain"){   // Dec 21: a Garmin that refuses the detailed steps
+    req.on("data", c => row.body += c).on("end", () => { const w = JSON.parse(row.body), d = /REPS|FIXED_REST|exerciseName/.test(row.body); row.sport = w.sport; row.detailed = d; row.code = d ? 400 : 200; send(row.code, d ? {} : {workoutId: ++wid}); }); return; }
   req.resume();
   if (u === "/wellness-api/rest/user/permissions"){ const [c, b] = PERMS[tok] || [401, {}]; return send(c, b); }
   if (u === "/workoutportal/workout/v2" && req.method === "POST") return tok === "tok-deny" ? send(403, {}) : send(200, {workoutId: ++wid});
@@ -65,7 +67,7 @@ const profile = JSON.stringify({name: "T", goal: "half", start: mon, raceDate: d
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const t0 = Date.now(), names = ["Yes", "No", "Err", "Obj", "Odd", "Deny", "Far"], tokOf = {};
+  const t0 = Date.now(), names = ["Yes", "No", "Err", "Obj", "Odd", "Deny", "Far", "Plain"], tokOf = {};
   for (const n of names){
     const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "gwc-" + n.toLowerCase() + "-" + t0 + "@example.com", password: "Garmin-cron-test-123!", name: n, agree: true})});
     const j = await r.json(); tokOf[n] = j.token;
@@ -106,12 +108,17 @@ try {
     "race 49 weeks out: allowed, but nothing due before week 1, so nothing sent or recorded (" + sent("tok-far") + ")");
   const idle = sql("SELECT ok, detail FROM events WHERE kind = 'garmin_workout' AND detail LIKE '%nothing planned%'");
   ok(idle.length === 1 && idle[0].ok === 1 && idle[0].detail === "0 sent, nothing planned next 7 days", "an empty run is logged as ok, nothing planned (" + JSON.stringify(idle) + ")");
+  // Dec 21: Garmin turns down the detailed steps of a lift (400): the plain version goes over instead, once each
+  const pl = seen.filter(s => s.tok === "tok-plain" && s.path === "/workoutportal/workout/v2"), no = pl.filter(s => s.code === 400), rows = sql(`SELECT COUNT(*) AS n FROM garmin_workouts WHERE user_id = '${id.Plain}' AND schedule_id IS NOT NULL`)[0].n;
+  ok(no.length > 0 && no.every(s => s.sport === "STRENGTH_TRAINING") && pl.every((s, i) => s.code !== 400 || (pl[i + 1] && pl[i + 1].code === 200 && pl[i + 1].sport === s.sport)), "detailed lift refused: the plain one is sent right after (" + no.length + ")");
+  ok(rows === pl.length - no.length && rows === sql(`SELECT COUNT(*) AS n FROM garmin_workouts WHERE user_id = '${id.Yes}'`)[0].n, "nobody loses a workout: all " + rows + " are on the calendar");
+  ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_plain' AND ok = 1 AND detail = 'STRENGTH_TRAINING 400'")[0].n === no.length, "each one is counted as garmin_plain, without a member or a workout in it");
   const me = async n => (await (await fetch(API + "/api/me", {headers: {Authorization: "Bearer " + tokOf[n], Origin: "http://localhost:8000"}})).json()).garmin || {};
   const mo = await me("Odd"), md = await me("Deny");
   ok(mo.workouts > 0, "/api/me: unread permissions but workouts on the calendar shows them as on (" + mo.workouts + ")");
   ok(md.workouts == null, "/api/me: refused link still shows the Garmin OK step (" + md.workouts + ")");
   // the stored answer keeps the not-allowed link out of the cron's list from now on
-  ok(sql("SELECT user_id FROM garmin_links WHERE permissions IS NULL OR permissions LIKE '%WORKOUT_IMPORT%'").map(r => r.user_id).sort().join() === [id.Yes, id.Err, id.Obj, id.Odd, id.Deny, id.Far].sort().join(), "next cron picks the allowed link and the one still unknown, not the one without WORKOUT_IMPORT");
+  ok(sql("SELECT user_id FROM garmin_links WHERE permissions IS NULL OR permissions LIKE '%WORKOUT_IMPORT%'").map(r => r.user_id).sort().join() === [id.Yes, id.Err, id.Obj, id.Odd, id.Deny, id.Far, id.Plain].sort().join(), "next cron picks the allowed link and the one still unknown, not the one without WORKOUT_IMPORT");
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }
 console.log(failed ? failed + " garmin workouts cron check(s) failed" : "garmin workouts cron: all checks pass");

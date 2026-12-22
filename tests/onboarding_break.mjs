@@ -86,13 +86,13 @@ try {
   }
 
   // Transitions: forward slide, no slide on choice tap, backward slide
-  { const o = await open(), p = o.p, cls = () => p.evaluate(() => (document.querySelector("#app .view") || {}).className || "");
-    await tap(p, GO); await wait(p, "#obg-h"); t(/nav-fwd/.test(await cls()), "Get started slides train screen in");
+  { const o = await open(), p = o.p, cls = () => p.evaluate(() => ((document.querySelector("#app .view") || {}).className || "") + (document.querySelector(".nav-old.under") ? " push-fwd" : "") + (document.querySelector(".nav-old.over") ? " push-back" : ""));   // Dec 21: a step change is a full iOS push (the old step slides under or off)
+    await tap(p, GO); await wait(p, "#obg-h"); t(/nav-fwd|push-fwd/.test(await cls()), "Get started slides train screen in");
     await p.waitForTimeout(400);
-    await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); t(!/nav-/.test(await cls()), "picking an item stays in place");
-    await tap(p, '[data-act="gnext"]'); await wait(p, '[data-act="gpick"][data-k="goal"]'); t(/nav-fwd/.test(await cls()), "Continue slides next screen in");
+    await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); t(!/nav-|push-/.test(await cls()), "picking an item stays in place");
+    await tap(p, '[data-act="gnext"]'); await wait(p, '[data-act="gpick"][data-k="goal"]'); t(/nav-fwd|push-fwd/.test(await cls()), "Continue slides next screen in");
     await p.waitForTimeout(400);
-    await tap(p, '[data-act="gback"]'); await wait(p, '#obg-h'); t(/nav-back/.test(await cls()), "Back slides previous screen in");
+    await tap(p, '[data-act="gback"]'); await wait(p, '#obg-h'); t(/nav-back|push-back/.test(await cls()), "Back slides previous screen in");
     await done("slides", o); }
 
   // Reduced motion

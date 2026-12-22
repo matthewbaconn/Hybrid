@@ -92,8 +92,8 @@ const SELLS = /\/mi\b|\/km\b|min\/|pace \d|\d+ g carbs|cal target/i;   // the nu
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({path: path.join(SHOTS, n + ".png")}); };
 try {
   /* 2. every top */
-  for (const o of [{}, {theme: "light"}, {w: 320, h: 568}, {big: 1.35}, {native: false}, {native: false, theme: "light"}]){
-    const p = await open(o), tag = (o.native === false ? "website" : "iPhone") + " " + (o.w || 393) + " " + (o.theme || "dark") + (o.big ? " larger text" : ""), fails = [];
+  for (const o of [{}, {theme: "light"}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.75}, {native: false}, {native: false, theme: "light"}]){
+    const p = await open(o), tag = (o.native === false ? "website" : "iPhone") + " " + (o.w || 393) + " " + (o.theme || "dark") + (o.big ? " text " + o.big + "x" : ""), fails = [];
     for (const {k, h} of [...TOPS, {k: "upgrade", h: TOPS[0].h}]){
       await hit(p, {act: o.native === false ? "webupgrade" : "openpaywall", f: k}); await p.waitForTimeout(o.native === false ? 40 : 60); const x = await look(p);
       if (!x) { fails.push(k + ": didn't open"); continue; }
@@ -101,7 +101,7 @@ try {
       if (!x.art || x.pic < 60) fails.push(k + ": no picture"); if (x.off.length) fails.push(k + ": off the screen " + x.off); if (x.cut.length) fails.push(k + ": cut off " + x.cut);
       if (/undefined|NaN|null|\[object/.test(x.txt)) fails.push(k + ": broken words"); if (!["food_photo"].includes(k) && SELLS.test(x.txt)) fails.push(k + ": shows a number Pro sells");
       if (x.btn.size < 19.9 || +x.btn.weight < 700 || x.btn.bg !== x.red || x.btn.color !== "rgb(255, 255, 255)" || !x.btn.seen) fails.push(k + ": button " + JSON.stringify(x.btn)); if (!x.keep) fails.push(k + ": no Keep Free"); if (!/Mileset Pro/.test(x.all)) fails.push(k + ": doesn't name Mileset Pro (Apple needs the subscription's title)");
-      if (!o.w && !o.big) await shot(p, (o.native === false ? "web-" : "") + k + "-" + (o.theme || "dark")); else if (["ease", "devices", "mealplan"].includes(k)) await shot(p, (o.w ? "small-" : "large-") + k);
+      if (!o.w && !o.big) await shot(p, (o.native === false ? "web-" : "") + k + "-" + (o.theme || "dark")); else if (["ease", "devices", "mealplan"].includes(k)) await shot(p, (o.w && o.big ? "largest-" : o.w ? "small-" : "large-") + k);
     }
     ok(!fails.length && !p.errs.length, tag + ": all " + (TOPS.length + 1) + " tops draw what was tapped, with the red button in view" + (fails.length || p.errs.length ? ": " + fails.concat(p.errs).join(" | ") : ""));
     await p.context().close();
@@ -145,7 +145,7 @@ try {
     const goes = async (label, want, tap) => { await p.evaluate(() => document.querySelectorAll(".back,.toast").forEach(x => x.remove())); await tap(); await p.waitForTimeout(450); const x = await look(p), t = await p.evaluate(() => (document.querySelector(".toast") || {}).textContent || ""); ok(x && x.key === want && !t, n + label + " opens the paywall on " + want + (x && x.key === want ? "" : " (got " + (x ? x.key : "nothing") + (t ? ', only the words "' + t + '"' : "") + ")")); };
     const go = async scr => { await hit(p, {act: "go", scr}); await p.waitForTimeout(350); };
     const click = s => p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error("not on the screen: " + s); e.click(); }, s);
-    await go("set-watch"); await goes("a paused device", "devices", () => click('.srow[data-f="devices"]'));
+    await go("set-watch"); await goes("a paused device", "devices", async () => { await click('[data-act="dvopen"][data-id="garmin"]'); await p.waitForTimeout(300); await click('.sheet.dvs [data-f="devices"]'); });
     await goes("Connect Strava past the limit", "devices", () => hit(p, {act: "stconnect"}));
     if (!native) await goes("Apple Health sync past the limit", "devices", () => hit(p, {act: "hsync"}));
     await goes("a 3 month weight chart", "history", () => hit(p, {act: "wtperiod", n: "90"}));

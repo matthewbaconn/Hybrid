@@ -94,11 +94,11 @@ try {
     t(!v.wnew, "never trained: the What's new pop-up doesn't open"); await ctx.close(); }
   { const {p, ctx} = await open(persona("runner", true), {newSeen: "2026-11-01", done: [add(today, -1) + "-0"]}); const v = await view(p);
     t(v.wnew, "after the first workout: the What's new pop-up opens as before"); await ctx.close(); }
-  // More and Settings are unchanged for a day-one member
+  // what More held is under the week in Plan for a day-one member too
   { const {p, ctx} = await open(persona("lifter", true));
-    await p.click('[data-act="profile"]'); await p.click('.pfs [data-tab="more"]');   // Dec 8: More moved to the header (#322) await p.waitForSelector(".scard", {timeout: 4000}).catch(() => {});
-    const more = await p.locator(".scard b").allInnerTexts();
-    t(more.length >= 4 && more.includes("Food log and calorie targets"), "More keeps everything (" + more.length + " rows)");
+    await p.click('#tabbar [data-tab="plan"]'); await p.waitForSelector(".pl-tools", {timeout: 4000}).catch(() => {});
+    const more = await p.locator(".pl-tools .scard b").allInnerTexts();
+    t(more.length >= 3 && more.includes("Find a race") && more.includes("My workouts"), "Plan has the goal and workout rows (" + more.length + " rows)");
     await ctx.close(); }
   // desktop: one column of the same few things
   { const {p, ctx} = await open(persona("runner", true), {w: 1280}); const v = await view(p);
