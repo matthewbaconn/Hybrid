@@ -93,6 +93,13 @@ ok(rejectedUntrusted, "non-Apple root fingerprint rejected without test root pin
 /* ---------- 2. Entitlement + Referral Commission math ---------- */
 ok(paywallOn({}) === false && paywallOn({PAYWALL_ENABLED: "false"}) === false, "PAYWALL_ENABLED defaults to OFF");
 ok(paywallOn({PAYWALL_ENABLED: "1"}) === true, "PAYWALL_ENABLED turns on when set");
+{ const J1 = "2027-01-01T05:00:00.000Z", before = Date.parse("2026-12-31T23:59:00-05:00"), after = Date.parse("2027-01-01T00:00:01-05:00");
+  ok(paywallOn({PAYWALL_FROM: J1}, before) === false, "PAYWALL_FROM: still off one minute before midnight Jan 1, New York");
+  ok(paywallOn({PAYWALL_FROM: J1}, after) === true, "PAYWALL_FROM: on from midnight Jan 1, New York");
+  ok(paywallOn({PAYWALL_FROM: J1, PAYWALL_ENABLED: "off"}, after) === false && paywallOn({PAYWALL_FROM: J1, PAYWALL_ENABLED: "0"}, after) === false, "PAYWALL_ENABLED off stops it even after the date");
+  ok(paywallOn({PAYWALL_FROM: "", PAYWALL_ENABLED: ""}, after) === false && paywallOn({PAYWALL_FROM: "not a date"}, after) === false, "an empty or broken PAYWALL_FROM never turns it on");
+  ok(paywallOn({PAYWALL_FROM: J1, PAYWALL_ENABLED: "1"}, before) === true, "PAYWALL_ENABLED 1 still turns it on early (App Review account path)");
+}
 
 const future = new Date(Date.now() + 15 * 864e5).toISOString();
 const past = new Date(Date.now() - 2 * 864e5).toISOString();

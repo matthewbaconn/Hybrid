@@ -22,9 +22,9 @@ const BUSY = {status: 529, body: JSON.stringify({type: "error", error: {type: "o
 const BAD = {status: 400, body: JSON.stringify({type: "error", error: {type: "invalid_request_error", message: "bad image"}})};
 
 const PORT = 8797, MOCK = 9917, API = "http://127.0.0.1:" + PORT;
-let script = [], calls = 0, systems = [];
+let script = [], calls = 0, systems = [], bodies = [];
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", d => b += d); req.on("end", () => {
-  calls++; try { systems.push(JSON.parse(b).system || ""); } catch(e){ systems.push(""); }
+  calls++; try { const j = JSON.parse(b); systems.push(j.system || ""); bodies.push(j); } catch(e){ systems.push(""); }
   const a = script.shift() || GOOD; res.writeHead(a.status, {"Content-Type": "application/json"}); res.end(a.body); }); }).listen(MOCK, "127.0.0.1");
 const dir = mkdtempSync(join(tmpdir(), "food-"));
 const wr = args => execFileSync("npx", ["wrangler", "d1", ...args], {cwd: APIDIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
@@ -43,7 +43,10 @@ try {
   const read = async (steps) => { script = [...steps]; const c0 = calls; systems = [];
     const r = await call(token, "POST", "/api/food/analyze", {text: "2 eggs"}); return {status: r.status, body: await r.json().catch(() => ({})), calls: calls - c0}; };
 
+  const CUT = {status: 200, body: JSON.stringify({stop_reason: "max_tokens", content: []})};
+  const NOEFF = {status: 400, body: JSON.stringify({type: "error", error: {type: "invalid_request_error", message: "output_config.effort is not supported"}})};
   let r = await read([GOOD]);
+  ok(bodies[0] && bodies[0].output_config && bodies[0].output_config.effort === "low" && bodies[0].max_tokens >= 4000, "a read asks for low effort and room to think (" + JSON.stringify(bodies[0] && [bodies[0].output_config, bodies[0].max_tokens]) + ")");
   ok(r.status === 200 && r.body.items && r.body.items[0].name === "2 eggs" && r.calls === 1, "a good read answers on the first try");
   ok(used() === 1, "a good read counts once (" + used() + ")");
 
@@ -54,22 +57,30 @@ try {
   r = await read([PROSE, GOOD]);
   ok(r.status === 200 && r.calls === 2 && /JSON object only/.test(systems[1] || "") && !/JSON object only/.test(systems[0] || ""), "a reply without JSON gets one more try that asks for JSON only");
 
+  bodies = [];
+  r = await read([CUT, GOOD]);
+  ok(r.status === 200 && r.calls === 2 && bodies[1].max_tokens > bodies[0].max_tokens, "a reply cut off by max_tokens (thinking ate the room) is retried with more room (" + r.status + ", " + bodies.map(x => x.max_tokens) + ")");
+  const u0 = used();
+  bodies = [];
+  r = await read([NOEFF, GOOD]);
+  ok(r.status === 200 && r.calls === 2 && !bodies[1].output_config && used() === u0 + 1, "a model that refuses the effort setting is retried without it, one read used");
+
   r = await read([BAD]);
   ok(r.status === 502 && r.calls === 1, "a bad request (400) is not retried (" + r.calls + " calls)");
-  ok(used() === 3, "a failed read gives the member's read back (" + used() + ")");
+  ok(used() === u0 + 1, "a failed read gives the member's read back (" + used() + ")");
 
   r = await read([BUSY, BUSY]);
   ok(r.status === 502 && r.calls === 2 && /try again in a minute/i.test(r.body.error || r.body.message || JSON.stringify(r.body)), "two busy answers: stop after two calls, friendly message");
-  ok(used() === 3, "still no read used up (" + used() + ")");
+  ok(used() === u0 + 1, "still no read used up (" + used() + ")");
 
   r = await read([PROSE, PROSE]);
   ok(r.status === 502 && r.calls === 2 && /clearer photo/i.test(JSON.stringify(r.body)), "two unreadable replies: stop, ask for a clearer photo");
-  ok(used() === 4, "an unreadable photo still uses a read, so junk photos can't get around the daily cap (" + used() + ")");
+  ok(used() === u0 + 2, "an unreadable photo still uses a read, so junk photos can't get around the daily cap (" + used() + ")");
 
   await sleep(500);
   const ev = sql("SELECT ok, detail FROM events WHERE kind = 'ai_food' ORDER BY rowid");
   const fails = ev.filter(e => !e.ok).map(e => e.detail), wins = ev.filter(e => e.ok).length;
-  ok(wins === 3 && fails.length === 3, "one event per read, not per try (" + wins + " ok, " + fails.length + " failed)");
+  ok(wins === 5 && fails.length === 3, "one event per read, not per try (" + wins + " ok, " + fails.length + " failed)");
   ok(fails.includes("400 invalid_request_error") && fails.includes("529 overloaded_error") && fails.some(d => /^unreadable reply \d+ chars$/.test(d)), "failures keep their safe codes: " + JSON.stringify(fails));
 
   // Dec 6: the food save and delete run through the busy retry with a fresh copy of the request each try (api/d1_busy.mjs);

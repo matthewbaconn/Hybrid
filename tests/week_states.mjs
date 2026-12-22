@@ -45,9 +45,11 @@ t(HP.cleanPauses([{from: f0, to: A(f0, 4)}])[0].to === A(f0, 4), "old {from,to} 
 
 // 4. ramp
 const R = (n, why) => HP.rampOf({from: f0, to: A(f0, n - 1), why});
-t(R(6).days === 7 && R(7).days === 14 && R(20).days === 14, "ramp days: 7 under a week, 14 from a week");
-const f = [3, 5, 10, 20, 40].map(n => R(n).f0);
+t(R(1).days === 2 && R(2).days === 3 && R(6).days === 7 && R(7).days === 14 && R(20).days === 14, "ramp days: 2 after 1d, 3 after 2d, 7 under a week, 14 from a week");
+const f = [1, 3, 5, 10, 20, 40].map(n => R(n).f0);
 t(f.every((x, i) => i === 0 || x < f[i - 1]), "f0 falls the longer the time off: " + f);
+t(R(1, "injured").f0 < R(1, "sick").f0 && R(2, "injured").f0 < R(2, "sick").f0, "1 and 2 day injured pauses start lower");
+t(!HP.pauseCheck([], {from: A(today, -10), to: today, was: A(today, -10)}, today), "pauseCheck allows editing an ongoing pause started >7 days ago when start stays the same");
 t(R(10, "injured").f0 < R(10, "sick").f0 && R(10, "surgery").f0 < R(10, "sick").f0 && R(10, "travel").f0 > R(10, "sick").f0, "injured/surgery lower, travel higher");
 t(R(3, "travel").f0 <= .85 && R(40, "surgery").f0 >= .3, "f0 clamped to [0.3, 0.85]");
 const pp = {from: f0, to: A(f0, 19)}, sh = Array.from({length: 16}, (_, k) => HP.rampShare(pp, A(pp.to, 1 + k)));

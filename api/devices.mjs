@@ -25,6 +25,16 @@ const pct = x => x >= 0 && x <= 100 ? Math.round(x) : null;
 const hrv = x => x >= 5 && x <= 300 ? Math.round(x) : null;
 const hours = sec => { const h = sec / 3600; return h >= 1 && h <= 16 ? r2(h) : null; };
 const kcal = x => x > 0 && x < 20000 ? Math.round(x) : 0;
+/* Sleep stages (Dec 21, 2026): minutes of deep, REM, light and awake for one night, or null. All of deep, REM and light must be
+   real numbers and add up to at least an hour, so a tracker that sends no stages (or only some) shows none: nothing is guessed. */
+const stageMin = v => { const n = Math.round(+v); return v != null && v !== "" && isFinite(n) && n >= 0 && n <= 960 ? n : null; };
+export function sleepStages(deep, rem, light, awake){
+  const o = {deep_m: stageMin(deep), rem_m: stageMin(rem), light_m: stageMin(light), awake_m: stageMin(awake) ?? 0};
+  if (o.deep_m == null || o.rem_m == null || o.light_m == null) return null;
+  const asleep = o.deep_m + o.rem_m + o.light_m;
+  return asleep >= 60 && asleep <= 960 ? o : null;
+}
+const sec = v => v == null || v === "" ? null : +v / 60;   // seconds -> minutes, keeping "not sent" apart from 0
 export const SPORT = t => { t = String(t || "").toLowerCase();
   return /run|jog|trail|treadmill/.test(t) ? "run" : /cycl|bik|ride|spin|indoor_?cycling|mtb/.test(t) ? "bike" : /swim/.test(t) ? "swim"
     : /weight|strength|lift|functional|cross[ _]?(train|fit)|hiit|high[ _]?intensity|gym|core|bootcamp/.test(t) ? "lift" : "other"; };
@@ -62,7 +72,8 @@ export const DEVICES = {
       for (const s of await all("/v2/usercollection/daily_readiness")) if (isDay(s.day)) day(s.day).recovery = pct(s.score);
       // the main night only (type long_sleep); naps don't count as the night's sleep
       for (const s of await all("/v2/usercollection/sleep")) if (isDay(s.day) && (s.type === "long_sleep" || !s.type)){
-        const d = day(s.day); d.sleep_h = hours(s.total_sleep_duration); d.rhr = hr(s.lowest_heart_rate); d.hrv = hrv(s.average_hrv); }
+        const d = day(s.day); d.sleep_h = hours(s.total_sleep_duration); d.rhr = hr(s.lowest_heart_rate); d.hrv = hrv(s.average_hrv);
+        d.stages = {deep: sec(s.deep_sleep_duration), rem: sec(s.rem_sleep_duration), light: sec(s.light_sleep_duration), awake: sec(s.awake_time)}; }
       const acts = (await all("/v2/usercollection/workout")).map(w => { const a = fromIso(w.start_datetime), b = Date.parse(w.end_datetime);
         return act({ext_id: String(w.id || ""), date: a.date, start_local: a.start, type: SPORT(w.activity), sport: String(w.activity || "").slice(0, 40) || null,
           name: (w.label || String(w.activity || "Workout").replace(/_/g, " ").replace(/^./, c => c.toUpperCase())).slice(0, 80),
@@ -87,7 +98,8 @@ export const DEVICES = {
       for (const s of sleeps){ if (s.nap) continue; const end = localStamp(Date.parse(s.end), offMin(s.timezone_offset)), d = dateOf(end); if (!isDay(d)) continue; byId[s.id] = d;
         const st = (s.score && s.score.stage_summary) || {};
         const asleep = (st.total_in_bed_time_milli || 0) - (st.total_awake_time_milli || 0);
-        const x = day(d); x.sleep_h = hours(asleep / 1000); x.sleep_score = pct(s.score && s.score.sleep_performance_percentage); }
+        const x = day(d); x.sleep_h = hours(asleep / 1000); x.sleep_score = pct(s.score && s.score.sleep_performance_percentage);
+        const ms = v => v == null ? null : v / 60000; x.stages = {deep: ms(st.total_slow_wave_sleep_time_milli), rem: ms(st.total_rem_sleep_time_milli), light: ms(st.total_light_sleep_time_milli), awake: ms(st.total_awake_time_milli)}; }
       for (const r of await all("/developer/v2/recovery")){ const sc = r.score || {}; if (r.score_state && r.score_state !== "SCORED") continue;
         const d = byId[r.sleep_id] || dateOf(r.created_at); if (!isDay(d)) continue;
         const x = day(d); x.recovery = pct(sc.recovery_score); x.rhr = hr(sc.resting_heart_rate); x.hrv = hrv(sc.hrv_rmssd_milli); }
@@ -135,7 +147,8 @@ export const DEVICES = {
           minutes: isoMin(w.duration), mi: mi(w.distance), cal: kcal(w.calories), avg_hr: hr(w.heart_rate && w.heart_rate.average), max_hr: hr(w.heart_rate && w.heart_rate.maximum), utc_off: o}); })
         .filter(a => a && inRange(a.date));
       const sl = await get(base + "/v3/users/sleep");
-      for (const n of (sl && sl.nights) || []) if (inRange(n.date)){ const x = day(n.date); x.sleep_h = hours((n.light_sleep || 0) + (n.deep_sleep || 0) + (n.rem_sleep || 0)); x.sleep_score = pct(n.sleep_score); }
+      for (const n of (sl && sl.nights) || []) if (inRange(n.date)){ const x = day(n.date); x.sleep_h = hours((n.light_sleep || 0) + (n.deep_sleep || 0) + (n.rem_sleep || 0)); x.sleep_score = pct(n.sleep_score);
+        x.stages = {deep: sec(n.deep_sleep), rem: sec(n.rem_sleep), light: sec(n.light_sleep), awake: sec(n.total_interruption_duration)}; }
       const rc = await get(base + "/v3/users/nightly-recharge");
       for (const n of (rc && rc.recharges) || []) if (inRange(n.date)){ const x = day(n.date); x.hrv = hrv(n.heart_rate_variability_avg); x.rhr = x.rhr ?? hr(n.heart_rate_avg);
         // Nightly Recharge status 1 (very poor) to 6 (very good) -> 0 to 100

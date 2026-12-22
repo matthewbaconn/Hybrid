@@ -12,8 +12,8 @@
 //   - a missed day before the pause is not asked about; Settings > Coaching and training has a Pause my plan row
 // Run: node tests/pause_ui.mjs  (serves this folder itself). SHOTS=<dir> saves phone screenshots.
 import {chromium} from "playwright";
-import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
+const root = fileURLToPath(new URL("..", import.meta.url));
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const PORT = 8107;
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
@@ -51,7 +51,7 @@ try {
     if (process.env.SHOTS){ await link.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot(p, "pause-today-link"); }
     await link.click(); await p.waitForTimeout(300); await p.click('.sheet [data-act="hurtpick"][data-v="away"]'); await p.waitForTimeout(300);
     const ch = await p.$$eval(".pzs .pzch button", bs => bs.map(x => x.innerText.trim()));
-    t(["Sick", "Injured", "Surgery or recovery", "Travel", "Other"].every(x => ch.includes(x)) && ["Until I'm back", "3 days", "1 week", "2 weeks", "Pick a date"].every(x => ch.includes(x)), "sheet: reasons and how long (" + ch.join(" | ") + ")");
+    t(["Sick", "Injured", "Surgery or recovery", "Travel", "Other"].every(x => ch.includes(x)) && ["Until I'm back", "1 day", "2 days", "3 days", "1 week", "2 weeks", "Pick a date"].every(x => ch.includes(x)), "sheet: reasons and how long (" + ch.join(" | ") + ")");
     t(/Check with a doctor/.test(await txt(p, ".sheet.pzs")), "sheet: says to check with a doctor for pain or fever");
     await p.click('.pzs [data-k="why"][data-v="sick"]'); await p.click('.pzs [data-k="until"][data-v="3"]'); await p.waitForTimeout(150);
     t(/Back .*The next 7 days start easier/.test(await txt(p, ".pzs .pzramp")), "sheet: says when you're back and that 7 days ease in (" + (await txt(p, ".pzs .pzramp")).slice(0, 90) + ")");
@@ -135,6 +135,42 @@ try {
     await p.click('.pzs [data-k="until"][data-v="7"]'); await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(500);
     const ps = saved[saved.length - 1].pauses;
     t(ps && ps.length === 1 && ps[0].from === from && ps[0].to === add(from, 6) && ps[0].why === "travel", "extend: the same time off now runs a week (" + JSON.stringify(ps) + ")");
+    await ctx.close(); }
+  // 6. 1 and 2 day absences + custom length + editing length and dates without deleting
+  { const {p, ctx, saved} = await open(me(prof));
+    await p.click('button[data-act="pauseopen"]'); await p.waitForTimeout(300);
+    // Pick 1 day via preset chip
+    await p.click('.pzs [data-k="why"][data-v="travel"]');
+    await p.click('.pzs [data-k="until"][data-v="1"]'); await p.waitForTimeout(150);
+    t(await p.$eval("#pz-days", e => e.value) === "1" && await p.$eval("#pz-to", e => e.value) === today, "1 day chip sets Days away=1 and Last day off=today");
+    t(/1 day off .*The next 2 days start easier/.test(await txt(p, ".pzs .pzramp")), "1 day preview shows 1 day off and 2 days easing in (" + (await txt(p, ".pzs .pzramp")).slice(0, 80) + ")");
+    await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(400);
+    let ps = saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].from === today && ps[0].to === today && ps[0].why === "travel" && !ps[0].open, "1 day saved as {from: today, to: today} (" + JSON.stringify(ps) + ")");
+    // Edit existing 1-day entry without deleting it: switch to 2 days via stepper +, then shift start date and set 4 days via #pz-days
+    await p.click('.hub-hero [data-act="pauseopen"]'); await p.waitForTimeout(300);
+    t(await p.$eval('.pzs [data-k="until"][data-v="1"]', e => e.getAttribute("aria-pressed")) === "true" && await p.$eval("#pz-days", e => e.value) === "1", "reopening 1-day entry highlights 1 day and shows 1");
+    await p.click('.pzs [data-act="pzstep"][data-d="1"]'); await p.waitForTimeout(150);
+    t(await p.$eval("#pz-days", e => e.value) === "2" && await p.$eval("#pz-to", e => e.value) === add(today, 1), "stepper + changes to 2 days and updates #pz-to");
+    await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(400);
+    ps = saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].from === today && ps[0].to === add(today, 1) && ps[0].why === "travel", "edited 1-day entry to 2 days without deleting (" + JSON.stringify(ps) + ")");
+    // Edit dates and length of existing 2-day entry: shift start to tomorrow and end via #pz-to to tomorrow+3 (4 days), then back down to 2 days via #pz-days
+    await p.click('.hub-hero [data-act="pauseopen"]'); await p.waitForTimeout(300);
+    const nf = add(today, 1), nt = add(today, 4);
+    await p.fill("#pz-from", nf); await p.dispatchEvent("#pz-from", "change"); await p.waitForTimeout(150);
+    t(await p.$eval("#pz-to", e => e.value) === add(nf, 1), "moving Starting keeps 2-day length until end date changes");
+    await p.fill("#pz-to", nt); await p.dispatchEvent("#pz-to", "change"); await p.waitForTimeout(150);
+    t(await p.$eval("#pz-days", e => e.value) === "4" && /4 days off/.test(await txt(p, ".pzs .pzramp")), "changing Last day off updates Days away=4 and preview");
+    await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(400);
+    ps = saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].from === nf && ps[0].to === nt, "edited existing entry dates & length saved cleanly without old entry left behind (" + JSON.stringify(ps) + ")");
+    // Also verify Pick a date allows 1 day directly without jumping to 7 days
+    await p.click('button[data-act="pauseopen"]'); await p.waitForTimeout(300);
+    await p.fill("#pz-days", "1"); await p.dispatchEvent("#pz-days", "input"); await p.waitForTimeout(150);
+    await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(400);
+    ps = saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].from === nf && ps[0].to === nf, "editing back to 1 day via #pz-days saves 1 day (" + JSON.stringify(ps) + ")");
     await ctx.close(); }
 } catch(e){ t(false, "test crashed: " + e.message); }
 await b.close(); srv.close();
