@@ -92,8 +92,8 @@ look("stats", statsLine([A(HP.addDays(wed, -9), 40), A(HP.addDays(wed, -7), 40),
 
 // 4. Morning readiness (watch) and stress, every tier and line, a long first name and the longest reason
 for (const tier of Object.keys(HP.MORNING)) for (const sd of ["a", "b", "c", "d", "e", "f"]) for (const nm of ["Christopher", "Al", ""]){
-  const r = {score: tier === "primed" ? 90 : 75, level: {rest: 2, easy: 1}[tier] || 0, watch: ["HRV 14% below your normal", "resting HR below normal"]};
-  const m = HP.morningPush({name: nm, r, hard: tier === "primed" || tier === "ready", odd: sd === "f" ? {hours: 5.2, diff: -2.1, dir: "short"} : null, sessions: tier === "off" || tier === "rest" ? "Rest day" : "Long run · 10 mi", date: HP.addDays("2026-12-03", sd.charCodeAt(0) % 3), seed: sd, lead: sd === "e" ? "Yesterday got away." : ""});
+  const r = {score: tier === "primed" ? 90 : 75, level: {rest: 2, easy: 1, eased: 1}[tier] || 0, watch: ["HRV 14% below your normal", "resting HR below normal"]};
+  const m = HP.morningPush({name: nm, r, eased: tier === "eased", hard: tier === "primed" || tier === "ready", odd: sd === "f" ? {hours: 5.2, diff: -2.1, dir: "short"} : null, sessions: tier === "off" || tier === "rest" ? "Rest day" : "Long run · 10 mi", date: HP.addDays("2026-12-03", sd.charCodeAt(0) % 3), seed: sd, lead: sd === "e" ? "Yesterday got away." : ""});
   look("morning " + tier + "/" + sd + "/" + (nm || "no name"), {title: m.title, body: m.body, url: "./#recovery"});
   ok(/ · \d+$/.test(m.title), "morning " + tier + "/" + sd + ": the score stays on the title");
 }

@@ -4674,7 +4674,7 @@ const GOAL_PRO = {"5k": "A 5K", "10k": "A 10K", half: "A half marathon", maratho
 const goalHead = () => ((plan && GOAL_PRO[plan.profile.goal]) || "A training") + " plan that adapts to you";
 const PW_YES = '<svg viewBox="0 0 24 24" role="img" aria-label="Yes"><path d="M5 13l4 4L19 7"/></svg>', PW_NO = '<svg viewBox="0 0 24 24" role="img" aria-label="No"><path d="M7 12h10"/></svg>';
 function pwTable(){
-  const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food targets", "Fixed", "By training"], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Ease a hard day", 0, 1]]
+  const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food targets", "Fixed", "By training"], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Eases low recovery days", 0, 1]]
     .concat([["Coach questions", "3 a week", "40 a day"], ["Food photos", "1 a day", "30 a day"]]);
   const c = v => v === 1 ? PW_YES : v === 0 ? PW_NO : esc(v);
   return '<div class="pw-tb" role="table" aria-label="Free and Pro side by side"><div role="row"><span role="columnheader"><span class="vh">What you get</span></span><span role="columnheader">Free</span><span role="columnheader">Pro</span></div>' +
@@ -4690,7 +4690,7 @@ function pwWords(feature){
     mealplan: ["Your week of meals, shopping list included", "Weekly meal prep is part of Mileset Pro."],
     fuel: ["Food that follows your training", "Pro raises your calories and carbs on the days you train."],
     carbload: ["Carbs set for race week", "Pro sets your carbs for each of the 3 days before your race."],
-    ease: ["Tired today? Ease it in one tap", "Pro swaps today's session for an easier one, and your food target follows."],
+    ease: ["Let your plan adjust itself", "Pro makes today easier when your recovery is low and moves missed days. Your food target follows."],
     race_search: ["Find your race", "Race search is part of Mileset Pro. You can always type your race and date yourself."],
     history: ["See more of your history", "Free shows your last 30 days. Pro shows the last 120."],
     watch_workouts: ["Send workouts to your watch", "Sending workouts to your watch is part of Mileset Pro."]
@@ -4923,12 +4923,14 @@ const fuelFor = (p, day, date) => {
 };
 let fbCache = null, fbKey = "";
 // Paces follow the runs (Dec 2): plan.P moves with HP.applyAuto, recomputed when the runs change; plan.P0 keeps the setup paces
+// checked-off workouts count as done here, so tapping Done without a watch never looks like missed weeks
+function adaptPlan(pl){ return (planLimits && planLimits.auto_adjust === false ? HP.applySafe : HP.applyAuto)(pl, acts, TODAY, done); }
 function paceSync(){
   if (!plan) return;
   const free = !!planLimits && planLimits.auto_adjust === false;   // Free: setup paces (or the ones they typed in), and the plan still eases down (HP.applySafe, Dec 22)
-  const k = (free ? "free|" : "") + TODAY + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
+  const k = (free ? "free|" : "") + TODAY + "|" + Object.keys(done).filter(x => done[x]).sort().join() + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
   if (plan._ak === k) return;
-  const m = plan.P.M; (free ? HP.applySafe : HP.applyAuto)(plan, acts, TODAY); plan._ak = k; if (plan.P.M !== m) fbCache = null;
+  const m = plan.P.M; adaptPlan(plan); plan._ak = k; if (plan.P.M !== m) fbCache = null;
 }
 function fb(){
   if (planLimits && planLimits.auto_adjust === false) return {offs: {}, extra: {}, notes: {}, assess: {}, locked: true};
@@ -6684,7 +6686,7 @@ function renderRecovery(){
     '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> ' + (plan && !plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))))
       ? 'lifts drop a set, and ' + (HP.ownSport(plan.profile) ? esc(HP.ownSport(plan.profile)) + ', ' : '') + 'walks, rides and swims go shorter and easier.' : 'do one rep fewer in workouts, cut long runs by ' + uD(2) + ', keep easy runs strictly easy.') + '</span></li>' +
     '<li><i style="--c:var(--crit)"></i><span><b>Red (under 50, or under 5 h sleep):</b> make today easy or rest and move the workout to a better day.</span></li></ul>' +
-    '<p class="sub">Mileset never changes a workout on its own because of your score: Today suggests the easier version and you decide. Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
+    '<p class="sub">' + (autoOn() ? 'On an amber or red day your workout gets easier by itself. Today says what changed, and Undo puts it back.' : 'On an amber or red day Today suggests an easier version.') + ' Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
   return h;
 }
 function recTrends(){
@@ -8202,7 +8204,7 @@ function sessHtml(s, key, big){
   const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs, P);
   const ven = big && ["easy", "long", "workout"].includes(s.type) && !isDone, tm = s.venue === "treadmill" && s.type !== "lift";
   const play = big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !ownSess(s);
-  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
+  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && !isEased(s) && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + uSw(s.yd) + '</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
@@ -8216,13 +8218,13 @@ function sessHtml(s, key, big){
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling and hydration plan</button>' : '') : '') +
-    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
+    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
     (s.type === "lift" && date <= TODAY ? liftLogHtml(s, key) : '') +
     (!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
     (!match && !isDone && date >= TODAY && s.added ? '<button class="linkbtn" type="button" data-act="rmadd" data-key="' + key + '">Remove added workout</button>' : '') +
     (note ? '<p class="fbnote">' + ic("gauge") + '<span>' + escU(note) + '</span></p>' : '') +
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
-    (big ? '<p class="why">' + escU(s.why) + '</p>' : '') +
+    (big && !(isEased(s) && s.was) ? '<p class="why">' + escU(s.why) + '</p>' : '') +
     (!match && (big || date >= TODAY) ? fuelTipHtml(s) : '') +
     (match ? '<p class="matched">' + ic("check") + '<span>Done' + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
         (as && s.type !== "lift" ? '<div class="assess v-' + verdictOf(as, s)[1] + '"><b>' + verdictOf(as, s)[0] + '</b><span>' + escU(as.why) + '</span></div>' : '') +
@@ -8612,7 +8614,8 @@ function t6Hero(day, d1o, sub){
       '<div class="t6lab">' + (i ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (det.filter(x => x !== nm.main).length ? '<p class="t6d">' + det.filter(x => x !== nm.main).map(esc).join(' · ') + '</p>' : '') +
       (!i && sub && !isDone ? '<p class="t6note t6coach">' + sub + '</p>' : '') +
       (s.back ? '<p class="t6note">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
-      (adj && !isDone ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '') + (isDone ? '' : easeRow(i)) +
+      (isDone ? '' : easeRow(i) || (adj ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '')) +
+      (!isDone && !isEased(s) && (s.adapt || s.adj) && s.was ? '<p class="t6note">' + escU(s.adj ? s.adj.why : s.why) + ' The plan had ' + escU(s.was) + '.</p>' : '') +
       (shape ? '<div class="t6shape">' + shape + '</div>' : '') +
       (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</p>' : '') +
       (d1 ? '<p class="t6note t6first">' + escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.' +
@@ -8815,48 +8818,58 @@ function nextUpHtml(first, last){
       row("nxrace", "Pick your next race", "A new plan that starts from where you are now") + row("nxfit", "Stay fit, no race", "Same training days, starting Monday") + '</div></section>';
 }
 
-/* ---------- Ease today (Dec 21, Pro) ----------
-   A low-readiness day showed "go easier" and left the member to work it out. One tap now swaps today's sessions for easier ones,
-   through the same path as Change workout (profile.custom), so the food target, the watch and the coach all follow, and Put it back
-   undoes it. "Rough night" and Change workout stay free. */
-const EASED = "Eased for a low recovery day.";
-const isEased = s => !!(s && s.custom && String(s.why || "").startsWith(EASED));
-function easeOf(s, level){
-  if (!s || s.skipped || s.type === "race" || s.type === "walk" || s.own || s.custom) return null;
-  const hf = x => Math.max(1.5, Math.round(x * 2) / 2), easy = mi => ({type: "easy", title: "Easy run · " + mi + " mi", mi, k: "E", steps: [["Easy, you should be able to talk", mi, "E"]]});
-  let x = null;
-  if (s.type === "workout" && s.mi) x = easy(level > 1 ? hf(s.mi * .5) : s.mi);
-  else if (s.type === "long" && s.mi){ const mi = hf(s.mi * (level > 1 ? .5 : .75)); x = level > 1 ? easy(mi) : {type: "long", title: "Shorter long run · " + mi + " mi", mi, k: "L", steps: [["Easy, conversational the whole way", mi, "L"]]}; }
-  else if (s.type === "easy" && s.mi >= 3){ const mi = hf(s.mi * (level > 1 ? .5 : .75)); x = {...easy(mi), title: "Short easy run · " + mi + " mi"}; }
-  else if (s.type === "lift"){ let cut = 0; const st = (s.steps || []).map(z => [String(z[0]).replace(/(\d+)(\s*[×x]\s*\d)/, (m, a, b) => { const n = level > 1 ? Math.max(1, Math.ceil(a / 2)) : Math.max(1, a - 1); cut += a - n; return n + b; }), null, null]); if (cut) x = {type: "lift", title: "Lighter " + s.title.charAt(0).toLowerCase() + s.title.slice(1), steps: st, ...(s.min ? {min: Math.round(s.min * (level > 1 ? .6 : .8) / 5) * 5} : {})}; }
-  else if (s.min >= 20 && s.type !== "easy" && s.type !== "long"){ const min = Math.max(15, Math.round(s.min * (level > 1 ? .5 : .75) / 5) * 5), w = {bike: "ride", swim: "swim", cardio: "session", hyrox: "session"}[s.type] || "session"; x = {type: s.type === "hyrox" ? "cardio" : s.type, title: "Easy " + w + " · " + min + " min", min, steps: [["Easy effort the whole way for " + min + " min, you should be able to talk", null, null]]}; }
-  if (x && s.min && x.mi && s.mi) x.min = Math.max(10, Math.round(s.min * x.mi / s.mi));
-  return x && x.title !== s.title ? HP.cleanSession({...x, why: EASED + " The plan had: " + s.title + "."}) : null;
+/* ---------- A low recovery day changes itself (Dec 21 one tap, Dec 22 by itself; Pro) ----------
+   Matthew: "plans should change by themselves, thats the whole point of it being adaptive". When today's score is low, today's
+   sessions become easier ones (HP.autoEase picks them; plan.js says the rules) through the same path as Change workout
+   (profile.custom), so the food target, the watch and the coach all follow. Today says what changed and why, and Undo puts the plan
+   back and leaves the day alone. Settings has the switch (profile.autoAdj). A Free member sees the easier version as a suggestion,
+   and turning on automatic adjusting opens the paywall. Easing back after missed weeks, too many miles, time off or an injury is a
+   safety rule and stays free (HP.applySafe). "Rough night" and Change workout stay free. */
+const isEased = HP.isEased, autoOn = () => mode === "account" && !!plan && !!planLimits.auto_adjust && !planLimits.limited && HP.autoAdjOn(plan.profile);
+const rebuilt = p => adaptPlan(buildPlan(p));
+function easePlan(){   // the easier version of today: [[session key, easier session, index]]
+  const r = readiness(checkins[TODAY], sigOn(TODAY)); if (!plan || !r || !r.level) return [];
+  const m = dayMatches(TODAY); return HP.easeList(plan, TODAY, r.level, i => !sessDone(TODAY, i, m));
 }
-function easePlan(){   // what one tap would change today: [[session key, easier session]]
-  const d = dayOf(TODAY), r = readiness(checkins[TODAY], sigOn(TODAY)); if (!d || d.paused || !r || !r.level) return [];
-  const m = dayMatches(TODAY); return d.sessions.map((s, i) => sessDone(TODAY, i, m) || !s.o ? null : [s.o, easeOf(s, r.level), i]).filter(x => x && x[1]);
+function easeNext(){   // what the plan would change by itself right now, or null
+  if (!autoOn()) return null; paceSync(); const m = dayMatches(TODAY);
+  return HP.autoEase(plan, {date: TODAY, r: readiness(checkins[TODAY], sigOn(TODAY)), isOpen: i => !sessDone(TODAY, i, m), build: rebuilt});
 }
+function easeTick(force){   // after fresh account data or a check-in; never in the middle of a workout
+  if (shiftBusy || PL || GT || !autoOn() || (!force && (!lastMeAt || Date.now() - lastMeAt > 10 * 60e3))) return null;
+  const x = easeNext(); if (!x) return null;
+  const prev = plan; plan = buildPlan(x.profile); fbCache = null; save(); shiftBusy = true;
+  api("PUT", "/api/profile", {profile: x.profile}).then(() => { shiftBusy = false; }).catch(() => { shiftBusy = false; plan = prev; fbCache = null; save(); safeRender(); });
+  safeRender(); return x;
+}
+/* the line on today's session: what changed and why, or the easier version on offer */
 function easeRow(i){
   const d = dayOf(TODAY), s = d && d.sessions[i]; if (!s || mode === "sample") return '';
-  if (isEased(s)) return '<button class="t6link ez" type="button" data-act="easeback">Eased today. Put it back' + D_CHEV + '</button>';
-  const e = easePlan(); if (!e.length || e[0][2] !== i) return '';
-  const lock = onFree(); if (!lock && planLimits.limited) return '';
-  return '<button class="t6link ez" type="button" data-act="' + (lock ? proAct("ease") : 'easetoday"') + '>' + (lock ? 'Ease today with Pro' : 'Ease today: ' + escU(e.map(x => x[1].title).join(" + "))) + D_CHEV + '</button>';
+  const r = readiness(checkins[TODAY], sigOn(TODAY)), score = r && r.level ? 'your recovery is ' + r.score : 'of low recovery';
+  if (isEased(s)) return '<p class="t6note">Easier today because ' + score + '. The plan had ' + escU(s.was || "a harder session") + '.</p>' +
+    (d.sessions.findIndex(isEased) === i ? '<button class="t6link ez" type="button" data-act="easeback">Undo, keep the plan\'s workout' + D_CHEV + '</button>' : '');
+  const e = easePlan(), me = e.find(x => x[2] === i); if (!me) return '';
+  const say = '<p class="t6note">Your recovery is ' + r.score + '. Easier version: ' + escU(me[1].title) + '.</p>', first = e[0][2] === i;
+  if (onFree()) return say + (first ? '<button class="t6link ez" type="button" data-act="' + proAct("ease") + '><span>Adjust my plan automatically' + proTag() + '</span>' + D_CHEV + '</button>' : '');
+  if (planLimits.limited) return '';
+  return say + (first ? '<button class="t6link ez" type="button" data-act="easetoday">Ease today' + D_CHEV + '</button>' : '');
 }
-function easeSave(cu, msg){
-  const prof = {...plan.profile}; if (Object.keys(cu).length) prof.custom = cu; else delete prof.custom;
+function easeSave(prof, msg){
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Workout put back."));
+  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Changed back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
 }
 function easeToday(){
   if (planLimits.limited) return; const e = easePlan(); if (!e.length) return;
-  const cu = {...(plan.profile.custom || {})}; Object.keys(cu).forEach(k => { if (k.slice(0, 10) < addDays(TODAY, -45)) delete cu[k]; }); e.forEach(x => { const c = {...x[1]}; delete c.custom; cu[x[0]] = c; });
-  if (Object.keys(cu).length > 80){ toast("Too many changed workouts on this plan. Use Change workout instead."); return; }
-  easeSave(cu, "Today is eased, and your food target follows.");
+  const cu = HP.easeSet(plan.profile.custom, e, TODAY); if (!cu){ toast("Too many changed workouts on this plan. Use Change workout instead."); return; }
+  easeSave({...plan.profile, custom: cu}, "Today is eased, and your food target follows.");
 }
-function easeBack(){ const cu = {...(plan.profile.custom || {})}; dayOf(TODAY).sessions.forEach(s => { if (isEased(s) && s.o) delete cu[s.o]; }); easeSave(cu, "Today is back to the plan."); }
+function easeBack(){ easeSave(HP.easeUndo(plan, TODAY), "Today is back to the plan, and it stays that way."); }
+function autoAdjSet(on){
+  if (!plan || !planLimits.auto_adjust) return; const prof = {...plan.profile}, prev = plan; if (on) delete prof.autoAdj; else prof.autoAdj = false;
+  plan = buildPlan(prof); fbCache = null; save(); render(); toast(on ? "Your plan adjusts itself again." : "Your plan now only suggests changes.");
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).then(() => { if (on) shiftTick(); }).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
+}
 
 function renderToday(){
   const p = plan.profile, first = plan.weeks[0].start, last = addDays(plan.weeks[plan.weeks.length - 1].start, 6);
@@ -9749,7 +9762,7 @@ function addTrims(a){
   if (s && plan){
     const prof = {...plan.profile}, adds = (Array.isArray(prof.adds) ? prof.adds : []).filter(x => x && x.date >= addDays(TODAY, -45));
     prof.adds = adds.concat([{id: "trimcheck", date: a.date, kind: s.type, title: s.title, ...(s.mi ? {mi: s.mi} : {}), ...(s.min ? {min: s.min} : {})}]);
-    let pl2 = null; try { paceSync(); pl2 = buildPlan(prof); (planLimits && planLimits.auto_adjust === false ? HP.applySafe : HP.applyAuto)(pl2, acts, TODAY); } catch(e){ pl2 = null; }   // the same reshaping paceSync gives the live plan
+    let pl2 = null; try { paceSync(); pl2 = adaptPlan(buildPlan(prof)); } catch(e){ pl2 = null; }   // the same reshaping paceSync gives the live plan
     const mon = mondayOf(a.date), nextMon = addDays(mon, 7);
     if (pl2) for (let k = 0; k < 14; k++){
       const d = addDays(mon, k); if (d < TODAY) continue;
@@ -9828,7 +9841,7 @@ function doMove(A, B, msg){
 let shiftBusy = false;
 function shiftTick(){
   if (shiftBusy || mode !== "account" || !plan || !planLimits.auto_adjust || !lastMeAt || Date.now() - lastMeAt > 10 * 60e3) return;
-  const r = HP.autoShift(plan, TODAY, missedDay, canMove); if (!r) return;
+  const r = HP.autoAdjOn(plan.profile) ? HP.autoShift(plan, TODAY, missedDay, canMove) : null; if (!r){ easeTick(); return; }
   const prof = {...plan.profile}, A = r.from, B = r.to;
   if (Array.isArray(prof.adds) && prof.adds.some(x => x && (x.date === A || x.date === B)))
     prof.adds = prof.adds.map(x => x && x.date === A ? {...x, date: B} : x && x.date === B ? {...x, date: A} : x);
@@ -13022,6 +13035,12 @@ function undoPlan(prev, msg){
   if (mode === "account") api("PUT", "/api/profile", {profile: prev.profile}).catch(e => toast(e.message));
 }
 function openMenu(){ go("settings"); }
+function autoAdjRow(){   // the switch for changes the plan makes by itself; the safety easing (missed weeks, time off, injury) isn't part of it
+  if (!plan || mode !== "account" || (planLimits.limited && !onFree())) return '';
+  const t = '<b>Adjust my plan automatically' + proTag() + '</b><span>Easier on low recovery days, and missed days move</span>';
+  if (onFree()) return '<button class="srow" type="button" data-act="' + proAct("ease") + '>' + ic("gauge") + '<div>' + t + '</div>' + D_CHEV + '</button>';
+  return '<div class="srow aadj">' + ic("gauge") + '<div>' + t + '</div><label class="np-sw"><input type="checkbox" role="switch" data-autoadj="1"' + (HP.autoAdjOn(plan.profile) ? ' checked' : '') + ' aria-label="Adjust my plan automatically"><i></i></label></div>';
+}
 function settingsScreen(k){
   const row = (to, label, sub, icon, act, cls) => '<button class="srow' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + ic(icon) + '<div><b>' + label + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + (to || act === "edit" ? '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>' : '') + '</button>';
   const group = (title, rows, cls) => '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist' + (cls ? ' ' + cls : '') + '">' + rows + '</div></section>';
@@ -13029,7 +13048,7 @@ function settingsScreen(k){
   const help = group("", (API ? row("set-report", "Report a problem", "Something broken or confusing? Tell us.", "flag") : '') + (mode === "account" && isOwner ? row("set-reports", "Reported problems", reports.length + ' waiting', "bars") : '') + row("set-about", "How Mileset works", "Your plan, readiness and calories, explained", "spark") +
     row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b><span>What we collect and how it\'s used</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>');
   const training = group("Your plan", row("", "Race, training days and lifting", plan ? HP.raceName(pr) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · rebuilds your plan' : '', "cal", "edit") +
-    (plan ? row("", "Time off", (pn => !pn ? 'Sick, injured or away: your plan pauses, then eases you back in' : pn.from > TODAY ? 'Starts ' + fmtD(pn.from) + (pn.why ? ' · ' + PZ_WHY[pn.why] : '') : (pn.open ? 'Until you\'re back' : 'Back ' + fmtD(addDays(pn.to, 1))) + (pn.why ? ' · ' + PZ_WHY[pn.why] : ''))(HP.pauseNext(plan, TODAY)), "moon", "pauseopen") : '') +
+    (plan ? row("", "Time off", (pn => !pn ? 'Sick, injured or away: your plan pauses, then eases you back in' : pn.from > TODAY ? 'Starts ' + fmtD(pn.from) + (pn.why ? ' · ' + PZ_WHY[pn.why] : '') : (pn.open ? 'Until you\'re back' : 'Back ' + fmtD(addDays(pn.to, 1))) + (pn.why ? ' · ' + PZ_WHY[pn.why] : ''))(HP.pauseNext(plan, TODAY)), "moon", "pauseopen") : '') + autoAdjRow() +
     row("set-hr", "Heart rate zones", hrSummary(), "heart") + (plan && planRuns() ? row("set-paces", "Training paces", HP.hasZones(plan.paces) ? 'Yours · interval ' + uPn(plan.P.I) + uPU() : 'Auto, from your runs', "gauge") : '') + row("set-run", plan && !planRuns() ? "Workout time" : "Running", (plan && planRuns() ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && planRuns() && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + (plan && !planRuns() ? 'Usual workout time ' : 'Usual run time ') + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
   const SET_IC = {"set-acct": "user", "set-watch": "watch", onbopen: "flag", "set-train": "run", "set-notif": "bell", "set-help": "help", invite: "share"};
   const card = (to, title, sub, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<i class="mi">' + ic(SET_IC[to || act] || icon || "gear") + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
@@ -13114,7 +13133,7 @@ function settingsScreen(k){
     return '<section class="card about"><p><b>Your plan</b> is built from ' + (fit ? 'your goal (lose, keep or gain weight), how active you are now, your cardio and the days you can train. Lifting and cardio build gradually, with lighter weeks to recover.'
       : plan && plan.multi ? 'your event, the hours you train now and the days you can train. It builds up for a few weeks, then eases off before race day.'
       : 'your goal race, your recent race time and how much you run now. It builds up for a few weeks, then eases off before race day.') + '</p>' +
-    '<p><b>Readiness</b> comes from your morning check-in (and your watch, if connected). On low days, today\'s ' + (runs ? 'run' : 'session') + ' comes with a shorter or easier version to pick' + (fit && !runs ? '' : ', and you can move hard workouts to a better day') + '.</p>' +
+    '<p><b>Readiness</b> comes from your morning check-in (and your watch, if connected). On low days, today\'s ' + (runs ? 'run' : 'session') + ' ' + (autoOn() ? 'gets shorter or easier by itself, and you can undo it' : 'comes with a shorter or easier version to pick') + (fit && !runs ? '' : ', and you can move hard workouts to a better day') + '.</p>' +
     (runs ? '<p><b>Run paces</b> ' + (onFree() ? 'slow down when it\'s hot out. They also adjust from how your last workouts went' + proTag() : 'adjust from how your last workouts went, and from the heat when it\'s hot out.') + '</p>' : '') +
     '<p><b>Calories</b> are a base for your body weight' + (onFree() ? ' and how active you are, the same every day, ' : ', plus what you burn in workouts, ') + (ap.bodyGoal === "gain" ? 'plus a small surplus while you\'re working toward a higher weight' : 'minus a small deficit if you\'re working toward a lower weight') + '.' + (onFree() ? ' Targets that rise on training days' + proTag() : '') + '</p>' +
     '<p><b>Your data</b> is saved to your Mileset account so it\'s on every phone you log in on. Delete your account any time in Settings and it\'s all removed.</p></section><p class="sub" style="text-align:center">Mileset · version ' + APP_VERSION + '</p>'; }
@@ -13409,7 +13428,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "339";
+const APP_VERSION = "341";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13829,13 +13848,14 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.6";
-const NEWS_PRO = ["Ease today in one tap", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
+const NEW_ID = "2026-12-22.13";
+const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
   ["flag", "Your race, one tap from Today", "Tap your race at the top of Today to see the days left, your goal time and race pace, every week of your plan and race fueling. No race? It shows your plan week and opens Plan.", "today", null, "2026-12-22.6"],
   ["run", "Your route in color", "Open a workout from Activities: the route turns green, yellow or red by pace, heart rate or hills. Easy and long runs are judged against your plan. Tap the map for full screen and drag the chart to read any spot. Works with new Garmin workouts, Strava, Apple Watch workouts from Apple Health, and runs you start in Mileset with GPS on.", "activities", null, "2026-12-22.6"],
   ["swap", "Rides and swims adjust too", "Log how hard a ride or swim felt, or let your watch send heart rate. If it was cut short or too hard, the next one gets a little shorter; if it felt easy, a little longer. Rebuild your plan in Edit goals to turn it on.", "plan", null, "2026-12-22.6"],
-  ["heart", "Ease today in one tap", "When your recovery is low, Today offers an easier version of the session. Tap Ease today to swap it and your food target follows. Put it back undoes it.", "today", null, "2026-12-22.5"],
+  ["heart", "Low recovery days adjust themselves", "When your recovery is low, today's workout gets easier by itself on every plan: runs, rides, swims, lifts, HYROX and triathlon. Today says what changed and why, and Undo puts it back. Switch it off in Settings, Coaching and training.", "today", null, "2026-12-22.13"],
+  ["cal", "Every plan eases you back", "Missed a week or two? Ride, swim, triathlon, HYROX and everyday plans now build back up over a few weeks instead of jumping to the full plan, like running plans do. Checked-off workouts count, no watch needed.", "plan", null, "2026-12-22.13"],
   ["flag", "What's next after your plan", "The day after a plan ends, Today shows what it added up to and two ways on: pick your next race, or stay fit without one.", null, null, "2026-12-22.5"],
   ["dumbbell", "Strength that builds", "Lifts now get heavier block by block: more reps to start, then more sets, then your heaviest weeks before race day. Pick where you lift and how long a session is in Edit goals.", "plan", null, "2026-12-22.4"],
   ["fork", "Food targets that follow your training", "Big ride, swim, HYROX and brick days now raise your calories and carbs, not just runs. The three days before a long race ask for more carbs, and the workout card and Race fueling give the same in-race number.", "food", null, "2026-12-22.4"],
@@ -14879,7 +14899,7 @@ function paRecovery(){
     '<li><b class="pa-rk">50–69</b><span>' + (plan && !plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))))
       ? 'Lifts drop a set; walks, rides and swims go shorter and easier.' : 'Do one rep fewer in workouts, cut long runs by ' + uD(2) + ', keep easy runs strictly easy.') + '</span></li>' +
     '<li><b class="pa-rk">Under 50</b><span>Or under 5 h sleep: make today easy or rest and move the workout to a better day.</span></li></ul>' +
-    '<p class="pa-hint">Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
+    '<p class="pa-hint">' + (autoOn() ? 'Today\'s workout gets easier by itself. Today says what changed, and Undo puts it back. ' : 'Today suggests the easier version. ') + 'Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
   return h;
 }
 /* Sleep stages (Dec 21): last night's deep, REM and light sleep, only when the tracker that sent the night sent all three
@@ -15345,7 +15365,7 @@ const FAQ = [
   ["Can I change my goal or race?", "Yes. More → Change goal or start a new plan. Your plan rebuilds from this week on, and your logged workouts and food stay."],
   ["How do I find my race?", "More → Find a race. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website.", 1],
   ["How are my calories worked out?", "Your resting burn (BMR) comes from your height, weight, age and sex. Mileset adds how active your day is and the workouts you log, then adjusts for your goal: a deficit to lose, a small surplus to gain. It never goes below safe minimums."],
-  ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days Today suggests a shorter or easier version, and you decide."],
+  ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days Pro makes today's workout shorter or easier by itself, and you can undo it. Free suggests it."],
   ["Which watches work?", "Garmin, Oura and WHOOP connect directly. Apple Watch comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, and Strava spots can be limited. No watch? Log workouts by hand."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
@@ -16099,7 +16119,8 @@ document.addEventListener("click", ev => {
     const c = {date: TODAY, sleep_h: d.sleep_h, sleep_q: d.sleep_q, soreness: d.soreness, energy: d.energy, stress: d.stress};
     ci.busy = true; render();
     notePending = true;
-    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; save(); render(); const r = readiness(c, sigOn(TODAY)); toast(r.word + (r.level ? ". See the easier version on Today." : ".")); })
+    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; save(); render(); const r = readiness(c, sigOn(TODAY)), x = easeTick(true);
+      toast(r.word + (x && x.kind === "ease" ? ". Today's workout is easier now." : x ? ". Today is back to the plan." : r.level && easePlan().length ? ". See the easier version on Today." : ".")); })
       .catch(e => { ci.busy = false; ci.err = e.message; render(); });
     return;
   }
@@ -16458,6 +16479,7 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }
   if (ev.target.dataset && ev.target.dataset.hknutr){ hkToggleNutrition(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.np){ const k = ev.target.dataset.np, on = ev.target.checked; if (nprime) nprime[k] = on; const row = ev.target.closest(".np-row"), tm = row && row.querySelector(".np-tm"); if (tm) tm.hidden = !on; return; }
+  if (ev.target.dataset && ev.target.dataset.autoadj){ autoAdjSet(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.npt){ if (nprime && /^\d\d:\d\d$/.test(ev.target.value)) nprime[ev.target.dataset.npt] = ev.target.value; return; }
   if (ev.target.dataset && ev.target.dataset.iospush && ev.target.checked && !iosPushOn()){ const el = ev.target; el.checked = false;   // Apple not asked yet: the notifications sheet first
     iosPushAsked().then(asked => { if (asked && iosPerm === "denied"){ notifSettingsOpen(); return; } el.checked = true; el.disabled = true;

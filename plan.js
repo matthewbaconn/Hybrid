@@ -1382,12 +1382,13 @@ const MORNING = {
   ready: [["Green light{,n}", "{s} today. Make it count."], ["Good to go{,n}", "Bounced back overnight. {s} today."], ["We're on{,n}", "{s} is the move today."]],
   easy: [["Easy does it{,n}", "{s}: go shorter, cap the effort."], ["Dial it back{,n}", "{s}: smooth, not hard."], ["Not a PR day", "Do {s} lighter today."]],
   calm: [["Good to go{,n}", "{s} today. Keep it smooth."], ["Feeling good{,n}", "{s} today, easy does it."], ["All set{,n}", "{s} is on the plan. Enjoy it."]],
+  eased: [["Easier day set{,n}", "{s} today. Undo is in the app."], ["Your plan eased off", "{s} instead today."], ["Lighter today{,n}", "{s} today. Save it for the next one."]],   // the plan already changed the day (o.eased)
   rest: [["Sit this one out{,n}", "Easy or rest today. Walk, stretch, eat."], ["Recovery day{,n}", "Your body wants a break. Give it one."], ["Couch is the workout", "Keep today easy or off."]],
   off: [["Rest day{,n}", "Nothing planned. Enjoy it."], ["Day off{,n}", "Walk, eat well, sleep early."], ["Recharge day{,n}", "No training today. Let it soak in."]]
 };
 function morningPush(o){
   const n = String(o.name || "").trim(), r = o.r, rest = !o.sessions || o.sessions === "Rest day";
-  const tier = r.level === 2 ? "rest" : rest ? "off" : r.level === 1 ? "easy" : !o.hard ? "calm" : r.score >= 85 ? "primed" : "ready";
+  const tier = o.eased && r.level && !rest ? "eased" : r.level === 2 ? "rest" : rest ? "off" : r.level === 1 ? "easy" : !o.hard ? "calm" : r.score >= 85 ? "primed" : "ready";
   let h = 0; for (const ch of String(o.seed || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const v = (Math.floor(Date.parse(o.date + "T12:00:00Z") / 864e5) + h) % 3;
   const fill = x => x.replace("{,n}", n ? ", " + n : "").replace(/\{n:([^}]*)\}/, (m, d) => n ? n + ", you're" : d).replace("{s}", o.sessions || "");

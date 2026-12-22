@@ -1562,10 +1562,11 @@ async function loadUser(env, userId, today){
     env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -21))
   ]);
   if (!p.results[0]) return null;
+  const done = await doneKeysOf(env, userId, since);   // Dec 22: a workout checked off by hand isn't a missed one when the plan eases back
   const profile = JSON.parse(p.results[0].data), ent = paywallOn(env) ? await userEntitlement(env, u.results[0]) : null, free = !!ent && !ent.active;
   // Free: no strength progression or HYROX rehearsals (plan.js isProFeature). Set and cleared around one synchronous build.
   let built; try { HP.setFree(HP.freeSince(ent, today)); built = HP.buildPlan(profile, today); } finally { HP.setFree(null); }
-  const plan = (free ? HP.applySafe : HP.applyAuto)(built, a.results, today);   // paces follow their runs, as in the app (Pro once charging starts; Free keeps the easing down)
+  const plan = (free ? HP.applySafe : HP.applyAuto)(built, a.results, today, done);   // paces follow their runs, as in the app (Pro once charging starts; Free keeps the easing down)
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);
   const eaten = {}; f.results.forEach(x => eaten[x.date] = (eaten[x.date] || 0) + x.cal);
@@ -1573,8 +1574,27 @@ async function loadUser(env, userId, today){
   const dev = {}, devAi = {}, st = await settingsOf(env, userId), since21 = HP.addDays(today, -21);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, false)).forEach(x => dev[x.date] = x);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, true)).forEach(x => devAi[x.date] = x);
-  return {profile, plan, acts: a.results, weights, checkins, eaten, dev, devAi, free, name: (u.results[0] || {}).name || ""};
+  return {profile, raw: p.results[0].data, done, plan, acts: a.results, weights, checkins, eaten, dev, devAi, free, name: (u.results[0] || {}).name || ""};
 }
+/* A low recovery day changes itself before the member wakes up (Dec 22, 2026, Build 11; Matthew: "plans should change by
+   themselves, thats the whole point of it being adaptive"). The rules are HP.autoEase in plan.js, the same the app runs when it opens:
+   Pro only once charging starts (U.free only gets the suggestion), never with the switch off, never a race, a workout already done
+   or one the member changed. Saved in the profile like a changed workout, so the app, the food target and the watch all show it, and
+   only if the profile is still the one we read (a change made on the phone at the same moment wins). Mornings only: later in the day
+   someone may be out training, and the app does it when it's opened. Returns the member again with the new day, or null. */
+const EASE_UNTIL = "12:00";
+async function easeDay(env, userId, U, L){
+  if (!U || !U.plan || U.free || L.hm >= EASE_UNTIL || HP.preStart(U.plan, L.date) || HP.pauseOn(U.plan, L.date)) return null;
+  const day = HP.dayOf(U.plan, L.date); if (!day) return null;
+  const m = HP.dayMatches(U.plan, U.acts, L.date), r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date));
+  const x = HP.autoEase(U.plan, {date: L.date, r, isOpen: i => !m[i] && !U.done.has(L.date + "-" + i), build: q => HP.applyAuto(HP.buildPlan(q, L.date), U.acts, L.date, U.done)});
+  if (!x) return null; const s = JSON.stringify(x.profile); if (s.length > 60000) return null;
+  const w = await env.DB.prepare("UPDATE profiles SET data = ?, updated = ? WHERE user_id = ? AND data = ?").bind(s, now(), userId, U.raw).run(); if (!w.meta.changes) return null;
+  await logEvent(env, "auto_ease", true, x.kind + " " + x.level);
+  await garminWorkouts(env, userId).catch(e => logEvent(env, "garmin_workout", false, "ease " + errName(e)));
+  return await loadUser(env, userId, L.date);
+}
+const easedOn = (U, date) => ((HP.dayOf(U.plan, date) || {}).sessions || []).filter(HP.isEased);
 function sessionsText(U, date, fbk){
   const day = HP.dayOf(U.plan, date); if (!day || !day.sessions.length) return "Rest day";
   return day.sessions.map((s, i) => { const k = date + "-" + i; let t = s.title; if (fbk.extra[k]) t += " (+1 rep)"; return t; }).join(" + ");
@@ -1624,7 +1644,7 @@ const screenWords = t => t.replace(SCREEN_ID_RE, w => ASK_SCREEN_NAMES[w.toLower
    Nov 16), so this has to stay true: change it whenever those rules change. */
 const ASK_HOW = "HOW MILESET WORKS (the app's real rules; explain them plainly when asked, and say which parts are fixed rules and which are written by AI). " +
   "READINESS, 0 to 100. With the morning check-in: sleep hours up to 30 points (8 hours = all 30), sleep quality 20, leg soreness 20, energy 20, stress 10. With a watch and no check-in: sleep hours 30, sleep score 20 (or hours again if there is no score), and 37 of the remaining 50 assumed. Watch penalties either way: HRV 12% or more below their own 14-day normal = minus 8, resting heart rate 5 or more above normal = minus 6, sleep score under 60 = minus 5. 70 or more = ready to train, 50 to 69 = go easier, under 50 or under 5 hours of sleep = recovery day. " +
-  "WHAT A LOW SCORE MEANS: the app only suggests, it never changes or moves a workout because of the score, so never say it did. Go easier = one rep fewer in a workout, long run 2 miles shorter, easy runs strictly easy; recovery day = easy or rest, and they move the workout to a better day. " +
+  "WHAT A LOW SCORE MEANS: on Pro with automatic adjusting on (Settings, Coaching and training), the app makes today's workout easier by itself, says what the plan had, and Undo puts it back; changed_for_recovery in the context means that happened today. On Free, or with it switched off, the app only suggests an easier version. Never say a workout was changed unless changed_for_recovery is there. Go easier = one rep fewer in a workout, long run 2 miles shorter, easy runs strictly easy; recovery day = easy or rest, and they move the workout to a better day. " +
   "TRAINING PACES come from one recent race or best time, scaled to other distances with Riegel's formula (time x distance ratio to the power 1.06); with no race, from their usual easy pace. Easy = predicted marathon pace plus 60 to 110 seconds a mile, long run = plus 45 to 100, tempo = halfway between 10K and half-marathon pace, intervals = 5K pace minus 5 seconds, fast reps = 5K pace minus 25 seconds. Then the paces keep up with them on their own (unless they turned it off on the Training paces screen): every Monday the app looks at last week's runs. Plan workouts faster than target at a comfortable effort, or easy runs getting quicker at the same heart rate (or feeling easy at a quicker pace when they log effort), make every pace a little faster; workouts slower than target at a hard effort, or easy runs at a higher heart rate, ease them. At most 1.5% faster or 2% slower a week and 8% in all; a race or time trial at 5K, 10K, half or marathon distance resets them right away. Treadmill, trail and hilly runs, walks and impossible paces are left out. This is a fixed rule, not AI. In heat the targets slow by a percentage from temperature plus dew point. " +
   "CHECKING A LOGGED WORKOUT: an easy or long run more than 20 seconds a mile faster than the easy range counts as too hard; workout reps within 6 seconds a mile of target are on target, slower is too hard, faster is came in fast. Upcoming workout paces can shift from those results (pace_changes in the context when there are any). " +
   "CALORIES: maintenance = resting burn (Mifflin-St Jeor from weight, height, age, sex) times daily activity (1.2 mostly sitting, 1.35 some, 1.5 on their feet), or about 13 calories per pound if height or age is missing. Cutting to a goal weight starts at a 400 calorie deficit, moves by 150 a week between 250 and 750 depending on last week's weight change (losing more than about 1% of body weight makes it smaller, under 0.4 lb makes it bigger), is capped at 250 on hard training days, and every 8th week is a maintenance break. Training logged that day is added back (three quarters of it when cutting). The target never goes under resting burn, and a cutting target never under 1,500. Protein about 0.9 g per pound (1.0 when gaining); someone losing weight whose goal weight is more than 15% below their current weight gets 1.0 g per pound of goal weight instead (protein_basis says which), fat at least 55 g or 0.3 g per pound, the rest carbs. " +
@@ -1671,6 +1691,7 @@ function askContext(U, L){
     goal: HP.raceName(p), race_date: plan.raceDate || null, plan_starts: plan.start, plan_weeks: plan.weeks.length,
     this_week: w ? {number: w.n, phase: w.phase, planned_miles: w.miles} : null,
     readiness_today: r ? {score: r.score, verdict: r.word, notes: r.watch || undefined, points: score_parts} : null,
+    ...(r && r.level && easedOn(U, today).length ? {changed_for_recovery: easedOn(U, today).map(s => ({now: s.title, plan_had: s.was || undefined}))} : {}),   // only with a low score the AI may read
     training_paces: paces, predicted_race_times: pred, plan_feedback: fb,
     watch_today: sig ? {sleep_hours: sig.sleep_h, sleep_score: sig.sleep_score, hrv_ms: sig.hrv, usual_hrv_ms: sig.hrvA ? Math.round(sig.hrvA) : null, resting_hr: sig.rhr, usual_resting_hr: sig.rhrA ? Math.round(sig.rhrA) : null} : null,
     morning_checkin: c ? {sleep_hours: c.sleep_h, sleep_quality_1to5: c.sleep_q, leg_soreness_1to5: c.soreness, energy_1to5: c.energy, stress_1to5: c.stress} : null,
@@ -1836,7 +1857,7 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 // their days of sleep, heart rate and recovery are left out of every AI prompt.
 const noStrava = (U, today) => { const acts = U.acts.filter(a => !NO_AI.has(a.source));
   return {...U, acts, dev: Object.fromEntries(Object.entries(U.devAi || U.dev || {}).filter(([, x]) => !(x && (NO_AI.has(x.source) || NO_AI.has(x.sleep_src))))),
-    plan: U.plan && U.plan.P0 ? (U.free ? HP.applySafe : HP.applyAuto)({...U.plan}, acts, today) : U.plan}; };
+    plan: U.plan && U.plan.P0 ? (U.free ? HP.applySafe : HP.applyAuto)({...U.plan}, acts, today, U.done) : U.plan}; };
 /* Dec 21: the AI is given {check: {verdict: "ok"}} and sometimes wrote "check: ok" into the numbers line members read. Only
    real numbers stay: a part naming a check, verdict or explanation is dropped. */
 const cleanNumbers = x => String(x || "").split(/\s*·\s*/).filter(p => p && !/^(check|verdict|explanation|status)\b|:\s*(ok|easy|hard|unknown)$/i.test(p.trim())).join(" · ");
@@ -1926,7 +1947,7 @@ async function morningNote(env, userId, today){
   const recent = U.acts.filter(a => a.date >= HP.addDays(today, -3) && a.date < today).map(a => a.name + " " + (a.mi ? a.mi + " mi" : a.minutes + " min"));
   const a7 = HP.avgW(U.weights, today), a14 = HP.avgW(U.weights, HP.addDays(today, -7));
   const data = {name: (U.name || "").split(" ")[0], readiness: r ? (c ? {score: r.score, call: r.word, sleep_h: c.sleep_h, soreness_1to5: c.soreness, energy_1to5: c.energy, stress_1to5: c.stress} : {score: r.score, call: r.word, based_on: "watch only, no check-in yet"}) : null,
-    today: sessionsText(U, today, fbk), adjustment_rule: r && r.level ? "Suggest an easier day (nothing was changed for them): " + (r.level === 1 ? "one rep fewer, long run 2 mi shorter, easy runs strictly easy" : "easy or rest, and move the workout to a better day") : "train as planned",
+    today: sessionsText(U, today, fbk), adjustment_rule: r && r.level && easedOn(U, today).length ? "Today was already made easier for them because of low recovery (the plan had " + easedOn(U, today).map(s => s.was).filter(Boolean).join(" + ") + "). Say so plainly; they can undo it in the app." : r && r.level ? "Suggest an easier day (nothing was changed for them): " + (r.level === 1 ? "one rep fewer, long run 2 mi shorter, easy runs strictly easy" : "easy or rest, and move the workout to a better day") : "train as planned",
     plan_notes_today: Object.keys(fbk.notes).filter(k => k.startsWith(today)).map(k => fbk.notes[k]),
     calories_today_target: f.cal, protein_g: f.pro, yesterday: U.eaten[yday] ? {eaten: U.eaten[yday], target: fy.cal} : "no food logged",
     weight_7day_avg: a7 ? Math.round(a7 * 10) / 10 : null, weight_change_vs_last_week: a7 && a14 ? Math.round((a7 - a14) * 10) / 10 : null, goal_weight: U.profile.goalWeight || null,
@@ -1947,12 +1968,13 @@ async function wakeUp(env, userId, date){
   const st = await settingsOf(env, userId), L = localNow(st.tz);
   if (date !== L.date || L.hm < "03:00") return;   // 3 am, the same hour the app starts its morning (early shifts wake before 4)
   if (await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'wake' AND day = ?").bind(userId, L.date).first()) return;
-  const U = await loadUser(env, userId, L.date); if (!U || !U.plan) return;
+  let U = await loadUser(env, userId, L.date); if (!U || !U.plan) return;
   if (HP.preStart(U.plan, L.date)) return;   // start day (Dec 3): nothing before the member's chosen Day 1
   if (HP.pauseOn(U.plan, L.date)) return;   // time off (Dec 10): no morning read, note or push
   const r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date)); if (!r) return;
   if (!(await once(env, userId, "wake", L.date))) return;
   await logEvent(env, "wake_read", true, String(r.score));
+  U = await easeDay(env, userId, U, L).catch(e => { console.log("ease", e && e.message); return null; }) || U;   // before the note, so the note and the push name the day as it now is
   if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId, st.tz))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
   if (st.n_morning){
     const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
@@ -1961,7 +1983,7 @@ async function wakeUp(env, userId, date){
     // Dec 11: a planned workout missed yesterday gets one line in this push (comeback), never a push of its own
     const cb = comebackLine(U.plan, U.acts, L.date, await doneKeysOf(env, userId, HP.addDays(L.date, -1)), await joinedOf(env, userId));
     // Dec 21: only the day's first session goes in, so the push stays two lines
-    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: (d0 => d0 && d0.sessions.length ? (x => x[0].toUpperCase() + x.slice(1))(dayPhrase(d0.sessions, st.units_pref)) : "Rest day")(HP.dayOf(U.plan, L.date)), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId, lead: cb});
+    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: (d0 => d0 && d0.sessions.length ? (x => x[0].toUpperCase() + x.slice(1))(dayPhrase(d0.sessions, st.units_pref)) : "Rest day")(HP.dayOf(U.plan, L.date)), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId, lead: cb, eased: easedOn(U, L.date).length > 0});
     const n = await memberPush(env, userId, "morning", tidy({title: m.title, body: m.body, tag: "morning-" + L.date, url: "./#recovery"}), st, L);   // the watch already sent the numbers: no "check in" ask
     if (n !== -1) await once(env, userId, "morning", L.date);   // no second morning reminder (held by quiet hours: the scheduled one still goes)
   }
@@ -2316,7 +2338,8 @@ async function cron(env, ctx){
       if (/@example\.com$/.test(email || "")) continue;   // Dec 14: the nightly robot's test accounts get no reminder pushes (the Strava backup sync above still runs)
       let U0; const U = async () => U0 === undefined ? (U0 = await loadUser(env, id, L.date)) : U0;
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
-        const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ 
+        let u = await U(); if (u){ const e = await easeDay(env, id, u, L).catch(() => null); if (e) u = U0 = e; }   // Dec 22: Oura, WHOOP and Apple Health nights land without a wake read of their own
+        if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ 
           // Dec 6 (Matthew: "I got a notification this morning that my readiness and sleep were in, but nothing is synced"):
           // "are in" only when last night's sleep or HRV is really saved for today, from any tracker. Any data in the last
           // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
@@ -2326,7 +2349,8 @@ async function cron(env, ctx){
           const cb = comebackLine(u.plan, u.acts, L.date, await doneKeysOf(env, id, HP.addDays(L.date, -1)), await joinedOf(env, id)), pre = cb ? cb + " " : "";
           // Dec 21: two short lines (WHOOP style, api/member_push.mjs); the check-in ones open the check-in itself
           const todayL = nextLine(((HP.dayOf(u.plan, L.date) || {}).sessions) || [], st.units_pref, "today");
-          await memberPush(env, id, "morning", tidy(landed ? {title: "Your readiness is in", body: pre + todayL, tag: "morning-" + L.date, url: "./#recovery"}
+          const low = landed && easedOn(u, L.date).length > 0;
+          await memberPush(env, id, "morning", tidy(landed ? {title: low ? "Your plan eased today" : "Your readiness is in", body: pre + todayL, tag: "morning-" + L.date, url: "./#recovery"}
             : watch ? {title: "Morning check-in", body: pre + "Sleep hasn't synced yet. " + todayL, tag: "morning-" + L.date, url: "./#checkin"}
             : {title: "Morning check-in · 20 sec", body: pre + todayL, tag: "morning-" + L.date, url: "./#checkin"}), st, L); }
       }
