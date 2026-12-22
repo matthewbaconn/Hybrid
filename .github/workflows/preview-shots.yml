@@ -1,0 +1,33 @@
+name: Preview shots
+# PREVIEW ONLY (branch claude/preview-shots-seo, never merged): website pages before and after, plus every website test. No secrets, no live data.
+on:
+  push:
+    branches: ["claude/preview-shots-seo"]
+permissions:
+  contents: write
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
+          git fetch -q --depth=1 origin main && git worktree add -q /tmp/before FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/before/node_modules; mkdir -p shots
+      - name: Pictures
+        run: AFTER=$PWD BEFORE=/tmp/before OUT=$PWD/shots node previews/seo/shots.mjs 2>&1 | tee shots/shots.txt
+      - name: Website tests, this branch and main
+        if: always()
+        run: |
+          set +e +o pipefail
+          for t in seo_overnight src_persist calc_handoff embed_calc src_getapp seo_answers seo_guides seo_pages site_audit site_launch_check site_layout_check site_phone_frame site_theme home_redesign home_proof domains brand design_guard launch_risks; do
+            for r in "$PWD" /tmp/before; do [ -f $r/tests/$t.mjs ] || continue; (cd $r && timeout 240 node tests/$t.mjs > /tmp/o.txt 2>&1); c=$?; n=$([ $r = /tmp/before ] && echo main || echo new); echo "== $t $n exit $c"; [ $c = 0 ] || grep -v "^ok" /tmp/o.txt | tail -25; done
+          done 2>&1 | tee shots/tests.txt
+      - if: always()
+        env: {T: "${{ secrets.GITHUB_TOKEN }}"}
+        run: |
+          cd shots && git init -q && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add -A && git commit -qm "Website before and after pictures" && git push -q "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/preview-out/$GITHUB_RUN_ID-seo
