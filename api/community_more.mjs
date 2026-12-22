@@ -39,8 +39,8 @@ export function morePush(kind, x){
   if (kind === "trainno") return {title: first(x.name, 14) + " can't make it", body: (TRAIN[x.kind] || "Workout") + ", " + when + ".", url, tag: "tr-" + x.ref};
   if (kind === "cheer") return {title: first(x.name, 14) + " is cheering you on", body: (x.days === 0 ? "Race day: " : x.days === 1 ? "1 day to " : x.days + " days to ") + cut(x.race, 60) + ".", url, tag: "ch-" + x.ref};
   if (kind === "joined") return {title: first(x.name, 12) + " joined from your link", body: "You're friends on Mileset now.", url, tag: "fj-" + x.ref};
-  if (kind === "meet") return {title: "Club meetup tomorrow", body: cut(x.club, 40) + ", " + clock(x.time) + ".", url, tag: "cm-" + x.ref};
-  if (kind === "skip") return {title: "No club meetup this week", body: cut(x.club, 40) + " skips " + DAYS[dow(x.date)] + ".", url, tag: "cm-" + x.ref};
+  if (kind === "meet") return {title: "Club meetup tomorrow", body: cut(x.club, 40) + ", " + clock(x.time) + ".", url: "./#club=" + x.id, tag: "cm-" + x.ref};
+  if (kind === "skip") return {title: "No club meetup this week", body: cut(x.club, 40) + " skips " + DAYS[dow(x.date)] + ".", url: "./#club=" + x.id, tag: "cm-" + x.ref};
   return null;
 }
 export const MORE_SOCIAL = {train: "n_train", trainyes: "n_train", trainno: "n_train", cheer: "n_kudos", joined: "n_fyes", meet: "n_club", skip: "n_club"};
@@ -212,7 +212,7 @@ export function more(H){
     const [crew, date] = String(r.ref).split("|"), c = await env.DB.prepare("SELECT c.* FROM crews c JOIN crew_members m ON m.crew_id = c.id AND m.user_id = ? WHERE c.id = ?").bind(id, crew).first(); if (!c) return null;
     const m = nextMeet(c, localNow(c.meet_tz || "UTC")); if (!m || m.date !== date || m.off !== (r.kind === "skip")) return null;
     if (r.kind === "meet" && localNow(c.meet_tz || "UTC").date !== plus(date, -1)) return null;   // held overnight: "tomorrow" isn't true anymore
-    return morePush(r.kind, {club: clean(c.name, "Your club"), time: m.time, date, ref: crew.slice(0, 8)});
+    return morePush(r.kind, {club: clean(c.name, "Your club"), time: m.time, date, id: crew, ref: crew.slice(0, 8)});
   }
   /* cron: from 6 pm the evening before, everyone who's going goes on the waiting list once (the list sends a few at a time) */
   async function remind(env){

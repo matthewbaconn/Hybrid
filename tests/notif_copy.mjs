@@ -23,7 +23,7 @@ const TABS = ["today", "plan", "activities", "recovery", "training", "food"];
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const ASK = JSON.parse(html.match(/const ASK_SCREENS = (\[[^\]]+\])/)[1]);
 const GO_EXTRA = [...html.matchAll(/g\[1\] === "([a-z-]+)"/g)].map(m => m[1]);   // screens a link may open that the coach may not (Friends)
-const linkOk = u => { const h = String(u || "").replace(/^\.\/(\?[^#]*)?/, ""); const m = /^#(go=([a-z-]+)|recap=[A-Za-z0-9%_-]+|post=[a-f0-9]{24}|checkin|([a-z]+))$/.exec(h);
+const linkOk = u => { const h = String(u || "").replace(/^\.\/(\?[^#]*)?/, ""); const m = /^#(go=([a-z-]+)|recap=[A-Za-z0-9%_-]+|post=[a-f0-9]{24}|club=[a-f0-9]{16}|shared=[a-f0-9]{24}|checkin|([a-z]+))$/.exec(h);
   return !!m && (m[2] ? ASK.includes(m[2]) || GO_EXTRA.includes(m[2]) : m[3] ? TABS.includes(m[3]) : true); };
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 function look(name, m){
@@ -55,16 +55,16 @@ const plans = {
 for (const [w, nm] of [["short", "Maya"], ["longest", "Maximilianalexander Featherstonehaugh"]]){
   look("friend request, " + w, socialPush("request", {names: [nm], ref: "x"}));
   look("request accepted, " + w, socialPush("accepted", {names: [nm], ref: "x"}));
-  look("one kudos, " + w, socialPush("kudos", {names: [nm], what: "100.2 km strength workout", ref: "x"}));
-  look("five kudos, " + w, socialPush("kudos", {names: [nm, nm, nm, nm, nm], what: "10.2 mi run", ref: "x"}));
+  look("one kudos, " + w, socialPush("kudos", {names: [nm], what: "100.2 km strength workout", ref: "x", sid: "a".repeat(24)}));
+  look("five kudos, " + w, socialPush("kudos", {names: [nm, nm, nm, nm, nm], what: "10.2 mi run", ref: "x", sid: "a".repeat(24)}));
   for (const type of ["run", "bike", "swim", "lift", "other"]){ const c = {kind: "comment", name: nm, text: "Strong finish on that last hill, I could never hold that pace for so long. See you Sunday for the easy one?"}, X = xs => commentPush({sid: "0".repeat(24), type, xs});
     look("one comment, " + type + ", " + w, X([c])); look("comments, " + type + ", " + w, X([c, c])); look("a dozen comments, " + type + ", " + w, X(Array.from({length: 12}, (_, i) => ({...c, name: String.fromCharCode(65 + i) + nm})))); look("a reply, " + type + ", " + w, X([{...c, kind: "reply"}])); }
-  look("joined your club, " + w, socialPush("club", {names: [nm], club: "Sunday Long Run Club of Dayton", members: 212, ref: "x"}));
-  for (const kind of ["easy", "long", "workout", "run", "lift", "bike", "swim", "other"]) for (const k of ["train", "trainyes", "trainno"]) look(k + " " + kind + ", " + w, morePush(k, {name: nm, kind, date: "2026-12-23", time: "10:30", ref: "x"}));   // a Wednesday: the longest day name
+  look("joined your club, " + w, socialPush("club", {names: [nm], club: "Sunday Long Run Club of Dayton", members: 212, ref: "b".repeat(16)}));
+  for (const kind of ["easy", "long", "workout", "run", "lift", "bike", "swim", "other"]) for (const k of ["train", "trainyes", "trainno"]) look(k + " " + kind + ", " + w, morePush(k, {name: nm, kind, date: "2026-12-23", time: "10:30", ref: "x", id: "b".repeat(16)}));   // a Wednesday: the longest day name
   look("cheer, " + w, morePush("cheer", {name: nm, race: "Rock and Roll Running Series San Francisco Half Marathon 2027", days: 187, ref: "x"}));
   look("joined from your link, " + w, morePush("joined", {name: nm, ref: "x"}));
-  look("meetup tomorrow, " + w, morePush("meet", {club: "Sunday Long Run Club of Dayton Ohio USA", time: "10:30", ref: "x"}));
-  look("meetup off, " + w, morePush("skip", {club: "Sunday Long Run Club of Dayton Ohio USA", date: "2026-12-23", ref: "x"}));
+  look("meetup tomorrow, " + w, morePush("meet", {club: "Sunday Long Run Club of Dayton Ohio USA", time: "10:30", ref: "x", id: "b".repeat(16)}));
+  look("meetup off, " + w, morePush("skip", {club: "Sunday Long Run Club of Dayton Ohio USA", date: "2026-12-23", ref: "x", id: "b".repeat(16)}));
 }
 
 // 1. The workout push right after a sync (the one Matthew found too long)
