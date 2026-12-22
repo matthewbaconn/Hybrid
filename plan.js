@@ -2325,6 +2325,74 @@ function applyVenues(plan){
   })));
   return plan;
 }
+/* Watch steps (Dec 21, Boss: Garmin "is already working but i think mostly only for runs"): a lift, ride, swim, HYROX day,
+   circuit or walk-run read into real steps from the same lines the app shows, so the watch and the app always say the same thing.
+   A step is {int, txt, sec | m | reps | nothing = until the athlete presses on, ex, zone, k}; a set is {n, steps}. A line it can't read
+   becomes a step of its own in a lift and a note on the first step anywhere else: never dropped.
+   Returns null when there's nothing to split up (a steady ride), and the caller sends one step as before. */
+const YD_M = .9144;
+const WATCH_EX = [[/back squat/i, "SQUAT", "BARBELL_BACK_SQUAT"], [/front squat/i, "SQUAT", "BARBELL_FRONT_SQUAT"], [/goblet squat/i, "SQUAT", "GOBLET_SQUAT"], [/trap-bar deadlift/i, "DEADLIFT", "TRAP_BAR_DEADLIFT"], [/^deadlift/i, "DEADLIFT", "BARBELL_DEADLIFT"],
+  [/dumbbell bench press/i, "BENCH_PRESS", "DUMBBELL_BENCH_PRESS"], [/^bench press/i, "BENCH_PRESS", "BARBELL_BENCH_PRESS"], [/^overhead press/i, "SHOULDER_PRESS", "OVERHEAD_BARBELL_PRESS"], [/push press/i, "SHOULDER_PRESS", "BARBELL_PUSH_PRESS"],
+  [/^pull-ups$/i, "PULL_UP", "PULL_UP"], [/^lat pulldown$/i, "PULL_UP", "LAT_PULLDOWN"], [/^dumbbell row/i, "ROW", "DUMBBELL_ROW"], [/face pull/i, "ROW", "FACE_PULL"], [/^push-ups$/i, "PUSH_UP", "PUSH_UP"], [/^side plank/i, "PLANK", "SIDE_PLANK"], [/^plank/i, "PLANK", "PLANK"], [/^dead bug/i, "HIP_STABILITY", "DEAD_BUG"]];
+function watchSteps(s, mins){
+  const lines = (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x).trim()).filter(Boolean).slice(0, 30), out = [], notes = [];
+  if (!lines.length) return null;
+  const sec = (v, u) => Math.round(+v * (/^min/i.test(u) ? 60 : 1)), swim = s.type === "swim";
+  if (s.drill) return null;                                      // a skills practice stays one timer with its notes
+  const len = (v, u) => Math.floor(+String(v).replace(/,/g, "") * (u === "m" ? 1 : YD_M));   // rounded down: a meter too many would ask for one more length
+  const cap = x => x.trim().replace(/^./, c => c.toUpperCase());
+  if (s.type === "lift"){
+    lines.forEach(L => {
+      const m = /^(.+?)\s+(\d+)\s*×\s*(?:(\d+)(?:[–-]\d+)?\s*(s|sec|min|m|yd)?(?![a-z\d])|max\b)(.*)$/i.exec(L), n = m ? +m[2] : 0;
+      if (!m || n < 1 || n > 12) return out.push({int: "ACTIVE", txt: L});
+      const side = /\/\s*(side|leg|arm)/i.test(m[5] || ""), ex = WATCH_EX.find(e => e[0].test(m[1])), w = {int: "ACTIVE", txt: L, name: m[1] + (m[3] ? " · " + m[3] + (m[4] ? " " + m[4] : "") : " · max") + (side ? " " + /\/\s*(side|leg|arm)/i.exec(m[5])[0] : "")};
+      if (ex) w.ex = [ex[1], ex[2]];
+      if (m[3] && /^(s|sec|min)$/i.test(m[4] || "")) w.sec = sec(m[3], m[4]) * (side ? 2 : 1);   // both sides in one timer
+      else if (m[3] && !m[4] && !side) w.reps = +m[3];                                             // per side, meters and "max": the athlete ends the set
+      out.push(n > 1 ? {n, steps: [w, {int: "REST", txt: "Rest, then press lap", name: "Rest"}]} : w);
+    });
+    return out;
+  }
+  const rot = lines.find(L => /^Rotate stations:/i.test(L)), stations = rot ? rot.replace(/^[^:]+:\s*/, "").split(" · ") : [];
+  let blocks = 0;
+  lines.forEach(L => {
+    let m; const add = x => { out.push(x); blocks++; }, zone = /7–8 of 10|hard|threshold|race effort|strong/i.test(L) ? 4 : /6 of 10|tempo|focused/i.test(L) ? 3 : /zone 2/i.test(L) ? 2 : 0, z = zone ? {zone} : {};
+    const wc = /^warm/i.test(L) ? "WARMUP" : /^cool/i.test(L) ? "COOLDOWN" : null;
+    if (wc && !swim && (m = /^(?:warm|cool)[ -]?(?:up|down)\D{0,3}(\d+)(?:–\d+)?\s*min/i.exec(L))) return add({int: wc, txt: L, sec: +m[1] * 60});
+    if (swim){
+      if ((m = /^(\d+) × (\d+)\s*(yd|m)?\b(?!\s*(?:min|s\b))([^,]*?)(?:\([^)]*\))?\s*(?:,\s*(\d+)(?:–(\d+))?\s*s rest)?$/i.exec(L)) && +m[1] > 1) return add({n: +m[1], steps: [{int: "INTERVAL", txt: L, name: cap(m[2] + " " + (m[4] || "")), m: len(m[2], m[3])}, ...(m[5] ? [{int: "REST", txt: m[5] + (m[6] ? "–" + m[6] : "") + " s rest", name: "Rest", sec: +(m[6] || m[5]), fixed: 1}] : [])]});
+      if ((m = /^(?:(?:warm[ -]?up|cool[ -]?down)\s+|continuous\s+)?(\d[\d,]*)\s*(yd|m)?\b(?!\s*min)/i.exec(L))) return add({int: wc || "ACTIVE", txt: L, m: len(m[1], m[2])});
+      return notes.push(L);
+    }
+    if ((m = /^(\d+) × \(run (\d+) min[^,]*, walk (\d+) min\)/i.exec(L))) return add({n: +m[1], steps: [{int: "INTERVAL", txt: "Run " + m[2] + " min easy", sec: +m[2] * 60, k: "E"}, {int: "RECOVERY", txt: "Walk " + m[3] + " min", sec: +m[3] * 60}]});
+    if ((m = /^(\d+) rounds?, (\d+) s on and (\d+) s off: (.+)$/i.exec(L))) return add({n: +m[1], steps: m[4].split(" · ").flatMap(x => [{int: "INTERVAL", txt: cap(x), sec: +m[2]}, {int: "REST", txt: "Rest", sec: +m[3]}])});
+    if (stations.length && (m = /^(\d+) rounds?: (.+?), then one station/i.exec(L))){ for (let i = 0; i < Math.min(12, +m[1]); i++) add({int: "INTERVAL", txt: cap(m[2])}), add({int: "INTERVAL", txt: cap(stations[i % stations.length])}); return; }
+    if ((m = /^(\d+) × \((.+? run) \+ [^)]*\)[^:]*: (.+)$/i.exec(L))){ m[3].split(" · ").slice(0, 12).forEach(x => { add({int: "INTERVAL", txt: cap(m[2])}); add({int: "INTERVAL", txt: cap(x)}); }); return; }
+    if (s.type === "hyrox" && (m = /^(\d+) rounds?[^:]*: (.+)$/i.exec(L))) return add({n: +m[1], steps: m[2].replace(/, all easy$/i, "").split(/ · | \+ /).map(x => ({int: "INTERVAL", txt: cap(x)}))});
+    if ((m = /^(\d+) × (\d+(?:\.\d+)?)\s*(min|s)\b([^,:]*)(?:,\s*(?:(\d+)(?:–\d+)?\s*(min|s)\b|(equal))([^:]*))?/i.exec(L)) && +m[1] > 1){
+      const on = sec(m[2], m[3]), off = m[7] ? on : m[5] ? sec(m[5], m[6]) : 0;
+      return add({n: +m[1], steps: [{int: "INTERVAL", txt: L, name: cap(m[2] + " " + m[3] + (m[4] || "").replace(/\s*\([^)]*\)?.*$/, "")), sec: on, ...z}, ...(off ? [{int: "RECOVERY", txt: off % 60 ? off + " s easy" : off / 60 + " min easy", sec: off}] : [])]});
+    }
+    if ((m = /^(\d+) min\b/i.exec(L))) return add({int: "ACTIVE", txt: L, sec: +m[1] * 60, ...z});
+    if ((m = /last (\d+) min/i.exec(L)) && +m[1] < mins - 5) return add({int: /easy/i.test(L) ? "COOLDOWN" : "ACTIVE", txt: L, sec: +m[1] * 60});
+    if (L !== rot) notes.push(L);
+  });
+  if (s.custom && notes.some(L => /\d/.test(L))) return null;     // typed by the member, with a part this can't read: don't guess the order
+  // the lines should add up to about the session the title promises. Well past it, one step with the title's own time or distance is the honest one
+  const sum = f => out.reduce((a, x) => a + (x.n ? x.n * x.steps.reduce((b, y) => b + (y[f] || 0), 0) : x[f] || 0), 0);
+  if (swim && s.yd && Math.abs(sum("m") / (s.yd * YD_M) - 1) > .25) return null;
+  if (s.min && !swim && sum("sec") > s.min * 60 * 1.35) return null;
+  if (!blocks || blocks < 2 && !(out[0].n && out[0].steps.length > 2) && !(notes.length && !swim)) return null;
+  // the easy riding or brisk walking that has no time of its own fills what the timed parts leave
+  if (notes.length && !swim && ["bike", "walk", "cardio"].includes(s.type) && !out.some(x => x.int === "WARMUP") && /^(easy|brisk|walk|comfortable|steady|outdoors)/i.test(notes[0])){
+    const left = mins * 60 - sum("sec");
+    if (left >= 300) out.unshift({int: "ACTIVE", txt: notes.shift(), sec: Math.round(left / 60) * 60});
+    else if (!out.some(x => !x.n)) out.unshift({int: "WARMUP", txt: notes.shift(), sec: 300});
+  }
+  if (out.length < 2 && !out[0].n) return null;
+  if (notes.length) (out[0].n ? out[0].steps[0] : out[0]).txt += " · " + notes.join(" · ");
+  return out;
+}
 /* a run's moving time in seconds: minutes are stored whole, so a 24:29 5K would read 24:00 and the pace would be off by up to 10 s/mi; the laps carry the exact seconds */
 function runSecs(a){
   const m = (+a.minutes || 0) * 60; let laps = null;
@@ -2353,15 +2421,21 @@ function gradePace(a){
 const mph = secPerMi => Math.round(3600 / secPerMi * 10) / 10;
 // units (Dec 7): "metric" turns the step names, title and notes into km and min/km wording (HU.text). Distances and pace
 // targets are already meters and m/s, so the watch gets the same workout either way and shows it in its own units.
-function garminWorkout(plan, s, offs, extra, date, units){
-  const w = garminWorkout0(plan, s, offs, extra, date), HU = root.HU;
+// simple (Dec 21): the plain version (one step per exercise, one step per ride or swim), sent when Garmin refuses the detailed one.
+function garminWorkout(plan, s, offs, extra, date, units, simple){
+  const w = garminWorkout0(plan, s, offs, extra, date, simple), HU = root.HU;
   if (!w || units !== "metric" || !HU) return w;
   const tx = v => typeof v === "string" ? HU.text(v, "metric") : v, fix = st => { st.description = tx(st.description); if (st.steps) st.steps.forEach(fix); };
   w.workoutName = tx(w.workoutName).slice(0, 80); w.description = tx(w.description).slice(0, 1024);
   w.segments.forEach(g => g.steps.forEach(fix)); return w;
 }
-function garminWorkout0(plan, s, offs, extra, date){
-  if (!s || (s.type === "race" && s.multi)) return null;   // every other session type goes to the watch (Dec 10: strength, walks and HYROX days used to be left off)
+function garminWorkout0(plan, s, offs, extra, date, simple){
+  if (!s) return null;
+  if (s.type === "race" && s.multi){   // Dec 21: HYROX, swim and bike race days go too. A triathlon doesn't: the watch's own triathlon mode does the transitions
+    const g = plan.profile && plan.profile.goal; if (simple || !["hyrox", "swim", "bike"].includes(g) || s.event) return null;
+    const run = g === "hyrox" ? "8 × (1 km run + station) in race order: SkiErg · sled push · sled pull · burpee broad jumps · row · farmers carry · sandbag lunges · wall balls" : null;
+    s = {type: g, title: s.title, why: s.why, min: s.min, mi: 0, race: 1, steps: run ? [[run, null, null]] : s.steps};
+  }   // every other session type goes to the watch (Dec 10: strength, walks and HYROX days used to be left off)
   const P = plan.P, off = offs || {};
   const steps0 = extra ? withExtraRep(s.steps || []) : (s.steps || []);
   let order = 0;
@@ -2375,12 +2449,20 @@ function garminWorkout0(plan, s, offs, extra, date){
     const c = P[k] + (off[k] || 0) + (plus || 0);
     return {targetType: "PACE", targetValueLow: speed(c + 5), targetValueHigh: speed(c - 5)};
   };
-  const step = (o) => ({type: "WorkoutStep", stepOrder: ++order, intensity: o.intensity || "ACTIVE", description: String(o.description || "").slice(0, 512),
+  const step = (o) => ({type: "WorkoutStep", stepOrder: ++order, intensity: o.intensity || "ACTIVE", description: String(o.description || "").slice(0, 512), ...(o.ex ? {exerciseCategory: o.ex[0], exerciseName: o.ex[1]} : {}),
     durationType: o.durationType || "OPEN", durationValue: o.durationValue == null ? null : o.durationValue, durationValueType: o.durationValueType || null,
     targetType: o.targetType || "OPEN", targetValue: null, targetValueLow: o.targetValueLow == null ? null : o.targetValueLow, targetValueHigh: o.targetValueHigh == null ? null : o.targetValueHigh, targetValueType: null});
   const repeat = (n, inner) => { const r = {type: "WorkoutRepeatStep", stepOrder: ++order, repeatType: "REPEAT_UNTIL_STEPS_CMPLT", repeatValue: n, skipLastRestStep: true, steps: []}; r.steps = inner(); return r; };
   const dur = (txt) => { const m = /(\d+(?:\.\d+)?)\s*(min|s|sec)\b/.exec(txt); return m ? {durationType: "TIME", durationValue: Math.round(+m[1] * (m[2] === "min" ? 60 : 1))} : null; };
   const out = [];
+  // Dec 21: watchSteps' plain steps as Garmin's. Effort zones become heart-rate targets only for members who train by heart rate.
+  const toG = list => list.map(x => {
+    if (x.n) return repeat(x.n, () => toG(x.steps));
+    const swim = s.type === "swim", zt = x.k ? paceTarget(x.k) : x.zone && hz && !swim ? {targetType: "HEART_RATE", targetValueLow: hz.z[x.zone - 1][0], targetValueHigh: hz.z[x.zone - 1][1]} : {};
+    return step({intensity: x.int, description: x.txt, ex: x.ex, ...(x.reps ? {durationType: "REPS", durationValue: x.reps} : x.m ? {durationType: "DISTANCE", durationValue: x.m, durationValueType: "METER"}
+      : x.sec ? {durationType: x.fixed ? "FIXED_REST" : "TIME", durationValue: x.sec} : {durationType: "OPEN"}), ...zt});
+  });
+  const forSwim = list => { list.forEach(x => { if (x.steps) forSwim(x.steps); else x.targetType = null; }); return list; };   // Garmin's swim steps carry no target
   // treadmill (Dec 8): each step's note carries the belt speed and incline, the numbers the app's treadmill card shows
   const tm = s.venue === "treadmill", belt = (k, plus, L) => {
     if (!tm) return L;
@@ -2392,18 +2474,31 @@ function garminWorkout0(plan, s, offs, extra, date){
     const ex = (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x)).filter(Boolean).slice(0, 30);
     if (!ex.length) return null;
     return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport: "STRENGTH_TRAINING", workoutProvider: "Mileset", workoutSourceId: "HYBRD",
-      isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"}))}]};
+      isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: simple ? ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"})) : toG(watchSteps(s, 0))}]};
   }
-  if (s.mi > 0 && s.type !== "race" || (s.type === "race" && s.mi > 0)){
-    steps0.forEach((st, idx) => {
+  if (s.mi > 0){
+    const eSec = Array.isArray(P.E) ? (P.E[0] + P.E[1]) / 2 : 600;
+    const list = simple ? steps0 : [];
+    if (!simple) steps0.forEach((st, i) => {
+      const L = String(st[0]), last = list[list.length - 1], mid = /^In the middle: ((\d+) × (\d+) min[^,]*, (\d+) min.*)$/i.exec(L);
+      if (mid && last && last[1] > 0){   // a fartlek: the pick-ups sit in the middle of the run, not after it
+        const side = (last[1] - mid[2] * (+mid[3] + +mid[4]) * 60 / eSec) / 2;
+        if (side >= .4){ list.pop(); list.push([last[0], side, last[2]], [mid[1], null, null], ["Easy to finish", side, last[2]]); return; }
+      }
+      if (s.type === "race" && last && last[2] && !st[1] && !st[2]) list[list.length - 1] = [last[0] + " · " + L, last[1], last[2]];   // the race tip rides on the race step
+      else list.push(st);
+    });
+    list.forEach((st, idx) => {
       const [label, mi, k, plus] = st, L = String(label), low = L.toLowerCase();
+      const rw = !simple && mi > 0 && /^Repeat: run (\d+) min easy, walk (\d+) min/i.exec(L);
+      if (rw){ const on = rw[1] * 60, off = rw[2] * 60; out.push(repeat(Math.max(2, Math.round(mi * eSec / (on + off))), () => [step({intensity: "INTERVAL", description: "Run " + rw[1] + " min easy", durationType: "TIME", durationValue: on, ...paceTarget(k || "E")}), step({intensity: "RECOVERY", description: "Walk " + rw[2] + " min", durationType: "TIME", durationValue: off})])); return; }
       const intensity = /^warm/.test(low) ? "WARMUP" : /^cool/.test(low) ? "COOLDOWN" : (k === "E" || k === "L") ? "ACTIVE" : "INTERVAL";
       // "6 × 800 m at interval pace, 400 m jog between" / "3 × 1 mi …" / "8 × 1 min quick / 1 min easy" / "8 × 15 s hill sprints"
-      const rm = /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i.exec(L);
+      const rm = (simple ? /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i : /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(km|m|mi|min|s)\b/i).exec(L);
       if (rm){
-        const n = +rm[1], v = +rm[2], u = rm[3].toLowerCase();
+        const km = /km/i.test(rm[3]), n = +rm[1], v = +rm[2] * (km ? 1000 : 1), u = km ? "m" : rm[3].toLowerCase();   // Dec 21: "8 × 1 km" went over as one 8 km step
         const work = u === "m" ? {durationType: "DISTANCE", durationValue: v, durationValueType: "METER"} : u === "mi" ? {durationType: "DISTANCE", durationValue: Math.round(v * MI_M), durationValueType: "METER"} : {durationType: "TIME", durationValue: Math.round(v * (u === "min" ? 60 : 1))};
-        const restTxt = (/,\s*(.+?) between/.exec(L) || /\/\s*(.+)$/.exec(L) || [])[1] || "";
+        const restTxt = (/,\s*(.+?) between/.exec(L) || !simple && /,\s*(\d+ (?:s|min) (?:rest|easy))\b/.exec(L) || /\/\s*(.+)$/.exec(L) || [])[1] || "";
         const restM = /(\d+)\s*m\b/.exec(restTxt), restT = dur(restTxt);
         const rest = restM ? {durationType: "DISTANCE", durationValue: +restM[1], durationValueType: "METER"} : restT || {durationType: "OPEN"};
         const tgt = /stride|sprint/.test(low) || !k ? {targetType: "OPEN"} : paceTarget(k, plus);
@@ -2421,12 +2516,57 @@ function garminWorkout0(plan, s, offs, extra, date){
   const text = (s.steps || []).map(x => Array.isArray(x) ? x[0] : x).join(" · ");
   const mins = s.min || (s.type === "race" ? 0 : sessionMinutes(plan, s));
   if (!mins) return null;
-  const main = sport === "LAP_SWIMMING"
+  const det = simple ? null : watchSteps(s, mins);
+  const main = s.race ? step({intensity: "ACTIVE", description: text, durationType: "OPEN", ...(sport === "LAP_SWIMMING" ? {targetType: null} : {})}) : sport === "LAP_SWIMMING"
     ? (s.yd ? step({intensity: "ACTIVE", description: text, durationType: "DISTANCE", durationValue: Math.round(s.yd * 0.9144), durationValueType: "METER", targetType: null})
             : step({intensity: "ACTIVE", description: text, durationType: "TIME", durationValue: Math.min(59, mins) * 60, targetType: null}))
     : step({intensity: "ACTIVE", description: text, durationType: "TIME", durationValue: mins * 60});
   return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport, workoutProvider: "Mileset", workoutSourceId: "HYBRD",
-    isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport, poolLength: null, poolLengthUnit: null, steps: [main]}]};
+    isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport, poolLength: null, poolLengthUnit: null, steps: det ? (order = 0, sport === "LAP_SWIMMING" ? forSwim(toG(det)) : toG(det)) : [main]}]};
+}
+
+/* ---------- Apple Watch (Dec 21, Build 11): the same steps for Apple's Workout app ----------
+   Built from the Garmin workout above so both watches say the same thing. The iPhone app hands it to WorkoutKit
+   (ios/App/App/MilesetWatchPlugin.swift), which puts it at the top of the Workout app on the member's Apple Watch.
+   {act, loc, name, warm, cool, blocks: [{n, steps: [step]}]}, step {work, name, sec | m (with mi or yd: say it in those) | nothing = open, hr | mps: [low, high]}.
+   Apple has no rep counting, so a set of 5 is an open step called "Back squat · 5"; a lift's rests are open steps too. */
+function appleWorkout(plan, s, offs, extra, date, units){
+  const g = garminWorkout(plan, s, offs, extra, date, units); if (!g) return null;
+  const act = {RUNNING: "running", CYCLING: "cycling", LAP_SWIMMING: "swimming", STRENGTH_TRAINING: "strength", CARDIO_TRAINING: s.type === "walk" ? "walking" : s.type === "hyrox" || s.type === "race" ? "mixed" : "hiit"}[g.sport];
+  const det = s.type === "lift" ? watchSteps(s, 0) : null, names = {};   // a lift's short names: "Back squat · 5", not the whole line
+  (det || []).forEach(x => (x.steps || [x]).forEach(y => { if (y.name) names[y.txt] = y.name; }));
+  const nice = (x, inRep) => { const d = String(x.description || ""), HU = root.HU, tx = v => units === "metric" && HU ? HU.text(v, "metric") : v;
+    if (names[d]) return tx(names[d]);
+    let v = d.split(" · ")[0].replace(/\s*\([^)]*\)/g, ""); if (inRep) v = v.replace(/^(?:Finish with )?\d+ × /i, "").replace(/[,/].*$/, "").trim();
+    return v.replace(/^./, c => c.toUpperCase()).slice(0, 60); };
+  const one = (x, inRep) => { const d = String(x.description || ""), o = {work: !/REST|RECOVERY/.test(x.intensity) ? 1 : 0, name: nice(x, inRep)};
+    if (x.durationType === "TIME" || x.durationType === "FIXED_REST") o.sec = x.durationValue; else if (x.durationType === "DISTANCE") o.m = x.durationValue;
+    // the watch shows the step's own time or distance under its name, so the name doesn't say it again (or a different one)
+    const cut = re => { const v = o.name.replace(re, " ").replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/^[\s,:·]+|[\s,:·]+$/g, ""); if (v) o.name = v.replace(/^./, c => c.toUpperCase()); };
+    if (o.sec) cut(new RegExp("(?:\\bfor )?\\b(?:\\d+–)?(?:" + o.sec + " s|" + o.sec / 60 + " min)\\b"));
+    if (o.m && act === "swimming") cut(/\b\d+( (yd|m))?\b/);
+    else if (o.m) cut(/\b\d+(\.\d+)? (mi|km)\b/);
+    if (o.m && units !== "metric"){ if (act === "swimming") o.yd = Math.round(o.m / 0.9144 / 5) * 5; else if (!/\d ?(m|km)\b/.test(d.split(" · ")[0])) o.mi = Math.max(0.05, Math.round(o.m / 1609.344 * 20) / 20); }
+    if (x.targetType === "HEART_RATE") o.hr = [x.targetValueLow, x.targetValueHigh]; else if (x.targetType === "PACE") o.mps = [Math.min(x.targetValueLow, x.targetValueHigh), Math.max(x.targetValueLow, x.targetValueHigh)];
+    return o; };
+  const st = g.segments[0].steps.slice(), out = {act, loc: act === "swimming" || s.venue === "treadmill" || act === "strength" || act === "mixed" || act === "hiit" ? "indoor" : "outdoor", name: g.workoutName, blocks: []};
+  if (st.length > 1 && st[0].intensity === "WARMUP" && !st[0].steps) out.warm = one(st.shift());
+  if (st.length > 1 && st[st.length - 1].intensity === "COOLDOWN" && !st[st.length - 1].steps) out.cool = one(st.pop());
+  st.forEach(x => out.blocks.push(x.steps ? {n: x.repeatValue, steps: x.steps.map(y => one(y, true))} : {n: 1, steps: [one(x)]}));
+  // Apple repeats the rest after the last set too. In a lift that's the walk to the next exercise, so it stays.
+  return out;
+}
+/* The next 7 days for the Apple Watch, soonest first. What's done or skipped is left out, so finishing or moving a session takes it
+   off the watch at the next sync. Apple allows 50 per app. */
+function appleWeek(plan, acts, today, units, doneOf){
+  const F = feedback(plan, acts, today), out = [];
+  for (let d = 0; d < 7; d++){
+    const date = addDays(today, d), day = dayOf(plan, date); if (!day) continue;
+    const done = dayMatches(plan, acts, date);
+    day.sessions.forEach((s, i) => { if (done[i] || s.skipped || (doneOf && doneOf(date, i))) return;
+      const w = appleWorkout(plan, s, F.offs, F.extra[date + "-" + i], date, units); if (w) out.push({key: date + "-" + i, date, order: i, w}); });
+  }
+  return out.slice(0, 40);
 }
 
 /* ============ your own workout: swap a session for another one ============
@@ -3525,4 +3665,5 @@ function lapView(laps, kind, o){
 }
 
 root.HP = {ownActs, trainLoad, LOAD_FROM, maxHrFor, cleanHurt, hurtOn, hurtHits, applyHurt, HURT_DAYS, remindAt, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince, tooHard, trackSplits, trackBest, trackClimb, zoneSecs};
+Object.assign(root.HP, {watchSteps, appleWorkout, appleWeek});
 })(typeof globalThis !== "undefined" ? globalThis : self);

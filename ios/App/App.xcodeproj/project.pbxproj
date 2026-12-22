@@ -18,6 +18,8 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		AA1100012FE994000072D4E8 /* MilesetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100022FE994000072D4E8 /* MilesetViewController.swift */; };
 		AA1100032FE994000072D4E8 /* MilesetHealthKitPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100042FE994000072D4E8 /* MilesetHealthKitPlugin.swift */; };
+		AB2200012FE994000072D4E8 /* MilesetWatchPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2200022FE994000072D4E8 /* MilesetWatchPlugin.swift */; };
+		AB2200032FE994000072D4E8 /* MilesetWatchWorkouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2200042FE994000072D4E8 /* MilesetWatchWorkouts.swift */; };
 		AA1100052FE994000072D4E8 /* MilesetStoreKitPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100062FE994000072D4E8 /* MilesetStoreKitPlugin.swift */; };
 		AA1100072FE994000072D4E8 /* MilesetAppleAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100082FE994000072D4E8 /* MilesetAppleAuthPlugin.swift */; };
 		AA1100092FE994000072D4E8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA11000A2FE994000072D4E8 /* PrivacyInfo.xcprivacy */; };
@@ -38,6 +40,8 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		AA1100022FE994000072D4E8 /* MilesetViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetViewController.swift; sourceTree = "<group>"; };
 		AA1100042FE994000072D4E8 /* MilesetHealthKitPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetHealthKitPlugin.swift; sourceTree = "<group>"; };
+		AB2200022FE994000072D4E8 /* MilesetWatchPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetWatchPlugin.swift; sourceTree = "<group>"; };
+		AB2200042FE994000072D4E8 /* MilesetWatchWorkouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetWatchWorkouts.swift; sourceTree = "<group>"; };
 		AA1100062FE994000072D4E8 /* MilesetStoreKitPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetStoreKitPlugin.swift; sourceTree = "<group>"; };
 		AA1100082FE994000072D4E8 /* MilesetAppleAuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilesetAppleAuthPlugin.swift; sourceTree = "<group>"; };
 		AA11000A2FE994000072D4E8 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -81,6 +85,8 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				AA1100022FE994000072D4E8 /* MilesetViewController.swift */,
 				AA1100042FE994000072D4E8 /* MilesetHealthKitPlugin.swift */,
+				AB2200022FE994000072D4E8 /* MilesetWatchPlugin.swift */,
+				AB2200042FE994000072D4E8 /* MilesetWatchWorkouts.swift */,
 				AA1100062FE994000072D4E8 /* MilesetStoreKitPlugin.swift */,
 				AA1100082FE994000072D4E8 /* MilesetAppleAuthPlugin.swift */,
 				AA1100102FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift */,
@@ -186,6 +192,8 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				AA1100012FE994000072D4E8 /* MilesetViewController.swift in Sources */,
 				AA1100032FE994000072D4E8 /* MilesetHealthKitPlugin.swift in Sources */,
+				AB2200012FE994000072D4E8 /* MilesetWatchPlugin.swift in Sources */,
+				AB2200032FE994000072D4E8 /* MilesetWatchWorkouts.swift in Sources */,
 				AA1100052FE994000072D4E8 /* MilesetStoreKitPlugin.swift in Sources */,
 				AA1100072FE994000072D4E8 /* MilesetAppleAuthPlugin.swift in Sources */,
 				AA11000F2FE994000072D4E8 /* MilesetGoogleAuthPlugin.swift in Sources */,
