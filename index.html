@@ -3375,7 +3375,67 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .wh{scroll-padding-top:108px}.wh::-webkit-scrollbar{display:none}.g-r input[type=checkbox]{flex:none;width:51px!important;height:31px!important;min-height:0!important;margin:0!important}
 .wh-i{height:36px;line-height:36px;text-align:center;scroll-snap-align:start;font:400 var(--fs-20) var(--f-body);color:var(--muted);user-select:none;-webkit-user-select:none}
 .wh-i[aria-selected="true"]{color:var(--ink)}
+/* Goals and Training plan pages (Dec 22, Boss picked version C): grouped rows, day circles, wheels in sheets */
+.setup.ed{gap:0}
+.ed > .ibar-lt{margin:4px 16px 14px!important;text-wrap:balance}
+.ed-h{margin:22px 16px 7px;font:600 var(--fs-15)/1.3 var(--f-body);letter-spacing:0;color:var(--muted)}
+.ed-f{margin:8px 16px 0;font:400 var(--fs-13)/1.4 var(--f-body);color:var(--muted)}
+.ed-f + .g-grp,.ed > .g-grp + .g-grp{margin-top:22px}
+.g-r.ed-r{min-height:48px;padding-block:7px!important;gap:10px}
+.ed-r > span{overflow-wrap:anywhere}
+.ed-r small{display:block;margin-top:1px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted)}
+.ed-r b{max-width:60%;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ed-r b.ed-add,.ed-r.ed-plus{color:var(--accent-2)!important}
+.ed-r b.ed-pill{padding:6px 11px;border-radius:var(--r-sm);background:var(--sunk);color:var(--ink)}
+.ed-r b.ed-pill.ed-add{color:var(--accent-2)}
+.ed-plus svg{flex:none;width:18px;height:18px;margin-right:-2px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.ed-hero{display:flex;align-items:center;gap:10px;padding:13px 16px}
+.ed-hero div{flex:1;min-width:0}
+.ed-hero p{margin:0;font:400 var(--fs-15)/1.35 var(--f-body);color:var(--muted)}
+.ed-hero strong{display:block;font:700 var(--fs-28)/1.2 var(--f-body);letter-spacing:-.02em;overflow-wrap:anywhere}
+.ed-hero button{flex:none;min-height:44px;min-width:44px;padding:0;border:0;background:none;color:var(--accent-2);font:400 var(--fs-17)/1.2 var(--f-body)}
+.ed-hero button:active{opacity:.4}
+.ed-hero + .g-r::before,.ed-wk + .g-r::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
+.ed-wk{padding:14px 12px 0}.ed-wk:nth-child(2){padding-bottom:14px}
+.ed-wh{display:flex;justify-content:space-between;gap:10px;margin:0 4px 8px;font:400 var(--fs-17)/1.3 var(--f-body)}
+.ed-wh b{font-weight:600}.ed-wh em{font-style:normal;color:var(--muted)}
+.ed-ds{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;justify-items:center}
+.ed-d{display:grid;place-items:center;width:100%;max-width:44px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font:600 min(var(--fs-15),5vw)/1 var(--f-body);cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.ed-d.run[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.ed-d.lift[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.ed-d:active{transform:scale(.94)}.ed-d:disabled{opacity:.35}
+.ed-d:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+.ed .wt-toggle input:checked{background:var(--ink)}.ed .wt-toggle input:checked:before{background:var(--on-ink)}
+.ed-foot{position:sticky;bottom:0;z-index:6;margin:22px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.ed-foot .btn{min-height:52px;font-size:var(--fs-17);font-weight:600}
+.ed-foot p{margin:8px 0 0;text-align:center;font:400 var(--fs-13)/1.35 var(--f-body);color:var(--muted)}
+.ed-foot .err{margin:0 0 8px;color:var(--crit)}.ed-foot .err:empty,.eds .err:empty,.eds-n:empty{display:none}
+.wrap:has(> .setup.ed){padding-bottom:0}
+.eds-b{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:4px 16px 0}
+.eds .g-grp{background:var(--sunk)}
+.eds .ed-h{margin:20px 0 8px}
+.eds .g-r:disabled{opacity:1}
+.eds .g-r[aria-current]::after{content:"";flex:none;width:13px;height:7px;margin-top:-4px;border:solid var(--accent-2);border-width:0 0 2.4px 2.4px;transform:rotate(-45deg)}
+.eds .wheels{margin:4px 0 0}
+.eds .wh{flex:1 1 0;width:auto;min-width:0;touch-action:pan-y}
+.eds .wh-band{background:var(--sunk)}
+.eds .wh-i{font-size:min(var(--fs-20),5.4vw);white-space:nowrap}.eds .wh-i[aria-selected="true"]{font-weight:500}
+.eds-cap{display:flex;margin-top:6px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted);text-align:center}.eds-cap span{flex:1}
+.eds-n{margin:10px 8px 0;text-align:center;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}
+.eds .err{margin:8px 8px 0;text-align:center;font-size:var(--fs-15)}
+.linkbtn.eds-rm{display:block;min-height:44px;margin:8px auto 0;color:var(--accent-2);font:400 var(--fs-17)/1.2 var(--f-body);text-decoration:none}
+.eds-in{width:100%;box-sizing:border-box;min-height:48px;padding:11px 16px;border:0;border-radius:var(--r-in);background:var(--sunk);color:var(--ink);font:400 var(--fs-17)/1.35 var(--f-body)}
+.eds-in + .btn{margin-top:12px}
+.eds-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.eds-chips button{min-height:36px;padding:0 13px;border:0;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink);font:500 var(--fs-15)/1.2 var(--f-body)}
+.eds .ed-ds{margin-top:6px}
+.eds-seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:16px;padding:2px;border-radius:var(--r-sm);background:var(--sunk)}
+.eds-seg button{min-height:36px;border:0;border-radius:var(--r-sm);background:none;color:var(--ink);font:500 var(--fs-15)/1.2 var(--f-body)}
+.eds-seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.eds-ul{margin:6px 0 0;padding-left:20px;font:400 var(--fs-17)/1.45 var(--f-body)}
+.eds-pv{display:grid;gap:16px;padding-bottom:8px}
 html[data-theme="light"] .g-grp{background:var(--surface)}
+html[data-theme="light"] .eds .g-grp{background:var(--sunk)}
 html[data-theme="light"] .g-r + .g-r::before,html[data-theme="light"] .g-chk .opt + .opt::before{background:var(--line)}
 html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk .opt:active{background-color:var(--press)!important}
 /* Plan v6 (Dec 21, Build 11): colours from the locked key v3, dark then light */
@@ -6185,7 +6245,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 (function(){
   const appEl = document.getElementById("app"), EDGE = 32;
   let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false;
-  const backBtn = () => $('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"]');
+  const backBtn = () => $('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"], .ed [data-act="gp-back"]');
   const paint = () => { raf = 0; const w = innerWidth, f = Math.min(1, dx / w);
     appEl.style.transform = "translate3d(" + dx + "px,0,0)";
     if (under){ under.style.transform = "translate3d(" + (-28 * (1 - f)).toFixed(2) + "%,0,0)"; if (under.firstChild) under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
@@ -8820,7 +8880,7 @@ async function calEventSave(){
   const nm = $("#ev-n").value.trim().slice(0, 40), dt = $("#ev-d").value, goal = !!($("#ev-g") && $("#ev-g").checked);
   if (!nm) return say("Add a name.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || dt < TODAY) return say("Pick a date from today on.");
-  if (!goal){ const prof = {...plan.profile}; prof.events = HP.cleanEvents(calEvents().concat({date: dt, name: nm})); calApply(prof, "Added " + nm + " on " + fmtD(dt) + ".", "Event removed."); return; }
+  if (!goal){ const prof = {...plan.profile}; prof.events = HP.cleanEvents(calEvents().concat({date: dt, name: nm})); calApply(prof, "Added " + nm + " on " + fmtD(dt) + "." + (evAfter(dt, prof, plan) ? " " + evAfter(dt, prof, plan) : ""), "Event removed."); return; }
   if (dt <= TODAY) return say("Pick a race date from tomorrow on.");
   // the goal race is the plan's own date: the same rebuild the edit flow does (PUT with resetFrom today)
   const prof = {...plan.profile, raceDate: dt, raceName: nm}; delete prof.raceCity; delete prof.raceUrl;
@@ -10533,7 +10593,7 @@ function renderObScreen(c){
     skip = true; foot = obFoot("Continue");
   } else if (scr === "main"){
     const cards = g.picks.filter(x => CARDIO_ORDER.includes(x));
-    body = obHead("Which one is your main focus?", "Everything else is planned around it.") +
+    body = obHead("Which one is your main focus?", "Your plan trains this one. Strength and weight goals fit around it.") +
       '<div class="ob-list" role="radiogroup" aria-labelledby="obg-h">' + cards.map(v => obRow("sport", v, d.sport === v, CARDIO_NAME[v] || v)).join("") + '</div>';
     foot = obFoot("Continue", !!(d.sport && cards.includes(d.sport)));
   } else if (scr === "race"){
@@ -10791,6 +10851,7 @@ function renderObSheet(a){
     '<button class="ob-sheet-alt" type="button" data-act="authback">Change my answers</button></form>';
 }
 function renderSetup(){
+  if (setup.ed && setup.step !== 4) return renderEd(setup);   // a member with a plan: the Goals and Training plan pages
   if (setup.step === -5 || setup.askWeight) return weightQuestion(setup.p);
   const st = setup, p = st.p;
   if (st.step === -1){
@@ -10910,15 +10971,19 @@ function goalBox(st){
 function applyGoalText(){
   const st = setup, p = st.p, el = document.getElementById("s-gtext"), ne = document.getElementById("s-name"), txt = el ? el.value.trim().slice(0, 200) : "";
   if (ne) p.name = ne.value.trim().slice(0, 20);
-  st.gtext = txt; const r = txt ? HP.goalFromText(txt) : null;
-  if (!r){ st.gsaid = null; st.gmiss = !!txt; return render(); }
+  const said = goalTextInto(st, txt);
+  if (!said){ st.gsaid = null; st.gmiss = !!txt; return render(); }
+  st.gsaid = said; st.gmiss = false; st.err = ""; render();
+}
+function goalTextInto(st, txt){   // fills the draft from plain words; returns what it understood, or null
+  const p = st.p; st.gtext = txt; const r = txt ? HP.goalFromText(txt) : null; if (!r) return null;
   const {said, ...f} = r;
   if (f.goal !== p.goal){ p.raceName = null; p.raceCity = null; p.raceUrl = null; }
   Object.assign(p, f);
   if (p.goal === "everyday"){ p.raceDate = null; p.goalSec = null; if (p.bodyGoal === "maintain") p.goalWeight = null; if (!f.keepMi) delete p.keepMi; }
   else { delete p.cardioDays; delete p.keepMi; if (p.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } }
   delete p.liftDays; delete p.cardioDays; delete p.ownWeek; st.seeded = 0; st.pre = st.seed = st.seedVals = null; st.longKeep = null;   // the week grid re-ticks from what was typed
-  st.gsaid = said; st.gmiss = false; st.err = ""; render();
+  return said;
 }
 function seedWeek(st, p){   // first visit: tick what the plan would do today, so nothing moves unless the member moves it
   if (p.ownWeek || st.seeded === p.goal) return; st.seeded = p.goal;   // re-seed when the goal changes (a half grid had no lifts to carry over)
@@ -10928,7 +10993,7 @@ function seedWeek(st, p){   // first visit: tick what the plan would do today, s
   try {
     const fit = p.goal === "everyday", pl = buildPlan({...p}), w = pl.weeks.find((x, i) => i >= 1 && !/lighter|Taper|Race/.test(x.phase)) || pl.weeks[0];
     const on = f => w.days.map((d, i) => d.sessions.some(f) ? i : -1).filter(i => i > -1);
-    if (!p.liftDays && (fit || p.lifts > 0)){ const l = on(s => s.type === "lift"); if (l.length) p.liftDays = l; }
+    if (!p.liftDays && (fit || p.lifts > 0 || (st.ed && !p.noLift && !HP.isRun3(p)))){ const l = on(s => s.type === "lift"); if (l.length) p.liftDays = l; }
     if (fit && !p.cardioDays){ const c = on(s => s.type !== "lift"); if (c.length) p.cardioDays = c; }
   } catch(e){}
   st.seed = weekKey(p.goal === "everyday" ? (p.cardioDays || []) : p.days, p.liftDays || []);
@@ -11216,6 +11281,409 @@ function readPreviewEdit(st){
   const open = (p.days || []).filter(d => !(p.shortDays || []).some(s => +s.d === d));
   if (!open.includes(p.longDay)) p.longDay = open.includes(6) ? 6 : open.includes(5) ? 5 : open[open.length - 1];
   return "";
+}
+/* the last step of setup, and Update my plan: save the draft and build the plan */
+function setupBuild(){
+  const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
+  const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
+  { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
+    prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
+  delete prof.swaps; delete prof.adds; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved or added days   // built: the day they made it, so earlier days that week never read as missed
+  // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
+  const cur = (wxLoc() || {}).place || "", city = setup.city || "";
+  const geo = setup.geo;
+  if (geo) setTimeout(() => setWxLoc(geo.lat, geo.lon, "Your location"), 1200);
+  else if (city && city !== cur) fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + encodeURIComponent(city.split(",")[0].trim())).then(r => r.json()).then(j => {
+    const want = (city.split(",")[1] || "").trim().toLowerCase(), list = j.results || [], g = list.find(x => want && ((x.admin1 || "").toLowerCase().startsWith(want) || (x.admin1_code || "").toLowerCase() === want || (x.country_code || "").toLowerCase() === want)) || list[0];
+    if (g) setTimeout(() => setWxLoc(g.latitude, g.longitude, g.name + (g.admin1 ? ", " + g.admin1 : "")), 1200);
+  }).catch(() => {});
+  // Plan first (Nov 27, Matthew: 559 site visits, ~0 sign-ups): a visitor builds the plan BEFORE making an account;
+  // the finished plan waits here and is saved to the account the moment they sign up or log in (applyPending).
+  if (API && mode === "none"){
+    pendingProf = prof; pendingSetup = {step: 3, p: setup.p}; if (HP.isRun3(setup.p)) pendingSetup.rs = RUN_FLOW.length - 1;
+    try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
+    setup = null; authv = {view: "signup", save: true, name: prof.name || ""}; render(); window.scrollTo(0, 0); return;
+  }
+  render();
+  const wait = new Promise(r => setTimeout(r, 900));
+  const saving = mode === "account" ? api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}) : Promise.resolve();
+  Promise.all([wait, saving]).then(() => {
+    if (mode === "account") Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; });
+    plan = buildPlan(prof); setup = null; setupDraft.clear(); save(); setTab("today", true);
+    if (firstPlan && mode === "account") firstRemind();
+  }).catch(e => { setup.err = e.message; if (setup.ed){ setup.step = 0; render(); return; } setup.step = 3; if (HP.isRun3(setup.p)) setup.rs = RUN_FLOW.length - 1; render(); });
+}
+/* ===== Goals and Training plan for a member who has a plan (Dec 22, 2026; Boss picked version C: "C", "Yes, send both") =====
+   "Edit goals and rebuild plan" opens these two pages instead of the sign-up questions: Goals (the main goal, what else you're
+   working on, other races), then Training plan (your week as day circles, miles, pace, lifting, body). Every choice opens a wheel or
+   a short list; nothing is saved until Update my plan. New plans still use the questions above. setup.ed is the open page
+   ("goals" or "plan"), setup.p the draft; edFinal(st).p is what gets saved. tests/goals_edit.mjs */
+const ED_NAME = {fitness: "Run fitter", "fit-lose": "Lose weight", "fit-maintain": "Get fitter", "fit-gain": "Build muscle", tri_sprint: "Sprint triathlon", tri_olympic: "Olympic triathlon", tri_half: "70.3 triathlon", tri_full: "140.6 triathlon", "50k": "50K trail / ultra"};
+const ED_NOUN = {half: "half marathon", marathon: "marathon", "5k": "5K", "10k": "10K", "50k": "50K", hyrox: "HYROX", swim: "swim", bike: "ride"};
+const edNoun = p => ED_NOUN[p.goal] || (/^tri_/.test(p.goal) ? "triathlon" : "race");
+const edMainName = p => p.goal === "swim" || p.goal === "bike" ? HP.raceName({...p, raceName: null}) : ED_NAME[p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal] || (RACES[p.goal] || {}).name || "Your goal";
+const edNoRace = p => p.goal === "fitness" || p.goal === "everyday";
+const edKind = p => HP.isRun3(p) ? "run" : p.goal === "everyday" ? "fit" : "multi";
+const edTimed = p => HP.isRun3(p) && p.goal !== "fitness";
+const edAnd = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+const edDays = a => a.length > 3 ? a.length + " days a week" : edAnd(a.map(d => DAYS[d]));
+const edAway = d => { const n = daysBetween(TODAY, d); return n === 1 ? "1 day" : n < 14 ? n + " days" : Math.round(n / 7) + " weeks"; };
+const edDate = d => fmtD(d) + ", " + d.slice(0, 4);
+const edLift = p => p.liftDays && p.liftDays.length ? p.liftDays.length : p.noLift ? 0 : p.lifts || 0;
+function edOpen(){
+  const p = {...plan.profile}, from = scr; delete p.sample; delete p.start; if (!Array.isArray(p.days)) p.days = [];
+  closeMenu(); scr = null; setup = {step: 0, ed: "goals", p, from}; render(); window.scrollTo(0, 0);
+}
+/* The week circles tick what the plan does today (seedWeek). Untouched, the saved plan keeps exactly the picks it had. */
+function edWeek(st){ const p = st.p, k = edKind(p); seedWeek(st, p); return {k, runs: ((k === "fit" ? p.cardioDays : p.days) || []).slice(), lifts: (p.liftDays || []).slice()}; }
+const edUntouched = st => { const p = st.p; return !p.ownWeek && !!st.pre && !!st.seed && st.seeded === p.goal && weekKey((p.goal === "everyday" ? p.cardioDays : p.days) || [], p.liftDays || []) === st.seed; };
+function edPutBack(st, p){ for (const k of ["liftDays", "cardioDays", "days"]){ if (st.pre[k] === undefined) delete p[k]; else p[k] = st.pre[k]; } return p; }
+const edFinal = st => { const p = {...st.p}; return edUntouched(st) ? edPutBack(st, p) : p; };
+function edUnseed(st){ if (edUntouched(st)) edPutBack(st, st.p); st.seeded = st.pre = st.seed = st.seedVals = null; }   // before a change that moves the plan's own picks
+function edTouch(){ setup.dirty = true; setup.err = ""; }
+function edRunOpen(p){ return (p.days || []).filter(d => !(p.shortDays || []).some(x => +x.d === d)).sort((a, b) => a - b); }
+function edLongFrom(st){   // days the long session can sit on; it follows the week until the member picks one
+  const p = st.p, w = edWeek(st), from = w.k === "run" ? edRunOpen(p) : w.k === "fit" && w.runs.length ? w.runs.sort((a, b) => a - b) : p.days.slice().sort((a, b) => a - b);
+  if (st.longKeep == null) st.longKeep = from.includes(p.longDay);
+  if (from.length && (!st.longKeep || !from.includes(p.longDay))){ p.longDay = from.includes(6) ? 6 : from.includes(5) ? 5 : from[from.length - 1]; st.longKeep = false; }
+  return from;
+}
+const edLiftCap = p => edKind(p) === "run" ? 5 : edKind(p) === "fit" ? 7 : p.goal === "hyrox" ? 3 : 2;
+function edSetWeek(st, runs, lifts){
+  const p = st.p, k = edKind(p); runs.sort((a, b) => a - b); lifts.sort((a, b) => a - b);
+  p.lifts = lifts.length; if (lifts.length){ p.liftDays = lifts; delete p.noLift; } else { delete p.liftDays; if (k !== "fit") p.noLift = true; }
+  if (k === "fit"){ p.ownWeek = 1; if (runs.length) p.cardioDays = runs; else delete p.cardioDays; p.days = [...new Set(runs.concat(lifts))].sort((a, b) => a - b); }
+  else { p.days = runs; delete p.cardioDays; if (k === "run" && lifts.length) p.ownWeek = 1; else delete p.ownWeek;
+    if (p.shortDays){ p.shortDays = p.shortDays.filter(x => runs.includes(+x.d)); if (!p.shortDays.length) delete p.shortDays; } }
+}
+function edTog(row, d){
+  const st = setup, p = st.p, w = edWeek(st); let {runs, lifts} = w; const flip = a => a.includes(d) ? a.filter(x => x !== d) : a.concat(d);
+  if (row === "run"){ runs = flip(runs);
+    if (w.k === "multi"){ if (runs.length > 6) return toast("Keep one rest day. This plan trains up to 6 days a week."); if (!runs.includes(d)) lifts = lifts.filter(x => x !== d); } }
+  else { const cap = edLiftCap(p);
+    if (!lifts.includes(d)){
+      if (lifts.length >= cap) return toast((w.k === "run" ? "Running plans fit" : p.goal === "hyrox" ? "HYROX plans fit" : "This plan fits") + " up to " + cap + " lifting days. Untick one first.");
+      if (w.k === "multi" && !runs.includes(d)){ if (runs.length >= 6) return toast("Pick one of your training days."); runs = runs.concat(d); } }
+    lifts = flip(lifts); }
+  edSetWeek(st, runs, lifts); edTouch(); haptic("light"); edRender();
+}
+/* What a normal week in this plan really holds, so a lift that doesn't fit is said out loud. */
+function edBuild(st){ try { return buildPlan(runProf({...st, p: edFinal(st)})); } catch(e){ return null; } }
+function edLiftNote(st, w, pl){
+  if (!pl) return ""; const ask = Math.max(w.lifts.length, edUntouched(st) ? st.p.lifts || 0 : 0), ws = pl.weeks.filter((x, i) => i >= 1 && !/lighter|Taper|Race/.test(x.phase)), wk = ws.length ? ws : pl.weeks.slice(0, 1);
+  const n = wk.map(x => x.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0)), lo = Math.min(...n), hi = Math.max(...n);
+  if (!ask || lo >= ask) return "";
+  return "You asked for " + ask + " lift" + (ask === 1 ? "" : "s") + " a week. This plan fits " + (lo === hi ? lo || "none" : lo + " to " + hi) + ", depending on your other training.";
+}
+function edTips(st, w, pl){
+  const p = st.p, out = [], both = w.k === "multi" ? [] : w.runs.filter(d => w.lifts.includes(d)).sort((a, b) => a - b), word = w.k === "run" || p.cardio === "run" ? "Run" : "Cardio";
+  const need = w.k === "fit" ? 2 : 3, have = w.k === "fit" ? p.days.length : w.runs.length;
+  if (have < need) out.push("Pick at least " + need + (w.k === "run" ? " run" : w.k === "fit" ? "" : " training") + " days.");
+  if (both.length) out.push((both.length > 3 ? both.length + " days have" : edAnd(both.map(d => DAYF[d])) + (both.length === 1 ? " has" : " have")) + " both. " + word + " first, or split morning and evening.");
+  if (w.runs.includes(p.longDay) && w.lifts.includes((p.longDay + 6) % 7)) out.push("You lift the day before your " + (w.k === "run" ? "long run" : "longer session") + ". That day gets upper body when your week has one.");
+  if (new Set(w.runs.concat(w.lifts)).size === 7) out.push("No rest day. One day off a week helps your body absorb the training.");
+  const ln = edLiftNote(st, w, pl); if (ln) out.push(ln);
+  return out;
+}
+/* ----- the main goal ----- */
+function edSetGoal(st, v){
+  const p = st.p, old = p.goal, [g, ev] = v.split(":"), ng = /^fit-/.test(g) ? "everyday" : g; edTouch(); edUnseed(st);
+  const oldFit = old === "everyday", hadRuns = oldFit ? p.cardioDays : p.days;
+  if (ng === "everyday"){ const bg = g.slice(4); if (!oldFit || p.bodyGoal !== bg){ if (bg === "maintain" || (p.goalWeight != null && p.weight != null && (bg === "lose") !== (p.goalWeight < p.weight))) p.goalWeight = null; } p.bodyGoal = bg; if (bg !== "maintain") p.trackWeight = true; }
+  if (ev){ if (ng === "swim") p.swimEvent = ev; else p.bikeEvent = ev; }
+  if (ng === old) return;
+  p.goal = ng; Object.assign(p, {raceName: null, raceCity: null, raceUrl: null, goalSec: null}); delete p.peak; st.peakTouched = false; st.longKeep = null;
+  if (edNoRace(p)) p.raceDate = null;
+  const k = edKind(p);
+  if (k === "fit"){ p.hours = null; p.prDist = "none"; p.prSec = null; p.fitLevel = p.fitLevel || "some"; p.cardio = p.cardio || (HP.isRun3({goal: old}) ? "run" : "walk"); delete p.shortDays; if (p.ownWeek) p.cardioDays = (hadRuns || []).slice(); }
+  else {
+    if (oldFit){ if ((hadRuns || []).length >= 3) p.days = hadRuns.slice(); if (p.bodyGoal === "maintain") delete p.bodyGoal; }
+    delete p.cardioDays; delete p.keepMi; if (k === "multi"){ delete p.ownWeek; delete p.shortDays; p.swimLevel = p.swimLevel || "ok"; }
+    if (p.liftDays){ p.liftDays = p.liftDays.filter(d => k === "run" || p.days.includes(d)).slice(0, edLiftCap(p)); p.lifts = p.liftDays.length || p.lifts; if (!p.liftDays.length) delete p.liftDays; }
+    p.lifts = Math.min(p.lifts || 0, edLiftCap(p)); if (k === "run" && p.liftDays) p.ownWeek = 1; else delete p.ownWeek;
+  }
+}
+/* ----- weight goals beside a race or run goal (bodyGoal + goalWeight, as sign-up saves them) ----- */
+const edWeightGoal = p => p.goal === "everyday" ? null : p.bodyGoal === "gain" ? "gain" : p.goalWeight != null && p.bodyGoal !== "maintain" && (p.weight == null || p.goalWeight < p.weight) ? "lose" : null;
+const edWeightLine = p => p.goalWeight == null ? (p.weight != null ? uW(p.weight) : "") : p.weight == null ? uW(p.goalWeight) : uWn(p.weight) + " to " + uW(p.goalWeight);
+/* ----- other races ----- */
+const edEvents = p => HP.cleanEvents(p.events).filter(x => x.date >= TODAY);
+function evAfter(date, p, pl){   // a race after the plan ends isn't in it: say so instead of dropping it quietly
+  if (!edNoRace(p) && p.raceDate) return date > p.raceDate ? "It's after your " + edNoun(p) + ", so this plan doesn't include it. It stays saved for your next plan." : "";
+  const ws = pl && pl.weeks, end = ws && ws.length ? addDays(ws[ws.length - 1].start, 6) : null;
+  return end && date > end ? "It's after this plan ends on " + fmtD(end) + ", so it isn't planned yet. It stays saved for your next plan." : "";
+}
+/* ----- the two pages ----- */
+const edRow = (act, label, val, o) => { o = o || {}; const unset = val == null || val === "";
+  return '<button class="g-r ed-r" type="button" data-act="' + act + '"' + (o.k ? ' data-k="' + o.k + '"' : '') + (o.nodlg ? '' : ' aria-haspopup="dialog"') + '><span>' + label + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</span>' +
+    (o.quiet && unset ? '' : '<b class="' + (o.pill ? 'ed-pill' : '') + (unset ? ' ed-add' : '') + '">' + (unset ? "Add" : esc(val)) + '</b>') + (o.pill ? '' : D_NEXT) + '</button>'; };
+const edPlus = (act, label) => '<button class="g-r ed-r ed-plus" type="button" data-act="' + act + '" aria-haspopup="dialog"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14"/></svg><span>' + label + '</span></button>';
+const edH = t => '<h2 class="ed-h">' + t + '</h2>', edF = t => t ? '<p class="ed-f">' + t + '</p>' : '', edG = h => '<div class="g-grp">' + h + '</div>';
+function renderEd(st){
+  const goals = st.ed === "goals", title = goals ? "Goals" : "Training plan", up = goals ? (st.from ? "Back" : TAB_T[tab] || "Back") : "Goals";
+  return '<section class="setup view ed" data-ed="' + st.ed + '"><header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="gp-back" aria-label="Back to ' + esc(up) + '"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(up) + '</span></button><p class="ibar-t" aria-hidden="true">' + title + '</p></header><h1 class="ibar-lt">' + title + '</h1>' +
+    (goals ? edGoals(st) : edPlanPage(st)) +
+    '<div class="ed-foot"><p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><button class="btn primary block" type="button" data-act="' + (goals ? 'gp-next">Next: training plan' : 'gp-save">Update my plan') + '</button>' + (goals ? '' : '<p>Rebuilds from this week. Your past workouts stay.</p>') + '</div></section>';
+}
+function edGoals(st){
+  const p = st.p, w = edWeek(st), race = !edNoRace(p), wg = edWeightGoal(p), evs = edEvents(p), pl = !race && evs.length ? edBuild(st) : null;
+  const sub = race ? (p.raceDate && p.raceDate > TODAY ? edAway(p.raceDate) + " to go" : "Pick your race day") : p.goal === "fitness" ? "12 weeks, no race needed" : "Strength and cardio, no race needed";
+  const hero = edG('<div class="ed-hero"><div><p>Main goal</p><strong>' + esc(edMainName(p)) + '</strong><p>' + sub + '</p></div><button type="button" data-act="gp-main" aria-haspopup="dialog" aria-label="Change your main goal">Change</button></div>' +
+    (race ? edRow("gp-date", "Race day", p.raceDate ? edDate(p.raceDate) : "", {pill: 1}) + (edTimed(p) ? edRow("gp-time", "Goal time", p.goalSec ? fmtTime(p.goalSec) : "", {pill: 1}) : '') +
+      (p.raceName ? edRow("gp-race", esc(p.raceName), "", {quiet: 1, sub: esc(p.raceCity || "Your race")}) : mode === "account" ? edRow("gp-find", "Find my race", "", {quiet: 1}) : '')
+      : p.goal === "everyday" && p.bodyGoal !== "maintain" && p.bodyGoal ? edRow("gp-weight", "Goal weight", p.goalWeight != null ? edWeightLine(p) : "", {k: p.bodyGoal}) : ''));
+  const also = (w.lifts.length ? edRow("gp-strength", "Strength", edDays(w.lifts)) : '') +
+    (wg ? edRow("gp-weight", wg === "gain" ? "Build muscle" : "Lose weight", edWeightLine(p), {k: wg}) : '') + edPlus("gp-addgoal", "Add a goal");
+  const late = evs.map(x => evAfter(x.date, p, pl)), others = evs.map((x, i) => edRow("gp-ev", esc(x.name), daysBetween(TODAY, x.date) > 330 ? edDate(x.date) : fmtD(x.date), {k: x.date, sub: late[i] ? "Not in this plan" : ""})).join("") + edPlus("gp-ev", "Add a race");
+  const foot = late.some(Boolean) ? late.find(Boolean).replace(/^It's/, esc(evs[late.findIndex(Boolean)].name) + " is") : evs.length ? "The days around it stay easy." + (race ? " Your " + edNoun(p) + " stays the main goal." : "") : "";
+  return hero + edH("Also working on") + edG(also) + edH("Other races") + edG(others) + edF(foot) + edG(edRow("gp-words", "Describe it in your own words", "", {quiet: 1}));
+}
+const ED_OPT = {liftGear: ["Where you lift", [["gym", "Full gym"], ["db", "Dumbbells"], ["home", "No equipment"]], "gym"], liftMin: ["Session length", [["30", "30 min"], ["45", "45 min"], ["60", "60 min"]], "45"],
+  liftExp: ["Experience", [["New", "New to it"], ["Some", "Some"], ["Lots", "Years"]], "Some"], swimLevel: ["Swimming", [["new", "Learning"], ["ok", "Comfortable"], ["strong", "Strong"]], "ok"],
+  fitLevel: ["Activity level", [["new", "Not active right now"], ["some", "1 to 2 days a week"], ["regular", "3 or more days a week"]], "some"], cardio: ["Favorite cardio", [["walk", "Walking"], ["run", "Running"], ["bike", "Cycling"], ["mix", "A mix"], ["own", "My own sport"]], "walk"],
+  sex: ["Sex", [["m", "Male"], ["f", "Female"], ["x", "Prefer not to say"]], ""], daily: ["Outside of workouts", [["sit", "Mostly sitting"], ["some", "On my feet some"], ["feet", "On my feet most of the day"]], "some"]};
+const ED_FOOT = {swimLevel: () => "Learning means you can't swim " + (uM() ? "350 m" : "400 yd") + " without stopping yet.", sex: () => "Used in the resting-calorie formula. Female athletes can also turn on cycle-aware training (it stays on your phone).", daily: () => "Used for your daily calories, on top of your workouts."};
+const edOptRow = (p, k) => { const [t, its, def] = ED_OPT[k], v = p[k] != null && p[k] !== "" ? String(p[k]) : def; return edRow("gp-opt", t, (its.find(x => x[0] === v) || [, ""])[1], {k}); };
+const edNum = (k, label, val) => edRow("gp-num", label, val, {k});
+function edCircles(row, label, on){
+  return '<div class="ed-wk"><div class="ed-wh"><b>' + label + '</b><em>' + on.length + (on.length === 1 ? ' day' : ' days') + '</em></div><div class="ed-ds" role="group" aria-label="' + label + ' days">' +
+    DAYS.map((d, i) => '<button type="button" class="ed-d ' + row + '" data-act="gp-day" data-k="' + row + '" data-v="' + i + '" aria-pressed="' + on.includes(i) + '" aria-label="' + label + ' on ' + DAYF[i] + '">' + d.slice(0, 1) + '</button>').join("") + '</div></div>';
+}
+const edPeak = (p, st) => p.peak != null ? p.peak : runPeakDefault(p, st);
+const edShortLine = p => { const s = p.shortDays || []; if (!s.length) return "None"; const c = shortCap(p); return edDays(s.map(x => +x.d)) + ", " + (c.u === "min" ? c.v + " min" : uD(c.v)); };
+function edPlanPage(st){
+  const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
+  const wk = edG(edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Lift", w.lifts) +
+    (from.length ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : ''));
+  let now = "";
+  if (k === "fit") now = edH("Where you are now") + edG(edOptRow(p, "fitLevel") + edOptRow(p, "cardio") + (p.cardio === "own" ? edRow("gp-text", "Your sport", p.otherSport || "", {k: "otherSport"}) : '') + (p.cardio === "run" ? edNum("keepMi", "Keep my running " + uDW(), p.keepMi ? uD(keepMiDefault(p), 0) + " a week" : "Off") : '')) +
+    edF(p.cardio === "run" ? "Turn on Keep my running " + uDW() + " to hold the same weekly total while lifting stays the main focus." : "");
+  else {
+    if (k === "multi") now = edH("Training now") + edG(edNum("hours", "Hours a week", p.hours != null ? p.hours + " h" : "") + (kind === "tri" || kind === "swim" ? edOptRow(p, "swimLevel") : '') + (kind === "tri" || kind === "bike" ? edNum("longRide", "Longest ride lately", p.longRide != null ? uD(p.longRide) : "") : '')) + edF("All sports added up. A rough guess is fine.");
+    if (runs) now += edH("Weekly " + uDW()) + edG(edNum("weekly", "Now", p.weekly != null ? uD(p.weekly) : "") + (k === "run" ? edNum("peak", "Build up to", p.weekly != null || p.peak != null ? uD(edPeak(p, st)) : "") : '') + edNum("longest", "Longest run lately", p.longest != null ? uD(p.longest) : "")) + (k === "run" ? edF("About 10% more a week, with lighter weeks between.") : '') +
+      edH("Your pace") + edG(edRow("gp-pr", "Recent race", p.prDist && p.prDist !== "none" && p.prSec ? ({half: "Half"}[p.prDist] || (RACES[p.prDist] || {}).name) + ", " + fmtTime(p.prSec) : "None yet") + (p.prDist && p.prDist !== "none" && p.prSec ? '' : edRow("gp-easy", "Typical easy pace", p.easyPace ? uP(p.easyPace) : "Not sure")));
+  }
+  const race = !edNoRace(p) && p.raceDate, sc = startChoices(p).find(c => c[0] === startPickOf(st)), v = pl && pl.weeks.length;
+  return wk + edF(edTips(st, w, pl).map(esc).join(" ")) + now + (w.lifts.length ? edH("Lifting") + edG(edOptRow(p, "liftGear") + edOptRow(p, "liftMin") + edOptRow(p, "liftExp")) : '') +
+    edH("Your plan") + edG(edRow("gp-start", "Start", sc ? sc[1].replace(" · ", ", ") : "Today") + (k === "run" && v ? edRow("gp-preview", "See the plan first", v + (v === 1 ? " week" : " weeks")) : '')) + (pl && pl.note ? edF(esc(uX(pl.note))) : '') +
+    edH("About you") + edG(edRow("gp-text", "First name", p.name || "", {k: "name"}) + edNum("weight", "Weight", p.weight != null ? uW(p.weight) : "") + edNum("height", "Height", p.heightIn ? hText(p.heightIn) : "") + edNum("age", "Age", p.age != null ? String(p.age) : "") + edOptRow(p, "sex") + edOptRow(p, "daily") +
+      '<label class="g-r ed-r wt-toggle"><span>Track my weight</span><input type="checkbox" role="switch" data-act="gp-track"' + (tracksWeight(p) ? ' checked' : '') + '></label>' + edRow("gp-units", "Units", uM() ? "Kilometers, kg" : "Miles, lb") + edRow("gp-city", "Where you train", st.city != null ? st.city : (wxLoc() || {}).place || "")) +
+    edF("Your weight, height and age set your food targets. Your city sets the weather and heat-adjusted paces.");
+}
+function edRender(){ const y = window.scrollY; render(); window.scrollTo(0, y); ibarSync(); }
+/* ----- sheets: Cancel / title / Done, with a wheel or a short list ----- */
+let edS = null;
+function edSheet(o){
+  closeMenu(); edS = o;
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet hpk eds" role="dialog" aria-modal="true" aria-labelledby="eds-h"><div class="fa-hd"><button class="fa-tb" type="button" data-act="close">' + (o.done || o.pick ? "Cancel" : "Close") + '</button><h2 id="eds-h">' + o.t + '</h2>' + (o.done ? '<button class="fa-tb fa-add" type="button" data-act="gp-done">Done</button>' : '<span></span>') + '</div><div class="eds-b">' + (o.html || '') + (o.cols ? edWheels(o.cols) : '') +
+    '<p class="eds-n" id="eds-n" aria-live="polite">' + (o.foot || '') + '</p><p class="err" id="eds-e" role="alert"></p>' + (o.rm ? '<button class="linkbtn eds-rm" type="button" data-act="gp-rm">' + o.rm[0] + '</button>' : '') + '</div></div>';
+  document.body.appendChild(b); if (o.cols) edWheelStart(b); edNote();
+}
+const edWheels = cols => '<div class="wheels"><i class="wh-band" aria-hidden="true"></i>' + cols.map((c, n) => '<div class="wh" data-n="' + n + '" role="listbox" tabindex="0" aria-label="' + esc(c.l) + '">' + c.v.map((x, i) => '<div class="wh-i" role="option" aria-selected="' + (i === c.at) + '">' + esc(x[1]) + '</div>').join("") + '</div>').join("") + '</div>';
+function edWheelStart(b){
+  b.querySelectorAll(".wh").forEach(w => {
+    const c = edS.cols[+w.dataset.n], items = [...w.children]; let raf = 0; w.scrollTop = c.at * WH;
+    const mark = () => { raf = 0; const i = Math.max(0, Math.min(items.length - 1, Math.round(w.scrollTop / WH))); if (i !== c.at){ items[c.at].setAttribute("aria-selected", "false"); items[i].setAttribute("aria-selected", "true"); c.at = i; haptic("light"); edNote(); } };
+    c.go = i => { w.scrollTop = Math.max(0, Math.min(items.length - 1, i)) * WH; mark(); };
+    w.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(mark); }, {passive: true});
+    w.addEventListener("click", e => { const it = e.target.closest(".wh-i"); if (it) w.scrollTo({top: items.indexOf(it) * WH, behavior: reduceMotion ? "auto" : "smooth"}); });
+    w.addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); c.go(c.at + (e.key === "ArrowDown" ? 1 : -1)); } });
+  });
+}
+const edVals = () => edS.cols ? edS.cols.map(c => c.v[c.at][0]) : [];
+function edNote(){ const n = document.getElementById("eds-n"), e = document.getElementById("eds-e"); if (e) e.textContent = ""; if (n && edS && edS.note) n.textContent = edS.note(...edVals()); }
+function edDone(){ const s = edS; if (!s) return; const err = s.done(...edVals()); if (err){ const e = document.getElementById("eds-e"); if (e) e.textContent = err; return; } if (edS === s) closeMenu(); edTouch(); edRender(); }
+/* a short list: tapping a row picks it */
+const edList = (items, cur) => edG(items.map(x => '<button class="g-r ed-r" type="button" data-act="gp-pick" data-v="' + esc(x[0]) + '"' + (x[3] ? ' disabled' : '') + (String(cur) === String(x[0]) ? ' aria-current="true"' : '') + '><span>' + esc(x[1]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</span>' + (x[3] ? '<b>' + x[3] + '</b>' : x[4] ? D_NEXT : '') + '</button>').join(""));
+function edChoose(t, groups, cur, pick, foot){ edSheet({t, pick, foot, html: groups.map(([h, its]) => (h ? edH(h) : '') + edList(its, cur)).join("")}); const c = $(".eds [aria-current]"); if (c && c.scrollIntoView) c.scrollIntoView({block: "nearest"}); }
+function edPick(v){ const s = edS; if (!s || !s.pick) return; haptic("light"); closeMenu(); s.pick(v); if (setup && setup.ed) edRender(); }
+/* wheel columns. The value a member already has stays on the wheel, even between two steps. */
+function edCol(l, vals, cur){ const v = vals.slice(); let at = -1;
+  if (cur != null){ at = v.findIndex(x => typeof x[0] === "number" && Math.abs(x[0] - cur) < .051 || x[0] === cur); if (at >= 0) v[at] = [cur, v[at][1]]; else if (typeof cur === "number"){ at = v.findIndex(x => typeof x[0] === "number" && x[0] > cur); if (at < 0) at = v.length; v.splice(at, 0, [cur, l[1](cur)]); } }
+  return {l: l[0], v, at: Math.max(0, at)}; }
+const edRange = (a, b, s, f) => { const o = []; for (let x = a; x <= b + 1e-9; x += s) o.push(f(Math.round(x * 100) / 100)); return o; };
+const edMiles = (l, lo, hi, cur) => { const from = uM() ? Math.ceil(lo * 1.609344 - .05) : Math.ceil(lo - .05), to = uM() ? Math.floor(hi * 1.609344 + .05) : hi; return edCol([l, x => uD(x)], edRange(from, to, 1, n => [HU.distIn(String(n), units()), n + " " + uDU()]), cur); };
+const edPounds = (l, cur) => edCol([l, x => uW(x)], edRange(uM() ? 37 : 80, uM() ? 226 : 500, 1, n => [HU.weightIn(String(n), units()), n + " " + uWU()]), cur);
+const edClock = (l, u, a, b, s, cur) => edCol([l, x => pad(x) + " " + u], edRange(a, b, s, n => [n, (u === "h" ? n : pad(n)) + " " + u]), cur);
+function edDateCols(d){
+  const y0 = +TODAY.slice(0, 4), FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  return [edCol(["Month"], FULL.map((m, i) => [i + 1, m]), +d.slice(5, 7)), edCol(["Day"], edRange(1, 31, 1, n => [n, String(n)]), +d.slice(8, 10)), edCol(["Year", String], edRange(y0, y0 + 4, 1, n => [n, String(n)]), +d.slice(0, 4))];
+}
+const edYmd = (m, d, y) => y + "-" + pad(m) + "-" + pad(Math.min(d, new Date(Date.UTC(y, m, 0)).getUTCDate()));   // the 31st of a short month is its last day
+const edDateNote = d => d <= TODAY ? "Pick a day from tomorrow on." : DAYF[dow(d)] + ", " + edAway(d) + " from now";
+function edDateSheet(){
+  const p = setup.p;
+  edSheet({t: "Race day", cols: edDateCols(p.raceDate && p.raceDate > TODAY ? p.raceDate : addDays(TODAY, 84)), note: (m, d, y) => edDateNote(edYmd(m, d, y)),
+    done: (m, d, y) => { const x = edYmd(m, d, y); if (x <= TODAY) return "Pick a race day from tomorrow on."; p.raceDate = x; } });
+}
+const ED_T0 = {"5k": 1470, "10k": 3120, half: 6900, marathon: 15000, "50k": 19800};
+function edTimeSheet(t, dist, cur, set, rm){
+  const mi = RACES[dist].mi, s = cur || ED_T0[dist], fit = (h, m, x) => { const v = h * 3600 + m * 60 + x; return HP.raceTime(v, mi) === v ? v : null; };
+  edSheet({t, rm, cols: [edClock("Hours", "h", 0, dist === "50k" ? 16 : dist === "marathon" ? 9 : dist === "half" ? 5 : 3, 1, Math.floor(s / 3600)), edClock("Minutes", "min", 0, 59, 1, Math.floor(s % 3600 / 60)), edClock("Seconds", "s", 0, 55, 5, s % 60)],
+    note: (h, m, x) => { const v = fit(h, m, x); return v ? uPn(v / mi) + (uM() ? " a kilometer" : " a mile") : "That time doesn't fit a " + (ED_NOUN[dist] || "race") + "."; },
+    done: (h, m, x) => { const v = fit(h, m, x); if (!v) return "Pick a time that fits a " + (ED_NOUN[dist] || "race") + "."; set(v); } });
+}
+const edW20 = w => w * .8;
+function edWeightSheet(kind){
+  const p = setup.p, fit = p.goal === "everyday", w0 = p.weight != null ? p.weight : 180, ok = p.goalWeight != null && (kind === "lose") === (p.goalWeight < w0), g0 = ok ? p.goalWeight : Math.round(kind === "lose" ? w0 * .95 : w0 * 1.04);
+  const goal = edPounds("Goal weight", kind === "gain" && !ok ? null : g0); if (kind === "gain"){ goal.v.unshift([null, "No goal"]); goal.at = ok ? goal.at + 1 : 0; }
+  const bad = (w, g) => { const minW = p.heightIn ? Math.ceil(18.5 * p.heightIn * p.heightIn / 703) : 0;
+    if (g == null) return "";
+    if (kind === "gain") return g <= w ? "Pick a goal above your current weight." : "";
+    if (g >= w) return "Pick a goal below your current weight."; if (g < edW20(w)) return "For a goal more than 20% below your current weight, please work with a doctor or registered dietitian. Pick a goal closer to your current weight.";
+    return g < minW ? "That goal is under a healthy weight for your height. Mileset won't set targets below " + uW(minW, 0) + "." : ""; };
+  edSheet({t: kind === "gain" ? "Build muscle" : "Lose weight", html: '<div class="eds-cap" aria-hidden="true"><span>Now</span><span>Goal</span></div>', cols: [edPounds("Weight now", w0), goal],
+    note: (w, g) => bad(w, g) || (kind === "gain" ? "Your food targets go a little above what you burn." : "Your food targets change. Your workouts stay the same."),
+    rm: fit ? null : ["Remove this goal", () => { p.goalWeight = null; delete p.bodyGoal; }],
+    done: (w, g) => { const e = bad(w, g); if (e) return e; p.weight = Math.round(w * 10) / 10; p.goalWeight = g == null ? null : Math.round(g * 10) / 10; p.bodyGoal = kind; p.trackWeight = true; } });
+}
+function edNumSheet(k){
+  const st = setup, p = st.p, set = f => x => { edUnseed(st); f(x); }, lbl = {weekly: uDC() + " a week now", peak: "Build up to", longest: "Longest run lately", longRide: "Longest ride lately", hours: "Hours a week", age: "Age", weight: "Weight", height: "Height", keepMi: "Running " + uDW()}[k];
+  if (k === "weekly") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 150, p.weekly != null ? p.weekly : 15)], foot: "Your last month or so. 0 is fine: you'll start gently.", done: set(x => { const y = Math.round(x * 10) / 10; if (y !== p.weekly && (!st.peakTouched || p.peak < y)){ delete p.peak; st.peakTouched = false; } p.weekly = y; if (p.longest == null) p.longest = Math.max(2, Math.round(y * .3)); })});
+  if (k === "peak"){ const def = runPeakDefault(p, st); return edSheet({t: lbl, cols: [edMiles(lbl, Math.max(1, p.weekly || 0), HP.PEAK_MAX, edPeak(p, st))], foot: "Suggested for you: " + uD(def), done: set(x => { if (Math.abs(x - def) > .05){ p.peak = Math.round(x * 10) / 10; st.peakTouched = true; } else { delete p.peak; st.peakTouched = false; } })}); }
+  if (k === "longest") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 50, p.longest != null ? p.longest : 6)], done: set(x => { p.longest = Math.round(x * 10) / 10; })});
+  if (k === "longRide") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 300, p.longRide != null ? p.longRide : 20)], done: set(x => { p.longRide = x; })});
+  if (k === "hours") return edSheet({t: lbl, cols: [edCol([lbl, x => x + " h"], edRange(0, 40, .5, n => [n, n + " h"]), p.hours != null ? p.hours : 5)], foot: "All sports added up.", done: set(x => { p.hours = x; })});
+  if (k === "age") return edSheet({t: lbl, cols: [edCol([lbl, String], edRange(18, 100, 1, n => [n, String(n)]), p.age != null ? p.age : 30)], done: x => { p.age = x; }});
+  if (k === "weight") return edSheet({t: lbl, cols: [edPounds(lbl, p.weight != null ? p.weight : 180)], done: x => { p.weight = Math.round(x * 10) / 10; }});
+  if (k === "keepMi"){ const c = edCol([lbl, x => uD(x, 0)], edRange(HP.KEEP_MI[0], HP.KEEP_MI[1], 1, n => [n, uD(n, 0) + " a week"]), p.keepMi ? keepMiDefault(p) : null); c.v.unshift([0, "Off"]); c.at = p.keepMi ? c.at + 1 : 0; return edSheet({t: lbl, cols: [c], foot: "Your runs hold this total every week, with one longer run.", done: set(x => { if (x) p.keepMi = x; else delete p.keepMi; })}); }
+  if (k === "height"){ const h = p.heightIn || 70, bad = x => x >= 54 && x <= 90 ? "" : "Pick a height between " + hText(54) + " and " + hText(90) + ".";
+    return uM() ? edSheet({t: lbl, cols: [edCol([lbl, x => x + " cm"], edRange(138, 228, 1, n => [n, n + " cm"]), Math.round(h * 2.54))], done: x => { if (p.heightIn && Math.round(p.heightIn * 2.54) === x) return; p.heightIn = HU.heightIn(String(x), "metric"); }})
+      : edSheet({t: lbl, cols: [edCol(["Feet"], edRange(4, 7, 1, n => [n, n + " ft"]), Math.floor(h / 12)), edCol(["Inches", x => x + " in"], edRange(0, 11, 1, n => [n, n + " in"]), Math.round(h % 12 * 10) / 10)], done: (f, i) => { const e = bad(f * 12 + i); if (e) return e; p.heightIn = f * 12 + i; }}); }
+}
+function edOptSheet(k){
+  const st = setup, p = st.p, [t, its, def] = ED_OPT[k];
+  edChoose(t, [["", its]], p[k] != null && p[k] !== "" ? String(p[k]) : def, v => { edUnseed(st); p[k] = k === "liftMin" ? +v : v; edTouch();
+    if (k === "cardio" && v !== "run") delete p.keepMi;
+    if (k === "cardio" && v === "own" && !p.otherSport) setTimeout(() => edTextSheet("otherSport"), 0); }, ED_FOOT[k] ? ED_FOOT[k]() : "");
+}
+function edTextSheet(k){
+  const p = setup.p, name = k === "name";
+  edSheet({t: name ? "First name" : "Your sport", html: '<input class="eds-in" id="eds-t" maxlength="' + (name ? 20 : 30) + '" aria-label="' + (name ? "First name" : "Your sport") + '" autocomplete="' + (name ? "given-name" : "off") + '" placeholder="' + (name ? "Your name" : "CrossFit, Pilates, basketball") + '" value="' + esc(p[k] || "") + '">',
+    done: () => { p[k] = $("#eds-t").value.trim(); } });
+}
+function edCitySheet(){
+  const st = setup;
+  edSheet({t: "Where you train", foot: "For the weather, the best time to train outside and heat-adjusted paces.", html: '<input class="eds-in" id="eds-t" maxlength="80" aria-label="City" autocomplete="address-level2" placeholder="City, e.g. Vero Beach, FL" value="' + esc(st.city != null ? st.city : (wxLoc() || {}).place || "") + '"><button class="btn block" type="button" data-act="gp-geo">Use my location</button>',
+    done: () => { st.city = $("#eds-t").value.trim().slice(0, 80); if (st.city !== "Your location") delete st.geo; } });
+}
+function edGeo(btn){
+  const st = setup, say = m => { const e = document.getElementById("eds-e"); if (e) e.textContent = m; };
+  if (!navigator.geolocation) return say("This phone can't share location here. Type your city instead.");
+  btn.disabled = true; btn.textContent = "Finding…";
+  navigator.geolocation.getCurrentPosition(pos => { if (setup !== st) return; st.geo = {lat: pos.coords.latitude, lon: pos.coords.longitude}; st.city = "Your location"; closeMenu(); edTouch(); edRender(); },
+    () => { btn.disabled = false; btn.textContent = "Use my location"; say("Location wasn't shared. Type your city instead."); }, {timeout: 10000, maximumAge: 3600e3});
+}
+/* short days: tap the days, then the most you can run on them, in distance or time */
+function edShortSheet(){
+  const p = setup.p, c = shortCap(p), d = {days: (p.shortDays || []).map(x => +x.d), u: c.u, v: c.v}, runs = p.days.slice().sort((a, b) => a - b);
+  const open = () => { const keep = document.querySelector(".eds") && edS.short;
+    const cols = [d.u === "min" ? edCol(["Minutes", x => x + " min"], edRange(10, 180, 5, n => [n, n + " min"]), d.v != null ? d.v : 30) : edMiles(uDC(), 1, 20, d.v != null ? d.v : 3)];
+    const html = '<div class="ed-ds" role="group" aria-label="Short days">' + DAYS.map((x, i) => '<button type="button" class="ed-d lift" data-act="gp-sday" data-v="' + i + '" aria-pressed="' + d.days.includes(i) + '" aria-label="' + DAYF[i] + '"' + (runs.includes(i) ? '' : ' disabled') + '>' + x.slice(0, 1) + '</button>').join("") + '</div>' +
+      '<div class="eds-seg" role="group" aria-label="Limit by">' + [["mi", uDC()], ["min", "Minutes"]].map(([u, l]) => '<button type="button" data-act="gp-sunit" data-v="' + u + '" aria-pressed="' + (d.u === u) + '">' + l + '</button>').join("") + '</div>';
+    if (keep){ edS.cols = cols; const b = $(".eds-b"); b.querySelector(".ed-ds").outerHTML = html.split('<div class="eds-seg"')[0]; b.querySelector(".eds-seg").outerHTML = '<div class="eds-seg"' + html.split('<div class="eds-seg"')[1]; b.querySelector(".wheels").outerHTML = edWheels(cols); edWheelStart(b); edNote(); return; }
+    edSheet({t: "Short days", short: {d, open}, html, cols, note: () => d.days.length ? "The most you'll run on " + edAnd(d.days.slice().sort((a, b) => a - b).map(x => DAYF[x])) + ". The rest moves to your other days." : "Busy on some run days? Tap them, then pick the most you can run.",
+      done: v => { if (d.days.length && d.days.length >= runs.length) return "Leave at least one run day without a limit, for your long run.";
+        edUnseed(setup); if (!d.days.length) delete p.shortDays; else p.shortDays = d.days.slice().sort((a, b) => a - b).map(x => d.u === "min" ? {d: x, min: v} : {d: x, mi: Math.round(v * 10) / 10}); } }); };
+  open();
+}
+function edEventSheet(date){
+  const st = setup, p = st.p, all = HP.cleanEvents(p.events), old = date ? all.find(x => x.date === date) : null, race = !edNoRace(p), rest = all.filter(x => x !== old), pl = race ? null : edBuild(st);
+  const d0 = old ? old.date : addDays(TODAY, race && p.raceDate && daysBetween(TODAY, p.raceDate) < 42 ? 7 : 28), put = l => { if (l.length) p.events = l; else delete p.events; };
+  edSheet({t: old ? "Edit race" : "Add a race", html: '<input class="eds-in" id="eds-t" maxlength="40" aria-label="Race name" autocomplete="off" placeholder="Race name" value="' + esc(old ? old.name : "") + '"><div class="eds-chips" role="group" aria-label="Common races">' + ["5K", "10K", "Half marathon", "Marathon", "HYROX"].map(x => '<button type="button" data-act="gp-evn" data-v="' + x + '">' + x + '</button>').join("") + '</div>',
+    cols: edDateCols(d0), rm: old ? ["Remove this race", () => put(rest)] : null,
+    note: (m, d, y) => { const x = edYmd(m, d, y); return x < TODAY ? "Pick a day from today on." : evAfter(x, p, pl) || (x === TODAY ? "Today" : edDateNote(x)); },
+    done: (m, d, y) => { const x = edYmd(m, d, y), n = $("#eds-t").value.trim().slice(0, 40), dup = rest.find(e => e.date === x);
+      if (!n) return "Add a name, or tap one above."; if (x < TODAY) return "Pick a day from today on."; if (race && x === p.raceDate) return "That's the day of your " + edNoun(p) + "."; if (dup) return "You already have " + dup.name + " that day.";
+      if (rest.filter(e => e.date >= TODAY).length >= 20) return "You can keep up to 20 races. Remove one first.";
+      put(HP.cleanEvents(rest.concat({date: x, name: n}))); } });
+}
+function edMainSheet(){
+  const st = setup, p = st.p, ev = (o, g) => Object.entries(o).map(([k, v]) => [g + ":" + k, v[0]]);
+  const cur = p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal === "swim" ? "swim:" + (p.swimEvent || "1500") : p.goal === "bike" ? "bike:" + (p.bikeEvent || "62") : p.goal;
+  edChoose("Main goal", [["Running", [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["50k", "50K trail / ultra"], ["fitness", "Run fitter", "No race needed"]]],
+    ["HYROX and triathlon", [["hyrox", "HYROX"], ["tri_sprint", "Sprint triathlon"], ["tri_olympic", "Olympic triathlon"], ["tri_half", "70.3 triathlon"], ["tri_full", "140.6 triathlon"]]],
+    ["Get fitter and healthier", [["fit-lose", "Lose weight", "Strength and cardio"], ["fit-maintain", "Get fitter", "Strength and cardio, same weight"], ["fit-gain", "Build muscle", "Strength and cardio, gaining weight"]]],
+    ["Cycling", ev(HP.BIKE_EVENTS, "bike")], ["Swimming", ev(HP.SWIM_EVENTS, "swim")]], cur, v => { edSetGoal(st, v); if (!edNoRace(p) && !(p.raceDate > TODAY)) setTimeout(edDateSheet, 0); });
+}
+function edAddLift(st){   // two days, spread out, beside easy running where the week allows it
+  const p = st.p, w = edWeek(st), runs = w.runs, free = [1, 4, 0, 3, 2, 5, 6].filter(d => w.k === "multi" ? runs.includes(d) && d !== p.longDay : !runs.includes(d) && d !== (p.longDay + 6) % 7), pool = free.concat([1, 4, 2, 3, 0, 5].filter(d => !free.includes(d) && (w.k !== "multi" || runs.includes(d)) && d !== p.longDay));
+  const a = pool[0], b = pool.find(d => d !== a && Math.min(Math.abs(d - a), 7 - Math.abs(d - a)) >= 2); return [a, b].filter(d => d != null);
+}
+function edAddGoalSheet(){
+  const st = setup, p = st.p, w = edWeek(st), wg = edWeightGoal(p), fit = p.goal === "everyday", race = !edNoRace(p), A = "Added";
+  const its = [["strength", "Strength", "", w.lifts.length ? A : ""]].concat(fit ? [] : [["lose", "Lose weight", wg === "gain" ? "Instead of building muscle" : "", wg === "lose" ? A : ""], ["gain", "Build muscle", wg === "lose" ? "Instead of losing weight" : "", wg === "gain" ? A : ""]], [["race", "Another race", race ? "A date on your calendar before your " + edNoun(p) : "A date on your calendar", ""]]);
+  edSheet({t: "Add a goal", html: edList(its) + edH("Switch your main goal") + edList([["main", HP.isRun3(p) ? "HYROX, triathlon, cycling or swimming" : "Pick a different main goal", "Rebuilds your plan around it", "", 1]]),
+    pick: v => { if (v === "strength"){ const l = edAddLift(st); edSetWeek(st, w.runs, l); edTouch(); toast("Strength added on " + edAnd(l.slice().sort((a, b) => a - b).map(d => DAYF[d])) + ". Change the days on the next page."); }
+      else setTimeout(() => v === "main" ? edMainSheet() : v === "race" ? edEventSheet() : edWeightSheet(v), 0); } });
+}
+function edWordsSheet(){
+  const st = setup;
+  edSheet({t: "In your own words", foot: "Read on your phone. Nothing you type here is sent anywhere.", html: '<textarea class="eds-in" id="eds-t" rows="3" maxlength="200" aria-label="Tell your coach what you want" placeholder="Like &quot;' + (uM() ? 'run 25 km' : 'run 15 miles') + ' a week and lift 3 days&quot;">' + esc(st.gtext || "") + '</textarea>',
+    done: () => { const r = goalTextInto(st, $("#eds-t").value.trim().slice(0, 200)); if (!r) return 'I couldn\'t tell from that. Try something like "lift 3 days and run ' + (uM() ? '25 km' : '15 miles') + ' a week".';
+      const p = st.p; if (p.goal !== "everyday" && p.lifts > edLiftCap(p)) p.lifts = edLiftCap(p); if (!p.lifts && p.goal !== "everyday") p.noLift = true; else delete p.noLift;
+      setTimeout(() => edSheet({t: "Here's what I understood", html: '<ul class="eds-ul">' + r.map(x => '<li>' + escU(x) + '</li>').join("") + '</ul>', foot: "It's filled in on both pages. Change anything that's off.", done: () => "" }), 0); } });
+}
+/* ----- checks before the plan is rebuilt: [message, page, sheet to open] ----- */
+function edCheck(st){
+  const p = st.p, w = edWeek(st), k = w.k, kind = (RACES[p.goal] || {}).kind, late = readStart(st);
+  if (!edNoRace(p) && !(p.raceDate > TODAY)) return ["Pick a race day from tomorrow on.", "goals", edDateSheet];
+  if (p.goal === "everyday" && p.bodyGoal === "lose" && p.trackWeight !== false && p.goalWeight == null) return ["Add a goal weight so Mileset can set your targets.", "goals", () => edWeightSheet("lose")];
+  if (late) return [late, "plan"];
+  if (k === "fit"){ if (p.days.length < 2) return ["Pick at least 2 days to train.", "plan"];
+    if (HP.keepMiOf(p) && !w.runs.length) return [uX("Pick at least one run day to keep your miles, or turn off Keep my running miles."), "plan"];
+    for (const [f, t] of [["weight", "weight"], ["heightIn", "height"], ["age", "age"]]) if (p[f] == null) return ["Add your " + t + " so Mileset can set your food targets.", "plan", () => edNumSheet(t)]; }
+  if (k === "run" && w.runs.length < 3) return ["Pick at least 3 run days.", "plan"];
+  if (k === "multi"){ if (w.runs.length < 3 || w.runs.length > 6) return ["Pick between 3 and 6 training days.", "plan"]; if (p.hours == null) return ["Add how many hours a week you train now. 0 is fine.", "plan", () => edNumSheet("hours")]; }
+  if ((k === "run" || kind === "hyrox" || kind === "tri") && p.weekly == null) return ["Add your " + uDW() + " a week now. 0 is fine.", "plan", () => edNumSheet("weekly")];
+  return null;
+}
+function edSave(){
+  const st = setup, e = edCheck(st);
+  if (e){ st.err = e[0]; const move = st.ed !== e[1]; st.ed = e[1]; edRender(); if (move || !e[2]) window.scrollTo(0, 0); if (e[2]) e[2](); return; }
+  const p = edFinal(st); if (p.goal === "everyday" && p.cardio === "run" && p.fitLevel === "regular"){ p.weekly = p.weekly || 8; p.longest = p.longest || 3; }
+  if (p.weekly != null && p.longest == null) p.longest = Math.max(2, Math.round(p.weekly * .3));
+  if (HP.isRun3(p) && !(p.prDist && p.prDist !== "none" && p.prSec)) p.paceUnknown = !p.easyPace;
+  st.p = p; st.seeded = st.pre = st.seed = st.seedVals = null; st.err = ""; st.step = 4; setupBuild();
+}
+function edBack(){
+  const st = setup; if (st.ed === "plan"){ st.ed = "goals"; st.err = ""; render(); window.scrollTo(0, 0); return; }
+  const from = st.from; setup = null; scr = from; render(); window.scrollTo(0, 0);
+  if (st.dirty) toast("Your changes weren't saved.", () => { scr = null; setup = st; render(); });
+}
+function edAct(act, a){   // every tap on the two pages and their sheets; true when it was one of these
+  if (!setup || !setup.ed) return false; const st = setup, p = st.p, k = a.dataset.k, v = a.dataset.v;
+  if (act === "gp-back") edBack(); else if (act === "gp-save") edSave();
+  else if (act === "gp-next"){ if (!edNoRace(p) && !(p.raceDate > TODAY)){ st.err = "Pick your race day first."; edRender(); edDateSheet(); } else { st.ed = "plan"; st.err = ""; render(); window.scrollTo(0, 0); } }
+  else if (act === "gp-done") edDone(); else if (act === "gp-pick") edPick(v);
+  else if (act === "gp-rm"){ const r = edS && edS.rm; if (r){ closeMenu(); r[1](); edTouch(); edRender(); } }
+  else if (act === "gp-main") edMainSheet(); else if (act === "gp-date") edDateSheet();
+  else if (act === "gp-time") edTimeSheet("Goal time", p.goal, p.goalSec, x => { p.goalSec = x; }, p.goalSec ? ["No goal time", () => { p.goalSec = null; }] : null);
+  else if (act === "gp-find") openRaceSearch();
+  else if (act === "gp-race") edChoose("Your race", [["", [["find", "Find a different race"], ["clear", "Remove this race", "Your race day stays"]]]], "", x => { if (x === "find") setTimeout(openRaceSearch, 0); else { Object.assign(p, {raceName: null, raceCity: null, raceUrl: null}); edTouch(); } });
+  else if (act === "gp-addgoal") edAddGoalSheet();
+  else if (act === "gp-strength") edChoose("Strength", [["", [["days", "Change lifting days", "On the training plan page"], ["off", "Remove strength", "Your plan stops planning lifts"]]]], "", x => { if (x === "days") st.ed = "plan"; else { edSetWeek(st, edWeek(st).runs, []); edTouch(); } window.scrollTo(0, 0); });
+  else if (act === "gp-weight") edWeightSheet(k); else if (act === "gp-ev") edEventSheet(k);
+  else if (act === "gp-evn"){ $("#eds-t").value = v; edNote(); haptic("light"); }
+  else if (act === "gp-words") edWordsSheet(); else if (act === "gp-day") edTog(k, +v);
+  else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", edLongFrom(st).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); p.longDay = +x; st.longKeep = true; edTouch(); });
+  else if (act === "gp-short") edShortSheet();
+  else if (act === "gp-sday"){ const d = edS.short.d; edS.short.d.v = edVals()[0]; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); haptic("light"); edS.short.open(); }
+  else if (act === "gp-sunit"){ const d = edS.short.d; if (d.u !== v){ d.u = v; d.v = null; edS.short.open(); } }
+  else if (act === "gp-num") edNumSheet(k); else if (act === "gp-opt") edOptSheet(k); else if (act === "gp-text") edTextSheet(k);
+  else if (act === "gp-pr") edChoose("Recent race", [["", [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["none", "None yet"]]]], p.prDist && p.prSec ? p.prDist : "none", x => {
+    if (x === "none"){ p.prDist = "none"; p.prSec = null; p.paceUnknown = !p.easyPace; edTouch(); } else setTimeout(() => edTimeSheet("Your " + ({half: "half marathon", marathon: "marathon"}[x] || x.toUpperCase()) + " time", x, p.prDist === x ? p.prSec : null, s => { Object.assign(p, {prDist: x, prSec: s, easyPace: null, paceUnknown: false}); }), 0); }, "A race or time trial from the last 3 months. It sets your paces.");
+  else if (act === "gp-easy"){ const e = p.easyPace ? HU.pace(p.easyPace, units()) : uM() ? 390 : 630, sec = (m, s) => HU.paceIn(m * 60 + s, units());
+    edSheet({t: "Typical easy pace", cols: [edClock("Minutes", "min", uM() ? 3 : 5, uM() ? 12 : 20, 1, Math.floor(e / 60)), edClock("Seconds", "s", 0, 55, 5, e % 60)], foot: uM() ? "Per kilometer, when you can still talk." : "Per mile, when you can still talk.", rm: p.easyPace ? ["Not sure", () => { p.easyPace = null; p.paceUnknown = true; }] : null,
+      done: (m, s) => { const t = sec(m, s); if (t < 300 || t > 1200) return "Pick a pace between " + uP(300) + " and " + uP(1200) + "."; Object.assign(p, {easyPace: t, paceUnknown: false, prSec: null, prDist: "none"}); } }); }
+  else if (act === "gp-start") edChoose("Start", [["", startChoices(p).map(c => [c[0], c[1].replace(" · ", ", ")])]], startPickOf(st), x => { st.startPick = x; edTouch(); }, "Days before your start stay empty.");
+  else if (act === "gp-preview") edSheet({t: "Your plan", html: '<div class="eds-pv rsetup">' + renderRunPreview({...st, p: edFinal(st)}).split('<details class="pvw rpv-edit"')[0].replace(/^<h2[^>]*>[^<]*<\/h2>/, "") + '</div>'});
+  else if (act === "gp-track"){ p.trackWeight = !!a.checked; edTouch(); haptic("light"); }
+  else if (act === "gp-units") edChoose("Units", [["", [["imperial", "Miles", "lb, feet and °F"], ["metric", "Kilometers", "kg, cm and °C"]]]], units(), x => { unitsSet(x); });
+  else if (act === "gp-city") edCitySheet(); else if (act === "gp-geo") edGeo(a);
+  else return false;
+  return true;
 }
 /* Day 1 preview (Matthew approved Dec 3, 2026: "Add the Day 1 preview"; Vesper growth move 9d049451, "Tell visitors what Day 1
    is before they sign up"; the funnel showed visits and no sign-ups). A signed-out visitor taps a goal, lift days and long-run
@@ -11646,7 +12114,8 @@ async function authFinish(j, up){
   }
   // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
   if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
-  loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
+  loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; if (!(pendingProf && pendingProf._guided && !plan)) render();   // a plan just built: "Loading your plan" stays up until applyPending saves it
+  window.scrollTo(0, 0); autoSync(true);
   if (await applyPending()){ /* the days screen is up; it saves the plan */ }
   else if (!up && (onbAuto(), !onb)) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
 }
@@ -13077,7 +13546,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "335";
+const APP_VERSION = "352";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13497,8 +13966,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.6";
+const NEW_ID = "2026-12-22.12";
 const NEWS = [
+  ["flag", "Work on more than one goal", "Goals now holds your main goal with strength, a weight goal and other races beside it. Tap a line to change it, then set your days, miles and lifting on Training plan.", "plan", null, "2026-12-22.12"],
   ["swap", "Rides and swims adjust too", "Log how hard a ride or swim felt, or let your watch send heart rate. If it was cut short or too hard, the next one gets a little shorter; if it felt easy, a little longer. Rebuild your plan in Edit goals to turn it on.", "plan", null, "2026-12-22.6"],
   ["heart", "Ease today in one tap", "When your recovery is low, Today offers an easier version of the session. Tap Ease today to swap it and your food target follows. Put it back undoes it.", "today", null, "2026-12-22.5"],
   ["flag", "What's next after your plan", "The day after a plan ends, Today shows what it added up to and two ways on: pick your next race, or stay fit without one.", null, null, "2026-12-22.5"],
@@ -15296,37 +15766,7 @@ document.addEventListener("click", ev => {
     // funnel question 4 (Nov 17): remember the furthest setup step a member reached, so we can see where people stop
     if (mode === "account" && !plan && setup.step >= 1) api("POST", "/api/account/setup-step", {step: setup.step}).catch(() => {});
     if (mode === "account" && !plan && me && setup.step >= 1 && setup.step <= 3) setupDraft.set(me.id, setup);
-    if (setup.step === 4){
-      const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
-      const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
-      { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
-        prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
-      delete prof.swaps; delete prof.adds; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved or added days   // built: the day they made it, so earlier days that week never read as missed
-      // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
-      const cur = (wxLoc() || {}).place || "", city = setup.city || "";
-      const geo = setup.geo;
-      if (geo) setTimeout(() => setWxLoc(geo.lat, geo.lon, "Your location"), 1200);
-      else if (city && city !== cur) fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + encodeURIComponent(city.split(",")[0].trim())).then(r => r.json()).then(j => {
-        const want = (city.split(",")[1] || "").trim().toLowerCase(), list = j.results || [], g = list.find(x => want && ((x.admin1 || "").toLowerCase().startsWith(want) || (x.admin1_code || "").toLowerCase() === want || (x.country_code || "").toLowerCase() === want)) || list[0];
-        if (g) setTimeout(() => setWxLoc(g.latitude, g.longitude, g.name + (g.admin1 ? ", " + g.admin1 : "")), 1200);
-      }).catch(() => {});
-      // Plan first (Nov 27, Matthew: 559 site visits, ~0 sign-ups): a visitor builds the plan BEFORE making an account;
-      // the finished plan waits here and is saved to the account the moment they sign up or log in (applyPending).
-      if (API && mode === "none"){
-        pendingProf = prof; pendingSetup = {step: 3, p: setup.p}; if (HP.isRun3(setup.p)) pendingSetup.rs = RUN_FLOW.length - 1;
-        try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
-        setup = null; authv = {view: "signup", save: true, name: prof.name || ""}; render(); window.scrollTo(0, 0); return;
-      }
-      render();
-      const wait = new Promise(r => setTimeout(r, 900));
-      const saving = mode === "account" ? api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}) : Promise.resolve();
-      Promise.all([wait, saving]).then(() => {
-        if (mode === "account") Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; });
-        plan = buildPlan(prof); setup = null; setupDraft.clear(); save(); setTab("today", true);
-        if (firstPlan && mode === "account") firstRemind();
-      }).catch(e => { setup.step = 3; if (HP.isRun3(setup.p)) setup.rs = RUN_FLOW.length - 1; setup.err = e.message; render(); });
-      return;
-    }
+    if (setup.step === 4) return setupBuild();
     render(); window.scrollTo(0, 0); return;
   }
   if (act === "rsupd"){ const e = readPreviewEdit(setup); setup.err = e; setup.rsEdit = !!e; render(); if (!e) toast("Plan updated."); return; }
@@ -15438,8 +15878,8 @@ document.addEventListener("click", ev => {
     const r = rsv && rsv.res && rsv.res[+a.dataset.i]; if (!r) return;
     if (r.date <= TODAY){ rsv.err = "That race has already started. Pick a later one."; rsRender(); return; }
     if (!setup){ const p0 = plan ? {...plan.profile} : blankProfile(); delete p0.sample; delete p0.start; if (p0.goal === "everyday" || p0.goal === "fitness") p0.goal = "half"; setup = {step: 0, p: p0}; scr = null; }
-    if (r.sport && r.sport !== "other" && RACES[r.sport]) setup.p.goal = r.sport;
-    Object.assign(setup.p, {raceDate: r.date, raceName: r.name, raceCity: r.city || null, raceUrl: r.url || null}); setup.err = "";
+    if (r.sport && r.sport !== "other" && RACES[r.sport]){ if (setup.ed) edSetGoal(setup, r.sport); else setup.p.goal = r.sport; }
+    Object.assign(setup.p, {raceDate: r.date, raceName: r.name, raceCity: r.city || null, raceUrl: r.url || null}); setup.err = ""; setup.dirty = true;
     closeMenu(); render(); window.scrollTo(0, 0); return;
   }
   if (act.startsWith("myw") && mywAct(act, a)) return;
@@ -16086,7 +16526,8 @@ document.addEventListener("click", ev => {
   if (act === "askwk"){ askWeekSave(+a.dataset.m, +a.dataset.i); return; }
   if (act === "askwkno"){ const x = ask.msgs[+a.dataset.m], y = x && x.actions && x.actions[+a.dataset.i]; if (y) delete y.prev; askRender(); return; }
   if (act === "askrep"){ const m = ask.msgs[+a.dataset.m]; if (!m || m.reported) return; m.reported = true; askRender(); if (mode === "account") api("POST", "/api/report", {text: "[AI Coach Flag] " + String(m.text || "").slice(0, 400), info: {kind: "ai_coach"}}).catch(() => {}); toast("Reported for review. Thanks for letting us know."); return; }
-  if (act === "edit"){ closeMenu(); scr = null; const p = plan.profile.sample ? blankProfile() : {...plan.profile}; delete p.sample; delete p.start; setup = {step: 0, p}; render(); window.scrollTo(0, 0); return; }
+  if (act === "edit"){ if (!plan.profile.sample) return edOpen(); closeMenu(); scr = null; const p = plan.profile.sample ? blankProfile() : {...plan.profile}; delete p.sample; delete p.start; setup = {step: 0, p}; render(); window.scrollTo(0, 0); return; }
+  if (act.startsWith("gp-") && edAct(act, a)) return;
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener("input", ev => {
