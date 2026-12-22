@@ -7,14 +7,14 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
 const KINDS = ["easy", "tempo", "long", "strength", "cross", "race", "rest"];
-const block = html.slice(html.indexOf("/* week view colours (Dec 10, 2026)"), html.indexOf(".wkkey-h{"));
-function tokens(sel) {
+const block = html.slice(html.indexOf("/* ===== DESIGN TOKENS"), html.indexOf("</style>", html.indexOf("/* ===== DESIGN TOKENS")));
+function tokens(sel, base = {}) {   // the light block lists only what differs from dark
   const i = block.indexOf(sel + "{"); if (i < 0) throw new Error("missing " + sel);
   const body = block.slice(i, block.indexOf("}", i)), out = {};
-  for (const k of KINDS) { const m = body.match(new RegExp("--cat-" + k + ":(#[0-9A-Fa-f]{6})")); if (!m) throw new Error("missing --cat-" + k + " in " + sel); out[k] = m[1].toUpperCase(); }
+  for (const k of KINDS) { const m = body.match(new RegExp("--cat-" + k + ":(#[0-9A-Fa-f]{6})")); if (!m && !base[k]) throw new Error("missing --cat-" + k + " in " + sel); out[k] = m ? m[1].toUpperCase() : base[k]; }
   return out;
 }
-const THEMES = { dark: { t: tokens(":root"), surf: "#1A1A1C" }, light: { t: tokens('html[data-theme="light"]'), surf: "#FFFFFF" } };
+const THEMES = { dark: { t: tokens(":root"), surf: "#14151A" }, light: { t: tokens('html[data-theme="light"]:root', tokens(":root")), surf: "#FFFFFF" } };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
 const gam = c => { c = Math.min(1, Math.max(0, c)); return c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055; };
