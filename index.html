@@ -9679,13 +9679,14 @@ const verdictOf = (as, s) => (s.type === "bike" || s.type === "swim") && as.verd
 const watchRec = () => mode === "account" && (garmin.connected || strava.connected || devices.some(d => d.connected) || !!(healthLink && healthLink.on));
 const garminPush = () => mode === "account" && garmin.connected && garmin.workouts != null && garmin.workouts >= 0;
 function startHtml(s, key){
+  const what = {walk: "walk", bike: "ride", swim: "swim", cardio: "workout", hyrox: "workout"}[s.type] || "run";   // Dec 22: only a run is called a run
   const tm = s.venue === "treadmill", phone = '<button class="btn block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Use my phone instead</button>';
   if (awLive()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Apple Watch</b><span>Open the Workout app on your watch and pick ' + escU(s.title.split(" ·")[0]) + '. It guides each step' + (hkState.connected ? ' and checks off here after' : '') + '.</span></div></div>' + phone;
   if (garminPush()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Garmin</b><span>Open Workouts on your watch and pick ' + escU(s.title.split(" ·")[0]) + (tm ? ' (labeled Treadmill)' : '') + '. It guides each step and checks off here after you sync.</span></div></div>' + phone;
   // Dec 9: Garmin linked but the workout isn't on it yet: one tap sends it from here (before, only Settings, Devices and apps could)
   const gsend = mode !== "account" || !garmin.connected ? '' : !planLimits.watch_workouts ? milesetLock("watch_workouts", "Send workouts to watch", "Push structured pace & HR workouts directly to Garmin.") : garmin.workouts === -1 ? '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + ' Allow workouts on my Garmin</button>' : '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (gwBusy ? ' Sending…' : ' Send to my Garmin') + '</button>';
-  if (watchRec()) return '<div class="rec">' + ic("watch") + '<div><b>' + (gsend ? 'Get it on your Garmin' : 'Record it on your watch') + '</b><span>' + (gsend ? 'Send it to your watch with pace targets and each step, then sync your watch.' : 'Start a ' + (tm ? 'treadmill' : '') + ' run on your watch. It checks off here when it syncs.') + '</span></div></div>' + gsend + phone.replace('Use my phone instead', 'Or let my phone coach me');
-  return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
+  if (watchRec()) return '<div class="rec">' + ic("watch") + '<div><b>' + (gsend ? 'Get it on your Garmin' : 'Record it on your watch') + '</b><span>' + (gsend ? 'Send it to your watch with pace targets and each step, then sync your watch.' : 'Start a ' + (tm ? 'treadmill ' : '') + what + ' on your watch. It checks off here when it syncs.') + '</span></div></div>' + gsend + phone.replace('Use my phone instead', 'Or let my phone coach me');
+  return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm || what === "swim" ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm || what === "swim" ? '' : ' Keep Mileset open on screen during the ' + what + ': iPhone stops GPS in the background.') + '</p>';
 }
 function sessHtml(s, key, big){
   if (s.skipped && s.hurt) return '<div class="sess skipped t-' + esc(s.type) + '"><h3 class="sess-t">' + escU(s.title) + ' <span class="chip">Paused</span></h3><p class="muted">Paused because it hurts. It isn\'t counted in your week or as missed.</p></div>';
@@ -15685,7 +15686,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "400";
+const APP_VERSION = "401";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
