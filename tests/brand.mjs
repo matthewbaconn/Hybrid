@@ -119,6 +119,16 @@ function wf0(){ return (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""
 t(!/APP_LOOK|ob-ahtile/.test(appJs) && !/#FC5200|#C8102E|#F0631E/i.test((appJs.match(/function appTile[^\n]*/) || [""])[0]), "no tile imitates a brand's icon or colours");
 t(/strava: "brand\/compatible-strava-stack-white\.svg"/.test(bl) && createHash("sha256").update(read("brand/compatible-strava-stack-white.svg")).digest("hex") === "981be3e598ffebee714c6c951e4ab9ef5cc80518223139056812a00b59565e2c", "the Strava tile is Strava's own whole stacked logo, unchanged");
 t(/"apple-health": "brand\/apple-health-icon\.png"/.test(bl) && /\.atile:has\(\.brt-garmin\),\.atile:has\(\.brt-apple-health\)\{[^}]*overflow:visible/.test(appJs), "Apple's Health icon and Garmin's tile are shown whole, not masked");
+t(!/\.onb-row\.off\{opacity/.test(appJs), "a brand's logo is never faded (brands ask for their files unaltered)");
+// Dec 21 (Matthew: "for the onboarding make sure the actual logos are showing like the do for the device settings page"): every list of watches and apps
+// draws its tile with appTile(), which reads BRAND_LOGOS, so no screen can drift. tests/onboarding_guided.mjs compares what is on screen.
+{ const code = appJs.replace(/const BRAND_LOGOS = \{[^}]*\};/, "").replace(/\/\*[\s\S]*?\*\//g, ""), tileFiles = [...bl.matchAll(/"(brand\/[^"]+)"/g)].map(m => m[1]);
+  t(tileFiles.length >= 6 && tileFiles.every(f => !code.includes(f)), "a tile's logo file is named once, in BRAND_LOGOS (" + tileFiles.filter(f => code.includes(f)).join(", ") + ")");
+  const spans = [...code.matchAll(/<span class="atile[^\n]{0,40}/g)].map(m => m[0]);
+  t(spans.length === 2 && spans.some(x => /ic\("moon"\)/.test(x)), "only appTile() draws a brand tile (the other one is the moon for \"whichever has the night\"): " + spans.length);
+  for (const [cls, what] of [["ob-wrow", "sign-up's Connect your wearable"], ["onb-row", "Connect your gear"], ["srow arow icard", "Devices and apps"], ["dvh", "a device's sheet"]]){
+    const rows = [...code.matchAll(new RegExp('<div class="' + cls + "[^\\n]{0,160}", "g"))].map(m => m[0]);
+    t(/const head = \(x, line\) => [^\n]*appTile\(x\)/.test(code) && rows.length > 0 && rows.every(x => /appTile\(|head\(x,/.test(x)), what + " uses appTile() for every row (" + rows.length + ")"); } }
 t(/\.dvs \.atile\{width:88px;height:88px/.test(appJs), "a brand's sheet shows its tile at 88px, Garmin's stated minimum");
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
 for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
@@ -147,7 +157,7 @@ const wel = (appJs.match(/if \(st\.step === -1\)\{[\s\S]*?<\/section>';/) || [""
 // Dec 19 (Build 11, Option A as Matthew approved it): the welcome is calm, the icon, one line and two paths; the watches and apps are
 // named once, on "Connect your wearable" (GUIDED_WEARABLES), never as loose text on the welcome
 t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0, "the welcome screen names no brands (they're on Connect your wearable)");
-t(/const GUIDED_WEARABLES = \[[\s\S]*?"Apple Health"[\s\S]*?"Garmin"[\s\S]*?"Oura"[\s\S]*?"WHOOP"[\s\S]*?"COROS"[\s\S]*?"Strava"/.test(appJs), "Connect your wearable lists Apple Health, Garmin, Oura, WHOOP, COROS and Strava");
+t(/const GUIDED_WEARABLES = \[[\s\S]*?"Apple Health"[\s\S]*?"Garmin Connect"[\s\S]*?"Oura"[\s\S]*?"WHOOP"[\s\S]*?"COROS"[\s\S]*?"Strava"/.test(appJs), "Connect your wearable lists Apple Health, Garmin, Oura, WHOOP, COROS and Strava");
 // Dec 15 (Matthew: "only two different paths, make an account or login"): Create my plan (d1, the one primary, which ends in the
 // account form) and Log in; the separate sign-up button is gone. The sample link stays for test browsers only.
 t(["d1", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go(?: [^"]*)?"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps Create my plan (the one primary) and Log in");
