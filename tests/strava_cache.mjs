@@ -57,6 +57,17 @@ const uid = one("SELECT id FROM users WHERE name = 'Member'").id; ok(!!tok && !!
 q("UPDATE users SET created = ? WHERE id = ?", iso(at(150)), uid);
 q("INSERT INTO strava_links (user_id, athlete_id, athlete_name, access_token, refresh_token, expires_at) VALUES (?, '501', 'Pat', 't', 'r', ?)", uid, Math.floor(Date.now() / 1000) + 9e5);
 
+// 0. rows from before migration 0070 (which only adds columns) are filled in by the first cron, once
+q("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('old1', ?, 'strava', '999', '2026-01-02', 'run', 'Old', '2026-01-02T08:00:00Z'), ('old2', ?, 'garmin', '998', '2026-01-02', 'run', 'Old', '2026-01-02T08:00:00Z')", uid, uid);
+q("INSERT INTO done_auto (user_id, key, act_id, created) VALUES (?, '2026-01-02-0', 'old1', '2026-01-02T08:00:00Z'), (?, '2026-01-02-1', 'old2', '2026-01-02T08:00:00Z')", uid, uid);
+ok(!one("SELECT 1 AS k FROM app_config WHERE key = 'strava_filled'").k, "nothing is filled in before the first cron"); await cron();
+ok(one("SELECT fetched_at AS f FROM activities WHERE id = 'old1'").f === "2026-01-02T08:00:00Z" && one("SELECT fetched_at AS f FROM activities WHERE id = 'old2'").f === null, "the first cron says when an existing Strava workout was read, and leaves the others alone");
+ok(q("SELECT src FROM done_auto ORDER BY key").map(r => r.src).join() === "strava,garmin", "an existing check-off knows which app it came from");
+q("UPDATE activities SET fetched_at = NULL WHERE id = 'old1'"); await cron(); ok(one("SELECT fetched_at AS f FROM activities WHERE id = 'old1'").f === null, "it runs once");
+{ const sql = fs.readFileSync(path.join(root, "api", "migrations", "0070_strava_cache.sql"), "utf8").replace(/--[^\n]*/g, "");
+  ok(!/\b(DROP|DELETE|UPDATE|TRUNCATE|REPLACE|RENAME)\b/i.test(sql), "the migration only adds (the ship gate refuses anything else)"); }
+q("DELETE FROM done_auto"); q("DELETE FROM activities WHERE id IN ('old1', 'old2')");
+
 // 1. the first open
 let me = (await call("GET", "/api/me", tok)).j;
 const S = m => m.activities.filter(a => a.source === "strava").map(a => +a.ext_id).sort((x, y) => x - y).join();
@@ -152,6 +163,7 @@ q("UPDATE strava_links SET status = 'reconnect', off_at = ?", iso(at(15))); awai
 ok(!q("SELECT 1 FROM strava_links").length && !q("SELECT 1 FROM activities WHERE source = 'strava'").length, "two weeks without a working sign-in: everything from Strava is deleted and the spot is free");
 
 const evs = q("SELECT DISTINCT detail FROM events WHERE kind LIKE 'strava%' AND detail = '[removed]'"); ok(!evs.length, "the event log takes every line as it is");
-const errs = q("SELECT kind, detail FROM events WHERE ok = 0 AND kind != 'signup_notice' AND detail NOT LIKE 'ignored:%'");   // no email service here; the two false notices are meant to be refused ok(!errs.length, "nothing failed on the way " + JSON.stringify(errs));
+const errs = q("SELECT kind, detail FROM events WHERE ok = 0 AND kind != 'signup_notice' AND detail NOT LIKE 'ignored:%'");   // no email service here; the two false notices are meant to be refused
+ok(!errs.length, "nothing failed on the way " + JSON.stringify(errs));
 mock.close(); fs.rmSync(tmp, {recursive: true, force: true});
 console.log(bad ? bad + " strava cache check(s) failed" : "strava cache: all checks pass"); process.exit(bad ? 1 : 0);
