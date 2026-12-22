@@ -78,7 +78,7 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
   const ring = await p.evaluate(() => ({n: document.querySelector(".pa-rec .pa-rc b").textContent, w: document.querySelector(".pa-rec .pa-ring").getBoundingClientRect().width, sw: getComputedStyle(document.querySelector(".pa-rec .pa-rf")).strokeWidth, fs: getComputedStyle(document.querySelector(".pa-rec .pa-rc b")).fontSize}));
   t(/^\d+$/.test(ring.n) && Math.round(ring.w) === 170 && ring.sw === "14px" && ring.fs === "56px", "readiness ring: 170px, 14px stroke, score at 56px", JSON.stringify(ring));
   const rec = await txt(p, ".pa-rec");
-  t(/✓ Ready to train|! Go easier today|✕ Recovery day/.test(rec) && /Thursday, Dec 10 · Garmin/.test(rec), "a chip with a symbol and the source line", rec);
+  t(/(^|[^✓!✕] )(Ready to train|Go easier today|Recovery day)/.test(rec) && /Thursday, Dec 10 · Garmin/.test(rec), "a chip in plain words and the source line", rec);
   t(/HRV is above your normal/.test(rec) && /stays as planned|eased a little|easy or rest|rest day/.test(rec), "one plain sentence that names today's plan", rec);
   const dr = await txt(p, ".pa-drs");
   t(/HRV 62 ms ▲ \d+ above/.test(dr), "HRV above normal: ▲ n above", dr);
@@ -88,14 +88,14 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
   t(D.filter(x => x.k).length === 1 && D[0].k === "k-good" && D[0].bar === "c-good" && D.slice(1).every(x => !x.k && x.bar === "c-low"), "one chip on the card (HRV, green); the other rows are plain with grey bars", JSON.stringify(D));
   t(!/[✓✕!] /.test(D.slice(1).map(x => x.t).join(" ")) && /▼ 3, better/.test(D[1].t), "plain rows carry no status symbols; resting HR down still reads better", JSON.stringify(D));
   const tiles = await txt(p, ".pa-tiles");
-  t(/Body Battery 72 ✓ Charged/.test(tiles || "") && /Stress 28 Low/.test(tiles || "") && (await p.$$(".pa-tiles .pa-chip")).length === 1, "Garmin: Body Battery and Stress tiles", tiles);
+  t(/Body Battery 72 Charged/.test(tiles || "") && /Stress 28 Low/.test(tiles || "") && (await p.$$(".pa-tiles .pa-chip")).length === 1, "Garmin: Body Battery and Stress tiles", tiles);
   const view = await txt(p, ".view");
-  t(/HRV 14 days/.test(view) && /Sleep 7 nights ✕ Tue short, 6h 24m/.test(view) && /Resting HR 14 days/.test(view), "HRV, sleep (a short night as an alert chip) and resting HR charts", view.slice(0, 900));
+  t(/HRV 14 days/.test(view) && /Sleep 7 nights Tue short, 6h 24m/.test(view) && /Resting HR 14 days/.test(view), "HRV, sleep (a short night as an alert chip) and resting HR charts", view.slice(0, 900));
   const bars = await p.evaluate(() => [...document.querySelectorAll('[data-k="sleep"] .pa-bar')].map(e => getComputedStyle(e).fill));
   t(bars.length === 7 && /246, 242, 235/.test(bars[6]) && bars.slice(0, 6).every(f => !/168, 31, 35|240, 78, 83|255, 69, 58/.test(f)), "sleep bars grey, the latest in Bone, never red", bars.join(" ; "));
   t(/Muscle freshness/.test(view) && /Legs/.test(view) && /Upper body/.test(view) && /Core/.test(view), "muscle freshness: legs, upper body, core", view);
   const fr = await txt(p, ".pa-fresh");
-  t(/Legs ✕ Loaded|Legs ! Recovering|Legs ✓ Fresh/.test(fr) && /Back squat, yesterday/.test(fr), "what loaded it: yesterday's squats", fr);
+  t(/Legs (Loaded|Recovering|Fresh)/.test(fr) && /Back squat, yesterday/.test(fr), "what loaded it: yesterday's squats", fr);
   t(!/Sleep stages|SpO2|Not saved yet/.test(view), "no card for data we don't have (sleep stages, SpO2)", view);
   const per = await p.evaluate(() => [...document.querySelectorAll(".view .pa-card")].filter(c => c.offsetParent).map(c => c.querySelectorAll(".pa-chip").length));
   t(per.every(n => n <= 1), "at most one chip per card", per.join());
@@ -116,11 +116,11 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
 // 2 direction: resting HR up alone gets the alert chip; a low HRV gets it too
 { const {ctx, p} = await open({src: "garmin", seg: "recovery", hrv: 55, rhr: 60});
   const D = await drv(p), r = D.find(x => /Resting HR/.test(x.t));
-  t(r && r.k === "k-alert" && /Resting HR 60 bpm ✕ \d+ above/.test(r.t), "resting HR well above normal gets the card's chip: ✕ n above, alert", JSON.stringify(D));
+  t(r && r.k === "k-alert" && /Resting HR 60 bpm \d+ above/.test(r.t), "resting HR well above normal gets the card's chip: n above, alert", JSON.stringify(D));
   await ctx.close(); }
 { const {ctx, p} = await open({src: "garmin", seg: "recovery", hrv: 44});
   const D = await drv(p);
-  t(D[0].k === "k-alert" && /HRV 44 ms ✕ \d+ below/.test(D[0].t), "HRV well below normal: ✕ n below, alert", JSON.stringify(D));
+  t(D[0].k === "k-alert" && /HRV 44 ms \d+ below/.test(D[0].t), "HRV well below normal: n below, alert", JSON.stringify(D));
   await ctx.close(); }
 // 3 Oura: no Garmin tiles; WHOOP: recovery
 { const {ctx, p} = await open({src: "oura", seg: "recovery"});
@@ -128,7 +128,7 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
   t(/Oura/.test(await txt(p, ".pa-rec .pa-sub")), "Oura named as the source", await txt(p, ".pa-rec .pa-sub"));
   await ctx.close(); }
 { const {ctx, p} = await open({src: "whoop", seg: "recovery"});
-  t(/WHOOP recovery 71% ✓ Green/.test(await txt(p, ".pa-tiles") || ""), "WHOOP: its recovery score", await txt(p, ".pa-tiles"));
+  t(/WHOOP recovery 71% Green/.test(await txt(p, ".pa-tiles") || ""), "WHOOP: its recovery score", await txt(p, ".pa-tiles"));
   await ctx.close(); }
 // 4 no watch
 { const {ctx, p, errs} = await open({seg: "recovery"});
@@ -141,7 +141,7 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
 // 5 Progress
 { const {ctx, p, errs} = await open({src: "garmin"});
   const fit = await txt(p, ".pa-fit");
-  t(/Status (Building|Holding|Recovering|Easing off|Overreaching)/.test(fit) && /(▲ Fitness up|▼ Fitness down) \d+|– Fitness steady|✕ Too much fatigue/.test(fit), "the status word with its sentence and fitness chip", fit);
+  t(/Status (Building|Holding|Recovering|Easing off|Overreaching)/.test(fit) && /(▲ Fitness up|▼ Fitness down) \d+|– Fitness steady|Too much fatigue/.test(fit), "the status word with its sentence and fitness chip", fit);
   t(/Fitness/.test(fit) && /[▲▼] \d+ in 6 wks/.test(fit) && /Form [+−]\d+/.test(fit) && /Fatigue/.test(fit), "the fitness ring, its chips and the fitness / fatigue / form trio", fit);
   const tl = await txt(p, ".pa-tiles");
   t(/Load \d+/.test(tl) && /Plan done (\d+%|–)/.test(tl) && /Streak \d+ wk/.test(tl), "tiles: Load, Plan done, Streak", tl);
@@ -153,7 +153,7 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
   t(/Fitness and fatigue 14 days/.test(view) && /Race prediction/.test(view) && /Half marathon · \d:\d\d:\d\d/.test(view) && /Goal 1:45:00/.test(view), "fitness and fatigue chart, the race prediction and goal", view.slice(view.indexOf("Race prediction"), view.indexOf("Race prediction") + 300));
   t(/Weekly volume 8 weeks/.test(view) && /\d+\.\d mi so far · 1 lift|\d+\.\d mi so far/.test(view) && (await p.$$(".pa-bar.c-run")).length >= 6, "weekly volume, 8 weeks stacked", view);
   const eh = await txt(p, ".pa-eh");
-  t(/Easy vs hard, this week/.test(eh || "") && /\d+% easy · \d+% hard/.test(eh || "") && /(✓ On target|! A bit hard|✕ Too hard)/.test(eh || ""), "easy vs hard this week", eh);
+  t(/Easy vs hard, this week/.test(eh || "") && /\d+% easy · \d+% hard/.test(eh || "") && /(On target|A bit hard|Too hard)/.test(eh || ""), "easy vs hard this week", eh);
   const st = await txt(p, ".view .pa-card:has(.pa-lift)");
   t(/Back squat 125 lb × 8 · e1RM 158 lb/.test(st || "") && /▲ \+\d+ lb/.test(st || ""), "strength: 125 lb × 8, e1RM 158 lb (Epley), a change chip", st);
   t((await p.$$(".pa-pr .pa-star")).length >= 2 && /Longest run/.test(view), "records with stars", view);
@@ -172,7 +172,7 @@ const daily = f => { const o = []; for (let i = 88; i >= 0; i--){ const m = Math
 const DIP = daily(i => i > 27 ? 55 : 26);
 for (const theme of ["dark", "light"]) for (const [want, k, chip, acts, prof] of [
   ["Building", "good", /^▲ Fitness up \d+$/, daily(i => 20 + (88 - i) * .5)], ["Holding", "watch", /^– Fitness steady$/, daily(i => i > 40 ? 52 : 41)],
-  ["Easing off", "alert", /^▼ Fitness down \d+$/, DIP], ["Overreaching", "alert", /^✕ Too much fatigue$/, daily(i => i > 6 ? 45 : 110)],
+  ["Easing off", "alert", /^▼ Fitness down \d+$/, DIP], ["Overreaching", "alert", /^Too much fatigue$/, daily(i => i > 6 ? 45 : 110)],
   ["Recovering", "low", /^▼ Fitness down \d+$/, daily(i => i > 8 ? 50 : 14)], ["Taper", "low", /^▼ Fitness down \d+$/, DIP, {raceDate: add(today, 10), start: add(today, -80), built: add(today, -80)}], ["Easy week", "low", /^▼ Fitness down \d+$/, DIP, {start: add(today, -24), built: add(today, -24)}]]){
   const {ctx, p, errs} = await open({src: "garmin", theme, acts, profile: {...HALF, ...prof}});
   const g = await p.evaluate(() => { const c = [...document.querySelectorAll(".pa-fit")].find(e => e.offsetParent), n = v => { const e = document.createElement("i"); e.style.color = "var(" + v + ")"; document.body.append(e); const x = getComputedStyle(e).color; e.remove(); return x; };
