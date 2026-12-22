@@ -1730,7 +1730,7 @@ const EASE_UNTIL = "12:00";
 async function easeDay(env, userId, U, L){
   if (!U || !U.plan || U.free || L.hm >= EASE_UNTIL || HP.preStart(U.plan, L.date) || HP.pauseOn(U.plan, L.date)) return null;
   const day = HP.dayOf(U.plan, L.date); if (!day) return null;
-  const m = HP.dayMatches(U.plan, U.acts, L.date), cv = HP.coveredBy(U.plan, U.acts, L.date, m), r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date));
+  const m = HP.dayMatches(U.plan, U.acts, L.date), cv = HP.coveredBy(U.plan, U.acts, L.date, m), r = readyOf(U, L.date);   // the same score the member sees, recent training included
   const x = HP.autoEase(U.plan, {date: L.date, r, isOpen: i => !m[i] && !cv[i] && !U.done.has(L.date + "-" + i), build: U.rebuild});
   if (!x) return null; const s = JSON.stringify(x.profile); if (s.length > 60000) return null;
   const w = await env.DB.prepare("UPDATE profiles SET data = ?, updated = ? WHERE user_id = ? AND data = ?").bind(s, now(), userId, U.raw).run(); if (!w.meta.changes) return null;
