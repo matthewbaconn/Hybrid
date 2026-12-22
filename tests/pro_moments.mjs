@@ -42,8 +42,8 @@ const jobs = [
    t(await p.locator(".tdy .pm").count() === 1 && /Update my paces 7 days free, then \$79\.99 a year/.test(c), "one card, one button, the price under it");
    const all = await p.evaluate(() => document.body.innerText), f = x.HP.fmtPace;
    t(!all.includes(f(pl.P.T)) && !all.includes(f(pl.P.E[0])) && !all.includes(f(pl.P.L[0])), "none of the updated paces are on the page");
-   await p.click(".pm-go"); await p.waitForTimeout(500); const s = await txt(p, ".sheet.pw-web");
-   t(/A half marathon plan that adapts to you/.test(s) && /Free Pro/.test(s) && /3 a week 40 a day/.test(s) && /Keep Free/.test(s) && !/unlimited|full history/i.test(s), "the button opens Free and Pro side by side, with honest limits");
+   await p.click(".pm-go"); await p.waitForTimeout(500); const top = await txt(p, ".sheet.pw-web .pwx"); await p.click(".sheet.pw-web .pw-see"); await p.waitForTimeout(200); const s = await txt(p, ".sheet.pw-web");
+   t(top.includes(x.HP.fmtTime(pl.pred.half)) && top.includes(x.HP.fmtTime(pl.pred0.half)) && !top.includes(f(pl.P.T)) && /Free Pro/.test(s) && /3 a week 40 a day/.test(s) && /Keep Free/.test(s) && !/unlimited|full history/i.test(s), "the button opens the paywall on the same two race times, with Free and Pro side by side one tap away and honest limits");
    await p.click(".pw-keep"); await p.waitForTimeout(600); await p.click(".pm-x"); await p.waitForTimeout(300);
    t(await p.locator(".pm").count() === 0 && await p.evaluate(() => JSON.parse(localStorage.getItem("hy-pm-pro-u1")).x === "2027-01-28"), "X hides it and remembers the day"); }),
  () => run({...FD}, async (p, x) => {

@@ -1,6 +1,6 @@
 // iPhone paywall look (Dec 14 redesign, Matthew: "we should build it, I wanna see it. For light and dark mode"): opens the paywall as a
 // free member on the iPhone app, with the App Store mocked to return the real plans, in Dark and in Light, at the smallest and a
-// common iPhone size. Checks the two plans sit side by side with Yearly picked, Save is worked out from the two prices, the trial
+// common iPhone size. Checks the two plans sit one under the other with Yearly picked, Save is worked out from the two prices, the trial
 // reminder shows only with a trial, nothing runs off the screen, and the sheet slides up instead of popping in. Saves the pictures
 // to e2e-shots/iphone-matrix/paywall (the Design checks run uploads that folder). Fake member, no live API.
 //   node tests/paywall_look.mjs
@@ -75,14 +75,16 @@ try {
       const q = s => document.querySelector(".sheet.paywall " + s), r = e => e.getBoundingClientRect();
       const yr = q('[data-id="mileset_yearly"]'), mo = q('[data-id="mileset_monthly"]');
       return {txt: document.querySelector(".sheet.paywall").innerText,
-        side: yr && mo && Math.abs(r(yr).top - r(mo).top) < 2 && r(yr).right <= r(mo).left,
+        side: yr && mo && Math.abs(r(yr).left - r(mo).left) < 2 && r(yr).bottom <= r(mo).top + 2,
         yrOn: yr && yr.getAttribute("aria-checked") === "true", over: document.documentElement.scrollWidth > innerWidth + 1,
         offEdge: [...document.querySelectorAll(".sheet.paywall *")].filter(e => { const x = r(e); return x.width && (x.left < -1 || x.right > innerWidth + 1); }).map(e => e.className || e.tagName).slice(0, 3),
         buy: q('[data-act="skbuy"]').textContent};
     });
-    ok(st.side && st.yrOn, tag + ": Yearly and Monthly side by side, Yearly picked");
+    ok(st.side && st.yrOn, tag + ": Yearly above Monthly in one card, Yearly picked");
     ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && !/Save \d+%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices and $6.67/mo shown, no Save sticker (Dec 21 design review)");
-    // Dec 21 (Boss picked 2B): Free and Pro side by side on a flat card, in the page's own ink so it reads in Light and Dark
+    // Dec 22 (Boss picked 1, Recovery): the slider on top, and Free and Pro side by side one tap away, on a flat card in the page's own ink
+    ok(await p.locator('.sheet.paywall .px-sl[role="slider"]').isVisible(), tag + ": the recovery slider is on top");
+    await p.evaluate(() => document.querySelector('.sheet.paywall .pw-see').click()); await p.waitForTimeout(150);
     const tb = await p.evaluate(() => { const v = document.querySelector(".sheet.paywall .pw-tb"), h = document.querySelector(".sheet.paywall h2"), cs = getComputedStyle(v);
       const rows = [...v.querySelectorAll('[role="row"]')].slice(1).map(r => ({name: r.querySelector('[role="rowheader"]').textContent.trim(), cells: [...r.querySelectorAll('[role="cell"]')].map(c => c.textContent.trim() || c.querySelector("svg").getAttribute("aria-label")), h: r.getBoundingClientRect().height}));
       return {bg: cs.backgroundColor, img: cs.backgroundImage, h2: getComputedStyle(h).color, rows}; });
@@ -91,6 +93,7 @@ try {
     ok(/Free/.test(st.txt) && /Pro/.test(st.txt) && tb.rows.length === 9 && tb.rows.every(r => r.cells.length === 2 && r.cells[0] && r.cells[1] && r.name.length <= 26 && r.h < 48), tag + ": Free and Pro side by side, 9 one-line rows");
     ok(tb.rows.filter(r => r.cells[0] === "Yes").length === 1 && !tb.rows.some(r => r.cells[1] === "No"), tag + ": what stays free is shown as free");
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
+    await p.evaluate(() => document.querySelector('.sheet.paywall .pw-bar [data-act="pwall"]').click()); await p.waitForTimeout(150);
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){
       ok(/Start 7-day free trial/.test(st.buy) && /Today\s*Full access\s*Day 5\s*Reminder\s*Day 7\s*First charge/.test(st.txt), tag + ": trial button and the trial timeline (Today, Day 5 reminder, Day 7 first charge; Dec 21 purchase screen 2)");

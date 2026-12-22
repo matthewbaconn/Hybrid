@@ -67,7 +67,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   --accent:#FF4D5E; --accent-2:#FF4D5E; --accent-press:#E63E50; --accent-soft:rgba(255,77,94,.16); --on-accent:#FFFFFF; --hero:#3A0D14;
   --rose:#FF9AA5;
   /* stats only: on target, a little off, needs attention; -m is the quiet version for past days in charts */
-  --good:#30D158; --warn:#FFD60A; --crit:#FF6A3D;
+  --good:#30D158; --warn:#FFD60A; --crit:#FF6A3D; --low:#FF453A;
   --st-good:var(--good); --st-ok:var(--muted); --st-warn:var(--warn); --st-bad:var(--crit);
   --st-good-m:color-mix(in srgb,var(--good) 45%,var(--surface)); --st-ok-m:color-mix(in srgb,var(--muted) 45%,var(--surface));
   --st-warn-m:color-mix(in srgb,var(--warn) 45%,var(--surface)); --st-bad-m:color-mix(in srgb,var(--crit) 45%,var(--surface));
@@ -88,7 +88,7 @@ html[data-theme="light"]:root{
   --bg:#F6F2EB; --surface:#FFFFFF; --sunk:#EFEAE2; --track:#E6E0D6; --mark:#D9D2C6; --line:#D6CFC4;
   --ink:#090A0D; --muted:#5E5952; --hint:#8F897F; --on-ink:#F6F2EB;
   --accent-2:#AE242A; --accent-soft:rgba(255,77,94,.13); --hero:#FFE1E5; --rose:#E8697B;
-  --good:#1E9E47; --warn:#A87C00; --crit:#D9481A;
+  --good:#1E9E47; --warn:#A87C00; --crit:#D9481A; --low:#D70015;
   --cat-easy:#F9B8BA; --cat-tempo:#FC8189; --cat-strength:#090A0D; --cat-cross:#E8697B; --cat-rest:#8F897F;
   --press:rgba(9,10,13,.05); --scrim:rgba(9,10,13,.4); --shade:rgba(9,10,13,.14);
   --lg-bg:rgba(255,255,255,.6); --lg-bg-strong:rgba(255,255,255,.82); --lg-solid:rgba(255,255,255,.96); --lg-border:rgba(9,10,13,.1); --lg-hi:rgba(255,255,255,.9);
@@ -1818,9 +1818,8 @@ html[data-theme="light"] .ob-glow{opacity:.55}
    one big red visual with his own day on it (today's session, fuel and recovery), a short headline, two plans side by side with the
    yearly one picked, the trial reminder, one big button, and Apple's full subscription terms underneath. Prices and the trial still
    come only from the App Store (Dec 11 fix). It rises like an iPhone sheet: a soft spring, then the content settles in. */
-.sheet.paywall{background:var(--bg);color:var(--ink);font-family:var(--f-body);gap:0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased;animation:pw-up .52s cubic-bezier(.32,.72,0,1) both}
-.sheet.paywall.pw-first > *{animation:pw-in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 45ms + 120ms)}
-@keyframes pw-up{from{transform:translateY(100%)}to{transform:none}} @keyframes pw-in{from{opacity:0;transform:translateY(10px)}}
+.sheet.paywall{display:block;overflow-x:hidden;overscroll-behavior:contain;background:var(--bg);color:var(--ink);font-family:var(--f-body);padding:8px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased;animation:pw-up .52s cubic-bezier(.32,.72,0,1) both}
+@keyframes pw-up{from{transform:translateY(100%)}to{transform:none}}
 /* the creator gift month sheet and the web upgrade sheet keep the plain header */
 .pw-hero{display:grid;gap:8px;margin:6px 4px 18px}
 .pw-hero .pw-brand{display:inline-flex;align-items:center;gap:6px;font:600 var(--fs-13)/1.125rem var(--f-body);letter-spacing:.6px;text-transform:uppercase;color:var(--accent-2)}
@@ -1828,48 +1827,115 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-hero h2{margin:0;font:700 var(--fs-28)/2.25rem var(--f-body);letter-spacing:-.5px;color:var(--ink)}
 .pw-hero p{margin:0;font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--muted)}
 .pw-grab{justify-self:center;width:36px;height:5px;border-radius:var(--r-xs);background:var(--muted);opacity:.35;margin:0 0 10px}
-/* Dec 21 design review ("not AI-made"): a flat Card, no gradient, no watermark; red is only for what you tap */
-.pw-vis{position:relative;overflow:hidden;border-radius:var(--r-card);padding:18px 18px 20px;color:var(--ink);background:var(--surface);isolation:isolate}
-
-.pw-vis .pw-brand{display:inline-flex;align-items:center;gap:7px;font:700 var(--fs-12)/1rem var(--f-body);letter-spacing:1.4px;text-transform:uppercase;color:var(--accent-2)}
-.pw-vis .pw-brand i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
-.pw-vis h2{margin:8px 0 0;font:700 var(--fs-28)/1.2 var(--f-body);letter-spacing:-.7px;color:var(--ink);max-width:14ch;text-wrap:balance}
-.pw-vis > p{margin:8px 0 0;font:500 var(--fs-15)/1.25rem var(--f-body);color:var(--muted);max-width:30ch}
-/* what you get with Pro: four short lines, a small red icon each (Dec 14, Matthew: "somewhere on there that explains what you get with pro") */
-.pw-get{margin:18px 4px 0}
-.pw-get h3{margin:0 0 10px;font:600 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
-.pw-get ul{list-style:none;margin:0;padding:0;display:grid;gap:11px}
-.pw-get li{display:flex;align-items:center;gap:12px;font:500 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
-.pw-get li svg{width:20px;height:20px;flex:none;color:var(--accent-2)}
 .pw-plans{display:grid;gap:10px;margin:24px 0 18px}
-.sheet.paywall .pw-plans{grid-template-columns:repeat(2,minmax(0,1fr));margin:22px 0 0}
-.pw-plan{position:relative;display:grid;align-content:start;gap:2px;min-width:0;min-height:128px;text-align:left;padding:18px 14px 14px;border-radius:var(--r-card);border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-family:var(--f-body);-webkit-tap-highlight-color:transparent;transition:border-color .2s ease,background-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
-.pw-plan:active{transform:scale(.98)}
-.pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--surface)}
-.pw-plan .pw-n{font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
-.pw-plan strong{display:block;margin-top:6px;font:700 var(--fs-22)/1.75rem var(--f-body);letter-spacing:-.6px;color:var(--ink)}
-.pw-plan strong small{font:600 var(--fs-13)/1.125rem var(--f-body);letter-spacing:0;color:var(--muted)}
-.pw-plan .pw-s{font:500 var(--fs-13)/1.0625rem var(--f-body);color:var(--muted)}
-.pw-plan .pw-t{margin-top:6px;font:600 var(--fs-13)/1rem var(--f-body);color:var(--accent-2)}
-.pw-rad{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;box-sizing:border-box;transition:background-color .2s ease,border-color .2s ease}
+/* two rows in one card, like an iPhone settings list: the circle, the name, the price */
+.sheet.paywall .pw-plans{gap:0;margin:14px 0 0;background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.pw-plan{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:0 12px;width:100%;min-height:58px;padding:9px 14px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font-family:var(--f-body);-webkit-tap-highlight-color:transparent;transition:background-color .2s ease}
+.pw-plan + .pw-plan{border-top:.5px solid var(--line)}
+.pw-plan:active{background:var(--press)}
+.pw-plan .pw-rad{grid-row:1/3}
+.pw-plan .pw-n{font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}
+.pw-plan .pw-s{grid-column:2;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+.pw-plan strong{grid-column:3;grid-row:1;font:700 var(--fs-20)/1.5rem var(--f-body);letter-spacing:-.4px;color:var(--ink);text-align:right;overflow-wrap:anywhere}
+.pw-plan strong small{font:500 var(--fs-13)/1 var(--f-body);letter-spacing:0;color:var(--muted)}
+.pw-plan .pw-t{grid-column:3;grid-row:2;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:right}
+.pw-rad{width:22px;height:22px;border-radius:50%;border:2px solid var(--mark);display:grid;place-items:center;box-sizing:border-box}
 .pw-plan[aria-checked="true"] .pw-rad{border-color:var(--ink);background:var(--ink)}
-.pw-rad svg{width:12px;height:12px;color:var(--bg);opacity:0;transform:scale(.5);transition:opacity .2s ease,transform .25s cubic-bezier(.2,.9,.25,1.3)}
-.pw-plan[aria-checked="true"] .pw-rad svg{opacity:1;transform:none}
+.pw-rad svg{width:12px;height:12px;color:var(--bg);opacity:0}
+.pw-plan[aria-checked="true"] .pw-rad svg{opacity:1}
+.pw-picked .pw-plan[aria-checked="true"] .pw-rad{animation:pw-pop .34s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pw-pop{from{transform:scale(.6)}to{transform:none}}
 .pw-remind{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 4px 0;font:500 var(--fs-15)/1.1875rem var(--f-body);color:var(--ink);text-align:center}
 .pw-remind svg{width:18px;height:18px;flex:none;color:var(--accent-2)}
 .pw-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:12px 14px;border-radius:var(--r-card);background:var(--surface);font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
 .pw-err .linkbtn{flex:none;font:600 var(--fs-15)/1.25rem var(--f-body)}
-.sheet.paywall .btn.primary.block{min-height:56px;margin-top:14px;border-radius:var(--r-pill);background:var(--accent);font:700 var(--fs-17)/1.375rem var(--f-body);letter-spacing:-.2px;transition:transform .15s ease,background-color .15s ease}
+.sheet.paywall .btn.primary.block{min-height:56px;margin:0;width:100%;border:0;border-radius:var(--r-pill);background:var(--accent);font:700 var(--fs-20)/1.5rem var(--f-body);letter-spacing:-.2px;color:var(--white);transition:transform .15s ease,background-color .15s ease}
 .sheet.paywall .btn.primary.block:active:not(:disabled){transform:scale(.985)}
 .sheet.paywall .btn[data-act="skbuy"][disabled]{opacity:.5}
-.pw-sum{margin:10px 8px 0;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:center}
-.pw-links{display:flex;justify-content:center;flex-wrap:wrap;column-gap:22px;margin-top:4px}
+.pw-sum{margin:8px 8px 0;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:center}
+.pw-links{display:flex;justify-content:center;flex-wrap:wrap;column-gap:22px;margin-top:0}
 .pw-links .linkbtn{min-height:44px;font:600 var(--fs-15)/1.1875rem var(--f-body);color:var(--ink)}
 /* Free and Pro side by side (Dec 21, Boss's picks 2B and 3B) */
-.pw-top{margin:0 4px 14px}
-.pw-top .pw-brand{font:600 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
-.sheet .pw-top h2{margin:2px 0 0;font:700 var(--fs-22)/1.75rem var(--f-body);letter-spacing:-.3px;color:var(--ink);text-wrap:balance}
-.pw-top p{margin:4px 0 0;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}
+/* The top (Dec 22, Boss's pick 1): what was just hit, on Mileset's deep red. In the recovery one the red cools as the day gets easier. */
+.sheet.paywall::before{display:block;position:relative;z-index:1;margin:0 auto}
+.pwx{position:relative;margin:-13px -16px 0;padding:32px 16px 16px;background:var(--hero)}
+.pwx-ease{background:color-mix(in srgb,var(--hero) calc(var(--warm,0) * 100%),var(--surface))}
+.sheet .pwx h2{margin:0;font:700 var(--fs-28)/1.16 var(--f-body);letter-spacing:-.6px;color:var(--ink);text-wrap:balance}
+.px-p{margin:6px 0 0;font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--ink);opacity:.8;text-wrap:pretty}
+.px-v{margin-top:14px}
+.px-ex{font:500 var(--fs-13)/1.125rem var(--f-body);font-style:normal;color:var(--muted)}
+.px-say{margin:0;font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink);text-wrap:pretty}
+.px-big{display:block;font:700 var(--fs-44)/1.08 var(--f-num);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.px-big i{font-style:normal;font-size:var(--fs-22);letter-spacing:0}
+.px-live{display:grid;grid-template-columns:minmax(7.5rem,auto) minmax(0,1fr);gap:0 18px;align-items:start}
+.px-live small,.px-pace small,.px-meal small{display:block;font:600 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+.px-k{display:block;font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
+.px-d{display:block;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+.px-rec{color:var(--low)}.px-rec[data-lv="0"]{color:var(--good)}.px-rec[data-lv="1"]{color:var(--warn)}
+.px-drag{margin:8px 0 -4px;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);transition:opacity .25s}.px-drag.off{opacity:0}
+.px-sl{position:relative;height:44px;touch-action:pan-y;cursor:grab;border-radius:var(--r-in);outline-offset:-2px;-webkit-user-select:none;user-select:none}
+.px-tr{position:absolute;left:0;right:0;top:19px;height:6px;display:grid;grid-template-columns:50fr 20fr 30fr;gap:3px}
+.px-tr i{border-radius:var(--r-pill);opacity:.35;transition:opacity .2s}.px-tr i.on{opacity:1}
+.px-tr i:nth-child(1){background:var(--low)}.px-tr i:nth-child(2){background:var(--warn)}.px-tr i:nth-child(3){background:var(--good)}
+.sheet .px-sl:focus-visible{outline:none}.px-sl:focus-visible .px-kn{outline:3px solid var(--ink);outline-offset:2px}
+.px-kn{position:absolute;top:8px;left:38%;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--white);box-shadow:0 2px 8px var(--shade),0 0 0 .5px var(--shade)}
+.pwx-ease .px-say{min-height:2.5rem}
+.px-src{margin:4px 0 0;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+/* one picture per Pro feature */
+.px-food{display:grid;grid-template-columns:minmax(0,8.25rem) minmax(0,1fr);gap:18px;align-items:center;margin-bottom:10px}
+.px-food>svg,.px-food>img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.px-food>img{border-radius:var(--r-card)}
+.px-mac{display:grid;gap:3px}.px-mac>div{display:flex;justify-content:space-between;gap:10px;font:400 var(--fs-15)/1.375rem var(--f-body);color:var(--ink)}.px-mac>div b{font-weight:600;font-variant-numeric:tabular-nums}
+.px-chat{display:grid;gap:8px;margin-bottom:10px}
+.px-chat p{margin:0;max-width:86%;padding:10px 14px;border-radius:var(--r-sheet);font:400 var(--fs-15)/1.3125rem var(--f-body);overflow-wrap:anywhere}
+.px-q{justify-self:end;background:var(--ink);color:var(--on-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.px-a{justify-self:start;background:var(--surface);color:var(--ink)}
+.px-bars{display:flex;align-items:flex-end;gap:6px;height:112px;margin-bottom:10px}
+.px-bars>div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+.px-bars i{display:block;flex:0 1 auto;width:100%;max-width:46px;border-radius:var(--r-xs);background:var(--mark)}
+.px-bars .full i{background:var(--accent)}.px-bars .race i{background:var(--ink)}
+.px-bars .gone i{background:none;border:1.5px dashed var(--hint)}
+.px-bars span{flex:none;font:500 var(--fs-12)/1rem var(--f-body);color:var(--muted);white-space:nowrap}.px-bars span:empty{display:none}
+.pwx-history .px-bars{gap:4px;height:92px;margin-bottom:6px}.pwx-race_search .px-bars{height:76px;margin-top:12px}
+.px-ax{display:flex;justify-content:space-between;gap:10px;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}.px-ax span:last-child{color:var(--ink);font-weight:600;text-align:right}
+.px-meal{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.px-days{display:grid;gap:8px}.px-days>div,.px-meal ul{padding:10px 12px;border-radius:var(--r-in);background:var(--surface)}
+.px-days b{font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
+.px-meal ul{list-style:none;margin:0;display:grid;gap:4px;align-content:center}
+.px-meal li{display:flex;align-items:center;gap:8px;font:400 var(--fs-15)/1.375rem var(--f-body);color:var(--ink);min-width:0}
+.px-meal li i{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--hint)}
+.px-meal li.on i{border-color:var(--ink);background:var(--ink)}.px-meal li svg{width:10px;height:10px;fill:none;stroke:var(--on-ink);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.px-dev{display:grid;justify-items:center}
+.px-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.px-tiles>span{display:grid;justify-items:center;align-content:start;gap:5px}
+.px-tiles small{font:500 var(--fs-12)/1rem var(--f-body);color:var(--muted);text-align:center}
+.px-dev>svg{display:block;width:100%;height:36px;margin-top:6px;fill:none;stroke:var(--accent);stroke-width:2;overflow:visible}.px-dev path{vector-effect:non-scaling-stroke}
+.px-dev>b{padding:9px 18px;border-radius:var(--r-pill);background:var(--ink);color:var(--on-ink);font:600 var(--fs-15)/1.25rem var(--f-body)}
+.px-watch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.px-w{position:relative;width:128px;min-height:138px;margin:12px 0;padding:12px 8px;display:grid;align-content:center;justify-items:center;gap:2px;text-align:center;border-radius:var(--r-sheet);border:5px solid var(--mark);background:var(--black);color:var(--white)}
+.px-w::before,.px-w::after{content:"";position:absolute;left:22px;right:22px;height:16px;background:var(--mark)}
+.px-w::before{bottom:calc(100% + 5px);border-radius:var(--r-xs) var(--r-xs) 0 0}.px-w::after{top:calc(100% + 5px);border-radius:0 0 var(--r-xs) var(--r-xs)}
+.px-w small,.px-w span{font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--white)}.px-w b{font:700 var(--fs-28)/1.15 var(--f-num);letter-spacing:-.02em;color:var(--white)}
+.px-watch ol{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:9px}
+.px-watch li{counter-increment:s;display:grid;grid-template-columns:1.25rem minmax(0,1fr);font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}.px-watch li::before{content:counter(s);font-weight:600;color:var(--muted)}
+.px-race p{display:flex;align-items:center;gap:8px;margin:0;padding:11px 12px;border-radius:var(--r-in);background:var(--surface);font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--muted)}
+.px-race svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.px-pace{display:flex;align-items:center;gap:16px;margin-bottom:8px}.px-pace b{display:block;font:700 var(--fs-34)/1.15 var(--f-num);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.px-pace>div:first-child b{color:var(--muted)}.px-pace .dc{flex:none;color:var(--muted)}
+/* under it: three things, the whole table one tap away, and the button docked at the bottom */
+.pw-rest{display:contents}
+.pw-ck{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:5px}
+.sheet.paywall .pw-tl{margin-top:2px}.sheet .pw-links .linkbtn[data-act="skrestore"]{color:var(--muted)!important;font-weight:500}
+.pw-ck li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--ink)}
+.pw-ck svg{width:18px;height:18px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pw-see{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.25rem var(--f-body);text-align:left;cursor:pointer}.pw-see svg{color:var(--muted)}.pw-see:active{opacity:.6}
+.pw-all{display:none}
+.pw-seeall .pwx,.pw-seeall .pw-rest>:not(.pw-all):not(.pw-dock),.pw-web.pw-seeall>:not(.pw-all):not(.pw-dock){display:none}
+.sheet.paywall.pw-seeall{display:flex;flex-direction:column}.pw-seeall .pw-dock{flex:none}
+.pw-seeall .pw-all{display:block;flex:1 0 auto;padding-bottom:16px;animation:pw-side .36s cubic-bezier(.32,.72,0,1) both}
+@keyframes pw-side{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+.pw-bar{position:relative;display:grid;place-items:center;min-height:44px;margin:4px 0 8px;font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}
+.pw-bar button{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 0;border:0;background:none;color:var(--ink);font:400 var(--fs-17)/1.375rem var(--f-body);cursor:pointer}.pw-bar .dc{transform:scaleX(-1)}
+.pw-who{margin:12px 0 0;text-align:center;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+.pw-dock{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));z-index:2;margin:14px -16px calc(-18px - env(safe-area-inset-bottom,0px));padding:10px 16px max(4px,calc(env(safe-area-inset-bottom,0px) - 14px));background:var(--bg);border-top:.5px solid var(--line)}
 .pw-tb{position:relative;isolation:isolate;background:var(--surface);border-radius:var(--r-card);padding:6px 6px 6px 14px;color:var(--ink)}
 .pw-tb>div{display:grid;grid-template-columns:minmax(0,1fr) 4.75rem 5.375rem;align-items:stretch}
 .pw-tb>div>span{display:flex;align-items:center;min-height:2rem;padding:3px 0;border-top:.5px solid var(--line);font-size:var(--fs-15);line-height:1.2}
@@ -1883,13 +1949,11 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-tb.prc::before{width:6rem}.pw-tb.prc>div{grid-template-columns:minmax(0,1fr) 5.25rem 6rem}.pw-tb.prc>div:not(:first-child)>span{min-height:3.125rem}
 .pw-tb.prc>div:not(:first-child)>span:nth-child(2){font-size:var(--fs-15)}.pw-tb.prc>div:not(:first-child)>span:nth-child(3){font:700 var(--fs-20)/1.2 var(--f-num);font-variant-numeric:tabular-nums}
 html[data-theme="light"] .pw-tb::before{background:var(--sunk)}
-.sheet.paywall:not(.pw-inline) .pw-plans{margin-top:14px}.sheet.paywall:not(.pw-inline) .pw-plan{min-height:0;padding:12px 14px}
-.pw-web{}.pw-web .pw-plans{margin:14px 0 0;gap:0}.pw-web .pw-plans .btn{flex-direction:column;gap:2px}.sheet .linkbtn.pw-keep{display:block;margin:4px auto 0;min-height:44px;color:var(--ink)!important;font-weight:600}
-.pw-links .linkbtn.pw-no{color:var(--ink)!important;font-weight:600}
+.pw-web .pw-dock .btn{width:100%;flex-direction:column;gap:2px}.pw-web .pw-dock .btn + .btn{margin-top:8px}.pw-web .pw-dock small{display:block;font:500 var(--fs-13)/1.125rem var(--f-body)}.sheet .linkbtn.pw-keep{display:block;margin:4px auto 0;min-height:44px;color:var(--ink)!important;font-weight:600}
+.pw-links .linkbtn.pw-no,.pw-inline .pw-links .linkbtn.pw-no{color:var(--ink)!important;font-weight:600}
 .pw-foot{font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:center;margin:14px 8px 0}
-.sheet.paywall .pw-foot{font-size:var(--fs-12);line-height:1rem;margin:2px 6px 0}
-.pw-foot .linkbtn.inl{color:var(--ink);font-weight:500;text-decoration-color:var(--hint)}
-html[data-theme="light"] .pw-foot .linkbtn.inl{text-decoration-color:var(--hint)}
+.sheet.paywall .pw-foot{font-size:var(--fs-12);line-height:1rem;margin:14px 6px 0}
+.pw-foot :is(.linkbtn.inl,a){color:var(--ink);font-weight:500;text-decoration-color:var(--hint)}
 /* After sign-up A (Dec 21, Matthew: "make a nicer one that also shows the found you 100 and it says I claim your spot"): the Founding offer before the account, and the trial timeline */
 .pw-tl{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 2px 0;padding:0;position:relative}
 .pw-tl::before{content:"";position:absolute;left:16.6%;right:16.6%;top:6px;height:2px;border-radius:var(--r-xs);background:var(--line)}
@@ -1899,7 +1963,9 @@ html[data-theme="light"] .pw-foot .linkbtn.inl{text-decoration-color:var(--hint)
 .pw-tl b{font:600 var(--fs-15)/1.125rem var(--f-body);color:var(--ink)}
 .pw-tl span{font:500 var(--fs-12)/1rem var(--f-body);color:var(--muted)}
 .sheet.paywall.pw-inline{width:auto;max-width:none;box-sizing:border-box;position:static;transform:none;animation:none;max-height:none;overflow:visible;box-shadow:none;border-radius:0;padding:0 0 calc(10px + env(safe-area-inset-bottom,0px));background:transparent;display:block}
-.sheet.paywall.pw-inline .pw-vis{margin-top:2px}
+.sheet.paywall.pw-inline::before{display:none}
+.sheet.paywall.pw-inline .pwx{margin:2px 0 0;padding:18px 16px;border-radius:var(--r-card)}
+.sheet.paywall.pw-inline .pw-dock{bottom:0;margin:14px -20px calc(-10px - env(safe-area-inset-bottom,0px));padding-inline:20px}
 .obg-offer{gap:16px}
 .ofr-ends{margin-left:auto;padding:5px 11px;border-radius:var(--r-pill);background:var(--surface);font:600 var(--fs-13)/1.125rem var(--f-body);color:var(--ink);white-space:nowrap}
 .ofr-hero{display:grid;justify-items:center;gap:14px;text-align:center}
@@ -1930,9 +1996,7 @@ html[data-theme="light"] .pw-foot .linkbtn.inl{text-decoration-color:var(--hint)
 .ofr-fine{margin:6px 0 0;text-align:center;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
 .ofr-links{margin:0;text-align:center;font-size:var(--fs-12);color:var(--muted)}
 .ofr-links .linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:var(--fs-13);color:var(--muted)}
-html[data-theme="light"] .pw-plan{border-color:var(--line);box-shadow:0 1px 2px var(--line)}
-html[data-theme="light"] .pw-rad{border-color:var(--line)}
-@media (prefers-reduced-motion:reduce){.sheet.paywall,.sheet.paywall.pw-first > *{animation:none}.pw-plan,.pw-rad svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.sheet.paywall,.pw-seeall .pw-all,.pw-picked .pw-plan[aria-checked="true"] .pw-rad{animation:none}.pw-plan,.px-drag,.px-tr i{transition:none}}
 .hk-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:var(--r-in);border:1px solid var(--line);background:var(--card)}
 html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 #authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -3645,7 +3709,6 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 <style id="lightfix">
 /* Light: colors come from the light tokens at the top. Only what a color name cannot say (brand logos, map tiles, glass) goes here. */
 /* the paywall's red card (Dec 14): the same in Light as in Dark, white words on red (the generated pass would turn them dark) */
-html[data-theme="light"] .pw-vis{border:1px solid var(--line)}
 /* the Notifications sheet (Dec 11): white switch knobs and a light grey list, as on an iPhone (the generated pass would darken them) */
 html[data-theme="light"] .np-sw i::after{background:var(--white)}html[data-theme="light"] .np-sw i{background:var(--track)}html[data-theme="light"] .np-sw input:checked+i{background:var(--good)}html[data-theme="light"] .np-list{background:var(--sunk)}
 /* the glass bars in Light (Dec 8): white frosted glass, a solid red lens with white label */
@@ -4670,12 +4733,11 @@ function milesetLock(feature, title, desc){
   return '<button class="rec pro-lock" type="button" data-act="' + proAct(feature) + ' aria-label="' + esc(title) + ', Mileset Pro. Unlock">' +
     '<span class="pl-ic">' + LOCK_SVG + '</span><span class="pl-t"><b>' + esc(title) + '</b><span>' + esc(desc) + '</span></span><span class="pl-pro">Pro</span></button>';
 }
-function upgradeFeature(feature){ if (isNativeIOS) openPaywall(feature); else openWebUpgrade(feature); }
+const histLock = () => planLimits && planLimits.history_days === 30 ? milesetLock("history", "More history", "Free shows the last 30 days. Pro shows the last 120.") : '';
+function upgradeFeature(feature){ if (isNativeIOS) openPaywall(feature); else openWebUpgrade(feature); pwAsk = ""; }
 /* The Pro moments (Dec 21, Boss's picks 2B, 3B and the big number). Charging is still off until Jan 1 (PAYWALL_ENABLED), so none
    of this shows before then; Founding, comp, gift and paying members and the owner never see an upgrade card. A card may say that
    a race time or a food target moved, never the paces, calories or carbs Pro sells. */
-const GOAL_PRO = {"5k": "A 5K", "10k": "A 10K", half: "A half marathon", marathon: "A marathon", "50k": "A 50K", hyrox: "A HYROX", tri_sprint: "A triathlon", tri_olympic: "A triathlon", tri_half: "A 70.3", tri_full: "A 140.6", swim: "A swim", bike: "A cycling"};
-const goalHead = () => ((plan && GOAL_PRO[plan.profile.goal]) || "A training") + " plan that adapts to you";
 const PW_YES = '<svg viewBox="0 0 24 24" role="img" aria-label="Yes"><path d="M5 13l4 4L19 7"/></svg>', PW_NO = '<svg viewBox="0 0 24 24" role="img" aria-label="No"><path d="M7 12h10"/></svg>';
 function pwTable(){
   const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food follows training", "Weight loss", "All goals"], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Eases low recovery days", 0, 1]]
@@ -4685,35 +4747,178 @@ function pwTable(){
     rows.map(x => '<div role="row"><span role="rowheader">' + x[0] + '</span><span role="cell">' + c(x[1]) + '</span><span role="cell">' + c(x[2]) + '</span></div>').join("") + '</div>' +
     '<p class="pw-also">Plus workouts to Garmin, meal plans and all your watches.</p>';
 }
-// one set of words for the iPhone sheet and the web sheet: [headline, line under it]
-function pwWords(feature){
-  return ({
-    food_photo: ["That was today's free photo", "Pro reads up to 30 meal photos a day."],
-    coach: ["You used this week's free questions", "Free includes 3 a week. Pro answers up to 40 a day."],
-    devices: ["Sync every watch and app", "Free includes 1 device. Pro syncs all your watches and apps."],
-    mealplan: ["Your week of meals, shopping list included", "Weekly meal prep is part of Mileset Pro."],
-    fuel: ["Food that follows your training", "Pro raises your calories and carbs on the days you train."],
-    carbload: ["Carbs set for race week", "Pro sets your carbs for each of the 3 days before your race."],
-    ease: ["Let your plan adjust itself", "Pro eases today when your recovery is low and moves missed days. Your food follows."],
-    race_search: ["Find your race", "Race search is part of Mileset Pro. You can always type your race and date yourself."],
-    history: ["See more of your history", "Free shows your last 30 days. Pro shows the last 120."],
-    watch_workouts: ["Send workouts to your watch", "Sending workouts to your watch is part of Mileset Pro."]
-  })[feature] || [goalHead(), ""];
+/* ---------- What the paywall shows (Dec 22, 2026) ----------
+   Boss: "1, with your fixes" (the recovery slider) and "when someone who is on the free plan hits it, it comes up with the paywall and
+   shows something representing what the user tried to use that was pro". PW_TOP holds one entry per Pro feature: [headline, line under
+   it, the picture]. The iPhone sheet, sign-up and the website all read it. A new Pro limit needs its entry here first:
+   tests/paywall_tops.mjs fails without one. Rules: nothing made up. A picture uses the member's own plan, photo or question, or says
+   Example; it never shows the paces, calories or carbs that Pro sells. */
+const PW_TOP = {
+  ease: ["Let your plan adjust itself", "", pwRecovery],
+  paces: ["Paces that keep up with you", "Pro moves your training paces when your runs get faster or slower.", pwPaces],
+  food_photo: ["That was today's free photo", "Pro reads up to 30 meal photos a day.", pwPhoto],
+  coach: ["You used this week's free questions", "Free includes 3 a week. Pro answers up to 40 a day.", pwCoach],
+  fuel: ["Food that follows your training", "Pro raises your calories and carbs on the days you train.", pwFuel],
+  carbload: ["Carbs set for race week", "Pro sets your carbs for each of the 3 days before your race.", pwCarbs],
+  mealplan: ["Your week of meals, shopping list included", "Weekly meal prep is part of Mileset Pro.", pwMeals],
+  devices: ["Sync every watch and app", "Free includes 1 device. Pro syncs all your watches and apps.", pwDevices],
+  watch_workouts: ["Send workouts to your watch", "Your watch guides each step. Sending them to Garmin is part of Mileset Pro.", pwWatch],
+  race_search: ["Find your race", "Race search is part of Mileset Pro. You can always type your race and date yourself.", pwRace],
+  history: ["See more of your history", "Free shows your last 30 days. Pro shows the last 120.", pwHistory]
+};
+const PW_GENERAL = ["upgrade", "onboarding"];   // no single feature: the recovery top
+let pwAsk = "";   // the coach question that ran into the weekly limit, shown back on the coach's top
+const pwKey = f => PW_TOP[f] ? f : "ease";
+const pwWords = f => PW_TOP[pwKey(f)].slice(0, 2);
+const pwEx = '<em class="px-ex">Example</em>';
+/* the three things under the picture: what else Pro does, without repeating the picture */
+function pwGets(feature){
+  const k = pwKey(feature), g = plan ? plan.profile.goal : "", runs = !plan || planRuns(), carb = ["marathon", "50k", "tri_half", "tri_full"].includes(g);
+  return [["ease", "Low recovery days get easier by themselves"],
+    runs ? ["paces", "Paces follow your runs, faster or slower"] : ["", "Missed days move to a day that fits"],
+    freeRise() ? carb && k !== "carbload" ? ["carbload", "Carbs set for the 3 days before your race"] : ["mealplan", "A week of meals with the shopping list"]
+      : ["fuel", carb && k !== "carbload" ? "Food follows your training, race week too" : "Food follows your training"],
+    [["coach", "food_photo"].includes(k) ? k : "", "40 coach questions and 30 food photos a day"]].filter(x => x[0] !== k).slice(0, 3).map(x => x[1]);
 }
+/* The recovery top. Their own next workout that a low score would change, and what Pro makes of it: HP.easeList, the same rules that
+   run on a real low day. Rest days, race day and days already trained are skipped, so the label says which day it is. */
+function pwDay(){
+  const nice = s => { const m = Math.round(HP.sessionMinutes(plan, s) || 0); return {t: s.title, k: s.title.split(" · ")[0], m, mi: s.mi > 0 && s.type !== "bike" ? s.mi : 0, lift: s.type === "lift"}; };
+  let spare = null;   // a strength day, used only when no run, ride or swim comes in the next week
+  if (plan) try { for (let n = 0; n < 21; n++){ if (n > 6 && spare) return spare;
+    const date = addDays(TODAY, n), d = dayOf(date); if (!d || d.paused) continue;
+    const dm = n ? {} : dayMatches(TODAY), cv = n ? {} : coveredOn(TODAY, dm), open = i => !!n || (!sessDone(TODAY, i, dm) && !cv[i]);
+    const low = HP.easeList(plan, date, 2, open), mid = HP.easeList(plan, date, 1, open); if (!low.length) continue;
+    const L = low.map(x => { const s = d.sessions[x[2]], a = mid.find(y => y[2] === x[2]); return [s, a ? a[1] : s, x[1]].map(nice); }).filter(v => v[0].m > v[2].m || v[0].mi > v[2].mi);
+    if (!L.length) continue;
+    const main = L.find(v => !v[0].lift) || L[0], two = L.find(v => v !== main) || null, r = n ? null : readiness(checkins[TODAY], sigOn(TODAY));
+    const x = {when: n === 0 ? "Today" : n === 1 ? "Tomorrow" : n < 7 ? DAYF[dow(date)] : fmtD(date), lv: main, two, real: r && r.level ? Math.round(r.score) : 0};
+    if (!main[0].lift || x.real) return x; spare = spare || x;
+  } if (spare) return spare; } catch(e){}
+  const ex = (k, mi, m) => ({t: k + " · " + mi + " mi", k, mi, m, lift: false});   // no plan yet: what the engine does with a 5 mi tempo
+  return {when: "Tempo day", example: true, lv: [ex("Tempo run", 5, 49), ex("Tempo run", 4, 39), ex("Easy run", 2.5, 24)], two: null, real: 0};
+}
+function pwRecView(D){   // numbers and words for each of the three levels: recovered, a bit tired, worn out
+  const mi = D.lv.every(x => x.mi > 0), num = x => mi ? +uDn(x.mi) : x.m, u = mi ? uDU() : "min", amt = x => num(x) + " " + u, a = D.lv[0], b = D.lv[1], c = D.lv[2];
+  return {u, v: D.lv.map(num), k: D.lv.map(x => escU(x.k)),
+    sub: D.lv.map((x, i) => [mi ? x.m + " min" : "", D.two ? (mi ? "then " : "plus ") + D.two[i].m + " min " + (D.two[i].lift ? "strength" : escU(D.two[0].k.toLowerCase())) : ""].filter(Boolean).join(", ")),
+    say: ["Recovered: your plan stays as it is.",
+      "A bit tired: Pro " + (num(b) < num(a) ? "trims " + amt(a) + " to " + amt(b) : b.t !== a.t ? "makes it an easy day" : "takes out some of the hard part") + ", up to 3 days a week.",
+      "Worn out: Pro makes it " + (c.lift ? "lighter" : "easy") + ", " + amt(c) + " instead of " + num(a) + "."]};
+}
+function pwRecovery(){
+  const D = pwDay(), V = pwRecView(D), noScore = !readiness(checkins[TODAY], sigOn(TODAY));
+  return '<div class="px-live"><div><small class="px-rl">' + (D.real ? "Your recovery" : "Recovery") + '</small><b class="px-big px-rec">' + (D.real || 38) + '</b></div>' +
+      '<div><small>' + esc(D.when) + (D.example ? ' ' + pwEx : '') + '</small><b class="px-big"><span class="px-n">' + V.v[2] + '</span> <i>' + V.u + '</i></b><span class="px-k">' + V.k[2] + '</span>' + (V.sub[2] ? '<span class="px-d">' + V.sub[2] + '</span>' : '') + '</div></div>' +
+    '<p class="px-drag" aria-hidden="true">Drag to try it</p>' +
+    '<div class="px-sl nodrag" role="slider" tabindex="0" aria-label="Try a recovery score" aria-valuemin="5" aria-valuemax="98" aria-valuenow="' + (D.real || 38) + '"><div class="px-tr"><i></i><i></i><i></i></div><div class="px-kn"></div></div>' +
+    '<p class="px-say">' + V.say[2] + '</p>' + (noScore ? '<p class="px-src">Your score comes from your watch or a quick morning check-in.</p>' : '');
+}
+/* the slider: a spring on the number, the workout and the background, drawn only while something moves. It plays once by itself, stops
+   the moment it's touched, and with Reduce Motion it just sits on the low score. Nothing here waits for the button or the prices. */
+function pwLive(sh){
+  const q = s => sh.querySelector(s), sl = q(".px-sl"); if (!sl) return;
+  const D = pwDay(), V = pwRecView(D), low = Math.max(5, Math.min(69, D.real || 38)), hero = sl.closest(".pwx"), kn = q(".px-kn"), zones = [...q(".px-tr").children];
+  const sp = (x, k, c) => ({x, t: x, v: 0, k, c}), start = reduceMotion ? low : 82, lvl = x => x >= 69.5 ? 0 : x >= 49.5 ? 1 : 2;
+  const rec = sp(start, 420, 38), num = sp(V.v[lvl(start)], 220, 26), warm = sp([1, .55, 0][lvl(start)], 120, 20);
+  let lv = -1, used = false, t = 0, last = 0, raf = 0, press = false;
+  const set = n => { if (n === lv) return; if (lv >= 0 && used) haptic("light"); lv = n; num.t = V.v[n]; warm.t = [1, .55, 0][n];
+    q(".px-k").innerHTML = V.k[n]; if (V.sub[n]) q(".px-d").innerHTML = V.sub[n]; q(".px-say").textContent = V.say[n]; zones.forEach((z, i) => z.classList.toggle("on", i === 2 - n)); q(".px-rec").dataset.lv = n; };
+  const draw = () => { set(lvl(rec.x)); const v = Math.round(rec.x), m = Math.round(num.x * 10) / 10; q(".px-rec").textContent = v; if (!used) q(".px-rl").textContent = D.real && v === low ? "Your recovery" : "Recovery"; q(".px-n").textContent = V.u === "min" ? Math.round(num.x) : m;
+    kn.style.left = rec.x + "%"; hero.style.setProperty("--warm", Math.max(0, Math.min(1, warm.x)).toFixed(3)); sl.setAttribute("aria-valuenow", v); sl.setAttribute("aria-valuetext", v + ". " + V.say[lv]); };
+  const step = (s, dt) => { if (reduceMotion){ s.x = s.t; s.v = 0; return false; } for (let i = 0; i < 4; i++){ const h = dt / 4; s.v += ((s.t - s.x) * s.k - s.v * s.c) * h; s.x += s.v * h; }
+    if (Math.abs(s.t - s.x) < .004 && Math.abs(s.v) < .02){ s.x = s.t; s.v = 0; return false; } return true; };
+  const frame = now => { raf = 0; if (!sl.isConnected) return; const dt = Math.min(.032, last ? (now - last) / 1000 : .016); last = now; let go = false;
+    if (!used && !reduceMotion && t < 2.8){ t += dt; const p = Math.max(0, Math.min(1, (t - 1.1) / 1.7)), e = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2; rec.t = 82 - (82 - low) * e; go = true; }
+    draw(); [rec, num, warm].forEach(s => { go = step(s, dt) || go; }); if (go) return wake(); last = 0; draw(); if ([rec, num, warm].some(s => s.x !== s.t)) wake(); };   // the last draw can set a new target (Reduce Motion jumps there), so finish the numbers too
+  const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const to = v => { if (!used){ used = true; q(".px-rl").textContent = "Recovery"; q(".px-drag").classList.add("off"); } rec.t = Math.max(5, Math.min(98, v)); wake(); };
+  const at = e => { const r = sl.getBoundingClientRect(); to((e.clientX - r.left) / r.width * 100); };
+  sl.addEventListener("pointerdown", e => { press = true; try { sl.setPointerCapture(e.pointerId); } catch(x){} at(e); });
+  sl.addEventListener("pointermove", e => { if (press) at(e); });
+  ["pointerup", "pointercancel"].forEach(n => sl.addEventListener(n, () => { press = false; }));
+  sl.addEventListener("keydown", e => { const k = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5}[e.key]; if (k){ e.preventDefault(); to(rec.t + k); } });
+  draw(); wake();
+}
+const pwTry = sh => { try { pwLive(sh); } catch(e){ console.error("paywall slider", e); } };
+function pwPaces(){
+  let f = null; try { f = plan ? pmFaster() : null; } catch(e){}
+  const a = f || {from: 6300, to: 6120, race: "half marathon"};
+  return '<div class="px-pace"><div><small>Plan set for</small><b>' + fmtTime(a.from) + '</b></div>' + D_CHEV + '<div><small>Your runs point to</small><b>' + fmtTime(a.to) + '</b></div></div><p class="px-say">' + esc(a.race.charAt(0).toUpperCase() + a.race.slice(1)) + (f ? ', from your last few weeks of runs.' : ' ' + pwEx) + '</p>';
+}
+const PW_PLATE = '<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="var(--white)"/><circle cx="48" cy="48" r="34" fill="none" stroke="var(--black)" stroke-opacity=".12" stroke-width="1.5"/><path d="M20 47a28 28 0 0 1 28-28v28z" style="fill:color-mix(in srgb,var(--warn) 38%,var(--white))"/><path d="M51 19a28 28 0 0 1 25 28H51z" style="fill:color-mix(in srgb,var(--good) 72%,var(--black))"/><path d="M20.5 51h55a28 28 0 0 1-55 0z" fill="var(--rose)"/><path d="M34 57l6 13M46 56l6 16M58 57l5 11" stroke="var(--white)" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/></svg>';
+function pwPhoto(){
+  const own = typeof fs.photo === "string" && /^data:image\//.test(fs.photo) ? fs.photo : "", mac = (n, v) => '<div><span>' + n + '</span><b>' + v + '</b></div>';
+  if (own) return '<div class="px-food"><img src="' + esc(own) + '" alt="Your meal photo"><div class="px-mac"><p class="px-say">Pro reads this one now: calories, protein, carbs and fat.</p></div></div>';
+  return '<div class="px-food">' + PW_PLATE + '<div class="px-mac"><b class="px-big">605 <i>cal</i></b>' + mac("Protein", "45 g") + mac("Carbs", "68 g") + mac("Fat", "17 g") + '</div></div><p class="px-say">Salmon, rice and greens ' + pwEx + '</p>';
+}
+function pwCoach(){
+  const me_ = String(pwAsk || "").trim();
+  return '<div class="px-chat"><p class="px-q">' + esc(me_ || "I slept 5 hours. Should I still run today?") + '</p>' +
+    '<p class="px-a">' + (me_ ? "Pro answers this now, from your own plan and recovery." : "Yes, but keep it easy. Run at a pace where you can talk, and move the hard one to later this week.") + '</p></div>' + (me_ ? '' : '<p class="px-say">' + pwEx + '</p>');
+}
+function pwBars(list, label){ return '<div class="px-bars" role="img" aria-label="' + esc(label) + '">' + list.map(x => '<div' + (x[2] ? ' class="' + x[2] + '"' : '') + '><i style="height:' + Math.round(x[1]) + '%"></i><span>' + esc(x[0]) + '</span></div>').join("") + '</div>'; }
+function pwFuel(){   // their own week: a taller day is a longer training day. No calories, those are what Pro sells
+  const w0 = mondayOf(TODAY), min = d => { const x = plan ? dayOf(d) : null; return !x || x.paused ? 0 : x.sessions.filter(s => !s.skipped).reduce((t, s) => t + (HP.sessionMinutes(plan, s) || 0), 0); };
+  let m = Array.from({length: 7}, (_, i) => min(addDays(w0, i))); if (!m.some(Boolean)) m = Array.from({length: 7}, (_, i) => min(addDays(w0, i + 7)));
+  const own = m.some(Boolean); if (!own) m = [0, 45, 30, 50, 0, 90, 40]; const top = Math.max(...m);
+  return pwBars(m.map((x, i) => [DAYS[i].slice(0, 1), 46 + 54 * x / top, x ? "full" : ""]), "Pro raises your food target on the days you train") + '<p class="px-say">' + (own ? "Your week: more food on the days you train." : "More food on the days you train. " + pwEx) + '</p>';
+}
+function pwCarbs(){
+  return pwBars([["Usual", 46, ""], ["3 days", 78, "full"], ["2 days", 88, "full"], ["1 day", 100, "full"], ["Race", 60, "race"]], "Carbs go up for the 3 days before your race") + '<p class="px-say">More carbs on each of the last 3 days, then race.</p>';
+}
+function pwMeals(){
+  const row = (a, b) => '<div><small>' + a + '</small><b>' + b + '</b></div>';
+  return '<div class="px-meal"><div class="px-days">' + row("Mon to Wed", "Chicken rice bowls") + row("Thu to Sat", "Turkey chili") + '</div><ul aria-label="Shopping list">' + ["Chicken thighs", "Rice", "Black beans", "Peppers"].map((x, i) => '<li' + (i < 2 ? ' class="on"' : '') + '><i>' + (i < 2 ? PW_YES.replace(' role="img" aria-label="Yes"', ' aria-hidden="true"') : '') + '</i>' + x + '</li>').join("") + '</ul></div><p class="px-say">Two cooking days, one list ' + pwEx + '</p>';
+}
+function pwDevices(){
+  return '<div class="px-dev"><div class="px-tiles">' + [["garmin", "Garmin Connect"], ["apple-health", "Apple Health"], ["oura", "Oura"], ["whoop", "WHOOP"]].map(x => '<span>' + appTile({id: x[0]}) + '<small>' + x[1] + '</small></span>').join("") + '</div>' +
+    '<svg viewBox="0 0 320 40" preserveAspectRatio="none" aria-hidden="true"><path d="M40 0c0 26 120 12 120 40M120 0c0 22 40 16 40 40M200 0c0 22-40 16-40 40M280 0c0 26-120 12-120 40"/></svg><b>One recovery score</b></div>';
+}
+function pwWatch(){
+  let s = null, when = ""; const steps_ = x => (x.steps || []).length;   // their next workout; one with real steps to follow if it comes within the week
+  if (plan) for (let n = 0; n < 21; n++){ const date = addDays(TODAY, n), d = dayOf(date); if (n > 6 && s) break; if (!d || d.paused) continue; const dm = n ? {} : dayMatches(TODAY);
+    const x = d.sessions.find((y, i) => !y.skipped && !["walk", "lift", "race"].includes(y.type) && (n || !sessDone(TODAY, i, dm)));
+    if (x && (!s || steps_(x) > 1)){ s = x; when = n === 0 ? "Today" : n === 1 ? "Tomorrow" : n < 7 ? DAYF[dow(date)] : fmtD(date); if (steps_(x) > 1) break; } }
+  const own = !!s; s = s || {type: "workout", title: "Tempo run · 5 mi", mi: 5, steps: [["Warm up easy"], ["2.5 mi tempo"], ["Cool down easy"]]};
+  const steps = (s.steps || []).map(x => String(x[0] || "")).filter(Boolean).slice(0, 3);
+  return '<div class="px-watch"><div class="px-w"><small>' + (own ? esc(when) : "Next") + '</small><b>' + (s.mi > 0 && s.type !== "bike" ? uD(s.mi) : Math.round(HP.sessionMinutes(plan, s)) + ' min') + '</b><span>' + escU(s.title.split(" · ")[0]) + '</span></div><ol>' + steps.map(x => '<li>' + escU(x) + '</li>').join("") + '</ol></div>' + (own ? '' : '<p class="px-say">' + pwEx + '</p>');
+}
+function pwRace(){
+  return '<div class="px-race"><p><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>Race name, city or sport</p></div>' +
+    pwBars([["", 52, "full"], ["", 62, "full"], ["", 74, "full"], ["", 60, "full"], ["", 82, "full"], ["", 100, "full"], ["", 74, "full"], ["", 46, "full"], ["Race", 30, "race"]], "The plan builds up, then eases off before race day") + '<p class="px-say">Pick one and your plan builds to that day, then eases off.</p>';
+}
+function pwHistory(){   // their own last 4 weeks of training time, then the 3 months before that, outlined because Free can't see them
+  const m = Array.from({length: 4}, (_, i) => { const to = addDays(TODAY, -7 * (3 - i)), from = addDays(to, -6); return acts.filter(a => a.date >= from && a.date <= to).reduce((t, a) => t + (a.minutes || 0), 0); }), top = Math.max(...m, 1), any = m.some(Boolean);
+  return pwBars(Array.from({length: 13}, () => ["", 62, "gone"]).concat(m.map(x => ["", any ? 14 + 86 * x / top : 62, "full"])), "Your last 30 days, and the 90 days before them that Pro adds") + '<div class="px-ax"><span>90 more days with Pro</span><span>Last 30 days</span></div>';
+}
+function pwTop(feature, inline, trial){
+  const k = pwKey(feature), w = PW_TOP[k], h = inline ? trial ? "Your first week is on us" : "Train with Mileset Pro" : w[0], p = inline ? "Watch your plan adjust to your recovery." : w[1];
+  let v = ""; try { v = w[2](); } catch(e){ console.error("paywall picture " + k, e); }   // a picture that can't draw never stops the prices or the button
+  return '<div class="pwx pwx-' + k + '"><h2 id="pw-h">' + esc(h) + '</h2>' + (p ? '<p class="px-p">' + esc(p) + '</p>' : '') + (v ? '<div class="px-v">' + v + '</div>' : '') + '</div>';
+}
+const pwList = feature => '<ul class="pw-ck">' + pwGets(feature).map(x => '<li>' + PW_YES.replace(' role="img" aria-label="Yes"', ' aria-hidden="true"') + '<span>' + x + '</span></li>').join("") + '</ul>' +
+  '<button class="pw-see" type="button" data-act="pwall" aria-expanded="false"><span>See everything in Mileset Pro</span>' + D_CHEV + '</button>';
+const pwAll = () => '<div class="pw-all"><div class="pw-bar"><button type="button" data-act="pwall" aria-label="Back">' + D_CHEV + 'Back</button><b>Free and Pro</b></div>' + pwTable() + '</div>';
+function pwToggle(a){   // Free and Pro side by side, inside the same sheet
+  const sh = a.closest(".sheet"); if (!sh) return; const on = !sh.classList.contains("pw-seeall");
+  if (on){ sh.dataset.top = sh.scrollTop; if (!sh.classList.contains("pw-inline")) sh.style.minHeight = sh.offsetHeight + "px"; }
+  sh.classList.toggle("pw-seeall", on); sh.scrollTop = on ? 0 : +sh.dataset.top || 0; haptic("light");
+  const f = sh.querySelector(on ? ".pw-bar button" : ".pw-see"); if (f) f.focus({preventScroll: true});
+}
+/* a tap that the server answered with "that's Pro" (402): open the paywall on that feature instead of a line of text that leads nowhere.
+   Only for something the member just tapped, never for a sync that runs by itself. */
+function proStop(e, feature){ if (!e || e.status !== 402) return false; upgradeFeature(e.feature || feature); return true; }
 function openWebUpgrade(feature){
   if (isNativeIOS || ent.tier === "founding" || ent.tier === "comp") return;
   closeMenu();
-  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  const w = pwWords(feature);
-  b.innerHTML = '<div class="sheet pw-web" role="dialog" aria-modal="true" aria-label="Upgrade to Mileset Pro">' +
-    '<div class="pw-top"><span class="pw-brand">Mileset Pro</span><h2>' + esc(w[0]) + '</h2>' + (w[1] ? '<p>' + esc(w[1]) + '</p>' : '') + '</div>' + pwTable() +
-    '<div class="pw-plans">' +
-      '<button class="btn primary block" type="button" data-act="stripecheckout-yr">Yearly · $79.99<small style="display:block;font-weight:500;opacity:.85">7-day free trial · about $6.67 a month</small></button>' +
-      '<button class="btn block" type="button" data-act="stripecheckout" style="margin-top:8px">Monthly · $12.99<small style="display:block;font-weight:500;opacity:.85">7-day free trial</small></button>' +
-    '</div>' +
-    '<button class="linkbtn pw-keep" type="button" data-act="close">Keep Free</button>' +
-    '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>';
-  document.body.appendChild(b);
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1"; b.dataset.feature = feature || "";
+  b.innerHTML = '<div class="sheet paywall pw-web" role="dialog" aria-modal="true" aria-labelledby="pw-h">' + pwTop(feature) + pwList(feature) + pwAll() +
+    '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
+    '<div class="pw-dock"><button class="btn primary block" type="button" data-act="stripecheckout-yr">Yearly · $79.99<small>7-day free trial · about $6.67 a month</small></button>' +
+      '<button class="btn block" type="button" data-act="stripecheckout">Monthly · $12.99<small>7-day free trial</small></button>' +
+      '<button class="linkbtn pw-keep" type="button" data-act="close">Keep Free</button></div></div>';
+  document.body.appendChild(b); pwTry(b.querySelector(".sheet"));
 }
 let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}, hkBgOn = false;
 let hkOffer = null, skProducts = [], skLoad = "idle", skBusy = false, skSel = "mileset_yearly", iosNotif = {workoutOn: false, workoutTime: "07:00", mealOn: false, mealTime: "12:30"};
@@ -4787,7 +4992,7 @@ async function apiCall(method, path, data){
     if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "You were logged out. Log in to keep your unsaved log." : (j.error || "Please log in again.")); }
-  if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
+  if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; if (j.feature) er.feature = String(j.feature); throw er; }
   if (method === "GET" && path === "/api/me"){ meCacheSet(j); lastMeAt = Date.now(); }
   return j;
 }
@@ -4839,7 +5044,7 @@ const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
 const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the list. We'll let you know.", null, 6000); render(); return; }
-  openOAuth(j.url, "strava", onFail); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+  openOAuth(j.url, "strava", onFail); }).catch(e => { if (onFail) onFail(); if (!proStop(e, "devices")) toast(e.message); }); }
 let _oauthBusy = false;
 function openOAuth(url, kind, onDone){
   if (!isNativeIOS){ location.href = url; return; }
@@ -5321,7 +5526,7 @@ function renderActivities(){
     }
   }
   else {
-    h += '<div class="a6-list">' + list.slice(0, 40).map(a => actCard(a, all)).join("") + '</div>';
+    h += '<div class="a6-list">' + list.slice(0, 40).map(a => actCard(a, all)).join("") + '</div>' + (mode === "account" ? histLock() : '');
   }
   // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
   let ft = '';
@@ -6353,7 +6558,7 @@ async function stravaSync(quiet){
     if (j.fresh && coachOn) waitForReview(null);
     else { const r = $(".card-h .r"); if (r && /^Strava/.test(r.textContent)) r.textContent = "Strava · " + agoText(strava.last_sync); }
     if (!quiet) toast(j.synced ? "Strava is up to date." : "No new Strava activities.");
-  } catch(e){ if (!quiet) toast(e.message); }
+  } catch(e){ if (!quiet && !proStop(e, "devices")) toast(e.message); }
   finally { syncing = false; }
 }
 function garminReturn(){
@@ -7440,7 +7645,7 @@ async function rsSearch(){
   const v = rsv; v.q = ($("#rs-q") || {}).value.trim(); if (v.q.length < 3){ v.err = "Type at least 3 letters."; rsRender(); return; }
   v.busy = true; v.err = ""; v.res = null; rsRender();
   try { const j = await api("POST", "/api/races/search", {q: v.q, sport: setup && setup.p ? setup.p.goal : null}); v.res = j.races || []; }
-  catch(e){ v.err = e.message; }
+  catch(e){ if (e && e.status === 402){ v.busy = false; upgradeFeature("race_search"); return; } v.err = e.message; }
   v.busy = false; rsRender();
 }
 
@@ -7639,7 +7844,7 @@ function mywDoHtml(){
   }).join("") + '<button class="btn primary block" type="button" data-act="mywlog" data-id="' + esc(w.id) + '">' + (doneToday ? 'Save changes' : 'Save workout') + '</button></section>';
   // progress, exercise by exercise
   h += '<section class="card"><div class="card-h"><span class="lbl">Your progress</span><span class="r">' + (planLimits && planLimits.history_days ? 'last ' + planLimits.history_days + ' days' : 'every time you did it') + '</span></div>';
-  if (planLimits && planLimits.history_days === 30) h += milesetLock("history", "More history", "Free shows the last 30 days. Pro shows the last 120.");
+  h += histLock();
   const rows = w.ex.map(e => {
     const hs = mywHist(e.n); if (!hs.length) return '<div class="mywp"><div class="mywp-h"><b>' + esc(e.n) + '</b><em class="sx">Not logged yet</em></div></div>';
     const c = mywChange(e), vals = hs.slice(-10).map(mywE1), mx = Math.max(...vals), mn = Math.min(...vals);
@@ -8768,7 +8973,7 @@ function proMoment(where){
   if (!c && o.at && o.at !== TODAY && daysBetween(o.at, TODAY) < 7) return null;   // one a week
   if (c) return c;
   if (o.at === TODAY && o.k && o.k !== "load" && (o.k === "pace") !== (where === "today")) return null;   // today's one card is on the other screen
-  if (where === "today"){ const f = pmFaster(); return f ? {k: "pace", f: "upgrade", h: "You're faster than your plan", big: fmtTime(f.to), p: "is the " + f.race + " your runs point to. Your paces are still set for " + fmtTime(f.from) + ".", go: "Update my paces"} : null; }
+  if (where === "today"){ const f = pmFaster(); return f ? {k: "pace", f: "paces", h: "You're faster than your plan", big: fmtTime(f.to), p: "is the " + f.race + " your runs point to. Your paces are still set for " + fmtTime(f.from) + ".", go: "Update my paces"} : null; }
   const t = pmTrain(); return t ? {k: "food", f: "fuel", h: t.w.charAt(0).toUpperCase() + t.w.slice(1) + " today", big: t.big, p: "Your calories and carbs are still set for a rest day. Pro raises them when you train.", go: "Fuel my " + t.w} : null;
 }
 /* the price under the button comes from the App Store (and the trial only when this Apple ID can have it); on the web, our own prices */
@@ -9780,7 +9985,7 @@ async function askSend(q, composer){
   let keep = "";
   try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
     if (planLimits && planLimits.limited && planLimits.coach_week && !planLimits.coach_week.unlimited){ planLimits.coach_week.used = (planLimits.coach_week.used || 0) + 1; planLimits.coach_week.remaining = Math.max(0, (planLimits.coach_week.limit || 3) - planLimits.coach_week.used); } }   // ask.about stays for follow-ups until the sheet is opened for something else
-  catch(e){ if (e && e.status === 402){ ask.busy = false; ask.msgs.pop(); upgradeFeature("coach"); return; } ask.err = e.message; ask.msgs.pop(); keep = q; }
+  catch(e){ if (e && e.status === 402){ ask.busy = false; ask.msgs.pop(); pwAsk = q; upgradeFeature("coach"); return; } ask.err = e.message; ask.msgs.pop(); keep = q; }
   ask.busy = false; if (ask.msgs.length > 40) ask.msgs = ask.msgs.slice(-40);
   askRender(keep);
 }
@@ -12078,9 +12283,8 @@ function openPaywall(feature){
   if (ent.tier === "founding" || ent.tier === "comp") return;
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet paywall pw-first" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
+  b.innerHTML = '<div class="sheet paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
   document.body.appendChild(b);
-  setTimeout(() => { const s = b.querySelector(".sheet.paywall"); if (s) s.classList.remove("pw-first"); }, 1100);   // the content settles in once, not on every plan tap
   b.dataset.feature = feature || "";
   if (!(skProd("mileset_yearly") || skProd("mileset_monthly")) && skLoad !== "loading") skLoad = "idle";
   renderPaywall(feature);
@@ -12115,18 +12319,11 @@ function renderPaywall(feature){
   // "Save" comes from the two App Store prices themselves (same storefront, same currency), never a fixed number
 
   const loadingPlans = !selP && skLoad !== "fail" && skLoad !== "ok", failed = !selP && !loadingPlans;
-  const words = pwWords(feature), reason = words[1];
   // Apple 3.1.2 (Dec 11): the trial shows only for a loaded plan whose free-trial offer this Apple ID is eligible for.
   const trialOf = skTrialDays, trial = trialOf(skSel);
   const tag = d => d + "-day free trial";
   const svg = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
-  // what you get with Pro, in four short lines (only what Pro really unlocks: see planLimits)
-  const gets = [
-    [svg('<path d="M4 19c4 0 4-6 8-6s4 6 8 6"/><circle cx="12" cy="6" r="2.5"/>'), "Paces that follow your real runs"],
-    [svg('<path d="M12 3c3 4 6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 9 7 12 3z"/>'), "Fuel targets, meal prep, grocery lists"],
-    [svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'), "40 coach questions, 30 food photos a day"],
-    [svg('<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>'), "Workouts to your Garmin, every device"]];
   const plan1 = (id, name, price, per, sub) => {
     const t = trialOf(id), on = skSel === id, p = skProd(id);
     return '<button class="pw-plan" type="button" role="radio" aria-checked="' + on + '" data-act="skpick" data-id="' + id + '">' +
@@ -12136,37 +12333,40 @@ function renderPaywall(feature){
       '<span class="pw-s">' + (p ? sub : '&nbsp;') + '</span>' +
       (t ? '<span class="pw-t">' + tag(t) + '</span>' : '') + '</button>';
   };
-  let d = 0; const D = () => ' style="--d:' + (d++) + '"';
-  /* Dec 21, version 2 (Boss's pick): the sheet names what was just hit, shows the real member count, and lays out the trial as
-     Today / reminder / first charge. In onboarding (pw-inline) "Not now" becomes Keep Free and the flow goes on.
-     Later the same day (Boss's pick 2B): everywhere but onboarding the sheet is Free and Pro side by side. */
+  /* Dec 21: the trial is laid out as Today / reminder / first charge. In onboarding (pw-inline) Keep Free goes on with the flow.
+     Dec 22 (Boss's pick 1, the recovery slider): the top shows what was just hit, or the slider; three lines, the full table one tap
+     away, the plans, and the button docked at the bottom. The top is drawn once: a plan tap or a price arriving only redraws .pw-rest,
+     so the slider keeps its place and the sheet doesn't jump. */
   const inline = sh.classList.contains("pw-inline");
-  const head = inline ? (trial ? "Your first week is on us" : "Train with Mileset Pro")
-    : words[0];
-  const who = typeof fmembers === "number" && fmembers > 0 ? "Join " + fmembers + " athletes training with Mileset." : "";
-  const tline = trial > 2 ? '<ol class="pw-tl" aria-label="How the free trial works"' + D() + '>' +
+  const who = inline && typeof fmembers === "number" && fmembers > 0 ? "Join " + fmembers + " athletes training with Mileset." : "";
+  const tline = trial > 2 ? '<ol class="pw-tl" aria-label="How the free trial works">' +
       '<li class="on"><i></i><b>Today</b><span>Full access</span></li>' +
       '<li><i></i><b>Day ' + (trial - 2) + '</b><span>Reminder</span></li>' +
       '<li><i></i><b>Day ' + trial + '</b><span>First charge</span></li></ol>' : '';
-  sh.innerHTML =
-    (inline ? '<div class="pw-vis"' + D() + '><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">' + esc(head) + '</h2>' + (who ? '<p>' + esc(who) + '</p>' : '') + '</div>' + tline +
-      '<div class="pw-get"' + D() + '><h3>What you get with Pro</h3><ul>' + gets.map(g => '<li>' + g[0] + '<span>' + g[1] + '</span></li>').join("") + '</ul></div>'
-    : '<div class="pw-top"' + D() + '><span class="pw-brand">Mileset Pro</span><h2 id="pw-h">' + esc(head) + '</h2>' + (reason ? '<p>' + esc(reason) + '</p>' : '') + '</div><div' + D() + '>' + pwTable() + '</div>' + tline) +
-    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan"' + D() + '>' +
+  const rest = pwList(feature) + pwAll() + tline +
+    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
       plan1("mileset_yearly", "Yearly", yr, "/yr", yrEq ? esc(yrEq) + ', billed yearly' : 'Billed yearly') +
       plan1("mileset_monthly", "Monthly", mo, "/mo", 'Billed monthly') +
     '</div>' +
-    (failed ? '<div class="pw-err" role="alert"' + D() + '><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
-    (trial > 2 && !tline ? '<p class="pw-remind"' + D() + '>' + svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + 'We\'ll remind you 2 days before your trial ends</p>' : '') +
-    '<button class="btn primary block" type="button" data-act="skbuy"' + D() + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
-    '<p class="pw-sum"' + D() + '>' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + ' · ' : '') + 'Cancel anytime</p>' +
-    '<div class="pw-links"' + D() + '>' +
-      '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
-      (inline ? '<button class="linkbtn pw-no" type="button" data-act="gnext">Keep Free</button>' : '<button class="linkbtn pw-no" type="button" data-act="close">Keep Free</button>') +
-    '</div>' +
-    '<p class="pw-foot"' + D() + '>Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
+    (failed ? '<div class="pw-err" role="alert"><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
+    (trial > 2 && !tline ? '<p class="pw-remind">' + svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + 'We\'ll remind you 2 days before your trial ends</p>' : '') +
+    (who ? '<p class="pw-who">' + esc(who) + '</p>' : '') +
+    '<p class="pw-foot">Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
-      '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>';
+      '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>' +
+    '<div class="pw-dock">' +
+      '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
+      '<p class="pw-sum">' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + ' · ' : '') + 'Cancel anytime</p>' +
+      '<div class="pw-links">' +
+        '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
+        '<button class="linkbtn pw-no" type="button" data-act="' + (inline ? 'gnext' : 'close') + '">Keep Free</button>' +
+      '</div></div>';
+  const old = sh.querySelector ? sh.querySelector(".pw-rest") : null, kind = pwKey(feature) + (inline ? "+" + (trial > 0) : "");
+  if (old && old.dataset.kind === kind){
+    const f = old.contains(document.activeElement) ? document.activeElement.dataset : null; old.innerHTML = rest;
+    const g = f && f.act ? old.querySelector('[data-act="' + f.act + '"]' + (f.id ? '[data-id="' + f.id + '"]' : '')) : null; if (g) g.focus({preventScroll: true}); return; }
+  sh.innerHTML = pwTop(feature, inline, trial > 0) + '<div class="pw-rest" data-kind="' + kind + '">' + rest + '</div>';
+  if (sh.querySelector) pwTry(sh);
 }
 /* Trial reminder (Dec 14): the paywall says "We'll remind you 2 days before your trial ends", so the app keeps that promise. Right
    after the trial starts it asks for notifications (iOS asks only once) and sets a local notification on this iPhone. It tells the
@@ -12302,7 +12502,7 @@ async function hkSyncNow(quiet){
       const wn = (res && res.workouts && res.workouts.new) || 0;
       toast(wn ? "Synced Apple Health (" + wn + " new workout" + (wn === 1 ? "" : "s") + ")." : "Apple Health is up to date.");
     }
-  } catch(e){ if (!quiet) toast(e.message || "Apple Health sync failed."); }
+  } catch(e){ if (!quiet && !proStop(e, "devices")) toast(e.message || "Apple Health sync failed."); }
   hkState.syncing = false; render();
 }
 async function hkDisconnect(){
@@ -13120,6 +13320,7 @@ function settingsScreen(k){
         row("", "Manage subscription", "Change or cancel in Apple Settings", "gear", "skmanage") + (proScope() ? row("prorecap", "What Pro did for you", "", "bars") : "") +
         row("", "Restore purchases", "", "check", "skrestore"));
     }
+    if (!ent.paywall) return group("Membership", row("", "Restore purchases", "", "check", "skrestore"));   // Dec 22: nothing is for sale until charging starts (the website already waited)
     return group("Membership", row("", "Upgrade to Mileset Pro", "7-day free trial · 40 coach questions and 30 food photos a day", "spark", "openpaywall") +
       row("", "Restore purchases", "", "check", "skrestore"), "pro");
   };
@@ -13469,7 +13670,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "341";
+const APP_VERSION = "342";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13607,6 +13808,7 @@ function healthHtml(){
     const inner = appTile(x) + '<div><b>' + nm(x) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + (o.extra || '') + '</div>' + (right || '');
     return o.act ? '<button class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '" type="button" data-act="' + o.act + '"' + (o.attrs || '') + (o.label ? ' aria-label="' + o.label + '"' : '') + '>' + inner + '</button>'
       : '<div class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '">' + inner + '</div>'; };
+  const paused = (x, sub) => row(x, sub, stat("Paused", "soon") + CHEV, onFree() ? {act: proAct("devices").replace(/"$/, ""), label: esc(x.name) + " is paused. Get Mileset Pro"} : {});   // Dec 22: it said Upgrade and went nowhere
   const btn = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
   const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
   const linked = [], add = [];
@@ -13614,7 +13816,7 @@ function healthHtml(){
   const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn pro-btn" type="button" data-act="' + proAct("devices") + ' aria-label="Connect ' + esc(lbl) + ', Mileset Pro">' + LOCK_SVG + 'Pro</button>' : fallbackBtn;
   // Connected items first (Linked), then Add: Garmin, Apple Health, Oura/WHOOP/Wahoo right away before Strava (limited spots)
   if (garmin.connected && garmin.paused)
-    linked.push(row(A("garmin"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing without reconnecting.", stat("Paused", "soon")));
+    linked.push(paused(A("garmin"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing without reconnecting."));
   else if (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5)   // Dec 8: Garmin went quiet for 3+ days
     linked.push(row(A("garmin"), "No data from Garmin in " + Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5) + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect.",
       stat("Check it", "soon") + (mode === "account" ? btn("gmconnect", "Reconnect", "Reconnect Garmin") : "")));
@@ -13625,7 +13827,8 @@ function healthHtml(){
   else if (!isNativeIOS) add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));   // the app shows only what works today (Apple 2.1)
   // Apple Health: native HealthKit on iOS build; Shortcut setup on web
   if (isNativeIOS){
-    if (hkState.connected){
+    if (hkState.connected && hkState.paused) linked.push(paused(A("apple-health"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing."));
+    else if (hkState.connected){
       linked.push(row(A("apple-health"), hkState.paused ? "Paused on Free (1 active device limit)." : (hkState.last_sync ? "Last sync " + agoText(hkState.last_sync) : "Workouts, steps, sleep, HRV and heart rate connected"),
         (hkState.paused ? stat("Paused", "soon") : '<span style="display:flex;align-items:center;gap:6px;flex:none">' + btn("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", "Sync Apple Health now", hkState.syncing ? ' disabled' : '') +
         '<button class="iconbtn" type="button" data-act="hlsetup" aria-label="Apple Health settings">' + CHEV + '</button></span>')));
@@ -13635,7 +13838,8 @@ function healthHtml(){
     }
   } else {
     const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
-    if (on) linked.push(row(A("apple-health"), healthLink && healthLink.paused ? "Paused on Free (1 active device limit)." : ([ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · ")),
+    if (on && healthLink && healthLink.paused && onFree()) linked.push(paused(A("apple-health"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing."));
+    else if (on) linked.push(row(A("apple-health"), healthLink && healthLink.paused ? "Paused on Free (1 active device limit)." : ([ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · ")),
       (healthLink && healthLink.paused ? stat("Paused", "soon") : appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
     /* Dec 15 (Matthew: "let's work on taking that off the web app"): Apple Health connects only inside the iPhone app, straight
        through HealthKit. The website no longer offers the Shortcut set-up; members already linked that way keep their row above.
@@ -13646,13 +13850,13 @@ function healthHtml(){
   // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
   devices.filter(d => own(d.id)).forEach(d => { const x = A(d.id) || {id: d.id, name: d.name}, dv = ' data-dev="' + esc(d.id) + '"';
-    if (d.connected && d.paused) linked.push(row(x, "Paused on the Free plan (1 active device limit). Upgrade to resume syncing.", stat("Paused", "soon")));
+    if (d.connected && d.paused) linked.push(paused(x, "Paused on the Free plan (1 active device limit). Upgrade to resume syncing."));
     else if (d.connected && d.reconnect) linked.push(row(x, "Sign in again to keep it syncing", btn("devconnect", "Reconnect", "Reconnect " + esc(d.name), dv), {cls: "devbtn"}));
     else if (d.connected) linked.push(row(x, d.last_sync ? "Last sync " + agoText(d.last_sync) : "Your first sync is on the way", stat("Linked", "on")));
     else add.push(row(x, esc(d.brings), lockDevBtn(d.name, btn("devconnect", "Connect", "Connect " + esc(d.name), dv)), {cls: "devbtn"})); });
   // Strava: shown after Garmin, Apple Health, WHOOP & Oura when adding new devices because spots are limited right now
   if (strava.connected && strava.paused)
-    linked.push(row(A("strava"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing.", stat("Paused", "soon")));
+    linked.push(paused(A("strava"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing."));
   else if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
     linked.push(row(A("strava"), "Sign in again to keep your workouts syncing", stat("Reconnect", "soon") + btn("stconnect", "Reconnect", "Reconnect Strava")));
   else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on"),
@@ -14531,7 +14735,7 @@ function onbAct(act, a){
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
       if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = x0; }).then(() => { if (onb && stravaWait) onbRefresh(); }); return; }   // Dec 21: joined the waitlist: repaint the row instead of a stuck "Opening"
       const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
-      api("POST", ep).then(j => { openOAuth(j.url, id, () => { a.disabled = false; a.textContent = "Connect"; }); }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
+      api("POST", ep).then(j => { openOAuth(j.url, id, () => { a.disabled = false; a.textContent = "Connect"; }); }).catch(e => { a.disabled = false; a.textContent = "Connect"; if (!proStop(e, "devices")) toast(e.message); });
     };
     Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
     return true;
@@ -15090,7 +15294,7 @@ function paProgress(){
   h += '<section class="pa-card pa-tap" data-act="go" data-scr="p-fit" role="button" tabindex="0" aria-label="Fitness and fatigue, 14 days. Open for 90 days."><div class="pa-ch-h"><h3>Fitness and fatigue <small>14 days</small></h3></div>' +
     paSpark(f14.map(x => x.ctl), {area: true, cls: "c-run", zero: true, line2: f14.map(x => x.atl), band: [0, Math.max(...f14.map(x => Math.max(x.ctl, x.atl)))]}) +
     '<div class="pa-key"><span><i class="c-run"></i>Fitness</span><span><i class="c-str"></i>Fatigue</span></div></section>';
-  h += paRace(p) + paVolume(all) + paEasyHard(all) + paStrength() + paRecords(all);
+  h += paRace(p) + paVolume(all) + histLock() + paEasyHard(all) + paStrength() + paRecords(all);
   return h + progressHtml(true);
 }
 function paRace(p){
@@ -15878,7 +16082,7 @@ document.addEventListener("click", ev => {
     const v = mpv; v.diet = ($("#mp-diet") || {}).value || "any"; v.avoid = ($("#mp-avoid") || {}).value || ""; v.time = ($("#mp-time") || {}).value || "normal";
     const t = mealTargets(); v.busy = true; v.err = ""; render();
     api("POST", "/api/mealplan", {cal: t.cal, protein: t.protein, diet: v.diet, avoid: v.avoid, time: v.time}).then(j => { mealplan = j.mealplan; v.busy = false; render(); window.scrollTo(0, 0); })
-      .catch(e => { v.busy = false; if (isNativeIOS && e && e.status === 402){ v.err = ""; render(); openPaywall("mealplan"); return; } v.err = e.message; render(); });
+      .catch(e => { v.busy = false; if (e && e.status === 402){ v.err = ""; render(); upgradeFeature("mealplan"); return; } v.err = e.message; render(); });
     return;
   }
   if (act === "crewopen"){ crewSel = a.dataset.id; go("crew"); return; }
@@ -15998,15 +16202,15 @@ document.addEventListener("click", ev => {
     else { try { localStorage.setItem("hybrid-hr", JSON.stringify({...hrLocal(), ...body})); } catch(x){} done_(); }
     return;
   }
-  if (act === "hsync"){ healthSync().catch(e => toast(e.message)); return; }
+  if (act === "hsync"){ healthSync().catch(e => { if (!proStop(e, "devices")) toast(e.message); }); return; }
   if (act === "ahwcheck" || act === "ahwsync"){ a.disabled = true; toast("Checking Strava…");   // Apple Watch via Strava: sync, then look for a workout from an Apple Watch
     (async () => { try { if (act === "ahwsync") await api("POST", "/api/strava/sync").catch(() => null); const j = await api("POST", "/api/apple/strava"); strava = {...strava, apple_on: true, apple_seen: j.apple_seen};
       toast(j.apple_seen ? "Apple Health connected." : "No Apple Watch workout on Strava yet. Do a short one, or check again after your next run."); refreshMe(); safeRender(); }
-      catch(e){ toast(e.message); } finally { a.disabled = false; } })(); return; }
+      catch(e){ if (!proStop(e, "devices")) toast(e.message); } finally { a.disabled = false; } })(); return; }
   if (act === "ahwopen"){ if (strava.connected && !strava.apple_on) api("POST", "/api/apple/strava").then(j => { strava = {...strava, apple_on: true, apple_seen: j.apple_seen}; }).catch(() => {}); return; }
   if (act === "ahconnect" || act === "ahfix"){ a.disabled = true;   // a fresh one-time code goes into the Shortcut's first run; the Shortcut keeps its own key after that
     api("POST", "/api/apple/setup").then(j => { healthPending = Date.now(); goScheme("shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT2_NAME) + "&input=text&text=" + encodeURIComponent(j.code)); })
-      .catch(e => toast(e.message)).finally(() => { a.disabled = false; }); return; }
+      .catch(e => { if (!proStop(e, "devices")) toast(e.message); }).finally(() => { a.disabled = false; }); return; }
   if (act === "ahnudgeoff"){ try { localStorage.setItem("hy-ahnudge", TODAY); } catch(e){} safeRender(); return; }
   if (act === "hauto"){ hAuto.set({...hAuto.get(), m: a.dataset.m}); render(); return; }
   if (act === "hautocopy"){ if (navigator.clipboard) navigator.clipboard.writeText(SHORTCUT2_NAME).then(() => toast("Copied. Paste it in the search box when Shortcuts asks which one to run."), () => toast(SHORTCUT2_NAME)); else toast(SHORTCUT2_NAME); return; }
@@ -16097,7 +16301,8 @@ document.addEventListener("click", ev => {
   if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "autoEz", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
   if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
-  if (act === "skpick"){ skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
+  if (act === "skpick"){ const sh = a.closest(".sheet"); if (sh) sh.classList.add("pw-picked"); if (skSel !== a.dataset.id) haptic("light"); skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
+  if (act === "pwall"){ pwToggle(a); return; }
   if (act === "skbuy"){ buySubscription(); return; }
   if (act === "skretry"){ const bk = a.closest(".back"); skLoad = "idle"; loadSkProducts(bk && bk.dataset.feature || undefined); return; }
   if (act === "skrestore"){ restoreSubscriptions(); return; }
@@ -16170,6 +16375,7 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "wedit"){ wf = {err: "", past: a.dataset.past === "1"}; render(); const el = document.getElementById("w-lb"); if (el) el.focus(); return; }
+  if (act === "wtperiod" || act === "wrange") if (onFree() && planLimits.history_days && +a.dataset.n > planLimits.history_days + 12){ upgradeFeature("history"); return; }   // Free has 30 days: a longer chart would only be empty (the 6 week one stays, mostly full)
   if (act === "wtperiod"){
     weightDays = +a.dataset.n;
     for (const b of a.parentElement.children) b.setAttribute("aria-pressed",String(b === a));
