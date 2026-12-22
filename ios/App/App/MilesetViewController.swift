@@ -17,6 +17,7 @@ class MilesetViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MilesetAppleAuthPlugin())
         bridge?.registerPluginInstance(MilesetGoogleAuthPlugin())
         bridge?.registerPluginInstance(MilesetAppearancePlugin())
+        bridge?.registerPluginInstance(MilesetMapPlugin())
 
         // Dark until the page says otherwise (Settings > Appearance can pick Light or System; see MilesetAppearancePlugin).
         overrideUserInterfaceStyle = .dark
