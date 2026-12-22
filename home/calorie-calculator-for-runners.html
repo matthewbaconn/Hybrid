@@ -16,16 +16,7 @@
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://milesetapp.com/calorie-calculator-for-runners">
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@graph":[
-{"@type":"WebApplication","name":"Calorie and macro calculator for runners","url":"https://milesetapp.com/calorie-calculator-for-runners","applicationCategory":"HealthApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
-{"@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"How many calories does running burn?","acceptedAnswer":{"@type":"Answer","text":"About 0.72 calories per pound of body weight per mile, almost the same at any pace. A 175 lb runner burns about 125 calories per mile."}},
-{"@type":"Question","name":"Should I eat back the calories from my run?","acceptedAnswer":{"@type":"Answer","text":"On maintenance, yes. Eat back what the run burns. When cutting, eat back most but not all of it. The calculator counts 75% of your training while you are losing weight, because watch and formula estimates tend to run high."}},
-{"@type":"Question","name":"How much protein do runners who lift need?","acceptedAnswer":{"@type":"Answer","text":"About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Losing a lot, with a goal more than 15% below your current weight? Use about 1 g per pound of goal weight instead. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days."}},
-{"@type":"Question","name":"Do I eat less on rest days?","acceptedAnswer":{"@type":"Answer","text":"Yes, a little, and mostly from carbs. Protein stays the same. The calculator shows today and a rest day side by side so you can see the gap."}}
-]}]}
-</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Calorie and macro calculator for runners", "url": "https://milesetapp.com/calorie-calculator-for-runners", "applicationCategory": "HealthApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many calories should a runner eat a day?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on your body and the day's training. As an example, a 30-year-old, 175 lb, 5'10\" man who is on his feet some of the day needs about 2,380 calories on a rest day and about 3,360 on a day with a 6-mile run and 45 minutes of lifting. A 30-year-old, 140 lb, 5'5\" woman needs about 1,830 and 2,660."}}, {"@type": "Question", "name": "How many calories does running burn?", "acceptedAnswer": {"@type": "Answer", "text": "About 0.72 calories per pound of body weight per mile, almost the same at any pace. A 175 lb runner burns about 125 calories per mile."}}, {"@type": "Question", "name": "Should I eat back the calories from my run?", "acceptedAnswer": {"@type": "Answer", "text": "On maintenance, yes. Eat back what the run burns. When cutting, eat back most but not all of it. The calculator counts 75% of your training while you are losing weight, because watch and formula estimates tend to run high."}}, {"@type": "Question", "name": "How much protein do runners who lift need?", "acceptedAnswer": {"@type": "Answer", "text": "About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Losing a lot, with a goal more than 15% below your current weight? Use about 1 g per pound of goal weight instead. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days."}}, {"@type": "Question", "name": "Do I eat less on rest days?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, a little, and mostly from carbs. Protein stays the same. The calculator shows today and a rest day side by side so you can see the gap."}}]}]}</script>
 <style>
 :root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
   --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
@@ -76,6 +67,8 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
 .line{margin:10px 0 0;color:var(--ink)}
 .line b{color:var(--accent-2)}
 .row .full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:13px}td small{color:var(--muted)}
 </style>
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
@@ -131,6 +124,31 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
   <a class="btn" href="https://app.milesetapp.com/?src=calc-cal">Start free</a>
 </section>
 
+<!--ANSWER:days-->
+<h2>How many calories runners need, by day</h2>
+<p class="note">A 175 lb man needs about 2,380 calories on a rest day and about 3,360 on a day with a 6-mile run and 45 minutes of lifting. A 140 lb woman needs about 1,830 and 2,660. Both are 30, on their feet some of the day and holding their weight. He's 5'10", she's 5'5". Protein stays the same every day: about 160 g for him and 125 g for her.</p>
+<table><thead><tr><th>Day</th><th>Man, 175&nbsp;lb</th><th>Woman, 140&nbsp;lb</th></tr></thead><tbody>
+  <tr><td><b>Rest day</b></td><td>2,380<br><small>310&nbsp;g&nbsp;carbs</small></td><td>1,830<br><small>210&nbsp;g&nbsp;carbs</small></td></tr>
+  <tr><td><b>45 min strength</b></td><td>2,600<br><small>365&nbsp;g&nbsp;carbs</small></td><td>2,060<br><small>265&nbsp;g&nbsp;carbs</small></td></tr>
+  <tr><td><b>Easy 4-mile run</b></td><td>2,880<br><small>435&nbsp;g&nbsp;carbs</small></td><td>2,230<br><small>310&nbsp;g&nbsp;carbs</small></td></tr>
+  <tr><td><b>6-mile run + 45 min strength</b></td><td>3,360<br><small>555&nbsp;g&nbsp;carbs</small></td><td>2,660<br><small>415&nbsp;g&nbsp;carbs</small></td></tr>
+  <tr><td><b>12-mile long run</b></td><td>3,890<br><small>690&nbsp;g&nbsp;carbs</small></td><td>3,040<br><small>510&nbsp;g&nbsp;carbs</small></td></tr>
+</tbody></table>
+<!--/ANSWER:days-->
+
+<!--ANSWER:burn-->
+<h2>Calories burned running, by weight and distance</h2>
+<p class="note">About 0.72 calories per pound of body weight per mile. Pace barely changes it: running a mile faster burns it sooner, not more of it.</p>
+<table><thead><tr><th>Weight</th><th>1 mi</th><th>3 mi</th><th>6 mi</th><th>10 mi</th><th>Half</th></tr></thead><tbody>
+  <tr><td><b>120 lb</b></td><td>85</td><td>260</td><td>520</td><td>865</td><td>1,130</td></tr>
+  <tr><td><b>140 lb</b></td><td>100</td><td>300</td><td>605</td><td>1,010</td><td>1,320</td></tr>
+  <tr><td><b>160 lb</b></td><td>115</td><td>345</td><td>690</td><td>1,150</td><td>1,510</td></tr>
+  <tr><td><b>180 lb</b></td><td>130</td><td>390</td><td>780</td><td>1,295</td><td>1,700</td></tr>
+  <tr><td><b>200 lb</b></td><td>145</td><td>430</td><td>865</td><td>1,440</td><td>1,885</td></tr>
+  <tr><td><b>220 lb</b></td><td>160</td><td>475</td><td>950</td><td>1,585</td><td>2,075</td></tr>
+</tbody></table>
+<!--/ANSWER:burn-->
+
 <h2>How the numbers work</h2>
 <p class="note">Resting burn comes from the Mifflin-St Jeor equation, using your weight, height, age and sex. It is multiplied by 1.2, 1.35 or 1.5 for how much you are on your feet outside training. That gives your maintenance calories before workouts.</p>
 <p class="note">Running costs roughly 1 calorie per kilogram per kilometer. That works out to about 0.72 calories per pound per mile, and it is almost the same at any pace. Strength work is counted at about 5 calories a minute and hard conditioning at about 10. These are round estimates, not lab numbers.</p>
@@ -141,6 +159,8 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
 <p class="note">Fat is at least 0.3 g per pound. Carbs fill the rest, and they move with your training. That is why a lifter's flat macro split leaves runners under-fueled on big days.</p>
 
 <h2>FAQ</h2>
+<h3>How many calories should a runner eat a day?</h3>
+<p class="note">It depends on your body and the day's training. As an example, a 30-year-old, 175 lb, 5'10" man who is on his feet some of the day needs about 2,380 calories on a rest day and about 3,360 on a day with a 6-mile run and 45 minutes of lifting. A 30-year-old, 140 lb, 5'5" woman needs about 1,830 and 2,660.</p>
 <h3>How many calories does running burn?</h3>
 <p class="note">About 0.72 calories per pound of body weight per mile, almost the same at any pace. A 175 lb runner burns about 125 calories per mile.</p>
 <h3>Should I eat back the calories from my run?</h3>
@@ -157,7 +177,7 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
   <li>Thomas DT, Erdman KA, Burke LM. Nutrition and athletic performance (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada joint position). <i>Med Sci Sports Exerc</i> 2016;48(3):543–568.</li>
   <li>Jäger R, et al. International Society of Sports Nutrition position stand: protein and exercise. <i>J Int Soc Sports Nutr</i> 2017;14:20.</li>
 </ul>
-<p class="note">Related: <a href="/fueling-calculator">carbs during a long run</a>, <a href="/carb-loading-calculator">carb loading before race day</a>, and <a href="/marathon-plan-with-lifting">a marathon plan with lifting</a>.</p>
+<p class="note">Related: <a href="/fueling-calculator">carbs during a long run</a>, <a href="/carb-loading-calculator">carb loading before race day</a>, <a href="/marathon-plan-with-lifting">a marathon plan with lifting</a>, and <a href="/running-and-lifting-app">one app for running and lifting</a>.</p>
 <p class="note">Estimates for healthy adults, not medical or nutrition advice. If you have a medical condition, are pregnant, or have a history of disordered eating, talk to your doctor or a registered dietitian first.</p>
 <p class="note">Trying to lose weight during a marathon build? See <a href="/lose-weight-marathon-training">losing weight while marathon training</a>.</p>
 </main>
