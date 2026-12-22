@@ -82,7 +82,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   /* the paper behind a map while it loads: maps are light in both looks (option A, Dec 22) */
   --map:#F6F2EB;
   /* the colored route on a workout map: right on, a little off, well off, and its dark edge; the same in both looks because the map behind is */
-  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-ol:#FFFFFF;
+  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:dark;
 }
 html[data-theme="light"]:root{
@@ -94,7 +94,7 @@ html[data-theme="light"]:root{
   --press:rgba(9,10,13,.05); --scrim:rgba(9,10,13,.4); --shade:rgba(9,10,13,.14);
   --lg-bg:rgba(255,255,255,.6); --lg-bg-strong:rgba(255,255,255,.82); --lg-solid:rgba(255,255,255,.96); --lg-border:rgba(9,10,13,.1); --lg-hi:rgba(255,255,255,.9);
   --map:#F6F2EB;
-  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-ol:#FFFFFF;
+  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:light;
 }
 /* names for a job, all taken from the colors above: workout types (runs red, strength Bone, other cardio rose) and heart-rate zones */
@@ -371,6 +371,8 @@ button{cursor:pointer}
 .ast span{display:block;font-size:var(--fs-13);color:var(--muted)} .ast b{font:700 var(--fs-20)/1.25 var(--f-body);white-space:nowrap}
 .amap{height:220px;background:var(--map);position:relative;z-index:0;isolation:isolate;overflow:hidden;contain:paint;border-top:1px solid var(--line)}
 .amap.big{height:300px;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--line)}
+.amap[data-kind="satellite"] .rt,.amap[data-kind="hybrid"] .rt{stroke:var(--route-sat)}
+.amap[data-kind="satellite"] .rt-f,.amap[data-kind="hybrid"] .rt-f{fill:var(--route-sat)}
 .amap > svg{position:absolute;inset:0;width:100%;height:100%}
 .amap .leaflet-container,.amap.leaflet-container{background:var(--map);font:var(--fs-11) var(--f-body)}
 /* the street map's credit (only when Apple's map isn't used, which prints its own): dark on light, like the map, in both looks */
@@ -5151,7 +5153,7 @@ function routeSvg(pts){
   const k = Math.cos((a + b) / 2 * Math.PI / 180), w = Math.max((d - c) * k, 1e-5), h = Math.max(b - a, 1e-5), s = Math.min(300 / w, 160 / h);
   const xy = ([y, x]) => ((x - c) * k * s + (340 - w * s) / 2).toFixed(1) + ',' + ((b - y) * s + (200 - h * s) / 2).toFixed(1);
   const step = Math.max(1, Math.floor(pts.length / 400)), path = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(xy).join(' ');
-  return '<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polyline points="' + path + '" fill="none" stroke="var(--route-ol)" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + path + '" fill="none" stroke="var(--route)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polyline points="' + path + '" fill="none" stroke="var(--route)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 }
 /* More in each workout's box (Matthew's Nov 18 list, item 4): heart rate with zone, climb, effort, and how it lined up with the
    plan, as small chips under the stats. Every chip comes from the member's own workout and plan; nothing is guessed. */
@@ -6200,14 +6202,15 @@ const mapVia = () => capPlugin("MilesetMap") ? "ios" : !isNativeIOS && MAPKIT_TO
 // o: kind "" = the member's choice (else always this one), wide = also fetch around the screen for dragging, cut = px hidden at the bottom
 function mapBase(L, m, o){
   let gone = false; m.on("unload", () => { gone = true; });
-  const plain = () => { if (gone) return; m.getContainer().classList.add("plain"); let ok = 0, bad = 0;
+  const plain = () => { if (gone) return; m.getContainer().classList.add("plain"); delete m.getContainer().dataset.kind; let ok = 0, bad = 0;
     const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'});
     tl.on("tileload", () => ok++).on("tileerror", () => { if (++bad >= 4 && !ok && !gone && o.dead) o.dead(); });
     tl.addTo(m); m.getContainer().querySelectorAll(".leaflet-control-attribution a").forEach(x => x.addEventListener("click", e => e.stopPropagation())); };
   m.getContainer().classList.remove("plain");
   const via = mapVia(); if (!via){ plain(); return; }
   const lay = (via === "ios" ? mapStill : mapLive)(L, {...o, kind: o.kind || mapKind(), fail: () => { if (gone) return; lay.remove(); plain(); }});
-  if (!o.kind) m._pickKind = k => { if (m.hasLayer(lay)) lay.setKind(k); };
+  const say = k => { m.getContainer().dataset.kind = k; }; say(o.kind || mapKind());
+  if (!o.kind) m._pickKind = k => { if (m.hasLayer(lay)){ lay.setKind(k); say(k); } };
   lay.addTo(m);
 }
 const mapPics = new Map();   // the last pictures, so scrolling back up the list or coming back to a workout shows them at once
@@ -6291,22 +6294,16 @@ function mountMaps(){
     if (!el.isConnected || el._map || el.dataset.fallback) return;
     const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); if (!pts) return;
     const big = !!el.dataset.big, cs = getComputedStyle(document.documentElement);
-    const col = rcVar("--route"), ol = rcVar("--route-ol");   // the plain route: the app icon's red with a white edge (Matthew, Dec 22)
+    const col = rcVar("--route");   // the plain route: one clean line in the app icon's red, no edge (Matthew, Dec 22); --route-sat on satellite and hybrid
     el.innerHTML = "";
     const m = L.map(el, {zoomControl: false, attributionControl: true, dragging: big && !matchMedia("(pointer:coarse)").matches, touchZoom: big, doubleClickZoom: big, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, maxZoom: 19, zoomAnimation: mapVia() !== "web"});
     const a6 = el.classList.contains("a6-map");   // the Activities list: always Apple's standard map, new start and finish dots
     m.attributionControl.setPrefix(false);
     mapBase(L, m, {kind: el.classList.contains("rc-map") ? "" : "standard", dead: () => { if (el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = routeSvg(pts); rcPaint(el); } }});
     const base = el._base = [];   // the plain route: rcPaint swaps it for the coloured one
-    base.push(L.polyline(pts, {color: ol, weight: 8.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false}).addTo(m));
-    const line = L.polyline(pts, {color: col, weight: 5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false}).addTo(m);
-    if (a6){   // start: a white dot with a dark ring; finish: a red dot with a white ring (Activities A)
-      L.circleMarker(pts[0], {radius: 5, color: "#090A0D", weight: 2.5, fillColor: "#FFFFFF", fillOpacity: 1, interactive: false}).addTo(m);
-      L.circleMarker(pts[pts.length - 1], {radius: 5, color: ol, weight: 2.5, fillColor: col, fillOpacity: 1, interactive: false}).addTo(m);
-    } else {
-      base.push(L.circleMarker(pts[0], {radius: 6, color: "#090A0D", weight: 2, fillColor: "#30D158", fillOpacity: 1, interactive: false}).addTo(m),
-        L.circleMarker(pts[pts.length - 1], {radius: 6, color: ol, weight: 2.5, fillColor: col, fillOpacity: 1, interactive: false}).addTo(m));
-    }
+    const line = L.polyline(pts, {color: col, weight: 5.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false, className: "rt"}).addTo(m);
+    const dot = (at, fill) => L.circleMarker(at, {radius: a6 ? 5 : 6, color: col, weight: 2.5, fillColor: fill, fillOpacity: 1, interactive: false, className: fill === col ? "rt rt-f" : "rt"}).addTo(m);
+    base.push(dot(pts[0], "#FFFFFF"), dot(pts[pts.length - 1], col));   // start: white inside; finish: solid
     base.push(line); m.fitBounds(line.getBounds(), {padding: a6 ? [18, 18] : [22, 22]});
     if (a6) a6Live.push(el);
     el.querySelectorAll(".leaflet-control-attribution a").forEach(x => { x.target = "_blank"; x.rel = "noopener"; x.addEventListener("click", e => e.stopPropagation()); });
