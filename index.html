@@ -11873,7 +11873,7 @@ async function pwTrialReminder(days, priceLine){
   } catch(e){ tell(false); }
 }
 async function buySubscription(){
-  if (skBusy) return; rateHold();
+  if (skBusy) return;
   if (giftUntil()){ renderPaywall(); return; }   // no purchase during the creator gift month (see giftUntil)
   if (!skProd(skSel)){ renderPaywall(); return; }   // Dec 11: never buy a plan the App Store hasn't returned with its price
   const sk = capPlugin("MilesetStoreKit");

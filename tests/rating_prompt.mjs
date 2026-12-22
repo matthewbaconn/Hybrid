@@ -18,6 +18,7 @@ const DAY = 864e5, keys = (from, to) => { const o = []; for (let d = from; d <= 
 const START = "2027-01-04", ALL = keys(START, SUN);   // two weeks of the plan, every session checked off
 const b = await chromium.launch();
 
+const net = () => new Promise(r => setTimeout(r, 250));   // the page clock is moved by hand; answers from the mocked API arrive in real time
 async function open(o = {}){
   const today = o.today || SUN;
   const ctx = await b.newContext({viewport: {width: 393, height: 852}, timezoneId: "America/New_York", hasTouch: true, reducedMotion: "reduce"}), p = await ctx.newPage();
@@ -27,17 +28,21 @@ async function open(o = {}){
     const u = new URL(r.request().url());
     if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z", created: o.created || START + "T15:00:00Z"},
       profile: o.noPlan ? null : {name: "T", goal: "half", start: START, raceDate: "2027-04-18", goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 2, liftExp: "Some", days: [1, 3, 5, 6], longDay: 6, ...(o.profile || {})},
-      done: o.done || ALL, activities: o.acts || [], lifts: [], food: [], checkins: [], settings: {tz: "America/New_York"}, gear: [], features: {}, strava: {}, entitlement: {tier: "free", paywall: true}}});
+      done: o.done || ALL, activities: o.medal ? [{id: "m1", source: "garmin", date: today, start_local: today + "T07:00:00", type: "other", name: "Row", minutes: 45}] : [], lifts: [], food: [], checkins: [], settings: {tz: "America/New_York"}, gear: [], features: {friends: !!o.medal}, strava: {}, entitlement: {tier: "free", paywall: true}}});
+    if (u.pathname === "/api/community") return r.fulfill({json: {on: false}});
+    if (u.pathname === "/api/community/medals") return r.fulfill({json: {medals: [{n: "5K", u: "run", t: "First 5K", src: "run", act: "m1", ...o.medal}]}});
     if (o.fail && u.pathname === o.fail) return r.fulfill({status: 500, json: {error: "Something went wrong. Try again."}});
     return r.fulfill({json: {}});
   });
   await ctx.addInitScript(o => {
     localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-actpop", "[]");
     if (o.last && !localStorage.getItem("hy-rate")) localStorage.setItem("hy-rate", JSON.stringify({at: Date.now() - o.last}));
-    window.asked = 0; if (o.medal){ window.cm = {medals: [o.medal]}; }
+    window.asked = 0; if (o.medal){ /* until friends and medals land: a stand-in list; after that the app's own cm is used */ window.cm = {medals: [o.medal]}; }
     if (!o.web) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: o.noPlugin ? {} : {MilesetReview: {request: async () => { window.asked++; return {asked: !o.testflight}; }}}};
   }, o);
   await p.goto(BASE); await p.waitForFunction(() => document.querySelector("#app .view") && !document.querySelector(".skl"), null, {timeout: 10000}).catch(() => {});
+  // a synced run opens Run complete, where the medal shows; the member saves it and goes on
+  await net(); if (o.medal){ await p.clock.runFor(3000); await net(); await p.$eval('[data-act="aplsave"]', e => e.click()).catch(() => {}); await p.clock.runFor(1000); await net(); }
   return {p, ctx, run: s => p.clock.runFor(s * 1000), asked: () => p.evaluate(() => window.asked), saved: () => p.evaluate(() => JSON.parse(localStorage.getItem("hy-rate") || "null"))};
 }
 // opens the app one way, waits a minute, and says how often it asked
@@ -66,7 +71,7 @@ const cases = [
     await a.p.reload(); await a.run(60); t(await a.asked() === 0, "or after reopening the app that day", await a.asked()); await a.ctx.close(); },
   // a medal earned today would ask; first a failed save, then yesterday's workout missed, keep it quiet
   async () => { const a = await open({fail: "/api/done", done: ALL.filter(k => !k.startsWith(SUN)), medal: {key: "run5k", date: SUN}}); await a.run(1);
-    await a.p.$eval('[data-act="done"]:not([aria-pressed="true"])', e => e.click()); await a.run(60);
+    await a.p.$eval('[data-act="done"]:not([aria-pressed="true"])', e => e.click()); await net(); await a.run(60);
     t(await a.asked() === 0, "not right after an error", await a.asked()); await a.run(600); await a.p.evaluate(() => document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}))); await a.run(10);
     t(await a.asked() === 1, "ten minutes later it may", await a.asked()); await a.ctx.close(); },
   async () => t(await count({done: ALL.filter(k => !k.startsWith(add(SUN, -1))), medal: {key: "run5k", date: SUN}}) === 0, "not the day after a missed workout, medal or not"),
