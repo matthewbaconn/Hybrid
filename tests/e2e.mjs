@@ -325,11 +325,14 @@ await check("Move check flags hard back-to-back days (plan logic)", async () => 
 await check("Morning check-in + AI coach note", async () => {
   if (!(await page.locator('[data-act="cisave"]').count())){ await tab("recovery"); await page.click('[data-act="gotoday"]'); await page.waitForSelector('[data-act="cisave"]', {timeout: 5000}); }   // after noon the check-in is hidden unless opened
   for (const [k, v] of [["sleep_h", "6"], ["sleep_q", "3"], ["soreness", "3"], ["energy", "3"], ["stress", "3"]]) await page.click('[data-act="ciset"][data-k="' + k + '"][data-v="' + v + '"]');
-  await page.click('[data-act="cisave"]'); await page.waitForSelector(".ci-row", {timeout: 30000});
+  await page.click('[data-act="cisave"]'); await page.waitForSelector('[data-act="cisave"]', {state: "detached", timeout: 30000});
+  // from 3 am to noon the survey opens by itself and leaves Today once saved: the result is then one tap away, in the Recovery ring's sheet
+  if (!(await page.locator(".ci-row").count())){ await page.click('[data-act="t6rec"] >> visible=true'); await page.waitForSelector(".t6recs .ci-row"); }
+  const shut = async t => { if (await page.locator(".t6recs").count()){ await page.click('.t6recs [data-act="close"]'); await page.waitForSelector(".t6recs", {state: "detached"}); } return t; };
   const score = await page.innerText(".ci-row > b");
-  if (FAST) return "readiness " + score;
+  if (FAST) return shut("readiness " + score);
   await page.waitForSelector(".ci-done .coach", {timeout: 30000});
-  return "readiness " + score + " · " + (await page.innerText(".ci-done .coach b"));
+  return shut("readiness " + score + " · " + (await page.innerText(".ci-done .coach b")));
 });
 await check("Watch connected: readiness and sleep replace the morning survey, and there is no way into the survey", async () => {
   // Pretend a watch sent last night's numbers (only the app's view changes). Matthew, Nov 16: "whoever has a watch connected, there should be no survey".
