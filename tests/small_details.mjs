@@ -31,6 +31,11 @@ async function run(w, h, theme){
   for (const s of ["set-account", "set-2fa"]){ await go(s); const d = await p.evaluate(() => { const v = e => e.checkVisibility() && e.getBoundingClientRect().width > 2, T = [...document.querySelectorAll("#app h1")].filter(v).map(e => e.textContent.trim().toLowerCase())[0]; return {T, twice: [...document.querySelectorAll("#app .card-h .lbl")].filter(v).slice(0, 1).map(e => e.textContent.trim()).filter(x => x.toLowerCase().startsWith(T))}; }); t(d.T && !d.twice.length, tag + " " + s + ": the title is said once", d); }
   await go("set-watch"); const c = await p.evaluate(() => [...document.querySelectorAll("#app .arow .abtn")].filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().height))); t(!c.length || Math.min(...c) >= 44, tag + ": Connect buttons are 44px to tap", c);
   await go("set-hr"); const z = await p.evaluate(() => [...document.querySelectorAll("#app .zp")].map(e => Math.round(e.getBoundingClientRect().height))); t(z.length === 4 && Math.min(...z) >= 44, tag + ": zone boxes are 44px to tap", z);
+  // the saved-workout page fills the screen, so it has no outline: it drew a thin grey line down both sides
+  await go("activities"); await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "tab"; x.dataset.tab = "activities"; document.querySelector('#tabbar [data-tab="activities"]').click(); }); await p.waitForTimeout(700);
+  await p.evaluate(() => { const a = [...document.querySelectorAll("[data-act='aopen'],.actc[data-id],.actc")].find(e => e.checkVisibility()); if (a) a.click(); }); await p.waitForTimeout(900);
+  await p.evaluate(() => { const e = [...document.querySelectorAll('[data-act="aedit"]')].find(e => e.checkVisibility()); if (e) e.click(); }); await p.waitForTimeout(900);
+  const full = await p.evaluate(() => { const s = document.querySelector(".back:not(.out) .sheet.svb"); return s ? getComputedStyle(s).boxShadow : "never opened"; }); t(full === "none", tag + ": the full-page workout screen has no line down its sides", full);
   t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ": nothing is wider than the screen"); t(!errs.length, tag + ": no errors", errs); await ctx.close();
 }
 await Promise.all([run(393, 852, "light"), run(375, 667, "dark"), run(320, 568, "light"), run(440, 956, "dark")]);

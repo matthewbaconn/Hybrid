@@ -557,6 +557,7 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 .back.rcf-back{padding:0;align-items:stretch;background:var(--sunk)}
 .back.rcf-back .sheet.rcf{display:flex;flex-direction:column;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg);overflow:hidden}
 .back.rcf-back .sheet.rcf::before{display:none}
+html .back.rcf-back .sheet.rcf,html .back.apl .sheet.apls.svb{box-shadow:none}   /* full pages: the glass outline drew a thin line down both sides (Dec 22) */
 .rcf-m{flex:1 1 0;min-height:180px;position:relative;z-index:0}
 .rcf-m .leaflet-bottom{bottom:20px}
 .rcf .rc-x{left:calc(16px + env(safe-area-inset-left,0px));right:auto;top:calc(12px + env(safe-area-inset-top,0px))}
