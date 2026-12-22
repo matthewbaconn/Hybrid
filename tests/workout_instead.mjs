@@ -107,6 +107,20 @@ t(keepKind({...ring, sport: "rowing", name: "Rowing"}, watch).name === "Rowing",
   const told = [row({id: "old", date: HP.addDays(D, -7), start_local: HP.addDays(D, -7) + "T05:05", said: "class"})], R = (o, l = told) => HP.rememberSaid(l, row({id: "new", ...o}));
   t(R({}) === "class" && R({minutes: 20}) === null && R({start_local: D + "T12:00"}) === null && R({name: "Yoga", sport: "yoga"}) === null && R({}, [{...told[0], said_auto: 1}]) === null, "the next one like it is remembered; a shorter one, another time of day or another name isn't, and a filled-in answer doesn't repeat itself");
   t(HP.rememberSaid([...told, {...told[0], id: "o2", date: HP.addDays(D, -2), start_local: HP.addDays(D, -2) + "T05:00", said: "cardio"}], row({id: "new"})) === "cardio", "their newest answer wins"); }
+/* the title follows the answer (Matthew, Dec 22: "fix title"), never over a name they typed */
+{ const S = o => { const x = HP.showName({type: "other", ...o}); return x.name + "|" + (x.src_name || "") + "|" + (x.name_auto || ""); }, eq = (o, want, n) => t(S(o) === want, "title: " + n, S(o));
+  eq({name: "Rowing", sport: "rowing", said: "class"}, "Class|Rowing|1", "Rowing answered Class");
+  eq({name: "Workout", sport: "Workout", said: "yoga"}, "Yoga|Workout|1", "a bare Workout takes the answer");
+  eq({name: "Morning Ride", sport: "Ride", type: "bike", said: "class"}, "Class|Morning Ride|1", "an automatic Strava name");
+  eq({name: "Class", src_name: "Rowing", name_auto: 1, sport: "rowing", said: "swim"}, "Swim|Rowing|1", "a changed answer changes it again");
+  eq({name: "Class", src_name: "Rowing", name_auto: 1, sport: "rowing", said: null}, "Rowing||", "no answer: the ring's name is back");
+  eq({name: "Rowing", sport: "rowing", type: "lift", src_type: "other", said: "lift"}, "Strength|Rowing|1", "an answer that also sets the type");
+  eq({name: "5 AM crew", src_name: "Rowing", sport: "rowing", said: "class"}, "5 AM crew|Rowing|", "a name they typed here stays");
+  eq({name: "Rowing", src_name: "Rowing", sport: "rowing", said: "class"}, "Rowing|Rowing|", "the original name, chosen on purpose, stays");
+  eq({name: "Tuesday with Sam", sport: "rowing", said: "class"}, "Tuesday with Sam||", "a name typed in another app stays");
+  eq({name: "Pilates", sport: "pilates", said: "class"}, "Pilates||", "a name that already says it stays");
+  eq({name: "Rowing", sport: "rowing", said: "other"}, "Rowing||", "Something else changes nothing");
+  t(HP.rememberSaid([HP.showName({id: "o", type: "other", name: "Rowing", sport: "rowing", minutes: 56, date: "2026-12-03", start_local: "2026-12-03T05:05", said: "class"})], {id: "n", type: "other", name: "Rowing", sport: "rowing", minutes: 55, date: "2026-12-10", start_local: "2026-12-10T05:00"}) === "class", "title: the next one is still remembered by the ring's name"); }
 console.log(bad ? bad + " failed" : "all passed");
 export default bad;
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(bad ? 1 : 0);

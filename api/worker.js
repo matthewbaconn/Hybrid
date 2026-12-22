@@ -1568,13 +1568,14 @@ async function loadUser(env, userId, today){
   const since = HP.addDays(today, -70);
   const [p, a, w, c, f, u, hd] = await env.DB.batch([
     env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(userId),
-    env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, said, said_auto, mi, minutes, cal, avg_hr, laps, work_pace, sport, rpe, venue, tag, elev_ft FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(userId, since),
+    env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, said, said_auto, mi, minutes, cal, avg_hr, laps, work_pace, sport, rpe, venue, tag, elev_ft FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(userId, since),
     env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -200)),
     env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
     env.DB.prepare("SELECT date, cal FROM food WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
     env.DB.prepare("SELECT id, name, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(userId),
     env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -21))
   ]);
+  a.results = a.results.map(HP.showName);   // the title follows "What was this?"
   if (!p.results[0]) return null;
   const done = await doneKeysOf(env, userId, since);   // Dec 22: a workout checked off by hand isn't a missed one when the plan eases back
   const profile = JSON.parse(p.results[0].data), ent = paywallOn(env) ? await userEntitlement(env, u.results[0]) : null, free = !!ent && !ent.active;
@@ -1943,7 +1944,7 @@ async function fillSaid(env, userId, U, fresh){
   for (const a of ask){
     const k = HP.rememberSaid(told, {...a, start_local: starts[a.id]}); if (!k) continue;
     await env.DB.prepare("UPDATE activities SET said = ?, said_auto = 1 WHERE id = ? AND user_id = ? AND said IS NULL").bind(k, a.id, userId).run();
-    a.said = k; a.said_auto = 1;
+    a.said = k; a.said_auto = 1; Object.assign(a, HP.showName(a));
   }
 }
 async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: ext ids to review without a second notification
@@ -3834,7 +3835,7 @@ async function route(req, env, path, ctx){
     const iosN = ((await env.DB.prepare("SELECT COUNT(*) AS n FROM push_ios WHERE user_id = ?").bind(user.id).first().catch(() => null)) || {}).n || 0;
     const iosBeta = await iosBetaCardUrl(env);   // the iPhone beta link for the Today card (Dec 11): null until the link is saved AND the card is switched on
     const rf = await env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9)
-    return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
+    return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results.map(HP.showName), gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], paused: !!s.results[0] && pausedSet.has("strava"), name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], paused: !!gl.results[0] && pausedSet.has("garmin"), last_push: gl.results[0] ? gl.results[0].last_push : null,
@@ -4200,10 +4201,10 @@ async function route(req, env, path, ctx){
   // so the app can save them as a CSV (HP.activityCsv in plan.js). Only the signed-in member's own rows; read-only.
   if (M === "GET" && path === "/api/activities/export"){
     const [a, l] = await env.DB.batch([
-      env.DB.prepare("SELECT id, source, date, COALESCE(type_set, type) AS type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, cal, avg_hr, max_hr, elev_ft, CASE WHEN COALESCE(type_set, type) = 'run' THEN laps END AS laps, start_local, sport, rpe, venue FROM activities WHERE user_id = ? ORDER BY date, created").bind(user.id),
+      env.DB.prepare("SELECT id, source, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, cal, avg_hr, max_hr, elev_ft, CASE WHEN COALESCE(type_set, type) = 'run' THEN laps END AS laps, start_local, sport, rpe, venue FROM activities WHERE user_id = ? ORDER BY date, created").bind(user.id),
       env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? ORDER BY date, ex").bind(user.id)
     ]);
-    return {activities: a.results, lifts: l.results, gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
+    return {activities: a.results.map(HP.showName), lifts: l.results, gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
   }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
@@ -4249,11 +4250,13 @@ async function route(req, env, path, ctx){
     const b = await body(req);
     if (b.name != null && typeof b.name !== "string") throw new HttpError(400, "Type a name.");
     const title = (b.name || "").replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || null;
-    const row = await env.DB.prepare("SELECT name FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
+    const row = await env.DB.prepare("SELECT name, type, sport, said FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
     if (!row) throw new HttpError(404, "That workout isn't here any more.");
-    const keep = title && title !== row.name ? title : null;                 // typing the original name back is the same as resetting
+    // typing the original name back is the same as resetting, unless the title follows their "What was this?" answer: then the
+    // original is a name they chose, and it's kept as one
+    const keep = title && title !== row.name ? title : HP.showName(row).name_auto ? row.name : null;
     await env.DB.prepare("UPDATE activities SET title = ? WHERE id = ? AND user_id = ?").bind(keep, m[1], user.id).run();
-    return {ok: true, name: keep || row.name, src_name: keep ? row.name : null};
+    return {ok: true, name: keep || row.name, src_name: keep ? row.name : null, name_auto: null};
   }
   // how hard it felt (1-10), for any activity: Strava/Garmin ones too. Only the owner's own row.
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})\/effort$/);
@@ -4289,8 +4292,8 @@ async function route(req, env, path, ctx){
     }
     if (!sets.length) throw new HttpError(400, "Nothing to save.");
     await env.DB.prepare("UPDATE activities SET " + sets.join(", ") + " WHERE id = ? AND user_id = ?").bind(...vals, m[1], user.id).run();
-    const out = await env.DB.prepare("SELECT COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, descr, tag, note, gear_id, rpe, said, said_auto FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
-    return {ok: true, activity: out, gear: await gearOf(env, user.id)};
+    const out = await env.DB.prepare("SELECT COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, sport, descr, tag, note, gear_id, rpe, said, said_auto FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
+    return {ok: true, activity: {name_auto: null, ...HP.showName(out)}, gear: await gearOf(env, user.id)};
   }
   // shoes (gear): add a pair with the miles already on them; rename or retire it. Miles add up from the workouts they're on.
   if (M === "POST" && path === "/api/gear"){
