@@ -331,7 +331,7 @@ try {
   const eve6 = 18 - new Date().getUTCHours(), z6 = tz(eve6 > 14 ? eve6 - 24 : eve6 < -12 ? eve6 + 24 : eve6), loc6 = new Date(Date.now() + (eve6 > 14 ? eve6 - 24 : eve6 < -12 ? eve6 + 24 : eve6) * 3600e3 + 864e5), d6 = loc6.toISOString().slice(0, 10);
   const m0 = pushes.length; await tick(); ok(sentTo("own", m0).length === 0, "no reminder at noon");
   sql("UPDATE crews SET meet_tz = '" + z6 + "', meet_day = " + (loc6.getUTCDay() + 6) % 7 + " WHERE id = '" + crew.id + "'; UPDATE community_going SET date = '" + d6 + "'"); await Promise.all([tick(), tick()]); await tick();
-  ok(sentTo("own", m0).length === 1 && sentTo("own", m0)[0].title === "Club meetup tomorrow" && sentTo("own", m0)[0].body === "Dawn club, 7:00 AM." && !sentTo("ann", m0).length, "6 pm the evening before, once, only to those going: " + JSON.stringify(sentTo("own", m0)));
+  ok(sentTo("own", m0).length === 1 && sentTo("own", m0)[0].title === "Club meetup tomorrow" && sentTo("own", m0)[0].body === "Dawn club, 7:00 AM." && !sentTo("ann", m0).some(p => /meetup/i.test(p.title)), "6 pm the evening before, once, only to those going: " + JSON.stringify(pushes.slice(m0)));   // ann may still get "Boss joined your club" on a slow machine
   const sk = await C("ann", "/club-skip", {club: crew.id, date: d6}); await tick();
   ok(sk.meet.off === true && sentTo("own", m0).some(p => p.title === "No club meetup this week"), "called off: those going hear it: " + JSON.stringify(sentTo("own", m0).slice(1)));
   ok((await C("ann", "/club-skip", {club: crew.id, date: d6, skip: false})).meet.off === false && (await C("ann", "/club-meet", {club: crew.id, off: true})).meet === null && (await C("own", "/club", {club: crew.id})).meet === null, "back on, then no meetup at all");
