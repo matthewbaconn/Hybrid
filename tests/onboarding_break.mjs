@@ -110,6 +110,16 @@ try {
     await p.reload(); t(await wait(p, "#wh-cur") && await has(p, "#wh-goal"), "refresh mid-flow: back on the same screen with the answers");
     await done("weight and refresh", o); }
 
+  // Refresh on the Founding 100 offer: back to the question before it with the answers kept, never to the first question
+  { const o = await open(), p = o.p;
+    await startGuided(p, ["run"]);
+    for (let i = 0; i < 8 && !await has(p, ".obg-offer"); i++){ if (await has(p, '.obg-foot [data-act="gnext"][disabled]')) await tap(p, '.obg-race [data-act="gpick"]'); await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForTimeout(600); }
+    t(await has(p, ".obg-offer"), "the offer comes after the questions");
+    await p.reload(); await wait(p, ".obg"); await p.waitForTimeout(600);
+    t(await has(p, ".obg-about"), "refresh on the offer: back on the question just before it, not the first one");
+    await tap(p, '.obg-foot [data-act="gnext"]'); t(await wait(p, ".obg-offer", 3000), "Continue shows the offer again");
+    await done("offer refresh", o); }
+
   // Double taps & unpicking
   { const o = await open(), p = o.p;
     await tap(p, GO); await wait(p, "#obg-h");
