@@ -17,7 +17,7 @@ import http from "node:http"; import fs from "node:fs"; import path from "node:p
 import {fileURLToPath} from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
-const PORT = 8113;
+const PORT = +(process.env.PORT || 8113);
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
@@ -76,6 +76,14 @@ const attrs = (p, sel) => p.evaluate(s => { const e = document.querySelector(s);
   t(pw2 && pw2.ac === "new-password" && em2 && em2.ac === "username", "sign-up: username + new-password, so the phone offers a strong password and saves it");
   await p.goto("http://localhost:" + PORT + "/?test=1#reset=" + "c".repeat(64)); await p.waitForSelector("#a-pass2", {timeout: 8000});
   t((await attrs(p, "#a-pass")).ac === "new-password" && (await attrs(p, "#a-pass2")).ac === "new-password", "reset: both boxes are new-password");
+  // Dec 22: a used or expired link says so and offers a new one right there
+  await p.route(/\/api\/password\/reset$/, r => r.fulfill({status: 400, json: {error: "That reset link has expired or was already used. Ask for a new one."}}));
+  t(await p.locator('#authform .lgA-foot [data-act="authforgot"]').count() === 0, "reset: no new-link button before anything went wrong");
+  await p.fill("#a-pass", "Secret-pass-123!"); await p.fill("#a-pass2", "Secret-pass-123!"); await p.click("#authform button[type=submit]"); await p.waitForTimeout(700);
+  const again = p.locator('#authform [data-act="authforgot"]');
+  t(/already used/.test(await p.innerText("#authform .err")) && await again.count() === 1, "reset: a used link says so and has an Email me a new link button");
+  if (await again.count()) await again.click(); await p.waitForTimeout(400);
+  t(/Reset password/.test(await p.innerText("#authform")) && await p.locator("#a-email").count() === 1, "reset: the button opens the email step");
   await ctx.close(); }
 
 // 2. Google on: the button, dark and light
