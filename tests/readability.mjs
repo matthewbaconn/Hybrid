@@ -20,7 +20,10 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     if (p === "/index.html") b = Buffer.from(String(b).replace("function go(s){", "window.__go = s => go(s); window.__ev = c => eval(c);\nfunction go(s){"));   // test only: open a screen by name
     r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
 await new Promise(r => srv.listen(0, "127.0.0.1", r)); const ORIGIN = "http://127.0.0.1:" + srv.address().port;
-const FONT_CSS = fs.readFileSync(path.join(root, "ios", "fonts", "fonts.css"), "utf8").replace(/url\(fonts\//g, "url(" + ORIGIN + "/ios/fonts/");
+const FONT_CSS = fs.readFileSync(path.join(root, "ios", "fonts", "fonts.css"), "utf8").replace(/url\(fonts\//g, "url(" + ORIGIN + "/ios/fonts/") +
+  // the app's body text is the phone's own font (SF Pro), which no test machine has: Inter, a hair wider, stands in for it from a file, so
+  // every machine measures the same (GitHub's fell back to DejaVu Sans, far wider than any phone's font)
+  '@font-face{font-family:"Phone font";font-weight:100 900;src:url(data:font/woff2;base64,' + fs.readFileSync(path.join(here, "fixtures", "inter-latin.woff2")).toString("base64") + ') format("woff2")}:root{--f-body:"Phone font",sans-serif!important}';
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), IDS = [...html.match(/const SCR_T\s*=\s*\{([\s\S]*?)\};/)[1].matchAll(/(?:^|[,\s])"?([a-z][a-z0-9-]*)"?\s*:\s*"[^"]*"/g)].map(x => x[1]);
 
 // a made-up member with 8 weeks of training, 15 nights from a watch, food and weigh-ins, so the charts and stats are filled in
@@ -119,7 +122,8 @@ async function open(cfg, me, url = "/"){
   await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === ORIGIN) return r.continue(); if (u.hostname === "fonts.googleapis.com") return r.fulfill({contentType: "text/css", body: FONT_CSS});
     if (u.pathname === "/api/me") return me ? r.fulfill({json: me}) : r.fulfill({status: 401, json: {error: "auth"}}); if (u.pathname === "/api/founding") return r.fulfill({json: {left: 37, max: 100, ends: "2027-01-01", members: 63}});
     if (/workers\.dev$/.test(u.hostname) || u.hostname.startsWith("api.")) return r.fulfill({json: {ok: true, items: [], list: []}}); return r.abort(); });
-  const p = await ctx.newPage(); p.on("pageerror", e => errs.add(e.message)); await p.goto(ORIGIN + url); await p.waitForTimeout(1500); await p.evaluate(() => document.fonts.ready); return {p, ctx};
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.add(e.message)); await p.goto(ORIGIN + url); await p.waitForTimeout(1500); await p.evaluate(() => document.fonts.ready);
+  if (!await p.evaluate(() => [...document.fonts].some(f => /Phone font/.test(f.family) && f.status === "loaded"))) throw new Error("the stand-in phone font did not load"); return {p, ctx};
 }
 const click = (p, sel) => p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length) || document.querySelector(sel); if (!e) return false; e.click(); return true; }, sel);
 const SHEETS = [["profile", "today", '[data-act="profile"]'], ["food-add", "food", '[data-act="faddopen"]'], ["rings", "today", "openRings()"], ["move", "plan", "openMove(plan.weeks.flatMap(w => w.days).find(d => d.date > TODAY && d.sessions.length).date)"], ["day", "plan", "openDayHold(TODAY)"], ["time-off", "plan", "openPause()"], ["change-workout", "plan", "openChange((() => { const w = plan.weeks.flatMap(w => w.days).find(d => d.date >= TODAY && d.sessions.length); return w.date + '|0'; })())"],
