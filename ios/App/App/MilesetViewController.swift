@@ -40,14 +40,6 @@ class MilesetViewController: CAPBridgeViewController {
             refresh.addTarget(self, action: #selector(pulledToRefresh(_:)), for: .valueChanged)
             webView.scrollView.refreshControl = refresh
             webView.scrollView.contentInsetAdjustmentBehavior = .never
-            // Dec 22: iOS 26 can soften what scrolls under the screen's edges, over the page's own top and bottom bars. The page draws
-            // its own solid bars, so that effect is off and their titles and icons stay sharp. Older Xcodes don't know it.
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, *) {
-                webView.scrollView.topEdgeEffect.isHidden = true
-                webView.scrollView.bottomEdgeEffect.isHidden = true
-            }
-            #endif
             // Native feel (Dec 11): no pinch zoom and no link preview pop-ups on a long press, like Strava or Runna.
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
             webView.allowsLinkPreview = false
