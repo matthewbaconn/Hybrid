@@ -1,0 +1,46 @@
+import {chromium} from "playwright"; import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+// The bars at the top and bottom of every tab, and your own photo (Dec 22, Matthew, on his phone: the title, bell and profile circle were
+// blurry once the page scrolled; the page behind the tab bar looked "blocked/blurred"; "can people add profile pictures?"):
+//   - a scrolled top bar is solid with no blur on it or on anything around it, its title is fully shown, and nothing covers the profile circle
+//   - the coach bar and the tabs sit on one solid bar: no page text behind or between them, on every tab and phone size
+//   - your photo takes the place of your initials in the header and the Profile sheet, and the camera there opens the photo card
+// Made-up member, no live API.  Run: node tests/bars_photo.mjs
+const src = fs.readFileSync("tests/coach_bar_clear.mjs","utf8"); const cut = (a,b)=>src.slice(src.indexOf(a), src.indexOf(b));
+const {ME, NOW} = await (async()=>{ const m = "const add=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};" + cut('const NOW','const add') + cut('const USER','let bad') + "; return {ME,NOW};"; return new Function(m)(); })();
+ME.features = {ask:true, friends:true};
+ME.activities.forEach((a,i)=>{ a.mi = a.distance_mi; a.minutes = a.moving_sec/60; a.type = a.type==='Run'?'run':'lift'; });
+const T = {".html":"text/html",".js":"text/javascript",".svg":"image/svg+xml",".png":"image/png",".woff2":"font/woff2",".jpg":"image/jpeg",".json":"application/json"};
+const serve = root => new Promise(ok => { const s = http.createServer((q,r)=>{ let p = decodeURIComponent(q.url.split("?")[0]); if (p==="/") p="/index.html"; fs.readFile(path.join(root,p),(e,b)=>{ if(e){r.writeHead(404);return r.end();} r.writeHead(200,{"content-type":T[path.extname(p)]||"application/octet-stream"}); r.end(b); }); }); s.listen(0,"127.0.0.1",()=>ok("http://127.0.0.1:"+s.address().port)); });
+const NEW = await serve(process.cwd());
+const px = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=";
+let bad = 0, n = 0; const t = (ok, name, info) => { n++; if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + name + (ok || info == null ? "" : " :: " + JSON.stringify(info))); };
+const b = await chromium.launch();
+async function run(w, h, theme, photo){
+  const tag = w + "x" + h + " " + theme, ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme}); await ctx.clock.setFixedTime(new Date(NOW));
+  await ctx.addInitScript(th => { for (const [k, v] of [["hp-token", "test"], ["hy-new", "9999"], ["hy-nask", String(Date.now())], ["hy-nonew", "1"], ["hy-ftour", "1"], ["hy-theme", th]]) localStorage.setItem(k, v); window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}}; }, theme);
+  await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === NEW) return r.continue(); if (u.pathname === "/api/me") return r.fulfill({json: ME});
+    if (u.pathname === "/api/community") return r.fulfill({json: {on: true, name: "Alex Runner", handle: "alex", focus: "run", friends: 0, requests: 0, photo: photo ? "ph1" : null}}); if (u.pathname === "/api/community/photo-data") return r.fulfill({json: {data: px}});
+    if (u.hostname.endsWith("workers.dev")) return r.fulfill({json: {ok: true, items: [], list: [], shared: [], trains: [], posts: []}}); return r.abort(); });
+  const p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));
+  try { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: h > 700 ? 59 : 20, bottom: h > 700 ? 34 : 0, left: 0, right: 0}}); } catch {}
+  await p.goto(NEW + "/"); await p.waitForSelector("#tabbar:not([hidden])"); await p.waitForTimeout(800);
+  for (let i = 0; i < 4; i++){ const o = await p.evaluate(() => { const k = document.querySelector(".back:not(.out)"); if (!k) return 0; const x = k.querySelector('[data-act="close"],.x'); x ? x.click() : k.click(); return 1; }); if (!o) break; await p.waitForTimeout(450); }
+  for (const tab of ["plan", "food", "today", "training", "activities"]){
+    await p.click('#tabbar [data-tab="' + tab + '"]'); await p.waitForTimeout(450); await p.evaluate(() => scrollTo(0, 260)); await p.waitForTimeout(350);
+    const r = await p.evaluate(() => { const bar = document.querySelector("#app .pane:not(.off) .ibar") || document.querySelector("#app .ibar"), cs = getComputedStyle(bar), solid = e => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g); return m && (m.length < 4 || +m[3] === 1); };
+      let blur = []; for (let e = bar; e && e !== document.documentElement; e = e.parentElement){ const c = getComputedStyle(e); if ((c.backdropFilter || "none") !== "none" || c.filter !== "none" || (e !== bar && +c.opacity < 1)) blur.push(e.className); }
+      for (const e of bar.querySelectorAll("*")){ const c = getComputedStyle(e); if ((c.backdropFilter || "none") !== "none" || (c.filter !== "none" && !/svg/i.test(e.tagName))) blur.push(e.className); }
+      const pf = bar.querySelector(".pfav"), q = pf.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+      const af = getComputedStyle(document.body, "::after"), top = innerHeight - parseFloat(af.height), ask = document.getElementById("askbar").getBoundingClientRect(), tb = document.getElementById("tabbar").getBoundingClientRect();
+      return {on: bar.classList.contains("on"), solid: solid(bar), title: +getComputedStyle(bar.querySelector(".ibar-t")).opacity, blur, hit: !!(hit && hit.closest(".pfav")), img: !!pf.querySelector("img"),
+        base: /rgb\(/.test(af.backgroundColor) && af.backgroundImage === "none" && +af.opacity === 1, top, ask: [ask.top, ask.bottom], tb: [tb.top, tb.bottom], w: [ask.left, innerWidth - ask.right, tb.left, innerWidth - tb.right]}; });
+    if (r.on){ t(r.solid && !r.blur.length, tag + " " + tab + ": the scrolled top bar is solid, with no blur", r); t(r.title === 1 && r.hit, tag + " " + tab + ": its title is fully shown and nothing covers the profile circle", r); }
+    t(r.base && r.top <= r.ask[0] - 4 && r.ask[1] <= r.tb[0] + .5, tag + " " + tab + ": the coach bar and the tabs sit on one solid bar, apart from each other", r);
+    t(r.img === photo, tag + " " + tab + ": the profile circle shows " + (photo ? "the photo" : "initials"));
+  }
+  await p.click("#app .pane:not(.off) .pfav"); await p.waitForTimeout(500);
+  t(await p.locator(".pfs .pf-pic img").count() === (photo ? 1 : 0), tag + ": the Profile sheet shows the same"); await p.click(".pfs .pf-pic"); await p.waitForTimeout(600);
+  t(/Profile photo/.test(await p.locator(".cms h2").innerText()), tag + ": its camera opens the photo card"); t(!errs.length, tag + ": no errors", errs); await ctx.close();
+}
+await Promise.all([run(393, 852, "light", true), run(393, 852, "dark", false), run(320, 568, "light", true), run(440, 956, "dark", true)]);
+await b.close(); console.log(bad ? bad + " of " + n + " FAIL" : "bars and photo: all " + n + " checks pass"); process.exit(bad ? 1 : 0);
