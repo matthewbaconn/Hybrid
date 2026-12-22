@@ -42,7 +42,7 @@ try {
   await p.fill("#s-weekly", "12"); await p.fill("#s-longest", "5");
   await runTo(p, "body"); await p.waitForSelector("#s-ft", {timeout: 5000});   // Dec 10: one running question per screen
   const lbl = await p.evaluate(() => [document.querySelector('label[for="s-ft"]').textContent, document.querySelector('label[for="s-age"]').textContent]);
-  t(lbl.every(x => /optional/.test(x)), "10K plan: Height and Age are marked optional (" + lbl.join(" / ") + ")");
+  t(lbl.every(x => /optional/i.test(x)), "10K plan: Height and Age are marked optional (" + lbl.join(" / ") + ")");
   await p.fill("#s-w", "160"); await p.fill("#s-ft", "5");
   await p.click('[data-act="next"]'); await p.waitForTimeout(300);
   t(/leave height and age both empty/.test(await err(p)) && !!(await p.$("#s-ft")), "height without age: a clear message, still on the body step (" + await err(p) + ")");
@@ -59,7 +59,7 @@ try {
   await p.click('label.opt:has(input[value="fit-lose"])');
   await p.click('[data-act="next"]'); await p.waitForTimeout(400);
   await p.click('[data-act="next"]'); await answerTracking(p); await p.waitForSelector("#s-ft", {timeout: 5000});
-  t(!/optional/.test(await p.evaluate(() => document.querySelector('label[for="s-ft"]').textContent)), "lose-weight plan: Height is not marked optional");
+  t(!/optional/i.test(await p.evaluate(() => document.querySelector('label[for="s-ft"]').textContent)), "lose-weight plan: Height is not marked optional");
   await p.fill("#s-w", "200"); await p.fill("#s-gw", "185");
   await p.click('[data-act="next"]'); await p.waitForTimeout(300);
   t(/height/i.test(await err(p)) && !!(await p.$("#s-ft")), "lose-weight plan: height and age still required (" + await err(p) + ")");
