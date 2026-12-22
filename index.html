@@ -8404,6 +8404,7 @@ async function rateTry(){
     if (Date.now() - rateOpened < RATE.OPEN) return rateLater();   // never right as the app opens
     const pl = capPlugin("MilesetReview"), was = rateGet(), now = Date.now();
     if (rateOff || !pl || !rateCalm() || now < rateErr || now < (was.hold || 0) || (was.at && now - was.at < RATE.GAP) || obMine().length) return;
+    if (typeof hurtNow === "function" && hurtNow()) return;   // "it hurts" is on (first-week and training-time update)
     if (dayOf(TODAY) && dayOf(TODAY).paused || [1, 2, 3].some(n => missedDay(addDays(TODAY, -n))) || !rateEarned() || !rateMoment()) return;
     rateOff = true; rateSet({...was, at: now});   // once per opening, and saved first so a crash can't make it ask twice
     let r = null; try { r = await pl.request(); } catch(e){}

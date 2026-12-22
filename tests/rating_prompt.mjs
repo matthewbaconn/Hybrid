@@ -38,6 +38,7 @@ async function open(o = {}){
     localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-actpop", "[]");
     if (o.last && !localStorage.getItem("hy-rate")) localStorage.setItem("hy-rate", JSON.stringify({at: Date.now() - o.last}));
     window.asked = 0; if (o.medal){ /* until friends and medals land: a stand-in list; after that the app's own cm is used */ window.cm = {medals: [o.medal]}; }
+    if (o.hurt) window.hurtNow = () => o.hurt;
     if (!o.web) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: o.noPlugin ? {} : {MilesetReview: {request: async () => { window.asked++; return {asked: !o.testflight}; }}}};
   }, o);
   await p.goto(BASE); await p.waitForFunction(() => document.querySelector("#app .view") && !document.querySelector(".skl"), null, {timeout: 10000}).catch(() => {});
@@ -80,6 +81,7 @@ const cases = [
   async () => t(await count({noPlan: true}) === 0, "never during setup"),
   async () => t(await count({created: add(SUN, -3) + "T15:00:00Z"}) === 0, "never in the first week of an account"),
   async () => t(await count({done: ALL.filter(k => !k.startsWith(add(SUN, -2)) && !k.startsWith(add(SUN, -1)))}) === 0, "not after a missed workout"),
+  async () => { const hurt = {kind: "run", from: SUN, to: add(SUN, 2)}; t(await count({hurt, profile: {hurt: [hurt]}}) === 0, "not while something hurts"); },
   async () => t(await count({last: 100 * DAY}) === 0, "not again within 122 days"),
   async () => t(await count({last: 123 * DAY}) === 1, "again after 122 days"),
   async () => t(await count({today: add(SUN, 1)}) === 1, "a week finished on Sunday still counts on Monday"),
