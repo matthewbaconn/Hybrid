@@ -2934,6 +2934,9 @@ html[data-theme="light"] body:has(#app .fz){background:var(--bg)}   /* Food A: B
 .fz-none{display:flex;align-items:center;gap:10px;padding:16px;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}.fz-none .ic{width:1.25rem;height:1.25rem;flex:none}
 .fz-addrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:3rem;padding:10px 16px;border:0;border-top:.5px solid var(--line);background:none;color:var(--ink);font:600 var(--fs-17)/1.25rem var(--f-body);text-align:left}
 .fz-addrow .ic{width:1.25rem;height:1.25rem;flex:none;color:var(--accent)}.fz-addrow small{margin-left:auto;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:right}
+/* Dec 22 (fit and feel): the hint sits under "Add food", left-aligned, at every width, instead of wrapping to the right edge */
+.fz-addrow{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center}.fz-addrow .ic{grid-row:1 / span 2}.fz-addrow small{grid-column:2;margin-left:0;text-align:left}
+.fz .fd-d{padding-inline:0}.fz .fd-d span{font-size:min(var(--fs-12),3.4vw)}
 .fz-in{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;padding:5px 5px 5px 16px;border-radius:var(--r-sheet);background:var(--surface);box-shadow:none;min-width:0}
 .fz-in #fz-text{flex:1 1 9.5rem;min-width:0;min-height:max(44px,2.75rem);border:0;background:none;color:var(--ink);font:400 var(--fs-17)/1.25rem var(--f-body);padding:0;outline:none}
 .fz-in #fz-text::placeholder{color:var(--muted)}
@@ -13245,7 +13248,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "340";
+const APP_VERSION = "341";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
