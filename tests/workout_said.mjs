@@ -38,6 +38,12 @@ try {
   ok(d9.s === 200 && d9.j.activity.said === "class" && rows9[0].said === "class" && rows9[0].rpe === 7 && rows9[0].type === "other" && rows9[0].name === "Rowing" && rows9[0].sport === "Rowing" && !rows9[0].type_set, "the answer sits beside what the ring sent " + JSON.stringify(rows9[0]));
   d9 = await det(A9, {said: "bike"}); ok(d9.j.activity.type === "bike" && d9.j.activity.src_type === "other" && all()[0].type === "other", "a ride also counts as a ride, the ring's own type is kept " + JSON.stringify(d9.j));
   d9 = await det(A9, {said: "class"}); ok(d9.j.activity.type === "other" && d9.j.activity.said === "class", "changing it back works " + JSON.stringify(d9.j));
+  // the title follows the answer on every read; the ring's name stays in the row, and a name they type wins
+  const nm9 = v => fetch(API + "/api/activity/" + A9 + "/name", {method: "PUT", headers: H(token), body: JSON.stringify({name: v})}).then(r => r.json()), get9 = async p => (await fetch(API + p, {headers: H(token)}).then(r => r.json())).activities.find(a => a.id === A9);
+  let g9 = await get9("/api/me"), x9 = await get9("/api/activities/export"); ok(d9.j.activity.name === "Class" && g9.name === "Class" && g9.src_name === "Rowing" && x9.name === "Class" && all()[0].name === "Rowing", "Rowing answered Class is called Class everywhere, Rowing is kept underneath " + JSON.stringify([d9.j.activity.name, g9.name, g9.src_name, x9.name]));
+  await nm9("5 AM crew"); d9 = await det(A9, {said: "class"}); g9 = await get9("/api/me"); ok(d9.j.activity.name === "5 AM crew" && g9.name === "5 AM crew" && !g9.name_auto, "a name they typed stays " + g9.name);
+  await nm9(""); g9 = await get9("/api/me"); ok(g9.name === "Rowing", "the original name can be put back " + g9.name);
+  sql(`UPDATE activities SET title = NULL WHERE id = '${A9}'`);
   ok((await det(A9, {said: "nap"})).s === 400 && (await det("0".repeat(20), {said: "class"})).s === 404, "an unknown answer or someone else's workout is refused");
   const me9 = await fetch(API + "/api/me", {headers: H(token)}).then(r => r.json()); ok(me9.activities.find(a => a.id === A9).said === "class", "the app gets the answer");
 
