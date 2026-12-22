@@ -1039,8 +1039,12 @@ await check("Log out and back in (data kept)", async () => {
   await page.click('.sheet.lgout [data-act="logoutgo"]'); await page.waitForSelector(".welcome h1", {timeout: 10000});
   await page.click('[data-act="authlogin"]'); await page.waitForSelector("#a-remember", {timeout: 5000});
   if (!(await page.isChecked("#a-remember"))) throw new Error("Remember me box isn't ticked to start"); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('#authform [type="submit"]');
-  await page.waitForSelector(".dhero", {timeout: 15000}); await page.waitForTimeout(800);
-  await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.innerText(".wrow b")); if (await page.$(".scrbar")) await back();
+  // Dec 22: say what is on screen when Today never comes (this check failed on and off with only "Timeout", which named nothing)
+  await page.waitForSelector(".dhero", {timeout: 15000}).catch(async () => { const st = await page.evaluate(() => { const v = s => { const e = document.querySelector(s); return e ? e.value !== undefined ? String(e.value.length) : e.textContent.trim() : "-"; };
+      return {welcome: !!document.querySelector(".welcome h1"), form: !!document.querySelector("#authform"), err: v("#authform .err"), email: v("#a-email"), pass: v("#a-pass"), token: !!localStorage.getItem("hp-token"), toast: v(".toast"), at: location.hash, sees: document.body.innerText.replace(/\s+/g, " ").slice(0, 90)}; });
+    throw new Error("Today didn't open after logging back in: " + JSON.stringify(st)); });
+  await page.waitForTimeout(800);
+  await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.innerText(".wrow b")); if (!w.startsWith("not checked")) await back();
   if (after !== before) throw new Error("food items " + before + " → " + after); return after + " food items, weight " + w;
 });
 await check("Delete account", async () => {
