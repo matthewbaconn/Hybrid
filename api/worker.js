@@ -28,6 +28,7 @@ import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, lis
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
 import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
@@ -714,6 +715,20 @@ async function stravaNeedsReconnect(env, userId){
   const u = await env.DB.prepare("UPDATE strava_links SET status = 'reconnect' WHERE user_id = ? AND status IS NOT 'reconnect'").bind(userId).run();
   if (u.meta.changes) await pushTo(env, userId, {title: "Reconnect Strava", body: "Your workouts stopped coming in. It takes one tap.", tag: "strava-reconnect", url: "./#go=set-watch"}).catch(() => 0);
 }
+// A Strava workout's streams for the colored route, read when its owner opens it. Any trouble (no link, busy, no GPS) is null:
+// the app keeps the plain route. Power counts only from a real power meter, never Strava's estimate.
+async function stravaTrack(env, user, row){
+  const link = row.ext_id && await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
+  if (!link || await isDevicePaused(env, user, "strava")) return null;
+  try {
+    const base = (env.STRAVA_BASE || STRAVA) + "/api/v3/activities/" + encodeURIComponent(row.ext_id), h = {headers: {Authorization: "Bearer " + await stravaToken(env, link)}, signal: AbortSignal.timeout(10000)};
+    const r = await fetch(base + "/streams?keys=time,distance,latlng,heartrate,altitude,moving,watts&key_by_type=true", h);
+    if (!r.ok){ if (r.status !== 404) await logEvent(env, "strava_track", false, "HTTP " + r.status); return null; }
+    const j = await r.json(); let power = false;
+    if (row.type === "bike" && j && j.watts){ const d = await fetch(base, h); power = d.ok && (await d.json()).device_watts === true; }
+    return packTrack(stravaRows(j, power), encodePolyline);
+  } catch(e){ await logEvent(env, "strava_track", false, errName(e)); return null; }
+}
 // Webhook helpers (Nov 16): act on a Strava notice only after Strava confirms it with this member's own token.
 async function stravaGet(env, userId, path){
   const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(userId).first();
@@ -979,6 +994,8 @@ async function garminToken(env, link){
   if (!u.meta.changes){ const w = await winner(); if (w) return w; }
   return j.access_token;
 }
+// The route our own app sends with a workout (Apple Health, or a run tracked in Mileset): a small checked track, or null.
+const ownRoute = (list, mi) => list ? packTrack(pointRows(list, mi * 1609.344), encodePolyline) : null;
 // Google polyline encoding (same format as Strava's summary_polyline, which the app already draws)
 function encodePolyline(pts){
   let out = "", pl = 0, pn = 0;
@@ -1223,6 +1240,9 @@ async function garminPush(env, data, ctx, trusted){
       laps = laps.filter(l => l[1] > 0).slice(0, 80);
     }
     if (poly || laps) await env.DB.prepare("UPDATE activities SET poly = COALESCE(?, poly), laps = COALESCE(?, laps) WHERE user_id = ? AND source = 'garmin' AND ext_id = ?").bind(poly, laps ? JSON.stringify(laps) : null, u, ext).run();
+    // point-by-point pace, heart rate and hills for the colored route. On its own, so nothing here can cost the route or the laps.
+    try { const tr = packTrack(garminRows(sm), encodePolyline); if (tr) await env.DB.prepare("UPDATE activities SET track = ? WHERE user_id = ? AND source = 'garmin' AND ext_id = ?").bind(JSON.stringify(tr), u, ext).run(); }
+    catch(e){ console.log("garmin track", e && e.message); }
   }
   const woke = {};
   for (const s of data.sleeps || []){
@@ -3756,7 +3776,7 @@ async function route(req, env, path, ctx){
     const [c, w, a, s] = await env.DB.batch([
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
-      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ? THEN laps END AS laps, CASE WHEN date >= ? THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, origin FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(since, since, user.id, since120),
+      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ? THEN laps END AS laps, CASE WHEN date >= ? THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(since, since, user.id, since120),
       env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id)
     ]);
     const [rv, cn, ps, ik, hd, ll, mp, gl, dl] = await env.DB.batch([
@@ -4078,16 +4098,25 @@ async function route(req, env, path, ctx){
     if (workouts.length){
       const lo = workouts.reduce((m, w) => w.date < m ? w.date : m, "9999"), hi = workouts.reduce((m, w) => w.date > m ? w.date : m, "");
       const have = (await env.DB.prepare("SELECT source, ext_id, date, type, mi, minutes, start_local, origin FROM activities WHERE user_id = ? AND date >= ? AND date <= ?").bind(user.id, lo, hi).all()).results;
-      const wops = [], org = [];   // org: a workout saved before we kept which app wrote it (Dec 21)
+      const wops = [], fills = [], org = [];   // org: a workout saved before we kept which app wrote it (Dec 21)
       for (const w of workouts){
-        const same = have.find(a => a.source === "apple" && a.ext_id === w.uid); if (same){ if (!same.origin && w.origin) org.push([w.origin, w.uid]); continue; }
+        /* Dec 21: the route the watch recorded. A workout already here gets its route once (members connected before, or a route
+           that reached the phone after the workout); Garmin and Strava copies are never touched: they bring their own. */
+        const rt = ownRoute(w.route, w.mi);
+        const same = have.find(a => a.source === "apple" && a.ext_id === w.uid);
+        if (same){
+          if (!same.origin && w.origin) org.push([w.origin, w.uid]);
+          if (rt) fills.push(env.DB.prepare("UPDATE activities SET poly = ?, track = ? WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND track IS NULL").bind(rt.p, JSON.stringify(rt), user.id, w.uid));
+          continue;
+        }
         if (have.some(a => a.source !== "apple" && a.source !== "manual" && sameHealthKitWorkout(a, w))){ wTwin++; continue; }
         have.push({source: "apple", ext_id: w.uid, ...w}); wNew++; freshIds.push(w.uid);
-        wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, max_hr, start_local, sport, created, origin) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
-          .bind(rand(10), user.id, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, n0(w.max_hr), w.start_local, w.sport, t, w.origin));
+        wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, max_hr, start_local, sport, created, poly, track, origin) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
+          .bind(rand(10), user.id, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, n0(w.max_hr), w.start_local, w.sport, t, rt && rt.p, rt && JSON.stringify(rt), w.origin));
       }
       for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
       if (org.length) await env.DB.batch(org.slice(0, 100).map(([o, x]) => env.DB.prepare("UPDATE activities SET origin = ? WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND origin IS NULL").bind(o, user.id, x)));
+      for (let i = 0; i < fills.length; i += 100) await env.DB.batch(fills.slice(i, i + 100));
     }
     if (ctx && freshIds.length) ctx.waitUntil(afterNewActivities(env, user.id, freshIds, "apple", []).catch(() => {}));
     await logEvent(env, "health_hk_sync", true, newSamples + " samples, " + wNew + " new, " + wTwin + " dedup");
@@ -4169,13 +4198,15 @@ async function route(req, env, path, ctx){
     const x = {id: rand(10), source: "manual", date: b.date, type, name: String(b.name || "").trim().slice(0, 80) || String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[type],
       mi: Math.round(mi * 100) / 100, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
       sport: String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || null, rpe: n0(b.rpe) >= 1 && n0(b.rpe) <= 10 ? n0(b.rpe) : null, venue: ["treadmill", "outside"].includes(b.venue) ? b.venue : null};
+    const rt = x.venue === "treadmill" ? null : ownRoute(b.route, x.mi);   // Dec 21: a run tracked with GPS on keeps its route
+    if (rt){ x.poly = rt.p; x.trk = 1; }
     // Dec 8: a run saved from the phone coach carries its own id (cid) and may be sent again from the phone's offline outbox.
     // It's kept in ext_id (unique per member and source), so a second send returns the first workout instead of adding another.
     const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : null;
-    const ins = await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created) VALUES (?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
-      .bind(x.id, user.id, cid, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
+    const ins = await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created, poly, track) VALUES (?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
+      .bind(x.id, user.id, cid, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now(), rt && rt.p, rt && JSON.stringify(rt)).run();
     if (cid && !(ins.meta && ins.meta.changes)){
-      const had = await env.DB.prepare("SELECT id, source, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue FROM activities WHERE user_id = ? AND source = 'manual' AND ext_id = ?").bind(user.id, cid).first();
+      const had = await env.DB.prepare("SELECT id, source, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, poly, CASE WHEN track IS NOT NULL THEN 1 END AS trk FROM activities WHERE user_id = ? AND source = 'manual' AND ext_id = ?").bind(user.id, cid).first();
       if (had) return {activity: had};
     }
     if (x.type === "run") ctx.waitUntil(afterNewActivities(env, user.id, [x.id], "manual").catch(e => console.log("manual review", e && e.stack || e)));
@@ -4185,6 +4216,16 @@ async function route(req, env, path, ctx){
   }
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})$/);
   if (M === "DELETE" && m){ await env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).run(); return {ok: true}; }
+  // Colored route maps (Dec 21): one workout's point-by-point data, for its owner only. Garmin's is stored with the workout;
+  // Strava's is read from Strava now and never kept (its API policy). {track: null} means "show the plain route".
+  m = path.match(/^\/api\/activity\/([a-f0-9]{20})\/track$/);
+  if (M === "GET" && m){
+    await limit(env, "track:" + user.id);
+    const row = await env.DB.prepare("SELECT source, ext_id, type, track FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
+    if (!row) throw new HttpError(404, "That workout isn't here any more.");
+    if (row.source !== "strava"){ let t = null; try { t = row.track ? JSON.parse(row.track) : null; } catch(e){} return {track: t}; }
+    return {track: await stravaTrack(env, user, row)};
+  }
   // the member's own name for a workout (like renaming an activity in Strava). Only their own row; an empty name puts
   // the original back. Sync never touches it (it lives in `title`, sync writes `name`).
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})\/name$/);
