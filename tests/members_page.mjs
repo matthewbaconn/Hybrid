@@ -51,9 +51,9 @@ try {
   // Bare joined 3 days ago (no plan after 48h); Full joined 10 days ago
   sql(`UPDATE users SET created = '${iso(400)}' WHERE id = '${id.Owner}'; UPDATE users SET created = '${iso(72)}' WHERE id = '${id.Bare}'; UPDATE users SET created = '${iso(240)}', src = 'ig-bio', first_plan_at = '${iso(239)}' WHERE id = '${F}';`);
   sql(`INSERT INTO profiles (user_id, data, updated) VALUES ('${F}', '{"goal":"hyrox","raceName":"HYROX Miami","raceDate":"2027-02-14"}', '${iso(239)}');`);
-  // training: a check-off and a Strava run the same day (counts once), a lift 3 days ago, a run 8 days ago, and a history import from before sign-up (never counts)
+  // training: a check-off and a Garmin run the same day (counts once), a Strava run yesterday (counted nowhere, Dec 21), a lift 3 days ago, a run 8 days ago, and a history import from before sign-up (never counts)
   sql(`INSERT INTO done (user_id, key) VALUES ('${F}', '${today}-run');
-       INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('a1', '${F}', 'strava', 's1', '${today}', 'run', 'Run', '${iso(1)}'), ('a2', '${F}', 'garmin', 'g2', '${day(8)}', 'run', 'Run', '${iso(190)}'), ('a3', '${F}', 'strava', 's3', '${day(30)}', 'run', 'Old run', '${iso(1)}');
+       INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('a1', '${F}', 'garmin', 'g1', '${today}', 'run', 'Run', '${iso(1)}'), ('a4', '${F}', 'strava', 's4', '${day(1)}', 'run', 'Run', '${iso(1)}'), ('a2', '${F}', 'garmin', 'g2', '${day(8)}', 'run', 'Run', '${iso(190)}'), ('a3', '${F}', 'strava', 's3', '${day(30)}', 'run', 'Old run', '${iso(1)}');
        INSERT INTO lift_logs (user_id, date, ex, weight, hit, updated) VALUES ('${F}', '${day(3)}', 'squat', 185, 1, '${iso(72)}');
        INSERT INTO food (id, user_id, date, meal, name, cal, created) VALUES ('f1', '${F}', '${today}', 'breakfast', 'Oats', 400, '${iso(2)}');
        INSERT INTO checkins (user_id, date, sleep_h, sleep_q, soreness, energy, stress) VALUES ('${F}', '${today}', 7, 4, 2, 4, 2), ('${F}', '${day(1)}', 6, 3, 3, 3, 3);`);
@@ -81,7 +81,7 @@ try {
   ok(T.members === M.length && M.filter(m => m.trained).length === T.trained_ever, "row-level trained count = trained_ever = " + T.trained_ever);
 
   const f = by("Full"), b = by("Bare");
-  ok(f.trained && f.workouts_total === 3 && f.workouts_7d === 2 && f.first_workout === day(8) && f.last_workout === today, "Full: 3 training days (same-day check-off + sync counted once, pre-sign-up import left out), 2 this week (" + [f.workouts_total, f.workouts_7d, f.first_workout, f.last_workout] + ")");
+  ok(f.trained && f.workouts_total === 3 && f.workouts_7d === 2 && f.first_workout === day(8) && f.last_workout === today, "Full: 3 training days (same-day check-off + sync counted once, pre-sign-up import and the Strava run left out), 2 this week (" + [f.workouts_total, f.workouts_7d, f.first_workout, f.last_workout] + ")");
   const L = Object.fromEntries((f.links || []).map(l => [l.app, l]));
   ok(L.strava && L.strava.health === "ok" && L.garmin && L.garmin.health === "stale" && L.apple && L.apple.health === "ok" && L.oura && L.oura.health === "failing" && L.oura.name === "Oura", "Full's links: Strava ok, Garmin stale, Apple Health ok, Oura failing (" + JSON.stringify(f.links) + ")");
   ok(!(f.links || []).some(l => "access_token" in l || "status" in l), "no tokens or raw link rows reach the screen");

@@ -56,7 +56,7 @@ try {
        UPDATE users SET created = '${day(-5)}T09:00:00.000Z' WHERE id IN ('${id.Stalled}', '${id.Noplan}');
        INSERT INTO done (user_id, key) VALUES ('${id.Early}', '${day(-19)}-0');
        INSERT INTO done (user_id, key) VALUES ('${id.Twoweeks}', '${day(-18)}-0');
-       INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-tw-2', '${id.Twoweeks}', 'strava', '${day(-10)}', 'run', 'Run', '${day(-10)}T12:00:00.000Z');
+       INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-tw-2', '${id.Twoweeks}', 'garmin', '${day(-10)}', 'run', 'Run', '${day(-10)}T12:00:00.000Z');
        INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-19)}-0');
        INSERT INTO lift_logs (user_id, date, ex, weight, hit, updated) VALUES ('${id.Fresh}', '${day(0)}', 'squat', 100, 1, '${day(0)}T12:00:00.000Z');
        INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-fr-1', '${id.Fresh}', 'wahoo', '${day(0)}', 'bike', 'Ride', '${day(0)}T12:00:00.000Z');
