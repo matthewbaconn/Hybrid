@@ -125,7 +125,7 @@ async function walk(o, tag, visit){
 async function walkLogin(o, visit){
   const p = o.p;
   await tap(p, ".wel-login"); await wait(p, "#authform.lgA"); await settle(p); await visit("log in");
-  await tap(p, '[data-act="authforgot"]'); await p.waitForTimeout(300); await visit("forgot password");
+  await tap(p, '[data-act="authforgot"]'); await p.waitForTimeout(300); await settle(p); await visit("forgot password");   // the screen slides in (fit and feel), so let it land
 }
 
 if (!process.env.TAPS_ONLY) for (const ios of [false, true]) for (const width of WIDTHS) for (const scale of SCALES){

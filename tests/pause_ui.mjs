@@ -138,7 +138,9 @@ try {
     await ctx.close(); }
   // 6. 1 and 2 day absences + custom length + editing length and dates without deleting
   { const {p, ctx, saved} = await open(me(prof));
-    await p.click('button[data-act="pauseopen"]'); await p.waitForTimeout(300);
+    // Build 11: Today's way in is "Sick, hurt or away?", then Away (it opens the same time-off sheet)
+    const awayOpen = async () => { await p.click('button[data-act="feelopen"]'); await p.waitForTimeout(300); await p.click('.sheet [data-act="hurtpick"][data-v="away"]'); await p.waitForTimeout(300); };
+    await awayOpen();
     // Pick 1 day via preset chip
     await p.click('.pzs [data-k="why"][data-v="travel"]');
     await p.click('.pzs [data-k="until"][data-v="1"]'); await p.waitForTimeout(150);
@@ -166,7 +168,7 @@ try {
     ps = saved[saved.length - 1].pauses;
     t(ps && ps.length === 1 && ps[0].from === nf && ps[0].to === nt, "edited existing entry dates & length saved cleanly without old entry left behind (" + JSON.stringify(ps) + ")");
     // Also verify Pick a date allows 1 day directly without jumping to 7 days
-    await p.click('button[data-act="pauseopen"]'); await p.waitForTimeout(300);
+    await awayOpen();
     await p.fill("#pz-days", "1"); await p.dispatchEvent("#pz-days", "input"); await p.waitForTimeout(150);
     await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(400);
     ps = saved[saved.length - 1].pauses;
