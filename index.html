@@ -4768,13 +4768,20 @@ async function api(method, path, data){
   if (wk){ wrote[wk] = Date.now(); wrote[wk + "Out"]++; try { const j = await apiCall(method, path, data); if (wk === "plan" && j && !j.queued && data && data.profile) acctProf = JSON.stringify(data.profile); return j; } finally { wrote[wk + "Out"]--; wrote[wk] = Date.now(); } }
   return apiCall(method, path, data);
 }
+/* Dec 22: an answer belongs to the session that asked. If the member logged out (or someone else logged in on this phone) while a
+   request was on its way, its late answer is dropped here and nothing waiting on it runs: a "session ended" for the old session must
+   never end the new one, and one member's workouts or plan must never land in another's. dropLate clears the "busy" marks those
+   dropped requests would have cleared, so the next session starts clean. tests/late_reply.mjs */
+const LATE = new Promise(() => {});
+function dropLate(){ syncing = shiftBusy = csvBusy = icsBusy = gwBusy = skBusy = notePending = false; feelBusy = null; wrote.planOut = wrote.doneOut = 0; document.dispatchEvent(new Event("hy-out")); }
 async function apiCall(method, path, data){
-  let r; const wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
-  if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
+  let r; const asked = token, wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
+  if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (token !== asked) return LATE; if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
   try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : aiWait ? {signal: AbortSignal.timeout(aiWait)} : {})}); }
-  catch(e){ if (aiWait && e && (e.name === "TimeoutError" || e.name === "AbortError")){ const er = new Error("That took too long. Try again in a minute."); er.timeout = true; throw er; }
+  catch(e){ if (asked && token !== asked) return LATE; if (aiWait && e && (e.name === "TimeoutError" || e.name === "AbortError")){ const er = new Error("That took too long. Try again in a minute."); er.timeout = true; throw er; }
     if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
+  if (asked && token !== asked) return LATE;
   if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "You were logged out. Log in to keep your unsaved log." : (j.error || "Please log in again.")); }
   if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
   if (method === "GET" && path === "/api/me"){ meCacheSet(j); lastMeAt = Date.now(); }
@@ -4810,7 +4817,7 @@ function loadAccount(j){
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
   restoreUnsavedDraft();
 }
-function signedOut(keepDraft){ HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(keepDraft){ dropLate(); HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -6503,6 +6510,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
     if (wxLoc()){ wxState = "idle"; await loadWeather(true); }
     render();
   };
+  document.addEventListener("hy-out", () => { if (busy){ busy = false; reset(); } });   // a refresh still running at log out is dropped (dropLate)
   window.__nativeRefresh = async () => { if (busy || !plan || setup || authv || loading || $(".back:not(.out)")) return; busy = true;
     try { await reload(); } catch(e){ toast(e.message); } busy = false; };
   addEventListener("touchstart", e => { if (isNativeIOS || busy || blocked() || e.touches.length !== 1 || e.touches[0].clientX <= 28 || inner(e.target)) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; appEl.classList.add("pulling"); }, {passive: true});
@@ -13400,7 +13408,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "339";
+const APP_VERSION = "340";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16660,7 +16668,7 @@ if (isNativeIOS){
         const u = new URL(raw), rm = (u.hash || "").match(/^#reset=([a-f0-9]{64})$/);
         const rc = u.searchParams.get("referral_code") || u.searchParams.get("ref_code") || (/^\/c\/([a-z0-9_-]{1,40})/i.exec(u.pathname || "") || [])[1];
         if (rc) try { localStorage.setItem("hp-ref-code", rc.toLowerCase()); } catch(e){}
-        if (rm && API){ resetCode = rm[1]; token = null; loading = false; authv = {view: "reset", code: resetCode}; render(); return; }
+        if (rm && API){ dropLate(); resetCode = rm[1]; token = null; loading = false; authv = {view: "reset", code: resetCode}; render(); return; }
         if (u.searchParams.get("garmin") || u.searchParams.get("strava") || u.searchParams.get("device")){
           if (Browser && typeof Browser.close === "function") Browser.close().catch(() => {});
           refreshMe();
