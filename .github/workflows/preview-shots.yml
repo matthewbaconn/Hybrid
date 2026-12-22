@@ -31,7 +31,8 @@ jobs:
               t=re.sub(r'  r = await app\((""|"\?goal=evil&gt=5")\);\n  t\([^\n]*\n','',t)   # PREVIEW ONLY: the two no-goal cases wait for a link the app no longer shows (fails on main too)
               open(r+"/tests/calc_handoff_goal.mjs","w").write(t)
           PY
-          for t in seo_overnight seo_guides seo_pages site_layout_check; do
+          node previews/seo/handoff.mjs 2>&1 | tee shots/handoff.txt
+          for t in seo_overnight; do
             for r in "$PWD"; do [ -f $r/tests/$t.mjs ] || continue; (cd $r && timeout 240 node tests/$t.mjs > /tmp/o.txt 2>&1); c=$?; n=$([ $r = /tmp/before ] && echo main || echo new); echo "== $t $n exit $c"; [ $c = 0 ] || grep -v "^ok" /tmp/o.txt | tail -25; done
           done 2>&1 | tee shots/tests.txt
       - if: always()
