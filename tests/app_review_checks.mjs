@@ -20,12 +20,13 @@ assert.ok(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(plist), "
 for (const k of ["NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription", "NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription"]){
   assert.ok(plist.includes(`<key>${k}</key>`), `${k} present in Info.plist`);
 }
+for (const k of ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription"]) assert.ok(/profile photo/.test(plist.split(`<key>${k}</key>`)[1].split("</string>")[0]), `${k} names every use, profile photos too`);
 const pbx = fs.readFileSync(path.join(root, "ios", "App", "App.xcodeproj", "project.pbxproj"), "utf8");
 assert.ok(/TARGETED_DEVICE_FAMILY\s*=\s*"?1"?\s*;/.test(pbx), "iPhone-only TARGETED_DEVICE_FAMILY = 1");
 const priv = fs.readFileSync(path.join(root, "ios", "App", "App", "PrivacyInfo.xcprivacy"), "utf8");
 assert.ok(/<key>NSPrivacyTracking<\/key>\s*<false\/>/.test(priv), "NSPrivacyTracking=false in PrivacyInfo.xcprivacy");
-for (const t of ["HealthAndFitness", "Fitness", "EmailAddress", "Name", "PhotosorVideos", "ProductInteraction", "PurchaseHistory"]){
-  assert.ok(priv.includes(`NSPrivacyCollectedDataType${t}`), `PrivacyInfo declares ${t}`);
+for (const t of ["Health", "Fitness", "EmailAddress", "Name", "Contacts", "OtherUserContent", "PhotosorVideos", "ProductInteraction", "PurchaseHistory"]){
+  assert.ok(priv.includes(`<string>NSPrivacyCollectedDataType${t}</string>`), `PrivacyInfo declares ${t}`);
 }
 assert.ok(fs.existsSync(path.join(root, "docs", "review-notes.md")) && !/password\s*[:=]\s*["'][^<]{6,}/i.test(fs.readFileSync(path.join(root, "docs", "review-notes.md"), "utf8")), "review-notes uses placeholder only");
 assert.ok(fs.existsSync(path.join(root, "docs", "app-privacy-answers.md")));

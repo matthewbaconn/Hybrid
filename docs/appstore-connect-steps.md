@@ -1,4 +1,29 @@
-# Matthew's App Store Connect steps (Dec 12, 2026)
+# Build 11: App Store Connect steps (Dec 22, 2026)
+
+Checked against Apple's guidelines as of Oct 16, 2026. Do these on a computer at appstoreconnect.apple.com -> Apps ->
+Mileset, only once Build 11's server is live and the build is uploaded. Nothing here costs money.
+
+1. **Version.** If 1.0 (Build 7) is still in review, let Apple finish, or remove it from review and swap the build. If 1.0
+   is approved, press + and make version 1.1. The build must then say 1.1 too: tell Claude before the iPhone build is made.
+2. **Reviewer account.** On your Mac, with a password you pick and keep private:
+   `cd ~/Desktop/Hybrid && git pull && APP_REVIEW_PASSWORD="your-password" node tools/seed-app-review.mjs --remote`
+   It adds made-up friends and a club to the review account only. Put `reviewer@milesetapp.com` and the password under
+   App Review Information -> Sign-in required.
+3. **Notes.** Paste "What Mileset Does", "How to Test Key Flows" and "Notes for this review" from `docs/review-notes.md`.
+4. **Age rating.** App Information -> Age Ratings -> Edit. User-Generated Content: Yes. Social Media: Yes. Messaging and
+   Chat: Yes (friends can comment on each other's shared workouts). Health or Wellness Topics: Yes. Medical or Treatment Information:
+   Infrequent (the app says when to rest or see a doctor). Everything violent, sexual, gambling or drugs: None. On the last page choose "Override to Higher Age Rating" and 18+.
+5. **App Privacy.** Add Precise Location and Contacts, and check Photos, Name and Other User Content are ticked. Each one:
+   App Functionality, linked to the person, not used for tracking. Full table: `docs/app-privacy-labels.md`.
+6. **Medical device.** App Information -> App Compliance -> Regulated Medical Devices: No. Mileset isn't one.
+7. **Page.** Upload the new screenshots and paste the description and What's New for this build.
+8. **Subscriptions.** On the version page, under In-App Purchases and Subscriptions, both Monthly and Yearly are attached.
+9. **Submit.** Pick Build 11, keep "Manually release this version", then Add for Review and Submit.
+10. **After it's live.** Answer reports within 24 hours: Settings -> Help and support -> Reported problems. The app promises this.
+
+---
+
+# First submission, 1.0 (Dec 12, 2026, kept for reference)
 
 Do these once, on a computer, at appstoreconnect.apple.com → Apps → Mileset Training & Nutrition → the 1.0 version.
 Each one takes a few minutes. Copy text from the files named; nothing here needs paying.
