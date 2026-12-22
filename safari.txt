@@ -1,0 +1,48 @@
+ZZ plugin false
+ZZ tap .tabbar [data-tab="activities"] true
+ZZ WARN [MapKit] Authorization token may have an "iat" value that is in the future (Tue Dec 22 2026 00:23:42 GMT+0000 (Coordinated Universal Time)).
+ZZ SHOT dark-1list
+ZZ state1 6.1.212 tiles 25 plain 0
+ZZ pics 0 tiles 0
+ZZ scroll first frames 300 median 69.0 p95 264.0 worst 779.0
+ZZ scroll again frames 300 median 61.0 p95 252.0 worst 513.0
+ZZ SHOT dark-2scrolled
+ZZ SHOT dark-3workout
+ZZ tap .rc .rc-ly true
+ZZ SHOT dark-4menu
+ZZ tap #lpm [data-k="satellite"] true
+ZZ SHOT dark-5satellite
+ZZ tap .rc .rc-ly true
+ZZ tap #lpm [data-k="hybrid"] true
+ZZ SHOT dark-6hybrid
+ZZ tap .rc .rc-x true
+ZZ SHOT dark-7full-hybrid
+ZZ tap .rcf .rc-ly true
+ZZ tap #lpm [data-k="standard"] true
+ZZ SHOT dark-8full
+ZZ full pics 0 layer standard
+ZZ state 6.1.212 views 2 plain 0 res 35
+ZZ plugin false
+ZZ tap .tabbar [data-tab="activities"] true
+ZZ SHOT light-1list
+ZZ pics 0 tiles 0
+ZZ state1 6.1.212 tiles 25 plain 0
+ZZ scroll first frames 300 median 75.0 p95 262.0 worst 448.0
+ZZ scroll again frames 300 median 74.0 p95 253.0 worst 503.0
+ZZ SHOT light-2scrolled
+ZZ SHOT light-3workout
+ZZ tap .rc .rc-ly true
+ZZ SHOT light-4menu
+ZZ tap #lpm [data-k="satellite"] true
+ZZ SHOT light-5satellite
+ZZ tap .rc .rc-ly true
+ZZ tap #lpm [data-k="hybrid"] true
+ZZ SHOT light-6hybrid
+ZZ tap .rc .rc-x true
+ZZ SHOT light-7full-hybrid
+ZZ tap .rcf .rc-ly true
+ZZ tap #lpm [data-k="standard"] true
+ZZ SHOT light-8full
+ZZ END
+ZZ full pics 0 layer standard
+ZZ state 6.1.212 views 2 plain 0 res 35
