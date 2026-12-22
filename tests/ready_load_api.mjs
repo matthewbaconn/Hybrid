@@ -29,6 +29,13 @@ try {
   ok(acts.length === 1 && own.length === 1 && own[0].minutes === 44 && own[0].source === "apple", "the app counts it once, by the watch's numbers", {n: acts.length, own});
   await send({...W("12", 30), uuid: "22222222-2222-2222-2222-222222222222", source: "Strava"}); await send({...W("18", 35), uuid: "33333333-3333-3333-3333-333333333333", source: "Apple Watch"});
   rows = sql("SELECT wear FROM activities WHERE source = 'apple' ORDER BY start_local"); ok(rows.length === 2 && rows[0].wear === "x" && rows[1].wear === null, "a workout Strava wrote into Apple Health is marked, a watch's own isn't", rows);
+  // the colored route and the training count together: the watch's route is stored, the Strava mark stays, and a Strava copy of a routed workout is still untouched
+  const route = Array.from({length: 300}, (_, i) => [40.7 + i * 7.4e-5, -74, i * 6, i * 8.25, 10, 140]);
+  await send({...W("20", 30), distance: "2470 m", uuid: "44444444-4444-4444-4444-444444444444", source: "Apple Watch", route}); await send({...W("22", 30), distance: "2470 m", uuid: "55555555-5555-5555-5555-555555555555", source: "Strava", route});
+  rows = sql("SELECT poly, track, wear FROM activities WHERE source = 'apple' AND start_local > '" + y + "T19' ORDER BY start_local");
+  ok(rows.length === 2 && rows.every(r => r.poly && r.track) && rows[0].wear === null && rows[1].wear === "x", "a watch route is stored and the Strava mark is kept beside it", rows.map(r => ({p: !!r.poly, t: !!r.track, w: r.wear})));
+  raw.exec("DELETE FROM activities WHERE source = 'apple'"); raw.exec("UPDATE activities SET wear = NULL"); const r5 = await send({...watch, uuid: "66666666-6666-6666-6666-666666666666", route});
+  rows = sql("SELECT source, poly, track, wear FROM activities"); ok(r5.workouts.already_here === 1 && rows.length === 1 && rows[0].poly === "abc" && rows[0].track === null && JSON.parse(rows[0].wear || "{}").minutes === 44, "a routed workout Strava already sent: the Strava row keeps its own route, the watch's numbers go beside it", {r5, rows});
   // the Day 1 reminder: a zone where it is midday now, a training time 30 minutes from now
   raw.exec("DELETE FROM activities; DELETE FROM notif_log");
   const off = 12 - new Date().getUTCHours(), tz = "Etc/GMT" + (off > 0 ? "-" + off : "+" + -off), loc = new Date(Date.now() + off * 36e5), hm = new Date(loc.getTime() + 30 * 6e4).toISOString().slice(11, 16), today = loc.toISOString().slice(0, 10), dw = (loc.getUTCDay() + 6) % 7;
