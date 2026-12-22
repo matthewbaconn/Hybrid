@@ -3206,8 +3206,9 @@ button.dvm:active{background:var(--press)}.dvm > div{flex:1;min-width:0}
 .icard .atile,.arow .atile{flex:none;width:56px;height:56px;border:0;border-radius:var(--r-in)}.arow .atile .ic{color:inherit;width:28px;height:28px}
 .arow .abtn{flex:none;min-height:36px;padding:0 14px;margin-right:14px;border-radius:var(--r-pill)}
 .apnote{margin:0 16px;padding:0;background:none;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}.apnote .linkbtn{font-size:inherit}
-.apps .sleeppick{border:0;border-radius:0;margin:0}.apps .slist > .fine{margin:0;padding:10px 16px 12px}
+.apps .sleeppick{border:0;border-radius:0;margin:0}.apps .spk{padding:12px 16px;gap:14px}.apps .spk b{font-size:var(--fs-17);line-height:1.375rem}.apps .slist > .fine{margin:0;padding:10px 16px 12px}
 .apps + .card,.apps ~ .card{margin-top:0}.apps + .apps{margin-top:24px}
+.spk .atile{width:56px;height:56px;border:0;border-radius:var(--r-in);background:var(--black);color:var(--white)}.spk .atile .ic{width:28px;height:28px;stroke:currentColor}.spk > span:not(.atile){flex:1;min-width:0}
 /* the tiles: black, with the brand's own file whole inside it. Garmin's and Apple's files are app icons already, so they are the tile */
 .atile img.brt{padding:0;background:transparent}.atile:has(.brt),.arow .atile,.icard .atile,.onb-row .atile,.ob-wrow .atile,.dvs .atile{background:var(--black);color:var(--white)}
 .atile img.brt-oura{padding:23%}.atile img.brt-whoop{padding:14%}.atile img.brt-strava,.atile img.brt-wahoo{padding:0 8%}
@@ -6675,10 +6676,10 @@ function watchWorkoutsHtml(){
   if (mode !== "account" || !garmin.connected) return '';
   const n = garmin.workouts, ok = n != null && n >= 0;
   const btn = (act, t, label) => '<button class="abtn" type="button" data-act="' + act + '"' + (act === "gwsync" && gwBusy ? ' disabled aria-busy="true"' : '') + ' aria-label="' + label + '">' + (act === "gwsync" && gwBusy ? 'Sending…' : t) + '</button>';
-  const [line, b, note] = ok ? [n ? n + ' upcoming workout' + (n === 1 ? '' : 's') : 'On, next 7 days', btn("gwsync", "Send now", "Send to my watch now"), 'Runs, strength, rides and swims go to your Garmin calendar with warm-up, reps and pace targets, and update when your plan changes. Sync your watch to load them.']
+  const [line, b, note] = ok ? [n ? n + ' upcoming workout' + (n === 1 ? '' : 's') : 'On, next 7 days', btn("gwsync", "Send", "Send to my watch now"), 'Runs, strength, rides and swims go to your Garmin calendar with warm-up, reps and pace targets, and update when your plan changes. Sync your watch to load them.']
     : n == null ? ['Your next 7 days', btn("gwsync", "Send", "Send workouts to my Garmin"), 'Runs, strength, rides and swims go to your Garmin calendar with warm-up, reps and pace targets. Tap Send, then sync your watch.']
     : ['Garmin needs your OK first', btn("gmconnect", "Reconnect", "Reconnect Garmin"), 'Reconnect Garmin and allow <b>Workout import</b> to get each planned workout on your watch, with pace targets and intervals. <button class="linkbtn" type="button" data-act="gwsync">I already allowed it, check again</button>'];
-  return '<div class="apps"><section class="sgroup"><h2>Workouts on your watch</h2><div class="slist"><div class="srow arow icard"><div class="dvm"><div><b>Garmin calendar</b><span>' + line + '</span></div></div>' + b + '</div></div><p class="apnote">' + note + '</p></section></div>';
+  return '<div class="apps"><section class="sgroup"><h2>Workouts on your watch</h2><div class="slist"><div class="srow arow icard"><div class="dvm">' + appTile({id: "garmin"}) + '<div><b>Garmin Connect</b><span>' + line + '</span></div></div>' + b + '</div></div><p class="apnote">' + note + '</p></section></div>';
 }
 function syncLine(short){   // short (Today): the first linked source and notifications, one line
   if (mode !== "account") return '';
@@ -13118,11 +13119,11 @@ function sleepName(id){ return id === "apple" ? "Apple Health" : srcName(id, id)
 function sleepChoices(marked){
   const srcs = sleepSrc.sources, cur = srcs.includes(sleepSrc.pref) ? sleepSrc.pref : "auto";
   const order = srcs.slice().sort((a, b) => SRC_RANK(a) - SRC_RANK(b)).map(sleepName);
-  const btn = (v, t, sub) => '<button class="spk' + (marked && v === cur ? ' on' : '') + '" type="button" data-act="sleepset" data-v="' + esc(v) + '" aria-pressed="' + (marked && v === cur) + '"><span><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (marked && v === cur ? ic("check") : '') + '</button>';
+  const btn = (v, t, sub) => '<button class="spk' + (marked && v === cur ? ' on' : '') + '" type="button" data-act="sleepset" data-v="' + esc(v) + '" aria-pressed="' + (marked && v === cur) + '">' + (v === "auto" ? '<span class="atile">' + ic("moon") + '</span>' : appTile({id: v, name: t})) + '<span><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (marked && v === cur ? ic("check") : '') + '</button>';
   // device numbers never reach the AI coach (api/devices.mjs): say so when the pick is one of those
   const own = srcs.filter(x => x === "garmin" || x === "apple").map(sleepName);
   const aiNote = marked && aiSt.available && aiSt.on && cur !== "auto" && SRC_RANK(cur) === 1 ? '<p class="fine">The AI coach never reads ' + esc(sleepName(cur)) + '\'s numbers, so its notes ' + (own.length ? 'go by ' + esc(own.join(" and ")) + '.' : 'won\'t mention your sleep.') + '</p>' : '';
-  return '<div class="sleeppick" role="group" aria-label="Sleep and recovery from">' + srcs.map(v => btn(v, esc(sleepName(v)), '')).join('') +
+  return '<div class="sleeppick" role="group" aria-label="Sleep and recovery from">' + srcs.map(v => btn(v, v === "garmin" ? "Garmin Connect" : esc(sleepName(v)), '')).join('') +
     btn("auto", "Whichever has the night", esc(order.join(", then "))) + '</div>' + aiNote;
 }
 function sleepAskCard(){
