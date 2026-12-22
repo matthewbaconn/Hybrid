@@ -68,7 +68,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   --accent:#FF4D5E; --accent-2:#FF4D5E; --accent-press:#E63E50; --accent-soft:rgba(255,77,94,.16); --on-accent:#FFFFFF; --hero:#3A0D14;
   --rose:#FF9AA5; --rose-t:#FF9AA5;
   /* stats only: on target, a little off, needs attention; -m is the quiet version for past days in charts */
-  --good:#30D158; --warn:#FFD60A; --crit:#FF6A3D; --good-t:#30D158; --warn-t:#FFD60A; --crit-t:#FF6A3D;
+  --good:#30D158; --warn:#FFD60A; --crit:#FF453A; --good-t:#30D158; --warn-t:#FFD60A; --crit-t:#FF453A;
   --st-good:var(--good); --st-ok:var(--muted); --st-warn:var(--warn); --st-bad:var(--crit);
   --st-good-m:color-mix(in srgb,var(--good) 45%,var(--surface)); --st-ok-m:color-mix(in srgb,var(--muted) 45%,var(--surface));
   --st-warn-m:color-mix(in srgb,var(--warn) 45%,var(--surface)); --st-bad-m:color-mix(in srgb,var(--crit) 45%,var(--surface));
@@ -89,7 +89,7 @@ html[data-theme="light"]:root{
   --bg:#F6F2EB; --surface:#FFFFFF; --sunk:#EFEAE2; --track:#E6E0D6; --mark:#D9D2C6; --line:#D6CFC4;
   --ink:#090A0D; --muted:#5E5952; --hint:#8F897F; --hint-t:#6B655D; --on-ink:#F6F2EB;
   --accent-2:#AE242A; --accent-soft:rgba(255,77,94,.13); --hero:#FFE1E5; --rose:#E8697B; --rose-t:#B23C52;
-  --good:#1E9E47; --warn:#A87C00; --crit:#D9481A; --good-t:#167A37; --warn-t:#7F5E00; --crit-t:#B23A14;
+  --good:#1E9E47; --warn:#A87C00; --crit:#D70015; --good-t:#167A37; --warn-t:#7F5E00; --crit-t:#B80012;
   --cat-easy:#F9B8BA; --cat-tempo:#FC8189; --cat-strength:#090A0D; --cat-cross:#E8697B; --cat-rest:#8F897F;
   --press:rgba(9,10,13,.05); --scrim:rgba(9,10,13,.4); --shade:rgba(9,10,13,.14);
   --lg-bg:rgba(255,255,255,.6); --lg-bg-strong:rgba(255,255,255,.82); --lg-solid:rgba(255,255,255,.96); --lg-border:rgba(9,10,13,.1); --lg-hi:rgba(255,255,255,.9);
@@ -500,7 +500,7 @@ button{cursor:pointer}
 .gapn{margin:12px 0 0;font-size:var(--fs-13);line-height:1.45;color:var(--muted)}
 .astats .agrid{gap:16px 10px} .astats .agrid > div:nth-child(-n+3) b{font:700 var(--fs-22)/1.1 var(--f-body);letter-spacing:-.02em;white-space:nowrap}
 .astats .agrid > div:nth-child(-n+3){padding-bottom:16px;border-bottom:1px solid var(--line)} .astats .agrid > div:nth-child(n+4) b{font-size:var(--fs-17);color:var(--ink)}
-.splits .sp.best b{color:var(--accent-2)} .splits .sp.best i{background:var(--accent-2)} .splits .sp.best span:first-child:after{content:" ★";font-size:var(--fs-11);color:var(--accent-2)}
+.splits .sp.best b{color:var(--good-t)} .splits .sp.best i{background:var(--good)} .splits .sp.best span:first-child:after{content:" ★";font-size:var(--fs-11);color:var(--good-t)}
 .splits{display:grid;gap:6px;font-size:var(--fs-15)}
 .splits .sp{display:grid;grid-template-columns:34px 52px 1fr 46px;gap:10px;align-items:center}
 .splits .sp.hd{font-size:var(--fs-12);color:var(--muted)}
@@ -531,9 +531,9 @@ button{cursor:pointer}
 .hstep .btn{margin-top:12px}
 .hill{width:60px;height:60px;display:block;overflow:visible}
 .hill .o{fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.hill .a{fill:none;stroke:var(--accent-2);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.hill .a{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .hill .f{fill:var(--sunk);stroke:var(--muted);stroke-width:2.4;stroke-linejoin:round}
-.hill .t{fill:var(--accent-soft);stroke:var(--accent-2);stroke-width:2.4;stroke-linejoin:round}
+.hill .t{fill:color-mix(in srgb,var(--ink) 12%,transparent);stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}
 .hill .n{fill:var(--ink)} .hill .nb{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round} .hill .nf{fill:var(--bg)}
 .hpaths{display:grid;grid-template-columns:minmax(0,1fr);gap:22px} .hpart .hstat:last-child{border-bottom:0;padding-bottom:4px} .hpart,.hstep>div{min-width:0} .hpaths .hpath li{white-space:normal;max-width:100%} .hpaths .hpath li span{overflow-wrap:anywhere} .hpart+.hpart{border-top:1px solid var(--line);padding-top:20px} .hph{font-size:var(--fs-17);font-weight:700;margin:0 0 2px;letter-spacing:-.01em} .hlede{font-size:var(--fs-15);color:var(--muted);margin:0 0 12px} .hopt{font-style:normal;font-size:var(--fs-12);font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:var(--r-pill);padding:1px 8px;vertical-align:middle;margin-left:6px}
 .hpath{display:flex;flex-wrap:wrap;align-items:center;gap:6px 2px;margin:10px 0 0;padding:0;list-style:none}
@@ -2081,7 +2081,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .rc-week{justify-items:center;text-align:center}
 .rc-week .rc-wl{font:700 var(--fs-12)/1.4 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .rc-wk{display:flex;gap:6px;width:100%;max-width:300px} .rc-wk i{flex:1;height:8px;border-radius:var(--r-xs);background:color-mix(in srgb,var(--ink) 12%,transparent)}
-.rc-wk i.d,.rc-wk i.me{background:var(--accent)} .rc-wk i.me{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
+.rc-wk i.d,.rc-wk i.me{background:var(--ink)} .rc-wk i.me{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 28%,transparent)}
 .rc-wk i.x{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
 .rc-wkl{font-size:var(--fs-15);color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
 .rc-coach p{color:var(--ink)} .rc-coach .card-h .r{font-size:var(--fs-12);color:var(--muted)}
@@ -2121,7 +2121,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tdy .dcd b{color:var(--ink);font-weight:600}
 .tdy .dcd .dc{display:inline-block;margin-left:6px;vertical-align:-1px;width:7px;height:12px}
 .tdy .dbar{display:block;width:100%;height:3px;margin-top:8px;border-radius:var(--r-xs);background:var(--sunk);overflow:hidden}
-.tdy .dbar i{display:block;height:100%;background:var(--accent);border-radius:var(--r-xs);transform-origin:left}
+.tdy .dbar i{display:block;height:100%;background:var(--ink);border-radius:var(--r-xs);transform-origin:left}
 .tdy .dquick{display:flex;flex:none;gap:8px}
 .tdy .dqt{width:84px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 0;background:var(--surface);border:0;border-radius:var(--r-card);box-shadow:none;color:var(--ink);cursor:pointer;position:relative;transition:opacity .15s}
 .tdy .dqt:active{opacity:.7}
@@ -2318,7 +2318,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tdy .dfuel:active{opacity:.7}
 .tdy .dfuel .dsub{margin-top:6px}
 .tdy .dbar4{height:4px;border-radius:var(--r-xs);background:var(--sunk);margin-top:12px;overflow:hidden}
-.tdy .dbar4 i{display:block;height:100%;background:var(--accent);border-radius:var(--r-xs);transform-origin:left}
+.tdy .dbar4 i{display:block;height:100%;background:var(--ink);border-radius:var(--r-xs);transform-origin:left}
 /* weigh-in */
 .tdy .dw{padding:12px 16px}
 .tdy .dw .wform{display:flex;gap:8px;align-items:center}
@@ -2344,7 +2344,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tdy .ds > .card .linkbtn{color:var(--muted);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
 .tdy .ds > .card .cio button.on{background:var(--accent)}
 .tdy .ds > .card .cio button{min-height:44px;min-width:0}
-.tdy .ds > .card.ci{min-width:0;overflow:hidden}.tdy .ds > .card .ciq{grid-template-columns:minmax(0,1fr);gap:4px}.tdy .ds > .card .ci-top{flex-wrap:wrap}.tdy .ds > .card .cio{min-width:0}
+.tdy .ds > .card.ci{min-width:0;overflow:hidden}.tdy .ds > .card .ciq{grid-template-columns:minmax(0,1fr);gap:4px}.tdy .ds > .card .ci-top{flex-wrap:wrap}.tdy .ds > .card .cio{min-width:0;display:flex;flex-wrap:wrap}.tdy .ds > .card .cio button{flex:1 1 auto;min-width:min-content;padding:0 3px;white-space:nowrap}
 .tdy .hero2 .hcheck{background:none;box-shadow:inset 0 0 0 1px var(--mark);color:var(--ink)}
 .tdy .ds > .card.srcq{padding:0;gap:0}
 .tdy .feelq{margin:0;padding:16px 16px 8px;font-size:var(--fs-20);line-height:1.5rem;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
@@ -2481,7 +2481,7 @@ html:has(#pf-name){scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom
 .achips span{background:var(--sunk)}
 .pc .pf b.up,.pc .pf b.down{color:var(--ink)}
 /* charts: grey, red only on the picked / current value */
-.tc-s .dot.on{fill:var(--accent)}
+.tc-s .dot.on{fill:var(--ink)}
 .tc-s .g{stroke:var(--line)}
 .steps-bar i.on{background:var(--accent)}
 /* tabs and bars: the 5th tab icon etc. */
@@ -2739,7 +2739,7 @@ body .toast.up,body.has-ask .toast.up{top:calc(12px + env(safe-area-inset-top,0p
 /* status notes */
 .assess.v-good b{color:var(--good-t)!important}.assess.v-warn b{color:var(--warn-t)!important}
 /* charts and gauge */
-.tc:not(.sem) .tc-s .m path{fill:var(--z1)}.tc:not(.sem) .tc-s .m.on path{fill:var(--accent)}
+.tc:not(.sem) .tc-s .m path{fill:var(--z1)}.tc:not(.sem) .tc-s .m.on path{fill:var(--ink)}
 /* load gauge: the zones stay quiet; only the one you're in takes its status colour */
 .lg-bar i{background:var(--mark)!important}.lg-bar i.on:nth-child(1){background:var(--hint)!important}.lg-bar i.on:nth-child(2){background:var(--st-good)!important}.lg-bar i.on:nth-child(3){background:var(--st-warn)!important}.lg-bar i.on:nth-child(4){background:var(--st-bad)!important}
 .sess > .chip{background:none!important;padding:0!important;color:var(--muted)!important;font-size:var(--fs-13);min-height:0;box-shadow:none!important}
@@ -2955,7 +2955,7 @@ html[data-theme="light"] body:has(#app .fz){background:var(--bg)}   /* Food A: B
 .fz-mh{display:grid;gap:1px}.fz-mh span{font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
 .fz-mh b{font:700 var(--fs-17)/1.375rem var(--f-num);color:var(--ink);overflow-wrap:anywhere}.fz-mh b small{font:500 var(--fs-12)/1rem var(--f-body);color:var(--muted)}
 .fz-bar{height:6px;border-radius:var(--r-xs);background:var(--sunk);overflow:hidden}.fz-bar i{display:block;height:100%;border-radius:var(--r-xs)}
-.fz-p .fz-bar i{background:var(--accent)}.fz-c .fz-bar i{background:var(--ink)}.fz-f .fz-bar i{background:var(--muted)}
+.fz-p .fz-bar i,.fz-c .fz-bar i,.fz-f .fz-bar i{background:var(--ink)}
 .fz-ar{display:flex;align-items:center;gap:12px;min-height:3.75rem;padding:8px 12px 8px 16px;position:relative}
 .fz-ar + .fz-ar:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--line)}
 .fz-ai{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}.fz-ai .ic{width:1rem;height:1rem}
@@ -3464,14 +3464,14 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-bl{font:500 var(--fs-12)/1.2 var(--f-body);color:var(--muted)}
 .pv6-tr{position:relative;height:10px;border-radius:var(--r-xs);background:var(--track);overflow:hidden}
 .pv6-tr i{position:absolute;left:0;top:0;bottom:0;border-radius:var(--r-xs)}
-.pv6-pl{background:color-mix(in srgb,var(--accent) 30%,transparent)}
-.pv6-dn{background:var(--accent)}
+.pv6-pl{background:var(--mark)}
+.pv6-dn{background:var(--ink)}
 .pv6-ls{background:color-mix(in srgb,var(--muted) 35%,transparent)}
 .pv6-bn{font:700 var(--fs-15)/1 var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
 .pv6-cnt{margin:0;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 14px;font:500 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
 .pv6-cnt span{display:inline-flex;align-items:center;gap:6px}
 .pv6-dot{width:8px;height:8px;border-radius:50%;flex:none}
-.pv6-dot.c-run{background:var(--accent)}.pv6-dot.c-str{background:var(--ink)}.pv6-dot.c-bike,.pv6-dot.c-swim,.pv6-dot.c-oth{background:var(--rose)}
+.pv6-dot.c-run{background:var(--ink)}.pv6-dot.c-str{background:var(--muted)}.pv6-dot.c-bike,.pv6-dot.c-swim,.pv6-dot.c-oth{background:var(--hint)}
 .pv6-blk{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:-4px -4px -6px;padding:0 4px;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1 var(--f-body);cursor:pointer;border-top:1px solid var(--line)}
 .pv6-blk .rchev svg,.pv6-blk svg{width:16px;height:16px;stroke:var(--muted)}
 .days.pv6-days{display:grid;gap:10px}
@@ -3503,7 +3503,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pblk-lead{margin:0;font:500 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
 .pblk-ch{display:flex;align-items:flex-end;gap:3px;height:160px;padding-top:6px}
 .pblk-b{flex:1;min-width:2px;border-radius:var(--r-xs) var(--r-xs) var(--r-xs) var(--r-xs)}
-.pblk-b.k-base,.pblk-s.k-base{background:var(--muted)}.pblk-b.k-build,.pblk-s.k-build{background:var(--ink)}.pblk-b.k-peak,.pblk-s.k-peak{background:var(--accent)}.pblk-b.k-taper,.pblk-s.k-taper{background:var(--hint)}
+.pblk-b.k-base,.pblk-s.k-base{background:var(--hint)}.pblk-b.k-build,.pblk-s.k-build{background:var(--muted)}.pblk-b.k-peak,.pblk-s.k-peak{background:var(--ink)}.pblk-b.k-taper,.pblk-s.k-taper{background:var(--mark)}
 .pblk-b.lt{opacity:.45}
 .pblk-b.now{outline:2px solid var(--accent);outline-offset:2px}
 .pblk-ax{display:flex;justify-content:space-between;font:500 var(--fs-12)/1 var(--f-body);color:var(--hint-t)}
@@ -3566,7 +3566,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pa-ring svg{width:100%;height:100%;display:block}
 .pa-rt{fill:none;stroke:var(--track);stroke-width:14}
 .pa-rf{fill:none;stroke-width:14;stroke-linecap:round}
-.pa-rf.c-good{stroke:var(--good)}.pa-rf.c-watch{stroke:var(--warn)}.pa-rf.c-alert{stroke:var(--crit)}.pa-rf.c-run{stroke:var(--accent)}
+.pa-rf.c-good{stroke:var(--good)}.pa-rf.c-watch{stroke:var(--warn)}.pa-rf.c-alert{stroke:var(--crit)}.pa-rf.c-run{stroke:var(--ink)}
 .pa-rc{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2px}
 .pa-rc b{font:700 var(--fs-56)/1 var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
 .pa-rc span{font:500 var(--fs-13)/1 var(--f-body);color:var(--muted)}
@@ -3580,9 +3580,9 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pa-tb,.pa-split{display:flex;height:4px;border-radius:var(--r-xs);background:var(--track);overflow:hidden}
 .pa-tb u,.pa-split u{display:block;height:100%;text-decoration:none}
 .pa-tb u{border-radius:var(--r-xs)}
-.pa-tb u.c-good{background:var(--good)}.pa-tb u.c-watch{background:var(--warn)}.pa-tb u.c-alert{background:var(--crit)}.pa-tb u.c-low{background:var(--muted)}.pa-tb u.c-run{background:var(--accent)}
+.pa-tb u.c-good{background:var(--good)}.pa-tb u.c-watch{background:var(--warn)}.pa-tb u.c-alert{background:var(--crit)}.pa-tb u.c-low{background:var(--muted)}.pa-tb u.c-run{background:var(--ink)}
 .pa-split{height:10px;border-radius:var(--r-xs);gap:2px;background:none}
-.pa-split u.c-easy{background:var(--ink);border-radius:var(--r-xs)}.pa-split u.c-hard{background:var(--accent);border-radius:var(--r-xs)}
+.pa-split u.c-easy{background:var(--ink);border-radius:var(--r-xs)}.pa-split u.c-hard{background:var(--hint);border-radius:var(--r-xs)}
 .pa-stbar u,.pa-sw{border-radius:var(--r-xs)}.pa-stbar u.c-deep,.pa-sw.c-deep{background:var(--ink)}.pa-stbar u.c-rem,.pa-sw.c-rem{background:color-mix(in srgb,var(--ink) 55%,transparent)}.pa-stbar u.c-light,.pa-sw.c-light{background:color-mix(in srgb,var(--ink) 24%,transparent)}
 .pa-stl{display:grid;gap:8px}
 .pa-stl .pa-drh>span:first-child{display:flex;align-items:center;gap:8px}
@@ -3597,18 +3597,18 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pa-sh .pa-ch{height:140px}
 .pa-band{fill:color-mix(in srgb,var(--hint) 24%,transparent)}.pa-bedge{fill:none;stroke:var(--hint);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}   /* your normal: a tint with an edge that shows in both looks (3:1) */
 .pa-line{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.pa-line.c-ink{stroke:var(--ink)}.pa-line.c-run{stroke:var(--accent)}
-.pa-l2{stroke:var(--ink);stroke-width:1.6}
-.pa-area.c-run{fill:color-mix(in srgb,var(--accent) 28%,transparent);stroke:none}
-.pa-dot{fill:var(--ink)}.pa-dot.c-run{fill:var(--accent)}
+.pa-line.c-ink{stroke:var(--ink)}.pa-line.c-run{stroke:var(--ink)}
+.pa-l2{stroke:var(--muted);stroke-dasharray:4 4}
+.pa-area.c-run{fill:color-mix(in srgb,var(--ink) 14%,transparent);stroke:none}
+.pa-dot{fill:var(--ink)}.pa-dot.c-run{fill:var(--ink)}
 .pa-bar{fill:var(--mark)}
 .pa-bar.c-latest{fill:var(--ink)}
-.pa-bar.c-run{fill:var(--accent)}.pa-bar.c-str{fill:var(--ink)}.pa-bar.c-oth{fill:var(--rose)}
+.pa-bar.c-run{fill:var(--accent)}.pa-bar.c-str{fill:var(--muted)}.pa-bar.c-oth{fill:var(--hint)}
 .pa-xl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;text-align:center;font:500 var(--fs-11)/1 var(--f-body);color:var(--muted)}
 .pa-key{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font:500 var(--fs-13)/1.2 var(--f-body);color:var(--muted)}
 .pa-key span{display:inline-flex;align-items:center;gap:6px}
 .pa-key i{width:10px;height:10px;border-radius:var(--r-xs)}
-.pa-key i.c-run{background:var(--accent)}.pa-key i.c-str{background:var(--ink)}.pa-key i.c-oth{background:var(--rose)}
+.pa-key i.c-run{background:var(--ink)}.pa-key.vol i.c-run{background:var(--accent)}.pa-key i.c-str{background:var(--muted)}.pa-key i.c-oth{background:var(--hint)}
 .pa-big{margin:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
 .pa-big b{font:700 var(--fs-22)/1.15 var(--f-num);color:var(--ink)}
 .pa-big span{font:500 var(--fs-15)/1.2 var(--f-body);color:var(--muted)}
@@ -4064,7 +4064,7 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 .tdy.t6 .t6trk{stroke:var(--track)}
 .tdy.t6 .t6arc{stroke-linecap:round}
 .tdy.t6 .t6arc.t6-good{stroke:var(--good)} .tdy.t6 .t6arc.t6-watch{stroke:var(--warn)} .tdy.t6 .t6arc.t6-alert{stroke:var(--crit)}
-.tdy.t6 .t6arc.t6-red{stroke:var(--accent)} .tdy.t6 .t6arc.t6-bone{stroke:var(--ink)}
+.tdy.t6 .t6arc.t6-red{stroke:var(--ink)} .tdy.t6 .t6arc.t6-bone{stroke:var(--ink)}
 .tdy.t6 .t6rg b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-num);font-weight:700;font-size:min(var(--fs-17),4.4vw);letter-spacing:-.02em;white-space:nowrap}
 .tdy.t6 .t6rg b.t6sm{font-size:min(var(--fs-15),3.6vw)}
 .tdy.t6 .t6ic{width:22px;height:22px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -4154,8 +4154,8 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 /* ===== White words on Mileset red (Boss, Dec 21, 2026: buttons, selected tabs and the coach's send button stay the brand red).
    White on #FF4D5E is 3.24:1, which WCAG AA allows only for large bold text (18.66px bold and up), so every word on it is 20px bold.
    A new red button or selected tab goes in this list; tests/readability.mjs fails on smaller white words on red. ===== */
-.btn.primary,.btn.go,.tdy .hbtn.pri,.tdy.t6 .t6go,.hub-hero .hstart,.onb-cta,.svb-foot .svb-save,.getapp,.fd-sw,.inst-arrow,.inst li::before,.sd.on b,.fz .fd-d[aria-pressed="true"] b,
-.cio button.on,.rpe button[aria-pressed="true"],.apl-g button[aria-pressed="true"],.mvd[aria-pressed="true"],.chips button[aria-pressed="true"]{font-size:var(--fs-20)!important;font-weight:700!important}
+.btn.primary,.btn.go,.tdy .hbtn.pri,.tdy.t6 .t6go,.hub-hero .hstart,.onb-cta,.svb-foot .svb-save,.getapp,.fd-sw,.inst-arrow,.inst li::before,.fz .fd-d[aria-pressed="true"] b,
+.chips button[aria-pressed="true"]{font-size:var(--fs-20)!important;font-weight:700!important}
 .pa-seg button{min-width:0;font-size:min(var(--fs-20),7.2vw)!important;font-weight:700!important}   /* the picked and unpicked words are the same size; 7.2vw keeps Recovery | Progress on a 320 screen at the largest text */
 .nblock .btn.primary{flex:0 1 auto;min-width:0;white-space:normal;padding-block:6px}
 </style>
@@ -7087,7 +7087,7 @@ function fuelCard(f, extra){
   return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Fuel today</span><span class="r">' + (f.brk ? 'Diet break' : f.cut ? f.deficit + ' cal deficit' : f.gain ? '+' + f.surplus + ' cal to build' : 'Maintenance') + '</span></div>' +
     '<div class="left"><div class="big"><b class="' + (left < 0 ? 'over' : '') + '">' + comma(Math.abs(left)) + '</b><span>' + (left < 0 ? 'calories over' : 'calories left') + '</span></div>' +
     '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
-    '<div class="macs">' + mac("Protein", e.protein, f.pro, "accent") + mac("Carbs", e.carbs, f.carb, "ink") + mac("Fat", e.fat, f.fat, "muted") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
+    '<div class="macs">' + mac("Protein", e.protein, f.pro, "ink") + mac("Carbs", e.carbs, f.carb, "ink") + mac("Fat", e.fat, f.fat, "ink") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (sum ? 'Base ' + comma(f.base) + (f.logged ? ' + training ' + comma(f.train) : '') + ' + ' + comma(inn) + (load ? ' to carb load' : f.logged || !f.planned ? ' in carbs for the day' : ' for today\'s training') + ' = ' + comma(f.cal) + '.' + (!f.logged && more > 10 ? ' Logging it adds about +' + comma(more) + ' more.' : '') + (load ? ' ' + escU(f.loadWhy) : '') : f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. ' + esc(String(f.daily || "").replace(/^./, c => c.toUpperCase())) + ', you burn about ' + comma(f.maint) + ' calories a day before workouts.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
@@ -10160,7 +10160,7 @@ function renderTraining(part){
   // light"): a 52-week plan crammed 52 outlined bars and overlapping labels into one row. Now: a focus chart of at most 12
   // weeks around this week (16 or fewer: every week; soft planned bars, solid done, quiet gridlines, one value per bar, "Now" under this week, a
   // phase line under the bars), and for longer plans a small overview of every week with the shown weeks bracketed.
-  const ph = w => /Race|Taper/.test(w.phase) ? "accent" : /Peak|Push/.test(w.phase) ? "ink" : /Build/.test(w.phase) ? "muted" : "hint";
+  const ph = w => /Race|Taper/.test(w.phase) ? "mark" : /Peak|Push/.test(w.phase) ? "ink" : /Build/.test(w.phase) ? "muted" : "hint";
   const F = n <= 16 ? n : 12, ws = n <= F ? 0 : cur < 0 ? (plan.weeks[0].start > TODAY ? 0 : n - F) : Math.max(0, Math.min(cur - 1, n - F));
   const fw = plan.weeks.slice(ws, ws + F), fTop = Math.max(...fw.map(vol), ...dn.slice(ws, ws + F).map(v => v || 0)) || 1;
   const step = (x => { const m = Math.pow(10, Math.floor(Math.log10(x))), f = x / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; })(fTop / 3);
@@ -10187,7 +10187,7 @@ function renderTraining(part){
       plan.weeks.map((w, i) => { const h = Math.max(2, vol(w) / oTop * (OH - 6)), c = 'var(--' + ph(w) + ')', x = (os * i + (os - ob) / 2).toFixed(1);
         return '<rect x="' + x + '" y="' + (OH - 2 - h).toFixed(1) + '" width="' + ob.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (ob / 2).toFixed(1) + '" fill="' + c + '" fill-opacity="' + (dn[i] ? 1 : i === cur ? .9 : .38) + '"/>'; }).join("") +
       '<text x="0" y="' + (OH + 14) + '">W1</text><text x="' + W + '" y="' + (OH + 14) + '" text-anchor="end">W' + n + '</text><text x="' + (W / 2) + '" y="' + (OH + 14) + '" text-anchor="middle">Weeks ' + fw[0].n + '–' + fw[F - 1].n + ' shown above</text></svg>'; }
-  const phases = [["hint", plan.multi === "fit" ? "Foundation" : "Base"], ["muted", "Build"], ["ink", plan.multi === "fit" ? "Push" : "Peak"], ["accent", "Taper / race"]].filter(p => plan.weeks.some(w => ph(w) === p[0]));
+  const phases = [["hint", plan.multi === "fit" ? "Foundation" : "Base"], ["muted", "Build"], ["ink", plan.multi === "fit" ? "Push" : "Peak"], ["mark", "Taper / race"]].filter(p => plan.weeks.some(w => ph(w) === p[0]));
   const cwk = cur >= 0 ? plan.weeks[cur] : null, cd = cur >= 0 ? dn[cur] || 0 : 0, total = r1(plan.weeks.reduce((t, w) => t + vol(w), 0)), pct = cwk ? Math.min(100, Math.round(100 * cd / (vol(cwk) || 1))) : 0;
   S.miles = '<section class="card wmiles" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">' + (plan.multi ? 'Weekly hours' : 'Weekly ' + uDW()) + '</span><span class="r">peak ' + max + unit + '</span></div>' +
     (cwk ? '<div class="wm-now"><p><b>' + r1(cd) + '</b><span class="of"> / ' + vol(cwk) + unit + ' this week</span></p><div class="wm-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" style="--c:var(--' + ph(cwk) + ')"><i style="width:' + pct + '%"></i></div>' +
@@ -10244,7 +10244,7 @@ function fitnessSeries(days, list){
 }
 const hmin = m => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; };
 /* ---------- Progress, opened up: every card on the Progress tab taps into one of these ---------- */
-const TYPE_C = {run: "var(--easy)", lift: "var(--lift)", bike: "var(--bike)", swim: "var(--swim)", other: "var(--rest)"}, TYPE_N = {run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Other sports"};
+const TYPE_C = {run: "var(--ink)", lift: "var(--muted)", bike: "var(--hint)", swim: "var(--hint)", other: "var(--mark)"}, TYPE_N = {run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Other sports"};
 /* One reading of "how big was this week" for the Progress card and the Training load screen (Nov 21: the card compared the
    week with your fitness and said "Very high" while the screen compared it with your last 4 weeks and said "In the sweet
    spot"). Both now use the screen's measure: the last 7 days against your 4-week average. */
@@ -10288,7 +10288,7 @@ function fitState(fs_){
 const mrow = (name, sub, val, note, frac, color) => '<div class="mrow"><div><span>' + name + (sub ? '<small>' + sub + '</small>' : '') + '</span><b>' + val + (note ? '<small>' + note + '</small>' : '') + '</b></div><i><u style="width:' + (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%;background:' + color + '"></u></i></div>';
 function focusState(all){
   const fm = [0, 0, 0]; all.filter(a => a.date > addDays(TODAY, -30) && a.type === "run").forEach(a => fm[runClass(a)] += a.minutes || 0);
-  const ft = fm[0] + fm[1] + fm[2], easyPct = ft ? Math.round(fm[0] / ft * 100) : 0, FN = [["Aerobic", "easy"], ["Threshold", "comfortably hard"], ["Speed", "hard"]], FC = ["var(--muted)", "var(--ink)", "var(--accent)"];
+  const ft = fm[0] + fm[1] + fm[2], easyPct = ft ? Math.round(fm[0] / ft * 100) : 0, FN = [["Aerobic", "easy"], ["Threshold", "comfortably hard"], ["Speed", "hard"]], FC = ["var(--ink)", "var(--muted)", "var(--hint)"];
   const eK = !ft ? '' : easyPct >= 75 ? 'g' : easyPct >= 60 ? 'o' : 'w';   // the easy share is judged: 75%+ good, 60-74 ok, under 60 warn
   return {ft, rows: FN.map((nm, i) => mrow(nm[0], nm[1], (i === 0 && eK ? '<span class="sv-' + eK + '">' : '') + (ft ? Math.round(fm[i] / ft * 100) : 0) + '%' + (i === 0 && eK ? '</span>' : ''), hmin(fm[i]), ft ? fm[i] / ft : 0, FC[i])).join(""),
     say: !ft ? 'No runs in the last 30 days.' : easyPct >= 75 ? 'About ' + easyPct + '% easy: right where most coaches want it (around 80%).' : easyPct + '% of your running was easy. Most runners improve faster with about 80% easy and the rest hard, so keep easy days truly easy.'};
@@ -10324,7 +10324,7 @@ function fitDetail(){
   const all = feedActs(), fs_ = fitnessSeries(90, all), F = fitState(fs_), n = fs_.length;
   return '<section class="card" style="--tone:var(--long)">' + F.figs + '<p><b>' + F.say[0] + '.</b> ' + F.say[1] + '</p><p class="sub">Fitness ' + (F.trend >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(F.trend)) + ' in the last 4 weeks.</p></section>' +
     '<section class="card"><div class="card-h"><span class="lbl">90 days</span><span class="r">Slide to read a day</span></div>' +
-    tChart({n, kind: "line", H: 190, series: [{vals: fs_.map(x => x.ctl), color: "var(--accent)", name: "Fitness (6-week load)", w: 2.6}, {vals: fs_.map(x => x.atl), color: "var(--ink)", name: "Fatigue (1-week load)", w: 1.6}], whole: true,
+    tChart({n, kind: "line", H: 190, series: [{vals: fs_.map(x => x.ctl), color: "var(--ink)", name: "Fitness (6-week load)", w: 2.6}, {vals: fs_.map(x => x.atl), color: "var(--hint)", name: "Fatigue (1-week load)", w: 1.6}], whole: true,
       xl: fs_.map((x, i) => i === 0 || i === 30 || i === 60 || i === n - 1 ? (i === n - 1 ? 'Today' : shortD(x.d)) : ''),
       read: i => ({v: String(Math.round(fs_[i].ctl)), u: 'fitness', d: i === n - 1 ? 'Today' : DAYS[dow(fs_[i].d)] + ', ' + fmtD(fs_[i].d), n: 'Fatigue ' + Math.round(fs_[i].atl) + ' · Form ' + F.sg(fs_[i].ctl - fs_[i].atl)}), aria: "Fitness and fatigue, 90 days"}) +
     '<p class="fine">Form = fitness minus fatigue. It dips in hard weeks and rises when you rest. Before a race you want it positive.</p></section>';
@@ -10376,7 +10376,7 @@ function paceHrCard(acts){
   const figs = '<div class="figs"><div><span>Easy pace</span><b>' + (S.now.n ? uPn(S.now.pace) : '–') + '</b><small>' + U.replace(/^\//, 'per ') + ', last 4 weeks</small></div><div><span>Heart rate</span><b>' + (S.now.n ? Math.round(S.now.hr) : '–') + '</b><small>bpm, same runs</small></div><div><span>Runs</span><b>' + S.now.n + '</b><small>last 4 weeks</small></div></div>';
   // the line is speed, so up is faster; the axis and the readout say pace
   const sp = S.weeks.map(w => w.pace ? Math.round(36000 / w.pace) / 10 : null);
-  const chart = sp.filter(v => v != null).length >= 2 ? tChart({n: N, kind: "line", H: 150, series: [{vals: sp, color: "var(--long)", name: "Easy pace", w: 2.4}], yfmt: v => uPn(3600 / v),
+  const chart = sp.filter(v => v != null).length >= 2 ? tChart({n: N, kind: "line", H: 150, series: [{vals: sp, color: "var(--ink)", name: "Easy pace", w: 2.4}], yfmt: v => uPn(3600 / v),
     xl: S.weeks.map((w, i) => (N - 1 - i) % 4 ? '' : shortD(w.ws)),
     read: i => { const w = S.weeks[i]; return {v: w.pace ? uPn(w.pace) : '–', u: w.pace ? U : '', d: 'Week of ' + shortD(w.ws) + (i === N - 1 ? ' · this week' : ''), n: w.n ? Math.round(w.hr) + ' bpm · ' + w.n + (w.n === 1 ? ' easy run' : ' easy runs') : 'No easy runs with a heart rate'}; },
     aria: "Easy run pace per week, 12 weeks, higher is faster"}) : '';
@@ -10401,11 +10401,11 @@ function weightPlot(p, days){
   const y = lb => 68 - 106*(lb-(high+low)/2)/Math.max(2,high-low);
   const dots = points.map(q => '<circle cx="'+q.x+'" cy="'+y(q.lb)+'" r="2.6" style="fill:var(--muted)"/>').join("");
   const line = points.map(q => q.x+','+y(q.mean)).join(" ");
-  const target = goal ? '<path d="M0 '+y(goal)+'h300" style="stroke:var(--accent)" stroke-dasharray="5 5"/>' : '';
+  const target = goal ? '<path d="M0 '+y(goal)+'h300" style="stroke:var(--hint)" stroke-dasharray="5 5"/>' : '';
   const stat = (label,value) => '<span><b>'+value+'</b>'+label+'</span>';
   return '<div class="wt-enter">' + (points.length ?
     '<svg viewBox="0 0 300 136" width="100%" role="img" aria-label="Daily weight and rolling seven-day average">'+target+dots+
-    '<polyline fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="'+line+'"/></svg>' :
+    '<polyline fill="none" style="stroke:var(--ink)" stroke-width="2.5" stroke-linejoin="round" points="'+line+'"/></svg>' :
     '<p class="pk">No weigh-ins in this range.</p>') +
     '<div class="wt-stats">'+stat("To goal",current && goal ? uW(Math.abs(current-goal)) : "&mdash;") +
     stat("Weekly pace",pace == null ? "&mdash;" : (pace > 0 ? "+" : "")+pace+" "+uWU())+stat("Weigh-ins",points.length)+'</div></div>';
@@ -10439,7 +10439,7 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
   let h = more ? '' : '<div class="prog-h"><div><h2>Progress</h2><p class="tsub">Training and recovery, in one place</p></div><button type="button" data-act="go" data-scr="t-miles">View plan</button></div>' +
     (ranAny ? '<div class="pseg"><div class="mseg" role="group" aria-label="What the chart shows">' + [["mi", "Run " + uDW()], ["time", "Training time"]].map(([k, l]) => '<button type="button" data-act="progm" data-k="' + k + '" aria-pressed="' + ((k === "mi") === isMi) + '">' + l + '</button>').join('') + '</div></div>' : '') +
     (weeks.some(x => x.n) ? '' : '<p class="sub">Log or sync a workout and your weeks build up here.</p>') +
-    tChart({n: N, kind: "bar", vals, color: "var(--accent-2)", sel, hero: true, rcls: "prog-top", act: "pwk", short: v => v ? String(v) : '', labels: "all", refs: avg ? [{v: avg, name: 'Average of the weeks before: ' + avg + (isMi ? ' ' + uDU() : ' h')}] : [],
+    tChart({n: N, kind: "bar", vals, color: "var(--ink)", sel, hero: true, rcls: "prog-top", act: "pwk", short: v => v ? String(v) : '', labels: "all", refs: avg ? [{v: avg, name: 'Average of the weeks before: ' + avg + (isMi ? ' ' + uDU() : ' h')}] : [],
       yfmt: v => isMi ? String(v) : v + 'h', xl: weeks.map((x, i) => (N - 1 - i) % 2 ? '' : shortD(x.ws)), read: wkRead, aria: (isMi ? "Run " + uDW() : "Training time") + " per week, last 12 weeks"});
   if (more) h += '<h3 class="pgh">More numbers</h3>';
   // race prediction
@@ -14962,9 +14962,13 @@ function paChartRender(){
     : '<p class="pa-say">No readings in this range yet.</p>') + '<button class="btn block" type="button" data-act="close">Close</button>';
 }
 /* ----- Progress ----- */
-const PA_ST = {Overreaching: ["alert", "Fatigue is well above fitness. Take two easy days before the next hard one."], Recovering: ["good", "You're fresher than usual while fitness eases a little. Good timing before a race."],
-  Building: ["good", "Your fitness is climbing. Keep the easy days easy so it sticks."], "Easing off": ["watch", "Your fitness is dropping. A lighter stretch is fine; get back to steady weeks soon."], Holding: ["good", "Your fitness is steady."]};
-function paStatus(F){ const w = F.form <= -20 ? "Overreaching" : F.form >= 5 && F.trend < 0 ? "Recovering" : F.trend >= 2 ? "Building" : F.trend <= -2 ? "Easing off" : "Holding"; return {w, k: PA_ST[w][0], say: PA_ST[w][1]}; }
+const PA_ST = {Overreaching: ["alert", "Fatigue is well above fitness. Take two easy days before the next hard one."], Recovering: ["low", "You're fresher than usual while fitness eases a little. Good timing before a race."],
+  Building: ["good", "Your fitness is climbing. Keep the easy days easy so it sticks."], "Easing off": ["alert", "Your fitness is dropping. A lighter stretch is fine; get back to steady weeks soon."], Holding: ["watch", "Your fitness is steady."],
+  Taper: ["low", "Your plan is easing you off on purpose. A small dip now leaves you fresh for race day."], "Easy week": ["low", "Your plan has a lighter week on purpose. A small dip now helps the work sink in."]};
+// the ring, the chip and the word share one color (Boss, Dec 22: "if its trending up we make it green and if its going down we make it red"): holding is yellow, a dip that's planned has no color
+const paPlanned = () => { const w = plan && plan.weeks[weekOf(TODAY)], ph = w ? w.phase || "" : ""; return /Taper|Race week/.test(ph) ? "Taper" : /lighter/.test(ph) ? "Easy week" : ""; };
+function paStatus(F){ const pl = paPlanned(), w = F.form <= -20 ? "Overreaching" : F.trend < 2 && pl ? pl : F.form >= 5 && F.trend < 0 && F.trend > -5 ? "Recovering" : F.trend >= 2 ? "Building" : F.trend <= -2 ? "Easing off" : "Holding", n = Math.abs(Math.round(F.trend));
+  return {w, k: PA_ST[w][0], say: PA_ST[w][1], chip: w === "Overreaching" ? "✕ Too much fatigue" : n < 1 || w === "Holding" ? "– Fitness steady" : (F.trend > 0 ? "▲ Fitness up " : "▼ Fitness down ") + n}; }
 function paPlanDone(){
   if (!plan) return null; let tot = 0, dn = 0;
   plan.weeks.forEach(w => { if (w.start > TODAY) return; w.days.forEach(d => { if (d.date > TODAY || d.pre || d.preJoin || d.paused) return; const mm = d.date < TODAY || d.date === TODAY ? dayMatches(d.date) : {};
@@ -14998,7 +15002,7 @@ function paVolume(all){
   return '<section class="pa-card"><div class="pa-ch-h"><h3>Weekly volume <small>8 weeks</small></h3></div><p class="pa-big"><b>' + head + '</b><span>this week</span></p>' +
     '<svg class="pa-ch" viewBox="0 0 320 ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(W.map(w => 'Week of ' + shortD(w.ws) + ': ' + hmin(w.run + w.lift + w.oth)).join('; ')) + '">' + g + '</svg>' +
     '<div class="pa-xl">' + W.map((w, i) => '<span>' + (i === 7 ? 'Now' : i % 2 ? '' : shortD(w.ws)) + '</span>').join("") + '</div>' +
-    '<div class="pa-key"><span><i class="c-run"></i>Run</span><span><i class="c-str"></i>Strength</span><span><i class="c-oth"></i>Other</span><span class="pa-hint">bar height = time</span></div></section>';
+    '<div class="pa-key vol"><span><i class="c-run"></i>Run</span><span><i class="c-str"></i>Strength</span><span><i class="c-oth"></i>Other</span><span class="pa-hint">bar height = time</span></div></section>';
 }
 // strength: top lifts by how often they're logged, best set as weight × reps, e1RM (Epley) and its last 6 weeks
 function paStrength(){
@@ -15033,9 +15037,9 @@ function paProgress(){
   const ST = older ? paStatus(F) : null, mx = Math.max(1, ...fs_.map(x => x.ctl));
   const fk = F.form >= -5 ? "good" : F.form > -20 ? "watch" : "alert", fsg = F.sg(F.form);
   let h = '<section class="pa-card pa-fit">' + (ST ? '<div class="pa-st"><span class="pa-lbl">Status</span><b class="pa-stw">' + ST.w + '</b><p class="pa-say">' + ST.say + '</p>' +
-      paChip(F.trend >= 0 ? "good" : "watch", (F.trend >= 0 ? "▲ Fitness up " : "▼ Fitness down ") + Math.abs(Math.round(F.trend))) + '</div>' : '') +
-    paRing(cur.ctl / mx, "c-run", String(Math.round(cur.ctl)), "Fitness", "Fitness " + Math.round(cur.ctl)) +
-    '<div class="pa-ctr">' + (ST ? paWd((d6 >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(d6)) + " in 6 wks") : paChip(d6 >= 0 ? "good" : "watch", (d6 >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(d6)) + " in 6 wks")) + paWd("Form " + fsg) + '</div>' +
+      paChip(ST.k, ST.chip) + '</div>' : '') +
+    paRing(cur.ctl / mx, ST && ST.k !== "low" ? "c-" + ST.k : "c-run", String(Math.round(cur.ctl)), "Fitness", "Fitness " + Math.round(cur.ctl) + (ST ? ", " + ST.w : "")) +
+    '<div class="pa-ctr">' + paWd((d6 >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(d6)) + " in 6 wks") + paWd("Form " + fsg) + '</div>' +
     '<p class="pa-say">' + F.say[1] + '</p>' + F.figs + '</section>';
   // three tiles
   const L = paLoad(all), pd = paPlanDone(), sk = paStreak(all);
