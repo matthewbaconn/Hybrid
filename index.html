@@ -4155,7 +4155,8 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
    White on #FF4D5E is 3.24:1, which WCAG AA allows only for large bold text (18.66px bold and up), so every word on it is 20px bold.
    A new red button or selected tab goes in this list; tests/readability.mjs fails on smaller white words on red. ===== */
 .btn.primary,.btn.go,.tdy .hbtn.pri,.tdy.t6 .t6go,.hub-hero .hstart,.onb-cta,.svb-foot .svb-save,.getapp,.fd-sw,.inst-arrow,.inst li::before,.sd.on b,.fz .fd-d[aria-pressed="true"] b,
-.seg button[aria-pressed="true"],.pa-seg button[aria-selected="true"],.pa-seg button[aria-pressed="true"],.chgtabs button[aria-pressed="true"],.cio button.on,.rpe button[aria-pressed="true"],.apl-g button[aria-pressed="true"],.mvd[aria-pressed="true"],.chips button[aria-pressed="true"]{font-size:var(--fs-20)!important;font-weight:700!important}
+.cio button.on,.rpe button[aria-pressed="true"],.apl-g button[aria-pressed="true"],.mvd[aria-pressed="true"],.chips button[aria-pressed="true"]{font-size:var(--fs-20)!important;font-weight:700!important}
+.pa-seg button{min-width:0;font-size:min(var(--fs-20),7.2vw)!important;font-weight:700!important}   /* the picked and unpicked words are the same size; 7.2vw keeps Recovery | Progress on a 320 screen at the largest text */
 .nblock .btn.primary{flex:0 1 auto;min-width:0;white-space:normal;padding-block:6px}
 </style>
 </head>
@@ -7400,7 +7401,7 @@ function rsRender(){
     return;
   }
   el.innerHTML = '<h2 class="sec-t" style="font-size:var(--fs-22)">Find your race</h2><p class="sub">Search any race in the world by name, city or sport. Picking one sets your race day.</p>' +
-    '<form class="rs-form" id="rs-form"><input id="rs-q" maxlength="120" type="search" enterkeyhint="search" placeholder="e.g. Ironman 70.3 Florida, HYROX Miami, Chicago Marathon" value="' + esc(v.q) + '" aria-label="Race name, city or sport"><button class="btn primary" type="submit"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Searching…' : 'Search') + '</button></form>' +
+    '<form class="rs-form" id="rs-form"><input id="rs-q" maxlength="120" type="search" enterkeyhint="search" placeholder="e.g. Boston" value="' + esc(v.q) + '" aria-label="Race name, city or sport"><button class="btn primary" type="submit"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Searching…' : 'Search') + '</button></form>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
     (v.busy ? '<p class="sub">Looking through race websites. This takes about 10–20 seconds.</p>' : '') +
     (v.res ? (v.res.length ? '<div class="rs-list">' + v.res.map((r, i) => '<button class="rs-item" type="button" data-act="rspick" data-i="' + i + '"><div><b>' + esc(r.name) + '</b><span>' + esc(r.city || '') + (r.city ? ' · ' : '') + DAYF[dow(r.date)] + ', ' + fmtD(r.date) + ' ' + r.date.slice(0, 4) + '</span></div><em class="chip2">' + esc(SPORT_NAME[r.sport] || "Race") + '</em></button>').join("") + '</div>' +
