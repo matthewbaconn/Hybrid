@@ -30,6 +30,7 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
           node tests/light_mode.mjs
+          node tests/readability.mjs   # Dec 21: contrast, smallest text and the largest iPhone text size on every screen (about 2 minutes)
           node tests/seo_guides.mjs   # Dec 18: the training guide pages (tools/seo-guides.mjs)
           node tests/weather_pace.mjs
           node tests/sheet_close_smooth.mjs
