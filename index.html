@@ -6312,13 +6312,19 @@ function mountMaps(){
        when it scrolls well away, and at most A6_MAX are live at once (the farthest goes first), so a long feed scrolls
        smoothly on an older iPhone. The workout's own big map mounts once, as before. */
     mapObs = new IntersectionObserver(es => es.forEach(e => { const el = e.target, a6 = el.classList.contains("a6-map");
-      if (e.isIntersecting){ if (!a6) mapObs.unobserve(el); if (a6) a6Trim(el); go(el); }
-      else if (a6 && el._map) a6Drop(el); }), {rootMargin: "300px"});
+      if (e.isIntersecting){ if (!a6) mapObs.unobserve(el); el._near = true; if (a6) a6Calm(el, () => { a6Trim(el); go(el); }); else go(el); }
+      else { el._near = false; if (a6 && el._map) a6Drop(el); } }), {rootMargin: "300px"});
     els.forEach(el => mapObs.observe(el));
   } else els.slice(0, A6_MAX).forEach(go);
 }
 const A6_MAX = 6;
-let a6Live = [];
+let a6Live = [], a6Moved = 0;
+addEventListener("scroll", () => { a6Moved = performance.now(); }, {passive: true, capture: true});
+/* On the web each Apple map is a live one and costly to start, so a card keeps its route drawing until the finger rests. */
+function a6Calm(el, fn){
+  if (!el._near || !el.isConnected) return;
+  if (mapVia() !== "web" || performance.now() - a6Moved > 140) fn(); else setTimeout(() => a6Calm(el, fn), 80);
+}
 function a6Drop(el){
   try { el._map.remove(); } catch(e){} el._map = null; a6Live = a6Live.filter(x => x !== el);
   const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); el.innerHTML = pts ? routeSvg(pts) : "";
