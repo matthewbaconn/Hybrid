@@ -139,9 +139,9 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
       await row(tb, scrn); const to = await back(); await p.evaluate(() => [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent).click()); await p.waitForTimeout(650); await p.evaluate(() => { const d = document.querySelector(".back:not(.out) .pf-done"); d && d.click(); }); await p.waitForTimeout(500);
       check(to === "Profile" && await onTab(tb), tag + ": " + scrn + " from Profile goes back to Profile, over " + nm + " (said " + to + ")");
     }
-    // the same by finger, with the tab showing under it halfway, and after a visit to another tab in between
+    // leaving for another tab closes it; and the same by finger, with the tab showing under it halfway
     await row("plan", "set-help"); await p.locator('#tabbar [data-tab="food"]').click(); await p.waitForTimeout(400); await p.locator('#tabbar [data-tab="plan"]').click(); await p.waitForTimeout(500);
-    check(await back() === "Plan", tag + ": Help still goes back to Plan after a visit to Food");
+    check(await back() === null && await onTab("plan"), tag + ": Help from Profile does not stay on top of Plan after a visit to Food (Dec 22)"); await row("plan", "set-help");
     { const c = await ctx.newCDPSession(p), touch = (type, x) => c.send("Input.dispatchTouchEvent", {type, touchPoints: type === "touchEnd" ? [] : [{x, y: 420}]}); await touch("touchStart", 4);
       for (let x = 20; x <= 220; x += 20){ await touch("touchMove", x); await p.waitForTimeout(14); }
       const under = await p.evaluate(() => { const e = document.elementFromPoint(60, 300), all = [...document.querySelectorAll("body *")].filter(x => !x.children.length && x.textContent.trim() && !x.closest("#tabbar,.askbar")); return all.filter(x => { const r = x.getBoundingClientRect(); return r.width && r.left >= -120 && r.left < 170 && r.top > 100 && r.bottom < 700; }).map(x => x.textContent.trim()).slice(0, 40).join(" "); });
