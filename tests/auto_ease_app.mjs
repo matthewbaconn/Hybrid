@@ -51,8 +51,8 @@ const jobs = [
    await p.evaluate(() => dispatchEvent(new Event("focus"))); await p.waitForTimeout(500); t(!l.slice(1).some(x => x.custom), "and it isn't changed again"); })),
  ...themes.map(theme => () => run({theme, now: HARD, mod: night}, async p => {
    const h = await hero(p); t(/Your recovery is \d+\. Easier version: /.test(h) && /Adjust my plan automatically ?Pro/.test(h) && !/Easier today because/.test(h), "Free (" + theme + "): a suggestion, the workout itself unchanged: " + h.slice(0, 170));
-   await toHero(p); await p.waitForTimeout(300); await shot(p, "2-free-suggestion-" + theme); const l = puts(p); await p.click(H + " .ez"); await p.waitForTimeout(700); const s = await txt(p, ".sheet.pw-web");
-   t(/Let your plan adjust itself/.test(s) && /recovery is low/.test(s) && /Eases low recovery days/.test(s) && !l.length, "Free: turning it on opens the paywall and changes nothing"); })),
+   await toHero(p); await p.waitForTimeout(300); await shot(p, "2-free-suggestion-" + theme); const l = puts(p); await p.click(H + " .ez"); await p.waitForTimeout(700); const mv = await txt(p, ".sheet.pw-web .px-live"); await p.waitForTimeout(3600); const s = await txt(p, ".sheet.pw-web");
+   t(/Let your plan adjust itself/.test(s) && !/^Your recovery (7|8|9)\d/.test(mv) && /Your recovery \d+/.test(s) && /Worn out: Pro makes it (easy|lighter), /.test(s) && !l.length, "Free: turning it on opens the paywall and changes nothing: " + s.slice(0, 260)); })),
  ...themes.map(theme => () => run({theme, native: true, now: HARD, mod: night}, async p => { await toHero(p); await p.click(H + " .ez"); await p.waitForTimeout(1500);
    t(/Let your plan adjust itself/.test(await txt(p, ".sheet.paywall")), "Free on iPhone (" + theme + "): the same words on the iPhone paywall"); await shot(p, "3-free-paywall-" + theme); })),
  () => run({now: AM, mod: tier(OFF, night)}, async p => t(/Easier today because your recovery is/.test(await hero(p)), "charging off: everyone gets it")),

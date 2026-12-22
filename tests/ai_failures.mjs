@@ -60,7 +60,7 @@ gotSignal = "none"; await spy("GET", "/api/profile"); ok(gotSignal === undefined
 
 // 4. The screens clear their busy state and show the message
 ok(/catch\(e\)\{[^\n]*ask\.err = e\.message[^\n]*\n\s*ask\.busy = false/.test(H), "coach chat: the spinner stops and the message shows");
-ok(/catch\(e\)\{ v\.err = e\.message; \}\n\s*v\.busy = false; rsRender\(\)/.test(H), "race search: the spinner stops and the message shows");
+ok(/catch\(e\)\{ (?:if \(e && e\.status === 402\)\{ v\.busy = false; upgradeFeature\("race_search"\); return; \} )?v\.err = e\.message; \}\n\s*v\.busy = false; rsRender\(\)/.test(H), "race search: the spinner stops and the message shows");
 ok(/\.catch\(e => \{ v\.busy = false;[^\n]*v\.err = e\.message; render\(\)/.test(H), "meal prep: the spinner stops and the message shows");
 ok(/That took too long\. Check your signal and try again\./.test(H) && /fs\.busy = false;[^\n]*\n?[^\n]*fs\.err/.test(H), "food photo: a stuck read ends with a message and the spinner stops");
 

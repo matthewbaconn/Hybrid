@@ -142,6 +142,7 @@ const rowText = (p, k) => p.evaluate(k => { const n = document.querySelector('[d
   const n0 = o.st.haptics.length; await tap(p, ".ob-psheet-ok"); await p.waitForTimeout(100);
   t(o.st.haptics.length > n0, "iPhone app: a light tap on Done");
   await tap(p, '.obg-foot [data-act="gnext"]'); if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta"); await wait(p, ".ob-sheet");   // Dec 21: the Founding offer comes before the account
+  await wait(p, '.ob-sheet .gsi [data-act="googleauth"]');
   const order = await p.evaluate(() => [...document.querySelectorAll(".ob-sheet .gsi button, .ob-sheet .emailbtn")].map(b => b.dataset.act));
   t(order.slice(0, 3).join() === "appleauth,googleauth,authemail", "save sheet (iPhone app): Apple, then Google, then email", order.join());
   await done("iPhone onboarding", o); }
@@ -150,6 +151,7 @@ const rowText = (p, k) => p.evaluate(k => { const n = document.querySelector('[d
   await tap(p, ".wel-login"); await wait(p, "#authform.lgA");
   t(await has(p, '#authform.lgA [data-act="appleauth"]'), "log in (iPhone app): Sign in with Apple shows");
   await tap(p, '[data-act="authsignup"]'); await wait(p, "#a-agree");
+  await wait(p, '#authform [data-act="googleauth"]');   // Google shows once the server has answered, which a slow machine sees late
   t(await has(p, '#authform [data-act="appleauth"]') && await has(p, '#authform [data-act="googleauth"]'), "sign-up form (iPhone app): Apple and Google show");
   await tap(p, '#authform [data-act="appleauth"]'); await p.waitForTimeout(150);
   t(/18 or older/.test(await p.innerText("#authform")) && !(await p.evaluate(() => window.__appleCalls || 0)) && o.st.apple === 0, "sign-up: Apple is refused without the 18+ box");

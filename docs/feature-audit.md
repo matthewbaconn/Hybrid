@@ -82,7 +82,7 @@ first workout (below).
 
 - Pro moments (Dec 21, Build 11; all hidden until charging is switched on with `PAYWALL_ENABLED`, and never shown to Founding, comp, gift or paying members or the owner). `tests/pro_moments.mjs`, `tests/pro_free_leak.mjs`:
   - First moment card on Today or Food for a Free member: the race time their runs point to, or that a food target moved. Never the paces, calories or carbs Pro sells. Closing it hides it for a while.
-  - Upgrade sheet (iPhone and web): Free and Pro side by side, the words follow what was just tapped, trial timeline, Keep Free.
+  - Upgrade sheet (iPhone, web and the sign-up trial step; redrawn Dec 22, "1, with your fixes"): the top shows what the member just tapped (their own coach question, their paces, a meal photo, watches, meal plan, race-week carbs, race search, longer history and so on), or a recovery score to drag that shows their next workout getting easier. Then three lines, "See everything in Mileset Pro" for Free and Pro side by side, the trial timeline, both plans, a docked trial button and Keep Free. Every Free limit opens it. A new Pro feature needs its own top in `PW_TOP` (index.html) or `tests/paywall_tops.mjs` fails.
   - "Keep Pro?" at the end of a trial and "What Pro did for you" every month (Settings too), from the member's own counts (`pro_used` in `/api/me`).
   - Race-week carbs line for Free members with a long race close.
   - Strength that progresses and HYROX race rehearsals are Pro (`HP.isProFeature`, plan.js). Free lifts keep the same sets and reps all block, still for the member's equipment and session length. Plans built before Jan 1, 2027 never change, and a member whose Pro ends keeps the weeks they already had. `tests/pro_plan_gate.mjs`.
