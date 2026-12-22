@@ -13,7 +13,7 @@
 //      Not now saves notif_ask = today; the small Today card comes back only once that answer is 7 days old, and its Not now
 //      saves today again
 //   6. iPhone app (window.Capacitor stub with a PushNotifications mock), Dec 18: Apple's own prompt on the first open (no Mileset
-//      sheet, no time pickers), the token to /api/push/ios, a tap opens its screen, Settings switches without times; a member
+//      sheet, no time pickers), the token to /api/push/ios, a tap opens its screen, one switch in Settings; a member
 //      who declined before gets a small card that opens iPhone Settings, never a second prompt
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -227,7 +227,7 @@ try {
   }
 
   // 6. the iPhone app (Dec 18): Apple's own prompt on the first open, no Mileset sheet and no time pickers; token to the server;
-  //    a tap opens the screen; Settings has the switches without times; Don't Allow earlier: a small card opens iPhone Settings
+  //    a tap opens the screen; Settings has one switch; Don't Allow earlier: a small card opens iPhone Settings
   { const iosPush = {key: null, devices: 0, ios: 0, ios_push: false, ios_ready: true};
     const {p, ctx, calls} = await open(me(runner, {push: iosPush, done: [yday + "-0"]}), {ios: true, init: {"hp-iosn-u1": JSON.stringify({workoutOn: true, workoutTime: "07:00", mealOn: false, mealTime: "12:30"})}});
     await p.waitForFunction(() => window.__pn.registers >= 1, null, {timeout: 8000}).catch(() => {});
@@ -243,11 +243,8 @@ try {
     t(await p.evaluate(() => location.hash === "#training" && (document.querySelector("#tabbar [aria-current]") || {dataset: {}}).dataset.tab === "training"), "tapping a notification opens the screen in its url (#training)");
     await p.click("[data-act=profile]"); await p.click(".pfs [data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
     const set = await p.$eval(".nset", e => e.innerText).catch(() => "");
-    t(/Training reminders/.test(set) && /Lunch photo nudge/.test(set) && /Evening reminder if the workout isn't done/.test(set) && /stat from your own training/.test(set) && /Sunday recap of your week/.test(set) && !(await p.$('.nset input[type="time"]')),
-      "Settings on iPhone: the switches, the lunch nudge and the stat line, and no time pickers (" + set.replace(/\s+/g, " ").slice(0, 120) + ")");
+    t(/Allow notifications/.test(set) && (await p.$$('.nset input')).length === 1 && !(await p.$('.nset input[type="time"]')), "Settings on iPhone: one switch, no kinds, no time pickers (" + set.replace(/\s+/g, " ").slice(0, 120) + ")");
     await shot(p, "iphone-notif-settings.png", ".nset");
-    await p.click('.nset input[data-set="n_food"]').catch(() => {}); await p.waitForTimeout(300);
-    t(calls.some(c => c.u === "/api/settings" && c.body && c.body.n_food === false), "turning the lunch nudge off saves n_food: false");
     await ctx.close(); }
   // an existing member who said Don't Allow: no prompt (iOS won't show it again), a small card that opens iPhone Settings
   { const {p, ctx} = await open(me(runner, {push: {key: null, devices: 0, ios: 0, ios_push: false, ios_ready: true}}), {ios: true, init: {"pn-perm": "denied", "hy-nask": String(Date.now())}});
