@@ -4488,6 +4488,7 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 .tdy.t6 .t6note{margin:0;font-size:var(--fs-13);line-height:1.35;color:var(--ink)}
 .tdy.t6 .t6coach{color:var(--muted)}
 .sheet.t6recs .card{margin:8px 0}
+.sheet.t6recs > .tdy{display:block;padding:0} /* Keep the card full width even when Today uses two columns. */
 /* the date line's tap target (44 tall, no added height) and the race page */
 .tdy.t6 .t6head .t6dl{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;margin:-14px 0 -12px}
 .t6dl > span{white-space:nowrap}
@@ -10105,7 +10106,7 @@ function t6RecSheet(){
   const card = watchFeeding() ? watchReadyCard() : checkins[TODAY] ? checkinCard() : '';
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet rings t6recs" role="dialog" aria-modal="true" aria-labelledby="t6r-h"><div class="rghd"><h2 id="t6r-h">Today\'s recovery</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
-    (card || '<p class="sub">No recovery score yet today.</p>') + '<button class="dr rgmore" type="button" data-act="t6rectrend"><span class="dgrow">Recovery trends</span>' + D_CHEV + '</button></div>';
+    (card ? '<div class="tdy">' + card + '</div>' : '<p class="sub">No recovery score yet today.</p>') + '<button class="dr rgmore" type="button" data-act="t6rectrend"><span class="dgrow">Recovery trends</span>' + D_CHEV + '</button></div>';
   document.body.appendChild(b); const sh = b.querySelector(".sheet"); sh.tabIndex = -1; sh.focus({preventScroll: true});
 }
 function t6Rings(day, w){
