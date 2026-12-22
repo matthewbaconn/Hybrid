@@ -49,13 +49,8 @@ try {
   await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(800);
   // open setup the same way More > Edit plan does
   await p.evaluate(() => { const el = document.createElement("button"); el.dataset.act = "edit"; el.style.display = "none"; document.body.appendChild(el); el.click(); });
-  await p.waitForSelector('[data-act="next"]', {timeout: 5000});
-  for (let i = 0; i < 14 && !state.saved; i++){
-    const no = p.locator('[data-act="wtpick"]').last();   // the weigh-in question sits between two steps since Build 11
-    if (await no.count()){ await no.click(); await p.waitForTimeout(200); }
-    const nx = await p.$('[data-act="next"],[data-act="wtnext"]'); if (!nx) break;
-    await nx.click(); await p.waitForTimeout(500); if (process.env.DBG) console.log("step", i, (await p.evaluate(() => (document.querySelector("h2.sec-t")||{}).textContent + " | err: " + ((document.querySelector("#s-err")||{}).textContent||""))));
-  }
+  await p.waitForSelector('.ed[data-ed="goals"]', {timeout: 5000}); await p.click('[data-act="gp-next"]');   // Goals, then Training plan (Dec 22)
+  await p.waitForSelector('[data-act="gp-save"]'); await p.waitForTimeout(500); await p.click('[data-act="gp-save"]');
   await p.waitForTimeout(1000);
   const s = state.saved;
   t(!!s, "stepping through Edit plan builds and saves a new plan");

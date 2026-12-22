@@ -40,8 +40,9 @@ for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
   const bg = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(m[2]); if (!bg) continue;
   for (let sel of m[1].split(",")) { sel = sel.replace(/\s+/g, " ").trim(); if (SEL.test(sel) && !/steps-bar|rwbar|\.logo|tabbar|\.tl-|::/.test(sel)) last.set(sel, {bg: bg[1], line: lineOf(html.indexOf(m[1].trim()))}); }
 }
-// the locked color key v3 (Dec 21) draws a selected tab, segment and day in Mileset red; these three are those
-const KEY_RED = /^(?:\.pa-seg button|\.fz \.fd-d|\.apl-g button)\[/;
+// the locked color key v3 (Dec 21) draws a selected tab, segment and day in Mileset red; these are those, plus the run days on the
+// Training plan page (Dec 22, the drawing Boss approved: run days red, lift days Bone or black, as on the calendar)
+const KEY_RED = /^(?:\.pa-seg button|\.fz \.fd-d|\.apl-g button|\.ed-d\.run)\[/;
 const red = [...last].filter(([k, v]) => RED.test(v.bg) && !KEY_RED.test(k)).map(([k, v]) => k + " (line " + v.line + ")");
 t(!red.length, "a chosen option is white, never brand red", red.join("\n     "));
 
