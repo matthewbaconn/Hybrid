@@ -1,0 +1,66 @@
+chrome-dark
+{"plain":false,"mk":true,"btn":true,"v":"6.1.212","dom":"DIV.mk-map-view CANVAS.syrup-canvas STYLE. CANVAS.rt-root DIV.mk-font-size-detector DIV.mk-map-node-element DIV.mk-controls-container mk-text-zoom","shadow":0,"links":[]}
+dom ["DIV mk-map-view 0,0,393,526","CANVAS syrup-canvas 0,0,393,526","STYLE  0,0,0,0","CANVAS rt-root 0,0,0,0","DIV mk-font-size-detector -393,0,11,16","DIV mk-map-node-element 0,0,393,526","DIV mk-controls-container mk-text-zoom 0,0,393,506"]
+legal tap opened https://www.apple.com/legal/internet-services/maps/legal-en.html
+{"plain":false,"mk":true,"btn":true,"v":"6.1.212","dom":"DIV.mk-map-view CANVAS.syrup-canvas STYLE. CANVAS.rt-root DIV.mk-font-size-detector DIV.mk-map-node-element DIV.mk-controls-container mk-text-zoom","shadow":0,"links":[]}
+errors []
+200 cdn.apple-mapkit.com/mk/6/mapkit.core.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.e8a8f1.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.48a85e.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.f56ea9.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.31d348.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.6960d6.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.106636.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.f43cbc.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.363ea5.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.930701.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.map.2b3454.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.7d29bf.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.2e5996.js
+console [MapKit] Authorization token may have an "iat" value that is in the future (Mon Dec 21 2026 19:23:42 GMT-0500 (Eastern Standard Time)).
+200 cdn.apple-mapkit.com/ti/csr/1.x.x/mk-csr.js
+200 cdn.apple-mapkit.com/ma/bootstrap
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.66c509.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.e6c827.js
+200 cdn.apple-mapkit.com/md/v1/manifest
+200 cdn.apple-mapkit.com/md/v1/vtile
+200 cdn.apple-mapkit.com/md/v1/ttile
+204 cdn.apple-mapkit.com/md/v1/vtile
+200 cdn.apple-mapkit.com/md/v1/icon
+200 cdn.apple-mapkit.com/md/v1/shield
+200 cdn.apple-mapkit.com/mk/6.1.212/images/logos/logo-wordmark-en-US.svg
+chrome-light
+{"plain":false,"mk":true,"btn":true,"v":"6.1.212","dom":"DIV.mk-map-view CANVAS.syrup-canvas STYLE. CANVAS.rt-root DIV.mk-font-size-detector DIV.mk-map-node-element","shadow":0,"links":[]}
+dom ["DIV mk-map-view 0,0,393,526","CANVAS syrup-canvas 0,0,393,526","STYLE  0,0,0,0","CANVAS rt-root 0,0,0,0","DIV mk-font-size-detector -393,0,11,16","DIV mk-map-node-element 0,0,393,526","DIV mk-controls-container mk-text-zoom 0,0,393,506"]
+legal tap opened https://www.apple.com/legal/internet-services/maps/legal-en.html
+{"plain":false,"mk":true,"btn":true,"v":"6.1.212","dom":"DIV.mk-map-view CANVAS.syrup-canvas STYLE. CANVAS.rt-root DIV.mk-font-size-detector DIV.mk-map-node-element DIV.mk-controls-container mk-text-zoom","shadow":0,"links":[]}
+errors []
+200 cdn.apple-mapkit.com/mk/6/mapkit.core.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.6960d6.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.e8a8f1.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.48a85e.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.f56ea9.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.31d348.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.2e5996.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.7d29bf.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.930701.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.106636.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.363ea5.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.f43cbc.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.map.2b3454.js
+console [MapKit] Authorization token may have an "iat" value that is in the future (Mon Dec 21 2026 19:23:42 GMT-0500 (Eastern Standard Time)).
+200 cdn.apple-mapkit.com/ti/csr/1.x.x/mk-csr.js
+200 cdn.apple-mapkit.com/ma/bootstrap
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.66c509.js
+200 cdn.apple-mapkit.com/mk/6.1.212/libs/mapkit.core.e6c827.js
+200 cdn.apple-mapkit.com/md/v1/manifest
+200 cdn.apple-mapkit.com/md/v1/ttile
+200 cdn.apple-mapkit.com/md/v1/vtile
+204 cdn.apple-mapkit.com/md/v1/vtile
+200 cdn.apple-mapkit.com/md/v1/icon
+200 cdn.apple-mapkit.com/md/v1/shield
+200 cdn.apple-mapkit.com/mk/6.1.212/images/logos/logo-wordmark-en-US.svg
+chrome-old-dark
+{"plain":true,"mk":false,"btn":false,"dom":"","shadow":0,"links":[]}
+{"plain":true,"mk":false,"btn":false,"dom":"","shadow":0,"links":[]}
+errors []
