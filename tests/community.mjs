@@ -5,6 +5,8 @@
 // EVERY answer anyone but ann gets is searched for ann's private data (heart rate, calories, notes, times, ids, email, real name).
 //   cd api && node ../tests/community.mjs
 import http from "node:http";
+import {badComment, badWords} from "../api/community_words.mjs";
+import {commentPush} from "../api/community_comments.mjs";
 import {spawn} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -59,6 +61,12 @@ const DIRTY = Buffer.concat([raw.subarray(0, 2), app1, raw.subarray(2), Buffer.f
 const washed = Buffer.from(cleanPhoto(DIRTY) || "", "base64");
 ok(washed.equals(raw), "a photo's location and anything glued on is cut out; the picture is untouched");
 ok(!cleanPhoto("") && !cleanPhoto("aGVsbG8=") && !cleanPhoto(Buffer.from("<svg onload=alert(1)>".repeat(30)).toString("base64")) && !cleanPhoto(Buffer.concat([raw, Buffer.alloc(150001)]).toString("base64")), "not a JPEG, or too big: refused");
+
+// comments: the word filter on sentences
+{ const key = t => [...String(t).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()].map(c => ({0: "o", 1: "l", i: "l", 5: "s"})[c] || c).join("").replace(/[^\p{L}\p{N}]/gu, "");
+  const fine = ["Epic until the end", "Anyone who ran that is strong", "up or not", "my therapist says hi", "hell yeah", "nice class pass", "Soooo good!!!", "10k PR!!", "that hill hits", "a b c d", "assessment week"].filter(t => badComment(t, key));
+  const bad = ["sh1t run", "f u c k", "f.u.c.k you", "fuuuuck", "f*ck that", "sh*t", "sh!t", "nice a55", "you bitches", "kill yourself", "kys lol", "ShIt"].filter(t => !badComment(t, key));
+  ok(!fine.length && !bad.length, "comments: ordinary sentences pass, slurs and spaced, starred or look-alike ones don't" + (fine.length + bad.length ? ": " + JSON.stringify([fine, bad]) : "")); }
 
 /* ---------- 2. the real server ---------- */
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => {
@@ -131,6 +139,7 @@ try {
   ok((await C("cat", "/feed")).posts.length === 0 && cp.posts.length === 0 && cp.medals === undefined && cp.rel === "none", "a stranger sees a name and nothing else: no workouts, no medals");
   ok((await C("cat", "/kudos", {sid: g.sid})).s === 404 && (await C("cat", "/report", {sid: g.sid, reason: "spam"})).s === 404, "a stranger can't reach a workout even with its code");
 
+  const aiBefore = aiCalls;
   // friends + notifications
   ok((await C("ben", "/friend", {handle: "ann_runs", do: "add"})).rel === "sent" && (await C("ben", "/feed")).posts.length === 0, "a request alone shows nothing");
   ok((await C("cat", "/friend", {handle: "ann_runs", do: "accept"})).s === 404, "you can't accept a request nobody sent");
@@ -142,7 +151,7 @@ try {
   ok(feed.length === 3 && run && lift, "a friend sees the shared workouts of the last 8 weeks, not older ones and not the unshared ones (" + feed.map(p => p.title).join() + ")");
   ok(run.source === "Garmin" && run.route && closest(run.route.map(decodePolyline), HOME) >= 398, "the friend's map stays 400 m from the door, with Garmin named beside it");
   ok(lift.lifts.length === 1 && lift.lifts[0].weight === 135 && !lift.route, "a shared strength workout shows its lifts");
-  ok(JSON.stringify(Object.keys(run).sort()) === JSON.stringify(["date", "kudos", "mi", "minutes", "route", "sid", "source", "title", "type", "who", "you"]), "a post has exactly the agreed fields: " + Object.keys(run).sort().join());
+  ok(JSON.stringify(Object.keys(run).sort()) === JSON.stringify(["comments", "date", "kudos", "mi", "minutes", "route", "sid", "source", "title", "type", "who", "you"]), "a post has exactly the agreed fields: " + Object.keys(run).sort().join());
   ok((await C("ben", "/photo-data", {id: pic})).data === JPG, "a friend can load the photo, without its location");
   ok((await C("ben", "/person", {handle: "ann_runs"})).medals === undefined, "medals stay private until ann turns them on");
   await C("ann", "/medals", {friends: true});
@@ -228,6 +237,53 @@ try {
     await C("ann", "/block", {handle: "eve_rides"}); ok(!(await N("ann")).items.some(x => /Eve/.test(x.title + x.line)), "after a block, nothing from them is left in the bell"); const bl = (await C("ann", "/blocked")).blocked.find(x => x.name === "Eve"); await C("ann", "/unblock", {id: bl.id}); await C("eve", "/friend", {handle: "ann_runs", do: "add"}); await C("ann", "/friend", {handle: "eve_rides", do: "accept"});
     await C("dan", "/friend", {handle: "ann_runs", do: "remove"}); const np = await N("own"); ok(np.unseen === 0 && !np.items.length && (await call(null, "GET", "/api/notifications")).s === 401, "no profile: an empty bell; signed out: nothing"); }
 
+  // comments: friends of the workout's owner, nobody else
+  { const N = async w => (await call(w, "GET", "/api/notifications")).items, com = (w, sid, text) => C(w, "/comment", {sid, text}), age = min => sql("UPDATE community_pings SET sent = '" + new Date(Date.now() - min * 60e3).toISOString() + "' WHERE kind IN ('comment', 'reply') AND sent IS NOT NULL");
+    const c0 = pushes.length, c1 = await com("ben", g.sid, "  Strong finish <b>on</b> that hill!  "); await sleep(1500);
+    ok(c1.items.length === 1 && c1.items[0].text === "Strong finish b on /b that hill!" && c1.items[0].you && c1.who === "Ann" && !c1.mine, "a friend comments: " + JSON.stringify(c1.items));
+    ok(JSON.stringify(Object.keys(c1.items[0]).sort()) === '["at","handle","id","name","owner","photo","text","you"]' && !Object.values(id).some(v => c1.text.includes(v)), "a comment has a name, the words and when, and no account ids");
+    ok(sentTo("ann", c0).length === 1 && sentTo("ann", c0)[0].title === "Ben commented on your run" && sentTo("ann", c0)[0].body === "\u201cStrong finish b on /b that hill!\u201d", "the first one rings right away: " + JSON.stringify(sentTo("ann", c0)));
+    const fp = (await C("ben", "/feed")).posts.find(p => p.sid === g.sid), as = (await C("ann", "/shared")).shared.find(x => x.sid === g.sid); ok(fp.comments === 1 && fp.last.you && as.comments === 1 && !("cn" in as) && !("cl" in as), "the count and the newest one sit on the card");
+    // who can't
+    const outs = await Promise.all(["cat", "dan"].flatMap(w => [C(w, "/comments", {sid: g.sid}), com(w, g.sid, "Hi")])); ok(outs.every(r => r.s === 404), "a stranger can't read or write, even with the workout's code");
+    sql("INSERT OR IGNORE INTO crew_members (crew_id, user_id, nickname, joined) VALUES ('" + crew.id + "', '" + id.dan + "', 'Dash', 'x')"); await com("ben", cs.sid, "CLUBWORDS words");
+    const dc = await C("dan", "/club", {club: crew.id}); ok(dc.posts.some(p => p.sid === cs.sid) && !/CLUBWORDS|"comments"|"last"/.test(dc.text) && (await C("dan", "/comments", {sid: cs.sid})).s === 404 && (await com("dan", cs.sid, "Hi")).s === 404, "someone who only shares a club sees the workout, never its comments");
+    sql("DELETE FROM crew_members WHERE user_id = '" + id.dan + "'"); await C("ann", "/comment-delete", {id: (await C("ann", "/comments", {sid: cs.sid})).items[0].id});
+    // what can't be written
+    const no = await Promise.all([com("ben", g.sid, "sh1t"), com("ben", g.sid, "see www.spam.example"), com("ben", g.sid, "buy at cheap-shoes.com"), com("ben", g.sid, " \u200b . "), com("ben", g.sid, "a".repeat(201))]); ok(no.every(r => r.s === 400), "bad words, links, nothing at all and 201 letters are refused: " + no.map(r => r.error).join(" "));
+    await com("ben", g.sid, "Again!"); ok((await com("ben", g.sid, "Again!")).items.length === 2, "a double tap posts once");
+    // grouped: at most one an hour, and only what is still there
+    await com("eve", g.sid, "Nice one Ann"); await sleep(1200); await tick(); ok(sentTo("ann", c0).length === 1, "more in the same hour wait");
+    age(61); await Promise.all([tick(), tick()]); const gp = sentTo("ann", c0).slice(1); ok(gp.length === 1 && gp[0].title === "2 comments on your run" && gp[0].body === "Ben and Eve.", "an hour later one push for all of them, even with two runs at once: " + JSON.stringify(gp));
+    const bell = (await N("ann")).filter(x => /comment/.test(x.title)); ok(bell.length === 1 && bell[0].title === "3 comments on your run" && bell[0].open === "#post=" + g.sid && bell[0].kind === "likes", "one line in the bell for the workout, and it opens the comments: " + JSON.stringify(bell));
+    // the owner answers: those who wrote hear it, nobody else
+    const r0 = pushes.length; age(61); await com("ann", g.sid, "Thanks both"); await sleep(1800); ok(sentTo("ben", r0).length === 1 && sentTo("ben", r0)[0].title === "Ann replied" && sentTo("ben", r0)[0].body === "\u201cThanks both\u201d" && !sentTo("ann", r0).length && (await N("eve")).some(x => x.title === "Ann replied") && !(await N("cat")).some(x => /repl/.test(x.title)), "an answer from ann reaches the friends who wrote: " + JSON.stringify(sentTo("ben", r0)));
+    // quiet hours, the switch, taken back before it went out
+    const nt = tz(off > 0 ? off - 9 : off + 13 > 14 ? off - 9 : off + 13); age(61); await call("ann", "PUT", "/api/settings", {tz: nt}); const n0 = pushes.length; const nc1 = await com("ben", g.sid, "Night one"); await com("eve", g.sid, "Night two"); await sleep(1200); await tick(); ok(!sentTo("ann", n0).length, "nothing at night");
+    await C("ben", "/comment-delete", {id: nc1.items.find(x => x.text === "Night one").id}); await call("ann", "PUT", "/api/settings", {tz: tz(off)}); await tick(); ok(sentTo("ann", n0).length === 1 && sentTo("ann", n0)[0].body === "\u201cNight two\u201d", "in the morning one push, without the one that was deleted: " + JSON.stringify(sentTo("ann", n0)));
+    age(61); await call("ann", "PUT", "/api/settings", {n_comments: false}); const w0 = pushes.length; await com("ben", g.sid, "Quiet one"); await sleep(1200); ok(!sentTo("ann", w0).length && (await N("ann")).some(x => /comments/.test(x.title)), "switched off: no push, still in the bell"); await call("ann", "PUT", "/api/settings", {n_comments: true});
+    // deleting
+    const L = async w => (await C(w, "/comments", {sid: g.sid})).items; const ev = (await L("eve")).find(x => x.text === "Nice one Ann"), bn = (await L("ben")).find(x => x.text === "Again!");
+    await C("ben", "/comment-delete", {id: ev.id}); await C("cat", "/comment-delete", {id: ev.id}); ok((await L("ann")).some(x => x.id === ev.id), "nobody deletes someone else's comment"); await C("ben", "/comment-delete", {id: bn.id}); await C("ann", "/comment-delete", {id: ev.id}); const l2 = await L("ann"); ok(!l2.some(x => x.id === ev.id || x.id === bn.id), "you delete your own, and ann any on her workout");
+    // ben and eve aren't friends: names yes, username and photo no
+    const be = (await L("ben")).find(x => x.name === "Eve"); ok(be && be.handle === null && be.photo === null, "a friend's friend is a name, without username or photo");
+    // off and on
+    await C("ann", "/comments-on", {on: false}); const of1 = await C("ben", "/comments", {sid: g.sid}); ok(of1.on === false && !of1.items.length && (await com("ben", g.sid, "Hi?")).s === 403 && (await C("ben", "/feed")).posts.find(p => p.sid === g.sid).comments === null && (await C("ann", "")).comments === false, "ann turns comments off: none shown, none taken"); await C("ann", "/comments-on", {on: true}); ok((await L("ben")).length === l2.length, "on again: they are back");
+    // report: gone for everyone at the first one, the owner decides
+    const nn = (await L("ben")).find(x => x.name === "Eve"), sm = () => C("ben", "/report", {comment: nn.id, reason: "hate"}); ok((await C("cat", "/report", {comment: nn.id, reason: "hate"})).s === 404 && (await C("eve", "/report", {comment: nn.id, reason: "hate"})).s === 400, "you can only report what you can see, and not yourself");
+    ok((await sm()).ok && !(await L("ann")).some(x => x.id === nn.id) && !(await L("eve")).some(x => x.id === nn.id) && (await C("ben", "/feed")).posts.some(p => p.sid === g.sid), "a reported comment is gone for everyone; the workout stays"); await C("eve", "/comment-delete", {id: "x"});
+    let rp = (await call("own", "GET", "/api/admin/community")).reports; ok(rp.length === 1 && rp[0].kind === "comment" && rp[0].quote === "Night two" && rp[0].handle === "eve_rides", "the owner sees the words: " + JSON.stringify(rp)); await call("own", "POST", "/api/admin/community", {id: rp[0].id, do: "dismiss"});
+    ok((await L("ann")).some(x => x.id === nn.id) && !(await L("ben")).some(x => x.id === nn.id) && sql("SELECT quote FROM community_reports WHERE comment_id = '" + nn.id + "'")[0].quote === null, "kept: back for everyone but the one who reported it, and the copy is emptied");
+    await C("ann", "/report", {comment: nn.id, reason: "spam"}); await C("eve", "/comment-delete", {id: nn.id}); rp = (await call("own", "GET", "/api/admin/community")).reports; ok(rp.length === 1 && rp[0].quote === "Night two", "deleting it after a report doesn't hide it from the owner"); await call("own", "POST", "/api/admin/community", {id: rp[0].id, do: "remove"}); ok(sql("SELECT name FROM community_profiles WHERE handle = 'eve_rides'")[0].name === "Eve", "taking down a comment leaves the profile alone");
+    // block and unfriend
+    await com("eve", g.sid, "Eve is here"); const ei = (await L("ben")).find(x => x.name === "Eve"); await C("ben", "/block", {comment: ei.id}); ok(!(await L("ben")).some(x => x.name === "Eve") && !(await L("eve")).some(x => x.name === "Ben") && (await L("ann")).some(x => x.name === "Eve"), "ben blocks eve from her comment: they no longer see each other's, ann still sees both"); const bu = (await C("ben", "/blocked")).blocked[0]; await C("ben", "/unblock", {id: bu.id});
+    await C("ann", "/friend", {handle: "eve_rides", do: "remove"}); ok(!(await L("ann")).some(x => x.name === "Eve") && (await C("eve", "/comments", {sid: g.sid})).s === 404, "no longer friends: her comments go, and so does her view"); await C("eve", "/friend", {handle: "ann_runs", do: "add"}); await C("ann", "/friend", {handle: "eve_rides", do: "accept"});
+    await C("eve", "/off", {}); ok(!(await L("ann")).some(x => x.name === "Eve"), "a profile that is off takes its comments along"); await C("eve", "/profile", {name: "Eve", handle: "eve_rides"}); ok((await L("ann")).some(x => x.name === "Eve"), "and brings them back");
+    await C("ann", "/block", {handle: "eve_rides"}); ok(sql("SELECT COUNT(*) AS n FROM community_comments WHERE user_id = '" + id.eve + "'")[0].n === 0, "a block between ann and eve deletes them"); const b9 = (await C("ann", "/blocked")).blocked.find(x => x.name === "Eve"); await C("ann", "/unblock", {id: b9.id}); await C("eve", "/friend", {handle: "ann_runs", do: "add"}); await C("ann", "/friend", {handle: "eve_rides", do: "accept"}); await sleep(900);
+    // unshared: the comments go with it
+    const us = await C("ben", "/feed"); void us; const x1 = await C("ann", "/share", {activity: "actannman"}); await com("ben", x1.sid, "Short one"); await C("ann", "/unshare", {activity: "actannman"}); ok(sql("SELECT COUNT(*) AS n FROM community_comments WHERE share_id = '" + x1.sid + "'")[0].n === 0, "unshared: its comments are deleted");
+    ok(aiCalls === aiBefore, "no comment ever went to the AI"); }
+
   // train together
   const soon = day(-3), t0 = pushes.length;
   ok((await C("cat", "/train", {handle: "ann_runs", date: soon, kind: "long"})).s === 400, "only friends can be invited");
@@ -275,7 +331,7 @@ try {
   const eve6 = 18 - new Date().getUTCHours(), z6 = tz(eve6 > 14 ? eve6 - 24 : eve6 < -12 ? eve6 + 24 : eve6), loc6 = new Date(Date.now() + (eve6 > 14 ? eve6 - 24 : eve6 < -12 ? eve6 + 24 : eve6) * 3600e3 + 864e5), d6 = loc6.toISOString().slice(0, 10);
   const m0 = pushes.length; await tick(); ok(sentTo("own", m0).length === 0, "no reminder at noon");
   sql("UPDATE crews SET meet_tz = '" + z6 + "', meet_day = " + (loc6.getUTCDay() + 6) % 7 + " WHERE id = '" + crew.id + "'; UPDATE community_going SET date = '" + d6 + "'"); await Promise.all([tick(), tick()]); await tick();
-  ok(sentTo("own", m0).length === 1 && sentTo("own", m0)[0].title === "Club meetup tomorrow" && sentTo("own", m0)[0].body === "Dawn club, 7:00 AM." && !sentTo("ann", m0).length, "6 pm the evening before, once, only to those going: " + JSON.stringify(sentTo("own", m0)));
+  ok(sentTo("own", m0).length === 1 && sentTo("own", m0)[0].title === "Club meetup tomorrow" && sentTo("own", m0)[0].body === "Dawn club, 7:00 AM." && !sentTo("ann", m0).some(p => /meetup/i.test(p.title)), "6 pm the evening before, once, only to those going: " + JSON.stringify(pushes.slice(m0)));   // ann may still get "Boss joined your club" on a slow machine
   const sk = await C("ann", "/club-skip", {club: crew.id, date: d6}); await tick();
   ok(sk.meet.off === true && sentTo("own", m0).some(p => p.title === "No club meetup this week"), "called off: those going hear it: " + JSON.stringify(sentTo("own", m0).slice(1)));
   ok((await C("ann", "/club-skip", {club: crew.id, date: d6, skip: false})).meet.off === false && (await C("ann", "/club-meet", {club: crew.id, off: true})).meet === null && (await C("own", "/club", {club: crew.id})).meet === null, "back on, then no meetup at all");
@@ -316,7 +372,25 @@ try {
   await C("ann", "/friend", {handle: "ben_lifts", do: "remove"}); ok((await C("ben", "/feed")).posts.length === 0 && (await C("ben", "/person", {handle: "ann_runs"})).posts.length === 0, "removed as a friend: sees nothing");
   // suspended: can't come back by deleting the profile
   await C("ann", "/report", {handle: "cat_rows", reason: "spam"}); const sr = (await call("own", "GET", "/api/admin/community")).reports.find(r => r.kind === "profile"); await call("own", "POST", "/api/admin/community", {id: sr.id, do: "suspend"});
+  ok((await C("cat", "/comments", {sid: g.sid})).s === 403 && (await C("cat", "/comment", {sid: g.sid, text: "Hi"})).s === 403, "a suspended member can't read or write comments");
   await C("cat", "/delete", {}); ok((await C("cat", "/profile", {name: "Cat", handle: "cat_again"})).s === 403 && (await C("ann", "/find", {handle: "cat_rows"})).s === 404, "a suspended member can't come back by deleting the profile");
+  ok((await call("cat", "POST", "/api/crews", {name: "Row club", nickname: "Cat"})).s === 403, "or start a club");
+
+  // clubs (Dec 22, Apple 1.2): everything a member can type there can be reported, taken down, and its author suspended, profile or not
+  tok.fay = (await call(null, "POST", "/api/signup", {email: email("fay"), password: PASS, name: "Fay", agree: true, adult: true})).token;
+  const bad = (await call("dan", "POST", "/api/crews", {name: "Odd club", nickname: "Dash"})).crews.find(c => c.name === "Odd club"), reps = async () => (await call("own", "GET", "/api/admin/community")).reports, decide = (r, k) => call("own", "POST", "/api/admin/community", {id: r.id, do: k});
+  await C("dan", "/club-edit", {club: bad.id, name: "Odd club", about: "Odd words"}); await C("dan", "/club-meet", {club: bad.id, day: 2, time: "06:00", place: "Odd spot"});
+  for (const [p, nn] of [["eve", "Echo"], ["fay", "Oddname"]]) await call(p, "POST", "/api/crews/join", {code: bad.code, nickname: nn});
+  const ref = async () => (await C("eve", "/club", {club: bad.id})).members.find(m => !m.you && m.nickname !== "Dash").ref;
+  await C("eve", "/report", {club: bad.id, ref: await ref(), reason: "name"}); const mr = (await reps()).find(r => r.kind === "member");
+  ok(mr && mr.nickname === "Oddname" && mr.club === "Odd club" && !mr.handle && !mr.about && !mr.place, "a reported nickname shows the owner that nickname, and nothing else about the club");
+  await decide(mr, "remove"); const cl1 = await C("eve", "/club", {club: bad.id}); ok(cl1.members.some(m => m.nickname === "Member") && !JSON.stringify(cl1).includes("Oddname") && JSON.stringify(cl1).includes("Odd club"), "taken down: the nickname goes, the club stays as it was");
+  await C("eve", "/report", {club: bad.id, ref: await ref(), reason: "hate"}); await decide((await reps()).find(r => r.kind === "member"), "suspend");
+  ok(!(await C("eve", "/club", {club: bad.id})).members.some(m => m.nickname === "Member") && (await C("fay", "/club", {club: bad.id})).s === 404 && (await call("fay", "POST", "/api/crews/join", {code: bad.code, nickname: "Again"})).s === 403 && (await C("fay", "/profile", {name: "Fay", handle: "fay_runs"})).s === 403, "suspended without ever having a profile: out of the club, and can't join again or make a profile");
+  await C("eve", "/report", {club: bad.id, reason: "hate"}); const kr = (await reps()).find(r => r.kind === "club"); ok(kr && kr.about === "Odd words" && kr.place === "Odd spot", "a reported club shows the owner its description and meeting spot");
+  await decide(kr, "remove"); const cl2 = await C("eve", "/club", {club: bad.id}); ok(cl2.s === 200 && !/Odd/.test(cl2.text) && cl2.meet === null, "taken down: name, description and meetup all go");
+  await C("eve", "/report", {club: bad.id, reason: "spam"}); await decide((await reps()).find(r => r.kind === "club"), "suspend");
+  const heir = sql("SELECT u.email FROM crews c JOIN users u ON u.id = c.owner_id WHERE c.id = '" + bad.id + "'")[0]; ok((await C("dan", "/club", {club: bad.id})).s === 404 && (await call("dan", "POST", "/api/crews", {name: "New club", nickname: "Dash"})).s === 403 && heir.email === email("eve"), "whoever ran it can be suspended: out, no new club, and the next member runs it");
 
   /* the big one: nothing of ann's ever left */
   const leak = [["real name", "Realnameann"], ["email", email("ann")], ["member id", "MEMBERID"], ["a workout's own id", "actann"], ["notes, laps, venue or the watch's own name for it", "SECRET"], ["calories", "4321"], ["average heart rate", "147"], ["max heart rate", "199"], ["time of day", "05:43"], ["location in a photo", Buffer.from("GPS-38").toString("base64").slice(0, 7)]];
@@ -326,7 +400,7 @@ try {
   // deleting the account clears everything
   const before = sql("SELECT (SELECT COUNT(*) FROM community_shares WHERE user_id = '" + id.ann + "') AS s, (SELECT COUNT(*) FROM community_pings WHERE user_id = '" + id.ann + "' OR from_id = '" + id.ann + "') AS p")[0];
   const del = await call("ann", "DELETE", "/api/account", {password: PASS, confirm: "DELETE"});
-  const T = ["profiles:user_id", "friends:from_id", "friends:to_id", "shares:user_id", "kudos:user_id", "photos:user_id", "pings:user_id", "pings:from_id", "blocks:user_id", "reports:target_id", "trains:from_id", "trains:to_id", "links:user_id", "going:user_id"];
+  const T = ["profiles:user_id", "friends:from_id", "friends:to_id", "shares:user_id", "kudos:user_id", "photos:user_id", "pings:user_id", "pings:from_id", "blocks:user_id", "reports:target_id", "trains:from_id", "trains:to_id", "links:user_id", "going:user_id", "comments:user_id"];
   const got = sql("SELECT " + T.map((x, i) => { const [t, c] = x.split(":"); return "(SELECT COUNT(*) FROM community_" + t + " WHERE " + c + " = '" + id.ann + "') AS n" + i; }).join(", "))[0], left = T.map((t, i) => ({t, n: got["n" + i]}));
   ok(del.s === 200 && before.s > 0 && before.p > 0 && left.every(r => r.n === 0), "account deleted: every community row went with it (" + del.s + " " + left.filter(r => r.n).map(r => r.t).join() + ")");
 } catch(e){ console.log("::error::test crashed: " + (e && e.stack || e)); failed++; }

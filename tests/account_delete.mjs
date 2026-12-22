@@ -21,7 +21,7 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(BASE + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   await su("owner@del.test", "Owner"); const tok = await su("gone@del.test", "Gone"); await su("stays@del.test", "Stays");
   const id = e => sql("SELECT id FROM users WHERE email = '" + e + "@del.test'")[0].id, G = id("gone"), S = id("stays");
-  const tables = sql("SELECT m.name AS t FROM sqlite_master m WHERE m.type = 'table' AND EXISTS(SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'user_id') ORDER BY 1").map(r => r.t);
+  const tables = sql("SELECT m.name AS t FROM sqlite_master m WHERE m.type = 'table' AND EXISTS(SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'user_id') ORDER BY m.name IN ('community_comments', 'community_kudos'), 1").map(r => r.t);   // a comment or a kudos needs its shared workout first
   const count = u => sql("SELECT " + tables.map(x => "(SELECT COUNT(*) FROM " + x + " WHERE user_id = '" + u + "') AS " + x).join(", "))[0];
   const box = "a".repeat(64);
   // one row per member in every such table: made-up text in each required column, unique per member

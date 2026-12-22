@@ -1439,7 +1439,7 @@ async function wahooHook(env, wahooUserId, workoutId, ctx){
 }
 
 /* ---------- each person's data, in their own time zone ---------- */
-const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true, n_freq: true, n_fyes: true, n_kudos: true, n_club: true, n_train: true, show_medals: true};
+const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true, n_freq: true, n_fyes: true, n_kudos: true, n_club: true, n_train: true, n_comments: true, show_medals: true};
 function localNow(tz){
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"})
     .formatToParts(new Date()).map(p => [p.type, p.value]));
@@ -4331,7 +4331,7 @@ async function route(req, env, path, ctx){
     for (const k of ["morning", "bedtime", "run_time"]) if (/^([01]\d|2[0-3]):[0-5]\d$/.test(b[k] || "")) next[k] = b[k];
     if (b.lat === null){ delete next.lat; delete next.lon; }
     else if (Number.isFinite(+b.lat) && Number.isFinite(+b.lon) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lon) <= 180){ next.lat = Math.round(+b.lat * 100) / 100; next.lon = Math.round(+b.lon * 100) / 100; if (typeof b.place === "string") next.place = b.place.slice(0, 60); }
-    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats", "n_day1", "n_freq", "n_fyes", "n_kudos", "n_club", "n_train", "show_medals"]) if (typeof b[k] === "boolean") next[k] = b[k];
+    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats", "n_day1", "n_freq", "n_fyes", "n_kudos", "n_club", "n_train", "n_comments", "show_medals"]) if (typeof b[k] === "boolean") next[k] = b[k];
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
@@ -4644,7 +4644,7 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/crews") return {crews: await crewsFor(env, user.id, String(new URL(req.url).searchParams.get("week") || ""))};
   if (M === "POST" && path === "/api/crews"){
     const b = await body(req), name = cleanText(b.name, 30), nn = nick(b.nickname);
-    if (!name || !nn) throw new HttpError(400, "Add a club name and your nickname."); okNames(name, nn);
+    if (!name || !nn) throw new HttpError(400, "Add a club name and your nickname."); okNames(name, nn); await COMMUNITY.clubOk(env, user.id);
     if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE user_id = ?").bind(user.id).first("n")) >= 10) throw new HttpError(400, "You can be in up to 10 clubs.");
     const id = rand(8), code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
     await env.DB.batch([env.DB.prepare("INSERT INTO crews (id, name, code, owner_id, metric, created) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, code, user.id, CREW_METRICS.includes(b.metric) ? b.metric : "minutes", now()),
@@ -4654,7 +4654,7 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/crews/join"){
     await limit(env, "crewjoin:" + user.id);
     const b = await body(req), code = String(b.code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, ""), nn = nick(b.nickname);
-    if (!nn) throw new HttpError(400, "Pick a nickname."); okNames(nn);
+    if (!nn) throw new HttpError(400, "Pick a nickname."); okNames(nn); await COMMUNITY.clubOk(env, user.id);
     const c = await env.DB.prepare("SELECT id FROM crews WHERE code = ?").bind(code).first();
     if (!c) throw new HttpError(404, "No club with that code. Check it with whoever sent it.");
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE crew_id = ?").bind(c.id).first("n");

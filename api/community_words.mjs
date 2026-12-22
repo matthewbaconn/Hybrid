@@ -18,3 +18,18 @@ export function badWords(text, key){
   return words.length > 2 && words.every(w => w.length === 1) && soft.has(words.join(""));
 }
 export const reservedName = (text, key) => { const k = key(text); return RESERVED.some(w => k === key(w) || k.startsWith(key("mileset"))); };
+/* The same lists for a sentence (comments). Names are checked glued together, which would refuse "epic until the end" or "anyone
+   who ran": here each word is looked at on its own, spaced-out letters ("s h i t") and stars ("sh*t") included. A plain word is
+   compared as typed, so "hell yeah" isn't mistaken for a look-alike; anything with digits or odd letters goes through key(). */
+const FINE = ["therapist", "therapists", "physiotherapist", "scunthorpe"];
+export function badComment(text, key){
+  const raw = String(text || "").toLowerCase(), hit = w => {
+    if (!w || FINE.includes(w)) return false;
+    const plain = /^[a-z]+$/.test(w), f = plain ? x => x : key, v = f(w);
+    return SOFT.some(x => v === f(x) || v === f(x) + "s") || HARD.some(x => x === "kkk" ? v === x : v.includes(f(x))); };
+  const words = raw.replace(/(\p{L})!(?=\p{L})/gu, "$1i").replace(/@/g, "a").replace(/\$/g, "s").split(/[^\p{L}\p{N}*#]+/u).filter(Boolean);
+  if (words.some(w => hit(w) || (/(.)\1\1/u.test(w) && (hit(w.replace(/(.)\1{2,}/gu, "$1")) || hit(w.replace(/(.)\1{2,}/gu, "$1$1")))))) return true;
+  if (words.some(w => /\p{L}[*#]+|[*#]+\p{L}/u.test(w) && w.length > 3 && [...HARD, ...SOFT].some(x => x.length === w.length && [...w].every((c, i) => c === "*" || c === "#" || c === x[i]) && w.replace(/[*#]/g, "").length >= 2))) return true;
+  let run = ""; for (const w of [...words, "--"]){ if (w.length === 1) run += w; else { if (run.length > 2 && hit(run)) return true; run = ""; } }
+  return /\bkys\b|\bkill (yo)?u?r ?self\b/.test(raw);
+}
