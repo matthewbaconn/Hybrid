@@ -11,6 +11,7 @@
 // Run: node tests/design_guard.mjs
 import fs from "node:fs"; import path from "node:path";
 import { checkTokens } from "./design_tokens.mjs";
+import { checkPromises } from "./promises.mjs";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || !extra ? "" : "\n     " + extra)); if (!ok) bad++; };
@@ -96,6 +97,12 @@ t(same, "root text size, text-size-adjust and page edges unchanged (no extra pag
 // 9. one set of text sizes, colors and corners (tests/design_tokens.mjs has the rules and how to fix a failure)
 t((/--fs-15:([^;]+)/.exec(html) || [])[1] === "0.9375rem", "body text is still 15px (--fs-15)");
 for (const r of checkTokens(html)) t(!r.bad.length, "tokens: " + r.name, r.bad.slice(0, 25).join("\n     "));
+
+// 10. the words against the code they describe (tests/promises.mjs)
+for (const r of checkPromises()) t(!r.bad.length, "promises: " + r.name, r.bad.slice(0, 25).join("\n     "));
+
+// 11. the rules that protect a member stay free (tests/free_safety.mjs throws when one doesn't)
+try { await import("./free_safety.mjs"); t(true, "safety rules stay free"); } catch (e){ t(false, "safety rules stay free", e.message); }
 
 console.log(bad ? bad + " design check(s) failed" : "design guard: all checks pass");
 process.exit(bad ? 1 : 0);

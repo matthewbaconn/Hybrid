@@ -1380,7 +1380,7 @@ function stressNudge(t, usualAvg, readinessLevel){
 const MORNING = {
   primed: [["You're primed{,n}", "{s} today. Load the bar."], ["Big day energy", "{s} today. Go have a day."], ["{n:You're} cooking", "{s} is on deck, so go after it."]],
   ready: [["Green light{,n}", "{s} today. Make it count."], ["Good to go{,n}", "Bounced back overnight. {s} today."], ["We're on{,n}", "{s} is the move today."]],
-  easy: [["Easy does it{,n}", "{s}, trimmed. Cap the effort."], ["Dial it back{,n}", "{s}: smooth, not hard."], ["Not a PR day", "Do {s} lighter today."]],
+  easy: [["Easy does it{,n}", "{s}: go shorter, cap the effort."], ["Dial it back{,n}", "{s}: smooth, not hard."], ["Not a PR day", "Do {s} lighter today."]],
   calm: [["Good to go{,n}", "{s} today. Keep it smooth."], ["Feeling good{,n}", "{s} today, easy does it."], ["All set{,n}", "{s} is on the plan. Enjoy it."]],
   rest: [["Sit this one out{,n}", "Easy or rest today. Walk, stretch, eat."], ["Recovery day{,n}", "Your body wants a break. Give it one."], ["Couch is the workout", "Keep today easy or off."]],
   off: [["Rest day{,n}", "Nothing planned. Enjoy it."], ["Day off{,n}", "Walk, eat well, sleep early."], ["Recharge day{,n}", "No training today. Let it soak in."]]
@@ -1770,7 +1770,7 @@ function msScale(s, f){
   }
   return fitSteps(n, up ? 1 : -1);   // the lines add up to the new length
 }
-function adaptMulti(plan, acts, today){
+function adaptMulti(plan, acts, today, downOnly){
   if (!plan || !Array.isArray(plan.weeks)) return plan;
   if (plan._amOrig){ Object.keys(plan._amOrig).forEach(i => { const w = plan.weeks[+i]; if (w){ w.days = JSON.parse(plan._amOrig[i]); weekTotals(w); } }); }
   plan._amOrig = {}; plan.adaptMs = null;
@@ -1784,7 +1784,7 @@ function adaptMulti(plan, acts, today){
       day.sessions.forEach((s, i) => { if (s.type === type && !s.skipped && m[i] && !m[i].sub) past.push(msVerdict(plan, s, m[i])); });
     }
     const last = past.slice(-2), v = last.length ? last[last.length - 1] : null;
-    if (!v || v.v === "ok") continue;
+    if (!v || v.v === "ok" || (downOnly && v.v === "up")) continue;
     const twice = last.length === 2 && last[0].v === v.v, f = v.v === "down" ? (twice ? MS_DOWN2 : MS_DOWN) : (twice ? MS_UP2 : MS_UP);
     // the next open session of that sport in the coming 7 days
     let hit = null;
@@ -1810,6 +1810,18 @@ function adaptMulti(plan, acts, today){
 // plan.P and plan.pred follow autoPaces; plan.P0 / plan.pred0 keep the profile's. Safe to call again with new runs.
 // The member's own zones (profile.paces) go on last (applyPaces), so plan.Pauto is what autoPaces alone would give.
 function applyAuto(plan, acts, today){ return applyPaces(applyAuto0(plan, acts, today)); }
+/* Free, once charging starts (Dec 22, Boss: "keep any rules like that free"): the easing-down half of applyAuto. Missed weeks build
+   back, too many miles trim the rest of the week, and a ride or swim that was cut short or far too hard makes the next one shorter.
+   Pro keeps paces that follow the runs and the steps up. Runs are read 3 weeks back, inside a Free account's 30 days. */
+function applySafe(plan, acts, today){
+  if (!plan || !plan.P) return plan;
+  today = today || isoLocal(new Date());
+  if (!plan.P0){ plan.P0 = plan.P; plan.pred0 = plan.pred; }
+  plan.P = {...plan.P0}; plan.pred = plan.pred0; plan.auto = {on: false, changes: [], last: null};
+  if (plan.weeks && plan.weeks.some(w => w.v3)) adapt3(plan, acts, today, 2);
+  adaptMulti(plan, acts, today, true);
+  return applyPaces(plan);
+}
 function applyAuto0(plan, acts, today){
   if (!plan || !plan.P) return plan;
   if (!plan.P0){ plan.P0 = plan.P; plan.pred0 = plan.pred; }
@@ -1846,7 +1858,7 @@ function adSess(s, g, why){
   const long = s.type === "long", k = long ? "L" : "E";
   return {type: long ? "long" : "easy", title: (long ? "Long run · " : "Easy run · ") + mi + " mi", mi, k, steps: [["Easy, you should be able to talk", mi, k]], why, adapt: 1, was: s.title, o: s.o};
 }
-function adapt3(plan, acts, today){
+function adapt3(plan, acts, today, back){
   if (!plan || !Array.isArray(plan.weeks)) return plan;
   if (plan._adOrig){ Object.keys(plan._adOrig).forEach(i => { const w = plan.weeks[+i]; if (w){ w.days = JSON.parse(plan._adOrig[i]); weekTotals(w); } }); }
   plan._adOrig = {}; plan.adapt = null;
@@ -1877,7 +1889,7 @@ function adapt3(plan, acts, today){
       g = flex > 0 ? Math.max(.4, Math.min(1, (target - fixed) / flex)) : 1; }
     return g; };
   let ask = null, off = 0, lastAsk = lastP;
-  for (let j = Math.max(1, wi - 4); j <= wi; j++){
+  for (let j = Math.max(1, wi - (back || 4)); j <= wi; j++){
     const w = plan.weeks[j], pw = plan.weeks[j - 1], P = planned(w);
     if (!pw || !pw.v3 || preStart(plan, pw.start) || /Taper|Race week/.test(w.phase)){ ask = null; off = 0; continue; }
     const pa = ask != null ? ask : planned(pw), R = ran(pw.start, addDays(pw.start, 6)); if (j === wi) lastAsk = pa;
@@ -2087,10 +2099,33 @@ function raceFuel(p, min){
   const perHour = !(min >= 75) ? 0 : min < 150 ? 45 : min < 240 ? [60, 65, 75][lv] : [60, 80, 90][lv], g = perHour * Math.max(0, min / 60 - .25), d = [3.6, 4.1, 4.5][lv];
   return {perHour, grams: r5(g), gels: Math.ceil(g / 25), every: perHour ? Math.round(1500 / perHour) : 0, load: [d, d, 3.2], cap: [600, 680, 760][lv]};
 }
+/* Free, once charging starts (Dec 22, Boss: "keep any rules like that free"): one flat target from the weight in the profile, as
+   before, but every rule that protects a member still runs on the weights they log:
+   - at the goal weight the cut (or the surplus) stops, and the target is maintenance at that goal weight
+   - every 8th week is a maintenance week
+   - a week that lost faster than is safe for muscle makes the cut 150 smaller (never under 250); gained too fast, 100 less surplus
+   - never under resting burn at today's weight, never under 1,500 while cutting (fuel() itself)
+   What stays Pro: a bigger cut when weight stalls, training days, carb loads. Only the last two full weeks are judged, because a
+   Free account's app holds 30 days of weights and the server must reach the same number. tests/free_safety.mjs */
+function fuelFree(plan, weights, date){
+  const p = plan.profile, W = p.weight || 170, now = avgW(weights, date) || W, g = +p.goalWeight || 0, gain = p.bodyGoal === "gain", none = {d: 0, why: ""}, wi = Math.max(0, weekIdx(plan, date));
+  const cut = !gain && p.bodyGoal !== "maintain" && g > 0 && W > g + .3, up = gain && !(g && W >= g - .3), o = {W, now, df: cut ? {d: 400, why: ""} : deficitFor(plan, {}, "1970-01-01"), sf: up ? {s: 300, why: ""} : surplusFor(plan, {}, "1970-01-01")};
+  const wk = k => avgW(weights, addDays(plan.start, 7 * k - 1));
+  if (cut && now <= g + .3 || up && g && now >= g - .3){ const why = "You've reached your goal weight, so targets are at maintenance."; o.W = o.now = g; o.df = {d: 0, why}; o.sf = {s: 0, why}; }
+  else if (cut && wi > 0 && (wi + 1) % 8 === 0) o.df = {d: 0, brk: true, why: "Diet break week: maintenance calories to recharge. The deficit returns next week."};
+  else if (cut || up) for (let k = Math.max(1, wi - 1); k <= wi; k++){
+    const a = wk(k), b = wk(k - 1); if (!a || !b) continue;
+    if (cut){ if (k % 8 === 0) continue; const loss = b - a; o.df.why = "";
+      if (loss > Math.min(1.75, W * .01)) o.df = {d: Math.max(250, o.df.d - 150), why: "You lost " + loss.toFixed(1) + " lb last week, faster than is safe for muscle, so the deficit is smaller."}; }
+    else { const got = a - b; o.sf.why = "";
+      if (got > Math.max(.75, W * .005)) o.sf = {s: Math.max(150, o.sf.s - 100), why: "You gained " + got.toFixed(1) + " lb last week, faster than muscle can grow, so the surplus is smaller."}; }
+  }
+  return fuel(plan, {}, [], "1970-01-01", o);
+}
 const FUEL_FROM = "2026-12-22";   // days before this keep the targets members already saw
-function fuel(plan, weights, acts, date){
-  const p = plan.profile, W = avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
-  const df = deficitFor(plan, weights, date), sf = surplusFor(plan, weights, date), hard = day && day.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
+function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut and surplus
+  const p = plan.profile, W = o ? o.W : avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
+  const df = o ? o.df : deficitFor(plan, weights, date), sf = o ? o.sf : surplusFor(plan, weights, date), hard = day && day.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
   const wk = plan.weeks && plan.weeks[weekIdx(plan, date)], now21 = !!day && date >= FUEL_FROM;
   let load = (wk && wk.v3) || now21 ? dayLoad(day) : null, loadLb = CARB_LOAD[load], loadWhy = load ? LOAD_WHY[load] : "", loadCap = Infinity;
   // carb loading: the 3 days before a marathon or longer run, or any race of about 3.5 h or more (70.3, full tri, century)
@@ -2106,7 +2141,7 @@ function fuel(plan, weights, acts, date){
   // maintenance: resting burn x daily activity when height and age are known, otherwise ~13 cal per lb
   const bmr = bmrOf(p, W), maint = bmr ? bmr * (DAILY[p.daily] || DAILY.some)[0] : W * 13;
   // safety floor: never under resting burn (or ~10.5 cal/lb), and a cutting target never under 1,500 (or maintenance, if that's lower)
-  const base = Math.max(bmr ? bmr : W * 10.5, maint - def + sur, def > 0 ? Math.min(1500, maint) : 0);
+  const base = Math.max(bmr ? bmr : W * 10.5, o ? bmrOf(p, o.now) || o.now * 10.5 : 0, maint - def + sur, def > 0 ? Math.min(1500, maint) : 0);
   const dayActs = acts.filter(a => a.date === date);
   const train = dayActs.reduce((t, a) => t + burnOf(a, W), 0) * (cutting ? .75 : 1);
   let cal = Math.round((base + train) / 10) * 10;
@@ -3405,5 +3440,5 @@ function lapView(laps, kind, o){
   const lim = [avg * (1 - TRK_OFF.pace), avg * (1 + TRK_OFF.pace)]; return {kind: "pace", vs: "own", avg, lim, v, cls: v.map(x => x < lim[0] ? 0 : x > lim[1] ? 2 : 1)};
 }
 
-root.HP = {trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
+root.HP = {fuelFree, applySafe, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
 })(typeof globalThis !== "undefined" ? globalThis : self);

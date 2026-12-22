@@ -18,10 +18,10 @@
 
 ---
 
-## Promotional Text (166 / 170 chars)
+## Promotional Text (168 / 170 chars)
 
 ```
-Snap a meal photo for instant macros, get calorie & carb targets that shift with every run and lift, and follow one training plan that adapts to your sleep and HRV.
+Snap a meal photo for instant macros, get calorie & carb targets that shift with every run and lift, and follow one plan for running and lifting built around your week.
 ```
 
 ---
@@ -41,10 +41,10 @@ RUNNING + LIFTING IN ONE PLAN
 • Automatically keeps heavy leg sessions away from your key long runs.
 • Swap workout days, log treadmill runs, scale weight sets, or recalculate your taper anytime without breaking your block.
 
-ADAPTS TO SLEEP, HRV & WORKOUTS
+READINESS FROM SLEEP & HRV
 • Apple Health (HealthKit): Native iPhone sync for workouts, distance, duration, heart rate, active energy, steps, resting heart rate, HRV, and sleep — with automatic 5-minute deduplication against Garmin/Strava. Optionally save manually logged Mileset workouts back to Apple Health and log dietary nutrition with separate explicit permission.
-• Connect Garmin Connect, WHOOP, Oura, Wahoo, and Strava right inside the app.
-• On low-recovery days, Mileset scales session volume or intensity so you stay consistent to the start line.
+• Connect Garmin, WHOOP and Oura right inside the app. Strava spots are limited right now.
+• On low-recovery days, Mileset suggests an easier version of the session. You decide.
 
 PRIVACY BY DEFAULT
 • Never sells your health or nutrition data. Never shows third-party ads.

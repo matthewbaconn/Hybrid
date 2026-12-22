@@ -67,7 +67,7 @@ first workout (below).
 - Today's workout cards with a big full-width Done (Dec 11, was I did it; on a lift day it opens "How did the lift go?": Did it as planned saves the suggested weight and the planned reps for each lift, bodyweight lifts reps only, lifts with no weight known yet left out, then checks it off; Change opens the lift log with those values typed in), See the workout, "Also today" for a second session, rest day.
 - Can't do it today? Move it. Sick, hurt or away? Pause your plan (opens Time off).
 - "Did you do today's Mileset lift?" (Dec 11): when a watch synced a strength workout that matches today's (or, if not answered, yesterday's) lift and no weights are logged, Today asks once: Did it as planned, Change, or Not now (hidden for that date, on the device).
-- "Want a nudge to train?" (Dec 11): asked once on Today after the plan is built while notifications are off (at most 2 a day, never overnight): Turn on (web push, or Apple's push in the iPhone app) or Not now (saved on the account as `settings.notif_ask`); then a small card on Today asks again at most once every 7 days while they're off.
+- "Want a nudge to train?" (Dec 11): asked once on Today after the plan is built while notifications are off (at most 3 a day plus a note when a workout syncs, quiet overnight): Turn on (web push, or Apple's push in the iPhone app) or Not now (saved on the account as `settings.notif_ask`); then a small card on Today asks again at most once every 7 days while they're off.
 - Not checked off: did you do it? (I did it, Move it, Skip it) for the last 3 days.
 - Training partner ask after the 3rd training day.
 - Day-7 question ("What almost made you quit?") with a tip card.
@@ -94,7 +94,7 @@ first workout (below).
 - Lifting 0 to 4 days a week with full, lower, upper, durability and size splits; upper body the day before the long run.
 - Your own week layout followed exactly, double days included.
 - Drills for your sport (Dec 7): an Other member's typed sport maps to a family (field, court, ice hockey, combat, climbing, functional fitness, yoga/Pilates, dance, snow and skating, paddling, golf, hiking, or general; `HP.sportFamily` in plan.js). Sport days get a warm-up, "Your <sport> practice or game" and optional 10-15 min solo drills by phase; one sport session a week (when there are 2+) becomes a support session in the same slot and minutes (speed & agility, rounds, climber's strength, legs & balance...); lift days swap one or two exercises toward the sport (Nordic curls and Copenhagen planks for field sports, calves and face pulls for court, push work for climbers). Beginners get no sprints or deep jumps. Coach bar chip "What should I work on for <sport>?". tests/sport_drills.mjs.
-- Readiness adaptation: amber trims the session, red means easy or rest.
+- Readiness advice: amber suggests a lighter version of the session, red suggests easy or rest. The app never changes a workout on its own because of the score; the member does it (Ease today, Move, Skip).
 - Rough night: easier options as buttons.
 - Heat, wind and cold: today's outdoor paces (workouts, easy and long runs) slow for temperature and dew point (heat), wind over 6 mph (0.4% per mph, up to 5%) and cold under 32°F (0.2% per degree, up to 3%), with a note on the card; treadmill runs and other days unchanged.
 - Shorter base for seasoned runners (Dec 8): a race time plus 20+ mi a week means 15% of the build in base weeks (at least one) instead of 40%, so real workouts start sooner. Weeks from Dec 14 on; mileage unchanged (tests/short_base.mjs).

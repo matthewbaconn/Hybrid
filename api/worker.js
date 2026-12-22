@@ -6,7 +6,7 @@ import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie,
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
-import { hqState } from "./hq_state.mjs";
+import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
@@ -1547,9 +1547,9 @@ async function garminWorkouts(env, userId, opts){
 /* Dec 21 (Pro launch): what a member on Free is given, on the server as in the app (planLimits): setup paces and one flat food
    target. Before, the coach bar and the morning note were sent the updated paces and the training-day calories for everyone, so
    asking the coach got around the lock. U.free is false for everyone until charging starts (paywallOn). */
-const fuelOf = (U, date) => U.free ? HP.fuel(U.plan, U.weights, [], "1970-01-01") : HP.fuel(U.plan, U.weights, U.acts, date);
-const feedbackOf = (U, plan, acts, date) => { const x = HP.feedback(plan, acts, date); return U.free ? {...x, offs: {}, extra: {}, notes: {}} : x; };   // the check of the workout itself stays
-const FREE_COACH_NOTE = "THIS MEMBER IS ON THE FREE PLAN: their paces stay as they were set and their calorie, protein and carb targets stay the same every day. Those numbers are in the context. Do NOT work out, estimate or hint at updated paces, a new race prediction, a higher target for a training day or a carb-load amount for them, even when they ask directly or give you their runs: say in one plain sentence that Mileset Pro updates that for them, then help with everything else as usual. General advice (eat more carbs before a long run) is fine, without a number of theirs. Never bring up Pro when they didn't ask about one of those. ";
+const fuelOf = (U, date) => U.free ? HP.fuelFree(U.plan, U.weights, date) : HP.fuel(U.plan, U.weights, U.acts, date);
+const feedbackOf = (U, plan, acts, date) => { const x = HP.feedback(plan, acts, date); return U.free ? {...x, offs: {}, extra: {}, notes: {}, assess: Object.fromEntries(Object.entries(x.assess).map(([k, a]) => [k, a.why ? {...a, why: a.why.replace(/ Your next (ride|swim) is a little longer\.$/, "")} : a]))} : x; };   // the check of the workout itself stays
+const FREE_COACH_NOTE = "THIS MEMBER IS ON THE FREE PLAN: their paces stay as they were set and their calorie, protein and carb targets stay the same on training days and rest days. The safety rules still run for them, free: maintenance at their goal weight and every 8th week, a smaller cut after losing too fast, and lighter weeks after missed or extra training. Those numbers are in the context. Do NOT work out, estimate or hint at updated paces, a new race prediction, a higher target for a training day or a carb-load amount for them, even when they ask directly or give you their runs: say in one plain sentence that Mileset Pro updates that for them, then help with everything else as usual. General advice (eat more carbs before a long run) is fine, without a number of theirs. Never bring up Pro when they didn't ask about one of those. ";
 async function loadUser(env, userId, today){
   const since = HP.addDays(today, -70);
   const [p, a, w, c, f, u, hd] = await env.DB.batch([
@@ -1565,7 +1565,7 @@ async function loadUser(env, userId, today){
   const profile = JSON.parse(p.results[0].data), ent = paywallOn(env) ? await userEntitlement(env, u.results[0]) : null, free = !!ent && !ent.active;
   // Free: no strength progression or HYROX rehearsals (plan.js isProFeature). Set and cleared around one synchronous build.
   let built; try { HP.setFree(HP.freeSince(ent, today)); built = HP.buildPlan(profile, today); } finally { HP.setFree(null); }
-  const plan = free ? built : HP.applyAuto(built, a.results, today);   // paces follow their runs, as in the app (Pro once charging starts)
+  const plan = (free ? HP.applySafe : HP.applyAuto)(built, a.results, today);   // paces follow their runs, as in the app (Pro once charging starts; Free keeps the easing down)
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);
   const eaten = {}; f.results.forEach(x => eaten[x.date] = (eaten[x.date] || 0) + x.cal);
@@ -1624,7 +1624,7 @@ const screenWords = t => t.replace(SCREEN_ID_RE, w => ASK_SCREEN_NAMES[w.toLower
    Nov 16), so this has to stay true: change it whenever those rules change. */
 const ASK_HOW = "HOW MILESET WORKS (the app's real rules; explain them plainly when asked, and say which parts are fixed rules and which are written by AI). " +
   "READINESS, 0 to 100. With the morning check-in: sleep hours up to 30 points (8 hours = all 30), sleep quality 20, leg soreness 20, energy 20, stress 10. With a watch and no check-in: sleep hours 30, sleep score 20 (or hours again if there is no score), and 37 of the remaining 50 assumed. Watch penalties either way: HRV 12% or more below their own 14-day normal = minus 8, resting heart rate 5 or more above normal = minus 6, sleep score under 60 = minus 5. 70 or more = ready to train, 50 to 69 = go easier, under 50 or under 5 hours of sleep = recovery day. " +
-  "WHAT A LOW SCORE CHANGES: go easier = one rep fewer in a workout, long run 2 miles shorter, easy runs strictly easy; recovery day = easy or rest, and the workout moves later in the week. " +
+  "WHAT A LOW SCORE MEANS: the app only suggests, it never changes or moves a workout because of the score, so never say it did. Go easier = one rep fewer in a workout, long run 2 miles shorter, easy runs strictly easy; recovery day = easy or rest, and they move the workout to a better day. " +
   "TRAINING PACES come from one recent race or best time, scaled to other distances with Riegel's formula (time x distance ratio to the power 1.06); with no race, from their usual easy pace. Easy = predicted marathon pace plus 60 to 110 seconds a mile, long run = plus 45 to 100, tempo = halfway between 10K and half-marathon pace, intervals = 5K pace minus 5 seconds, fast reps = 5K pace minus 25 seconds. Then the paces keep up with them on their own (unless they turned it off on the Training paces screen): every Monday the app looks at last week's runs. Plan workouts faster than target at a comfortable effort, or easy runs getting quicker at the same heart rate (or feeling easy at a quicker pace when they log effort), make every pace a little faster; workouts slower than target at a hard effort, or easy runs at a higher heart rate, ease them. At most 1.5% faster or 2% slower a week and 8% in all; a race or time trial at 5K, 10K, half or marathon distance resets them right away. Treadmill, trail and hilly runs, walks and impossible paces are left out. This is a fixed rule, not AI. In heat the targets slow by a percentage from temperature plus dew point. " +
   "CHECKING A LOGGED WORKOUT: an easy or long run more than 20 seconds a mile faster than the easy range counts as too hard; workout reps within 6 seconds a mile of target are on target, slower is too hard, faster is came in fast. Upcoming workout paces can shift from those results (pace_changes in the context when there are any). " +
   "CALORIES: maintenance = resting burn (Mifflin-St Jeor from weight, height, age, sex) times daily activity (1.2 mostly sitting, 1.35 some, 1.5 on their feet), or about 13 calories per pound if height or age is missing. Cutting to a goal weight starts at a 400 calorie deficit, moves by 150 a week between 250 and 750 depending on last week's weight change (losing more than about 1% of body weight makes it smaller, under 0.4 lb makes it bigger), is capped at 250 on hard training days, and every 8th week is a maintenance break. Training logged that day is added back (three quarters of it when cutting). The target never goes under resting burn, and a cutting target never under 1,500. Protein about 0.9 g per pound (1.0 when gaining); someone losing weight whose goal weight is more than 15% below their current weight gets 1.0 g per pound of goal weight instead (protein_basis says which), fat at least 55 g or 0.3 g per pound, the rest carbs. " +
@@ -1836,7 +1836,7 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 // their days of sleep, heart rate and recovery are left out of every AI prompt.
 const noStrava = (U, today) => { const acts = U.acts.filter(a => !NO_AI.has(a.source));
   return {...U, acts, dev: Object.fromEntries(Object.entries(U.devAi || U.dev || {}).filter(([, x]) => !(x && (NO_AI.has(x.source) || NO_AI.has(x.sleep_src))))),
-    plan: U.plan && U.plan.P0 && !U.free ? HP.applyAuto({...U.plan}, acts, today) : U.plan}; };
+    plan: U.plan && U.plan.P0 ? (U.free ? HP.applySafe : HP.applyAuto)({...U.plan}, acts, today) : U.plan}; };
 /* Dec 21: the AI is given {check: {verdict: "ok"}} and sometimes wrote "check: ok" into the numbers line members read. Only
    real numbers stay: a part naming a check, verdict or explanation is dropped. */
 const cleanNumbers = x => String(x || "").split(/\s*·\s*/).filter(p => p && !/^(check|verdict|explanation|status)\b|:\s*(ok|easy|hard|unknown)$/i.test(p.trim())).join(" · ");
@@ -1926,7 +1926,7 @@ async function morningNote(env, userId, today){
   const recent = U.acts.filter(a => a.date >= HP.addDays(today, -3) && a.date < today).map(a => a.name + " " + (a.mi ? a.mi + " mi" : a.minutes + " min"));
   const a7 = HP.avgW(U.weights, today), a14 = HP.avgW(U.weights, HP.addDays(today, -7));
   const data = {name: (U.name || "").split(" ")[0], readiness: r ? (c ? {score: r.score, call: r.word, sleep_h: c.sleep_h, soreness_1to5: c.soreness, energy_1to5: c.energy, stress_1to5: c.stress} : {score: r.score, call: r.word, based_on: "watch only, no check-in yet"}) : null,
-    today: sessionsText(U, today, fbk), adjustment_rule: r && r.level ? "Today's sessions are adjusted: " + (r.level === 1 ? "one rep fewer, long run 2 mi shorter, easy runs strictly easy" : "easy or rest, workout moves later in the week") : "train as planned",
+    today: sessionsText(U, today, fbk), adjustment_rule: r && r.level ? "Suggest an easier day (nothing was changed for them): " + (r.level === 1 ? "one rep fewer, long run 2 mi shorter, easy runs strictly easy" : "easy or rest, and move the workout to a better day") : "train as planned",
     plan_notes_today: Object.keys(fbk.notes).filter(k => k.startsWith(today)).map(k => fbk.notes[k]),
     calories_today_target: f.cal, protein_g: f.pro, yesterday: U.eaten[yday] ? {eaten: U.eaten[yday], target: fy.cal} : "no food logged",
     weight_7day_avg: a7 ? Math.round(a7 * 10) / 10 : null, weight_change_vs_last_week: a7 && a14 ? Math.round((a7 - a14) * 10) / 10 : null, goal_weight: U.profile.goalWeight || null,
@@ -2479,7 +2479,7 @@ async function welcomeMail(env, id, name, email){
   const unsub = API_BASE(env) + "/api/unsubscribe?u=" + id + "&s=" + (await mailSig(env, id));
   const fno = await foundingNo(env, id);
   const paras = ["Hey " + first + ",", "Welcome to Mileset. We're really glad you're here."].concat(fno ? ["You're Founding Member #" + fno + " of 100. That means Mileset is free for you for life, including anything paid we add later. Thank you for being here early."] : []).concat(["A few things to get the most out of it:"]);
-  const steps = ["Build your plan: pick a race, or everyday fitness if you just want to get fitter.", "Connect Strava or Garmin in Settings so your workouts come in on their own.", "Do the 20-second morning check-in. Your day adjusts to how you slept and feel.", "On iPhone, add Mileset to your home screen so it opens like an app."];
+  const steps = ["Build your plan: pick a race, or everyday fitness if you just want to get fitter.", "Connect your watch or health app in Settings so your workouts come in on their own.", "Do the 20-second morning check-in. It gives you a readiness score and tells you when to go easier.", "On iPhone, add Mileset to your home screen so it opens like an app."];
   const end = ["Follow along on Instagram @milesetapp for tips and early looks at what's coming.", "If you have a question or an idea, just reply to this email. We read every one."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") + '<ul style="margin:0 0 16px;padding-left:20px">' + steps.map(t => '<li style="margin:0 0 6px">' + esc2(t) + '</li>').join("") + '</ul>' +
@@ -3417,7 +3417,7 @@ async function route(req, env, path, ctx){
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
-  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01",
+  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env),   // charging on or off: sign-up puts a "Pro" label on what only Pro has
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
@@ -4412,7 +4412,7 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/races/search"){
     if (paywallOn(env)){
       const ent = entitlementOf(env, user, await foundingNo(env, user.id));
-      if (!ent.active) throw new HttpError(402, "Race search and taper planning require Mileset.", {code: "PAYWALL", feature: "race_search"});
+      if (!ent.active) throw new HttpError(402, "Race search is part of Mileset Pro. You can still type your race and date yourself.", {code: "PAYWALL", feature: "race_search"});
     }
     await limit(env, "ai:" + user.id);
     const b = await body(req), q = String(b.q || "").trim().slice(0, 120);
@@ -4729,6 +4729,8 @@ async function route(req, env, path, ctx){
         last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
   }
   if (M === "DELETE" && path === "/api/account"){
+    /* Dec 22 (Boss: "yes" to deleting the leftover ID-only records too): ID_ONLY (api/hq_state.mjs) are the tables that held nothing but
+       the account's id and a date, and used to stay behind. Payment records still stay with the person's link blanked, as before. */
     /* Dec 15 (Matthew: "Add all three"): the optional "why are you leaving?" answer. Reading or saving it can never stop
        or slow the delete: a missing, odd or unreadable body is just no answer, and it is saved only after the delete,
        with no user id, email or name (api/migrations/0066_leaving_reasons.sql). */
@@ -4744,8 +4746,9 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
-      .concat([env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
+    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup", ...ID_ONLY].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+      .concat([env.DB.prepare("DELETE FROM ai_spend WHERE k GLOB ?").bind("u:*:" + user.id),   // the daily AI cost counter kept under this account's id
+        env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
