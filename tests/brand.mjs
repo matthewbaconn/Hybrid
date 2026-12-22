@@ -141,7 +141,7 @@ t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "").replace('alt="Works wit
 // own official file beside its name, at or over its minimum size, and nothing for apps that are not live or not licensed.
 { const strip = (read("home/index.html").match(/<ul class="apps".*?<\/ul>/s) || [""])[0], css = read("home/index.html");
   const files = [...strip.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g)].map(m => m[1]).sort().join();
-  t(files === "compatible-strava-orange.svg,compatible-strava-white.svg,garmin-connect-tile.png,oura-logomark-white.png,whoop-puck-black.svg,whoop-puck-white.svg,works-with-apple-health.svg", "the homepage strip uses only the official Garmin, Apple Health, WHOOP, Oura and Strava files (" + files + ")");
+  t(files === "compatible-strava-orange.svg,compatible-strava-white.svg,garmin-connect-tile-480.png,oura-logomark-white.png,whoop-puck-black.svg,whoop-puck-white.svg,works-with-apple-health.svg", "the homepage strip uses only the official Garmin, Apple Health, WHOOP, Oura and Strava files (" + files + ")");
   t(/<b>Garmin Connect<\/b>/.test(strip) && /\.sq\{width:44px;height:44px\}/.test(css) && /\.oura\{[^}]*background:#151619/.test(css) && /\.ah\{width:auto;height:38px\}/.test(css), "its tiles are 44px, Garmin's says Garmin Connect, Oura's sits on Oura Black, and Apple's badge is over 30px high");
   t(!/through Strava/.test(css), "the homepage doesn't send other watches through Strava while its spots are limited"); }
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
