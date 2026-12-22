@@ -82,7 +82,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   /* the paper behind a map while it loads: maps are light in both looks (option A, Dec 22) */
   --map:#F6F2EB;
   /* the colored route on a workout map: right on, a little off, well off, and its dark edge; the same in both looks because the map behind is */
-  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D;
+  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-ol:#FFFFFF;
   color-scheme:dark;
 }
 html[data-theme="light"]:root{
@@ -94,7 +94,7 @@ html[data-theme="light"]:root{
   --press:rgba(9,10,13,.05); --scrim:rgba(9,10,13,.4); --shade:rgba(9,10,13,.14);
   --lg-bg:rgba(255,255,255,.6); --lg-bg-strong:rgba(255,255,255,.82); --lg-solid:rgba(255,255,255,.96); --lg-border:rgba(9,10,13,.1); --lg-hi:rgba(255,255,255,.9);
   --map:#F6F2EB;
-  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D;
+  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-ol:#FFFFFF;
   color-scheme:light;
 }
 /* names for a job, all taken from the colors above: workout types (runs red, strength Bone, other cardio rose) and heart-rate zones */
@@ -5151,7 +5151,7 @@ function routeSvg(pts){
   const k = Math.cos((a + b) / 2 * Math.PI / 180), w = Math.max((d - c) * k, 1e-5), h = Math.max(b - a, 1e-5), s = Math.min(300 / w, 160 / h);
   const xy = ([y, x]) => ((x - c) * k * s + (340 - w * s) / 2).toFixed(1) + ',' + ((b - y) * s + (200 - h * s) / 2).toFixed(1);
   const step = Math.max(1, Math.floor(pts.length / 400)), path = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(xy).join(' ');
-  return '<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polyline points="' + path + '" fill="none" stroke="var(--rc-ol)" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + path + '" fill="none" stroke="var(--accent)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polyline points="' + path + '" fill="none" stroke="var(--route-ol)" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + path + '" fill="none" stroke="var(--route)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 }
 /* More in each workout's box (Matthew's Nov 18 list, item 4): heart rate with zone, climb, effort, and how it lined up with the
    plan, as small chips under the stats. Every chip comes from the member's own workout and plan; nothing is guessed. */
@@ -6291,7 +6291,7 @@ function mountMaps(){
     if (!el.isConnected || el._map || el.dataset.fallback) return;
     const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); if (!pts) return;
     const big = !!el.dataset.big, cs = getComputedStyle(document.documentElement);
-    const col = rcVar("--accent"), ol = rcVar("--rc-ol");   // the plain route: solid Mileset red with a full dark outline, so it reads as red on any map (Dec 22)
+    const col = rcVar("--route"), ol = rcVar("--route-ol");   // the plain route: the app icon's red with a white edge (Matthew, Dec 22)
     el.innerHTML = "";
     const m = L.map(el, {zoomControl: false, attributionControl: true, dragging: big && !matchMedia("(pointer:coarse)").matches, touchZoom: big, doubleClickZoom: big, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, maxZoom: 19, zoomAnimation: mapVia() !== "web"});
     const a6 = el.classList.contains("a6-map");   // the Activities list: always Apple's standard map, new start and finish dots
@@ -6300,12 +6300,12 @@ function mountMaps(){
     const base = el._base = [];   // the plain route: rcPaint swaps it for the coloured one
     base.push(L.polyline(pts, {color: ol, weight: 8.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false}).addTo(m));
     const line = L.polyline(pts, {color: col, weight: 5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false}).addTo(m);
-    if (a6){   // start: a white dot with a dark ring; finish: a red dot with a light ring (Activities A)
+    if (a6){   // start: a white dot with a dark ring; finish: a red dot with a white ring (Activities A)
       L.circleMarker(pts[0], {radius: 5, color: "#090A0D", weight: 2.5, fillColor: "#FFFFFF", fillOpacity: 1, interactive: false}).addTo(m);
-      L.circleMarker(pts[pts.length - 1], {radius: 5, color: "#F6F2EB", weight: 2.5, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
+      L.circleMarker(pts[pts.length - 1], {radius: 5, color: ol, weight: 2.5, fillColor: col, fillOpacity: 1, interactive: false}).addTo(m);
     } else {
       base.push(L.circleMarker(pts[0], {radius: 6, color: "#090A0D", weight: 2, fillColor: "#30D158", fillOpacity: 1, interactive: false}).addTo(m),
-        L.circleMarker(pts[pts.length - 1], {radius: 6, color: "#090A0D", weight: 2, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m));
+        L.circleMarker(pts[pts.length - 1], {radius: 6, color: ol, weight: 2.5, fillColor: col, fillOpacity: 1, interactive: false}).addTo(m));
     }
     base.push(line); m.fitBounds(line.getBounds(), {padding: a6 ? [18, 18] : [22, 22]});
     if (a6) a6Live.push(el);
