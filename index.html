@@ -2975,6 +2975,48 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .hdr-act .pfav,.pfav:active{background:none;transform:none;opacity:1}
 .pfav:active > span{transform:scale(.92)}
 .pfav:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+/* Notifications bell (option C, Dec 21): beside the profile button on every tab. The dot follows html.nt-new, so a kept tab is never stale. */
+.nbell,.hdr-act .nbell{position:relative;border:0;background:none;padding:0;width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
+.nbell .ic,.hdr-act .nbell .ic{width:23px;height:23px;stroke-width:1.75}
+.nbell:active,.hdr-act .nbell:active{background:none;transform:none;opacity:.4}
+.nbell:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.nbell i{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg);transform:scale(0);transition:transform .25s cubic-bezier(.32,.72,0,1)}
+html.nt-new .nbell i{transform:none}
+.nbell .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html:not(.nt-new) .nbell .vh span{display:none}
+.nbell .vh span{position:absolute;right:0}
+.ibar .nset{flex:none;margin:0 4px 0 auto;border:0;background:none;padding:0;width:44px;height:44px;display:grid;place-items:center;color:var(--accent-2);-webkit-tap-highlight-color:transparent}
+.ibar .nset .ic{width:22px;height:22px;stroke-width:1.75}
+.ibar .nset:active{opacity:.4;transform:none;background:none}
+.nl{display:grid;grid-template-columns:minmax(0,1fr)}
+.nl section{overflow:hidden}
+.nl section+section{padding-top:24px}
+.nl h2{margin:0 16px 8px;font:400 var(--fs-13)/1.125rem var(--f-body);letter-spacing:0;color:var(--muted)}
+.ng{border-radius:var(--r-card);background:var(--surface);overflow:hidden}
+.nr{position:relative;overflow:hidden}
+.nr+.nr::before{content:"";position:absolute;z-index:1;top:0;left:68px;right:0;height:.5px;background:var(--line)}
+.nr-m{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:0 12px;align-items:start;width:100%;min-height:64px;margin:0;padding:12px 16px;border:0;border-radius:0;background:none;color:var(--ink);text-align:left;font:inherit;-webkit-tap-highlight-color:transparent}
+button.nr-m:active{background:var(--press);transform:none;opacity:1}
+button.nr-m:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.nr-av,.nr-av .cm-av{width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--sunk);color:var(--ink);font:600 var(--fs-13)/1 var(--f-body)}
+.nr-av img{width:100%;height:100%;object-fit:cover}
+.nr-av .ic{width:20px;height:20px;stroke-width:1.75}
+.nr-t{display:block;min-width:0;overflow-wrap:anywhere}
+.nr-t b{display:block;font:600 var(--fs-15)/1.25rem var(--f-body);letter-spacing:0;color:var(--ink)}
+.nr-t small{display:block;margin-top:1px;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+.nr-w{display:flex;align-items:center;gap:7px;white-space:nowrap;font:400 var(--fs-13)/1.25rem var(--f-body);color:var(--muted)}
+.nr-w i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.nr-b{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px 68px}
+.nr-b button{flex:1 1 7rem;min-width:0;min-height:44px;margin:0;padding:8px 12px;border:0;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink);font:600 var(--fs-15)/1.25rem var(--f-body);text-align:center;transition:opacity .2s,transform .2s cubic-bezier(.32,.72,0,1)}
+.nr-b button.y{background:var(--ink);color:var(--bg)}
+.nr-b button:active{transform:scale(.97);opacity:.85}
+.nt-out{pointer-events:none;transition:height .34s cubic-bezier(.32,.72,0,1),padding .34s cubic-bezier(.32,.72,0,1),opacity .2s ease-out}
+.ne{display:grid;justify-items:center;align-content:center;text-align:center;gap:6px;min-height:52vh;padding:0 32px}
+.ne .ic{width:32px;height:32px;stroke-width:1.6;color:var(--muted);margin-bottom:8px}
+.ne h2{margin:0;font:600 var(--fs-20)/1.5rem var(--f-body);letter-spacing:0;color:var(--ink)}
+.ne p{margin:0;max-width:280px;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}
+.ne button{margin-top:14px;min-height:44px;padding:0 22px;border:0;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:600 var(--fs-15)/1 var(--f-body)}
+@media (prefers-reduced-motion:reduce){.nt-out,.nbell i{transition:none}}
 .tdy .dhead.pfc .dtxt{flex:1 1 0}
 .tdy .dhead.pfc .pf-ttl{align-self:flex-start;margin:12px -6px 0 0}
 .tdy .dhead.pfc .pf-ttl > span{width:40px;height:40px;font-size:var(--fs-15)}
@@ -5244,7 +5286,7 @@ function loadAccount(j){
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
-  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
+  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; setTimeout(ntLoad, 0); founding = j.founding || null; reports = j.reports || [];
   takeTier(j);
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
   setTimeout(shiftTick, 0);   // self-adjusting week: after this account's fresh data is in
@@ -5268,7 +5310,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ cm = cmNew(); cmSeg = "you"; cmWho = ""; dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ cm = cmNew(); cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -6920,7 +6962,7 @@ async function refreshMe(){
     acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || garmin; devices = j.devices || devices; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link; if ("ios_beta_url" in j) iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null;
     if (JSON.stringify([acts, reviews]) !== before || (scr === "set-health" && JSON.stringify(healthLink) !== hl0) || (scr === "set-watch" && JSON.stringify([garmin, strava, devices]) !== dev0) || synced) safeRender();
-    if (onb && onb.i === ONB_GEAR) onbRefresh(); shiftTick(); } catch(e){}
+    if (onb && onb.i === ONB_GEAR) onbRefresh(); shiftTick(); ntLoad(true); } catch(e){}
 }
 async function stravaSync(quiet){
   if (!strava.connected || syncing) return;
@@ -7738,7 +7780,7 @@ function foodCard(inner){
    Fuel screen (fuelFor, eaten, addFood, the delete path, the photo / describe / barcode flows); nothing new is stored or sent.
    fdate is the day being looked at, shared with the Fuel screen. The add choices live in a sheet (openFoodAdd). */
 let fsh = null, foodFrom = false, foodNew = null;   // foodNew: ids just added from the sheet, lit up for a moment in the diary   // fsh: the add sheet {view, n}; foodFrom: the screen opened straight from a tab (any tab, not only Food), so its Back returns to that tab
-const upOf = s => s === foodFrom ? null : SCR_UP[s] || null;
+const upOf = s => s === foodFrom ? null : s === ntFrom ? "notifs" : SCR_UP[s] || null;
 const MEAL_H = {Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snacks"};
 const D_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const D_NEXT = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
@@ -9158,12 +9200,71 @@ function profileSheet(){
   document.body.appendChild(b);
   try { b.querySelector(".pfs").focus({preventScroll: true}); } catch(e){}
 }
+/* ---------- Notifications (Dec 21, 2026, Boss picked C, "answers first") ----------
+   The bell beside the profile button opens a normal pushed screen: what needs an answer first, everything else under Latest.
+   What other people did only (friend requests, kudos, invites, club news); sync and plan notices never show here.
+   On with Friends: the server says features.friends. The list, seen and answers live in api/community.mjs. */
+let nt = {d: null, at: 0, busy: null, err: false, fresh: new Set(), gone: new Set()}, ntFrom = null;   // fresh: new when this visit began, so their dots stay until the member leaves; gone: just answered; ntFrom: the screen opened from Notifications, so its Back returns there
+const ntOn = () => mode === "account" && !!API && !!(feat && feat.friends === true);
+const bellBtn = () => ntOn() ? '<button class="nbell" type="button" data-act="ntbell">' + ic("bell") + '<i aria-hidden="true"></i><span class="vh">Notifications<span>, something new</span></span></button>' : '';
+const ntDot = () => document.documentElement.classList.toggle("nt-new", ntOn() && !!nt.d && nt.d.unseen > 0);
+function ntReset(){ nt = {d: null, at: 0, busy: null, err: false, fresh: new Set(), gone: new Set()}; ntFrom = null; ntDot(); }
+function ntTake(j){ nt.d = {unseen: +j.unseen || 0, items: Array.isArray(j.items) ? j.items : []}; nt.at = Date.now(); nt.err = false;
+  if (scr === "notifs"){ nt.d.items.forEach(x => { if (!x.seen) nt.fresh.add(x.id); }); ntSeen(); } ntDot(); }
+function ntSeen(){ if (!nt.d || !nt.d.unseen || document.visibilityState !== "visible") return; nt.d.unseen = 0; const k = nt; api("POST", "/api/notifications/seen", {}).catch(() => { k.at = 0; }); }
+function ntLoad(force){
+  if (!ntOn()){ ntDot(); return Promise.resolve(); } if (nt.busy) return nt.busy; if (!force && Date.now() - nt.at < 60e3) return Promise.resolve();
+  const k = nt, was = JSON.stringify(k.d && k.d.items);
+  return k.busy = api("GET", "/api/notifications").then(j => { if (k !== nt) return; k.busy = null; const er = k.err; ntTake(j); if (scr === "notifs" && (er || JSON.stringify(k.d.items) !== was)) safeRender(); },
+    () => { if (k !== nt) return; k.busy = null; if (!k.d && scr === "notifs"){ k.err = true; safeRender(); } });
+}
+function ntAgo(iso){ const t = Date.parse(iso); if (!t) return ""; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return "now"; if (m < 60) return m + "m"; if (m < 1440) return Math.floor(m / 60) + "h";
+  const d = new Date(t); return m < 6 * 1440 ? d.toLocaleDateString("en-US", {weekday: "short"}) : d.toLocaleDateString("en-US", {month: "short", day: "numeric"}); }
+function ntRow(x){
+  const face = x.photo && typeof cmAv === "function" ? cmAv({photo: x.photo, name: x.initials}) : x.initials ? esc(x.initials) : ic(x.kind === "club" ? "flag" : "user"), ans = Array.isArray(x.answers) ? x.answers : [], can = ntCan(x.open);
+  const inner = '<span class="nr-av" aria-hidden="true">' + face + '</span><span class="nr-t"><b>' + esc(x.title) + '</b>' + (x.line ? '<small>' + esc(x.line) + '</small>' : '') + '</span><span class="nr-w">' + ntAgo(x.at) + (nt.fresh.has(x.id) ? '<i role="img" aria-label="New"></i>' : '') + '</span>';
+  return '<div class="nr" data-nt="' + esc(x.id) + '">' + (can ? '<button class="nr-m" type="button" data-act="ntopen" data-id="' + esc(x.id) + '">' + inner + '</button>' : '<div class="nr-m">' + inner + '</div>') +
+    (ans.length ? '<div class="nr-b">' + ans.map(a => '<button type="button"' + (a.yes ? ' class="y"' : '') + ' data-act="ntans" data-id="' + esc(x.id) + '" data-yes="' + (a.yes ? 1 : 0) + '" aria-label="' + esc(a.label + ": " + x.title) + '">' + esc(a.label) + '</button>').join("") + '</div>' : '') + '</div>';
+}
+function ntHtml(){
+  if (!ntOn()) return '';
+  if (!nt.d) return nt.err ? '<div class="ne">' + ic("bell") + '<h2>Couldn\'t load notifications</h2><p>Check your signal and try again.</p><button type="button" data-act="ntretry">Try again</button></div>' : '<div class="ne" role="status"><p>Loading</p></div>';
+  const L = nt.d.items.filter(x => !nt.gone.has(x.id)), q = L.filter(x => x.answers && x.answers.length), rest = L.filter(x => !(x.answers && x.answers.length));
+  if (!L.length) return '<div class="ne">' + ic("bell") + '<h2>You\'re all caught up</h2><p>Friend requests, kudos, workout invites and club news show up here.</p>' + (SCR_T.friends ? '<button type="button" data-act="ntfriends">Add a friend</button>' : '') + '</div>';
+  const g = (t, xs) => xs.length ? '<section><h2>' + t + '</h2><div class="ng">' + xs.map(ntRow).join("") + '</div></section>' : '';
+  return '<div class="nl">' + g("Needs an answer", q) + g("Latest", rest) + '</div>';
+}
+/* a row's link: a screen opens on top of Notifications (its Back comes back here); a workout recap or a tab goes the way a push would */
+const ntScr = u => { const m = /^#go=([a-z-]{1,24})$/.exec(u || ""); return m ? m[1] : null; };
+const ntCan = u => { const s = ntScr(u); return s ? !!SCR_T[s] : /^#[a-z]+(=[\w-]+)?$/i.test(u || ""); };
+function ntOpen(x){ const s = ntScr(x.open); if (s){ if (SCR_T[s]){ ntFrom = s; go(s); } return; } if (!ntCan(x.open)) return; if (location.hash === x.open) hashRoute(true); else location.hash = x.open; }
+/* an answer: the row folds away at once under a tap you can feel, then the server's own list takes over; if it didn't go through, the row comes back */
+function ntFold(id){
+  const row = document.querySelector('.nr[data-nt="' + CSS.escape(id) + '"]'); if (!row) return Promise.resolve();
+  const sec = row.closest("section"), el = sec.querySelectorAll(".nr:not(.nt-out)").length > 1 ? row : sec, next = el === sec ? sec.nextElementSibling : null; if (reduceMotion){ return Promise.resolve(); }
+  row.querySelectorAll("button").forEach(b => { b.disabled = true; });
+  el.style.height = el.offsetHeight + "px"; void el.offsetHeight; row.classList.add("nt-out"); el.classList.add("nt-out"); if (next) next.classList.add("nt-out"); void el.offsetHeight;
+  el.style.height = "0px"; el.style.opacity = "0"; if (next){ next.style.pointerEvents = "auto"; next.style.paddingTop = "0px"; }
+  return new Promise(r => setTimeout(r, 360));
+}
+function ntAnswer(id, yes){
+  const x = nt.d && nt.d.items.find(i => i.id === id); if (!x || nt.gone.has(id)) return;
+  const k = nt; k.gone.add(id); haptic(yes ? "success" : "light");
+  const fold = ntFold(id), ses = yes && x.train ? cmMineOn(x.train.date, x.train.kind) : null,   // an invite: what your own plan has that day goes back with a yes, as on Friends
+    sent = api("POST", "/api/notifications/answer", {id, yes, ...(ses ? {kind: cmKindOf(ses), mi: ses.mi || 0} : {})}).then(j => ({j}), e => ({e}));
+  fold.then(() => { if (k === nt && scr === "notifs") safeRender(); });
+  Promise.all([sent, fold]).then(([r]) => { if (k !== nt) return;
+    if (r.e){ k.gone.delete(id); toast(r.e.message); if (r.e.status === 404) k.d.items = k.d.items.filter(i => i.id !== id); k.at = 0; if (scr === "notifs") safeRender(); ntLoad(true); return; }
+    const was = JSON.stringify(k.d.items.filter(i => !k.gone.has(i.id))); if (Array.isArray(r.j.items)) ntTake(r.j); else ntLoad(true); cmFeed(true);   // Friends and that day in Plan show the answer too
+    if (yes) toast(x.kind === "friend_request" ? "You're friends now." : "You're in.");
+    if (scr === "notifs" && JSON.stringify(k.d.items.filter(i => !k.gone.has(i.id))) !== was) safeRender(); });
+}
 function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles that shrink on scroll, a real menu for the ... button")
   return '<header class="ibar ibar-tab"><span class="ibar-l">' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
-    (plan ? '<span class="hdr-act">' + pfBtn() + '</span>' : '') +   /* Dec 21 (simulator): Today too, so the button sits where it does on every tab and stays when you scroll */   // Profile option C: the initials button replaces the ••• (Today: on the large-title row)
+    (plan && !setup ? '<span class="hdr-act">' + bellBtn() + pfBtn() + '</span>' : '') +   /* Dec 21 (simulator): Today too, so the button sits where it does on every tab and stays when you scroll */   // Profile option C: the initials button replaces the ••• (Today: on the large-title row)
     '</header>' + betaBtn();
 }
 const WKEND = new WeakMap(), wkEnd = w => { let e = WKEND.get(w); if (!e || e[0] !== w.start){ e = [w.start, addDays(w.start, 6)]; WKEND.set(w, e); } return e[1]; };   // a week's last day, worked out once (speed, Dec 7)
@@ -15182,7 +15283,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "381";
+const APP_VERSION = "390";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16388,7 +16489,7 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
 const SCR_T = {friends: "Friends", person: "Profile", medals: "Medals", pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
-  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Clubs", crew: "Club", invites: "Your invite link", recap: "Workout recap"};
+  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Clubs", crew: "Club", invites: "Your invite link", recap: "Workout recap", notifs: "Notifications"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
 let navDir = null;
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -16542,14 +16643,15 @@ window.addEventListener("popstate", e => {
   try { history.back(); } catch(err){}                                   // nothing open: the phone's Back leaves, in one press
 });
 function go(s){
-  const dir = s === null || SCR_UP[scr] === s || (scr && !s) ? "back" : "fwd";
+  const dir = s === null || SCR_UP[scr] === s || (scr && upOf(scr) === s) || (scr && !s) ? "back" : "fwd";
   if (dir === "fwd") histPush();
   if (dir === "fwd" && !scr) foodFrom = s;   // opened straight from a tab or the Profile sheet: Back returns to that tab, not to a parent screen never opened
   if (dir === "fwd") scrollMem[viewKey()] = window.scrollY;
   if (s === "members" && mem) mem.stale = true;
   if (s === "invites" && inv) inv.stale = true;
+  if (s === "notifs"){ if (ntFrom !== scr){ nt.fresh.clear(); nt.gone.clear(); } ntFrom = null; }   // coming back from a row keeps this visit's dots
   if (s === "set-notif" && mode === "account" && pushOK() && !pushState.checked) checkPush().then(() => { if (scr === "set-notif") render(); });
-  nav(dir, () => { scr = s; render(); if (dir === "back") restoreScroll(viewKey()); else window.scrollTo(0, 0); });
+  nav(dir, () => { scr = s; if (s === "notifs" && nt.d) ntTake(nt.d); render(); if (dir === "back") restoreScroll(viewKey()); else window.scrollTo(0, 0); });
 }
 /* Screen titles that follow the plan (Dec 6 journey sweep): a plan counted in hours says Weekly hours, a non-running race says Race day,
    and a plan with no running sets a workout time, not a run time */
@@ -16558,6 +16660,7 @@ function scrTitle(s){
   if (s === "t-miles" && uM()) return "Weekly kilometers";
   if (plan && s === "t-races" && !["5k","10k","half","marathon","50k","fitness"].includes(plan.profile.goal) && (plan.raceDate || !planRuns())) return "Race day";
   if (plan && s === "set-run" && !planRuns()) return "Workout time";
+  if (s === "set-notif" && ntOn()) return "Notification settings";   // "Notifications" is the bell's screen
   if (s === "prorecap"){ const c = proScope(); if (c && c.trial) return "Keep Pro?"; }
   if (s === "crew" && cmClub()) return cmClub().name;
   return SCR_T[s] || "";
@@ -16578,7 +16681,7 @@ function ibarSync(){
 function renderScreen(){
   const s = scr, upT = ibarBack(s), back = s === "cal"
     ? '<header class="scrbar"><button class="iconbtn" type="button" data-act="back" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + esc(scrTitle(s)) + '</h1></header>'
-    : '<header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="back" aria-label="Back to ' + esc(upT) + '"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(upT) + '</span></button><h1 class="ibar-t">' + esc(scrTitle(s)) + '</h1>' + cmTop(s) + '</header>' + (s === "person" ? '' : '<div class="ibar-lt" aria-hidden="true">' + esc(scrTitle(s)) + '</div>');
+    : '<header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="back" aria-label="Back to ' + esc(upT) + '"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(upT) + '</span></button><h1 class="ibar-t">' + esc(scrTitle(s)) + '</h1>' + (s === "notifs" ? '<button class="nset" type="button" data-act="ntset" aria-label="Notification settings">' + ic("gear") + '</button>' : cmTop(s)) + '</header>' + (s === "person" ? '' : '<div class="ibar-lt" aria-hidden="true">' + esc(scrTitle(s)) + '</div>');
   const day = plan && dayOf(TODAY), p = plan && plan.profile;
   let h = '';
   if (s === "fuel") h = (day ? fuelCard(fuelFor(p, day, TODAY)) : '') + foodCard() + '<div class="slist">' +
@@ -16587,6 +16690,7 @@ function renderScreen(){
   else if (s === "pblock") h = plan ? pblockHtml() : '';
   else if (s === "pnew") h = plan ? upWeeksHtml() : '';
   else if (s === "faq") h = faqHtml();
+  else if (s === "notifs") h = ntHtml();
   else if (s === "members") h = membersHtml();
   else if (s === "fuelplan") h = plan ? fuelPlanHtml() : '';
   else if (s === "meals") h = plan ? mealsHtml() : '';
@@ -17237,14 +17341,14 @@ const tabMem = {}, NO_KEEP = /^set-(email|password|account|report|profile|hr)$/;
 function setTab_(t, scroll, bar){
   const toPlan = t === "plan" && tab !== "plan", from = tab;
   let keep = null;
-  if (bar && t !== from){ tabMem[from] = {top: foodFrom, scr: scr && !NO_KEEP.test(scr) ? scr : null, actSel, wkSel, y: window.scrollY}; keep = tabMem[t] || null; delete tabMem[t]; }
+  if (bar && t !== from){ tabMem[from] = {top: foodFrom, nt: ntFrom, scr: scr && !NO_KEEP.test(scr) ? scr : null, actSel, wkSel, y: window.scrollY}; keep = tabMem[t] || null; delete tabMem[t]; }
   else if (bar){ delete tabMem[t]; actSel = null; actName = null; wkSel = null; planCal = false; }   // tap the tab you are on: back to its top
-  scr = null; foodFrom = false;
+  scr = null; foodFrom = false; ntFrom = null;
   const more = t === "more";   // More is gone (Dec 21): an old link, bookmark or saved tab opens Today with the Profile sheet up
   if (!["today","plan","activities","recovery","training","food"].includes(t)) t = "today";
   tab = t; if (t !== "plan") wkSel = null; if (t !== "activities"){ actSel = null; actName = null; }
   try { if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t); } catch(e){}
-  if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined){ scr = keep.scr; foodFrom = keep.top || false; } if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
+  if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined){ scr = keep.scr; foodFrom = keep.top || false; ntFrom = keep.nt || null; } if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
   render(); if (keep){ const y = keep.y || 0; window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); } else if (scroll) window.scrollTo(0, 0);
   if (!keep && !reduceMotion && !navDir){ const v = $(".view", app); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
   if (more) setTimeout(profileSheet, 0);
@@ -17729,6 +17833,12 @@ document.addEventListener("click", ev => {
   if (act === "rdyjump"){ const el = document.getElementById("d-ready"); if (el){ el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); } return; }
   if (act === "memf"){ memf[a.dataset.k] = a.dataset.v; render(); return; }
   if (act === "go"){ if (a.dataset.scr === "set-report" && reportView && reportView.sent) reportView = null; go(a.dataset.scr); return; }
+  if (act === "ntbell"){ go("notifs"); ntLoad(true); return; }
+  if (act === "ntset"){ ntFrom = "set-notif"; go("set-notif"); return; }
+  if (act === "ntfriends"){ ntFrom = "friends"; go("friends"); return; }
+  if (act === "ntretry"){ nt.err = false; render(); ntLoad(true); return; }
+  if (act === "ntopen"){ const x = nt.d && nt.d.items.find(i => i.id === a.dataset.id); if (x) ntOpen(x); return; }
+  if (act === "ntans"){ ntAnswer(a.dataset.id, a.dataset.yes === "1"); return; }
   if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-paces") pzEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; go(up); return; }
   if (act === "hlmake"){ api("POST", "/api/import-key").then(j => { healthKey = j.key; healthLink = {on: true, last_used: null}; go("set-health"); }).catch(e => toast(e.message)); return; }
   if (act === "rpsend"){
@@ -18384,7 +18494,7 @@ document.addEventListener("submit", ev => { if (ev.target.id === "cm-cf"){ ev.pr
 var ckinDay = null;   // var: Today can render before this line runs
 function notifLink(h){
   const post = /^#post=([a-f0-9]{24})$/.exec(h || ""), g = post ? ["", "friends"] : /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";   // #post=<shared workout>: Friends, with that workout's comments open
-  if (!(g && (ASK_SCREENS.includes(g[1]) || g[1] === "prorecap" || g[1] === "friends")) && !ckin) return false;
+  if (!(g && (ASK_SCREENS.includes(g[1]) || g[1] === "prorecap" || g[1] === "friends" || (g[1] === "notifs" && ntOn()))) && !ckin) return false;
   if (ckin){ ckinDay = TODAY; ciForce = !watchFeeding(); }   // day one hides the check-in on Today; arriving from "Tap to check in" brings it back for the day
   try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
   if (!plan || setup || authv || loading || needsConsent()) return true;
