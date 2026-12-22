@@ -12,18 +12,21 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
 
-async function app(qs){
-  const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), calls = [];
+async function app(qs, switchTo){
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), calls = []; p.setDefaultTimeout(10000);
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); calls.push(r.request().method() + " " + u.pathname); return r.fulfill({json: {left: 80}}); });
-  await p.goto("http://localhost:8098/index.html" + qs); await p.waitForSelector('.welcome h1, #s-name, .d1 [data-act="d1show"]');
-  // Dec 2: a calculator hand-off (?goal=) now opens straight on question 1; anything else still shows the welcome page first.
-  // Dec 3: a hand-off without a goal time whose goal fits the Day 1 screen opens there; its Skip keeps the goal.
-  if (await p.locator('.d1 [data-act="d1full"]').count()){ await p.click('[data-act="d1full"]'); await p.waitForSelector("#s-name"); }
-  if (await p.locator(".welcome h1").count()){ await p.click('.welcome [data-act="d1"]'); await p.click('.d1 [data-act="d1full"]'); await p.waitForSelector("#s-name"); }   // Dec 8: welcome Continue -> Day 1 -> full questions
-  const goal = await p.evaluate(() => (document.querySelector('input[name="goal"]:checked') || {}).value || "");
-  const gt = await p.locator("#s-goal").count() ? await p.inputValue("#s-goal") : null;
-  await ctx.close(); return {goal, gt, calls};
+  await p.goto("http://localhost:8098/index.html" + qs); await p.waitForSelector(".welcome h1");
+  // Dec 22: the start page always comes first, with the link's sport ticked; the race and goal time wait on the race screen.
+  await p.click('.welcome [data-act="d1"]'); await p.waitForSelector('[data-act="gpick"][data-k="pick"]');
+  if (!await p.locator('[data-act="gpick"][data-k="pick"][aria-pressed="true"]').count()) await p.click('[data-act="gpick"][data-k="pick"][data-v="run"]');
+  await p.click('[data-act="gnext"]'); await p.waitForFunction(() => /race|HYROX/.test(document.querySelector("#obg-h").textContent));
+  const read = async () => ({goal: await p.evaluate(() => (document.querySelector('[data-act="gpick"][data-k="goal"][aria-pressed="true"]') || {dataset: {}}).dataset.v || (/HYROX/.test(document.querySelector("#obg-h").textContent) ? "hyrox" : "")),
+    gt: await p.locator("#g-gtime").count() ? await p.inputValue("#g-gtime") : null});
+  const {goal, gt} = await read(); let other = null, saved = null;
+  if (switchTo){ await p.click('[data-act="gpick"][data-k="goal"][data-v="' + switchTo + '"]'); other = await read(); }
+  else if (goal){ await p.click('[data-act="gnext"]'); saved = await p.evaluate(() => { for (const st of [localStorage, sessionStorage]) for (const k of Object.keys(st)) try { const d = JSON.parse(st[k]).d1; if (d) return {goal: d.goal, goalSec: d.goalSec || null}; } catch(e){} return null; }); }
+  await ctx.close(); return {goal, gt, calls, other, saved};
 }
 async function site(page, qs){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage();
@@ -34,15 +37,20 @@ const q = (href, k) => new URL(href).searchParams.get(k);
 try {
   let r = await app("?src=calc-pace&goal=marathon&gt=12600");
   t(r.goal === "marathon" && r.gt === "3:30:00", "app: ?goal=marathon&gt=12600 starts the plan on Marathon, goal time 3:30:00 (" + r.goal + " " + r.gt + ")");
+  t(r.saved && r.saved.goal === "marathon" && r.saved.goalSec === 12600, "app: moving on keeps Marathon and 3:30:00 for the plan (" + JSON.stringify(r.saved) + ")");
+  r = await app("?src=calc-pace&goal=marathon&gt=12600", "10k");
+  t(r.other.goal === "10k" && r.other.gt === "", "app: switching to another race drops the marathon goal time (" + JSON.stringify(r.other) + ")");
+  r = await app("?src=home-goal&goal=marathon");
+  t(r.goal === "marathon" && r.gt === "", "app: a race link with no goal time still opens on its race (" + r.goal + " '" + r.gt + "')");
   t(!r.calls.some(c => /PUT|POST/.test(c) && c !== "POST /api/guest-step"), "app: opening with the result sends nothing to the server (only the anonymous step count, which carries no numbers)");
   r = await app("?src=calc-hyrox&goal=hyrox");
   t(r.goal === "hyrox", "app: ?goal=hyrox starts the plan on HYROX (" + r.goal + ")");
   r = await app("?goal=evil&gt=5");
-  t(r.goal === "half" && r.gt === "", "app: an unknown goal is ignored (default Half, no goal time) (" + r.goal + " '" + r.gt + "')");
+  t(r.goal === "" && r.gt === null, "app: an unknown goal is ignored (nothing ticked, no goal time) (" + r.goal + " '" + r.gt + "')");
   r = await app("?goal=10k&gt=99");
   t(r.goal === "10k" && r.gt === "", "app: a goal time under 10 minutes is ignored, the race is kept (" + r.goal + " '" + r.gt + "')");
   r = await app("");
-  t(r.goal === "half" && r.gt === "", "app: no result in the URL = the usual blank plan");
+  t(r.goal === "" && r.gt === null, "app: no result in the URL = the usual start (nothing ticked)");
 
   // race pace calculator
   let {ctx, p} = await site("race-pace-calculator.html");
