@@ -31,7 +31,7 @@ try {
     await p.evaluate(() => { const b = [...document.querySelectorAll("#tabbar button")].find(b => b.dataset.tab === "training"); b && b.click(); }); await p.waitForTimeout(700);
     const a = await step('[data-scr="t-paces"]');
     const c = await step('[data-scr="set-paces"]');
-    t(c.back === "Training paces", "Set your own paces: Back names Training paces", c);
+    t(c.back === "Training paces" || c.back === "Back", "Set your own paces: the back link names Training paces, or says Back when that is too long", c);
     const d = await step('#app [data-act="back"]');
     t(d.scr === a.scr && d.back === "Progress" && d.words > 100, "Back returns to Training paces (not Coaching and training), with its content", d);
     await step('[data-scr="set-paces"]'); const e = await step('[data-act="pzsave"]');

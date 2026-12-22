@@ -4603,11 +4603,20 @@ html .lgA-row input[type="date"]{flex:none;width:auto;min-height:34px;padding:0 
 html .wform-ios .lgA-row em{font-style:normal;color:var(--muted)}html .wform-ios #w-lb{text-align:right}
 html .card .wform-ios #w-lb{background:none;min-height:44px;padding:0;border:0}
 html .wsave-b{margin-top:4px}
-/* Dec 22: a Settings row's value ("Half marathon", "2 connected") sits on one line in grey at body size, cut with … before the label is; the label never wraps */
-html .scards > .scard > b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Dec 22: a Settings row's value ("Half marathon", "2 connected") sits on one line in grey at body size, cut with … before the label is */
 html .scards > .scard > span:not(.sval){margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-17)!important;line-height:1.375rem!important;color:var(--muted);text-align:right}
 html .card > .wform-ios,html[data-theme="light"] .card > .wform-ios{border:0;border-radius:0;background:none;box-shadow:none;margin-inline:-16px}html .card > .wform-ios:focus-within{box-shadow:none}
 @media (pointer:coarse){html input[type="date"]::-webkit-calendar-picker-indicator{display:none}}
+/* Dec 22: Meal prep and Race fueling forms as inset lists; values and menus sit on the right like iPhone Settings */
+html .ios-form .lgA-row > span:first-child{width:auto;flex:1 0 auto;margin-right:8px}
+html .ios-form .lgA-row > input{flex:1 1 6rem;text-align:right;background:none!important;border:0;min-height:44px;padding:0;color:var(--ink)}
+html .ios-form .lgA-row > em{font-style:normal;color:var(--muted);margin-left:6px}
+html .ios-form .selw{position:relative;display:flex;align-items:center;gap:4px;min-width:0;color:var(--muted)}
+html .ios-form select{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:44px;padding:0;border:0;background:none!important;color:var(--muted);font:400 var(--fs-17)/1.2 var(--f-body);text-align:right;text-align-last:right;cursor:pointer}
+html .ios-form .updown{flex:none;width:10px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html .card.form .ios-form label.lgA-row{display:flex;gap:12px;font-weight:400;font-size:var(--fs-17)}
+html .card.form .ios-form input,html .card.form .ios-form select{width:auto;border-radius:0}
+html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -8378,8 +8387,10 @@ function fuelPlanHtml(){
   const fluid = Math.min(27, Math.round(sweat * .7)), sodium = sweat >= 32 ? 700 : sweat >= 22 ? 500 : 350;
   const bottles = Math.round(fluid * hrs / 20 * 10) / 10;
   let h = '<section class="card form"><div class="card-h" style="--tone:var(--work)"><span class="lbl">Your race</span><span class="r">' + esc(HP.raceName(plan.profile)) + '</span></div>' +
-    '<div class="two"><label>Expected time<small>Hours:minutes</small><input id="fp-time" inputmode="numeric" value="' + Math.floor(v.min / 60) + ':' + String(v.min % 60).padStart(2, "0") + '" placeholder="1:45"></label><label>Temperature<small>Race-day forecast</small><span class="unit"><input id="fp-temp" inputmode="numeric" value="' + uTn(v.temp) + '"> ' + HU.tu(units()) + '</span></label></div>' +
-    '<button class="btn" type="button" data-act="fpcalc">Update plan</button></section>';
+    '<div class="lgA-card wform-ios ios-form"><label class="lgA-row" for="fp-time"><span>Expected time</span><input id="fp-time" type="text" inputmode="numeric" value="' + Math.floor(v.min / 60) + ':' + String(v.min % 60).padStart(2, "0") + '" placeholder="1:45" aria-label="Expected time, hours:minutes"><em>h:mm</em></label>' +
+    '<label class="lgA-row" for="fp-temp"><span>Temperature</span><input id="fp-temp" type="text" inputmode="numeric" value="' + uTn(v.temp) + '" aria-label="Race-day temperature"><em>' + HU.tu(units()) + '</em></label></div>' +
+    '<p class="ios-note">Temperature: the race-day forecast.</p>' +
+    '<button class="btn block" type="button" data-act="fpcalc">Update plan</button></section>';
   if (plan.profile.goal === "swim") h += '<section class="card"><p class="sub">Swims are different: you can\'t eat or drink much in the water. Eat a carb-rich meal 2–3 hours before, and only use the numbers below at feed stops in long swims (5K and up).</p></section>';
   h += '<section class="card"><div class="card-h" style="--tone:var(--long)"><span class="lbl">Per hour</span><span class="r">after the first 15 min</span></div><div class="wsum">' +
     '<div><span>Carbs</span><b>' + (carbs ? carbs + ' g' : 'Optional') + '</b></div><div><span>Fluid</span><b>' + uF(fluid) + '</b></div><div><span>Sodium</span><b>' + sodium + ' mg</b></div></div>' +
@@ -8471,15 +8482,18 @@ function mealsHtml(){
     if (mealplan.tips && mealplan.tips.length) h += '<section class="card"><div class="card-h"><span class="lbl">Prep tips</span></div><ul class="tips">' + mealplan.tips.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></section>';
   }
   h += '<section class="card form"><div class="card-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
-    '<label>Eating style<select id="mp-diet">' + [["any","No preference"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["dairy-free","Dairy-free"],["gluten-free","Gluten-free"]].map(([k, l]) => '<option value="' + k + '"' + (v.diet === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
-    '<label>Leave out<small>Foods you don\'t eat, separated by commas.</small><input id="mp-avoid" maxlength="120" value="' + esc(v.avoid || "") + '" placeholder="e.g. mushrooms, shrimp"></label>' +
-    '<label>Cooking time<select id="mp-time"><option value="normal"' + (v.time === "normal" ? ' selected' : '') + '>Normal</option><option value="quick"' + (v.time === "quick" ? ' selected' : '') + '>Quick (20 min a prep)</option></select></label>' +
+    /* Dec 22 (fit and feel): one inset list like iPhone Settings; the choices are iOS menus (value on the right with up-down chevrons) */
+    '<div class="lgA-card wform-ios ios-form"><label class="lgA-row" for="mp-diet"><span>Eating style</span><span class="selw"><select id="mp-diet">' + [["any","No preference"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["dairy-free","Dairy-free"],["gluten-free","Gluten-free"]].map(([k, l]) => '<option value="' + k + '"' + (v.diet === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select>' + UPDOWN + '</span></label>' +
+    '<label class="lgA-row" for="mp-avoid"><span>Leave out</span><input id="mp-avoid" type="text" maxlength="120" value="' + esc(v.avoid || "") + '" placeholder="e.g. shrimp" aria-describedby="mp-avoid-n"></label>' +
+    '<label class="lgA-row" for="mp-time"><span>Cooking time</span><span class="selw"><select id="mp-time"><option value="normal"' + (v.time === "normal" ? ' selected' : '') + '>Normal</option><option value="quick"' + (v.time === "quick" ? ' selected' : '') + '>Quick (20 min a prep)</option></select>' + UPDOWN + '</span></label></div>' +
+    '<p class="ios-note" id="mp-avoid-n">Leave out: foods you don\'t eat, separated by commas.</p>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
     '<button class="btn primary block" type="button" data-act="mpgo"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Making your plan… (up to a minute)' : 'Make my plan') + '</button>' +
     '<p class="fine">General meal ideas sized to your daily targets, not a medical diet. If you have a food allergy, always check labels yourself.</p></section>';
   return h;
 }
 
+const UPDOWN = '<svg class="updown" viewBox="0 0 12 16" aria-hidden="true"><path d="M3 6l3-3 3 3M3 10l3 3 3-3"/></svg>';   // iOS menu chevrons (Dec 22)
 let crews = [], crewSel = null;
 const METRIC = {minutes: ["Active minutes", v => hmin(v)], workouts: ["Workouts", v => v], run_miles: ["Run miles", v => uD(v)], days: ["Active days", v => v + ' of 7']};
 /* ============ community (Dec 21, 2026) ============
@@ -15222,7 +15236,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "381";
+const APP_VERSION = "382";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16606,7 +16620,7 @@ function scrTitle(s){
 }
 /* the back button names where it goes, as on iOS: the screen above this one, or the tab it was opened from */
 const TAB_T = {plan: "Plan", food: "Food", today: "Today", training: "Progress", recovery: "Progress", activities: "Activities"};
-function ibarBack(s){ const up = upOf(s), t = (up && scrTitle(up)) || TAB_T[tab] || "Back"; return t.length > 14 ? "Back" : t; }
+function ibarBack(s){ const up = upOf(s), t = (up && scrTitle(up)) || TAB_T[tab] || "Back"; return t.length > 12 ? "Back" : t; }   // Dec 22: 12, so a longer name such as "Workout recap" says Back instead of being cut at larger text
 /* the bar turns solid (blurred) and shows its small title once the large title has gone under it */
 function ibarSync(){
   const b = $("#app .ibar"); if (!b) return;
