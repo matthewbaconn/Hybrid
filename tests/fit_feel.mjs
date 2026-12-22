@@ -24,7 +24,7 @@ const ME = { user: { id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-
   activities: [], done: [], health: [], weights: [], food: [], features: {}, ai: { on: true, asked: true, needs: false, available: true }, coach: true,
   garmin: { available: true, connected: false }, strava: { available: true, connected: false }, settings: { tz: "America/New_York", run_time: "07:00" } };
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
-const haps = p => p.evaluate(() => window.__calls.filter(c => c[0] === "Haptics").length);
+const haps = p => p.evaluate(() => window.__calls.filter(c => c[0] === "Haptics" && c[1] !== "selectionStart").length);
 const tapOnce = async (p, sel) => { const before = await haps(p); const has = await p.evaluate(s => { const e = [...document.querySelectorAll(s)].find(e => e.getBoundingClientRect().width > 0); if (!e) return false; e.click(); return true; }, sel);
   await p.waitForTimeout(250); return has ? (await haps(p)) - before : null; };
 
