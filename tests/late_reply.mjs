@@ -5,6 +5,7 @@
 //   - a late account answer from member A never lands in member B's session on the same phone
 //   - the new log-in runs its own sync; nothing stays marked busy
 //   - a 401 for the CURRENT session still logs out and says so (that part must keep working)
+//   - a screen redraw landing while a finger is on Log in never swallows the tap
 //   cd api && node ../tests/late_reply.mjs   (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -21,8 +22,8 @@ const meOf = k => { const n = k === "b" ? "Blake" : "Avery"; return {user: {id: 
   activities: [{id: "w-" + n, source: "manual", date: today, type: "run", name: n + "'s own run", mi: 3, minutes: 30}],
   done: [], features: {}, settings: {onb: {done: "2026-11-02"}}, strava: {available: true, connected: k !== "b"}, garmin: {available: true, connected: false}, push: {devices: 0}}; };
 const b = await chromium.launch();
-async function open(){
-  const ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"}), p = await ctx.newPage(), held = [], S = {next: "a", syncs: 0, dead: new Set()};
+async function open(google){
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"}), p = await ctx.newPage(), held = [], S = {next: "a", syncs: 0, logins: 0, google, dead: new Set()};
   p.on("pageerror", e => t(false, "page error: " + e.message));
   await ctx.addInitScript(() => { try { localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo|accounts\.google/, r => r.abort());
@@ -30,11 +31,13 @@ async function open(){
     const tk = (r.request().headers().authorization || "").slice(7), who = Object.keys(TOK).find(k => TOK[k] === tk);
     if (u === "/api/strava/sync") S.syncs++;
     if (S.hold && u === S.hold){ S.hold = null; return new Promise(ok => held.push((status, json) => ok(r.fulfill({status, json})))); }   // still on its way until the test lets it land
+    if (u === "/api/login") S.logins++;
     if (u === "/api/login") return r.fulfill({json: {token: TOK[S.next], user: meOf(S.next).user}});
     if (u === "/api/logout"){ S.dead.add(who); return r.fulfill({json: {ok: true}}); }
     if (who && S.dead.has(who)) return r.fulfill({status: 401, json: {error: "Your session ended. Please log in again."}});
+    if (u === "/api/auth/google/config"){ if (S.google) return new Promise(ok => { S.google = () => ok(r.fulfill({json: {client_id: "x.apps.googleusercontent.com"}})); }); return r.fulfill({json: {client_id: null}}); }
     if (u === "/api/me") return r.fulfill({json: meOf(who)});
-    return r.fulfill({json: u === "/api/founding" ? {left: 80, max: 100, members: 20} : u === "/api/auth/google/config" ? {client_id: null} : {}}); });
+    return r.fulfill({json: u === "/api/founding" ? {left: 80, max: 100, members: 20} : {}}); });
   await p.goto("http://localhost:" + PORT + "/?test=1");
   await p.waitForSelector('[data-act="authlogin"]', {timeout: 8000});
   const act = a => p.evaluate(a => { const x = document.createElement("button"); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, a);
@@ -64,5 +67,15 @@ const inside = p => p.evaluate(() => { const b = document.querySelector("#tabbar
   S.hold = "/api/strava/sync"; await login("a"); await until(() => held.length); await held[0](401, {error: "Your session ended. Please log in again."});
   await p.waitForSelector(".welcome h1", {timeout: 5000}).catch(() => {});
   t(!!(await p.$(".welcome h1")) && /session ended/i.test(await p.innerText("body")), "a session that really ended still logs out and says so");
+  await ctx.close(); }
+{ const {p, ctx, S} = await open(true);   // Google's answer redraws the log-in screen while a finger is on Log in: the tap must still count, once
+  await p.click('[data-act="authlogin"]'); await p.fill("#a-email", "avery@t.test"); await p.fill("#a-pass", "Test-Pass-12345");
+  const bx = await p.locator('#authform [type="submit"]').boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); S.google(); await p.waitForTimeout(150); await p.mouse.up();
+  await p.waitForSelector("#tabbar", {state: "visible", timeout: 5000}).catch(() => {});
+  t(S.logins === 1 && await inside(p), "a tap on Log in counts even when the screen redraws under the finger (" + S.logins + " log-in sent)");
+  await ctx.close(); }
+{ const {p, ctx, S} = await open(true);   // and the button still appears for someone who isn't pressing anything, with what they typed kept
+  await p.click('[data-act="authlogin"]'); await p.fill("#a-email", "avery@t.test"); S.google(); await p.waitForSelector("#gbtn", {timeout: 3000}).catch(() => {});
+  t(!!(await p.$("#gbtn")) && (await p.inputValue("#a-email")) === "avery@t.test", "Google's button still appears and the typed email stays");
   await ctx.close(); }
 await b.close(); srv.close(); console.log(bad ? bad + " FAILED" : "all passed"); process.exit(bad ? 1 : 0);
