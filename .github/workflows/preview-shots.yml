@@ -7,6 +7,21 @@ on:
 permissions:
   contents: write
 jobs:
+  red:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          rm -rf node_modules; mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.56 >/dev/null && npx playwright install --with-deps chromium >/dev/null; ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
+      - run: |
+          export ROUTES=previews/maps/routes.json OUT=$PWD/shots LIVE=1 PLAIN=1
+          node previews/maps/red.mjs 2>&1 | tail -8
+      - if: always()
+        env: {JOB: red, T: "${{ secrets.GITHUB_TOKEN }}"}
+        run: bash previews/maps/push.sh
   safari:
     runs-on: macos-15
     timeout-minutes: 25
