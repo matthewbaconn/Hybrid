@@ -785,12 +785,14 @@ await check("Settings: Watch", async () => {
   const strava = await page.locator('[data-act="stconnect"]').count(); await back(); await back();
   if (!/Apple Health/.test(t) || !/Strava/.test(t) || !/Garmin/.test(t)) throw new Error(t.slice(0, 120)); if (!strava) throw new Error("Connect Strava button missing"); return "Strava + sleep/heart rate shown";
 });
-await check("Meal prep, barcode and crews screens", async () => {
+await check("Meal prep, barcode and clubs screens", async () => {
   await tab("today"); await open("fuel"); if (!(await page.locator("#food-barcode").count())) throw new Error("no barcode button");
   await open("meals"); const m = await page.innerText("#app"); await back(); await back();
   if (!/Make (my|a meal prep) plan|Make a new plan/.test(m)) throw new Error(m.slice(0, 120));
-  await tab("activities"); await open("crews"); const c = await page.innerText("#app"); await back();
-  if (!/nickname/i.test(c) || !/never|Nothing else/i.test(c)) throw new Error(c.slice(0, 120)); await noOverflow(); return "meal prep form, barcode button, private crews";
+  // clubs: inside Friends once the server has community; the Clubs row under your own workouts before that
+  await tab("activities"); let c; if (await page.locator('.pane:not(.off) [data-act="cmseg"]').count()){ await page.locator('.pane:not(.off) [data-act="cmseg"][data-k="friends"]').click(); await page.waitForTimeout(600); c = await page.innerText("#app"); if (!/private until you share|club/i.test(c)) throw new Error(c.slice(0, 120)); await page.locator('.pane:not(.off) [data-act="cmseg"][data-k="you"]').click(); }
+  else { await open("crews"); c = await page.innerText("#app"); await back(); if (!/nickname/i.test(c)) throw new Error(c.slice(0, 120)); }
+  if (/\bcrews?\b/i.test(c)) throw new Error("says crew"); await noOverflow(); return "meal prep form, barcode button, private clubs";
 });
 await check("What More held is in Plan, Food and Profile, an old #more link opens Profile, and FAQ", async () => {
   const has = async (sel, l) => { const t = await page.innerText(sel); const miss = l.filter(x => !t.includes(x)); if (miss.length) throw new Error(sel + " is missing " + miss.join(", ")); };

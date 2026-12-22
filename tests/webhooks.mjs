@@ -109,6 +109,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
   // Sign in with Google (Dec 7): Google ID token checks and accounts on its own local API, then the log-in / sign-up
   // screens (password-manager fields, the Google button, both themes).
+  // Community (Dec 21): nobody sees a workout, photo, medal or club post that wasn't shared with them
+  ["community.mjs", "community privacy test failed", true, [8894, 9994], 95],
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
   ["late_reply.mjs", "late reply after log out test failed", false, [8127], 20],

@@ -1,3 +1,4 @@
+import { originOf } from "./community.mjs";   // which app wrote a workout: Strava and Oura ones are never shown to a friend
 /* Apple Health v2 (Dec 7, 2026; Matthew: "the fastest, most reliable free path"). Pure helpers for the iPhone Shortcut's
    daily post to /api/apple/sync. The Shortcut sends the last 7 days of sleep, HRV, resting heart rate and workouts on every
    run, so a missed day fills itself in. Every sample gets a stable id (Apple's own UUID when the Shortcut has one, otherwise
@@ -137,7 +138,7 @@ export async function normalize(b, tz){
     const mhr = num(pick(r, "max_hr", "maxHr", "hr_max"));
     workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), type: wType(type), name: wName(type),
       mi: mi > 0 && mi < 400 ? Math.round(mi * 100) / 100 : 0, minutes: Math.round(min), cal: cal > 0 && cal < 20000 ? Math.round(/kj/i.test(pick(r, "energy", "calories")) ? cal / 4.184 : cal) : 0,
-      avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, max_hr: mhr >= 30 && mhr <= 230 ? Math.round(mhr) : 0, sport: type.slice(0, 30), via_strava: /strava/i.test(String(pick(r, "source") || "")),
+      avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, max_hr: mhr >= 30 && mhr <= 230 ? Math.round(mhr) : 0, sport: type.slice(0, 30), origin: originOf([pick(r, "source_id"), pick(r, "source", "Source")].join(" ")), via_strava: /strava/i.test(String(pick(r, "source") || "")),
       elev_ft: Number(r.up) > 0 && Number(r.up) < 9000 ? Math.round(Number(r.up) * 3.281) : 0, stats: appleStats(r, min),   // Dec 22: climb, pool length, heart rate over time (api/act_stats.mjs)
       route: Array.isArray(r.route) ? r.route : null});   // Dec 21: the workout's own points, checked by api/track.mjs before anything is stored
   }
