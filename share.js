@@ -133,7 +133,7 @@ function shStyles(D, see){
 /* ---- what shows: each style has its own quiet start; a switch the member has touched wins on every style, for that kind of workout ---- */
 const SH_BASE = ["dist", "vol", "time", "pace", "sets", "runs", "stations", "climb", "best"];
 const SH_ON = {"s.route": ["dist"], "s.number": ["head"], "s.climb": ["climb"], "s.best": [], "s.lifts": [], "s.bars": [], "s.stack": ["dist", "vol", "pace", "time", "sets", "runs", "stations"], "s.line": ["dist", "vol", "pace", "time", "sets", "runs", "stations"],
-  "f.bars": ["dist", "time"], "f.bar": ["name", "time", "sets"], "f.best": [], "f.climb": ["name", "climb", "dist", "time"], "f.number": ["name", ...SH_BASE], "f.photo": ["route", ...SH_BASE], "f.map": SH_BASE};
+  "f.bars": ["dist", "time"], "f.bar": ["name", "time", "sets"], "f.best": [], "f.climb": ["name", "climb", "dist", "time"], "f.number": ["name", ...SH_BASE], "f.photo": ["route", ...SH_BASE], "f.map": ["tint", ...SH_BASE]};
 let shSt = null;   // the open share screen: {a, D, see, i, size, ink, photo, opts}
 function shSaved(){ try { const j = JSON.parse(localStorage.getItem("hy-share") || "{}"); return j && typeof j === "object" ? j : {}; } catch(e){ return {}; } }
 function shSave(fn){ const j = shSaved(); fn(j); try { localStorage.setItem("hy-share", JSON.stringify(j)); } catch(e){} }
@@ -146,6 +146,7 @@ function shOn(D, key, k){
 function shSwitches(D, key){
   const L = D.F.map(f => [f.k, f.l, f.v + (f.u ? (/^\//.test(f.u) ? "" : " ") + f.u : "")]);
   if (key === "f.photo" && D.pts) L.push(["route", "Route", ""]);
+  if (key === "f.map" && D.kind === "run" && shSt && shTrack(shSt.a)) L.push(["tint", "Pace colors", ""]);
   L.push(["name", "Workout name", D.name]);
   if (D.src && !D.garmin) L.push(["src", "App or watch", D.src]);
   return L;
@@ -163,7 +164,7 @@ function shText(s, f, px, ink, max){
 function shNum(v, u, px, ink, max, small){
   let a, b, gap; const k = small || .25, mk = () => { a = shText(v, "num", px, ink); b = u ? shText(u, "mid", px * k, ink) : null; gap = b ? px * .05 : 0; };
   mk(); const w = a.w + gap + (b ? b.w : 0); if (max && w > max){ px *= max / w; mk(); }
-  return {w: a.w + gap + (b ? b.w : 0), h: a.h, tail: /,/.test(v) ? px * .12 : 0, d(c, x, y){ a.d(c, x, y); if (b) b.d(c, x + a.w + gap, y + a.h - b.h); }};
+  return {w: a.w + gap + (b ? b.w : 0), h: a.h, tail: /,/.test(v) ? px * .16 : 0, d(c, x, y){ a.d(c, x, y); if (b) b.d(c, x + a.w + gap, y + a.h - b.h); }};
 }
 const shVU = f => f.v + (f.u ? (/^\//.test(f.u) ? "" : " ") + f.u : "");
 // figures side by side with small labels; more than three go on a second line
@@ -312,7 +313,7 @@ function shTile(z, x, y){
 const SH_ROAD = [[/^(path|track|pedestrian)$/, 2.5, "#25262C", "#E3DCD1"], [/^service$/, 4, "#26272D", "#F7F4EE"], [/^(minor|busway|raceway)$/, 7, "#2E2F36", "#FFFFFF"], [/^tertiary$/, 10, "#3A3B43", "#FFFFFF"], [/^(secondary|primary)$/, 13, "#474851", "#FFFFFF"], [/^(trunk|motorway)$/, 16, "#55565F", "#DCD3C6"]];
 // {c: canvas, ok: streets drawn, key: [green, yellow, red] shown}. Without a signal it is the route alone, still a finished picture.
 async function shMap(D, W, H, light){
-  const id = shSt && shSt.a.id, tr = shSt && shTrack(shSt.a), ck = [id, W, H, light, !!tr].join("|"); if (shMaps.has(ck)) return shMaps.get(ck);
+  const id = shSt && shSt.a.id, tr = shSt && shTrack(shSt.a), tint = !!tr && D.kind === "run" && shOn(D, "f.map", "tint"), ck = [id, W, H, light, !!tr, tint].join("|"); if (shMaps.has(ck)) return shMaps.get(ck);
   const top = H > 900 ? 150 : 30, f = shFit(D.pts, W, H - top - 40, 90); f.ty += top; f.s = Math.min(f.s, 512 * 2 ** 16);
   const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = light ? "#EFEAE2" : "#1A1B20"; g.fillRect(0, 0, W, H);
   { const xs = f.q.map(p => p[0]), ys = f.q.map(p => p[1]); f.tx = W / 2 - (Math.min(...xs) + Math.max(...xs)) / 2 * f.s; f.ty = top + (H - top - 40) / 2 - (Math.min(...ys) + Math.max(...ys)) / 2 * f.s; }
@@ -327,7 +328,7 @@ async function shMap(D, W, H, light){
   }
   const P = f.q.map(([x, y]) => [x * f.s + f.tx, y * f.s + f.ty]); shLine(g, P, 25, shC.night); shLine(g, P, 15, shC.red);
   let key = null;
-  if (tr && D.kind === "run"){   // the same green, yellow and red as the workout's own map
+  if (tint){   // the same green, yellow and red as the workout's own map
     try { const V = HP.trackView(tr.t, "pace", app.trackOpt(shSt.a)); if (V){ key = [0, 0, 0]; const at = D.pts.ix, cls = V.cls; for (let i = 0; i < P.length - 1; ){ const q = Math.max(at[i], 0) || (i === 0 ? at[1] - 1 : 0), k = cls[q] == null ? 0 : cls[q]; let j = i + 1; while (j < P.length - 1 && (cls[at[j]] == null ? 0 : cls[at[j]]) === k) j++; const seg = P.slice(i, j + 1); key[k] = 1; shLine(g, seg, 15, [shC.good, shC.watch, shC.route][k]); if (k === 2) shLine(g, seg, 15, shC.night, [4, 15]); i = j; } } } catch(e){ key = null; }
   }
   const r = {c, ok, key}; if (ok) shMaps.set(ck, r); return r;
@@ -347,14 +348,15 @@ async function shareSheet(a){
   shPaint(); app.trackLoad(a);
   if (!shTrack(a)) (async () => { const me = shSt; for (let i = 0; i < 20 && me === shSt && me.b.isConnected; i++){ await new Promise(r => setTimeout(r, 400)); if (shTrack(a)){ const st = me.L[me.i][0]; me.D = shFacts(a); me.L = shStyles(me.D, me.see); me.i = Math.max(0, me.L.findIndex(x => x[0] === st)); shPaint(); return; } } })();   // pace colours and hills arrive a moment later
 }
+const shList = (D, key) => shSwitches(D, key).map(([k, l, v]) => '<label><b>' + esc(l) + '</b><small>' + esc(v) + '</small><span class="np-sw"><input type="checkbox" role="switch" data-shk="' + k + '"' + (shOn(D, key, k) ? ' checked' : '') + ' aria-label="' + esc(l) + '"><i></i></span></label>').join("") +
+      (D.garmin ? '<p>Garmin\'s name always shows on its workouts. Garmin requires it.</p>' : '');
 function shPaint(){
   const s = shSt, sh = s.b.querySelector(".shs"), key = shKey(), D = s.D, on = shSwitches(D, key).filter(x => shOn(D, key, x[0])).map(x => x[1]);
   sh.classList.toggle("opts", s.opts); sh.classList.toggle("see", s.see); sh.classList.toggle("sq", s.size === "sq");
   const car = '<div class="shs-cw"><div class="shs-car">' + s.L.map(([k, l], i) => '<button type="button" class="shs-p" data-sh="pick" data-i="' + i + '" aria-label="' + esc(l) + '"><span data-k="' + k + '"></span>' + (k === "photo" ? '<em>' + shSvg("img") + (s.photo ? 'Change photo' : 'Choose photo') + '</em>' : '') + '</button>').join("") + '</div></div>';
-  sh.innerHTML = '<div class="shs-nav"><button type="button" data-sh="' + (s.opts ? 'done' : 'close') + '" aria-label="' + (s.opts ? 'Back to share' : 'Close') + '">' + shSvg("x") + '</button><h2 id="shs-h">' + (s.opts ? 'Stats' : 'Share') + '</h2>' + (s.opts ? '<button type="button" class="t" data-sh="done">Done</button>' : '<span></span>') + '</div>' +
+  sh.innerHTML = '<div class="shs-nav">' + (s.opts ? '<span></span>' : '<button type="button" data-sh="close" aria-label="Close">' + shSvg("x") + '</button>') + '<h2 id="shs-h">' + (s.opts ? 'Stats' : 'Share') + '</h2>' + (s.opts ? '<button type="button" class="t" data-sh="done">Done</button>' : '<span></span>') + '</div>' +
     (s.opts ? '' : '<div class="shs-tabs" role="group" aria-label="Kind of picture"><button type="button" data-sh="tab" data-v="1" aria-pressed="' + s.see + '">See-through</button><button type="button" data-sh="tab" data-v="" aria-pressed="' + !s.see + '">Full picture</button></div>') + car +
-    (s.opts ? '<div class="shs-list">' + shSwitches(D, key).map(([k, l, v]) => '<label><b>' + esc(l) + '</b><small>' + esc(v) + '</small><span class="np-sw"><input type="checkbox" role="switch" data-shk="' + k + '"' + (shOn(D, key, k) ? ' checked' : '') + ' aria-label="' + esc(l) + '"><i></i></span></label>').join("") +
-      (D.garmin ? '<p>Garmin\'s name always shows on its workouts. Garmin requires it.</p>' : '') + '</div>'
+    (s.opts ? '<div class="shs-list">' + shList(D, key) + '</div>'
     : '<div class="shs-cap"><b aria-live="polite">' + esc(s.L[s.i][1]) + '</b><div aria-hidden="true">' + s.L.map((_, i) => '<i' + (i === s.i ? ' class="on"' : '') + '></i>').join("") + '</div></div>' +
       '<div class="shs-rows"><div><span>' + (s.see ? 'Text' : 'Size') + '</span>' + (s.see ? shSeg("ink", [["white", "White"], ["black", "Black"]], s.ink, "Text color") : shSeg("size", [["story", "Story"], ["sq", "Square"]], s.size, "Picture size")) + '</div><button type="button" data-sh="opts"><span>Stats</span><em>' + esc(on.join(", ") || "None") + '</em>' + shSvg("chev") + '</button></div>' +
       '<div class="shs-go"><button type="button" class="btn" data-sh="' + (s.see ? 'share' : 'copy') + '">' + shSvg(s.see ? "share" : "copy") + '<span>' + (s.see ? 'Share' : 'Copy') + '</span></button><button type="button" class="btn primary" data-sh="' + (s.see ? 'copy' : 'share') + '">' + shSvg(s.see ? "copy" : "share") + '<span>' + (s.see ? 'Copy' : 'Share') + '</span></button></div><input type="file" accept="image/*" hidden>');
@@ -369,7 +371,7 @@ function shSnap(){
   s.i = best; haptic("light"); shLabel();
 }
 function shLabel(){
-  const s = shSt, q = x => s.b.querySelector(x), key = shKey(), b = q(".shs-cap b"); if (b) b.textContent = s.L[s.i][1];
+  const s = shSt, q = x => s.b.querySelector(x), key = shKey(), b = q(".shs-cap b"), ls = q(".shs-list"); if (ls) ls.innerHTML = shList(s.D, key); if (b) b.textContent = s.L[s.i][1];
   s.b.querySelectorAll(".shs-cap i").forEach((e, i) => e.classList.toggle("on", i === s.i)); const em = q(".shs-rows em"); if (em) em.textContent = shSwitches(s.D, key).filter(x => shOn(s.D, key, x[0])).map(x => x[1]).join(", ") || "None";
 }
 async function shAll(){   // the one in the middle first, then its neighbours; a newer paint stops an older one
