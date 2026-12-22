@@ -16,7 +16,7 @@
      app never flashes the other look; dark stays the default. The choice lives on this device (Settings > Appearance). -->
 <script>(function(){var t="dark",d=document.documentElement;try{t=localStorage.getItem("hy-theme")||"dark"}catch(e){}
 var l=t==="light"||t==="system"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);d.setAttribute("data-theme",l?"light":"dark");
-if(l){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light";
+if(l){d.style.background="var(--bg)";var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light";
 /* light: the iPhone status bar (time, battery) draws dark text on a light bar, not white text over the page */
 var sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(sb)sb.content="default";
 document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.content="#F6F2EB"})}})();</script>
@@ -1582,9 +1582,9 @@ html[data-theme="light"] .ob-list .ob-row:has(.ob-gic) + .ob-row::before{backgro
 html[data-theme="light"] .wa-chip{background:var(--lg-bg-strong);box-shadow:0 0 0 1px var(--line),0 6px 18px var(--line)}
 html[data-theme="light"] .wa-chip small{color:var(--muted)}
 .wel-a .wel-hero{display:flex;flex-direction:column;align-items:center;margin:0}
-.wel-a h1{margin:0;font:700 min(clamp(var(--fs-28),9vw,var(--fs-34)),9.4vw)/1.08 var(--f-body);letter-spacing:-.035em;text-align:center}   /* min(...,9.4vw): "Run, lift and eat on one plan." stays on screen at the largest iPhone text size (tests/onboarding_layout.mjs) */
-.wel-a h1 .nw{white-space:nowrap}
-.wel-a .lead{margin:10px auto 0;max-width:min(31ch,100%);font-size:var(--fs-15);text-align:center}
+.wel-a h1{margin:0;font:700 min(clamp(var(--fs-28),9vw,var(--fs-34)),9.4vw)/1.08 var(--f-body);letter-spacing:-.035em;text-align:center}   /* min(...,9.4vw): each sentence keeps to its own line and stays on screen at the largest iPhone text size (tests/onboarding_layout.mjs) */
+.wel-a h1 .nw{display:block;white-space:nowrap}
+.wel-a .lead{text-wrap:balance;margin:10px auto 0;max-width:min(31ch,100%);font-size:var(--fs-15);text-align:center}
 .wel-a .wo-nav{align-self:stretch;margin-top:clamp(14px,3.5vh,32px);gap:4px}
 .wel-a .wo-nav .btn.go{min-height:52px;border-radius:var(--r-pill);font-size:var(--fs-17);font-weight:600;margin:0}
 .welcome.wel-a .linkbtn.wel-login{align-self:center;min-height:44px;color:var(--ink)!important;font-weight:600;font-size:var(--fs-15)}
@@ -3440,7 +3440,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-head{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:12px!important}
 .pv6-top{display:flex;align-items:flex-end;gap:8px;min-width:0}
 .pv6-tt{flex:1;min-width:0;display:grid;gap:2px}
-.pv6-sub{font:500 var(--fs-13)/1.25 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+.pv6-sub{text-wrap:balance;font:500 var(--fs-13)/1.25 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
 .pv6-head .pv6-h{margin:0;font:700 var(--fs-34)/1.15 var(--f-body);letter-spacing:-.03em;color:var(--ink)}
 .pv6-btns{display:flex;gap:4px;flex:none}
 .pv6-btns .calbtn,.pv6-btns .arrow{width:44px;height:44px;min-width:44px;border-radius:50%}
@@ -3451,7 +3451,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-sd.dn b{background:var(--sunk)}
 .pv6-sd.off b{opacity:.45;box-shadow:inset 0 0 0 1.5px var(--hint)}
 .pv6-sd.now b{box-shadow:inset 0 0 0 2px var(--accent)}
-.pv6-wk,.pblk,.pv6-cal,.days > .card.day.pv6-day,.card.day.pv6-day{background:var(--surface)!important;border:0!important;border-radius:var(--r-card)!important;padding:16px!important;box-shadow:none!important;overflow:hidden}
+.pv6-wk,.pblk,.days > .card.day.pv6-day,.card.day.pv6-day{background:var(--surface)!important;border:0!important;border-radius:var(--r-card)!important;padding:16px!important;box-shadow:none!important;overflow:hidden}
 .pv6-wk{display:grid;gap:12px}
 .card.shiftc{background:var(--surface);border:0;border-radius:var(--r-card);padding:16px;display:grid;gap:8px;box-shadow:none}   /* self-adjusting week: quiet, no chip, no stripe (looks-legit rules) */
 .shiftc h3{margin:0;font:600 var(--fs-17)/1.25 var(--f-body);color:var(--ink)}
@@ -3528,13 +3528,21 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pblk-st > div{background:var(--sunk);border-radius:var(--r-in);padding:12px;display:grid;gap:2px}
 .pblk-st b{font:700 var(--fs-20)/1.1 var(--f-num);color:var(--ink)}
 .pblk-st small{font:500 var(--fs-12)/1.2 var(--f-body);color:var(--muted)}
-.pv6-cal{display:grid;gap:4px}
-.pv6-cal .cal-h{margin:0}
-.pv6-cal .cal-t{font:600 var(--fs-17)/1.2 var(--f-body);font-stretch:normal;letter-spacing:0;color:var(--ink)}
-.pv6-cal .cal-m{grid-template-rows:repeat(6,minmax(4rem,auto))}
-.pv6-cal .cal-wd{color:var(--muted)}
-.pv6-cal .wkkey{margin:0}
-.pv6-calo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0 -4px -6px;padding:0 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 var(--fs-15)/1.25 var(--f-body);cursor:pointer;text-align:left}
+.pv6-cw{min-width:0}
+.pv6-cw.mv{position:relative;overflow:hidden;margin-inline:-8px;padding-inline:8px}
+.pv6-cw.mv .strip-vp{position:absolute;top:0;left:8px;right:8px;pointer-events:none}
+.pv6-mo{display:grid;gap:4px;min-width:0}
+.pv6-mo .cal-h{margin:0}
+.pv6-mo .cal-wd{margin-inline:-8px}   /* the letters sit over their dates, as wide as the month below */
+.pv6-mo .cal-t{flex:0 1 auto;font:600 min(var(--fs-17),(100vw - 88px)/8.1)/1.2 var(--f-body);letter-spacing:0}
+.pv6-mo .cal-track{align-items:flex-start}
+.pv6-mo .cal-m{grid-template-rows:none;grid-auto-rows:minmax(4rem,auto)}
+.pv6-mo .cal-m:not(.at){height:0}   /* only the month on show sets the height; its neighbours wait beside it */
+.pv6-mo .wkkey{margin:0}
+.pv6-grab{height:24px;margin:-8px 0 -10px;display:grid;place-items:center;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pv6-grab i{width:36px;height:5px;border-radius:var(--r-pill);background:var(--hint)}
+.pv6-btns .calbtn[aria-expanded="true"]{background:var(--sunk)}
+.pv6-calo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0;padding:0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 var(--fs-15)/1.25 var(--f-body);cursor:pointer;text-align:left}
 .pv6-calo svg{width:16px;height:16px;flex:none;stroke:var(--muted)}
 .pv6-calo span{text-align:left;min-width:0}
 @media (prefers-reduced-motion:reduce){.pv6-day{transition:none}.pv6-day:active{transform:none}}
@@ -3716,7 +3724,7 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .cal-more:active{background:var(--sunk)}
 .cal-today{min-height:44px;padding:0 10px;font:500 var(--fs-17)/1 var(--f-body)}
 .cal-h{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
-.cal-t{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;border:0;background:none;padding:0;color:var(--ink);text-align:left;font:600 var(--fs-22)/1.1 var(--f-body);letter-spacing:-.01em}
+.cal-t{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;border:0;background:none;padding:0;color:var(--ink);text-align:left;font:600 min(var(--fs-22),(100vw - 160px)/8.1)/1.1 var(--f-body);letter-spacing:-.01em}   /* "September 2026" is 8.1em wide: never cut short beside the arrows, at any phone or text size */
 .cal-t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-cv{width:16px;height:16px;flex:none;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 .cal-t[aria-expanded="true"] .cal-cv{transform:rotate(180deg)}
@@ -3786,7 +3794,7 @@ html[data-theme="light"] .bz-d[aria-pressed="true"]{background:var(--ink);color:
 .cw-r b{display:block;font:600 var(--fs-17)/1.25 var(--f-body)}.cw-r b em{font:500 var(--fs-12)/1 var(--f-body);font-style:normal;color:var(--accent-2);margin-left:8px}
 .cw-r span{display:block;font-size:var(--fs-13);line-height:1.125rem;color:var(--muted)}
 .cw-n{text-align:right;font-variant-numeric:tabular-nums;flex:none}
-@media (max-width:340px){.cw-r{gap:8px}.cw-r b{font-size:var(--fs-15)}.cal-t{font-size:var(--fs-20)}}
+@media (max-width:340px){.cw-r{gap:8px}.cw-r b{font-size:var(--fs-15)}}
 @media (prefers-reduced-motion:reduce){.cal-pk{animation:none}.cal-cv{transition:none}}
 /* secondary actions (Dec 8, Matthew: "give those a slight color ... around the whole app"): Move, Change workout and the other text
    buttons are a soft red, set apart from body text without shouting like the solid red buttons */
@@ -4079,6 +4087,24 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 .tdy.t6 .t6note{margin:0;font-size:var(--fs-13);line-height:1.35;color:var(--ink)}
 .tdy.t6 .t6coach{color:var(--muted)}
 .sheet.t6recs .card{margin:8px 0}
+/* the date line's tap target (44 tall, no added height) and the race page */
+.tdy.t6 .t6head .t6dl{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;margin:-14px 0 -12px}
+.t6dl > span{white-space:nowrap}
+.t6ln{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:44px;padding:0 8px 0 0;background:none;border:0;font:600 var(--fs-13)/1.25 var(--f-body);color:var(--ink);text-align:left;cursor:pointer}
+.t6ln span{min-width:0;overflow-wrap:anywhere}
+.t6ln svg{width:6px;height:11px;flex:none;color:var(--muted)}
+.t6ln:active{opacity:.6}
+.sheet.rings.rpg{gap:14px}
+.sheet.rings.rpg h2{font-size:var(--fs-22);line-height:1.2;font-weight:700}
+.rpg .rpg-s{margin:-12px 0 0;font-size:var(--fs-15);color:var(--muted)}
+.rpg-n{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.rpg-n b{font:700 var(--fs-56)/1 var(--f-num);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rpg-n span{font-size:var(--fs-17);color:var(--muted)}
+.rpg-st{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px 0;border:solid var(--line);border-width:1px 0}
+.rpg-st span{display:block;font-size:var(--fs-13);color:var(--muted)}
+.rpg-st b{font:700 var(--fs-20)/1.3 var(--f-num);font-variant-numeric:tabular-nums}
+.rpg .pblk-ch{height:96px}
+.rpg-st + .pblk-now,.rpg-n + .pblk-now{padding-top:0;border-top:0}
 .tdy.t6 .t6shape{margin:8px 0 4px;min-width:0}
 .tdy.t6 .t6shape .effort{display:flex;align-items:flex-end;gap:3px;height:44px;margin:0;padding:0;background:none}
 .tdy.t6 .t6shape .eg{display:flex;flex-direction:column;min-width:0}
@@ -4219,6 +4245,7 @@ function themeApply(){
   const t = themePref(), light = t === "light" || (t === "system" && !!(themeMq && themeMq.matches)), m = $('meta[name="color-scheme"]');
   document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); if (m) m.content = light ? "light" : "dark";
   qa('meta[name="theme-color"]').forEach(x => { x.content = light ? "#F6F2EB" : "#090A0D"; });
+  document.documentElement.style.background = "var(--bg)";   // the boot color is Night; without this a short page in light mode ends in a black band
   nativeChrome(light);
 }
 // iPhone app (Dec 11): the clock/battery row and the keyboard follow the app's Appearance. Before this a member on Light got
@@ -6615,7 +6642,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
   const ptr = document.getElementById("ptr"), appEl = document.getElementById("app"), MAX = 120, GO = 72;
   let y0 = null, d = 0, busy = false;
   const blocked = () => !plan || setup || authv || loading || $(".back:not(#ptr):not(.out)") || $(".sheet") || window.scrollY > 0;
-  const inner = t => { for (let n = t; n && n !== document.body; n = n.parentElement){ if (n.nodeType !== 1) continue; if (n.matches(".leaflet-container,.amap,input,textarea,select,[contenteditable]")) return true; if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1) return true; } return false; };
+  const inner = t => { for (let n = t; n && n !== document.body; n = n.parentElement){ if (n.nodeType !== 1) continue; if (n.matches(".pv6-cw,.pv6-grab,.leaflet-container,.amap,input,textarea,select,[contenteditable]")) return true; if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1) return true; } return false; };
   const show = (dist, spin) => { const p = Math.min(1, dist / GO); ptr.style.opacity = p; ptr.style.transform = "translateY(" + (Math.min(dist, MAX) * .6 - 50 + 50 * p) + "px) rotate(" + dist * 3 + "deg)"; appEl.style.transform = dist ? "translateY(" + Math.min(dist, MAX) * .4 + "px)" : ""; if (spin) ptr.classList.add("go"); };
   const reset = () => { ptr.classList.add("ptr-back"); appEl.classList.add("settle"); ptr.style.opacity = 0; ptr.style.transform = "translateY(-50px)"; appEl.style.transform = ""; ptr.classList.remove("go");
     setTimeout(() => { ptr.classList.remove("ptr-back"); appEl.classList.remove("settle"); }, 260); };
@@ -8619,7 +8646,7 @@ function openRings(){
 }
 /* Today, Dec 5 redesign (Matthew approved the iOS inset-grouped mockup): a big title with the countdown and two quick tiles,
    the session as a deep red hero, then grouped sections. Every action keeps its data-act. */
-/* Today v6 (Dec 21, 2026, Boss approved A and B combined, Build 11). Top to bottom: a small date (plus days to race), the
+/* Today v6 (Dec 21, 2026, Boss approved A and B combined, Build 11). Top to bottom: the date line (t6Line: your race or plan week), the
    large title and the Profile button; one weather line; one card with three rings (Recovery, Training, Fuel); the session
    hero with Start and Details; Fuel ahead; up to four tiles (steps, sleep tonight, HRV, race prediction); the coach chips.
    It replaces the readiness cards, the countdown bar and the weather card; readiness details are one tap on the Recovery
@@ -8640,6 +8667,33 @@ const t6Clock = hm => { const h = +hm.slice(0, 2), m = hm.slice(3, 5); return (h
 function t6Name(s){ const t = uX(String(s.title || "")), m = /^(.*?) · ([^·]+)$/.exec(t); return m ? {kind: m[1], main: m[2].charAt(0).toUpperCase() + m[2].slice(1)} : {kind: typeLab(s) || "", main: t}; }
 /* Recovery ring tap: today's readiness card as it was on Today (the watch's numbers against your normal, the coach's morning
    note, Edit or Add how you feel), then one tap to the Recovery trends in Progress */
+/* The line over the Today title (Dec 21, Boss picked C: "N days to race" did nothing when tapped). The date, then one tap
+   target: the race and its days left (opens the race page), or with no race the plan week (opens this week in Plan). A race
+   name over 18 characters shows its distance here; the page has the full name. Nothing else on this line looks tappable. */
+function t6Line(rn, w){
+  const race = plan.raceDate && rn >= 0, d = DAYF[dow(TODAY)], ph = w && !plan.raceDate ? pv6Ph(w.phase) : "";
+  let btn = "";
+  if (race){ const full = HP.raceName(plan.profile), nm = full.length > 18 ? HP.raceName({...plan.profile, raceName: ""}) : full, left = rn ? rn + (rn === 1 ? ' day' : ' days') : 'today';
+    btn = '<button class="t6ln" type="button" data-act="racepage" data-hap="light" aria-haspopup="dialog" aria-label="' + esc(full) + ', ' + (rn ? left + ' to go' : 'today') + '. Open your race"><span>' + esc(nm) + ' · ' + left + '</span>' + D_CHEV + '</button>'; }
+  else if (ph) btn = '<button class="t6ln" type="button" data-act="gotab" data-tab="plan" data-hap="light" aria-label="Week ' + w.n + ', ' + esc(ph) + '. Open this week in Plan"><span>Week ' + w.n + ' · ' + esc(ph) + '</span>' + D_CHEV + '</button>';
+  return btn ? '<div class="ddate t6dl"><span>' + d.slice(0, 3) + ', ' + fmtD(TODAY) + '</span>' + btn + '</div>' : '<div class="ddate">' + d + ', ' + fmtD(TODAY) + '</div>';
+}
+/* the race page: slides up from that line. Days left, plan week, goal and race pace (run races), the block chart, what this
+   part of the plan is for, and race fueling. A number we don't have hides. */
+function racePage(){
+  closeMenu(); if (!plan || !plan.raceDate || plan.raceDate < TODAY) return;
+  const p = plan.profile, rd = dayOf(plan.raceDate), rs = rd ? rd.sessions.find(x => x.type === "race") : null, n = daysBetween(TODAY, plan.raceDate), ws = plan.weeks, cw = weekOf(TODAY), sp = HP.raceSplits(plan, units());
+  const now = cw >= 0 ? pv6Ph(ws[cw].phase) : "", end = cw >= 0 ? pv6Span(cw)[1] : 0, st = (l, v) => '<div><span>' + l + '</span><b>' + v + '</b></div>';
+  const stats = (cw >= 0 ? st('Week', ws[cw].n + ' of ' + ws.length) : '') + (sp && sp.goal > 0 ? st(p.goalSec ? 'Goal' : 'Predicted', fmtTime(sp.goal)) + st('Race pace', uP(sp.pace)) : '');
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet rings rpg" role="dialog" aria-modal="true" aria-labelledby="rpg-h"><div class="rghd"><h2 id="rpg-h">' + esc(HP.raceName(p)) + '</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
+    '<p class="rpg-s">' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + (rs && rs.mi && !rs.multi ? ' · ' + uD(rs.mi) : '') + '</p>' +   /* a triathlon or HYROX only counts its run here, so no distance */
+    '<div class="rpg-n">' + (n ? '<b>' + n + '</b><span>' + (n === 1 ? 'day' : 'days') + ' to go</span>' : '<b>Race day</b>') + '</div>' +
+    (stats ? '<div class="rpg-st">' + stats + '</div>' : '') + (pv6HasBlock() && cw >= 0 ? pblkBars(cw) + pblkKey() : '') +
+    (PV6_PH[now] ? '<div class="pblk-now"><b>Now: ' + esc(now) + (n ? ', through ' + fmtD(now === "Race week" ? plan.raceDate : wkEnd(ws[end])) : '') + '</b><p>' + esc(PV6_PH[now]) + '</p></div>' : '') +
+    '<button class="dr rgmore" type="button" data-act="racefuel" data-hap="light"><span class="dgrow">Race fueling and hydration</span>' + D_CHEV + '</button></div>';
+  document.body.appendChild(b); const x = b.querySelector(".rgx"); if (x) x.focus({preventScroll: true});
+}
 function t6RecSheet(){
   closeMenu();
   const card = watchFeeding() ? watchReadyCard() : checkins[TODAY] ? checkinCard() : '';
@@ -8958,8 +9012,7 @@ function renderToday(){
   const ib = iosBetaCard();
   const col = (hd, l) => '<div class="tdy t6">' + hd + '<div class="dcol">' + ib + l + '</div></div>';
   const d1o = mode !== "sample" && !trainedYet();
-  const dl = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (rn > 0 ? ' · ' + rn + (rn === 1 ? ' day' : ' days') + ' to race' : rn === 0 ? ' · race day' : '');
-  const head = '<section class="hello dhead pfc t6head"><div class="dtxt"><div class="ddate">' + esc(dl) + '</div><h1><span class="ttl">Today</span></h1></div>' + pfBtn("pf-ttl") + '</section>';
+  const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div>' + pfBtn("pf-ttl") + '</section>';
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   const wxl = d1o ? '' : t6Wx();
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head + wxl, startsCard(first));
@@ -9071,9 +9124,9 @@ function calChips(d, bl){
   const more = it.length > 2 ? it.length - 1 : 0, shown = more ? [it[0], ['cl-more', '+' + more]] : it;
   return '<span class="cls" aria-hidden="true">' + shown.map(x => '<i class="cl ' + x[0] + '">' + esc(x[1]) + '</i>').join("") + '</span>';
 }
-function calMonthHtml(ix){
+function calMonthHtml(ix, at){
   const y = Math.floor(ix / 12), m = ix % 12, lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), pre = y + "-" + String(m + 1).padStart(2, "0") + "-";
-  let h = '<div class="cal-m" role="group" aria-label="' + MONTHS[m] + ' ' + y + '">' + '<span></span>'.repeat(lead);
+  let h = '<div class="cal-m' + (at ? ' at' : '') + '" role="group" aria-label="' + MONTHS[m] + ' ' + y + '">' + '<span></span>'.repeat(lead);
   for (let k = 1; k <= n; k++){
     const date = pre + String(k).padStart(2, "0"), d = dayOf(date);
     if (!d){ h += '<span class="cd off"><b>' + k + '</b></span>'; continue; }
@@ -9082,20 +9135,20 @@ function calMonthHtml(ix){
   }
   return h + '</div>';
 }
-function calHtml(){
+function calHtml(inPlan){   // inPlan: the Plan tab's month, whose arrows are the Plan header's own and whose key sits under it
   if (!mcal) mcal = {ix: mIx(TODAY), pick: false, py: 0};
   const {lo, hi} = calBounds(); mcal.ix = Math.max(lo, Math.min(hi, mcal.ix));
   const y = Math.floor(mcal.ix / 12), m = mcal.ix % 12;
   let h = '<div class="cal-h"><button class="cal-t" type="button" data-act="calpick" aria-expanded="' + mcal.pick + '" aria-label="' + MONTHS[m] + ' ' + y + '. Pick a month"><span>' + MONTHS[m] + ' ' + y + '</span><svg class="cal-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
-    (mcal.pick ? '' : '<button class="arrow" type="button" data-act="calmon" data-dir="-1" aria-label="Previous month"' + (mcal.ix <= lo ? ' disabled' : '') + '>' + CHEV_L + '</button><button class="arrow" type="button" data-act="calmon" data-dir="1" aria-label="Next month"' + (mcal.ix >= hi ? ' disabled' : '') + '>' + CHEV_R + '</button>') + '</div>';
+    (mcal.pick || inPlan ? '' : '<button class="arrow" type="button" data-act="calmon" data-dir="-1" aria-label="Previous month"' + (mcal.ix <= lo ? ' disabled' : '') + '>' + CHEV_L + '</button><button class="arrow" type="button" data-act="calmon" data-dir="1" aria-label="Next month"' + (mcal.ix >= hi ? ' disabled' : '') + '>' + CHEV_R + '</button>') + '</div>';
   if (mcal.pick){
     const py = mcal.py || y;
     h += '<div class="cal-pk"><div class="cal-yr"><button class="arrow" type="button" data-act="calyr" data-dir="-1" aria-label="Previous year"' + ((py - 1) * 12 + 11 < lo ? ' disabled' : '') + '>' + CHEV_L + '</button><b>' + py + '</b><button class="arrow" type="button" data-act="calyr" data-dir="1" aria-label="Next year"' + ((py + 1) * 12 > hi ? ' disabled' : '') + '>' + CHEV_R + '</button></div><div class="cal-mo">' +
       HP.MON.map((nm, mo) => { const i = py * 12 + mo; return '<button type="button" data-act="calpm" data-ix="' + i + '" aria-pressed="' + (i === mcal.ix) + '"' + (i < lo || i > hi ? ' disabled' : '') + (i === mIx(TODAY) ? ' class="now"' : '') + ' aria-label="' + MONTHS[mo] + ' ' + py + '">' + nm + '</button>'; }).join("") + '</div></div>';
   } else {
     const ixs = [mcal.ix - 1, mcal.ix, mcal.ix + 1].filter(i => i >= lo && i <= hi), at = ixs.indexOf(mcal.ix);
-    h += '<div class="cal-wd" aria-hidden="true">' + DAYS.map(x => '<span>' + x.slice(0, 1) + '</span>').join("") + '</div><div class="cal-vp"><div class="cal-track" data-at="' + at + '" style="transform:translateX(' + (-100 * at) + '%)">' + ixs.map(calMonthHtml).join("") + '</div></div>' +
-      (keyOn() ? '<div class="cal-key">' + wkLegendHtml().replace(/<p class="wkkey-h">[^]*?<\/p>/, "") + '</div>' : '');
+    h += '<div class="cal-wd" aria-hidden="true">' + DAYS.map(x => '<span>' + x.slice(0, 1) + '</span>').join("") + '</div><div class="cal-vp"><div class="cal-track" data-at="' + at + '" style="transform:translateX(' + (-100 * at) + '%)">' + ixs.map(i => calMonthHtml(i, i === mcal.ix)).join("") + '</div></div>' +
+      (keyOn() && !inPlan ? '<div class="cal-key">' + wkLegendHtml().replace(/<p class="wkkey-h">[^]*?<\/p>/, "") + '</div>' : '');
   }
   return '<div class="cal">' + h + '</div>';
 }
@@ -9104,7 +9157,11 @@ function calTop(){
   return '<div class="cal-top">' + (mcal && mcal.ix !== mIx(TODAY) ? '<button class="linkbtn cal-today" type="button" data-act="caltoday">Today</button>' : '') +
     '<button class="cal-more" type="button" data-act="calmenu" aria-label="Calendar options"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>';
 }
-function calCommit(dir){ mcal.ix += dir; const y = window.scrollY; render(); window.scrollTo(0, y); }
+function calCommit(dir){
+  const vp = calTrk() && calTrk().parentNode, h0 = vp ? vp.offsetHeight : 0; mcal.ix += dir; const y = window.scrollY; render(); window.scrollTo(0, y); haptic("light");
+  const v2 = scr !== "cal" && calTrk() && calTrk().parentNode, h1 = v2 ? v2.offsetHeight : 0;   // on Plan a month is as tall as its weeks: glide from five rows to six
+  if (h0 && h1 && h0 !== h1 && !reduceMotion) v2.animate([{height: h0 + "px"}, {height: h1 + "px"}], {duration: 200, easing: WK_EASE});
+}
 const calTrk = () => qa(".cal-track").find(t => !t.closest(".pane.off")) || null;
 function calSlide(dir, dx){   // glide the three months by one, then show that month
   const t = calTrk(), at = t ? +t.dataset.at : 0, n = t ? t.children.length : 0;
@@ -9116,7 +9173,7 @@ function calSlide(dir, dx){   // glide the three months by one, then show that m
 function calBack(dx){ const t = calTrk(); if (!t || !dx) return; const at = +t.dataset.at, W = t.parentNode.clientWidth;
   t.style.transform = "translateX(" + (-at * W + dx) + "px)"; t.animate([{transform: t.style.transform}, {transform: "translateX(" + (-at * W) + "px)"}], {duration: 220, easing: WK_EASE}); t.style.transform = "translateX(" + (-100 * at) + "%)"; }
 { let sx = null, sy = 0, st = 0, lock = null, dx = 0, t = null;
-  document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".cal-vp"); t = c && !calBusy && e.touches.length === 1 && scr === "cal" && e.touches[0].clientX > 32 ? c.firstElementChild : null;   // the left 32px edge stays swipe back's (same EDGE), so one swipe never changes the month and goes back
+  document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".cal-vp"); t = c && !calBusy && e.touches.length === 1 && (scr === "cal" || (tab === "plan" && !scr && planCal)) && e.touches[0].clientX > 32 ? c.firstElementChild : null;   // the left 32px edge stays swipe back's (same EDGE), so one swipe never changes the month and goes back
     lock = null; dx = 0; sx = t ? e.touches[0].clientX : null; sy = t ? e.touches[0].clientY : 0; st = performance.now(); }, {passive: true});
   document.addEventListener("touchmove", e => { if (sx == null) return; const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
     if (!lock){ if (Math.abs(x) < 8 && Math.abs(y) < 8) return; lock = Math.abs(x) > Math.abs(y) ? "x" : "y"; if (lock === "y"){ sx = null; return; } sx += x > 0 ? 8 : -8; }
@@ -9330,23 +9387,64 @@ function pv6Day(d, k){
   return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '')) + '. Press and hold to move or skip.">' +
     '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + '</span></b><p class="pv6-dd">' + det + '</p>' + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
 }
-/* Plan v6 keeps the month calendar on the page (Matthew, Dec 21: "for the plan tab, we need to have a spot where we can put the calendar
-   right before ... all the recent upgrades I've done to the app I want to stay"): the same month view as the Calendar screen (month and
-   year picker, arrows, each day's marks), right above the day list, with the colour key under it. It opens on the shown week's month;
-   tapping a day opens that day's sheet. The full Calendar screen (time off, races, busy days, moving, weekly totals) is one tap away. */
-function pv6CalCard(wi){
+/* One calendar on Plan (Matthew, Dec 21: "this screen repeats the calendar"). The week row opens into the month in the same place, as in
+   the iPhone's Calendar: tap the calendar button or pull the row down; tap again or push the handle up for the week. The month keeps
+   everything the card had: each day's marks, the month and year picker, swipe and arrows, tap a day for its sheet, the colour key, and the
+   way to the Calendar screen (time off, races, busy days, moving, weekly totals). It opens on the shown week's month. */
+let planCal = false, pcBusy = false;
+function pv6Month(wi){
   if (!mcal || mcal.wi !== wi) mcal = {ix: mIx(addDays(plan.weeks[wi].start, 3)), pick: false, py: 0, wi};
-  const cal = calHtml().replace(/<div class="cal-key">[^]*$/, '</div>').replace(/data-act="calday"/g, 'data-act="pv6calday"');
-  return '<section class="card pv6-cal" aria-label="Calendar">' + cal + wkKey() +
-    '<button class="pv6-calo" type="button" data-act="calopen"><span>Full calendar: time off, races, busy days</span>' + D_CHEV + '</button></section>';
+  return '<div class="pv6-mo" role="region" aria-label="Month calendar">' + calHtml(true).replace(/data-act="calday"/g, 'data-act="pv6calday"') + wkKey() +
+    '<button class="pv6-calo" type="button" data-act="calopen"><span>Time off, races and busy days</span>' + D_CHEV + '</button></div>';
 }
+const pcWi = () => wkSel != null ? wkSel : Math.max(0, weekOf(TODAY));
+const pcEl = () => qa(".pv6-cw").find(e => !e.closest(".pane.off")) || null;
+function pcStage(){   // both views in place, week over month, so one can fade into the other while the height follows
+  const cw = pcEl(); if (!cw) return null;
+  if (!planCal) mcal = null;   // it opens on the shown week's month
+  if (!cw.querySelector(".pv6-mo")) cw.insertAdjacentHTML("beforeend", pv6Month(pcWi()));
+  if (!cw.querySelector(".strip-vp")) cw.insertAdjacentHTML("afterbegin", pv6Track(pcWi()));
+  cw.classList.add("mv"); const wk = cw.querySelector(".strip-vp"), mo = cw.querySelector(".pv6-mo");
+  return {cw, wk, mo, h0: wk.offsetHeight, h1: mo.offsetHeight, p: planCal ? 1 : 0};
+}
+const pcAt = (g, p) => ({h: g.h0 + (g.h1 - g.h0) * p, w: Math.max(0, 1 - p * 2.5), m: Math.min(1, Math.max(0, (p - .1) * 2))});
+function pcPose(g, p){ const a = pcAt(g, p); g.p = p; g.cw.style.height = a.h + "px"; g.wk.style.opacity = a.w; g.mo.style.opacity = a.m; }
+function pcSettle(g, open){
+  const done = () => { pcBusy = false; const same = open === planCal; planCal = open;
+    if (g){ g.an.forEach(x => x.cancel()); (open ? g.wk : g.mo).remove(); g.cw.classList.remove("mv"); [g.cw, g.wk, g.mo].forEach(x => x.removeAttribute("style")); }
+    if (same) return; if (tab !== "plan" || scr) return; const y = window.scrollY, f = document.activeElement && document.activeElement.closest(".calbtn"); render(); window.scrollTo(0, y);
+    if (f){ const b = $(".weekhead-card .calbtn"); if (b) b.focus({preventScroll: true}); } };
+  if (open !== planCal) haptic("light");
+  if (g) g.an = [];
+  if (!g || reduceMotion){ done(); return; }
+  const a = pcAt(g, g.p), z = pcAt(g, open ? 1 : 0), o = {duration: 280, easing: WK_EASE, fill: "forwards"}; pcBusy = true;
+  g.an = [g.cw.animate([{height: a.h + "px"}, {height: z.h + "px"}], o), g.wk.animate([{opacity: a.w}, {opacity: z.w}], o), g.mo.animate([{opacity: a.m}, {opacity: z.m}], o)];
+  setTimeout(done, 290);
+}
+function pcToggle(){ if (pcBusy) return; if (reduceMotion && !planCal) mcal = null; const g = reduceMotion ? null : pcStage(); if (g) pcPose(g, g.p); pcSettle(g, !planCal); }
+{ let g = null, on = false, y0 = 0, x0 = 0, p0 = 0, ly = 0, lt = 0, v = 0, live = false;
+  document.addEventListener("touchstart", e => { const c = e.target.closest, el = c && (planCal ? e.target.closest(".pv6-grab") : e.target.closest(".pv6-cw,.pv6-grab"));
+    live = !!el && !pcBusy && !wkBusy && e.touches.length === 1 && tab === "plan" && !scr && !el.closest(".pane.off"); on = false; g = null; v = 0;
+    if (live){ x0 = e.touches[0].clientX; y0 = ly = e.touches[0].clientY; lt = performance.now(); } }, {passive: true});
+  document.addEventListener("touchmove", e => { if (!live) return; const y = e.touches[0].clientY, dy = y - y0, dx = e.touches[0].clientX - x0;
+    if (!on){ const right = planCal ? dy < 0 : dy > 0;
+      if (right && Math.abs(dy) > Math.abs(dx) && e.cancelable) e.preventDefault();   // from the first move, or the page scrolls (or refreshes) instead
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (!right || Math.abs(dx) >= Math.abs(dy)){ live = false; return; }
+      g = pcStage(); if (!g){ live = false; return; } on = true; p0 = g.p; y0 = y; }
+    if (e.cancelable) e.preventDefault(); const n = performance.now(); if (n > lt) v = (y - ly) / (n - lt); ly = y; lt = n;
+    pcPose(g, Math.max(0, Math.min(1, p0 + (y - y0) / Math.max(1, g.h1 - g.h0)))); }, {passive: false});
+  const end = () => { if (!live) return; live = false; if (!on) return; wkNoClick = performance.now();
+    pcSettle(g, Math.abs(v) > .35 ? v > 0 : planCal ? g.p > .75 : g.p > .25); };
+  document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 function renderPlan(){
-  const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
+  const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi], mo = planCal ? pv6Month(wi) : '', bd = calBounds();
+  const off = dir => planCal ? mcal.pick || (dir < 0 ? mcal.ix <= bd.lo : mcal.ix >= bd.hi) : wi === (dir < 0 ? 0 : plan.weeks.length - 1);   // one pair of arrows: weeks, or months while the month is open
   let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + ' · ' + esc(phT(w.phase)) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span><h2 class="sec-t pv6-h">Plan</h2></div>' +
-    '<div class="pv6-btns"><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button>' +
-    '<button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-    '<button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
-    pv6Track(wi) + '</section>' + (wi === weekOf(TODAY) ? shiftCard() : '') + pv6WeekCard(wi) + sendWatchBtn() + pv6CalCard(wi) + '<div class="days pv6-days">';
+    '<div class="pv6-btns"><button class="calbtn" type="button" data-act="pcal" aria-label="Month calendar" aria-expanded="' + planCal + '">' + ic("cal") + '</button>' +
+    '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="-1" aria-label="Previous ' + (planCal ? 'month' : 'week') + '"' + (off(-1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+    '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="1" aria-label="Next ' + (planCal ? 'month' : 'week') + '"' + (off(1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
+    '<div class="pv6-cw">' + (planCal ? mo : pv6Track(wi)) + '</div><div class="pv6-grab" data-act="pcal" aria-hidden="true"><i></i></div></section>' + (wi === weekOf(TODAY) ? shiftCard() : '') + pv6WeekCard(wi) + sendWatchBtn() + '<div class="days pv6-days">';
   w.days.forEach((d, k) => { h += pv6Day(d, k); });
   return h + '</div>';
 }
@@ -9374,17 +9472,21 @@ const PV6_PH = {Base: "Easy miles that build your engine and get your legs used 
   Peak: "Your biggest, most race-like weeks.", Taper: "Less volume, so you reach the start line fresh.", "Race week": "Short and sharp: rest, fuel and race."};
 const pv6Ph = p => String(p || "").split(" · ")[0];
 const pv6PhK = p => { const b = pv6Ph(p); return b === "Peak" ? "peak" : b === "Build" ? "build" : b === "Taper" || b === "Race week" ? "taper" : "base"; };
+function pblkBars(cw){ const ws = plan.weeks, mx = Math.max(0.1, ...ws.map(w => w.miles || 0)), u = uDU();
+  return '<div class="pblk-ch" role="img" aria-label="' + esc(ws.map(w => 'Week ' + w.n + ' ' + pv6Ph(w.phase) + ' ' + uDn(w.miles || 0) + ' ' + u).join(", ")) + '">' +
+    ws.map((w, i) => '<i class="pblk-b k-' + pv6PhK(w.phase) + (/lighter/.test(w.phase || "") ? ' lt' : '') + (i === cw ? ' now' : '') + '" style="height:' + Math.max(3, Math.round((w.miles || 0) / mx * 100)) + '%"></i>').join("") + '</div>'; }
+const pblkKey = () => { const ws = plan.weeks; return '<p class="pblk-key">' + [["base", "Base"], ["build", "Build"], ["peak", "Peak"], ["taper", "Taper"]].filter(([k]) => ws.some(w => pv6PhK(w.phase) === k)).map(([k, l]) => '<span><i class="pblk-s k-' + k + '"></i>' + l + '</span>').join("") + '</p>'; };
+const pv6Span = cw => { const ws = plan.weeks, now = pv6Ph(ws[cw].phase); let a = cw, b = cw; while (a > 0 && pv6Ph(ws[a - 1].phase) === now) a--; while (b < ws.length - 1 && pv6Ph(ws[b + 1].phase) === now) b++; return [a, b]; };   // first and last week of this part
 function pblockHtml(){
   if (!pv6HasBlock()) return '<section class="card"><p class="sub">Your block shows here once your plan builds to a race.</p></section>';
-  const ws = plan.weeks, cw = Math.max(0, weekOf(TODAY)), mx = Math.max(0.1, ...ws.map(w => w.miles || 0)), u = uDU();
-  const now = pv6Ph(ws[cw].phase); let a = cw, b = cw; while (a > 0 && pv6Ph(ws[a - 1].phase) === now) a--; while (b < ws.length - 1 && pv6Ph(ws[b + 1].phase) === now) b++;
+  const ws = plan.weeks, cw = Math.max(0, weekOf(TODAY)), u = uDU();
+  const now = pv6Ph(ws[cw].phase), [a, b] = pv6Span(cw);
   let bi = 0; ws.forEach((w, i) => { if ((w.miles || 0) > (ws[bi].miles || 0)) bi = i; });
   const tp = ws.find(w => /^Taper/.test(w.phase || ""));
   return '<section class="card pblk"><p class="pblk-lead">' + ws.length + ' weeks, one bar each. Taller bars are bigger weeks.</p>' +
-    '<div class="pblk-ch" role="img" aria-label="' + esc(ws.map(w => 'Week ' + w.n + ' ' + pv6Ph(w.phase) + ' ' + uDn(w.miles || 0) + ' ' + u).join(", ")) + '">' +
-    ws.map((w, i) => '<i class="pblk-b k-' + pv6PhK(w.phase) + (/lighter/.test(w.phase || "") ? ' lt' : '') + (i === cw ? ' now' : '') + '" style="height:' + Math.max(3, Math.round((w.miles || 0) / mx * 100)) + '%"></i>').join("") + '</div>' +
+    pblkBars(cw) +
     '<div class="pblk-ax"><span>Week 1</span><span>Week ' + ws.length + '</span></div>' +
-    '<p class="pblk-key">' + [["base", "Base"], ["build", "Build"], ["peak", "Peak"], ["taper", "Taper"]].filter(([k]) => ws.some(w => pv6PhK(w.phase) === k)).map(([k, l]) => '<span><i class="pblk-s k-' + k + '"></i>' + l + '</span>').join("") + '</p>' +
+    pblkKey() +
     '<div class="pblk-now"><b>Now: ' + esc(now) + ', week' + (a === b ? ' ' + ws[a].n : 's ' + ws[a].n + '–' + ws[b].n) + '</b><p>' + esc(PV6_PH[now] || '') + '</p></div>' +
     '<div class="pblk-st"><div><span class="pv6-lbl">Biggest week</span><b>' + uDn(ws[bi].miles || 0) + ' ' + u + '</b><small>Week ' + (bi + 1) + '</small></div>' +
     (tp ? '<div><span class="pv6-lbl">Taper starts</span><b>' + fmtD(tp.start) + '</b><small>Week ' + tp.n + '</small></div>' : '') + '</div></section>';
@@ -10048,7 +10150,7 @@ function tabMenu(btn){
 }
 function lpClose(now){ const o = document.getElementById("lpm"); if (!o) return; if (now || reduceMotion){ o.remove(); return; } o.classList.remove("on"); o.classList.add("off"); setTimeout(() => o.remove(), 200); }
 document.addEventListener("keydown", e => { if (e.key === "Escape") lpClose(); });
-{ const LP_SEL = ".fd-r, .actc[data-id], .strip .sd, .strip .pv6-sd, article.card.day[id^='d-']";
+{ const LP_SEL = ".fd-r, .actc[data-id], .strip .sd, .strip .pv6-sd, .pv6-mo .cd[data-date], article.card.day[id^='d-']";
   let hold = null, hx = 0, hy = 0, sy = 0, heldAt = 0;
   const stop = () => { if (hold){ clearTimeout(hold); hold = null; } };
   document.addEventListener("touchstart", e => { stop(); const el = e.target.closest && e.target.closest(LP_SEL); if (!el || e.touches.length !== 1 || el.closest(".pane.off,#lpm,.sheet")) return;
@@ -11168,8 +11270,8 @@ function renderSetup(){
         '<div class="wa-chip c1"><small>Fuel today</small><b>2,450 kcal</b></div>' +
         '<div class="wa-chip c2"><small>Tempo run</small><b>' + (uM() ? '8.0 km' : '5.0 mi') + '</b></div>' +
         '<div class="wa-chip c3"><small>Strength</small><b>Lower · 45m</b></div></div></div>' +
-      '<div class="wel-hero"><h1 class="wi"' + d(140) + '>Run, lift and eat <span class="nw">on one plan.</span></h1>' +
-      '<p class="lead wi"' + d(220) + '>It adapts every day to how you slept and recovered.</p></div>' +
+      '<div class="wel-hero"><h1 class="wi"' + d(140) + '><span class="nw">Start anywhere.</span> <span class="nw">Train for anything.</span></h1>' +
+      '<p class="lead wi"' + d(220) + '>Training, food, recovery and your people, together.</p></div>' +
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
         ? '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(320) + '>Get started</button>' +
           '<button class="linkbtn wel-login wi rise" type="button" data-act="authlogin"' + d(400) + '>I already have an account</button>' +
@@ -13453,7 +13555,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "337";
+const APP_VERSION = "340";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13876,8 +13978,9 @@ async function pushOn(){
 const NEW_ID = "2026-12-22.7";
 const NEWS = [
   ["bars", "Full workout details", "Open a workout from Activities to see what its sport is about: pace per 100 for swims, splits for rides, every lift with its volume and records, HYROX runs and stations. Tap More details for heart rate, pace and hill charts, time in zones, cadence and power, whenever your watch sends them.", "activities", null, "2026-12-22.7"],
-  ["swap", "Rides and swims adjust too", "Log how hard a ride or swim felt, or let your watch send heart rate. If it was cut short or too hard, the next one gets a little shorter; if it felt easy, a little longer. Rebuild your plan in Edit goals to turn it on.", "plan", null, "2026-12-22.6"],
+  ["flag", "Your race, one tap from Today", "Tap your race at the top of Today to see the days left, your goal time and race pace, every week of your plan and race fueling. No race? It shows your plan week and opens Plan.", "today", null, "2026-12-22.6"],
   ["run", "Your route in color", "Open a workout from Activities: the route turns green, yellow or red by pace, heart rate or hills. Easy and long runs are judged against your plan. Tap the map for full screen and drag the chart to read any spot. Works with new Garmin workouts, Strava, Apple Watch workouts from Apple Health, and runs you start in Mileset with GPS on.", "activities", null, "2026-12-22.6"],
+  ["swap", "Rides and swims adjust too", "Log how hard a ride or swim felt, or let your watch send heart rate. If it was cut short or too hard, the next one gets a little shorter; if it felt easy, a little longer. Rebuild your plan in Edit goals to turn it on.", "plan", null, "2026-12-22.6"],
   ["heart", "Ease today in one tap", "When your recovery is low, Today offers an easier version of the session. Tap Ease today to swap it and your food target follows. Put it back undoes it.", "today", null, "2026-12-22.5"],
   ["flag", "What's next after your plan", "The day after a plan ends, Today shows what it added up to and two ways on: pick your next race, or stay fit without one.", null, null, "2026-12-22.5"],
   ["dumbbell", "Strength that builds", "Lifts now get heavier block by block: more reps to start, then more sets, then your heaviest weeks before race day. Pick where you lift and how long a session is in Edit goals.", "plan", null, "2026-12-22.4"],
@@ -13908,7 +14011,7 @@ const NEWS = [
   ["heart", "Pace vs heart rate", "Open Progress and find Pace vs heart rate: it compares your easy runs with a heart rate over 12 weeks, so you can see the same effort getting faster.", "progress", null, "2026-12-15"],
   ["check", "Check off a workout in one tap", "Tap the big Done on Today. On a lift day, Did it as planned saves the suggested weights and reps, and Change lets you fix any. Workouts from your watch check off on their own; for a lift, Today asks once so the weights get saved too. Want a nudge? Turn on reminders: at most 2 a day, never overnight.", null, null, "2026-12-11.2"],
   ["watch", "Send your plan to your watch", "On Plan, tap Send to watch under the week's totals. Garmin gets your next 7 days with warm-up, reps and pace targets. Apple Watch is coming soon.", "plan", null, "2026-12-11"],
-  ["cal", "Your plan as a month calendar", "On Plan, tap the calendar button next to the week arrows. Each day shows its workouts, like Easy 3 or Lift. Swipe between months, tap the month name to jump to any month, and tap a day to open its workouts.", "cal", null, "2026-12-11"],
+  ["cal", "Your plan as a month calendar", "On Plan, tap the calendar button or pull the week down to open the month. Each day shows its workouts, like Easy 3 or Lift. Swipe between months, tap the month name to jump to any month, and tap a day to open its workouts.", "cal", null, "2026-12-11"],
   ["flag", "Races, busy days and weekly totals", "In the calendar, tap the three dots. Add a race and it shows as a gold diamond with an easy day before it. Mark days you can't train and those workouts move to open days that week. Weekly totals shows miles and sessions done against planned.", "cal", null, "2026-12-11"],
   ["cal", "Your week in color", "The 7-day row on Plan shows a colored block under each date for every session: solid when done, outlined when planned, struck through when missed. Tap What the colors mean under the row for the key.", "plan", null, "2026-12-11"],
   ["moon", "Time off when you're sick, hurt or away", "Settings, Coaching and training, Time off, or press and hold a day on Plan. Pick a reason and until when, even until I'm back. Nothing counts as missed, reminders stay quiet, and your first 1 to 2 weeks back ease you in.", "plan", null, "2026-12-11"],
@@ -15431,7 +15534,7 @@ function setTab_(t, scroll, bar){
   const toPlan = t === "plan" && tab !== "plan", from = tab;
   let keep = null;
   if (bar && t !== from){ tabMem[from] = {scr: scr && !NO_KEEP.test(scr) ? scr : null, actSel, wkSel, y: window.scrollY}; keep = tabMem[t] || null; delete tabMem[t]; }
-  else if (bar){ delete tabMem[t]; actSel = null; actName = null; wkSel = null; }   // tap the tab you are on: back to its top
+  else if (bar){ delete tabMem[t]; actSel = null; actName = null; wkSel = null; planCal = false; }   // tap the tab you are on: back to its top
   scr = null; foodFrom = false;
   if (!["today","plan","activities","recovery","training","more","food"].includes(t)) t = "today";
   tab = t; if (t !== "plan") wkSel = null; if (t !== "activities"){ actSel = null; actName = null; }
@@ -15439,7 +15542,7 @@ function setTab_(t, scroll, bar){
   if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined){ scr = keep.scr; if (t === "food" && scr === "meals") foodFrom = true; } if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
   render(); if (keep){ const y = keep.y || 0; window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); } else if (scroll) window.scrollTo(0, 0);
   if (!keep && !reduceMotion && !navDir){ const v = $(".view", app); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
-  if (toPlan && plan && !scroll){ const el = document.getElementById("d-" + TODAY); if (el && el.getBoundingClientRect().top > innerHeight * .6) requestAnimationFrame(() => el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"})); }
+  if (toPlan && plan && !scroll && !planCal){ const el = document.getElementById("d-" + TODAY); if (el && el.getBoundingClientRect().top > innerHeight * .6) requestAnimationFrame(() => el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"})); }
 }
 /* swipe the week (Nov 18 "swipe between weeks"; Dec 8: the 7-day row follows the finger and glides to the next week) */
 const WK_MS = 260, WK_EASE = "cubic-bezier(.2,.8,.2,1)";
@@ -15963,6 +16066,8 @@ document.addEventListener("click", ev => {
   if (act === "gotab"){ setTab(a.dataset.tab, true); return; }
   if (act === "ringsopen"){ openRings(); return; }
   if (act === "t6rec"){ t6RecSheet(); return; }
+  if (act === "racepage"){ racePage(); return; }
+  if (act === "racefuel"){ closeMenu(); go("fuelplan"); return; }
   if (act === "t6rectrend"){ closeMenu(); setTab("recovery", true); return; }
   if (act === "ringsgo"){ closeMenu(); go(a.dataset.scr); return; }
   if (act === "ringsci"){ closeMenu(); ciForce = !watchFeeding(); render(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
@@ -16397,6 +16502,7 @@ document.addEventListener("click", ev => {
   if (act === "pzpick"){ if (pzs){ pzs[a.dataset.k] = a.dataset.v; if (a.dataset.k === "until" && a.dataset.v === "date" && pzs.to < pzs.from) pzs.to = addDays(pzs.from, 6); pzRender(); const f = $('.pzs [data-k="' + a.dataset.k + '"][data-v="' + a.dataset.v + '"]'); if (f) f.focus({preventScroll: true}); } return; }
   if (act === "pzsave"){ setPause(); return; }
   if (act === "pzdrop"){ dropPause(); return; }
+  if (act === "pcal"){ if (performance.now() - wkNoClick < 400) return; if (plan) pcToggle(); return; }
   if (act === "calopen"){ if (plan) calOpen(); return; }
   if (act === "calmenu"){ if (plan) calMenu(); return; }
   if (act === "calmon"){ calSlide(+a.dataset.dir, 0); return; }
