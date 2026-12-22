@@ -82,8 +82,8 @@ try {
     await tap(p, {act: "wnopen"}); ok((await tags(p)).some(x => /^Food targets/.test(x)) === !lose, n + ": What's new"); if (lose) await shot(p, "losing-whats-new", ".wnew .ptag");
     await tap(p, {act: "go", scr: "fuel"}); const fu = await p.evaluate(() => ({lock: !!document.querySelector('.pro-lock[data-f="fuel"]'), t: document.querySelector("#app").innerText}));
     ok(fu.lock === !lose, n + ": the food target " + (lose ? "has no lock" : "shows the lock")); if (lose) await shot(p, "losing-food-target");
-    await tap(p, {act: "webupgrade", f: ""}); const row = await p.evaluate(() => { const r = [...document.querySelectorAll(".pw-tb [role=row]")].find(x => /Food targets/.test(x.textContent)); return r ? r.innerText.replace(/\s+/g, " ") : ""; });
-    ok(row === (lose ? "Food targets By training By training" : "Food targets Fixed By training"), n + ": the Free and Pro table says " + row); ok(!p.errs.length, n + ": no script errors " + p.errs.join(" ")); await p.context().close();
+    await tap(p, {act: "webupgrade", f: ""}); const row = await p.evaluate(() => { const r = [...document.querySelectorAll(".pw-tb [role=row]")].find(x => /Food follows/.test(x.textContent)); return r ? r.innerText.replace(/\s+/g, " ") : ""; });
+    ok(row === "Food follows training Weight loss All goals", n + ": the Free and Pro table says " + row); ok(!p.errs.length, n + ": no script errors " + p.errs.join(" ")); await p.context().close();
   }
   for (const who of ["before", "founding", "pro"]){
     const p = await open(who); let n = 0;

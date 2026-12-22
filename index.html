@@ -4101,6 +4101,8 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 .tdy.t6 .t6shape .eg{display:flex;flex-direction:column;min-width:0}
 .tdy.t6 .t6shape .eg > span{display:none}
 .tdy.t6 .t6shape .eb{display:flex;align-items:flex-end;gap:3px;height:44px;min-width:0}
+.tdy.t6 .ez ~ .t6shape:not(:has(.z3,.z4,.z5)) :is(.effort,.eb){height:auto;align-items:stretch}
+.tdy.t6 .ez ~ .t6shape:not(:has(.z3,.z4,.z5)) .eb i{height:18px!important}   /* an eased workout is one low bar: no empty chart above it (Boss, Dec 22) */
 .tdy.t6 .t6shape .eb i{display:block;min-width:3px;border-radius:var(--r-xs);background:var(--mark)}
 .tdy.t6 .t6shape .eb i.z3,.tdy.t6 .t6shape .eb i.z4,.tdy.t6 .t6shape .eb i.z5{background:var(--accent)}
 .tdy.t6 .t6lifts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -4676,7 +4678,7 @@ const GOAL_PRO = {"5k": "A 5K", "10k": "A 10K", half: "A half marathon", maratho
 const goalHead = () => ((plan && GOAL_PRO[plan.profile.goal]) || "A training") + " plan that adapts to you";
 const PW_YES = '<svg viewBox="0 0 24 24" role="img" aria-label="Yes"><path d="M5 13l4 4L19 7"/></svg>', PW_NO = '<svg viewBox="0 0 24 24" role="img" aria-label="No"><path d="M7 12h10"/></svg>';
 function pwTable(){
-  const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food targets", freeRise() ? "By training" : "Fixed", "By training"], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Eases low recovery days", 0, 1]]
+  const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food follows training", "Weight loss", "All goals"], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Eases low recovery days", 0, 1]]
     .concat([["Coach questions", "3 a week", "40 a day"], ["Food photos", "1 a day", "30 a day"]]);
   const c = v => v === 1 ? PW_YES : v === 0 ? PW_NO : esc(v);
   return '<div class="pw-tb" role="table" aria-label="Free and Pro side by side"><div role="row"><span role="columnheader"><span class="vh">What you get</span></span><span role="columnheader">Free</span><span role="columnheader">Pro</span></div>' +
