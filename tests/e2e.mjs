@@ -114,7 +114,9 @@ const prof = async sc => { await toTop(); await page.click('[data-act="profile"]
 const tab = async t => { await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery" || t === "training"){ const sg = page.locator('.pa-seg [data-tab2="' + t + '"]'); if (await sg.count() && (await sg.getAttribute("aria-selected")) !== "true"){ await sg.click(); await page.waitForTimeout(400); } } };   /* Progress, version A (Dec 22): Recovery | Progress switch at the top of the tab */
 const open = async sc => { if (!(await page.$('[data-scr="' + sc + '"]:visible'))) await tab(sc === "fuel" ? "food" : "today");   // Food targets is in Food's Plan ahead
   await page.click('[data-scr="' + sc + '"]:visible'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
-const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
+// Dec 22: Back from a screen that the Profile sheet opened lands on that sheet again, as in Apple's own apps; these checks go on to a tab, so they close it
+const noPf = async p => { const x = await p.$('.back:not(.out) .pfs [data-act="close"]'); if (x){ await x.click(); await p.waitForSelector(".pfs", {state: "detached"}); await p.waitForTimeout(200); } };
+const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); await noPf(page); };
 const settings = async () => { if (!(await page.$('[data-act="profile"]:visible'))) await tab("today");   // build 11: Food targets is opened from More; a sub-screen has no Profile button
   await page.click('[data-act="profile"]'); await page.click('.pfs [data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
 // Plan v6 (Dec 22): the Plan tab shows one card per day; the day's workouts, Move, Skip, Change workout and Mark as done are in its sheet
@@ -932,6 +934,8 @@ await check("Mobile 4: each tab keeps its screen, week and scroll when you switc
   if (w1 !== w0) out.push("Plan came back on \"" + w1 + "\", was \"" + w0 + "\""); if (Math.abs(y1 - y0) > 4) out.push("Plan came back at " + y1 + "px, was " + y0);
   await tab("plan"); await settleNav(); if (await page.evaluate(() => Math.round(window.scrollY)) > 4) out.push("tapping Plan again did not go back to the top");
   await tab("today"); await settleNav(); await prof("faq"); await settleNav();
+  await tab("plan"); await settleNav(); await tab("today"); await settleNav(); if (await page.$(".scrbar")) out.push("a Profile page stayed open on Today after leaving for another tab");   // Dec 22: Profile's pages belong to the sheet, not to the tab
+  await page.evaluate(() => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = "faq"; document.body.append(b); b.click(); b.remove(); }); await settleNav();   // the same page opened by the tab itself
   await tab("plan"); await settleNav(); await tab("today"); await settleNav();
   const h = await page.$eval(".scrbar h1", e => e.textContent).catch(() => ""); if (!h) out.push("Today forgot its open screen (FAQ)");
   await tab("today"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping Today again did not close the screen");
@@ -969,7 +973,7 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
     for (let x = 20; x <= 240; x += 20){ await c.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x, y: 420}]}); await p.waitForTimeout(12); }
     await c.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
     if (thenBack != null){ await p.waitForTimeout(thenBack); await p.goBack().catch(() => {}); }
-    await p.waitForTimeout(900); await settle(p); await c.detach().catch(() => {}); };
+    await p.waitForTimeout(900); await settle(p); await c.detach().catch(() => {}); await noPf(p); };
   const title = p => p.evaluate(() => { const h = [...document.querySelectorAll("#app .scrbar h1")].find(e => e.offsetParent); return h ? h.textContent : "(no screen open)"; });   // the open screen, not one a tab keeps out of sight
   // iPhone: the on-screen Back stays in reach, no history step, and the app's swipe goes back one screen at a time
   const len0 = await page.evaluate(() => history.length);
@@ -996,18 +1000,18 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   try {
     const ap = await actx.newPage(), atab = async t => { await ap.click('#tabbar [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
     // a screen from the Profile sheet: an open screen covers the header with its own Back bar, so go Back to reach the button
-    const aprof = async sel => { for (let i = 0; i < 6 && !(await ap.isVisible('[data-act="profile"]:visible')) && await ap.$('.scrbar [data-act="back"]:visible'); i++){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); }
+    const aprof = async sel => { for (let i = 0; i < 6 && !(await ap.isVisible('[data-act="profile"]:visible')) && await ap.$('.scrbar [data-act="back"]:visible'); i++){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); await noPf(ap); }
       await ap.click('[data-act="profile"]:visible'); await ap.click('.pfs ' + sel); await ap.waitForSelector(".scrbar"); await settle(ap); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});
     await aprof('[data-scr="faq"]');
-    await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
+    await ap.goBack(); await ap.waitForTimeout(600); await settle(ap); await noPf(ap);
     if (await ap.$(".scrbar")) out.push("the phone's Back left the FAQ open"); if (!(await ap.isVisible("#tabbar"))) out.push("the phone's Back left the app");
     await atab("activities"); await ap.waitForSelector(".actc", {timeout: 5000}); await ap.click(".actc >> nth=0"); await ap.waitForSelector(".adet-h"); await settle(ap);
-    await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
+    await ap.goBack(); await ap.waitForTimeout(600); await settle(ap); await noPf(ap);
     if (await ap.$(".adet-h")) out.push("the phone's Back left the workout open"); if (!(await ap.isVisible("#tabbar"))) out.push("the phone's Back left the app");
     for (const gap of [350, 1]){   // the phone's Back landing after the app's swipe, then before it
       await aprof('[data-act="menu"]');
-      while ((await title(ap)) !== "Settings" && await ap.$('.scrbar [data-act="back"]:visible')){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); }
+      while ((await title(ap)) !== "Settings" && await ap.$('.scrbar [data-act="back"]:visible')){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); await noPf(ap); }
       await ap.click('[data-scr="set-acct"]'); await settle(ap); await ap.waitForTimeout(300); await ap.click('[data-scr="set-profile"]'); await settle(ap); await ap.waitForTimeout(300);
       await swipeBack(ap, gap);
       if ((await title(ap)) !== "Account and profile") out.push("a swipe with the phone's Back " + (gap > 1 ? "after" : "before") + " it landed on \"" + (await title(ap)) + "\", not Account and profile (two Backs for one gesture)");

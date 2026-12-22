@@ -1,0 +1,78 @@
+// What the iPhone simulator run found in Build 11 (Dec 22, 2026), each as the path a member takes. A made-up member and a mocked API only.
+// Run: node tests/sim_findings.mjs        SHOTS=<dir> also saves pictures
+import {chromium} from "playwright";
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root = path.resolve(process.env.ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), "..")), SHOTS = process.env.SHOTS || "", ONLY = process.env.ONLY || "";
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; const f = path.join(root, p); if (!f.startsWith(root)){ r.writeHead(404); r.end(); return; }
+  fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
+await new Promise(r => srv.listen(0, "127.0.0.1", r)); const ORIGIN = "http://127.0.0.1:" + srv.address().port;
+const NOW = "2026-12-10T14:00:00Z", today = "2026-12-10", add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 6300, weekly: 28, longest: 9, prDist: "10k", prSec: 2880, days: [0, 1, 3, 5, 6], longDay: 6, lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: add(today, -17), built: add(today, -17), pv: 3, peak: 40};
+const RUN = {id: "a1", date: add(today, -2), type: "run", name: "Morning Run", mi: 5.1, minutes: 46, source: "garmin"};
+const ME = {user: {id: "u1", name: "Alex Runner", email: "sim@example.com", terms_at: "2026-11-01T10:00:00Z", created: add(today, -40)}, profile: PROFILE, activities: [RUN], lifts: [], done: [], features: {friends: true, rename: true},
+  strava: {available: true, connected: false}, garmin: {available: true, connected: true}, push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
+let bad = 0; const t = (ok, name, x) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || x === undefined ? "" : "  " + JSON.stringify(x))); if (!ok) bad++; };
+const b = await chromium.launch();
+async function open({community = {on: false}, theme = "dark", width = 393, height = 852, text = 1, me = {}, signedIn = true, native = false, fail = {}} = {}){
+  const ctx = await b.newContext({viewport: {width, height}, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, timezoneId: "America/New_York", locale: "en-US"});
+  await ctx.clock.setFixedTime(new Date(NOW));
+  await ctx.addInitScript(([theme, text, si, nat]) => { try { if (si) localStorage.setItem("hp-token", "test"); for (const [k, v] of [["hy-new", "9999"], ["hy-nask", String(Date.now())], ["hy-nonew", "1"], ["hy-ftour", "1"], ["hy-theme", theme]]) localStorage.setItem(k, v); } catch(e){}
+    if (nat) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {MilesetAppleAuth: {}, Haptics: Object.fromEntries(["impact", "notification", "selectionStart", "selectionChanged", "selectionEnd"].map(k => [k, async o => { (window.__hap = window.__hap || []).push(k + (o ? ":" + (o.type || o.style) : "")); }]))}};
+    if (text !== 1) document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = 16 * text + "px"; }); }, [theme, text, signedIn, native]);
+  const p = await ctx.newPage(), S = {errs: [], calls: [], fail}; p.on("pageerror", e => S.errs.push(e.message));
+  await p.route(u => u.origin !== ORIGIN && !/workers\.dev|api\.milesetapp\.com/.test(u.host), r => r.abort());
+  await p.route(/workers\.dev|api\.milesetapp\.com/, r => { const u = new URL(r.request().url()).pathname; S.calls.push(u);
+    if (S.fail[u]) return r.fulfill({status: S.fail[u], json: {error: "Couldn't reach Mileset. Try again."}});
+    return r.fulfill({json: u === "/api/me" ? {...ME, ...me} : u === "/api/notifications" ? {unseen: 0, items: []} : u === "/api/community" ? community : u === "/api/community/friends" ? {friends: [], requests: [], sent: [], blocked: []} : {ok: true}}); });
+  await p.goto(ORIGIN + "/index.html"); await p.waitForTimeout(2400);
+  return {p, S, ctx};
+}
+const shot = async (p, n) => { if (SHOTS) await p.screenshot({path: path.join(SHOTS, n + ".png")}); };
+const tap = async (p, s, ms = 750) => { await p.locator(s).locator("visible=true").first().click({timeout: 4000}); await p.waitForTimeout(ms); };
+const tabTo = (p, x) => tap(p, '#tabbar [data-tab="' + x + '"]', 600);
+const at = p => p.evaluate(() => { const v = document.querySelector("#app > .pane:not(.off)") || document.querySelector("#app"), q = s => { const e = v.querySelector(s); return e ? e.textContent.trim() : ""; };
+  return {title: q(".ibar-lt") || q(".sec-t") || q("h1"), back: q('[data-act="back"]'), tab: (document.querySelector('#tabbar [aria-current], #tabbar .on, #tabbar [aria-selected="true"]') || {dataset: {}}).dataset.tab, sheet: (s => s ? s.className + ":" + ((s.querySelector("h2") || {}).textContent || "") : "")(document.querySelector(".back:not(.out) .sheet"))}; });
+const part = async (name, fn) => { if (ONLY && !name.startsWith(ONLY)) return; try { await fn(); } catch(e){ t(false, name + " ran", String(e.message).split("\n")[0]); } };
+/*PARTS*/
+await part("friends", async () => { const {p, S, ctx} = await open(); await tap(p, ".nbell"); await tap(p, '[data-act="ntfriends"]', 1500); const w = await p.locator("#app .pane:not(.off) .view, #app > .view").first().innerText();
+  t(!/Loading/.test(w) && /Invite a friend/.test(w), "Bell > Add a friend, before a friends profile: something to do, not a loader", w.slice(0, 200)); await shot(p, "friends-new"); 
+  await tap(p, '[data-act="cminvite"]'); t(/profile/i.test((await at(p)).sheet + await p.locator(".back:not(.out) .sheet").innerText()), "Invite a friend asks for the friends profile first", await at(p)); t(!S.errs.length, "friends: no page errors", S.errs); await ctx.close(); });
+await part("back", async () => { const {p, S, ctx} = await open();
+  for (const scr of ["set-watch", "set-train", "set-notif", "myw", "workouts", "faq", "set-help", "set-acct"]){ await tap(p, ".pfav"); await tap(p, '.pfs [data-scr="' + scr + '"]', 900); const a = await at(p);
+    await tap(p, '[data-act="back"]', 1000); const c = await at(p); t(a.back === "Profile" && /pfs/.test(c.sheet), scr + ": opened from Profile, Back says Profile and returns to it", [a, c]); await tap(p, ".pf-done", 600); }
+  for (const ms of [900, 60]) for (const from of ["today", "plan"]){ await tabTo(p, from); await tap(p, ".pfav"); await tap(p, ".pfs [data-act=\"menu\"]", ms); for (const x of ["plan", "food", "today", "plan"]){ await tabTo(p, x); const s = await at(p); t(s.title !== "Settings" && !s.back, "Settings from Profile on " + from + " (" + ms + " ms), then the " + x + " tab: Settings is gone", s); } }
+  t(!S.errs.length, "back: no page errors", S.errs); await ctx.close(); });
+const touch = async (p, pts, hold) => { const c = await p.context().newCDPSession(p), s = (type, x, y) => c.send("Input.dispatchTouchEvent", {type, touchPoints: type === "touchEnd" ? [] : [{x, y}]});
+  await s("touchStart", ...pts[0]); for (const q of pts.slice(1)){ await s("touchMove", ...q); await p.waitForTimeout(16); } if (hold) await hold(); await s("touchEnd"); };
+const line = (x0, y0, x1, y1, n = 14) => Array.from({length: n + 1}, (_, i) => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
+await part("workout", async () => { for (const [theme, text] of [["dark", 1], ["light", 1.75]]){ const {p, S, ctx} = await open({theme, text}); await tabTo(p, "activities"); await tap(p, '.a6[data-id="a1"]', 900);
+  const q = () => p.evaluate(() => { const v = document.querySelector("#app .pane:not(.off)"), b = [...v.querySelectorAll(".ibar")], h = v.querySelector(".adet-h h1").getBoundingClientRect(), r = b[0].getBoundingClientRect(); return {bars: b.length, back: v.querySelector(".ibar-back").innerText.trim(), h: h.bottom, bar: r.bottom, top: r.top, small: +getComputedStyle(v.querySelector(".ibar-t")).opacity, pencil: !!v.querySelector(".ibar .an-edit"), w: document.documentElement.scrollWidth <= innerWidth}; });
+  const a = await q(); await shot(p, "workout-" + theme); await p.evaluate(() => scrollTo(0, 300)); await p.waitForTimeout(400); const c = await q(); await shot(p, "workout-scrolled-" + theme);
+  t(a.bars === 1 && a.back === "Activities" && a.pencil && a.small === 0 && a.h > a.bar && a.w, theme + " x" + text + ": a workout has one bar, Back to Activities and its big title", a);
+  t(c.top === 0 && c.h < c.bar && c.small === 1, theme + " x" + text + ": scrolled, the big title is gone and the small one shows", c);
+  await tap(p, '[data-act="anedit"]'); t(await p.locator("#an-q").isVisible(), theme + ": the pencil still renames"); await tap(p, '[data-act="ancancel"]'); await tap(p, '[data-act="actback"]', 900); t(await p.locator(".afilt").first().isVisible() && await p.locator("#app .pane:not(.off) .pfav").isVisible(), theme + ": Back is the list, with its bell and profile button"); t(!S.errs.length, "workout: no page errors", S.errs); await ctx.close(); } });
+await part("refresh", async () => { for (const native of [true, false]){ const {p, S, ctx} = await open({native}), n = native ? "iPhone app" : "web"; const y = () => p.evaluate(() => ({tab: document.getElementById("tabbar").getBoundingClientRect().top, app: document.getElementById("app").getBoundingClientRect().top, ptr: +getComputedStyle(document.getElementById("ptr")).opacity, r: document.getElementById("ptr").getBoundingClientRect().top, svg: [...document.querySelectorAll("#ptr svg")].filter(e => getComputedStyle(e).display !== "none").length}));
+  const a = await y(), n0 = S.calls.filter(u => u === "/api/me").length; let c; await touch(p, line(200, 200, 200, 420), async () => { c = await y(); await shot(p, "refresh-" + (native ? "ios" : "web")); }); await p.waitForTimeout(1200); const d = await y();
+  t(c.ptr === 1 && c.r > 0 && c.svg === 1 && c.app > a.app + 20 && c.tab === a.tab, n + ": pulling down shows a spinner and moves the page, not the tab bar", [a, c]); t(S.calls.filter(u => u === "/api/me").length > n0 && d.ptr === 0 && d.app === a.app, n + ": it reloads, then settles", d); t(!S.errs.length, n + " refresh: no page errors", S.errs); await ctx.close(); } });
+await part("sheets", async () => { const {p, S, ctx} = await open({me: {mealplan: {id: "m1", diet: "any", avoid: "", tips: [], preps: [1, 2, 3].map(i => ({label: "Prep " + i, meals: Array.from({length: 5}, (_, k) => ({slot: "Lunch", name: "Chicken bowl " + k, cal: 600, protein: 45, how: "Bake"}))})), grocery: [{section: "Produce", items: ["Spinach", "Peppers"]}]}}});
+  await tabTo(p, "plan"); await tap(p, '#app .pane:not(.off) .pv6-day[data-date="2026-12-11"], #app .pane:not(.off) .pv6-day[data-date="2026-12-12"], #app .pane:not(.off) .pv6-day[data-date="2026-12-13"]', 700);
+  const h = (await at(p)).sheet; t(/pds/.test(h), "a coming day opens its sheet", h);
+  for (const [a, cls] of [["chgopen", "chg"], ["mvopen", "mvs"]]){ await tap(p, '.pds [data-act="' + a + '"]'); t((await at(p)).sheet.includes(cls), a + " opens"); await tap(p, '.sheet.mvs [data-act="close"]'); t((await at(p)).sheet === h, "Cancel in " + a + " goes back to the day", await at(p)); }
+  await tap(p, '.pds [data-act="close"]'); t(!(await at(p)).sheet, "Close on the day closes it");
+  await tabTo(p, "food"); await tap(p, '[data-act="gofood"][data-at="groc-list"]', 900); const g = await p.evaluate(() => { const r = document.getElementById("groc-list").getBoundingClientRect(), i = getComputedStyle(document.querySelector(".gi input")); return {top: r.top, end: innerHeight + scrollY >= document.documentElement.scrollHeight - 2, look: i.appearance, round: i.borderRadius}; });
+  t((g.top > 40 && g.top < 90 || g.end) && g.look === "none" && g.round === "50%", "Grocery list opens at the list, with round checks", g); await p.locator(".gi input").first().click(); await shot(p, "grocery"); t(!S.errs.length, "sheets: no page errors", S.errs); await ctx.close(); });
+await part("auth", async () => { const {p, S, ctx} = await open({signedIn: false, native: true}); await p.evaluate(() => { const e = document.querySelector('[data-act="authlogin"]'); e.click(); }); await p.waitForTimeout(900);
+  const w = () => p.evaluate(() => [...document.querySelectorAll("#authform .applebtn, .nav-old .applebtn")].map(e => [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height), getComputedStyle(e).borderRadius].join())); const a = await w();
+  const c = await p.evaluate(async () => { document.querySelector('#authform [data-act="authback"]').click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const e = document.querySelector(".nav-old .applebtn"); return e ? [Math.round(e.offsetWidth), Math.round(e.offsetHeight), getComputedStyle(e).borderRadius].join() : ""; });
+  t(a.length === 1 && a[0] === c, "Log in slides away with its Apple button the same size", [a, c]); t(!S.errs.length, "auth: no page errors", S.errs); await ctx.close(); });
+await part("words", async () => { const {p, S, ctx} = await open(); t(await p.locator(".nbell:visible").getAttribute("aria-label") === "Notifications", "with nothing new, the bell doesn't say there is"); await tap(p, ".pfav"); await tap(p, '.pfs [data-scr="workouts"]', 900); t((await at(p)).title === "Log a workout", "Log a workout opens a page with that name", await at(p)); await ctx.close();
+  const o = await open({me: {activities: [{...RUN, id: "L", date: today, type: "lift", name: "Strength", mi: 0, minutes: 50}]}}); await o.p.waitForTimeout(1200); t(await o.p.evaluate(() => { const s = document.querySelector(".sheet.apls"); return !!s && getComputedStyle(s, "::before").display === "none"; }), "the after-workout page has no stray handle"); await shot(o.p, "after-workout"); await o.ctx.close(); });
+await part("haptics", async () => { const {p, S, ctx} = await open({native: true, me: {ai: {on: true, asked: true, needs: false, available: true}}, community: {on: true, name: "Alex", handle: "alex", focus: "run", friends: 1, requests: 0}, fail: {"/api/community/share": 500}}); const hap = async f => { await p.evaluate(() => { window.__hap = []; }); await f(); await p.waitForTimeout(700); return p.evaluate(() => window.__hap.filter(x => !/Start|End/.test(x)).join()); };
+  t(await hap(() => tabTo(p, "activities")) === "impact:LIGHT", "a tab gives one light tap");
+  const sg = await hap(() => tap(p, '[data-act="cmseg"][data-k="friends"]')); t(/^(impact:LIGHT|selectionChanged)$/.test(sg), "You and Friends give one tap", sg); await tap(p, '[data-act="cmseg"][data-k="you"]');
+  await tap(p, '.a6[data-id="a1"] [data-act="cmshare"]'); const e = await hap(() => tap(p, '[data-act="cmsharego"]')); t(e === "impact:LIGHT,notification:ERROR", "a share that fails gives the error haptic, once", e);
+  S.fail = {}; const g = await hap(() => tap(p, '[data-act="cmsharego"]')); t(g === "impact:LIGHT,notification:SUCCESS", "a share that works gives the success haptic, once", g); t(!S.errs.length, "haptics: no page errors", S.errs); await ctx.close(); });
+/*END*/
+await b.close(); srv.close(); console.log(bad ? bad + " failed" : "SIM FINDINGS: all checks pass"); process.exit(bad ? 1 : 0);

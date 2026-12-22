@@ -66,9 +66,11 @@ function inspect(insets){
     if(ownText(e)&&s.textOverflow!=="ellipsis"&&/hidden|clip/.test(s.overflowX)&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1)issues.add("horizontal clipping: "+name(e));
     if(ownText(e)&&/hidden|clip/.test(s.overflowY)&&e.clientHeight>0&&e.scrollHeight>e.clientHeight+1&&!(+s.webkitLineClamp>0))issues.add("vertical clipping: "+name(e));
     // pinned bars (top bar, tab bar, sheet footers) must keep their buttons clear of the notch and the home bar
+    // the floating tab bar sits a little lower on purpose (Dec 22, Matthew's smaller bars, --tbb in index.html), but its buttons must
+    // still stay above the home bar's line itself (the bottom 13px) with room to spare: 21px, not the full 34px
     // inside a panel that scrolls, what counts is where the scrolling area ends, not rows waiting below the fold
     if(insets&&tap&&pinned(e)){ let box=e; for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(/auto|scroll/.test(getComputedStyle(a).overflowY)&&a.scrollHeight>a.clientHeight+1){box=a;break;} }
-      const q=box.getBoundingClientRect(); if(q.top<insets.top-1||q.bottom>height-insets.bottom+1) issues.add("under notch or home bar: "+name(box===e?e:box)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+") in "+(()=>{const c=[];for(let a=e.parentElement;a&&a!==document.body&&c.length<7;a=a.parentElement){const t=getComputedStyle(a),z=a.getBoundingClientRect();c.push(a.tagName.toLowerCase()+"."+[...a.classList].slice(0,2).join(".")+"["+t.position[0]+","+t.overflowY+","+a.scrollHeight+"/"+a.clientHeight+","+Math.round(z.top)+"-"+Math.round(z.bottom)+"]");}return c.join(" < ");})()); }
+      const q=box.getBoundingClientRect(); const low=e.closest("#tabbar")?Math.min(insets.bottom,21):insets.bottom; if(q.top<insets.top-1||q.bottom>height-low+1) issues.add("under notch or home bar: "+name(box===e?e:box)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+") in "+(()=>{const c=[];for(let a=e.parentElement;a&&a!==document.body&&c.length<7;a=a.parentElement){const t=getComputedStyle(a),z=a.getBoundingClientRect();c.push(a.tagName.toLowerCase()+"."+[...a.classList].slice(0,2).join(".")+"["+t.position[0]+","+t.overflowY+","+a.scrollHeight+"/"+a.clientHeight+","+Math.round(z.top)+"-"+Math.round(z.bottom)+"]");}return c.join(" < ");})()); }
   }
   return [...issues];
 }
