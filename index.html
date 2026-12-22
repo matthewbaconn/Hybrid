@@ -56,7 +56,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   /* the full-screen timers only: digits that fill the phone's width */
   --fs-clock:min(30vw,136px); --fs-clock-long:min(20vw,100px);
   /* corners: tiny bars and tags 4, small tiles 8, boxes inside a card 12, cards 16, sheets 20, buttons and chips fully round */
-  --r-xs:4px; --r-sm:8px; --r-in:12px; --r-card:16px; --r-sheet:20px; --r-bars:38px;--r-pill:999px;
+  --r-xs:4px; --r-sm:8px; --r-in:12px; --r-card:16px; --r-sheet:20px; --r-pill:999px;
   /* fonts: Apple's own for words, Archivo for numbers and the wordmark */
   --f-body:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
   --f-num:"Archivo",-apple-system,BlinkMacSystemFont,system-ui,sans-serif; --f-brand:"Archivo","Arial Narrow",system-ui,sans-serif;
@@ -4382,7 +4382,7 @@ html[data-theme="light"] .obg-foot .linkbtn{color:var(--muted)!important}
    the light selector too and wins in both themes. Where the phone can't blur, a solid surface takes its place (@supports below). */
 /* --lg-solid (Matthew, Dec 19, on #699: page text must not read through the coach bar or the tab bar): the glass tint at 96%,
    so only the blur's colour and the rim show; the bars, sheets and a sheet's pinned buttons use it. Light value just below. */
-.tabbar,html[data-theme="light"] .tabbar{border:0;border-radius:var(--r-pill);padding:5px;background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line)}
+.tabbar,html[data-theme="light"] .tabbar{border:0;border-radius:var(--r-pill);padding:5px;background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line),0 0 0 6px var(--bg)}
 .tabbar button{min-height:54px;border-radius:var(--r-pill)}
 .tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span,
 html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar .tb-today[aria-current="page"]{color:var(--accent-2)!important}
@@ -4390,15 +4390,14 @@ html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="li
 .tabbar .tb-lens,html[data-theme="light"] .tabbar .tb-lens{top:5px;height:54px;border-radius:var(--r-pill);
   background:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--lg-hi) 85%,transparent),color-mix(in srgb,var(--accent-2) 16%,transparent) 55%,color-mix(in srgb,var(--accent) 26%,transparent));
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 42%,transparent)}
-.askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:var(--r-pill);background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line)}
+.askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:var(--r-pill);background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line),0 0 0 6px var(--bg)}
 /* Dec 22 (Matthew picked "A, the floating no haze"): the coach bar and the tab bar float, solid, over a page that stays sharp right up to
-   them: no fade, blur or shadow. Together they sit on one rounded plate in the page colour, 6px around both, so no sliver of page text
-   shows in the gap between them. The page is still there beside, above and below the plate. */
-body::after{content:"";position:fixed;--tb-b:10px;left:8px;right:8px;bottom:calc(var(--tb-b) - 6px + env(safe-area-inset-bottom,0px));height:76px;z-index:28;pointer-events:none;border-radius:var(--r-bars);background:var(--bg)}
-body.has-ask::after{height:calc(82px + clamp(44px,2.75rem,60px))}
+   them: no fade, blur or shadow. Each wears a 6px ring of the page colour, and body::after fills the corners between the two, so no
+   sliver of page text shows in the gap. The page is still there beside, above and below them. */
+body.has-ask::after{content:"";position:fixed;--tb-b:10px;left:8px;right:8px;bottom:calc(var(--tb-b) + 32px + env(safe-area-inset-bottom,0px));height:calc(38px + clamp(44px,2.75rem,60px) / 2);z-index:28;pointer-events:none;background:var(--bg)}
 .askbar{left:14px;right:14px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-@media (min-width:700px){.askbar{max-width:520px}body::after{max-width:532px;margin:0 auto}}
-@media (min-width:1024px){.askbar{max-width:480px;bottom:86px}body::after{--tb-b:16px;max-width:492px}}
+@media (min-width:700px){.askbar{max-width:520px}body.has-ask::after{max-width:532px;margin:0 auto}}
+@media (min-width:1024px){.askbar{max-width:480px;bottom:86px}body.has-ask::after{--tb-b:16px;max-width:492px}}
 body.kb-open::after,body.asking::after,html.sheet-open body::after{display:none}
 body:has(#tabbar[hidden])::after{display:none}   /* no tab bar (sign-up, onboarding, log in): no plate, so it never covers their own bottom buttons */
 /* Dec 22 (Matthew, on his phone: the title, bell and profile circle were blurry once the page scrolled): the top bars are solid, in the
