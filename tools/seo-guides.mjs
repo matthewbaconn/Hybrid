@@ -1,5 +1,5 @@
 // Training guide pages for search (Dec 18, 2026, Matthew: "do everything you can to get us in the search"). Five pages, each
-// aimed at searches people already make (see the PR for the queries), built from the 5K plan page's look. Every sample week
+// aimed at searches people already make (see the PR for the queries; a sixth, running-and-lifting-app, Dec 21), built from the 5K plan page's look. Every sample week
 // is the real plan builder's output (plan.js buildPlan) for the example athlete named on the page, every number in the
 // copy comes from the app's own rules (plan.js, the calorie calculator's math) or a cited study. Nothing is invented.
 //   node tools/seo-guides.mjs        rewrites home/<slug>.html for the five pages; re-run after a change to plan.js
@@ -35,6 +35,14 @@ function weekHtml(w){
       (s.steps || []).map(st => "<li>" + esc(st[0]) + "</li>").join("") + '</ul></details>' + (s.why ? '<span class="why">' + esc(s.why) + '</span>' : "")).join("")
       : '<span class="chip rest">Rest</span>') + '</div></div>').join("") + '</div>';
 }
+const longDate = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {timeZone: "UTC", year: "numeric", month: "long", day: "numeric"});
+// a day's food targets at maintenance, with the calorie calculator's math (home/calorie-calculator-for-runners.html targets(), same as plan.js fuel)
+function food(who, mi, lift){
+  const train = HP.burnOf({type: "run", mi}, who.weight) + HP.burnOf({type: "lift", minutes: lift}, who.weight);
+  const cal = Math.round((HP.bmrOf(who, who.weight) * 1.35 + train) / 10) * 10, r5 = x => Math.round(x / 5) * 5;
+  const pro = r5(who.weight * .9), fat = r5(Math.max(55, who.weight * .3));
+  return {cal, pro, fat, carb: r5(Math.max(100, (cal - pro * 4 - fat * 9) / 4))};
+}
 const phases = ws => ws.reduce((a, w) => { const ph = w.phase.split(" · ")[0]; const last = a[a.length - 1];
   if (last && last[0] === ph) last[1]++; else a.push([ph, 1]); return a; }, []).map(([ph, n]) => n + " " + (ph === "Race week" ? "race week" : ph.toLowerCase()) + (ph === "Race week" ? "" : n > 1 ? " weeks" : " week")).join(", ");
 
@@ -43,6 +51,10 @@ function page(o){
   const faqLd = {"@type": "FAQPage", "mainEntity": o.faq.map(([q, a]) => ({"@type": "Question", "name": strip(q), "acceptedAnswer": {"@type": "Answer", "text": strip(a)}}))};
   const crumbs = {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Mileset", "item": "https://milesetapp.com/"},
     {"@type": "ListItem", "position": 2, "name": o.crumb, "item": "https://milesetapp.com/" + o.slug}]};
+  // who wrote it and when (Dec 21): the same dates people see under the headline. Change `updated` only when the words change.
+  const article = {"@type": "Article", "headline": strip(o.h1), "description": strip(o.desc), "image": "https://milesetapp.com/" + o.og, "datePublished": o.published, "dateModified": o.updated,
+    "mainEntityOfPage": "https://milesetapp.com/" + o.slug, "author": {"@type": "Organization", "name": "The Mileset Team", "url": "https://milesetapp.com/"},
+    "publisher": {"@type": "Organization", "@id": "https://milesetapp.com/#organization", "name": "Mileset", "url": "https://milesetapp.com/"}};
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -60,7 +72,7 @@ function page(o){
 <meta name="twitter:image" content="https://milesetapp.com/${o.og}">
 <meta property="og:type" content="article">
 <link rel="canonical" href="https://milesetapp.com/${o.slug}">
-<script type="application/ld+json">${JSON.stringify({"@context": "https://schema.org", "@graph": [faqLd, crumbs]})}</script>
+<script type="application/ld+json">${JSON.stringify({"@context": "https://schema.org", "@graph": [article, faqLd, crumbs]})}</script>
 ${headAssets}
 <body>
 ${header.replace("?src=5k", "?src=" + o.src)}
@@ -68,10 +80,11 @@ ${header.replace("?src=5k", "?src=" + o.src)}
 <span class="tag">${o.tag}</span>
 <h1>${o.h1}</h1>
 <p class="lead">${o.lead}</p>
+<p class="note">By the Mileset team · Updated <time datetime="${o.updated}">${longDate(o.updated)}</time></p>
 ${o.body}
 <section class="card cta">
   <h2 style="margin:0">${o.ctaTitle}</h2>
-  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura connect right away; Strava spots are limited right now. The first 100 members before Jan 1, 2027 get it free for life.</p>
+  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura connect right away; Strava spots are limited right now. ${o.offer || "The first 100 members before Jan 1, 2027 get it free for life."}</p>
   ${cta.replace('<a href', '<a class="btn" href')}
 </section>
 
@@ -95,6 +108,7 @@ const FOOT = [["5k-plan-for-beginners", "5K plan for beginners"], ["half-maratho
   ["running-and-strength-training-plan", "Running and strength training plan"], ["hyrox-training-plan", "HYROX training plan"], ["triathlon-training-plan", "Triathlon training plan"],
   ["hybrid-training-plan", "Hybrid training plan"], ["strength-training-for-runners", "Strength training for runners"], ["run-or-lift-first", "Run or lift first?"],
   ["how-long-to-train-for-hyrox", "How long to train for HYROX"], ["lose-weight-marathon-training", "Losing weight while marathon training"],
+  ["running-and-lifting-app", "App for running and lifting"],
   ["race-pace-calculator", "Race pace calculator"], ["hyrox-pace-calculator", "HYROX pace calculator"], ["fueling-calculator", "Fueling calculator"],
   ["calorie-calculator-for-runners", "Calorie calculator for runners"], ["carb-loading-calculator", "Carb loading calculator"], ["training-load-check", "Training load check"]];
 const appLink = src => text => `<a href="https://app.milesetapp.com/?src=${src}">${text}</a>`;
@@ -115,7 +129,7 @@ const pages = [];
 {
   const src = "seo-hybrid-plan", app = appLink(src);
   const w = build(plan({goal: "half", raceDate: "2027-04-11", weekly: 22, longest: 8, days: [1, 2, 4, 6], longDay: 6, lifts: 3}));
-  pages.push({slug: "hybrid-training-plan", src, app, crumb: "Hybrid training plan", og: "og-plan.jpg",
+  pages.push({slug: "hybrid-training-plan", src, app, published: "2026-12-18", updated: "2026-12-18", crumb: "Hybrid training plan", og: "og-plan.jpg",
     title: "Hybrid Training Plan: Running and Lifting in One Week",
     desc: "A free hybrid training plan week: 4 runs and 3 strength sessions placed so they don't clash, with what each session is for. Built by the Mileset plan builder.",
     ogTitle: "Hybrid training plan: run and lift in one week", ogDesc: "4 runs, 3 lifts, no clashes. See the whole week.",
@@ -149,7 +163,7 @@ const pages = [];
       ["Do I need to eat more on a hybrid plan?", "Usually, yes, and mostly on the big days. Mileset's targets add what each run and lift burns, so they rise on long-run and double days and drop on rest days. The <a href=\"/calorie-calculator-for-runners\">calorie calculator for runners</a> uses the same math."],
     ],
     sources: [SRC.wilson, SRC.balsalobre],
-    related: "Got a goal time? Get your splits from the <a href=\"/race-pace-calculator\">race pace calculator</a>."});
+    related: "Looking for an app that plans both? See <a href=\"/running-and-lifting-app\">what to check in an app for running and lifting</a>. Got a goal time? Get your splits from the <a href=\"/race-pace-calculator\">race pace calculator</a>."});
 }
 
 // 2. Strength training for runners: which lifts, how often, where they go (10K, 4 runs, 2 lifts)
@@ -161,7 +175,7 @@ const pages = [];
   for (const wk of [w, ...ws]) for (const d of wk.days) for (const s of d.sessions)
     if (s.type === "lift" && !/light/i.test(s.title) && !seen.has(s.title)){ seen.add(s.title); lifts.push(s); }
   if (lifts.length < 2) throw new Error("strength page: expected at least two lift sessions");
-  pages.push({slug: "strength-training-for-runners", src, app, crumb: "Strength training for runners", og: "og-plan.jpg",
+  pages.push({slug: "strength-training-for-runners", src, app, published: "2026-12-18", updated: "2026-12-18", crumb: "Strength training for runners", og: "og-plan.jpg",
     title: "Strength Training for Runners: The Lifts and Where They Go",
     desc: "Strength training for runners: the lifts in a Mileset plan, how many sessions a week, and which days they go on so your runs don't suffer. Free sample week.",
     ogTitle: "Strength training for runners", ogDesc: "The lifts, how often, and which days, so your runs don't suffer.",
@@ -205,7 +219,7 @@ ${lifts.map(s => `<section class="card">
 // 3. Run or lift first: the same-day order
 {
   const src = "seo-run-or-lift", app = appLink(src);
-  pages.push({slug: "run-or-lift-first", src, app, crumb: "Run or lift first", og: "og-plan.jpg",
+  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-18", crumb: "Run or lift first", og: "og-plan.jpg",
     title: "Run or Lift First? How to Order a Same-Day Workout",
     desc: "Should you run or lift first? It depends on which matters more to you. What the research says, and how Mileset orders runs and lifts on the same day.",
     ogTitle: "Run or lift first?", ogDesc: "It depends on which one matters more. Here's how to decide.",
@@ -250,7 +264,7 @@ ${lifts.map(s => `<section class="card">
   const base = {goal: "hyrox", weekly: 15, longest: 5, days: [1, 3, 5, 6], longDay: 6, lifts: 2, hours: 5};
   const lens = [8, 12, 16].map(n => { const ws = plan({...base, raceDate: race(n)}); return [n, ws]; });
   const w = build(lens[1][1]);
-  pages.push({slug: "how-long-to-train-for-hyrox", src, app, crumb: "How long to train for HYROX", og: "og-plan.jpg",
+  pages.push({slug: "how-long-to-train-for-hyrox", src, app, published: "2026-12-18", updated: "2026-12-18", crumb: "How long to train for HYROX", og: "og-plan.jpg",
     title: "How Long to Train for HYROX: 8, 12 and 16 Week Plans",
     desc: "How long to train for HYROX: what an 8, 12 or 16 week HYROX plan looks like, phase by phase, and a real build week. Built by the Mileset plan builder.",
     ogTitle: "How long to train for HYROX", ogDesc: "8, 12 or 16 weeks, phase by phase, with a real week.",
@@ -294,7 +308,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
 // 5. Losing weight while marathon training: the app's deficit rules
 {
   const src = "seo-lose-marathon", app = appLink(src);
-  pages.push({slug: "lose-weight-marathon-training", src, app, crumb: "Losing weight while marathon training", og: "og-fuel.jpg",
+  pages.push({slug: "lose-weight-marathon-training", src, app, published: "2026-12-18", updated: "2026-12-18", crumb: "Losing weight while marathon training", og: "og-fuel.jpg",
     title: "Losing Weight While Marathon Training: How to Eat",
     desc: "How to lose weight while training for a marathon without running on empty: a smaller deficit on hard days, eating back most of your runs, and enough protein.",
     ogTitle: "Losing weight while marathon training", ogDesc: "A small deficit, smaller on hard days. Enough protein. How Mileset sets it.",
@@ -325,6 +339,67 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
     ],
     sources: [SRC.mifflin, SRC.margaria, SRC.thomas, SRC.jager],
     related: "Running and lifting? See the <a href=\"/marathon-plan-with-lifting\">marathon plan with lifting</a>."});
+}
+
+// 6. App for running and lifting (Dec 21): the question people ask Google and AI assistants, answered without naming other apps.
+// No Founding 100 on this page, so it needs no change on Jan 1.
+{
+  const src = "seo-run-lift-app", app = appLink(src), LIFT_MIN = 50, who = {sex: "m", age: 30, heightIn: 70, weight: 175};   // the calorie calculator's example athlete
+  const w = build(plan({goal: "marathon", raceDate: "2027-05-09", weekly: 25, longest: 10, days: [1, 2, 4, 6], longDay: 6, lifts: 2}));
+  const rows = w.days.map((d, i) => { const mi = d.sessions.reduce((t, s) => t + (s.mi || 0), 0), lifts = d.sessions.filter(s => s.type === "lift").length, f = food(who, mi, lifts * LIFT_MIN);
+    return {day: DAYS[i], what: d.sessions.map(s => esc(s.title)).join("<br>") || "Rest", ...f}; });
+  const cals = rows.map(r => r.cal), n = x => x.toLocaleString("en-US");
+  pages.push({slug: "running-and-lifting-app", src, app, published: "2026-12-21", updated: "2026-12-21", crumb: "App for running and lifting", og: "og-plan.jpg",
+    offer: "It's free to start.",
+    title: "App for Running and Lifting: One Plan, One Food Log",
+    desc: "What to look for in an app for running and lifting: both in one week, hard days that don't clash, and food targets to match. See a real week with its calories.",
+    ogTitle: "One app for running and lifting", ogDesc: "What to check before you pick one, and a real week with its food targets.",
+    tag: "Hybrid training · choosing an app", h1: "One app for <em>running and lifting</em>.",
+    lead: "The app to look for plans your runs and your lifts in the same week, so heavy legs never land the day before a hard run, and sets your food to match. That's what Mileset does: one plan for running and strength, food tracking by photo, barcode or text, and lighter days when your sleep and recovery are off.",
+    body: `<section class="card">
+  <h2 style="margin:0 0 10px">What to check before you pick one</h2>
+  <table><thead><tr><th>Check</th><th>In Mileset</th></tr></thead><tbody>
+    <tr><td><b>Does it plan both, or only log one?</b><br>A lifting log doesn't know you ran 13 miles on Sunday.</td><td>Builds runs and 1 to 4 lifts into the same week, around your race and the days you have.</td></tr>
+    <tr><td><b>Does it keep hard days apart?</b><br>Heavy legs the night before intervals ruins both.</td><td>A hard run never lands the day after a heavy leg session, and nothing heavy goes on long-run day.</td></tr>
+    <tr><td><b>Does food follow the training?</b><br>A long-run day and a rest day need different amounts.</td><td>Calorie, protein, carb and fat targets that add what each run and lift burns. Log with a photo, a barcode or a few words.</td></tr>
+    <tr><td><b>Does it react to a bad night?</b><br>A plan that ignores sleep pushes you when you're worn out.</td><td>A readiness score from sleep, resting heart rate and HRV. Low days get a shorter or easier session.</td></tr>
+    <tr><td><b>Does it work with your watch?</b><br>Typing in every run gets old fast.</td><td>Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. No watch is fine too.</td></tr>
+    <tr><td><b>Can life get in the way?</b><br>Everyone misses a Tuesday.</td><td>Move or skip any session, mark busy days, or take time off, and the week adjusts.</td></tr>
+  </tbody></table>
+</section>
+
+<h2>What one week looks like, with the food</h2>
+<p class="note">A build week from the Mileset plan builder for a runner training for a marathon: 4 runs, 2 lifts, about ${Math.round(w.miles)} miles. The food is for a 175 lb, 5'10", 30-year-old man holding his weight, counting ${LIFT_MIN} minutes for each lift. Calories go from ${n(Math.min(...cals))} on a rest day to ${n(Math.max(...cals))} on long-run day. Protein stays at ${rows[0].pro} g and fat at ${rows[0].fat} g; carbs do the moving.</p>
+<section class="card">
+  <table><thead><tr><th>Day</th><th>Training</th><th>Calories</th><th>Carbs</th></tr></thead><tbody>
+${rows.map(r => `    <tr><td><b>${r.day}</b></td><td>${r.what}</td><td>${n(r.cal)}</td><td>${r.carb} g</td></tr>`).join("\n")}
+  </tbody></table>
+</section>
+<p class="note">Get your own numbers from the free <a href="/calorie-calculator-for-runners">calorie calculator for runners</a>, or try other mixes of runs and lifts in the <a href="/running-and-strength-training-plan">running and strength plan builder</a>.</p>
+
+<h2>One app or separate apps?</h2>
+<ul class="note">
+  <li><b>One app makes sense</b> if you run and lift most weeks and you're tired of being the one who fits a running plan, a lifting plan and a food log together.</li>
+  <li><b>Separate apps are fine</b> if you mostly do one of the two, already have a coach planning your week, or only want a record of what you did.</li>
+</ul>
+<p class="note">The reason to plan them together is timing. A meta-analysis found that how often and how long people do endurance work is what mostly drives the clash with strength gains, and that running clashes more than cycling (Wilson et al., 2012). In the other direction, strength training improved running economy in trained runners (Balsalobre-Fernández et al., 2016). You want both, spaced well: see <a href="/run-or-lift-first">whether to run or lift first</a> and a full <a href="/hybrid-training-plan">hybrid training week</a>.</p>
+
+<h2>What Mileset doesn't do</h2>
+<ul class="note">
+  <li>There's no human coach on the other end. Plans come from set training rules, and the AI coach is optional.</li>
+  <li>Calories from a photo are an estimate. Check them when the exact number matters to you.</li>
+  <li>There's no app in the Google Play store. On Android it runs in your browser.</li>
+</ul>`,
+    ctaTitle: "See your own week", ctaText: "Pick a race or a goal, the days you can train and how many lifts you want. Mileset builds the week, with food targets for each day.",
+    faq: [
+      ["What is the best app for running and lifting?", "The one that plans both in the same week instead of tracking them side by side. Mileset is built for that: it places runs and lifts so hard days don't clash, sets food targets for each day and eases off when recovery is low. If you only run or only lift, an app made for that one thing may suit you better."],
+      ["Is there one app for running, lifting and food tracking?", "Yes. Mileset puts a running plan, strength sessions and a food log in one app. Your calorie and macro targets come from the same plan, so they go up on long-run days and down on rest days."],
+      ["Which watches does Mileset work with?", "Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, where spots are limited right now. You can also use it with no watch."],
+      ["Does it work on iPhone and Android?", "It runs in the browser on any phone, and you can add it to your Home Screen. The iPhone app also connects to Apple Health."],
+      ["Is it only for marathon runners?", "No. Plans cover 5K to marathon and 50K trail, HYROX, triathlon, swimming and cycling events, and general fitness. It's fine for beginners too: early weeks can use run-walk intervals."],
+    ],
+    sources: [SRC.wilson, SRC.balsalobre, SRC.mifflin],
+    related: "Mostly here for the food side? See the <a href=\"/training-app-with-food-tracking\">training app with food tracking</a>."});
 }
 
 for (const o of pages){

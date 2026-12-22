@@ -108,3 +108,16 @@ server checked off because of one (`done_auto.src = 'strava'`). So a member who 
 once they check off a session, log a lift or log a workout in Mileset, and the counts step down on the day this went live.
 "Not trained" can't be read as "didn't train" for a member with Strava linked: don't email them as if they were quiet. The view
 `trained_unknown` (migration 0070) lists those member ids and nothing else.
+
+# Revenue
+
+`api/revenue.mjs` is the one place revenue is counted (HQ > Growth > Revenue, and the AI report). It reads
+`subscription_payments` (one row per charge, a refund is a negative row) and `subscription_status` (trial dates, the day
+renewal was turned off). `tests/revenue.mjs` checks every number against test Apple and Stripe webhooks.
+
+- **MRR**: each active paid plan's price before store fees; a yearly plan counts as a twelfth.
+- **After fees** is an estimate: Apple's rate from `APPLE_NET_RATE` (default keeps 85%), Stripe 2.9% + 30 cents. Don't sum
+  `net_cents`: it is only filled in for members who came through a creator code.
+- **Cancelled**: renewal turned off, refunded, or the paid time ran out, on the day it happened.
+- Left out: Founding and comped members, the owner, robots, Apple sandbox and Stripe test-mode purchases (`test = 1`).
+- Totals only. No member id, name or email leaves the code that counts them.

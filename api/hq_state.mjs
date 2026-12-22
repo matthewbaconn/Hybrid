@@ -14,6 +14,7 @@ import { publicEventsSQL } from "./events_safe.mjs";
 import { metaBlock, metaStats } from "./meta_pixel.mjs";
 import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
 import { trainedIn, trainedEver, trainedCounts } from "./trained.mjs";
+import { revenueState } from "./revenue.mjs";
 
 export const HQ_STATE_VERSION = 2;
 // a real person's visit: one of the REAL_KINDS on one of the site's pages (fixed strings from api/visits.mjs, never input)
@@ -25,7 +26,6 @@ const GH_REPO = "matthewbaconn/Hybrid";
 export const NOT_CONNECTED = [
   ["claude_usage", "Claude plan usage and the Monday reset", "Anthropic doesn't offer a usage feed for the Claude plan yet."],
   ["actions_minutes", "GitHub Actions minutes for Vesper's private repo", "Needs a GitHub billing read token on Vesper's server. Mileset's own repo is public, so its runs don't use minutes."],
-  ["mrr", "MRR and revenue", "No paid plan yet: the price after the Founding 100 isn't set."],
   ["meta_ads", "Meta Ads spend, reach and clicks", "Vesper's server has no Meta Ads access yet."],
   ["tiktok", "TikTok reach, clicks and followers", "No TikTok data feed is connected."],
   ["ig_reach", "Instagram reach and link clicks", "Vesper's feed carries the follower count only; reach and clicks aren't pulled yet."],
@@ -166,6 +166,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     github: gh,
     meta_pixel: metaBlock(env, mx24, mx7, mxFail, mxOk, mxStats),
     creators: await safe(() => d.creatorStats ? d.creatorStats(env) : [], []),   // Dec 9: per-creator visits, sign-ups and started (counts only)
+    revenue: await safe(() => revenueState(env, d, nowMs), null),   // Dec 21: MRR, paying members, trials (api/revenue.mjs); counts and totals only
     not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
   };
 }

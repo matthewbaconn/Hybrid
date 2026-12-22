@@ -4,7 +4,7 @@
 // no sideways scroll, a full sample week where there is one. Nothing leaves the machine.
 //   node tests/seo_guides.mjs        (CHROME=/path/to/chrome if Playwright's browser isn't installed)
 import {chromium} from "playwright";
-import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import os from "node:os";
+import {spawnSync} from "node:child_process"; import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import os from "node:os";
 import {execFileSync} from "node:child_process"; import {fileURLToPath} from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const home = f => fs.readFileSync(path.join(root, "home", f), "utf8").replace(/\r\n/g, "\n");
@@ -15,6 +15,7 @@ const PAGES = {
   "run-or-lift-first": "seo-run-or-lift",
   "how-long-to-train-for-hyrox": "seo-hyrox-weeks",
   "lose-weight-marathon-training": "seo-lose-marathon",
+  "running-and-lifting-app": "seo-run-lift-app",
 };
 const WEEK = ["hybrid-training-plan", "strength-training-for-runners", "how-long-to-train-for-hyrox"];
 const strip = s => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -54,6 +55,8 @@ for (const [slug, src] of Object.entries(PAGES)){
   const fp = ld && (ld["@graph"] || []).find(x => x["@type"] === "FAQPage");
   t(!!fp && qs.length >= 3 && fp.mainEntity.length === qs.length && fp.mainEntity.every((q, i) => q.name === strip(qs[i][1]) && q.acceptedAnswer.text === strip(qs[i][2])),
     slug + ": FAQ structured data matches the " + qs.length + " visible questions");
+  const art = ld && (ld["@graph"] || []).find(x => x["@type"] === "Article"), shown = (s.match(/<time datetime="(\d{4}-\d\d-\d\d)">/) || [])[1];
+  t(!!art && art.dateModified === shown && art.datePublished <= art.dateModified && /Mileset/.test(art.author.name), slug + ": the date and author search engines read are the ones on the page (" + shown + ")");
   const bc = ld && (ld["@graph"] || []).find(x => x["@type"] === "BreadcrumbList");
   t(!!bc && bc.itemListElement.length === 2 && bc.itemListElement[1].item === "https://milesetapp.com/" + slug, slug + ": breadcrumb names the page");
   t(others.some(f => home(f).includes('href="/' + slug + '"')), slug + ": linked from at least one older page");
@@ -76,5 +79,7 @@ try {
     await ctx.close();
   }
 } finally { await b.close(); srv.close(); }
+// Dec 21: the worked food numbers on the calculator and food pages (tests/seo_answers.mjs), in the same check
+if (spawnSync(process.execPath, [path.join(root, "tests/seo_answers.mjs")], {stdio: "inherit"}).status !== 0) bad++;
 console.log(bad ? bad + " failed" : "all guide page checks pass");
 process.exit(bad ? 1 : 0);

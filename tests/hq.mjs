@@ -1,10 +1,10 @@
 // HQ command center check (no network needed): node tests/hq.mjs
-// Loads hq/index.html with ?demo (clearly labelled demo data), opens every room on a phone and a desktop,
+// Loads the previous HQ with ?demo (clearly labelled demo data), opens every room on a phone and a desktop,
 // and fails on any script error, sideways scrolling, or a private room showing without the owner's key.
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
-// HQ_PAGE picks which copy to check (hq/index.html by default; tests/hq_release.mjs runs it on every copy).
-const page = 'file://' + fileURLToPath(new URL('../' + (process.env.HQ_PAGE || 'hq/index.html'), import.meta.url));
+// HQ_PAGE picks which copy to check (hq/next/index.html by default, the previous HQ this test was written for; hq/index.html has hq_v2 and hq_b_layout; tests/hq_release.mjs runs it on both older copies).
+const page = 'file://' + fileURLToPath(new URL('../' + (process.env.HQ_PAGE || 'hq/next/index.html'), import.meta.url));
 const b = await chromium.launch(), errs = [];
 for (const [name, w, h] of [['phone', 390, 844], ['desktop', 1280, 900]]) {
   const p = await b.newPage({ viewport: { width: w, height: h } });
@@ -81,4 +81,4 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 }
 { const p = await b.newPage(); await p.goto(page); if ((await p.getAttribute('#mf', 'href')) !== 'manifest.webmanifest') errs.push('no key: manifest must stay plain'); await p.close(); }
 await b.close();
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
-console.log((process.env.HQ_PAGE || 'hq/index.html') + ' OK: 5 rooms, phone + desktop, private rooms locked without the key, private link installs unlocked, every open refreshes, Refresh button');
+console.log((process.env.HQ_PAGE || 'hq/next/index.html') + ' OK: 5 rooms, phone + desktop, private rooms locked without the key, private link installs unlocked, every open refreshes, Refresh button');

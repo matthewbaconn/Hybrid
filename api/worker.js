@@ -19,7 +19,7 @@ import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
-  entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, txGrossCents, verifyAppleIdToken,
+  entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
@@ -862,10 +862,6 @@ async function stravaDetails(env, id, d){
 async function stravaSync(env, user, ctx, only){
   const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
   if (!link) throw new HttpError(400, "Strava isn't connected.");
-  if (await isDevicePaused(env, user, "strava")){
-    if (only) return {paused: true, added: 0};
-    throw new HttpError(402, "Strava is paused on the Free plan. Upgrade to Mileset to sync multiple devices.", {code: "PAYWALL", feature: "devices"});
-  }
   const tok = await stravaToken(env, link), base = env.STRAVA_BASE || STRAVA;
   // Dec 21: a full read (the first one, or the last is 6 days old) covers the 120 days the app shows and replaces the copies
   // we hold, so none gets older than Strava's 7 days. Any other sync looks 7 days before the last one (Dec 8: was 3; a watch
@@ -3045,7 +3041,7 @@ async function route(req, env, path, ctx){
           await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
             .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
           if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)){
-            await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
+            await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial, test: isTestTx(tx)});
           }
         } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
           await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
@@ -3055,10 +3051,16 @@ async function route(req, env, path, ctx){
               id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
               originalTxId: tx.transactionId ? String(tx.transactionId) : null,
               source: "apple", productId: tx.productId, refundCents: txGrossCents(tx),
-              currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now()
+              currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now(), test: isTestTx(tx)
             });
           }
         }
+        // HQ Revenue: when the trial runs and when renewal was turned off or on (DID_CHANGE_RENEWAL_STATUS changes no access)
+        const at = new Date(outer.signedDate || Date.now()).toISOString(), offNow = kind === "DID_CHANGE_RENEWAL_STATUS" && outer.subtype === "AUTO_RENEW_DISABLED";
+        const over = ["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind);
+        const onNow = ["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind) || (kind === "DID_CHANGE_RENEWAL_STATUS" && outer.subtype === "AUTO_RENEW_ENABLED");
+        if (offNow || over || onNow) await noteSubscription(env, {subId: origId, userId: u.id, source: "apple", test: isTestTx(tx),
+          trialStarted: isTrial ? paidIso : null, trialEnds: isTrial ? expIso : null, cancelledAt: onNow ? null : at});
       }
       await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
       return {ok: true};
@@ -3073,6 +3075,7 @@ async function route(req, env, path, ctx){
     let ev; try { ev = JSON.parse(raw); } catch { throw new HttpError(400, "Bad webhook JSON."); }
     return webhookOnce(env, "stripe", ev && ev.id, async () => {
       const type = String(ev && ev.type || ""), obj = (ev && ev.data && ev.data.object) || {};
+      const test = !!ev && ev.livemode === false, iso = s => s ? new Date(s * 1000).toISOString() : null, evAt = iso(ev && ev.created) || now();
       const metaUid = obj.client_reference_id || (obj.metadata && obj.metadata.user_id) || (obj.subscription_details && obj.subscription_details.metadata && obj.subscription_details.metadata.user_id) || null;
       const custId = obj.customer ? String(obj.customer) : null;
       let u = metaUid ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(metaUid)).first() : null;
@@ -3095,8 +3098,11 @@ async function route(req, env, path, ctx){
           const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
           await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
             .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
+          const off = obj.cancel_at_period_end || obj.cancel_at || st === "canceled" || st === "unpaid" || st === "incomplete_expired";
+          await noteSubscription(env, {subId: custId, userId: u.id, source: "stripe", test, trialStarted: iso(obj.trial_start), trialEnds: iso(obj.trial_end), cancelledAt: off ? iso(obj.canceled_at) || evAt : null});
         } else if (type === "customer.subscription.deleted"){
           await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
+          await noteSubscription(env, {subId: custId, userId: u.id, source: "stripe", test, cancelledAt: iso(obj.canceled_at) || evAt});
         } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
           const gross = Number(obj.amount_paid || 0);
           const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
@@ -3109,7 +3115,7 @@ async function route(req, env, path, ctx){
           await recordSubscriptionPayment(env, {
             id: rand(12), user: u, txId: String(obj.id || ev.id), source: "stripe", productId: pId,
             grossCents: gross, currency: String(obj.currency || "usd").toUpperCase(),
-            paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0
+            paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0, test
           });
         } else if (type === "charge.refunded" || type === "charge.refund.updated" || type === "refund.created" || type === "refund.updated"){
           const invId = obj.invoice ? String(obj.invoice) : (obj.payment_intent ? String(obj.payment_intent) : null);
@@ -3120,12 +3126,13 @@ async function route(req, env, path, ctx){
             await recordSubscriptionRefund(env, {
               id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
               source: "stripe", productId: null, refundCents: refundAmt,
-              currency: String(obj.currency || "usd").toUpperCase(),
-              paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now()
+              currency: String(obj.currency || "usd").toUpperCase(), test,
+              paidAt: isRefundObj && obj.created ? new Date(obj.created * 1000).toISOString() : evAt   // a charge's own date is the day it was paid, not refunded
             });
           }
           const fullRefund = obj.refunded === true || (isRefundObj && validRefund && !(obj.metadata && obj.metadata.partial)) || (obj.amount > 0 && obj.amount_refunded >= obj.amount);
           if (fullRefund) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = NULL WHERE id = ?").bind(u.id).run();
+          if (fullRefund) await noteSubscription(env, {subId: custId, userId: u.id, source: "stripe", test, cancelledAt: evAt});
         }
       }
       await logEvent(env, "stripe_webhook", true, type || "unknown");
@@ -3445,7 +3452,7 @@ async function route(req, env, path, ctx){
     const box = String(new URL(req.url).searchParams.get("box") || "");
     if (!/^[a-f0-9]{64}$/.test(box)) throw new HttpError(400, "Bad request.");
     await limit(env, "hqstate:" + (req.headers.get("CF-Connecting-IP") || "x"));
-    const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END, creatorStats});
+    const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END, creatorStats, charging: paywallOn(env), from: env.PAYWALL_FROM || null});
     if (!st) throw new HttpError(404, "No HQ here.");
     return st; }
   if ((M === "GET" || M === "POST") && path.startsWith("/api/weekly/")) return await weeklyPage(req, env, path.slice(12));
@@ -3704,10 +3711,11 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since)
     ]);
     const since120 = new Date(Date.now() - actDays * 864e5).toISOString().slice(0, 10);
+    const strava60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), sinceStrava = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);   // Strava (policy 5.8): the same for every member, never cut by the Free plan
     const [c, w, a, s] = await env.DB.batch([
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
-      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ? THEN laps END AS laps, CASE WHEN date >= ? THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(since, since, user.id, since120),
+      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since120, strava60, sinceStrava),
       env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id)
     ]);
     const [rv, cn, ps, ik, hd, ll, mp, gl, dl] = await env.DB.batch([
@@ -3930,9 +3938,10 @@ async function route(req, env, path, ctx){
       await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
         .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
     }
+    if (isActive && isTrial) await noteSubscription(env, {subId: origId, userId: user.id, source: "apple", test: isTestTx(tx), trialStarted: tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now(), trialEnds: expIso});
     if (isActive && !isTrial){
       const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
-      await recordSubscriptionPayment(env, {id: rand(12), user, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
+      await recordSubscriptionPayment(env, {id: rand(12), user, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial, test: isTestTx(tx)});
     }
     const freshUser = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
     await logEvent(env, "apple_purchase", true, String(tx.productId || ""));
@@ -4335,7 +4344,6 @@ async function route(req, env, path, ctx){
       await logEvent(env, "strava_connect", true, "limited");
       return {waitlist: await stravaWait(env, user.id)};
     }
-    await requireDeviceSlot(env, user, "strava");
     const st = rand(16);
     await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret) VALUES (?, ?, ?, ?)").bind(st, user.id, now(), retFor(req)).run();
     const cb = new URL(req.url).origin + "/api/strava/callback";
@@ -4701,7 +4709,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_own", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_own", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup", "subscription_status"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
