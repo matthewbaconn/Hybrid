@@ -1547,9 +1547,9 @@ async function garminWorkouts(env, userId, opts){
 /* Dec 21 (Pro launch): what a member on Free is given, on the server as in the app (planLimits): setup paces and one flat food
    target. Before, the coach bar and the morning note were sent the updated paces and the training-day calories for everyone, so
    asking the coach got around the lock. U.free is false for everyone until charging starts (paywallOn). */
-const fuelOf = (U, date) => U.free ? HP.fuel(U.plan, U.weights, [], "1970-01-01") : HP.fuel(U.plan, U.weights, U.acts, date);
-const feedbackOf = (U, plan, acts, date) => { const x = HP.feedback(plan, acts, date); return U.free ? {...x, offs: {}, extra: {}, notes: {}} : x; };   // the check of the workout itself stays
-const FREE_COACH_NOTE = "THIS MEMBER IS ON THE FREE PLAN: their paces stay as they were set and their calorie, protein and carb targets stay the same every day. Those numbers are in the context. Do NOT work out, estimate or hint at updated paces, a new race prediction, a higher target for a training day or a carb-load amount for them, even when they ask directly or give you their runs: say in one plain sentence that Mileset Pro updates that for them, then help with everything else as usual. General advice (eat more carbs before a long run) is fine, without a number of theirs. Never bring up Pro when they didn't ask about one of those. ";
+const fuelOf = (U, date) => U.free ? HP.fuelFree(U.plan, U.weights, date) : HP.fuel(U.plan, U.weights, U.acts, date);
+const feedbackOf = (U, plan, acts, date) => { const x = HP.feedback(plan, acts, date); return U.free ? {...x, offs: {}, extra: {}, notes: {}, assess: Object.fromEntries(Object.entries(x.assess).map(([k, a]) => [k, a.why ? {...a, why: a.why.replace(/ Your next (ride|swim) is a little longer\.$/, "")} : a]))} : x; };   // the check of the workout itself stays
+const FREE_COACH_NOTE = "THIS MEMBER IS ON THE FREE PLAN: their paces stay as they were set and their calorie, protein and carb targets stay the same on training days and rest days. The safety rules still run for them, free: maintenance at their goal weight and every 8th week, a smaller cut after losing too fast, and lighter weeks after missed or extra training. Those numbers are in the context. Do NOT work out, estimate or hint at updated paces, a new race prediction, a higher target for a training day or a carb-load amount for them, even when they ask directly or give you their runs: say in one plain sentence that Mileset Pro updates that for them, then help with everything else as usual. General advice (eat more carbs before a long run) is fine, without a number of theirs. Never bring up Pro when they didn't ask about one of those. ";
 async function loadUser(env, userId, today){
   const since = HP.addDays(today, -70);
   const [p, a, w, c, f, u, hd] = await env.DB.batch([
@@ -1565,7 +1565,7 @@ async function loadUser(env, userId, today){
   const profile = JSON.parse(p.results[0].data), ent = paywallOn(env) ? await userEntitlement(env, u.results[0]) : null, free = !!ent && !ent.active;
   // Free: no strength progression or HYROX rehearsals (plan.js isProFeature). Set and cleared around one synchronous build.
   let built; try { HP.setFree(HP.freeSince(ent, today)); built = HP.buildPlan(profile, today); } finally { HP.setFree(null); }
-  const plan = free ? built : HP.applyAuto(built, a.results, today);   // paces follow their runs, as in the app (Pro once charging starts)
+  const plan = (free ? HP.applySafe : HP.applyAuto)(built, a.results, today);   // paces follow their runs, as in the app (Pro once charging starts; Free keeps the easing down)
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);
   const eaten = {}; f.results.forEach(x => eaten[x.date] = (eaten[x.date] || 0) + x.cal);
@@ -1836,7 +1836,7 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 // their days of sleep, heart rate and recovery are left out of every AI prompt.
 const noStrava = (U, today) => { const acts = U.acts.filter(a => !NO_AI.has(a.source));
   return {...U, acts, dev: Object.fromEntries(Object.entries(U.devAi || U.dev || {}).filter(([, x]) => !(x && (NO_AI.has(x.source) || NO_AI.has(x.sleep_src))))),
-    plan: U.plan && U.plan.P0 && !U.free ? HP.applyAuto({...U.plan}, acts, today) : U.plan}; };
+    plan: U.plan && U.plan.P0 ? (U.free ? HP.applySafe : HP.applyAuto)({...U.plan}, acts, today) : U.plan}; };
 /* Dec 21: the AI is given {check: {verdict: "ok"}} and sometimes wrote "check: ok" into the numbers line members read. Only
    real numbers stay: a part naming a check, verdict or explanation is dropped. */
 const cleanNumbers = x => String(x || "").split(/\s*·\s*/).filter(p => p && !/^(check|verdict|explanation|status)\b|:\s*(ok|easy|hard|unknown)$/i.test(p.trim())).join(" · ");

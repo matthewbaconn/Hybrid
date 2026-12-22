@@ -101,5 +101,8 @@ for (const r of checkTokens(html)) t(!r.bad.length, "tokens: " + r.name, r.bad.s
 // 10. the words against the code they describe (tests/promises.mjs)
 for (const r of checkPromises()) t(!r.bad.length, "promises: " + r.name, r.bad.slice(0, 25).join("\n     "));
 
+// 11. the rules that protect a member stay free (tests/free_safety.mjs throws when one doesn't)
+try { await import("./free_safety.mjs"); t(true, "safety rules stay free"); } catch (e){ t(false, "safety rules stay free", e.message); }
+
 console.log(bad ? bad + " design check(s) failed" : "design guard: all checks pass");
 process.exit(bad ? 1 : 0);

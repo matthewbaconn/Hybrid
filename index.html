@@ -4902,17 +4902,17 @@ const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ?
 const dayMatches = date => plan ? HP.dayMatches(plan, planActs(), date) : {};
 const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
 const fuelFor = (p, day, date) => {
-  if (planLimits && planLimits.dynamic_fuel === false) return {...HP.fuel(plan, weights, [], "1970-01-01"), dynamicLocked: true};
+  if (planLimits && planLimits.dynamic_fuel === false) return {...HP.fuelFree(plan, weights, date || TODAY), dynamicLocked: true};   // one flat target; the safety rules still run (Dec 22)
   return HP.fuel(plan, weights, acts, date || TODAY);
 };
 let fbCache = null, fbKey = "";
 // Paces follow the runs (Dec 2): plan.P moves with HP.applyAuto, recomputed when the runs change; plan.P0 keeps the setup paces
 function paceSync(){
   if (!plan) return;
-  if (planLimits && planLimits.auto_adjust === false){ if (plan.P0){ plan.P = {...plan.P0}; if (plan.pred0) plan.pred = plan.pred0; HP.applyPaces(plan); } return; }   // paces the member typed in themselves stay (Dec 21: Free lost them)
-  const k = TODAY + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
+  const free = !!planLimits && planLimits.auto_adjust === false;   // Free: setup paces (or the ones they typed in), and the plan still eases down (HP.applySafe, Dec 22)
+  const k = (free ? "free|" : "") + TODAY + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
   if (plan._ak === k) return;
-  const m = plan.P.M; HP.applyAuto(plan, acts, TODAY); plan._ak = k; if (plan.P.M !== m) fbCache = null;
+  const m = plan.P.M; (free ? HP.applySafe : HP.applyAuto)(plan, acts, TODAY); plan._ak = k; if (plan.P.M !== m) fbCache = null;
 }
 function fb(){
   if (planLimits && planLimits.auto_adjust === false) return {offs: {}, extra: {}, notes: {}, assess: {}, locked: true};
@@ -8741,7 +8741,7 @@ function proDid(sc){
   const rows = [], inW = d => d >= sc.from && d <= sc.to, sum = x => Object.keys(x || {}).filter(inW).reduce((t, d) => t + x[d], 0);
   if (plan.P0 && plan.auto && plan.auto.on && !HP.hasZones(plan.paces) && !["bike", "swim"].includes(plan.profile.goal) && plan.P0.T - plan.P.T >= 2) rows.push(["Tempo pace", uPn(plan.P0.T) + uPU(), uPn(plan.P.T) + uPU(), 1]);
   // the day training raised the food target the most
-  let best = null; const flat = HP.fuel(plan, weights, [], "1970-01-01").cal;
+  let best = null; const flat = HP.fuelFree(plan, weights, sc.to).cal;
   for (let d = sc.from; d <= sc.to; d = addDays(d, 1)){ const day = dayOf(d); if (!day || day.paused || !day.sessions.length) continue;
     let c = 0; try { c = HP.fuel(plan, weights, acts, d).cal; } catch(e){} if (c - flat >= 100 && (!best || c > best.c)) best = {c, long: day.sessions.some(s => s.type === "long" || s.long)}; }
   if (best) rows.push([best.long ? "Long day calories" : "Hard day calories", comma(flat), comma(best.c), 1]);
@@ -9688,7 +9688,7 @@ function addTrims(a){
   if (s && plan){
     const prof = {...plan.profile}, adds = (Array.isArray(prof.adds) ? prof.adds : []).filter(x => x && x.date >= addDays(TODAY, -45));
     prof.adds = adds.concat([{id: "trimcheck", date: a.date, kind: s.type, title: s.title, ...(s.mi ? {mi: s.mi} : {}), ...(s.min ? {min: s.min} : {})}]);
-    let pl2 = null; try { paceSync(); pl2 = buildPlan(prof); if (!(planLimits && planLimits.auto_adjust === false)) HP.applyAuto(pl2, acts, TODAY); } catch(e){ pl2 = null; }   // the same reshaping paceSync gives the live plan
+    let pl2 = null; try { paceSync(); pl2 = buildPlan(prof); (planLimits && planLimits.auto_adjust === false ? HP.applySafe : HP.applyAuto)(pl2, acts, TODAY); } catch(e){ pl2 = null; }   // the same reshaping paceSync gives the live plan
     const mon = mondayOf(a.date), nextMon = addDays(mon, 7);
     if (pl2) for (let k = 0; k < 14; k++){
       const d = addDays(mon, k); if (d < TODAY) continue;
