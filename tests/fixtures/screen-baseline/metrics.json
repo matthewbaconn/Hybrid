@@ -1,5 +1,5 @@
 {
- "made": "2026-12-21",
+ "made": "2026-12-22",
  "view": "393x852",
  "tol": 0.03,
  "screens": {
@@ -64,12 +64,12 @@
    "rootFs": 16,
    "bodyFs": 15,
    "scrollW": 393,
-   "textMedian": 15,
-   "textMean": 15.9,
-   "texts": 32,
+   "textMedian": 17,
+   "textMean": 16.6,
+   "texts": 31,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 23,
+   "cards": 24,
    "titleLeft": 16,
    "titleFs": 34
   },
@@ -134,12 +134,12 @@
    "rootFs": 16,
    "bodyFs": 15,
    "scrollW": 393,
-   "textMedian": 15,
-   "textMean": 15.8,
-   "texts": 36,
+   "textMedian": 17,
+   "textMean": 16.4,
+   "texts": 35,
    "cardLeft": 16,
    "cardWidth": 361,
-   "cards": 25,
+   "cards": 26,
    "titleLeft": 16,
    "titleFs": 34
   }

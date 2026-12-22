@@ -3303,8 +3303,9 @@ html[data-theme="light"] :is(.srow,.dr,.rs-item,.lrow,.mrow,.deep,.mvo,.rc-q):ac
 .apps .arow .abtn,.dva .abtn,.dvfix .abtn{border-color:transparent;background:var(--accent);color:var(--on-accent)}.apps .arow .abtn:disabled{opacity:.6}
 .atile b.mono{font:600 var(--fs-22)/1 var(--f-body)!important;color:var(--white)!important}
 .slist > .srow .thm button b{font:500 var(--fs-13)/1 var(--f-body)!important;color:inherit;letter-spacing:0!important}.slist > .srow .thm button[aria-checked="true"] b{font-weight:600!important}
-/* Apple's icon is white: in Light it sits whole on a cream tile, with Apple's clear space (a tenth) round it, so it doesn't vanish on a white card */
-html[data-theme="light"] .atile:has(.brt-apple-health){background:var(--sunk)!important;border-radius:var(--r-in)!important}html[data-theme="light"] .atile img.brt-apple-health{padding:10%}
+/* Apple's icon is white and may not get a border or a backing tile, and must be as big as its neighbours: so in Light the
+   cards it sits on are cream, not white, and the whole icon shows at full size */
+html[data-theme="light"] .apps .slist,html[data-theme="light"] .dvc.icard,html[data-theme="light"] .onb-row{background:var(--sunk)!important}html[data-theme="light"] .sheet.dvs{background:var(--bg)!important}
 :is(.scards > .scard,.slist > .srow):active{background:var(--press)!important;transition:none}
 html[data-theme="light"] :is(.scards,.slist){background:var(--surface)!important}
 html[data-theme="light"] :is(.scards > .scard,.slist > .srow) + :is(.scard,.srow):before{background:var(--line)!important}

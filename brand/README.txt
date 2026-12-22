@@ -41,7 +41,8 @@ compatible-strava-stack-white.svg  "Compatible with Strava", stacked, white (Str
 apple-health-icon.png              Apple's Health icon, 1920px scaled to 288px, unmasked (Devices and apps, onboarding)
   https://developer.apple.com/design/resources/  (Icon-Apple-Health.dmg, "Icon-Apple-Health@2x.png")
   Guideline: https://developer.apple.com/design/human-interface-guidelines/healthkit (allowed in a list of health apps, name beside it; no mask, border or
-  effect; clear space a tenth of its height). In Light it sits on a cream tile with that space, because the icon is white.
+  effect, not placed on another graphic, no smaller than the other icons; clear space a tenth of its height). The icon is white,
+  so in Light the cards it sits on are cream instead of white.
 
 oura-white.svg                     Oura wordmark (ŌURA), white (Works-with row in the app; 16-17px high = 51-54px wide, over Oura's 50px digital minimum)
   https://ouraring.bynder.com/share/FAE07896-FC86-47E4-8F3D38865E57E1FD/  (Oura's public "External Oura Brand Assets" collection,
