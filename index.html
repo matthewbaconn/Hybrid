@@ -15751,7 +15751,7 @@ function pushTake(){
   const u = document.createElement("div"); u.className = "nav-old"; u.setAttribute("aria-hidden", "true"); u.inert = true; u.style.background = bg;
   const c = document.createElement("div"); c.className = a.className.replace(/\b(swiping|swipe-settle|pulling|settle)\b/g, "").trim() || "wrap";
   for (const n of (a.querySelector(":scope > .pane:not(.off)") || a).childNodes) c.appendChild(n.cloneNode(true));
-  c.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+  c.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); c.querySelectorAll("[data-act]").forEach(n => n.removeAttribute("data-act"));   // a still picture: nothing in it acts (like obSnapKeep)
   c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "var(--map)"; });
   c.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").replace(/\bstagger\b/g, "").trim(); });
   c.style.cssText = "position:absolute;margin:0 auto;top:" + bs.paddingTop + ";left:" + bs.paddingLeft + ";right:" + bs.paddingRight + ";transform:translate3d(0," + (-window.scrollY) + "px,0)";

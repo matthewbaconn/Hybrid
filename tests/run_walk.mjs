@@ -10,7 +10,7 @@ export async function answerTracking(p, on = true){
   await p.click('[data-act="wtpick"][data-v="' + on + '"]');
   await p.click('[data-act="wtnext"]');
 }
-export const RS = p => p.evaluate(() => { const s = document.querySelector("section.rsetup"); return s ? s.dataset.rs : null; });
+export const RS = p => p.evaluate(() => { const s = [...document.querySelectorAll("section.rsetup")].find(x => !x.closest(".nav-old")); return s ? s.dataset.rs : null; });   // .nav-old: the step sliding away (Build 11)
 export async function runTo(p, key, fill = {}){
   for (let i = 0; i < 14; i++){
     await p.waitForTimeout(150);
