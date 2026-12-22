@@ -1493,6 +1493,8 @@ function assess(plan, s, a, offs, P0){
     if (diff < -6) return {verdict: "easy", pace, work: w.pace, target, why: "Reps averaged " + fmtPace(w.pace) + "/mi, " + Math.round(-diff) + " s/mi faster than the " + fmtPace(target) + " target."};
     return {verdict: "ok", pace, work: w.pace, target, why: "Reps averaged " + fmtPace(w.pace) + "/mi, right on the " + fmtPace(target) + " target."};
   }
+  // Dec 21 (pv 4 plans): a ride or swim is graded too, by time done and effort (adaptMulti steps the next one)
+  if ((s.type === "bike" || s.type === "swim") && n22Of(plan.profile)){ const v = msVerdict(plan, s, a); if (v.v !== "ok") return {verdict: v.v === "down" ? "hard" : "easy", why: v.said}; }
   if (s.type === "race") return {verdict: "ok", pace, why: pace ? "Race done at " + fmtPace(pace) + "/mi average." : "Race done."};
   return {verdict: "ok", why: "Done."};
 }
@@ -1678,6 +1680,85 @@ function autoPaces(plan, acts, today){
   out.pM = pM; out.last = out.changes.length ? out.changes[out.changes.length - 1] : null;
   return out;
 }
+/* ---------- swims and rides adjust from how the last ones went (Dec 21, Build 11; pv 4 plans only) ----------
+   Matthew: "doing a swim bad and your plan adjusts, doing a bike ride that was too easy for you". Runs already adjust
+   (feedback, adapt3); a ride or swim was always "ok". Now the latest planned ride, and separately the latest planned swim, from
+   the last 10 days is graded by how much was done and how hard it was (typed effort, how it felt, or heart rate; with none of
+   those only the time counts):
+   - cut short (under 75% of the planned time), or much harder than meant (an easy or long one at 7/10 or more, a hard one at
+     9/10 or more): the next ride (or swim) in the coming week is about 15% shorter, with one rep fewer (25% after two in a row)
+   - all done and easy (an easy or long one at 2/10 or less, a hard one at 5/10 or less): the next one is about 10% longer
+     with one rep more (15% after two in a row), at most 20 min or 300 yd more, never in a taper or race week
+   One step, on the next session only; the plan's own build carries on from there. Undone when the plan is built again.
+   Gated on the profile (built and pv 4) so saved pv 3 plans never change. Rule-based, no AI. */
+const n22Of = p => !!p && !(/^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built < SAFE21) && (+p.pv || 1) >= 4;
+const MS_LOOK = 10, MS_DOWN = .85, MS_DOWN2 = .75, MS_UP = 1.1, MS_UP2 = 1.15;
+const msQuality = s => /hard|threshold|interval|race effort|tempo|7–8/i.test((s.title || "") + " " + stepText(s));
+function msVerdict(plan, s, a){
+  const want = s.min || sessionMinutes(plan, s) || 0, done = want > 0 && a.minutes > 0 ? a.minutes / want : null;
+  const p = plan.profile || {}, mx = maxHrFor(p), measured = a.rpe > 0 || (a.feel && FEEL_RPE[a.feel]) || (a.avg_hr > 0 && mx > 0), eff = measured ? effortOf(a, mx) : null, q = msQuality(s);
+  const word = s.type === "swim" ? "swim" : "ride";
+  if (done != null && done < .75) return {v: "down", why: "Your last " + word + " was cut short (" + Math.round(done * 100) + "% of the plan), so this one is a little shorter.", said: Math.round(done * 100) + "% of the planned time. Your next " + word + " is a little shorter."};
+  if (eff != null && eff >= (q ? 9 : 7)) return {v: "down", why: "Your last " + word + " felt " + eff + "/10, harder than it was meant to be, so this one is a little easier.", said: "Felt " + eff + "/10, harder than planned. Your next " + word + " is a little shorter."};
+  if (eff != null && (done == null || done >= .95) && eff <= (q ? 5 : 2)) return {v: "up", why: "Your last " + word + " felt easy (" + eff + "/10), so this one is a little longer.", said: "Felt " + eff + "/10, easier than planned. Your next " + word + " is a little longer."};
+  return {v: "ok"};
+}
+function msScale(s, f){
+  const n = {...s, steps: (s.steps || []).map(x => x.slice())}, up = f > 1;
+  let reps = false;
+  if (s.type === "swim") reps = true;   // a swim's main set follows its distance below, not the first drill line
+  n.steps = n.steps.map(st => { if (reps) return st; const m = /^(\d+) × /.exec(st[0] || ""); if (!m) return st; reps = true;
+    const k = +m[1], k2 = up ? k + 1 : Math.max(1, Math.min(k - 1, Math.round(k * f))); return [st[0].replace(/^\d+/, String(k2))].concat(st.slice(1)); });
+  if (s.type === "swim" && s.yd > 0){
+    const y = Math.max(400, Math.min(s.yd + (up ? 300 : 0), Math.round(s.yd * f / 50) * 50)); n.yd = y;
+    n.title = n.title.replace(/ · [\d,]+ yd$/, " · " + y + " yd");
+    n.steps = n.steps.map(st => [String(st[0]).replace(/^Continuous (\d+) yd/, (_, x) => "Continuous " + Math.max(200, Math.round(+x * f / 50) * 50) + " yd")
+      .replace(/^(\d+) × 100 /, (_, x) => Math.max(2, +x + Math.round((y - s.yd) / 100)) + " × 100 ")].concat(st.slice(1)));
+    if (s.min) n.min = Math.max(10, Math.round(s.min * y / s.yd));
+  } else if (s.min > 0){
+    const m = Math.max(20, Math.min(s.min + (up ? 20 : 0), Math.round(s.min * f / 5) * 5)); n.min = m;
+    if (/ · \d+( h)?( \d+)?( min)?$/.test(n.title) || / · \d+ h( \d+)?$/.test(n.title)) n.title = n.title.replace(/ · [^·]+$/, " · " + hm(m));
+    if (n.bmi) n.bmi = Math.round(m / 60 * 15);
+  }
+  return n;
+}
+function adaptMulti(plan, acts, today){
+  if (!plan || !Array.isArray(plan.weeks)) return plan;
+  if (plan._amOrig){ Object.keys(plan._amOrig).forEach(i => { const w = plan.weeks[+i]; if (w){ w.days = JSON.parse(plan._amOrig[i]); weekTotals(w); } }); }
+  plan._amOrig = {}; plan.adaptMs = null;
+  const p = plan.profile || {}; if (!n22Of(p) || p.sample || p.adapt === false || !today) return plan;
+  const out = [];
+  for (const type of ["bike", "swim"]){
+    const past = [];
+    for (let k = MS_LOOK; k >= 0; k--){
+      const date = addDays(today, -k), day = dayOf(plan, date); if (!day || day.paused) continue;
+      const m = dayMatches(plan, acts || [], date);
+      day.sessions.forEach((s, i) => { if (s.type === type && !s.skipped && m[i] && !m[i].sub) past.push(msVerdict(plan, s, m[i])); });
+    }
+    const last = past.slice(-2), v = last.length ? last[last.length - 1] : null;
+    if (!v || v.v === "ok") continue;
+    const twice = last.length === 2 && last[0].v === v.v, f = v.v === "down" ? (twice ? MS_DOWN2 : MS_DOWN) : (twice ? MS_UP2 : MS_UP);
+    // the next open session of that sport in the coming 7 days
+    let hit = null;
+    for (let k = 0; k <= 7 && !hit; k++){
+      const date = addDays(today, k), wi = weekIdx(plan, date), w = plan.weeks[wi], day = dayOf(plan, date); if (!w || !day || day.paused || day.pre) continue;
+      if (v.v === "up" && /Taper|Race week/.test(w.phase)) break;
+      const m = k === 0 ? dayMatches(plan, acts || [], date) : {};
+      const i = day.sessions.findIndex((s, j) => s.type === type && !s.skipped && !m[j] && !(s.event));
+      if (i >= 0 && !day.sessions.some(s => s.type === "race")) hit = {wi, w, day, i};
+    }
+    if (!hit) continue;
+    if (plan._amOrig[hit.wi] == null) plan._amOrig[hit.wi] = JSON.stringify(hit.w.days);
+    const s0 = hit.day.sessions[hit.i], s1 = msScale(s0, f);
+    if (s1.min === s0.min && s1.yd === s0.yd && s1.title === s0.title){ continue; }
+    s1.adj = {f, v: v.v, why: v.why}; s1.was = s0.title; s1.why = v.why + " " + (s0.why || "");
+    hit.day.sessions[hit.i] = s1; weekTotals(hit.w);
+    out.push({type, date: hit.day.date, v: v.v, f, why: v.why, from: s0.title, to: s1.title});
+  }
+  Object.keys(plan._amOrig).forEach(i => { if (!out.length) delete plan._amOrig[i]; });
+  plan.adaptMs = out.length ? out : null;
+  return plan;
+}
 // plan.P and plan.pred follow autoPaces; plan.P0 / plan.pred0 keep the profile's. Safe to call again with new runs.
 // The member's own zones (profile.paces) go on last (applyPaces), so plan.Pauto is what autoPaces alone would give.
 function applyAuto(plan, acts, today){ return applyPaces(applyAuto0(plan, acts, today)); }
@@ -1687,6 +1768,7 @@ function applyAuto0(plan, acts, today){
   const p = plan.profile || {};
   plan.P = plan.P0; plan.pred = plan.pred0;
   if (plan.weeks && plan.weeks.some(w => w.v3)) adapt3(plan, acts, today || isoLocal(new Date()));   // v3 weeks reshape after missed or extra runs
+  adaptMulti(plan, acts, today || isoLocal(new Date()));   // Dec 21 (pv 4): the next ride or swim steps up or down from the last one
   if (p.autoPace === false || p.sample){ plan.auto = {on: false, changes: [], last: null}; return plan; }
   const A = autoPaces(plan, acts, today || isoLocal(new Date()));
   plan.auto = A;
@@ -3350,5 +3432,6 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {appleWeek, appleWorkout, watchSteps, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
+root.HP = {weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
+Object.assign(root.HP, {watchSteps, appleWorkout, appleWeek});
 })(typeof globalThis !== "undefined" ? globalThis : self);
