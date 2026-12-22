@@ -5109,7 +5109,7 @@ async function saveActName(id, v){
   const a = acts.find(x => x.id === id); if (!a || !actName || actName.busy) return;
   const name = cleanName(v); if (name === a.name){ actName = null; render(); return; }
   actName = {id, v: name, err: "", busy: true}; render();
-  try { const j = await api("PUT", "/api/activity/" + id + "/name", {name}); a.name = j.name || name; if (!j.queued) a.src_name = j.src_name || null; save(); actName = null; render(); toast(j.src_name ? "Renamed." : "Back to the original name."); }
+  try { const j = await api("PUT", "/api/activity/" + id + "/name", {name}); a.name = j.name || name; if (!j.queued){ a.src_name = j.src_name || null; a.name_auto = null; } save(); actName = null; render(); toast(j.src_name && j.src_name !== j.name ? "Renamed." : "Back to the original name."); }
   catch(e){ actName = {id, v: name, err: e.message || "That didn't save. Try again.", busy: false}; render(); }
 }
 const polyCache = new Map();
@@ -5552,7 +5552,7 @@ function actDetail(a){
   let h = '<div class="adet-h"><button class="arrow" type="button" data-act="actback" aria-label="Back to activities"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div>' + (actName && actName.id === a.id
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
       '<div class="an-row"><button class="btn primary" type="submit"' + (actName.busy ? ' disabled aria-busy="true"' : '') + '>' + (actName.busy ? 'Saving…' : 'Save') + '</button><button class="btn" type="button" data-act="ancancel">Cancel</button>' +
-      (a.src_name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
+      (a.src_name && a.src_name !== a.name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
     : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + srcName(a.source, a.source === "manual" && a.trk ? "Tracked in Mileset" : 'Logged by hand') + '</span></div>' +
     (canRename(a) && !(actName && actName.id === a.id) ? '<button class="an-edit" type="button" data-act="anedit" aria-label="Rename this workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></button>' : '') + '</div>';
   const noMap = !(pts && pts.length > 1), bars = noMap ? rcLaps(a) : '';
@@ -5909,8 +5909,10 @@ function aplOpen(a, fresh){ apl = {id: a.id, fresh: !!fresh, err: "", busy: fals
      of that day"): asked here and nowhere else, with the likely answer picked already. Save keeps it; closing the sheet without
      touching it doesn't, and the workout's page can still open this sheet. */
   apl.ask = canEdit(a) && HP.askWhat(plan, feedActs(), a);
-  if (apl.ask){ const last = a.said ? null : HP.rememberSaid(acts, a); apl.last = !!(last || a.said_auto); apl.f.said = a.said || last || HP.guessSaid(a) || ""; }
+  if (apl.ask){ const last = a.said ? null : HP.rememberSaid(acts, a); apl.last = !!(last || a.said_auto); apl.f.said = a.said || last || HP.guessSaid(a) || ""; apl.f.name = aplTitle(a, apl.f.said); }
   aplDraw(a); }
+// the title follows the answer picked, unless they typed a name of their own
+const aplTitle = (a, said) => HP.showName({...a, said}).name;
 function aplAsk(a, f){
   const as = feedActs().map(x => x.id === a.id ? {...x, said: f.said || null, rpe: f.rpe || x.rpe} : x), m = HP.dayMatches(plan, as, a.date), k = Object.keys(m).find(i => m[i].id === a.id), day = dayOf(a.date), T = s => escU(String(s.title).split(" · ")[0]);
   const opt = day ? Object.keys(HP.optionalOn(plan, as, a.date, m)).map(i => day.sessions[i]) : [], today = a.date === TODAY ? 'today' : DAYF[dow(a.date)], od = k == null ? HP.insteadOf(plan, as, a.date, m) : {}, i = Object.keys(od).find(j => od[j].id === a.id);
@@ -6067,7 +6069,7 @@ function aplDraw(a){
     '<form id="apl-form" class="apl-f">' +
     '<header class="svb-hero"><p class="apl-k svb-k" id="apl-h">' + (fresh ? '<span class="apl-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>' : '') + '<span>' + (fresh ? kind + ' complete' : 'Edit workout') + '</span></p>' +
       (big ? '<p class="svb-big" aria-label="' + esc(big[0] + ' ' + big[1]) + '"><b>' + esc(big[0]) + '</b>' + (big[1] ? '<small>' + esc(big[1]) + '</small>' : '') + '</p>' : '') +
-      (can ? '<input id="apl-q" class="apl-name svb-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name, tap to rename" value="' + esc(f.name) + '">' : '<h2 class="apl-name svb-name">' + esc(a.name) + '</h2>') +
+      (can ? '<input id="apl-q" class="apl-name svb-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name, tap to rename" value="' + esc(f.name) + '">' : '<h2 class="apl-name svb-name">' + esc(f.name) + '</h2>') +
       (D.ps && !apl.ask ? '<p class="apl-plan">' + ic("check") + '<span>Counts for ' + (a.date === TODAY ? 'today' : DAYF[dow(a.date)]) + '\'s ' + escU(D.ps.title) + '</span></p>' : '') + '</header>' + (apl.ask ? aplAsk(a, f) : '') +
     (S.length ? '<div class="svb-grid">' + S.map(([k, v]) => '<div><b>' + esc(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' : '') +
     (pts && pts.length > 1 ? '<div class="amap apl-map svb-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') +
@@ -6118,11 +6120,13 @@ function aplChanges(a, f, picked){   // picked: they tapped Save, so the answer 
   if ((f.rpe || 0) !== (a.rpe || 0)) ch.rpe = f.rpe || null;
   if ((f.gear_id || "") !== (a.gear_id || "")) ch.gear_id = f.gear_id || null;
   const name = canRename(a) ? cleanName(f.name) : a.name;
-  return {ch, name, rename: !!name && name !== a.name, any: (!!name && name !== a.name) || Object.keys(ch).length > 0};
+  // a title that only follows the answer isn't a name they typed; the answer itself is what's saved
+  const own = !!name && name !== (f.said ? aplTitle(a, f.said) : a.name);
+  return {ch, name, rename: own, any: own || Object.keys(ch).length > 0};
 }
 async function aplPut(a, c){
-  if (c.rename){ const j = await api("PUT", "/api/activity/" + a.id + "/name", {name: c.name}); a.name = j.name || c.name; if (!j.queued) a.src_name = j.src_name || null; }
-  if (Object.keys(c.ch).length){ const j = await api("PUT", "/api/activity/" + a.id + "/details", c.ch); Object.assign(a, j.activity || (j.queued ? c.ch : {})); if (j.gear) gear = j.gear; }
+  if (Object.keys(c.ch).length){ const j = await api("PUT", "/api/activity/" + a.id + "/details", c.ch); Object.assign(a, j.activity || (j.queued ? c.ch : {})); Object.assign(a, {name_auto: null}, HP.showName(a)); if (j.gear) gear = j.gear; }   // the answer first: the name they typed is kept over it
+  if (c.rename){ const j = await api("PUT", "/api/activity/" + a.id + "/name", {name: c.name}); a.name = j.name || c.name; if (!j.queued){ a.src_name = j.src_name || null; a.name_auto = null; } }
 }
 async function aplSave(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || apl.busy) return;
@@ -8390,7 +8394,7 @@ function heroSummary(day, sub){
       '<div class="hs hs' + stats.length + (stats.length === 3 && /–/.test(stats[2][1]) ? ' hsr' : '') + '">' + stats.map(([k, v]) => '<div><b>' + unit(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' +
       (d1 ? '<p class="hfirst"><b>' + escU(d1.line) + '</b> ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start it now talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
       // Big Done (Dec 11): one large, full-width Done on every open workout, first on the card (a lift day asks how it went: liftDoneOpen)
-      '<div class="hgo">' + (inner && !d1 ? bigDone(s, key) : '') + (isDone ? '<span class="hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].said && m[i].sub ? m[i].sub : m[i].name) + '</em>' : '') + '</span>' : d1 ? '<button class="hbtn pri hstart" type="button" data-act="d1start" data-key="' + key + '">' + ic(d1.play ? "run" : "bolt") + esc(d1.btn) + '</button>' : inner ? '<button class="hbtn glass hsee" type="button" data-act="go" data-scr="session">See the workout</button>' : '<span class="hmore">See the workout</span>') +
+      '<div class="hgo">' + (inner && !d1 ? bigDone(s, key) : '') + (isDone ? '<span class="hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</span>' : d1 ? '<button class="hbtn pri hstart" type="button" data-act="d1start" data-key="' + key + '">' + ic(d1.play ? "run" : "bolt") + esc(d1.btn) + '</button>' : inner ? '<button class="hbtn glass hsee" type="button" data-act="go" data-scr="session">See the workout</button>' : '<span class="hmore">See the workout</span>') +
       (inner && d1 ? bigDone(s, key) : inner ? '' : D_CHEV) + '</div></article>';
   }).join("");
 }
@@ -8640,7 +8644,7 @@ function t6Hero(day, d1o, sub){
       (s.back ? '<p class="t6note">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj && !isDone && !swap ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '') + (isDone || swap ? '' : easeRow(i)) +
       (shape ? '<div class="t6shape">' + shape + '</div>' : '') +
-      (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].said && m[i].sub ? m[i].sub : m[i].name) + '</em>' : '') + '</p>' : '') +
+      (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</p>' : '') +
       (od ? '<p class="t6ok hdone t6od">' + ic("check") + '<b>You did ' + escU(insteadTxt(od)) + '</b></p><p class="t6note">' + (swap ? 'That covers today\'s training, so this workout won\'t be moved to another day.' : 'It counts toward your week. This workout is still here if you want it.') + '</p>' : '') +
       (free ? '<p class="t6note t6opt"><b>Optional today.</b> Your class already had some strength work in it.</p>' : '') +
       (d1 ? '<p class="t6note t6first">' + escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.' +
@@ -15714,7 +15718,7 @@ document.addEventListener("click", ev => {
   if (act === "shpick"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) shareRun(x, a.dataset.k); return; }
   if (act === "aplsave"){ aplSave(); return; }
   if (act === "apltag" || act === "aplsaid" || act === "aplrpe" || act === "aplshoe"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (!x) return;
-    if (act === "aplsaid"){ apl.f.said = a.dataset.k; apl.f.saidTap = true; apl.last = false; haptic("light"); }
+    if (act === "aplsaid"){ if (canRename(x) ? cleanName(apl.f.name) === aplTitle(x, apl.f.said) : true) apl.f.name = aplTitle(x, a.dataset.k); apl.f.said = a.dataset.k; apl.f.saidTap = true; apl.last = false; haptic("light"); }
     else if (act === "apltag"){ apl.f.tag = apl.f.tag === a.dataset.k ? "" : a.dataset.k; haptic("light"); } else if (act === "aplrpe"){ const n = +a.dataset.n; apl.f.rpe = apl.f.rpe === n ? 0 : n; haptic("light"); } else apl.addShoe = {name: "", mi: ""};
     aplDraw(x); if (act === "aplshoe"){ const q = $("#apl-sn"); if (q) q.focus(); } return; }
   if (act === "aplshoeadd"){ aplShoe(); return; }
