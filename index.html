@@ -4569,8 +4569,6 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .tdy.t6 .t6tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;cursor:pointer;transition:transform .12s}
 .tdy.t6 .t6tl{display:flex;align-items:center;gap:5px;font-size:var(--fs-12);line-height:1.25;color:var(--muted);overflow-wrap:anywhere;white-space:normal}
 .tdy.t6 .t6ti{width:14px;height:14px;flex:none;fill:none;stroke:var(--accent-2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tdy.t6 .t6sym{font-style:normal;font-weight:700;margin-right:3px}
-.tdy.t6 .t6sym.t6-good{color:var(--good-t)} .tdy.t6 .t6sym.t6-watch{color:var(--warn-t)} .tdy.t6 .t6sym.t6-alert{color:var(--crit-t)}
 .tdy.t6 .t6tv{font-family:var(--f-num);font-weight:700;font-size:min(var(--fs-22),6.2vw);line-height:1.15;letter-spacing:-.02em;max-width:100%;overflow-wrap:anywhere}
 .tdy.t6 .t6tv small{font-size:var(--fs-13);font-weight:600;color:var(--muted)}
 .tdy.t6 .t6tf{font-size:var(--fs-12);line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
@@ -5983,22 +5981,22 @@ function planMatch(a){
   const ss = HP.dayOf(plan, a.date).sessions[idx]; if (!ss || !["easy", "long", "workout", "race"].includes(ss.type)) return null;
   const rows = [], G = "good", W = "watch", X = "alert";
   if (ss.mi > 0 && a.mi > 0){ const r = a.mi / ss.mi;
-    rows.push({k: "Distance", v: uDn(a.mi, 2) + ' of ' + uD(ss.mi, 1), tone: r < .9 ? W : r > 1.2 ? W : G, chip: r < .9 ? "! Short" : r > 1.2 ? "! Long" : "✓ On plan"}); }
+    rows.push({k: "Distance", v: uDn(a.mi, 2) + ' of ' + uD(ss.mi, 1), tone: r < .9 ? W : r > 1.2 ? W : G, chip: r < .9 ? "Short" : r > 1.2 ? "Long" : "On plan"}); }
   const v = HP.assess(plan, ss, a);
-  if (v && v.verdict !== "unknown") rows.push({k: "Pace", v: a.mi > 0 && a.minutes > 0 ? uP(HP.runSecs(a) / a.mi) : '', tone: v.verdict === "ok" ? G : W, chip: v.verdict === "ok" ? "✓ On plan" : "! Off pace", why: v.verdict === "ok" ? "" : uX(v.why || "")});
+  if (v && v.verdict !== "unknown") rows.push({k: "Pace", v: a.mi > 0 && a.minutes > 0 ? uP(HP.runSecs(a) / a.mi) : '', tone: v.verdict === "ok" ? G : W, chip: v.verdict === "ok" ? "On plan" : "Off pace", why: v.verdict === "ok" ? "" : uX(v.why || "")});
   if ((ss.type === "easy" || ss.type === "long") && a.avg_hr){ const z = zoneOf(a.avg_hr);
-    if (z) rows.push({k: "Heart rate", v: a.avg_hr + ' bpm · Z' + z, tone: z <= 2 ? G : z === 3 ? W : X, chip: z <= 2 ? "✓ On plan" : z === 3 ? "! A bit high" : "✕ Too high"}); }
+    if (z) rows.push({k: "Heart rate", v: a.avg_hr + ' bpm · Z' + z, tone: z <= 2 ? G : z === 3 ? W : X, chip: z <= 2 ? "On plan" : z === 3 ? "A bit high" : "Too high"}); }
   if (!rows.length) return null;
   const n = rows.filter(r => r.tone === G).length, kind = ss.type === "long" ? "long run" : ss.type === "workout" ? "workout" : ss.type === "race" ? "race" : "easy run";
   const off = rows.find(r => r.tone !== G);
-  const line = !off ? "This " + kind + " matched the plan." : off.k === "Pace" && off.why ? off.why : off.k === "Distance" ? (off.chip === "! Short" ? "Shorter than the plan's " + uD(ss.mi, 1) + ". One short day is fine; the week still counts." : "Longer than the plan's " + uD(ss.mi, 1) + ". Keep the next easy day easy.")
+  const line = !off ? "This " + kind + " matched the plan." : off.k === "Pace" && off.why ? off.why : off.k === "Distance" ? (off.chip === "Short" ? "Shorter than the plan's " + uD(ss.mi, 1) + ". One short day is fine; the week still counts." : "Longer than the plan's " + uD(ss.mi, 1) + ". Keep the next easy day easy.")
     : "Heart rate ran higher than an " + (ss.type === "long" ? "long run" : "easy run") + " needs. Slow down a little next time so it stays easy.";
   return {rows, n, m: rows.length, line, kind};
 }
 function planMatchHtml(a){
   const pm = planMatch(a); if (!pm) return '';
   const all = pm.n === pm.m;
-  return '<section class="card pmx"><div class="pmx-h"><b>Plan match</b><span class="pmx-c ' + (all ? 'good' : 'watch') + '">' + (all ? '✓ ' : '! ') + pm.n + ' of ' + pm.m + ' on plan</span></div>' +
+  return '<section class="card pmx"><div class="pmx-h"><b>Plan match</b><span class="pmx-c ' + (all ? 'good' : 'watch') + '">' + pm.n + ' of ' + pm.m + ' on plan</span></div>' +
     '<ul>' + pm.rows.map(r => '<li><div><span>' + r.k + '</span>' + (r.v ? '<b>' + r.v + '</b>' : '') + '</div><em class="pmx-v ' + r.tone + '">' + r.chip + '</em></li>').join("") + '</ul>' +
     '<p>' + esc(pm.line) + '</p></section>';
 }
@@ -10154,7 +10152,7 @@ function t6RecSheet(){
 }
 function t6Rings(day, w){
   const c = checkins[TODAY], r = readiness(c, sigOn(TODAY)), feeding = watchFeeding();
-  const rec = r ? t6Ring({frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: 'Recovery', sub: '<i class="t6sym t6-' + T6_ST[r.level] + '" aria-hidden="true">' + ["✓", "!", "✕"][r.level] + '</i>' + (T6_WORD[r.level] || ''), act: 't6rec', aria: 'Recovery ' + r.score + ', ' + (T6_WORD[r.level] || '') + '. Open today\'s recovery'})
+  const rec = r ? t6Ring({frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: 'Recovery', sub: T6_WORD[r.level] || '', act: 't6rec', aria: 'Recovery ' + r.score + ', ' + (T6_WORD[r.level] || '') + '. Open today\'s recovery'})
     : feeding ? t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.watch + '</svg>', lab: 'Recovery', sub: 'Waiting', act: 't6rec', aria: 'Recovery, waiting for your watch. Open today\'s recovery'})
     : t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.check + '</svg>', lab: 'Recovery', sub: 'Check in', act: 'ringsci', aria: 'Recovery: no score yet. Open the morning check-in'});
   // Training: today's planned minutes; the ring is the share of this week's sessions done
@@ -10247,7 +10245,7 @@ function t6Tiles(){
   if (wxLoc() && wxState === "ok" && wx && wx.now){ const rt = /^\d\d:\d\d$/.test(uset.run_time || "") ? uset.run_time : "", hh = rt ? +rt.slice(0, 2) : -1, at = rt && wx.hours ? wx.hours.find(x => x.t === TODAY + "T" + rt.slice(0, 2) + ":00") : null;
     const cond = wx.now.cond && wx.now.cond !== "—" ? String(wx.now.cond).toLowerCase() : '', later = at && at.temp_f != null && hh > new Date().getHours() ? uTn(at.temp_f) + '° at ' + hr12(hh) : '';
     out.push(tile('Weather', uTn(wx.now.temp_f) + '°', '<span class="t6tf">' + esc([cond, later].filter(Boolean).join(', ') || wx.place || '') + '</span>', 'data-act="go" data-scr="weather"', 'Weather ' + uTn(wx.now.temp_f) + ' degrees' + (cond ? ', ' + cond : '') + (later ? ', ' + later : ''), 'wx')); }
-  const chip = (st, sym, txt) => '<span class="t6chip t6-' + st + '"><i aria-hidden="true">' + sym + '</i>' + esc(txt) + '</span>';
+  const chip = (st, sym, txt) => '<span class="t6chip t6-' + st + '">' + (sym ? '<i aria-hidden="true">' + sym + '</i>' : '') + esc(txt) + '</span>';
   // steps today, against the member's own normal (the 14 days before, at least 3)
   const st = dev[TODAY] && dev[TODAY].steps;
   if (st > 0){ const prev = Object.keys(dev || {}).filter(k => k < TODAY && k >= addDays(TODAY, -14) && dev[k] && dev[k].steps > 0).map(k => dev[k].steps), avg = prev.length >= 3 ? prev.reduce((a, b) => a + b, 0) / prev.length : 0;
@@ -10261,12 +10259,12 @@ function t6Tiles(){
     out.push(tile('Sleep tonight', n1(SLEEP_GOAL) + 'h', '<span class="t6tf">' + (bed ? 'in bed by ' + bed : 'your sleep goal') + '</span>', 'data-act="gotab" data-tab="recovery"', 'Sleep tonight: aim for ' + n1(SLEEP_GOAL) + ' hours' + (bed ? ', in bed by ' + bed : ''), 'sleep')); }
   // HRV against the member's normal (the same comparison as readiness)
   if (sig && sig.hrv){ const v = Math.round(sig.hrv), a = sig.hrvA, d = a ? Math.round(sig.hrv - a) : 0, pc = a ? (sig.hrv - a) / a : 0;
-    const c = !a ? '<span class="t6tf">building your normal</span>' : d >= 0 ? chip('good', '▲', (d ? d + ' above' : 'at') + ' normal') : pc <= -.12 ? chip('alert', '▼', -d + ' below normal') : chip('watch', '!', -d + ' below normal');
+    const c = !a ? '<span class="t6tf">building your normal</span>' : d >= 0 ? chip('good', '▲', (d ? d + ' above' : 'at') + ' normal') : pc <= -.12 ? chip('alert', '▼', -d + ' below normal') : chip('watch', '▼', -d + ' below normal');
     out.push(tile('HRV', v + ' <small>ms</small>', c, 'data-act="gotab" data-tab="recovery"', 'HRV ' + v + ' milliseconds' + (a ? ', your normal ' + Math.round(a) : ''), 'hrv')); }
   // race prediction (the same one as Progress)
   const p = plan.profile, runG = ["5k", "10k", "half", "marathon"].includes(p.goal), gk = runG ? p.goal : "half", pred = plan.pred && plan.pred[gk];
   if ((runG || planRuns()) && pred > 0){ const nm = gk === "half" ? "Half" : RACES[gk].name;
-    const foot = p.goalSec && runG ? (pred <= p.goalSec ? chip('good', '✓', 'on goal pace') : '<span class="t6tf">goal ' + fmtTime(p.goalSec) + '</span>') : '<span class="t6tf">' + (plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span>';
+    const foot = p.goalSec && runG ? (pred <= p.goalSec ? chip('good', '', 'on goal pace') : '<span class="t6tf">goal ' + fmtTime(p.goalSec) + '</span>') : '<span class="t6tf">' + (plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span>';
     out.push(tile(nm + ' prediction', fmtTime(pred), foot, 'data-act="go" data-scr="t-races"', nm + ' prediction ' + fmtTime(pred), 'pred')); }
   return out.length >= 2 ? '<section class="ds t6s"><div class="t6tiles">' + out.join("") + '</div></section>' : '';
 }
@@ -10991,7 +10989,7 @@ function pv6Ramp(planMi, lastMi){
   if (!(lastMi > 0.05) || !(planMi > 0)) return null;
   const pct = Math.round((planMi - lastMi) / lastMi * 100);
   return pct < 0 ? {k: "low", chip: "▼ " + Math.abs(pct) + "% vs last week", sub: "Easier week", pct}
-    : pct > 10 ? {k: "watch", chip: "! " + pct + "% vs last week", sub: "Big jump: keep easy days easy", pct}
+    : pct > 10 ? {k: "watch", chip: pct + "% vs last week", sub: "Big jump: keep easy days easy", pct}
     : {k: "good", chip: "▲ " + pct + "% vs last week", sub: "Safe ramp, under 10%", pct};
 }
 const pv6HasBlock = () => !!(plan && plan.raceDate && plan.weeks.some(w => /^Taper/.test(w.phase || "")));
@@ -11006,7 +11004,7 @@ function pv6Extra(w){
 function pv6WeekCard(wi){
   const W = pv6Week(wi), dist = plan.weeks.some(w => w.miles > 0), u = uDU();
   const chip = W.tot ? (W.future ? '<span class="pv6-chip k-low">' + W.tot + (W.tot === 1 ? ' session' : ' sessions') + '</span>'
-    : '<span class="pv6-chip ' + (W.dn ? 'k-good' : 'k-low') + '">' + (W.dn ? '✓ ' : '') + W.dn + ' of ' + W.tot + ' done</span>') : '';
+    : '<span class="pv6-chip ' + (W.dn ? 'k-good' : 'k-low') + '">' + W.dn + ' of ' + W.tot + ' done</span>') : '';
   let big = '', bars = '';
   if (dist && W.plan > 0){
     const ramp = pv6Ramp(W.plan, W.last), sc = Math.max(W.plan, W.done, W.last, 0.1), pc = x => Math.min(100, Math.round(x / sc * 1000) / 10);
@@ -15729,7 +15727,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "406";
+const APP_VERSION = "407";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -17157,7 +17155,7 @@ function paHead(cur){
 function paLoad(acts_){
   const st = loadState(acts_), fs_ = fitnessSeries(42, acts_), atl = Math.round(fs_[fs_.length - 1].atl);
   const k = !st.load7 ? "low" : st.young ? "low" : st.ratio > 1.5 ? "alert" : st.ratio > 1.3 ? "watch" : st.ratio >= .8 ? "good" : "low";
-  const w = !st.load7 ? "Nothing this week" : st.young ? "Learning your normal" : st.ratio > 1.5 ? "✕ Big jump" : st.ratio > 1.3 ? "! Building" : st.ratio >= .8 ? "✓ Steady" : "▼ Lighter week";
+  const w = !st.load7 ? "Nothing this week" : st.young ? "Learning your normal" : st.ratio > 1.5 ? "Big jump" : st.ratio > 1.3 ? "Building" : st.ratio >= .8 ? "Steady" : "▼ Lighter week";
   return {st, atl, k, w, frac: st.young || !st.load7 ? 0 : Math.min(1, st.ratio / 2)};
 }
 // a ring: value 0..1 of the circle, in a color class
@@ -17205,9 +17203,9 @@ function paTrend(vals, better){
   const a = vals.slice(-7).filter(paN), b = vals.slice(-14, -7).filter(paN);
   if (a.length < 3 || b.length < 3) return null;
   const ma = a.reduce((s, v) => s + v, 0) / a.length, mb = b.reduce((s, v) => s + v, 0) / b.length, pc = (ma - mb) / mb;
-  if (Math.abs(pc) < .03) return {k: "good", t: "✓ Steady"};
+  if (Math.abs(pc) < .03) return {k: "good", t: "Steady"};
   const up = pc > 0, good = up === (better === "up");
-  return good ? {k: "good", t: (up ? "▲ Trending up" : "▼ Trending down") + (better === "down" ? ", good" : "")} : {k: "watch", t: "! Trending " + (up ? "up" : "down")};
+  return good ? {k: "good", t: (up ? "▲ Trending up" : "▼ Trending down") + (better === "down" ? ", good" : "")} : {k: "watch", t: "Trending " + (up ? "up" : "down")};
 }
 /* ----- Recovery ----- */
 /* while a new watch is still learning (its first night is under 14 days old): how many of the last 14 nights it has. The normal
@@ -17224,7 +17222,7 @@ function paRecovery(){
   const anyDev = paDays(14).some(d => dev[d]), src = readySrcName();
   let h = '';
   if (r){
-    const k = ["good", "watch", "alert"][r.level], chip = ["✓ Ready to train", "! Go easier today", "✕ Recovery day"][r.level];
+    const k = ["good", "watch", "alert"][r.level], chip = ["Ready to train", "Go easier today", "Recovery day"][r.level];
     const bits = [];
     if (sig && sig.hrv && sig.hrvA){ const pc = (sig.hrv - sig.hrvA) / sig.hrvA; bits.push(Math.abs(pc) < .05 ? "HRV is at your normal" : pc > 0 ? "HRV is above your normal" : "HRV is below your normal"); }
     const sh = c ? c.sleep_h : sig && sig.sleep_h; if (sh > 0){ const s = sleepSt(sh, tDay === TODAY ? sleepNormal() : 0); bits.push(s.k === "g" ? "you slept well" : s.k ? "your night was short (" + hm(sh) + ")" : ""); }
@@ -17244,21 +17242,21 @@ function paRecovery(){
   const rows = [], bar = (f, k) => '<i class="pa-tb"><u class="' + k + '" style="width:' + (Math.max(.04, Math.min(1, f)) * 100).toFixed(1) + '%"></u></i>';
   const row = (n, v, chip, f) => rows.push({n, v, chip, f});
   if (sig && sig.hrv){ const a = sig.hrvA, d = a ? sig.hrv - a : 0;
-    row("HRV", Math.round(sig.hrv) + ' ms', !a ? {k: "low", t: "Learning your normal"} : Math.abs(d) / a < .05 ? {k: "good", t: "✓ Normal"} : d > 0 ? {k: "good", t: "▲ " + Math.round(d) + " above"} : {k: d / a <= -.12 ? "alert" : "watch", t: (d / a <= -.12 ? "✕ " : "! ") + Math.round(-d) + " below"}, a ? sig.hrv / (a * 1.4) : .5); }
+    row("HRV", Math.round(sig.hrv) + ' ms', !a ? {k: "low", t: "Learning your normal"} : Math.abs(d) / a < .05 ? {k: "good", t: "Normal"} : d > 0 ? {k: "good", t: "▲ " + Math.round(d) + " above"} : {k: d / a <= -.12 ? "alert" : "watch", t: Math.round(-d) + " below"}, a ? sig.hrv / (a * 1.4) : .5); }
   if (sig && sig.rhr){ const a = sig.rhrA, d = a ? sig.rhr - a : 0;
-    row("Resting HR", Math.round(sig.rhr) + ' bpm', !a ? {k: "low", t: "Learning your normal"} : Math.abs(d) < 1.5 ? {k: "good", t: "✓ Normal"} : d < 0 ? {k: "good", t: "▼ " + Math.round(-d) + ", better"} : {k: d >= 5 ? "alert" : "watch", t: (d >= 5 ? "✕ " : "! ") + Math.round(d) + " above"}, a ? sig.rhr / (a * 1.4) : .5); }
+    row("Resting HR", Math.round(sig.rhr) + ' bpm', !a ? {k: "low", t: "Learning your normal"} : Math.abs(d) < 1.5 ? {k: "good", t: "Normal"} : d < 0 ? {k: "good", t: "▼ " + Math.round(-d) + ", better"} : {k: d >= 5 ? "alert" : "watch", t: Math.round(d) + " above"}, a ? sig.rhr / (a * 1.4) : .5); }
   const slH = c && c.sleep_h > 0 ? c.sleep_h : sig && sig.sleep_h, slSc = sig && sig.sleep_score;
   if (slH > 0 || slSc != null){ const s = sleepSt(slH, tDay === TODAY ? sleepNormal() : 0);
-    row("Sleep", slH > 0 ? hm(slH) : 'Score ' + slSc, slSc != null ? {k: slSc >= 70 ? "good" : slSc >= 60 ? "watch" : "alert", t: (slSc >= 70 ? "✓ " : slSc >= 60 ? "! " : "✕ ") + "Score " + slSc} : {k: s.k === "g" ? "good" : s.k === "o" ? "watch" : "alert", t: (s.k === "g" ? "✓ " : s.k === "o" ? "! " : "✕ ") + s.w}, slH > 0 ? slH / 9 : slSc / 100); }
+    row("Sleep", slH > 0 ? hm(slH) : 'Score ' + slSc, slSc != null ? {k: slSc >= 70 ? "good" : slSc >= 60 ? "watch" : "alert", t: "Score " + slSc} : {k: s.k === "g" ? "good" : s.k === "o" ? "watch" : "alert", t: s.w}, slH > 0 ? slH / 9 : slSc / 100); }
   const L = paLoad(feedActs());
   if (L.st.load7) row("Recent load", String(L.atl), {k: L.k, t: L.w}, L.frac);
   const pk = paPick(rows.map(r => r.chip.k));
   if (rows.length) h += '<section class="pa-card"><div class="pa-ch-h"><h3>What\'s driving it</h3><span class="pa-hint">vs your normal</span></div><div class="pa-drs">' + rows.map((r, i) => '<div class="pa-dr"><div class="pa-drh"><span>' + r.n + '</span><b>' + r.v + '</b>' + (i === pk ? paChip(r.chip.k, r.chip.t) : paWd(r.chip.t)) + '</div>' + bar(r.f, i === pk ? "c-" + r.chip.k : "c-low") + '</div>').join("") + '</div></section>';
   // Garmin: Body Battery and Stress; WHOOP: its recovery score (only from those sources)
   const tiles = [];
-  if (t && t.source === "garmin" && paN(t.bb)) tiles.push(['Body Battery', String(t.bb), t.bb >= 60 ? {k: "good", t: "✓ Charged"} : t.bb >= 30 ? {k: "watch", t: "! Medium"} : {k: "alert", t: "✕ Low"}]);
-  if (t && t.source === "garmin" && paN(t.stress)) tiles.push(['Stress', String(t.stress), t.stress <= 50 ? {k: "good", t: "✓ Low"} : t.stress <= 75 ? {k: "watch", t: "! Medium"} : {k: "alert", t: "✕ High"}]);
-  if (t && t.source === "whoop" && paN(t.recovery)) tiles.push(['WHOOP recovery', t.recovery + '%', t.recovery >= 67 ? {k: "good", t: "✓ Green"} : t.recovery >= 34 ? {k: "watch", t: "! Yellow"} : {k: "alert", t: "✕ Red"}]);
+  if (t && t.source === "garmin" && paN(t.bb)) tiles.push(['Body Battery', String(t.bb), t.bb >= 60 ? {k: "good", t: "Charged"} : t.bb >= 30 ? {k: "watch", t: "Medium"} : {k: "alert", t: "Low"}]);
+  if (t && t.source === "garmin" && paN(t.stress)) tiles.push(['Stress', String(t.stress), t.stress <= 50 ? {k: "good", t: "Low"} : t.stress <= 75 ? {k: "watch", t: "Medium"} : {k: "alert", t: "High"}]);
+  if (t && t.source === "whoop" && paN(t.recovery)) tiles.push(['WHOOP recovery', t.recovery + '%', t.recovery >= 67 ? {k: "good", t: "Green"} : t.recovery >= 34 ? {k: "watch", t: "Yellow"} : {k: "alert", t: "Red"}]);
   const tk = paPick(tiles.map(x => x[2].k));
   if (tiles.length) h += '<div class="pa-tiles n' + tiles.length + '">' + tiles.map((x, i) => '<section class="pa-card pa-tile"><span class="pa-lbl">' + x[0] + '</span><b class="pa-num">' + x[1] + '</b>' + (i === tk ? paChip(x[2].k, x[2].t) : paWd(x[2].t)) + '</section>').join("") + '</div>' + (t.source === "garmin" ? gAttr(true) : '');
   // the charts
@@ -17269,7 +17267,7 @@ function paRecovery(){
       paSpark(hrv, {band: a ? [a * .95, a * 1.05] : null, cls: "c-ink"}) + '<p class="pa-hint">' + (a ? 'Shaded: your normal, about ' + Math.round(a) + ' ms' : 'Your normal shows after a few more nights') + '</p></section>'; }
   if (sl.filter(paN).length){ const li = sl.map((v, i) => paN(v) ? i : -1).filter(i => i >= 0).pop(), shorts = sl.map((v, i) => [v, i]).filter(([v]) => paN(v) && v < 6.5);
     const worst = shorts.sort((x, y) => x[0] - y[0])[0], avg = sl.filter(paN).reduce((s, v) => s + v, 0) / sl.filter(paN).length;
-    const chip = worst ? {k: "alert", t: "✕ " + DAYS[dow(d7[worst[1]])] + " short, " + hm(worst[0])} : {k: "good", t: "✓ " + hm(avg) + " average"};
+    const chip = worst ? {k: "alert", t: DAYS[dow(d7[worst[1]])] + " short, " + hm(worst[0])} : {k: "good", t: hm(avg) + " average"};
     h += '<section class="pa-card pa-tap" data-act="pachart" data-k="sleep" role="button" tabindex="0" aria-label="Sleep, last 7 nights. Open for more ranges."><div class="pa-ch-h"><h3>Sleep <small>7 nights</small></h3>' + paChip(chip.k, chip.t) + '</div>' +
       paSpark(sl, {bars: (v, i) => i === li ? "c-latest" : "", zero: true}) + '<div class="pa-xl">' + d7.map(d => '<span>' + DAYS[dow(d)].slice(0, 1) + '</span>').join("") + '</div></section>'; }
   h += paStages(tDay);
@@ -17322,7 +17320,7 @@ function paFresh(){
     logged.forEach(x => { const hit = PA_EX.find(([re]) => re.test(x.ex)); if (hit) add(hit[1], 8 * (x.sets || 1) * a, x.ex + ', ' + paDay(d).toLowerCase()); });
     feedActs().filter(x => x.date === d && (x.type === "run" || x.type === "bike" || /hyrox/i.test(x.name || ""))).forEach(x => add("legs", (x.minutes || 0) * .5 * a, (x.type === "bike" ? "Ride, " : /hyrox/i.test(x.name || "") ? "HYROX, " : "Run, ") + paDay(d).toLowerCase()));
   }
-  const st = v => v >= 30 ? {k: "alert", t: "✕ Loaded"} : v >= 12 ? {k: "watch", t: "! Recovering"} : {k: "good", t: "✓ Fresh"};
+  const st = v => v >= 30 ? {k: "alert", t: "Loaded"} : v >= 12 ? {k: "watch", t: "Recovering"} : {k: "good", t: "Fresh"};
   const G = [["legs", "Legs"], ["upper", "Upper body"], ["core", "Core"]];
   const tm = dayOf(addDays(TODAY, 1)), tl = tm ? tm.sessions.filter(s => !s.skipped) : [], tLift = tl.find(s => s.type === "lift"), tRun = tl.find(s => ["easy", "long", "workout", "race"].includes(s.type));
   const legsK = st(L.legs).k, upK = st(L.upper).k;
@@ -17354,7 +17352,7 @@ const PA_ST = {Overreaching: ["alert", "Fatigue is well above fitness. Take two 
 // the ring, the chip and the word share one color (Boss, Dec 22: "if its trending up we make it green and if its going down we make it red"): holding is yellow, a dip that's planned has no color
 const paPlanned = () => { const w = plan && plan.weeks[weekOf(TODAY)], ph = w ? w.phase || "" : ""; return /Taper|Race week/.test(ph) ? "Taper" : /lighter/.test(ph) ? "Easy week" : ""; };
 function paStatus(F){ const pl = paPlanned(), w = F.form <= -20 ? "Overreaching" : F.trend < 2 && pl ? pl : F.form >= 5 && F.trend < 0 && F.trend > -5 ? "Recovering" : F.trend >= 2 ? "Building" : F.trend <= -2 ? "Easing off" : "Holding", n = Math.abs(Math.round(F.trend));
-  return {w, k: PA_ST[w][0], say: PA_ST[w][1], chip: w === "Overreaching" ? "✕ Too much fatigue" : n < 1 || w === "Holding" ? "– Fitness steady" : (F.trend > 0 ? "▲ Fitness up " : "▼ Fitness down ") + n}; }
+  return {w, k: PA_ST[w][0], say: PA_ST[w][1], chip: w === "Overreaching" ? "Too much fatigue" : n < 1 || w === "Holding" ? "– Fitness steady" : (F.trend > 0 ? "▲ Fitness up " : "▼ Fitness down ") + n}; }
 function paPlanDone(){
   if (!plan) return null; let tot = 0, dn = 0;
   plan.weeks.forEach(w => { if (w.start > TODAY) return; w.days.forEach(d => { if (d.date > TODAY || d.pre || d.preJoin || d.paused) return; const mm = d.date < TODAY || d.date === TODAY ? dayMatches(d.date) : {}, od = insteadOn(d.date, mm), op = optionalOn(d.date, mm);
@@ -17371,7 +17369,7 @@ function paEasyHard(all){
   const m0 = mondayOf(TODAY), runs = all.filter(a => a.type === "run" && a.date >= m0 && a.date <= TODAY && a.minutes > 0);
   if (!runs.length) return '';
   let e = 0, hd = 0; runs.forEach(a => { if (runClass(a) === 0) e += a.minutes; else hd += a.minutes; });
-  const pct = Math.round(e / (e + hd) * 100), chip = pct >= 75 ? {k: "good", t: "✓ On target"} : pct >= 60 ? {k: "watch", t: "! A bit hard"} : {k: "alert", t: "✕ Too hard"};
+  const pct = Math.round(e / (e + hd) * 100), chip = pct >= 75 ? {k: "good", t: "On target"} : pct >= 60 ? {k: "watch", t: "A bit hard"} : {k: "alert", t: "Too hard"};
   return '<section class="pa-card pa-eh"><div class="pa-ch-h"><h3>Easy vs hard, this week</h3>' + paChip(chip.k, chip.t) + '</div>' +
     '<p class="pa-big"><b>' + pct + '%</b><span>easy · ' + (100 - pct) + '% hard</span></p><i class="pa-split" aria-hidden="true"><u class="c-easy" style="width:' + pct + '%"></u><u class="c-hard" style="width:' + (100 - pct) + '%"></u></i>' +
     '<p class="pa-hint">' + hmin(e) + ' easy · ' + hmin(hd) + ' hard. Most runners improve fastest with about 80% easy.</p></section>';
@@ -17445,7 +17443,7 @@ function paRace(p){
   const runG = ["5k", "10k", "half", "marathon"].includes(p.goal); if (!runG) return '';
   const pred = plan.pred[p.goal]; if (!(pred > 0)) return '';
   const g = p.goalSec, ok = g ? pred <= g : null;
-  return '<section class="pa-card pa-tap" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="pa-ch-h"><h3>Race prediction</h3>' + (g ? paChip(ok ? "good" : "watch", ok ? "✓ On track for goal" : "! " + fmtTime(pred - g) + " to go") : '') + '</div>' +
+  return '<section class="pa-card pa-tap" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="pa-ch-h"><h3>Race prediction</h3>' + (g ? paChip(ok ? "good" : "watch", ok ? "On track for goal" : fmtTime(pred - g) + " to go") : '') + '</div>' +
     '<p class="pa-big"><b>' + RACES[p.goal].name + ' · ' + fmtTime(pred) + '</b></p><p class="pa-hint">' + (g ? 'Goal ' + fmtTime(g) + ' · ' : '') + (plan.auto && plan.auto.last ? 'from your recent runs' : p.prSec ? 'from your recent race' : 'from your answers') + '</p>' +
     (g ? '<i class="pa-tb" aria-hidden="true"><u class="c-run" style="width:' + (Math.min(1, g / pred) * 100).toFixed(1) + '%"></u></i>' : '') + '</section>';
 }
