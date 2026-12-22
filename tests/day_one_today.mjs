@@ -56,8 +56,8 @@ async function open(prof, x = {}){
   return {p, ctx};
 }
 const view = p => p.evaluate(() => { const a = document.querySelector("#app"), txt = a ? a.innerText : "", has = s => !!document.querySelector(s);
-  return {txt, hero: has(".tdy .dhero .hub-hero:not(.hrest)"), rest: has(".tdy .hub-hero.hrest"), fwc: has(".tdy .fwc"), fwnow: has('.tdy [data-act="fwnow"]'), start: has(".tdy .hstart"), did: has(".tdy .hcheck"),
-    quick: has(".tdy .dquick .drings"), food: has('.tdy .dquick [data-act="todayfood"]'), wx: has(".tdy .dwx"), ready: has("#d-ready"), fuel: /\bFuel\b/.test(txt) && has(".tdy .dfuel"), week: /This week/.test(txt), pause: has('.tdy [data-act="pauseopen"]'), move: has('.tdy [data-act="mvopen"]'),
+  return {txt, hero: has(".tdy .dhero .t6hero:not(.t6rest)"), rest: has(".tdy .t6rest"), fwc: has(".tdy .fwc"), fwnow: has('.tdy [data-act="fwnow"]'), start: has(".tdy .t6go"), did: has(".tdy .hcheck"),
+    quick: has(".tdy .t6rings"), food: has('.tdy .t6rcard [data-act="todayfood"]'), wx: has(".tdy .t6wx"), logpill: has('.tdy .t6chips [data-scr="workouts"]'), ready: has("#d-ready"), fuel: has(".tdy .t6fuel"), week: has(".tdy .t6tiles"), pause: has('.tdy [data-act="pauseopen"]'), move: has('.tdy [data-act="mvopen"]'),
     tomorrow: has(".tdy .dtm") || [...document.querySelectorAll(".tdy .dh span")].some(e => e.textContent === "Tomorrow"), invite: has(".tdy .invc"), ai: has(".tdy .aiask"), askbar: has("#askbar:not([hidden])"), wnew: has(".sheet.wnew") }; });
 
 try {
@@ -69,9 +69,9 @@ try {
     if (train) t(v.hero && (v.start || v.did), tag + ": today's workout is there with Start / I did it");
     else t(v.rest && v.fwc, tag + ": rest day shows Your first workout" + (v.fwnow ? " with Do it today" : ""));
     if (theme === "dark" && !train) t(v.fwnow, tag + ": Do it today is offered");
-    t(!v.quick && !v.wx && !v.ready && !v.fuel && !v.week && !v.pause && !v.move && !v.tomorrow && !v.invite,
-      tag + ": no extra cards before the first workout " + JSON.stringify({quick: v.quick, wx: v.wx, ready: v.ready, fuel: v.fuel, week: v.week, pause: v.pause, move: v.move, tomorrow: v.tomorrow, invite: v.invite}));
-    t(v.food, tag + ": Add food stays in the header (nutrition is half of Mileset; Dec 9)");
+    t(!v.wx && !v.ready && !v.fuel && !v.week && !v.pause && !v.move && !v.tomorrow && !v.invite && !v.logpill,
+      tag + ": no extra cards before the first workout " + JSON.stringify({wx: v.wx, ready: v.ready, fuel: v.fuel, week: v.week, pause: v.pause, move: v.move, tomorrow: v.tomorrow, invite: v.invite}));
+    t(v.quick && v.food, tag + ": the rings card with Add food stays at the top (nutrition is half of Mileset; Dec 9; Today v6)");
     t(v.askbar, tag + ": the coach bar shows");
     t(await p.locator('#app .d1log [data-scr="workouts"]').isVisible(), tag + ": Log a different workout opens the workout log (Dec 8)");
     await ctx.close();
@@ -79,7 +79,7 @@ try {
   // after the first workout: everything is back
   for (const train of [true, false]){
     const prof = persona("runner", train), {p, ctx} = await open(prof, {done: [add(today, -1) + "-0"]}), v = await view(p);
-    t(v.quick && v.wx && v.fuel && v.week && v.pause && v.tomorrow, "after the first workout (" + (train ? "training" : "rest") + " day): quick tiles, weather, fuel, This week, Pause and Tomorrow are back " + JSON.stringify({quick: v.quick, wx: v.wx, fuel: v.fuel, week: v.week, pause: v.pause, tomorrow: v.tomorrow}));
+    t(v.quick && v.food && v.logpill && (train ? v.fuel : true), "after the first workout (" + (train ? "training" : "rest") + " day): rings, Add food, Fuel ahead and the Log a workout chip are there (Today v6; pause and tomorrow live in Plan) " + JSON.stringify({quick: v.quick, food: v.food, fuel: v.fuel, logpill: v.logpill}));
     t(!v.fwc, "after the first workout: no first-workout card");
     await ctx.close();
   }
@@ -94,11 +94,11 @@ try {
     t(!v.wnew, "never trained: the What's new pop-up doesn't open"); await ctx.close(); }
   { const {p, ctx} = await open(persona("runner", true), {newSeen: "2026-11-01", done: [add(today, -1) + "-0"]}); const v = await view(p);
     t(v.wnew, "after the first workout: the What's new pop-up opens as before"); await ctx.close(); }
-  // More and Settings are unchanged for a day-one member
+  // what More held is under the week in Plan for a day-one member too
   { const {p, ctx} = await open(persona("lifter", true));
-    await p.click('[data-act="profile"]'); await p.click('.pfs [data-tab="more"]');   // Dec 8: More moved to the header (#322) await p.waitForSelector(".scard", {timeout: 4000}).catch(() => {});
-    const more = await p.locator(".scard b").allInnerTexts();
-    t(more.length >= 4 && more.includes("Food log and calorie targets"), "More keeps everything (" + more.length + " rows)");
+    await p.click('#tabbar [data-tab="plan"]'); await p.waitForSelector(".pl-tools", {timeout: 4000}).catch(() => {});
+    const more = await p.locator(".pl-tools .scard b").allInnerTexts();
+    t(more.length >= 3 && more.includes("Find a race") && more.includes("My workouts"), "Plan has the goal and workout rows (" + more.length + " rows)");
     await ctx.close(); }
   // desktop: one column of the same few things
   { const {p, ctx} = await open(persona("runner", true), {w: 1280}); const v = await view(p);

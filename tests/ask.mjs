@@ -7,7 +7,7 @@
 //   cd api && node ../tests/ask.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
-import {mkdtempSync, rmSync} from "node:fs";
+import {mkdtempSync, rmSync, existsSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import "../plan.js";   // HP, to show the Strava race below really would move the paces in the app
@@ -25,12 +25,13 @@ const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b
   res.writeHead(200, {"Content-Type": "application/json"}); res.end(JSON.stringify({stop_reason: "end_turn", content: [{type: "text", text: typeof reply === "string" ? reply : JSON.stringify(reply)}]}));
 }); }).listen(MOCK, "127.0.0.1");
 
-const dir = mkdtempSync(join(tmpdir(), "ask-"));
+const dir = mkdtempSync(join(tmpdir(), "ask-")), WR = existsSync("node_modules/wrangler/bin/wrangler.js") ? [process.execPath, ["node_modules/wrangler/bin/wrangler.js"]] : ["npx", ["wrangler"]], wEnv = {...process.env, CI: "1", XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME || tmpdir()};
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
-execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
-  "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_API_KEY:test-key", "--var", "OWNER_EMAIL:" + OWNER, "--var", "PREVIEW_ADD:ask,rough"], {stdio: "ignore", detached: true});
-const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
+execFileSync(WR[0], [...WR[1], "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: wEnv});
+const dev = spawn(WR[0], [...WR[1], "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+  "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_API_KEY:test-key", "--var", "OWNER_EMAIL:" + OWNER, "--var", "PREVIEW_ADD:ask,rough"], {stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32", env: wEnv});
+let devLog = ""; dev.stdout.on("data", c => { devLog = (devLog + c).slice(-2000); }); dev.stderr.on("data", c => { devLog = (devLog + c).slice(-2000); });
+const stop = () => { try { process.platform === "win32" ? execFileSync("taskkill", ["/pid", String(dev.pid), "/T", "/F"], {stdio: "ignore"}) : process.kill(-dev.pid); } catch(e){ try { dev.kill(); } catch(e2){} } mock.close(); try { rmSync(dir, {recursive: true, force: true}); } catch(e){} };
 const nyDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(d);
 const iso = d => d.toISOString().slice(0, 10), addDays = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 
@@ -71,7 +72,7 @@ try {
   ok(!/STRAVASECRETRUN/.test(wire) && !/6\.2/.test(wire), "Strava data was NOT sent to the AI");
   ok(!wire.includes(OWNER) && !/owner-ask/.test(wire), "the member's email was NOT sent to the AI");
   ok(sent.messages.length === 3 && sent.messages[0].role === "user" && sent.messages[1].role === "assistant", "earlier messages travel with the question");
-  ok(sent.max_tokens >= 2000 && sent.output_config && sent.output_config.effort === "low" && /60 words at most/.test(sent.system) && /WHERE THINGS ARE/.test(sent.system) && /ONLY JSON/.test(sent.system) && /cannot change anything yourself/.test(sent.system), "the AI is told it can only propose, and to keep it short");
+  ok(sent.max_tokens >= 2000 && sent.output_config && sent.output_config.effort === "low" && /60 words at most/.test(sent.system) && /WHERE THINGS ARE/.test(sent.system) && /ONLY JSON/.test(sent.system) && /cannot change anything yourself/.test(sent.system) && /"type":"add"/.test(sent.system), "the AI is told it can only propose, and to keep it short");
   // the coach's "brain": the app's real rules travel with every question, and so do the member's own numbers behind them
   ok(/HOW MILESET WORKS/.test(sent.system) && /minus 8/.test(sent.system) && /Riegel/.test(sent.system) && /never under 1,500/.test(sent.system) && /show your working/.test(sent.system), "the AI is given the app's real rules and told to show its working");
   const ctx = JSON.parse(sent.messages[2].content).context;
@@ -153,7 +154,58 @@ try {
   const back = await call(owner, "POST", "/api/ask", {q: "And now?"});
   ok(on.ai.on === true && on.ai.needs === false && back.status === 200 && seen.length === sentBefore + 1, "AI coach: after they say yes it works again");
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'ai_consent'")[0].n === 2, "AI coach: each yes or no is written to the event log");
-} catch(e){ ok(false, "test crashed: " + (e && e.stack || e)); }
+
+  // 5. adding workouts (strength today + 3 mile easy run Saturday), saving on profile, and move/swap still work
+  await sleep(62000);   // 10 AI calls/min per account: reset the minute window before the add checks
+  const sat = addDays(today, (5 - dow + 7) % 7 || 7);   // the next Saturday after today (on a Saturday both adds landed on today and the check failed)
+  reply = {answer: "Tap below to add those to your plan.", actions: [
+    {type: "add", date: today, kind: "lift", title: "Strength · full body", min: 45, html: "<script>"},
+    {type: "add", date: sat, kind: "easy", title: "Easy run · 3 mi", mi: 3}
+  ]};
+  const rAdd = await call(owner, "POST", "/api/ask", {q: "Add an extra strength session today and a 3 mile easy run Saturday."});
+  const jAdd = await rAdd.json();
+  ok(rAdd.status === 200 && JSON.stringify(jAdd.actions) === JSON.stringify([
+    {type: "add", date: today, kind: "lift", title: "Strength · full body", min: 45},
+    {type: "add", date: sat, kind: "easy", title: "Easy run · 3 mi", mi: 3}
+  ]), "add: strength today and 3 mile easy run Saturday come back with right type, length and day: " + JSON.stringify(jAdd.actions));
+
+  reply = {answer: "Here you go.", actions: [
+    {type: "add", date: addDays(today, -1), kind: "lift"},
+    {type: "add", date: profile.raceDate, kind: "easy", mi: 3},
+    {type: "add", date: sat, kind: "easy", mi: 200},
+    {type: "add", date: sat, kind: "delete_account"},
+    {type: "add", date: today, kind: "strength", title: "Upper body strength", min: 30},
+    {type: "add", date: sat, kind: "run", km: 5},
+  ]};
+  const jAddBad = await (await call(owner, "POST", "/api/ask", {q: "Add a 30 min upper body strength session today."})).json();
+  ok(JSON.stringify(jAddBad.actions) === JSON.stringify([
+    {type: "add", date: today, kind: "lift", title: "Upper body strength", min: 30},
+    {type: "add", date: sat, kind: "easy", title: "Easy run · 3 mi", mi: 3}
+  ]), "add: past date, race day, impossible distance and bad kind are dropped; synonyms, length and km (5 km = 3 mi) kept: " + JSON.stringify(jAddBad.actions));
+
+  const basePlan = HP.buildPlan(stored, today);
+  const todayBefore = HP.dayOf(basePlan, today).sessions.length;
+  const satWeekBefore = basePlan.weeks[HP.weekIdx(basePlan, sat)].miles;
+  const withAdds = {...stored, adds: jAdd.actions.map(a => ({date: a.date, ...HP.makeAddSession(a)}))};
+  ok((await call(owner, "PUT", "/api/profile", {profile: withAdds})).ok, "added workouts save on the profile like swaps");
+  const savedProf = JSON.parse(sql("SELECT data FROM profiles WHERE user_id = '" + uid + "'")[0].data);
+  const addedPlan = HP.buildPlan(savedProf, today);
+  const todayAdd = HP.dayOf(addedPlan, today).sessions;
+  const satAdd = HP.dayOf(addedPlan, sat).sessions;
+  ok(todayAdd.length === todayBefore + 1 && todayAdd[todayAdd.length - 1].type === "lift" && todayAdd[todayAdd.length - 1].min === 45 && todayAdd[todayAdd.length - 1].added === 1,
+    "today has the added 45 min strength session without losing what was already planned");
+  ok(satAdd.some(s => s.type === "easy" && s.mi === 3 && s.added === 1) && addedPlan.weeks[HP.weekIdx(addedPlan, sat)].miles === satWeekBefore + 3,
+    "Saturday has the added 3 mile easy run and week miles increase by 3");
+
+  // move / swap still work both through /api/ask and in plan.js
+  reply = {answer: "Sure, tap below to swap them.", actions: [{type: "move", from: d1, to: d2}]};
+  const jMv = await (await call(owner, "POST", "/api/ask", {q: "Swap tomorrow and the day after."})).json();
+  ok(JSON.stringify(jMv.actions) === JSON.stringify([{type: "move", from: d1, to: d2}]), "move/swap action still works in /api/ask: " + JSON.stringify(jMv.actions));
+  const swapped = HP.buildPlan({...stored, swaps: [[d1, d2]]}, today);
+  ok(JSON.stringify(HP.dayOf(swapped, d1).sessions.map(s => s.title)) === JSON.stringify(HP.dayOf(basePlan, d2).sessions.map(s => s.title))
+    && JSON.stringify(HP.dayOf(swapped, d2).sessions.map(s => s.title)) === JSON.stringify(HP.dayOf(basePlan, d1).sessions.map(s => s.title)),
+    "swaps still trade the two days' sessions cleanly");
+} catch(e){ ok(false, "test crashed: " + (e && e.stack || e) + (e && e.cause ? " cause=" + (e.cause.stack || e.cause) : "") + "\ndevLog:\n" + devLog); }
 finally { stop(); }
 console.log(failed ? failed + " problem(s)" : "ALL PASS");
 process.exit(failed ? 1 : 0);

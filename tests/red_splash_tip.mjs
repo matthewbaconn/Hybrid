@@ -29,12 +29,12 @@ async function open({ua, standalone, created, keep, host}){
   await ctx.addInitScript(s => { try { if (!localStorage.getItem("hp-token")) { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } } catch(e){}
     if (s) Object.defineProperty(navigator, "standalone", {get: () => true}); }, standalone);
   await p.goto(host ? "http://" + host + "/index.html" : "http://localhost:" + PORT + "/index.html");
-  await p.waitForSelector('.tabbar [data-tab="more"]', {timeout: 10000});
-  await p.click('.tabbar [data-tab="more"]'); await p.waitForTimeout(400);
+  await p.waitForSelector('[data-act="profile"]:visible', {timeout: 10000});
+  await p.click('[data-act="profile"]:visible'); await p.click('.pfs [data-act="menu"]'); await p.waitForTimeout(400);
   return {ctx, p, has: async () => (await p.$$('[data-act="redtipok"]')).length > 0};
 }
 let s = await open({ua: IPHONE, standalone: true, created: "2026-11-20 14:00:00"});
-t(await s.has(), "iPhone Home Screen app, account from before Dec 5: the note shows in More");
+t(await s.has(), "iPhone Home Screen app, account from before Dec 5: the note shows in Settings");
 t((await s.p.textContent("body")).includes("delete the Mileset icon"), "it says how to fix it");
 await s.p.click('[data-act="redtipok"]'); await s.p.waitForTimeout(300);
 t(!(await s.has()), "Got it hides it");

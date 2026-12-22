@@ -1,0 +1,31 @@
+name: Tell search engines what changed
+
+# After a website page changes on main and is live, tell Bing and the other IndexNow search engines which pages to read again.
+# Free, no account, no secrets. Sends page addresses only (tools/indexnow.mjs). A failure here never affects the site.
+on:
+  push:
+    branches: [main]
+    paths: ["home/*.html"]
+
+permissions:
+  contents: read
+
+jobs:
+  tell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 50}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: node tests/indexnow.mjs
+      - name: Send the changed pages once they are live
+        env: {BEFORE: "${{ github.event.before }}"}
+        run: |
+          git cat-file -e "$BEFORE" 2>/dev/null || BEFORE=HEAD~1
+          files=$(git diff --name-only --diff-filter=AM "$BEFORE" HEAD -- 'home/*.html'); [ -n "$files" ] || exit 0
+          key=$(basename "$(ls home/*.txt | grep -E '/[0-9a-f]{32}\.txt$')")
+          for i in $(seq 20); do [ "$(curl -s "https://milesetapp.com/$key")" = "${key%.txt}" ] && break; sleep 15; done
+          sleep 180   # the site deploy takes a minute or two after the merge
+          node tools/indexnow.mjs $files

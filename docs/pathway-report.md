@@ -1,6 +1,6 @@
 # Mileset Build 4 — End-to-End Pathway Report
 
-Generated: 2026-12-10T21:09:33.612Z · Environment: Local `node:sqlite` D1 + Playwright Chromium (`PAYWALL_ENABLED=1`, fake Resend, zero prod writes)
+Generated: 2026-12-22T04:17:52.886Z · Environment: Local `node:sqlite` D1 + Playwright Chromium (`PAYWALL_ENABLED=1`, fake Resend, zero prod writes)
 
 Summary: **10 / 10 pathway suites passed**.
 

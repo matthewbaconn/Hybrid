@@ -48,25 +48,16 @@ const RUNST = {success: "Passed", failure: "Failed", timed_out: "Timed out", can
 const runSt = s => RUNST[s] || words(s);
 const EVK = {push: "Push notifications", email: "Emails", emails: "Emails", weekly: "Weekly member email", cron: "Hourly job", strava: "Strava sync", garmin: "Garmin sync", garmin_push: "Garmin data in (sleep, daily health)", garmin_workout: "Workouts sent to Garmin", signup: "Sign-ups", ask: "Coach questions"};
 const evKind = k => EVK[k] || words(String(k || "").replace(/[-.]/g, " "));
-const SRCN = {ig: "Instagram", insta: "Instagram", instagram: "Instagram", ig_bio: "Instagram bio link", fb: "Facebook", facebook: "Facebook", meta: "Meta ads", ad: "Meta ads", ads: "Meta ads",
-  tt: "TikTok", tiktok: "TikTok", unknown: "Not tagged (came in directly)", none: "Not tagged (came in directly)", direct: "Not tagged (came in directly)", "": "Not tagged (came in directly)",
-  "said-ad": "They told us: an Instagram or Facebook ad", google: "Google search", seo: "Google search", email: "Email", outreach: "Outreach email", referral: "Member referral", calc: "Website calculator"};
-function srcName(k){ k = String(k == null ? "" : k).trim(); const lk = k.toLowerCase();
-  if (SRCN[lk] != null) return SRCN[lk];
-  if (/^said-/.test(lk)) return "They told us: " + words(k.slice(5).replace(/-/g, " ")).toLowerCase();
-  let m = lk.match(/^member_invite_([a-z0-9]+)(?:_\d+)?$/); if (m) return "Invite from member " + cap1(m[1]);
-  m = lk.match(/^(ig|fb|tt|insta|meta)[_-](.+)$/); if (m) return SRCN[m[1]] + ": " + words(m[2].replace(/-/g, " ")).toLowerCase();
-  return words(k.replace(/-/g, " ")); }
-// Paid Meta ads (Dec 15): every ad tag (meta_<name>, any <channel>_ad, the older x-scale-<name>) adds up into one "Meta ads"
-// line, with each tag listed under it, so ad sign-ups aren't scattered across rows (same groups as api/worker.js guestSrc).
-// "said-ad" (Dec 15): an untagged member who answered "An Instagram or Facebook ad" at sign-up (iPhone app installs lose the tag).
-const META_AD = /^(meta([_-]|$)|x-scale-|said-ad$)|_ad$/, SCOLS = ["signed_up", "trained", "w1_7d", "w2_7d"];
-const isMetaAd = k => META_AD.test(String(k == null ? "" : k).trim().toLowerCase());
-function srcGroups(src){ const out = [], meta = {k: "meta-ads", name: "Meta ads", tags: []}; for (const c of SCOLS) meta[c] = 0;
-  for (const [k, v] of Object.entries(src || {})){ const r = {k, name: srcName(k)}; for (const c of SCOLS) r[c] = +(v && v[c]) || 0;
-    if (isMetaAd(k)){ meta.tags.push(r); for (const c of SCOLS) meta[c] += r[c]; } else out.push(r); }
-  if (meta.tags.length){ meta.tags.sort((a, b) => b.signed_up - a.signed_up); out.push(meta); }
-  return out.sort((a, b) => b.signed_up - a.signed_up); }
+// Dec 22 (Boss: "I want the tags to be simplified"): plain names come from hq/srcname.js, and every tag of one kind adds up
+// into one line ("Instagram"), with what each link was under it. The raw tag stays in the row's tooltip.
+// Dec 15: every ad tag (meta_<name>, any <channel>_ad, x-scale-<name>, and the "said-ad" answer) is one "Meta ads" line.
+const SRC = globalThis.MilesetSrc, SCOLS = ["signed_up", "trained", "w1_7d", "w2_7d"], srcName = k => SRC.from(k).name;
+function srcGroups(src){ const by = new Map();
+  for (const [k, v] of Object.entries(src || {})){ const r = {k, name: SRC.part(k)}, name = srcName(k); for (const c of SCOLS) r[c] = +(v && v[c]) || 0;
+    if (!by.has(name)) by.set(name, []); by.get(name).push(r); }
+  return [...by].map(([name, tags]) => { tags.sort((a, b) => b.signed_up - a.signed_up);
+    const g = {k: name === "Meta ads" ? "meta-ads" : tags.map(t => t.k).join(", "), name}; for (const c of SCOLS) g[c] = tags.reduce((n, t) => n + t[c], 0);
+    if (tags.length > 1 || name === "Meta ads") g.tags = tags; return g; }).sort((a, b) => b.signed_up - a.signed_up); }
 const VERD = {up: "trending up", down: "trending down", flat: "holding steady"};
 const DST0 = {queued: "With Vesper", sending: "Sending", awaiting_telegram_approval: "Waiting for your OK", running: "Vesper is on it", completed: "Done",
   rejected: "Vesper didn't run it", failed: "It failed", manual: "Copied for you to send", offline: "Sends when you're back online"};
@@ -78,7 +69,7 @@ const DEC = HQ.ls.get("hq2-dec", {}); for (const k of Object.keys(DEC)) if (Date
 const SECTIONS = {
   overview: {title: "Home", subs: [["overview", "Overview"], ["incidents", "What's broken"]]},
   approvals: {title: "Approvals", subs: [["queue", "Waiting"], ["approved", "Going live"]]},
-  members: {title: "Members", subs: [["all", "All"], ["training", "Training"], ["quiet", "Quiet"]]},
+  members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"]]},
   app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
   growth: {title: "Growth", subs: [["revenue", "Revenue"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["emails", "Emails"], ["ads", "Ads"]]},
   office: {title: "Team", subs: [["agents", "Agents"], ["live", "Live office"], ["workers", "Growth workers"], ["usage", "Usage"]]},
@@ -86,7 +77,7 @@ const SECTIONS = {
 };
 // Where each card lives, so a link to a card ("growth#search", a tapped heartbeat, "#socials") opens the right sub-tab.
 const WHERE = {incidents: ["overview", "incidents"], apv: ["approvals", "queue"], passcode: ["approvals", "queue"], addkey: ["approvals", "queue"], "ap-approved": ["approvals", "approved"],
-  "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
+  people: ["members", "people"], "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
   "app-builds": ["app", "builds"], "app-shipped": ["app", "shipped"], server: ["app", "checks"], appstore: ["app", "store"],
   revenue: ["growth", "revenue"], pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
   search: ["growth", "search"], "growth-emails": ["growth", "emails"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
@@ -612,7 +603,7 @@ function vAdsCard(){ const A = (M.h2 && M.h2.ads) || null, C = A && A.card;
     h += `</div>`; }
   return h + `</section>`; }
 function vSources(){ const L = srcGroups((M.hs && M.hs.sources) || {});
-  const tr = (r, sub) => `<tr${sub ? ' class="srcsub"' : ""}><td title="${esc(r.k)}">${sub ? "&nbsp;&nbsp;└ " + esc(r.k) : esc(r.name)}</td><td class="num" data-lbl="Signed up">${esc(r.signed_up)}</td><td class="num" data-lbl="Trained">${esc(r.trained)}</td><td class="num" data-lbl="Week 1 (2+)">${esc(r.w2_7d)}</td></tr>`;
+  const tr = (r, sub) => `<tr${sub ? ' class="srcsub"' : ""}><td title="${esc(r.k)}">${sub ? "&nbsp;&nbsp;└ " + esc(r.name) : esc(r.name)}</td><td class="num" data-lbl="Signed up">${esc(r.signed_up)}</td><td class="num" data-lbl="Trained">${esc(r.trained)}</td><td class="num" data-lbl="Week 1 (2+)">${esc(r.w2_7d)}</td></tr>`;
   return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<div class="table-wrap"><table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(r => tr(r) + (r.tags ? r.tags.map(x => tr(x, true)).join("") : "")).join("")}</tbody></table></div>` : empty("Waiting for the live numbers.")) + `</section>`; }
 function vHistory(){ const hs = M.hs, F = fin;
   let h = `<section class="card" id="history"><h2>Day by day</h2><p class="sub">AI spend, visits and new members, one day at a time.</p><h3>AI spend per day</h3>`;
@@ -657,6 +648,7 @@ const kpis = L => HQ.home ? HQ.home.kpis(L) : "";
 const share = (a, b) => b > 0 && a != null ? Math.round(100 * a / b) : null;
 function vMembers(){
   const sub = activeSub("members"), hs = M.hs;
+  if (sub === "people") return HQ.members ? HQ.members.view() : "";   // hq/members.js (Dec 22)
   if (!hs) return `<section class="card" id="members-empty">${empty(HQ.keyStr() ? "Waiting for the live numbers from the app." : "Unlock HQ to see member numbers.")}</section>`;
   const a = hs.activation || {}, su = hs.signups || {}, tr = hs.training || null, r = hs.retention || {}, st = hs.stalled_72h || null, w = a.within_72h || {}, mem = +a.signed_up || 0;
   if (sub === "training"){

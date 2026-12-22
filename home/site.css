@@ -94,3 +94,19 @@ details summary::after{color:var(--muted)}
 .clist b{font-weight:700;letter-spacing:-.02em}.clist span{color:var(--muted)}
 .soon{margin-top:14px;color:var(--muted);font-size:15px}
 @media (max-width:520px){.clist li{grid-template-columns:1fr}}
+
+/* Dec 22, 2026: one plain line on what Mileset is, one button and the Founding line (offer.js) at the top of every plan, calculator
+   and guide page; the "Updated" date near the end; the answer block and its table on the comparison pages. */
+.ms1{margin:-12px 0 22px;font-weight:600}
+.ms1+.go{margin-top:0;margin-bottom:26px}
+.btn.go-btn{min-height:54px;padding:0 28px;font-size:17px}
+@media(max-width:560px){.btn.go-btn{width:100%}}
+.offer{margin:-14px 0 26px;font-size:15px;line-height:1.5;color:var(--muted)}
+.offer b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.upd{font-size:14px;margin-top:26px}
+.answer .ansbox{overflow:hidden;margin-top:22px;padding:6px 20px 16px;background:var(--surface);border-radius:14px;box-shadow:var(--ring)}
+.answer table{width:100%;border-collapse:collapse;font-size:15.5px}
+.answer th,.answer td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);font-family:var(--f-body);letter-spacing:0}
+.answer th{color:var(--muted);font-weight:600}.answer td:first-child{font-weight:600}
+.answer .ansbox p{margin:14px 0 0;color:var(--muted);font-size:14px}
+@media(max-width:520px){.answer .ansbox{padding:4px 14px 14px}.answer table{font-size:14px}.answer th,.answer td{padding-right:10px}}
