@@ -2105,9 +2105,11 @@ function raceFuel(p, min){
    - every 8th week is a maintenance week
    - a week that lost faster than is safe for muscle makes the cut 150 smaller (never under 250); gained too fast, 100 less surplus
    - never under resting burn at today's weight, never under 1,500 while cutting (fuel() itself)
-   What stays Pro: a bigger cut when weight stalls, training days, carb loads. Only the last two full weeks are judged, because a
+   While they're losing weight the target also rises on long and hard days and with logged training, free (Boss, Dec 22: "Yes, free for
+   them"); `rises` says so. Everyone else on Free has one flat number.
+   What stays Pro: a bigger cut when weight stalls, training days when not losing weight, race-week carb loads. Only the last two full weeks are judged, because a
    Free account's app holds 30 days of weights and the server must reach the same number. tests/free_safety.mjs */
-function fuelFree(plan, weights, date){
+function fuelFree(plan, weights, date, acts){
   const p = plan.profile, W = p.weight || 170, now = avgW(weights, date) || W, g = +p.goalWeight || 0, gain = p.bodyGoal === "gain", none = {d: 0, why: ""}, wi = Math.max(0, weekIdx(plan, date));
   const cut = !gain && p.bodyGoal !== "maintain" && g > 0 && W > g + .3, up = gain && !(g && W >= g - .3), o = {W, now, df: cut ? {d: 400, why: ""} : deficitFor(plan, {}, "1970-01-01"), sf: up ? {s: 300, why: ""} : surplusFor(plan, {}, "1970-01-01")};
   const wk = k => avgW(weights, addDays(plan.start, 7 * k - 1));
@@ -2120,16 +2122,17 @@ function fuelFree(plan, weights, date){
     else { const got = a - b; o.sf.why = "";
       if (got > Math.max(.75, W * .005)) o.sf = {s: Math.max(150, o.sf.s - 100), why: "You gained " + got.toFixed(1) + " lb last week, faster than muscle can grow, so the surplus is smaller."}; }
   }
-  return fuel(plan, {}, [], "1970-01-01", o);
+  const rises = cut && now > g + .3;
+  return {...(rises ? fuel(plan, {}, acts || [], date, {...o, noLoad: true}) : fuel(plan, {}, [], "1970-01-01", o)), rises};
 }
 const FUEL_FROM = "2026-12-22";   // days before this keep the targets members already saw
-function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut and surplus
+function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut and surplus, without the race-week carb load
   const p = plan.profile, W = o ? o.W : avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
   const df = o ? o.df : deficitFor(plan, weights, date), sf = o ? o.sf : surplusFor(plan, weights, date), hard = day && day.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
   const wk = plan.weeks && plan.weeks[weekIdx(plan, date)], now21 = !!day && date >= FUEL_FROM;
   let load = (wk && wk.v3) || now21 ? dayLoad(day) : null, loadLb = CARB_LOAD[load], loadWhy = load ? LOAD_WHY[load] : "", loadCap = Infinity;
   // carb loading: the 3 days before a marathon or longer run, or any race of about 3.5 h or more (70.3, full tri, century)
-  if (now21 && !day.sessions.some(s => s.type === "race" && !s.skipped)) for (let k = 1; k <= 3; k++){
+  if (now21 && !(o && o.noLoad) && !day.sessions.some(s => s.type === "race" && !s.skipped)) for (let k = 1; k <= 3; k++){
     const rd = dayOf(plan, addDays(date, k));
     if (!rd || !rd.sessions.some(s => s.type === "race" && !s.skipped && ((s.mi || 0) >= 26 || (s.multi && s.min >= 210)))) continue;
     const rf = raceFuel(p, 0); loadLb = Math.max(loadLb, rf.load[k - 1]); loadCap = Math.max(rf.cap, W * CARB_LOAD.long); load = "load";

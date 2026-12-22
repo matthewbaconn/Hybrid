@@ -83,7 +83,7 @@ first workout (below).
   - Race-week carbs line for Free members with a long race close.
   - Strength that progresses and HYROX race rehearsals are Pro (`HP.isProFeature`, plan.js). Free lifts keep the same sets and reps all block, still for the member's equipment and session length. Plans built before Jan 1, 2027 never change, and a member whose Pro ends keeps the weeks they already had. `tests/pro_plan_gate.mjs`.
   - Buying or restoring Pro, or a trial ending, takes effect right away without reopening the app.
-  - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones.
+  - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones. While a Free member is losing weight, their food targets do rise on long and hard days and with logged training, free (Dec 22; `rises` in `HP.fuelFree`), so nothing there says Pro; the race-week carb load and a bigger cut on a stall stay Pro.
   - Safety rules stay free (Dec 22): stopping at goal weight, a smaller cut when weight drops too fast, a break every 8th week, the calorie floor, easier weeks after missed or extra miles, a shorter next ride or swim after a bad one (`HP.fuelFree`, `HP.applySafe`; `tests/free_safety.mjs`).
   - A small "Pro" label on Pro-only features where they're described, for Free members and at sign-up only (`proTag()`; `tests/pro_labels.mjs`).
 - What's next (Dec 21, everyone): when a plan ends, Today shows the result, the block's totals, how long to keep it easy, and Pick your next race or Stay fit.
