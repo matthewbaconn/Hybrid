@@ -56,7 +56,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   /* the full-screen timers only: digits that fill the phone's width */
   --fs-clock:min(30vw,136px); --fs-clock-long:min(20vw,100px);
   /* corners: tiny bars and tags 4, small tiles 8, boxes inside a card 12, cards 16, sheets 20, buttons and chips fully round */
-  --r-xs:4px; --r-sm:8px; --r-in:12px; --r-card:16px; --r-sheet:20px; --r-pill:999px;
+  --r-xs:4px; --r-sm:8px; --r-in:12px; --r-card:16px; --r-sheet:20px; --r-bars:38px;--r-pill:999px;
   /* fonts: Apple's own for words, Archivo for numbers and the wordmark */
   --f-body:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
   --f-num:"Archivo",-apple-system,BlinkMacSystemFont,system-ui,sans-serif; --f-brand:"Archivo","Arial Narrow",system-ui,sans-serif;
@@ -4394,7 +4394,7 @@ html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="li
 /* Dec 22 (Matthew picked "A, the floating no haze"): the coach bar and the tab bar float, solid, over a page that stays sharp right up to
    them: no fade, blur or shadow. Together they sit on one rounded plate in the page colour, 6px around both, so no sliver of page text
    shows in the gap between them. The page is still there beside, above and below the plate. */
-body::after{content:"";position:fixed;--tb-b:10px;left:8px;right:8px;bottom:calc(var(--tb-b) - 6px + env(safe-area-inset-bottom,0px));height:76px;z-index:28;pointer-events:none;border-radius:calc(2*var(--r-sheet));background:var(--bg)}
+body::after{content:"";position:fixed;--tb-b:10px;left:8px;right:8px;bottom:calc(var(--tb-b) - 6px + env(safe-area-inset-bottom,0px));height:76px;z-index:28;pointer-events:none;border-radius:var(--r-bars);background:var(--bg)}
 body.has-ask::after{height:calc(82px + clamp(44px,2.75rem,60px))}
 .askbar{left:14px;right:14px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 @media (min-width:700px){.askbar{max-width:520px}body::after{max-width:532px;margin:0 auto}}
