@@ -443,6 +443,7 @@ button{cursor:pointer}
 #app .cm-seg{display:flex;gap:0;padding:3px;border-radius:var(--r-pill);background:var(--sunk)}
 #app .cm-seg button{flex:1;min-height:44px;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:600 var(--fs-15)/1.25rem var(--f-body)}
 #app .cm-seg button[aria-selected="true"]{background:var(--ink);color:var(--on-ink)}
+#app .a6-f.cm-pills{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain}#app .cm-pills .cm-plus{order:-1}#app .cm-pills .cm-meb{order:-2}   /* one line that slides sideways: your profile, the plus, then your clubs */
 #app .cm-pills button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #app .cm-pills .cm-plus{padding:0;width:52px;display:grid;place-items:center}.cm-plus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #app .cm-pills .cm-meb{display:flex;align-items:center;gap:8px;padding:0 16px 0 6px}
@@ -4473,6 +4474,7 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .tdy.t6 .t6ring{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:44px;padding:2px 0;background:none;border:0;color:var(--ink);cursor:pointer;font:inherit;text-align:center;transition:transform .12s}
 .tdy.t6 .t6rg{position:relative;display:block;width:min(70px,100%);aspect-ratio:1;margin-bottom:6px}
 .tdy.t6 .t6rg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tdy.t6 .t6rg b .t6ic{position:static;width:28px;height:28px}   /* the check or watch inside a ring with no score yet: an icon, not as big as the ring */
 .tdy.t6 .t6trk,.tdy.t6 .t6arc{fill:none;stroke-width:7}
 .tdy.t6 .t6trk{stroke:var(--track)}
 .tdy.t6 .t6arc{stroke-linecap:round}
@@ -4663,7 +4665,7 @@ html .setup .opts.days .opt input:checked + span{background:var(--ink)!important
 .pw-foot a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 /* Build 11 (readability at the largest text, after joining #777 and #795): a value on the right of a Settings row wraps instead of
    running off the screen or ending in …, and a card's second line breaks a long address */
-html :is(.slist > .srow,.scards > .scard) > span.sval.sval{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+html :is(.slist > .srow,.scards > .scard) > span.sval.sval{min-width:min-content;white-space:normal;overflow-wrap:break-word;text-overflow:clip}   /* whole words: "Richmond" never breaks inside (Dec 22) */
 html .scards > .scard > span{overflow-wrap:break-word}html .scards > .scard > b,html .slist > .srow > div{min-width:0;overflow-wrap:anywhere}
 html .view:has(> .estate){grid-template-columns:minmax(0,1fr)}
 html .ibar-tab .ibar-t{left:72px;right:72px}   /* a tab has no back label to make room for: its compact title gets the middle of the bar */
@@ -6050,7 +6052,7 @@ function a6faster(a, all){
   if (peers.length < 3) return '';
   const med = peers[peers.length >> 1], d = med - pc(a), per = uM() ? d / 1.609344 : d;
   if (!(per >= 5)) return '';
-  return '<p class="a6-fast"><i aria-hidden="true">▲</i> ' + Math.round(per) + ' s' + uPU() + ' faster than your usual ' + ["easy", "steady", "hard"][k] + ' run</p>';
+  return '<p class="a6-fast"><i aria-hidden="true">▲</i> ' + (per < 60 ? Math.round(per) + ' s' : fmtPace(Math.round(per)) + ' ') + uPU() + ' faster than your usual ' + ["easy", "steady", "hard"][k] + ' run</p>';
 }
 function actCard(a, all){
   const pts = ptsOf(a), rows = a6lifts(a, all), st = a6stats(a, rows), src = srcName(a.source, "Mileset");
