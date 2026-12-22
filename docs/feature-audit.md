@@ -119,6 +119,7 @@ first workout (below).
 - Change goal, rebuild from this week, logs kept.
 
 - Self-adjusting week (Dec 21, Build 11, Hybrid #759): a workout from yesterday or the day before that wasn't checked off moves once to the next open day (HP.autoShift, profile.autoMv), with a "Your week adjusted" card on Plan and Today (I did it, Undo, Got it).
+- Rides and swims adjust (Dec 21, Build 11, pv 4 plans): the latest planned ride and swim from the last 10 days are graded by time done and effort (typed, how it felt, or heart rate). Cut short or too hard: the next one in the coming week is about 15% shorter (25% after two); easy: about 10% longer (at most +20 min / +300 yd, never in a taper). HP.adaptMulti inside applyAuto; tests/plan_multi_adapt.mjs.
 - New plans (pv 4, Dec 21, #759): strength progresses by block (foundation, build, peak; one set less in lighter weeks) by lifting level, with "Where you lift" (full gym, dumbbells, no equipment) and session length (30/45/60) in Edit goals; HYROX plans get a half and a full race simulation; 70.3, full-distance and century long rides reach race needs; swim and short-event plans build from week 1; under-built 70.3 and full-distance plans say so (plan.note on Your setup); elite 5K-half mileage is reached with second runs. Strength progression and HYROX simulations are Pro-bound (HP.isProFeature, on for all until the Pro switch).
 
 ## 4. Workouts (running and strength)
