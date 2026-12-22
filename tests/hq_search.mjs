@@ -52,12 +52,12 @@ async function run(name, ctxOpt, withData){
   const shot = n => SHOTS ? page.locator("#search").screenshot({path: `${SHOTS}/${name}-${n}.png`}).catch(() => null) : null;
 
   await page.goto(BASE); await page.waitForSelector("#tabs [data-tab=growth]");
-  await page.click("#tabs [data-tab=growth]"); await page.waitForTimeout(200);
+  await page.click("#tabs [data-tab=growth]"); await page.click("#subtabBar [data-subtab=search]"); await page.waitForTimeout(200);
   const lockedTxt = await txt("main");
   check(!/hyrox calculator|Station Splits/.test(lockedTxt), T("locked: no search terms or ideas without the key"));
 
   await page.goto(BASE + "#k=" + KEY); await page.reload();
-  await page.waitForSelector("#tabs [data-tab=growth]"); await page.click("#tabs [data-tab=growth]");
+  await page.waitForSelector("#tabs [data-tab=growth]"); await page.click("#tabs [data-tab=growth]"); await page.click("#subtabBar [data-subtab=search]");
   await page.waitForFunction(w => { const s = document.querySelector("#search"); return s && (w ? /Page 6/.test(s.innerText) : /first run/.test(s.innerText)); }, withData, {timeout: 9000}).catch(() => {});
   const s = await txt("#search");
   if (!withData){
@@ -81,7 +81,7 @@ async function run(name, ctxOpt, withData){
   await shot("search");
   await page.locator("#search .srch-site:first-of-type details summary").first().click(); await page.waitForTimeout(100);
   const closed = await page.evaluate(() => !document.querySelector("#search details[data-q]").open);
-  await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(150); await page.click("#tabs [data-tab=growth]"); await page.waitForTimeout(150);
+  await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(150); await page.click("#tabs [data-tab=growth]"); await page.click("#subtabBar [data-subtab=search]"); await page.waitForTimeout(150);
   check(closed && await page.evaluate(() => !document.querySelector("#search details[data-q]").open), T("a list he closed stays closed when the tab redraws"));
   check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await browser.close();

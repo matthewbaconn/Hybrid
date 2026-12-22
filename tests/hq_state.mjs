@@ -81,7 +81,8 @@ try {
   ok(j.visits.raw_7d === 70 && j.visits.real_only === true, "raw total kept apart: every page load of any kind in the last 7 days (70)");
   ok(j.vesper.tel && j.vesper.tel.iv === IV && j.vesper.tel.ct === CT && j.vesper.state === null && !!j.vesper.relay_last_seen, "Vesper's heartbeat comes back sealed and untouched, with when it was stored");
   ok(j.github && j.github.ok === false, "GitHub off in this test: reported as not ok, nothing invented");
-  ok(Array.isArray(j.not_connected) && ["claude_usage", "actions_minutes", "mrr", "meta_ads", "tiktok"].every(k => j.not_connected.some(x => x.key === k)), "the not-connected list names every missing feed");
+  ok(Array.isArray(j.not_connected) && ["claude_usage", "actions_minutes", "meta_ads", "tiktok"].every(k => j.not_connected.some(x => x.key === k)), "the not-connected list names every missing feed");
+  ok(j.revenue && j.revenue.any === false && j.revenue.mrr_cents === 0 && j.revenue.paying === 0, "revenue: nobody has paid, so any is false and MRR is 0 (tests/revenue.mjs checks real test payments)");
   const text = JSON.stringify(j);
   ok(!Object.values(id).some(x => text.includes(x)) && !/@hqs\.test|@example\.com|"Early"|"Stalled"/.test(text), "no member id, email or name anywhere in the answer");
   ok((await get("?box=" + OTHER)).status === 404, "another made-up mailbox still gets nothing");
