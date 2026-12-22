@@ -299,7 +299,7 @@ const SCENES = {
     await top(); await shot(p, "theme-today-" + view);
     await tab("plan", "plan"); await tab("training", "training");
     if (await p.$('[data-tab2="recovery"]')){ await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(600); await shot(p, "theme-recovery-" + view); }
-    await tab("activities", "activities"); await tab("more", "more");
+    await tab("activities", "activities");
     await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = "settings"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(700);
     if (await p.$(".thm")) await show(p, ".thm"); await shot(p, "theme-settings-" + view);
     await ctx.close();

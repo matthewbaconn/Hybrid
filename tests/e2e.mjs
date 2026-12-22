@@ -107,12 +107,13 @@ page.on("console", m => {
   consoleErrors.push("[" + step + "] " + t + (u && /Failed to load resource/.test(t) ? " (" + u.split("?")[0] + ")" : ""));   // name the URL so the next failure is diagnosable
 });
 const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", fullPage: !screen});   // screen = just what the phone shows (for things pinned to the bottom)
-// Dec 8: More lives in the header (•••), which a tab's own open screen covers with its Back bar (the tab keeps that screen,
+// Dec 21: the More page is gone; what it held sits in Plan, Food, Activities and the Profile sheet. The Profile button lives in the header, which a tab's own open screen covers with its Back bar (the tab keeps that screen,
 // Mobile 4). A member taps Back first, so the test does too, instead of waiting 30 s for a button that isn't there.
-const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('[data-act="profile"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
-const tab = async t => { if (t === "more") await toMore(); if (t === "more"){ await page.click('[data-act="profile"]'); await page.click('.pfs [data-tab="more"]'); } else await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery" || t === "training"){ const sg = page.locator('.pa-seg [data-tab2="' + t + '"]'); if (await sg.count() && (await sg.getAttribute("aria-selected")) !== "true"){ await sg.click(); await page.waitForTimeout(400); } } };   /* Progress, version A (Dec 22): Recovery | Progress switch at the top of the tab */
-const open = async sc => { if (!(await page.$('[data-scr="' + sc + '"]'))) await tab(sc === "fuel" ? "more" : "today");   // build 11 (F-01): Today's Food card opens the Food tab; Food targets is reached from More
-  await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
+const toTop = async () => { for (let i = 0; i < 4 && !(await page.isVisible('[data-act="profile"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
+const prof = async sc => { await toTop(); await page.click('[data-act="profile"]:visible'); await page.click('.pfs [data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };   // a screen from the Profile sheet
+const tab = async t => { await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery" || t === "training"){ const sg = page.locator('.pa-seg [data-tab2="' + t + '"]'); if (await sg.count() && (await sg.getAttribute("aria-selected")) !== "true"){ await sg.click(); await page.waitForTimeout(400); } } };   /* Progress, version A (Dec 22): Recovery | Progress switch at the top of the tab */
+const open = async sc => { if (!(await page.$('[data-scr="' + sc + '"]:visible'))) await tab(sc === "fuel" ? "food" : "today");   // Food targets is in Food's Plan ahead
+  await page.click('[data-scr="' + sc + '"]:visible'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
 const settings = async () => { if (!(await page.$('[data-act="profile"]:visible'))) await tab("today");   // build 11: Food targets is opened from More; a sub-screen has no Profile button
   await page.click('[data-act="profile"]'); await page.click('.pfs [data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
@@ -292,7 +293,7 @@ await check("Log weights and reps, see strength progress", async () => {
 });
 await check("My workouts: build a shoulder day, log it, it's kept, progress shows, edit and delete", async () => {
   // a member's idea (Nov 18): your own workouts + progressive overload, week to week
-  await tab("more"); await page.click('.scard[data-scr="myw"]'); await page.waitForSelector('[data-act="mywnew"]'); await noOverflow();
+  await tab("plan"); await page.click('.pl-tools [data-scr="myw"]'); await page.waitForSelector('[data-act="mywnew"]'); await noOverflow();
   await page.click('[data-act="mywnew"]'); await page.waitForSelector(".sheet.myws #myw-name");
   await page.click('[data-act="mywsave"]'); if (!/name/i.test(await page.innerText(".sheet.myws .err"))) throw new Error("saving without a name wasn't stopped");
   await page.fill("#myw-name", "Shoulder day"); await page.fill("#myw-n-0", "Overhead press"); await page.fill("#myw-s-0", "4"); await page.fill("#myw-r-0", "8");
@@ -302,13 +303,13 @@ await check("My workouts: build a shoulder day, log it, it's kept, progress show
   if (await page.locator(".mywdo .lrow").count() !== 2) throw new Error("expected 2 exercises (duplicate dropped), got " + await page.locator(".mywdo .lrow").count());
   await page.fill("#mw-w-0", "95"); await page.fill("#mw-r-0", "8"); await page.fill("#mw-r-1", "12"); await page.click('[data-act="mywlog"]'); await page.waitForTimeout(900);
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300);
-  await tab("more"); await page.click('.scard[data-scr="myw"]'); await page.waitForSelector(".mywc"); if (!/Shoulder day/.test(await page.innerText(".mywl"))) throw new Error("the workout wasn't kept after a reload");
+  await tab("plan"); await page.click('.pl-tools [data-scr="myw"]'); await page.waitForSelector(".mywc"); if (!/Shoulder day/.test(await page.innerText(".mywl"))) throw new Error("the workout wasn't kept after a reload");
   await page.click(".mywc"); await page.waitForSelector(".mywp"); await noOverflow(); await shot("02i-myw-do");
   const prog = await page.innerText(".mywp >> nth=0"); if (!/95 lb × 8/.test(prog)) throw new Error("progress didn't show the logged set: " + prog.replace(/\n/g, " "));
   await tab("training"); const spc = page.locator(".pa-card:has-text('Strength progress')");
   if (!(await spc.count())) throw new Error("no Strength progress card on " + (await page.evaluate(() => { const v = [...document.querySelectorAll(".view")].filter(e => e.offsetParent).sort((a, b) => b.innerText.length - a.innerText.length)[0]; return (location.hash + " " + (v ? v.innerText : "")).replace(/\s+/g, " ").slice(0, 200); })));
   const sp = await spc.first().innerText(); if (!/Overhead press/.test(sp)) throw new Error("Strength progress doesn't include it");
-  await tab("more"); if (!(await page.$('[data-act="mywedit"]'))){ await page.click('.scard[data-scr="myw"]'); await page.click(".mywc"); }   // More keeps the workout you had open (Nov 20 tab memory)
+  await tab("plan"); if (!(await page.$('[data-act="mywedit"]:visible'))){ await page.click('.pl-tools [data-scr="myw"]'); await page.click(".mywc"); }   // Plan keeps the workout you had open (Nov 20 tab memory)
   await page.click('[data-act="mywedit"]'); await page.waitForSelector(".sheet.myws");
   await page.click('[data-act="mywdel"]'); await page.waitForSelector(".sheet.myws", {state: "detached"});   // one tap since Dec 5, with Undo in the toast
   if (!(await page.locator(".toast .toast-undo").count())) throw new Error("deleting didn't offer Undo"); await page.waitForTimeout(600);
@@ -791,12 +792,16 @@ await check("Meal prep, barcode and crews screens", async () => {
   await tab("activities"); await open("crews"); const c = await page.innerText("#app"); await back();
   if (!/nickname/i.test(c) || !/never|Nothing else/i.test(c)) throw new Error(c.slice(0, 120)); await noOverflow(); return "meal prep form, barcode button, private crews";
 });
-await check("More tab and FAQ", async () => {
-  await tab("more"); await noOverflow(); const t = await page.innerText("#app"); if (!/Find a race/.test(t) || !/Change goal/.test(t)) throw new Error(t.slice(0, 160));
-  await open("faq"); const n = await page.locator(".faq details").count(); await back(); await tab("today"); if (n < 5) throw new Error("FAQ has " + n + " questions"); return n + " FAQ questions";
+await check("What More held is in Plan, Food and Profile, an old #more link opens Profile, and FAQ", async () => {
+  const has = async (sel, l) => { const t = await page.innerText(sel); const miss = l.filter(x => !t.includes(x)); if (miss.length) throw new Error(sel + " is missing " + miss.join(", ")); };
+  await tab("plan"); await noOverflow(); await has(".pl-tools", ["Change goal or start a new plan", "Find a race", "My workouts", "HYROX calculator"]);
+  await tab("food"); await noOverflow(); await has("#app .fz", ["Meal prep", "Grocery list", "Food targets"]);
+  await tab("today"); await page.evaluate(() => { location.hash = "more"; }); await page.waitForSelector(".pfs"); await has(".pfs", ["Invite a friend", "Your invite link", "Follow @milesetapp", "What's new", "FAQ", "Help and support", "All settings"]);
+  await page.click('.pfs [data-act="close"]'); await page.waitForSelector(".pfs", {state: "detached"}); if (await page.evaluate(() => location.hash) !== "#today") throw new Error("the old link left " + await page.evaluate(() => location.hash));
+  await prof("faq"); const n = await page.locator(".faq details").count(); await back(); await tab("today"); if (n < 5) throw new Error("FAQ has " + n + " questions"); return n + " FAQ questions";
 });
 await check("Your invite link (link + joined count, no names)", async () => {
-  await tab("more"); await open("invites"); await page.waitForSelector(".invbig", {timeout: 10000}); const t = await page.innerText("#app");
+  await prof("invites"); await page.waitForSelector(".invbig", {timeout: 10000}); const t = await page.innerText("#app");
   if (!/\?ref=[a-f0-9]{8}/.test(t) || !/Joined through your link/.test(t)) throw new Error(t.slice(0, 160)); const n = await page.innerText(".invbig"); await back(); await tab("today"); return n + " joined";
 });
 await check("Edit profile", async () => {
@@ -825,7 +830,7 @@ await check("Glitch scan: every screen fits the phone, tab bar never covered", a
   const covered = async () => { const n = await probeBar(); if (!n) return 0; await page.waitForTimeout(700); return probeBar(); };   // only a real overlap, not a frame of the screen-change animation
   const probeBar = async () => { await settle(); return page.evaluate(() => { const bar = document.querySelector("#tabbar"); if (!bar || bar.hidden) return 0; const r = bar.getBoundingClientRect();
     return [0.15, 0.35, 0.65, 0.85].reduce((n, fx) => n + [12, 30].filter(dy => { const e = document.elementFromPoint(r.left + r.width * fx, r.top + dy); return e && !e.closest("#tabbar") && !e.closest(".toast"); }).length, 0); }); };
-  for (const t of ["today", "plan", "activities", "training", "recovery", "more"]){
+  for (const t of ["today", "plan", "activities", "training", "recovery", "food"]){
     await tab(t); const H = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < H; y += 350){ await page.evaluate(y => window.scrollTo(0, y), y); await page.waitForTimeout(120); const n = await covered(); if (n){ bad.push(t + " tab bar covered at " + y + "px"); break; } }
     const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) bad.push(t + " is " + w + "px wide");
@@ -924,14 +929,12 @@ await check("Mobile 4: each tab keeps its screen, week and scroll when you switc
   const w1 = await wk(), y1 = await page.evaluate(() => Math.round(window.scrollY));
   if (w1 !== w0) out.push("Plan came back on \"" + w1 + "\", was \"" + w0 + "\""); if (Math.abs(y1 - y0) > 4) out.push("Plan came back at " + y1 + "px, was " + y0);
   await tab("plan"); await settleNav(); if (await page.evaluate(() => Math.round(window.scrollY)) > 4) out.push("tapping Plan again did not go back to the top");
-  await tab("more"); await settleNav(); await page.click('[data-scr="faq"]'); await page.waitForSelector(".scrbar"); await settleNav();
-  await tab("today"); await settleNav(); await tab("more"); await settleNav();
-  const h = await page.$eval(".scrbar h1", e => e.textContent).catch(() => ""); if (!h) out.push("More forgot its open screen (FAQ)");
-  // More lives in the header (•••), which a full screen covers with its own Back bar (Dec 6, Food tab): there, Back is the way to More's top
-  if (await page.isVisible('[data-act="profile"]')){ await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen"); }
-  else { await back(); await settleNav(); if (await page.$(".scrbar") || !(await page.$('[data-scr="faq"]'))) out.push("Back from the kept FAQ did not land on More"); }
+  await tab("today"); await settleNav(); await prof("faq"); await settleNav();
+  await tab("plan"); await settleNav(); await tab("today"); await settleNav();
+  const h = await page.$eval(".scrbar h1", e => e.textContent).catch(() => ""); if (!h) out.push("Today forgot its open screen (FAQ)");
+  await tab("today"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping Today again did not close the screen");
   await tab("today"); await settleNav();
-  if (out.length) throw new Error(out.join("; ")); return "Plan kept " + w1.slice(0, 22) + " at " + y1 + "px · More kept FAQ · re-tap goes to the top";
+  if (out.length) throw new Error(out.join("; ")); return "Plan kept " + w1.slice(0, 22) + " at " + y1 + "px · Today kept FAQ · re-tap goes to the top";
 });
 await check("Mobile 5: the top bar sits under the status bar and its Profile button is whole and never covered", async () => {
   await tab("plan"); await settleNav(); await page.evaluate(() => window.scrollTo(0, 0));   // Today's Profile button sits on the large-title row; the other tabs carry it in the bar
@@ -968,13 +971,13 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   const title = p => p.evaluate(() => { const h = [...document.querySelectorAll("#app .scrbar h1")].find(e => e.offsetParent); return h ? h.textContent : "(no screen open)"; });   // the open screen, not one a tab keeps out of sight
   // iPhone: the on-screen Back stays in reach, no history step, and the app's swipe goes back one screen at a time
   const len0 = await page.evaluate(() => history.length);
-  await tab("more"); await settleNav(); await page.click('[data-scr="faq"]'); await page.waitForSelector(".scrbar"); await settleNav(); await page.evaluate(() => window.scrollTo(0, 900)); await page.waitForTimeout(150);
+  await prof("faq"); await settleNav(); await page.evaluate(() => window.scrollTo(0, 900)); await page.waitForTimeout(150);
   if (await page.evaluate(() => window.scrollY) < 100) out.push("FAQ too short to test scrolling");
   let e = await reach('#app .scrbar [data-act="back"]'); if (e) out.push("FAQ: " + e);
   const guarded = () => page.evaluate(() => !!(history.state && history.state.hy));   // the app's guard step is the current history entry
   if (await guarded() || await page.evaluate(() => history.length) !== len0) out.push("iPhone: an open screen sits on a history step (that switches on iOS's own swipe-Back on top of the app's)");
   await swipeBack(page); if (await page.$(".scrbar")) out.push("iPhone: the swipe left the FAQ open"); if (!(await page.isVisible("#tabbar"))) out.push("iPhone: the swipe left the app");
-  await tab("more"); await settleNav(); await page.click('[data-scr="settings"]'); await page.waitForSelector(".scrbar"); await settleNav();
+  await toTop(); await page.click('[data-act="profile"]:visible'); await page.click('.pfs [data-act="menu"]'); await page.waitForSelector(".scrbar"); await settleNav();
   await page.click('[data-scr="set-acct"]'); await settleNav(); await page.waitForTimeout(300); await page.click('[data-scr="set-profile"]'); await settleNav(); await page.waitForTimeout(300);
   if ((await title(page)) !== "Body and goals") out.push("could not open Settings > Account and profile > Body and goals (" + (await title(page)) + ")");
   await swipeBack(page); if ((await title(page)) !== "Account and profile") out.push("iPhone: one swipe from Body and goals landed on \"" + (await title(page)) + "\", not Account and profile");
@@ -989,29 +992,26 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   const actx = await browser.newContext({viewport: {width: 390, height: 844}, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 Playwright MilesetTest", deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await ctx.storageState()});
   await actx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); } catch(e){} });
   try {
-    const ap = await actx.newPage(), atab = async t => {
-      // More is the header's ••• (Dec 6, Food tab): an open screen covers it with its own Back bar, so a member goes Back to reach it
-      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('[data-act="profile"]')) && await ap.$('.scrbar [data-act="back"]:visible'); i++){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); }
-      if (t === "more"){ await ap.click('[data-act="profile"]'); await ap.click('.pfs [data-tab="more"]'); } else await ap.click('#tabbar [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
+    const ap = await actx.newPage(), atab = async t => { await ap.click('#tabbar [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
+    // a screen from the Profile sheet: an open screen covers the header with its own Back bar, so go Back to reach the button
+    const aprof = async sel => { for (let i = 0; i < 6 && !(await ap.isVisible('[data-act="profile"]:visible')) && await ap.$('.scrbar [data-act="back"]:visible'); i++){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); }
+      await ap.click('[data-act="profile"]:visible'); await ap.click('.pfs ' + sel); await ap.waitForSelector(".scrbar"); await settle(ap); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});
-    await atab("more"); await settle(ap); await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await settle(ap);
+    await aprof('[data-scr="faq"]');
     await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
     if (await ap.$(".scrbar")) out.push("the phone's Back left the FAQ open"); if (!(await ap.isVisible("#tabbar"))) out.push("the phone's Back left the app");
     await atab("activities"); await ap.waitForSelector(".actc", {timeout: 5000}); await ap.click(".actc >> nth=0"); await ap.waitForSelector(".adet-h"); await settle(ap);
     await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
     if (await ap.$(".adet-h")) out.push("the phone's Back left the workout open"); if (!(await ap.isVisible("#tabbar"))) out.push("the phone's Back left the app");
     for (const gap of [350, 1]){   // the phone's Back landing after the app's swipe, then before it
-      await atab("more"); await settle(ap); if (!(await ap.$(".scrbar"))){ await ap.click('[data-scr="settings"]'); await ap.waitForSelector(".scrbar"); await settle(ap); }
+      await aprof('[data-act="menu"]');
       while ((await title(ap)) !== "Settings" && await ap.$('.scrbar [data-act="back"]:visible')){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); }
       await ap.click('[data-scr="set-acct"]'); await settle(ap); await ap.waitForTimeout(300); await ap.click('[data-scr="set-profile"]'); await settle(ap); await ap.waitForTimeout(300);
       await swipeBack(ap, gap);
       if ((await title(ap)) !== "Account and profile") out.push("a swipe with the phone's Back " + (gap > 1 ? "after" : "before") + " it landed on \"" + (await title(ap)) + "\", not Account and profile (two Backs for one gesture)");
     }
     // a fast tab switch right after closing and reopening screens must never walk the history out of the app
-    await atab("today"); await atab("more"); await settle(ap); if (await ap.$('.scrbar [data-act="back"]:visible')){ while (await ap.$('.scrbar [data-act="back"]:visible')){ await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(350); await settle(ap); } }
-    await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await atab("today"); await atab("more");
-    // the kept FAQ covers the header's More (•••) with its own Back bar (Dec 6, Food tab), so the second More tap is that Back
-    if (await ap.isVisible('[data-act="profile"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]:visible'); await ap.waitForTimeout(400); }
+    await aprof('[data-scr="faq"]'); await atab("plan"); await atab("today"); await atab("today");
     await atab("today"); await ap.waitForTimeout(500);
     if (!(await ap.isVisible("#tabbar"))) out.push("quick tab switches with a screen open walked out of the app (" + ap.url() + ")");
   } finally { await actx.close().catch(() => {}); }
@@ -1021,9 +1021,9 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
 await check("Mobile sweep: every button on every tab does something", async () => {
   const r = await page.evaluate(async () => { const src = await (await fetch(location.href.split("#")[0], {cache: "no-store"})).text(); return src; }).then(async src => {
     const dead = new Set();
-    for (const t of ["today", "plan", "activities", "training", "recovery", "more"]){ await tab(t); await settleNav();
+    for (const t of ["today", "plan", "activities", "training", "recovery", "food"]){ await tab(t); await settleNav();
       const acts = await page.$$eval("#app [data-act], #tabbar [data-tab]", es => es.filter(e => e.offsetParent).map(e => e.dataset.act || ""));
-      for (const a of acts) if (a && src.split('"' + a + '"').length - src.split('data-act="' + a + '"').length < 1) dead.add(t + ": " + a);   // the name must appear somewhere besides the buttons themselves (its handler)
+      for (const a of acts) if (a && src.split('"' + a + '"').length - src.split('data-act="' + a + '"').length < 1 && !src.includes('[data-act="' + a + '"]')) dead.add(t + ": " + a);   // the name must appear somewhere besides the buttons themselves (its handler)
       const links = await page.$$eval("#app a[href]", es => es.map(e => e.getAttribute("href")));
       for (const h of links) if (!/^(https?:|mailto:|tel:|sms:|\/|#[a-z])/i.test(h)) dead.add(t + ": link " + h); }
     return [...dead]; });

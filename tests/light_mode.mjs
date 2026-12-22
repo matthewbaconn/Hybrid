@@ -134,15 +134,15 @@ t(await L.p.evaluate(() => { const c = getComputedStyle(document.querySelector("
 { const c = await L.p.evaluate(() => { const m = document.querySelector("#askbar .cav .mark"), g = document.querySelector("#askbar .go"); return [m ? getComputedStyle(m).color : "", g ? getComputedStyle(g).backgroundColor : ""]; });
   t(isRed(c[0]) && !isGold(c[0]), "Light, coach bar: the coach's logo is red", c[0]); t(isRed(c[1]), "Light, coach bar: the send button is red", c[1]); }
 let redSeen = 0;
-for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", async p => { await p.click('[data-act="profile"]'); await p.click('.pfs [data-tab="more"]'); }], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
+for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["Activities", p => TAB(p, "activities")], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
   // Tinted (Dec 7): cards stand out from the tinted page by their fill, as in Dark, not by a drawn edge
   if (name === "Plan"){ const f = await L.p.evaluate(() => { const c = document.querySelector("#app .view .pv6-wk");   /* Plan v6 (Dec 22): the This week card */ return [getComputedStyle(document.body).backgroundColor, c ? getComputedStyle(c).backgroundColor : ""]; });
     t(f[0] === "rgb(246, 242, 235)" && f[1] === "rgb(255, 255, 255)", "Light, Plan: a tinted page with white cards that stand out by their fill", f.join(" | ")); }
-  if (name === "More"){ const ce = await cardEdges(L.p); t(ce.n > 0 && !ce.out.length, "Light, More: the outer card edge is soft, not dark (" + ce.n + " cards)", ce.out.slice(0, 4).join(" | ")); }
+  if (name === "Activities"){ const ce = await cardEdges(L.p); t(ce.n > 0 && !ce.out.length, "Light, Activities: the outer card edge is soft, not dark (" + ce.n + " cards)", ce.out.slice(0, 4).join(" | ")); }
   if (name === "Today") await L.p.evaluate(() => scrollTo(0, 0));
-  if (name === "Plan" || name === "More"){ const ol = await outlined(L.p); t(!ol.length, "Light, " + name + ": cards are filled surfaces, not boxed in with outline strokes", ol.slice(0, 6).join(" | ")); }
-  if (name === "Today" || name === "More"){ const dk = await darkBorders(L.p); t(!dk.length, "Light, " + name + ": no row or bar gets a near-black border", dk.slice(0, 6).join(" | ")); }
+  if (name === "Plan" || name === "Activities"){ const ol = await outlined(L.p); t(!ol.length, "Light, " + name + ": cards are filled surfaces, not boxed in with outline strokes", ol.slice(0, 6).join(" | ")); }
+  if (name === "Today" || name === "Activities"){ const dk = await darkBorders(L.p); t(!dk.length, "Light, " + name + ": no row or bar gets a near-black border", dk.slice(0, 6).join(" | ")); }
   for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | "));
     const red = await redLabels(L.p); redSeen += red.n; t(!red.out.length, "Light, " + name + (y ? " (scrolled)" : "") + ": labels and icons on red fills stay white", red.out.slice(0, 8).join(" | ")); }
 }
