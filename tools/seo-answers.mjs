@@ -22,6 +22,8 @@ const table = (head, rows) => "<table><thead><tr>" + head.map(h => "<th>" + h + 
 const dayTable = table(["Day", "Man, 175&nbsp;lb", "Woman, 140&nbsp;lb"], DAYS.map(([l, mi, li]) => [l, cell(targets(MAN, mi, li)), cell(targets(WOMAN, mi, li))]));
 const m0 = targets(MAN, 0, 0), m1 = targets(MAN, 6, 45), w0 = targets(WOMAN, 0, 0), w1 = targets(WOMAN, 6, 45);
 const who = "Both are 30, on their feet some of the day and holding their weight. He's 5'10\", she's 5'5\".";
+const hms = s => (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0");
+export const PACES = [240, 270, 300, 330, 360, 390, 420], OTHER = [35, 40, 45, 50];
 export const BLOCKS = {
   "calorie-calculator-for-runners.html": {
     days: `<h2>How many calories runners need, by day</h2>
@@ -30,6 +32,12 @@ ${dayTable}`,
     burn: `<h2>Calories burned running, by weight and distance</h2>
 <p class="note">About 0.72 calories per pound of body weight per mile. Pace barely changes it: running a mile faster burns it sooner, not more of it.</p>
 ${table(["Weight"].concat(MILES.map(m => m === 13.1 ? "Half" : m + " mi")), WEIGHTS.map(w => [w + " lb"].concat(MILES.map(m => n(burn(w, m))))))}`,
+  },
+  // finish time = eight 1 km runs + everything that isn't running (Dec 22): plain addition, checked against home/hyrox-math.js in the test
+  "hyrox-pace-calculator.html": {
+    pace: `<h2>HYROX pace chart: what finish time does your run pace give you?</h2>
+<p class="note">Eight times your 1 km pace, plus your time at the stations and in the Roxzone. The columns show that second part in minutes. At 5:30 per km with 45 minutes for everything else, that's ${hms(8 * 330 + 45 * 60)}. Being 30 seconds per km faster is worth 4 minutes.</p>
+${table(["1 km pace"].concat(OTHER.map(m => m + " min")), PACES.map(p => [hms(p) + "<br><small>" + hms(Math.round(p * 1.609344)) + " per mile</small>"].concat(OTHER.map(m => hms(8 * p + m * 60)))))}`,
   },
   "training-app-with-food-tracking.html": {
     days: `<section class="blk"><span class="kicker">How it works</span><h2>Food targets that follow your training.</h2><p class="sub">Most food logs give you the same number every day. In Mileset, each run and lift adds what it burns, so a long-run day gets more food than a rest day.</p>

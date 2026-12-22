@@ -27,6 +27,7 @@ for (const f of fs.readdirSync(path.join(root, "api")).filter(f => /\.(m?js)$/.t
 fs.writeFileSync(path.join(tmp, "api", "_push_stub.mjs"), "export async function buildPushPayload(){ throw new Error('push not in tests'); }\n");
 fs.copyFileSync(path.join(root, "plan.js"), path.join(tmp, "plan.js"));
 fs.copyFileSync(path.join(root, "units.js"), path.join(tmp, "units.js"));
+fs.mkdirSync(path.join(tmp, "hq")); fs.copyFileSync(path.join(root, "hq", "srcname.js"), path.join(tmp, "hq", "srcname.js"));   // and ../hq/srcname.js (Dec 22)
 const worker = (await import(path.join(tmp, "api", "worker.js"))).default;
 
 // fake Resend: every POST is recorded; mode.copy decides how it answers a request carrying copies, mode.real a real send

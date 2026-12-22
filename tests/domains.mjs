@@ -26,6 +26,13 @@ ok(r("www.milesetapp.com", "/join", "", ON).redirect === "https://milesetapp.com
 ok(r("milesetapp.com", "/joint", "", ON).serve === true && r("milesetapp.com", "/join-us", "", ON).serve === true && r("milesetapp.com", "/", "", ON).serve === true, "join: only /join itself");
 ok(/go\.redirect\) return Response\.redirect\(go\.redirect, go\.temporary \? 302 : 301\)/.test(readFileSync(new URL("../api/worker.js", import.meta.url), "utf8")), "join: the site proxy sends it as a 302");
 
+// addresses Google guessed from page scripts (Dec 22, Search Console: /10 and /mi) )
+for (const env of [OFF, ON]) {
+  ok(r("milesetapp.com", "/10", "", env, "https:").redirect === "https://milesetapp.com/" && !r("milesetapp.com", "/10", "", env, "https:").temporary, "guessed: /10 goes to the homepage for good");
+  ok(["/mi)", "/mi%29", "/km)"].every(p => r("milesetapp.com", p, "", env, "https:").redirect === "https://milesetapp.com/race-pace-calculator"), "guessed: /mi) goes to the race pace calculator");
+  ok(["/100", "/1", "/10k", "/mi", "/miles", "/5k-plan-for-beginners"].every(p => r("milesetapp.com", p, "", env, "https:").serve === true) && r("app.milesetapp.com", "/10", "", env).serve === true, "guessed: nothing else moves, and the app is left as it is");
+}
+
 // the switch
 ok(!isLive(OFF) && !isLive({}) && isLive(ON) && isLive({MILESET_DOMAIN: "ON"}), "switch: off by default, on only when set");
 ok(appHome(OFF) === "https://app.hybrdrunning.com/" && appHome(ON) === "https://app.milesetapp.com/", "app home follows the switch");
