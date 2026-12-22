@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fetch = async (u, o) => { try { return await globalThis.fetch(u, o); } catch(e){ if (!/closed|ECONNRESET|socket/i.test(String(e && e.cause && (e.cause.message || e.cause.code)))) throw e; await sleep(300); return globalThis.fetch(u, o); } };
 const day = k => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
 const Y = day(1), Y2 = day(2), Y3 = day(3), Y4 = day(4);
-const hits = [];
+const hits = []; let ringOther = false;
 
 // fake Oura under /oura and fake WHOOP under /whoop
 const mock = http.createServer((req, res) => {
@@ -36,7 +36,8 @@ const mock = http.createServer((req, res) => {
     {day: Y3, type: "long_sleep", total_sleep_duration: 28800, lowest_heart_rate: 47, average_hrv: 72},
     {day: Y4, type: "long_sleep", total_sleep_duration: 25200, lowest_heart_rate: 49, average_hrv: 66}]});
   if (u === "/oura/v2/usercollection/workout") return send(200, {data: [
-    {id: "ow1", activity: "running", start_datetime: Y + "T07:00:00-05:00", end_datetime: Y + "T07:45:00-05:00", distance: 8046.7, calories: 500}]});
+    {id: "ow1", activity: "running", start_datetime: Y + "T07:00:00-05:00", end_datetime: Y + "T07:45:00-05:00", distance: 8046.7, calories: 500},
+    ...(ringOther ? [{id: "ow2", activity: "other", start_datetime: Y + "T17:02:00-05:00", end_datetime: Y + "T17:48:00-05:00", distance: 0, calories: 210}] : [])]});
   if (u === "/whoop/oauth/oauth2/token") return send(200, {access_token: "whoop-tok", refresh_token: "whoop-r", expires_in: 3600});
   if (u === "/whoop/developer/v2/user/profile/basic") return send(200, {user_id: 777});
   if (u === "/whoop/developer/v2/user/access") return send(204, {});
@@ -129,6 +130,27 @@ try {
   ok(sql(`SELECT COUNT(*) AS n FROM activities WHERE user_id = '${uid}' AND source = 'oura'`)[0].n === 1, "a second sync doesn't duplicate the workout");
   const ev = sql("SELECT detail FROM events WHERE kind LIKE 'device%'");
   ok(ev.length && ev.every(e => e.detail !== "[removed]"), "device events log plain codes " + JSON.stringify(ev.map(e => e.detail)));
+
+  // Dec 22: a workout started on the ring as "Other" that the Apple Watch recorded as Strength is one workout, a strength one
+  const T5 = day(1) + "T17:0", acts5 = async () => sql(`SELECT source, type, name, sport, minutes FROM activities WHERE user_id = '${uid}' AND start_local LIKE '${Y}T1%' ORDER BY start_local`);
+  ringOther = true;
+  const wk = (b, tz = "America/New_York") => fetch(API + "/api/healthkit/sync", {method: "POST", headers: H(token), body: JSON.stringify({tz, workouts: b})}).then(r => r.json());
+  const watchLift = {uuid: "11111111-2222-3333-4444-555555555555", type: "Traditional Strength Training", start: T5 + "4:00-05:00", end: T5.slice(0, -1) + "48:00-05:00", duration: "44 min"};
+  // ring first, then the watch
+  await fetch(API + "/api/device/oura/sync", {method: "POST", headers: H(token)});
+  let a5 = await acts5(); ok(a5.length === 1 && a5[0].type === "other", "the ring's workout comes in as Other " + JSON.stringify(a5));
+  const h5 = await wk([watchLift]); a5 = await acts5();
+  ok(h5.workouts && h5.workouts.already_here === 1 && h5.workouts.new === 0 && a5.length === 1 && a5[0].source === "oura" && a5[0].type === "lift" && a5[0].name === "Traditional Strength Training" && a5[0].minutes === 46, "the watch's copy isn't added twice, it names the ring's " + JSON.stringify([h5.workouts, a5]));
+  await fetch(API + "/api/device/oura/sync", {method: "POST", headers: H(token)}); a5 = await acts5();
+  ok(a5.length === 1 && a5[0].type === "lift" && a5[0].name === "Traditional Strength Training", "the next ring sync doesn't turn it back into Other " + JSON.stringify(a5));
+  // watch first, then the ring
+  sql(`DELETE FROM activities WHERE user_id = '${uid}' AND start_local LIKE '${Y}T1%'`);
+  await wk([watchLift]); a5 = await acts5(); ok(a5.length === 1 && a5[0].source === "apple" && a5[0].type === "lift", "watch first: saved as strength " + JSON.stringify(a5));
+  await fetch(API + "/api/device/oura/sync", {method: "POST", headers: H(token)}); a5 = await acts5();
+  ok(a5.length === 1 && a5[0].source === "oura" && a5[0].type === "lift" && a5[0].name === "Traditional Strength Training", "then the ring: one workout, still strength " + JSON.stringify(a5));
+  const again = await wk([watchLift, {...watchLift, uuid: "11111111-2222-3333-4444-666666666666", type: "Yoga", start: Y + "T19:00:00-05:00", end: Y + "T19:30:00-05:00", duration: "30 min"}]); a5 = await acts5();
+  ok(again.workouts.new === 1 && a5.length === 2 && a5[1].name === "Yoga", "a different workout later that day is still added " + JSON.stringify(a5));
+  sql(`DELETE FROM activities WHERE user_id = '${uid}' AND start_local LIKE '${Y}T1%'`); ringOther = false;
 
   // sleep source (Dec 5): with two or more sleep trackers the member picks which one Mileset uses
   sql(`INSERT INTO health_nights (user_id, date, source, sleep_h, rhr, updated) VALUES ('${uid}', '${Y3}', 'garmin', 6, 52, '${new Date().toISOString()}')`);
