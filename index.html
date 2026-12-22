@@ -3558,6 +3558,17 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-sd.now b{box-shadow:inset 0 0 0 2px var(--accent)}
 .pv6-wk,.pblk,.days > .card.day.pv6-day,.card.day.pv6-day{background:var(--surface)!important;border:0!important;border-radius:var(--r-card)!important;padding:16px!important;box-shadow:none!important;overflow:hidden}
 .pv6-wk{display:grid;gap:12px}
+/* Your improved plan is ready: the row on Today, the now-next-to-new sheet and the week list */
+.up-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 32px);margin:12px 16px;padding:14px 16px;background:var(--surface);border:0;border-radius:var(--r-card);text-align:left;color:var(--ink)}
+.up-row > span{min-width:0}.up-row b{display:block;font:600 var(--fs-17)/1.3 var(--f-body)}.up-row small{display:block;margin-top:2px;font:400 var(--fs-13)/1.4 var(--f-body);color:var(--muted)}.up-row .dc{flex:none;color:var(--muted)}
+.sheet.up-sh{gap:16px}.up-p{margin:4px 0 0;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}.up-s{margin:0;font:400 var(--fs-13)/1.45 var(--f-body);color:var(--muted)}
+.up-t{display:grid}.up-r{display:grid;grid-template-columns:1.05fr 1fr 1.15fr;gap:8px;align-items:center;min-height:48px;padding:6px 0;border-top:1px solid var(--line);font:400 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
+.up-r > *{min-width:0;overflow-wrap:break-word}.up-r > span:nth-child(2){color:var(--muted)}.up-r b{font-weight:600}.up-h{border:0;min-height:0;padding:0 0 8px;font-size:var(--fs-13);color:var(--muted)}
+.up-bs,.up-ft{display:grid;gap:8px}.up-bs .btn,.up-ft .btn{min-height:50px;margin:0}.up-l{min-height:44px;margin:-6px 0 -8px;background:none;border:0;color:var(--ink);font:600 var(--fs-15)/1.2 var(--f-body)}
+.up-lead{margin:0 0 12px}.up-ws{display:grid;gap:8px}.up-w{background:var(--surface);border-radius:var(--r-card);padding:0 16px}.up-w summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 0;list-style:none;cursor:pointer}.up-w summary::-webkit-details-marker{display:none}
+.up-w b{display:block;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink)}.up-w small{display:block;font:400 var(--fs-13)/1.4 var(--f-body);color:var(--muted)}.up-w em{flex:none;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted)}
+.up-d{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding:10px 0;border-top:1px solid var(--line);font:400 var(--fs-15)/1.35 var(--f-body);color:var(--ink)}.up-d span:first-child{color:var(--muted)}.up-d:last-child{padding-bottom:16px}
+.up-ft{margin-top:16px}
 .card.shiftc{background:var(--surface);border:0;border-radius:var(--r-card);padding:16px;display:grid;gap:8px;box-shadow:none}   /* self-adjusting week: quiet, no chip, no stripe (looks-legit rules) */
 .shiftc h3{margin:0;font:600 var(--fs-17)/1.25 var(--f-body);color:var(--ink)}
 .shiftc p{margin:0;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)} .shiftc p b{font-weight:600;color:var(--ink)}
@@ -8655,7 +8666,7 @@ function dayOne(){
   const day = dayOf(TODAY), s = day && day.sessions[0], key = TODAY + "-0";
   if (!s || s.type === "race" || s.skipped || dayMatches(TODAY)[0] || done[key]) return null;
   const tt = estTime(s), min = s.type === "lift" ? s.min || 50 : tt ? Math.max(5, Math.round(tt / 300) * 5) : null;
-  const what = s.title.split(" ·")[0] + (min ? ', about ' + min + ' min' : ''), built = plan.profile.built === TODAY;
+  const what = s.title.split(" ·")[0] + (min ? ', about ' + min + ' min' : ''), built = plan.profile.built === TODAY && plan.profile.upAt !== TODAY;   // upAt: switched to the improved plan today, not a new plan's Day 1
   return {key, s, what, play: s.type !== "lift" && !ownSess(s) && !!(s.steps && s.steps.length), built,
     line: built ? 'Your plan is ready. Day 1: ' + what + '.' : 'Your first workout is today: ' + what + '.',
     btn: built ? 'Start Day 1 now' : 'Start it now'};
@@ -9228,7 +9239,7 @@ function renderToday(){
   const d1o = mode !== "sample" && !trainedYet();
   const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div></section>';   // the race line (#778); the profile button is in the bar, as on every tab (#755)
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
-  const wxl = d1o ? '' : t6Wx();
+  const upr = upRow(), wxl = upr + (d1o ? '' : t6Wx());   // the improved plan sits right under the title
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head + wxl, startsCard(first));
   if (TODAY > last) return col(head + wxl, nextUpHtml(first, last) + t6Tiles() + '<section class="ds t6s t6chips" aria-label="Log a workout"><button class="t6pill" type="button" data-act="go" data-scr="workouts" data-hap="light">Log a workout</button></section>');
   const day = dayOf(TODAY);
@@ -9242,7 +9253,7 @@ function renderToday(){
   const pro = d1o ? '' : proRecapCard() || pmCard("today"), proS = pro ? '<section class="ds t6s">' + pro + '</section>' : '';
   const asks = S(aiCard()) + (d1o ? '' : S(autoCard()) + appleNudge());
   const g = drillGreet(greeting(p, w)), rings = t6Rings(day, w), hero = t6Hero(day, d1o, g.sub);
-  if (d1o) return col(head, asks + rings + hurtCard() + hero + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
+  if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
   const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head + wxl, asks + rings + hurtCard() + proS + hero + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles() + extra + t6Chips(day));
@@ -9423,8 +9434,63 @@ function calMenu(){
 function calApply(prof, msg, undoMsg){   // the save pattern of savePause: rebuild, save, toast with undo, then the server
   const prev = plan; plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render();
   toast(msg, () => undoPlan(prev, undoMsg || "Calendar put back."));
-  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
 }
+/* "Your improved plan is ready" (Dec 22, 2026, Matthew picked B): members whose saved plan was made by an older builder get one row
+   on Today. It opens what they have now next to the new plan; nothing is saved until they tap Use the new plan (with Undo).
+   Keep my plan puts the row away for good (profile.keepPv, so on every device). HP.planOffer decides who sees it and builds the
+   new plan from the same answers. Runs that came only through Strava don't feed it. */
+let upMemo = null;
+function upOffer(){
+  if (mode !== "account" || !plan || plan.profile.sample) return null;
+  const from = addDays(TODAY, -42), lr = Math.max(0, ...acts.filter(a => a.type === "run" && a.source !== "strava" && a.date >= from && a.date <= TODAY).map(a => a.mi || 0));
+  if (!upMemo || upMemo.p !== plan.profile || upMemo.lr !== lr || upMemo.f !== planLimits.limited) upMemo = {p: plan.profile, lr, f: planLimits.limited, o: HP.planOffer(plan.profile, TODAY, lr)};
+  return upMemo.o;
+}
+const upRow = () => upOffer() ? '<button class="up-row" type="button" data-act="upopen" data-hap="light"><span><b>Your improved plan is ready</b><small>See what changes, then decide</small></span>' + D_CHEV + '</button>' : '';
+const upHm = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : "");
+function upRows(o){   // only what really changes for this member
+  const a = o.now, b = o.next, wks = (n, t) => n === t ? "Every week" : n ? n + " of " + t + " weeks" : "None", g = k => o.gain.includes(k), out = [];
+  if (g("long")) out.push(["Longest run", uD(a.long), uD(b.long)]);
+  if (g("ride")) out.push(["Longest ride", upHm(a.ride), upHm(b.ride)]);
+  if (g("sim")) out.push(["Race simulations", a.sim || "None", b.sim]);
+  if (g("rest")) out.push(["Rest day", wks(a.rest, a.n), wks(b.rest, b.n)]);
+  if (g("lighter")) out.push(["Lighter weeks", "Too far apart", "Spread evenly"]);
+  if (g("hard")) out.push(["Hard running", "Over a quarter of some weeks", "Under a quarter every week"]);
+  if (g("flat")) out.push(["First weeks", "Stay the same", "Build up"]);
+  if (g("lift")) out.push(["Strength", "Same sets", "Builds steadily"]);
+  return out.slice(0, 5);
+}
+function upSheetHtml(o){
+  const p = o.p, run = HP.RUN_GOALS.includes(p.goal), days = run ? "run days" : "training days", race = o.plan.raceDate, only = o.gain.length === 1 && o.gain[0] === "lift", so = p.startOn && p.startOn > TODAY ? p.startOn : null;
+  const table = (rows, h) => '<div class="up-t" role="table" aria-label="Your plan now and the new plan"><div class="up-r up-h" role="row"><span role="columnheader">' + h + '</span><span role="columnheader">Now</span><span role="columnheader">New</span></div>' +
+    rows.map(r => '<div class="up-r" role="row"><span role="rowheader">' + esc(r[0]) + '</span><span role="cell">' + esc(r[1]) + '</span><b role="cell">' + esc(r[2]) + '</b></div>').join("") + '</div>';
+  const lt = only && o.lift, sub = "Same " + (race ? "race" : "goal") + ", same " + days + ". " + (only
+    ? (lt && lt.flat ? "Right now your lifts repeat the same sets and reps. The new plan builds them." : "The new plan builds your lifts block by block.")
+    : (so ? "It still starts " + fmtD(so) : "It starts this week") + (race ? " and builds to race day, " + fmtD(race) : "") + ".");
+  return '<div><h2 id="cs-h">Your improved plan is ready</h2><p class="up-p">' + esc(sub) + '</p></div>' +
+    (lt ? table(lt.rows.map(r => [r.a === r.b ? "Week " + r.a : "Weeks " + r.a + "–" + r.b, r.now, r.next]), esc(lt.name)) : table(upRows(o), '<span class="sr">What changes</span>')) +
+    '<p class="up-s">Your logged workouts, goal, ' + (race ? "race date, " : "") + days + ' and added races stay as they are.' + (o.kept ? ' Workouts you moved stay on the days you picked.' : '') +
+    (o.lost ? (o.lost === 1 ? ' One workout you moved goes back to its usual day.' : ' ' + o.lost + ' workouts you moved go back to their usual days.') : '') + '</p>' +
+    '<div class="up-bs"><button class="btn primary block" type="button" data-act="upuse">Use the new plan</button><button class="btn block" type="button" data-act="upkeep">Keep my plan</button></div>' +
+    '<button class="up-l" type="button" data-act="upsee">See every week first</button>';
+}
+function upOpen(){ const o = upOffer(); if (!o){ render(); return; } calSheet("up-sh", upSheetHtml(o)); }
+function upUse(){
+  const o = upOffer(); closeMenu(); scr = null; if (!o){ render(); return; }
+  upMemo = null; calApply(o.p, "Your new plan is on." + (garmin.connected ? " Your Garmin calendar updates too." : ""), "Your plan is back the way it was."); haptic("success"); window.scrollTo(0, 0);
+}
+function upKeep(){ scr = null; calApply({...plan.profile, keepPv: HP.PLAN_V}, "Keeping your plan.", "The new plan is waiting on Today."); window.scrollTo(0, 0); }
+function upWeeksHtml(){   // every week of the new plan, to read before deciding; nothing here can be edited
+  const o = upOffer(); if (!o) return '<section class="card"><p class="sub">There\'s no new plan waiting. Yours is up to date.</p></section>';
+  const ws = o.plan.weeks.filter(w => w.days[6].date >= TODAY && !w.days.every(d => d.pre)), st = w => w.start || w.days[0].date;
+  const span = w => { const a = st(w), b = w.days[6].date; return fmtD(a) + "–" + (a.slice(0, 7) === b.slice(0, 7) ? +b.slice(8) : fmtD(b)); };
+  return '<p class="up-p up-lead">Nothing changes until you tap Use the new plan.</p><div class="up-ws">' + ws.map((w, i) => { const ds = w.days.filter(d => d.date >= TODAY && !d.pre), n = ds.reduce((k, d) => k + d.sessions.length, 0), mi = ds.reduce((k, d) => k + d.sessions.reduce((m, x) => m + (x.mi || 0), 0), 0);
+    return '<details class="up-w"' + (i ? '' : ' open') + '><summary><span><b>' + (i ? span(w) : "This week") + '</b><small>' + esc(String(w.phase || "").replace(" · lighter", ", lighter")) + '</small></span><em>' + (mi ? uD(Math.round(mi * 10) / 10) + (i || ds.length === 7 ? "" : " left") : n + (n === 1 ? " workout" : " workouts")) + '</em></summary>' +
+      ds.map(d => '<div class="up-d"><span>' + DAYS[dow(d.date)] + '</span><span>' + escU(d.sessions.length ? d.sessions.map(s => s.title).join(" + ") : "Rest") + '</span></div>').join("") + '</details>'; }).join("") + '</div>' +
+    '<div class="up-ft"><button class="btn primary block" type="button" data-act="upuse">Use the new plan</button><button class="btn block" type="button" data-act="upkeep">Keep my plan</button></div>';
+}
+
 /* race or event */
 const calEvents = () => HP.cleanEvents(plan.profile.events);
 function calEventOpen(){
@@ -9998,9 +10064,9 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
 }
 function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
   const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V};
-  delete prof.startOn; if (so) prof.startOn = so; delete prof.swaps; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
+  delete prof.startOn; if (so) prof.startOn = so; delete prof.upAt; delete prof.keepPv; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
   if (Array.isArray(prof.adds)){ prof.adds = prof.adds.filter(x => x && x.date < TODAY); if (!prof.adds.length) delete prof.adds; }
-  return prof;
+  return HP.withMoves(prof, HP.keepMoves(plan, prof, TODAY));   // a workout moved to another day stays there when it still fits (Dec 22)
 }
 function askWeekRows(pl){   // the new week, Monday to Sunday, from the first full week the change applies to
   const mon = addDays(mondayOf(TODAY), 7), rows = [];
@@ -13806,7 +13872,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "346";
+const APP_VERSION = "347";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -14234,6 +14300,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-22.9";
 const NEWS = [
+  ["cal", "Your improved plan", "If a better version of your plan is ready, Today shows a row for it. Open it to see your plan now next to the new one, then use it or keep yours. Nothing changes until you tap.", "today", null, "2026-12-22.8"],
   ["watch", "Every workout on your watch", "Garmin now gets your strength, rides, swims and HYROX step by step, not just runs. In the iPhone app, Plan > Send to watch has a new switch that puts your next 7 days in the Workout app on your Apple Watch.", "plan", null, "2026-12-22.7"],
   ["watch", "A cleaner Devices and Settings", "Each device you connect has its own card with its last sync. Tap a card to see what it sends or to disconnect it.", "set-watch", null, "2026-12-22.9"],
   ["bars", "Full workout details", "Open a workout from Activities to see what its sport is about: pace per 100 for swims, splits for rides, every lift with its volume and records, HYROX runs and stations. Tap More details for heart rate, pace and hill charts, time in zones, cadence and power, whenever your watch sends them.", "activities", null, "2026-12-22.7"],
@@ -15021,7 +15088,7 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 350); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
-const SCR_T = {prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
+const SCR_T = {pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
   "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
@@ -15219,6 +15286,7 @@ function renderScreen(){
       (plan && plan.raceDate ? '<button class="srow" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + '<div><b>Race fueling</b><span>Carbs, fluid and sodium per hour, plus a sweat test</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' : '') +
       '<button class="srow" type="button" data-act="go" data-scr="meals">' + ic("fork") + '<div><b>Meal prep and grocery list</b><span>' + (mealplan ? 'Your plan is ready' : 'Two preps a week, sized to your targets') + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button></div>';
   else if (s === "pblock") h = plan ? pblockHtml() : '';
+  else if (s === "pnew") h = plan ? upWeeksHtml() : '';
   else if (s === "faq") h = faqHtml();
   else if (s === "members") h = membersHtml();
   else if (s === "fuelplan") h = plan ? fuelPlanHtml() : '';
@@ -16114,7 +16182,9 @@ document.addEventListener("click", ev => {
       const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
       { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
         prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
-      delete prof.swaps; delete prof.adds; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved or added days   // built: the day they made it, so earlier days that week never read as missed
+      const mvd = o => o && !o.sample && prof.swaps ? HP.keepMoves({profile: {...o, swaps: prof.swaps}}, prof, TODAY) : {swaps: [], adds: []}, kept = mvd(plan && plan.profile);
+      delete prof.adds; delete prof.upAt; delete prof.keepPv; HP.withMoves(prof, kept);   // a workout moved to another day stays there when it still fits the new plan (HP.keepMoves, Dec 22); before, a rebuild dropped every move
+      if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // built: the day they made it, so earlier days that week never read as missed
       // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
       const cur = (wxLoc() || {}).place || "", city = setup.city || "";
       const geo = setup.geo;
@@ -16526,6 +16596,10 @@ document.addEventListener("click", ev => {
   if (act === "pmx"){ pmSave({...pmSeen(), x: TODAY}); render(); return; }
   if (act === "prrx"){ try { localStorage.setItem("hy-prr", a.dataset.k); } catch(e){} render(); return; }
   if (act === "prrkeep"){ try { localStorage.setItem("hy-prr", a.dataset.k); } catch(e){} const bk = $('.scrbar [data-act="back"]'); if (bk) bk.click(); toast("Nothing else to do. Pro carries on unless you canceled it."); return; }
+  if (act === "upopen"){ upOpen(); return; }
+  if (act === "upsee"){ closeMenu(); go("pnew"); return; }
+  if (act === "upuse"){ upUse(); return; }
+  if (act === "upkeep"){ upKeep(); return; }
   if (act === "easetoday"){ easeToday(); return; }
   if (act === "easeback"){ easeBack(); return; }
   if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
