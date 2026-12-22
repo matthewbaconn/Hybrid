@@ -41,7 +41,7 @@ t(home("index.html").split('<meta name="p:domain_verify" content="36130afa2b419a
 if (!process.env.STATIC){
   const {chromium} = await import("playwright");
   const T = {".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2"};
-  const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (!path.extname(p)) p += ".html"; fs.readFile(path.join(root, "home", p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": T[path.extname(p)] || "text/html"}); r.end(e ? "" : b); }); }).listen(8096);
+  const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]), dir = "home"; if (p === "/__app"){ p = "index.html"; dir = "."; } if (!path.extname(p)) p += ".html"; if (dir === "home" && !fs.existsSync(path.join(root, "home", p))) dir = "."; fs.readFile(path.join(root, dir, p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": T[path.extname(p)] || "text/html"}); r.end(e ? "" : b); }); }).listen(8096);
   const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
   const DEC = "2026-12-23T15:00:00Z", LAST = "2027-01-01T04:59:00Z", JAN = "2027-01-01T05:00:00Z";
   async function open(url, {now = DEC, left = 31, w = 390} = {}){
@@ -62,7 +62,16 @@ if (!process.env.STATIC){
     p = await open("hyrox-pace-calculator", {left: null}); x = await top(p); t(x.offer === "Free for life if you sign up before Jan 1. Only for the first 100 members." && x.src === "offer-hyrox", "count can't be read: no number is shown"); await p.context().close();
     p = await open("hyrox-pace-calculator", {left: 0}); x = await top(p); t(!x.offer && x.src === "web_hyrox", "no spots left: no offer, and the button goes back to its own tag"); await p.context().close();
     p = await open("hyrox-pace-calculator?src=ig_bio&ref=abcd1234"); x = await top(p); t(x.src === "ig_bio" && x.ref === "abcd1234", "a visitor who came in with a tag or an invite keeps it"); await p.context().close();
-    p = await open("marathon-plan-with-lifting"); x = await top(p); t(x.goal === "marathon", "the marathon page still carries its goal into the plan builder"); await p.context().close();
+    // the race a page is about is already tapped on the app's first question
+    for (const [slug, goal] of [["hyrox-pace-calculator", "hyrox"], ["hyrox-training-plan", "hyrox"], ["how-long-to-train-for-hyrox", "hyrox"], ["5k-plan-for-beginners", "5k"], ["half-marathon-plan-for-lifters", "half"], ["marathon-plan-that-adapts-to-sleep", "marathon"], ["lose-weight-marathon-training", "marathon"], ["marathon-plan-with-lifting", "marathon"], ["race-pace-calculator", null]]){
+      p = await open(slug); x = await top(p); t(x.goal === goal, slug + ": the button carries " + (goal || "no race")); await p.context().close(); }
+    // ... and the app reads it (its own page, nothing sent anywhere: every outside request is stubbed)
+    for (const [qs, want] of [["?src=offer-hyrox&goal=hyrox&go=plan", "hyrox"], ["?src=offer-half&goal=half&go=plan", "half"], ["?src=offer-5k&goal=5k&go=plan", "5k"], ["?src=offer-pace&go=plan", null]]){
+      const ctx = await b.newContext({viewport: {width: 390, height: 844}}), a = await ctx.newPage(), sent = [];
+      await a.route(/^https?:\/\/(?!localhost)/, r => { if (r.request().method() !== "GET") sent.push(new URL(r.request().url()).pathname); return /workers\.dev/.test(r.request().url()) ? r.fulfill({json: {left: 31}}) : r.abort(); });
+      await a.goto("http://localhost:8096/__app" + qs); await a.waitForSelector('[data-act="d1show"]', {timeout: 15000});
+      const on = await a.$$eval('[data-act="d1pick"][aria-pressed="true"]', e => e.map(x => x.dataset.v));
+      t((want ? on.includes(want) : true) && sent.every(x => /guest|step|visit|event/.test(x)), "app: " + qs + " opens the first question" + (want ? " with " + want + " tapped" : "") + " " + JSON.stringify(on) + " " + sent.join()); await ctx.close(); }
     p = await open("running-and-strength-training-plan"); t(await p.locator(".offer, .ms1").count() === 0, "the running and strength page's title test is left alone"); await p.context().close();
     p = await open("half-marathon-plan-for-lifters");
     const wk = await p.evaluate(() => [[...document.querySelectorAll("#week .day")].map(d => [d.querySelector("b").textContent, ...[...d.querySelectorAll(".chip")].map(c => c.textContent)]), [...document.querySelectorAll("table.wk tbody tr")].map(r => [...r.children].map(c => c.textContent))]);

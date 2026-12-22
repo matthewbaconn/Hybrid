@@ -79,7 +79,7 @@ ${header.replace("?src=5k", "?src=" + o.src)}
 <h1>${o.h1}</h1>
 <p class="lead">${o.lead}</p>
 <p class="ms1">Mileset is one app for your ${/hyrox/.test(o.slug) ? "HYROX" : "running and lifting"} plan, your food and your recovery.</p>
-<p class="go">${o.app("Build my free plan").replace('<a href', '<a class="btn go-btn" href')}</p>
+<p class="go">${o.app("Build my free plan").replace('<a href', '<a class="btn go-btn" href').replace("?src=" + o.src, "?src=" + o.src + (o.goal ? "&amp;goal=" + o.goal : ""))}</p>
 <script src="/offer.js" data-offer="${o.src.replace(/^seo-/, "")}"></script>
 <p class="note">By the Mileset team · Updated <time datetime="${o.updated}">${longDate(o.updated)}</time></p>
 ${o.body}
@@ -264,7 +264,7 @@ ${lifts.map(s => `<section class="card">
   const base = {goal: "hyrox", weekly: 15, longest: 5, days: [1, 3, 5, 6], longDay: 6, lifts: 2, hours: 5};
   const lens = [8, 12, 16].map(n => { const ws = plan({...base, raceDate: race(n)}); return [n, ws]; });
   const w = build(lens[1][1]);
-  pages.push({slug: "how-long-to-train-for-hyrox", src, app, published: "2026-12-18", updated: "2026-12-22", crumb: "How long to train for HYROX", og: "og-plan.jpg",
+  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-22", crumb: "How long to train for HYROX", og: "og-plan.jpg",
     title: "How Long to Train for HYROX: 8, 12 and 16 Week Plans",
     desc: "How long to train for HYROX: what an 8, 12 or 16 week HYROX plan looks like, phase by phase, and a real build week. Built by the Mileset plan builder.",
     ogTitle: "How long to train for HYROX", ogDesc: "8, 12 or 16 weeks, phase by phase, with a real week.",
@@ -308,7 +308,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
 // 5. Losing weight while marathon training: the app's deficit rules
 {
   const src = "seo-lose-marathon", app = appLink(src);
-  pages.push({slug: "lose-weight-marathon-training", src, app, published: "2026-12-18", updated: "2026-12-22", crumb: "Losing weight while marathon training", og: "og-fuel.jpg",
+  pages.push({slug: "lose-weight-marathon-training", src, goal: "marathon", app, published: "2026-12-18", updated: "2026-12-22", crumb: "Losing weight while marathon training", og: "og-fuel.jpg",
     title: "Losing Weight While Marathon Training: How to Eat",
     desc: "How to lose weight while training for a marathon without running on empty: a smaller deficit on hard days, eating back most of your runs, and enough protein.",
     ogTitle: "Losing weight while marathon training", ogDesc: "A small deficit, smaller on hard days. Enough protein. How Mileset sets it.",
