@@ -16,6 +16,7 @@
 // Run: node tests/layout_check.mjs            (the standard set; the design checks run it after the light mode test)
 //      FULL=1 node tests/layout_check.mjs     (every member x every size x Dark/Light x enlarged text)
 //      ONLY=tri,owner W=320 THEME=dark TEXT=1.15 node tests/layout_check.mjs   (narrow it down)
+import {strayBoxes} from "./box_fit.mjs";
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -356,6 +357,7 @@ async function run(R){
     const e = await measure(S.p), n2 = await measure2(S.p);
     const g = k => uniq([...m[k], ...e[k]]), side = g("side"), over = g("overlap"), clip = g("clip"), small = g("small"), flush = g("flush"), under = uniq(m.under), edge = g("edge");
     T(m.scrollW <= W + 1 && !side.length, nm + ": nothing sticks out past the edge", "page " + m.scrollW + " wide; " + side.slice(0, 6).join(" | "));
+    const st = await S.p.evaluate(strayBoxes); T(!st.length, nm + ": every box stays inside its row, its sheet and the button's width", st.slice(0, 6).join(" | "));
     // no plan yet ("setup"): the plan builder shows and the tab bar is hidden on purpose
     if ((nm === "Today" || nm === "Food") && R.scen !== "setup"){ const tb = await tabbar(S.p); T(!tb.length, nm + ": the tab bar is laid out cleanly", tb.slice(0, 6).join(" | ")); }
     T(!over.length, nm + ": no rows or cards on top of each other", over.slice(0, 6).join(" | "));

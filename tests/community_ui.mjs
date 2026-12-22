@@ -3,6 +3,7 @@
 // The real app against the REAL server code (its own local Worker and a throwaway database), two phones side by side, with a stand-in
 // AI for the photo check. Made-up members only: Ann, Ben and Cat. Nothing reaches the live site.
 //   cd api && node ../tests/community_ui.mjs        SHOTS=<dir> also saves every screen, dark and light
+import {strayBoxes} from "./box_fit.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {spawn} from "node:child_process"; import {tmpdir} from "node:os";
 import {chromium} from "playwright";
 import {d1exec} from "./d1_local.mjs"; import {freshDb} from "./d1_template.mjs";
@@ -11,7 +12,10 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const PORT = 8896, MOCK = 9996, WEB = 8146, API = "http://127.0.0.1:" + PORT, SITE = "http://localhost:" + WEB, PASS = "Community-test-123!";
 let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || extra == null ? "" : "\n     " + String(extra).slice(0, 600))); if (!ok) bad++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), P2 = n => String(n).padStart(2, "0");
-const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + P2(d.getMonth() + 1) + "-" + P2(d.getDate()); };
+// the phones run on New York time, so the seeded days do too (a run dated by the server's clock was "today" in the evening)
+const NY = d => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(d);
+const day = n => NY(new Date(new Date(NY(new Date()) + "T12:00:00Z").getTime() + n * 864e5));
+const monday = n => day(n - (new Date(day(n) + "T12:00:00Z").getUTCDay() + 6) % 7);   // plans always start on a Monday
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; }
@@ -35,7 +39,7 @@ try {
   const NAMES = {ann: "Ann Rivera", ben: "Ben Okafor", cat: "Cat Lindqvist", own: "Owner Test"};
   for (const n in NAMES) tok[n] = (await call(null, "POST", "/api/signup", {email: mail(n), password: PASS, name: NAMES[n], agree: true, adult: true})).token;
   for (const u of sql("SELECT id, email FROM users")) id[u.email.split("-")[0]] = u.id;
-  const prof = (n, x) => ({name: n, goal: "half", raceName: "Richmond Half", raceDate: day(61), goalSec: 6300, weekly: 24, longest: 9, prDist: "10k", prSec: 2880, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: day(-24), built: day(-24), pv: 3, peak: 40, ...x});
+  const prof = (n, x) => ({name: n, goal: "half", raceName: "Richmond Half", raceDate: day(61), goalSec: 6300, weekly: 24, longest: 9, prDist: "10k", prSec: 2880, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: monday(-24), built: day(-24), pv: 3, peak: 40, ...x});
   for (const n in NAMES){ const r = await call(n, "PUT", "/api/profile", {profile: prof(n)}); if (r.s !== 200) t(false, "plan saved for " + n, JSON.stringify(r)); await call(n, "PUT", "/api/settings", {tz: "America/New_York", ai: true}); }
   const act = (n, k, x) => { const o = {id: "ui" + n + k, user_id: id[n], source: "garmin", ext_id: "u" + k, date: day(-2), type: "run", name: "Morning run", mi: 6.2, minutes: 53.7, avg_hr: 147, start_local: day(-2) + "T06:42:00", created: new Date(Date.now() - 4 * 864e5).toISOString(), ...x};
     return "INSERT INTO activities (" + Object.keys(o).join() + ") VALUES (" + Object.values(o).map(v => v === null ? "NULL" : typeof v === "number" ? v : "'" + String(v).replace(/'/g, "''") + "'").join() + ")"; };
@@ -72,6 +76,7 @@ try {
         if (e.matches("[class*=cm-] button, button[class*=cm-], .cms button, .cms a.btn") && (b.height < 43.5 && b.width < 200) && !e.matches(".inl") && b.height > 0) small.push((e.dataset.act || e.className) + " " + Math.round(b.width) + "x" + Math.round(b.height)); });
       return {out: [...new Set(out)].slice(0, 6), small: [...new Set(small)].slice(0, 6), text: top.innerText}; });
     t(!r.out.length, name + ": nothing runs off the side", r.out.join(" | ")); t(!r.small.length, name + ": every button is big enough to tap", r.small.join(" | "));
+    const st = await o.p.evaluate(strayBoxes); t(!st.length, name + ": every box stays inside its row, its sheet and the button's width", st.slice(0, 6).join(" | "));
     const w = (/undefined|NaN|\[object/.exec(r.text) || /\bcrews?\b/i.exec(r.text)); t(!w, name + ": no broken or old words", w && r.text.slice(Math.max(0, w.index - 40), w.index + 60)); seen.push(r.text);
     if (SHOTS){ fs.mkdirSync(SHOTS, {recursive: true}); const th = await o.p.evaluate(() => document.documentElement.dataset.theme); await o.p.screenshot({path: path.join(SHOTS, name.replace(/[^a-z0-9]+/gi, "-") + "-" + th + ".png")});
       if (!o.k){ await o.p.evaluate(x => { document.documentElement.dataset.theme = x; }, th === "dark" ? "light" : "dark"); await o.p.waitForTimeout(120); await o.p.screenshot({path: path.join(SHOTS, name.replace(/[^a-z0-9]+/gi, "-") + "-" + (th === "dark" ? "light" : "dark") + ".png")}); await o.p.evaluate(x => { document.documentElement.dataset.theme = x; }, th); } }
