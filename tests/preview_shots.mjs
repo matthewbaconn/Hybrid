@@ -210,7 +210,8 @@ const SCENES = {
     for (const th of ["dark", "light"]){
       let {p, ctx} = await page(view, base, {...seen, "hy-theme": th});
       await settings(p); await shot(p, "strava-1-connect-" + th + "-" + view, {fullPage: true});
-      if (await p.$("[data-act=stvask]")){ await p.evaluate(() => { const e = document.querySelector("[data-act=stvask]"); e.scrollIntoView({block: "center"}); e.click(); }); await p.waitForTimeout(700); await shot(p, "strava-1-sheet-" + th + "-" + view); }
+      if (await p.$("[data-act=stvask]")){ await p.evaluate(() => { const e = document.querySelector("[data-act=stvask]"); e.scrollIntoView({block: "center"}); e.click(); }); await p.waitForTimeout(700); await shot(p, "strava-1-sheet-" + th + "-" + view); await p.keyboard.press("Escape"); await p.evaluate(() => { const e = document.querySelector(".stvask [data-act=close]"); if (e) e.click(); }); await p.waitForTimeout(600); }
+      if (await p.$('[data-act=dvopen][data-id="strava"]')){ await p.evaluate(() => document.querySelector('[data-act=dvopen][data-id="strava"]').click()); await p.waitForTimeout(800); await shot(p, "strava-1-detail-" + th + "-" + view); }
       await ctx.close();
       ({p, ctx} = await page(view, {...base, strava: link, activities: A}, {...seen, "hy-theme": th}));
       await shot(p, "strava-2-today-" + th + "-" + view);
