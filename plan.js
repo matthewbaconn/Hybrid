@@ -2042,12 +2042,16 @@ function adaptLoad(plan, acts, today, back){
   const mToday = dayMatches(plan, A, today), open = (d, i) => live(d) && (d.date > today || (d.date === today && !mToday[i]));
   const fixed = (d, s, i) => !open(d, i) || s.back || s.custom || s.event || ownPractice(p, s);
   const scaleWeek = (i, target, why, easyOnly) => {
-    const w = plan.weeks[i]; let hold = 0, flex = 0;
-    if (w === cur) hold = did(cur, easyOnly);   // days behind us count what was really done
-    w.days.forEach(d => { if (live(d)) d.sessions.forEach((s, j) => { if (!counts(s) || !open(d, j)) return; if (fixed(d, s, j) || (easyOnly && isHard(s))) hold += mins(s); else flex += mins(s); }); });
-    const g = flex > 0 ? Math.max(.4, Math.min(1, (target - hold) / flex)) : 1; if (g >= .95) return 0;
+    const w = plan.weeks[i], part = all => { let hold = !all && w === cur ? did(cur, easyOnly) : 0, flex = 0;   // days behind us count what was really done
+      w.days.forEach(d => { if (live(d)) d.sessions.forEach((s, j) => { if (!counts(s) || (!all && !open(d, j))) return; if (s.back || s.custom || s.event || ownPractice(p, s) || (easyOnly && isHard(s))) hold += mins(s); else flex += mins(s); }); });
+      return flex > 0 ? Math.max(.4, Math.min(1, (target - hold) / flex)) : 1; };
+    // building back: the week as it looked on Monday, so a miss never makes the days after it bigger; less again when they did more
+    let g = part(easyOnly !== true); const g0 = g;   // g0: days already behind them keep the size they asked for
+    if (!easyOnly && w === cur && g < .95){ const so = w.days.reduce((t, d) => t + (live(d) ? d.sessions.reduce((b, s, j) => b + (!counts(s) || open(d, j) ? 0 : mins(s.back || s.custom || s.event || ownPractice(p, s) ? s : loadScale(s, g, ""))), 0) : 0), 0);
+      if (did(cur) > Math.max(so * 1.1, so + 15)) g = Math.min(g, part(false)); }
+    if (g >= .95) return 0;
     const was = JSON.stringify(w.days); let n = 0;
-    w.days.forEach(d => { d.sessions = d.sessions.map((s, j) => { if (!counts(s) || fixed(d, s, j) || (easyOnly && isHard(s))) return s; const x = loadScale(s, g, why); if (x !== s) n++; return x; }); });
+    w.days.forEach(d => { d.sessions = d.sessions.map((s, j) => { const past = !easyOnly && w === cur && live(d) && !open(d, j); if (!counts(s) || (past ? s.back || s.custom || s.event || ownPractice(p, s) : fixed(d, s, j)) || (easyOnly && isHard(s))) return s; const x = loadScale(s, past ? g0 : g, why); if (x !== s) n++; return x; }); });
     if (n){ plan._alOrig[i] = was; weekTotals(w); } return n; };
   let ask = null, off = 0; const curP = planned(cur);
   for (let j = Math.max(1, wi - (back || 4)); j <= wi; j++){
@@ -2150,8 +2154,9 @@ function adapt3(plan, acts, today, back){
   const loggedToday = runs.some(x => x.date === today);
   const open = d => d.date > today || (d.date === today && !loggedToday);
   const keep = i => { if (plan.weeks[i] && plan._adOrig[i] == null) plan._adOrig[i] = JSON.stringify(plan.weeks[i].days); };
-  const scaleWeek = (i, g, why, onlyEasy) => { const w = plan.weeks[i]; if (!w || !w.v3 || /Race week/.test(w.phase)) return; keep(i); let n = 0;
-    w.days.forEach(d => { if (!open(d) || d.paused) return; d.sessions = d.sessions.map(s => { if (onlyEasy && s.type !== "easy") return s; const x = adSess(s, g, why); if (x !== s) n++; return x; }); });
+  // was: the scale of the days already behind them this week, so they keep the size they asked for
+  const scaleWeek = (i, g, why, onlyEasy, was) => { const w = plan.weeks[i]; if (!w || !w.v3 || /Race week/.test(w.phase)) return; keep(i); let n = 0;
+    w.days.forEach(d => { if ((!open(d) && !was) || d.paused || d.pre) return; d.sessions = d.sessions.map(s => { if (onlyEasy && s.type !== "easy") return s; const x = adSess(s, open(d) ? g : was, why); if (x !== s) n++; return x; }); });
     if (n) weekTotals(w); else delete plan._adOrig[i]; return n; };
   const lastP = prev ? planned(prev) : 0, lastR = prev ? ran(prev.start, addDays(prev.start, 6)) : 0;
   const curP = planned(cur), doneCur = ran(cur.start, addDays(today, loggedToday ? 0 : -1)), remP = planned(cur, dt => dt > today || (dt === today && !loggedToday));
@@ -2161,12 +2166,16 @@ function adapt3(plan, acts, today, back){
   // missed one jumped from 60% to ~85% of the plan, and 3 weeks off restarted as high as 1 week off).
   // the scale for the open days' runs that lands week i on `target` miles (workouts keep their shape at 75% and up, so the
   // easy and long runs take the rest of the cut)
-  const gFor = (i, target) => { const w = plan.weeks[i]; let g = 1;
-    for (let it = 0; it < 3; it++){ let fixed = 0, flex = 0;
-      w.days.forEach(d => { if (d.paused || d.pre) return; d.sessions.forEach(x => { const m = x.type === "race" || x.skipped ? 0 : x.mi || 0; if (!m) return;
-        if (!open(d) || x.type === "lift" || x.back || x.custom || (x.type === "workout" && g >= .75)) fixed += m; else flex += m; }); });
+  // It is worked out for the whole week, as it looked on Monday: a day done as asked, or missed, never changes the days after it
+  // (Dec 22: done days used to count at their full size, so each easier run made the next ones smaller and the build back stalled).
+  // ran: miles already run, when they are clearly more than the week asked for so far.
+  const gFor = (i, target, ran) => { const w = plan.weeks[i]; let g = 1;
+    for (let it = 0; it < 3; it++){ let fixed = ran || 0, flex = 0;
+      w.days.forEach(d => { if (d.paused || d.pre || (ran != null && !open(d))) return; d.sessions.forEach(x => { const m = x.type === "race" || x.skipped ? 0 : x.mi || 0; if (!m) return;
+        if (x.type === "lift" || x.back || x.custom || (x.type === "workout" && g >= .75)) fixed += m; else flex += m; }); });
       g = flex > 0 ? Math.max(.4, Math.min(1, (target - fixed) / flex)) : 1; }
     return g; };
+  const askedSoFar = (w, g) => w.days.filter(d => !open(d) && !d.paused && !d.pre).reduce((t, d) => t + d.sessions.reduce((b, s) => b + (s.type === "race" || s.skipped ? 0 : adSess(s, g, "").mi || 0), 0), 0);
   let ask = null, off = 0, lastAsk = lastP;
   for (let j = Math.max(1, wi - (back || 4)); j <= wi; j++){
     const w = plan.weeks[j], pw = plan.weeks[j - 1], P = planned(w);
@@ -2176,11 +2185,11 @@ function adapt3(plan, acts, today, back){
     else { off = 0; ask = ask != null && ask < planned(pw) * .95 ? Math.min(P, R * 1.25) : null; }
   }
   if (ask != null && ask < curP * .95){
-    const f1 = ask / curP, g = remP > 0 ? gFor(wi, ask) : 1;
+    const f1 = ask / curP, g0 = gFor(wi, ask), so = askedSoFar(cur, g0), g = !(remP > 0) ? 1 : doneCur > Math.max(so * 1.1, so + 1) ? Math.min(g0, gFor(wi, ask, doneCur)) : g0;
     const why = off > 1 ? "You've run little for " + off + " weeks, so this week builds back from there instead of jumping to the full plan."
       : off === 1 ? "You ran " + half(lastR) + " of " + half(lastAsk) + " mi last week, so this week builds back from there instead of jumping to the full plan."
       : "Building back after time off: about a quarter more each week until you're back on plan.";
-    if (g < .95) scaleWeek(wi, g, why);
+    if (Math.min(g, g0) < .95) scaleWeek(wi, g, why, false, g0);
     let T = Math.max(doneCur, ask), f2 = 1;
     for (let k = 1; k <= 4; k++){ const w = plan.weeks[wi + k]; if (!w || !w.v3 || /Taper|Race week/.test(w.phase)) break; const P = planned(w); if (!(P > 0)) break;
       T = Math.min(P, T * 1.25); const fk = T / P; if (k === 1) f2 = fk; if (fk >= .95) break;
@@ -3765,7 +3774,8 @@ function easeUndo(plan, date){
 
 /* Self-adjusting week (Dec 21, 2026, Build 11; Matthew: "the plan reshuffles itself when you miss a day").
    A planned day from the last two days that wasn't done, skipped or moved goes on its own to the nearest open day from today on:
-   a rest day in the same plan week, or up to two days after it (a missed Sunday long run can land on Tuesday). Only a day that
+   a rest day in the same plan week. Never into the next week (Dec 22): that week has its own long run and its own miles, so a missed
+   Sunday long run landing on Tuesday made two long runs and 15 to 35% more than planned; the member can still move it. Only a day that
    adds no new warning (swapCheck), never a busy, paused or race-side day, and never one already part of a move.
    Stored as an ordinary swap (profile.swaps, so reminders and the watch follow) plus profile.autoMv [[from, to], ...]: a day is
    only ever moved for the member once, so after Undo it stays put and the usual "Not checked off" card asks instead.
@@ -3786,7 +3796,7 @@ function autoShift(plan, today, ok, can){
     const wf = weekIdx(plan, from);
     for (let j = 0; j <= 7; j++){
       const to = addDays(today, j), t = dayOf(plan, to);
-      if (!t || (weekIdx(plan, to) !== wf && daysBetween(from, to) > 2)) break;
+      if (!t || weekIdx(plan, to) !== wf) break;
       if (t.sessions.length || t.paused || t.pre || t.preJoin || swapped.has(to) || busy.has(to) || race(addDays(to, -1)) || race(addDays(to, 1))) continue;
       if (can && !can(to)) continue;
       if (swapCheck(plan, from, to, true).length) continue;
