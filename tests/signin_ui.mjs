@@ -95,8 +95,8 @@ for (const theme of ["dark", "light"]){
       t(await p.evaluate(() => { const l = document.querySelector('#authform [data-act="authlogin"]'), ww = document.querySelector("#authform .ww"); return !!(l && ww && l.getBoundingClientRect().bottom <= ww.getBoundingClientRect().top); }), theme + ", sign-up: 'Already have an account? Log in' sits above the logos");
       const gw = await p.evaluate(() => { const g = document.querySelector("#gbtn").getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(g.width - s.width) <= 2 || g.width >= 399; });
       t(gw, theme + ", sign-up: the box for Google's button is as wide as Create account");
-      // Dec 15 (build 9 audit): the buttons ran edge to edge while the fields sat 16px in
-      const edge = await p.evaluate(() => { const f = document.querySelector("#authform input[type=email], #a-email").getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(f.left - s.left) <= 1 && Math.abs(f.right - s.right) <= 1; });
+      // Dec 15 (build 9 audit): the buttons ran edge to edge while the fields sat 16px in (Dec 22: the fields sit in one inset card, like Log in)
+      const edge = await p.evaluate(() => { const e0 = document.querySelector("#authform input[type=email], #a-email"), f = (e0.closest(".lgA-card") || e0).getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(f.left - s.left) <= 1 && Math.abs(f.right - s.right) <= 1; });
       t(edge, theme + ", sign-up: Create account lines up with the fields, not edge to edge");
       t(w && /rgba\(0, 0, 0, 0\)|transparent/.test(w.bg) && w.strava.length === 1 && w.strava[0].includes(theme === "light" ? "orange" : "white"), theme + ", sign-up: no box behind the logos, Strava's " + (theme === "light" ? "orange" : "white") + " badge (" + JSON.stringify(w) + ")");
     }

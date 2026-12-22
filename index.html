@@ -1118,6 +1118,10 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .wrow > b{font:700 var(--fs-34)/1 var(--f-body);color:var(--lift)} .wrow small{font:600 var(--fs-13) var(--f-body);color:var(--muted)}
 .wrow span{font-size:var(--fs-13);color:var(--muted)} .wrow strong{color:var(--ink)}
 .wform{display:flex;align-items:center;gap:10px}
+.wx-pick{display:grid;gap:8px}.wx-pick .lgA-row > span:first-child{width:auto;margin-right:4px}
+.wx-pick .wx-set{flex:none;min-height:44px;padding:0 4px 0 12px;border:0;background:none;color:var(--accent-2);font:600 var(--fs-17)/1 var(--f-body)}
+.wx-pick .wx-geo{width:100%;border:0;background:none;text-align:left;cursor:pointer;color:var(--accent-2);gap:10px}.wx-pick .wx-geo .ic{width:1.25rem;height:1.25rem;flex:none}
+.wx-pick .wx-foot{margin:0;padding:0 16px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}.wx-pick .err:empty{display:none}.wx-pick-h{display:flex;justify-content:flex-end}
 .wform input{flex:1;min-width:0}
 .wform span{color:var(--muted)}
 .verdict.v1{background:var(--surface);border-color:color-mix(in srgb,var(--warn) 40%,transparent)} .verdict.v1 b{color:var(--warn-t)}
@@ -1926,6 +1930,10 @@ html[data-theme="light"] .lgA-card > .lgA-row + .lgA-row::before{background:var(
 .lgA-forgot{align-self:flex-start;min-height:44px;margin:-6px 0 0;padding:0 16px;border:0;background:none;color:var(--accent-2);font:500 var(--fs-15)/1 var(--f-body);cursor:pointer}
 #authform.lgA .err:empty{display:none}
 .lgA-foot{display:grid;gap:6px;margin-top:auto;padding-top:8px}
+/* Dec 22: the password rules sit just under the card, indented like iOS footnotes; Create account's title and fields line up with Log in */
+.lgA-pw{padding:0 16px;margin-top:-6px}.lgA-pw .pw-str{margin-top:0}
+#authform.suA .obh{justify-items:start;text-align:left}#authform.suA .obh .sec-t{font-size:var(--fs-22);text-align:left}#authform.suA .obh p{max-width:none}
+#authform.suA .lgA-row > span:first-child{width:6.5rem}
 .lgA-foot .btn.primary{background:var(--accent);min-height:52px;border-radius:var(--r-pill);border:0;font-size:var(--fs-17);font-weight:600;margin:0}
 .lgA-new{justify-self:center;min-height:44px;max-width:100%;padding:6px 8px;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.25 var(--f-body);text-align:center;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.lgA-sw i,.lgA-sw i::after{transition:none}}
@@ -3001,13 +3009,13 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .pf-fm .ic{width:12px;height:12px}
 .pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:12px;margin-top:16px}
 .pf-tile{display:grid;align-content:start;gap:2px;min-width:0;min-height:80px;padding:11px 14px 12px;border:0;border-radius:var(--r-card);background:var(--surface);box-shadow:none}
-.pf-tile.goal{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
-.pf-k{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:var(--fs-12);line-height:1rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pf-tile.goal{background:var(--surface)}   /* Dec 22: no tint; both tiles match, like the rest of the sheet */
+.pf-k{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:var(--fs-13);line-height:1.125rem;font-weight:400;letter-spacing:0;color:var(--muted)}
 .pf-k .dc{width:6px;height:11px;flex:none;opacity:.7}
 .pf-tile b{font-size:var(--fs-17);line-height:1.375rem;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-s{font-size:var(--fs-13);line-height:1.125rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-sec{margin-top:22px}
-.pf-gh{margin:0;padding:0 16px 7px;font-size:var(--fs-13);line-height:1.125rem;font-weight:400;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.pf-gh{margin:0;padding:0 16px 7px;font-size:var(--fs-15);line-height:1.25rem;font-weight:600;letter-spacing:0;color:var(--muted)}   /* Dec 22: sentence-case group headers, as iPhone Settings has had since iOS 15 */
 .pf-grp{border-radius:var(--r-card);background:var(--surface);overflow:hidden;box-shadow:none}
 .pfs > .pf-grp:last-child{margin-top:22px}
 .pf-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 14px;border:0;border-radius:0;background:none}
@@ -4581,6 +4589,25 @@ html .tdy.t6 .ds > .dh + .card .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button[aria-pressed="true"]{font-size:var(--fs-20)!important;font-weight:700!important}
 .pa-seg button{min-width:0;font-size:min(var(--fs-20),7.2vw)!important;font-weight:700!important}   /* the picked and unpicked words are the same size; 7.2vw keeps Recovery | Progress on a 320 screen at the largest text */
 .nblock .btn.primary{flex:0 1 auto;min-width:0;white-space:normal;padding-block:6px}
+/* Dec 22 (fit and feel): heart rate zones are one list with hairlines, not a grey box per zone; the zone colour is a small dot next to
+   an ink Z1-Z5, so every label reads in light mode (gesture_tour contrast) */
+html .zones{gap:0}
+html .card .zr,html[data-theme="light"] .card .zr{background:none;border-radius:0;padding:12px 0}
+html .zr + .zr{border-top:.5px solid var(--line)}
+html .zr > i{display:flex;align-items:center;gap:7px;width:3rem;flex:none;color:var(--ink);font-size:var(--fs-15)}
+html .zr > i::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--zc)}
+html .zr .zp,html[data-theme="light"] #app .zr .zp{background:var(--sunk)}
+/* Dec 22: date boxes in an inset row are a compact pill on the right, like the iPhone date picker; no web calendar icon on phones */
+html .lgA-row.wdate{justify-content:space-between;cursor:pointer}
+html .lgA-row input[type="date"]{flex:none;width:auto;min-height:34px;padding:0 12px;border:0;border-radius:var(--r-sm);background:var(--sunk);color:var(--ink);font:400 var(--fs-17)/1 var(--f-body)}
+html .wform-ios .lgA-row em{font-style:normal;color:var(--muted)}html .wform-ios #w-lb{text-align:right}
+html .card .wform-ios #w-lb{background:none;min-height:44px;padding:0;border:0}
+html .wsave-b{margin-top:4px}
+/* Dec 22: a Settings row's value ("Half marathon", "2 connected") sits on one line in grey at body size, cut with … before the label is; the label never wraps */
+html .scards > .scard > b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html .scards > .scard > span:not(.sval){margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-17)!important;line-height:1.375rem!important;color:var(--muted);text-align:right}
+html .card > .wform-ios,html[data-theme="light"] .card > .wform-ios{border:0;border-radius:0;background:none;box-shadow:none;margin-inline:-16px}html .card > .wform-ios:focus-within{box-shadow:none}
+@media (pointer:coarse){html input[type="date"]::-webkit-calendar-picker-indicator{display:none}}
 </style>
 </head>
 <body>
@@ -5505,9 +5532,10 @@ function weighCard(){
   if (w && !wf) return '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("scale") + '<span class="lbl">Weigh-in</span><button class="linkbtn r" type="button" data-act="wedit">Edit</button></div>' +
     '<div class="wrow"><b>' + uWn(w) + ' <small>' + uWU() + '</small></b><span>7-day average <strong>' + uW(a) + '</strong>' + goalLine(a) + '</span></div><button class="linkbtn" type="button" data-act="wedit" data-past="1" style="margin-top:10px">Add a day you missed</button></section>';
   return '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("scale") + '<span class="lbl">Morning weigh-in</span><span class="r">optional</span></div>' +
-    '<div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (a ? uWn(a).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '" value="' + (wf && wf.past ? "" : w ? uWn(w) : "") + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' +
-    '<label class="wdate">Day <input id="w-date" type="date" max="' + TODAY + '" min="' + addDays(TODAY, -60) + '" value="' + (wf && wf.past ? addDays(TODAY, -1) : TODAY) + '"></label>' +
-    '<p class="err" role="alert">' + esc((wf && wf.err) || "") + '</p><p class="sub">Your calorie target uses your 7-day average, so one high or low morning doesn\'t swing it.</p></section>';
+    /* Dec 22 (fit and feel): weight and day as one inset list like iPhone Settings, the date as a compact pill, Save under it */
+    '<div class="lgA-card wx-pick wform-ios"><label class="lgA-row" for="w-lb"><span>Weight</span><input id="w-lb" type="text" inputmode="decimal" placeholder="' + (a ? uWn(a).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '" value="' + (wf && wf.past ? "" : w ? uWn(w) : "") + '"><em>' + uWU() + '</em></label>' +
+    '<label class="lgA-row wdate" for="w-date"><span>Day</span><input id="w-date" type="date" max="' + TODAY + '" min="' + addDays(TODAY, -60) + '" value="' + (wf && wf.past ? addDays(TODAY, -1) : TODAY) + '"></label></div>' +
+    '<p class="err" role="alert">' + esc((wf && wf.err) || "") + '</p><button class="btn primary block wsave-b" type="button" data-act="wsave">Save</button><p class="sub">Your calorie target uses your 7-day average, so one high or low morning doesn\'t swing it.</p></section>';
 }
 function goalLine(a){ const g = plan && plan.profile.goalWeight; if (!g || !a) return ''; const d = a - g; return Math.abs(d) < .5 ? ' · at your goal' : ' · ' + uW(Math.abs(d)) + ' ' + (d > 0 ? 'to go' : 'under goal'); }
 
@@ -7432,9 +7460,12 @@ const runWord = () => planRuns() ? "run" : "train";
 function weatherCard(){
   const L = wxLoc();
   let h = '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("sun") + '<span class="lbl">Weather</span>' + (L ? '<button class="linkbtn r" type="button" data-act="wxchange">Change</button>' : '') + '</div>';
-  if (!L || wxState === "pick") return h + '<p class="sub">' + (planRuns() ? 'See the best time to run, and get workout paces adjusted for heat like your watch would.' : 'See the weather and the best time to train outside.') + '</p>' +
-    '<div class="wform"><input id="wx-city" maxlength="80" placeholder="City, e.g. Vero Beach" aria-label="City"><button class="btn primary" type="button" data-act="wxcity">Set</button></div>' +
-    '<button class="btn block" type="button" data-act="wxgeo">' + ic("pin") + 'Use my location</button><p class="err" role="alert">' + esc(wxErr) + '</p></section>';
+  /* Dec 22 (fit and feel): picking a place is one inset list like iPhone Settings (City with a Set button in the row, then Use my
+     location), with the explanation as a footnote under it, not a red round button inside a card */
+  if (!L || wxState === "pick") return '<section class="wx-pick">' + (L ? '<div class="wx-pick-h"><button class="linkbtn" type="button" data-act="wxretry">Cancel</button></div>' : '') +
+    '<div class="lgA-card"><label class="lgA-row" for="wx-city"><span>City</span><input id="wx-city" type="text" maxlength="80" placeholder="e.g. Vero Beach" aria-label="City" enterkeyhint="go" autocomplete="address-level2"><button class="wx-set" type="button" data-act="wxcity">Set</button></label>' +
+    '<button class="lgA-row wx-geo" type="button" data-act="wxgeo">' + ic("pin") + '<span>Use my location</span></button></div>' +
+    '<p class="wx-foot">' + (planRuns() ? 'See the best time to run, and get workout paces adjusted for heat like your watch would.' : 'See the weather and the best time to train outside.') + '</p><p class="err" role="alert">' + esc(wxErr) + '</p></section>';
   if (wxState !== "ok" || !wx){ if (wxState === "idle") setTimeout(() => loadWeather(), 0); return h + (wxState === "error" ? '<p class="sub">' + esc(wxErr) + ' <button class="linkbtn" type="button" data-act="wxretry">Try again</button></p>' : skBox("Loading the forecast", 2, true)) + '</section>'; }
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1)), ht = heatToday();
   h += '<div class="wx-top"><div class="wx-t">' + uTn(n.temp_f) + '°</div><div class="wx-c"><b>' + esc(n.cond) + '</b><span>' + esc(wx.place) + '</span></div></div>' +
@@ -7738,7 +7769,12 @@ function foodCard(inner){
    Fuel screen (fuelFor, eaten, addFood, the delete path, the photo / describe / barcode flows); nothing new is stored or sent.
    fdate is the day being looked at, shared with the Fuel screen. The add choices live in a sheet (openFoodAdd). */
 let fsh = null, foodFrom = false, foodNew = null;   // foodNew: ids just added from the sheet, lit up for a moment in the diary   // fsh: the add sheet {view, n}; foodFrom: the screen opened straight from a tab (any tab, not only Food), so its Back returns to that tab
-const upOf = s => s === foodFrom ? null : SCR_UP[s] || null;
+/* Dec 22 (fit and feel; Matthew: Back and swipe-back go back to the screen you actually came from): each forward step is kept as
+   {to, from}, so Progress > Training paces > Set your own paces goes Back to Training paces, not to Coaching and training. A screen
+   opened any other way (a saved tab, a link) still falls back to its place in Settings. */
+let scrTrail = [];
+const goUp = () => go(upOf(scr));   // after Save: back to wherever this screen was opened from
+const upOf = s => { const t = scrTrail[scrTrail.length - 1]; if (t && t.to === s) return t.from; return s === foodFrom ? null : SCR_UP[s] || null; };
 const MEAL_H = {Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snacks"};
 const D_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const D_NEXT = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
@@ -13571,21 +13607,25 @@ const authTopHtml = act => '<div class="auth-top"><button class="auth-top-back" 
 const obAuthBrand = () => '<div class="ob-brand ob-brand-auth"><img class="ob-logo" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><b>MILESET</b></div>';
 function renderAuth(){
   const a = authv, up = a.view === "signup";
-  if (a.view === "2fa") return obAuthBrand() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authlogin") +
-    '<div class="obh"><h2 class="sec-t">Two-factor code</h2><p>Enter the 6-digit code from your authenticator app, or a backup code.</p></div>' +
-    '<div class="q"><label for="a-2fa">Authentication code</label><input id="a-2fa" name="otp" type="text" maxlength="20" autocomplete="one-time-code" enterkeyhint="done" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="123456"></div>' +
+  /* Dec 22 (fit and feel; Matthew: "keep working on ALL the pages that dont look ios native"): two-factor, reset and new password
+     use the same iPhone-style layout as Log in (version A): title on the left, fields in one inset card, the button low on the screen */
+  if (a.view === "2fa") return '<form class="setup view lgA" id="authform" novalidate>' + authTopHtml("authlogin") +
+    '<div class="lgA-h"><h2 class="sec-t">Two-factor code</h2><p>Enter the 6-digit code from your authenticator app, or a backup code.</p></div>' +
+    '<div class="lgA-card"><label class="lgA-row" for="a-2fa"><span>Code</span><input id="a-2fa" name="otp" type="text" maxlength="20" autocomplete="one-time-code" enterkeyhint="done" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="123456" aria-label="Authentication code"></label></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
-    '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Checking…' : 'Verify and log in') + '</button>' +
-    '<button class="auth-sec" type="button" data-act="authlogin">Use another account</button></form>';
-  if (a.view === "forgot") return obAuthBrand() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authlogin") + '<h2 class="sec-t">Reset your password</h2>' +
-    (a.sent ? '<p class="sub">If there\'s an account for <b style="color:var(--ink)">' + esc(a.email) + '</b>, we just emailed it a link to pick a new password. It expires in 30 minutes. Check your spam folder if you don\'t see it.</p><button class="btn primary block" type="button" data-act="authlogin">Back to log in</button>'
-      : '<p class="sub">Enter the email you signed up with and we\'ll send you a link to pick a new password.</p><div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
-        '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>') + '</form>';
-  if (a.view === "reset") return obAuthBrand() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authback") + '<h2 class="sec-t">Pick a new password</h2>' +
+    '<div class="lgA-foot"><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Checking…' : 'Verify and log in') + '</button>' +
+    '<button class="lgA-new" type="button" data-act="authlogin">Use another account</button></div></form>';
+  if (a.view === "forgot") return '<form class="setup view lgA" id="authform" novalidate>' + authTopHtml("authlogin") +
+    (a.sent ? '<div class="lgA-h"><h2 class="sec-t">Check your email</h2><p>If there\'s an account for <b style="color:var(--ink)">' + esc(a.email) + '</b>, we just emailed it a link to pick a new password. It expires in 30 minutes. Check your spam folder if you don\'t see it.</p></div><div class="lgA-foot"><button class="btn primary block" type="button" data-act="authlogin">Back to log in</button></div>'
+      : '<div class="lgA-h"><h2 class="sec-t">Reset password</h2><p>Enter the email you signed up with and we\'ll send you a link to pick a new password.</p></div>' +
+        '<div class="lgA-card"><label class="lgA-row" for="a-email"><span>Email</span><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="' + esc(a.email || "") + '"></label></div>' +
+        '<p class="err" role="alert">' + esc(a.err || "") + '</p><div class="lgA-foot"><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button></div>') + '</form>';
+  if (a.view === "reset") return '<form class="setup view lgA" id="authform" novalidate>' + authTopHtml("authback") + '<div class="lgA-h"><h2 class="sec-t">New password</h2><p>At least 10 characters, with a capital letter and a special character.</p></div>' +
     (lastEmail() ? '<input class="vh" type="email" name="email" autocomplete="username" value="' + esc(lastEmail()) + '" tabindex="-1" aria-hidden="true" readonly>' : '') +   // Dec 18: names the account, so the saved password is updated, not added
-    '<div class="q"><label for="a-pass">New password</label><div class="pwrap"><input id="a-pass" name="new-password" type="password" autocomplete="new-password" passwordrules="minlength: 10; maxlength: 64; required: lower; required: upper; required: digit;" enterkeyhint="next" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + pwStrengthHtml("", a.email) + '</div>' +
-    '<div class="q"><label for="a-pass2">Type it again</label><div class="pwrap"><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" enterkeyhint="done" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass2" aria-pressed="false">Show</button></div></div>' +
-    '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button></form>';
+    '<div class="lgA-card"><label class="lgA-row" for="a-pass"><span>New</span><span class="pwrap"><input id="a-pass" name="new-password" type="password" autocomplete="new-password" passwordrules="minlength: 10; maxlength: 64; required: lower; required: upper; required: digit;" enterkeyhint="next" minlength="10" maxlength="200" placeholder="New password" aria-label="New password"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></span></label>' +
+    '<label class="lgA-row" for="a-pass2"><span>Again</span><span class="pwrap"><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" enterkeyhint="done" minlength="10" maxlength="200" placeholder="Type it again" aria-label="Type it again"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass2" aria-pressed="false">Show</button></span></label></div>' +
+    '<div class="lgA-pw">' + pwStrengthHtml("", a.email) + '</div>' +
+    '<p class="err" role="alert">' + esc(a.err || "") + '</p><div class="lgA-foot"><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button></div></form>';
   // Dec 7 (#391): name + autocomplete="username"/"current-password"/"new-password" let the phone's password manager save and fill it
   if (a.sheet && up && pendingProf) return renderObSheet(a);   // Option A (A06): the "Save your plan" sheet; its "By continuing" line is the agreement
   if (!up) return renderLoginA(a);
@@ -13594,7 +13634,7 @@ function renderAuth(){
   const showNativeG = isNativeIOS && !!GSI.iosCid;
   const showWebG = !isNativeIOS && !!GSI.cid;
   const ga = !!a.getapp;
-  return obAuthBrand() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
+  return obAuthBrand() + '<form class="setup view ob obf suA" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh lgA-h"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
     (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : up && a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
     (up ? foundAuthPromo(false) : '') +
@@ -13603,10 +13643,10 @@ function renderAuth(){
       (capPlugin("MilesetAppleAuth") ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Continue with Apple</span></button>' : '') +
       (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>Continue with Google</span></button>' : '') +
       (showWebG ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '<p class="gsi-or"><span>or use email</span></p></div>' : '') +
-    '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
-    '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '"' + (up ? ' passwordrules="minlength: 10; maxlength: 64; required: lower; required: upper; required: digit;"' : '') + ' enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
+    '<div class="lgA-card"><label class="lgA-row" for="a-email"><span>Email</span><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></label>' +
+    '<label class="lgA-row" for="a-pass"><span>Password</span><span class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '"' + (up ? ' passwordrules="minlength: 10; maxlength: 64; required: lower; required: upper; required: digit;"' : '') + ' enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '" placeholder="Required"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></span></label></div>' + (up ? '<div class="lgA-pw">' + pwStrengthHtml("", a.email) + '</div>' : '') +
     (up ? '' : '<label class="agree remember"><input type="checkbox" id="a-remember"' + (remembered() ? ' checked' : '') + '><span>Remember me</span></label>') +
-    (up ? '<div class="q"><label for="a-name">First name <small>Optional</small></label><input id="a-name" autocomplete="given-name" enterkeyhint="done" maxlength="30" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></div>' : '') +
+    (up ? '<div class="lgA-card"><label class="lgA-row" for="a-name"><span>First name</span><input id="a-name" type="text" autocomplete="given-name" enterkeyhint="done" maxlength="30" placeholder="Optional" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></label></div>' : '') +
     (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
@@ -15121,11 +15161,11 @@ function pzAct(act, a){
       zones = r;
     }
     const prof = {...plan.profile}, old = HP.cleanPaces(prof.paces), next = HP.nextPaces(prof.paces, zones, TODAY);
-    if (JSON.stringify(old) === JSON.stringify(next) || (!old && !HP.hasZones(next))){ pzEdit = null; toast("Nothing changed."); go("set-train"); return true; }
+    if (JSON.stringify(old) === JSON.stringify(next) || (!old && !HP.hasZones(next))){ pzEdit = null; toast("Nothing changed."); goUp(); return true; }
     if (next) prof.paces = next; else delete prof.paces;
     const prev = plan; plan = buildPlan(prof); paceSync(); fbCache = null; pzEdit = null; save();
     toast((HP.hasZones(next) ? "Your paces are saved." : "Back to auto paces.") + (garmin.connected ? " Your Garmin workouts update too." : ""));
-    go("set-train");
+    goUp();
     if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(err => { plan = prev; fbCache = null; render(); toast(err.message); });
     return true;
   }
@@ -16542,7 +16582,9 @@ window.addEventListener("popstate", e => {
   try { history.back(); } catch(err){}                                   // nothing open: the phone's Back leaves, in one press
 });
 function go(s){
-  const dir = s === null || SCR_UP[scr] === s || (scr && !s) ? "back" : "fwd";
+  const dir = s === null || (scr && upOf(scr) === s) || (scr && !s) ? "back" : "fwd";
+  if (dir === "fwd"){ scrTrail.push({to: s, from: scr || null}); if (scrTrail.length > 24) scrTrail.shift(); }
+  else { const t = scrTrail[scrTrail.length - 1]; if (t && t.to === scr) scrTrail.pop(); if (!s) scrTrail = []; }
   if (dir === "fwd") histPush();
   if (dir === "fwd" && !scr) foodFrom = s;   // opened straight from a tab or the Profile sheet: Back returns to that tab, not to a parent screen never opened
   if (dir === "fwd") scrollMem[viewKey()] = window.scrollY;
@@ -17237,14 +17279,14 @@ const tabMem = {}, NO_KEEP = /^set-(email|password|account|report|profile|hr)$/;
 function setTab_(t, scroll, bar){
   const toPlan = t === "plan" && tab !== "plan", from = tab;
   let keep = null;
-  if (bar && t !== from){ tabMem[from] = {top: foodFrom, scr: scr && !NO_KEEP.test(scr) ? scr : null, actSel, wkSel, y: window.scrollY}; keep = tabMem[t] || null; delete tabMem[t]; }
+  if (bar && t !== from){ tabMem[from] = {top: foodFrom, trail: scrTrail, scr: scr && !NO_KEEP.test(scr) ? scr : null, actSel, wkSel, y: window.scrollY}; keep = tabMem[t] || null; delete tabMem[t]; }
   else if (bar){ delete tabMem[t]; actSel = null; actName = null; wkSel = null; planCal = false; }   // tap the tab you are on: back to its top
-  scr = null; foodFrom = false;
+  scr = null; foodFrom = false; scrTrail = [];
   const more = t === "more";   // More is gone (Dec 21): an old link, bookmark or saved tab opens Today with the Profile sheet up
   if (!["today","plan","activities","recovery","training","food"].includes(t)) t = "today";
   tab = t; if (t !== "plan") wkSel = null; if (t !== "activities"){ actSel = null; actName = null; }
   try { if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t); } catch(e){}
-  if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined){ scr = keep.scr; foodFrom = keep.top || false; } if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
+  if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined){ scr = keep.scr; foodFrom = keep.top || false; scrTrail = keep.trail || []; } if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
   render(); if (keep){ const y = keep.y || 0; window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); } else if (scroll) window.scrollTo(0, 0);
   if (!keep && !reduceMotion && !navDir){ const v = $(".view", app); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
   if (more) setTimeout(profileSheet, 0);
@@ -17687,7 +17729,7 @@ document.addEventListener("click", ev => {
     if (!name){ pf.err = "Enter your name."; render(); return; }
     const e = readBody(d, "pf", d.goal !== "everyday"); if (e){ pf.err = e; render(); return; }
     d.name = name; const prof = d;
-    const fin = () => { plan = buildPlan(prof); if (me) me.name = name; pf = null; save(); toast("Saved."); go("set-acct"); };
+    const fin = () => { plan = buildPlan(prof); if (me) me.name = name; pf = null; save(); toast("Saved."); goUp(); };
     if (mode === "account"){ pf.busy = true; render();
       Promise.all([api("PUT", "/api/account", {name}), api("PUT", "/api/profile", {profile: prof})]).then(fin).catch(err => { pf.busy = false; pf.err = err.message; render(); }); }
     else fin();
@@ -17699,7 +17741,7 @@ document.addEventListener("click", ev => {
     if (v.kind === "email") v.email = body.email;
     if (v.kind === "password"){ const pwErr = checkPwClient(body.next, me.email); if (pwErr){ v.err = pwErr; render(); return; } }
     v.busy = true; render();
-    api("POST", v.kind === "email" ? "/api/account/email" : "/api/account/password", body).then(j => { if (j.user) me = j.user; af = null; toast(v.kind === "email" ? "Email updated." : "Password changed."); go("set-acct"); })
+    api("POST", v.kind === "email" ? "/api/account/email" : "/api/account/password", body).then(j => { if (j.user) me = j.user; af = null; toast(v.kind === "email" ? "Email updated." : "Password changed."); goUp(); })
       .catch(e => { v.busy = false; v.err = e.message; render(); });
     return;
   }
@@ -17749,7 +17791,7 @@ document.addEventListener("click", ev => {
     if (!(base >= (m === "lthr" ? 100 : 120) && base <= (m === "lthr" ? 220 : 230))){ e.err = "Enter your " + (m === "lthr" ? "threshold" : "max") + " heart rate in bpm."; render(); return; }
     if (!pc.every((x, i) => x >= 30 && x <= 120 && (!i || x > pc[i - 1]))){ e.err = "Each zone has to end higher than the one before."; render(); return; }
     const body = {hr_method: m, ["hr_" + m]: base, ["hr_pct_" + m]: pc};
-    const done_ = () => { hrEdit = null; toast("Heart rate zones saved."); go("set-train"); };
+    const done_ = () => { hrEdit = null; toast("Heart rate zones saved."); goUp(); };
     if (mode === "account") api("PUT", "/api/settings", body).then(j => { uset = j.settings || uset; done_(); }).catch(err => { e.err = err.message; render(); });
     else { try { localStorage.setItem("hybrid-hr", JSON.stringify({...hrLocal(), ...body})); } catch(x){} done_(); }
     return;
@@ -17844,7 +17886,7 @@ document.addEventListener("click", ev => {
   if (act === "tfasetup"){ tfaView = {busy: true, err: ""}; render(); api("POST", "/api/account/2fa/setup", {}).then(j => { tfaView = {secret: j.secret, uri: j.otpauth_uri, err: ""}; render(); }).catch(e => { tfaView = {err: e.message}; render(); }); return; }
   if (act === "tfacopy"){ const s = ($("#tfa-sec") || {}).value; if (s && navigator.clipboard) navigator.clipboard.writeText(s).catch(() => {}); toast("Setup key copied."); return; }
   if (act === "tfaenable"){ const code = ($("#tfa-code") || {}).value || ""; tfaView = {...(tfaView || {}), busy: true, err: ""}; render(); api("POST", "/api/account/2fa/enable", {code}).then(j => { twoFactor = {enabled: true, backup_remaining: (j.backup_codes || []).length}; tfaView = {codes: j.backup_codes || []}; render(); }).catch(e => { tfaView = {...(tfaView || {}), busy: false, err: e.message}; render(); }); return; }
-  if (act === "tfadone"){ tfaView = null; go("set-acct"); return; }
+  if (act === "tfadone"){ tfaView = null; goUp(); return; }
   if (act === "tfadis"){ const val = ($("#tfa-off") || {}).value || ""; const body = /^\d{6}$/.test(val.replace(/\s+/g, "")) ? {code: val} : {password: val}; tfaView = {busy: true, err: ""}; render(); api("POST", "/api/account/2fa/disable", body).then(() => { twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; toast("Two-factor authentication turned off."); go("set-acct"); }).catch(e => { tfaView = {busy: false, err: e.message}; render(); }); return; }
   if (act === "pmx"){ pmSave({...pmSeen(), x: TODAY}); render(); return; }
   if (act === "prrx"){ try { localStorage.setItem("hy-prr", a.dataset.k); } catch(e){} render(); return; }
@@ -18403,6 +18445,7 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message",
   let h = ""; try { h = new URL(d.url, location.href).hash; } catch(err){ return; } if (!h) return; if (h !== location.hash) location.hash = h; else hashRoute(true); });
 
 tab = ["today","plan","activities","recovery","training","food"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
+if (hash0 === "#more") try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){}   // More is gone: an old #more link never stays in the address bar, even before sign-in or in goal setup
 render();
 let upd = null; try { upd = JSON.parse(sessionStorage.getItem("hy-upd") || "null"); sessionStorage.removeItem("hy-upd"); } catch(e){}
 if (upd && Date.now() - upd.at < 30e3){
