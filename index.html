@@ -11350,8 +11350,8 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
   }
   const longFrom = fam === "run" ? (p.days || []).filter(d => !(p.shortDays || []).some(x => +x.d === d)) : fam === "fit" && p.cardioDays ? p.cardioDays : p.days;
   if (Number.isInteger(a.long_day)){
-    if (!longFrom.includes(a.long_day)) return bad("Your " + (fam === "run" ? "long run" : "longer session") + " has to be on one of your " + (fam === "run" ? "run" : fam === "fit" && p.cardioDays ? "cardio" : "training") + " days.");
-    p.longDay = a.long_day;
+    if (!longFrom.includes(a.long_day) && (a.days || a.long_day < 5)) return bad("Your " + (fam === "run" ? "long run" : "longer session") + " has to be on one of your " + (fam === "run" ? "run" : fam === "fit" && p.cardioDays ? "cardio" : "training") + " days.");
+    longPick(p, a.long_day);
   } else if (longFrom.length && !longFrom.includes(p.longDay)) p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1];
   if (a.race_date){
     if (!o.raceDate || p.goal === "fitness" || p.goal === "everyday") return bad("Your plan doesn't have a race date.");
@@ -12727,7 +12727,7 @@ function renderObScreen(c){
       obAboutRow(c, "sex", "Sex", sexL, obSeg("sex", [["m", "Male"], ["f", "Female"], ["x", "Prefer not to say"]], d.sex || "")) +
       obAboutRow(c, "days", "Training days", ds.length ? ds.map(i => DAYS[i]).join(", ") : "", '<div class="ob-days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => '<button type="button" data-act="gpick" data-k="days" data-v="' + i + '" aria-pressed="' + ds.includes(i) + '" aria-label="' + DAYF[i] + '">' + x.slice(0, 1) + '</button>').join("") + '</div><p class="ob-note">Pick 3 to 6.</p>') +
       obAboutRow(c, "lifts", "Lifting days", d.lifts ? d.lifts + ' a week' : 'None', obSeg("lifts", OB_LIFTS, d.lifts)) +
-      (d1Long(d.sport) ? obAboutRow(c, "long", longDayLabel(d.sport === "hyrox" ? "run" : d.sport), DAYF[d.longDay], obSeg("longDay", ds.map(i => [i, DAYS[i]]), d.longDay)) : '') +
+      obAboutRow(c, "long", longDayLabel(d.sport === "hyrox" ? "run" : d.sport), DAYF[d.longDay], obSeg("longDay", longOpts(ds, g.longWas).map(i => [i, DAYS[i]]), d.longDay) + (g.longSaid ? '<p class="ob-note" role="status">' + g.longSaid + '</p>' : '')) +
       '</div><p class="ob-note">All optional except your days. Change any of it later in Settings.</p>';
     skip = true; foot = obFoot("Continue", ds.length >= 3 && ds.length <= 6);
   } else if (scr === "wearables"){
@@ -13046,10 +13046,10 @@ function renderSetup(){
       if (st.longKeep == null) st.longKeep = longFrom.includes(p.longDay);   // a saved long day stays; otherwise follow the week until they pick one
       if (longFrom.length && (!st.longKeep || !longFrom.includes(p.longDay))){ p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1]; st.longKeep = false; }
       body = '<h2 class="sec-t">Lay out your week</h2>' + weekGrid(p, fit) +
-        ((fit ? runs.length : longFrom.length) ? '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : 'Long run day') + '</label><select id="s-long">' + longFrom.map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select></div>' : '');
+        ((fit ? runs.length : longFrom.length) ? '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : 'Long run day') + '</label><select id="s-long">' + longOpts(longFrom).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select>' + longHint(longFrom, p.longDay) + '</div>' : '');
     } else body = '<h2 class="sec-t">' + (fit ? 'When can you work out?' : mk ? 'When can you train?' : 'When can you run?') + '</h2>' +
       '<div class="q"><span class="ql">' + (mk ? 'Training days' : 'Run days') + ' (pick 3–6)</span>' + optList("days", DAYS.map((d, i) => [i, d]), p.days, "checkbox") + '</div>' +
-      '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : mk ? 'Long session day' : 'Long run day') + '</label><select id="s-long">' + p.days.slice().sort((a, b) => a - b).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select></div>' +
+      '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : mk ? 'Long session day' : 'Long run day') + '</label><select id="s-long">' + longOpts(p.days).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select>' + longHint(p.days, p.longDay) + '</div>' +
       (feat.liftdays && p.lifts > 0 ? '<div class="q" id="s-liftdays"><span class="ql">Lifting days <small>Optional</small></span><p class="hint" style="margin-top:0">Gym on set days? Pick up to ' + p.lifts + (mk ? ' from your training days' : '') + ' and the plan keeps your lifts there and builds the running around them. Leave blank and we pick.</p>' + optList("liftDays", DAYS.map((d, i) => [i, d]), p.liftDays || [], "checkbox") + '</div>' : '') +
       (fit ? '<div class="q" id="s-cardiodays"><span class="ql">Cardio days <small>Optional</small></span><p class="hint" style="margin-top:0">Pick which training days are for cardio and the plan puts one cardio session on each, with your lifting on the other days. Your longer session is cardio, so it goes on one of these. Leave blank and we pick.</p>' + optList("cardioDays", DAYS.map((d, i) => [i, d]), p.cardioDays || [], "checkbox") + '</div>' : '');
     body += '<div class="q" id="s-start"><span class="ql">When do you want to start?</span><p class="hint" style="margin-top:0">Claim your spot now and start when it suits you. Days before your start stay empty.</p>' + optList("startPick", startChoices(p).map(c => [c[0], c[1]]), startPickOf(st)) + '</div>';
@@ -13178,7 +13178,8 @@ function readStep(){
       if (fit){ if (runs.length) p.cardioDays = runs; else delete p.cardioDays; p.days = [...new Set(runs.concat(lifts))].sort((a, b) => a - b); }
       else p.days = runs;
     }
-    const ld = document.getElementById("s-long"), longFrom = fit && runs.length ? runs : p.days; if (ld) p.longDay = +ld.value;
+    const ld = document.getElementById("s-long"), moved = ld && +ld.value !== p.longDay; if (moved){ longPick(p, +ld.value); st.longKeep = true; }
+    const longFrom = moved ? [p.longDay] : fit && runs.length ? runs : p.days;
     if (longFrom.length && (!st.longKeep || !longFrom.includes(p.longDay))){ p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1]; st.longKeep = false; }
     const ce = document.getElementById("s-city"); if (ce){ setup.city = ce.value.trim().slice(0, 80); if (setup.city !== "Your location") delete setup.geo; }
     if (fit && p.days.length < 2) return "Tick at least 2 days to train.";
@@ -13186,7 +13187,7 @@ function readStep(){
     if (!fit && p.days.length < 3) return "Tick at least 3 run days.";
   } else if (st.step === 3){
     if (document.querySelector('input[name="days"]')) p.days = Array.from(qa('input[name="days"]:checked')).map(e => +e.value);   // Dec 21: only on the screen that shows the days (a saved profile once had no run days)
-    const ld = document.getElementById("s-long"); p.longDay = ld ? +ld.value : p.longDay;
+    const ld = document.getElementById("s-long"); if (ld && +ld.value !== p.longDay && p.days.length) longPick(p, +ld.value);
     if (p.days.length < 3 || p.days.length > 6) return "Pick between 3 and 6 days.";
     if (!p.days.includes(p.longDay)) p.longDay = p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : p.days[p.days.length - 1];
     if (document.getElementById("s-liftdays")){
@@ -13276,7 +13277,7 @@ function renderRunStep(st){
   } else if (k === "long"){
     const open = (p.days || []).filter(d => !(p.shortDays || []).some(x => +x.d === d)).sort((a, b) => a - b);
     const ld = open.includes(p.longDay) ? p.longDay : open.includes(6) ? 6 : open.includes(5) ? 5 : open[open.length - 1];
-    body = '<h2 class="sec-t">Which day for your long run?</h2><div class="q">' + optList("longDay", open.map(d => [d, DAYF[d]]), ld) + '</div>' +
+    body = '<h2 class="sec-t">Which day for your long run?</h2><div class="q">' + optList("longDay", longOpts(open).map(d => [d, DAYF[d]]), ld) + longHint(open, ld) + '</div>' +
       '<div class="q" id="s-start"><span class="ql">When do you want to start?</span>' + optList("startPick", startChoices(p).map(c => [c[0], c[1]]), startPickOf(st)) + '</div>';
   } else if (k === "body"){
     body = '<h2 class="sec-t">About you</h2><p class="lead">For your food targets' + (proTagOn() ? '' : ': carbs go up on long and hard days') + '.</p>' + bodyFields(p, "s") +
@@ -13365,7 +13366,7 @@ function readRun(st, k){
     return "";
   }
   if (k === "long"){
-    const ld = radio("longDay"); if (ld != null) p.longDay = +ld;
+    const ld = radio("longDay"); if (ld != null) longPick(p, +ld);
     const open = (p.days || []).filter(d => !(p.shortDays || []).some(x => +x.d === d));
     if (!open.includes(p.longDay)) p.longDay = open.includes(6) ? 6 : open.includes(5) ? 5 : open[open.length - 1];
     return readStart(st);
@@ -13477,7 +13478,7 @@ function edTog(row, d){
       if (lifts.length >= cap) return toast((w.k === "run" ? "Running plans fit" : p.goal === "hyrox" ? "HYROX plans fit" : "This plan fits") + " up to " + cap + " lifting days. Untick one first.");
       if (w.k === "multi" && !runs.includes(d)){ if (runs.length >= 6) return toast("Pick one of your training days."); runs = runs.concat(d); } }
     lifts = flip(lifts); }
-  edSetWeek(st, runs, lifts); edTouch(); haptic("light"); edRender();
+  edSetWeek(st, runs, lifts); st.longWas = null; edTouch(); haptic("light"); edRender();
 }
 /* What a normal week in this plan really holds, so a lift that doesn't fit is said out loud. */
 function edBuild(st){ try { return buildPlan(runProf({...st, p: edFinal(st)})); } catch(e){ return null; } }
@@ -13491,6 +13492,7 @@ function edTips(st, w, pl){
   const p = st.p, out = [], both = w.k === "multi" ? [] : w.runs.filter(d => w.lifts.includes(d)).sort((a, b) => a - b), word = w.k === "run" || p.cardio === "run" ? "Run" : "Cardio";
   const need = w.k === "fit" ? 2 : 3, have = w.k === "fit" ? p.days.length : w.runs.length;
   if (have < need) out.push("Pick at least " + need + (w.k === "run" ? " run" : w.k === "fit" ? "" : " training") + " days.");
+  if (w.k === "fit" && !w.runs.length && have >= need) out.push("Only lifting, so there's no longer session to place. Add a cardio day to get one.");
   if (both.length) out.push((both.length > 3 ? both.length + " days have" : edAnd(both.map(d => DAYF[d])) + (both.length === 1 ? " has" : " have")) + " both. " + word + " first, or split morning and evening.");
   if (w.runs.includes(p.longDay) && w.lifts.includes((p.longDay + 6) % 7)) out.push("You lift the day before your " + (w.k === "run" ? "long run" : "longer session") + ". That day gets upper body when your week has one.");
   if (new Set(w.runs.concat(w.lifts)).size === 7) out.push("No rest day. One day off a week helps your body absorb the training.");
@@ -13566,7 +13568,7 @@ const edShortLine = p => { const s = p.shortDays || []; if (!s.length) return "N
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
   const wk = edG(edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Lift", w.lifts) +
-    (from.length ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : ''));
+    (from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : ''));
   let now = "";
   if (k === "fit") now = edH("Where you are now") + edG(edOptRow(p, "fitLevel") + edOptRow(p, "cardio") + (p.cardio === "own" ? edRow("gp-text", "Your sport", p.otherSport || "", {k: "otherSport"}) : '') + (p.cardio === "run" ? edNum("keepMi", "Keep my running " + uDW(), p.keepMi ? uD(keepMiDefault(p), 0) + " a week" : "Off") : '')) +
     edF(p.cardio === "run" ? "Turn on Keep my running " + uDW() + " to hold the same weekly total while lifting stays the main focus." : "");
@@ -13779,7 +13781,7 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-weight") edWeightSheet(k); else if (act === "gp-ev") edEventSheet(k);
   else if (act === "gp-evn"){ $("#eds-t").value = v; edNote(); haptic("light"); }
   else if (act === "gp-words") edWordsSheet(); else if (act === "gp-day") edTog(k, +v);
-  else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", edLongFrom(st).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); p.longDay = +x; st.longKeep = true; edTouch(); });
+  else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", longOpts(edLongFrom(st), st.longWas).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); const off = longPick(p, +x); st.longKeep = true; edTouch(); if (off != null){ st.longWas = (st.longWas || []).concat(off); toast(longSaid(off, +x, p.days.length)); } });
   else if (act === "gp-short") edShortSheet();
   else if (act === "gp-sday"){ const d = edS.short.d; edS.short.d.v = edVals()[0]; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); haptic("light"); edS.short.open(); }
   else if (act === "gp-sunit"){ const d = edS.short.d; if (d.u !== v){ d.u = v; d.v = null; edS.short.open(); } }
@@ -13817,7 +13819,20 @@ const SPORT_DISTS = {run: FR_DIST, tri: [["tri_sprint", "Sprint"], ["tri_olympic
   bike: [["bike:31", "50K ride"], ["bike:62", "Metric century"], ["bike:100", "Century"]], swim: [["swim:1500", "1500 m"], ["swim:5000", "5K swim"], ["swim:10000", "10K swim"]]};
 const sportOfGoal = g => !g ? null : /^fit-/.test(g) ? "fit" : /^bike/.test(g) ? "bike" : /^swim/.test(g) ? "swim" : /^tri_/.test(g) ? "tri" : g === "hyrox" ? "hyrox" : "run";
 const goalParts = g => { const m = /^(bike|swim):(\d+)$/.exec(g || ""), f = /^fit-(lose|maintain|gain)$/.exec(g || ""); return f ? {goal: "everyday", bodyGoal: f[1]} : m ? {goal: m[1], [m[1] + "Event"]: m[2]} : {goal: g}; };
-const longDayLabel = sp => sp === "fit" ? "Longer session day" : sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
+/* The longer session's day (Dec 22, Matthew: "members can choose their longer session day on Saturday and Sunday too, for every kind of
+   activity or goal"): Saturday and Sunday are in every list. Picking a day they don't train swaps it with the day the session was on,
+   lifts and all, so the number of training days stays. longPick returns the day it came from, or null. tests/long_day_weekend.mjs */
+const longOpts = (from, was) => from.length ? [...new Set(from.concat(5, 6, was || []))].sort((a, b) => a - b) : [];
+function longPick(p, to){
+  const key = p.goal === "everyday" && (p.cardioDays || []).length ? "cardioDays" : "days", from = (p[key] || []).slice().sort((a, b) => a - b), cur = from.includes(p.longDay) ? p.longDay : from[from.length - 1];
+  if (p.shortDays){ p.shortDays = p.shortDays.filter(x => +x.d !== to); if (!p.shortDays.length) delete p.shortDays; }   // the long day can't also be a short day
+  p.longDay = to; if (cur == null || from.includes(to)) return null;
+  for (const k of ["days", "cardioDays", "liftDays"]) if (Array.isArray(p[k])) p[k] = p[k].map(d => d === cur ? to : d === to ? cur : d).sort((a, b) => a - b);
+  return cur;
+}
+const longSaid = (off, to, n) => DAYF[off] + " moved to " + DAYF[to] + ". You still train " + n + " days a week.";
+const longHint = (from, cur) => from.length && !(from.includes(5) && from.includes(6)) ? '<p class="hint">Pick Saturday or Sunday even if you don\'t train then: ' + DAYF[cur] + ' moves there.</p>' : '';
+const longDayLabel = sp => sp === "fit" || sp === "other" || sp === "lift" ? "Longer session day" : sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
 const D1_GOALS = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["fitness", "Run fitter, no race"]];
 /* Get fitter on the Day 1 screen (Dec 6, 2026; Matthew: "it only gives you activities for your goal options, want if someone wants just to
    maintain or lose weight"): the everyday plan question 1 has (goal "everyday" + bodyGoal), no race, no distance. */
@@ -14042,7 +14057,7 @@ function renderFrWeek(st){
     const goal = f.kind === "other" ? (prof.otherSport || "Your sport") + " + strength" : race ? HP.raceName(prof) + " · " + fmtD(prof.raceDate) : "Lifting: " + (FR_BODY.find(x => x[0] === prof.bodyGoal) || ["", ""])[1].toLowerCase();
     body = (w.first ? '<p class="lead" style="text-align:center;margin-top:-12px">Your first workout: <b style="color:var(--ink)">' + DAYF[dow(w.first.dt)] + ', ' + escU(w.first.t) + '</b>.</p>' : '') +
       '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + uD(w.mi) : '') + '</p><ol>' + w.rows + '</ol></section>' +
-      (race ? '<div class="q frlong"><span class="ql">' + longDayLabel(f.sport) + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="' + longDayLabel(f.sport) + '">' + f.days.map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div></div>' : '');   // lifting and own-sport weeks have no long session to place
+      '<div class="q frlong"><span class="ql">' + longDayLabel(f.sport) + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="' + longDayLabel(f.sport) + '">' + longOpts(f.days).map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div>' + (f.longSaid ? '<p class="hint" role="status">' + f.longSaid + '</p>' : '') + '</div>';
   } catch(e){ body = '<p class="lead">Your week is ready. Save it to see it.</p>'; }
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
   return header() + '<section class="setup view d1 fr ob"><div class="obh"><h2 class="sec-t">Your first week</h2></div>' + body +
@@ -15693,7 +15708,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "404";
+const APP_VERSION = "405";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -17834,8 +17849,8 @@ document.addEventListener("click", ev => {
     else if (k === "lifts"){ d.lifts = +v; d.liftChosen = true; }
     else if (k === "sex"){ d.sex = v; }
     else if (k === "days"){ const n = +v, ds = d.days || []; if (ds.includes(n)){ if (ds.length <= 3){ g.err = "Keep at least 3 training days."; render(); return; } d.days = ds.filter(x => x !== n); } else if (ds.length >= 6){ g.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else d.days = ds.concat(n).sort((x, y) => x - y);
-      if (d.days.length && !d.days.includes(d.longDay)) d.longDay = d.days.includes(6) ? 6 : d.days[d.days.length - 1]; }
-    else if (k === "longDay"){ d.longDay = +v; }
+      g.longWas = null; g.longSaid = ""; if (d.days.length && !d.days.includes(d.longDay)) d.longDay = d.days.includes(6) ? 6 : d.days[d.days.length - 1]; }
+    else if (k === "longDay"){ const off = longPick(d, +v); g.longSaid = off == null ? "" : longSaid(off, +v, d.days.length); if (off != null) g.longWas = (g.longWas || []).concat(off); }
     else if (k === "wearable"){ g.wearables = g.wearables.includes(v) ? g.wearables.filter(x => x !== v) : g.wearables.concat(v); if (c.post) obPost.steps = obPostList({g, d1: d}); }
     g.err = ""; const y = window.scrollY; render(); window.scrollTo(0, y);
     const f = document.querySelector('[data-act="gpick"][data-k="' + k + '"][data-v="' + v + '"]'); if (f) f.focus({preventScroll: true});
@@ -17962,7 +17977,7 @@ document.addEventListener("click", ev => {
   }
   if (act === "frday" && setup && setup.fr){ const f = setup.fr, v = +a.dataset.v; frRead(f);
     if (f.days.includes(v)) f.days = f.days.filter(x => x !== v); else if (f.days.length >= 6){ setup.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else f.days = f.days.concat(v).sort((x, y) => x - y);
-    f.longDay = null; setup.err = ""; render(); return; }
+    f.longDay = null; f.longSaid = ""; setup.err = ""; render(); return; }
   if (act === "frpick" && setup && setup.fr){ const f = setup.fr, k = a.dataset.k, v = a.dataset.v; frRead(f);
     if (k === "kind"){ f.kind = v; if (v === "race") f.body = null; else f.dist = null; }
     else if (k === "sport"){ if (f.sport !== v){ f.sport = v; f.kind = v === "lift" ? "lift" : v === "other" ? "other" : "race"; f.body = null; f.dist = v === "hyrox" ? "hyrox" : null; } }
@@ -17971,7 +17986,7 @@ document.addEventListener("click", ev => {
   if (act === "frshow" && setup && setup.fr){ const f = setup.fr; frRead(f); if (!frReady(f)) return;
     const sd = frStartDate(f) || TODAY; if (f.kind === "race" && !(f.date > sd)){ setup.err = f.date > TODAY ? "Your race is before your start day. Pick a later race date or an earlier start." : "Pick a race date from tomorrow on."; render(); return; }
     setup.err = ""; setup.step = -5; render(); window.scrollTo(0, 0); return; }
-  if (act === "frlong" && setup && setup.fr){ setup.fr.longDay = +a.dataset.v; render(); return; }
+  if (act === "frlong" && setup && setup.fr){ const f = setup.fr, v = +a.dataset.v; f.longDay = frProf(f).longDay; const off = longPick(f, v); f.longSaid = off == null ? "" : longSaid(off, v, f.days.length); render(); return; }
   if (act === "frback" && setup){ setup.step = -5; render(); window.scrollTo(0, 0); return; }
   if (act === "frfull" && setup && setup.fr){ const f = setup.fr; frRead(f);
     if (f.kind === "lift" && f.body){ setup.p.goal = "everyday"; setup.p.bodyGoal = f.body; } else if (f.kind === "other") Object.assign(setup.p, {goal: "everyday", bodyGoal: "maintain", cardio: "own", otherSport: f.other || ""}); else if (f.dist) Object.assign(setup.p, goalParts(f.dist));
