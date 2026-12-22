@@ -14,7 +14,7 @@ permissions:
 jobs:
   design:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +30,6 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
           node tests/light_mode.mjs
-          node tests/readability.mjs   # Dec 21: contrast, smallest text and the largest iPhone text size on every screen (about 2 minutes)
           node tests/seo_guides.mjs   # Dec 18: the training guide pages (tools/seo-guides.mjs)
           node tests/weather_pace.mjs
           node tests/sheet_close_smooth.mjs
@@ -46,13 +45,12 @@ jobs:
         run: |
           cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
           node ../tests/leaving_reasons.mjs
-          node ../tests/account_delete.mjs
       # Dec 15 (Matthew, "Yes, add both"): the floating Message your coach bar never covers the end of a page on any tab.
       - name: Coach bar never covers the end of a page
         if: always()
         run: node tests/coach_bar_clear.mjs
       - name: iPhone app feels native (no zoom or text selection, status bar follows Light, links open in-app, no coming-soon items)
-        run: node tests/no_app_signed_out.mjs && node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs && node tests/sheet_reaches_bottom.mjs && node tests/rating_prompt.mjs
+        run: node tests/no_app_signed_out.mjs && node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs && node tests/sheet_reaches_bottom.mjs
       - name: Watch auto-complete in the app (big Done, lift Did it as planned, the watch lift card, the nudge question, iPhone push)
         run: node tests/watch_done.mjs
       # Dec 14: the beta button never flashes for a signed-in member; a change made on another phone shows without closing the app
@@ -81,21 +79,11 @@ jobs:
       - name: Try to break sign-up and first run
         if: always()
         run: node tests/onboarding_break.mjs
-      # Dec 21 (onboarding polish A): the brief's checks, then every onboarding, sign-up and log-in screen on the two smallest
-      # iPhones (320 and 375 wide) at text 1x, 1.35x and 1.75x. The full run (430 wide too, every control tapped) is
-      # node tests/onboarding_layout.mjs; it takes about 20 minutes, so it isn't run on every pull request.
-      - name: Onboarding polish and layout
-        if: always()
-        run: |
-          node tests/onboarding_polish.mjs
-          WIDTHS=320,375 NO_TAPS=1 node tests/onboarding_layout.mjs
       # Dec 14 (Matthew, the new paywall: "I wanna see it. For light and dark mode"): the paywall as a free member with the
       # App Store answering, in Light and Dark, plans side by side, nothing off the screen. Pictures go in the iphone-sizes download.
       - name: Paywall in Light and Dark
         if: always()
-        run: |
-          node tests/paywall_look.mjs
-          node tests/pro_labels.mjs
+        run: node tests/paywall_look.mjs
       - name: Save iPhone size screenshots
         if: always()
         uses: actions/upload-artifact@v4

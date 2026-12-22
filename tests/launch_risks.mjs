@@ -297,7 +297,7 @@ const baseMe = {
   // 8a. Camera permission denied state
   await p.click('[data-tab="food"]'); await p.waitForTimeout(300);
   await p.click('[data-act="faddopen"]'); await p.waitForTimeout(300);
-  await p.click(".sheet.fadd [data-act=\"nativephoto\"]"); await p.waitForTimeout(350);   // Food A also has a Photo button in the bottom bar, behind the open sheet
+  await p.click('[data-act="nativephoto"]'); await p.waitForTimeout(350);
   const camErr = await p.locator(".fa-fail").innerText().catch(() => "");
   ok(/Camera access needed/.test(camErr) && /Choose from library/.test(camErr), "8a. Camera permission denied renders clear recovery options");
 
@@ -344,9 +344,9 @@ const baseMe = {
   // Capture baseline target on Food tab for today (scheduled workout present, no synced act)
   if (await p.locator('.back [data-act="close"]').count()) await p.click('.back [data-act="close"]');
   await p.click('[data-tab="food"]');
-  await p.waitForSelector('.fz-hero', { timeout: 10000 });
-  const calPlannedOnly = await p.locator('.fz-hero').innerText();   // Food A: "eaten of 2,650 cal"
-  const targetMatch1 = calPlannedOnly.match(/of\s*([\d,]+)\s*cal/);
+  await p.waitForSelector('.fd-box', { timeout: 10000 });
+  const calPlannedOnly = await p.locator('.fd-box', { hasText: 'Target' }).innerText();
+  const targetMatch1 = calPlannedOnly.match(/Target\s*([\d,]+)/);
   const targetBefore = targetMatch1 ? Number(targetMatch1[1].replace(/,/g, "")) : 0;
   // Reload with matching synced workout completed today (~equal burn)
   const meWithSync = {
@@ -360,8 +360,8 @@ const baseMe = {
   await p.waitForTimeout(900);
   if (await p.locator('.back [data-act="close"]').count()) await p.click('.back [data-act="close"]');
   await p.click('[data-tab="food"]'); await p.waitForTimeout(450);
-  const calWithSync = await p.locator('.fz-hero').innerText();   // Food A: "eaten of 2,650 cal"
-  const targetMatch2 = calWithSync.match(/of\s*([\d,]+)\s*cal/);
+  const calWithSync = await p.locator('.fd-box', { hasText: 'Target' }).innerText();
+  const targetMatch2 = calWithSync.match(/Target\s*([\d,]+)/);
   const targetAfter = targetMatch2 ? Number(targetMatch2[1].replace(/,/g, "")) : 0;
   ok(targetBefore > 0 && targetAfter > targetBefore && (targetAfter - targetBefore) <= 450, "10. Synced matching workout adds burn once without double-counting (base " + targetBefore + " -> with workout " + targetAfter + ")");
 

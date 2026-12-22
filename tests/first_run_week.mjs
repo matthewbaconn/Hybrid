@@ -146,7 +146,7 @@ try {
   t(await p.locator("#a-saveplan").count() === 1 && await p.locator("#a-preview").count() === 1, "Save opens the normal sign-up with the plan ready to save");
   t(JSON.stringify(ids) === JSON.stringify(["a-agree", "a-email", "a-heard-note", "a-name", "a-pass"]), "the sign-up form has no new field: " + ids.join(", "));
   await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
-  await p.waitForSelector(".dhero", {timeout: 15000});
+  await p.waitForSelector(".hub-hero", {timeout: 15000});
   const pr = bodies.profile || {};
   t(pr.fr === "week" && pr.goal === "10k" && pr.days.join() === "0,2,4,5,6" && pr.longDay === 6 && (pr.liftDays || []).length >= 1 && pr.liftDays.every(d => pr.days.includes(d)) && pr.lifts >= 1, "the saved plan is the one previewed: 10K, days Mon Wed Fri Sat Sun, long run Sunday, lifting on picked days (" + JSON.stringify({days: pr.days, long: pr.longDay, lift: pr.liftDays}) + ")");
   t(bodies.signup && bodies.signup.src === "home-goal" && bodies.signup.fr && bodies.signup.fr.variant === "week" && /^[a-f0-9]{32}$/.test(bodies.signup.fr.id), "sign-up carries src and the variant with the anonymous id");
@@ -203,7 +203,7 @@ try {
   t(steps.length === 1 && steps[0].step === "door" && steps[0].variant === "current", "current variant sends its own step name (door)");
   await p.click('[data-act="d1"]'); await p.waitForSelector(".d1"); await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="10k"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
   await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day"); await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
-  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree"); await p.click('#authform [type="submit"]'); await p.waitForSelector(".dhero", {timeout: 15000});
+  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree"); await p.click('#authform [type="submit"]'); await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(JSON.stringify(steps.map(s => s.step)) === JSON.stringify(["door", "d1_ask", "d1_show", "form", "made"]) && steps.every(s => s.variant === "current"), "old Day 1 path counted: " + steps.map(s => s.step).join(", "));
   await ctx.close();
   ({ctx, p, steps} = await open("/index.html?fr=current")); await p.click('[data-act="d1"]'); await p.click('.d1 [data-act="d1full"]'); await p.waitForSelector("#s-name");
@@ -242,7 +242,7 @@ try {
   t(more.includes("Food log and calorie targets") && more.includes("Meal prep and grocery list") && more.includes("HYROX calculator"), "More has the food log, meal prep and grocery list, and the HYROX calculator: " + more.join(" | "));
   t(await ap.locator('a.scard[href="https://milesetapp.com/hyrox-pace-calculator"]').count() === 1, "the HYROX calculator opens the website's calculator");
   await ap.click('.scard:has-text("Food log and calorie targets")'); await ap.waitForSelector(".scrbar");
-  t(/Food targets/.test(await ap.innerText(".scrbar")), "Food log and calorie targets opens the Food targets screen");
+  t(/Fuel and food/.test(await ap.innerText(".scrbar")), "Food log and calorie targets opens the Fuel and food screen");
   await ap.click('#tabbar [data-tab="today"]'); await ap.waitForSelector(".hello");
   const today = await ap.innerText("#app");;
   t(!/grocer|meal prep|calculator/i.test(today), "Today after sign-up has no meal prep, grocery list or HYROX card before the first workout");

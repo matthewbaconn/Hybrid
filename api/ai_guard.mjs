@@ -18,7 +18,7 @@ const SEARCH_MICROS = 10000;      // web search: $10 per 1,000 searches
 const SEARCH_TOKENS = 10000;      // input a search's results can add, for the worst-case estimate
 const IMAGE_TOKENS = 1600;        // the provider scales photos down to about this many tokens
 const LEASE_MS = 180000;          // a lease outlives the longest call's timeout; a crashed worker's lease expires
-export const GROUPS = {food: "food", meal: "food", s180: "food", ask: "coach", review: "coach", morning: "coach", race: "coach", photo: "photo", weekly: "mail"};
+export const GROUPS = {food: "food", meal: "food", s180: "food", ask: "coach", review: "coach", morning: "coach", race: "coach", weekly: "mail"};
 export const PAUSED_MSG = "This AI feature is paused for now. Try again later.";
 const API = "https://api.anthropic.com/v1/messages";
 

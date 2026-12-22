@@ -217,27 +217,6 @@ const SCENES = {
       await ctx.close();
     }
   },
-  // Devices and apps and Settings, look A (Dec 21, Matthew: "i like A but make sure everything i mean everything has a logo"): nothing
-  // linked and most things linked, on a small and a large iPhone, dark and light, plus the sheets the rows open.
-  async logos(){
-    const ago = h => new Date(Date.now() - h * 36e5).toISOString(), dv = (id, name, on, brings) => ({id, name, brings, sleep: true, available: true, connected: on, last_sync: on ? ago(1) : null});
-    const devs = on => [dv("oura", "Oura", on, "Sleep, readiness, resting heart rate, HRV and workouts from your ring"), dv("whoop", "WHOOP", on, "Recovery, sleep, resting heart rate, HRV and workouts from your strap")];
-    const states = {new: {devices: devs(false)}, linked: {devices: devs(true), strava: {available: true, connected: true, name: "Casey R.", last_sync: ago(2), apple_seen: ago(3)},
-      garmin: {available: true, connected: true, last_push: ago(1), workouts: 4}, sleep: {sources: ["garmin", "oura"], pref: "auto"}, health_link: {on: true, last_used: ago(9)}}};
-    for (const [st, extra] of Object.entries(states)) for (const th of ["dark", "light"]) for (const [sz, w, h] of [["small", 375, 667], ["large", 430, 932]]){
-      const {p, ctx} = await page({viewport: {width: w, height: h}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, {...me(REST), ...extra}, {"hy-nask": String(Date.now()), "hy-theme": th});
-      await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(700); const n = "logos-" + st + "-" + th + "-" + sz;
-      await shot(p, n + "-settings"); await p.evaluate(() => scrollTo(0, 1e5)); await p.waitForTimeout(300); await shot(p, n + "-settings-bottom");
-      await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200); await shot(p, n);
-      const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0){ console.log("too wide: " + n); bad++; }
-      const hs = await p.evaluate(() => [...document.querySelectorAll(".apps .srow.arow")].filter(e => e.querySelector(".atile")).map(e => Math.round(e.getBoundingClientRect().height))); if (new Set(hs).size > 1){ console.log("uneven rows: " + n + " " + hs); bad++; }
-      const tl = await p.evaluate(() => [...document.querySelectorAll(".apps .atile")].map(e => { const r = e.getBoundingClientRect(); return r.width + "x" + r.height; })); if (new Set(tl).size > 1){ console.log("tiles differ: " + n + " " + tl); bad++; }
-      await p.evaluate(() => scrollTo(0, 1e5)); await p.waitForTimeout(300); await shot(p, n + "-bottom");
-      if (sz === "large") for (const id of st === "new" ? ["garmin", "strava"] : ["apple-health", "oura"]){
-        await click(p, '[data-act=dvopen][data-id="' + id + '"]'); await p.waitForTimeout(700); await shot(p, n + "-sheet-" + id); await click(p, ".dvx"); await p.waitForTimeout(500); }
-      await ctx.close();
-    }
-  },
   // Workout recap (Dec 7 redesign): the screen the after-workout notification opens, for a strength session and a run, in
   // Light and Dark, at the top and scrolled to the bottom (Done and Back to my week). A Garmin workout with its coach's note.
   async recap(view){
@@ -325,7 +304,7 @@ const SCENES = {
     await top(); await shot(p, "theme-today-" + view);
     await tab("plan", "plan"); await tab("training", "training");
     if (await p.$('[data-tab2="recovery"]')){ await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(600); await shot(p, "theme-recovery-" + view); }
-    await tab("activities", "activities");
+    await tab("activities", "activities"); await tab("more", "more");
     await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = "settings"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(700);
     if (await p.$(".thm")) await show(p, ".thm"); await shot(p, "theme-settings-" + view);
     await ctx.close();
@@ -409,7 +388,9 @@ const SCENES = {
       // 4. the notification question, first time on Today with a plan
       { const {p, ctx} = await page(view, m(run), {"hy-theme": th});
         await p.waitForSelector(".sheet.nask", {timeout: 6000}).catch(() => {}); await p.waitForTimeout(500); await shot(p, n("nudge-sheet")); await ctx.close(); }
-      // 4b. (Dec 18) the iPhone app asks with Apple's own prompt on the first open, so there is no Mileset sheet to show
+      // 4b. the iPhone app's Notifications sheet before Apple's prompt (Dec 11): each kind, its time, a switch, then Allow
+      { const {p, ctx} = await page(view, m(run, {push: {...PUSH, ios: 0, ios_push: false, ios_ready: true}}), {"hy-theme": th}, IOS);
+        await p.waitForSelector(".sheet.nprime", {timeout: 6000}).catch(() => {}); await p.waitForTimeout(700); await shot(p, n("iphone-notif-sheet")); await ctx.close(); }
       // 5. Settings > Notifications: the web (off, as the page can't subscribe here), then the iPhone app with Training reminders on
       { const {p, ctx} = await page(view, m(run), {...quiet, "hy-theme": th});
         await click(p, "[data-act=profile]"); await click(p, ".pfs [data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-web")); await ctx.close(); }
@@ -433,7 +414,6 @@ const SCENES = {
       await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
       const box = await (await p.$(".weekhead-card")).boundingBox(), vw = VIEWS[view].viewport.width;
       await shot(p, "weekrow-" + theme + "-" + view, {clip: {x: 0, y: Math.max(0, box.y - 12), width: vw, height: box.height + 24}});
-      if (await p.$(".pv6-btns .calbtn")){ await click(p, ".pv6-btns .calbtn"); await p.waitForTimeout(600); await shot(p, "weekrow-month-" + theme + "-" + view); }   // the month opens in place of the week row (Dec 21)
       if (await p.$('[data-act="wkkey"]')){ await click(p, '[data-act="wkkey"]'); await p.waitForTimeout(400); await shot(p, "weekrow-key-" + theme + "-" + view); }
       if (await p.$('[data-act="swopen"]')){ await show(p, '[data-act="swopen"]'); await shot(p, "weekrow-send-row-" + theme + "-" + view);
         await click(p, '[data-act="swopen"]'); await p.waitForTimeout(500); await shot(p, "weekrow-send-sheet-" + theme + "-" + view);

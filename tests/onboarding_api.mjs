@@ -14,7 +14,7 @@ let failed = 0;
 const ok = (c, m) => { console.log((c ? "ok " : "::error::") + "onboarding api: " + m); if (!c) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PORT = 8825, API = "http://127.0.0.1:" + PORT, dir = mkdtempSync(join(tmpdir(), "onb-"));
-const wr = a => execFileSync("npx", ["wrangler", "d1", ...a], {cwd: APIDIR, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
+const wr = a => execFileSync("npx", ["wrangler", "d1", ...a], {cwd: APIDIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
 const sql = q => JSON.parse(wr(["execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q]))[0].results;
 wr(["migrations", "apply", "hybrid", "--local", "--persist-to", dir]);
 const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true});

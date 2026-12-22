@@ -37,7 +37,7 @@ t(/Your club runs count\./.test(club) && /Strength days that don&#39;t wreck you
 t(/id="fspots"/.test(club) && /\/api\/founding/.test(club), "reuses the live Founding 100 spots-left countdown");
 t(/ms-src/.test(club) && /first one wins/.test(club), "keeps the site's first-touch source script");
 t(/<meta name="robots" content="noindex">/.test(club) && /<link rel="canonical" href="https:\/\/milesetapp\.com\/founding\/treasure-coast-running">/.test(club), "noindex, with its own canonical address");
-t(/AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition guidance, in one app/.test(club), "leads with the positioning: AI coaching for the sports the plans cover, plus food tracking and nutrition guidance");
+t(/AI coaching for every endurance sport, plus food tracking and nutrition guidance, in one app/.test(club), "leads with the positioning: AI coaching for every endurance sport plus food tracking and nutrition guidance");
 t(!/@(?!media)[a-z0-9.-]+\.[a-z]{2,}/i.test(club.replace(/milesetapp@gmail\.com/g, "")), "no email address on the page apart from Mileset's own contact");
 
 // 3. what gets refused

@@ -13,8 +13,7 @@
 // Update: UPDATE=1 node tests/screen_size_audit.mjs    ONLY in a PR that changes the design on purpose; say so in its body.
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-import {fileURLToPath} from "node:url";
-const here = path.dirname(fileURLToPath(import.meta.url));   // fileURLToPath: also right on Windows (a bare pathname gave C:\\C:\\...)
+const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(process.env.ROOT || path.join(here, ".."));
 const BASE_DIR = path.join(here, "fixtures", "screen-baseline"), BASE_FILE = path.join(BASE_DIR, "metrics.json");
 const UPDATE = process.env.UPDATE === "1", TOL = +(process.env.TOL || 0.03), SHOTS = process.env.SHOTS || "e2e-shots/screen-size";
@@ -55,7 +54,7 @@ function measure(){
   }
   const boxes = [...document.querySelectorAll("#app .view .card, #app .view .scards, #app .view .srow, #app .view .slist")]
     .map(e => e.getBoundingClientRect()).filter(r => r.width > 100 && r.height > 0 && r.top < vh * 2 && r.bottom > 0);
-  const title = [...document.querySelectorAll("#app .ibar-lt")].find(e => !e.closest(".pane.off") && e.getBoundingClientRect().width > 0) || [...document.querySelectorAll("#app h1, #app .view h2")].find(e => !e.closest(".pane.off") && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().top < vh);
+  const title = [...document.querySelectorAll("#app h1, #app .view h2")].find(e => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().top < vh);
   const vp = document.querySelector('meta[name="viewport"]');
   return {viewport: vp ? vp.content : "", rootFs: parseFloat(getComputedStyle(document.documentElement).fontSize), bodyFs: parseFloat(getComputedStyle(document.body).fontSize),
     scrollW: document.documentElement.scrollWidth, textMedian: r1(med(sizes)), textMean: r1(sizes.reduce((a, b) => a + b, 0) / (sizes.length || 1)), texts: sizes.length,

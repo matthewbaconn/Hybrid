@@ -23,7 +23,7 @@ await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo|c
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: new URL(r.request().url()).pathname === "/api/me" ? {user: {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z", created: "2026-10-01 10:00:00"}, profile: PROF, activities: [], done: [], features: {},
   strava: {available: false, connected: false}, push: {devices: 0}, settings: {tz: "America/New_York", onb: {done: today}}} : {ok: true}}));
 const covers = () => p.evaluate(() => { const t = document.querySelector(".toast"); if (!t) return null; const r = t.getBoundingClientRect();
-  const hits = [...document.querySelectorAll("button, a, [role=button]")].filter(x => !t.contains(x) && !x.closest(".tabbar, .pane.off")).map(x => x.getBoundingClientRect()).filter(q => q.height && q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top);
+  const hits = [...document.querySelectorAll("button, a, [role=button]")].filter(x => !t.contains(x) && !x.closest(".tabbar")).map(x => x.getBoundingClientRect()).filter(q => q.height && q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top);
   return {top: Math.round(r.top), up: t.classList.contains("up"), hits: hits.length}; });
 try {
   await p.goto("http://localhost:" + PORT + "/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1200);

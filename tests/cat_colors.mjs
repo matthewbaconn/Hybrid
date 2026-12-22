@@ -1,26 +1,20 @@
 // Workout category colours: numbers, not eyeballing. Reads the --cat-* tokens out of index.html (dark :root and
 // html[data-theme="light"]), then checks every pair of fills (CIEDE2000) in normal vision and under protan/deutan/tritan
 // simulation (Machado 2009, severity 1.0, linear RGB), and each fill's contrast against its card surface.
-// Dec 21, 2026: Boss locked the color key (v3): every run is Mileset Red in three strengths, race is the same red, other cardio is
-// rose, rest is ash, and an icon, shape or word always goes with it. So those can't be 20 apart, and that isn't asked of them:
-//   - a mark is 3:1 on its card, by its fill or, for the paler reds, by the edge drawn around it (--cat-edge)
-//   - the words on a filled day are 4.5:1 on it (--ct in .cl)
-//   - easy, tempo and long still step apart (9 or more), and strength, the one other kind, stays 20 apart from every kind (10 when color blind)
-//   - the rest of the pairs are printed, not judged: race has its diamond, rest its hollow dot, cardio its icon and word
 // Run: node tests/cat_colors.mjs   (exit 1 on failure)
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
 const KINDS = ["easy", "tempo", "long", "strength", "cross", "race", "rest"];
-const block = html.slice(html.indexOf("/* ===== DESIGN TOKENS"), html.indexOf("</style>", html.indexOf("/* ===== DESIGN TOKENS")));
-function tokens(sel, base = {}) {   // the light block lists only what differs from dark
+const block = html.slice(html.indexOf("/* week view colours (Dec 10, 2026)"), html.indexOf(".wkkey-h{"));
+function tokens(sel) {
   const i = block.indexOf(sel + "{"); if (i < 0) throw new Error("missing " + sel);
   const body = block.slice(i, block.indexOf("}", i)), out = {};
-  for (const k of KINDS) { const m = body.match(new RegExp("--cat-" + k + ":(#[0-9A-Fa-f]{6})")); if (!m && !base[k]) throw new Error("missing --cat-" + k + " in " + sel); out[k] = m ? m[1].toUpperCase() : base[k]; }
+  for (const k of KINDS) { const m = body.match(new RegExp("--cat-" + k + ":(#[0-9A-Fa-f]{6})")); if (!m) throw new Error("missing --cat-" + k + " in " + sel); out[k] = m[1].toUpperCase(); }
   return out;
 }
-const THEMES = { dark: { t: tokens(":root"), surf: "#14151A" }, light: { t: tokens('html[data-theme="light"]:root', tokens(":root")), surf: "#FFFFFF" } };
+const THEMES = { dark: { t: tokens(":root"), surf: "#1A1A1C" }, light: { t: tokens('html[data-theme="light"]'), surf: "#FFFFFF" } };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
 const gam = c => { c = Math.min(1, Math.max(0, c)); return c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055; };
@@ -52,27 +46,22 @@ function de00(a, b) {
 }
 const lum = l => .2126 * l[0] + .7152 * l[1] + .0722 * l[2];
 const contrast = (a, b) => { const x = lum(sim(a, "normal")), y = lum(sim(b, "normal")); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-// the paler reds are drawn with an edge in --cat-edge, which is the red of a long run; the words on a filled day come from .cl's --ct
-if (!/--cat-edge:var\(--accent-2\)/.test(block) || !/\.wb\.c-easy[^{]*,\.wb\.c-tempo[^{]*\{box-shadow:[^}]*var\(--cat-edge\)/.test(html)) throw new Error("the easy and tempo marks lost their edge (--cat-edge)");
-const EDGED = ["easy", "tempo"], TOK = {dark: {ink: "#F6F2EB", "on-ink": "#090A0D", black: "#000000"}, light: {ink: "#090A0D", "on-ink": "#F6F2EB", black: "#000000"}};
-const words = (k, theme) => { const m = new RegExp("\\.cl\\.c-" + k + "\\{[^}]*--ct:var\\(--([a-z-]+)\\)").exec(html); if (!m || !TOK[theme][m[1]]) throw new Error("no text color for .cl.c-" + k); return TOK[theme][m[1]]; };
 let fail = 0; const mins = {};
 for (const [name, { t, surf }] of Object.entries(THEMES)) {
   console.log("\n== " + name + " (surface " + surf + ")");
   console.log("fill      hex      contrast");
-  for (const k of KINDS) { const c = contrast(t[k], surf); const e = EDGED.includes(k) ? contrast(t.long, surf) : 0, ok = Math.max(c, e) >= 3; if (!ok) fail++; console.log(k.padEnd(9), t[k], c.toFixed(2).padStart(6), ok ? e ? "  its edge " + e.toFixed(2) : "" : "  FAIL < 3"); mins[name + " contrast"] = Math.min(mins[name + " contrast"] ?? 99, Math.max(c, e)); }
-  for (const k of KINDS.filter(k => k !== "rest")) { const w = words(k, name), c = contrast(w, t[k]); if (c < 4.5) fail++; console.log("words on " + k.padEnd(9), w, c.toFixed(2).padStart(6), c < 4.5 ? "  FAIL < 4.5" : ""); }
+  for (const k of KINDS) { const c = contrast(t[k], surf); const ok = c >= 3; if (!ok) fail++; console.log(k.padEnd(9), t[k], c.toFixed(2).padStart(6), ok ? "" : "  FAIL < 3"); mins[name + " contrast"] = Math.min(mins[name + " contrast"] ?? 99, c); }
   console.log("\npair".padEnd(18) + Object.keys(MACH).map(m => m.padStart(8)).join(""));
   for (let i = 0; i < KINDS.length; i++) for (let j = i + 1; j < KINDS.length; j++) {
     const a = KINDS[i], b = KINDS[j]; let row = (a + "/" + b).padEnd(18), note = "";
     for (const m of Object.keys(MACH)) {
-      const d = de00(lab(sim(t[a], m)), lab(sim(t[b], m))), run = [a, b].every(k => ["easy", "tempo", "long"].includes(k)), need = run ? (m === "normal" ? 9 : 8) : m === "normal" ? 20 : 10, exempt = !run && a !== "strength" && b !== "strength";
+      const d = de00(lab(sim(t[a], m)), lab(sim(t[b], m))), need = m === "normal" ? 20 : 10, exempt = m !== "normal" && a === "tempo" && b === "race";
       const key = name + " " + m; mins[key] = Math.min(mins[key] ?? 99, exempt ? 99 : d);
-      let flag = ""; if (d < need) { if (exempt) note = "  (told apart by its shape, icon or word)"; else { fail++; flag = "!"; } }
+      let flag = ""; if (d < need) { if (exempt) note += (note ? ", " : "  note: below 10 under ") + m; else { fail++; flag = "!"; } }
       row += (d.toFixed(1) + flag).padStart(8);
     }
-    console.log(row + note);
+    console.log(row + (note ? note + " (allowed: race carries a marker shape)" : ""));
   }
 }
-console.log("\nminimums (judged pairs):"); for (const [k, v] of Object.entries(mins)) console.log(" ", k.padEnd(18), v.toFixed(2));
+console.log("\nminimums (exempt pair excluded):"); for (const [k, v] of Object.entries(mins)) console.log(" ", k.padEnd(18), v.toFixed(2));
 console.log(fail ? "\nFAIL: " + fail + " check(s)" : "\nOK"); process.exit(fail ? 1 : 0);

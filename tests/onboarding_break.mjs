@@ -86,13 +86,13 @@ try {
   }
 
   // Transitions: forward slide, no slide on choice tap, backward slide
-  { const o = await open(), p = o.p, cls = () => p.evaluate(() => ((document.querySelector("#app .view") || {}).className || "") + (document.querySelector(".nav-old.under") ? " push-fwd" : "") + (document.querySelector(".nav-old.over") ? " push-back" : ""));   // Dec 21: a step change is a full iOS push (the old step slides under or off)
-    await tap(p, GO); await wait(p, "#obg-h"); t(/nav-fwd|push-fwd/.test(await cls()), "Get started slides train screen in");
+  { const o = await open(), p = o.p, cls = () => p.evaluate(() => (document.querySelector("#app .view") || {}).className || "");
+    await tap(p, GO); await wait(p, "#obg-h"); t(/nav-fwd/.test(await cls()), "Get started slides train screen in");
     await p.waitForTimeout(400);
-    await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); t(!/nav-|push-/.test(await cls()), "picking an item stays in place");
-    await tap(p, '[data-act="gnext"]'); await wait(p, '[data-act="gpick"][data-k="goal"]'); t(/nav-fwd|push-fwd/.test(await cls()), "Continue slides next screen in");
+    await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); t(!/nav-/.test(await cls()), "picking an item stays in place");
+    await tap(p, '[data-act="gnext"]'); await wait(p, '[data-act="gpick"][data-k="goal"]'); t(/nav-fwd/.test(await cls()), "Continue slides next screen in");
     await p.waitForTimeout(400);
-    await tap(p, '[data-act="gback"]'); await wait(p, '#obg-h'); t(/nav-back|push-back/.test(await cls()), "Back slides previous screen in");
+    await tap(p, '[data-act="gback"]'); await wait(p, '#obg-h'); t(/nav-back/.test(await cls()), "Back slides previous screen in");
     await done("slides", o); }
 
   // Reduced motion
@@ -106,19 +106,8 @@ try {
     await startGuided(p, ["lose"]);
     await tap(p, '[data-act="gnext"]'); await wait(p, "#wh-cur");
     t(await has(p, "#wh-cur") && await has(p, "#wh-goal"), "Lose weight opens weight scroll wheels immediately next");
-    // Dec 21 (polish A): a refresh comes back to the same screen with the same answers (kept on the phone only, hp-obdraft)
-    await p.reload(); t(await wait(p, "#wh-cur") && await has(p, "#wh-goal"), "refresh mid-flow: back on the same screen with the answers");
+    await p.reload(); t(await wait(p, START), "refresh mid-flow: safely returns to welcome");
     await done("weight and refresh", o); }
-
-  // Refresh on the Founding 100 offer: back to the question before it with the answers kept, never to the first question
-  { const o = await open(), p = o.p;
-    await startGuided(p, ["run"]);
-    for (let i = 0; i < 8 && !await has(p, ".obg-offer"); i++){ if (await has(p, '.obg-foot [data-act="gnext"][disabled]')) await tap(p, '.obg-race [data-act="gpick"]'); await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForTimeout(600); }
-    t(await has(p, ".obg-offer"), "the offer comes after the questions");
-    await p.reload(); await wait(p, ".obg"); await p.waitForTimeout(600);
-    t(await has(p, ".obg-about"), "refresh on the offer: back on the question just before it, not the first one");
-    await tap(p, '.obg-foot [data-act="gnext"]'); t(await wait(p, ".obg-offer", 3000), "Continue shows the offer again");
-    await done("offer refresh", o); }
 
   // Double taps & unpicking
   { const o = await open(), p = o.p;

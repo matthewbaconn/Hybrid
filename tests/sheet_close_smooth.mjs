@@ -35,7 +35,7 @@ async function page(motion){
 const open = (p, js) => p.evaluate(d => { const bt = document.createElement("button"); for (const [k, v] of Object.entries(d)) bt.dataset[k] = v; (document.querySelector(".view") || document.body).appendChild(bt); bt.click(); bt.remove(); }, js);
 const tapAbove = p => p.evaluate(() => document.querySelector("body > .back:not(.out)").click());   // a tap on the dark area around the sheet
 const state = p => p.evaluate(() => { const all = [...document.querySelectorAll("body > .back")], bk = all[all.length - 1], sh = bk && bk.querySelector(".sheet");
-  return {txt: sh ? sh.innerText.trim().length : 0, n: all.length, out: !!(bk && bk.classList.contains("out")), y: sh ? Math.round(sh.getBoundingClientRect().top) : null, op: bk ? (cs => { const m = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number); return +cs.opacity * (m.length > 3 ? m[3] : m.length ? 1 : 0) / (window.__dim0 || 1); })(getComputedStyle(bk)) : null, pe: bk ? getComputedStyle(bk).pointerEvents : null, lock: document.documentElement.classList.contains("sheet-open")}; });
+  return {txt: sh ? sh.innerText.trim().length : 0, n: all.length, out: !!(bk && bk.classList.contains("out")), y: sh ? Math.round(sh.getBoundingClientRect().top) : null, op: bk ? +getComputedStyle(bk).opacity : null, pe: bk ? getComputedStyle(bk).pointerEvents : null, lock: document.documentElement.classList.contains("sheet-open")}; });
 
 if (VIDEO){
   const {ctx, p} = await page("no-preference");
@@ -46,7 +46,6 @@ for (const [name, js] of Object.entries(SHEETS)){
   const {ctx, p, errs} = await page("no-preference");
   await open(p, js); await p.waitForTimeout(700);
   const y0 = (await state(p)).y;
-  await p.evaluate(() => { const all = [...document.querySelectorAll("body > .back")], bk = all[all.length - 1], m = (getComputedStyle(bk).backgroundColor.match(/[\d.]+/g) || []).map(Number); window.__dim0 = (m.length > 3 ? m[3] : 1) || 1; });   // the open dim, so "op" is 1 before closing
   await tapAbove(p);
   await p.waitForTimeout(120); const mid = await state(p);
   ok(mid.n === 1 && mid.out && mid.y > y0 + 20 && mid.op < 1 && mid.pe === "none", name + ": closing slides the sheet down and fades the backdrop " + JSON.stringify({y0, ...mid}));

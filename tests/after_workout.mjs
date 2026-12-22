@@ -1,6 +1,6 @@
 // After-workout sheet (Matthew, Nov 18 10:43am: "after each activity ... a pop up for the bottom of the page next time it's opened
 // like Strava where they can edit the name"). Mocks the API in the browser (no live data): a run synced today slides up once,
-// can be renamed and shared (incl. every mile as bars); it never shows again, and older or hand-logged workouts never pop up.
+// can be renamed and shared (incl. the mile-splits sticker); it never shows again, and older or hand-logged workouts never pop up.
 // Run: node tests/after_workout.mjs  (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -78,12 +78,11 @@ t(!(await p.$(".back.apl")), "it shows once: reopening the app doesn't bring it 
 // share from the sheet, incl. mile splits (this run has laps)
 await p.evaluate(() => localStorage.removeItem("hy-actpop")); await p.reload();
 await p.waitForSelector(".back.apl .apls", {timeout: 10000});
-await p.click('[data-act="aplshare"]'); await p.waitForSelector('.shs .shs-p span[data-k="bars"]');
-t(true, "Share opens the share screen, with every mile as bars for a run that has laps");
-await p.click('.shs .shs-p:has(span[data-k="bars"])'); await p.waitForFunction(() => /mile|km/i.test(document.querySelector(".shs-cap b").textContent), null, {timeout: 5000});
-await p.click('.shs [data-sh="share"]'); await p.waitForFunction(() => window.__shared, null, {timeout: 10000});
+await p.click('[data-act="aplshare"]'); await p.waitForSelector('.shs [data-act="shpick"][data-k="splits"]');
+t(true, "Share opens the sticker sheet, with mile splits for a run that has laps");
+await p.click('.shs [data-act="shpick"][data-k="splits"]'); await p.waitForFunction(() => window.__shared, null, {timeout: 10000});
 const s = await p.evaluate(() => window.__shared);
-t(s.corner === 0 && /-bars\.png$/.test(s.name), `the miles picture is a see-through PNG (${s.w}x${s.h})`);
+t(s.w === 1080 && s.corner === 0 && /-splits\.png$/.test(s.name), `the splits sticker is a see-through PNG (${s.w}x${s.h})`);
 // Dec 5 (Matthew: "pull the thing down and go on the app and it will automatically save")
 const reopen = async () => { await p.evaluate(() => localStorage.removeItem("hy-actpop")); await p.reload(); await p.waitForSelector(".back.apl .apls", {timeout: 10000}); await p.waitForTimeout(400); };
 await p.click('[data-act="close"]').catch(() => {}); await reopen(); details = null;

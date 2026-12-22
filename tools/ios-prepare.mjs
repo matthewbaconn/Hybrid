@@ -11,7 +11,6 @@ const FILES = [
   "index.html",
   "plan.js",
   "units.js",
-  "share.js",
   "privacy.html",
   "apple-touch-icon.png",
   "favicon.ico",

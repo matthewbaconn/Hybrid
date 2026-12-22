@@ -12,7 +12,6 @@ import "../plan.js";
 const HP = globalThis.HP;
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const T = {".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp"};
-const CHOSEN = {dark: "rgb(246, 242, 235)", light: "rgb(9, 10, 13)"};   // --ink in each look: the same as every other chosen pill
 const PORT = +process.env.PORT || 8163, SHOTS = process.env.SHOTS ? path.resolve(process.env.SHOTS) : null;
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
@@ -60,14 +59,14 @@ for (const theme of ["light", "dark"]) {
   const {p, ctx, errs, puts} = await open(theme);
   await openSheet(p, easyKey);
   let L = await look(p);
-  t(L.sel && L.sel.bg === CHOSEN[theme] && /Pick one/.test(L.sel.text), theme + ": the chosen side of the switch is Bone (Night in Light)", JSON.stringify(L.sel));
+  t(L.sel && L.sel.bg === "rgb(255, 255, 255)" && /Pick one/.test(L.sel.text), theme + ": the chosen side of the switch is white", JSON.stringify(L.sel));
   t(L.track >= 20, theme + ": the switch is a pill", "radius " + L.track);
   t(L.boxes.length === 1 && L.boxes[0].id === "chg-q" && L.boxes[0].bg !== L.sheetBg, theme + ": the search box is filled, not drawn on the bare sheet", JSON.stringify(L.boxes) + " sheet " + L.sheetBg);
   t(L.cards.length >= 2 && L.cards.every(c => c.icon && c.left === 0), theme + ": every option leads with its type's icon, no grey side bar", JSON.stringify(L.cards));
   if (SHOTS) await p.screenshot({path: path.join(SHOTS, theme + "-pick-one.png")});
   await p.click('.chgtabs [data-k="own"]'); await p.waitForTimeout(400);
   L = await look(p);
-  t(L.sel && L.sel.bg === CHOSEN[theme] && /Your own/.test(L.sel.text), theme + ": Your own shows as chosen in Bone (Night in Light)", JSON.stringify(L.sel));
+  t(L.sel && L.sel.bg === "rgb(255, 255, 255)" && /Your own/.test(L.sel.text), theme + ": Your own shows as chosen in white", JSON.stringify(L.sel));
   t(L.boxes.length === 5 && L.boxes.every(x => x.bg !== L.sheetBg && x.bg !== "rgba(0, 0, 0, 0)" && x.r >= 10), theme + ": Type, Name, Distance, Time and Steps are filled, rounded boxes", JSON.stringify(L.boxes) + " sheet " + L.sheetBg);
   t(!L.looseHint && /Back squat 4 × 5/.test(L.steps), theme + ": the sets × reps hint is inside the Steps box, not under the button", L.steps);
   t(L.mainInFoot && L.footPos === "sticky" && L.mainVisible, theme + ": Use my workout is held at the bottom of the sheet, in view", JSON.stringify({f: L.footPos, v: L.mainVisible}));

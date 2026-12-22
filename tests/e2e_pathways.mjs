@@ -294,27 +294,27 @@ try {
     await page.check("#a-agree");
     await page.click('#authform [type="submit"]');
     // Build 11: after the account, the rest of OB_ORDER (watches, the ring, "Your plan is ready"), then Today
-    for (let i = 0; i < 10 && !await page.locator(".tdy.t6, .hub-hero, .dask").count(); i++){
+    for (let i = 0; i < 10 && !await page.locator(".hub-hero, .dask").count(); i++){
       const nx = page.locator('.obg-foot [data-act="gnext"], .obg-foot [data-act="gahskip"], .obg-foot [data-act="gnotifskip"]').first();
       if (await nx.count()) await nx.click().catch(() => {});
       await page.waitForTimeout(600);
     }
-    await page.waitForSelector(".tdy.t6, .hub-hero, .dask", { timeout: 10000 });
-    if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".tdy.t6, .hub-hero", { timeout: 10000 }); }
+    await page.waitForSelector(".hub-hero, .dask", { timeout: 10000 });
+    if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero", { timeout: 10000 }); }
     userTok = await page.evaluate(() => localStorage.getItem("hp-token"));
     assert.ok(userTok);
     const me = await apiDirect("GET", "/api/me", userTok);
     await db.prepare("UPDATE users SET created = '2027-02-01T00:00:00.000Z' WHERE id = ?").bind(me.j.user.id).run();
     await db.prepare("INSERT OR REPLACE INTO settings (user_id, data) VALUES (?, ?)").bind(me.j.user.id, JSON.stringify({ ai: false, ai_asked: false, tz: "America/New_York" })).run();
     await page.reload();
-    await page.waitForSelector(".tdy.t6, .hub-hero", { timeout: 8000 });
+    await page.waitForSelector(".hub-hero", { timeout: 8000 });
   });
 
   await runStep("P2-plan-actions", "Daily plan, check-off workout, skip/rebuild week", page, async () => {
     const today = new Date().toLocaleDateString("en-CA");
     await apiDirect("PUT", "/api/done", userTok, { key: today + "-0", done: true });
     await page.reload();
-    await page.waitForSelector(".tdy.t6, .hub-hero", { timeout: 6000 });
+    await page.waitForSelector(".hub-hero", { timeout: 6000 });
     const me1 = await apiDirect("GET", "/api/me", userTok);
     assert.ok(me1.j.done.length >= 1, "workout check-off persisted");
     await page.click('[data-tab="plan"]');

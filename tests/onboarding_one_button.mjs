@@ -51,7 +51,6 @@ try {
     await p.waitForSelector('[data-act="gpick"][data-v="half"]'); await tap(p, '[data-act="gpick"][data-v="half"]');
     await p.waitForSelector('#g-rdate'); await tap(p, '.obg-foot [data-act="gnext"]');   // race and race day
     await p.waitForSelector('.ob-about'); await tap(p, '.obg-foot [data-act="gnext"]');   // a bit about you (days, lifts, long run)
-    if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta");   // Dec 21: the Founding offer comes before the account
     await p.waitForSelector('.ob-sheet', {timeout: 15000});
     t(/weeks to your half marathon/.test(await p.locator("#a-saveplan").innerText()), theme + ": the Save your plan sheet names the real plan");
     await shot(p, "3-save-sheet-" + theme);

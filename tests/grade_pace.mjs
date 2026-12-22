@@ -33,19 +33,18 @@ for (const [vw, vh, tag] of [[390, 844, "phone"], [1280, 900, "desktop"]]){
     await p.goto("http://localhost:8099/"); await p.waitForTimeout(2000);
     await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "tab"; x.dataset.tab2 = "activities"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(700);
     const hc = await p.$eval('[data-act=actopen][data-id=hill1]', e => e.innerText).catch(() => ""), fc = await p.$eval('[data-act=actopen][data-id=flat1]', e => e.innerText).catch(() => "");
-    t(/9:00/.test(hc) && !/on flat/.test(hc), tag + ": the hilly run's card keeps to its three numbers");
+    t(hc.includes("800 ft") && hc.includes(flatTxt + " on flat"), tag + ": the hilly run's card shows its climb and " + flatTxt + " on flat");
     t(fc && !/on flat/.test(fc), tag + ": the flat run's card doesn't");
     if (shots){ const el = await p.$('[data-act=actopen][data-id=hill1]'); if (el) await el.screenshot({path: path.join(shots, tag + "-card.png")}); }
     await press(p, '[data-act=actopen][data-id=hill1]'); await p.waitForTimeout(800);
-    const st = await p.$eval(".astats", e => e.innerText).catch(() => ""), ch = await p.$eval(".adet-chips", e => e.innerText).catch(() => ""), md = await p.$eval(".adx", e => e.textContent).catch(() => "");
-    t(ch.includes("800 ft") && ch.includes(flatTxt + " on flat"), tag + ": the run's page shows its climb and " + flatTxt + " on flat");
-    t(/Grade-adjusted pace/.test(md) && md.includes(flatTxt) && /9:00\s*\/mi/.test(st), tag + ": the run's page shows Pace 9:00, and More details has grade-adjusted pace " + flatTxt);
-    t(/worth on flat ground/.test(md) && /800 ft of climb/.test(md), tag + ": with one plain line saying where it comes from");
+    const st = await p.$eval(".astats", e => e.innerText).catch(() => "");
+    t(/Grade-adj\. pace/.test(st) && st.includes(flatTxt) && st.includes("9:00/mi"), tag + ": the run's page shows Pace 9:00 and Grade-adj. pace " + flatTxt);
+    t(/worth on flat ground/.test(st) && /800 ft of climb/.test(st), tag + ": with one plain line saying where it comes from");
     if (shots) await (await p.$(".astats")).screenshot({path: path.join(shots, tag + "-run.png")});
     await p.goBack().catch(() => {}); await p.waitForTimeout(300);
     await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "tab"; x.dataset.tab2 = "activities"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(500);
     await press(p, '[data-act=actopen][data-id=flat1]'); await p.waitForTimeout(800);
-    const fs2 = await p.$eval(".view", e => e.textContent).catch(() => "none");
+    const fs2 = await p.$eval(".astats", e => e.innerText).catch(() => "none");
     t(fs2 !== "none" && !/Grade-adj/.test(fs2) && !/flat ground/.test(fs2), tag + ": a flat run's page has no grade-adjusted pace");
   } catch(e){ console.log("FAIL stopped early: " + e.message.split("\n")[0]); bad++; }
   await ctx.close();

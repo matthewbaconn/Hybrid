@@ -5,9 +5,6 @@
 // a short wait; a real SQL mistake (bad syntax, a missing table, a broken constraint) fails at once with wrangler's own
 // words, so a broken test still says what broke.
 import {execFileSync} from "node:child_process";
-import {existsSync} from "node:fs";
-import {tmpdir} from "node:os";
-const WR = existsSync("node_modules/wrangler/bin/wrangler.js") ? [process.execPath, ["node_modules/wrangler/bin/wrangler.js"]] : ["npx", ["wrangler"]];
 
 const REAL_SQL_ERROR = /syntax error|no such (table|column)|constraint failed|SQLITE_ERROR|SQLITE_CONSTRAINT|datatype mismatch/i;
 
@@ -15,12 +12,12 @@ const REAL_SQL_ERROR = /syntax error|no such (table|column)|constraint failed|SQ
 export function d1exec(dir, q, tries = 5){
   for (let i = 0; ; i++){
     try {
-      return execFileSync(WR[0], [...WR[1], "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q],
-        {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, env: {...process.env, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME || tmpdir()}});
+      return execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q],
+        {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024});
     } catch(e){
       const why = String(e.stderr || "") + String(e.stdout || "") + String(e.message || "");
       if (REAL_SQL_ERROR.test(why) || i >= tries - 1) throw new Error("wrangler d1 execute failed" + (i ? " after " + (i + 1) + " tries" : "") + ": " + why.slice(-600));
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, (1 + i) * 1000);
+      execFileSync("sleep", [String(1 + i)]);
     }
   }
 }

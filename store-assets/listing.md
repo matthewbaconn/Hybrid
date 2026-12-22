@@ -18,10 +18,10 @@
 
 ---
 
-## Promotional Text (168 / 170 chars)
+## Promotional Text (166 / 170 chars)
 
 ```
-Snap a meal photo for instant macros, get calorie & carb targets that shift with every run and lift, and follow one plan for running and lifting built around your week.
+Snap a meal photo for instant macros, get calorie & carb targets that shift with every run and lift, and follow one training plan that adapts to your sleep and HRV.
 ```
 
 ---
@@ -41,10 +41,10 @@ RUNNING + LIFTING IN ONE PLAN
 • Automatically keeps heavy leg sessions away from your key long runs.
 • Swap workout days, log treadmill runs, scale weight sets, or recalculate your taper anytime without breaking your block.
 
-READINESS FROM SLEEP & HRV
+ADAPTS TO SLEEP, HRV & WORKOUTS
 • Apple Health (HealthKit): Native iPhone sync for workouts, distance, duration, heart rate, active energy, steps, resting heart rate, HRV, and sleep — with automatic 5-minute deduplication against Garmin/Strava. Optionally save manually logged Mileset workouts back to Apple Health and log dietary nutrition with separate explicit permission.
-• Connect Garmin, WHOOP and Oura right inside the app. Strava spots are limited right now.
-• On low-recovery days, Mileset suggests an easier version of the session. With Pro it makes the change for you, and you can undo it.
+• Connect Garmin Connect, WHOOP, Oura, Wahoo, and Strava right inside the app.
+• On low-recovery days, Mileset scales session volume or intensity so you stay consistent to the start line.
 
 PRIVACY BY DEFAULT
 • Never sells your health or nutrition data. Never shows third-party ads.
@@ -53,7 +53,7 @@ PRIVACY BY DEFAULT
 
 SUBSCRIPTIONS & TRIAL
 • Free tier includes your full hybrid training plan, one connected device, manual food logging, barcode scanning, 1 meal photo estimate per day and 3 coach questions per week.
-• Mileset Pro adds up to 30 meal photo estimates a day, up to 40 coach questions a day, a plan that adjusts itself, training-day calorie targets (free while you're losing weight) and every device connected.
+• Mileset Pro adds up to 30 meal photo estimates a day, unlimited coach questions, a plan that adjusts itself, training-day calorie targets and every device connected.
 • Monthly ($12.99/month) and Yearly ($79.99/year) auto-renewing plans include a 7-day free trial for eligible new subscribers. Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period in iOS Settings.
 
 Terms of Use: https://milesetapp.com/terms
@@ -76,12 +76,12 @@ macro,tracker,food,calories,running,hybrid,strength,marathon,hyrox,nutrition,gar
 1. **`mileset_monthly`**
    - **Display Name:** `Mileset Monthly`
    - **Price:** `$12.99 / month` (7-day free trial intro offer)
-   - **Description:** `Up to 30 meal photo estimates a day, dynamic training nutrition targets, and adaptive hybrid AI coaching.`
+   - **Description:** `Unlimited meal photo estimates, dynamic training nutrition targets, and adaptive hybrid AI coaching.`
 
 2. **`mileset_yearly`**
    - **Display Name:** `Mileset Yearly`
    - **Price:** `$79.99 / year` (`$6.67 / mo`, 7-day free trial intro offer)
-   - **Description:** `Up to 30 meal photo estimates a day, dynamic training nutrition targets, and adaptive hybrid AI coaching for a full year (48% savings).`
+   - **Description:** `Unlimited meal photo estimates, dynamic training nutrition targets, and adaptive hybrid AI coaching for a full year (48% savings).`
 
 ---
 
@@ -95,7 +95,7 @@ macro,tracker,food,calories,running,hybrid,strength,marathon,hyrox,nutrition,gar
 - **Horror / Fear Themes:** None
 - **Medical / Treatment Information:** Infrequent/Mild (general fitness & nutrition estimates; disclaimer clearly notes Mileset does not provide medical advice)
 - **Unrestricted Web Access:** No (embedded bundled Capacitor app; external links open SFSafariViewController / external Safari only)
-- **Apple Age Rating:** `18+`. Our Terms ask for 18 or older, so Apple wants the higher rating set by hand (docs/appstore-connect-steps.md, Build 11)
+- **Expected Apple Age Rating:** `4+` (or `12+` if medical/wellness selected; user Terms require age 18+ for account creation)
 
 ---
 

@@ -50,20 +50,17 @@ const swipe = async (p, ctx, dx) => { const cdp = await ctx.newCDPSession(p), r 
   for (let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: pt(r.x + dx * i / 6)}); await p.waitForTimeout(16); }
   await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await p.waitForTimeout(600); };
 const SH = process.env.SHOTS, shot = async (p, name) => { if (SH) await p.screenshot({path: SH + "/" + name + (DARK ? "-dark" : "-light") + (W !== 390 ? "-" + W : "") + ".png"}); };
-// Plan v6 opens the month in place of its week row, and the Calendar screen from there (Dec 21, tests/plan_calendar.mjs); the Plan pane stays in the page behind the Calendar screen, so its
-// copy is taken out here and every check below reads the Calendar screen alone
-const dropPlanCal = p => p.evaluate(() => document.querySelectorAll(".pane.off .pv6-mo").forEach(e => e.remove()));
-const openCal = async p => { if (!(await p.$('.pane:not(.off) .pv6-mo, .view .pv6-mo'))){ await p.click('.weekhead-card .calbtn'); await p.waitForTimeout(600); } await p.click('.pv6-mo [data-act="calopen"]'); await p.waitForTimeout(150); await dropPlanCal(p); await p.waitForSelector(".cal-track", {timeout: 4000}); await p.waitForTimeout(450); await dropPlanCal(p); };
+const openCal = async p => { await p.click('[data-act="calopen"]'); await p.waitForSelector(".cal-track", {timeout: 4000}); await p.waitForTimeout(450); };
 const openMenu = async p => { await p.click('[data-act="calmenu"]'); await p.waitForSelector(".sheet.calm", {timeout: 3000}); await p.waitForTimeout(350); };
 const nextTitle = d => { const x = new Date(d + "T12:00:00"); x.setDate(1); x.setMonth(x.getMonth() + 1); return monthOf(iso(x)); };
 const prevTitle = d => { const x = new Date(d + "T12:00:00"); x.setDate(1); x.setMonth(x.getMonth() - 1); return monthOf(iso(x)); };
 try {
   { const {p, ctx} = await open(me(prof));
     await shot(p, "plan-header");
-    const btn = await p.$('.weekhead-card .calbtn');
-    t(!!btn && await btn.getAttribute("aria-label") === "Month calendar", "Plan header: a calendar button labelled Month calendar");
+    const btn = await p.$('.weekhead-card [data-act="calopen"]');
+    t(!!btn && await btn.getAttribute("aria-label") === "Open calendar", "Plan header: a calendar button labelled Open calendar");
     const bx = await btn.boundingBox(); t(bx.width >= 44 && bx.height >= 44, "the button is a 44px target (" + bx.width + "x" + bx.height + ")");
-    const arrows = await p.$$eval(".weekhead-card .pv6-btns > button", bs => bs.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+    const arrows = await p.$$eval(".weekhead-card .weekhead > button", bs => bs.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
     t(arrows.every((a, i) => i === 0 || a[0] >= arrows[i - 1][1]) && arrows[arrows.length - 1][1] <= W, "the header buttons do not overlap or overflow (" + JSON.stringify(arrows) + ")");
     await openCal(p);
     t(await txt(p, ".scrbar h1") === "Calendar" && !!(await p.$(".cal-sb")), "the button opens the calendar screen");
@@ -183,7 +180,7 @@ try {
     t(now === 1 && rowsN >= 10, "weekly totals: " + rowsN + " weeks, this week highlighted");
     const vis = await p.evaluate(() => { const e = document.querySelector(".cw-r.now").getBoundingClientRect(), s = document.querySelector(".sheet.calw").getBoundingClientRect(); return e.top >= s.top - 1 && e.bottom <= s.bottom + 1; });
     t(vis, "this week is scrolled into view");
-    t(/\d of [\d.]+ (mi|km)/.test(await txt(p, ".cw-r.now")) && /\d of \d+ sessions/.test(await txt(p, ".cw-r.now")), "this week reads planned against done (" + (await txt(p, ".cw-r.now")).replace(/\n/g, " | ") + ")");
+    t(/\d of \d+ (mi|km)/.test(await txt(p, ".cw-r.now")) && /\d of \d+ sessions/.test(await txt(p, ".cw-r.now")), "this week reads planned against done (" + (await txt(p, ".cw-r.now")).replace(/\n/g, " | ") + ")");
     await shot(p, "calendar-totals");
     await ctx.close(); }
   // day labels: what is on each day, in words (Dec 10). A rest day, a planned easy run, a busy day and an added race, at 390 and 320.
@@ -201,7 +198,7 @@ try {
       const e = await cell(ev); t(e.lab.join().startsWith("Jingle Bell") && e.cls[0].includes("c-race"), "an added race shows its name (" + e.lab.join() + ")");
       t(await p.$eval('.cd[data-date="' + bz + '"]', e => !!e.getAttribute("aria-label")) && (await p.$eval('.cd[data-date="' + ev + '"]', e => e.getAttribute("aria-label"))).includes("Race"), "the cell's aria-label still lists the sessions");
     }
-    const fit = await p.evaluate(() => { const bad = [];   /* labels wrap to at most 2 lines since Build 11 fix P-02 (c2d4c2d): no clipped words */ document.querySelectorAll(".cal-m .cd").forEach(c => { const r = c.getBoundingClientRect(); c.querySelectorAll(".cl").forEach(l => { const q = l.getBoundingClientRect(); if (q.right > r.right + .5 || q.left < r.left - .5 || q.height > 29.5) bad.push(c.dataset.date); }); });
+    const fit = await p.evaluate(() => { const bad = []; document.querySelectorAll(".cal-m .cd").forEach(c => { const r = c.getBoundingClientRect(); c.querySelectorAll(".cl").forEach(l => { const q = l.getBoundingClientRect(); if (q.right > r.right + .5 || q.left < r.left - .5 || q.height > 14.5) bad.push(c.dataset.date); }); });
       const m = [...document.querySelectorAll(".cal-m")].map(e => e.getBoundingClientRect().height); return {bad, same: new Set(m.map(Math.round)).size === 1, sx: document.documentElement.scrollWidth <= innerWidth}; });
     t(fit.bad.length === 0 && fit.same && fit.sx, w + "px: labels stay inside their cells, every month is the same height, no sideways scroll" + (fit.bad.length ? " (" + fit.bad.slice(0, 3) + ")" : ""));
     await ctx.close(); }

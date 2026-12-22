@@ -28,7 +28,7 @@ ok(["a_b_c", "__", "x_1", "zz-9_9", "reddit_a_b", "toString", "__proto__", "cons
 
 // ---------- the API and the page ----------
 const PORT = 8803, API = "http://127.0.0.1:" + PORT, dir = mkdtempSync(join(tmpdir(), "hm-")), qdir = mkdtempSync(join(tmpdir(), "hmq-")); let qn = 0;
-const wr = (...a) => execFileSync("npx", ["wrangler", ...a], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}, maxBuffer: 64 * 1024 * 1024});
+const wr = (...a) => execFileSync("npx", ["wrangler", ...a], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
 const sql = q => { const f = join(qdir, "q" + (++qn) + ".sql"); writeFileSync(f, q); const o = JSON.parse(wr("d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--file", f)); return (o[o.length - 1] || {}).results || []; };
 wr("d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir);
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {stdio: process.env.HM_DEBUG ? "inherit" : "ignore", detached: true});

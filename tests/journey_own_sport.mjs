@@ -43,7 +43,7 @@ async function member(name, prof, screens){
   await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); });
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2000);
   const out = {};
-  for (const s of screens){ if (["today", "plan"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350); out[s] = await read(p); }
+  for (const s of screens){ if (["today", "more"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350); out[s] = await read(p); }
   out.chip = await p.evaluate(() => [...document.querySelectorAll(".sess .chip")].map(e => e.textContent).join("|"));
   out.play = await p.evaluate(() => !!document.querySelector('[data-act="play"]'));
   t(!errs.length, name + ": no page errors", errs.join(" | "));
@@ -56,9 +56,9 @@ t(!c.play, "crossfit: no Start with my phone for the class");
 t(!!hyrox, "found a HYROX station day for today's weekday");
 if (hyrox){ const h = await member("hyrox", hyrox, ["today"]);
   t(!h.today.includes("Conversational pace") && h.today.includes("Station day"), "hyrox: a station day isn't called easy", h.today.slice(0, 400)); }
-const w = await member("walker", walker, ["plan"]), r = await member("half", half, ["plan"]);
-t(!w.plan.includes("HYROX calculator"), "walker: Plan has no HYROX calculator");
-t(r.plan.includes("HYROX calculator"), "half marathon: Plan keeps the HYROX calculator");
+const w = await member("walker", walker, ["more"]), r = await member("half", half, ["more"]);
+t(!w.more.includes("HYROX calculator"), "walker: More has no HYROX calculator");
+t(r.more.includes("HYROX calculator"), "half marathon: More keeps the HYROX calculator");
 // the sample runner (signed out, "Look around with a sample runner")
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}), p = await ctx.newPage(), errs = [];
   // Dec 7: the sample's 3 workouts sit in the days just before "now", so on a Monday they all land in last week. Pin this

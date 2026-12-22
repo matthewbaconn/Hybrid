@@ -224,9 +224,9 @@ try {
     const yAfter = await p.evaluate(() => window.scrollY);
     ok(Math.abs(yAfter - yBefore) <= 2, `${sz.name} sheet close restores exact background scroll (${yAfter} vs ${yBefore})`);
 
-    // Plan, Food, Progress (Training + Recovery)
-    for (const tb of ["plan", "food", "training"]){
-      await p.click(`[data-tab="${tb}"]`);
+    // Plan, Food, Progress (Training + Recovery), More
+    for (const tb of ["plan", "food", "training", "more"]){
+      if (tb === "more") await p.click('[data-act="profile"]'); await p.click(tb === "more" ? '.pfs [data-tab="more"]' : `[data-tab="${tb}"]`);
       await p.waitForTimeout(250);
       await checkNoOverflow(p, `${sz.name} tab=${tb}`);
     }
@@ -277,7 +277,7 @@ try {
     await p.click('[data-tab="activities"]');
     await p.waitForSelector(".stv-wait");
     const card1 = (await p.locator(".stv-wait").innerText()).trim();
-    ok(/Strava is at capacity for now\./.test(card1) && /Join waitlist/.test(card1) && !/Garmin|Today tab/i.test(card1),
+    ok(/Strava is full right now\./.test(card1) && /Join waitlist/.test(card1) && !/Garmin|Today tab/i.test(card1),
       `${sz.name} activities Strava card concise: "${card1.replace(/\s+/g, " ")}"`);
     await checkNoOverflow(p, `${sz.name} activities waitlist`);
     if (sz.name === "promax") await p.screenshot({ path: path.join(out, "activities-after.png") });

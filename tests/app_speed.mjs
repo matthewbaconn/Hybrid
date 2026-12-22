@@ -79,8 +79,8 @@ log("warm"); { const {ctx, p} = await open(true); await p.goto("http://localhost
 log("taps"); const {ctx, p, cdp, errs} = await open(false);
 await p.goto("http://localhost:" + PORT + "/"); await coldStart(p); await p.waitForTimeout(1500);
 const T = (t) => `#tabbar [data-tab="${t}"]`, cur = t => `#tabbar [data-tab="${t}"][aria-current="page"]`;
-const steps = [["Plan", T("plan"), "#app .view .weekhead, #app .view [id^='d-']"], ["Progress", T("training"), "#app .view .pa-seg"], ["Activities", T("activities"), cur("activities")],
-  ["Today", T("today"), "#app .view .tdy, " + cur("today")]];
+const steps = [["Plan", T("plan"), "#app .view .weekhead, #app .view [id^='d-']"], ["Progress", T("training"), "#app .view .segsw"], ["Activities", T("activities"), cur("activities")],
+  ["More", T("more"), cur("more")], ["Today", T("today"), "#app .view .tdy, " + cur("today")]];
 R.taps = {}; R.nodes = {};
 if (process.env.TRACE){ await b.startTracing(p, {categories: ["devtools.timeline", "disabled-by-default-devtools.timeline"]}); }
 if (process.env.PROFILE){ await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", {interval: 200}); await cdp.send("Profiler.start"); }

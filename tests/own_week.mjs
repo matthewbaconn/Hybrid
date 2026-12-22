@@ -12,7 +12,6 @@ import {answerTracking} from "./run_walk.mjs";
 //   - Your setup lists the week, and editing from Settings shows it ticked as saved
 //   - the goal box ("run 10 miles a weak and lose weight") fills setup in and says what it understood
 // Plan logic for own weeks is in tests/plan_features.mjs.
-// Dec 22: a member with a plan edits it on the Goals and Training plan pages (tests/goals_edit.mjs), not the setup steps.
 // Run: node tests/own_week.mjs  (serves this folder itself)
 import {chromium} from "playwright";
 import {runTo} from "./run_walk.mjs";
@@ -89,9 +88,10 @@ try {
   await p.waitForSelector('[data-tab="training"]', {timeout: 15000}); await p.click('[data-tab="training"]');
   await p.click('[data-scr="t-setup"]'); await p.waitForSelector('[data-act="edit"]');
   t(/Your week\s*Mon run \+ lift · Tue run \+ lift · Wed run \+ lift · Thu run \+ lift · Fri lift · Sat run/.test(await p.innerText("dl.kv")), "Your setup lists the week");
-  await p.click('[data-act="edit"]'); await p.waitForSelector('.ed[data-ed="goals"]'); await p.click('[data-act="gp-next"]'); await p.waitForSelector('.ed[data-ed="plan"]');
-  const on = k => p.evaluate(k => JSON.stringify([...document.querySelectorAll(".ed-d." + k + '[aria-pressed="true"]')].map(e => +e.dataset.v)), k);
-  t(await on("lift") === "[0,1,2,3,4]" && await on("run") === "[0,1,2,3,5]" && /Saturday/.test(await p.innerText('[data-act="gp-long"]')), "editing shows the week ticked as saved");
+  await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?");
+  for (let i = 0; i < 3; i++) await next();
+  await p.waitForSelector("#s-week");
+  t(JSON.stringify(await ticked("liftDays")) === "[0,1,2,3,4]" && JSON.stringify(await ticked("cardioDays")) === "[0,1,2,3,5]" && await p.inputValue("#s-long") === "5", "editing shows the week ticked as saved");
 } catch(e){ t(false, "test crashed: " + (e && e.message || e)); }
 await b.close(); srv.close();
 console.log(bad ? bad + " own week check(s) failed" : "own week: all checks pass");

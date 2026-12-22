@@ -2,7 +2,6 @@ import Foundation
 import UIKit
 import Capacitor
 import HealthKit
-import CoreLocation
 
 @objc(MilesetHealthKitPlugin)
 public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -36,7 +35,6 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
             set.insert(sleep)
         }
-        set.insert(HKSeriesType.workoutRoute())   // Dec 21: the route, for the colored map. iOS asks for it on its own line.
         return set
     }
 
@@ -166,143 +164,6 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // MARK: - Workout route (Dec 21)
-    // The points Apple Watch (or another app) saved with a workout, as [lat, lon, seconds moving, metres, metres up, bpm], thinned
-    // to 500. nil when there is no route, the member didn't allow it (iOS doesn't say which), or it takes over 8 seconds: the
-    // workout itself is always sent, and a route that was missed is tried again on the next sync. Completion runs exactly once.
-
-    private func workoutRoute(_ w: HKWorkout, store: HKHealthStore, completion done: @escaping ([[Any]]?) -> Void) {
-        let once = NSLock()
-        var answered = false
-        let completion: ([[Any]]?) -> Void = { points in
-            once.lock()
-            let first = !answered
-            answered = true
-            once.unlock()
-            if first { done(points) }
-        }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 8) { completion(nil) }
-        let pred = HKQuery.predicateForObjects(from: w)
-        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
-        let q = HKSampleQuery(sampleType: HKSeriesType.workoutRoute(), predicate: pred, limit: 20, sortDescriptors: [sort]) { [weak self] _, results, _ in
-            let routes = (results as? [HKWorkoutRoute]) ?? []
-            guard let self = self, !routes.isEmpty else {
-                completion(nil)
-                return
-            }
-            self.locations(of: routes, store: store, found: []) { locs in
-                let good = locs
-                    .filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 50 }
-                    .sorted { $0.timestamp < $1.timestamp }
-                guard good.count >= 10 else {
-                    completion(nil)
-                    return
-                }
-                self.heartRates(w, store: store) { beats in
-                    completion(self.routePoints(good, beats: beats, workout: w))
-                }
-            }
-        }
-        store.execute(q)
-    }
-
-    // A paused workout can hold several routes: read them one after the other.
-    private func locations(of routes: [HKWorkoutRoute], store: HKHealthStore, found: [CLLocation], completion: @escaping ([CLLocation]) -> Void) {
-        guard let route = routes.first else {
-            completion(found)
-            return
-        }
-        var all = found
-        var finished = false
-        let q = HKWorkoutRouteQuery(route: route) { [weak self] _, batch, done, error in
-            if finished { return }
-            if let batch = batch { all.append(contentsOf: batch) }
-            guard done || error != nil else { return }
-            finished = true
-            guard let self = self else {
-                completion(all)
-                return
-            }
-            self.locations(of: Array(routes.dropFirst()), store: store, found: all, completion: completion)
-        }
-        store.execute(q)
-    }
-
-    private func heartRates(_ w: HKWorkout, store: HKHealthStore, completion: @escaping ([(Date, Double)]) -> Void) {
-        guard let type = HKQuantityType.quantityType(forIdentifier: .heartRate) else {
-            completion([])
-            return
-        }
-        let pred = HKQuery.predicateForSamples(withStart: w.startDate, end: w.endDate, options: .strictStartDate)
-        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
-        let q = HKSampleQuery(sampleType: type, predicate: pred, limit: 20000, sortDescriptors: [sort]) { _, results, _ in
-            let bpm = HKUnit.count().unitDivided(by: .minute())
-            let beats = ((results as? [HKQuantitySample]) ?? []).map { ($0.startDate, $0.quantity.doubleValue(for: bpm)) }
-            completion(beats)
-        }
-        store.execute(q)
-    }
-
-    // Heart rate through a workout as at most 240 averages, each covering the same number of seconds. A stretch with no reading is null.
-    private func heartLine(_ beats: [(Date, Double)], workout: HKWorkout) -> (Int, [Any])? {
-        let total = workout.endDate.timeIntervalSince(workout.startDate)
-        guard beats.count >= 8, total >= 120, total <= 86400 else { return nil }
-        let step = max(10, Int((total / 240).rounded(.up)))
-        var sums = [Double](repeating: 0, count: 240)
-        var counts = [Int](repeating: 0, count: 240)
-        for b in beats {
-            let i = Int(b.0.timeIntervalSince(workout.startDate)) / step
-            guard i >= 0, i < 240 else { continue }
-            sums[i] += b.1
-            counts[i] += 1
-        }
-        guard let last = counts.lastIndex(where: { $0 > 0 }) else { return nil }
-        let line: [Any] = (0...last).map { counts[$0] > 0 ? Int(round(sums[$0] / Double(counts[$0]))) as Any : NSNull() as Any }
-        return (step, line)
-    }
-
-    private func routePoints(_ locs: [CLLocation], beats: [(Date, Double)], workout: HKWorkout) -> [[Any]] {
-        // stretches the member paused, so standing at a light with the watch paused isn't slow running
-        var pauses: [(Date, Date)] = []
-        var pausedAt: Date?
-        for e in (workout.workoutEvents ?? []).sorted(by: { $0.dateInterval.start < $1.dateInterval.start }) {
-            if e.type == .pause || e.type == .motionPaused {
-                if pausedAt == nil { pausedAt = e.dateInterval.start }
-            } else if e.type == .resume || e.type == .motionResumed, let from = pausedAt {
-                pauses.append((from, e.dateInterval.start))
-                pausedAt = nil
-            }
-        }
-        func moving(_ at: Date) -> Double {
-            var t = at.timeIntervalSince(workout.startDate)
-            for p in pauses where p.0 < at { t -= min(at, p.1).timeIntervalSince(p.0) }
-            return max(0, t)
-        }
-        func r(_ v: Double, _ k: Double) -> Double { return (v * k).rounded() / k }
-
-        let step = max(1.0, Double(locs.count - 1) / 499.0)
-        var out: [[Any]] = []
-        var metres = 0.0
-        var next = 0.0
-        var b = 0
-        for (i, l) in locs.enumerated() {
-            if i > 0 { metres += l.distance(from: locs[i - 1]) }
-            guard Double(i) >= next || i == locs.count - 1 else { continue }
-            next += step
-            // the last heart rate read at or before this point, if it's under a minute old
-            while b + 1 < beats.count && beats[b + 1].0 <= l.timestamp { b += 1 }
-            var hr: Any = NSNull()
-            if b < beats.count, abs(l.timestamp.timeIntervalSince(beats[b].0)) <= 60 { hr = Int(beats[b].1.rounded()) }
-            let up: Any = l.verticalAccuracy > 0 ? (r(l.altitude, 10) as Any) : (NSNull() as Any)
-            let lat: Double = r(l.coordinate.latitude, 100000)
-            let lon: Double = r(l.coordinate.longitude, 100000)
-            let secs: Int = Int(moving(l.timestamp).rounded())
-            let point: [Any] = [lat, lon, secs, Int(metres.rounded()), up, hr]
-            out.append(point)
-        }
-        return out
-    }
-
     @objc func syncData(_ call: CAPPluginCall) {
         guard let store = healthStore else {
             call.reject("Apple Health is not available on this device.")
@@ -313,9 +174,6 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now.addingTimeInterval(-Double(days) * 86400)
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
-        iso.timeZone = TimeZone.current   // Dec 22: with the phone's own offset ("...-05:00"), not UTC; the server also reads the older UTC form
-        // routes already sent from this phone, so each one travels once
-        let skipRoutes = Set((call.getArray("skipRoutes") as? [String] ?? []).map { $0.uppercased() })
 
         let group = DispatchGroup()
         var workoutsOut: [[String: Any]] = []
@@ -333,17 +191,13 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         let wQuery = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: pred, limit: 150, sortDescriptors: [wSort]) { [weak self] _, results, _ in
             let workouts = (results as? [HKWorkout]) ?? []
             let hrGroup = DispatchGroup()
-            for (index, w) in workouts.enumerated() {
-                // newest first; at most 40 routes a sync keeps the upload well under the server's limit
-                let wantsRoute = index < 40 && !skipRoutes.contains(w.uuid.uuidString.uppercased())
+            for w in workouts {
                 var row: [String: Any] = [
                     "uuid": w.uuid.uuidString,
                     "type": self?.mapWorkoutType(w.workoutActivityType) ?? "Workout",
                     "start": iso.string(from: w.startDate),
                     "end": iso.string(from: w.endDate),
-                    "duration": "\(max(1, Int(round(w.duration / 60.0)))) min",
-                    "source": w.sourceRevision.source.name,
-                    "source_id": w.sourceRevision.source.bundleIdentifier   // which app wrote it: a Strava or Oura one can never be shared with friends
+                    "duration": "\(max(1, Int(round(w.duration / 60.0)))) min"
                 ]
                 if let dist = w.totalDistance?.doubleValue(for: .meter()), dist > 0 {
                     row["distance"] = "\(Int(round(dist))) m"
@@ -351,14 +205,6 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                 if let energy = self?.workoutEnergyKcal(w), energy > 0 {
                     row["energy"] = "\(Int(round(energy))) kcal"
                 }
-                // Dec 22, full workout details: what the watch saved with the workout itself, under the same permission
-                if let up = w.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity, up.is(compatibleWith: .meter()) {
-                    row["up"] = round(up.doubleValue(for: .meter()) * 10) / 10
-                }
-                if let pool = w.metadata?[HKMetadataKeyLapLength] as? HKQuantity, pool.is(compatibleWith: .meter()) {
-                    row["pool"] = round(pool.doubleValue(for: .meter()) * 100) / 100
-                }
-                if let dev = w.device?.name ?? w.device?.model { row["dev"] = dev }
                 if let hrType = HKQuantityType.quantityType(forIdentifier: .heartRate) {
                     hrGroup.enter()
                     let hrPred = HKQuery.predicateForSamples(withStart: w.startDate, end: w.endDate, options: .strictStartDate)
@@ -370,32 +216,10 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                         if let mx = stats?.maximumQuantity()?.doubleValue(for: bpm), mx >= 30 {
                             row["max_hr"] = Int(round(mx))
                         }
-                        let send = {
-                            lock.lock()
-                            workoutsOut.append(row)
-                            lock.unlock()
-                            hrGroup.leave()
-                        }
-                        let finish: ([[Any]]?) -> Void = { route in
-                            if let route = route { row["route"] = route }
-                            // no route (strength, HYROX, a pool, a treadmill): the newest 15 send their heart rate over time instead
-                            guard route == nil, index < 15, let self = self else {
-                                send()
-                                return
-                            }
-                            self.heartRates(w, store: store) { beats in
-                                if let line = self.heartLine(beats, workout: w) {
-                                    row["hs"] = line.0
-                                    row["hrs"] = line.1
-                                }
-                                send()
-                            }
-                        }
-                        if wantsRoute, let self = self {
-                            self.workoutRoute(w, store: store, completion: finish)
-                        } else {
-                            finish(nil)
-                        }
+                        lock.lock()
+                        workoutsOut.append(row)
+                        lock.unlock()
+                        hrGroup.leave()
                     }
                     store.execute(hrQ)
                 } else {
@@ -648,13 +472,6 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         case .swimming: return "Swimming"
         case .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining, .highIntensityIntervalTraining, .crossTraining:
             return "TraditionalStrengthTraining"
-        // Dec 22: the names the server uses to tell a class, yoga or dancing from a plain "Workout"
-        case .rowing: return "Rowing"
-        case .yoga: return "Yoga"
-        case .pilates: return "Pilates"
-        case .elliptical: return "Elliptical"
-        case .stairClimbing: return "StairClimbing"
-        case .cardioDance, .socialDance: return "Dance"
         default: return "Workout"
         }
     }

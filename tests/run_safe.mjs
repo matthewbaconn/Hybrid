@@ -50,8 +50,6 @@ async function ready(p){
   await p.waitForFunction(() => !document.querySelector("#splash:not(.out)"), null, {timeout: 8000}).catch(() => {}); await p.waitForTimeout(1200);
 }
 async function lastStep(p){ for (let i = 0; i < 60 && !/Last step/.test(await p.$eval("#player .pl-next", e => e.innerText).catch(() => "Last step")); i++) await p.click('#player [data-pl="next"]'); }
-// Today's look changes; the player's own action doesn't
-const startRun = p => p.evaluate(k => { const x = document.createElement("button"); x.dataset.act = "play"; x.dataset.key = k; document.querySelector("#app").append(x); x.click(); x.remove(); }, today + "-0");
 const stored = p => p.evaluate(() => JSON.parse(localStorage.getItem("hy-run") || "null"));
 const toastTxt = p => p.$eval(".toast", e => e.innerText).catch(() => "");
 // a point `mi` miles north of the start, at time t (ms)
@@ -59,7 +57,7 @@ const editRun = (p, f) => p.evaluate(f => { const r = JSON.parse(localStorage.ge
 const fix = (p, mi, t) => p.evaluate(([mi, t]) => window.__geo && window.__geo({coords: {latitude: 38.9 + mi / 69.05, longitude: -77.03, accuracy: 8}, timestamp: t}), [mi, t]);
 try {
   { const {p, ctx, calls, net} = await open();
-    await startRun(p); await p.waitForSelector("#player", {timeout: 3000});
+    await p.click(".hub-hero .hstart"); await p.waitForSelector("#player", {timeout: 3000});
     await p.click('#player [data-pl="gps"]');
     const t0 = Date.now();
     await fix(p, 0, t0); await fix(p, 0.05, t0 + 20e3);              // a normal step: counts
@@ -100,7 +98,7 @@ try {
     await ctx.close(); }
   // Save what I did / Throw it away after a reload
   { const {p, ctx, calls} = await open();
-    await startRun(p); await p.waitForSelector("#player", {timeout: 3000});
+    await p.click(".hub-hero .hstart"); await p.waitForSelector("#player", {timeout: 3000});
     await p.waitForTimeout(5600); await p.reload(); await ready(p);
     await editRun(p, "r.start -= 4 * 60e3"); await p.reload(); await ready(p);
     await p.click('#plres [data-r="save"]'); await p.waitForTimeout(900);
@@ -108,7 +106,7 @@ try {
     t(!!(await p.$(".aform")) && +(await p.$eval("#a-min", e => e.value).catch(() => 0)) >= 4 && !calls.some(c => c.u === "/api/activity"), "Save what I did (a short run): the pre-filled form opens with its minutes");
     await ctx.close(); }
   { const {p, ctx, calls} = await open();
-    await startRun(p); await p.waitForSelector("#player", {timeout: 3000});
+    await p.click(".hub-hero .hstart"); await p.waitForSelector("#player", {timeout: 3000});
     await p.reload(); await ready(p);
     await p.click('#plres [data-r="drop"]'); await p.waitForTimeout(500);
     t(!(await stored(p)) && !(await p.$("#player")) && !calls.some(c => c.u === "/api/activity"), "Throw it away: cleared, nothing saved");

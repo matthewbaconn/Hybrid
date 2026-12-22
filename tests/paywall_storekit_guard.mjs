@@ -11,16 +11,15 @@ function fn(name){
   let d = 0, j = html.indexOf("{", i);
   for (let k = j; k < html.length; k++){ if (html[k] === "{") d++; else if (html[k] === "}" && --d === 0) return html.slice(i, k + 1); }
 }
-// the picture on top, the three lines and the Free/Pro table (Dec 22) are drawn by the same sheet: this is the whole block, with no plan, so its marked examples
-const src = "var plan = null;\n" + html.slice(html.indexOf("const PW_YES = "), html.indexOf("function pwToggle(")) + "\n" + ["skProd", "skTrialDays", "loadSkProducts", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
+const src = ["skProd", "skTrialDays", "loadSkProducts", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
 const P = (id, price, extra) => Object.assign({id, displayPrice: "$" + price, price}, extra || {});
 const both = extra => [P("mileset_yearly", 79.99, extra), P("mileset_monthly", 12.99, extra)];
 function ctxOf(state, plugin){
-  const sheet = {innerHTML: "", dataset: {}, classList: {contains: () => false}}, calls = [];
+  const sheet = {innerHTML: ""}, calls = [];
   const sk = plugin === undefined ? {purchase: o => { calls.push(o); return Promise.resolve({cancelled: true}); }} : plugin;
   const ctx = Object.assign({ent: {tier: "free", active: false}, skProducts: [], skSel: "mileset_yearly", skBusy: false, skLoad: "idle",
     Intl, Date, Number, Math, Promise, setTimeout, clearTimeout, Array,
-    $: q => q === ".sheet.paywall" ? sheet : null, freeRise: () => false, D_CHEV: "", D_SEARCH: "", DAYS: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], reduceMotion: true, console, plan: null, escU: s => String(s), uDn: x => x, uDU: () => "mi", uD: x => x + " mi", esc: s => String(s), fmtD: d => "D" + d,
+    $: q => q === ".sheet.paywall" ? sheet : null, esc: s => String(s), fmtD: d => "D" + d,
     capPlugin: () => sk, toast(){}, closeMenu(){}}, state);
   vm.createContext(ctx); vm.runInContext(src, ctx);
   return {ctx, sheet, calls};
