@@ -1,0 +1,20 @@
+   tap 1 {"h":["What are you working toward?"],"on":["hyrox|HYROX"]}
+   tap 2 {"h":["When is your HYROX?"],"on":[]}
+?src=offer-hyrox&goal=hyrox&go=plan {"h":["Start anywhere. Train for anything."],"on":[]} sent: /api/guest-step errors: 
+   tap 1 {"h":["What are you working toward?"],"on":["hyrox|HYROX"]}
+   tap 2 {"h":["When is your HYROX?"],"on":[]}
+?src=calc-hyrox&goal=hyrox {"h":["Start anywhere. Train for anything."],"on":[]} sent: /api/guest-step errors: 
+   tap 1 {"h":["What are you working toward?"],"on":["run|Running"]}
+   tap 2 {"h":["Training for a race?"],"on":["half|Half marathon"]}
+?src=offer-half&goal=half&go=plan {"h":["Start anywhere. Train for anything."],"on":[]} sent: /api/guest-step errors: 
+   tap 1 {"h":["What are you working toward?"],"on":["run|Running"]}
+   tap 2 {"h":["Training for a race?"],"on":["5k|5K"]}
+?src=offer-5k&goal=5k&go=plan {"h":["Start anywhere. Train for anything."],"on":[]} sent: /api/guest-step errors: 
+   tap 1 {"h":["What are you working toward?"],"on":["run|Running"]}
+   tap 2 {"h":["Training for a race?"],"on":["marathon|Marathon"]}
+?src=offer-sleep&goal=marathon&go=plan {"h":["Start anywhere. Train for anything."],"on":[]} sent: /api/guest-step errors: 
+   tap 1 {"h":["What are you working toward?"],"on":[]}
+?src=offer-pace&go=plan {"h":["Start anywhere. Train for anything."],"on":[]} sent: /api/guest-step errors: 
+   tap 1 {"h":["What are you working toward?"],"on":["run|Running"]}
+   tap 2 {"h":["Training for a race?"],"on":["fitness|No race, just run fi"]}
+?src=calc-pace&goal=marathon&gt=12600 {"h":["Start anywhere. Train for anything."],"on":[]} sent: /api/guest-step errors: 
