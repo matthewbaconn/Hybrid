@@ -9489,7 +9489,7 @@ function pfInitials(){
   return w.length > 1 ? (w[0][0] + w[w.length - 1][0]).toUpperCase() : w.length ? w[0].slice(0, 1).toUpperCase() : "";
 }
 const pfBtn = cls => '<button class="pfav' + (cls ? ' ' + cls : '') + '" type="button" data-act="profile" aria-haspopup="dialog" aria-label="Profile, settings and more"><span aria-hidden="true">' + (pfInitials() ? esc(pfInitials()) : ic("user")) + '</span></button>';
-function profileSheet(y){   // y: back from a screen it opened, at the row that was tapped
+function profileSheet(){
   if (!plan || setup) return;   // never over goal setup: its rows would open nothing and the picks would be lost
   if ($(".back:not(.out)")) closeMenu();
   haptic("light");
@@ -9529,7 +9529,6 @@ function profileSheet(y){   // y: back from a screen it opened, at the row that 
     (acct ? '<div class="pf-grp"><button class="pf-row pf-out" type="button" data-act="logout">Log out</button></div>' : '') + '</div>';
   document.body.appendChild(b);
   try { b.querySelector(".pfs").focus({preventScroll: true}); } catch(e){}
-  if (y > 0) b.querySelector(".pfs").scrollTop = y;
 }
 /* ---------- Notifications (Dec 21, 2026, Boss picked C, "answers first") ----------
    The bell beside the profile button opens a normal pushed screen: what needs an answer first, everything else under Latest.
@@ -17799,7 +17798,7 @@ function setTab_(t, scroll, bar){
   if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined){ scr = keep.scr; foodFrom = keep.top || false; ntFrom = keep.nt || null; scrTrail = keep.trail || []; } if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
   render(); if (keep){ const y = keep.y || 0; window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); } else if (scroll) window.scrollTo(0, 0);
   if (!keep && !reduceMotion && !navDir){ const v = $(".view", app); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
-  if (more) setTimeout(() => profileSheet(), 0);
+  if (more) setTimeout(profileSheet, 0);
   if (toPlan && plan && !scroll && !planCal){ const el = document.getElementById("d-" + TODAY); if (el && el.getBoundingClientRect().top > innerHeight * .6) requestAnimationFrame(() => el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"})); }
 }
 /* swipe the week (Nov 18 "swipe between weeks"; Dec 8: the 7-day row follows the finger and glides to the next week) */
@@ -18287,7 +18286,7 @@ document.addEventListener("click", ev => {
   if (act === "ntretry"){ nt.err = false; render(); ntLoad(true); return; }
   if (act === "ntopen"){ const x = nt.d && nt.d.items.find(i => i.id === a.dataset.id); if (x) ntOpen(x); return; }
   if (act === "ntans"){ ntAnswer(a.dataset.id, a.dataset.yes === "1"); return; }
-  if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-paces") pzEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; const pfb = !up && pfRoot(); go(up); if (pfb) profileSheet(pfY); return; }
+  if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-paces") pzEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; const pfb = !up && pfRoot(); go(up); if (pfb){ profileSheet(); const s = $(".back:not(.out) .pfs"); if (s) s.scrollTop = pfY; } return; }
   if (act === "hlmake"){ api("POST", "/api/import-key").then(j => { healthKey = j.key; healthLink = {on: true, last_used: null}; go("set-health"); }).catch(e => toast(e.message)); return; }
   if (act === "rpsend"){
     const v = reportView; v.text = ($("#rp-text") || {}).value || "";
