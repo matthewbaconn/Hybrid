@@ -4,7 +4,7 @@
 
 - App: https://app.milesetapp.com/ (runs in the browser on any phone; add it to your Home Screen)
 - Founding 100: the first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.
-- Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; the next 7 days of workouts go to the watch), Strava, Apple Health (sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut; Apple Watch comes in this way), Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery), and Wahoo (rides and runs from Wahoo bike computers, trainers and watches). Polar and Suunto are coming soon. COROS and Zwift can come in through Strava.
+- Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; the next 7 days of workouts go to the watch), Strava, Apple Health (sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut; Apple Watch comes in this way), and Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery). Strava spots are limited right now, with a waitlist. Direct Polar, Suunto and Wahoo links are coming soon; until then they, COROS and Zwift can come in through Strava.
 - The app has five tabs: Plan, Food, Today, Progress and Activities. The Food tab shows what you've eaten, calories and macros left, your last 7 days and what today's training adds, with one Add food button (photo, describe it, barcode, recent foods or numbers).
 - If you wear two sleep trackers, you pick which one Mileset uses for sleep and recovery.
 
@@ -20,15 +20,15 @@
 ## Free calculators
 - [Long run fueling calculator](https://milesetapp.com/fueling-calculator): carbs per hour, gels and fluids for a long run or race
 - [Race pace calculator](https://milesetapp.com/race-pace-calculator): paces and splits for a goal time
-- [HYROX race time calculator](https://milesetapp.com/hyrox-pace-calculator): run and station splits for a HYROX goal time
+- [HYROX race time calculator](https://milesetapp.com/hyrox-pace-calculator): run and station splits for a HYROX goal time, plus a table of finish times by 1 km pace
 - [Training load check](https://milesetapp.com/training-load-check): whether a planned run is a risky jump from your recent longest run
 - [Calorie calculator for runners](https://milesetapp.com/calorie-calculator-for-runners): calories, protein, carbs and fat for the run and lift you're doing today, plus tables of calories by day and calories burned by weight and distance
 - [Carb loading calculator](https://milesetapp.com/carb-loading-calculator): grams of carbs per day and per meal before a marathon, half marathon, triathlon or HYROX
 
 ## Free plans
 - [5K plan for beginners](https://milesetapp.com/5k-plan-for-beginners)
-- [Half marathon plan for lifters](https://milesetapp.com/half-marathon-plan-for-lifters)
-- [Marathon plan that adapts to sleep](https://milesetapp.com/marathon-plan-that-adapts-to-sleep)
+- [Half marathon plan for lifters](https://milesetapp.com/half-marathon-plan-for-lifters): which days to run and lift, with a sample week
+- [Marathon plan that adapts to sleep](https://milesetapp.com/marathon-plan-that-adapts-to-sleep): what to do with an easy run, a workout or a long run after a bad night
 - [Marathon plan with lifting](https://milesetapp.com/marathon-plan-with-lifting)
 - [Running and strength training plan](https://milesetapp.com/running-and-strength-training-plan)
 - [HYROX training plan](https://milesetapp.com/hyrox-training-plan)

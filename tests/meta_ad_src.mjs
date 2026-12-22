@@ -24,8 +24,8 @@ t(gs("ig_bio") === "ig" && gs("x") === "x" && gs("x-post") === "x" && gs("home-g
   "other tags keep their groups (ig_bio -> ig, x -> x), junk stays other");
 
 // ---------- 2. HQ: one "Meta ads" line, each tag listed under it ----------
-const pre = "const words = s => String(s); const cap1 = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);\n";
-const hq = new Function(pre + V2.slice(V2.indexOf("const SRCN = "), V2.indexOf("const VERD = ")) + "\nreturn {srcGroups, srcName};")();
+new Function(fs.readFileSync(path.join(root, "hq", "srcname.js"), "utf8"))();   // the plain names (Dec 22)
+const hq = new Function(V2.slice(V2.indexOf("const SRC = "), V2.indexOf("const VERD = ")) + "\nreturn {srcGroups, srcName};")();
 const G = hq.srcGroups({meta_jan_v1_ad: {signed_up: 3, trained: 1, w1_7d: 1, w2_7d: 0}, meta_intro_reel_ad: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 1},
   "x-scale-winner-1207-75e0-v3": {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}, ig_bio: {signed_up: 4, trained: 2, w1_7d: 2, w2_7d: 1}, direct: {signed_up: 2, trained: 0, w1_7d: 0, w2_7d: 0}});
 const meta = G.find(r => r.name === "Meta ads");
@@ -37,7 +37,7 @@ t(hq.srcGroups({ig_bio: {signed_up: 1}}).every(r => r.name !== "Meta ads"), "no 
 // "An Instagram or Facebook ad"; an untagged member who picks it is counted as said-ad, under Meta ads.
 const G2 = hq.srcGroups({"said-ad": {signed_up: 2, trained: 1}, meta_jan_v1_ad: {signed_up: 1}, "said-instagram": {signed_up: 3}});
 const m2 = G2.find(r => r.name === "Meta ads");
-t(!!m2 && m2.signed_up === 3 && m2.tags.some(x => x.k === "said-ad" && x.name === "They told us: an Instagram or Facebook ad") && G2.some(r => r.k === "said-instagram"),
+t(!!m2 && m2.signed_up === 3 && m2.tags.some(x => x.k === "said-ad" && x.name === "They told us") && G2.some(r => r.k === "said-instagram"),
   "HQ: \"An Instagram or Facebook ad\" answers add into Meta ads; a plain Instagram answer stays its own line");
 const SQ = H.slice(H.indexOf("const SRC_Q = "), H.indexOf("function srcAsk"));
 t(/\["ad", "An Instagram or Facebook ad"\]/.test(SQ) && /"ad", "instagram"/.test(fs.readFileSync(path.join(root, "api", "worker.js"), "utf8")), "the sign-up question offers the ad answer and the server accepts it");

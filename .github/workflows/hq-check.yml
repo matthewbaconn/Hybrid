@@ -46,6 +46,8 @@ jobs:
         run: cd api && node ../tests/hq_box_cap.mjs
       - name: "Creator gift pages (the /c/<code> route, sign-up attribution, the 30-day free month, HQ counts, the page in light and dark)"
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/creators.mjs
+      - name: "Members list: plain sign-up sources, and free access given and removed on made-up accounts"
+        run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_members.mjs
       - name: HQ v2 on a phone and a desktop
         run: SHOTS=/tmp/hq-shots node tests/hq_v2.mjs
       - name: "Approvals with Face ID (a virtual passkey; every signature checked as Vesper checks it)"

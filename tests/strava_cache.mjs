@@ -26,6 +26,7 @@ for (const f of fs.readdirSync(path.join(root, "api")).filter(f => /\.(m?js)$/.t
   fs.writeFileSync(path.join(tmp, "api", f), fs.readFileSync(path.join(root, "api", f), "utf8").replace(/from "@block65\/webcrypto-web-push"/, 'from "./_push_stub.mjs"'));
 fs.writeFileSync(path.join(tmp, "api", "_push_stub.mjs"), "export async function buildPushPayload(){ throw new Error('push not in tests'); }\n");
 for (const f of ["plan.js", "units.js"]) fs.copyFileSync(path.join(root, f), path.join(tmp, f));
+fs.mkdirSync(path.join(tmp, "hq")); fs.copyFileSync(path.join(root, "hq", "srcname.js"), path.join(tmp, "hq", "srcname.js"));   // the Worker imports ../hq/srcname.js too (Dec 22)
 const worker = (await import(path.join(tmp, "api", "worker.js"))).default;
 const db = new DatabaseSync(":memory:"); db.exec("PRAGMA foreign_keys = ON");
 for (const m of fs.readdirSync(path.join(root, "api", "migrations")).filter(f => f.endsWith(".sql")).sort()) db.exec(fs.readFileSync(path.join(root, "api", "migrations", m), "utf8"));

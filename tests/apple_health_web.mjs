@@ -32,7 +32,9 @@ try {
   for (const [iphone, theme] of [[true, "dark"], [true, "light"], [false, ""]]){
     const who = (iphone ? "iPhone browser" : "computer") + (theme ? " " + theme : "");
     const {p, ctx, errs} = await open(iphone, theme);
-    const c = await p.evaluate(() => [...document.querySelectorAll(".icard, .card, section")].map(x => x.innerText).find(x => /Apple Health/.test(x)) || "");
+    const row = await p.evaluate(() => [...document.querySelectorAll(".icard")].map(x => x.innerText).find(x => /Apple Health/.test(x)) || "");
+    t(/In the iPhone app/.test(row), who + ": the Apple Health row says it's in the iPhone app");
+    await p.click('[data-act="dvopen"][data-id="apple-health"]'); await p.waitForSelector(".dvs"); const c = await p.innerText(".dvs"); await p.click(".dvx"); await p.waitForTimeout(500);
     t(/Connects in the Mileset iPhone app/.test(c), who + ": Devices lists Apple Health as connecting in the iPhone app");
     t(!/Shortcut/.test(c), who + ": no Shortcut wording on the website");
     const btn = p.locator('[data-act="ahweb"]');

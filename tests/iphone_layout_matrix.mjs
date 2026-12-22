@@ -137,3 +137,6 @@ try{
  for(const r of report)if(r.issues.length&&!r.printed)console.log((skip(r)?"SKIP ":"FAIL ")+r.config+" "+r.screen+" "+r.issues.join("; "));
  for(const r of report)if(skip(r))r.skipped=true;await b.close();await new Promise(r=>srv.close(r));fs.mkdirSync(SHOTS,{recursive:true});fs.writeFileSync(path.join(SHOTS,"report.json"),JSON.stringify(report,null,2));}
 if(report.some(r=>r.issues.length&&!r.skipped))process.exitCode=1;
+// Dec 18 (build 11 audit): the build audit check runs here too, so Design checks catch a repeated title, a button twice in a sheet,
+// cut-off text and a bottom bar over a box being typed in (tests/build_audit_check.mjs; runs on its own as well)
+{ const {browserCheck} = await import("./build_audit_check.mjs"); if (await browserCheck()) process.exitCode = 1; }

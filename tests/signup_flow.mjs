@@ -43,6 +43,12 @@ await page.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap/, r => r.
 page.on("response", async r => { if (/\/api\/signup$/.test(new URL(r.url()).pathname) && r.request().method() === "POST"){
   signupStatus = r.status(); if (!r.ok()) signupErr = (await r.json().catch(() => ({}))).error || ""; } });
 
+// Build 11: Continue (or "Not now") on the question showing; false when there is nothing to tap yet (the plan is being built)
+async function obNext(){
+  const b = page.locator('.obg:not(.ob-still) .obg-foot :is([data-act="gnext"]:not([disabled]), [data-act="gnotifskip"], [data-act="gahskip"])').first();
+  if (!await b.count()) return false;
+  await b.click({timeout: 5000}).catch(() => {}); return true;   // a screen that moved on mid-tap is looked at again
+}
 async function run(name, fn){ step = name; await fn(); done.push(name); console.log("ok   " + name); }
 const api = (method, path) => fetch(API + path, {method, headers: {Origin: "https://app.milesetapp.com", Authorization: "Bearer " + token}})
   .then(async r => ({status: r.status, j: await r.json().catch(() => ({}))}));
@@ -87,19 +93,18 @@ try {
       if (await page.locator('.welcome [data-act="d1"][disabled]').count()) await page.click('.welcome [data-act="intent"][data-v="run"]');   // the Dec 15 start page
       await page.click('.welcome [data-act="d1"]'); await page.waitForSelector('.obg, .d1 [data-act="d1full"], .d1 [data-act="d1show"]');
     }
-    // Build 11 (Option A, Guided): one question per screen. Pick Running and 10K, then Continue (or Skip) until the plan is
-    // ready; the number of screens depends on the answers, so the test follows whatever button the screen shows.
+    // Build 11 (Option A, Guided): one question per screen. Pick Running and 10K, then Continue until the
+    // sign-up sheet; the number of screens depends on the answers, so the test follows whatever button the screen shows.
     if (await page.locator('.obg').count()){
       await page.click('[data-act="gpick"][data-k="pick"][data-v="run"]');
       await page.click('[data-act="gnext"]');
       await page.waitForSelector('[data-act="gpick"][data-k="goal"][data-v="10k"]');
       await page.click('[data-act="gpick"][data-k="goal"][data-v="10k"]');
-      for (let i = 0; i < 16 && !await page.locator('[data-act="gsave"]').count(); i++){
-        const b = page.locator('.obg [data-act="gnext"]:not([disabled]), .obg [data-act="gnotifskip"], .obg [data-act="gahskip"]').first();
-        if (await b.count()) await b.click(); await page.waitForTimeout(300);
-      }
-      await page.waitForSelector('[data-act="gsave"]', {timeout: 15000});
-      await page.click('[data-act="gsave"]'); return;
+      // Dec 22: the questions end on the "Save your plan" sheet, over a dimmed copy of the last question (.ob-still) whose
+      // Continue can't be tapped. Tap only the live screen's button, and go on with email from the sheet as a member would.
+      for (let i = 0; i < 16 && !await page.locator(".ob-sheet").count(); i++){ await obNext(); await page.waitForTimeout(300); }
+      await page.waitForSelector('.ob-sheet [data-act="authemail"]', {timeout: 15000});
+      await page.click('.ob-sheet [data-act="authemail"]'); return;
     }
     if (!await page.locator('.d1 [data-act="d1full"]').count() && await page.locator('.d1 [data-act="d1show"]').count()){
       if (await page.locator('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]');
@@ -135,9 +140,19 @@ try {
       if (await page.inputValue("#a-email") === email && await page.inputValue("#a-pass") === pass && await page.isChecked("#a-agree")) break;
     }
     await page.click('#authform [type="submit"]');
-    try { await page.waitForSelector(".hub-hero, .dask", {timeout: 30000});
-      // Dec 15: a new account picks its training days next ("Which days can you train?"), then Today opens
-      if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero", {timeout: 30000}); } }
+    try {
+      // Dec 22: Build 11 asks about watches, builds the plan and shows the first week after the account, then Today opens. The older
+      // "Which days can you train?" screen (Dec 15) can show for a moment while the plan is saving: give it 5 s to move on by
+      // itself, and only then answer it.
+      const today = page.locator(".hub-hero, .dhero"), dask = page.locator('.dask [data-act="dasksave"]:not([disabled])');
+      let daskAt = 0;
+      for (const end = Date.now() + 60000; !await today.count(); ){
+        if (Date.now() > end) throw new Error("Today never opened");
+        if (await dask.count()){ daskAt = daskAt || Date.now(); if (Date.now() - daskAt > 5000) await dask.click({timeout: 3000}).catch(() => {}); }
+        else await obNext();
+        await page.waitForTimeout(300);
+      }
+    }
     catch(e){
       const shown = await page.locator("#authform .err").first().innerText().catch(() => "");
       throw new Error(signupStatus && signupStatus !== 200 ? "the server refused it (HTTP " + signupStatus + (signupErr ? ": " + signupErr : "") + ")"
