@@ -30,6 +30,7 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
           node tests/light_mode.mjs
+          node tests/readability.mjs   # Dec 21: contrast, smallest text and the largest iPhone text size on every screen (about 2 minutes)
           node tests/seo_guides.mjs   # Dec 18: the training guide pages (tools/seo-guides.mjs)
           node tests/weather_pace.mjs
           node tests/sheet_close_smooth.mjs
@@ -45,12 +46,13 @@ jobs:
         run: |
           cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
           node ../tests/leaving_reasons.mjs
+          node ../tests/account_delete.mjs
       # Dec 15 (Matthew, "Yes, add both"): the floating Message your coach bar never covers the end of a page on any tab.
       - name: Coach bar never covers the end of a page
         if: always()
         run: node tests/coach_bar_clear.mjs
       - name: iPhone app feels native (no zoom or text selection, status bar follows Light, links open in-app, no coming-soon items)
-        run: node tests/no_app_signed_out.mjs && node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs && node tests/sheet_reaches_bottom.mjs
+        run: node tests/no_app_signed_out.mjs && node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs && node tests/sheet_reaches_bottom.mjs && node tests/rating_prompt.mjs
       - name: Watch auto-complete in the app (big Done, lift Did it as planned, the watch lift card, the nudge question, iPhone push)
         run: node tests/watch_done.mjs
       # Dec 14: the beta button never flashes for a signed-in member; a change made on another phone shows without closing the app
@@ -91,7 +93,9 @@ jobs:
       # App Store answering, in Light and Dark, plans side by side, nothing off the screen. Pictures go in the iphone-sizes download.
       - name: Paywall in Light and Dark
         if: always()
-        run: node tests/paywall_look.mjs
+        run: |
+          node tests/paywall_look.mjs
+          node tests/pro_labels.mjs
       - name: Save iPhone size screenshots
         if: always()
         uses: actions/upload-artifact@v4

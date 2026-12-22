@@ -43,6 +43,8 @@ async function open(o){
 const txt = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); return e ? e.innerText.replace(/\s+/g, " ").trim() : ""; }, sel);
 const goScr = (p, s) => p.evaluate(s => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = s; document.querySelector(".view").appendChild(x); x.click(); }, s).then(() => p.waitForTimeout(400));
 const stravaRow = p => p.evaluate(() => { const r = [...document.querySelectorAll(".view .arow")].find(e => /^Strava/.test(e.innerText.trim())); return r ? r.innerText.replace(/\s+/g, " ").trim() : ""; });
+// Dec 21 (look A): the row is short, the full wording is in the sheet it opens
+const stravaSheet = async p => { await p.click('.view [data-act="dvopen"][data-id="strava"]'); await p.waitForSelector(".dvs"); const s = await txt(p, ".dvs"); await p.click(".dvx"); await p.waitForTimeout(500); return s; };
 // Settings > Setup guide opens the first-run flow; skip the meal screen to reach "Connect your gear"
 const openGear = async p => { await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "onbopen"; document.querySelector(".view").appendChild(x); x.click(); }); await p.waitForTimeout(500); await p.click('#onb [data-act="onbmealskip"]'); await p.waitForTimeout(600); };
 const gearRow = p => p.evaluate(() => { const r = [...document.querySelectorAll("#onb .onb-row")].find(e => /Strava/.test(e.innerText)); return r ? r.innerText.replace(/\s+/g, " ").trim() : ""; });
@@ -53,7 +55,8 @@ for (const theme of ["dark", "light"]){
   const {p, ctx, errs, calls} = await open({full: true, theme});
   await goScr(p, "set-watch");
   const row = await stravaRow(p);
-  t(/Strava is at capacity for now/.test(row) && /Garmin and Apple Health connect right away/.test(row), theme + ": Devices row says at capacity and points to Garmin and Apple Health", row);
+  t(/At capacity for now/.test(row), theme + ": Devices row says at capacity", row);
+  t(/Strava is at capacity for now/.test(await stravaSheet(p)) && /Garmin and Apple Health connect right away/.test(await stravaSheet(p)), theme + ": its sheet says at capacity and points to Garmin and Apple Health", row);
   t(!/full right now|10 athletes/.test(await p.evaluate(() => document.body.innerText)), theme + ": no old 'full right now' wording");
   t(!!(await p.$('.view [data-act="stconnect"][aria-label="Join the Strava waitlist"]')), theme + ": the Strava button joins the waitlist, not a sign-in");
   await shot(p, "devices-" + theme);
@@ -82,7 +85,8 @@ for (const theme of ["dark", "light"]){
 { const {p, ctx, errs} = await open({full: true, wait: {position: 2, open: false}});
   await goScr(p, "set-watch");
   const row = await stravaRow(p);
-  t(/On the Strava waitlist · #2/.test(row) && /at capacity for now/.test(row) && !(await p.$('.view [data-act="stconnect"]')), "Waitlisted: place in line, no Connect", row);
+  { const sh = await stravaSheet(p); t(/On the Strava waitlist · #2/.test(sh) && /at capacity for now/.test(sh), "Waitlisted: the sheet has the whole line", sh); }
+  t(/Waitlist, #2 in line/.test(row) && !(await p.$('.view [data-act="stconnect"]')), "Waitlisted: place in line, no Connect", row);
   await openGear(p);
   const g = await gearRow(p);
   t(/On waitlist/.test(g) && !(await p.$('#onb .onb-con[data-dev="strava"]')), "Waitlisted: onboarding row shows On waitlist, no button", g);
@@ -91,7 +95,8 @@ for (const theme of ["dark", "light"]){
 // 4. Members already connected keep Strava as it was
 { const {p, ctx, errs} = await open({full: true, connected: true});
   await goScr(p, "set-watch");
-  const view = await p.evaluate(() => document.body.innerText);
+  t(/Strava Connected/.test((await p.evaluate(() => document.querySelector(".apps").innerText)).replace(/\s+/g, " ")), "Connected member: Strava has a Connected card");
+  const view = await stravaSheet(p) + await p.evaluate(() => document.body.innerText);
   t(/Linked/.test(view) && /Casey R/.test(view) && !/at capacity/i.test(view) && !(await p.$('.view [aria-label="Join the Strava waitlist"]')), "Connected member: Strava linked, no capacity line", view.slice(0, 900));
   await openGear(p);
   t(/Connected/.test(await gearRow(p)), "Connected member: onboarding row shows Connected");

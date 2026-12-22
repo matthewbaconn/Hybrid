@@ -141,7 +141,7 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
 // 5 Progress
 { const {ctx, p, errs} = await open({src: "garmin"});
   const fit = await txt(p, ".pa-fit");
-  t(/Status (Building|Holding|Recovering|Easing off|Overreaching)/.test(fit) && /(▲ Fitness up|▼ Fitness down) \d+/.test(fit), "the status word with its sentence and fitness chip", fit);
+  t(/Status (Building|Holding|Recovering|Easing off|Overreaching)/.test(fit) && /(▲ Fitness up|▼ Fitness down) \d+|– Fitness steady|✕ Too much fatigue/.test(fit), "the status word with its sentence and fitness chip", fit);
   t(/Fitness/.test(fit) && /[▲▼] \d+ in 6 wks/.test(fit) && /Form [+−]\d+/.test(fit) && /Fatigue/.test(fit), "the fitness ring, its chips and the fitness / fatigue / form trio", fit);
   const tl = await txt(p, ".pa-tiles");
   t(/Load \d+/.test(tl) && /Plan done (\d+%|–)/.test(tl) && /Streak \d+ wk/.test(tl), "tiles: Load, Plan done, Streak", tl);
@@ -166,6 +166,23 @@ const junk = p => p.evaluate(() => { const v = [...document.querySelectorAll(".v
   await p.click('[data-act="go"][data-scr="set-watch"]').catch(() => {});
   t(!errs.length, "no page errors", errs.join(" | "));
   await ctx.close(); }
+// 5b the Fitness ring, chip and word share one color (Boss, Dec 22: "if its trending up we make it green and if its going down
+//    we make it red"). Holding is yellow; a dip the plan asked for has no color, and the word says why.
+const daily = f => { const o = []; for (let i = 88; i >= 0; i--){ const m = Math.round(f(i)); if (m > 0) o.push({id: "s" + i, source: "garmin", date: add(today, -i), type: "run", name: "Run", mi: +(m / 10).toFixed(2), minutes: m}); } return o; };
+const DIP = daily(i => i > 27 ? 55 : 26);
+for (const theme of ["dark", "light"]) for (const [want, k, chip, acts, prof] of [
+  ["Building", "good", /^▲ Fitness up \d+$/, daily(i => 20 + (88 - i) * .5)], ["Holding", "watch", /^– Fitness steady$/, daily(i => i > 40 ? 52 : 41)],
+  ["Easing off", "alert", /^▼ Fitness down \d+$/, DIP], ["Overreaching", "alert", /^✕ Too much fatigue$/, daily(i => i > 6 ? 45 : 110)],
+  ["Recovering", "low", /^▼ Fitness down \d+$/, daily(i => i > 8 ? 50 : 14)], ["Taper", "low", /^▼ Fitness down \d+$/, DIP, {raceDate: add(today, 10), start: add(today, -80), built: add(today, -80)}], ["Easy week", "low", /^▼ Fitness down \d+$/, DIP, {start: add(today, -24), built: add(today, -24)}]]){
+  const {ctx, p, errs} = await open({src: "garmin", theme, acts, profile: {...HALF, ...prof}});
+  const g = await p.evaluate(() => { const c = [...document.querySelectorAll(".pa-fit")].find(e => e.offsetParent), n = v => { const e = document.createElement("i"); e.style.color = "var(" + v + ")"; document.body.append(e); const x = getComputedStyle(e).color; e.remove(); return x; };
+    return {w: c.querySelector(".pa-stw").textContent, ring: getComputedStyle(c.querySelector(".pa-rf")).stroke, chip: c.querySelector(".pa-chip").textContent, ck: c.querySelector(".pa-chip").className, col: {good: n("--good"), watch: n("--warn"), alert: n("--crit"), low: n("--ink")}, figs: c.innerText.replace(/\s+/g, " ")}; });
+  t(g.w === want && g.ring === g.col[k] && g.ck === "pa-chip k-" + k && chip.test(g.chip) && !errs.length, "fitness ring, " + theme + ": " + want + " is " + {good: "green", watch: "yellow", alert: "red", low: "neutral"}[k], JSON.stringify(g));
+  if (SHOTS) await p.locator(".pa-fit:visible").first().screenshot({path: path.join(SHOTS, "ring-" + want.replace(" ", "-") + "-" + theme + ".png")});
+  await ctx.close();
+}
+{ const {ctx, p} = await open({src: "garmin"}); const c = await p.evaluate(() => [getComputedStyle(document.querySelector(".pa-bar.c-run")).fill, getComputedStyle(document.querySelector(".pa-key.vol .c-run")).backgroundColor, getComputedStyle(document.querySelector(".pa-key:not(.vol) .c-run")).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()]);
+  t(c[0] === c[1] && c[1] !== c[2], "weekly volume: runs are Mileset red (a workout type, not a score); the fitness line's key isn't", c.join(" | ")); await ctx.close(); }
 // 6 no workouts
 { const {ctx, p, errs} = await open({acts: [], lifts: []});
   t(/Your progress starts with your first workout\./.test(await txt(p, ".view")) && !(await junk(p)), "no workouts: the empty state, no numbers made up", (await txt(p, ".view")).slice(0, 300));

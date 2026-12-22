@@ -83,19 +83,19 @@ if (bx){ await hold(bx.x + 60, bx.y + 30); const m = await menu(); ok(m.includes
 await tab("plan"); await p.evaluate(() => scrollTo(0, 0)); bx = await box(".strip .pv6-sd.now");   /* Plan v6 (Dec 22): the round dates; today is in this week */
 if (bx){ await hold(bx.x + bx.w / 2, bx.y + bx.h / 2); const m = await menu(); ok(m.includes("See the day"), "a long press on a Plan day opens its menu", m); await closeMenu(); } else ok(false, "a Plan strip day to press");
 
-// 9. the Profile button (option C, Dec 19: it replaced the … menu; More, Settings and Help sit in its sheet)
+// 9. the Profile button (option C, Dec 19: it replaced the … menu; My workouts, Settings and Help sit in its sheet)
 await tab("today"); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
 ok(await p.evaluate(() => !document.querySelector('[data-act="menu"]:not(.pfs *)') || [...document.querySelectorAll('[data-act="menu"]')].every(e => e.closest(".pane.off"))), "the tab bar has no separate gear, the Profile sheet holds Settings");
 ok(await p.evaluate(() => !document.querySelector('#app [data-act="tabmenu"]')), "no … button is left next to the Profile button");
 await act("profile"); await p.waitForTimeout(600); let m = await p.evaluate(() => [...document.querySelectorAll(".pfs .pf-row")].map(b => b.textContent.trim()));
-ok(["More", "All settings", "Help and support"].every(x => m.some(r => r.startsWith(x))), "Profile opens a sheet with More, All settings and Help", m);
-await p.click('.pfs [data-tab="more"]'); await p.waitForTimeout(600);
-ok(await p.evaluate(() => [...document.querySelectorAll("#app .scard")].some(e => !e.closest(".pane.off") && /Find a race/.test(e.textContent))), "More in the sheet opens More");
+ok(["My workouts", "Invite a friend", "FAQ", "All settings", "Help and support"].every(x => m.some(r => r.startsWith(x))), "Profile opens a sheet with My workouts, Invite, FAQ, All settings and Help", m);
+ok(!m.some(r => /^More/.test(r)), "no More row is left in Profile", m);
+await p.click('.pfs [data-act="close"]'); await p.waitForTimeout(600);
 
 // 5. a sub-screen's bar
 await go("settings"); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
 const bar = () => p.evaluate(() => { const b = document.querySelector("#app .scrbar.ibar"); return b ? {back: b.querySelector(".ibar-back").textContent.trim(), on: b.classList.contains("on"), t: b.querySelector("h1").textContent, op: getComputedStyle(b.querySelector("h1")).opacity} : null; });
-let s = await bar(); ok(s && s.back === "More" && !s.on && s.t === "Settings", "Settings' bar says ‹ More, clear at the top", s);
+let s = await bar(); ok(s && s.back === "Today" && !s.on && s.t === "Settings", "Settings' bar says ‹ Today, clear at the top", s);
 await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(500); s = await bar();
 ok(s && s.on && +s.op > .9, "scrolled, the bar turns solid and shows the small title", s);
 

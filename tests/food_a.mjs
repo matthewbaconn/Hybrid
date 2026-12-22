@@ -1,5 +1,5 @@
 // Food A (Build 11, Dec 21, 2026): the Food screen's week strip, the hero (calories left of target and what training adds),
-// protein/carbs/fat bars (protein red, carbs Bone, fat Stone), "Around your run" (only on a run day with a known weight),
+// protein/carbs/fat bars (all neutral), "Around your run" (only on a run day with a known weight),
 // today's meals with an Add row, and the "What did you eat?" row (a few words -> the food read -> the review sheet with editable
 // lines -> Add; the camera and barcode buttons use the add sheet's own paths). Over the target is a neutral note, never red.
 // Layout: 320, 393 and 430 wide, dark and light, normal and large text: nothing sideways, nothing under the coach bar or tab bar.
@@ -89,9 +89,10 @@ for (const theme of ["dark", "light"]){
   ok(/^\d[\d,]*$/.test(s.big) && /cal left|cal past/.test(s.bigWord) && /eaten of [\d,]+ cal/.test(s.of), T + ": the hero shows calories left of the target", s);
   ok(/day (adds|·)|Rest day|Your workout adds/.test(s.tl), T + ": the hero says what training adds", s.tl);
   ok(s.macs.join() === "Protein,Carbs,Fat", T + ": protein, carbs and fat bars, in that order", s.macs);
-  ok(s.pBar === "rgb(255, 77, 94)", T + ": the protein bar is Mileset red", s.pBar);
+  // Boss, Dec 21: green good, yellow mid, red bad on every stat, so a food bar that judges nothing has no color
+  ok(s.pBar === s.cBar, T + ": the protein bar is the same neutral color as carbs, never red", s.pBar);
   ok(theme === "dark" ? s.cBar === "rgb(246, 242, 235)" : s.cBar.match(/\d+/g).reduce((t, x) => t + +x, 0) < 60, T + ": the carbs bar is Bone (Night in light mode)", s.cBar);
-  ok(s.fBar && s.fBar !== s.pBar && s.fBar !== s.cBar, T + ": the fat bar is Stone", s.fBar);
+  ok(s.fBar === s.cBar, T + ": the fat bar is neutral too", s.fBar);
   ok(s.rows.includes("Oatmeal with berries") && s.rows.includes("Chicken rice bowl") && s.addRow === 1 && s.addAll === 1, T + ": today's meals, with one Add row", s);
   ok(s.input && s.cam && s.bar, T + ": the log row has What did you eat?, camera and barcode", s);
   ok(s.ways.join() === "Photo,Scan,Type", T + ": Photo, Scan and Type sit under the field as labeled buttons", s.ways);

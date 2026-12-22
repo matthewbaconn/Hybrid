@@ -39,7 +39,7 @@ async function texts(who, screens){
   await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-actpop", JSON.stringify(["a1", "a2"])); });
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2000);
   const out = {};
-  for (const s of screens){ if (["today", "training", "more"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350);
+  for (const s of screens){ if (["today", "training"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350);
     out[s] = await p.evaluate(() => { const bk = [...document.querySelectorAll("#app .ibar-back")]; bk.forEach(e => e.style.setProperty("display", "none", "important")); const t = document.querySelector("#app").innerText.replace(/\s+/g, " "); bk.forEach(e => e.style.removeProperty("display")); return t; }); }   // build 11: the bar's Back label names the screen before; the title comes first after it
   t(!errs.length, who + ": no page errors", errs.join(" | "));
   await ctx.close(); return out;
@@ -72,6 +72,6 @@ t(/^Weekly miles/.test(m["t-miles"].trim()) && /^Race predictions/.test(m["t-rac
 t(has(m["t-setup"], "Running now 30 mi/week") && !has(m["t-setup"], "Cardio"), "marathon: Your setup keeps Running now");
 // day 1 of a brand-new walker: the Day 1 card doesn't say only runs check off
 const n = await texts("newWalker", ["today"]);
-t(has(n.today, "Day 1") && has(n.today, "Workouts from Strava or Garmin check off on their own") && !has(n.today, "Runs from Strava"), "new walker: Day 1 card says workouts check off", n.today.slice(0, 600));
+t(has(n.today, "Day 1") && has(n.today, "check off on their own") && !has(n.today, "Runs from Strava"), "new walker: Day 1 card says workouts check off", n.today.slice(0, 600));
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all journey persona checks passed"); process.exit(bad ? 1 : 0);

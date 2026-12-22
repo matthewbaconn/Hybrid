@@ -10,13 +10,13 @@
 import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
 import "../units.js";
 import "../plan.js";
-import { workoutPush, nextLine, loggedCopy, eveningCopy, recapCopy, foodNudge, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
+import { workoutPush, nextLine, loggedCopy, eveningCopy, day1Copy, recapCopy, foodNudge, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
 import { weeklyPush } from "../api/weekly_push.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HP = globalThis.HP;
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
 
-const TABS = ["today", "plan", "activities", "recovery", "training", "more", "food"];
+const TABS = ["today", "plan", "activities", "recovery", "training", "food"];
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const ASK = JSON.parse(html.match(/const ASK_SCREENS = (\[[^\]]+\])/)[1]);
 const linkOk = u => { const h = String(u || "").replace(/^\.\/(\?[^#]*)?/, ""); const m = /^#(go=([a-z-]+)|recap=[A-Za-z0-9%_-]+|checkin|([a-z]+))$/.exec(h);
@@ -70,6 +70,8 @@ for (const [pn, p] of Object.entries(plans)){
   const s = (HP.dayOf(p, T) || {sessions: []}).sessions[0] || {type: "easy", title: "Easy run · 3 mi"};
   look("logged, " + pn, loggedCopy({...run, type: s.type === "lift" ? "lift" : "run"}, s, T, T, "imperial"));
   look("logged yesterday, " + pn, loggedCopy(run, s, HP.addDays(T, -1), T, "imperial"));
+  const d1 = day1Copy({...p, profile: {...p.profile, built: T, startOn: null}}, [], T, new Set(), {run_time: "18:00", units_pref: "imperial"}, T);
+  if (d1){ look("Day 1, " + pn, d1); ok(/^Day 1 at 6:00 PM$/.test(d1.title) && d1.url === "./#today", "Day 1, " + pn + ": the time they picked, opens Today", d1); }
   ok(loggedCopy(run, s, T, T).url === "./#recap=r9", "logged, " + pn + ": opens that workout's recap");
 }
 

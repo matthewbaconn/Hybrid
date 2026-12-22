@@ -71,4 +71,10 @@ for (const o of [{pv: 3}, {built: "2026-12-01", pv: 4}, {adapt: false}]){
   t(as && as.verdict === "hard" && /Felt 9\/10/.test(as.why), "6 a hard swim reads as hard on its own card", JSON.stringify(as));
   const p3 = HP.buildPlan({...pl.profile, pv: 3}, mon), as3 = HP.feedback(p3, A, today).assess[last.date + "-" + last.i];
   t(as3 && as3.verdict === "ok", "6 a pv 3 plan still reads ok"); }
+// 7 sore (3 easier days, Build 11 extras): an easy-feeling ride never makes a session longer while the days are meant to be easier
+{ const hurt = [{kind: "sore", from: today, to: add(today, 2)}], free = run("tri_half", "bike", today, x => ({rpe: 2})), r = run("tri_half", "bike", today, x => ({rpe: 2}), {hurt});
+  const days = HP.dayOf(r.pl2, today);
+  t(free.after.adj && free.after.adj.v === "up", "7 without soreness the easy ride steps the next one up");
+  t(days.sessions.every(s => !(s.back && s.adj)) && all(r.pl2).every(x => !(x.s.back && x.s.adj && x.s.adj.v === "up")), "7 sore: no eased session is made longer");
+  t(all(r.pl2).some(x => x.s.ease === "sore"), "7 sore: the plan really is eased"); }
 console.log(bad ? bad + " of " + n + " checks failed" : "all " + n + " checks passed"); process.exit(bad ? 1 : 0);
