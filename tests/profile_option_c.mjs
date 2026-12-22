@@ -122,13 +122,13 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
     await p.evaluate(() => { const e = document.querySelector('[data-act="back"]'); e && e.click(); }); await p.waitForTimeout(600);
 
     // The profile button is on every other tab too, and what More held is in Plan, Food and Activities (Dec 21).
-    const HELD = {plan: ["Change goal or start a new plan", "Find a race", "My workouts", "HYROX calculator"], food: ["Meal prep", "Grocery list", "Race fueling", "Food targets"], activities: ["crew"]};
+    const HELD = {plan: ["Change goal or start a new plan", "Find a race", "My workouts", "HYROX calculator"], food: ["Meal prep", "Grocery list", "Race fueling", "Food targets"], activities: ["club"]};   // crews became clubs with friends (#781)
     for (const tab of ["plan", "food", "training", "activities"]){
       await p.locator('#tabbar [data-tab="' + tab + '"]').click();
       await p.waitForTimeout(400);
       const button = p.locator('header.ibar-tab [data-act="profile"]:visible');
       check(await button.count() === 1 && await button.isVisible(), tag + ": profile button on " + tab);
-      const txt = await p.evaluate(() => [...document.querySelectorAll("#app .view")].filter(e => e.offsetParent).map(e => e.innerText).join(" ")), miss = (HELD[tab] || []).filter(x => !txt.includes(x));
+      const txt = await p.evaluate(() => [...document.querySelectorAll("#app .view")].filter(e => e.offsetParent).map(e => e.innerText).join(" ")), miss = (HELD[tab] || []).filter(x => !txt.toLowerCase().includes(x.toLowerCase()));
       check(!miss.length, tag + ": " + tab + " has its part of the old More page (missing: " + miss.join(", ") + ")");
     }
     // a screen opened from Profile goes back to the tab it was opened over, never to a Settings screen nobody opened (the Dec 21 walk)
