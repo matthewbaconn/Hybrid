@@ -1,0 +1,11 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Error: no heading What HYROX finish time
+    at eval (eval at evaluate (:290:30), <anonymous>:1:121)
+    at UtilityScript.evaluate (<anonymous>:292:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/runner/work/Hybrid/Hybrid/previews/seo/shots.mjs:21:28
+
+Node.js v22.23.5
