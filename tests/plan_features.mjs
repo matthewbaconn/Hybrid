@@ -12,7 +12,11 @@ import gapBad from "./plan_gap.mjs";   // Dec 11: base weeks before a far-off ra
 import emptyBad from "./plan_never_empty.mjs";   // Dec 11: no plan starts with an empty first week (also nightly)
 import kmBad from "./km_labels.mjs";   // Dec 15: Calendar and day labels follow the km setting
 import b9Bad from "./build9_audit.mjs";   // Dec 15: the build 9 audit fixes
+import auditBad from "./build_audit_check.mjs";   // Dec 18: build 11 audit check (static part: spellings, Optional style; the browser part runs in Design checks)
+import addFbBad from "./ask_add_fallback.mjs";   // Dec 18: an add request always carries its Add card (build 11)
+import fuelBad from "./fuel_days.mjs";   // Dec 21: food targets follow the training day on every plan, carb load, one in-race carb number
 import driftBad from "./cardiac_drift.mjs";   // Dec 15: cardiac drift on every run
+import insteadBad from "./workout_instead.mjs";   // Dec 22: another workout than the planned one, Apple Health clocks, "What was this?"
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
@@ -35,6 +39,16 @@ const run = {id: "r", date: ez.date, type: "run", mi: 4, minutes: 40};
 t(HP.dayMatches(pl, [pk, run], ez.date)[0].id === "r", "a real run still takes the easy session first");
 const sm = HP.actSummary(pl, [pk], pk, ez.date);
 t(sm.name === "Pickleball" && /Counted as today's easy run/.test(sm.lines.join(" ")), "summary names the sport and how it counted");
+{ // Dec 22: a hard session never fills an easy day, on plans built with the new rules; an older plan keeps what it ticked
+  const nw = HP.buildPlan({...pl.profile, pv: 4, built: "2026-12-22"}, today), old = HP.buildPlan({...pl.profile, pv: 3, built: "2026-12-01"}, today), ed = q => q.weeks[1].days.find(x => x.sessions.some(s => s.type === "easy")), D = ed(nw).date, O = ed(old).date;
+  const ei = ed(nw).sessions.findIndex(s => s.type === "easy"), oi = ed(old).sessions.findIndex(s => s.type === "easy"), hy = {id: "h", type: "other", sport: "HYROX", name: "HYROX race", minutes: 73}, on = (q, a, d, i) => (HP.dayMatches(q, [{...a, date: d}], d)[i] || {}).id;
+  t(on(nw, {...hy, rpe: 8}, D, ei) === undefined && on(nw, hy, D, ei) === undefined, "a hard HYROX race doesn't fill an easy day, rated or not");
+  t(on(nw, {...hy, rpe: 5}, D, ei) === "h" && on(nw, {...pk, rpe: 6}, D, ei) === "p" && on(nw, {...pk, rpe: 7}, D, ei) === undefined, "moderate still counts for it; from 7 of 10 it doesn't");
+  t(on(nw, {id: "r", type: "run", mi: 5, minutes: 40, rpe: 9}, D, ei) === "r", "a run is still that day's run, however hard");
+  t(on(old, {...hy, rpe: 8}, O, oi) === "h", "a plan built before keeps the day it ticked off");
+  const L = (q, d, now) => HP.actSummary(q, [{...hy, rpe: 8, date: d}], {...hy, rpe: 8, date: d}, now).lines.join(" ");
+  t(/Too hard to count as today's easy run.*skip the easy run if your legs are tired/.test(L(nw, D, D)) && !/skip/.test(L(nw, D, HP.addDays(D, 2))) && /Ticked off today's easy run, but it was harder/.test(L(old, O, O)) && !/same aerobic work/.test(L(nw, D, D) + L(old, O, O)), "the summary says so plainly: " + L(nw, D, D));
+}
 t(HP.effortOf({type: "other", minutes: 30, rpe: 8}) === 8, "typed effort wins");
 t(HP.effortOf({type: "other", minutes: 30, avg_hr: 170}, 190) >= 7, "heart rate sets effort when there is no rating");
 const wk = pl.weeks[2].days.find(x => x.sessions.some(s => s.type === "workout")), wi = wk.sessions.findIndex(s => s.type === "workout");
@@ -99,7 +113,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   // member's level and builds safely (plan_safe_build), marathon/half long runs from a small base (plan_long_share), and
   // adapted weeks after time off, extra runs, double syncs (plan_adapt_safe). Also nightly (nightly.yml).
   const {spawnSync} = await import("node:child_process");
-  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_adapt_safe.mjs"]){
+  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_adapt_safe.mjs", "plan_multi_adapt.mjs", "plan_daily.mjs", "plan_steps_add_up.mjs"]){
     const r = spawnSync(process.execPath, [fileURLToPath(new URL("./" + f, import.meta.url))], {encoding: "utf8"});
     t(r.status === 0, f + ": " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).slice(0, 15).join("\n") + (r.stderr || ""));
   }
@@ -203,7 +217,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(HP.sleepOutlier({"2026-11-17": {sleep_h: 7}, "2026-11-18": {sleep_h: 4}}, "2026-11-18") === null, "sleep: no note without a week of history");
   t(HP.stressNudge({high_s: 20 * 60, avg: 30, qualifier: "balanced"}, 28, 0) === null, "stress: a calm day sends nothing");
   const b = HP.stressNudge({high_s: 50 * 60, avg: 45, qualifier: "stressful"}, 30, 0);
-  t(b && b.kind === "breathe" && /50 minutes of high stress/.test(b.body) && /breathe in for 4/.test(b.body), "stress: a stressful stretch gets a breathing nudge");
+  t(b && b.kind === "breathe" && /50 minutes of high stress/.test(b.body) && /breathe in for 4/i.test(b.body), "stress: a stressful stretch gets a breathing nudge");
   t(HP.stressNudge({high_s: 0, avg: 52, qualifier: "stressful"}, 35, 1).kind === "breathe" && HP.stressNudge({high_s: 0, avg: 52, qualifier: "stressful"}, 48, 1) === null,
     "stress: Garmin's 'stressful' counts only when it's well above the member's normal");
   const r = HP.stressNudge({high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 30, 2);
@@ -297,7 +311,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
     const m = HP.morningPush({name: "Christopher", r, hard: true, sessions: tier === "off" ? "Rest day" : "Long run 10 mi", date: "2026-12-03", seed: sd}); maxB = Math.max(maxB, m.body.length);
   }
   t(HP.morningPush({r: {score: 45, level: 2, watch: ["resting HR below normal", "HRV 14% below your normal"]}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).body.startsWith("HRV 14%"), "a recovery day names what's off, not a good sign");
-  t(maxB <= 130, "morning push bodies stay short (longest " + maxB + ")");
+  t(maxB <= 90, "morning push bodies stay short (longest " + maxB + ")");
 }
 // CSV export of a member's own workouts (Dec 3): a header, one row per workout oldest first, one row per strength exercise,
 // miles and min/mi, exact seconds from laps, nothing from the sample runner, and no spreadsheet formulas or broken quoting.
@@ -474,5 +488,5 @@ for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
   t(!miss.size, g + ": every non-race session type has a watch workout" + (miss.size ? " (missing " + [...miss] + ")" : ""));
 }
 const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
-t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].description === "Back squat 4 × 5", "a strength day goes to the watch as one step per exercise");
-bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].repeatValue === 4 && lw.segments[0].steps[0].steps[0].description === "Back squat 4 × 5" && lw.segments[0].steps[0].steps[0].durationValue === 5, "a strength day goes to the watch set by set (Dec 21)");
+bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + insteadBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

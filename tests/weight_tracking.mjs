@@ -13,7 +13,7 @@ const part = (start, end = "\n") => {
 const weights = {}, TODAY = "2026-12-17";
 let unit = "imperial";
 const env = {weights, TODAY, units: () => unit, addDays: HP.addDays, mondayOf: HP.mondayOf,
-  document: {querySelectorAll: () => [], querySelector: () => ({})},
+  document: {querySelectorAll: () => [], querySelector: () => ({})}, $: () => ({}), qa: () => [],
   window: {scrollTo(){}}, render(){}, pickInfo: () => ({lose:false}), mode:"none"};
 const app = new Function(...Object.keys(env), [
   part("function blankProfile()"), part("const goalParts ="), part("function d1Profile(", "\n}") + "\n}",

@@ -42,7 +42,7 @@ try {
     // iPhone: the button is at the top, above the fold, big, brand style, and the start screen's plan button is still right under it
     {
       const {ctx, p, errs} = await open("iphone", q);
-      const btn = await box(p, "a[data-beta]"), pick = await box(p, START), hdr = await box(p, "header.top");
+      const btn = await box(p, "a[data-beta]"), pick = await box(p, START), hdr = await box(p, ".welcome > header, header.ibar");   // Build 11: the start screen has its own top bar (.wel-top), not the app's .ibar
       const a = await p.$eval("a[data-beta]", a => ({href: a.href, target: a.target, cls: a.className, text: a.innerText.trim()})).catch(() => null);
       t(!!btn && !!a && a.text === "Get the iPhone beta", "iPhone " + v + ": shows Get the iPhone beta");
       t(!!btn && !!hdr && btn.y >= hdr.y + hdr.height - 1 && btn.y + btn.height < 844 / 2, "iPhone " + v + ": it sits right under the header, in the top half of the screen (y=" + (btn && Math.round(btn.y)) + ")");

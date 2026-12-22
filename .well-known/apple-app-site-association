@@ -5,7 +5,8 @@
         "appIDs": ["64M99NJFKH.com.milesetapp.app"],
         "components": [
           { "/": "/", "#": "reset=*", "comment": "Password reset deep link" },
-          { "/": "/c/*", "comment": "Creator referral links" }
+          { "/": "/c/*", "comment": "Creator referral links" },
+          { "/": "/j/*", "comment": "Club and friend invite links" }
         ]
       }
     ]

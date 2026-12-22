@@ -61,7 +61,7 @@ const LOWVOL_FROM = "2026-11-16";   // first week with the low-mileage run-day c
 // Plan version, stamped on a profile when its plan is built (p.pv). 2 (Nov 18): runners under 8 mi/week start at about
 // what they run now (week 1 at most +20% or +2 mi), with shorter runs and walk breaks, instead of a flat 8-9 mi week.
 // Plans built before keep their shape (members' check-offs are keyed to their sessions) until they rebuild.
-const PLAN_V = 3;   // 3 (Dec 10): running plans use plan engine v3 (run3 below)
+const PLAN_V = 4;   // 3 (Dec 10): running plans use plan engine v3 (run3 below). 4 (Dec 21, Build 11): the plan grid fixes (NEW22 below)
 // Shorter base for seasoned runners (Dec 8, 2026). A runner who gave a race time and already runs 20+ mi a week spends the
 // first 15% of the build in base weeks (at least one) instead of 40%, so real workouts start in week 2 or 3, not week 4 or 5.
 // Only weeks starting on or after SHORT_BASE_FROM follow it, so no week that has already started changes for anyone.
@@ -157,8 +157,8 @@ function daysFallback(p){
   return {...p, days: out.sort((a, b) => a - b), longDay: long};
 }
 function buildPlan(p, today){
-  const was = NEW21; NEW21 = !(p && /^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built < SAFE21);
-  try { return buildPlan0(p, today); } finally { NEW21 = was; }
+  const was = NEW21, was2 = NEW22; NEW21 = !(p && /^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built < SAFE21); NEW22 = NEW21 && !!p && (+p.pv || 1) >= 4;
+  try { return buildPlan0(p, today); } finally { NEW21 = was; NEW22 = was2; }
 }
 function buildPlan0(p, today){
   p = daysFallback(p);
@@ -166,7 +166,7 @@ function buildPlan0(p, today){
   p = cleanTimes(p);
   // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
   if (p && p.longDay == null && Array.isArray(p.days) && p.days.length) p = {...p, longDay: p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : Math.max(...p.days)};
-  if (isMulti(p.goal)) return applyPaces(applyVenues(applyStart(applySkips(applyPause(applyEvents(applyBusy(applySwaps(applyCustom(frTidy(fillGap(buildMulti(p, today), p, today)))))))))));   // fillGap: Dec 11
+  if (isMulti(p.goal)) return finishPlan(fillGap(buildMulti(p, today), p, today));   // fillGap: Dec 11
   if (v3On(p)) return finishPlan(fillGap(buildRun3(p, today), p, today));   // plan engine v3 (Dec 10)
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -385,6 +385,14 @@ const RUN3_MAXW = 40;
    today and picks these up. NEW21 is set for the length of one buildPlan call. */
 const SAFE21 = "2026-12-21";
 let NEW21 = true;
+/* The plan grid fixes (Dec 21, Build 11; launch/plan-grid-dec21.md): elite weekly mileage on 5K/10K/half/run fitter (medium-long runs
+   and doubles), an easy day after an added race and the race's miles counted, one full rest day kept when runs and lifts would fill
+   the week, no heavy leg lift the day before a hard run in multisport plans, and a note when a low weekly setting keeps a long race's
+   long run short. Gated on the plan version stamped when a plan is built (p.pv 4 = PLAN_V from Build 11 on), not on a date, so a plan
+   built before this code reached the member never changes shape on its own: they get these on their next "Edit goals and rebuild". */
+let NEW22 = false;
+const LONG_OK = {half: [20, 10], marathon: [30, 16], "50k": [35, 18]};   // [weekly miles a safe finish wants, longest run it gives]
+const ML3 = {"5k": 10, "10k": 11, half: 12, fitness: 10};               // easy runs in a big week on a short-race goal (NEW22): the rest comes as second runs
 const isRun3 = p => !!p && RUN_GOALS.includes(p.goal);
 const v3On = p => isRun3(p) && (p.pv || 1) >= 3;
 const cycleOf = (p, C) => (p && +p.age >= 50) || C < 15 ? 3 : 4;   // newer runners and 50+: every 3rd week lighter; else every 4th
@@ -548,7 +556,7 @@ function run3(o){
       let Lm;
       if (ph === "Taper") Lm = Math.max(3, half(peakL * [.75, .6, .5][Math.min(2, i - L.R - L.H)]));
       else if (light) Lm = Math.max(1.5, half(Math.min(prevL - 1, prevL * .85)));
-      else Lm = Math.min(i === 0 ? prevL : prevL + 1, lMax, Math.max(target < 6 ? 1.5 : 3, half(target * longFrac(target, goal))));
+      else Lm = Math.min(i === 0 ? prevL : prevL + 1, NEW22 && ML3[goal] && target >= 45 ? Math.max(lMax, Math.min(ML3[goal] + 2, half(target * .2))) : lMax, Math.max(target < 6 ? 1.5 : 3, half(target * longFrac(target, goal))));   // NEW22: a big short-race week lets the long run pass LONG3, staying the longest run
       const cap = capOf(longDay); if (cap) Lm = Math.min(Lm, cap);
       Lm = half(Lm); if (!light && ph !== "Taper"){ prevL = Lm; peakL = Math.max(peakL, Lm); }
       const fl = x => Math.floor(x * 2) / 2, finFor = f => Lm - f >= 2 ? f : fl(Lm / 2) >= 1 ? fl(Lm / 2) : 0;
@@ -594,7 +602,9 @@ function run3(o){
       const alloc = {}, capped = easy.filter(d => capOf(d) != null), open = easy.filter(d => capOf(d) == null);
       const fair = easy.length ? left / easy.length : 0;
       capped.forEach(d => { alloc[d] = Math.min(capOf(d), Math.max(minE, half(fair))); left -= alloc[d]; });
-      const longMi = days[longDay] && days[longDay].sessions[0] ? days[longDay].sessions[0].mi || 0 : 0, eMax = Math.max(minE, longMi || target * .3, 4);
+      const longMi = days[longDay] && days[longDay].sessions[0] ? days[longDay].sessions[0].mi || 0 : 0, eMax0 = Math.max(minE, longMi || target * .3, 4);
+      // NEW22: a big week on a short-race goal keeps easy runs at ML3 (10-12 mi), never over the long run; the rest comes as second runs
+      const eMax = NEW22 && ML3[goal] && target >= 45 ? Math.min(longMi || 99, Math.max(ML3[goal], minE)) : eMax0;
       open.forEach((d, k) => { const e = Math.min(eMax, Math.max(minE, half(left / (open.length - k)))); alloc[d] = e; left -= e; });
       if (left > 1.5 && capped.length) capped.forEach(d => { if (left <= 0) return; const room = capOf(d) - alloc[d]; if (room > 0){ const x = Math.min(room, half(left)); alloc[d] += x; left -= x; } });
       let strides = ph === "Base" ? 2 : ph === "Build" || ph === "Peak" ? 1 : 0;
@@ -612,6 +622,14 @@ function run3(o){
         if (s.base){ const e = (s.steps[0][1] || 0) + x; s.steps = [["Easy " + e + " mi", e, "E"]].concat(s.steps.slice(1)); }
         else { const last = s.steps[s.steps.length - 1], cd = (last[1] || 0) + x; s.steps = s.steps.slice(0, -1).concat([["Cool down " + cd + " mi easy", cd, "E"]]); }
         s.mi = half(s.mi + x); s.title = s.title.replace(/ · [\d.]+ mi$/, " · " + s.mi + " mi"); used += x; rest -= x; }));
+      // NEW22: still short in a big week: a second short easy run on the easy days, 3-7 mi each, at most 5
+      if (NEW22 && target >= 45 && target - used > 1.5){
+        const dbl = easy.filter(d => !short[d] && !hard.has((d + 1) % 7)).concat(easy.filter(d => !short[d] && hard.has((d + 1) % 7))).slice(0, 5);
+        let need = target - used;
+        dbl.forEach((d, k) => { if (need < 1.5) return; const e = half(Math.max(3, Math.min(7, need / (dbl.length - k)))); if (e > need + .5) return;
+          days[d].sessions.push({type: "easy", title: "Second run · " + e + " mi", mi: e, k: "E", dbl: 1, steps: [["Easy, later in the day: at least 4 hours after the first run", e, "E"]],
+            why: "A short second run adds easy miles without making any one run long. This is how high-mileage runners fit their weeks."}); used += e; need -= e; });
+      }
       if (target - used > 1.5) below = Math.max(below, target - used);
     }
     // strength: pinned days first; legs never the day before a hard run
@@ -622,7 +640,11 @@ function run3(o){
       if (!p.ownWeek){
         // Dec 21: with only one day off running, lifts stack on run days first so that day stays a full rest day
         const off = [0, 1, 2, 3, 4, 5, 6].filter(d => !runDays.includes(d)), offLast = NEW21 && off.length <= 1;
-        const order = [...hard].filter(d => d !== longDay).concat(offLast ? runDays : off, offLast ? off : runDays).filter(d => d !== longDay && ok(d));
+        // NEW22: one off day always stays a full rest day (the day before the long run when it is off): lifts stack on run days first
+        const keep = NEW22 && off.length ? (off.includes((longDay + 6) % 7) ? (longDay + 6) % 7 : off[off.length - 1]) : null;
+        const dblLast = a => a.filter(d => !days[d].sessions.some(s => s.dbl)).concat(a.filter(d => days[d].sessions.some(s => s.dbl)));   // never a lift on a day with two runs if another day works
+        const order = keep != null ? dblLast([...hard].filter(d => d !== longDay).concat(off.filter(d => d !== keep), runDays)).concat([keep]).filter(d => d !== longDay && ok(d))
+          : [...hard].filter(d => d !== longDay).concat(offLast ? runDays : off, offLast ? off : runDays).filter(d => d !== longDay && ok(d));
         for (const d of order){ if (picks.length >= nL) break; if (!picks.includes(d)) picks.push(d); }
         picks.sort((a, b) => a - b);
       }
@@ -642,13 +664,21 @@ function run3(o){
   }
   // the phase timeline for the preview
   const phases = []; weeks.forEach(w => { const nm = w.phase.split(" ·")[0]; const last = phases[phases.length - 1]; if (last && last.name === nm) last.n++; else phases.push({name: nm, from: w.start, n: 1}); });
-  const capped = !L.short && want - top >= Math.max(2, want * .05);
-  const info = {current: C, peak: want, asked, top: r1(top), capped, cycle: cyc, ramp: curve.r, weeks: N, phases, lowDays: below > 0 ? half(below) : 0,
-    note: capped ? (race ? "Your race is " + N + " week" + (N === 1 ? "" : "s") + " away, so your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + "."
+  let capped = !L.short && want - top >= Math.max(2, want * .05), extra = "", topOut = top;   // topOut (NEW22): the top the weeks really reach, so the app never claims more
+  if (NEW22){
+    const runW = weeks.filter(w => !/Race week/.test(w.phase)), maxW = runW.length ? Math.max(...runW.map(w => w.miles)) : 0;
+    const maxL = Math.max(0, ...weeks.flatMap(w => w.days.flatMap(d => d.sessions.filter(s => s.type === "long").map(s => s.mi || 0))));
+    const timeCap = capped;
+    if (!L.short && top - maxW >= Math.max(2, top * .05)) topOut = maxW, capped = true, extra = "Your biggest week comes out at " + r1(maxW) + " mi" + (timeCap ? "" : ", not " + r1(top)) + ": that's as much as fits in " + runDays.length + " run day" + (runDays.length === 1 ? "" : "s") + (runDays.length < 7 ? ". Add a run day to reach " + r1(top) + "." : " with a few second runs.");
+    const lo = race && LONG_OK[goal];
+    if (lo && !timeCap && top < lo[0] && maxL > 0 && maxL < lo[1]) extra = (extra ? extra + " " : "") + "At " + r1(top) + " mi a week your longest run tops out at " + maxL + " mi. For a " + ({half: "half marathon", marathon: "marathon", "50k": "50K"})[goal] + ", about " + lo[0] + " mi a week gets your long run to " + lo[1] + " mi or more. Raise your weekly miles if you can.";
+  }
+  const info = {current: C, peak: want, asked, top: r1(topOut), capped, cycle: cyc, ramp: curve.r, weeks: N, phases, lowDays: below > 0 ? half(below) : 0, extra,
+    note: extra ? extra : capped ? (race ? "Your race is " + N + " week" + (N === 1 ? "" : "s") + " away, so your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + "."
       : "In " + N + " weeks your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + ".") : ""};
   return {weeks, info};
 }
-const finishPlan = plan => applyPaces(applyVenues(applyStart(applySkips(applyPause(applyEvents(applyBusy(applySwaps(applyCustom(frTidy(plan))))))))));   // skips (#514), busy days and races (#519)
+const finishPlan = plan => applyPaces(applyVenues(applyStart(applySkips(applyHurt(applyPause(applyAdds(applyEvents(applyBusy(applySwaps(applyCustom(liftProg(frTidy(plan)))))))))))));   // skips (#514), busy days and races (#519)
 function buildRun3(p, today){
   const vd = vdotFrom(p), f = vdotPaces(vd.v), P = {...f.pace}, goal = p.goal;
   const goalSec = goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -684,8 +714,55 @@ function migrate3(plan, p, today){
 const SWIM_PACE = {new: 165, ok: 130, strong: 105};   // seconds per 100 yd including short rests
 const TAPER_W = {everyday: [], hyrox: [.6], tri_sprint: [.6], tri_olympic: [.65], tri_half: [.75, .55], tri_full: [.75, .6, .45], swim: [.6], bike: [.65]};
 const LONG_RIDE = {tri_sprint: 100, tri_olympic: 150, tri_half: 225, tri_full: 330};   // peak long ride, minutes
+const TRI_NEED = {tri_half: [180, 11, 2100], tri_full: [300, 16, 3500]};   // what a finisher's plan typically reaches before the taper: [long ride min, long run mi, long swim yd]
 const LONG_RUN_CAP = {hyrox: 9, tri_sprint: 6, tri_olympic: 9, tri_half: 13, tri_full: 18};
 const hm = m => { m = Math.round(m / 5) * 5; return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; };
+/* A ride's or swim's lines add up to its title (Dec 21, Build 11; pv 4 plans only). The set used to be the same whatever the session's
+   length: a "1 h" interval ride listed 85 min and a "650 yd" technique swim 1,200. s.mk says which set it is; fitSteps writes the lines
+   for s.min or s.yd, which never change here, so the week's load stays as planned. Rests count between reps, not after the last one.
+   step (adaptMulti): 1 = one rep more when it fits, -1 = at least one fewer. tests/plan_steps_add_up.mjs */
+const RIDE_SETS = {   // [minutes on, minutes easy between], the usual one first; the most hard minutes that fit win, up to cap
+  triBuild: {cap: 32, sets: [[8, 4], [8, 3], [6, 3]], say: "hard (effort 7–8 of 10)"}, triPeak: {cap: 36, sets: [[12, 4], [10, 4], [8, 3], [6, 3]], say: "at race effort"},
+  bikeBuild: {cap: 30, sets: [[6, 6], [6, 4], [6, 3]], say: "hard (effort 7–8 of 10)"}, bikePeak: {cap: 36, sets: [[12, 12], [12, 6], [10, 5], [8, 4], [6, 3]], say: "hard (effort 7–8 of 10)"}};
+function fitRide(T, mk, step){
+  if (mk.k === "tempo"){ const e = T < 30 ? 5 : 10; return ["Warm up " + e + " min", (T - 2 * e) + " min at a steady, focused effort (6 of 10)", "Cool down " + e + " min"]; }
+  if (mk.k === "spin" || mk.k === "cadence"){
+    const on = mk.k === "spin" ? .5 : 1, len = n => n * on + (n - 1) * 2, full = mk.k === "spin" ? 6 : 8;
+    let n = step && mk.n ? Math.max(2, mk.n + step) : full; while (n > 2 && T - len(n) < 10) n--;
+    if (on === .5 && n % 2) n += T - len(n + 1) >= 10 && step >= 0 ? 1 : -1;   // 30 s reps go in pairs, so the lines stay whole minutes
+    mk.n = n; return [(T - len(n)) + " min easy riding", n + (on === .5 ? " × 30 s fast cadence" : " × 1 min high cadence (100+ rpm)") + ", 2 min easy between"];
+  }
+  const R = RIDE_SETS[mk.k], was = mk.n ? mk.n * mk.on : 0; let best = null;
+  const tryIn = (wu, cd) => { const M = T - wu - cd; R.sets.forEach(([on, off]) => { let n = Math.min(Math.floor((M + off) / (on + off)), Math.floor((step > 0 ? Math.max(R.cap, was + on) : R.cap) / on));
+    if (step && was && on === mk.on) n = Math.min(n, mk.n + step);
+    if (n < 2 || (step < 0 && was && n * on >= was) || (best && n * on <= best.n * best.on)) return;
+    best = {n, on, off, wu, cd, left: M - n * on - (n - 1) * off}; }); };
+  tryIn(T >= 60 ? 15 : 10, T >= 60 ? 10 : 5); if (!best || (step > 0 && best.n * best.on <= was)) tryIn(10, 5);
+  if (!best) return ["Warm up 10 min", (T - 15) + " min at a steady, focused effort (6 of 10)", "Cool down 5 min"];
+  mk.n = best.n; mk.on = best.on; const easy = best.left > 5 ? best.left : 0;   // what's left over: a longer cool-down, or its own easy block
+  return ["Warm up " + best.wu + " min", best.n + " × " + best.on + " min " + R.say + ", " + best.off + " min easy between", ...(easy ? [easy + " min easy (zone 2)"] : []), "Cool down " + (best.cd + (easy ? 0 : best.left)) + " min"];
+}
+function fitSwim(y, mk){
+  const reps = (Y, wu, cd) => { const left = Y - wu - cd; return [Math.floor(left / 100), left % 100]; };   // [100s, the odd 50 for the cool-down]
+  if (mk.k === "long"){   // mk.cap: how far to swim without stopping; anything past it is easy 100s
+    const [wu, cd] = y >= 1000 ? [300, 200] : y >= 600 ? [200, 100] : [100, 100], main = Math.min(y - wu - cd, Math.max(500, mk.cap)), left = y - wu - cd - main, n = left >= 200 ? Math.floor(left / 100) : 0;
+    return ["Warm up " + wu + " easy", "Continuous " + main + " yd " + mk.say, ...(n ? [n + " × 100 easy, 20 s rest"] : []), "Cool down " + (cd + left - n * 100)];
+  }
+  if (mk.k === "threshold"){ const [wu, cd] = y >= 1500 ? [500, 300] : y >= 1200 ? [400, 300] : y >= 700 ? [200, 200] : [100, 100], [n, odd] = reps(y, wu, cd);
+    return ["Warm up " + wu, n + " × 100 at threshold (fast but repeatable), 10–15 s rest", "Cool down " + (cd + odd)]; }
+  if (mk.k === "strong"){ const [wu, pull, cd] = y >= 1100 ? [300, 200, 200] : y >= 600 ? [200, 100, 100] : [100, 0, 100], [n, odd] = reps(y, wu + pull, cd);
+    return ["Warm up " + wu + " easy", n + " × 100 strong (effort 7 of 10), 15 s rest", ...(pull ? [pull + " easy pull"] : []), "Cool down " + (cd + odd)]; }
+  if (mk.k === "drill200" && y >= 1500){ const left = y - 900, n = Math.floor(left / 200), odd = left % 200;
+    return ["Warm up " + (300 + (odd >= 100 ? 100 : 0)), "8 × 50 drill/swim by 25, 15 s rest", n + " × 200 steady, 20 s rest", "Cool down " + (200 + odd % 100)]; }
+  const [wu, d, cd] = y >= 1200 ? [200, 8, 200] : y >= 900 ? [200, 6, 100] : [100, 4, 100], left = y - wu - d * 50 - cd, n = left >= 200 ? Math.floor(left / 100) : 0;
+  return ["Warm up " + wu + " easy", d + " × 50 drill/swim by 25, 15 s rest", ...(n ? [n + " × 100 steady, 20 s rest"] : []), "Cool down " + (cd + left - n * 100)];
+}
+function fitSteps(s, step){
+  if (!s.mk) return s;
+  s.mk = {...s.mk}; s.steps = (s.type === "swim" ? fitSwim(s.yd, s.mk) : fitRide(s.min, s.mk, step || 0)).map(x => [x, null, null]);
+  if (s.type === "bike") s.title = s.title.replace(/ · [^·]*$/, " · " + hm(s.min));   // a 40 min interval ride was called "45 min"
+  return s;
+}
 /* Lifting days the athlete pinned in setup (0 = Mon … 6 = Sun), cleaned: whole days, no repeats, at most 4. Empty = the plan picks. */
 /* p.ownWeek (Nov 30): the athlete laid out their week day by day, so every ticked lifting day counts (up to 7) and the plan
    follows the ticks exactly, a run and a lift on the same day included. Profiles without it build exactly as before. */
@@ -911,6 +988,22 @@ function liftBias(steps, fam, newbie, ph){
   });
   return {steps: out, n};
 }
+/* NEW22 (plan grid, Dec 21): a heavy leg lift never the day before a hard run (tempo, race-effort, long run, race) in multisport and
+   everyday plans, as run3 already does. The lift moves to a day in the same week with no lift, room for it and no hard run the next
+   day (not a pinned lifting day's neighbour rule: pinned days stay put); if no day fits it becomes the upper-body session. */
+const legHeavy = s => s.type === "lift" && !/light/i.test(s.title || "") && !/full body [AB]\b/.test(s.title || "") && /lower|full body|legs/i.test(s.title || "");
+const hardRunS = s => !s.skipped && (s.type === "long" || s.type === "race" || (s.type === "workout" && !s.base));
+function multiLegs(weeks, pins){
+  const all = weeks.flatMap(w => w.days), at = new Map(all.map((d, i) => [d.date, i])), nextHard = d => { const n = all[at.get(d.date) + 1]; return !!n && n.sessions.some(hardRunS); };
+  weeks.forEach(w => w.days.forEach((d, k) => {
+    const j = d.sessions.findIndex(legHeavy); if (j < 0 || !nextHard(d) || pins.includes(k)) return;
+    const to = w.days.find((x, m) => m !== k && !x.event && x.sessions.length < 2 && x.sessions.length > 0 && !x.sessions.some(s => s.type === "lift" || s.type === "race" || isLong(s)) && !nextHard(x) && !w.days[m - 1]?.sessions.some(legHeavy) && !w.days[m + 1]?.sessions.some(legHeavy))
+      || w.days.find((x, m) => m !== k && !x.event && !x.sessions.length && !nextHard(x) && !w.days[m - 1]?.sessions.some(legHeavy) && !w.days[m + 1]?.sessions.some(legHeavy) && w.days.filter(y => !y.sessions.length).length > 1);
+    const s = d.sessions.splice(j, 1)[0];
+    if (to) to.sessions.push(s);
+    else d.sessions.splice(j, 0, {...s, title: LIFTS.upper.title + (/ · light$/.test(s.title) ? " · light" : ""), steps: LIFTS.upper.steps.map(x => [x, null, null]), focus: undefined});
+  }));
+}
 function buildMulti(p, today){
   const goal = p.goal, R = RACES[goal], kind = R.kind, fit = fitnessFrom(p), P = {...fit.pace};
   P.G = P.T;
@@ -921,16 +1014,33 @@ function buildMulti(p, today){
   const TW = TAPER_W[goal] || [.65], short = !!raceDate && N <= Math.max(2, TW.length), tw = short ? N : Math.min(TW.length, Math.max(0, N - 2)), B = short ? 0 : Math.max(1, N - tw);
   const swimEv = goal === "swim" ? (p.swimEvent || "1500") : null;
   const fitH = kind === "fit" ? ({new: 1.5, some: 2.5, regular: 4})[p.fitLevel] || 2.5 : null;
-  const [hLo, hHi] = swimEv ? ({"1500": [2, 4], "5000": [3, 6], "10000": [4, 8]}[swimEv] || R.hours) : R.hours, h0 = Math.max(hLo * .7, Math.min(hHi, fitH || p.hours || (p.weekly ? p.weekly * easyPace / 3600 + 1 : hLo)));
+  let [hLo, hHi] = swimEv ? ({"1500": [2, 4], "5000": [3, 6], "10000": [4, 8]}[swimEv] || R.hours) : R.hours, h0 = Math.max(hLo * .7, Math.min(hHi, fitH || p.hours || (p.weekly ? p.weekly * easyPace / 3600 + 1 : hLo)));
   let hPeak = Math.min(hHi, Math.max(hLo, h0 * 1.5)); hPeak = Math.max(h0, Math.min(hPeak, h0 * Math.pow(1.1, Math.max(1, B - 1)))); if (short) hPeak = h0;
+  // NEW22 (Dec 21): a member whose hours are already at the top of the event's range got the same week from week 1 to race week
+  // (a 1500 m swim plan: 3.8 h every week for 24 weeks). Their plan now starts at three quarters of the peak and builds to it.
+  if (NEW22 && kind !== "fit" && !short && B >= 6 && hPeak <= h0 * 1.15) h0 = Math.max(hLo * .7, hPeak * .75);
   const days = p.days.slice().sort((a, b) => a - b), longDay = p.longDay;
   const gap = (a, b) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
   const swimPace = SWIM_PACE[p.swimLevel || "ok"], yd = min => Math.max(400, Math.round(min * 60 / swimPace * 100 / 50) * 50);
   const swimEventYd = goal === "swim" ? (SWIM_EVENTS[p.swimEvent || "1500"] || SWIM_EVENTS["1500"])[1] : R.swimYd || 0;
   const bikeEventMi = goal === "bike" ? (BIKE_EVENTS[p.bikeEvent || "62"] || BIKE_EVENTS["62"])[1] : R.bikeMi || 0;
-  let prevH = 0, prevSwim = 0;
+  let prevH = 0, prevSwim = 0, rideX = 0, prevPh = "", prevLt = false;   // rideX (NEW22): how far the long ride runs over its share of the week's bike time
   const weeks = []; let prevLong = Math.max(3, p.longest || 3), prevRide = Math.max(45, (p.longRide || 15) * 4);
+  // NEW22 (Dec 21, plan check): the long ride starts from the member's own longest ride (about 15 mph; week 1 at most a quarter or
+  // 20 min over it, never under 30 min) and grows about 15% a week (15 min, up to 30 min once it is past 3 h), not 30 min a week
+  const haveRide = (p.longRide || 15) * 4, rideStep = r => NEW22 ? Math.max(15, Math.min(30, Math.round(r * .15 / 5) * 5)) : 30;
+  const rideW1 = NEW22 ? Math.max(30, Math.min(haveRide * 1.25, haveRide + 20)) : Infinity;
+  if (NEW22) prevRide = Math.max(30, haveRide);
+  let lastRide = 0;   // NEW22: the plan's own last full-week long ride, which the next week grows from (a member who already rides longer still builds gently)
   const S = (type, title, min, steps, why, extra) => ({type, title, min: Math.max(15, Math.round(min / 5) * 5), mi: 0, steps: steps.map(x => Array.isArray(x) ? x : [x, null, null]), why, ...(extra || {})});
+  const hySim = {};
+  if (NEW22 && kind === "hyrox" && raceDate && N >= 6){   // which weeks rehearse the race (see the hyrox branch below)
+    const evs = (Array.isArray(p.events) ? p.events : []).map(e => e && e.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || ""));
+    const evWk = i => { const a = addDays(start, i * 7 - 3), b = addDays(start, i * 7 + 9); return evs.some(d => d >= a && d <= b); };   // an added race that week or right next to it
+    const lightW = i => i % 4 === 3, at = (k, tag) => { let i = N - 1 - k; while (i > 0 && (lightW(i) || hySim[i] || evWk(i))) i--; if (i > 0) hySim[i] = tag; };
+    if (p.fitLevel === "new" || N < 8){ at(3, "half"); } else { at(3, "full"); at(5, "half"); }
+    Object.keys(hySim).forEach(i => { if (!isProFeature(p, "hyroxSims", addDays(start, i * 7))) delete hySim[i]; });   // Free: that week is a normal HYROX week
+  }
   for (let i = 0; i < N; i++){
     const ws = addDays(start, i * 7);
     let phase, H;
@@ -972,13 +1082,22 @@ function buildMulti(p, today){
         .forEach(([back, ss]) => { if (ss && raceIdx - back >= 0) list.push({s: ss, fixed: raceIdx - back}); });
     } else if (kind === "tri"){
       const swimB = mins * (goal === "tri_full" ? .15 : .2), bikeB = mins * (goal === "tri_full" ? .5 : .45), runB = mins - swimB - bikeB;
-      const longRide = Math.min(LONG_RIDE[goal] * (light ? .7 : 1), Math.max(45, bikeB * .58), prevRide + 30); if (!light) prevRide = Math.max(prevRide, longRide);
+      // NEW22 (Dec 21): 70.3 and full-distance long rides grow to the race's needs (3 h 45 / 5 h 30) for anyone past beginner, not only
+      // to 58% of the week's bike time (a full-distance plan stopped at 3-4 h); beginners keep the cap and get the honest note (info.extra)
+      const rideCap = NEW22 && (goal === "tri_full" || goal === "tri_half") && p.fitLevel !== "new" ? Math.max(45, bikeB * .58, LONG_RIDE[goal] * Math.min(1, .5 + frac * .7)) : Math.max(45, bikeB * .58);
+      let longRide = Math.min(LONG_RIDE[goal] * (light ? .7 : 1), rideCap, prevRide + rideStep(prevRide), i === 0 ? rideW1 : Infinity, NEW22 && lastRide ? lastRide + (ph === "Build" && prevPh === "Base" ? 0 : rideStep(lastRide)) : Infinity);   // the first Build week holds the ride: its harder sessions are the growth
+      // the part over the week's bike share grows only in a week whose own time grows gently (not after a lighter week or into Build),
+      // so the week never jumps more than about a quarter
+      if (NEW22 && !light){ const base = Math.max(45, bikeB * .58), room = ph === "Build" && prevPh === "Base" ? rideX : prevLt && ph !== "Peak" ? rideX + 15 : rideX + 30; longRide = Math.min(longRide, base + room); rideX = Math.max(0, longRide - base); }
+      prevPh = ph; prevLt = light;
+      if (NEW22 && light) longRide = Math.min(longRide, Math.max(45, (lastRide || prevRide) * (ph === "Taper" || ph === "Race week" ? .7 : .85)));   // a lighter or taper week never rides longer than the build did
+      if (!light){ prevRide = Math.max(prevRide, longRide); lastRide = Math.max(lastRide, longRide); }
       const peakish = ph === "Peak" || ph === "Build";
       list.push({s: S("bike", "Long ride · " + hm(longRide), longRide, ["Steady, conversational effort (zone 2)", peakish && longRide >= 90 ? "Middle " + Math.round(longRide * .3) + " min at race effort" : "Keep the cadence smooth, around 85–90 rpm", longRide >= 75 ? "Eat 40–60 g of carbs an hour and drink every 15 min" : "Bring a bottle"], "The long ride builds the endurance the whole race sits on.", {long: true, bmi: Math.round(longRide / 60 * 15)}), long: true});
       if (peakish && i % 2 === 0) list.push({s: runEasy(half(Math.max(1.5, Math.min(4, runB * .15 * 60 / easyPace))), "Brick run", "Running straight off the bike teaches your legs the switch. Start right after the ride."), with: "long"});
       list.push({s: S("bike", ph === "Base" ? "Endurance ride with spin-ups · " + hm(Math.max(40, bikeB * .3)) : "Bike intervals · " + hm(Math.max(45, bikeB * .3)), Math.max(40, bikeB * .3),
         ph === "Base" ? ["Easy riding", "6 × 30 s fast cadence, 2 min easy between"] : ph === "Peak" ? ["Warm up 15 min", "3 × 12 min at race effort, 4 min easy between", "Cool down 10 min"] : ["Warm up 15 min", "4 × 8 min hard (effort 7–8 of 10), 4 min easy between", "Cool down 10 min"],
-        "Harder efforts on the bike raise the power you can hold for hours."), hard: ph !== "Base"});
+        "Harder efforts on the bike raise the power you can hold for hours.", NEW22 ? {mk: {k: ph === "Base" ? "spin" : ph === "Peak" ? "triPeak" : "triBuild"}} : null), hard: ph !== "Base"});
       const nSwim = days.length >= 6 || goal === "tri_full" || goal === "tri_half" ? 3 : 2;
       for (let k = 0; k < nSwim; k++){
         const m = swimB / nSwim * (k === 0 && swimEventYd >= 1600 ? 1.25 : k === 0 ? 1.1 : .9), y0 = k === 0 && peakish ? Math.max(yd(m), Math.round(swimEventYd * (ph === "Peak" ? 1 : .75) / 50) * 50 + 500) : yd(m);
@@ -987,13 +1106,26 @@ function buildMulti(p, today){
         const set = k === 0 && peakish ? ["Warm up 300 easy", "Continuous " + Math.max(500, Math.round(Math.min(swimEventYd * (ph === "Peak" ? 1 : .8), y - 500) / 50) * 50) + " yd at steady race effort, sight every 8 strokes", "Cool down 200"]
           : ph === "Base" ? ["Warm up 200 easy", "8 × 50 drill/swim by 25, 15 s rest", Math.max(4, Math.round((y - 600) / 100)) + " × 100 steady, 20 s rest", "Cool down 200"]
           : ["Warm up 300 easy", Math.max(4, Math.round((y - 700) / 100)) + " × 100 strong (effort 7 of 10), 15 s rest", "200 easy pull", "Cool down 200"];
-        list.push({s: S("swim", (k === 0 && peakish ? "Long swim" : ph === "Base" ? "Technique swim" : "Swim set") + " · " + y + " yd", y / 100 * swimPace / 60, set, k === 0 && peakish ? "Practising race distance takes the fear out of race morning." : "Frequent short swims build feel for the water faster than rare long ones.", {yd: y})});
+        list.push({s: S("swim", (k === 0 && peakish ? "Long swim" : ph === "Base" ? "Technique swim" : "Swim set") + " · " + y + " yd", y / 100 * swimPace / 60, set, k === 0 && peakish ? "Practising race distance takes the fear out of race morning." : "Frequent short swims build feel for the water faster than rare long ones.", {yd: y, ...(NEW22 ? {mk: k === 0 && peakish ? {k: "long", cap: Math.round(swimEventYd * (ph === "Peak" ? 1 : .8) / 50) * 50, say: "at steady race effort, sight every 8 strokes"} : {k: ph === "Base" ? "drill" : "strong"}} : {})})});
       }
       const lr = longRunMi(LONG_RUN_CAP[goal]);
       list.push({s: {type:"long", title:"Long run · " + lr + " mi", mi: lr, k:"L", min: runMin(lr), steps:[["Easy, conversational the whole way", lr, "L"]], why:"Run durability for the last leg, when everything is tired."}, long2: true});
       list.push({s: runQual(), hard: ph !== "Base"});
       const usedRun = list.filter(x => x.s.mi).reduce((t, x) => t + x.s.min, 0);
       if (runB - usedRun > 25 && days.length >= 5) list.push({s: runEasy(half(Math.max(3, Math.min(6, (runB - usedRun) * 60 / easyPace))))});
+    } else if (kind === "hyrox" && hySim[i]){
+      // NEW22 (Dec 21): a race rehearsal before race day, as published HYROX plans do: a half simulation about 5 weeks out and a full
+      // one about 3 weeks out (beginners: the half one, 3 weeks out). That week the threshold run becomes easy, so the rehearsal is the hard day.
+      const full = hySim[i] === "full";
+      list.push({s: S("hyrox", full ? "HYROX race simulation · full" : "HYROX race simulation · half", full ? 95 : 60, full
+        ? ["Warm up 10 min easy jog, then 1 light round of the first two stations", "8 × (1 km run + station) in race order: SkiErg 1,000 m · sled push 50 m · sled pull 50 m · 80 m burpee broad jumps · row 1,000 m · farmers carry 200 m · sandbag lunges 100 m · 100 wall balls", "Race effort but hold back a little: this is a rehearsal, not race day", "Eat and drink what you plan to on race day, and note your splits", "No sled? Push a weighted prowler, or do 20 hard kettlebell swings instead", "Cool down 10 min walk"]
+        : ["Warm up 10 min easy jog", "8 × (500 m run + half a station) in race order: SkiErg 500 m · sled push 25 m · sled pull 25 m · 40 m burpee broad jumps · row 500 m · farmers carry 100 m · sandbag lunges 50 m · 50 wall balls", "Steady race effort, smooth changeovers", "No sled? Push a weighted prowler, or do 20 hard kettlebell swings instead", "Cool down 10 min walk"],
+        full ? "A full rehearsal 3 weeks out shows your pacing, fuelling and weakest station, with time left to fix them." : "Every station in race order at half the work: learn the changeovers and pacing before the full rehearsal."), hard: true});
+      list.push({s: runEasy(4)});
+      const lr = longRunMi(LONG_RUN_CAP.hyrox);
+      list.push({s: {type:"long", title:"Long run · " + lr + " mi", mi: lr, k:"L", min: runMin(lr), steps:[["Easy, conversational the whole way", lr, "L"]], why:"Aerobic base lets you recover between stations."}, long: true});
+      list.push({s: S("lift", "HYROX strength · light", 45, ["Front squat 3 × 6", "Deadlift 3 × 5", "Push press 3 × 8"], "A lighter lift in a rehearsal week, so your legs are fresh for it.")});
+      if (days.length >= 5) list.push({s: runEasy(half(Math.max(3, Math.min(5, mins / 60 * .6))))});
     } else if (kind === "hyrox"){
       const rounds = ph === "Base" ? 4 : ph === "Peak" ? 8 : 6;
       list.push({s: S("hyrox", "HYROX intervals · " + rounds + " rounds", ph === "Base" ? 45 : ph === "Peak" ? 75 : 60,
@@ -1009,11 +1141,11 @@ function buildMulti(p, today){
     } else if (kind === "swim"){
       const n = Math.min(4, Math.max(3, days.length - 1)), each = mins * .85 / n;
       for (let k = 0; k < n; k++){
-        const cap = Math.max(1500, swimEventYd * (k === 0 ? 1.3 : .9)), m = each * (k === 0 ? 1.3 : 1), y = Math.min(yd(m), Math.round(cap / 50) * 50), longSet = k === 0 && ph !== "Base", thr = k === 1 && ph !== "Base";
-        const set = longSet ? ["Warm up 300 easy", "Continuous " + Math.max(800, Math.round(Math.min(swimEventYd * (ph === "Peak" ? .9 : .6), y - 500) / 50) * 50) + " yd steady, practise sighting", "Cool down 200"]
+        const cap = Math.max(1500, swimEventYd * (k === 0 ? 1.3 : .9)), m = each * (k === 0 ? (NEW22 && swimEventYd > 6000 && ph !== "Base" ? 1.6 : 1.3) : 1), y = Math.min(yd(m), Math.round(cap * (NEW22 && !short ? .7 + .3 * frac : 1) / 50) * 50), longSet = k === 0 && ph !== "Base", thr = k === 1 && ph !== "Base";
+        const set = longSet ? ["Warm up 300 easy", "Continuous " + Math.max(800, Math.round(Math.min(swimEventYd * (ph === "Peak" ? .9 : .6), y - 500) / 50) * 50) + " yd steady, practice sighting", "Cool down 200"]
           : thr ? ["Warm up 400", Math.max(5, Math.round((y - 800) / 100)) + " × 100 at threshold (fast but repeatable), 10–15 s rest", "Cool down 300"]
           : ["Warm up 300", "8 × 50 drill/swim by 25", Math.max(3, Math.round((y - 900) / 200)) + " × 200 steady, 20 s rest", "Cool down 200"];
-        list.push({s: S("swim", (longSet ? "Long swim" : thr ? "Threshold swim" : "Technique swim") + " · " + y + " yd", y / 100 * swimPace / 60, set, longSet ? "Builds the endurance to swim the whole distance steady." : "Short repeats with rest build speed and good form.", {yd: y}), long: k === 0, hard: thr});
+        list.push({s: S("swim", (longSet ? "Long swim" : thr ? "Threshold swim" : "Technique swim") + " · " + y + " yd", y / 100 * swimPace / 60, set, longSet ? "Builds the endurance to swim the whole distance steady." : "Short repeats with rest build speed and good form.", {yd: y, ...(NEW22 ? {mk: longSet ? {k: "long", cap: Math.max(800, Math.round(swimEventYd * (ph === "Peak" ? .9 : .6) / 50) * 50), say: "steady, practice sighting"} : {k: thr ? "threshold" : "drill200"}} : {})}), long: k === 0, hard: thr});
       }
       list.push({s: S("lift", "Dryland strength · 35 min", 35, ["Pull-ups or lat pulldown 3 × 8", "Push-ups 3 × 12", "Band pull-aparts 3 × 15", "Goblet squat 3 × 10", "Dead bug 3 × 10 / side"], "Strong lats and core hold your stroke together when tired.")});
     } else if (kind === "fit"){
@@ -1069,14 +1201,33 @@ function buildMulti(p, today){
         list.push({s: ss, ...(isLong && nC > 1 ? {long: true} : {})});
       }
     } else {
-      const peakRide = Math.min(330, bikeEventMi * .8 / 15 * 60), longRide = Math.max(45, Math.min(peakRide * (light ? .7 : 1), prevRide + 30, Math.max(60, mins * .4))); if (!light) prevRide = Math.max(prevRide, longRide);
+      // NEW22 (Dec 21): the long ride reaches about 85% of event time at 15 mph (century 5 h 30, metric century 3 h 30) for anyone past
+      // beginner, instead of stopping at 40% of the week's hours (a century topped out at 4 h)
+      const evMin = bikeEventMi / 15 * 60, grow = NEW22 && p.fitLevel !== "new";
+      const peakRide = grow ? Math.min(330, Math.max(evMin * .85, Math.min(evMin, 120))) : Math.min(330, bikeEventMi * .8 / 15 * 60);
+      let longRide = Math.max(NEW22 ? 30 : 45, Math.min(peakRide * (light ? .7 : grow && raceDate && i === N - 2 ? .6 : 1), prevRide + rideStep(prevRide), grow ? peakRide : Math.max(60, mins * .4), i === 0 ? rideW1 : Infinity, NEW22 && lastRide ? lastRide + rideStep(lastRide) : Infinity));
+      if (NEW22 && light) longRide = Math.max(30, Math.min(longRide, (lastRide || prevRide) * .85));   // a lighter week never rides longer than the build did
+      if (!light){ prevRide = Math.max(prevRide, longRide); lastRide = Math.max(lastRide, longRide); }   // the week before the event: a shorter long ride
       list.push({s: S("bike", "Long ride · " + hm(longRide), longRide, ["Steady, conversational (zone 2)", longRide >= 120 && ph !== "Base" ? "Last hour a little stronger, still controlled" : "Smooth cadence, 85–90 rpm", longRide >= 75 ? "Eat 40–60 g of carbs an hour, drink every 15 min" : "Bring a bottle"], "Time in the saddle is what gets you through a long event.", {long: true, bmi: Math.round(longRide / 60 * 15)}), long: true});
-      list.push({s: S("bike", ph === "Base" ? "Cadence ride · 50 min" : "Bike intervals · 1 h", ph === "Base" ? 50 : 60, ph === "Base" ? ["Easy riding", "8 × 1 min high cadence (100+ rpm), 2 min easy"] : ["Warm up 15 min", (ph === "Peak" ? "3 × 12" : "5 × 6") + " min hard (effort 7–8 of 10), equal easy between", "Cool down 10 min"], "Harder efforts raise the power you can hold."), hard: ph !== "Base"});
+      list.push({s: S("bike", ph === "Base" ? "Cadence ride · 50 min" : "Bike intervals · 1 h", ph === "Base" ? 50 : 60, ph === "Base" ? ["Easy riding", "8 × 1 min high cadence (100+ rpm), 2 min easy"] : ["Warm up 15 min", (ph === "Peak" ? "3 × 12" : "5 × 6") + " min hard (effort 7–8 of 10), equal easy between", "Cool down 10 min"], "Harder efforts raise the power you can hold.", NEW22 ? {mk: {k: ph === "Base" ? "cadence" : ph === "Peak" ? "bikePeak" : "bikeBuild"}} : null), hard: ph !== "Base"});
       const tempo = Math.max(45, mins * .2);
-      list.push({s: S("bike", "Tempo ride · " + hm(tempo), tempo, ["Warm up 10 min", Math.round(Math.max(20, tempo - 20)) + " min at a steady, focused effort (6 of 10)", "Cool down 10 min"], "Tempo is what most of a long ride feels like late on.")});
+      list.push({s: S("bike", "Tempo ride · " + hm(tempo), tempo, ["Warm up 10 min", Math.round(Math.max(20, tempo - 20)) + " min at a steady, focused effort (6 of 10)", "Cool down 10 min"], "Tempo is what most of a long ride feels like late on.", NEW22 ? {mk: {k: "tempo"}} : null)});
       if (days.length >= 5) list.push({s: S("bike", "Recovery spin · 40 min", 40, ["Very easy, light gears"], "Easy spinning helps you recover.")});
       list.push({s: S("lift", "Strength for cyclists · 40 min", 40, ["Back squat 3 × 6", "Single-leg RDL 3 × 8 / leg", "Step-ups 3 × 8 / leg", "Plank 3 × 45 s", "Side plank 3 × 30 s / side"], "Strength keeps knees and back happy on long rides.")});
     }
+    // NEW22 (Dec 21, plan check): an easy ride is never longer than the week's long ride, so a beginner who starts with a 30 min
+    // long ride doesn't get a 50 min cadence ride in week 1 (the long ride sets the week's longest time in the saddle)
+    if (NEW22 && (kind === "bike" || kind === "tri")){
+      const lr = list.find(x => x.long && x.s.type === "bike"), L = lr ? lr.s.min : 0;
+      if (L) list.forEach(x => { const s = x.s; if (x === lr || s.type !== "bike" || x.hard || s.min <= L || !/^(Cadence ride|Endurance ride with spin-ups|Tempo ride|Recovery spin) · /.test(s.title)) return;
+        s.min = L; s.title = s.title.replace(/ · .*$/, " · " + hm(L)); });
+      // week 1 stays near the hours the member said they have: the long ride gives back what the week runs over (never under 30
+      // min or the member's own longest ride), and later weeks grow from there
+      const tot = list.reduce((a, x) => a + (x.s.min || 0), 0), want = (p.hours || 0) * 60 * 1.1;
+      if (i === 0 && lr && want && tot > want){ const m = Math.max(30, Math.min(L, haveRide), Math.round((L - (tot - want)) / 5) * 5);
+        if (m < L){ lr.s.min = m; lr.s.title = lr.s.title.replace(/ · .*$/, " · " + hm(m)); if (lr.s.bmi) lr.s.bmi = Math.round(m / 60 * 15); lastRide = m; } }
+    }
+    list.forEach(x => fitSteps(x.s));   // last, once every length is settled
     // extra lifting days the person asked for (multisport: at most 2, HYROX 3)
     const wantL = Math.min(kind === "hyrox" ? 3 : 2, p.lifts || 0), haveL = list.filter(x => x.s.type === "lift").length, LK = ["full", "upper", "lower"];
     for (let k = haveL; k < wantL && raceIdx == null && kind !== "fit"; k++){ const L = LIFTS[LK[k % 3]]; list.push({s: S("lift", L.title + (light ? " · light" : ""), 45, L.steps, "Strength keeps you durable while endurance volume climbs.")}); }
@@ -1145,7 +1296,22 @@ function buildMulti(p, today){
     const totMin = wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.min || 0), 0), 0);
     weeks.push({n: i + 1, start: ws, phase: kind === "fit" ? phase.replace("Base", "Foundation").replace("Peak", "Push") : phase, miles: half(wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), hours: Math.round(totMin / 6) / 10, days: wk});
   }
-  return {profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today, multi: kind};
+  if (NEW22 && !p.ownWeek) multiLegs(weeks, liftPins(p));
+  const out = {profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today, multi: kind};
+  // NEW22 (Dec 21): a 70.3 or full-distance plan that tops out far below what the race asks says so, in plain words, like a running
+  // plan's "tops out at" note (a beginner full-distance plan peaked at a 2 h ride and 2,450 yd swim with no message)
+  const need = TRI_NEED[goal];
+  if (NEW22 && need && raceDate){
+    const pre = weeks.filter(w => !/Taper|Race week/.test(w.phase)).flatMap(w => w.days.flatMap(d => d.sessions));
+    const ride = Math.max(0, ...pre.filter(s => s.type === "bike").map(s => s.min || 0)), run = Math.max(0, ...pre.filter(s => s.mi > 0 && s.type !== "race").map(s => s.mi));
+    const swim = Math.max(0, ...pre.filter(s => s.type === "swim").map(s => s.yd || 0));
+    const gaps = [ride < need[0] * .75 ? ["ride", hm(ride), "a " + hm(need[0]) + " ride"] : null, run < need[1] * .75 ? ["run", run + " mi", "a " + need[1] + " mi run"] : null,
+      swim < need[2] * .75 ? ["swim", swim.toLocaleString("en-US") + " yd", "a " + need[2].toLocaleString("en-US") + " yd swim"] : null].filter(Boolean);
+    const list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    if (gaps.length) out.note = "At the hours you have now, " + list(gaps.map(x => "your longest " + x[0] + " is " + x[1])) + ". Most people finishing a " +
+      (goal === "tri_full" ? "full-distance triathlon" : "70.3") + " build to about " + list(gaps.map(x => x[2])) + ". If you can, add training hours, or pick a race further out" + (weeks.length < 24 ? " (plans go up to 24 weeks)" : "") + ".";
+  }
+  return out;
 }
 
 /* ============ shared tracking logic (app + server) ============ */
@@ -1199,46 +1365,83 @@ function stressNudge(t, usualAvg, readinessLevel){
   const stressful = high >= 45 || (/stressful/.test(q) && avg >= 40 && (usualAvg == null || avg >= usualAvg + 10));
   if (!stressful) return null;
   const veryHard = /very_stressful/.test(q) || high >= 120;
+  // Dec 21 (Matthew: notifications should look "nice, smooth, and aesthetic"): two short lines, under 90 characters
   if (veryHard && readinessLevel === 2)
-    return {kind: "rest", title: "Big stress day", body: "Your watch shows a very stressful day and your readiness is low. Your body counts all stress the same, so today is a good day to rest: swap the run for an easy walk or take it off."};
-  const mins = high >= 45 ? `about ${high >= 90 ? Math.round(high / 60 * 10) / 10 + " hours" : Math.round(high / 5) * 5 + " minutes"} of high stress so far today` : "a stressful stretch today";
-  return {kind: "breathe", title: "Take a breath", body: `Your watch shows ${mins}. Take two minutes: breathe in for 4, out for 6, ten times.` + (veryHard ? " If it keeps up, make today's run easy." : "")};
+    return {kind: "rest", title: "Big stress day", body: "Stress is high and readiness is low. Swap the run for a walk, or rest."};
+  const mins = high >= 45 ? `About ${high >= 90 ? Math.round(high / 60 * 10) / 10 + " hours" : Math.round(high / 5) * 5 + " minutes"} of high stress today` : "A stressful stretch today";
+  return veryHard ? {kind: "breathe", title: "Stressful day", body: mins + ". Breathe slow and keep today's run easy."}
+    : {kind: "breathe", title: "Take a breath", body: mins + ". Breathe in for 4, out for 6, ten times."};
 }
 /* Morning readiness push (Matthew, Dec 3: "more personality and personal ... something different for the client even if
    the readiness isn't the same"). Tiers: primed, ready (hard days only), calm (good readiness but an easy or lift day: no push-hard words), go easier, recovery, off; three lines each. The pick moves one
    step every day, offset per member, so nobody gets the same line two days running and members don't all get the same one.
    The why is real data only: an unusual night (sleepOutlier) or the first watch note (devSignals). Never invent numbers. */
+// Dec 21: each line is short so the whole push reads at a glance on the lock screen (two lines, WHOOP style)
 const MORNING = {
-  primed: [["You're primed{,n}", "{s} today. Put some weight on the bar."], ["Big day energy", "Everything's lined up{,n}. Go have a day: {s}."], ["{n:You're} cooking", "Recovery's dialed in. {s} is on deck, so go after it."]],
-  ready: [["Green light{,n}", "You're recovered. {s} is on deck, so make it count."], ["Good to go{,n}", "Your body bounced back overnight. {s} today, as planned."], ["We're on{,n}", "Numbers look solid. {s} is the move. Stack another day."]],
-  easy: [["Easy does it{,n}", "{s} today, trimmed down. Cap the effort."], ["Dial it back{,n}", "Your body's still catching up. {s}: smooth, not hard."], ["Not a PR day", "Recovery's lagging{,n}. Do {s} lighter and don't dig a hole."]],
-  calm: [["Good to go{,n}", "You're recovered. {s} today, keep it smooth."], ["Feeling good{,n}", "Your body bounced back overnight. {s} today, easy does it."], ["All set{,n}", "Numbers look solid. {s} is on the plan. Enjoy it."]],
-  rest: [["Sit this one out{,n}", "Easy or rest today: walk, stretch, eat. We hit it tomorrow."], ["Recovery day{,n}", "Your body's asking for a break. Give it one. Tomorrow's better."], ["Couch is the workout", "Seriously{,n}, keep today easy or off. One rest day beats losing three."]],
-  off: [["Rest day{,n}", "Nothing on the plan today. Enjoy it, you earned it."], ["Day off{,n}", "Rest day on the plan. Walk, eat well, sleep early."], ["Recharge day{,n}", "No training today. Let it all soak in."]]
+  primed: [["You're primed{,n}", "{s} today. Load the bar."], ["Big day energy", "{s} today. Go have a day."], ["{n:You're} cooking", "{s} is on deck, so go after it."]],
+  ready: [["Green light{,n}", "{s} today. Make it count."], ["Good to go{,n}", "Bounced back overnight. {s} today."], ["We're on{,n}", "{s} is the move today."]],
+  easy: [["Easy does it{,n}", "{s}: go shorter, cap the effort."], ["Dial it back{,n}", "{s}: smooth, not hard."], ["Not a PR day", "Do {s} lighter today."]],
+  calm: [["Good to go{,n}", "{s} today. Keep it smooth."], ["Feeling good{,n}", "{s} today, easy does it."], ["All set{,n}", "{s} is on the plan. Enjoy it."]],
+  eased: [["Easier day set{,n}", "{s} today. Undo is in the app."], ["Your plan eased off", "{s} instead today."], ["Lighter today{,n}", "{s} today. Save it for the next one."]],   // the plan already changed the day (o.eased)
+  rest: [["Sit this one out{,n}", "Easy or rest today. Walk, stretch, eat."], ["Recovery day{,n}", "Your body wants a break. Give it one."], ["Couch is the workout", "Keep today easy or off."]],
+  off: [["Rest day{,n}", "Nothing planned. Enjoy it."], ["Day off{,n}", "Walk, eat well, sleep early."], ["Recharge day{,n}", "No training today. Let it soak in."]]
 };
 function morningPush(o){
   const n = String(o.name || "").trim(), r = o.r, rest = !o.sessions || o.sessions === "Rest day";
-  const tier = r.level === 2 ? "rest" : rest ? "off" : r.level === 1 ? "easy" : !o.hard ? "calm" : r.score >= 85 ? "primed" : "ready";
+  const tier = o.eased && r.level && !rest ? "eased" : r.level === 2 ? "rest" : rest ? "off" : r.level === 1 ? "easy" : !o.hard ? "calm" : r.score >= 85 ? "primed" : "ready";
   let h = 0; for (const ch of String(o.seed || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const v = (Math.floor(Date.parse(o.date + "T12:00:00Z") / 864e5) + h) % 3;
   const fill = x => x.replace("{,n}", n ? ", " + n : "").replace(/\{n:([^}]*)\}/, (m, d) => n ? n + ", you're" : d).replace("{s}", o.sessions || "");
-  const [t, b] = MORNING[tier][v], odd = o.odd, bad = x => /% below|bpm above|sleep score/.test(x), note = (r.watch || []).find(x => r.level ? bad(x) : !bad(x));
+  const [t, b] = MORNING[tier][v], odd = o.odd, bad = x => /% below|bpm above|sleep score|^training/.test(x), note = (r.watch || []).find(x => r.level ? bad(x) : !bad(x));
   const why = odd ? `You slept ${odd.hours} h, ${Math.abs(odd.diff)} h ${odd.dir === "short" ? "under" : "over"} your usual.` : note ? note[0].toUpperCase() + note.slice(1) + "." : "";
-  return {title: fill(t) + " · " + r.score, body: (why ? why + " " : "") + fill(b), tier, v};
+  // the score always shows: a long first name drops out of the title rather than push the score off the lock screen
+  let title = fill(t) + " · " + r.score; if (title.length > 34) title = fill(t.replace("{,n}", "").replace(/\{n:([^}]*)\}/, "$1")) + " · " + r.score;
+  // o.lead: "Yesterday got away." when yesterday's workout was missed; the reason drops out first if all three don't fit
+  const lead = o.lead ? o.lead + " " : "", line = fill(b);
+  const body = (lead + (why ? why + " " : "") + line).length <= 90 ? lead + (why ? why + " " : "") + line : (lead + line).length <= 90 ? lead + line : (why ? why + " " : "") + line;
+  return {title, body, tier, v};
 }
-function readiness(c, sig){
+/* ---------- recent training in the readiness score (Dec 21, 2026) ----------
+   The 7 days before this morning against the member's own 4 weeks. Only workouts that came straight from a watch, ring or Apple
+   Health, or were logged in Mileset: never Strava's data, because the score is told to the AI coach (Strava's terms). A workout
+   that is here from Strava counts only through `wear`, the wearable's own copy of its numbers (api/worker.js). It only takes
+   points off, for a real jump, and says nothing until there are 4 weeks to compare with. Scores before LOAD_FROM don't change. */
+const LOAD_FROM = "2026-12-22", LOAD_MIN7 = 500, LOAD_MIN28 = 6;
+function ownActs(acts){
+  const own = [];
+  (acts || []).forEach(a => {
+    if (a.source === "sample" || !(a.minutes > 0) && a.source !== "strava" || a.source === "apple" && a.wear === "x") return;
+    if (a.source !== "strava"){ own.push(a); return; }
+    let w = null; try { w = typeof a.wear === "string" && a.wear[0] === "{" ? JSON.parse(a.wear) : null; } catch(e){}
+    if (w && w.src && w.src !== "strava" && w.minutes > 0) own.push({date: a.date, source: w.src, type: w.type, minutes: w.minutes, avg_hr: w.avg_hr || 0, sport: w.sport || null, rpe: a.rpe || null});
+  });
+  // typed in by hand and also sent by the watch: once, the watch's copy
+  const watch = own.filter(a => a.source !== "manual");
+  return own.filter(a => a.source !== "manual" || !watch.some(b => b.date === a.date && b.type === a.type && Math.abs(b.minutes - a.minutes) <= Math.max(10, .25 * Math.max(a.minutes, b.minutes))));
+}
+function trainLoad(acts, date, maxHr){
+  if (!date || date < LOAD_FROM) return null;
+  const own = ownActs(acts), from = addDays(date, -28), d7 = addDays(date, -7), win = own.filter(a => a.date >= from && a.date < date);
+  if (win.length < LOAD_MIN28 || !own.some(a => a.date <= from)) return null;
+  let load7 = 0, load28 = 0; win.forEach(a => { const l = loadOf(a, maxHr); load28 += l; if (a.date >= d7) load7 += l; });
+  if (load7 < LOAD_MIN7) return null;
+  const ratio = load7 / (load28 / 4), pen = ratio > 1.5 ? 8 : ratio > 1.3 ? 4 : 0;   // the same lines as the Recent load row
+  return {ratio, pen, note: pen ? "training " + Math.round((ratio - 1) * 100) + "% above your normal" : null};
+}
+function readiness(c, sig, load){
+  const lp = load && load.pen || 0, notes = (sig && sig.notes || []).concat(lp ? [load.note] : []);
   // no check-in yet: a first read from the watch alone (sleep, sleep score, HRV, resting HR); the check-in refines it
   if (!c){
     if (!sig || !(sig.sleep_h > 0 || sig.sleep_score != null)) return null;
     const sh = sig.sleep_h || null, sc = sig.sleep_score;
     const q = sc != null ? Math.max(0, Math.min(1, (sc - 40) / 50)) : sh ? Math.max(0, Math.min(1, (sh - 5) / 3)) : .5;
-    const score = Math.max(0, Math.round((sh ? Math.min(1, sh / 8) : q) * 30 + q * 20 + 20 + 10 + 7) - (sig.pen || 0));
+    const score = Math.max(0, Math.round((sh ? Math.min(1, sh / 8) : q) * 30 + q * 20 + 20 + 10 + 7) - (sig.pen || 0) - lp);
     const level = (sh && sh < 5) || score < 50 ? 2 : score < 70 ? 1 : 0;
-    return {score, level, word: ["Ready to train", "Go easier today", "Recovery day"][level], tone: ["long", "work", "race"][level], watch: sig.notes.length ? sig.notes : null, watchOnly: true};
+    return {score, level, word: ["Ready to train", "Go easier today", "Recovery day"][level], tone: ["long", "work", "race"][level], watch: notes.length ? notes : null, watchOnly: true};
   }
-  const score = Math.max(0, (sig && sig.pen ? -sig.pen : 0) + Math.round(Math.min(1, c.sleep_h / 8) * 30 + (c.sleep_q - 1) / 4 * 20 + (5 - c.soreness) / 4 * 20 + (c.energy - 1) / 4 * 20 + (5 - c.stress) / 4 * 10));
+  const score = Math.max(0, (sig && sig.pen ? -sig.pen : 0) - lp + Math.round(Math.min(1, c.sleep_h / 8) * 30 + (c.sleep_q - 1) / 4 * 20 + (5 - c.soreness) / 4 * 20 + (c.energy - 1) / 4 * 20 + (5 - c.stress) / 4 * 10));
   const level = c.sleep_h < 5 || score < 50 ? 2 : score < 70 ? 1 : 0;
-  return {score, level, word: ["Ready to train", "Go easier today", "Recovery day"][level], tone: ["long", "work", "race"][level], watch: sig && sig.notes.length ? sig.notes : null};
+  return {score, level, word: ["Ready to train", "Go easier today", "Recovery day"][level], tone: ["long", "work", "race"][level], watch: notes.length ? notes : null};
 }
 const ADJ = {
   1: {walk: "Easier today: a shorter, relaxed walk is plenty.", cardio: "Easier today: 2–3 rounds at a steady effort, or swap it for a walk.", swim: "Easier today: swim the main set at a steady effort and skip the last third.", bike: "Easier today: keep the whole ride easy and cut 20–30 min.", hyrox: "Easier today: half the rounds, at a steady effort.", workout: "Easier today: do one rep fewer and run the reps at the slow end of the range.", long: "Easier today: cut 2 mi and keep every mile easy.", race: "", easy: "Keep it strictly conversational. Slow is fine.", lift: "Drop one set from each exercise."},
@@ -1264,8 +1467,34 @@ const SPORTS = [
   [/run|jog|treadmill|track/i, "Run", 4], [/weight|strength|lift|gym|workout/i, "Strength", 5]
 ];
 const TYPE_SPORT = {run: ["Run", 4], bike: ["Ride", 4], swim: ["Swim", 4], lift: ["Strength", 5], other: ["Activity", 4]};
+/* What the member said a workout was (Dec 22, 2026; Matthew: "we should ask them what it was, and then we can correlate the stats and
+   metrics to what they told us it was"). Kept in activities.said, beside what the watch or ring sent. [key, label, usual effort] */
+const SAID = [["class", "Class", 6], ["lift", "Strength", 5], ["run", "Run", 4], ["bike", "Ride", 4], ["swim", "Swim", 4], ["cardio", "Cardio machine", 4],
+  ["yoga", "Yoga", 2], ["sport", "Sport", 5], ["walk", "Walk", 2], ["other", "Something else", 4]];
+const SAID_MAP = Object.fromEntries(SAID.map(x => [x[0], x]));
+// the kind a workout counts as: what they said first, then what the watch sent
+const kindOf = a => !a.said || !SAID_MAP[a.said] || a.said === "other" ? a.type : TYPE_SPORT[a.said] ? a.said : "other";
+const rawTxt = a => (String(a.sport || "") + " " + String(a.src_name || a.name || "")).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").toLowerCase().trim();
+/* The title follows the answer (Matthew, Dec 22: "fix title": "Rowing" becomes "Class"). Nothing is written over: the watch's or ring's
+   name stays in activities.name (src_name here) and comes back if the answer does. Only a name made of plain sport words and a time of
+   day ("Rowing", "Morning Ride") changes; anything else may be the member's own words, so it stays. A name that already says the
+   answer stays too: "Pilates" answered Class is still Pilates. name_auto = 1 marks a title that came from the answer. */
+const PLAIN_NAME = /^(early|morning|lunch|lunchtime|midday|afternoon|evening|night|late|other|workout|activity|exercise|training|session|sport|sports|general|indoor|outdoor|open|water|pool|lap|cardio|mixed|metabolic|functional|traditional|core|strength|weight|weights|weightlifting|lifting|lift|high|intensity|interval|hiit|circuit|cross|crossfit|fitness|gym|class|run|running|jog|jogging|trail|track|treadmill|ride|riding|bike|biking|cycle|cycling|spin|spinning|virtual|mountain|road|gravel|stationary|swim|swimming|row|rowing|rower|erg|machine|elliptical|stair|stairs|stepper|climber|climbing|step|walk|walking|hike|hiking|yoga|pilates|barre|stretch|stretching|flexibility|mobility|mind|body|cooldown|and|dance|dancing|kickboxing|boxing|martial|arts|tennis|pickleball|soccer|basketball|volleyball|golf|skiing|snowboarding)$/;
+const words = s => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const nameSent = a => a.name_auto ? {...a, name: a.src_name, src_name: null, name_auto: null} : a;
+const isAutoName = a => !a.src_name && (words(a.name).every(w => PLAIN_NAME.test(w)) || (!!a.sport && words(a.name).join(" ") === words(a.sport).join(" ")));
+function showName(a){
+  const o = nameSent(a), sd = o.said && o.said !== "other" && SAID_MAP[o.said];
+  if (!sd || !isAutoName(o) || guessSaid({...o, said: null, type: o.src_type || o.type}) === o.said) return o;
+  return {...o, name: sd[1], src_name: o.name, name_auto: 1};
+}
+// housework that a ring files as a workout: never checks off, stands in for or asks about a planned session (unless they named it)
+const isChore = a => !a.said && a.type === "other" && /house ?work|yard ?work|garden|chore|cleaning|shovel|mow(ing)?\b|vacuum|laundry|cooking/.test(rawTxt(a));
+const isDance = a => !a.said && a.type === "other" && /danc|zumba/.test(rawTxt(a));
 function sportOf(a){
-  const t = (a.sport || "") + " " + (a.name || "");
+  const sd = a.said && SAID_MAP[a.said], t = (a.sport || "") + " " + (a.name || "");
+  if (sd && a.said !== "sport" && a.said !== "other") return {label: sd[1], rpe: sd[2]};
+  if (sd && a.said === "sport"){ const x = SPORTS.slice(0, 2).concat(SPORTS.slice(7)).find(([re, l]) => re.test(t) && !/^(HIIT|Ride|Swim|Run|Strength)$/.test(l)); return x ? {label: x[1], rpe: x[2]} : {label: sd[1], rpe: sd[2]}; }
   if (a.type !== "run" && a.type !== "lift") for (const [re, label, rpe] of SPORTS) if (re.test(t)) return {label, rpe};
   const [label, rpe] = TYPE_SPORT[a.type] || TYPE_SPORT.other; return {label, rpe};
 }
@@ -1281,25 +1510,106 @@ const PLAN_RPE = {easy: 3, long: 4, workout: 7, race: 8, lift: 5, hyrox: 7, walk
 const loadOf = (a, maxHr) => Math.round((a.minutes || 0) * effortOf(a, maxHr));
 const SUB_TYPES = new Set(["easy", "walk", "cardio"]);
 const maxHrFor = p => p ? (p.maxHr || (p.age ? Math.round(208 - .7 * p.age) : 0)) : 0;   // Tanaka 2001 when no max is set
-const niceSport = a => { const t = String(a.sport || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().trim(); return t && !/^(workout|other|activity|run|ride|swim|weight ?training)$/.test(t) ? t.replace(/^\w/, c => c.toUpperCase()) : ""; };
+const niceSport = a => { if (a.said && a.said !== "other") return isAutoName(nameSent(a)) ? showName(a).name : sportOf(a).label; const t = String(a.sport || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().trim(); return t && !/^(workout|other|activity|run|ride|swim|weight ?training)$/.test(t) ? t.replace(/^\w/, c => c.toUpperCase()) : ""; };
+// Dec 22: a hard session (effort 7 or more: a HYROX race, a hard class) never stands in for an easy day. Only for plans built with
+// the pv 4 rules, so a day an older plan already ticked off stays ticked. A hard walk or hike is still a walk.
+const HARD_SUB = 7, tooHard = (plan, a) => !!plan && n22Of(plan.profile) && !!a && a.type !== "run" && !/^(Walk|Hike)$/.test(sportOf(a).label) && effortOf(a, maxHrFor(plan.profile)) >= HARD_SUB;
 function dayMatches(plan, acts, date){
   const day = dayOf(plan, date); if (!day) return {};
-  const as = acts.filter(a => a.date === date), pools = {run: as.filter(a => a.type === "run"), lift: as.filter(a => a.type === "lift"), bike: as.filter(a => a.type === "bike"), swim: as.filter(a => a.type === "swim"), other: as.filter(a => a.type === "other" || a.type === "lift")}, used = new Set(), m = {};
-  const take = k => { const a = (pools[k] || []).find(x => !used.has(x)); if (a) used.add(a); return a; };
+  const as = acts.filter(a => a.date === date && !isChore(a)), kind = k => as.filter(a => kindOf(a) === k), used = new Set(), m = {};
+  // a class they named goes through its own pass below, and dancing doesn't check off a session by itself
+  const pools = {run: kind("run"), lift: kind("lift"), bike: kind("bike"), swim: kind("swim"), other: as.filter(a => ["other", "lift"].includes(kindOf(a)) && a.said !== "class" && !isDance(a))};
+  const take = (k, no) => { const a = (pools[k] || []).find(x => !used.has(x) && !(no && no(x))); if (a) used.add(a); return a; };
   day.sessions.forEach((s, i) => {
     const k = s.type === "lift" ? "lift" : s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : s.type === "hyrox" || s.type === "walk" || s.type === "cardio" ? "other" : "run";
-    const a = take(k) || (s.type === "race" && s.multi ? as.find(x => !used.has(x)) : null);
+    const a = take(k, s.type === "walk" ? x => tooHard(plan, x) : null) || (s.type === "race" && s.multi ? as.find(x => !used.has(x)) : null);
     if (a){ used.add(a); m[i] = a; }
   });
+  // Dec 22: a class or cardio machine they told us about takes the place of that day's cardio from 60% of its planned effort. Never a
+  // long run, long ride, race or two-sport session, and in a race plan never a key session either (keyIn).
+  for (const x of as.filter(a => a.said === "class" || a.said === "cardio")){
+    if (used.has(x)) continue;
+    const i = day.sessions.findIndex((s, k) => !m[k] && !s.skipped && standIn(plan, s, x.said) && loadOf(x, maxHrFor(plan.profile)) >= sessionMinutes(plan, s) * (PLAN_RPE[s.type] || 4) * .6);
+    if (i >= 0){ used.add(x); m[i] = {...x, sub: sportOf(x).label}; }
+  }
   // second pass: a different sport done instead of an easy session (pickleball on an easy-run day) counts for it
   // when it was at least ~60% of the planned effort. Runs, workouts, long runs and races still need the real thing.
   day.sessions.forEach((s, i) => {
     if (m[i] || !SUB_TYPES.has(s.type)) return;
     const want = sessionMinutes(plan, s) * (PLAN_RPE[s.type] || 3) * .6;
-    const a = as.find(x => !used.has(x) && x.type !== "run" && x.minutes > 0 && loadOf(x, maxHrFor(plan.profile)) >= want);
+    const a = as.find(x => !used.has(x) && kindOf(x) !== "run" && !isDance(x) && x.minutes > 0 && !tooHard(plan, x) && loadOf(x, maxHrFor(plan.profile)) >= want);
     if (a){ used.add(a); m[i] = {...a, sub: sportOf(a).label}; }
   });
+  // third pass (Dec 22): the planned lift done as another strength workout. A ring or watch files Pilates, barre or a plain "Other"
+  // as not a lift, so the lift day stayed "not done". It counts from 60% of the planned time.
+  day.sessions.forEach((s, i) => {
+    if (m[i] || s.type !== "lift") return;
+    const a = as.find(x => !used.has(x) && !x.said && x.type === "other" && x.minutes >= sessionMinutes(plan, s) * .6 && liftLike(x));
+    if (a){ used.add(a); m[i] = {...a, sub: niceSport(a) || sportOf(a).label}; }
+  });
   return m;
+}
+// a session another kind of workout can't replace: long and two-sport days and races always, and the hard days of a race plan
+const keyIn = (plan, s) => ["long", "race", "brick"].includes(s.type) || s.multi || /^long\b/i.test(s.title || "") ||
+  (!!plan.raceDate && (s.type === "workout" || s.type === "hyrox" || !!s.mk || /tempo|interval|threshold|race|rehears|simulat|\bset\b/i.test(s.title || "")));
+const standIn = (plan, s, said) => ["easy", "walk", "cardio", "bike", "swim"].concat(said === "class" ? ["workout", "hyrox"] : []).includes(s.type) && !keyIn(plan, s);
+// strength work by its name; a bare "Other" or "Workout" from a ring or watch gets the benefit of the doubt
+const liftLike = a => { const t = rawTxt(a);
+  return /strength|weight|lift|\bgym\b|\bcore\b|functional|cross ?(train|fit)|hiit|high intensity|pilates|barre|calisthen|kettlebell/.test(t) || /^(other|workout|activity|\s)*$/.test(t); };
+/* What they did instead (Dec 22, 2026): {session index: activity + {label, enough}} for the day's planned sessions that nothing
+   matched while another workout was done. A ride on a long run day isn't the long run, so it's never "done", but the day isn't
+   "missed" either. It takes at least 15 min and 40% of the planned time, so a short walk doesn't stand in for a long run. enough:
+   60% or more of the planned effort (the same bar as the easy-day rule), so the app doesn't move the session to another day. */
+function insteadOf(plan, acts, date, m){
+  const day = plan && dayOf(plan, date), out = {}; if (!day || day.paused || day.pre || day.preJoin) return out;
+  m = m || dayMatches(plan, acts, date); const used = new Set(Object.values(m).map(a => a && a.id)), mh = maxHrFor(plan.profile);
+  const left = acts.filter(a => a.date === date && a.minutes > 0 && !used.has(a.id) && !isChore(a)).sort((a, b) => loadOf(b, mh) - loadOf(a, mh));
+  day.sessions.forEach((s, i) => {
+    if (m[i] || s.skipped || s.type === "race") return;
+    const min = sessionMinutes(plan, s), k = left.findIndex(a => a.minutes >= Math.max(15, min * .4)); if (k < 0) return;
+    const a = left.splice(k, 1)[0];
+    out[i] = {...a, label: niceSport(a) || sportOf(a).label, enough: loadOf(a, mh) >= min * (PLAN_RPE[s.type] || 4) * .6};
+  });
+  return out;
+}
+/* Sessions nobody has to chase, move or make easier: another workout covered them, or a class made the lift optional. {index: true} */
+function coveredBy(plan, acts, date, m){
+  m = m || dayMatches(plan, acts, date); const out = optionalOn(plan, acts, date, m), od = insteadOf(plan, acts, date, m);
+  for (const i in od) if (od[i].enough) out[i] = true; return out;
+}
+/* The day's lift is optional once a class is done: a class already has some strength work in it. {session index: true} */
+function optionalOn(plan, acts, date, m){
+  const day = plan && dayOf(plan, date), out = {}; if (!day || !acts.some(a => a.date === date && a.said === "class" && a.minutes >= 30)) return out;
+  m = m || dayMatches(plan, acts, date); day.sessions.forEach((s, i) => { if (s.type === "lift" && !m[i] && !s.skipped) out[i] = true; });
+  return out;
+}
+/* Should the save sheet ask "What was this?" (Dec 22). Only for a synced workout that isn't the day's planned one: never for the real
+   thing, housework, anything under 15 minutes or a walk under 30. Once the day's plan is done, or on a rest day, only when the watch or
+   ring couldn't name it as a run, lift, ride or swim. */
+function askWhat(plan, acts, a){
+  if (!plan || !a || a.source === "manual" || a.source === "sample" || !(a.minutes >= 15)) return false;
+  if (a.said) return true;                       // answered: the sheet shows it, so it can be changed
+  if (isChore(a) || (guessSaid(a) === "walk" && a.minutes < 30)) return false;
+  const day = dayOf(plan, a.date); if (!day || day.paused || day.pre || day.preJoin) return false;
+  const m = dayMatches(plan, acts, a.date), hit = Object.values(m).find(x => x.id === a.id);
+  if (hit && !hit.sub) return false;
+  return !!hit || !guessSaid(a) || day.sessions.some((s, i) => !m[i] && !s.skipped);
+}
+// the likely answer from what the watch or ring sent, or null when it only says "Workout"
+function guessSaid(a){
+  if (TYPE_SPORT[a.type] && a.type !== "other") return a.type;
+  const t = rawTxt(a), l = /^(other|workout|activity|\s)*$/.test(t) ? "" : sportOf({...a, said: null, type: "other"}).label;
+  return /pilates|barre/.test(t) || l === "HIIT" || l === "Dance" ? "class" : l === "Yoga & mobility" ? "yoga" : l === "Walk" || l === "Hike" ? "walk" : l === "Rowing & paddling" || l === "Cardio machine" ? "cardio"
+    : /sport|Climbing|skate|Golf/i.test(l) ? "sport" : l === "Strength" ? "lift" : l === "Ride" ? "bike" : l === "Swim" ? "swim" : l === "Run" ? "run" : null;
+}
+/* The answer they gave last time for a workout like this one: same name from the watch or ring, about the same length, and about the
+   same time of day (a 20-minute row at noon isn't the 5 AM class). Only answers they gave themselves count, newest first. */
+function rememberSaid(acts, a){
+  const clock = x => { const h = String(x.start_local || "").match(/T(\d{2}):(\d{2})/); return h ? +h[1] * 60 + +h[2] : null; }, t = rawTxt(a), c = clock(a);
+  if (isChore({...a, said: null}) || !(a.minutes >= 15) || c == null) return null;
+  const like = acts.filter(x => x.id !== a.id && x.said && !x.said_auto && x.date <= a.date && rawTxt(x) === t && Math.abs(x.minutes - a.minutes) <= .35 * Math.max(x.minutes, a.minutes) &&
+    clock(x) != null && Math.min(Math.abs(clock(x) - c), 1440 - Math.abs(clock(x) - c)) <= 120).sort((x, y) => (y.start_local || y.date).localeCompare(x.start_local || x.date));
+  return like.length ? like[0].said : null;
 }
 /* what one activity did, in plain words, without AI (works for any sport and with no watch) */
 function actSummary(plan, acts, a, today, maxHr){
@@ -1313,8 +1623,13 @@ function actSummary(plan, acts, a, today, maxHr){
   if (!plan) return out;
   const m = dayMatches(plan, acts, a.date), idx = Object.keys(m).find(i => m[i].id === a.id), day = dayOf(plan, a.date);
   const s = idx != null && day ? day.sessions[idx] : null;
-  if (s && m[idx].sub) out.lines.push("Counted as today's " + (s.type === "easy" ? "easy run" : s.title.toLowerCase()) + ": same aerobic work, different sport.");
+  const inst = s ? null : insteadOf(plan, acts, a.date, m), ii = inst && Object.keys(inst).find(i => inst[i].id === a.id);
+  const nm = x => x.type === "easy" ? "easy run" : x.title.toLowerCase(), left = !s && day && tooHard(plan, a) ? day.sessions.find((x, i) => SUB_TYPES.has(x.type) && !x.skipped && !m[i]) : null;
+  if (s && m[idx].sub && s.type === "lift") out.lines.push("Counted as today's strength session.");
+  else if (s && m[idx].sub) out.lines.push(rpe >= HARD_SUB ? "Ticked off today's " + nm(s) + ", but it was harder than that. Keep your next easy day easy." : "Counted as today's " + nm(s) + ": same aerobic work, different sport.");
+  else if (left) out.lines.push("Too hard to count as today's " + nm(left) + ". It still counts toward this week's load" + (a.date === today ? ", so skip the " + nm(left) + " if your legs are tired." : "."));
   else if (s) out.lines.push("Checked off: " + s.title + ".");
+  else if (ii != null) out.lines.push("Done instead of " + day.sessions[ii].title + ". It counts toward this week's load.");
   else if (day && !day.sessions.length) out.lines.push("Bonus on a rest day. It counts toward this week; keep tomorrow's first few minutes relaxed.");
   else out.lines.push("Extra on top of the plan. It counts toward this week's load.");
   // this week vs plan
@@ -1365,6 +1680,8 @@ function assess(plan, s, a, offs, P0){
     if (diff < -6) return {verdict: "easy", pace, work: w.pace, target, why: "Reps averaged " + fmtPace(w.pace) + "/mi, " + Math.round(-diff) + " s/mi faster than the " + fmtPace(target) + " target."};
     return {verdict: "ok", pace, work: w.pace, target, why: "Reps averaged " + fmtPace(w.pace) + "/mi, right on the " + fmtPace(target) + " target."};
   }
+  // Dec 21 (pv 4 plans): a ride or swim is graded too, by time done and effort (adaptMulti steps the next one)
+  if ((s.type === "bike" || s.type === "swim") && n22Of(plan.profile)){ const v = msVerdict(plan, s, a); if (v.v !== "ok" && !(s.back && v.v === "up")) return {verdict: v.v === "down" ? "hard" : "easy", why: v.said}; }
   if (s.type === "race") return {verdict: "ok", pace, why: pace ? "Race done at " + fmtPace(pace) + "/mi average." : "Race done."};
   return {verdict: "ok", why: "Done."};
 }
@@ -1428,7 +1745,8 @@ function withExtraRep(steps){
 const AUTO_LOOK = 56, AUTO_UP = .015, AUTO_DOWN = .02, AUTO_MAX = .08, AUTO_GUESS = .15, AUTO_MIN = .004, MAR_MI = 26.219;
 const AUTO_RACES = ["5k", "10k", "half", "marathon"];
 const paceSet = pM => fitnessFrom({prDist: "marathon", prSec: pM * MAR_MI});
-const isRunAct = a => !!a && a.type === "run" && a.mi > 0 && a.minutes > 0;
+// a "run" they said was a class or a walk never steers run paces or run miles; one they said was a run does (Dec 22)
+const isRunAct = a => !!a && kindOf(a) === "run" && a.mi > 0 && a.minutes > 0;
 const flatOk = a => !(a.elev_ft > 0 && a.elev_ft / a.mi > 50) && a.venue !== "treadmill" && a.tag !== "treadmill" && !/treadmill|indoor|virtual|trail/i.test((a.name || "") + " " + (a.sport || ""));
 const actRpe = a => a.rpe > 0 ? Math.round(a.rpe) : a.feel && FEEL_RPE[a.feel] ? FEEL_RPE[a.feel] : 0;
 const median = xs => { const s = xs.slice().sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
@@ -1550,15 +1868,250 @@ function autoPaces(plan, acts, today){
   out.pM = pM; out.last = out.changes.length ? out.changes[out.changes.length - 1] : null;
   return out;
 }
+/* ---------- swims and rides adjust from how the last ones went (Dec 21, Build 11; pv 4 plans only) ----------
+   Matthew: "doing a swim bad and your plan adjusts, doing a bike ride that was too easy for you". Runs already adjust
+   (feedback, adapt3); a ride or swim was always "ok". Now the latest planned ride, and separately the latest planned swim, from
+   the last 10 days is graded by how much was done and how hard it was (typed effort, how it felt, or heart rate; with none of
+   those only the time counts):
+   - cut short (under 75% of the planned time), or much harder than meant (an easy or long one at 7/10 or more, a hard one at
+     9/10 or more): the next ride (or swim) in the coming week is about 15% shorter, with one rep fewer (25% after two in a row)
+   - all done and easy (an easy or long one at 2/10 or less, a hard one at 5/10 or less): the next one is about 10% longer
+     with one rep more (15% after two in a row), at most 20 min or 300 yd more, never in a taper or race week
+   One step, on the next session only; the plan's own build carries on from there. Undone when the plan is built again.
+   Gated on the profile (built and pv 4) so saved pv 3 plans never change. Rule-based, no AI. */
+const n22Of = p => !!p && !(/^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built < SAFE21) && (+p.pv || 1) >= 4;
+const MS_LOOK = 10, MS_DOWN = .85, MS_DOWN2 = .75, MS_UP = 1.1, MS_UP2 = 1.15;
+const msQuality = s => /hard|threshold|interval|race effort|tempo|7–8/i.test((s.title || "") + " " + stepText(s));
+function msVerdict(plan, s, a){
+  const want = s.min || sessionMinutes(plan, s) || 0, done = want > 0 && a.minutes > 0 ? a.minutes / want : null;
+  const p = plan.profile || {}, mx = maxHrFor(p), measured = a.rpe > 0 || (a.feel && FEEL_RPE[a.feel]) || (a.avg_hr > 0 && mx > 0), eff = measured ? effortOf(a, mx) : null, q = msQuality(s);
+  const word = {swim: "swim", bike: "ride", lift: "lift", hyrox: "HYROX session", cardio: "circuit"}[s.type] || "session";
+  if (s.type === "lift" || s.type === "hyrox" || s.type === "cardio"){   // Dec 22: only on effort they typed (heart rate says little about lifting), and only down: suggested weights already go up by themselves
+    const said = a.rpe > 0 ? Math.min(10, Math.max(1, Math.round(a.rpe))) : FEEL_RPE[a.feel] || null, less = s.type === "lift" ? "drops a set" : "has fewer rounds";
+    return said >= (s.type === "hyrox" ? 10 : 9) ? {v: "down", why: "Your last " + word + " felt " + said + "/10, so this one " + less + ".", said: "Felt " + said + "/10. Your next " + word + " " + less + "."} : {v: "ok"};
+  }
+  const seen = done != null && done < .75 && plan._seen ? plan._seen(a.date, s.type, want) : want, part = done == null ? 1 : a.minutes / Math.min(want, seen);
+  if (part < .75) return {v: "down", why: "Your last " + word + " was cut short (" + Math.round(part * 100) + "% of the plan), so this one is a little shorter.", said: Math.round(part * 100) + "% of the planned time. Your next " + word + " is a little shorter."};
+  if (eff != null && eff >= (q ? 9 : 7)) return {v: "down", why: "Your last " + word + " felt " + eff + "/10, harder than it was meant to be, so this one is a little easier.", said: "Felt " + eff + "/10, harder than planned. Your next " + word + " is a little shorter."};
+  if (eff != null && (done == null || done >= .95) && eff <= (q ? 5 : 2)) return {v: "up", why: "Your last " + word + " felt easy (" + eff + "/10), so this one is a little longer.", said: "Felt " + eff + "/10, easier than planned. Your next " + word + " is a little longer."};
+  return {v: "ok"};
+}
+function msScale(s, f){
+  const n = {...s, steps: (s.steps || []).map(x => x.slice())}, up = f > 1;
+  const mid = m => { n.steps = n.steps.map(st => [String(st[0]).replace(/^Middle \d+ min/, "Middle " + Math.round(m * .3) + " min")].concat(st.slice(1))); };   // a long ride's race-effort part follows its length
+  let reps = false;
+  if (s.type === "swim") reps = true;   // a swim's main set follows its distance below, not the first drill line
+  n.steps = n.steps.map(st => { if (reps) return st; const m = /^(\d+) × /.exec(st[0] || ""); if (!m) return st; reps = true;
+    const k = +m[1], k2 = up ? k + 1 : Math.max(1, Math.min(k - 1, Math.round(k * f))); return [st[0].replace(/^\d+/, String(k2))].concat(st.slice(1)); });
+  if (s.type === "swim" && s.yd > 0){
+    const y = Math.max(400, Math.min(s.yd + (up ? 300 : 0), Math.round(s.yd * f / 50) * 50)); n.yd = y;
+    n.title = n.title.replace(/ · [\d,]+ yd$/, " · " + y + " yd");
+    n.steps = n.steps.map(st => [String(st[0]).replace(/^Continuous (\d+) yd/, (_, x) => "Continuous " + Math.max(200, Math.round(+x * f / 50) * 50) + " yd")
+      .replace(/^(\d+) × 100 /, (_, x) => Math.max(2, +x + Math.round((y - s.yd) / 100)) + " × 100 ")].concat(st.slice(1)));
+    if (s.min) n.min = Math.max(10, Math.round(s.min * y / s.yd));
+  } else if (s.min > 0){
+    const m = Math.max(20, Math.min(s.min + (up ? 20 : 0), Math.round(s.min * f / 5) * 5)); n.min = m;
+    if (/ · \d+( h)?( \d+)?( min)?$/.test(n.title) || / · \d+ h( \d+)?$/.test(n.title)) n.title = n.title.replace(/ · [^·]+$/, " · " + hm(m));
+    if (n.bmi) n.bmi = Math.round(m / 60 * 15);
+    if (n.long) mid(m);
+  }
+  return fitSteps(n, up ? 1 : -1);   // the lines add up to the new length
+}
+/* Dec 22: a ride or swim the app had already shortened counts as done when the shorter one was done. seenBefore gives a way to look
+   up how long a session was on the morning of its day: the same steps, run again with only what was logged before then (4 weeks
+   back at most). Call it on the plan as built, before this load's changes. */
+function seenBefore(plan, acts, did, today, back, downOnly){
+  if (!n22Of(plan.profile)) return null;
+  const weeks = plan.weeks.map(w => ({...w, days: w.days.map(d => ({...d, sessions: d.sessions.slice()}))})), memo = {}, from = addDays(today, -28);
+  const seen = (date, type, want) => {
+    if (date < from) return want;
+    if (!memo[date]){
+      const c = {...plan, weeks: weeks.map(w => ({...w, days: w.days.map(d => ({...d, sessions: d.sessions.slice()}))})), _amOrig: {}, _alOrig: {}, adapt: null, _seen: seen}, old = A => A.filter(a => a.date < date);
+      adaptLoad(c, old(did), date, back); adaptMulti(c, old(acts || []), date, downOnly); memo[date] = c;
+    }
+    const day = i => (dayOf({...plan, weeks: i}, date) || {sessions: []}).sessions, j = day(weeks).findIndex(s => s.type === type && (s.min || sessionMinutes(plan, s)) === want), s1 = j >= 0 ? day(memo[date].weeks)[j] : null;
+    return s1 && s1.min > 0 ? s1.min : want;
+  };
+  return seen;
+}
+function adaptMulti(plan, acts, today, downOnly){
+  if (!plan || !Array.isArray(plan.weeks)) return plan;
+  if (plan._amOrig){ Object.keys(plan._amOrig).forEach(i => { const w = plan.weeks[+i]; if (w){ w.days = JSON.parse(plan._amOrig[i]); weekTotals(w); } }); }
+  plan._amOrig = {}; plan.adaptMs = null;
+  const p = plan.profile || {}; if (!n22Of(p) || p.sample || p.adapt === false || !today) return plan;
+  const out = [];
+  for (const type of ["bike", "swim", "lift", "hyrox", "cardio"]){
+    const past = [];
+    for (let k = MS_LOOK; k >= 0; k--){
+      const date = addDays(today, -k), day = dayOf(plan, date); if (!day || day.paused) continue;
+      const m = dayMatches(plan, acts || [], date);
+      day.sessions.forEach((s, i) => { if (s.type === type && !s.skipped && !isEased(s) && !ownPractice(p, s) && m[i] && !m[i].sub){ const r = msVerdict(plan, s, m[i]); if (!(s.back && r.v === "up")) past.push(r); } });   // an easier day after a pause or for soreness feels easy on purpose: never a reason to add
+    }
+    const last = past.slice(-2), v = last.length ? last[last.length - 1] : null;
+    if (!v || v.v === "ok" || (downOnly && v.v === "up")) continue;
+    const twice = last.length === 2 && last[0].v === v.v, f = v.v === "down" ? (twice ? MS_DOWN2 : MS_DOWN) : (twice ? MS_UP2 : MS_UP);
+    // the next open session of that sport in the coming 7 days
+    let hit = null;
+    for (let k = 0; k <= 7 && !hit; k++){
+      const date = addDays(today, k), wi = weekIdx(plan, date), w = plan.weeks[wi], day = dayOf(plan, date); if (!w || !day || day.paused || day.pre) continue;
+      if (v.v === "up" && /Taper|Race week/.test(w.phase)) break;
+      const m = k === 0 ? dayMatches(plan, acts || [], date) : {};
+      const i = day.sessions.findIndex((s, j) => s.type === type && !s.skipped && !m[j] && !s.event && !s.custom && !s.back && !ownPractice(p, s));
+      if (i >= 0 && v.v === "up" && day.sessions[i].back) break;   // sore or easing back in: that session stays easier
+      if (i >= 0 && !day.sessions.some(s => s.type === "race")) hit = {wi, w, day, i};
+    }
+    if (!hit) continue;
+    if (plan._amOrig[hit.wi] == null) plan._amOrig[hit.wi] = JSON.stringify(hit.w.days);
+    const s0 = hit.day.sessions[hit.i], s1 = type === "lift" ? fewerSets(s0, twice) : type === "hyrox" || type === "cardio" ? fewerRounds(s0, f) : msScale(s0, f);
+    if (!s1 || (s1.min === s0.min && s1.title === s0.title)) { continue; }
+    if (s1.min === s0.min && s1.yd === s0.yd && s1.title === s0.title){ continue; }
+    s1.adj = {f, v: v.v, why: v.why}; s1.was = s0.title; s1.why = v.why + " " + (s0.why || "");
+    hit.day.sessions[hit.i] = s1; weekTotals(hit.w);
+    out.push({type, date: hit.day.date, v: v.v, f, why: v.why, from: s0.title, to: s1.title});
+  }
+  Object.keys(plan._amOrig).forEach(i => { if (!out.length) delete plan._amOrig[i]; });
+  plan.adaptMs = out.length ? out : null;
+  return plan;
+}
+/* ---------- every plan type eases back after missed weeks (Dec 22, 2026, Build 11; pv 4 plans only) ----------
+   Matthew: "make sure that all the other plans are also being automatically adjusted ... it's adaptive to everything". adapt3
+   does this for running plans by miles. adaptLoad does it for the rest (triathlon, HYROX, cycling, swimming, strength and
+   everyday plans) by training minutes, with the same steps: a week under 70% done starts the next one from what was really done
+   (at least 60% of the plan after 1 week off, 50% after 2, 40% after 3), then about a quarter more each week. A week heading
+   well over plan gets its easy sessions trimmed. It only ever makes a session smaller, and leaves alone races, sessions the
+   member changed or added, their own sport's practice, and days already done.
+   Checked-off workouts count as done (tappedActs). A member who has never logged or checked off anything isn't "missing"
+   weeks as far as we can tell, so nothing changes for them. Rule-based, no AI. tests/plan_load_adapt.mjs */
+function tappedActs(plan, acts, done){   // a workout checked off by hand with nothing synced that day counts as done, at its planned size
+  if (!plan || !done) return acts || [];
+  const keys = done instanceof Set ? [...done] : Object.keys(done).filter(k => done[k]), out = (acts || []).slice(), by = {};
+  keys.forEach(k => { const m = /^(\d{4}-\d{2}-\d{2})-(\d{1,2})$/.exec(k); if (m) (by[m[1]] = by[m[1]] || []).push(+m[2]); });
+  Object.keys(by).forEach(date => { const day = dayOf(plan, date); if (!day) return;
+    const m = dayMatches(plan, acts || [], date);
+    by[date].forEach(i => { const s = day.sessions[i]; if (!s || m[i] || s.skipped || s.type === "race") return;
+      const type = ["lift", "bike", "swim"].includes(s.type) ? s.type : ["hyrox", "walk", "cardio"].includes(s.type) ? "other" : "run";
+      out.push({id: "done-" + date + "-" + i, tapped: 1, source: "manual", date, type, name: s.title, mi: type === "run" ? s.mi || 0 : 0, minutes: sessionMinutes(plan, s) || 0}); }); });
+  return out;
+}
+const ownPractice = (p, s) => !!s && s.type === "cardio" && !!p && p.goal === "everyday" && p.cardio === "own" && !/^Circuit/.test(s.title || "");
+const lcTitle = t => /^[A-Z][A-Z]/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);   // "HYROX strength" keeps its capitals
+function fewerSets(s, big){   // one set fewer on each exercise, or about half of them
+  let cut = 0; const steps = (s.steps || []).map(z => [String(z[0]).replace(/(\d+)(\s*[×x]\s*(?:\d|max))/, (m, a, b) => { const n = big ? Math.max(1, Math.ceil(a / 2)) : Math.max(1, a - 1); cut += a - n; return n + b; })].concat(z.slice(1)));
+  const min = Math.max(15, Math.round((s.min || 50) * (big ? .6 : .8) / 5) * 5), title = (/^Lighter /.test(s.title) ? s.title : "Lighter " + lcTitle(s.title)).replace(/ · \d+ min$/, " · " + min + " min");
+  return cut ? {...s, steps, title, min} : null;
+}
+function fewerRounds(s, f){   // HYROX intervals and circuits: rounds and minutes together
+  let cut = false; const re = /\b(\d+) rounds\b/, sc = t => String(t).replace(re, (m, a) => { const n = Math.max(1, Math.min(a - 1, Math.round(a * f))); if (n < +a) cut = true; return n + (n === 1 ? " round" : " rounds"); });
+  const steps = (s.steps || []).map(z => [sc(z[0])].concat(z.slice(1))); if (!cut || !(s.min > 0)) return null;
+  const min = Math.max(15, Math.round(s.min * f / 5) * 5), title = sc(s.title).replace(/ · \d+ min$/, " · " + min + " min");
+  return {...s, steps, min, title};
+}
+function loadScale(s, g, why){
+  let x = null;
+  if (s.type === "lift") x = g < .9 ? fewerSets(s, g < .55) : null;
+  else if (s.type === "bike" || s.type === "swim" || s.type === "walk") x = s.min > 20 ? msScale(s, g) : null;
+  else if (s.type === "hyrox" || s.type === "cardio") x = fewerRounds(s, g);
+  else if (s.mi > 0){
+    if (s.type === "workout" && g >= .75) return s;
+    const hard = s.type === "workout", mi = Math.max(1.5, half(s.mi * (hard ? Math.min(g, .7) : g))); if (!(mi < s.mi)) return s;
+    const long = s.type === "long", k = long ? "L" : "E", name = hard ? "Easy run" : String(s.title).replace(/ · [\d.]+ mi$/, "");
+    x = {type: long ? "long" : "easy", title: name + " · " + mi + " mi", mi, k, steps: [["Easy, you should be able to talk", mi, k]], o: s.o};
+    if (s.min) x.min = Math.max(10, Math.round(s.min * mi / s.mi));
+  }
+  if (!x || (x.title === s.title && x.min === s.min && JSON.stringify(x.steps) === JSON.stringify(s.steps)) || (s.min > 0 && x.min > s.min)) return s;
+  return {...x, why, adapt: 1, was: s.title};
+}
+function adaptLoad(plan, acts, today, back){
+  if (!plan || !Array.isArray(plan.weeks)) return plan;
+  const p = plan.profile || {}; if (!plan.multi || !n22Of(p) || p.sample || p.adapt === false || !today) return plan;
+  const wi = weekIdx(plan, today), cur = plan.weeks[wi]; if (!cur || cur.v3 || /Race week/.test(cur.phase)) return plan;
+  const A = acts || [], from = isoOk(p.built) ? p.built : plan.start; if (!A.some(a => a.date >= from)) return plan;
+  const live = d => !d.paused && !d.pre && !preStart(plan, d.date) && d.date >= from, counts = s => s.type !== "race" && !s.skipped;
+  const mins = s => sessionMinutes(plan, s) || 0, planned = w => w.days.filter(live).reduce((t, d) => t + d.sessions.reduce((b, s) => b + (counts(s) ? mins(s) : 0), 0), 0);
+  // what was done: planned sessions at up to their planned minutes, plus anything else but walks. over: the full minutes,
+  // extras only in the plan's own sports and the longest one of a kind a day (two trackers can both send the same ride)
+  const kinds = new Set(cur.days.flatMap(d => d.sessions.map(s => ["bike", "swim", "lift"].includes(s.type) ? s.type : s.mi > 0 ? "run" : "")));
+  const did = (w, over) => w.days.filter(d => live(d) && d.date <= today).reduce((t, d) => {
+    const m = dayMatches(plan, A, d.date), used = new Set(); let n = 0;
+    d.sessions.forEach((s, i) => { const a = m[i]; if (!a || !counts(s)) return; used.add(a.id); const want = mins(s), got = a.minutes > 0 ? a.minutes : want; n += a.sub ? want : over ? got : Math.min(want, got); });
+    // a workout they named counts by how hard it was: an hour of yoga is half an hour of training, a very hard class is up to 1.5 times its minutes
+    const ex = {}; A.forEach(a => { if (a.date !== d.date || used.has(a.id) || !(a.minutes > 0) || isChore(a)) return; const k = kindOf(a), own = kinds.has(k), told = !!a.said && !own;
+      if (sportOf(a).label === "Walk" ? !(over && own) : over && !own && !told) return;
+      ex[k] = Math.max(ex[k] || 0, told ? a.minutes * Math.max(.5, Math.min(1.5, effortOf(a, maxHrFor(p)) / 4)) : a.minutes); });
+    return t + n + Object.values(ex).reduce((b, x) => b + x, 0); }, 0);
+  const mToday = dayMatches(plan, A, today), open = (d, i) => live(d) && (d.date > today || (d.date === today && !mToday[i]));
+  const fixed = (d, s, i) => !open(d, i) || s.back || s.custom || s.event || ownPractice(p, s);
+  const scaleWeek = (i, target, why, easyOnly) => {
+    const w = plan.weeks[i], part = all => { let hold = !all && w === cur ? did(cur, easyOnly) : 0, flex = 0;   // days behind us count what was really done
+      w.days.forEach(d => { if (live(d)) d.sessions.forEach((s, j) => { if (!counts(s) || (!all && !open(d, j))) return; if (s.back || s.custom || s.event || ownPractice(p, s) || (easyOnly && isHard(s))) hold += mins(s); else flex += mins(s); }); });
+      return flex > 0 ? Math.max(.4, Math.min(1, (target - hold) / flex)) : 1; };
+    // building back: the week as it looked on Monday, so a miss never makes the days after it bigger; less again when they did more
+    let g = part(easyOnly !== true); const g0 = g;   // g0: days already behind them keep the size they asked for
+    if (!easyOnly && w === cur && g < .95){ const so = w.days.reduce((t, d) => t + (live(d) ? d.sessions.reduce((b, s, j) => b + (!counts(s) || open(d, j) ? 0 : mins(s.back || s.custom || s.event || ownPractice(p, s) ? s : loadScale(s, g, ""))), 0) : 0), 0);
+      if (did(cur) > Math.max(so * 1.1, so + 15)) g = Math.min(g, part(false)); }
+    if (g >= .95) return 0;
+    const was = JSON.stringify(w.days); let n = 0;
+    w.days.forEach(d => { d.sessions = d.sessions.map((s, j) => { const past = !easyOnly && w === cur && live(d) && !open(d, j); if (!counts(s) || (past ? s.back || s.custom || s.event || ownPractice(p, s) : fixed(d, s, j)) || (easyOnly && isHard(s))) return s; const x = loadScale(s, past ? g0 : g, why); if (x !== s) n++; return x; }); });
+    if (n){ plan._alOrig[i] = was; weekTotals(w); } return n; };
+  let ask = null, off = 0; const curP = planned(cur);
+  for (let j = Math.max(1, wi - (back || 4)); j <= wi; j++){
+    const w = plan.weeks[j], pw = plan.weeks[j - 1], P = planned(w), PP = planned(pw);
+    if (/Taper|Race week/.test(w.phase) || PP < 45){ ask = null; off = 0; continue; }
+    const pa = ask != null ? ask : PP, R = did(pw);
+    if (R < pa * AD_LOW){ off++; ask = Math.min(P, Math.max(R * 1.1, P * (off >= 3 ? .4 : off === 2 ? .5 : .6))); }
+    else { off = 0; ask = ask != null && ask < PP * .95 ? Math.min(P, R * 1.25) : null; }
+  }
+  if (ask != null && ask < curP * .95){
+    const why = off > 1 ? "You've trained little for " + off + " weeks, so this week builds back up instead of jumping to the full plan."
+      : off === 1 ? "You missed a good part of last week, so this week builds back up instead of jumping to the full plan."
+      : "Building back after time off: about a quarter more each week until you're back on plan.";
+    let n = scaleWeek(wi, ask, why), T = Math.max(ask, did(cur));
+    for (let k = 1; k <= 4; k++){ const w = plan.weeks[wi + k]; if (!w || /Taper|Race week/.test(w.phase)) break; const P = planned(w); if (!(P > 0)) break;
+      T = Math.min(P, T * 1.25); if (T / P >= .95) break; n += scaleWeek(wi + k, T, "Still building back: about a quarter more each week until you're back on plan."); }
+    if (n) plan.adapt = {kind: "missed", off, load: 1, why};
+  } else if (curP > 0){
+    const rem = cur.days.reduce((t, d) => t + d.sessions.reduce((b, s, i) => b + (counts(s) && open(d, i) ? mins(s) : 0), 0), 0), over = did(cur, true) + rem - curP * 1.05;
+    if (over > 60 && over > curP * .2 && rem > 0){
+      const why = "You've trained more than planned, so the rest of this week's easy sessions are a bit shorter.";
+      if (scaleWeek(wi, curP * 1.05, why, true)) plan.adapt = {kind: "extra", load: 1, why};
+    }
+  }
+  return plan;
+}
+// back to the plan as built, newest change first, so the steps below can run again on the same plan
+function undoAdapt(plan){
+  for (const k of ["_amOrig", "_alOrig"]){ const o = plan && plan[k]; if (o) Object.keys(o).forEach(i => { const w = plan.weeks[+i]; if (w){ w.days = JSON.parse(o[i]); weekTotals(w); } }); if (plan) plan[k] = {}; }
+  if (plan && plan.adapt && plan.adapt.load) plan.adapt = null;
+}
 // plan.P and plan.pred follow autoPaces; plan.P0 / plan.pred0 keep the profile's. Safe to call again with new runs.
 // The member's own zones (profile.paces) go on last (applyPaces), so plan.Pauto is what autoPaces alone would give.
-function applyAuto(plan, acts, today){ return applyPaces(applyAuto0(plan, acts, today)); }
-function applyAuto0(plan, acts, today){
+// done (optional, Dec 22): the member's check-offs ({"date-i": 1} or a Set), so a workout checked off by hand isn't taken for a missed one
+function applyAuto(plan, acts, today, done){ return applyPaces(applyAuto0(plan, acts, today, done)); }
+/* Free, once charging starts (Dec 22, Boss: "keep any rules like that free"): the easing-down half of applyAuto. Missed weeks build
+   back, too many miles trim the rest of the week, and a ride or swim that was cut short or far too hard makes the next one shorter.
+   Pro keeps paces that follow the runs and the steps up. Runs are read 3 weeks back, inside a Free account's 30 days. */
+function applySafe(plan, acts, today, done){
+  if (!plan || !plan.P) return plan;
+  today = today || isoLocal(new Date());
+  if (!plan.P0){ plan.P0 = plan.P; plan.pred0 = plan.pred; }
+  plan.P = {...plan.P0}; plan.pred = plan.pred0; plan.auto = {on: false, changes: [], last: null};
+  undoAdapt(plan); const did = tappedActs(plan, acts, done);
+  plan._seen = seenBefore(plan, acts, did, today, 2, true);
+  if (plan.weeks && plan.weeks.some(w => w.v3)) adapt3(plan, did, today, 2);
+  adaptLoad(plan, did, today, 2);
+  adaptMulti(plan, acts, today, true);
+  return applyPaces(plan);
+}
+function applyAuto0(plan, acts, today, done){
   if (!plan || !plan.P) return plan;
   if (!plan.P0){ plan.P0 = plan.P; plan.pred0 = plan.pred; }
   const p = plan.profile || {};
   plan.P = plan.P0; plan.pred = plan.pred0;
-  if (plan.weeks && plan.weeks.some(w => w.v3)) adapt3(plan, acts, today || isoLocal(new Date()));   // v3 weeks reshape after missed or extra runs
+  today = today || isoLocal(new Date()); undoAdapt(plan); const did = tappedActs(plan, acts, done);
+  plan._seen = seenBefore(plan, acts, did, today);
+  if (plan.weeks && plan.weeks.some(w => w.v3)) adapt3(plan, did, today);   // v3 weeks reshape after missed or extra runs
+  adaptLoad(plan, did, today);   // Dec 22 (pv 4): every other plan type, by training minutes
+  adaptMulti(plan, acts, today || isoLocal(new Date()));   // Dec 21 (pv 4): the next ride or swim steps up or down from the last one
   if (p.autoPace === false || p.sample){ plan.auto = {on: false, changes: [], last: null}; return plan; }
   const A = autoPaces(plan, acts, today || isoLocal(new Date()));
   plan.auto = A;
@@ -1588,7 +2141,7 @@ function adSess(s, g, why){
   const long = s.type === "long", k = long ? "L" : "E";
   return {type: long ? "long" : "easy", title: (long ? "Long run · " : "Easy run · ") + mi + " mi", mi, k, steps: [["Easy, you should be able to talk", mi, k]], why, adapt: 1, was: s.title, o: s.o};
 }
-function adapt3(plan, acts, today){
+function adapt3(plan, acts, today, back){
   if (!plan || !Array.isArray(plan.weeks)) return plan;
   if (plan._adOrig){ Object.keys(plan._adOrig).forEach(i => { const w = plan.weeks[+i]; if (w){ w.days = JSON.parse(plan._adOrig[i]); weekTotals(w); } }); }
   plan._adOrig = {}; plan.adapt = null;
@@ -1601,8 +2154,9 @@ function adapt3(plan, acts, today){
   const loggedToday = runs.some(x => x.date === today);
   const open = d => d.date > today || (d.date === today && !loggedToday);
   const keep = i => { if (plan.weeks[i] && plan._adOrig[i] == null) plan._adOrig[i] = JSON.stringify(plan.weeks[i].days); };
-  const scaleWeek = (i, g, why, onlyEasy) => { const w = plan.weeks[i]; if (!w || !w.v3 || /Race week/.test(w.phase)) return; keep(i); let n = 0;
-    w.days.forEach(d => { if (!open(d) || d.paused) return; d.sessions = d.sessions.map(s => { if (onlyEasy && s.type !== "easy") return s; const x = adSess(s, g, why); if (x !== s) n++; return x; }); });
+  // was: the scale of the days already behind them this week, so they keep the size they asked for
+  const scaleWeek = (i, g, why, onlyEasy, was) => { const w = plan.weeks[i]; if (!w || !w.v3 || /Race week/.test(w.phase)) return; keep(i); let n = 0;
+    w.days.forEach(d => { if ((!open(d) && !was) || d.paused || d.pre) return; d.sessions = d.sessions.map(s => { if (onlyEasy && s.type !== "easy") return s; const x = adSess(s, open(d) ? g : was, why); if (x !== s) n++; return x; }); });
     if (n) weekTotals(w); else delete plan._adOrig[i]; return n; };
   const lastP = prev ? planned(prev) : 0, lastR = prev ? ran(prev.start, addDays(prev.start, 6)) : 0;
   const curP = planned(cur), doneCur = ran(cur.start, addDays(today, loggedToday ? 0 : -1)), remP = planned(cur, dt => dt > today || (dt === today && !loggedToday));
@@ -1612,14 +2166,18 @@ function adapt3(plan, acts, today){
   // missed one jumped from 60% to ~85% of the plan, and 3 weeks off restarted as high as 1 week off).
   // the scale for the open days' runs that lands week i on `target` miles (workouts keep their shape at 75% and up, so the
   // easy and long runs take the rest of the cut)
-  const gFor = (i, target) => { const w = plan.weeks[i]; let g = 1;
-    for (let it = 0; it < 3; it++){ let fixed = 0, flex = 0;
-      w.days.forEach(d => { if (d.paused || d.pre) return; d.sessions.forEach(x => { const m = x.type === "race" || x.skipped ? 0 : x.mi || 0; if (!m) return;
-        if (!open(d) || x.type === "lift" || x.back || x.custom || (x.type === "workout" && g >= .75)) fixed += m; else flex += m; }); });
+  // It is worked out for the whole week, as it looked on Monday: a day done as asked, or missed, never changes the days after it
+  // (Dec 22: done days used to count at their full size, so each easier run made the next ones smaller and the build back stalled).
+  // ran: miles already run, when they are clearly more than the week asked for so far.
+  const gFor = (i, target, ran) => { const w = plan.weeks[i]; let g = 1;
+    for (let it = 0; it < 3; it++){ let fixed = ran || 0, flex = 0;
+      w.days.forEach(d => { if (d.paused || d.pre || (ran != null && !open(d))) return; d.sessions.forEach(x => { const m = x.type === "race" || x.skipped ? 0 : x.mi || 0; if (!m) return;
+        if (x.type === "lift" || x.back || x.custom || (x.type === "workout" && g >= .75)) fixed += m; else flex += m; }); });
       g = flex > 0 ? Math.max(.4, Math.min(1, (target - fixed) / flex)) : 1; }
     return g; };
+  const askedSoFar = (w, g) => w.days.filter(d => !open(d) && !d.paused && !d.pre).reduce((t, d) => t + d.sessions.reduce((b, s) => b + (s.type === "race" || s.skipped ? 0 : adSess(s, g, "").mi || 0), 0), 0);
   let ask = null, off = 0, lastAsk = lastP;
-  for (let j = Math.max(1, wi - 4); j <= wi; j++){
+  for (let j = Math.max(1, wi - (back || 4)); j <= wi; j++){
     const w = plan.weeks[j], pw = plan.weeks[j - 1], P = planned(w);
     if (!pw || !pw.v3 || preStart(plan, pw.start) || /Taper|Race week/.test(w.phase)){ ask = null; off = 0; continue; }
     const pa = ask != null ? ask : planned(pw), R = ran(pw.start, addDays(pw.start, 6)); if (j === wi) lastAsk = pa;
@@ -1627,11 +2185,11 @@ function adapt3(plan, acts, today){
     else { off = 0; ask = ask != null && ask < planned(pw) * .95 ? Math.min(P, R * 1.25) : null; }
   }
   if (ask != null && ask < curP * .95){
-    const f1 = ask / curP, g = remP > 0 ? gFor(wi, ask) : 1;
+    const f1 = ask / curP, g0 = gFor(wi, ask), so = askedSoFar(cur, g0), g = !(remP > 0) ? 1 : doneCur > Math.max(so * 1.1, so + 1) ? Math.min(g0, gFor(wi, ask, doneCur)) : g0;
     const why = off > 1 ? "You've run little for " + off + " weeks, so this week builds back from there instead of jumping to the full plan."
       : off === 1 ? "You ran " + half(lastR) + " of " + half(lastAsk) + " mi last week, so this week builds back from there instead of jumping to the full plan."
       : "Building back after time off: about a quarter more each week until you're back on plan.";
-    if (g < .95) scaleWeek(wi, g, why);
+    if (Math.min(g, g0) < .95) scaleWeek(wi, g, why, false, g0);
     let T = Math.max(doneCur, ask), f2 = 1;
     for (let k = 1; k <= 4; k++){ const w = plan.weeks[wi + k]; if (!w || !w.v3 || /Taper|Race week/.test(w.phase)) break; const P = planned(w); if (!(P > 0)) break;
       T = Math.min(P, T * 1.25); const fk = T / P; if (k === 1) f2 = fk; if (fk >= .95) break;
@@ -1761,7 +2319,7 @@ function deficitFor(plan, weights, date){
     const loss = b - a;
     if (loss > Math.min(1.75, W * .01)){ d -= 150; last = "You lost " + loss.toFixed(1) + " lb last week, faster than is safe for muscle, so the deficit is smaller."; }
     else if (loss < .4){ d += 150; last = "Weight held steady last week, so the deficit is a little bigger."; }
-    else last = "Losing at a muscle-safe pace. Same deficit.";
+    else last = "Losing at a muscle-safe pace, so the deficit stays the same.";
     d = Math.max(250, Math.min(750, d));
   }
   return {d, why: last};
@@ -1806,32 +2364,88 @@ function proteinBase(p, W, gaining){
   if (losing && g < W * PRO_BIG_LOSS) return {lb: g, per: 1, goal: true};
   return {lb: W, per: gaining ? 1 : .9, goal: false};
 }
-// carbs by the day's load, grams per lb of body weight (about 3, 4, 5 and 6 g per kg): sports-nutrition ranges for endurance training
-const CARB_LOAD = {rest: 1.4, easy: 1.8, hard: 2.3, long: 2.7};
-const LOAD_WHY = {rest: "Rest day: carbs a little lower.", easy: "Easy day: normal carbs.", hard: "Hard workout today: more carbs to fuel it and recover.", long: "Long run or race today: the most carbs of your week."};
+// carbs by the day's load, grams per lb of body weight (about 3, 4, 5, 6 and 8 g per kg): sports-nutrition ranges for endurance training
+const CARB_LOAD = {rest: 1.4, easy: 1.8, hard: 2.3, long: 2.7, huge: 3.6};
+const LOAD_WHY = {rest: "Rest day: your normal carbs, nothing extra to fuel.", easy: "Easy day: normal carbs.", hard: "Hard workout today: more carbs to fuel it and recover.", long: "Long session or race today: more carbs to fuel it.", huge: "Four hours or more today: the most carbs of your week. Eat before, during and after."};
+/* the planned day's load. Runs keep their rules (Dec 10). Dec 21: rides, swims, triathlon, HYROX and your own sport count by
+   their minutes, so a 6 h ride isn't fuelled like a rest day (a walk counts half). tests/fuel_days.mjs */
 function dayLoad(day){
   const ss = day ? day.sessions.filter(s => !s.skipped) : [];
-  if (ss.some(s => s.type === "race" || s.type === "long" || (s.mi || 0) >= 10)) return "long";
-  if (ss.some(s => (s.type === "workout" && !s.base) || s.type === "hyrox")) return "hard";
+  const other = ss.filter(s => s.min > 0 && (s.type === "bike" || s.type === "swim" || s.type === "cardio" || s.type === "hyrox" || (s.type === "race" && s.multi)));
+  const cross = other.reduce((t, s) => t + s.min, 0), all = cross + ss.reduce((t, s) => t + (other.includes(s) || s.type === "lift" ? 0 : (s.min || (s.mi || 0) * 10) * (s.type === "walk" ? .5 : 1)), 0);
+  if (cross >= 150 && all >= 240) return "huge";
+  if (ss.some(s => s.type === "race" || s.type === "long" || (s.mi || 0) >= 10) || (cross && all >= 150) || other.some(s => s.long && s.min >= 90)) return "long";
+  if (ss.some(s => s.type === "workout" && !s.base) || (cross && all >= 90) || other.some(s => s.min >= 45 && !s.long && isHard(s))) return "hard";
   return ss.some(s => s.mi || s.min || s.type === "lift") ? "easy" : "rest";
 }
-function fuel(plan, weights, acts, date){
-  const p = plan.profile, W = avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
-  const df = deficitFor(plan, weights, date), sf = surplusFor(plan, weights, date), hard = day && day.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
-  const def = hard ? Math.min(df.d, 250) : df.d, cutting = df.d > 0, sur = sf.s, gaining = sur > 0;
+/* the one source for carbs during a session and for carb-load days (Dec 21): the workout card, long training days and the Race fueling
+   screen all read it. By length and training: 45 g an hour from 75 min, then 60 to 90 g past 2.5 h. New athletes stay at 60, about what
+   the gut takes from one kind of sugar; 90 only for people training a lot, 4 h and up. load: g per lb for 1, 2 and 3 days before
+   (8, 9 or 10 g per kg for the last two days, 7 the day before those), and cap: the most grams a day at any body weight. */
+function raceFuel(p, min){
+  const wk = +(p && p.weekly) || 0, hrs = +(p && p.hours) || 0, lv = (p && p.fitLevel === "new") || (wk < 15 && hrs < 6) ? 0 : wk >= 35 || hrs >= 10 ? 2 : 1;
+  const perHour = !(min >= 75) ? 0 : min < 150 ? 45 : min < 240 ? [60, 65, 75][lv] : [60, 80, 90][lv], g = perHour * Math.max(0, min / 60 - .25), d = [3.6, 4.1, 4.5][lv];
+  return {perHour, grams: r5(g), gels: Math.ceil(g / 25), every: perHour ? Math.round(1500 / perHour) : 0, load: [d, d, 3.2], cap: [600, 680, 760][lv]};
+}
+/* Free, once charging starts (Dec 22, Boss: "keep any rules like that free"): one flat target from the weight in the profile, as
+   before, but every rule that protects a member still runs on the weights they log:
+   - at the goal weight the cut (or the surplus) stops, and the target is maintenance at that goal weight
+   - every 8th week is a maintenance week
+   - a week that lost faster than is safe for muscle makes the cut 150 smaller (never under 250); gained too fast, 100 less surplus
+   - never under resting burn at today's weight, never under 1,500 while cutting (fuel() itself)
+   While they're losing weight the target also rises on long and hard days and with logged training, free (Boss, Dec 22: "Yes, free for
+   them"); `rises` says so. Everyone else on Free has one flat number.
+   What stays Pro: a bigger cut when weight stalls, training days when not losing weight, race-week carb loads. Only the last two full weeks are judged, because a
+   Free account's app holds 30 days of weights and the server must reach the same number. tests/free_safety.mjs */
+function fuelFree(plan, weights, date, acts){
+  const p = plan.profile, W = p.weight || 170, now = avgW(weights, date) || W, g = +p.goalWeight || 0, gain = p.bodyGoal === "gain", none = {d: 0, why: ""}, wi = Math.max(0, weekIdx(plan, date));
+  const cut = !gain && p.bodyGoal !== "maintain" && g > 0 && W > g + .3, up = gain && !(g && W >= g - .3), o = {W, now, df: cut ? {d: 400, why: ""} : deficitFor(plan, {}, "1970-01-01"), sf: up ? {s: 300, why: ""} : surplusFor(plan, {}, "1970-01-01")};
+  const wk = k => avgW(weights, addDays(plan.start, 7 * k - 1));
+  if (cut && now <= g + .3 || up && g && now >= g - .3){ const why = "You've reached your goal weight, so targets are at maintenance."; o.W = o.now = g; o.df = {d: 0, why}; o.sf = {s: 0, why}; }
+  else if (cut && wi > 0 && (wi + 1) % 8 === 0) o.df = {d: 0, brk: true, why: "Diet break week: maintenance calories to recharge. The deficit returns next week."};
+  else if (cut || up) for (let k = Math.max(1, wi - 1); k <= wi; k++){
+    const a = wk(k), b = wk(k - 1); if (!a || !b) continue;
+    if (cut){ if (k % 8 === 0) continue; const loss = b - a; o.df.why = "";
+      if (loss > Math.min(1.75, W * .01)) o.df = {d: Math.max(250, o.df.d - 150), why: "You lost " + loss.toFixed(1) + " lb last week, faster than is safe for muscle, so the deficit is smaller."}; }
+    else { const got = a - b; o.sf.why = "";
+      if (got > Math.max(.75, W * .005)) o.sf = {s: Math.max(150, o.sf.s - 100), why: "You gained " + got.toFixed(1) + " lb last week, faster than muscle can grow, so the surplus is smaller."}; }
+  }
+  const rises = cut && now > g + .3;
+  return {...(rises ? fuel(plan, {}, acts || [], date, {...o, noLoad: true}) : fuel(plan, {}, [], "1970-01-01", o)), rises};
+}
+const FUEL_FROM = "2026-12-22";   // days before this keep the targets members already saw
+function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut and surplus, without the race-week carb load
+  const p = plan.profile, W = o ? o.W : avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
+  const df = o ? o.df : deficitFor(plan, weights, date), sf = o ? o.sf : surplusFor(plan, weights, date), hard = day && day.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
+  const wk = plan.weeks && plan.weeks[weekIdx(plan, date)], now21 = !!day && date >= FUEL_FROM;
+  let load = (wk && wk.v3) || now21 ? dayLoad(day) : null, loadLb = CARB_LOAD[load], loadWhy = load ? LOAD_WHY[load] : "", loadCap = Infinity;
+  // carb loading: the 3 days before a marathon or longer run, or any race of about 3.5 h or more (70.3, full tri, century)
+  if (now21 && !(o && o.noLoad) && !day.sessions.some(s => s.type === "race" && !s.skipped)) for (let k = 1; k <= 3; k++){
+    const rd = dayOf(plan, addDays(date, k));
+    if (!rd || !rd.sessions.some(s => s.type === "race" && !s.skipped && ((s.mi || 0) >= 26 || (s.multi && s.min >= 210)))) continue;
+    const rf = raceFuel(p, 0); loadLb = Math.max(loadLb, rf.load[k - 1]); loadCap = Math.max(rf.cap, W * CARB_LOAD.long); load = "load";
+    loadWhy = "Carb load: race " + (k === 1 ? "tomorrow" : "in " + k + " days") + ". Eat more rice, pasta, bread and fruit, and less fat and fiber." + (df.d > 0 ? " Your calorie cut is paused until race day." : ""); break;
+  }
+  const paused = load === "load" && df.d > 0;   // the one exception to "keep the cut every day": a load can't fit inside a cut (Dec 21)
+  const big = load === "hard" || load === "long" || load === "huge" || load === "load";
+  const def = paused ? 0 : hard || (now21 && big) ? Math.min(df.d, 250) : df.d, cutting = df.d > 0 && !paused, sur = sf.s, gaining = sur > 0;
   // maintenance: resting burn x daily activity when height and age are known, otherwise ~13 cal per lb
   const bmr = bmrOf(p, W), maint = bmr ? bmr * (DAILY[p.daily] || DAILY.some)[0] : W * 13;
   // safety floor: never under resting burn (or ~10.5 cal/lb), and a cutting target never under 1,500 (or maintenance, if that's lower)
-  const base = Math.max(bmr ? bmr : W * 10.5, maint - def + sur, def > 0 ? Math.min(1500, maint) : 0);
+  const base = Math.max(bmr ? bmr : W * 10.5, o ? bmrOf(p, o.now) || o.now * 10.5 : 0, maint - def + sur, def > 0 ? Math.min(1500, maint) : 0);
   const dayActs = acts.filter(a => a.date === date);
   const train = dayActs.reduce((t, a) => t + burnOf(a, W), 0) * (cutting ? .75 : 1);
   let cal = Math.round((base + train) / 10) * 10;
-  const pb = proteinBase(p, W, gaining), pro = r5(pb.lb * pb.per), fat = r5(Math.max(55, W * .3));
+  const pb = proteinBase(p, W, gaining), pro = r5(pb.lb * pb.per); let fat = r5(Math.max(55, W * .3));
   let carb = r5(Math.max(100, (cal - pro * 4 - fat * 9) / 4));
-  // plan engine v3 weeks (Dec 10): carbs follow the day's planned load, so a long or hard day is fuelled before the run is logged
-  const wk = plan.weeks && plan.weeks[weekIdx(plan, date)], load = wk && wk.v3 ? dayLoad(day) : null;
-  if (load){ const fl = r5(W * CARB_LOAD[load]); if (carb < fl){ carb = fl; cal = Math.round((pro * 4 + fat * 9 + carb * 4) / 10) * 10; } }
-  return {load, loadWhy: load ? LOAD_WHY[load] : "", cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
+  // plan engine v3 weeks (Dec 10), every plan since Dec 21: carbs follow the day's planned load, so a long or hard day is fuelled before the run is logged
+  // Build 11 (Dec 18, Matthew: "keep the cut every day"): a cutting target stays a cut on easy and long days too. The day's carb
+  // minimum then comes out of fat (down to 0.25 g per lb, at least 45 g) and stops where the calories run out, instead of
+  // adding the deficit back. Not cutting, carbs still rise to the minimum and the calories with them.
+  if (load){ const fl = r5(Math.min(W * loadLb, loadCap)); if (carb < fl){
+    if (cutting){ fat = r5(Math.max(45, W * .25, Math.min(fat, (cal - pro * 4 - fl * 4) / 9))); carb = r5(Math.max(100, Math.min(fl, (cal - pro * 4 - fat * 9) / 4))); }
+    else { carb = fl; cal = Math.round((pro * 4 + fat * 9 + carb * 4) / 10) * 10; } } }
+  return {load, loadWhy, cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: paused ? "" : gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
     bmr: bmr ? Math.round(bmr / 10) * 10 : null, maint: Math.round(maint / 10) * 10, daily: bmr ? (DAILY[p.daily] || DAILY.some)[1] : null,
     planned: Math.round(plannedBurn(day, W) * (cutting ? .75 : 1) / 10) * 10, logged: dayActs.length > 0};
 }
@@ -1904,9 +2518,9 @@ function fuelTip(plan, s){
     : "60–90 min before: an easy carb snack, like toast with honey or a banana.";
   let during = "", gels = 0, grams = 0;
   if (s.type !== "lift" && s.type !== "swim" && m >= 75){
-    grams = Math.round((m - 45) / 60 * 45 / 5) * 5; gels = Math.max(1, Math.ceil(grams / 25));
-    const every = Math.max(25, Math.round((m - 40) / gels / 5) * 5);
-    during = "During: about " + grams + " g of carbs (" + gels + " gel" + (gels === 1 ? "" : "s") + "). First one around minute 40, then every " + every + " min, with water.";
+    const rf = raceFuel(plan.profile, m), long = m >= 240; grams = rf.grams; gels = long ? 0 : rf.gels;   // 4 h and up: a gel count (20 to 45) isn't a plan, so grams only
+    during = "During: about " + rf.perHour + " g of carbs an hour, " + (long ? grams + " g in all, from drink mix, gels, chews and food. Start around minute 20 and take some every 15 to 20 min, with water."
+      : "or " + gels + " gels in all. First one around minute 20, then every " + rf.every + " min, with water.");
   }
   const after = s.type === "swim" && m >= 45 ? "After: carbs and 30 g of protein within an hour." : s.type === "lift" ? "After: 30–40 g of protein within 2 hours." : m >= 60 || s.type === "workout" || s.type === "race" ? "After: carbs and 30 g of protein within an hour." : "";
   return {before, during, after, gels, grams, minutes: m};
@@ -2003,6 +2617,74 @@ function applyVenues(plan){
   })));
   return plan;
 }
+/* Watch steps (Dec 21, Boss: Garmin "is already working but i think mostly only for runs"): a lift, ride, swim, HYROX day,
+   circuit or walk-run read into real steps from the same lines the app shows, so the watch and the app always say the same thing.
+   A step is {int, txt, sec | m | reps | nothing = until the athlete presses on, ex, zone, k}; a set is {n, steps}. A line it can't read
+   becomes a step of its own in a lift and a note on the first step anywhere else: never dropped.
+   Returns null when there's nothing to split up (a steady ride), and the caller sends one step as before. */
+const YD_M = .9144;
+const WATCH_EX = [[/back squat/i, "SQUAT", "BARBELL_BACK_SQUAT"], [/front squat/i, "SQUAT", "BARBELL_FRONT_SQUAT"], [/goblet squat/i, "SQUAT", "GOBLET_SQUAT"], [/trap-bar deadlift/i, "DEADLIFT", "TRAP_BAR_DEADLIFT"], [/^deadlift/i, "DEADLIFT", "BARBELL_DEADLIFT"],
+  [/dumbbell bench press/i, "BENCH_PRESS", "DUMBBELL_BENCH_PRESS"], [/^bench press/i, "BENCH_PRESS", "BARBELL_BENCH_PRESS"], [/^overhead press/i, "SHOULDER_PRESS", "OVERHEAD_BARBELL_PRESS"], [/push press/i, "SHOULDER_PRESS", "BARBELL_PUSH_PRESS"],
+  [/^pull-ups$/i, "PULL_UP", "PULL_UP"], [/^lat pulldown$/i, "PULL_UP", "LAT_PULLDOWN"], [/^dumbbell row/i, "ROW", "DUMBBELL_ROW"], [/face pull/i, "ROW", "FACE_PULL"], [/^push-ups$/i, "PUSH_UP", "PUSH_UP"], [/^side plank/i, "PLANK", "SIDE_PLANK"], [/^plank/i, "PLANK", "PLANK"], [/^dead bug/i, "HIP_STABILITY", "DEAD_BUG"]];
+function watchSteps(s, mins){
+  const lines = (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x).trim()).filter(Boolean).slice(0, 30), out = [], notes = [];
+  if (!lines.length) return null;
+  const sec = (v, u) => Math.round(+v * (/^min/i.test(u) ? 60 : 1)), swim = s.type === "swim";
+  if (s.drill) return null;                                      // a skills practice stays one timer with its notes
+  const len = (v, u) => Math.floor(+String(v).replace(/,/g, "") * (u === "m" ? 1 : YD_M));   // rounded down: a meter too many would ask for one more length
+  const cap = x => x.trim().replace(/^./, c => c.toUpperCase());
+  if (s.type === "lift"){
+    lines.forEach(L => {
+      const m = /^(.+?)\s+(\d+)\s*×\s*(?:(\d+)(?:[–-]\d+)?\s*(s|sec|min|m|yd)?(?![a-z\d])|max\b)(.*)$/i.exec(L), n = m ? +m[2] : 0;
+      if (!m || n < 1 || n > 12) return out.push({int: "ACTIVE", txt: L});
+      const side = /\/\s*(side|leg|arm)/i.test(m[5] || ""), ex = WATCH_EX.find(e => e[0].test(m[1])), w = {int: "ACTIVE", txt: L, name: m[1] + (m[3] ? " · " + m[3] + (m[4] ? " " + m[4] : "") : " · max") + (side ? " " + /\/\s*(side|leg|arm)/i.exec(m[5])[0] : "")};
+      if (ex) w.ex = [ex[1], ex[2]];
+      if (m[3] && /^(s|sec|min)$/i.test(m[4] || "")) w.sec = sec(m[3], m[4]) * (side ? 2 : 1);   // both sides in one timer
+      else if (m[3] && !m[4] && !side) w.reps = +m[3];                                             // per side, meters and "max": the athlete ends the set
+      out.push(n > 1 ? {n, steps: [w, {int: "REST", txt: "Rest, then press lap", name: "Rest"}]} : w);
+    });
+    return out;
+  }
+  const rot = lines.find(L => /^Rotate stations:/i.test(L)), stations = rot ? rot.replace(/^[^:]+:\s*/, "").split(" · ") : [];
+  let blocks = 0;
+  lines.forEach(L => {
+    let m; const add = x => { out.push(x); blocks++; }, zone = /7–8 of 10|hard|threshold|race effort|strong/i.test(L) ? 4 : /6 of 10|tempo|focused/i.test(L) ? 3 : /zone 2/i.test(L) ? 2 : 0, z = zone ? {zone} : {};
+    const wc = /^warm/i.test(L) ? "WARMUP" : /^cool/i.test(L) ? "COOLDOWN" : null;
+    if (wc && !swim && (m = /^(?:warm|cool)[ -]?(?:up|down)\D{0,3}(\d+)(?:–\d+)?\s*min/i.exec(L))) return add({int: wc, txt: L, sec: +m[1] * 60});
+    if (swim){
+      if ((m = /^(\d+) × (\d+)\s*(yd|m)?\b(?!\s*(?:min|s\b))([^,]*?)(?:\([^)]*\))?\s*(?:,\s*(\d+)(?:–(\d+))?\s*s rest)?$/i.exec(L)) && +m[1] > 1) return add({n: +m[1], steps: [{int: "INTERVAL", txt: L, name: cap(m[2] + " " + (m[4] || "")), m: len(m[2], m[3])}, ...(m[5] ? [{int: "REST", txt: m[5] + (m[6] ? "–" + m[6] : "") + " s rest", name: "Rest", sec: +(m[6] || m[5]), fixed: 1}] : [])]});
+      if ((m = /^(?:(?:warm[ -]?up|cool[ -]?down)\s+|continuous\s+)?(\d[\d,]*)\s*(yd|m)?\b(?!\s*min)/i.exec(L))) return add({int: wc || "ACTIVE", txt: L, m: len(m[1], m[2])});
+      return notes.push(L);
+    }
+    if ((m = /^(\d+) × \(run (\d+) min[^,]*, walk (\d+) min\)/i.exec(L))) return add({n: +m[1], steps: [{int: "INTERVAL", txt: "Run " + m[2] + " min easy", sec: +m[2] * 60, k: "E"}, {int: "RECOVERY", txt: "Walk " + m[3] + " min", sec: +m[3] * 60}]});
+    if ((m = /^(\d+) rounds?, (\d+) s on and (\d+) s off: (.+)$/i.exec(L))) return add({n: +m[1], steps: m[4].split(" · ").flatMap(x => [{int: "INTERVAL", txt: cap(x), sec: +m[2]}, {int: "REST", txt: "Rest", sec: +m[3]}])});
+    if (stations.length && (m = /^(\d+) rounds?: (.+?), then one station/i.exec(L))){ for (let i = 0; i < Math.min(12, +m[1]); i++) add({int: "INTERVAL", txt: cap(m[2])}), add({int: "INTERVAL", txt: cap(stations[i % stations.length])}); return; }
+    if ((m = /^(\d+) × \((.+? run) \+ [^)]*\)[^:]*: (.+)$/i.exec(L))){ m[3].split(" · ").slice(0, 12).forEach(x => { add({int: "INTERVAL", txt: cap(m[2])}); add({int: "INTERVAL", txt: cap(x)}); }); return; }
+    if (s.type === "hyrox" && (m = /^(\d+) rounds?[^:]*: (.+)$/i.exec(L))) return add({n: +m[1], steps: m[2].replace(/, all easy$/i, "").split(/ · | \+ /).map(x => ({int: "INTERVAL", txt: cap(x)}))});
+    if ((m = /^(\d+) × (\d+(?:\.\d+)?)\s*(min|s)\b([^,:]*)(?:,\s*(?:(\d+)(?:–\d+)?\s*(min|s)\b|(equal))([^:]*))?/i.exec(L)) && +m[1] > 1){
+      const on = sec(m[2], m[3]), off = m[7] ? on : m[5] ? sec(m[5], m[6]) : 0;
+      return add({n: +m[1], steps: [{int: "INTERVAL", txt: L, name: cap(m[2] + " " + m[3] + (m[4] || "").replace(/\s*\([^)]*\)?.*$/, "")), sec: on, ...z}, ...(off ? [{int: "RECOVERY", txt: off % 60 ? off + " s easy" : off / 60 + " min easy", sec: off}] : [])]});
+    }
+    if ((m = /^(\d+) min\b/i.exec(L))) return add({int: "ACTIVE", txt: L, sec: +m[1] * 60, ...z});
+    if ((m = /last (\d+) min/i.exec(L)) && +m[1] < mins - 5) return add({int: /easy/i.test(L) ? "COOLDOWN" : "ACTIVE", txt: L, sec: +m[1] * 60});
+    if (L !== rot) notes.push(L);
+  });
+  if (s.custom && notes.some(L => /\d/.test(L))) return null;     // typed by the member, with a part this can't read: don't guess the order
+  // the lines should add up to about the session the title promises. Well past it, one step with the title's own time or distance is the honest one
+  const sum = f => out.reduce((a, x) => a + (x.n ? x.n * x.steps.reduce((b, y) => b + (y[f] || 0), 0) : x[f] || 0), 0);
+  if (swim && s.yd && Math.abs(sum("m") / (s.yd * YD_M) - 1) > .25) return null;
+  if (s.min && !swim && sum("sec") > s.min * 60 * 1.35) return null;
+  if (!blocks || blocks < 2 && !(out[0].n && out[0].steps.length > 2) && !(notes.length && !swim)) return null;
+  // the easy riding or brisk walking that has no time of its own fills what the timed parts leave
+  if (notes.length && !swim && ["bike", "walk", "cardio"].includes(s.type) && !out.some(x => x.int === "WARMUP") && /^(easy|brisk|walk|comfortable|steady|outdoors)/i.test(notes[0])){
+    const left = mins * 60 - sum("sec");
+    if (left >= 300) out.unshift({int: "ACTIVE", txt: notes.shift(), sec: Math.round(left / 60) * 60});
+    else if (!out.some(x => !x.n)) out.unshift({int: "WARMUP", txt: notes.shift(), sec: 300});
+  }
+  if (out.length < 2 && !out[0].n) return null;
+  if (notes.length) (out[0].n ? out[0].steps[0] : out[0]).txt += " · " + notes.join(" · ");
+  return out;
+}
 /* a run's moving time in seconds: minutes are stored whole, so a 24:29 5K would read 24:00 and the pace would be off by up to 10 s/mi; the laps carry the exact seconds */
 function runSecs(a){
   const m = (+a.minutes || 0) * 60; let laps = null;
@@ -2031,15 +2713,21 @@ function gradePace(a){
 const mph = secPerMi => Math.round(3600 / secPerMi * 10) / 10;
 // units (Dec 7): "metric" turns the step names, title and notes into km and min/km wording (HU.text). Distances and pace
 // targets are already meters and m/s, so the watch gets the same workout either way and shows it in its own units.
-function garminWorkout(plan, s, offs, extra, date, units){
-  const w = garminWorkout0(plan, s, offs, extra, date), HU = root.HU;
+// simple (Dec 21): the plain version (one step per exercise, one step per ride or swim), sent when Garmin refuses the detailed one.
+function garminWorkout(plan, s, offs, extra, date, units, simple){
+  const w = garminWorkout0(plan, s, offs, extra, date, simple), HU = root.HU;
   if (!w || units !== "metric" || !HU) return w;
   const tx = v => typeof v === "string" ? HU.text(v, "metric") : v, fix = st => { st.description = tx(st.description); if (st.steps) st.steps.forEach(fix); };
   w.workoutName = tx(w.workoutName).slice(0, 80); w.description = tx(w.description).slice(0, 1024);
   w.segments.forEach(g => g.steps.forEach(fix)); return w;
 }
-function garminWorkout0(plan, s, offs, extra, date){
-  if (!s || (s.type === "race" && s.multi)) return null;   // every other session type goes to the watch (Dec 10: strength, walks and HYROX days used to be left off)
+function garminWorkout0(plan, s, offs, extra, date, simple){
+  if (!s) return null;
+  if (s.type === "race" && s.multi){   // Dec 21: HYROX, swim and bike race days go too. A triathlon doesn't: the watch's own triathlon mode does the transitions
+    const g = plan.profile && plan.profile.goal; if (simple || !["hyrox", "swim", "bike"].includes(g) || s.event) return null;
+    const run = g === "hyrox" ? "8 × (1 km run + station) in race order: SkiErg · sled push · sled pull · burpee broad jumps · row · farmers carry · sandbag lunges · wall balls" : null;
+    s = {type: g, title: s.title, why: s.why, min: s.min, mi: 0, race: 1, steps: run ? [[run, null, null]] : s.steps};
+  }   // every other session type goes to the watch (Dec 10: strength, walks and HYROX days used to be left off)
   const P = plan.P, off = offs || {};
   const steps0 = extra ? withExtraRep(s.steps || []) : (s.steps || []);
   let order = 0;
@@ -2053,12 +2741,20 @@ function garminWorkout0(plan, s, offs, extra, date){
     const c = P[k] + (off[k] || 0) + (plus || 0);
     return {targetType: "PACE", targetValueLow: speed(c + 5), targetValueHigh: speed(c - 5)};
   };
-  const step = (o) => ({type: "WorkoutStep", stepOrder: ++order, intensity: o.intensity || "ACTIVE", description: String(o.description || "").slice(0, 512),
+  const step = (o) => ({type: "WorkoutStep", stepOrder: ++order, intensity: o.intensity || "ACTIVE", description: String(o.description || "").slice(0, 512), ...(o.ex ? {exerciseCategory: o.ex[0], exerciseName: o.ex[1]} : {}),
     durationType: o.durationType || "OPEN", durationValue: o.durationValue == null ? null : o.durationValue, durationValueType: o.durationValueType || null,
     targetType: o.targetType || "OPEN", targetValue: null, targetValueLow: o.targetValueLow == null ? null : o.targetValueLow, targetValueHigh: o.targetValueHigh == null ? null : o.targetValueHigh, targetValueType: null});
   const repeat = (n, inner) => { const r = {type: "WorkoutRepeatStep", stepOrder: ++order, repeatType: "REPEAT_UNTIL_STEPS_CMPLT", repeatValue: n, skipLastRestStep: true, steps: []}; r.steps = inner(); return r; };
   const dur = (txt) => { const m = /(\d+(?:\.\d+)?)\s*(min|s|sec)\b/.exec(txt); return m ? {durationType: "TIME", durationValue: Math.round(+m[1] * (m[2] === "min" ? 60 : 1))} : null; };
   const out = [];
+  // Dec 21: watchSteps' plain steps as Garmin's. Effort zones become heart-rate targets only for members who train by heart rate.
+  const toG = list => list.map(x => {
+    if (x.n) return repeat(x.n, () => toG(x.steps));
+    const swim = s.type === "swim", zt = x.k ? paceTarget(x.k) : x.zone && hz && !swim ? {targetType: "HEART_RATE", targetValueLow: hz.z[x.zone - 1][0], targetValueHigh: hz.z[x.zone - 1][1]} : {};
+    return step({intensity: x.int, description: x.txt, ex: x.ex, ...(x.reps ? {durationType: "REPS", durationValue: x.reps} : x.m ? {durationType: "DISTANCE", durationValue: x.m, durationValueType: "METER"}
+      : x.sec ? {durationType: x.fixed ? "FIXED_REST" : "TIME", durationValue: x.sec} : {durationType: "OPEN"}), ...zt});
+  });
+  const forSwim = list => { list.forEach(x => { if (x.steps) forSwim(x.steps); else x.targetType = null; }); return list; };   // Garmin's swim steps carry no target
   // treadmill (Dec 8): each step's note carries the belt speed and incline, the numbers the app's treadmill card shows
   const tm = s.venue === "treadmill", belt = (k, plus, L) => {
     if (!tm) return L;
@@ -2070,18 +2766,31 @@ function garminWorkout0(plan, s, offs, extra, date){
     const ex = (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x)).filter(Boolean).slice(0, 30);
     if (!ex.length) return null;
     return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport: "STRENGTH_TRAINING", workoutProvider: "Mileset", workoutSourceId: "HYBRD",
-      isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"}))}]};
+      isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: simple ? ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"})) : toG(watchSteps(s, 0))}]};
   }
-  if (s.mi > 0 && s.type !== "race" || (s.type === "race" && s.mi > 0)){
-    steps0.forEach((st, idx) => {
+  if (s.mi > 0){
+    const eSec = Array.isArray(P.E) ? (P.E[0] + P.E[1]) / 2 : 600;
+    const list = simple ? steps0 : [];
+    if (!simple) steps0.forEach((st, i) => {
+      const L = String(st[0]), last = list[list.length - 1], mid = /^In the middle: ((\d+) × (\d+) min[^,]*, (\d+) min.*)$/i.exec(L);
+      if (mid && last && last[1] > 0){   // a fartlek: the pick-ups sit in the middle of the run, not after it
+        const side = (last[1] - mid[2] * (+mid[3] + +mid[4]) * 60 / eSec) / 2;
+        if (side >= .4){ list.pop(); list.push([last[0], side, last[2]], [mid[1], null, null], ["Easy to finish", side, last[2]]); return; }
+      }
+      if (s.type === "race" && last && last[2] && !st[1] && !st[2]) list[list.length - 1] = [last[0] + " · " + L, last[1], last[2]];   // the race tip rides on the race step
+      else list.push(st);
+    });
+    list.forEach((st, idx) => {
       const [label, mi, k, plus] = st, L = String(label), low = L.toLowerCase();
+      const rw = !simple && mi > 0 && /^Repeat: run (\d+) min easy, walk (\d+) min/i.exec(L);
+      if (rw){ const on = rw[1] * 60, off = rw[2] * 60; out.push(repeat(Math.max(2, Math.round(mi * eSec / (on + off))), () => [step({intensity: "INTERVAL", description: "Run " + rw[1] + " min easy", durationType: "TIME", durationValue: on, ...paceTarget(k || "E")}), step({intensity: "RECOVERY", description: "Walk " + rw[2] + " min", durationType: "TIME", durationValue: off})])); return; }
       const intensity = /^warm/.test(low) ? "WARMUP" : /^cool/.test(low) ? "COOLDOWN" : (k === "E" || k === "L") ? "ACTIVE" : "INTERVAL";
       // "6 × 800 m at interval pace, 400 m jog between" / "3 × 1 mi …" / "8 × 1 min quick / 1 min easy" / "8 × 15 s hill sprints"
-      const rm = /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i.exec(L);
+      const rm = (simple ? /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i : /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(km|m|mi|min|s)\b/i).exec(L);
       if (rm){
-        const n = +rm[1], v = +rm[2], u = rm[3].toLowerCase();
+        const km = /km/i.test(rm[3]), n = +rm[1], v = +rm[2] * (km ? 1000 : 1), u = km ? "m" : rm[3].toLowerCase();   // Dec 21: "8 × 1 km" went over as one 8 km step
         const work = u === "m" ? {durationType: "DISTANCE", durationValue: v, durationValueType: "METER"} : u === "mi" ? {durationType: "DISTANCE", durationValue: Math.round(v * MI_M), durationValueType: "METER"} : {durationType: "TIME", durationValue: Math.round(v * (u === "min" ? 60 : 1))};
-        const restTxt = (/,\s*(.+?) between/.exec(L) || /\/\s*(.+)$/.exec(L) || [])[1] || "";
+        const restTxt = (/,\s*(.+?) between/.exec(L) || !simple && /,\s*(\d+ (?:s|min) (?:rest|easy))\b/.exec(L) || /\/\s*(.+)$/.exec(L) || [])[1] || "";
         const restM = /(\d+)\s*m\b/.exec(restTxt), restT = dur(restTxt);
         const rest = restM ? {durationType: "DISTANCE", durationValue: +restM[1], durationValueType: "METER"} : restT || {durationType: "OPEN"};
         const tgt = /stride|sprint/.test(low) || !k ? {targetType: "OPEN"} : paceTarget(k, plus);
@@ -2099,12 +2808,57 @@ function garminWorkout0(plan, s, offs, extra, date){
   const text = (s.steps || []).map(x => Array.isArray(x) ? x[0] : x).join(" · ");
   const mins = s.min || (s.type === "race" ? 0 : sessionMinutes(plan, s));
   if (!mins) return null;
-  const main = sport === "LAP_SWIMMING"
+  const det = simple ? null : watchSteps(s, mins);
+  const main = s.race ? step({intensity: "ACTIVE", description: text, durationType: "OPEN", ...(sport === "LAP_SWIMMING" ? {targetType: null} : {})}) : sport === "LAP_SWIMMING"
     ? (s.yd ? step({intensity: "ACTIVE", description: text, durationType: "DISTANCE", durationValue: Math.round(s.yd * 0.9144), durationValueType: "METER", targetType: null})
             : step({intensity: "ACTIVE", description: text, durationType: "TIME", durationValue: Math.min(59, mins) * 60, targetType: null}))
     : step({intensity: "ACTIVE", description: text, durationType: "TIME", durationValue: mins * 60});
   return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport, workoutProvider: "Mileset", workoutSourceId: "HYBRD",
-    isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport, poolLength: null, poolLengthUnit: null, steps: [main]}]};
+    isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport, poolLength: null, poolLengthUnit: null, steps: det ? (order = 0, sport === "LAP_SWIMMING" ? forSwim(toG(det)) : toG(det)) : [main]}]};
+}
+
+/* ---------- Apple Watch (Dec 21, Build 11): the same steps for Apple's Workout app ----------
+   Built from the Garmin workout above so both watches say the same thing. The iPhone app hands it to WorkoutKit
+   (ios/App/App/MilesetWatchPlugin.swift), which puts it at the top of the Workout app on the member's Apple Watch.
+   {act, loc, name, warm, cool, blocks: [{n, steps: [step]}]}, step {work, name, sec | m (with mi or yd: say it in those) | nothing = open, hr | mps: [low, high]}.
+   Apple has no rep counting, so a set of 5 is an open step called "Back squat · 5"; a lift's rests are open steps too. */
+function appleWorkout(plan, s, offs, extra, date, units){
+  const g = garminWorkout(plan, s, offs, extra, date, units); if (!g) return null;
+  const act = {RUNNING: "running", CYCLING: "cycling", LAP_SWIMMING: "swimming", STRENGTH_TRAINING: "strength", CARDIO_TRAINING: s.type === "walk" ? "walking" : s.type === "hyrox" || s.type === "race" ? "mixed" : "hiit"}[g.sport];
+  const det = s.type === "lift" ? watchSteps(s, 0) : null, names = {};   // a lift's short names: "Back squat · 5", not the whole line
+  (det || []).forEach(x => (x.steps || [x]).forEach(y => { if (y.name) names[y.txt] = y.name; }));
+  const nice = (x, inRep) => { const d = String(x.description || ""), HU = root.HU, tx = v => units === "metric" && HU ? HU.text(v, "metric") : v;
+    if (names[d]) return tx(names[d]);
+    let v = d.split(" · ")[0].replace(/\s*\([^)]*\)/g, ""); if (inRep) v = v.replace(/^(?:Finish with )?\d+ × /i, "").replace(/[,/].*$/, "").trim();
+    return v.replace(/^./, c => c.toUpperCase()).slice(0, 60); };
+  const one = (x, inRep) => { const d = String(x.description || ""), o = {work: !/REST|RECOVERY/.test(x.intensity) ? 1 : 0, name: nice(x, inRep)};
+    if (x.durationType === "TIME" || x.durationType === "FIXED_REST") o.sec = x.durationValue; else if (x.durationType === "DISTANCE") o.m = x.durationValue;
+    // the watch shows the step's own time or distance under its name, so the name doesn't say it again (or a different one)
+    const cut = re => { const v = o.name.replace(re, " ").replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/^[\s,:·]+|[\s,:·]+$/g, ""); if (v) o.name = v.replace(/^./, c => c.toUpperCase()); };
+    if (o.sec) cut(new RegExp("(?:\\bfor )?\\b(?:\\d+–)?(?:" + o.sec + " s|" + o.sec / 60 + " min)\\b"));
+    if (o.m && act === "swimming") cut(/\b\d+( (yd|m))?\b/);
+    else if (o.m) cut(/\b\d+(\.\d+)? (mi|km)\b/);
+    if (o.m && units !== "metric"){ if (act === "swimming") o.yd = Math.round(o.m / 0.9144 / 5) * 5; else if (!/\d ?(m|km)\b/.test(d.split(" · ")[0])) o.mi = Math.max(0.05, Math.round(o.m / 1609.344 * 20) / 20); }
+    if (x.targetType === "HEART_RATE") o.hr = [x.targetValueLow, x.targetValueHigh]; else if (x.targetType === "PACE") o.mps = [Math.min(x.targetValueLow, x.targetValueHigh), Math.max(x.targetValueLow, x.targetValueHigh)];
+    return o; };
+  const st = g.segments[0].steps.slice(), out = {act, loc: act === "swimming" || s.venue === "treadmill" || act === "strength" || act === "mixed" || act === "hiit" ? "indoor" : "outdoor", name: g.workoutName, blocks: []};
+  if (st.length > 1 && st[0].intensity === "WARMUP" && !st[0].steps) out.warm = one(st.shift());
+  if (st.length > 1 && st[st.length - 1].intensity === "COOLDOWN" && !st[st.length - 1].steps) out.cool = one(st.pop());
+  st.forEach(x => out.blocks.push(x.steps ? {n: x.repeatValue, steps: x.steps.map(y => one(y, true))} : {n: 1, steps: [one(x)]}));
+  // Apple repeats the rest after the last set too. In a lift that's the walk to the next exercise, so it stays.
+  return out;
+}
+/* The next 7 days for the Apple Watch, soonest first. What's done or skipped is left out, so finishing or moving a session takes it
+   off the watch at the next sync. Apple allows 50 per app. */
+function appleWeek(plan, acts, today, units, doneOf){
+  const F = feedback(plan, acts, today), out = [];
+  for (let d = 0; d < 7; d++){
+    const date = addDays(today, d), day = dayOf(plan, date); if (!day) continue;
+    const done = dayMatches(plan, acts, date);
+    day.sessions.forEach((s, i) => { if (done[i] || s.skipped || (doneOf && doneOf(date, i))) return;
+      const w = appleWorkout(plan, s, F.offs, F.extra[date + "-" + i], date, units); if (w) out.push({key: date + "-" + i, date, order: i, w}); });
+  }
+  return out.slice(0, 40);
 }
 
 /* ============ your own workout: swap a session for another one ============
@@ -2136,6 +2890,93 @@ function cleanSession(c){
 function weekTotals(w){
   w.miles = half(w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.skipped ? 0 : s.mi || 0), 0), 0));   // a skipped run stays on the card but is not in the week's miles
   if (w.hours != null) w.hours = Math.round(w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.skipped ? 0 : s.min || 0), 0), 0) / 6) / 10;
+}
+/* Pro plan features (Boss, Dec 21: "whatever you think should be apart of pro make it part of pro"). Each one asks
+   isProFeature(p, name, week) and nothing else. Names: strengthProgression (liftProg), hyroxSims (race rehearsals in HYROX plans).
+   FREE_FROM is the member's own status, set by the app and the Worker with setFree(freeSince(entitlement, today)) right before
+   buildPlan, never read from the saved profile. null = everything on: charging is off (PAYWALL_ENABLED), or the member has Pro.
+   Two things never change: a plan built before charging starts (PRO_FROM), and the weeks a lapsed member already had Pro for. */
+const PRO_PLAN = ["strengthProgression", "hyroxSims"], PRO_FROM = "2027-01-01";
+let FREE_FROM = null;
+function setFree(d){ FREE_FROM = d || null; }
+function freeSince(ent, today){   // the day Pro ended, "0000-01-01" for a member who never had it, null for no limits
+  if (!ent || !ent.paywall || ent.active) return null;
+  const d = [ent.expires_at, ent.referral_free_until].map(x => String(x || "").slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort().pop();
+  return !d ? "0000-01-01" : d > today ? today : d;
+}
+function isProFeature(p, name, week){
+  if (!FREE_FROM || !PRO_PLAN.includes(name) || !p || !/^\d{4}-\d{2}-\d{2}$/.test(p.built || "") || p.built < PRO_FROM) return true;
+  return !!week && week <= FREE_FROM;   // the week Pro ended in stays as it was
+}
+/* NEW22 (Dec 21, Build 11): strength that progresses. Every planned lift (not the member's own) follows the plan's phases:
+   Base/Foundation learns the moves (more reps, lighter), Build adds sets then load, Peak/Push lifts heaviest, lighter weeks
+   and the taper drop a set at the same weight. Level (liftExp New/Some/Lots), equipment (liftGear gym/db/home) and session
+   length (liftMin 30/45/60) shape it. Only the sets × reps and the exercise change; titles stay, so every rule that reads
+   a lift's title (heavy legs, light) works as before. */
+const LIFT_GEAR = {
+  db: {"Back squat": "Goblet squat", "Front squat": "Goblet squat", "Romanian deadlift": "Dumbbell Romanian deadlift", "Trap-bar deadlift": "Dumbbell Romanian deadlift",
+    "Bench press": "Dumbbell bench press", "Overhead press": "Dumbbell shoulder press", "Lat pulldown": "Single-arm row", "Lat pulldown or band row": "Band row",
+    "Cable row": "Dumbbell row", "Leg press": "Goblet squat", "Pull-ups or lat pulldown": "Pull-ups or band pulldown"},
+  home: {"Back squat": "Bulgarian split squat", "Front squat": "Bulgarian split squat", "Goblet squat": "Bodyweight squat", "Leg press": "Bodyweight squat",
+    "Romanian deadlift": "Single-leg RDL", "Dumbbell Romanian deadlift": "Single-leg RDL", "Trap-bar deadlift": "Single-leg RDL", "Hip thrust": "Single-leg glute bridge",
+    "Bench press": "Push-ups", "Dumbbell bench press": "Push-ups", "Incline dumbbell press": "Push-ups", "Overhead press": "Pike push-ups", "Dumbbell shoulder press": "Pike push-ups",
+    "Pull-ups": "Inverted row", "Pull-ups or lat pulldown": "Inverted row", "Lat pulldown": "Inverted row", "Lat pulldown or band row": "Inverted row", "Dumbbell row": "Inverted row", "Single-arm row": "Inverted row",
+    "Cable row": "Inverted row", "Calf raise": "Single-leg calf raise", "Lateral raise": "Pike push-ups", "Curls + triceps": "Dips", "Arms superset": "Dips"}};
+const GEAR_DUP = {"Inverted row": "Band row", "Push-ups": "Incline push-ups", "Single-leg RDL": "Glute bridge", "Bodyweight squat": "Split squat", "Goblet squat": "Split squat",
+  "Dumbbell Romanian deadlift": "Single-leg RDL", "Dumbbell row": "Band row", "Single-arm row": "Band row", "Pike push-ups": "Push-ups", "Single-leg glute bridge": "Glute bridge"};
+const PER_SIDE = /^(Split squat|Bulgarian split squat|Single-leg RDL|Single-leg glute bridge|Single-leg calf raise|Single-arm row)$/;
+const LIFT_MAIN = {New: [[2, 10], [3, 10], [3, 8], [3, 8]], Some: [[3, 10], [4, 8], [4, 6], [4, 5]], Lots: [[3, 10], [4, 8], [5, 5], [5, 3]]};
+const LIFT_BODY = [[3, 10], [3, 12], [4, 12], [4, 15]];
+const LIFT_CUE = ["Foundation block: learn the moves at a weight you could lift 3 more times.", "Build block: one more set than the foundation weeks, at a weight you could lift 2 more times.",
+  "Strength block: heavier, fewer reps. Leave 1 to 2 reps in the tank.", "Peak block: your heaviest sets of the plan. Leave 1 to 2 reps in the tank and stop if form slips."];
+const LIFT_CUE_BODY = ["Foundation block: slow and controlled, 3 seconds down.", "Build block: more reps, 3 seconds down.", "Strength block: more sets, pause 1 second at the bottom.", "Peak block: the most reps of the plan, still with clean form."];
+const LIFT_EXTRA = {lower: "Suitcase carry 3 × 30 s / side", upper: "Face pull 3 × 15", full: "Farmer's carry 3 × 40 s", size: "Face pull 3 × 15", dura: "Single-leg calf raise 3 × 12 / leg"};
+const NO_PROG = /jump|bound|hop|throw|slam|sprint|carry|hang|nordic|wall ball|sled|burpee|erg|farmer|sandbag/i;
+function liftStage(weeks){   // 0-3 per week from its phase; a Build run splits in two
+  const base = w => String(w.phase || "").split(" · ")[0], out = [];
+  for (let i = 0; i < weeks.length; ){
+    const b = base(weeks[i]); let j = i; while (j < weeks.length && base(weeks[j]) === b) j++;
+    for (let k = i; k < j; k++) out[k] = /^(Base|Foundation)$/.test(b) ? 0 : b === "Build" ? (k - i < (j - i) / 2 ? 1 : 2) : /^(Peak|Push|Taper|Race week)$/.test(b) ? 3 : 1;
+    i = j;
+  }
+  return out;
+}
+function liftProg(plan){
+  if (!NEW22 || !plan || !plan.profile || !Array.isArray(plan.weeks)) return plan;
+  const p = plan.profile, lvl = p.liftExp === "New" ? "New" : p.liftExp === "Lots" || p.liftExp === "Regular" ? "Lots" : "Some";
+  const gear = LIFT_GEAR[p.liftGear] ? p.liftGear : "gym", len = [30, 45, 60].includes(+p.liftMin) ? +p.liftMin : 0, stage = liftStage(plan.weeks);
+  plan.weeks.forEach((w, wi) => w.days.forEach(d => { d.sessions = d.sessions.map(s => {
+    const flat = !isProFeature(p, "strengthProgression", w.start);   // Free: the same sets and reps all block, still for their equipment and time
+    if (s.type !== "lift" || s.custom || !/^(Strength|HYROX strength|Dryland strength)\b/.test(s.title || "") || !Array.isArray(s.steps)) return s;
+    const st = flat ? 0 : stage[wi], light = /light/i.test(s.title) || /lighter|Taper|Race week/.test(w.phase || ""), kind = (Object.keys(LIFTS).find(k => LIFTS[k].title === s.title.replace(/ · light$/, "")) || "");
+    let steps = s.steps.map(x => x[0]);
+    if (len === 30) steps = steps.slice(0, 3); else if (len === 60 && LIFT_EXTRA[kind] && !steps.some(x => x.indexOf(LIFT_EXTRA[kind].split(" 3 ×")[0]) === 0)) steps = steps.concat(LIFT_EXTRA[kind]);
+    let body = 0; const used = new Set();
+    const gsw = n => { let g = (LIFT_GEAR[gear] || {})[n]; if (g && used.has(g)) g = GEAR_DUP[g] || g; if (g) used.add(g); return g; };
+    steps.forEach(x => used.add(String(x).split(/ \d/)[0]));
+    steps = steps.map(x => {
+      let mx = /^(.+?) (\d+) × max\b(.*)$/.exec(x);
+      if (mx && (LIFT_GEAR[gear] || {})[mx[1]]){ x = gsw(mx[1]) + " 3 × 10"; mx = null; }
+      const m = /^(.+?) (\d+) × (\d+)( s)?( \/ (?:leg|arm|side))?$/.exec(x);
+      if (mx) return mx[1] + " " + Math.max(2, (lvl === "New" ? 2 : 3) + (st >= 1 ? 1 : 0) - (light ? 1 : 0)) + " × max" + mx[3];
+      if (!m || NO_PROG.test(m[1])) return x;
+      let name = m[1], reps = +m[3], side = m[5] || "";
+      const sw = (LIFT_GEAR[gear] || {})[name] ? gsw(name) : null; if (sw){ name = sw; side = PER_SIDE.test(sw) ? (sw === "Single-arm row" ? " / arm" : " / leg") : ""; }
+      const own = gear === "home" && /^(Push-ups|Pike push-ups|Inverted row|Bodyweight squat|Dips|Bulgarian split squat|Single-leg RDL|Single-leg glute bridge|Single-leg calf raise)$/.test(name);
+      let sets, r;
+      if (flat && !own) return name + " " + Math.min(lvl === "New" ? 3 : 9, +m[2]) + " × " + reps + (m[4] || "") + side;
+      if (m[4]){ sets = lvl === "New" ? 2 + (st >= 1 ? 1 : 0) : 3; r = Math.min(60, reps + (lvl === "New" ? 5 : 10) * st); return name + " " + Math.max(2, sets - (light ? 1 : 0)) + " × " + r + " s" + side; }
+      if (own){ body++; [sets, r] = LIFT_BODY[st]; if (/calf/i.test(name)) r = [15, 15, 20, 20][st]; else if (side) r = Math.max(8, r - 2); if (lvl === "New"){ sets = [2, 3, 3, 3][st]; r = Math.min(r, 12); } }
+      else if (reps <= 8 && !side) [sets, r] = LIFT_MAIN[lvl][st];
+      else { sets = lvl === "New" ? [2, 3, 3, 3][st] : [3, 3, 4, 3][st]; r = (reps >= 15 ? [15, 15, 12, 12] : reps >= 12 ? [15, 12, 12, 10] : reps >= 10 ? [12, 10, 10, 8] : [10, 8, 8, 6])[st]; }
+      return name + " " + Math.max(2, sets - (light ? 1 : 0)) + " × " + r + side;
+    });
+    const cue = light ? "Lighter week: one set less at the same weight, so you recover." : (body * 2 > steps.length ? LIFT_CUE_BODY : LIFT_CUE)[st];
+    const out = {...s, steps: steps.map(x => [x, null, null]), why: flat ? s.why : cue + " " + String(s.why || "").replace(/^(Foundation|Build|Strength|Peak) block:[^.]*\.( [^.]*\.)? |^Lighter week:[^.]*\. /, "")};
+    if (len){ out.min = len; out.title = out.title.replace(/· \d+ min\b/, "· " + len + " min"); }
+    return out;
+  }); }));
+  return plan;
 }
 function applyCustom(plan){
   const cu = plan.profile.custom && typeof plan.profile.custom === "object" && !Array.isArray(plan.profile.custom) ? plan.profile.custom : null;
@@ -2181,6 +3022,115 @@ function applySwaps(plan){
   touched.forEach(i => weekTotals(plan.weeks[i]));
   return plan;
 }
+/* ============ added workouts (coach "add" action) ============
+   profile.adds = [{id?, date: "YYYY-MM-DD", kind (or type), title, mi, min?}, ...]: extra workouts added on a day (the app
+   saves this short form and makeAddSession rebuilds the steps; an id lets Undo take out exactly that one later)
+   without removing what is already planned there. Applied after swaps/busy/events so the workout lands on the exact
+   date the member asked for, and appended to d.sessions so existing "date-i" check-offs and keys stay put. */
+const ADDS_MAX = 60;
+function makeAddSession(c){
+  if (!c || typeof c !== "object") return null;
+  const kind = CUSTOM_TYPES.includes(c.kind) ? c.kind : CUSTOM_TYPES.includes(c.type) ? c.type : null;
+  if (!kind) return null;
+  if (Array.isArray(c.steps) && c.steps.length){
+    const s = cleanSession({...c, type: kind});
+    return s ? {...s, added: 1} : null;
+  }
+  const rawT = String(c.title || "").trim().slice(0, 80);
+  const run = kind === "easy" || kind === "long" || kind === "workout";
+  const mi = run && c.mi > 0 && c.mi <= 60 ? half(+c.mi) : 0;
+  const min = c.min > 0 && c.min <= 600 ? Math.round(+c.min) : 0;
+  let spec = null;
+  if (kind === "lift"){
+    const low = (rawT + " " + String(c.group || "")).toLowerCase();
+    const lk = /upper|chest|back|arm|shoulder/.test(low) ? (/size/.test(low) ? "size" : "upper")
+      : /lower|leg|squat|glute/.test(low) ? (/dura|run/.test(low) ? "dura" : "lower")
+      : /easy|light|dumbbell/.test(low) ? "easyA" : "full";
+    const L = LIFTS[lk], keep = rawT && !/^(extra )?(strength|lift|lifting|weight)( session| workout)?$/i.test(rawT);
+    spec = {type: "lift", title: keep ? rawT : L.title, mi: 0, min: min || 45, steps: L.steps.map(x => [x, null, null]),
+      why: "Added by you. Strength keeps you durable and holds on to muscle while training volume climbs."};
+  } else if (kind === "easy"){
+    const m = mi || (min ? 0 : 3);
+    spec = {type: "easy", title: m ? "Easy run · " + m + " mi" : "Easy run · " + min + " min", mi: m, ...(min ? {min} : {}), k: "E",
+      steps: [["Easy, you should be able to talk", m || null, "E"]],
+      why: "Added by you. Easy miles build your base without adding fatigue."};
+  } else if (kind === "long"){
+    const m = mi || (min ? 0 : 8);
+    spec = {type: "long", title: m ? "Long run · " + m + " mi" : "Long run · " + min + " min", mi: m, ...(min ? {min} : {}), k: "L",
+      steps: [["Easy, conversational the whole way", m || null, "L"]],
+      why: "Added by you. Builds the aerobic engine and leg durability."};
+  } else if (kind === "workout"){
+    const low = rawT.toLowerCase(), m = mi || (min ? 0 : 4);
+    if (/hill/.test(low)){
+      spec = {type: "workout", base: true, title: m ? "Hill sprints · " + m + " mi" : "Hill sprints · " + min + " min", mi: m, ...(min ? {min} : {}), k: "E",
+        steps: [[m ? "Easy " + m + " mi" : "Easy " + Math.max(15, min - 10) + " min", m || null, "E"], ["8 × 15 s hill sprints, walk back down", null, null]],
+        why: "Added by you. Short hills build strength and running form."};
+    } else if (/fartlek/.test(low)){
+      const wu = m >= 3 ? 1 : 0, cd = m >= 4 ? 1 : 0, work = m ? Math.max(1, half(m - wu - cd)) : null;
+      spec = {type: "workout", base: true, title: m ? "Fartlek · " + m + " mi" : "Fartlek · " + min + " min", mi: m, ...(min ? {min} : {}), k: "I",
+        steps: (wu ? [["Warm up 1 mi easy", 1, "E"]] : []).concat([["8 × 1 min quick / 1 min easy", work, "I"]], cd ? [["Easy to finish", Math.max(1, half(m - wu - work)), "E"]] : []),
+        why: "Added by you. Short, fast efforts build speed and running economy."};
+    } else {
+      const k = /interval|400|800|1k|track|speed|repeat/.test(low) ? "I" : /marathon/.test(low) ? "M" : /half/.test(low) ? "H" : "T";
+      const nm = k === "I" ? "Intervals" : k === "M" ? "Marathon-pace run" : k === "H" ? "Half-pace run" : "Tempo";
+      if (m){
+        const wu = m >= 3.5 ? 1 : 0, cd = m >= 4 ? 1 : 0, wk = Math.max(1, half(m - wu - cd));
+        spec = {type: "workout", title: nm + " · " + m + " mi", mi: m, ...(min ? {min} : {}), k,
+          steps: (wu ? [["Warm up 1 mi easy", 1, "E"]] : []).concat([[wk + " mi at " + PNAME[k], wk, k]], cd ? [["Cool down " + half(m - wu - wk) + " mi easy", half(m - wu - wk), "E"]] : []),
+          why: WHY_K(k)};
+      } else {
+        spec = {type: "workout", title: nm + " · " + min + " min", mi: 0, min, k,
+          steps: [["Warm up 10 min easy", null, "E"], [Math.max(10, min - 15) + " min at " + PNAME[k], null, k], ["Cool down 5 min easy", null, "E"]],
+          why: WHY_K(k)};
+      }
+    }
+  } else if (kind === "bike"){
+    const m = min || 45;
+    spec = {type: "bike", title: "Easy ride · " + m + " min", min: m,
+      steps: [["Easy spin for " + m + " min, you should be able to talk", null, null]],
+      why: "Added by you. Easy aerobic work without the impact of running."};
+  } else if (kind === "swim"){
+    const m = min || 30;
+    spec = {type: "swim", title: "Easy swim · " + m + " min", min: m,
+      steps: [["Easy continuous swimming for " + m + " min, rest at the wall when you need it", null, null]],
+      why: "Added by you. Easy aerobic work with no impact."};
+  } else if (kind === "walk"){
+    const m = min || 30;
+    spec = {type: "walk", title: "Brisk walk · " + m + " min", min: m,
+      steps: [["Brisk walk for " + m + " min", null, null]],
+      why: "Added by you. Keeps you moving without adding strain."};
+  } else if (kind === "cardio"){
+    const m = min || 25;
+    spec = {type: "cardio", title: "Circuit · " + m + " min", min: m,
+      steps: [["Warm up: 5 min easy", null, null], ["Main circuit: steady effort for " + Math.max(10, m - 10) + " min", null, null], ["Cool down: 5 min easy", null, null]],
+      why: "Added by you. Short circuits build fitness fast."};
+  } else if (kind === "hyrox"){
+    const m = min || 45;
+    spec = {type: "hyrox", title: "HYROX session · " + m + " min", min: m,
+      steps: [["Warm up: 10 min easy", null, null], ["4 rounds: 1 km run + station work (sled, wall balls, row or ski)", null, null], ["Cool down: 5 min easy", null, null]],
+      why: "Added by you. Builds race-specific work capacity."};
+  }
+  const s = spec ? cleanSession(spec) : null;
+  return s ? {...s, added: 1} : null;
+}
+function cleanAdds(list){
+  return (Array.isArray(list) ? list : []).filter(x => x && typeof x === "object" && okDate(x.date)).slice(-ADDS_MAX)
+    .map(x => { const s = makeAddSession(x); return s ? {date: x.date, s: typeof x.id === "string" && x.id.length <= 24 ? {...s, aid: x.id} : s} : null; }).filter(Boolean);
+}
+function applyAdds(plan){
+  const adds = cleanAdds(plan.profile && plan.profile.adds); if (!adds.length) return plan;
+  const by = {}; adds.forEach(x => { (by[x.date] = by[x.date] || []).push(x.s); });
+  plan.weeks.forEach(w => {
+    let changed = false;
+    w.days.forEach(d => {
+      const list = by[d.date];
+      if (!list || !list.length || d.sessions.some(s => s.type === "race")) return;
+      list.forEach(s => { if (d.sessions.length < 4){ d.sessions.push({...s, steps: s.steps.map(st => st.slice()), added: 1}); changed = true; } });
+    });
+    if (changed) weekTotals(w);
+  });
+  return plan;
+}
 /* ============ pausing the plan (sick, hurt, traveling, life) ============
    profile.pauses = [{from: "YYYY-MM-DD", to: "YYYY-MM-DD", why?, open?}, ...] (to = the last paused day).
    Paused days become rest days (d.paused); a race day is never touched. Nothing missed is put back afterwards: the days
@@ -2221,6 +3171,7 @@ const pauseNext = (plan, date) => cleanPauses(plan.profile && plan.profile.pause
      done     checked off or matched by a synced workout (doneArr[i] truthy)
      planned  today or later, not done yet
      missed   a past day's session that wasn't done, skipped or paused, from the plan's build day on
+     instead  a past day's session that wasn't done while another workout was (inst, from insteadOf)
      skipped  the member skipped it (profile.skips): a choice, not a miss
      away     one block for a time-off day (d.paused), with the reason when there is one
    Days before Day 1 and rest days have no blocks. Past days from before the plan was built read as "none" (no claim). */
@@ -2234,16 +3185,16 @@ function sessCat(s){
   if (s.type === "lift") return "strength";
   return "cross";
 }
-function dayBlocks(plan, date, doneArr, today){
+function dayBlocks(plan, date, doneArr, today, inst){
   const d = plan && dayOf(plan, date); if (!d || d.pre) return [];
   if (d.paused){ const pz = pauseOn(plan, date); return [{cat: "away", state: "away", why: pz && pz.why || null}]; }
   if (d.busy && !d.sessions.length) return [{cat: "busy", state: "busy"}];   // a busy day whose sessions all moved: one block (not a rest day)
   const built = (plan.profile && plan.profile.built) || "", dn = doneArr || [];
-  return d.sessions.map((s, i) => ({cat: sessCat(s), state: dn[i] ? "done" : s.skipped ? "skipped" : date >= today ? "planned" : date < built ? "none" : "missed", back: s.back ? 1 : 0}));
+  return d.sessions.map((s, i) => ({cat: sessCat(s), state: dn[i] ? "done" : s.skipped ? "skipped" : date >= today ? "planned" : date < built ? "none" : inst && inst[i] ? "instead" : "missed", back: s.back ? 1 : 0}));
 }
-function easeBack(s, back, f){
+function easeBack(s, back, f, note){
   if (s.type === "race" || s.custom) return s;
-  const why = "Easing back in after your time off: easier and shorter than planned. The full plan picks up again " + fmtD(addDays(back.to, rampOf(back).days + 1)) + ".";
+  const why = note || "Easing back in after your time off: easier and shorter than planned. The full plan picks up again " + fmtD(addDays(back.to, rampOf(back).days + 1)) + ".";
   if ((s.type === "easy" || s.type === "long" || s.type === "workout") && s.mi > 0){
     const long = s.type === "long", mi = Math.min(s.mi, Math.max(1, half(s.mi * f * (s.type === "workout" ? .85 : 1)))), k = long ? "L" : "E";
     const n = {type: long ? "long" : "easy", title: (long ? "Easy long run · " : "Easy run · ") + mi + " mi", mi, k, steps: [["Easy, you should be able to talk", mi, k]], why, back: 1, was: s.title, o: s.o};
@@ -2441,6 +3392,53 @@ function applyPause(plan){
   });
   return plan;
 }
+/* ============ something hurts (Dec 21, 2026) ============
+   profile.hurt = [{from, to, kind}, ...] (to = the last day of it). It changes part of the plan where time off stops all of it:
+     run   runs, HYROX and leg days pause; upper-body lifts, rides and swims stay. Then runs ease back in like after an injury
+     lift  lifting and HYROX pause; runs stay as planned
+     sore  nothing pauses; runs are easy and shorter, everything else carries its "easier" note
+   Paused sessions stay on their day, marked skipped (s.hurt = the kind), so "date-i" keys don't shift and every place that
+   leaves out a skipped session (miles, food, watch, reminders) leaves these out too. A race and time-off days are never
+   touched. No `hurt` in the profile: the plan is exactly as before (tests/hurt.mjs). No body part or diagnosis is stored. */
+const HURT_DAYS = {run: 7, lift: 7, sore: 3}, HURT_MAX = 28;
+function cleanHurt(list){
+  return (Array.isArray(list) ? list : []).filter(x => x && okDate(x.from) && okDate(x.to) && x.to >= x.from && daysBetween(x.from, x.to) < HURT_MAX && HURT_DAYS[x.kind] > 0)
+    .slice(-12).map(x => ({from: x.from, to: x.to, kind: x.kind}));
+}
+const isRunning = s => (["easy", "long", "workout"].includes(s.type) && s.mi > 0) || (s.type !== "lift" && /\b(run|running|jog|brick)\b/i.test(String(s.title || "")));
+const hurtHits = (kind, s) => s.type === "race" ? false : s.type === "hyrox" ? true
+  : kind === "lift" ? s.type === "lift" : isRunning(s) || (s.type === "lift" && /lower|legs?\b|full body/i.test(s.title || ""));
+const hurtOn = (plan, date) => cleanHurt(plan && plan.profile && plan.profile.hurt).find(x => date >= x.from && date <= x.to) || null;
+function applyHurt(plan){
+  const hs = cleanHurt(plan.profile && plan.profile.hurt); if (!hs.length) return plan;
+  const asPause = x => ({from: x.from, to: x.to, why: "injured"});
+  plan.weeks.forEach(w => {
+    let changed = false;
+    w.days.forEach(d => {
+      if (d.paused || !d.sessions.length) return;
+      const on = hs.find(x => d.date >= x.from && d.date <= x.to);
+      const back = on ? null : hs.filter(x => x.kind === "run" && d.date > x.to && d.date <= addDays(x.to, rampOf(asPause(x)).days)).sort((a, b) => b.to.localeCompare(a.to))[0];
+      if (!on && !back) return;
+      d.sessions = d.sessions.map(s => {
+        if (s.type === "race" || s.skipped) return s;
+        if (on && on.kind !== "sore"){ if (!hurtHits(on.kind, s)) return s; changed = true; return {...s, skipped: 1, hurt: on.kind}; }
+        if (s.back || (back && !isRunning(s))) return s;
+        changed = true;
+        const e = easeBack(s, on ? {from: on.from, to: on.to} : asPause(back), on ? .8 : rampShare(asPause(back), d.date),
+          on ? "You said you're a little sore, so this day is easier. The full plan picks up again " + fmtD(addDays(on.to, 1)) + "."
+            : "Easing back into running: shorter and easy. The full plan picks up again " + fmtD(addDays(back.to, rampOf(asPause(back)).days + 1)) + ". If it still hurts, stop.");
+        return e === s ? s : {...e, back: 1, ease: on ? "sore" : "run"};
+      });
+    });
+    if (changed) weekTotals(w);
+  });
+  return plan;
+}
+/* When the Day 1 reminder goes: 30 minutes before the member's training time, on the same day. */
+function remindAt(t){
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(t || ""); if (!m) return null;
+  const x = Math.max(0, +m[1] * 60 + +m[2] - 30); return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+}
 /* ============ busy days and extra races (Dec 10, 2026) ============
    profile.busy = ["YYYY-MM-DD", ...]: days the member can't train. applyBusy moves that day's sessions to the best open day of
    the SAME plan week, so the week still adds up; it never looks at today, so the result never shifts as days pass. Time off wins:
@@ -2513,21 +3511,48 @@ function easeEvent(s, ev){
   const min = Math.min(s.min || 30, 30), nm = {bike: "ride", swim: "swim"}[s.type] || "circuit";
   return {type: s.type === "hyrox" ? "cardio" : s.type, title: "Easy " + nm + " · " + min + " min", min, mi: 0, steps: [["Easy and relaxed, keep it light", null, null]], why, was: s.title, o: s.o};
 }
+// an added race's distance from its name (NEW22), so the week's miles count it: "10K", "Half marathon", "Turkey Trot 5k"...
+const eventMi = nm => { const t = String(nm || "").toLowerCase(); return /\b50\s*k\b|ultra/.test(t) ? 31 : /half/.test(t) ? 13.1 : /marathon|26\.2/.test(t) ? 26.2 : /\b10\s*k\b|10,?000/.test(t) ? 6.2 : /\b5\s*k\b|5,?000/.test(t) ? 3.1 : /\b15\s*k\b/.test(t) ? 9.3 : /\b10\s*mi(le)?s?\b/.test(t) ? 10 : /\bmile\b/.test(t) ? 1 : 0; };
+function afterEvent(s, ev){
+  const why = "The day after " + ev + ": short and easy so your legs recover.";
+  if ((s.type === "easy" || s.type === "long" || s.type === "workout") && s.mi > 0){
+    const mi = Math.max(2, half(Math.min(s.mi * .5, 5))), n = {type: "easy", title: "Recovery run · " + mi + " mi", mi, k: "E", steps: [["Very easy, slower than usual", mi, "E"]], why, was: s.title, o: s.o};
+    if (s.min) n.min = Math.max(10, Math.round(s.min * mi / s.mi));
+    return n;
+  }
+  return easeEvent(s, ev);
+}
 function applyEvents(plan){
   const evs = cleanEvents(plan.profile && plan.profile.events).filter(e => e.date !== plan.raceDate); if (!evs.length) return plan;
   const by = {}; evs.forEach(e => { by[e.date] = e; });
   plan.weeks.forEach(w => {
     let changed = false;
+    const tookRest = [];   // NEW22: added races that landed on a rest day
     w.days.forEach(d => {
       if (preStart(plan, d.date)) return;
-      const e = by[d.date], nx = by[addDays(d.date, 1)];
+      const e = by[d.date], nx = by[addDays(d.date, 1)], pv = NEW22 && by[addDays(d.date, -1)], nx2 = NEW22 && by[addDays(d.date, 2)];
+      if (e && NEW22 && !d.sessions.some(s => !s.skipped)) tookRest.push(d.date);
       if (e){
         d.event = {name: e.name};
-        d.sessions = [{type: "race", title: e.name, event: 1, mi: 0, steps: [["Race day: warm up easy, then race your race", null, null]], why: "A race you added. The day before is kept easy.", o: d.date + "-0"}];
+        d.sessions = [{type: "race", title: e.name, event: 1, mi: NEW22 ? eventMi(e.name) : 0, steps: [["Race day: warm up easy, then race your race", null, null]], why: "A race you added. The day before " + (NEW22 ? "and the day after are" : "is") + " kept easy.", o: d.date + "-0"}];
         changed = true;
       } else if (nx && d.sessions.some(s => !s.skipped && s.type !== "race" && isHard(s))){
         d.sessions = d.sessions.map(s => !s.skipped && s.type !== "race" && isHard(s) ? easeEvent(s, nx.name) : s); changed = true;
+      } else if (pv && d.sessions.some(s => !s.skipped && s.type !== "race" && (isHard(s) || (s.mi || 0) > 6))){
+        // NEW22: the day after an added race is easy (a 10K Saturday was followed by a 20 mi long run Sunday)
+        d.sessions = d.sessions.map(s => !s.skipped && s.type !== "race" && (isHard(s) || (s.mi || 0) > 6) ? afterEvent(s, pv.name) : s); changed = true;
+      } else if (nx2 && d.sessions.some(s => !s.skipped && s.type === "workout" && !s.base)){
+        // NEW22: no hard workout two days before an added race either
+        d.sessions = d.sessions.map(s => !s.skipped && s.type === "workout" && !s.base ? easeEvent(s, nx2.name) : s); changed = true;
       }
+    });
+    // NEW22 (Dec 21, plan check): a race added on the week's only rest day used to leave the week with none (a marathon plan with
+    // a 5K and a 10K added). The day before that race, or else the day after, becomes the rest day: it was already kept easy.
+    const free = x => !x.sessions.some(s => !s.skipped);
+    tookRest.forEach(date => {
+      if (w.days.some(x => free(x) && !x.event)) return;
+      const c = [addDays(date, -1), addDays(date, 1)].map(t => w.days.find(x => x.date === t)).find(x => x && !x.event && !preStart(plan, x.date) && !x.sessions.some(s => s.type === "race"));
+      if (c){ c.sessions = []; c.restFor = by[date].name; changed = true; }
     });
     if (changed) weekTotals(w);
   });
@@ -2667,6 +3692,120 @@ function swapCheck(plan, a, b, dropA){        // dropA: a is a missed day, so wh
   return scan().filter(m => !before.includes(m));   // only what this move adds, not what the week already had
 }
 
+/* ---------- a low recovery day changes itself (Dec 22, 2026, Build 11) ----------
+   Matthew: "plans should change by themselves, thats the whole point of it being adaptive". When the readiness score is low
+   (HP.readiness: level 1 = 50 to 69, level 2 = under 50 or under 5 h of sleep) today's open sessions become easier ones, for every
+   plan type. easeOf is the one rule for what "easier" is; the app, the morning notification and the watch all use it:
+   - level 1: a workout loses a rep (or a third of its steady part), a long or easy run, ride, swim or HYROX day is about a
+     quarter shorter and easy, a lift drops a set. Level 2: easy and about half.
+   - never a race, a walk under 30 min, the member's own sport practice, or a session they changed themselves.
+   Saved like Change workout (profile.custom), so the food target, the watch and the coach follow, plus profile.autoEz
+   [[date, level, 1 if the member put it back], ...]: put back once, a day stays put. A better score later in the morning (the
+   check-in) puts the plan back. A level 1 day changes by itself at most 3 times in 7 days, so someone who always sleeps
+   a bit short still trains for their race; a level 2 day always does. profile.autoAdj false = only suggest. Rule-based, no AI. */
+const EASED = "Eased for a low recovery day.", EASE1_MAX = 3;
+const isEased = s => !!(s && s.custom && String(s.why || "").startsWith(EASED));
+function easeOf(s, level, p){
+  if (!s || !(level > 0) || s.skipped || s.type === "race" || s.event || s.own || s.custom || ownPractice(p, s)) return null;
+  if (s.back && level < 2) return null;   // already an easier one (back from time off, or something hurts): only a very low day takes more off
+  const big = level > 1, f = big ? .5 : .75, hf = x => Math.max(1.5, half(x)), easy = (mi, name) => ({type: "easy", title: (name || "Easy run") + " · " + mi + " mi", mi, k: "E", steps: [["Easy, you should be able to talk", mi, "E"]]});
+  let x = null;
+  if (s.type === "workout" && s.mi > 0){
+    if (big) x = easy(hf(s.mi * .5));
+    else {
+      let hit = false; const steps = (s.steps || []).map(z => { const st = z.slice(); if (hit) return st;
+        const m = /^(\d+) × /.exec(st[0] || ""), n = m ? +m[1] : 0;
+        if (n > 1){ hit = true; st[0] = String(st[0]).replace(/^\d+/, String(n - 1)); if (st[1] > 0) st[1] = Math.round(st[1] * (n - 1) / n * 100) / 100; }
+        else if (!m && st[1] >= 1.5 && st[2] && st[2] !== "E" && st[2] !== "L"){ hit = true; const mi = Math.max(1, half(st[1] * .67)); st[0] = String(st[0]).replace(/^[\d.]+ mi\b/, mi + " mi"); st[1] = mi; }
+        return st; });
+      const mi = hit ? half(steps.reduce((t, z) => t + (+z[1] || 0), 0)) : 0;
+      if (hit && mi > 0 && mi <= s.mi){ const reps = /^(\d+) × /.exec(s.title), r2 = steps.map(z => /^(\d+) × /.exec(z[0])).find(Boolean);
+        x = {type: "workout", title: reps && r2 ? s.title.replace(/^\d+/, r2[1]) : s.title.replace(/ · [\d.]+ mi$/, " · " + mi + " mi"), mi, k: s.k, steps, ...(s.base ? {base: 1} : {})}; }
+      else x = easy(s.mi);
+    }
+  }
+  else if (s.type === "long" && s.mi > 0){ const mi = hf(s.mi * f); x = big ? easy(mi) : {type: "long", title: "Shorter long run · " + mi + " mi", mi, k: "L", steps: [["Easy, conversational the whole way", mi, "L"]]}; }
+  else if (s.type === "easy" && s.mi >= 3) x = easy(hf(s.mi * f), "Short easy run");
+  else if (s.type === "lift") x = fewerSets(s, big);
+  else if (s.type === "walk"){ if (big && s.min >= 30){ const min = Math.max(15, Math.round(s.min * .5 / 5) * 5); x = {type: "walk", title: "Easy walk · " + min + " min", min, steps: [["Gentle pace. Turn back early if you feel worse", null, null]]}; } }
+  else if (s.min >= 20 && !(s.mi > 0)){ const min = Math.max(15, Math.round(s.min * f / 5) * 5), w = {bike: "ride", swim: "swim", easy: "run"}[s.type] || "session";
+    x = {type: s.type === "hyrox" ? "cardio" : s.type, title: "Easy " + w + " · " + hm(min), min, steps: [["Easy effort the whole way, you should be able to talk", null, null]]}; }
+  if (!x) return null;
+  if (s.min && x.mi && s.mi) x.min = Math.max(10, Math.round(s.min * x.mi / s.mi));
+  if (x.title === s.title && JSON.stringify(x.steps) === JSON.stringify(s.steps)) return null;
+  return cleanSession({type: x.type, title: x.title, mi: x.mi, min: x.min, k: x.k, base: x.base, steps: x.steps, why: EASED + " The plan had: " + s.title + "."});
+}
+// what easing today would change: [[session key, easier session, index]]. isOpen(i): not done and nothing logged for it
+function easeList(plan, date, level, isOpen){
+  const d = dayOf(plan, date); if (!d || d.paused || d.pre || preStart(plan, date) || !(level > 0) || d.sessions.some(s => s.type === "race" && !s.skipped)) return [];
+  return d.sessions.map((s, i) => !s.o || (isOpen && !isOpen(i)) ? null : [s.o, easeOf(s, level, plan.profile), i]).filter(x => x && x[1]);
+}
+const autoAdjOn = p => !!p && p.autoAdj !== false && p.adapt !== false && !p.sample;
+const cleanEz = l => (Array.isArray(l) ? l : []).filter(x => Array.isArray(x) && isoOk(x[0]) && (x[1] === 0 || x[1] === 1 || x[1] === 2)).slice(-30);
+function easeSet(custom, list, date){   // the new profile.custom, or null when there's no room for more
+  const cu = {...(custom && typeof custom === "object" && !Array.isArray(custom) ? custom : {})}; Object.keys(cu).forEach(k => { if (k.slice(0, 10) < addDays(date, -45)) delete cu[k]; });
+  list.forEach(x => { const c = {...x[1]}; delete c.custom; cu[x[0]] = c; });
+  return Object.keys(cu).length > 80 ? null : cu;
+}
+/* o: {date, r: readiness or null, isOpen(i), acts, build(profile): the plan as the caller builds it}. Returns null when nothing changes, else
+   {kind: "ease" | "back", profile, list: [[key, session, index]], level} for the caller to save. */
+function autoEase(plan, o){
+  const p = plan && plan.profile, date = o && o.date, r = o && o.r; if (!p || !r || !autoAdjOn(p)) return null;
+  const d = dayOf(plan, date); if (!d || d.paused || d.pre || preStart(plan, date)) return null;
+  const ez = cleanEz(p.autoEz), rec = ez.find(x => x[0] === date), now = rec ? rec[1] : 0; if (rec && rec[2]) return null;
+  const level = r.level, isOpen = o.isOpen || (() => true), eased = d.sessions.map((s, i) => isEased(s) ? i : -1).filter(i => i >= 0);
+  if (level === now || (!rec && eased.length)) return null;                       // nothing new, or eased by hand already
+  if (rec && now > 0 && (!eased.length || eased.some(i => !isOpen(i)))) return null;   // changed by the member since, or already trained
+  if (level === 1 && !now && ez.filter(x => x[0] < date && x[0] >= addDays(date, -6) && x[1] === 1 && !x[2]).length >= EASE1_MAX) return null;
+  let base = plan, cu = {...(p.custom || {})};
+  if (eased.length){ d.sessions.forEach(s => { if (isEased(s) && s.o) delete cu[s.o]; }); const q = {...p, custom: cu}; if (!Object.keys(cu).length) delete q.custom; base = o.build ? o.build(q) : buildPlan(q, date); }
+  const list = level > 0 ? easeList(base, date, level, isOpen) : []; if (!list.length && !eased.length) return null;
+  cu = easeSet(cu, list, date); if (!cu) return null;
+  const profile = {...p, custom: cu, autoEz: ez.filter(x => x[0] !== date).concat([[date, level]]).slice(-30)}; if (!Object.keys(cu).length) delete profile.custom;
+  return {kind: list.length ? "ease" : "back", profile, list, level};
+}
+// the member puts today back: the sessions return and the day is left alone from then on
+function easeUndo(plan, date){
+  const p = plan.profile, cu = {...(p.custom || {})}, d = dayOf(plan, date), ez = cleanEz(p.autoEz), rec = ez.find(x => x[0] === date);
+  if (d) d.sessions.forEach(s => { if (isEased(s) && s.o) delete cu[s.o]; });
+  const profile = {...p, custom: cu, autoEz: ez.filter(x => x[0] !== date).concat([[date, rec ? rec[1] : 0, 1]]).slice(-30)}; if (!Object.keys(cu).length) delete profile.custom;
+  return profile;
+}
+
+/* Self-adjusting week (Dec 21, 2026, Build 11; Matthew: "the plan reshuffles itself when you miss a day").
+   A planned day from the last two days that wasn't done, skipped or moved goes on its own to the nearest open day from today on:
+   a rest day in the same plan week. Never into the next week (Dec 22): that week has its own long run and its own miles, so a missed
+   Sunday long run landing on Tuesday made two long runs and 15 to 35% more than planned; the member can still move it. Only a day that
+   adds no new warning (swapCheck), never a busy, paused or race-side day, and never one already part of a move.
+   Stored as an ordinary swap (profile.swaps, so reminders and the watch follow) plus profile.autoMv [[from, to], ...]: a day is
+   only ever moved for the member once, so after Undo it stays put and the usual "Not checked off" card asks instead.
+   Nothing here changes how a plan is built: an existing member's weeks only move when the app calls this and saves the swap.
+   ok(date): the app's own "missed" test (nothing done or logged, after the plan's start). can(date): it can take a move. */
+const AUTOMV_MAX = 30;
+function autoShift(plan, today, ok, can){
+  if (!plan || !plan.weeks || !today) return null;
+  const p = plan.profile || {}, seen = new Set((Array.isArray(p.autoMv) ? p.autoMv : []).map(x => Array.isArray(x) ? x[0] : null));
+  const swapped = new Set(), busy = new Set(Array.isArray(p.busy) ? p.busy : []);
+  (Array.isArray(p.swaps) ? p.swaps : []).forEach(x => { if (Array.isArray(x)) x.forEach(d => swapped.add(d)); });
+  const race = d => { const x = dayOf(plan, d); return !!x && x.sessions.some(s => s.type === "race"); };
+  for (let k = 2; k >= 1; k--){                       // the older day first, so it takes the earlier open day
+    const from = addDays(today, -k), d = dayOf(plan, from);
+    if (!d || seen.has(from) || swapped.has(from) || busy.has(from) || d.paused || d.pre || d.preJoin) continue;
+    if (!d.sessions.length || d.sessions.some(s => s.skipped || s.type === "race")) continue;   // a day partly skipped stays as the member left it
+    if (ok && !ok(from)) continue;
+    const wf = weekIdx(plan, from);
+    for (let j = 0; j <= 7; j++){
+      const to = addDays(today, j), t = dayOf(plan, to);
+      if (!t || weekIdx(plan, to) !== wf) break;
+      if (t.sessions.length || t.paused || t.pre || t.preJoin || swapped.has(to) || busy.has(to) || race(addDays(to, -1)) || race(addDays(to, 1))) continue;
+      if (can && !can(to)) continue;
+      if (swapCheck(plan, from, to, true).length) continue;
+      return {from, to};
+    }
+  }
+  return null;
+}
+
 /* Goal box (Nov 30, Matthew: "a typing spot where you can just put 'I want to get strong and get faster' or 'I want to run
    10 miles a weak and lose weight'"). Reads plain words on the phone, with simple rules: nothing is sent anywhere.
    Returns the setup answers it could tell, plus plain lines saying what it understood, or null when it couldn't tell. */
@@ -2775,7 +3914,7 @@ function calIcs(plan, o){
   for (let k = 0; k < days; k++){
     const d = addDays(from, k), day = dayOf(plan, d); if (!day || day.paused) continue;
     (day.sessions || []).forEach((s, i) => {
-      if (o.skip && o.skip(d + "-" + i)) return;
+      if (s.skipped || (o.skip && o.skip(d + "-" + i))) return;   // a skipped or paused workout is not on the calendar
       const min = Math.max(20, Math.round(sessionMinutes(plan, s) / 5) * 5 || 45), short = String(s.title || "Workout").split(" ·")[0];
       const steps = (s.steps || []).filter(st => Array.isArray(st) && st[0]).map(st => {
         const k2 = st[2], P = plan.P || {}, pc = k2 && P[k2] != null ? (k2 === "E" || k2 === "L" ? pace(P, k2) : fmtPace(P[k2] + (st[3] || 0))) + "/mi" : "";
@@ -2796,5 +3935,267 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {daysFallback, SAFE21, RUN3_MAXW, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks};
+/* ============ "Your improved plan is ready" (Dec 22, 2026, Build 11) ============
+   Saved plans never change on their own, so a member who built theirs before the newest builder is offered it: a row on Today,
+   what they have now next to what they'd get, and nothing saved until they tap. Everything here only reads and builds plans.
+   planCheck: what's wrong with a plan's weeks from this week on, with the same rules as tests/plan_safe_build.mjs. A member's own
+   choices (all 7 days picked) and the minimum-run rule (fewer runs than days on a small week) are not faults. */
+function planCheck(plan, today){
+  if (!plan || !Array.isArray(plan.weeks)) return [];
+  const p = plan.profile || {}, goal = p.goal, out = new Set(), RUN = RUN_GOALS.includes(goal);
+  const weeks = plan.weeks.filter(w => w.days.every(d => !d.pre)), mon = mondayOf(today || isoLocal(new Date()));
+  const cur = weeks.findIndex(w => addDays(w.start || w.days[0].date, 6) >= mon), raceDate = p.raceDate && p.raceDate > mon ? p.raceDate : null;
+  if (cur < 0) return [];
+  const isRace = w => w.days.some(d => d.sessions.some(s => s.type === "race"));
+  const miW = w => w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.type === "race" ? 0 : s.mi || 0), 0), 0);
+  const minW = w => w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.type === "race" ? 0 : sessionMinutes(plan, s) || 0), 0), 0);
+  const longW = w => Math.max(0, ...w.days.flatMap(d => d.sessions.filter(s => s.type === "long").map(s => s.mi || 0)));
+  const all7 = new Set([...(p.days || []), ...(p.ownWeek ? p.liftDays || [] : [])].map(Number)).size >= 7;
+  weeks.slice(cur).forEach(w => { if (!w.days.every(d => d.sessions.length)) return; if (isRace(w)) out.add("raceRest"); else if (!all7) out.add("rest"); });
+  if (RUN && weeks.slice(cur).some(w => !isRace(w) && w.days.filter(d => d.sessions.some(s => ["easy", "long", "workout"].includes(s.type) && s.mi > 0)).length < 1)) out.add("none");
+  for (let i = Math.max(1, cur); i < weeks.length; i++){ if (isRace(weeks[i])) continue; const a = /lighter/.test(weeks[i - 1].phase) && i >= 2 ? Math.max(minW(weeks[i - 1]), minW(weeks[i - 2])) : minW(weeks[i - 1]), b = minW(weeks[i]); if (b > Math.max(a * 1.3, a + 60) + 1){ out.add("jump"); break; } }
+  if (RUN && raceDate){
+    const mi = weeks.map(miW), n = weeks.length, longs = weeks.map(longW), Lmax = Math.max(0, ...longs);
+    if ((+p.weekly || 0) < 20 && n >= 9 && cur < 4 && !(Math.max(...mi.slice(4, 8)) > mi[0] + 1)) out.add("flat");
+    for (let i = 1, run = 0; i < n - 2; i++){ run = mi[i] >= mi[i - 1] - .01 ? run + 1 : 0; if (i >= cur && run >= 4 && mi[i] > mi[0] + 3){ out.add("lighter"); break; } }
+    weeks.forEach((w, i) => { if (i < cur || /Taper|Race/.test(w.phase) || mi[i] <= 10) return;
+      const q = w.days.reduce((a, d) => a + d.sessions.filter(x => x.type === "workout" && !x.base).reduce((b, x) => b + (x.steps || []).filter(st => Array.isArray(st) && ["T", "I", "R", "M", "H", "G"].includes(st[2])).reduce((c, st) => c + (st[1] || 0), 0), 0), 0);
+      if (q > mi[i] * .25 + .01) out.add("hard");
+      if (mi[i] >= 20 && longs[i] > mi[i] * .55 + .01) out.add("long");
+      const h = w.days.map(d => d.sessions.some(x => x.type === "long" || (x.type === "workout" && !x.base))); if (h.some((x, k) => k && x && h[k - 1])) out.add("b2b"); });
+    const want = {marathon: 16, half: 9}[goal]; if (want && Lmax < want && !(plan.v3 && plan.v3.note)) out.add("short");
+  }
+  return [...out];
+}
+/* the numbers the offer compares, from this week to the plan's end */
+function planSum(plan, today){
+  const ws = plan.weeks.filter(w => !w.days.every(d => d.pre) && w.days[6].date >= today), ss = ws.flatMap(w => w.days.flatMap(d => d.sessions));
+  const lifts = ss.filter(s => s.type === "lift" && !s.own), max = a => Math.max(0, ...a);
+  return {n: ws.length, mi: ws.map(w => w.miles || 0), top: max(ws.map(w => w.miles || 0)), long: max(ss.filter(s => s.type === "long").map(s => s.mi || 0)),
+    ride: max(ss.filter(s => s.type === "bike").map(s => s.min || 0)), rest: ws.filter(w => w.days.some(d => !d.sessions.length)).length,
+    sim: ss.filter(s => /simulation/i.test(s.title || "")).length, light: ws.filter(w => /lighter/.test(w.phase || "")).length,
+    lifts: lifts.length, liftKinds: new Set(lifts.map(s => JSON.stringify(s.steps))).size};
+}
+/* one lift's sets and reps over the next 12 weeks, now next to new: {name, rows: [{a, b, now, next}]}; a lighter week counts with
+   the weeks before it. The lift with the most steps up is picked, and null when no single lift tells the story. */
+const SETS_RE = /^([A-Z][A-Za-z' -]*?) (\d+ × \d+)\b/;
+function liftSteps(now, next, today){
+  const at = pl => { const m = new Map(); pl.weeks.forEach(w => { if (w.days[6].date < today) return; const o = {}; w.days.forEach(d => d.sessions.forEach(s => { if (s.type !== "lift" || s.own || s.custom) return;
+    (s.steps || []).forEach(x => { const r = SETS_RE.exec(Array.isArray(x) ? x[0] : x); if (r && !o[r[1]]) o[r[1]] = r[2]; }); })); m.set(w.start || w.days[0].date, {o, light: /lighter/.test(w.phase || "")}); }); return m; };
+  const A = at(now), B = [...at(next)].slice(0, 12), names = new Set(B.flatMap(([, v]) => Object.keys(v.o)));
+  let best = null;
+  names.forEach(name => {
+    const rows = [];
+    let was = null; const base = {}; A.forEach(v => { if (v.o[name] && !v.light) base[v.o[name]] = (base[v.o[name]] || 0) + 1; });
+    const usual = Object.keys(base).sort((x, y) => base[y] - base[x])[0]; if (!usual) return;
+    B.forEach(([d, v], i) => { const last = rows[rows.length - 1];
+      if (v.light || !v.o[name]){ if (last) last.b = i + 1; return; }
+      const a = A.get(d); was = a && !a.light && a.o[name] || usual;
+      if (last && last.next === v.o[name] && last.now === was) last.b = i + 1; else rows.push({a: i + 1, b: i + 1, now: was, next: v.o[name]}); });
+    const steps = new Set(rows.map(r => r.next)).size;
+    if (rows.length < 2 || rows.length > 4 || steps < 2 || !rows.some(r => r.now !== r.next)) return;
+    const flat = new Set(rows.map(r => r.now)).size === 1, score = steps * 10 + (flat ? 5 : 0) - rows.length;
+    if (!best || score > best.score) best = {name, rows, flat, score};
+  });
+  return best && {name: best.name, rows: best.rows, flat: best.flat};
+}
+/* Moves that survive a rebuild (Dec 22, 2026). A new plan used to forget every day a member had moved. Now a move that still
+   matters (one of its days is today or later) is kept when it means the same thing in the new plan: the days hold the kind of
+   training they did (or one of them is open now), neither is a race, a busy day or time off, and it adds no clash the old week didn't have. A workout moved in
+   from before the new plan starts (last Sunday's long run, now on Monday) is carried as an added workout, when that day has room.
+   now: the plan as it stands. q: the new profile. Returns {swaps, adds, kept, lost}; the caller saves them on q. */
+const kindsOf = d => new Set((d ? d.sessions : []).filter(s => !s.added).map(s => s.type === "race" ? "race" : s.type === "long" || isLong(s) ? "long" : ["easy", "workout"].includes(s.type) ? "run" : s.type));
+function keepMoves(now, q, today){
+  const out = {swaps: [], adds: [], kept: 0, lost: 0}, p = now && now.profile, sw = p && Array.isArray(p.swaps) ? p.swaps.filter(x => Array.isArray(x) && x.length === 2) : [];
+  if (!sw.length || !q) return out;
+  const strip = x => { const y = {...x}; ["swaps", "adds", "skips", "autoMv"].forEach(k => delete y[k]); return y; };
+  let old, neu; try { old = buildPlan(strip(p), today); neu = buildPlan(strip(q), today); } catch(e){ return out; }
+  const busy = new Set((Array.isArray(q.busy) ? q.busy : []).map(x => x && x.date ? x.date : x)), first = neu.weeks[0].start || neu.weeks[0].days[0].date, start = startOnOf(q) || first;
+  const trade = (pl, a, b) => { const x = dayOf(pl, a), y = dayOf(pl, b); if (x && y){ const t = x.sessions; x.sessions = y.sessions; y.sessions = t; } };
+  const open = d => d && !d.pre && !d.paused && !busy.has(d.date) && !d.sessions.some(s => s.type === "race");
+  const has = (m, l) => [...l].every(k => m.has(k)), free = pl => pl.weeks.filter(w => w.days.every(d => d.sessions.length)).length;
+  sw.forEach(([a, b]) => {
+    if (typeof a !== "string" || typeof b !== "string" || a === b || Math.abs(daysBetween(a, b)) > 13) return;
+    const oa = dayOf(old, a), ob = dayOf(old, b); if (!oa || !ob) return;
+    const live = a >= today || b >= today, ka = kindsOf(oa), kb = kindsOf(ob), warned = live ? swapCheck(old, a, b) : [], from = a < b ? a : b, to = a < b ? b : a;
+    const mv = dayOf(old, from).sessions; trade(old, a, b);
+    if (!live) return;                                            // both days are over: nothing left to keep
+    if (from < start){                                            // moved in from before the new plan starts
+      const t = dayOf(neu, to), s = mv.filter(x => x.type !== "race"), near = [-1, 1].some(k => (dayOf(neu, addDays(to, k)) || {sessions: []}).sessions.some(isHard));
+      if (!s.length) return;
+      const fits = open(t) && t.date >= start && t.sessions.length < 2 && t.sessions.every(x => x.type === "lift" && !s.some(y => y.type === "lift")) && !out.adds.some(x => x.date === to);
+      const lastRest = t && !t.sessions.length && neu.weeks[weekIdx(neu, to)].days.filter(d => !d.sessions.length).length < 2;
+      if (fits && !lastRest && !(near && s.some(isHard))){
+        s.forEach((x, i) => out.adds.push({id: "mv" + from.replace(/-/g, "") + i, date: to, kind: x.type, title: x.title, ...(x.mi ? {mi: x.mi} : {}), ...(x.min ? {min: x.min} : {}), steps: x.steps, ...(x.why ? {why: x.why} : {})}));
+        out.kept++; } else out.lost++;
+      return; }
+    const na = dayOf(neu, a), nb = dayOf(neu, b), full = free(neu);
+    const xa = kindsOf(na), xb = kindsOf(nb), same = (has(xa, ka) && (has(xb, kb) || !xb.size) && xa.size) || (has(xb, kb) && !xa.size && xb.size);
+    if (!open(na) || !open(nb) || !same || swapCheck(neu, a, b).some(m => !warned.includes(m))){ out.lost++; return; }
+    trade(neu, a, b);
+    if (free(neu) > full){ trade(neu, a, b); out.lost++; return; }   // never at the price of a week's only rest day
+    out.swaps.push([a, b]); out.kept++;
+  });
+  return out;
+}
+/* put the kept moves on a new profile, in place */
+function withMoves(q, k){
+  if (k.swaps.length) q.swaps = k.swaps; else delete q.swaps;
+  if (k.adds.length) q.adds = (Array.isArray(q.adds) ? q.adds : []).concat(k.adds).slice(-ADDS_MAX);
+  return q;
+}
+/* changed and skipped workouts are kept by date and place: on a new plan, drop the ones ahead that would land on another kind of session */
+function keepChanges(now, q, today){
+  const type = (pl, k) => { const d = dayOf(pl, k.slice(0, 10)), s = d && d.sessions[+k.slice(11)]; return s ? s.type : null; };
+  if (q.custom && typeof q.custom === "object"){
+    const bare = x => { const y = {...x}; ["custom", "swaps", "adds", "skips"].forEach(k => delete y[k]); return buildPlan(y, today); }, a = bare(now.profile), b = bare(q), cu = {...q.custom};
+    Object.keys(cu).forEach(k => { if (k.slice(0, 10) >= today && type(a, k) !== type(b, k)) delete cu[k]; });
+    if (Object.keys(cu).length) q.custom = cu; else delete q.custom; }
+  if (Array.isArray(q.skips) && q.skips.length){ const b = buildPlan({...q, skips: []}, today);
+    q.skips = q.skips.filter(k => typeof k !== "string" || k.slice(0, 10) < today || type(now, k) === type(b, k)); if (!q.skips.length) delete q.skips; }
+  return q;
+}
+/* The offer itself: null, or {p: the new profile, now, next: planSum of each, plan: the new plan, gain: what a member would notice,
+   lift, kept, lost}. Left alone: a plan already on the newest builder, a race past or under 8 weeks away, a paused plan, and any new
+   plan that adds a fault or steps back from where the member is. longest: the longest run they've logged lately, in miles. */
+const OFFER_DAYS = 56;
+function planOffer(p, today, longest){
+  today = today || isoLocal(new Date());
+  const built = /^\d{4}-\d{2}-\d{2}$/.test((p && p.built) || "") ? p.built : "";
+  if (!p || p.sample || (built >= SAFE21 && (+p.pv || 1) >= PLAN_V) || p.keepPv === PLAN_V) return null;
+  if (p.raceDate && daysBetween(today, p.raceDate) < OFFER_DAYS) return null;
+  const so = p.startOn && p.startOn > today ? p.startOn : null, q = {...p, built: today, pv: PLAN_V, upAt: today, start: mondayOf(so || today), fitAt: p.fitAt || p.built || p.start || today};
+  if (!so) delete q.startOn; delete q.keepPv;
+  if (longest > 0) q.longest = Math.max(+p.longest || 0, Math.round(longest * 10) / 10);
+  let a, b, k; try { a = buildPlan(p, today); if (pauseOn(a, today)) return null; k = keepMoves(a, q, today); withMoves(q, k); keepChanges(a, q, today); b = buildPlan(q, today); } catch(e){ return null; }
+  const A = planSum(a, today), B = planSum(b, today); if (!A.n || !B.n) return null;
+  const was = planCheck(a, today), is = planCheck(b, today), fixed = x => was.includes(x) && !is.includes(x);
+  if (is.some(x => !was.includes(x))) return null;
+  if (B.top < A.top * .9 || B.long < A.long * .9 || B.ride < A.ride * .9 || (A.mi[1] > 3 && (B.mi[1] || 0) < A.mi[1] * .8)) return null;
+  const gain = [];
+  if (B.long >= A.long + 1) gain.push("long");
+  if (B.ride >= A.ride + 15) gain.push("ride");
+  if (fixed("rest") || fixed("raceRest") || B.n - B.rest < A.n - A.rest) gain.push("rest");
+  if (fixed("lighter")) gain.push("lighter");
+  if (fixed("hard")) gain.push("hard");
+  if (fixed("flat")) gain.push("flat");
+  if (B.sim > A.sim) gain.push("sim");
+  if (B.lifts > 3 && B.liftKinds >= A.liftKinds + 3) gain.push("lift");
+  return gain.length ? {p: q, plan: b, now: A, next: B, gain, lift: gain.includes("lift") ? liftSteps(a, b, today) : null, kept: k.kept, lost: k.lost} : null;
+}
+/* ---------- colored route maps (Dec 21, 2026, option A: easy and long runs are judged against the plan) ----------
+   A track (api/track.mjs) -> a colour for each stretch: 0 green, 1 yellow, 2 red. Reads nothing else and changes no plan.
+   trackKinds: what this workout has data for. trackView: {cls, v, d, lim, avg, vs}: cls[i] is the stretch from point i to i+1,
+   v[i] the value at point i (pace in s/mi, speed in mph, bpm, % grade, watts), d the metres so far, lim the two cut-offs. */
+const EASY_HOT = 20;   // s/mi faster than the easy range before it's "too fast": the same cut-off as assess()
+const TRK_OFF = {pace: .04, speed: .08, power: .1}, TRK_WIN = {run: 40, swim: 60, bike: 20};
+const trkOk = t => !!(t && t.v === 1 && Array.isArray(t.t) && Array.isArray(t.d) && t.t.length === t.d.length && t.t.length >= 10 && t.d[t.d.length - 1] > 0 && t.t[t.t.length - 1] > 0);
+function trackKinds(t, type, zones){
+  if (!trkOk(t)) return [];
+  const out = [type === "bike" ? "speed" : "pace"], e = t.e ? t.e.filter(x => x != null) : [];
+  if (t.h && zones) out.push("hr");
+  if (e.length && type !== "swim" && Math.max(...e) - Math.min(...e) >= 10) out.push("hills");
+  if (t.w && type === "bike") out.push("power");
+  return out;
+}
+function trackView(t, kind, o){
+  o = o || {}; if (!trkOk(t)) return null;
+  const n = t.t.length, D = t.d, T = t.t, avgOf = a => { const x = a.filter(q => q != null); return x.length ? x.reduce((p, q) => p + q, 0) / x.length : null; };
+  // the points around i that are within `half` of it (seconds or metres), and always at least one on each side
+  const near = (S, i, half) => { let a = i, b = i; while (a > 0 && (a === i || S[i] - S[a - 1] <= half)) a--; while (b < n - 1 && (b === i || S[b + 1] - S[i] <= half)) b++; return [a, b]; };
+  let v, lim, avg = null, vs = "own", cls;
+  if (kind === "pace" || kind === "speed"){
+    const half = (TRK_WIN[o.type] || 40) / 2, ms = T.map((_, i) => { const [a, b] = near(T, i, half); return T[b] > T[a] ? (D[b] - D[a]) / (T[b] - T[a]) : 0; });
+    const am = D[n - 1] / T[n - 1], pc = m => Math.min(3600, 1609.344 / Math.max(m, .01));
+    if (kind === "speed"){ v = ms.map(m => m * 2.236936); avg = am * 2.236936; lim = [avg * (1 + TRK_OFF.speed), avg * (1 - TRK_OFF.speed)]; cls = x => x > lim[0] ? 0 : x < lim[1] ? 2 : 1; }
+    else { v = ms.map(pc); avg = pc(am);
+      if (o.easy > 0){ vs = "plan"; lim = [o.easy, o.easy - EASY_HOT]; cls = x => x < lim[1] ? 2 : x < lim[0] ? 1 : 0; }
+      else { lim = [avg * (1 - TRK_OFF.pace), avg * (1 + TRK_OFF.pace)]; cls = x => x < lim[0] ? 0 : x > lim[1] ? 2 : 1; } }
+  } else if (kind === "hr"){
+    if (!t.h || !o.zones) return null; let last = t.h.find(x => x != null);
+    v = t.h.map(x => (last = x == null ? last : x)); avg = avgOf(t.h); vs = "zones"; lim = [o.zones.z[2][0], o.zones.z[3][0]]; cls = x => x >= lim[1] ? 2 : x >= lim[0] ? 1 : 0;
+  } else if (kind === "hills"){
+    if (!t.e) return null; let last = t.e.find(x => x != null); const e = t.e.map(x => (last = x == null ? last : x));
+    v = e.map((_, i) => { const [a, b] = near(D, i, 100); return D[b] - D[a] >= 40 ? (e[b] - e[a]) / (D[b] - D[a]) * 100 : 0; }); vs = "grade"; lim = [2, 5]; cls = x => x > lim[1] ? 2 : x >= lim[0] ? 1 : 0;
+  } else if (kind === "power"){
+    if (!t.w) return null; v = t.w.map((_, i) => { const [a, b] = near(T, i, 15); return avgOf(t.w.slice(a, b + 1)) || 0; });
+    avg = avgOf(t.w); lim = [avg * (1 + TRK_OFF.power), avg * (1 - TRK_OFF.power)]; cls = x => x > lim[0] ? 0 : x < lim[1] ? 2 : 1;
+  } else return null;
+  const c = []; for (let i = 0; i < n - 1; i++) c.push(cls((v[i] + v[i + 1]) / 2));
+  // no confetti: a stretch shorter than 1.5% of the workout takes the colour of its longer neighbour, shortest first
+  const min = D[n - 1] * .015;
+  let R = []; c.forEach((k, i) => { const r = R[R.length - 1]; if (r && r.k === k) r.b = i + 1; else R.push({k, a: i, b: i + 1}); });
+  const len = r => D[r.b] - D[r.a];
+  while (R.length > 1){
+    let s = 0; R.forEach((r, i) => { if (len(r) < len(R[s])) s = i; }); if (len(R[s]) >= min) break;
+    const l = R[s - 1], r = R[s + 1]; R[s].k = !l ? r.k : !r ? l.k : len(l) >= len(r) ? l.k : r.k;
+    R = R.reduce((q, x) => { const y = q[q.length - 1]; if (y && y.k === x.k) y.b = x.b; else q.push({...x}); return q; }, []);
+  }
+  R.forEach(r => { for (let i = r.a; i < r.b; i++) c[i] = r.k; });
+  return {kind, cls: c, runs: R, v, d: D, avg, lim, vs};
+}
+/* Full workout details (Dec 22, 2026): plain sums over the same track. Nothing is guessed: a value the track doesn't have is null.
+   trackSplits: one row per `step` metres, [{m, s, hr, up, dn, w}], times read between points; a last short piece counts from 5% of a step.
+   trackBest: the fastest seconds over `metres` anywhere in the workout. trackClimb: {up, dn, lo, hi} in metres, ignoring wobbles under 3 m.
+   zoneSecs: seconds in each of the five zones from heart rates and how long each one lasted. */
+const trkFill = a => { let last = a.find(x => x != null); return a.map(x => (last = x == null ? last : x)); };
+function trackAt(S, V, x){ let a = 0, b = S.length - 1; if (x <= S[0]) return V[0]; if (x >= S[b]) return V[b]; while (b - a > 1){ const m = a + b >> 1; if (S[m] <= x) a = m; else b = m; } return S[b] > S[a] ? V[a] + (V[b] - V[a]) * (x - S[a]) / (S[b] - S[a]) : V[b]; }
+function climbOf(e){   // each rise and fall from its lowest to its highest point, once it's 3 m or more
+  let up = 0, dn = 0, lo = e[0], hi = e[0], dir = 0;
+  for (const x of e){
+    if (dir >= 0 && x > hi) hi = x; if (dir <= 0 && x < lo) lo = x;
+    if (dir === 0){ if (hi - lo >= 3){ dir = x === hi ? 1 : -1; } }
+    else if (dir > 0 && hi - x >= 3){ up += hi - lo; dir = -1; lo = x; } else if (dir < 0 && x - lo >= 3){ dn += hi - lo; dir = 1; hi = x; }
+  }
+  if (dir > 0) up += hi - lo; if (dir < 0) dn += hi - lo;
+  return {up: Math.round(up), dn: Math.round(dn)};
+}
+function trackSplits(t, step){
+  if (!trkOk(t) || !(step > 0)) return []; const n = t.d.length, end = t.d[n - 1], out = [], e = t.e ? trkFill(t.e) : null;
+  for (let a = 0; a < end; a += step){
+    const b = Math.min(end, a + step); if (b - a < step * .05) break;
+    const s0 = trackAt(t.d, t.t, a), s1 = trackAt(t.d, t.t, b); let hs = 0, hw = 0, ws = 0, ww = 0; const es = e ? [trackAt(t.d, e, a)] : null;
+    for (let i = 1; i < n; i++){ const o = Math.min(b, t.d[i]) - Math.max(a, t.d[i - 1]); if (o <= 0) continue; const dt = (t.t[i] - t.t[i - 1]) * o / (t.d[i] - t.d[i - 1]);
+      if (t.h && t.h[i] != null){ hs += t.h[i] * dt; hw += dt; } if (t.w && t.w[i] != null){ ws += t.w[i] * dt; ww += dt; } if (es && t.d[i] <= b) es.push(e[i]); }
+    if (es) es.push(trackAt(t.d, e, b)); const c = es ? climbOf(es) : null;
+    out.push({m: b - a, s: s1 - s0, hr: hw ? Math.round(hs / hw) : null, up: c && c.up, dn: c && c.dn, w: ww ? Math.round(ws / ww) : null});
+  }
+  return out;
+}
+function trackBest(t, metres){
+  if (!trkOk(t) || !(metres > 0) || t.d[t.d.length - 1] < metres) return null; let best = Infinity; const end = t.d[t.d.length - 1];
+  for (let i = 0; i < t.d.length; i++){
+    if (t.d[i] + metres <= end) best = Math.min(best, trackAt(t.d, t.t, t.d[i] + metres) - t.t[i]);
+    if (t.d[i] - metres >= 0) best = Math.min(best, t.t[i] - trackAt(t.d, t.t, t.d[i] - metres));
+  }
+  return best > 0 && best < Infinity ? best : null;
+}
+function trackClimb(t){ if (!trkOk(t) || !t.e) return null; const e = trkFill(t.e); if (e[0] == null) return null; return {...climbOf(e), lo: Math.min(...e), hi: Math.max(...e)}; }
+function zoneSecs(hr, secs, z){ const out = [0, 0, 0, 0, 0]; hr.forEach((x, i) => { if (x == null || !(secs[i] > 0)) return; let k = 4; while (k > 0 && x < z[k][0]) k--; out[k] += secs[i]; }); return out; }
+// workouts with no route (pool, treadmill, trainer): the same three colours for each lap. laps: [[metres, seconds, bpm], ...]
+function lapView(laps, kind, o){
+  o = o || {}; const L = (laps || []).filter(l => l[0] > 0 && l[1] > 0); if (L.length < 2) return null;
+  const am = L.reduce((x, l) => x + l[0], 0) / L.reduce((x, l) => x + l[1], 0);
+  if (kind === "hr"){
+    if (!o.zones || L.filter(l => l[2] > 0).length < L.length * .7) return null;
+    const lim = [o.zones.z[2][0], o.zones.z[3][0]]; return {kind, vs: "zones", lim, v: L.map(l => l[2] || null), cls: L.map(l => !l[2] ? null : l[2] >= lim[1] ? 2 : l[2] >= lim[0] ? 1 : 0)};
+  }
+  if (kind === "speed"){ const avg = am * 2.236936, lim = [avg * (1 + TRK_OFF.speed), avg * (1 - TRK_OFF.speed)], v = L.map(l => l[0] / l[1] * 2.236936); return {kind, vs: "own", avg, lim, v, cls: v.map(x => x > lim[0] ? 0 : x < lim[1] ? 2 : 1)}; }
+  const avg = 1609.344 / am, v = L.map(l => l[1] / l[0] * 1609.344);
+  if (o.easy > 0){ const lim = [o.easy, o.easy - EASY_HOT]; return {kind: "pace", vs: "plan", avg, lim, v, cls: v.map(x => x < lim[1] ? 2 : x < lim[0] ? 1 : 0)}; }
+  const lim = [avg * (1 - TRK_OFF.pace), avg * (1 + TRK_OFF.pace)]; return {kind: "pace", vs: "own", avg, lim, v, cls: v.map(x => x < lim[0] ? 0 : x > lim[1] ? 2 : 1)};
+}
+
+/* Dec 22: words that mean "get help now" (the same list as the Health and safety notice) are answered on the phone at once: never
+   behind the free question limit, never waiting on the AI or a signal. Swimmers asking about breathing aren't an emergency. */
+const URGENT_SAY = "Stop exercising and get medical help right away. If you have it now, call 911 or your local emergency number. I can't tell you what's causing it, so please see a doctor before your next workout. Your plan can wait.";
+function urgentHelp(q){
+  const x = " " + String(q || "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ") + " ";
+  const chest = /\bchest (is |feels |felt |was |has been |keeps |really |so |very )*(pains?|pressure|hurts?|hurting|tight|tightness|aches?|aching)\b|\b(pain|pains|pressure|tightness|tight feeling) (in|on|across) (my |the )?chest\b|\btight chest\b/.test(x);
+  const heart = /\bheart attack\b|\birregular (heart ?beat|heart rhythm)\b|\bi (just |almost |nearly )?(fainted|blacked out|collapsed)\b/.test(x);
+  const air = !/swim|freestyle|stroke|bilateral|pool|breaststroke/.test(x) && /\b(cant|cannot|can not) (breathe|catch my breath)\b|\b(trouble|difficulty) breathing\b/.test(x);
+  return chest || heart || air ? URGENT_SAY : null;
+}
+root.HP = {showName,urgentHelp,  coveredBy, insteadOf, optionalOn, askWhat, guessSaid, rememberSaid, kindOf, SAID, adaptLoad, tappedActs, isEased, easeOf, easeList, easeSet, easeUndo, autoEase, autoAdjOn, EASED, fuelFree, applySafe, planCheck, planOffer, keepMoves, withMoves, OFFER_DAYS, ownActs, trainLoad, LOAD_FROM, maxHrFor, cleanHurt, hurtOn, hurtHits, applyHurt, HURT_DAYS, remindAt, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince, tooHard, trackSplits, trackBest, trackClimb, zoneSecs};
+Object.assign(root.HP, {watchSteps, appleWorkout, appleWeek});
 })(typeof globalThis !== "undefined" ? globalThis : self);

@@ -31,6 +31,18 @@ export const NOT_CONNECTED = [
   ["ig_reach", "Instagram reach and link clicks", "Vesper's feed carries the follower count only; reach and clicks aren't pulled yet."],
 ];
 
+/** Dec 22: the tables that hold nothing but an account's id, dates and labels. Deleting an account now clears them too (api/worker.js).
+    leftAfterDelete counts the rows still here from accounts deleted before that. It only counts; clearing them is a separate yes. */
+export const ID_ONLY = ["lifecycle_mail", "member_trained", "not_members", "admin_log", "ai_inflight", "done_auto", "push_ios"];
+const GONE = "NOT IN (SELECT id FROM users)";
+async function leftAfterDelete(DB){
+  const out = {}, safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
+  for (const t of ID_ONLY) out[t] = await safe(async () => +(await DB.prepare("SELECT COUNT(*) AS n FROM " + t + " WHERE user_id " + GONE +
+    (t === "admin_log" ? " AND kind = 'welcome'" : "")).first()).n, null);   // the other admin_log rows are approval links, not members
+  out.ai_spend = await safe(async () => +(await DB.prepare("SELECT COUNT(*) AS n FROM ai_spend WHERE k GLOB 'u:*' AND substr(k, 14) " + GONE).first()).n, null);   // "u:2026-12-22:<id>"
+  return out;
+}
+
 const iso = ms => new Date(ms).toISOString();
 
 /** Unique visitors from site_visitors rows [{day, site, src, n}] since `from` (inclusive). Pure (tests/visits.mjs). */
@@ -168,6 +180,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     vesper: {relay_last_seen: tel ? tel.at : null, office_at: state ? state.at : null, tel: sealed(tel), state: sealed(state)},
     github: gh,
     meta_pixel: metaBlock(env, mx24, mx7, mxFail, mxOk, mxStats),
+    left_after_delete: await leftAfterDelete(DB),   // Dec 22: ID-only rows from accounts deleted before the delete cleared them (counts only)
     creators: await safe(() => d.creatorStats ? d.creatorStats(env) : [], []),   // Dec 9: per-creator visits, sign-ups and started (counts only)
     revenue: await safe(() => revenueState(env, d, nowMs), null),   // Dec 21: MRR, paying members, trials (api/revenue.mjs); counts and totals only
     not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
