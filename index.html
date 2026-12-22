@@ -558,6 +558,7 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 .back.rcf-back{padding:0;align-items:stretch;background:var(--sunk)}
 .back.rcf-back .sheet.rcf{display:flex;flex-direction:column;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg);overflow:hidden}
 .back.rcf-back .sheet.rcf::before{display:none}
+html .back.rcf-back .sheet.rcf,html .back.apl .sheet.apls.svb{box-shadow:none}   /* full pages: the glass outline drew a thin line down both sides (Dec 22) */
 .rcf-m{flex:1 1 0;min-height:180px;position:relative;z-index:0}
 .rcf-m .leaflet-bottom{bottom:20px}
 .rcf .rc-x{left:calc(16px + env(safe-area-inset-left,0px));right:auto;top:calc(12px + env(safe-area-inset-top,0px))}
@@ -656,7 +657,7 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .hstep:last-child{border-bottom:0;padding-bottom:4px}
 .hstep h3{font-size:var(--fs-17);font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
 .hstep p{font-size:var(--fs-15);color:var(--muted);line-height:1.5}
-.hstep .btn{margin-top:12px}
+.hstep .btn,.hstep .stbtn{margin-top:12px}.hstep .stbtn{justify-self:start;margin-inline:0;display:block;text-align:left}.hstep .stbtn img{margin:0}
 .hill{width:60px;height:60px;display:block;overflow:visible}
 .hill .o{fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hill .a{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -975,7 +976,7 @@ a.srow{text-decoration:none;box-sizing:border-box}
 .zr{display:flex;align-items:center;gap:14px;background:var(--sunk);border-radius:var(--r-in);padding:12px 14px}
 .zr > i{font-style:normal;font:700 var(--fs-17) var(--f-body);color:var(--zc);min-width:28px}.zr:nth-child(1) > i{color:var(--hint-t)}.zr:nth-child(4) > i{color:var(--rose-t)}.zr:nth-child(5) > i{color:var(--accent-2)}
 .zr div{flex:1;min-width:0} .zr b{display:block;font-weight:600} .zr span{font-size:var(--fs-13);color:var(--muted)}
-.zr .zp{background:var(--surface);width:52px;min-height:30px;padding:0 6px;font-size:var(--fs-15);text-align:center;display:inline-block;margin:0 2px}
+.zr .zp{background:var(--surface);width:52px;min-height:44px;padding:0 6px;font-size:var(--fs-15);text-align:center;display:inline-block;margin:0 2px}
 .zr em{font-style:normal;font-weight:700;white-space:nowrap}
 .shbtn{display:flex;align-items:center;justify-content:center;gap:8px}.shbtn svg{width:18px;height:18px}
 
@@ -1282,7 +1283,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .thm button{min-height:44px;padding:0 12px;border:0;border-radius:var(--r-in);background:none;color:var(--muted);cursor:pointer;transition:background-color .15s,color .15s}
 .thm button b{font:500 var(--fs-13)/1 var(--f-body)!important;color:inherit}
 .thm button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px var(--shade)}html:not([data-theme="light"]) .thm button[aria-checked="true"]{background:var(--mark)}
-.srow.sseg{flex-wrap:wrap;gap:8px 14px;padding:6px 6px 6px 16px}.srow.sseg > b{flex:1 1 auto}.srow.sseg > .thm{flex:none;margin-left:auto}
+.srow.sseg{flex-wrap:wrap;gap:8px 14px;padding:6px 6px 6px 16px}.srow.sseg > b{flex:1 1 auto}.srow.sseg > .thm{flex:none;margin-left:auto}@media (min-width:375px){.srow.sseg{column-gap:10px}.srow.sseg > b{flex:1 1 0;min-width:max-content}.srow.sseg .thm button{padding-inline:9px}}@media (min-width:375px) and (max-width:389px){.srow.sseg{column-gap:6px;padding-left:12px}.srow.sseg .thm button{padding-inline:6px}}
 .sgroup > .thm-n{margin:0 16px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 /* who you are, on top of Settings */
 .view > .me-card.me-hero{display:grid;justify-items:center;gap:8px;padding:22px 16px 14px!important;text-align:center}.me-hero .avatar{width:84px;height:84px;font-size:var(--fs-34)!important}
@@ -2636,7 +2637,7 @@ html:has(#pf-name){scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom
 .sec-t,.prog-h h2,.prog-h h1{font:700 var(--fs-34)/2.5625rem var(--f-body);letter-spacing:-.9px;margin:0}
 .scrbar{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-height:0;align-items:start}
 .scrbar .iconbtn{margin:0 0 0 -10px;width:44px;height:44px;background:none;color:var(--accent-2);font-size:var(--fs-34);justify-self:start;display:grid;place-items:center;padding-bottom:4px}
-.scrbar h1{font:700 var(--fs-34)/2.5625rem var(--f-body);letter-spacing:-.9px}
+.scrbar h1{font:700 var(--fs-34)/2.5625rem var(--f-body);letter-spacing:-.9px}.scrbar.cal-sb h1{font-weight:700;letter-spacing:-.03em}
 /* surfaces */
 .card,.slist,.me-card,.pc,.scard,.icard,.rs-item,.day{background:var(--surface);background-image:none;border:0;border-radius:var(--r-card);box-shadow:none}
 .card{padding:16px;gap:14px}
@@ -2672,8 +2673,8 @@ html:has(#pf-name){scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom
 /* chips, segments, pills (neutral) */
 .chip{background:var(--sunk);color:var(--ink);border-radius:var(--r-pill);padding:4px 10px;font-weight:500}
 .chip::before{display:none}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:3px;gap:3px;border:0;overflow:visible}
-.seg button{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+.seg{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);padding:3px;gap:3px;border:0;overflow:visible}
+.seg button{white-space:normal;overflow-wrap:break-word;line-height:1.2;padding-inline:4px}@media (max-width:389px){.seg button{padding-inline:2px;font-size:var(--fs-13)}}
 .seg.axw,.mseg.axw,.segsw.axw{grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;grid-auto-columns:unset!important;width:100%}
 .seg,.mseg,.segsw{background:var(--sunk);border-radius:var(--r-in)}
 .seg button,.mseg button{border-radius:var(--r-sm)}
@@ -3539,7 +3540,7 @@ button.dvm:active{background:var(--press)}.dvm > div{flex:1;min-width:0}
 .dvf span{display:block;font-size:var(--fs-13);line-height:1.125rem;color:var(--muted)}.dvf b{display:block;font-size:var(--fs-15);line-height:1.25rem;font-weight:600;color:var(--ink)}
 .dvfix{padding:0 16px 16px}.dvfix .abtn{width:100%;min-height:44px;justify-content:center;border-radius:var(--r-pill)}
 .icard .atile,.arow .atile{flex:none;width:56px;height:56px;border:0;border-radius:var(--r-in)}.arow .atile .ic{color:inherit;width:28px;height:28px}
-.arow .abtn{flex:none;min-height:36px;padding:0 14px;margin-right:14px;border-radius:var(--r-pill)}
+.arow .abtn{flex:none;min-height:44px;padding:0 14px;margin-right:14px;border-radius:var(--r-pill)}
 .apnote{margin:0 16px;padding:0;background:none;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}.apnote .linkbtn{font-size:inherit}
 .apps .sleeppick{border:0;border-radius:0;margin:0}.apps .spk{padding:12px 16px;gap:14px}.apps .spk b{font-size:var(--fs-17);line-height:1.375rem}.apps .slist > .fine{margin:0;padding:10px 16px 12px}
 .apps + .card,.apps ~ .card{margin-top:0}.apps + .apps{margin-top:24px}
@@ -3713,7 +3714,7 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .g-grp{border-radius:var(--r-card);background:var(--surface);overflow:hidden}
 .g-r{position:relative;display:flex!important;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:44px;margin:0!important;padding:0 16px!important;border:0;background:none;text-align:left;
   color:var(--ink)!important;font:400 var(--fs-17) var(--f-body)!important;letter-spacing:-.2px}
-.g-r + .g-r::before,.g-chk .opt + .opt::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
+.g-r + .g-r::before,.g-r ~ input + .g-r::before,.g-chk .opt + .opt::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--line)}
 .g-r > span{flex:1;min-width:0}
 .g-r input:not([type=checkbox]){flex:0 1 50%;min-width:0;min-height:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;text-align:right;color:var(--ink);font:400 var(--fs-17) var(--f-body)}
 .g-r i{font-style:normal;color:var(--muted)}
@@ -3806,7 +3807,7 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .eds-pv{display:grid;gap:16px;padding-bottom:8px}
 html[data-theme="light"] .g-grp{background:var(--surface)}
 html[data-theme="light"] .eds .g-grp{background:var(--sunk)}
-html[data-theme="light"] .g-r + .g-r::before,html[data-theme="light"] .g-chk .opt + .opt::before{background:var(--line)}
+html[data-theme="light"] .g-r + .g-r::before,html[data-theme="light"] .g-r ~ input + .g-r::before,html[data-theme="light"] .g-chk .opt + .opt::before{background:var(--line)}
 html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk .opt:active{background-color:var(--press)!important}
 /* Plan v6 (Dec 21, Build 11): colours from the locked key v3, dark then light */
 :root{}   /* looks legit (Dec 21): the shared v3 tokens, which already flip in light mode */
@@ -3936,7 +3937,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-calo span{text-align:left;min-width:0}
 @media (prefers-reduced-motion:reduce){.pv6-day{transition:none}.pv6-day:active{transform:none}}
 /* Progress, version A (Dec 22, Build 11): Recovery | Progress. Locked colors only; status colors only on small chips with a symbol and a word. */
-.pa-head{display:grid;gap:14px}
+.pa-head{display:grid;gap:14px;padding-top:6px!important}
 .pa-h{margin:0;font:700 var(--fs-34)/1.1 var(--f-body);letter-spacing:-.02em;color:var(--ink)}
 .pa-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:2px;border-radius:var(--r-in);background:var(--sunk)}
 .pa-seg button{min-height:44px;border:0;border-radius:var(--r-sm);background:none;color:var(--ink);font:600 var(--fs-15)/1.2 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -3993,7 +3994,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pa-tile{gap:6px;align-content:start}
 .pa-num{font:700 var(--fs-28)/1.1 var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
 .pa-num small{font:500 var(--fs-13)/1 var(--f-body);color:var(--muted)}
-.pa-tile .pa-chip{justify-self:start}
+.pa-tile .pa-chip{justify-self:start} .pa-rec > .gattr{text-align:center}.t6rcard > .gattr{margin-inline:6px}
 .pa-ch{width:100%;height:90px;display:block;overflow:visible}
 .pa-sh .pa-ch{height:140px}
 .pa-band{fill:color-mix(in srgb,var(--hint) 24%,transparent)}.pa-bedge{fill:none;stroke:var(--hint);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}   /* your normal: a tint with an edge that shows in both looks (3:1) */
@@ -4268,7 +4269,7 @@ html[data-theme="light"] .swb{background:var(--surface)}html[data-theme="light"]
 .pzs input[type="date"]{min-height:44px;width:100%;box-sizing:border-box;border-radius:var(--r-in);border:0;background:var(--sunk);color:var(--ink);padding:0 12px;font:500 var(--fs-15)/1 var(--f-body)}
 .pzs .pzramp{margin:16px 0 4px;font-size:var(--fs-15);line-height:1.25rem;color:var(--ink)}
 .pzs .pzramp + .sub{margin-top:4px}
-.pzs .btn + .btn{margin-top:8px}
+.pzs .btn + .btn{margin-top:8px}.pzs .fbtns .btn{margin:0}
 .pzs .pzgo{margin-top:16px}
 html[data-theme="light"] .pzs .pzch button:not([aria-pressed="true"]){color:var(--ink)}
 html[data-theme="light"] .pzs .pzch button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
@@ -4565,7 +4566,7 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .tdy.t6 .t6fr + .t6fr{border-top:.5px solid var(--track)}
 .tdy.t6 .t6fr span{font-size:var(--fs-12);color:var(--muted)}
 .tdy.t6 .t6fr b{font-size:var(--fs-15);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
-.tdy.t6 .t6tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tdy.t6 .t6tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tdy.t6 .t6tile:last-child:nth-child(odd){grid-column:1/-1}
 .tdy.t6 .t6tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;cursor:pointer;transition:transform .12s}
 .tdy.t6 .t6tl{display:flex;align-items:center;gap:5px;font-size:var(--fs-12);line-height:1.25;color:var(--muted);overflow-wrap:anywhere;white-space:normal}
 .tdy.t6 .t6ti{width:14px;height:14px;flex:none;fill:none;stroke:var(--accent-2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -5895,7 +5896,7 @@ function workoutCard(){
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
   if (mode === "account" && strava.available && !strava.connected)
-    h += stvWaiting() ? '<div class="stv"><p class="sub">' + stvWaitLine() + '</p></div>' : '<div class="stv">' + stvBtn() + '<p class="sub">' + stvOpenLine() + 'Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
+    h += stvWaiting() ? '<div class="stv"><p class="sub">' + stvWaitLine() + '</p></div>' : '<div class="stv">' + (stvFull() ? stvBtn() : stvOfficial("stvask")) + '<p class="sub">' + stvOpenLine() + 'Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
   else if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync">Sync Strava now</button>';
   else if (mode !== "account") h += '<p class="fnote">' + (mode === "sample" ? 'Create an account to connect Strava.' : 'Log workouts by hand here.') + '</p>';
   return h + '</section>';
@@ -17132,6 +17133,7 @@ function renderScreen(){
   // progress screen ends with a way to have the coach walk through it. Only the screen's name is sent; the coach
   // already has the plan, and Strava data never goes to the AI.
   if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(scrTitle(s) || s) + '"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span><b>Go deeper with your coach</b><small>' + (s === "t-miles" && plan && plan.multi ? 'Why the hours build the way they do' : uX(DEEP[s])) + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
+  { const T = esc(scrTitle(s)), m = h.match(/<div class="card-h">(?:<svg[^>]*>(?:(?!<\/svg>).)*<\/svg>)?<span class="lbl">([^<]*)<\/span><\/div>/), l = m && m[1]; if (l && h.indexOf('<span class="lbl">') < m.index + m[0].length && (l === T || l === "Your " + T.toLowerCase() || l.startsWith(T))) h = h.replace(m[0], '<h2 class="sr">' + l + '</h2>'); }   // a heading that only repeats the page's title is read out, not shown twice
   return (s === "cal" ? back.replace('<header class="scrbar">', '<header class="scrbar cal-sb">').replace("</header>", calTop() + "</header>") : back) + h;
 }
 const DEEP = {"t-races": "Why these times, and what moves them", "t-paces": "Why each pace, and when to use it", "t-miles": "Why the miles build the way they do", "t-body": "How your calories and weight trend are worked out",
@@ -17431,7 +17433,7 @@ function paProgress(){
   // three tiles
   const L = paLoad(all), pd = paPlanDone(), sk = paStreak(all);
   h += '<div class="pa-tiles n3">' +
-    '<section class="pa-card pa-tile"><span class="pa-lbl">Load</span><b class="pa-num">' + L.atl + '</b>' + paChip(L.k, L.w) + '</section>' +
+    '<section class="pa-card pa-tile"><span class="pa-lbl">Load</span><b class="pa-num">' + L.atl + '</b>' + paChip(L.k, L.w === "Learning your normal" ? "Learning" : L.w) + '</section>' +
     '<section class="pa-card pa-tile"><span class="pa-lbl">Plan done</span><b class="pa-num">' + (pd == null ? '–' : pd + '%') + '</b>' + (pd == null ? '' : paWd(pd >= 80 ? "On track" : pd >= 60 ? "Some missed" : "Behind")) + '</section>' +
     '<section class="pa-card pa-tile"><span class="pa-lbl">Streak</span><b class="pa-num">' + sk.cur + '<small> wk</small></b>' + (sk.cur > 1 && sk.cur >= sk.best ? paWd("Best yet") : sk.best > 1 ? paWd("Best " + sk.best + " wk") : '') + '</section></div>';
   // fitness and fatigue, 14 days
