@@ -4568,7 +4568,7 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/crews") return {crews: await crewsFor(env, user.id, String(new URL(req.url).searchParams.get("week") || ""))};
   if (M === "POST" && path === "/api/crews"){
     const b = await body(req), name = cleanText(b.name, 30), nn = nick(b.nickname);
-    if (!name || !nn) throw new HttpError(400, "Add a club name and your nickname."); okNames(name, nn);
+    if (!name || !nn) throw new HttpError(400, "Add a club name and your nickname."); okNames(name, nn); await COMMUNITY.clubOk(env, user.id);
     if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE user_id = ?").bind(user.id).first("n")) >= 10) throw new HttpError(400, "You can be in up to 10 clubs.");
     const id = rand(8), code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
     await env.DB.batch([env.DB.prepare("INSERT INTO crews (id, name, code, owner_id, metric, created) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, code, user.id, CREW_METRICS.includes(b.metric) ? b.metric : "minutes", now()),
@@ -4578,7 +4578,7 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/crews/join"){
     await limit(env, "crewjoin:" + user.id);
     const b = await body(req), code = String(b.code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, ""), nn = nick(b.nickname);
-    if (!nn) throw new HttpError(400, "Pick a nickname."); okNames(nn);
+    if (!nn) throw new HttpError(400, "Pick a nickname."); okNames(nn); await COMMUNITY.clubOk(env, user.id);
     const c = await env.DB.prepare("SELECT id FROM crews WHERE code = ?").bind(code).first();
     if (!c) throw new HttpError(404, "No club with that code. Check it with whoever sent it.");
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE crew_id = ?").bind(c.id).first("n");

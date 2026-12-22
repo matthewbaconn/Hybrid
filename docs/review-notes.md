@@ -11,6 +11,7 @@ Seeded demo data included on first sign-in:
 - Complete hybrid half-marathon + lifting training week (runs, lifts, paces, warmups)
 - 7 days of sample completed workouts & daily morning readiness check-ins
 - Multi-day sample food logs (breakfast, lunch, dinner, snacks + macro totals)
+- Friends and a club (Build 11): two friends with shared workouts, one waiting friend request, and a run club with a weekly meetup. All made-up people
 - Marked as `not_members` (`why = 'review'`) on the server so reviewer activity never alters member metrics or HQ alerts.
 
 ## Native iOS Features (Capacitor + Swift Plugins)
@@ -25,12 +26,22 @@ Seeded demo data included on first sign-in:
 ## How to Test Key Flows
 1. **Free vs. Paid Features:**
    - **Free:** Fixed training plan, manual workout logging, manual food logging & daily totals, morning check-in note, **1 active device connection**, **1 AI meal photo read per day**, **3 AI coach questions per week**, and last **30 days of history**.
-   - **Mileset (Paid / Trial / Founding 100 / Comped):** Auto-adjusting plan, dynamic training-day calorie/macro targets, all devices connected, **up to 30 AI meal photo reads/day**, weekly meal prep + grocery list, race search & taper planning, Garmin workout push to watch, unlimited coach questions, and full history.
+   - **Mileset (Paid / Trial / Founding 100 / Comped):** Auto-adjusting plan, dynamic training-day calorie/macro targets, all devices connected, **up to 30 AI meal photo reads/day**, weekly meal prep + grocery list, race search & taper planning, Garmin workout push to watch, up to 40 coach questions a day, and full history.
    - To view the paywall immediately while free (`PAYWALL_ENABLED=1`), tap **Upgrade** in Settings > Account, try a 2nd meal photo in **Food**, or tap **Weekly meal prep**.
 2. **Apple Health:** Open **Settings -> Devices and apps -> Apple Health -> Connect** (never prompted at launch), approve categories, tap **Sync now**. To test nutrition write-back, enable **Save logged meals to Apple Health**.
 3. **Subscriptions & Sandbox IAP:** Open **Settings -> Account and profile -> Upgrade** (or hit a paywall trigger) to test `$12.99/mo` or `$79.99/yr` with 7-day free trial, or tap **Restore purchases**. **Founding 100** members (signed up prior to Jan 1, 2027) and owner-granted **Comp** accounts are unlocked server-side without an IAP prompt.
 4. **AI Privacy Consent:** Before sending any meal photo to AI, Mileset shows an explicit permission sheet allowing the member to decline (no photo leaves the device if declined).
 5. **In-App Account Deletion:** Open **Settings -> Account and profile -> Delete account**. Explains everything deleted, reminds active Apple subscribers to cancel via Apple Settings with a direct deep link, revokes Sign in with Apple refresh tokens, deletes member data, and signs out.
+
+6. **Friends and clubs (new in Build 11, Guideline 1.2):** Open **Activities -> Friends**.
+   - **What it is:** optional and off until a member turns it on. Only accepted friends (or a club they joined) see what a member shares, one workout at a time. No public feed, no search by name, no strangers' posts, no chat.
+   - **Terms first:** the profile, Start a club and Join a club screens each state the Terms before the button. Accounts are 18+.
+   - **Filter:** names, usernames, nicknames, club names, descriptions, meetup places and workout titles go through a word filter. Every profile photo is checked before friends can see it.
+   - **Report:** open a friend, a shared workout or a club -> **Report** -> pick a reason. A reported photo is hidden at once. A person looks at every report within 24 hours, removes the content and suspends the member if needed.
+   - **Block:** open a friend or a club member -> **Block**. Both people disappear for each other everywhere.
+   - **Contact:** hello@milesetapp.com is on the report screen and in the Terms.
+   - **Delete:** turning the profile off hides everything; deleting the account deletes the profile, photo, friends, kudos and shared workouts.
+   - **Health data:** sleep, heart rate, recovery, weight and food are never shared. A route is shared only if the member switches it on, with the start and finish cut off.
 
 ## Metadata & Compliance Links
 - **Bundle ID:** `com.milesetapp.app` · **Device Family:** iPhone only (`TARGETED_DEVICE_FAMILY = 1`)

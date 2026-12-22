@@ -317,6 +317,23 @@ try {
   // suspended: can't come back by deleting the profile
   await C("ann", "/report", {handle: "cat_rows", reason: "spam"}); const sr = (await call("own", "GET", "/api/admin/community")).reports.find(r => r.kind === "profile"); await call("own", "POST", "/api/admin/community", {id: sr.id, do: "suspend"});
   await C("cat", "/delete", {}); ok((await C("cat", "/profile", {name: "Cat", handle: "cat_again"})).s === 403 && (await C("ann", "/find", {handle: "cat_rows"})).s === 404, "a suspended member can't come back by deleting the profile");
+  ok((await call("cat", "POST", "/api/crews", {name: "Row club", nickname: "Cat"})).s === 403, "or start a club");
+
+  // clubs (Dec 22, Apple 1.2): everything a member can type there can be reported, taken down, and its author suspended, profile or not
+  tok.fay = (await call(null, "POST", "/api/signup", {email: email("fay"), password: PASS, name: "Fay", agree: true, adult: true})).token;
+  const bad = (await call("dan", "POST", "/api/crews", {name: "Odd club", nickname: "Dash"})).crews.find(c => c.name === "Odd club"), reps = async () => (await call("own", "GET", "/api/admin/community")).reports, decide = (r, k) => call("own", "POST", "/api/admin/community", {id: r.id, do: k});
+  await C("dan", "/club-edit", {club: bad.id, name: "Odd club", about: "Odd words"}); await C("dan", "/club-meet", {club: bad.id, day: 2, time: "06:00", place: "Odd spot"});
+  for (const [p, nn] of [["eve", "Echo"], ["fay", "Oddname"]]) await call(p, "POST", "/api/crews/join", {code: bad.code, nickname: nn});
+  const ref = async () => (await C("eve", "/club", {club: bad.id})).members.find(m => !m.you && m.nickname !== "Dash").ref;
+  await C("eve", "/report", {club: bad.id, ref: await ref(), reason: "name"}); const mr = (await reps()).find(r => r.kind === "member");
+  ok(mr && mr.nickname === "Oddname" && mr.club === "Odd club" && !mr.handle && !mr.about && !mr.place, "a reported nickname shows the owner that nickname, and nothing else about the club");
+  await decide(mr, "remove"); const cl1 = await C("eve", "/club", {club: bad.id}); ok(cl1.members.some(m => m.nickname === "Member") && !JSON.stringify(cl1).includes("Oddname") && JSON.stringify(cl1).includes("Odd club"), "taken down: the nickname goes, the club stays as it was");
+  await C("eve", "/report", {club: bad.id, ref: await ref(), reason: "hate"}); await decide((await reps()).find(r => r.kind === "member"), "suspend");
+  ok(!(await C("eve", "/club", {club: bad.id})).members.some(m => m.nickname === "Member") && (await C("fay", "/club", {club: bad.id})).s === 404 && (await call("fay", "POST", "/api/crews/join", {code: bad.code, nickname: "Again"})).s === 403 && (await C("fay", "/profile", {name: "Fay", handle: "fay_runs"})).s === 403, "suspended without ever having a profile: out of the club, and can't join again or make a profile");
+  await C("eve", "/report", {club: bad.id, reason: "hate"}); const kr = (await reps()).find(r => r.kind === "club"); ok(kr && kr.about === "Odd words" && kr.place === "Odd spot", "a reported club shows the owner its description and meeting spot");
+  await decide(kr, "remove"); const cl2 = await C("eve", "/club", {club: bad.id}); ok(cl2.s === 200 && !/Odd/.test(cl2.text) && cl2.meet === null, "taken down: name, description and meetup all go");
+  await C("eve", "/report", {club: bad.id, reason: "spam"}); await decide((await reps()).find(r => r.kind === "club"), "suspend");
+  const heir = sql("SELECT u.email FROM crews c JOIN users u ON u.id = c.owner_id WHERE c.id = '" + bad.id + "'")[0]; ok((await C("dan", "/club", {club: bad.id})).s === 404 && (await call("dan", "POST", "/api/crews", {name: "New club", nickname: "Dash"})).s === 403 && heir.email === email("eve"), "whoever ran it can be suspended: out, no new club, and the next member runs it");
 
   /* the big one: nothing of ann's ever left */
   const leak = [["real name", "Realnameann"], ["email", email("ann")], ["member id", "MEMBERID"], ["a workout's own id", "actann"], ["notes, laps, venue or the watch's own name for it", "SECRET"], ["calories", "4321"], ["average heart rate", "147"], ["max heart rate", "199"], ["time of day", "05:43"], ["location in a photo", Buffer.from("GPS-38").toString("base64").slice(0, 7)]];

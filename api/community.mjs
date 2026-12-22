@@ -17,6 +17,7 @@ import { more, MORE_SOCIAL } from "./community_more.mjs";   // train together, s
 
 export const FOCUS = {both: "Runs and lifts", run: "Runs", lift: "Lifts", hyrox: "HYROX", tri: "Triathlon"};
 export const REASONS = ["name", "nudity", "hate", "violence", "fake", "spam", "other"];
+const SUSPENDED = "Your community profile was taken down. Email hello@milesetapp.com if that's a mistake.";
 const DAYS = 56, FEED = 40, MAX_FRIENDS = 500, MAX_PENDING = 50, HIDE_AT = 3;
 const GENERIC = {run: "Run", bike: "Ride", swim: "Swim", lift: "Strength"};
 // what may be shown to someone else, by where the workout came from (a = activities)
@@ -292,7 +293,7 @@ export function community(D){
   async function act(env, M, at, b, me, ctx){
     if (M === "POST" && at === "/profile"){
       await limit(env, "comm-p:" + me);
-      const old = await mine(env, me); if (old && old.status === "suspended") throw bad(403, "Your community profile was taken down. Email hello@milesetapp.com if that's a mistake.");
+      const old = await mine(env, me); if (old && old.status === "suspended") throw bad(403, SUSPENDED);
       const name = okName(b.name, 30, "your name"), handle = String(b.handle || "").trim().replace(/^@/, "").toLowerCase(), focus = FOCUS[b.focus] ? b.focus : null;
       if (!/^[a-z0-9_]{3,20}$/.test(handle) || !/[a-z]/.test(handle)) throw bad(400, "Usernames are 3 to 20 letters, numbers or underscores.");
       if (badWords(handle.replace(/_/g, " "), nickKey) || badWords(handle, nickKey) || reservedName(handle, nickKey)) throw bad(400, "Pick a different username.");
@@ -319,7 +320,7 @@ export function community(D){
     if (M === "POST" && at === "/report"){
       await limit(env, "comm-r:" + me);
       if (!REASONS.includes(b.reason)) throw bad(400, "Pick a reason.");
-      const club = b.club && !b.ref && !b.sid ? (await isClub(env, me, b.club)).id : null, sid = b.sid && !b.photo ? String(b.sid) : null, who = club ? null : await target();
+      const club = b.club && !b.sid && !b.photo ? (await isClub(env, me, b.club)).id : null, sid = b.sid && !b.photo ? String(b.sid) : null, who = club && !b.ref ? null : await target();   // club + person: their nickname in that club
       if (who === me) throw bad(400, "That's yours.");
       // a photo: gone for everyone at the first report (initials show instead) until the owner keeps it or takes it down
       const photo = b.photo ? await photoOf(env, me, who) : null; if (b.photo && !photo) throw bad(404, "That photo isn't there anymore.");
@@ -329,7 +330,7 @@ export function community(D){
       const id = rand(8);
       await env.DB.prepare("INSERT INTO community_reports (id, reporter_id, target_id, share_id, crew_id, photo_id, reason, status, created) VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?)").bind(id, me, who, sid, club, photo, b.reason, now()).run();
       if (sid) await env.DB.prepare("UPDATE community_shares SET hidden = 1 WHERE id = ?1 AND (SELECT COUNT(DISTINCT reporter_id) FROM community_reports WHERE share_id = ?1 AND status = 'open') >= " + HIDE_AT).bind(sid).run();
-      const tell = notifyOwner(env, "Community report", "A member reported " + (club ? "a club name" : sid ? "a shared workout" : photo ? "a profile photo" : "a profile") + " (" + b.reason + "). Look at it within 24 hours. Report " + id + ".").catch(() => {});
+      const tell = notifyOwner(env, "Community report", "A member reported " + (club ? who ? "someone in a club" : "a club" : sid ? "a shared workout" : photo ? "a profile photo" : "a profile") + " (" + b.reason + "). Look at it within 24 hours. Report " + id + ".").catch(() => {});
       if (ctx) ctx.waitUntil(tell); else await tell;
       return {ok: true};
     }
@@ -440,16 +441,24 @@ export function community(D){
   /* the owner's review list: what was reported, as other members see it. Nothing private is added to it. */
   async function admin(req, env, M, user){
     if (user.id !== await ownerId(env)) throw bad(403, "Not allowed.");
-    if (M === "GET") return {reports: await all(env.DB.prepare("SELECT r.id, r.reason, r.created, CASE WHEN r.crew_id IS NOT NULL THEN 'club' WHEN r.share_id IS NOT NULL THEN 'workout' WHEN r.photo_id IS NOT NULL THEN 'photo' ELSE 'profile' END AS kind, p.name, p.handle, p.status AS profile, (SELECT data FROM community_photos ph WHERE ph.id = r.photo_id) AS photo, a.title, s.hidden, c.name AS club FROM community_reports r LEFT JOIN community_profiles p ON p.user_id = r.target_id LEFT JOIN community_shares s ON s.id = r.share_id LEFT JOIN activities a ON a.id = s.activity_id AND " + SOURCE_OK + " LEFT JOIN crews c ON c.id = r.crew_id WHERE r.status = 'open' ORDER BY r.created LIMIT 100"))};
+    if (M === "GET") return {reports: await all(env.DB.prepare("SELECT r.id, r.reason, r.created, CASE WHEN r.crew_id IS NOT NULL AND r.target_id IS NOT NULL THEN 'member' WHEN r.crew_id IS NOT NULL THEN 'club' WHEN r.share_id IS NOT NULL THEN 'workout' WHEN r.photo_id IS NOT NULL THEN 'photo' ELSE 'profile' END AS kind, p.name, p.handle, p.status AS profile, (SELECT data FROM community_photos ph WHERE ph.id = r.photo_id) AS photo, a.title, s.hidden, c.name AS club, CASE WHEN r.target_id IS NULL THEN c.about END AS about, CASE WHEN r.target_id IS NULL THEN c.meet_place END AS place, (SELECT nickname FROM crew_members m WHERE m.crew_id = r.crew_id AND m.user_id = r.target_id) AS nickname FROM community_reports r LEFT JOIN community_profiles p ON p.user_id = r.target_id LEFT JOIN community_shares s ON s.id = r.share_id LEFT JOIN activities a ON a.id = s.activity_id AND " + SOURCE_OK + " LEFT JOIN crews c ON c.id = r.crew_id WHERE r.status = 'open' ORDER BY r.created LIMIT 100"))};
     const b = await body(req) || {}, r = await env.DB.prepare("SELECT * FROM community_reports WHERE id = ? AND status = 'open'").bind(String(b.id || "")).first();
     if (!r) throw bad(404, "Not found.");
-    const done = {dismiss: "dismissed", remove: "removed", suspend: "suspended"}[b.do], ops = []; if (!done || (b.do === "suspend" && !r.target_id)) throw bad(400, "Bad request.");
+    const done = {dismiss: "dismissed", remove: "removed", suspend: "suspended"}[b.do], ops = []; if (!done) throw bad(400, "Bad request.");
+    const club = r.crew_id && !r.target_id ? await env.DB.prepare("SELECT owner_id FROM crews WHERE id = ?").bind(r.crew_id).first() : null;
+    const who = r.target_id || (club && club.owner_id);   // a reported club: suspending is about the person who runs it
+    if (b.do === "suspend" && (!who || who === user.id)) throw bad(400, "Bad request.");
     if (r.share_id) ops.push(env.DB.prepare("UPDATE community_shares SET hidden = ? WHERE id = ?").bind(b.do === "dismiss" ? 0 : 1, r.share_id));
-    if (b.do === "remove" && r.crew_id) ops.push(env.DB.prepare("UPDATE crews SET name = 'Club' WHERE id = ?").bind(r.crew_id));
+    // everything its owner wrote goes, the club and its members stay
+    if (b.do !== "dismiss" && club) ops.push(env.DB.prepare("UPDATE crews SET name = 'Club', about = NULL, meet_day = NULL, meet_time = NULL, meet_place = NULL, meet_tz = NULL, meet_skip = NULL WHERE id = ?").bind(r.crew_id), env.DB.prepare("DELETE FROM community_going WHERE crew_id = ?").bind(r.crew_id));
+    if (b.do === "remove" && r.crew_id && r.target_id) ops.push(env.DB.prepare("UPDATE crew_members SET nickname = 'Member' WHERE crew_id = ? AND user_id = ?").bind(r.crew_id, r.target_id));
     // kept: back on show. Taken down (or the member suspended): the picture itself is deleted. A photo they already removed or changed is left alone
     if (r.photo_id) ops.push(b.do === "dismiss" ? env.DB.prepare("UPDATE community_photos SET held = 0 WHERE user_id = ?").bind(r.target_id) : env.DB.prepare("UPDATE community_photos SET id = NULL, data = NULL, held = 0, removed = removed + 1 WHERE user_id = ?").bind(r.target_id));
     if (b.do === "remove" && r.target_id && !r.share_id && !r.photo_id) ops.push(env.DB.prepare("UPDATE community_profiles SET name = 'Athlete' WHERE user_id = ?").bind(r.target_id));
-    if (b.do === "suspend") ops.push(env.DB.prepare("UPDATE community_profiles SET status = 'suspended' WHERE user_id = ?").bind(r.target_id));
+    // suspended: no profile (a blank row marks someone who never had one) and out of every club, as if they had left
+    if (b.do === "suspend") ops.push(env.DB.prepare("INSERT INTO community_profiles (user_id, handle, handle_key, name, status, salt, created) VALUES (?1, ?2, ?2, 'Athlete', 'suspended', ?3, ?4) ON CONFLICT (user_id) DO UPDATE SET status = 'suspended'").bind(who, "-" + rand(8), rand(16), now()),
+      env.DB.prepare("DELETE FROM community_share_clubs WHERE share_id IN (SELECT id FROM community_shares WHERE user_id = ?)").bind(who), env.DB.prepare("DELETE FROM community_going WHERE user_id = ?").bind(who), env.DB.prepare("DELETE FROM crew_members WHERE user_id = ?").bind(who),
+      env.DB.prepare("DELETE FROM crews WHERE owner_id = ? AND id NOT IN (SELECT crew_id FROM crew_members)").bind(who), env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(who));
     ops.push(env.DB.prepare("UPDATE community_reports SET status = ? WHERE status = 'open' AND target_id IS ? AND share_id IS ? AND crew_id IS ? AND photo_id IS ?").bind(done, r.target_id, r.share_id, r.crew_id, r.photo_id));
     await env.DB.batch(ops); await logEvent(env, "community_report", true, done); return {ok: true};
   }
@@ -458,7 +467,9 @@ export function community(D){
   /* every 15 minutes: kudos that waited long enough, and whatever quiet hours held back */
   const sendDue = async env => { if (env.COMMUNITY_OFF === "1") return; await X.remind(env).catch(e => console.log("club reminder", e && e.message)); for (const r of await all(env.DB.prepare("SELECT DISTINCT user_id FROM community_pings WHERE sent IS NULL ORDER BY created LIMIT 60"))) await flush(env, r.user_id, true).catch(e => console.log("community ping", e && e.message)); };
   const leftClub = (env, crew, id) => env.DB.prepare("DELETE FROM community_share_clubs WHERE crew_id = ? AND share_id IN (SELECT id FROM community_shares WHERE user_id = ?)").bind(crew, id);
-  return {route, bell, admin, leftClub, joined, sendDue,
+  /* a suspended member can't start or join a club */
+  const clubOk = async (env, id) => { const p = await mine(env, id); if (p && p.status === "suspended") throw bad(403, SUSPENDED); };
+  return {route, bell, admin, leftClub, joined, sendDue, clubOk,
     peek: async (env, code) => { if (env.COMMUNITY_OFF === "1") throw bad(404, "Not found."); return X.peek(env, code); },
     nameOk: t => !badWords(t, nickKey) && !reservedName(t, nickKey),
     /* everything about a member, for account deletion (no foreign key is relied on) */
