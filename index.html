@@ -4068,6 +4068,24 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
 .tdy.t6 .t6note{margin:0;font-size:var(--fs-13);line-height:1.35;color:var(--ink)}
 .tdy.t6 .t6coach{color:var(--muted)}
 .sheet.t6recs .card{margin:8px 0}
+/* the date line's tap target (44 tall, no added height) and the race page */
+.tdy.t6 .t6head .t6dl{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;margin:-14px 0 -12px}
+.t6dl > span{white-space:nowrap}
+.t6ln{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:44px;padding:0 8px 0 0;background:none;border:0;font:600 var(--fs-13)/1.25 var(--f-body);color:var(--ink);text-align:left;cursor:pointer}
+.t6ln span{min-width:0;overflow-wrap:anywhere}
+.t6ln svg{width:6px;height:11px;flex:none;color:var(--muted)}
+.t6ln:active{opacity:.6}
+.sheet.rings.rpg{gap:14px}
+.sheet.rings.rpg h2{font-size:var(--fs-22);line-height:1.2;font-weight:700}
+.rpg .rpg-s{margin:-12px 0 0;font-size:var(--fs-15);color:var(--muted)}
+.rpg-n{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.rpg-n b{font:700 var(--fs-56)/1 var(--f-num);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rpg-n span{font-size:var(--fs-17);color:var(--muted)}
+.rpg-st{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px 0;border:solid var(--line);border-width:1px 0}
+.rpg-st span{display:block;font-size:var(--fs-13);color:var(--muted)}
+.rpg-st b{font:700 var(--fs-20)/1.3 var(--f-num);font-variant-numeric:tabular-nums}
+.rpg .pblk-ch{height:96px}
+.rpg-st + .pblk-now,.rpg-n + .pblk-now{padding-top:0;border-top:0}
 .tdy.t6 .t6shape{margin:8px 0 4px;min-width:0}
 .tdy.t6 .t6shape .effort{display:flex;align-items:flex-end;gap:3px;height:44px;margin:0;padding:0;background:none}
 .tdy.t6 .t6shape .eg{display:flex;flex-direction:column;min-width:0}
@@ -8466,7 +8484,7 @@ function openRings(){
 }
 /* Today, Dec 5 redesign (Matthew approved the iOS inset-grouped mockup): a big title with the countdown and two quick tiles,
    the session as a deep red hero, then grouped sections. Every action keeps its data-act. */
-/* Today v6 (Dec 21, 2026, Boss approved A and B combined, Build 11). Top to bottom: a small date (plus days to race), the
+/* Today v6 (Dec 21, 2026, Boss approved A and B combined, Build 11). Top to bottom: the date line (t6Line: your race or plan week), the
    large title and the Profile button; one weather line; one card with three rings (Recovery, Training, Fuel); the session
    hero with Start and Details; Fuel ahead; up to four tiles (steps, sleep tonight, HRV, race prediction); the coach chips.
    It replaces the readiness cards, the countdown bar and the weather card; readiness details are one tap on the Recovery
@@ -8487,6 +8505,33 @@ const t6Clock = hm => { const h = +hm.slice(0, 2), m = hm.slice(3, 5); return (h
 function t6Name(s){ const t = uX(String(s.title || "")), m = /^(.*?) · ([^·]+)$/.exec(t); return m ? {kind: m[1], main: m[2].charAt(0).toUpperCase() + m[2].slice(1)} : {kind: typeLab(s) || "", main: t}; }
 /* Recovery ring tap: today's readiness card as it was on Today (the watch's numbers against your normal, the coach's morning
    note, Edit or Add how you feel), then one tap to the Recovery trends in Progress */
+/* The line over the Today title (Dec 21, Boss picked C: "N days to race" did nothing when tapped). The date, then one tap
+   target: the race and its days left (opens the race page), or with no race the plan week (opens this week in Plan). A race
+   name over 18 characters shows its distance here; the page has the full name. Nothing else on this line looks tappable. */
+function t6Line(rn, w){
+  const race = plan.raceDate && rn >= 0, d = DAYF[dow(TODAY)], ph = w && !plan.raceDate ? pv6Ph(w.phase) : "";
+  let btn = "";
+  if (race){ const full = HP.raceName(plan.profile), nm = full.length > 18 ? HP.raceName({...plan.profile, raceName: ""}) : full, left = rn ? rn + (rn === 1 ? ' day' : ' days') : 'today';
+    btn = '<button class="t6ln" type="button" data-act="racepage" data-hap="light" aria-haspopup="dialog" aria-label="' + esc(full) + ', ' + (rn ? left + ' to go' : 'today') + '. Open your race"><span>' + esc(nm) + ' · ' + left + '</span>' + D_CHEV + '</button>'; }
+  else if (ph) btn = '<button class="t6ln" type="button" data-act="gotab" data-tab="plan" data-hap="light" aria-label="Week ' + w.n + ', ' + esc(ph) + '. Open this week in Plan"><span>Week ' + w.n + ' · ' + esc(ph) + '</span>' + D_CHEV + '</button>';
+  return btn ? '<div class="ddate t6dl"><span>' + d.slice(0, 3) + ', ' + fmtD(TODAY) + '</span>' + btn + '</div>' : '<div class="ddate">' + d + ', ' + fmtD(TODAY) + '</div>';
+}
+/* the race page: slides up from that line. Days left, plan week, goal and race pace (run races), the block chart, what this
+   part of the plan is for, and race fueling. A number we don't have hides. */
+function racePage(){
+  closeMenu(); if (!plan || !plan.raceDate || plan.raceDate < TODAY) return;
+  const p = plan.profile, rd = dayOf(plan.raceDate), rs = rd ? rd.sessions.find(x => x.type === "race") : null, n = daysBetween(TODAY, plan.raceDate), ws = plan.weeks, cw = weekOf(TODAY), sp = HP.raceSplits(plan, units());
+  const now = cw >= 0 ? pv6Ph(ws[cw].phase) : "", end = cw >= 0 ? pv6Span(cw)[1] : 0, st = (l, v) => '<div><span>' + l + '</span><b>' + v + '</b></div>';
+  const stats = (cw >= 0 ? st('Week', ws[cw].n + ' of ' + ws.length) : '') + (sp && sp.goal > 0 ? st(p.goalSec ? 'Goal' : 'Predicted', fmtTime(sp.goal)) + st('Race pace', uP(sp.pace)) : '');
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet rings rpg" role="dialog" aria-modal="true" aria-labelledby="rpg-h"><div class="rghd"><h2 id="rpg-h">' + esc(HP.raceName(p)) + '</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
+    '<p class="rpg-s">' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + (rs && rs.mi && !rs.multi ? ' · ' + uD(rs.mi) : '') + '</p>' +   /* a triathlon or HYROX only counts its run here, so no distance */
+    '<div class="rpg-n">' + (n ? '<b>' + n + '</b><span>' + (n === 1 ? 'day' : 'days') + ' to go</span>' : '<b>Race day</b>') + '</div>' +
+    (stats ? '<div class="rpg-st">' + stats + '</div>' : '') + (pv6HasBlock() && cw >= 0 ? pblkBars(cw) + pblkKey() : '') +
+    (PV6_PH[now] ? '<div class="pblk-now"><b>Now: ' + esc(now) + (n ? ', through ' + fmtD(now === "Race week" ? plan.raceDate : wkEnd(ws[end])) : '') + '</b><p>' + esc(PV6_PH[now]) + '</p></div>' : '') +
+    '<button class="dr rgmore" type="button" data-act="racefuel" data-hap="light"><span class="dgrow">Race fueling and hydration</span>' + D_CHEV + '</button></div>';
+  document.body.appendChild(b); const x = b.querySelector(".rgx"); if (x) x.focus({preventScroll: true});
+}
 function t6RecSheet(){
   closeMenu();
   const card = watchFeeding() ? watchReadyCard() : checkins[TODAY] ? checkinCard() : '';
@@ -8805,8 +8850,7 @@ function renderToday(){
   const ib = iosBetaCard();
   const col = (hd, l) => '<div class="tdy t6">' + hd + '<div class="dcol">' + ib + l + '</div></div>';
   const d1o = mode !== "sample" && !trainedYet();
-  const dl = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (rn > 0 ? ' · ' + rn + (rn === 1 ? ' day' : ' days') + ' to race' : rn === 0 ? ' · race day' : '');
-  const head = '<section class="hello dhead pfc t6head"><div class="dtxt"><div class="ddate">' + esc(dl) + '</div><h1><span class="ttl">Today</span></h1></div>' + pfBtn("pf-ttl") + '</section>';
+  const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div>' + pfBtn("pf-ttl") + '</section>';
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   const wxl = d1o ? '' : t6Wx();
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head + wxl, startsCard(first));
@@ -9221,17 +9265,21 @@ const PV6_PH = {Base: "Easy miles that build your engine and get your legs used 
   Peak: "Your biggest, most race-like weeks.", Taper: "Less volume, so you reach the start line fresh.", "Race week": "Short and sharp: rest, fuel and race."};
 const pv6Ph = p => String(p || "").split(" · ")[0];
 const pv6PhK = p => { const b = pv6Ph(p); return b === "Peak" ? "peak" : b === "Build" ? "build" : b === "Taper" || b === "Race week" ? "taper" : "base"; };
+function pblkBars(cw){ const ws = plan.weeks, mx = Math.max(0.1, ...ws.map(w => w.miles || 0)), u = uDU();
+  return '<div class="pblk-ch" role="img" aria-label="' + esc(ws.map(w => 'Week ' + w.n + ' ' + pv6Ph(w.phase) + ' ' + uDn(w.miles || 0) + ' ' + u).join(", ")) + '">' +
+    ws.map((w, i) => '<i class="pblk-b k-' + pv6PhK(w.phase) + (/lighter/.test(w.phase || "") ? ' lt' : '') + (i === cw ? ' now' : '') + '" style="height:' + Math.max(3, Math.round((w.miles || 0) / mx * 100)) + '%"></i>').join("") + '</div>'; }
+const pblkKey = () => { const ws = plan.weeks; return '<p class="pblk-key">' + [["base", "Base"], ["build", "Build"], ["peak", "Peak"], ["taper", "Taper"]].filter(([k]) => ws.some(w => pv6PhK(w.phase) === k)).map(([k, l]) => '<span><i class="pblk-s k-' + k + '"></i>' + l + '</span>').join("") + '</p>'; };
+const pv6Span = cw => { const ws = plan.weeks, now = pv6Ph(ws[cw].phase); let a = cw, b = cw; while (a > 0 && pv6Ph(ws[a - 1].phase) === now) a--; while (b < ws.length - 1 && pv6Ph(ws[b + 1].phase) === now) b++; return [a, b]; };   // first and last week of this part
 function pblockHtml(){
   if (!pv6HasBlock()) return '<section class="card"><p class="sub">Your block shows here once your plan builds to a race.</p></section>';
-  const ws = plan.weeks, cw = Math.max(0, weekOf(TODAY)), mx = Math.max(0.1, ...ws.map(w => w.miles || 0)), u = uDU();
-  const now = pv6Ph(ws[cw].phase); let a = cw, b = cw; while (a > 0 && pv6Ph(ws[a - 1].phase) === now) a--; while (b < ws.length - 1 && pv6Ph(ws[b + 1].phase) === now) b++;
+  const ws = plan.weeks, cw = Math.max(0, weekOf(TODAY)), u = uDU();
+  const now = pv6Ph(ws[cw].phase), [a, b] = pv6Span(cw);
   let bi = 0; ws.forEach((w, i) => { if ((w.miles || 0) > (ws[bi].miles || 0)) bi = i; });
   const tp = ws.find(w => /^Taper/.test(w.phase || ""));
   return '<section class="card pblk"><p class="pblk-lead">' + ws.length + ' weeks, one bar each. Taller bars are bigger weeks.</p>' +
-    '<div class="pblk-ch" role="img" aria-label="' + esc(ws.map(w => 'Week ' + w.n + ' ' + pv6Ph(w.phase) + ' ' + uDn(w.miles || 0) + ' ' + u).join(", ")) + '">' +
-    ws.map((w, i) => '<i class="pblk-b k-' + pv6PhK(w.phase) + (/lighter/.test(w.phase || "") ? ' lt' : '') + (i === cw ? ' now' : '') + '" style="height:' + Math.max(3, Math.round((w.miles || 0) / mx * 100)) + '%"></i>').join("") + '</div>' +
+    pblkBars(cw) +
     '<div class="pblk-ax"><span>Week 1</span><span>Week ' + ws.length + '</span></div>' +
-    '<p class="pblk-key">' + [["base", "Base"], ["build", "Build"], ["peak", "Peak"], ["taper", "Taper"]].filter(([k]) => ws.some(w => pv6PhK(w.phase) === k)).map(([k, l]) => '<span><i class="pblk-s k-' + k + '"></i>' + l + '</span>').join("") + '</p>' +
+    pblkKey() +
     '<div class="pblk-now"><b>Now: ' + esc(now) + ', week' + (a === b ? ' ' + ws[a].n : 's ' + ws[a].n + '–' + ws[b].n) + '</b><p>' + esc(PV6_PH[now] || '') + '</p></div>' +
     '<div class="pblk-st"><div><span class="pv6-lbl">Biggest week</span><b>' + uDn(ws[bi].miles || 0) + ' ' + u + '</b><small>Week ' + (bi + 1) + '</small></div>' +
     (tp ? '<div><span class="pv6-lbl">Taper starts</span><b>' + fmtD(tp.start) + '</b><small>Week ' + tp.n + '</small></div>' : '') + '</div></section>';
@@ -13298,7 +13346,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "336";
+const APP_VERSION = "337";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13720,6 +13768,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-22.6";
 const NEWS = [
+  ["flag", "Your race, one tap from Today", "Tap your race at the top of Today to see the days left, your goal time and race pace, every week of your plan and race fueling. No race? It shows your plan week and opens Plan.", "today", null, "2026-12-22.6"],
   ["run", "Your route in color", "Open a workout from Activities: the route turns green, yellow or red by pace, heart rate or hills. Easy and long runs are judged against your plan. Tap the map for full screen and drag the chart to read any spot. Works with new Garmin workouts, Strava, Apple Watch workouts from Apple Health, and runs you start in Mileset with GPS on.", "activities", null, "2026-12-22.6"],
   ["swap", "Rides and swims adjust too", "Log how hard a ride or swim felt, or let your watch send heart rate. If it was cut short or too hard, the next one gets a little shorter; if it felt easy, a little longer. Rebuild your plan in Edit goals to turn it on.", "plan", null, "2026-12-22.6"],
   ["heart", "Ease today in one tap", "When your recovery is low, Today offers an easier version of the session. Tap Ease today to swap it and your food target follows. Put it back undoes it.", "today", null, "2026-12-22.5"],
@@ -15807,6 +15856,8 @@ document.addEventListener("click", ev => {
   if (act === "gotab"){ setTab(a.dataset.tab, true); return; }
   if (act === "ringsopen"){ openRings(); return; }
   if (act === "t6rec"){ t6RecSheet(); return; }
+  if (act === "racepage"){ racePage(); return; }
+  if (act === "racefuel"){ closeMenu(); go("fuelplan"); return; }
   if (act === "t6rectrend"){ closeMenu(); setTab("recovery", true); return; }
   if (act === "ringsgo"){ closeMenu(); go(a.dataset.scr); return; }
   if (act === "ringsci"){ closeMenu(); ciForce = !watchFeeding(); render(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
