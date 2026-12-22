@@ -4393,13 +4393,15 @@ html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="li
 .askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:var(--r-pill);background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line),0 0 0 6px var(--bg)}
 /* Dec 22 (Matthew picked "A, the floating no haze"): the coach bar and the tab bar float, solid, over a page that stays sharp right up to
    them: no fade, blur or shadow. Each wears a 6px ring of the page colour, and body::after fills the corners between the two, so no
-   sliver of page text shows in the gap. The page is still there beside, above and below them. */
+   sliver of page text shows in the gap. body::before does the same under the tab bar (Matthew: "Yes, make it solid"): from its middle down
+   to the edge of the screen there is only the page colour, so no piece of a card or button shows or can be tapped below it. */
+body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(42px + env(safe-area-inset-bottom,0px));z-index:28;background:var(--bg)}
 body.has-ask::after{content:"";position:fixed;--tb-b:10px;left:8px;right:8px;bottom:calc(var(--tb-b) + 32px + env(safe-area-inset-bottom,0px));height:calc(38px + clamp(44px,2.75rem,60px) / 2);z-index:28;pointer-events:none;background:var(--bg)}
 .askbar{left:14px;right:14px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 @media (min-width:700px){.askbar{max-width:520px}body.has-ask::after{max-width:532px;margin:0 auto}}
-@media (min-width:1024px){.askbar{max-width:480px;bottom:86px}body.has-ask::after{--tb-b:16px;max-width:492px}}
-body.kb-open::after,body.asking::after,html.sheet-open body::after{display:none}
-body:has(#tabbar[hidden])::after{display:none}   /* no tab bar (sign-up, onboarding, log in): no plate, so it never covers their own bottom buttons */
+@media (min-width:1024px){.askbar{max-width:480px;bottom:86px}body.has-ask::after{--tb-b:16px;max-width:492px}body::before{height:48px}}
+body.kb-open::after,body.asking::after,html.sheet-open body::after,body.kb-open::before{display:none}
+body:has(#tabbar[hidden])::after,body:has(#tabbar[hidden])::before{display:none}   /* no tab bar (sign-up, onboarding, log in): no plate, so it never covers their own bottom buttons */
 /* Dec 22 (Matthew, on his phone: the title, bell and profile circle were blurry once the page scrolled): the top bars are solid, in the
    page colour with a hairline. No blur on a bar that holds text, so its title and icons are sharp at every scroll position. It is solid
    before you scroll too ("Activities" and "Edit" on his profile were fuzzy at the top of the page): the hairline is what scrolling adds. */
