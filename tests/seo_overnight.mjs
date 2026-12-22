@@ -29,6 +29,9 @@ for (const [, slug, mod] of map.matchAll(/<loc>https:\/\/milesetapp\.com\/([^<]*
 for (const slug of Object.keys(OFFER)){ const s = home(slug + ".html");
   t(!/Founding spots left|sign up before Jan 1/.test(s) && (s.match(/<p class="ms1">Mileset is one app for your [a-zA-Z ]+, your food and your recovery\.<\/p>/g) || []).length === 1, slug + ": says what Mileset is; the offer line and the count are not in the page source"); }
 
+// Pinterest and Meta check the homepage for these two codes (added Dec 1 and Dec 8, lost in the Dec 19 redesign, put back Dec 22)
+t(home("index.html").split('<meta name="p:domain_verify" content="36130afa2b419a08a04e789be88e12ad">').length === 2 && home("index.html").split('<meta name="facebook-domain-verification" content="vkqqxqwv2vnkh8l40ship1vhwniomr">').length === 2, "homepage: the Pinterest and Meta codes are there, once each");
+
 // tables
 { const s = home("hyrox-pace-calculator.html"), rows = [...s.slice(s.indexOf("<!--ANSWER:pace-->"), s.indexOf("<!--/ANSWER:pace-->")).matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)].map(m => [...m[0].matchAll(/<td>([\s\S]*?)<\/td>/g)].map(x => strip(x[1])));
   t(rows.length === PACES.length && rows.every((r, i) => r[0].startsWith(HM.fmt(PACES[i])) && OTHER.every((m, k) => r[k + 1] === HM.fmt(HM.compute({run: PACES[i], st: [m * 60], zone: 0, goal: 0}).total))), "HYROX: the finish-time table is what the calculator's own math gives"); }
