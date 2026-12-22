@@ -10985,20 +10985,27 @@ function pv6Strip(w){
 }
 function pv6Track(wi){ const ix = [wi - 1, wi, wi + 1].filter(i => i >= 0 && i < plan.weeks.length);
   return '<div class="strip-vp"><div class="strip-track" data-at="' + ix.indexOf(wi) + '" style="transform:translateX(' + (-100 * ix.indexOf(wi)) + '%)">' + ix.map(i => pv6Strip(plan.weeks[i])).join("") + '</div></div>'; }
+/* what they did on a rest day (a strength session from Apple Health, a walk): said on the day, so it never reads as if the app missed it
+   (a member's report, Dec 21; the week row's fix, #719, didn't carry over to the new day cards) */
+function pv6Did(d){
+  if (d.date > TODAY || d.pre || d.preJoin || d.paused || pv6Live(d).length) return "";
+  const m = new Map(); planActs().forEach(a => { if (a.date !== d.date || !(a.minutes > 0 || a.mi > 0)) return; const l = HP.sportOf(a).label.toLowerCase(); m.set(l, (m.get(l) || 0) + (a.minutes || 0)); });
+  return m.size ? "Done: " + [...m].map(([l, n]) => l + (n >= 1 ? " · " + durTxt(Math.round(n)).replace(/m$/, " min") : "")).join(", ") : "";
+}
 function pv6Day(d, k){
   const lv = pv6Live(d).map(x => x.s), mm = dayMatches(d.date), today = d.date === TODAY, dn = pv6DayDone(d, mm), mn = movedNote(d.date), od = d.date <= TODAY ? Object.values(insteadOn(d.date, mm))[0] : null;
   const off = d.paused || d.pre || d.preJoin;
-  let title, det, rest = false, raw = "";
+  const did = pv6Did(d); let title, det, rest = false, raw = "";
   if (d.paused){ title = "Time off"; det = '<span>Plan paused. Rest up.</span>'; rest = true; }
   else if (d.preJoin){ title = "Before you joined"; det = '<span>Your plan starts ' + fmtD(d.preJoin) + '.</span>'; rest = true; }
   else if (d.pre){ title = "Before your start day"; det = '<span>Your plan begins ' + fmtD(plan.profile.startOn) + '.</span>'; rest = true; }
-  else if (!lv.length){ rest = true; title = d.sessions.length ? "Skipped" : "Rest"; det = '<span>' + (d.sessions.length ? escU(d.sessions.map(s => s.title.split(" · ")[0]).join(" + ")) : 'Walk, stretch, sleep') + '</span>'; }
+  else if (!lv.length){ rest = true; title = d.sessions.length ? "Skipped" : "Rest"; det = '<span>' + (d.sessions.length ? escU(d.sessions.map(s => s.title.split(" · ")[0]).join(" + ")) : esc(did || 'Walk, stretch, sleep')) + '</span>'; }
   else { raw = uX(lv.map((s, i) => { const t = s.title.split(" · ")[0]; return i ? t.toLowerCase() : t; }).join(" + ")); title = esc(raw);
     const am = lv.map((s, i) => { const a = pv6Amt(s); return a ? (i ? 'then ' : '') + a : ''; }).filter(Boolean);
     det = lv.map(s => '<b class="c-' + pv6Cat(s) + '">' + PV6_TN[pv6Cat(s)] + '</b>').filter((x, i, a) => a.indexOf(x) === i).join(' + ') + (am.length ? '<span> · ' + esc(am.join(" · ")) + '</span>' : ''); }
   const gl = rest || off ? '' : lv.slice(0, 2).map(s => pv6Cat(s)).filter((c, i, a) => a.indexOf(c) === i).map(c => '<i class="pv6-gl c-' + c + '" aria-hidden="true">' + ic(PV6_GL[c]) + '</i>').join("");
   const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (od ? 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
-  return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '')) + '. Press and hold to move or skip.">' +
+  return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '') + (did ? ', ' + did : '')) + '. Press and hold to move or skip.">' +
     '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + '</span></b><p class="pv6-dd">' + det + '</p>' + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
 }
 /* One calendar on Plan (Matthew, Dec 21: "this screen repeats the calendar"). The week row opens into the month in the same place, as in
@@ -11087,7 +11094,7 @@ function pdsRender(){
   const date = pds, d = dayOf(date); if (!d){ pds = null; closeMenu(); return; }
   const k = dow(date), st = el.scrollTop;
   el.innerHTML = '<header class="day-h pds-h"><div><h2 id="pds-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' + (movedNote(date) ? '<p class="mvmark">' + movedNote(date) + '</p>' : '') + '</div>' + moveBtn(date) + skipBtn(date) + '</header>' +
-    '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div>' +
+    '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. ' + esc(pv6Did(d) || "Walk, stretch, sleep") + '.</p>') + '</div>' +
     '<button class="btn block" type="button" data-act="close">Close</button>';
   el.scrollTop = st;
 }
@@ -15686,7 +15693,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "401";
+const APP_VERSION = "402";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

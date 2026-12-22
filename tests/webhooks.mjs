@@ -119,6 +119,7 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["two_phones.mjs", "same account on two phones test failed", false, [8149], 20],
   ["coach_emergency.mjs", "coach emergency words test failed", false, [8157], 20],
   ["start_words.mjs", "start words test failed", false, [], 40],
+  ["plan_extra_workouts.mjs", "workouts on a rest day test failed", false, [8131], 20],
   // Build 11 Option A onboarding (Dec 19): every screen A01-A12 in order, the sign-up sheet, the password rules, the primers before iOS asks
   ["onboarding_guided.mjs", "Option A onboarding test failed", false, [8246], 45, {SHOTS: "/tmp/ob-shots"}],
   // Clock-sensitive tests run under a fake clock set to 11 PM America/New_York (where UTC is already tomorrow).
