@@ -44,7 +44,7 @@ const MAPKIT = refuse => `(() => { const L = {}; window.__mk = {maps: [], live: 
   class Map { constructor(el, o){ this.el = el; this.o = o; this.mapType = o.mapType; __mk.maps.push(this); __mk.live++; el.style.background = "#F7F3E9"; el.innerHTML = '<a href="https://example.com/legal">Legal</a>'; }
     setVisibleMapRectAnimated(r){ this.rect = r; } destroy(){ this.dead = 1; __mk.live--; } }
   Map.ColorSchemes = {Light: "light", Dark: "dark"}; Map.MapTypes = {Standard: "standard", Satellite: "satellite", Hybrid: "hybrid"};
-  window.mapkit = {Map, MapRect, addEventListener: (k, f) => { L[k] = f; }, load: () => Promise.resolve()}; ${refuse ? 'setTimeout(() => L.error && L.error({status: "Unauthorized"}), 60);' : ""} })();`;
+  class Padding { constructor(t, r, b, l){ Object.assign(this, {t, r, b, l}); } } window.mapkit = {Map, MapRect, Padding, ColorScheme: {Light: "light"}, MapType: Map.MapTypes, addEventListener: (k, f) => { L[k] = f; }, load: () => Promise.resolve()}; ${refuse ? 'setTimeout(() => L.error && L.error({status: "Unauthorized"}), 60);' : ""} })();`;
 
 const b = await chromium.launch();
 async function open({theme = "dark", native = "", host = "", refuse = false, tiles = true, kind = ""} = {}){
@@ -125,7 +125,7 @@ if (part("web")){
   t(await o.p.evaluate(() => /OpenStreetMap/.test(document.querySelector(".rc-map .leaflet-control-attribution").textContent)), "and OpenStreetMap is credited"); await o.p.locator(".rc .rc-x").click(); await o.p.waitForTimeout(700);
   t(await o.p.locator(".rcf-m .leaflet-tile-loaded").count() > 0 && await o.p.locator(".rcf .rc-ly").count() === 0 && o.errs.length === 0, "and full screen too, with no script errors " + o.errs.slice(0, 2)); await o.ctx.close();
   o = await open({host: "new", kind: "satellite"}); t(o.osm() === 0 && await o.p.evaluate(() => __mk.maps.length > 0 && __mk.maps.every(m => m.mapType === "standard" && m.o.colorScheme === "light")), "web with a key: Apple's light map in the list, always Standard");
-  await o.go(1); const f = () => o.p.evaluate(([la, lg]) => { const m = __mk.maps.filter(x => !x.dead).pop(), q = m.el.getBoundingClientRect(), r = la * Math.PI / 180, X = (lg + 180) / 360, Y = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2;
+  await o.go(1); const f = () => o.p.evaluate(([la, lg]) => { const m = __mk.maps.filter(x => !x.dead).pop(), q0 = m.el.getBoundingClientRect(), q = {left: q0.left, top: q0.top, width: q0.width, height: q0.height - m.o.padding.b}, r = la * Math.PI / 180, X = (lg + 180) / 360, Y = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2;
       const x = q.left + (X - m.rect.x) / m.rect.w * q.width, y = q.top + (Y - m.rect.y) / m.rect.h * q.height, d = [...m.el.parentElement.querySelectorAll(".leaflet-overlay-pane path")].map(e => e.getBoundingClientRect()).filter(e => e.width > 8 && e.width < 26 && Math.abs(e.width - e.height) < 1);
       return {off: Math.min(...d.map(e => Math.hypot(e.left + e.width / 2 - x, e.top + e.height / 2 - y))), type: m.mapType}; }, START);
   let s = await f(); t(s.type === "satellite" && s.off < 1.5, "a workout opens on the remembered type, lined up (" + s.off.toFixed(2) + " px)");

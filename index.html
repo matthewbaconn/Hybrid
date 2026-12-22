@@ -377,8 +377,8 @@ button{cursor:pointer}
 .amap .leaflet-control-attribution,.rcf-m .leaflet-control-attribution{background:color-mix(in srgb,var(--white) 80%,transparent)!important;color:color-mix(in srgb,var(--black) 70%,transparent)!important;font-size:var(--fs-11);line-height:1.2;padding:0 4px;border-radius:var(--r-sm);margin:0 10px 6px 0!important}
 .amap .leaflet-control-attribution a,.rcf-m .leaflet-control-attribution a{color:inherit!important}
 .leaflet-control-attribution:empty{display:none}
-/* Apple's live map on the web sits under the route and follows it; only its own legal link takes taps */
-.map-mk{position:absolute;inset:0;pointer-events:none}.map-mk a{pointer-events:auto}
+/* Apple's live map on the web sits under the route and follows it; on the full-screen map its Legal link takes taps */
+.map-mk{position:absolute;inset:0;pointer-events:none}.rcf-m .map-mk{pointer-events:auto}
 /* Activities feed, version A (Build 11, Dec 21). Colours from the locked key v3 as variables, set per theme on selectors that name
    data-theme, so the generated Light pass leaves them alone and each mode gets exactly the key's colours. */
 #app .a6-ttl{gap:2px;padding-top:2px}
@@ -470,6 +470,7 @@ button{cursor:pointer}
 .rcf-m{flex:1 1 0;min-height:180px;position:relative;z-index:0}
 .rcf-m .leaflet-bottom{bottom:20px}
 .rcf .rc-x{left:calc(16px + env(safe-area-inset-left,0px));right:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.rcf-m::after{content:"";position:absolute;z-index:1000;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);pointer-events:none}   /* the iPhone's clock stays readable over a light map */
 .rcf .rc-ly{right:calc(16px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}
 .rcf-s{flex:0 1 auto;max-height:62%;overflow-y:auto;position:relative;z-index:1;margin-top:-20px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--bg);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;width:100%;max-width:640px;margin-inline:auto}
 .rcf-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;min-height:2.125rem}
@@ -5481,7 +5482,7 @@ function rcFull(a){
     const el = $(".rcf-m", b); if (!b.isConnected || b.classList.contains("out")) return;
     const m = L.map(el, {zoomControl: false, attributionControl: true, scrollWheelZoom: true, keyboard: true, zoomSnap: .25, maxZoom: 19, zoomAnimation: mapVia() !== "web"});
     m.attributionControl.setPrefix(false); mapBase(L, m, {wide: true, cut: 20});
-    m.fitBounds(L.latLngBounds(r.pts), {paddingTopLeft: [28, 72], paddingBottomRight: [28, 48]}); rcF.m = m; rcFullDraw(a);
+    m.fitBounds(L.latLngBounds(r.pts), {paddingTopLeft: [28, Math.round($(".rc-x", b).getBoundingClientRect().bottom - el.getBoundingClientRect().top) + 16], paddingBottomRight: [28, 48]}); rcF.m = m; rcFullDraw(a);
   }).catch(() => {});
 }
 function rcFullDraw(a){
@@ -6230,12 +6231,12 @@ function mapkitJs(){
 function mapLive(L, o){
   const C = L.Layer.extend({
     onAdd(m){ this._kind = o.kind; const el = this._el = document.createElement("div"); el.className = "map-mk"; m.getContainer().prepend(el); mkLive.add(o.fail);
-      if (o.cut) el.style.bottom = o.cut + "px";
-      mapkitJs().then(mk => { if (!this._el) return; this._mk = new mk.Map(el, {colorScheme: mk.Map.ColorSchemes.Light, mapType: this._type(mk), showsPointsOfInterest: false, showsMapTypeControl: false, showsZoomControl: false,
+      mapkitJs().then(mk => { if (!this._el) return; this._mk = new mk.Map(el, {colorScheme: (mk.ColorScheme || mk.Map.ColorSchemes).Light, padding: new mk.Padding(0, 0, o.cut || 0, 0),   // the logo clears the panel over the bottom edge
+           mapType: this._type(mk), showsPointsOfInterest: false, showsMapTypeControl: false, showsZoomControl: false,
           showsUserLocationControl: false, isRotationEnabled: false, isScrollEnabled: false, isZoomEnabled: false}); this._see(); }).catch(() => { if (this._el) o.fail(); }); return m; },
     onRemove(){ mkLive.delete(o.fail); try { if (this._mk) this._mk.destroy(); } catch(e){} this._mk = null; if (this._el) this._el.remove(); this._el = null; },
     getEvents(){ return {move: this._see, zoom: this._see, resize: this._see}; },
-    _type(mk){ return mk.Map.MapTypes[{satellite: "Satellite", hybrid: "Hybrid"}[this._kind] || "Standard"]; },
+    _type(mk){ return (mk.MapType || mk.Map.MapTypes)[{satellite: "Satellite", hybrid: "Hybrid"}[this._kind] || "Standard"]; },
     setKind(k){ this._kind = k; if (this._mk) this._mk.mapType = this._type(window.mapkit); },
     _see(){ if (!this._mk) return; const mk = window.mapkit, m = this._map, s = 256 * Math.pow(2, m.getZoom()), b = m.getPixelBounds(), c = b.getSize();
       this._mk.setVisibleMapRectAnimated(new mk.MapRect(b.min.x / s, b.min.y / s, c.x / s, (c.y - (o.cut || 0)) / s), false); }
