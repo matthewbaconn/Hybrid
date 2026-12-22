@@ -412,6 +412,7 @@ const SCENES = {
       await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
       const box = await (await p.$(".weekhead-card")).boundingBox(), vw = VIEWS[view].viewport.width;
       await shot(p, "weekrow-" + theme + "-" + view, {clip: {x: 0, y: Math.max(0, box.y - 12), width: vw, height: box.height + 24}});
+      if (await p.$(".pv6-btns .calbtn")){ await click(p, ".pv6-btns .calbtn"); await p.waitForTimeout(600); await shot(p, "weekrow-month-" + theme + "-" + view); }   // the month opens in place of the week row (Dec 21)
       if (await p.$('[data-act="wkkey"]')){ await click(p, '[data-act="wkkey"]'); await p.waitForTimeout(400); await shot(p, "weekrow-key-" + theme + "-" + view); }
       if (await p.$('[data-act="swopen"]')){ await show(p, '[data-act="swopen"]'); await shot(p, "weekrow-send-row-" + theme + "-" + view);
         await click(p, '[data-act="swopen"]'); await p.waitForTimeout(500); await shot(p, "weekrow-send-sheet-" + theme + "-" + view);

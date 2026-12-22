@@ -60,7 +60,7 @@
 <header>
   <a class="brand" href="/"><span></span>Mileset</a>
   <h1>Privacy Policy</h1>
-  <p class="meta">Last updated: December 21, 2026</p>
+  <p class="meta">Last updated: December 22, 2026</p>
   <div class="summary">
     <p>Mileset uses your meal logs, training schedule, and recovery metrics to calculate your daily fuel targets and adjust your plan. We never sell your personal or health data, never use health metrics for advertising, and let you disconnect any integration or delete your entire account at any time.</p>
   </div>
@@ -105,6 +105,7 @@
     <h3>Location &amp; technical information</h3>
     <ul class="list">
       <li><strong>Weather location (optional):</strong> If you set a city or share location for pace heat adjustments, we store rounded coordinates (~1 km precision) with your settings.</li>
+      <li><strong>Workout routes (optional):</strong> If you turn GPS on for a run you track in Mileset, or connect Garmin or Apple Health, we store that workout's GPS route with your account so we can draw your map. Only you can see it in Mileset. It is never used for advertising and never sent to our AI provider, and deleting your account deletes it.</li>
       <li><strong>Crews (optional):</strong> Crew members only see your chosen nickname and weekly total for one selected metric—never your email, weight, food diary, or workout routes.</li>
       <li><strong>App &amp; site diagnostics:</strong> Session tokens (stored as SHA-256 hashes), notification preferences, anonymized daily page-view counters on the website, and scrubbed server error logs.</li>
     </ul>
@@ -112,21 +113,21 @@
 
   <section id="apple-health">
     <h2>Apple Health</h2>
-    <p><strong>iPhone App (HealthKit):</strong> After you explicitly tap <em>Connect</em> in Settings → Devices and apps → Apple Health, the iPhone app reads HealthKit workouts (runs, walks, rides, swims, strength sessions), distance, duration, average/max heart rate, active energy, daily steps, resting heart rate, heart rate variability (HRV), and sleep analysis. When you log a manual workout, you may choose to save it back to Apple Health. Separately, you may opt in to writing logged food energy and macros (calories, protein, carbs, fat) to Apple Health.</p>
+    <p><strong>iPhone App (HealthKit):</strong> After you explicitly tap <em>Connect</em> in Settings → Devices and apps → Apple Health, the iPhone app reads HealthKit workouts (runs, walks, rides, swims, strength sessions), workout routes (GPS, if you allow it), heart rate during those workouts, distance, duration, average/max heart rate, active energy, daily steps, resting heart rate, heart rate variability (HRV), and sleep analysis. When you log a manual workout, you may choose to save it back to Apple Health. Separately, you may opt in to writing logged food energy and macros (calories, protein, carbs, fat) to Apple Health.</p>
     <p><strong>Website (iPhone Shortcut):</strong> Members using the web app can optionally send workouts, sleep, resting heart rate, and HRV using the Apple Health to Mileset Shortcut with a revocable import key.</p>
-    <p><strong>Strict HealthKit rules:</strong> Apple Health data is used solely to calculate readiness, display your health history, mark completed plan sessions, and tune your nutrition targets. We <strong>never</strong> sell HealthKit data, <strong>never</strong> use it for advertising, and <strong>never</strong> share it with third parties except service providers strictly needed to store and process it on your behalf. You can disconnect Apple Health anytime inside Mileset Settings or iOS Settings → Health.</p>
+    <p><strong>Strict HealthKit rules:</strong> Apple Health data is used solely to calculate readiness, display your health history and workout maps, mark completed plan sessions, and tune your nutrition targets. We <strong>never</strong> sell HealthKit data, <strong>never</strong> use it for advertising, and <strong>never</strong> share it with third parties except service providers strictly needed to store and process it on your behalf. You can disconnect Apple Health anytime inside Mileset Settings or iOS Settings → Health.</p>
   </section>
 
   <section id="garmin">
     <h2>Garmin</h2>
-    <p><strong>Data read:</strong> When you authorize Garmin Connect, Mileset reads activities (sport, distance, duration, pace, splits, heart rate, GPS track) and daily wellness metrics (sleep, HRV, resting heart rate, Body Battery, stress).</p>
+    <p><strong>Data read:</strong> When you authorize Garmin Connect, Mileset reads activities (sport, distance, duration, pace, splits, heart rate, GPS track, elevation, power) and daily wellness metrics (sleep, HRV, resting heart rate, Body Battery, stress).</p>
     <p><strong>Purpose &amp; retention:</strong> Used to check off workouts, show workout recaps, and adjust recovery and daily calories. Kept until you disconnect Garmin or delete your account.</p>
     <p><strong>Disconnecting:</strong> Disconnect in Settings → Devices and apps → Disconnect Garmin (or in Garmin Connect Account Settings). Disconnecting stops future syncs and removes stored Garmin data within 30 days. We never sell Garmin data and never forward it to Strava or other platforms.</p>
   </section>
 
   <section id="strava">
     <h2>Strava</h2>
-    <p><strong>Data read:</strong> When you connect Strava, Mileset reads your authorized activities (sport, distance, time, splits, heart rate, summary polyline route) and athlete first name.</p>
+    <p><strong>Data read:</strong> When you connect Strava, Mileset reads your authorized activities (sport, distance, time, splits, heart rate, route, elevation, power) and athlete first name.</p>
     <p><strong>Purpose &amp; rules:</strong> Used only to show you your own activities, update your training week completion, and calculate training calorie burn. In compliance with Strava API rules, Strava data is <strong>never</strong> sent to Anthropic or any AI provider, <strong>never</strong> shared in Crew totals or shown to another member, <strong>never</strong> counted in our own statistics, and <strong>never</strong> sold.</p>
     <p><strong>Retention:</strong> We keep a copy of a Strava activity for no more than 7 days, then delete it. When you open Mileset we read your recent activities from Strava again. Anything you add yourself in Mileset (your notes, effort, shoes, or your own name for a workout) is yours and stays until you delete it, disconnect Strava, or delete your account.</p>
     <p><strong>Deleting:</strong> An activity you delete on Strava is deleted from Mileset too. Disconnect in Mileset (Settings → Devices and apps) or remove Mileset in your Strava settings, and we delete your Strava connection, your Strava activities, and everything made from them. Encrypted backups are overwritten within 30 days.</p>
