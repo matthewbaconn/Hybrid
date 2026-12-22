@@ -1410,13 +1410,16 @@ const loadOf = (a, maxHr) => Math.round((a.minutes || 0) * effortOf(a, maxHr));
 const SUB_TYPES = new Set(["easy", "walk", "cardio"]);
 const maxHrFor = p => p ? (p.maxHr || (p.age ? Math.round(208 - .7 * p.age) : 0)) : 0;   // Tanaka 2001 when no max is set
 const niceSport = a => { const t = String(a.sport || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().trim(); return t && !/^(workout|other|activity|run|ride|swim|weight ?training)$/.test(t) ? t.replace(/^\w/, c => c.toUpperCase()) : ""; };
+// Dec 22: a hard session (effort 7 or more: a HYROX race, a hard class) never stands in for an easy day. Only for plans built with
+// the pv 4 rules, so a day an older plan already ticked off stays ticked. A hard walk or hike is still a walk.
+const HARD_SUB = 7, tooHard = (plan, a) => !!plan && n22Of(plan.profile) && !!a && a.type !== "run" && !/^(Walk|Hike)$/.test(sportOf(a).label) && effortOf(a, maxHrFor(plan.profile)) >= HARD_SUB;
 function dayMatches(plan, acts, date){
   const day = dayOf(plan, date); if (!day) return {};
   const as = acts.filter(a => a.date === date), pools = {run: as.filter(a => a.type === "run"), lift: as.filter(a => a.type === "lift"), bike: as.filter(a => a.type === "bike"), swim: as.filter(a => a.type === "swim"), other: as.filter(a => a.type === "other" || a.type === "lift")}, used = new Set(), m = {};
-  const take = k => { const a = (pools[k] || []).find(x => !used.has(x)); if (a) used.add(a); return a; };
+  const take = (k, no) => { const a = (pools[k] || []).find(x => !used.has(x) && !(no && no(x))); if (a) used.add(a); return a; };
   day.sessions.forEach((s, i) => {
     const k = s.type === "lift" ? "lift" : s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : s.type === "hyrox" || s.type === "walk" || s.type === "cardio" ? "other" : "run";
-    const a = take(k) || (s.type === "race" && s.multi ? as.find(x => !used.has(x)) : null);
+    const a = take(k, s.type === "walk" ? x => tooHard(plan, x) : null) || (s.type === "race" && s.multi ? as.find(x => !used.has(x)) : null);
     if (a){ used.add(a); m[i] = a; }
   });
   // second pass: a different sport done instead of an easy session (pickleball on an easy-run day) counts for it
@@ -1424,7 +1427,7 @@ function dayMatches(plan, acts, date){
   day.sessions.forEach((s, i) => {
     if (m[i] || !SUB_TYPES.has(s.type)) return;
     const want = sessionMinutes(plan, s) * (PLAN_RPE[s.type] || 3) * .6;
-    const a = as.find(x => !used.has(x) && x.type !== "run" && x.minutes > 0 && loadOf(x, maxHrFor(plan.profile)) >= want);
+    const a = as.find(x => !used.has(x) && x.type !== "run" && x.minutes > 0 && !tooHard(plan, x) && loadOf(x, maxHrFor(plan.profile)) >= want);
     if (a){ used.add(a); m[i] = {...a, sub: sportOf(a).label}; }
   });
   return m;
@@ -1441,7 +1444,9 @@ function actSummary(plan, acts, a, today, maxHr){
   if (!plan) return out;
   const m = dayMatches(plan, acts, a.date), idx = Object.keys(m).find(i => m[i].id === a.id), day = dayOf(plan, a.date);
   const s = idx != null && day ? day.sessions[idx] : null;
-  if (s && m[idx].sub) out.lines.push("Counted as today's " + (s.type === "easy" ? "easy run" : s.title.toLowerCase()) + ": same aerobic work, different sport.");
+  const nm = x => x.type === "easy" ? "easy run" : x.title.toLowerCase(), left = !s && day && tooHard(plan, a) ? day.sessions.find((x, i) => SUB_TYPES.has(x.type) && !x.skipped && !m[i]) : null;
+  if (s && m[idx].sub) out.lines.push(rpe >= HARD_SUB ? "Ticked off today's " + nm(s) + ", but it was harder than that. Keep your next easy day easy." : "Counted as today's " + nm(s) + ": same aerobic work, different sport.");
+  else if (left) out.lines.push("Too hard to count as today's " + nm(left) + ". It still counts toward this week's load" + (a.date === today ? ", so skip the " + nm(left) + " if your legs are tired." : "."));
   else if (s) out.lines.push("Checked off: " + s.title + ".");
   else if (day && !day.sessions.length) out.lines.push("Bonus on a rest day. It counts toward this week; keep tomorrow's first few minutes relaxed.");
   else out.lines.push("Extra on top of the plan. It counts toward this week's load.");
@@ -3395,5 +3400,5 @@ function lapView(laps, kind, o){
   const lim = [avg * (1 - TRK_OFF.pace), avg * (1 + TRK_OFF.pace)]; return {kind: "pace", vs: "own", avg, lim, v, cls: v.map(x => x < lim[0] ? 0 : x > lim[1] ? 2 : 1)};
 }
 
-root.HP = {trackKinds, trackView, lapView, trackSplits, trackBest, trackClimb, zoneSecs, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
+root.HP = {tooHard, trackKinds, trackView, lapView, trackSplits, trackBest, trackClimb, zoneSecs, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince};
 })(typeof globalThis !== "undefined" ? globalThis : self);

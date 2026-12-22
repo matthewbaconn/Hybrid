@@ -5542,7 +5542,12 @@ function adxSwimM(a){
 }
 const adxYd = m => uM() ? m : m / .9144;
 const adxSwimD = a => { const m = adxSwimM(a); return comma(m ? Math.round(adxYd(m)) : Math.round(adxYd(a.mi * 1609.344) / 10) * 10) + (uM() ? " m" : " yd"); };
-const adxSwimP = a => HP.fmtPace(Math.round(a.minutes * 60 / (adxYd(adxSwimM(a) || a.mi * 1609.344) / 100))) + rcSwimU()[0];
+// when the laps cover the whole swim its pace is the laps' own, so rest at the wall between them doesn't slow it (Garmin's timer keeps running there)
+function adxSwimT(a){
+  const L = lapsOf(a), m = L.reduce((x, l) => x + l[0], 0), sec = L.reduce((x, l) => x + l[1], 0), all = a.minutes * 60;
+  return m > 0 && Math.abs(m / (a.mi * 1609.344) - 1) <= .03 && sec <= all + 5 ? {m, sec, rest: Math.max(0, all - sec)} : {m: adxSwimM(a) || a.mi * 1609.344, sec: all, rest: 0};
+}
+const adxSwimP = a => { const w = adxSwimT(a); return HP.fmtPace(Math.round(w.sec / (adxYd(w.m) / 100))) + rcSwimU()[0]; };
 const adxHr = v => v + ' bpm';
 function adxTop(a){
   const k = adxKind(a), s = adxS(a), o = [], add = (l, v) => { if (v && o.length < 6 && !o.some(x => x[0] === l)) o.push([l, v]); };
@@ -5643,7 +5648,8 @@ function adxMore(a){
     G.push(same ? svbCard("", metric ? "Hills by km" : "Hills by mile", '<div class="svb-rows"><div class="svb-tr svb-th"><span>' + uDU() + '</span><span>Climb</span><span>Descent</span></div>' + S.map(x => '<div class="svb-tr"><span>' + nm(x) + '</span><span>' + m(x.up || 0) + '</span><span>' + m(x.dn || 0) + '</span></div>').join("") + '</div>') : svbCard("", metric ? "Every km" : "Every mile", adxRows(a, S, nm, uDU()))); } }
   // cadence, power, pool
   const cu = a.type === "bike" ? ' rpm' : a.type === "swim" ? ' strokes/min' : ' spm', sl = foot && s.cad && a.mi > 0 && a.minutes > 0 ? a.mi * 1609.344 / (HP.runSecs(a) / 60) / s.cad : 0;
-  if (k !== "lift") put(a.type === "swim" ? "In the pool" : "Cadence", [s.cad && [a.type === "swim" ? "Stroke rate" : "Average cadence", s.cad + cu], s.cadx && ["Highest cadence", s.cadx + cu], sl > .4 && sl < 2.5 && ["Stride length", metric ? sl.toFixed(2) + ' m' : (sl * 3.28084).toFixed(1) + ' ft', "From your pace and cadence"], s.len && !top.includes("Lengths") && ["Lengths", comma(s.len)], a.type === "swim" && s.pool && ["Pool length", Math.round(Math.abs(s.pool / .9144 - Math.round(s.pool / .9144)) < .05 ? s.pool / .9144 : s.pool) + (Math.abs(s.pool / .9144 - Math.round(s.pool / .9144)) < .05 && Math.abs(s.pool - Math.round(s.pool)) > .05 ? ' yd' : ' m')]]);
+  const wt = a.type === "swim" && a.mi > 0 && a.minutes > 0 ? adxSwimT(a) : null;
+  if (k !== "lift") put(a.type === "swim" ? "In the water" : "Cadence", [wt && wt.rest >= 15 && ["Swimming time", a6hms(Math.round(wt.sec)), "What the pace counts"], wt && wt.rest >= 15 && ["Rest between laps", a6hms(Math.round(wt.rest))], s.cad && [a.type === "swim" ? "Stroke rate" : "Average cadence", s.cad + cu], s.cadx && ["Highest cadence", s.cadx + cu], sl > .4 && sl < 2.5 && ["Stride length", metric ? sl.toFixed(2) + ' m' : (sl * 3.28084).toFixed(1) + ' ft', "From your pace and cadence"], s.len && !top.includes("Lengths") && ["Lengths", comma(s.len)], a.type === "swim" && s.pool && ["Pool length", Math.round(Math.abs(s.pool / .9144 - Math.round(s.pool / .9144)) < .05 ? s.pool / .9144 : s.pool) + (Math.abs(s.pool / .9144 - Math.round(s.pool / .9144)) < .05 && Math.abs(s.pool - Math.round(s.pool)) > .05 ? ' yd' : ' m')]]);
   const pw = t && t.w && s.w ? HP.trackView(t, "power", {type: a.type}) : null, kg = (HP.avgW(weights, a.date) || 0) * .45359237;
   put("Power", [s.w && [kg > 30 && pw ? "Average for your weight" : "Average", kg > 30 && pw ? (s.w / kg).toFixed(1) + ' W per kg' : s.w + ' W', !pw && kg > 30 ? (s.w / kg).toFixed(1) + ' W per kg' : ''], s.np && ["Weighted average", s.np + ' W', "Counts hard efforts more"], s.wx && ["Highest", s.wx + ' W'], s.kj && ["Work", comma(s.kj) + ' kJ']], pw && adxChart(a, "Power", pw.d, pw.v, v => Math.round(v) + ' W', atD, {avg: s.w, min: 40}));
   // how hard it was
@@ -9462,7 +9468,9 @@ function canMove(date){
 function untouched(date){ const d = plan && dayOf(date); if (!d) return false; const m = dayMatches(date); return !d.sessions.some((s, i) => sessDone(date, i, m)) && !liftLog.some(x => x.date === date); }
 /* never a day from before the member built this plan (activation incident, Nov 19: a runner who joined on a Thursday
    opened Today to "Missed Tuesday" on day one, for a week that started before they signed up) */
-function missedDay(date){ const d = plan && dayOf(date); return !!d && date < TODAY && !HP.cleanPauses(plan.profile.pauses).some(x => x.from > date && x.from <= TODAY) && date >= addDays(TODAY, -7) && date >= (plan.profile.built || "") && d.sessions.some(s => !s.skipped) && !d.sessions.some(s => s.type === "race") && untouched(date); }
+function missedDay(date){
+  if (plan && planActs().some(a => a.date === date && HP.tooHard(plan, a))) return false;   // a harder session was done that day: nothing to chase or move
+  const d = plan && dayOf(date); return !!d && date < TODAY && !HP.cleanPauses(plan.profile.pauses).some(x => x.from > date && x.from <= TODAY) && date >= addDays(TODAY, -7) && date >= (plan.profile.built || "") && d.sessions.some(s => !s.skipped) && !d.sessions.some(s => s.type === "race") && untouched(date); }
 const canMoveFrom = date => canMove(date) || missedDay(date);
 function moveTargets(date){
   const out = []; for (let k = -7; k <= 7; k++){ const x = addDays(date, k), d = k && x >= TODAY && dayOf(x); if (d && canMove(x)) out.push(d); }
