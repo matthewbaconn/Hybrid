@@ -3292,8 +3292,8 @@ html[data-theme="light"] :is(.srow,.dr,.rs-item,.lrow,.mrow,.deep,.mvo,.rc-q):ac
 :is(.scards > .scard,.slist > .srow) > :is(.rchev,i:last-child:not(.mi)){color:var(--hint)!important;flex:none}
 :is(.scards > .scard,.slist > .srow) .rchev svg{width:18px;height:18px}
 /* Settings, look A: one line per row, a plain icon, the name, what it's set to, a chevron */
-.scards > .scard:has(> b){align-items:center;min-height:56px;gap:14px;padding:10px 16px}.scard > b{flex:1 0 auto;max-width:100%;text-align:left}
-.scards > .scard > span{flex:0 1 auto;min-width:0;margin:0!important;font-size:var(--fs-15)!important;line-height:1.25rem!important;text-align:right}
+.scards > .scard:has(> b){align-items:center;min-height:56px;gap:14px;padding:10px 16px}.scard > b{flex:1 1 auto;min-width:0;max-width:100%;text-align:left}
+.scards > .scard > span{flex:0 99 auto;min-width:min-content;margin:0!important;font-size:var(--fs-15)!important;line-height:1.25rem!important;text-align:right}
 .scards > .scard:has(> b) .mi{width:24px!important;height:24px!important}.scards > .scard:has(> b) .mi > svg.ic,.slist > .srow.sseg > svg.ic{width:24px!important;height:24px!important;padding:0;border-radius:0;background:none}
 .scards > .scard:has(> b) + .scard:before,.slist > .srow.sseg + .srow:before{left:54px}
 .scards > .scard.sout{justify-content:center}.scards > .scard.sout > b{flex:none;color:var(--accent-2)}
