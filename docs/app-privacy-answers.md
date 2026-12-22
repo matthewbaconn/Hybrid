@@ -18,10 +18,10 @@ Use these exact selections in **App Store Connect -> App Privacy** (matches `ios
 | **User Content** | Photos or Videos | Yes | Yes | No | App Functionality | Meal photos submitted only after explicit consent (`POST /api/food/analyze`); not persisted as raw files in DB |
 | **Usage Data** | Product Interaction | Yes | Yes | No | App Functionality | Daily food photo quota count, weekly coach usage count, setup step progress |
 | **Purchases** | Purchase History | Yes | Yes | No | App Functionality | StoreKit 2 signed transaction verification (`apple_orig_tx_id`, `subscription_payments` ledger) |
+| **Location** | Precise Location | Yes | Yes | No | App Functionality | From Build 11 (not in the live answers yet): the GPS route of a workout, stored with the account to draw its map. Sources: a run tracked in the app with GPS on, Apple Health workout routes, Garmin. Owner only, never to AI, no background location |
 
 ## 3. Data Explicitly NOT Collected in iOS
 - **Financial Info / Payment Info:** Handled solely by Apple App Store / StoreKit 2.
-- **Precise Location:** Weather lookup uses user-typed city name only (optional); no background GPS/location SDK tracking.
 - **Advertising Data, Browsing History, Search History, Contacts, Diagnostics (Crashlytics/third-party):** Not collected.
 
 ## 4. Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) Verification
