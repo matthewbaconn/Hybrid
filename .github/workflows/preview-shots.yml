@@ -7,21 +7,6 @@ on:
 permissions:
   contents: write
 jobs:
-  web:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 22}
-      - run: |
-          rm -rf node_modules; mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.56 >/dev/null && npx playwright install chromium webkit >/dev/null; ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
-      - run: |
-          export ROUTES=previews/maps/routes.json OUT=$PWD/shots LIVE=1
-          node previews/maps/web.mjs 2>&1 | tail -5
-      - if: always()
-        env: {JOB: web, T: "${{ secrets.GITHUB_TOKEN }}"}
-        run: bash previews/maps/push.sh
   safari:
     runs-on: macos-15
     timeout-minutes: 25
@@ -30,11 +15,11 @@ jobs:
       - name: iPhone Safari on the web app
         run: |
           mkdir -p shots web; cp -R index.html plan.js units.js vendor *.png brand favicon* manifest.webmanifest web/ 2>/dev/null || true; node previews/maps/ios-inject.mjs web/index.html
-          cd /tmp; openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 30 -subj "/CN=Preview CA" -addext "basicConstraints=critical,CA:TRUE" 2>/dev/null
-          openssl req -newkey rsa:2048 -nodes -keyout k.pem -out c.csr -subj "/CN=app.milesetapp.com" 2>/dev/null; printf "subjectAltName=DNS:app.milesetapp.com\nextendedKeyUsage=serverAuth\n" > e.txt; openssl x509 -req -in c.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 -extfile e.txt -out c.pem 2>/dev/null; cd -
+          cd /tmp; printf "[req]\ndistinguished_name=d\nx509_extensions=v\nprompt=no\n[d]\nCN=Preview CA\nO=Preview\n[v]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n" > ca.cnf; openssl req -x509 -newkey rsa:2048 -nodes -sha256 -keyout ca.key -out ca.pem -days 30 -config ca.cnf
+          openssl req -newkey rsa:2048 -nodes -keyout k.pem -out c.csr -subj "/CN=app.milesetapp.com" 2>/dev/null; printf "subjectAltName=DNS:app.milesetapp.com\nextendedKeyUsage=serverAuth\nkeyUsage=digitalSignature,keyEncipherment\nauthorityKeyIdentifier=keyid\n" > e.txt; openssl x509 -req -sha256 -in c.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 -extfile e.txt -out leaf.pem; cat leaf.pem ca.pem > c.pem; openssl verify -CAfile ca.pem leaf.pem; cd -
           echo "127.0.0.1 app.milesetapp.com" | sudo tee -a /etc/hosts >/dev/null; sudo dscacheutil -flushcache; touch /tmp/zzw; sudo "$(which node)" previews/maps/https.mjs > /tmp/srv.log 2>&1 &
           sleep 2; D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
-          xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null; xcrun simctl keychain $D add-root-cert /tmp/ca.pem; xcrun simctl openurl $D https://app.milesetapp.com/
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null; xcrun simctl keychain $D add-root-cert /tmp/ca.pem && echo trusted; sleep 3; xcrun simctl openurl $D https://app.milesetapp.com/
           seen=0; for i in $(seq 1000); do n=$(wc -l < /tmp/zzw); while [ $seen -lt $n ]; do seen=$((seen+1)); l=$(sed -n "${seen}p" /tmp/zzw); case "$l" in *"SHOT "*) xcrun simctl io $D screenshot "shots/$(echo "$l" | sed 's/.*SHOT //; s/[^a-z0-9-].*//').png" 2>/dev/null;; *"ZZ END"*) end=1;; esac; done; [ -n "$end" ] && break; [ $i = 200 ] && [ $n = 0 ] && break; sleep .5; done
           xcrun simctl io $D screenshot shots/last.png; cp /tmp/zzw shots/safari.txt; cat /tmp/zzw /tmp/srv.log
       - if: always()
