@@ -38,9 +38,9 @@ jobs:
         run: |
           D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null; A=$(find /tmp/dd/Build/Products -name "App.app" -maxdepth 3 | head -1); xcrun simctl install $D "$A"
-          xcrun simctl launch --console-pty $D com.milesetapp.app > /tmp/app.log 2>&1 &
-          seen=0; for i in $(seq 400); do grep -a "ZZ " /tmp/app.log > /tmp/zz || true; n=$(wc -l < /tmp/zz); while [ $seen -lt $n ]; do seen=$((seen+1)); l=$(sed -n "${seen}p" /tmp/zz | tr -d '\r'); case "$l" in *"SHOT "*) xcrun simctl io $D screenshot "shots/$(echo "$l" | sed 's/.*SHOT //; s/[^a-z0-9-].*//').png" 2>/dev/null;; *"ZZ END"*) end=1;; esac; done; [ -n "$end" ] && break; sleep .5; done
-          xcrun simctl io $D screenshot shots/last.png; cp /tmp/zz shots/ios.txt; tail -c 3000 /tmp/app.log > shots/app-tail.txt; sw_vers; cat /tmp/zz
+          xcrun simctl launch --console-pty $D com.milesetapp.app 2>&1 | grep -a --line-buffered 'ZZ ' > /tmp/zz &
+          seen=0; for i in $(seq 1100); do n=$(wc -l < /tmp/zz); while [ $seen -lt $n ]; do seen=$((seen+1)); l=$(sed -n "${seen}p" /tmp/zz | tr -d '\r'); case "$l" in *"SHOT "*) xcrun simctl io $D screenshot "shots/$(echo "$l" | sed 's/.*SHOT //; s/[^a-z0-9-].*//').png" 2>/dev/null;; *"ZZ END"*) end=1;; esac; done; [ -n "$end" ] && break; sleep .5; done
+          xcrun simctl io $D screenshot shots/last.png; cp /tmp/zz shots/ios.txt; sw_vers; cat /tmp/zz
       - if: always()
         env: {JOB: ios, T: "${{ secrets.GITHUB_TOKEN }}"}
         run: bash previews/maps/push.sh

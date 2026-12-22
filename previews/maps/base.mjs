@@ -72,7 +72,7 @@ let ME; const SPY = ';(function(){L.Map.mergeOptions({fadeAnimation:false});var 
 const b = await (process.env.WK ? webkit : chromium).launch(process.env.WK ? {} : {args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]});
 async function open({site = ORIGIN, width = 393, height = 852, theme = "dark", scale = 1, dsf = 1, metric = false, reduced = false} = {}){
   const ctx = await b.newContext({serviceWorkers: "block", viewport: {width, height}, isMobile: true, hasTouch: true, deviceScaleFactor: dsf, timezoneId: "America/New_York", locale: "en-US", reducedMotion: reduced ? "reduce" : "no-preference"});
-  await ctx.clock.setFixedTime(new Date(NOW));
+  await (site === ORIGIN ? ctx.clock.setFixedTime(new Date(NOW)) : ctx.clock.install({time: new Date(NOW)}));
   await ctx.addInitScript(([theme, scale, ids, metric]) => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-theme", theme); localStorage.setItem("hy-actpop", JSON.stringify(ids)); } catch(e){}
     if (scale !== 1) document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = (16 * scale) + "px"; }); }, [theme, scale, ACTS.map(a => a.id), metric]);
   const p = await ctx.newPage(), errs = [], asked = []; p.on("pageerror", e => errs.push(e.message));
