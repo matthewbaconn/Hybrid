@@ -17120,7 +17120,7 @@ function scrTitle(s){
 /* the back button names where it goes, as on iOS: the screen above this one, or the tab it was opened from */
 const TAB_T = {plan: "Plan", food: "Food", today: "Today", training: "Progress", recovery: "Progress", activities: "Activities"};
 function ibarBack(s){ const up = upOf(s), t = (up && scrTitle(up)) || TAB_T[tab] || "Back"; return t.length > 12 ? "Back" : t; }   // Dec 22: 12, so a longer name such as "Workout recap" says Back instead of being cut at larger text
-/* the bar shows its small title once the large title has gone under it */
+/* the bar turns solid (blurred) and shows its small title once the large title has gone under it */
 function ibarSync(){
   const b = $("#app .ibar"); if (!b) return;
   let t = null;
