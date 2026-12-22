@@ -83,7 +83,9 @@ first workout (below).
   - Race-week carbs line for Free members with a long race close.
   - Strength that progresses and HYROX race rehearsals are Pro (`HP.isProFeature`, plan.js). Free lifts keep the same sets and reps all block, still for the member's equipment and session length. Plans built before Jan 1, 2027 never change, and a member whose Pro ends keeps the weeks they already had. `tests/pro_plan_gate.mjs`.
   - Buying or restoring Pro, or a trial ending, takes effect right away without reopening the app.
-  - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones.
+  - Free members' coach answers, morning note and reviews use the setup paces and flat food target, not the Pro ones. While a Free member is losing weight, their food targets do rise on long and hard days and with logged training, free (Dec 22; `rises` in `HP.fuelFree`), so nothing there says Pro; the race-week carb load and a bigger cut on a stall stay Pro.
+  - Safety rules stay free (Dec 22): stopping at goal weight, a smaller cut when weight drops too fast, a break every 8th week, the calorie floor, easier weeks after missed or extra miles, a shorter next ride or swim after a bad one (`HP.fuelFree`, `HP.applySafe`; `tests/free_safety.mjs`).
+  - A small "Pro" label on Pro-only features where they're described, for Free members and at sign-up only (`proTag()`; `tests/pro_labels.mjs`).
 - What's next (Dec 21, everyone): when a plan ends, Today shows the result, the block's totals, how long to keep it easy, and Pick your next race or Stay fit.
 - Low recovery days adjust themselves (Dec 22, Pro once charging is on, everyone until then): with a low score today's sessions become easier ones by themselves, on every plan type (runs, rides, swims, lifts, HYROX, triathlon, circuits, long walks), when the app opens, after a check-in, or in the morning before the notification. Today says what changed and why, Undo puts the plan back and leaves the day alone, and a better check-in puts it back too. Food target, watch and coach follow. A slightly low score changes at most 3 days in 7; a very low one always does. Never a race, a workout already done, one the member changed, or their own sport's practice. Switch: Settings, Coaching and training, Automatic adjusting (also covers missed days moving). Free, or switched off: the easier version is a suggestion; on Free, turning it on opens the paywall. `HP.autoEase` in plan.js, `easeDay` in api/worker.js.
 - Missed weeks ease back on every plan (Dec 22, free for everyone, plans built from Dec 21, 2026 on): ride, swim, triathlon, HYROX and everyday plans build back by training minutes (`HP.adaptLoad`), as running plans do by miles (`adapt3`). Far more than planned trims the week's easy sessions. Hand check-offs count as done.
@@ -206,7 +208,7 @@ first workout (below).
 - Crews: private groups with a weekly challenge and leaderboard.
 
 ## 11. Settings, help and the app itself
-- Account and profile: body and goals, email, password, delete account.
+- Account and profile: body and goals, email, password, delete account (clears every record under the account's id; payment records stay with the link blanked, `tests/account_delete.mjs`).
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
 - Devices and apps (Dec 8, 2026 redesign): grouped lists like the rest of Settings. Linked first (status and last sync), then Connect a watch or app (the whole row is the button; Join waitlist when Strava is full), then Works through Strava and Works through Apple Health as compact rows, then Workouts on your watch and Sleep and recovery from, and Disconnect rows at the bottom. Light and Dark.
 - Notifications; Help, Report a problem, FAQ, How Mileset works.

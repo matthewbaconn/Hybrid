@@ -30,7 +30,7 @@ const ME = who => ({
   done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true, workouts: 0},
   checkins: [{date: today, sleep_h: 7.6, sleep_q: 4, soreness: 2, energy: 4, stress: 2}], settings: {tz: "America/New_York", run_time: "07:00"}, ...WHO[who]});
 const b = await chromium.launch();
-async function open(who, {theme = "dark", w = 393, h = 852, out = false, pay = true, scale = SHOTS ? 2 : 1} = {}){
+async function open(who, {theme = "dark", w = 393, h = 852, out = false, pay = true, scale = SHOTS ? 2 : 1, lose = false} = {}){
   const ctx = await b.newContext({viewport: {width: w, height: h}, isMobile: true, hasTouch: true, deviceScaleFactor: scale, colorScheme: theme, timezoneId: "America/New_York", locale: "en-US", serviceWorkers: "block"});
   await ctx.clock.install({time: new Date(NOW)});
   await ctx.addInitScript(({theme, out}) => { if (!out) localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-theme", theme); localStorage.setItem("hy-new", "9999");
@@ -43,7 +43,7 @@ async function open(who, {theme = "dark", w = 393, h = 852, out = false, pay = t
     if (u.pathname === "/api/founding") return r.fulfill({json: {left: 0, max: 100, members: 120, ends: "2027-01-01", paywall: pay}});
     if (u.pathname === "/api/signup") return r.fulfill({json: {token: "t", user: {id: "u1", name: "Casey", email: "casey@example.com", terms_at: "2027-01-06"}}});
     if (u.pathname === "/api/profile" && m === "PUT"){ st.prof = JSON.parse(r.request().postData() || "{}").profile; return r.fulfill({json: {ok: true}}); }
-    if (u.pathname === "/api/me") return r.fulfill({json: out ? {...ME(who), profile: st.prof, activities: [], checkins: [], garmin: {available: true, connected: false}} : ME(who)});
+    if (u.pathname === "/api/me") return r.fulfill({json: out ? {...ME(who), profile: st.prof, activities: [], checkins: [], garmin: {available: true, connected: false}} : lose ? {...ME(who), profile: {...ME(who).profile, goalWeight: 150}} : ME(who)});
     return r.fulfill({json: {ok: true, items: [], list: []}}); });
   const p = await ctx.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(e.message)); p.on("dialog", d => d.dismiss());
   await p.goto(ORIGIN + "/"); await p.waitForSelector(out ? ".welcome h1" : "#tabbar:not([hidden])"); await p.evaluate(() => document.fonts.ready); await p.waitForFunction(() => !document.querySelector("#splash:not(.out)"), null, {timeout: 8000}).catch(() => {}); await p.waitForTimeout(SHOTS ? 1200 : 400);
@@ -73,6 +73,17 @@ try {
       if (w === 393) await shot(p, name.replace(/ /g, "-") + "-" + theme, sel);
     }
     ok(!p.errs.length, n + ": no script errors " + p.errs.join(" ")); await p.context().close();
+  }
+  // losing weight: food targets that rise on training days are free, so nothing calls them Pro (Boss: "Yes, free for them")
+  for (const lose of [true, false]){
+    const p = await open("free", {lose}), n = lose ? "Free, losing weight" : "Free, not losing weight";
+    await tap(p, {act: "go", scr: "set-about"}); const ab = await tags(p), at = await p.evaluate(() => document.querySelector(".about").textContent);
+    ok(ab.length === (lose ? 1 : 2) && /what you burn in workouts/.test(at) === lose && /Targets that rise on training days/.test(at) === !lose, n + ": How Mileset works " + (lose ? "has no Pro label on food targets" : "labels them Pro"));
+    await tap(p, {act: "wnopen"}); ok((await tags(p)).some(x => /^Food targets/.test(x)) === !lose, n + ": What's new"); if (lose) await shot(p, "losing-whats-new", ".wnew .ptag");
+    await tap(p, {act: "go", scr: "fuel"}); const fu = await p.evaluate(() => ({lock: !!document.querySelector('.pro-lock[data-f="fuel"]'), t: document.querySelector("#app").innerText}));
+    ok(fu.lock === !lose, n + ": the food target " + (lose ? "has no lock" : "shows the lock")); if (lose) await shot(p, "losing-food-target");
+    await tap(p, {act: "webupgrade", f: ""}); const row = await p.evaluate(() => { const r = [...document.querySelectorAll(".pw-tb [role=row]")].find(x => /Food targets/.test(x.textContent)); return r ? r.innerText.replace(/\s+/g, " ") : ""; });
+    ok(row === (lose ? "Food targets By training By training" : "Food targets Fixed By training"), n + ": the Free and Pro table says " + row); ok(!p.errs.length, n + ": no script errors " + p.errs.join(" ")); await p.context().close();
   }
   for (const who of ["before", "founding", "pro"]){
     const p = await open(who); let n = 0;

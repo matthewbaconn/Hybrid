@@ -151,9 +151,10 @@ try {
 
   // Dec 22 (Boss: "keep any rules like that free"): the safety rules run for Free on the server too
   const safe = await mk("safe@lim.test"); assert.equal((await call(envOn, "PUT", "/api/profile", safe.tok, {profile: {...profile, goalWeight: 160}})).s, 200);
-  const before = await ask(envOn, safe); ok(before.ctx.fuel_target_today.calories < flat, "Free, losing weight: the coach is sent the flat target with the cut (" + before.ctx.fuel_target_today.calories + ")");
+  const before = await ask(envOn, safe); ok(before.ctx.fuel_target_today.how.training_logged_today > 0 && before.ctx.fuel_target_today.how.deficit_today > 0, "Free, losing weight: the coach's target has the cut and today's training (" + before.ctx.fuel_target_today.calories + ")");
+  ok(/They are losing weight, so their food targets rise/.test(before.sys) && !/stay the same on training days/.test(before.sys) && /Mileset Pro updates that/.test(before.sys) && /stay the same on training days/.test(f.sys), "and is told theirs rise, free, while other Free members' stay the same");
   for (let k = 0; k < 7; k++) await db.prepare("INSERT INTO weights (user_id, date, lb) VALUES (?, ?, 159)").bind(safe.uid, HP.addDays(today, -k)).run();
-  const at = await ask(envOn, safe); ok(at.ctx.fuel_target_today.how.deficit_today === 0 && at.ctx.fuel_target_today.calories > before.ctx.fuel_target_today.calories && /goal weight/.test(at.ctx.fuel_target_today.how.note), "Free, at the goal weight: the server's target is maintenance too (" + at.ctx.fuel_target_today.calories + ")");
+  const at = await ask(envOn, safe); ok(at.ctx.fuel_target_today.how.deficit_today === 0 && !at.ctx.fuel_target_today.how.training_logged_today && at.ctx.fuel_target_today.calories > 1500 && /stay the same on training days/.test(at.sys) && /goal weight/.test(at.ctx.fuel_target_today.how.note), "Free, at the goal weight: the server's target is maintenance too (" + at.ctx.fuel_target_today.calories + ")");
   // the morning note, written after the check-in
   const note = async (env, u) => { seen.length = 0; await db.prepare("DELETE FROM coach_notes").run(); const r = await call(env, "PUT", "/api/checkin", u.tok, {date: today, sleep_h: 8, sleep_q: 4, soreness: 2, energy: 4, stress: 2}); assert.equal(r.s, 200, JSON.stringify(r.j)); assert.ok(seen.length, "a note was written"); return seen.join(""); };
   ok((await note(envOn, free)).includes('calories_today_target\\":' + flat), "Free: the morning note is sent the flat target");
