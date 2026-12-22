@@ -151,7 +151,7 @@ try {
     const look = await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#cr .cr-pill")), p = document.querySelector("#cr .cr-ph"), bg = getComputedStyle(document.querySelector("#cr .cr-bg"));
       const css = [...document.querySelectorAll("style")].map(s => s.textContent).filter(t => t.includes("#cr")).join("");
       return {pill: c.backgroundColor, round: getComputedStyle(p).borderRadius, photo: p.tagName === "IMG" && p.getAttribute("src"), filter: bg.filter, hexes: css.match(/#[0-9a-fA-F]{3,8}\b/g) || [], rgbs: css.match(/rgba?\([^)]*\)/g) || [], tokens: (css.match(/var\(--[\w-]+/g) || []).every(v => getComputedStyle(document.querySelector("#cr")).getPropertyValue(v.slice(4)).trim())}; });
-    ok(look.pill === "rgb(224, 45, 72)" && look.photo === "brand/creator-test.svg" && /50%/.test(look.round), "the app's red pill and a round photo (" + look.pill + ")");
+    ok(look.pill === "rgb(255, 77, 94)" && look.photo === "brand/creator-test.svg" && /50%/.test(look.round), "the app's red pill and a round photo (" + look.pill + ")");
     ok(/blur/.test(look.filter) && /brightness/.test(look.filter), "background is blurred and darkened: " + look.filter);
     ok(look.hexes.every(h => h === "#cr") && look.rgbs.length === 0 && look.tokens, "the page adds no colours of its own: only the app's variables, every one of them defined in the app's token block (" + look.hexes.join(" ") + " " + look.rgbs.join(" ") + ")");
     ok(await page.evaluate(() => localStorage.getItem("hp-src")) === "creator_gift-demo" && JSON.parse(await page.evaluate(() => localStorage.getItem("hp-cr"))).c === "gift-demo", "the code is kept in this browser (hp-cr) and as the source (hp-src)");

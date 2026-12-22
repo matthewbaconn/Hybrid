@@ -2,8 +2,8 @@
 // names, the main sheets, log in, sign-up and the setup questions with a made-up member on a fixed day (API mocked, nothing leaves
 // this machine) and measures every piece of text as it is drawn, in dark and light:
 //   contrast  WCAG AA: 4.5:1 for normal text, 3:1 for large text (24px, or 18.66px bold), with see-through layers and faded
-//             parents worked out. Switched-off buttons are exempt, as in WCAG. White words sit on --accent-fill, the slightly
-//             deeper red Boss asked for (Dec 21).
+//             parents worked out. Switched-off buttons are exempt, as in WCAG. White on brand red (Boss, Dec 21: it stays) is
+//             3.24:1, so it passes only as large bold text, like everything else.
 //   small     nothing under 11px as drawn (chart text shrinks with its chart); a sentence (60+ characters) is at least 12px
 //   big       at 1.75x, the largest size the iPhone app grows text to (MilesetViewController.maxTextScale): no sideways scroll,
 //             no text off the screen, cut off by its box, or drawn over other text
