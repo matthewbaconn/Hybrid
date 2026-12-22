@@ -165,7 +165,7 @@ try {
   await p.click('[data-act="gpick"][data-k="pick"][data-v="lose"]');
   t(await p.locator('.ob-list [aria-pressed="true"]').count() === 2, "A02: several goals can be picked");
   const chk = await p.evaluate(() => getComputedStyle(document.querySelector('.ob-row[aria-pressed="true"] .ob-chk')).backgroundColor);
-  t(/255, 255, 255/.test(chk), "A02 (Dec 21 polish): a chosen goal shows a white check (design_guard: chosen options are white)", chk);
+  t(/246, 242, 235/.test(chk), "A02 (Dec 21 polish): a chosen goal shows a Bone check (design_guard: chosen options are Bone, never red)", chk);
   await snap(p, "02-goals.jpg");
 
   // A03 weight: lb/kg, Now and Goal, the pace line, two wheels

@@ -166,7 +166,7 @@ for (const width of [320, 393, 430]) for (const scale of [1, 1.75]) for (const t
   }
   if (theme === "dark" && scale === 1 && width === 393){
     const c = await p.$eval(".a6", e => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector("h3")).color]);
-    t(c[0] === "rgb(26, 26, 28)" && c[1] === "rgb(246, 242, 235)", "dark: the shared Card (--d-surf #1A1A1C) with Bone text (" + c.join(" / ") + ")");
+    t(c[0] === "rgb(20, 21, 26)" && c[1] === "rgb(246, 242, 235)", "dark: the shared Card (--surface #14151A) with Bone text (" + c.join(" / ") + ")");
     t(await p.$eval('.a6-f [aria-pressed="true"]', e => getComputedStyle(e).backgroundColor) === "rgb(246, 242, 235)", "dark: the selected pill is Bone");
   }
   if (SHOTS && scale > 1 && width === 320){ fs.mkdirSync(SHOTS, {recursive: true}); await p.screenshot({path: path.join(SHOTS, "activities-320-largest-text-" + theme + ".png")}); }
