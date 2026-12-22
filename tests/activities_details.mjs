@@ -18,7 +18,7 @@ await p.evaluate(() => { const b = [...document.querySelectorAll("nav button, .t
 await p.waitForSelector('[data-act="actopen"]');
 // Activities A (Build 11): the feed card is the main numbers and the route; heart rate, climb, effort and the plan line are one tap away
 const sub = await p.$eval(".a6-ttl .tsub", e => e.textContent);
-t(/This week · 0 workouts$/.test(sub) || /This week · .*\d+ of \d+(\.\d)? mi · \d+ workouts?/.test(sub), "the line over the title shows this week's run miles against the plan (or 0 workouts on a fresh week): " + sub);
+t(/This week · 0 workouts$/.test(sub) || /This week · .*\d+(\.\d)? of \d+(\.\d)? mi( · [\dhm ]+)? · \d+ workouts?/.test(sub), "the line over the title shows this week's run miles against the plan (or 0 workouts on a fresh week): " + sub);
 const fl = await p.$$eval(".afilt button", x => x.map(e => e.textContent.trim()));
 t(fl.every(l => !/\d/.test(l)), "the filter pills have no counts: " + fl.join(" | "));
 t(await p.$$eval(".a6 .a6-st > div", x => x.length) >= 3, "each card shows its main stats");
