@@ -5502,7 +5502,7 @@ const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan"
    check-offs were only read from the account when the app started, so a phone left open in the background kept its old copy.
    Now coming back to the app reads the account again (syncFromAccount). wrote: when this phone last changed its plan or a
    check-off, and how many of those saves are still on their way, so a read that started before a change never undoes it. */
-const wrote = {plan: 0, done: 0, planOut: 0, doneOut: 0};
+const wrote = {plan: 0, done: 0, log: 0, planOut: 0, doneOut: 0, logOut: 0};   // log: food, weight and check-ins (Dec 22)
 let lastMeAt = 0, acctProf = "";   // acctProf: the account's plan settings as last read or saved here, so an unchanged week is never rebuilt
 async function api(method, path, data){
   if (method !== "GET" && typeof saveTapAt === "number" && saveTapAt && performance.now() - saveTapAt < 8000){   /* Dec 21 (feel): a Save tap ends in iPhone's success haptic */
@@ -5512,7 +5512,7 @@ async function api(method, path, data){
   return apiSaved(method, path, data);
 }
 async function apiSaved(method, path, data){
-  const wk = method === "PUT" && path === "/api/profile" ? "plan" : method === "PUT" && path === "/api/done" ? "done" : null;
+  const wk = method === "PUT" && path === "/api/profile" ? "plan" : method === "PUT" && path === "/api/done" ? "done" : method !== "GET" && /^\/api\/(food(\/|$)|weight$|checkin$)/.test(path) ? "log" : null;
   if (wk){ wrote[wk] = Date.now(); wrote[wk + "Out"]++; try { const j = await apiCall(method, path, data); if (wk === "plan" && j && !j.queued && data && data.profile) acctProf = JSON.stringify(data.profile); return j; } finally { wrote[wk + "Out"]--; wrote[wk] = Date.now(); } }
   return apiCall(method, path, data);
 }
@@ -5521,7 +5521,7 @@ async function apiSaved(method, path, data){
    never end the new one, and one member's workouts or plan must never land in another's. dropLate clears the "busy" marks those
    dropped requests would have cleared, so the next session starts clean. tests/late_reply.mjs */
 const LATE = new Promise(() => {});
-function dropLate(){ syncing = shiftBusy = csvBusy = icsBusy = gwBusy = skBusy = notePending = false; feelBusy = null; wrote.planOut = wrote.doneOut = 0; document.dispatchEvent(new Event("hy-out")); }
+function dropLate(){ syncing = shiftBusy = csvBusy = icsBusy = gwBusy = skBusy = notePending = false; feelBusy = null; wrote.planOut = wrote.doneOut = wrote.logOut = 0; document.dispatchEvent(new Event("hy-out")); }
 async function apiCall(method, path, data){
   try { return await apiSend(method, path, data); } catch(e){ if (method !== "GET" || e.net || e.status >= 500) rateErr = Date.now() + RATE.ERR; throw e; }   // no rating popup soon after something went wrong
 }
@@ -7243,6 +7243,12 @@ function syncFromAccount(j, t0){
   if (!wrote.doneOut && wrote.done < t0 && Array.isArray(j.done)){
     const next = {}; j.done.forEach(k => next[k] = 1);
     if (JSON.stringify(Object.keys(next).sort()) !== JSON.stringify(Object.keys(done).sort())){ clearObj(done); Object.assign(done, next); changed = true; }
+  }
+  // Dec 22: food, weight and check-ins logged on another phone too, never over something this phone is still saving or can still undo
+  if (!wrote.logOut && wrote.log < t0 && !Object.keys(foodDelWait).length && Array.isArray(j.food) && Array.isArray(j.weights) && Array.isArray(j.checkins)){
+    const f = {}, w = {}, c = {}; j.food.forEach(x => (f[x.date] = f[x.date] || []).push(x)); j.weights.forEach(x => w[x.date] = x.lb); j.checkins.forEach(x => c[x.date] = x);
+    const str = o => JSON.stringify(Object.keys(o).sort().filter(k => !Array.isArray(o[k]) || o[k].length).map(k => [k, o[k]]));
+    [[food, f], [weights, w], [checkins, c]].forEach(([mine, next]) => { if (str(mine) !== str(next)){ clearObj(mine); Object.assign(mine, next); changed = true; } });
   }
   return changed;
 }
@@ -15677,7 +15683,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "394";
+const APP_VERSION = "395";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18332,7 +18338,7 @@ document.addEventListener("click", ev => {
   if (act === "fdel"){   // Dec 19 (build 11, the Mac's review): 5 seconds to Undo; the server is told once they're up
     captureFood(); const L = food[fdate] || [], i = L.findIndex(x => x.id === a.dataset.id); if (i < 0) return;
     const [gone] = L.splice(i, 1); save(); render(); haptic("medium");
-    const send = () => { delete foodDelWait[gone.id]; if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } toast(e.message); }); };
+    const send = () => { delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"]; if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } toast(e.message); }); };
     foodDelWait[gone.id] = setTimeout(send, 5200); foodDelWait[gone.id + ":send"] = send;
     toast(gone.name.length > 28 ? "Food deleted" : gone.name + " deleted", () => { clearTimeout(foodDelWait[gone.id]); delete foodDelWait[gone.id]; delete foodDelWait[gone.id + ":send"];
       if (!L.some(x => x.id === gone.id)){ L.splice(Math.min(i, L.length), 0, gone); save(); render(); } }, 5000);
