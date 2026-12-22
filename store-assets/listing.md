@@ -95,7 +95,7 @@ macro,tracker,food,calories,running,hybrid,strength,marathon,hyrox,nutrition,gar
 - **Horror / Fear Themes:** None
 - **Medical / Treatment Information:** Infrequent/Mild (general fitness & nutrition estimates; disclaimer clearly notes Mileset does not provide medical advice)
 - **Unrestricted Web Access:** No (embedded bundled Capacitor app; external links open SFSafariViewController / external Safari only)
-- **Expected Apple Age Rating:** `4+` (or `12+` if medical/wellness selected; user Terms require age 18+ for account creation)
+- **Apple Age Rating:** `18+`. Our Terms ask for 18 or older, so Apple wants the higher rating set by hand (docs/appstore-connect-steps.md, Build 11)
 
 ---
 

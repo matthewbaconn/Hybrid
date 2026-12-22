@@ -21,14 +21,14 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(BASE + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   await su("owner@del.test", "Owner"); const tok = await su("gone@del.test", "Gone"); await su("stays@del.test", "Stays");
   const id = e => sql("SELECT id FROM users WHERE email = '" + e + "@del.test'")[0].id, G = id("gone"), S = id("stays");
-  const tables = sql("SELECT m.name AS t FROM sqlite_master m WHERE m.type = 'table' AND EXISTS(SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'user_id') ORDER BY 1").map(r => r.t);
+  const tables = sql("SELECT m.name AS t FROM sqlite_master m WHERE m.type = 'table' AND EXISTS(SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'user_id') ORDER BY m.name IN ('community_comments', 'community_kudos'), 1").map(r => r.t);   // a comment or a kudos needs its shared workout first
   const count = u => sql("SELECT " + tables.map(x => "(SELECT COUNT(*) FROM " + x + " WHERE user_id = '" + u + "') AS " + x).join(", "))[0];
   const box = "a".repeat(64);
   // one row per member in every such table: made-up text in each required column, unique per member
   const stmts = ["INSERT INTO crews (id, name, code, owner_id, created) VALUES ('crew1', 'Crew', 'CODE1', '" + S + "', '2026-12-01')"], info = sql("SELECT m.name AS t, c.name, c.type, c.\"notnull\" AS nn, c.pk FROM sqlite_master m, pragma_table_info(m.name) c WHERE m.type = 'table' AND m.name IN ('" + tables.join("','") + "')");
   for (const x of tables) for (const u of [G, S]){
     const cols = info.filter(c => c.t === x && ( c.name === "user_id" || c.nn || (c.pk && !/INT/i.test(c.type)) || c.name === "tx_id"));
-    stmts.push("INSERT OR IGNORE INTO " + x + " (" + cols.map(c => c.name).join(", ") + ") VALUES (" + cols.map(c => c.name === "user_id" ? "'" + u + "'" : c.name === "crew_id" ? "'crew1'" :
+    stmts.push("INSERT OR IGNORE INTO " + x + " (" + cols.map(c => c.name).join(", ") + ") VALUES (" + cols.map(c => ["user_id", "from_id", "blocked_id"].includes(c.name) ? "'" + u + "'" : c.name === "crew_id" ? "'crew1'" :
       x === "admin_log" && c.name === "kind" ? "'welcome'" : /INT|REAL/i.test(c.type) ? "1" : "'t-" + u.slice(0, 8) + "'").join(", ") + ")");
   }
   stmts.push("INSERT INTO ai_spend (k, micros, calls) VALUES ('u:2026-12-20:" + G + "', 5, 1), ('u:2026-12-20:" + S + "', 5, 1), ('g:2026-12-20', 10, 2)");

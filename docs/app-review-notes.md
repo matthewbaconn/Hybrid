@@ -1,5 +1,7 @@
 # App Review Notes — Mileset (iOS)
 
+> Older copy. For Build 11 paste from `docs/review-notes.md`, which has the friends and clubs part.
+
 ## What Mileset Does
 Mileset is a hybrid athlete training and nutrition app for people who combine running and strength training. It builds an adaptive weekly plan, tracks workouts and recovery, and adjusts daily calorie and macro targets based on actual training volume.
 

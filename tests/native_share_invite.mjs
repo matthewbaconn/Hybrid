@@ -1,7 +1,7 @@
 // Invite and crew sharing in the iPhone app (Dec 15, Matthew: "Invite and crew sharing: use the native iOS share sheet").
 // Runs index.html with a mocked Capacitor iOS bridge and checks:
 //   - Profile > Invite a friend opens Capacitor's Share with the invite text and link
-//   - a crew's Share invite opens it with the crew name and code
+//   - a club's Share invite opens it with the crew name and code
 //   - closing the sheet copies nothing and shows nothing; on the web with no share sheet the invite is copied as before
 // Run: node tests/native_share_invite.mjs  (serves this folder itself)
 import {chromium} from "playwright";
@@ -57,7 +57,7 @@ try {
   await click(p, '[data-act="crewopen"]'); await p.waitForTimeout(500);
   await click(p, '[data-act="crewshare"]'); await p.waitForTimeout(400);
   sh = await p.evaluate(() => window.__shares);
-  t(sh.length === 1 && /Dawn Patrol/.test(sh[0].text) && /DAWN42/.test(sh[0].text), "a crew's Share invite opens the iOS share sheet with its name and code");
+  t(sh.length === 1 && /Dawn Patrol/.test(sh[0].text) && /DAWN42/.test(sh[0].text), "a club's Share invite opens the iOS share sheet with its name and code");
   await ctx.close();
   const w = await open(false);
   await invite(w.p); await w.p.waitForTimeout(400);

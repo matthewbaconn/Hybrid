@@ -105,6 +105,7 @@ function shFacts(a){
   }
   if (a.avg_hr) add("hr", "Avg heart rate", a.avg_hr, "bpm", "bpm");
   if (a.cal) add("cal", "Calories", comma(a.cal), "", "calories");
+  const md = app.medal ? app.medal(a) : null; if (md) add("medal", md.t, md.n, md.u);   // off until switched on
   const src = SH_SRC[a.source] || DEV_NAME[a.source] || "";
   return {kind, F, pts, bars, lifts, elev: shElev(a), best: lifts.find(x => x.up) || null, name: a.name || "Workout", src, garmin: a.source === "garmin"};
 }

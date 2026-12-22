@@ -341,7 +341,8 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                     "start": iso.string(from: w.startDate),
                     "end": iso.string(from: w.endDate),
                     "duration": "\(max(1, Int(round(w.duration / 60.0)))) min",
-                    "source": w.sourceRevision.source.name
+                    "source": w.sourceRevision.source.name,
+                    "source_id": w.sourceRevision.source.bundleIdentifier   // which app wrote it: a Strava or Oura one can never be shared with friends
                 ]
                 if let dist = w.totalDistance?.doubleValue(for: .meter()), dist > 0 {
                     row["distance"] = "\(Int(round(dist))) m"

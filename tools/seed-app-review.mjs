@@ -4,7 +4,7 @@
 // Marks the user in `not_members` so it is excluded from member counts, HQ alerts, welcome emails, and weekly briefs.
 // Usage:
 //   APP_REVIEW_PASSWORD="..." node tools/seed-app-review.mjs          # local D1
-//   APP_REVIEW_PASSWORD="..." node tools/seed-app-review.mjs --remote # production D1 (only when ready)
+//   APP_REVIEW_PASSWORD="..." node tools/seed-app-review.mjs --remote # production D1 (only when Build 11's server is live: it needs migration 0072)
 
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -120,9 +120,47 @@ const stmts = [
    ('rv_f5', ${q(uid)}, ${q(today)}, 'Lunch', 'Turkey avocado sandwich and apple', 640, 42, 66, 20, ${q(nowIso)});`
 ];
 
+// Friends and clubs (Build 11): made-up people, so the reviewer can see, report and block what other members post (Apple 1.2).
+// Fixed ids, example.com addresses, random passwords nobody knows, and in not_members like the reviewer. No real member is touched.
+const PALS = [["appreview_friend_1", "Sam", "demo_sam"], ["appreview_friend_2", "Jordan", "demo_jordan"], ["appreview_friend_3", "Casey", "demo_casey"]];
+const demo = [uid, ...PALS.map(p => p[0])], IN = "(" + demo.map(q).join(", ") + ")", hexId = n => crypto.randomBytes(n).toString("hex");
+const club = "a99e0000000000c1", code = Array.from(crypto.randomBytes(6), x => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
+const key = h => h.replace(/i/g, "l").replace(/_/g, "");   // nickKey() in api/worker.js, for these plain handles
+stmts.push(
+  `DELETE FROM community_kudos WHERE user_id IN ${IN} OR share_id IN (SELECT id FROM community_shares WHERE user_id IN ${IN});`,
+  `DELETE FROM community_comments WHERE user_id IN ${IN} OR share_id IN (SELECT id FROM community_shares WHERE user_id IN ${IN});`,
+  `DELETE FROM community_share_clubs WHERE share_id IN (SELECT id FROM community_shares WHERE user_id IN ${IN});`,
+  ...["shares", "profiles", "photos", "going", "links"].map(t => `DELETE FROM community_${t} WHERE user_id IN ${IN};`),
+  `DELETE FROM community_friends WHERE from_id IN ${IN} OR to_id IN ${IN};`,
+  `DELETE FROM community_trains WHERE from_id IN ${IN} OR to_id IN ${IN};`,
+  `DELETE FROM community_pings WHERE user_id IN ${IN} OR from_id IN ${IN};`,
+  `DELETE FROM community_blocks WHERE user_id IN ${IN} OR blocked_id IN ${IN};`,
+  `DELETE FROM community_reports WHERE target_id IN ${IN} OR reporter_id IN ${IN} OR crew_id = ${q(club)};`,
+  `DELETE FROM crew_members WHERE user_id IN ${IN};`,
+  `DELETE FROM crews WHERE owner_id IN ${IN} AND id NOT IN (SELECT crew_id FROM crew_members);`,
+  `DELETE FROM activities WHERE user_id IN (${PALS.map(p => q(p[0])).join(", ")});`,
+  ...PALS.map(([id, name, h]) => `INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, plan, no_mail) VALUES (${q(id)}, ${q(h + "@example.com")}, ${q(name)}, ${q(hexId(32))}, ${q(hexId(16))}, ${q(nowIso)}, ${q(nowIso)}, 'free', 1) ON CONFLICT (id) DO NOTHING;
+   INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES (${q(id)}, 'review', ${q(nowIso)});`),
+  ...[[uid, "Alex", "demo_alex"], ...PALS].map(([id, name, h]) => `INSERT INTO community_profiles (user_id, handle, handle_key, name, focus, status, medals, salt, created) VALUES (${q(id)}, ${q(h)}, ${q(key(h))}, ${q(name)}, 'both', 'on', 1, ${q(hexId(16))}, ${q(nowIso)});`),
+  `INSERT INTO activities (id, user_id, source, date, type, name, title, mi, minutes, sport, created) VALUES
+   ('rv_pal_1', 'appreview_friend_1', 'manual', ${q(dayOffset(-1))}, 'run', 'Morning easy run', 'Morning easy run', 5.1, 47, 'Running', ${q(nowIso)}),
+   ('rv_pal_2', 'appreview_friend_1', 'manual', ${q(dayOffset(-3))}, 'lift', 'Leg day', 'Leg day', 0, 55, 'Strength', ${q(nowIso)}),
+   ('rv_pal_3', 'appreview_friend_2', 'manual', ${q(today)}, 'run', 'Tempo run', 'Tempo run', 6.2, 50, 'Running', ${q(nowIso)});`,
+  `INSERT INTO community_shares (id, activity_id, user_id, created) VALUES ${[["rv_pal_1", "appreview_friend_1"], ["rv_pal_2", "appreview_friend_1"], ["rv_pal_3", "appreview_friend_2"], ["rv_act_5", uid]].map(([a, u]) => `(${q(hexId(8))}, ${q(a)}, ${q(u)}, ${q(nowIso)})`).join(", ")};`,
+  `INSERT INTO community_friends (from_id, to_id, status, created) VALUES (${q(uid)}, 'appreview_friend_1', 'accepted', ${q(nowIso)}), ('appreview_friend_2', ${q(uid)}, 'accepted', ${q(nowIso)}), ('appreview_friend_3', ${q(uid)}, 'pending', ${q(nowIso)});`,
+  `INSERT INTO community_pings (user_id, kind, from_id, ref, created, sent) VALUES (${q(uid)}, 'request', 'appreview_friend_3', '', ${q(nowIso)}, ${q(nowIso)});`,   // the request in the bell
+  `INSERT INTO community_kudos (share_id, user_id, created) SELECT id, 'appreview_friend_1', ${q(nowIso)} FROM community_shares WHERE activity_id = 'rv_act_5';`,
+  `INSERT INTO community_comments (id, share_id, user_id, text, created) SELECT ${q(hexId(8))}, id, 'appreview_friend_1', 'Nice work. Same again next week?', ${q(nowIso)} FROM community_shares WHERE activity_id = 'rv_act_5';`,
+  `INSERT INTO crews (id, name, code, owner_id, metric, created, about, meet_day, meet_time, meet_place, meet_tz) VALUES (${q(club)}, 'Sunday Long Run Club', ${q(code)}, 'appreview_friend_1', 'minutes', ${q(nowIso)}, 'Easy miles together, coffee after.', 6, '08:00', 'City Park, main gate', 'America/New_York')
+   ON CONFLICT (id) DO UPDATE SET name = excluded.name, code = excluded.code, owner_id = excluded.owner_id, about = excluded.about, meet_day = excluded.meet_day, meet_time = excluded.meet_time, meet_place = excluded.meet_place, meet_tz = excluded.meet_tz, meet_skip = NULL;`,
+  `INSERT INTO crew_members (crew_id, user_id, nickname, joined) VALUES (${q(club)}, 'appreview_friend_1', 'Sam', ${q(nowIso)}), (${q(club)}, 'appreview_friend_2', 'Jordan', ${q(nowIso)}), (${q(club)}, ${q(uid)}, 'Alex', ${q(nowIso)});`,
+  `INSERT INTO community_share_clubs (share_id, crew_id) SELECT id, ${q(club)} FROM community_shares WHERE activity_id IN ('rv_pal_1', 'rv_pal_3');`
+);
+
 const sql = stmts.join("\n");
 const apiDir = join(dirname(fileURLToPath(import.meta.url)), "..", "api");
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+if (args.includes("--print")){ console.log(sql); process.exit(0); }   // the SQL only, for tests/review_seed.mjs
 const sqlFile = join(tmpdir(), `mileset-review-seed-${process.pid}.sql`);
 writeFileSync(sqlFile, sql, "utf8");
 const cmdArgs = ["wrangler", "d1", "execute", "hybrid", remote ? "--remote" : "--local", "--file", sqlFile];

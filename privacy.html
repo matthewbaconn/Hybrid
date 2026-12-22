@@ -105,8 +105,10 @@
     <h3>Location &amp; technical information</h3>
     <ul class="list">
       <li><strong>Weather location (optional):</strong> If you set a city or share location for pace heat adjustments, we store rounded coordinates (~1 km precision) with your settings.</li>
-      <li><strong>Workout routes (optional):</strong> If you turn GPS on for a run you track in Mileset, or connect Garmin or Apple Health, we store that workout's GPS route with your account so we can draw your map. Only you can see it in Mileset. It is never used for advertising and never sent to our AI provider, and deleting your account deletes it.</li>
-      <li><strong>Crews (optional):</strong> Crew members only see your chosen nickname and weekly total for one selected metric—never your email, weight, food diary, or workout routes.</li>
+      <li><strong>Workout routes (optional):</strong> If you turn GPS on for a run you track in Mileset, or connect Garmin or Apple Health, we store that workout's GPS route with your account so we can draw your map. Only you can see it in Mileset, unless you share that workout with friends and switch its route on. It is never used for advertising and never sent to our AI provider, and deleting your account deletes it.</li>
+      <li><strong>Friends and clubs (optional, off until you turn it on):</strong> your profile name, username, optional photo and what you train for; who your friends are; and the workouts you choose to share, one at a time (title, date, distance, time, and only if you switch it on, the route or the lifts). The area around the start and finish of a route is cut off before anyone sees it. Club members see your nickname, a weekly total and the workouts you share there, never a route or your lifts. We never show anyone your email, sleep, heart rate, recovery, weight, food or plan. Workouts from Strava and Oura can't be shared. Turn your profile off or delete it in the app at any time; deleting removes your friends, photo, kudos and shared workouts.</li>
+      <li><strong>Friends and clubs (optional, off until you turn it on):</strong> your profile name, username, optional photo and what you train for; who your friends are; and the workouts you choose to share, one at a time (title, date, distance, time, and only if you switch it on, the route or the lifts). The area around the start and finish of a route is cut off before anyone sees it. Club members see your nickname, a weekly total and the workouts you share there, never a route or your lifts. We never show anyone your email, sleep, heart rate, recovery, weight, food or plan. Workouts from Strava and Oura can't be shared. Turn your profile off or delete it in the app at any time; deleting removes your friends, photo, kudos, comments and shared workouts. Comments you write under a friend's workout are seen by that friend and their friends, with your profile name; you can delete them, and you can turn comments off on your own workouts.</li>
+      <li><strong>Reports and blocks:</strong> if you report or block someone, we store it so we can act on it. The person is not told who reported them.</li>
       <li><strong>App &amp; site diagnostics:</strong> Session tokens (stored as SHA-256 hashes), notification preferences, anonymized daily page-view counters on the website, and scrubbed server error logs.</li>
     </ul>
   </section>
@@ -128,7 +130,7 @@
   <section id="strava">
     <h2>Strava</h2>
     <p><strong>Data read:</strong> When you connect Strava, Mileset reads your authorized activities (sport, distance, time, splits, heart rate, route, elevation, power) and athlete first name.</p>
-    <p><strong>Purpose &amp; rules:</strong> Used only to display your activities, update your training week completion, and calculate training calorie burn. In compliance with Strava API rules, Strava data is <strong>never</strong> sent to Anthropic or any AI provider, <strong>never</strong> shared in Crew totals, and <strong>never</strong> sold. Disconnect anytime in Settings → Devices and apps to immediately delete stored Strava links and activities.</p>
+    <p><strong>Purpose &amp; rules:</strong> Used only to display your activities, update your training week completion, and calculate training calorie burn. In compliance with Strava API rules, Strava data is <strong>never</strong> sent to Anthropic or any AI provider, <strong>never</strong> shared with friends or in club totals, and <strong>never</strong> sold. Disconnect anytime in Settings → Devices and apps to immediately delete stored Strava links and activities.</p>
   </section>
 
   <section id="whoop">
@@ -168,6 +170,7 @@
     <ul class="list">
       <li><strong>Explicit permission first:</strong> Mileset asks your explicit consent before sending any meal photo to AI. The AI coach (coaching notes, Q&amp;A, workout reviews and AI meal prep) stays off until you tap <em>Turn on AI coach</em>, and you can switch it off any time in <em>Settings → Coaching and training → AI coach</em>.</li>
       <li><strong>Apple Health stays out of AI:</strong> Data the iPhone app reads from Apple Health is never sent to Anthropic or any AI provider.</li>
+      <li><strong>Profile photos:</strong> If you add a profile photo, Anthropic checks it once for nudity, hate, violence and other content we don't allow, before your friends can see it.</li>
       <li><strong>Turning AI off:</strong> Turning the AI coach off stops all coaching/review/meal-prep requests to Anthropic immediately. Your training plan, paces, readiness score, and nutrition targets continue working locally using fixed rules.</li>
       <li><strong>Device restrictions:</strong> Data synced from Strava, WHOOP, Oura, Wahoo, Polar, and Suunto is never sent to Anthropic regardless of AI coach settings.</li>
     </ul>

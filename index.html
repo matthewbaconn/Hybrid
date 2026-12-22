@@ -2,7 +2,7 @@
 <html lang="en" style="background:#090A0D">
 <head>
 <meta charset="utf-8">
-<script>try{var m=/^\/c\/([a-z0-9_-]{1,40})\/?$/i.exec(location.pathname);if(m){localStorage.setItem("hp-ref-code",m[1].toLowerCase());history.replaceState(null,"","/"+location.search+location.hash);}}catch(e){}</script>
+<script>try{var m=/^\/c\/([a-z0-9_-]{1,40})\/?$/i.exec(location.pathname);if(m){localStorage.setItem("hp-ref-code",m[1].toLowerCase());history.replaceState(null,"","/"+location.search+location.hash);}m=/^\/j\/([a-z0-9]{6,8})\/?$/i.exec(location.pathname);if(m)history.replaceState(null,"","/?join="+m[1].toUpperCase()+location.search.replace(/^\?/,"&")+location.hash);}catch(e){}</script>
 <style>html,body{background:#090A0D}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090A0D">
@@ -436,6 +436,90 @@ button{cursor:pointer}
 #app .pmx .pmx-c.watch{color:var(--warn-t);background:color-mix(in srgb,var(--warn) 14%,transparent)}
 #app .pmx .pmx-c.alert{color:var(--crit-t);background:color-mix(in srgb,var(--crit) 14%,transparent)}
 @media (prefers-reduced-motion:reduce){#app .a6,#app .a6:active,#app .a6-f button,#app .a6-f button:active{transition:none;transform:none}}
+/* ===== community (Dec 21): friends, profiles, medals and clubs inside Activities. Tokens only ===== */
+#app .cm-seg{display:flex;gap:0;padding:3px;border-radius:var(--r-pill);background:var(--sunk)}
+#app .cm-seg button{flex:1;min-height:44px;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:600 var(--fs-15)/1.25rem var(--f-body)}
+#app .cm-seg button[aria-selected="true"]{background:var(--ink);color:var(--on-ink)}
+#app .cm-pills button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#app .cm-pills .cm-plus{padding:0;width:52px;display:grid;place-items:center}.cm-plus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#app .cm-pills .cm-meb{display:flex;align-items:center;gap:8px;padding:0 16px 0 6px}
+#app .cm-meb .cm-av{background:var(--surface)}
+.cm-av{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--sunk);color:var(--ink);display:grid;place-items:center;font:600 var(--fs-15)/1 var(--f-body)}
+.cm-av img{width:100%;height:100%;object-fit:cover;display:block}
+.cm-av.s{width:32px;height:32px;font-size:var(--fs-12)}.cm-av.m{width:60px;height:60px;font-size:var(--fs-20)}.cm-av.xl{width:112px;height:112px;font-size:var(--fs-34);margin:auto}.cm-av.club{width:72px;height:72px;font-size:var(--fs-22);font-weight:700;background:var(--ink);color:var(--on-ink)}
+.cm-card{background:var(--surface);border-radius:var(--r-card);padding:0 16px;color:var(--ink);min-width:0}
+.cm-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;-webkit-tap-highlight-color:transparent}
+button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:active{opacity:.55}
+.cm-row + .cm-row,.cm-rev + .cm-rev{border-top:.5px solid var(--line)}
+.cm-t{flex:1;min-width:0;display:grid;gap:2px;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit}.cm-t:disabled{opacity:1}
+.cm-t > b{font:600 var(--fs-17)/1.375rem var(--f-body);letter-spacing:-.2px;overflow-wrap:anywhere}.cm-t > span{font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+.cm-ch{flex:none;width:18px;height:18px;fill:none;stroke:var(--hint);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cm-red{color:var(--accent-2)}
+.cm-h{margin:4px 0 -8px;font:600 var(--fs-20)/1.625rem var(--f-body);letter-spacing:-.3px;color:var(--ink)}
+.cm-hh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:-8px}.cm-hh .cm-h{margin-bottom:0}.cm-hh button{border:0;background:none;min-height:44px;margin:-10px 0;padding:0 0 0 16px;color:var(--muted);font:500 var(--fs-15)/1.25rem var(--f-body)}
+.cm-sub{margin:0;font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--muted)}.cm-fine{margin:0;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}.cm-fine a{color:var(--accent-2)}
+.cm-pad{padding:16px 0}.cm-end{text-align:center}.cm-c{text-align:center;justify-self:center}
+.cm-clubn{margin-top:-14px;padding:0 16px}
+.cm-empty{display:grid;gap:12px;padding:20px 16px}.cm-empty h3{margin:0;font:700 var(--fs-22)/1.75rem var(--f-body);letter-spacing:-.4px}.cm-empty p{margin:0;font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--muted)}.cm-empty p b{color:var(--ink)}
+.cm-two2{display:flex;gap:8px;flex:none}.cm-two2 .btn{padding:0 16px;font-size:var(--fs-15)}.cm-x{width:44px;padding:0!important}.cm-x svg,.cm-dots svg,.cm-tr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.cm-sm{min-height:44px;padding:0 18px;font-size:var(--fs-15);flex:none}.cm-sm:disabled{opacity:.55}
+.cm-inv,.view > .cm-inv:not(.card){padding:0!important}.cm-inv .cm-kv{margin:0 16px}
+.cm-two{display:flex;gap:10px;padding:8px 16px 16px}.cm-two .btn{flex:1;min-width:0;padding:0 8px;font-size:var(--fs-15);text-decoration:none}
+.cm-by{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;max-width:100%}
+.cm-by > span:last-child{min-width:0;display:grid}.cm-by b{font:600 var(--fs-17)/1.375rem var(--f-body);letter-spacing:-.2px;color:var(--ink);overflow-wrap:anywhere}.cm-by span span{font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+#app .a6.cm-post{position:relative;cursor:default}#app .a6.cm-post:active{transform:none}
+.cm-post .cm-by{padding-right:60px}
+.cm-dots{width:44px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;padding:0}.cm-post .cm-dots{position:absolute;right:6px;top:14px}
+#app .cm-pt{margin:0;padding:2px 16px 0;font:600 var(--fs-20)/1.625rem var(--f-body);letter-spacing:-.3px;color:var(--ink);overflow-wrap:anywhere}
+.cm-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 16px;border-top:.5px solid var(--line);font:500 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}
+.cm-k{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.25rem var(--f-body)}.cm-k svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.cm-k:active{opacity:.55}.cm-k.on{color:var(--accent-2)}.cm-k.on svg{animation:cm-pop .28s var(--ease)}
+@keyframes cm-pop{40%{transform:scale(1.25)}}
+.cm-n{font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}
+/* comments (Dec 22): the count beside kudos, the newest one under them, and the sheet with all of them */
+.cm-post .cm-foot{justify-content:flex-start;gap:0 24px;flex-wrap:wrap}.cm-fr{display:flex;align-items:center;gap:0 18px}.cm-k.own{color:var(--muted)}
+.cm-last{display:block;width:100%;min-height:44px;margin-top:-4px;padding:2px 16px 14px;border:0;background:none;text-align:left;color:var(--ink);font:400 var(--fs-15)/1.3125rem var(--f-body);-webkit-tap-highlight-color:transparent}.cm-last span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.cm-last b{font-weight:600}.cm-last:active{opacity:.55}
+.sheet.cms:has(.cm-talk){display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}.back:has(.cm-talk) .sheet{min-height:min(26rem,100%)}.sheet.cms:has(.cm-talk)::before{align-self:center;flex:none}
+.cm-talk{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px}
+.cm-c1{display:flex;gap:12px;padding:8px 0}.cm-c1 .cm-av{margin-top:2px}.cm-c1 > div{flex:1;min-width:0}.cm-c1 h3{margin:0;font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink);overflow-wrap:anywhere}.cm-c1 h3 span{margin-left:8px;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);white-space:nowrap}.cm-c1 p{margin:2px 0 0;font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+.cm-c1 .cm-dots{flex:none;margin:-8px -10px 0 0}
+.cm-none{display:grid;gap:4px;align-content:center;justify-items:center;min-height:9rem;text-align:center}.cm-none b{font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}
+.cms .cm-cw{flex:none;align-items:center}.cms .cm-cw .btn{width:44px;height:44px;min-height:44px;align-self:flex-end}.cm-cwn{flex:none;text-align:center}
+#app .cm-map{height:170px}
+#app .a6 .cm-map > svg polyline:first-child,#app .a6 .cm-map > svg polyline{stroke:var(--accent);stroke-opacity:1}
+.cm-kv{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:50px;font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}.cm-kv + .cm-kv{border-top:.5px solid var(--line)}
+.cm-kv > b{font-weight:400;color:var(--muted);text-align:right;min-width:0;overflow-wrap:anywhere}.cm-kv > span{flex:none;max-width:60%}
+.cms .cm-kv input{flex:1;width:auto;min-width:0;border:0;background:none;box-shadow:none;padding:0;text-align:right;justify-content:flex-end;color:var(--muted);font-size:var(--fs-17)}.cms .cm-kv input[type="time"]{flex:none}.cms .cm-kv input:focus{color:var(--ink)}.cms .cm-kv:has(input){min-height:56px}.cms .cm-kv input[data-f="place"]{padding:0 12px}.cms .cm-kv input:focus{box-shadow:none!important}
+.cm-sw{-webkit-appearance:none;appearance:none;flex:none;width:51px;min-width:51px;height:31px;min-height:31px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:var(--mark);position:relative;cursor:pointer;transition:background-color .2s}
+.cm-sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:var(--white);transition:transform .2s var(--ease)}
+.cm-sw:checked{background:var(--ink)}.cm-sw:checked::after{transform:translateX(20px);background:var(--bg)}.cm-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px;box-shadow:none}
+.cm-pf{display:grid;justify-items:center;gap:4px;text-align:center;color:var(--ink)}.cm-pf h2{margin:10px 0 0;font:700 var(--fs-28)/2.125rem var(--f-body);letter-spacing:-.5px;overflow-wrap:anywhere}.cm-pf p{margin:0;font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--muted)}
+.cm-avb{border:0;background:none;padding:0;border-radius:50%}
+.cm-cnt{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:4px}.cm-cnt button{min-height:44px;padding:0 8px;border:0;background:none;color:var(--muted);font:400 var(--fs-15)/1.25rem var(--f-body)}.cm-cnt b{margin-right:5px;font:700 var(--fs-17)/1.25rem var(--f-num);color:var(--ink)}
+.cm-days{display:grid;justify-items:center;gap:4px;padding:14px 16px 16px;text-align:center}.cm-days > b{font:700 var(--fs-56)/3.625rem var(--f-num);letter-spacing:-1.5px}.cm-days p{margin:0 0 8px;font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--muted)}.cm-days .btn{width:100%}
+.cm-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;padding:16px 0 14px;text-align:center}
+.cm-o{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:8px;min-width:0}.cm-o p{margin:0;font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--ink)}.cm-o small{display:block;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+.cm-md{flex:none;width:92px;aspect-ratio:1;max-width:100%;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink);display:grid;place-content:center;justify-items:center;color:var(--ink)}.cm-md{container-type:inline-size}.cm-md b{font:700 var(--fs-28)/1.75rem var(--f-num);font-size:min(var(--fs-28),31cqw);letter-spacing:-.8px}.cm-md i{font:500 var(--fs-13)/1rem var(--f-body);color:var(--muted)}
+.cm-md.s{width:52px}.cm-md.s b{font-size:min(var(--fs-17),34cqw);line-height:1.125rem;letter-spacing:-.4px}.cm-md.s i{font-size:var(--fs-11);line-height:.75rem}
+.svb .cm-earn{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--r-card);background:var(--sunk);color:var(--ink)}.cm-earn div b,.cm-earn div span{display:block}.cm-earn div b{font:600 var(--fs-17)/1.375rem var(--f-body)}.cm-earn div span{font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+.cm-wk{display:flex;align-items:flex-end;gap:8px;height:64px;margin:16px 0 8px}.cm-wk i{flex:1;border-radius:var(--r-xs);background:var(--track)}.cm-wk i.n{background:var(--ink)}.cm-wk + p{padding-bottom:14px}
+.cm-meet{display:flex;align-items:center;gap:14px;padding:14px 16px 10px}.cm-dt{flex:none;width:52px;text-align:center}.cm-dt i{display:block;font:600 var(--fs-13)/1rem var(--f-body);color:var(--accent-2)}.cm-dt b{display:block;font:700 var(--fs-28)/1.875rem var(--f-num);letter-spacing:-.6px;color:var(--ink)}
+.cm-board{list-style:none;margin:0;padding:0}.cm-board li{display:flex;align-items:center;gap:12px;min-height:60px}.cm-board li + li{border-top:.5px solid var(--line)}.cm-board i{flex:none;min-width:20px;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}.cm-board li > span{flex:1;min-width:0;display:grid;gap:6px}.cm-board b{font:600 var(--fs-17)/1.375rem var(--f-body);letter-spacing:-.2px;overflow-wrap:anywhere}
+.cm-board u{height:8px;border-radius:var(--r-xs);background:var(--track);overflow:hidden;text-decoration:none}.cm-board s{display:block;height:100%;border-radius:var(--r-xs);background:var(--ink)}.cm-board .you s{background:var(--accent)}.cm-board em{flex:none;font:700 var(--fs-17)/1.375rem var(--f-num);color:var(--ink)}
+.cm-more{width:100%;min-height:48px;border:0;border-top:.5px solid var(--line);background:none;color:var(--ink);font:600 var(--fs-15)/1.25rem var(--f-body)}
+.cm-tr{display:flex;align-items:center;gap:4px;margin-left:auto;padding-right:8px;position:relative;z-index:1}.cm-tr button{min-height:44px;min-width:44px;padding:0 8px;border:0;background:none;color:var(--accent-2);font:600 var(--fs-17)/1.375rem var(--f-body);display:grid;place-items:center}.cm-tr .d{color:var(--ink)}.cm-tr button:active{opacity:.4}
+.cm-with{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit}.cm-with > span:nth-child(2){flex:1;min-width:0;display:grid;gap:2px}.cm-with b{font:600 var(--fs-17)/1.375rem var(--f-body)}.cm-with span span{font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+.cm-links{display:flex;flex-wrap:wrap;gap:0 22px}.cm-links .linkbtn .ic,.linkbtn .ic{flex:none}
+.cm-race{border-top:.5px solid var(--line);margin-top:4px}
+.sheet.cms{gap:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));align-content:start}.cms h2{margin:0;font:700 var(--fs-22)/1.75rem var(--f-body);letter-spacing:-.4px;color:var(--ink);overflow-wrap:anywhere}.cms h2 + .cm-sub{margin-top:-8px}
+.cms .cm-l{display:grid;gap:6px}.cm-l > span{font:500 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}.cms .cm-l input,.cms .cm-l select,.cms .cm-l textarea{width:100%;box-sizing:border-box;min-height:48px;border:1px solid transparent;border-radius:var(--r-in);background:var(--sunk);color:var(--ink);padding:0 14px;font:400 var(--fs-17)/1.5rem var(--f-body)}.cms .cm-l textarea{padding:12px 14px;resize:none}
+.cm-ck{flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:1.75px solid var(--hint)}.cm-ck.on{border:7px solid var(--ink)}
+.cm-qr{justify-self:center;width:216px;box-sizing:border-box;padding:20px;border-radius:var(--r-sheet);background:var(--white);color:var(--black)}.cm-qr svg{display:block;width:100%;height:auto}.cm-url{-webkit-user-select:text;user-select:text}
+.cm-pick{display:flex;gap:18px;overflow-x:auto;padding:4px 4px 2px;margin:0 -4px;scrollbar-width:none}.cm-pick button{flex:none;display:grid;justify-items:center;gap:8px;max-width:76px;padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-13)/1.125rem var(--f-body)}.cm-pick button > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px}.cm-pick [aria-checked="true"]{color:var(--ink)}.cm-pick [aria-checked="true"] .cm-av{outline:2.5px solid var(--accent);outline-offset:2px}
+.cm-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cm-wd button{aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font:600 var(--fs-15)/1 var(--f-body)}.cm-wd [aria-checked="true"]{background:var(--ink);color:var(--on-ink)}
+.cm-acts{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px}
+.cm-join{position:fixed;inset:0;z-index:118;overflow-y:auto;background:var(--bg);color:var(--ink);animation:ui-fade .22s var(--ease)}.cm-jw{display:grid;gap:14px;align-content:start;max-width:480px;min-height:100%;box-sizing:border-box;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px))}
+.cm-jw header{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}.cm-brand{display:flex;align-items:center;gap:8px;font:700 var(--fs-17)/1.5rem var(--f-body)}.cm-brand img{border-radius:var(--r-sm)}.cm-about{margin:0 8px;text-align:center;font:400 var(--fs-17)/1.5625rem var(--f-body);overflow-wrap:anywhere}.cm-jw .cm-card{margin:6px 0 8px}.cm-jw .cm-pf .cm-av{background:var(--sunk)}.cm-jw .cm-pf .cm-av.club{background:var(--ink)}
+@media (prefers-reduced-motion:reduce){.cm-k.on svg,.cm-join{animation:none}.cm-sw,.cm-sw::after{transition:none}}
 /* ===== Colored route maps (Dec 21, 2026, option A): its own block, .rc-* on the workout's screen, .rcf on the full-screen map.
    Green and yellow are the locked key's dark-mode values in both themes: on a line, light mode's can't be told apart.
    Red is a true red here (Matthew, Dec 21): the key's alert orange-red read as orange next to the yellow. Route and lap bars only. The Night outline and the ticks on red carry the meaning without colour. ===== */
@@ -2540,7 +2624,7 @@ html:has(#pf-name){scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom
 .wrap{padding-inline:0;padding-top:8px;gap:6px}
 .wrap > .view{gap:24px}
 .view > :not(.tdy):not(.scrbar):not(.adet-h){margin-inline:16px}
-.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.fcard):not(.me-card):not(.ob-first):not(.wt-choice){padding-inline:0!important}
+.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.cm-card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.fcard):not(.me-card):not(.ob-first):not(.wt-choice){padding-inline:0!important}
 /* Dec 6 (Matthew: "my gf signed up and her founders 100 box was uncentered"): the reset above stripped the Founding Member card's
    side padding, so its icon sat on the card's left edge. It keeps its own 16px 18px. */
 /* Dec 6 (Matthew: "the founding member box should have the mileset logo not the lightning bolt"): the app icon itself as the tile. */
@@ -5169,7 +5253,7 @@ function loadAccount(j){
   // the app is closed (it used to be set up only on the day Apple Health was connected, and was gone after a restart)
   if (hkState.connected && !hkBgOn && hkPlug && typeof hkPlug.enableBackgroundDelivery === "function"){ hkBgOn = true; hkPlug.enableBackgroundDelivery().catch(() => { hkBgOn = false; }); }
   if (hkPlug && hkPlug.isAvailable) hkPlug.isAvailable().then(r => { hkState.available = !!(r && r.available); }).catch(() => {});
-  gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
+  gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null; acctProf = j.profile ? JSON.stringify(j.profile) : "";
   { const L = obGet(), mine = L.filter(x => !x.u || x.u === me.id); if (mine.length !== L.length) obSet(mine); if (mine.length){ obApply(); obPill(mine.length); setTimeout(obFlush, 0); } }
   const dr = plan ? null : setupDraft.get(me.id);
@@ -5179,8 +5263,9 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
   restoreUnsavedDraft();
+  setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ cm = cmNew(); cmSeg = "you"; cmWho = ""; dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -5635,7 +5720,7 @@ function actCard(a, all){
     (st.length ? '<div class="a6-st">' + st.map(([k, v, u]) => '<div><span>' + k + '</span><b>' + v + (u ? '<small>' + u + '</small>' : '') + '</b></div>').join("") + '</div>' : '') + a6faster(a, all);
   if (rows.length) h += '<ul class="a6-lifts">' + rows.slice(0, 3).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '') + '</span>' + (a6pr(r) ? '<em aria-label="Personal record">PR</em>' : '') + '</li>').join("") + '</ul>';
   if (pts && pts.length > 1) h += '<div class="amap a6-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>';
-  return h + '</article>';
+  return h + cmShareLine(a) + '</article>';
 }
 function feedActs(){
   let list = acts.slice();
@@ -5655,7 +5740,8 @@ function renderActivities(){
   const nW = wk.length, pmi = weekPlanMi(ws);
   // the small grey line above the big title: this week's run distance (of the plan's, when there is one), total time and how many workouts (the old This week box, in one line)
   const subl = 'This week' + (wmi > 0 ? ' · ' + (runner && pmi > 0 ? uDn(wmi, 1) + ' of ' + uD(pmi, 1) : uD(wmi, 1)) : '') + (wmin > 0 ? ' · ' + durTxt(wmin) : '') + ' · ' + nW + ' workout' + (nW === 1 ? '' : 's');
-  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + subl + '</p><h2 class="sec-t">Activities</h2></div>';
+  if (cm.av && cmSeg === "friends") return cmFriendsHtml(subl);
+  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + subl + '</p><h2 class="sec-t">Activities</h2></div>' + (cm.av ? cmSegHtml() : '');
   const F = [["all", "All"]].concat(main ? [[main, {run: "Runs", bike: "Rides", swim: "Swims"}[main]]] : [], [["lift", "Strength"], ["other", "Other"]]);
   if (!F.some(([k]) => k === actFilter)) actFilter = "all";
   const inF = (a, k) => k === "all" || (k === "other" ? ![main, "lift"].includes(a.type) : a.type === k);
@@ -6070,6 +6156,7 @@ function actDetail(a){
   const shareOk = a.mi > 0 || a.minutes > 0 || (pts && pts.length > 1);
   if (shareOk || canEdit(a)) h += '<div class="adet-b">' + (canEdit(a) ? '<button class="btn shbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') + (shareOk ? '<button class="btn shbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') + '</div>';
   h += '<section class="card astats" style="--tone:var(--' + tone + ')"><div class="agrid">' + adxTop(a).map(([k, v]) => { const [n, u] = k === "Time" ? [v, ''] : a6vu(v); return '<div><span>' + k + '</span><b>' + n + (u ? ' <small>' + u + '</small>' : '') + '</b></div>'; }).join("") + '</div>' + (rv ? reviewHtml(rv, a) : '') + summaryHtml(a) + '</section>';
+  if (cm.av && cmMay(a) && a.date >= addDays(TODAY, -CM_DAYS) && !(cm.shared[a.id] || {}).hidden) h += '<button class="btn block shbtn" type="button" data-act="cmshare" data-id="' + esc(a.id) + '">' + CM_ADD + (cm.shared[a.id] ? ' Shared with friends' : ' Share with friends') + '</button>';
   h += actChips(a).replace('class="achips"', 'class="achips adet-chips"');   // heart rate, climb, effort and the plan line, moved here from the feed cards (Activities A)
   h += planMatchHtml(a);   // Build 11: how this run lined up with its plan day (same card as Save run)
   const laps = lapsOf(a);
@@ -6089,8 +6176,10 @@ function actDetail(a){
 let shMod = null;
 function shareSheet(a){
   if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, uSw, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
-    lifts: () => liftLog, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
-  window.MSShare.on = shMod; return shMod.shareSheet(a);
+    lifts: () => liftLog, medal: x => cm.av ? cmMedalOf(x) : null, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
+  window.MSShare.on = shMod;
+  if (cm.av && !cm.medalsAt){ Promise.race([cmMedals(), new Promise(x => setTimeout(x, 700))]).catch(() => {}).then(() => shMod.shareSheet(a)); return; }   // a medal this workout earned is one of the Stats switches
+  return shMod.shareSheet(a);
 }
 function stLaps(a){
   let laps = null; try { laps = a.laps ? (typeof a.laps === "string" ? JSON.parse(a.laps) : a.laps) : null; } catch(e){}
@@ -6118,6 +6207,25 @@ async function nativeShareFile(name, text, title){
   let wr; try { wr = await Filesystem.writeFile({path: name, data: text, directory: "CACHE", encoding: "utf8"}); } catch(e){ return null; }
   try { const r = await Share.share({title, files: [wr.uri], dialogTitle: title}); return r && r.activityType === "" ? "cancel" : "sent"; }
   catch(e){ if (/cancel/i.test(String((e && e.message) || e))) return "cancel"; throw e; }
+}
+// a picture through the share sheet: the iPhone app's own, else the browser's, else a download
+async function shareBlob(blob, name, title, dialog){
+  const file = new File([blob], name, {type: "image/png"});
+  if (isNativeIOS){
+    const Share = capPlugin("Share"), Filesystem = capPlugin("Filesystem");
+    if (Share && typeof Share.share === "function" && Filesystem && typeof Filesystem.writeFile === "function"){
+      try {
+        const b64 = await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result || "").split(",")[1] || ""); rd.onerror = rej; rd.readAsDataURL(blob); });
+        const wr = await Filesystem.writeFile({path: name, data: b64, directory: "CACHE"});
+        await Share.share({title, files: [wr.uri], dialogTitle: dialog || title});
+        return;
+      } catch(e){ if (e && /cancel/i.test(String(e.message || e))) return; }
+    }
+  }
+  try { if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file]}); return; } }
+  catch(e){ if (e && e.name === "AbortError") return; }
+  const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 10000); toast("Image saved");
 }
 /* ---------- Workout recap (Matthew, Nov 29: "After each workout is completed I want the notification to bring the customer to
    something similar like this but not exactly this, make it better") ----------
@@ -6257,7 +6365,7 @@ function actPop(){
 }
 /* Edit a workout (Matthew, Nov 18 11:36am, with Strava's Edit Activity screens: "add these features that can be edited"):
    name, How'd it go?, sport type, tag, how it felt (1-10), private notes, shoes. The same sheet opens by itself after a new
-   synced workout and from the Edit button on a workout's screen. Workouts in Mileset are only ever seen by their owner. */
+   synced workout and from the Edit button on a workout's screen. Only the owner sees a workout here; friends see one only after it's shared (community, below). */
 const TAGS = [["race", "Race"], ["long", "Long run"], ["workout", "Workout"], ["easy", "Easy"], ["recovery", "Recovery"], ["treadmill", "Treadmill"], ["commute", "Commute"], ["group", "Group run"]];
 const TYPES = [["run", "Run"], ["lift", "Strength"], ["bike", "Ride"], ["swim", "Swim"], ["other", "Other"]];
 const FEEL = ["", "Very easy", "Easy", "Easy", "Moderate", "Moderate", "Hard", "Hard", "Very hard", "Max effort", "Max effort"];
@@ -6387,6 +6495,8 @@ function svbStrength(a, D){
 }
 function aplDraw(a){
   let b = $(".back.apl:not(.out)"); if (!b){ b = document.createElement("div"); b.className = "back apl svb-back"; document.body.appendChild(b); }
+  if (cm.av && !apl.med){ apl.med = 1; cm.medalsAt = 0; cmMedals().then(() => { const x = apl && apl.id === a.id && $(".back.apl:not(.out)") && cmMedalOf(a) && acts.find(y => y.id === a.id); if (x){ aplKeep(); aplDraw(x); } }); }
+  const medal = cmMedalOf(a);   // one line at most here: a medal this workout earned, else a record
   const pts = ptsOf(a), can = canRename(a), f = apl.f, st = b.querySelector(".apls") ? b.querySelector(".apls").scrollTop : 0;
   const shoes = gear.filter(g => !g.retired || g.id === f.gear_id);
   const oldMap = b.querySelector(".apl-map[data-map]"), keep = oldMap && oldMap._map && oldMap.dataset.map === a.id ? oldMap : null;   // redraws (tags, effort) keep the live map
@@ -6415,7 +6525,7 @@ function aplDraw(a){
       (D.ps ? '<p class="apl-plan">' + ic("check") + '<span>Counts for ' + (a.date === TODAY ? 'today' : DAYF[dow(a.date)]) + '\'s ' + escU(D.ps.title) + '</span></p>' : '') + '</header>' +
     (S.length ? '<div class="svb-grid">' + S.map(([k, v]) => '<div><b>' + esc(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' : '') +
     (pts && pts.length > 1 ? '<div class="amap apl-map svb-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') +
-    (D.rec ? '<section class="svb-rec" aria-label="Personal record"><span class="svb-ri" aria-hidden="true"><svg viewBox="0 0 24 24">' + SVB_SYM.star + '</svg></span><div><p>Personal record</p><b>' + esc(D.rec.label) + '</b><span>' + esc(D.rec.val) + ' · was ' + esc(D.rec.was) + '</span></div></section>' : '') +
+    (medal ? '<section class="cm-earn" aria-label="New medal"><span class="cm-md s" aria-hidden="true"><b>' + esc(medal.n) + '</b><i>' + esc(medal.u) + '</i></span><div><b>' + esc(medal.t) + '</b><span>New medal. It\'s on your profile.</span></div></section>' : D.rec ? '<section class="svb-rec" aria-label="Personal record"><span class="svb-ri" aria-hidden="true"><svg viewBox="0 0 24 24">' + SVB_SYM.star + '</svg></span><div><p>Personal record</p><b>' + esc(D.rec.label) + '</b><span>' + esc(D.rec.val) + ' · was ' + esc(D.rec.was) + '</span></div></section>' : '') +
     '<div class="svb-tiles" role="group" aria-label="Workout actions">' + tile("aplshare", "share", "Share card", "Share card") +
       (can ? tile("svbren", "pencil", "Rename", "Rename workout") : '') + tile("svbnote", "lock", "Notes", "Private notes") +
       '<button type="button" class="svb-t" data-act="svbmore" aria-expanded="' + !!apl.acts + '" aria-controls="svb-more" aria-label="More actions">' + ic("plus") + '<span>More</span></button></div>' +
@@ -8301,37 +8411,502 @@ function mealsHtml(){
   return h;
 }
 
-/* ============ crews: private groups, nickname + weekly totals only ============ */
-let crews = [], crewSel = null, crv = null;
+let crews = [], crewSel = null;
 const METRIC = {minutes: ["Active minutes", v => hmin(v)], workouts: ["Workouts", v => v], run_miles: ["Run miles", v => uD(v)], days: ["Active days", v => v + ' of 7']};
-function crewCardHtml(){
-  if (mode !== "account") return '';
-  if (!crews.length) return '<section class="card"><div class="card-h" style="--tone:var(--lift)">' + ic("user") + '<span class="lbl">Crews</span><span class="r">private</span></div><p class="sub">Train with friends. A crew only sees your nickname and one weekly total, like workouts or active minutes. Never your weight, food, goals or plan.</p><button class="btn block" type="button" data-act="go" data-scr="crews">Start or join a crew</button></section>';
-  return crews.slice(0, 2).map(c => { const me_ = c.board.findIndex(r => r.you);
-    return '<section class="card crewc" data-act="crewopen" data-id="' + c.id + '" role="button" tabindex="0"><div class="card-h" style="--tone:var(--lift)">' + ic("user") + '<span class="lbl">' + esc(c.name) + '</span><span class="r">' + METRIC[c.metric][0] + ' ›</span></div>' +
-      '<ol class="board">' + c.board.slice(0, 3).map((r, i) => '<li class="' + (r.you ? 'you' : '') + '"><i>' + (i + 1) + '</i><b>' + esc(r.nickname) + (r.you ? ' (you)' : '') + '</b><em>' + METRIC[c.metric][1](r.value) + '</em></li>').join("") + '</ol>' +
-      (me_ > 2 ? '<p class="sub">You\'re #' + (me_ + 1) + ' of ' + c.members + '</p>' : '') + '</section>'; }).join("") + '<button class="linkbtn" type="button" data-act="go" data-scr="crews" style="justify-self:center">All crews</button>';
+/* ============ community (Dec 21, 2026) ============
+   Matthew: "a profile and to add friends like Strava ... I just don't want it to be overwhelming". It lives inside Activities behind
+   one switch, You | Friends. Everything a friend may see comes from api/community.mjs, which decides who sees what; this only draws it.
+   Nothing is shared until the member makes a profile AND shares a workout. If the server says community is off, the switch, the share
+   lines and the friend links all disappear and clubs keep working the way crews did. Clubs are the old crews: same data, same codes.
+   The pictures Matthew approved: launch/community v2 and v3 in the project files. tests/community_ui.mjs */
+const cmNew = () => ({av: false, me: null, at: 0, feed: null, feedAt: 0, fr: null, trains: [], race: null, shared: {}, medals: null, ph: {}, person: {}, club: {}, wait: {}});
+let cm = cmNew(), cmSeg = "you", cmWho = "", cms = null, cmJoin = null, cmAllBoard = false;
+const cmApi = (path, data) => api(data === undefined ? "GET" : "POST", "/api/community" + path, data);
+const cmOn = () => !!(cm.av && cm.me && cm.me.on);
+const CM_FOCUS = [["both", "Runs and lifts"], ["run", "Runs"], ["lift", "Lifts"], ["hyrox", "HYROX"], ["tri", "Triathlon"]];
+const cmTime = t => { const [h, m] = String(t || "").split(":").map(Number); return ((h % 12) || 12) + ":" + pad(m || 0) + (h < 12 ? " AM" : " PM"); };
+const cmDay = d => DAYF[dow(d)] + ", " + fmtD(d);
+const cmFirst = n => String(n || "").trim().split(/\s+/)[0] || "Your friend";
+const cmCount = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
+const cmGarmin = xs => xs.some(x => x.source === "garmin" || x.source === "Garmin") ? " · includes Garmin data" : "";
+const CM_CH = '<svg class="cm-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>', CM_DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
+  CM_K = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 7A2 2 0 0 1 17.5 21H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></svg>',
+  CM_C = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.8A8.4 8.4 0 1 1 21 11.5Z"/></svg>',
+  CM_ADD = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 4 1.5M19 14v6M16 17h6"/></svg>';
+/* a redraw that never pulls the page from under someone typing or a workout being saved */
+const cmPaint = () => { if (!plan || mode !== "account" || setup || loading) return; if (cms && cms.el.isConnected && !cms.el.classList.contains("out")){ captureFood(); render(); } else safeRender(); };   // behind one of our own sheets the page can redraw: the sheet isn't part of it
+function cmLoad(force){
+  if (mode !== "account" || !API || !me) return;
+  if (cm.uid !== me.id){ cm = {...cmNew(), uid: me.id}; }
+  if (!force && Date.now() - cm.at < 60e3) return; cm.at = Date.now(); const k = cm;
+  cmApi("").then(j => {
+    if (k !== cm || typeof (j && j.on) !== "boolean") return; k.av = true; k.me = j; cmPaint();
+    if (!j.on){ k.feed = null; k.fr = null; k.trains = []; k.shared = {}; k.race = null; return; }
+    return Promise.all([cmApi("/shared"), cmApi("/train")]).then(([s, t]) => { if (k !== cm) return; k.shared = {}; (s.shared || []).forEach(x => k.shared[x.activity] = x); k.trains = t.trains || []; cmPaint(); });
+  }).catch(e => { if (k === cm && e.status === 404){ cm = {...cmNew(), uid: me.id, at: Date.now()}; cmPaint(); } });   // switched off on the server
 }
-function crewsHtml(){
-  const v = crv || (crv = {});
-  let h = '<section class="card"><p class="sub">Crews are private and invite-only. Members see your nickname and the weekly challenge total. Nothing else: no weight, food, goals, plan or routes.</p></section>';
-  if (crews.length) h += '<div class="slist">' + crews.map(c => '<button class="srow" type="button" data-act="crewopen" data-id="' + c.id + '">' + ic("user") + '<div><b>' + esc(c.name) + '</b><span>' + c.members + ' member' + (c.members === 1 ? '' : 's') + ' · ' + METRIC[c.metric][0] + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>';
-  h += '<section class="card form"><div class="card-h" style="--tone:var(--lift)"><span class="lbl">Join a crew</span></div><label>Invite code<input id="cj-code" autocapitalize="characters" maxlength="10" placeholder="6 letters" value="' + esc(v.code || "") + '"></label>' +
-    '<label>Your nickname<small>What the crew sees. It doesn\'t have to be your name.</small><input id="cj-nick" maxlength="20" value="' + esc(v.nick || "") + '"></label><button class="btn primary block" type="button" data-act="crewjoin"' + (v.busy ? ' disabled' : '') + '>Join</button></section>';
-  h += '<section class="card form"><div class="card-h" style="--tone:var(--lift)"><span class="lbl">Start a crew</span></div><label>Crew name<input id="cc-name" maxlength="30" placeholder="Saturday long run club"></label>' +
-    '<label>Weekly challenge<select id="cc-metric">' + Object.entries(METRIC).map(([k, m]) => '<option value="' + k + '">' + m[0] + '</option>').join("") + '</select></label>' +
-    '<label>Your nickname<input id="cc-nick" maxlength="20" value="' + esc(v.nick || "") + '"></label>' + (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
-    '<button class="btn block" type="button" data-act="crewmake"' + (v.busy ? ' disabled' : '') + '>Start crew</button></section>';
+function cmFeed(force){
+  if (!cmOn() || (!force && Date.now() - cm.feedAt < 30e3)) return; cm.feedAt = Date.now(); const k = cm;
+  Promise.all([cmApi("/feed"), cmApi("/friends"), cmApi("/train"), cmApi("")]).then(([f, r, t, m]) => { if (k !== cm) return; k.feed = f.posts || []; k.fr = r; k.trains = t.trains || []; if (typeof m.on === "boolean") k.me = m; cmPaint(); })
+    .catch(e => { if (k === cm && !k.feed){ k.feedErr = e.message; cmPaint(); } });
+}
+// one thing at a time, once: load(key, how) puts the answer in cm[key][id]
+function cmGet(key, id, path, data){
+  const w = key + "|" + id, k = cm; if (k.wait[w] && Date.now() - k.wait[w] < 30e3) return; k.wait[w] = Date.now();
+  cmApi(path, data).then(j => { if (k !== cm) return; k[key][id] = j; cmPaint(); }).catch(e => { if (k !== cm) return; if (!k[key][id] || e.status === 404) k[key][id] = {err: e.message}; cmPaint(); });
+}
+const cmAgain = (key, id) => { delete cm.wait[key + "|" + id]; };
+function cmMedals(){
+  if (!cm.av) return Promise.resolve([]); if (cm.medals && Date.now() - cm.medalsAt < 60e3) return Promise.resolve(cm.medals); if (cm.medalsP) return cm.medalsP;
+  const k = cm; return k.medalsP = cmApi("/medals").then(j => { k.medals = j.medals || []; k.medalsAt = Date.now(); return k.medals; }).catch(() => k.medals || []).finally(() => { k.medalsP = null; });
+}
+// the medal this very workout earned: runs by the workout, lifts by the day it was logged
+const cmMedalOf = a => (cm.medals || []).find(m => m.act ? m.act === a.id : a.type === "lift" && /^lift/.test(m.key) && m.date === a.date) || null;
+
+/* ---------- small pieces ---------- */
+const cmIni = n => { const w = String(n || "").trim().split(/\s+/).filter(Boolean); return !w.length ? "" : (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0][0]).toUpperCase(); };
+function cmAv(w, cls){
+  const id = w && w.photo, src = id && cm.ph[id];
+  if (id && !src) cmPhoto(id);
+  return '<span class="cm-av' + (cls ? ' ' + cls : '') + '"' + (id ? ' data-ph="' + esc(id) + '"' : '') + ' aria-hidden="true">' + (src && src !== "none" ? '<img src="' + src + '" alt="">' : esc(cmIni(w && w.name))) + '</span>';
+}
+function cmPhoto(id){
+  const w = "ph|" + id, k = cm; if (k.wait[w]) return; k.wait[w] = 1;
+  cmApi("/photo-data", {id}).then(j => { if (k !== cm || !/^[A-Za-z0-9+/=]+$/.test(j.data || "")) return; const s = k.ph[id] = "data:image/jpeg;base64," + j.data; document.querySelectorAll('.cm-av[data-ph="' + id + '"]').forEach(e => { e.innerHTML = '<img src="' + s + '" alt="">'; }); }).catch(() => { k.ph[id] = "none"; });
+}
+const cmRow = (l, t, s, r, act) => (act ? '<button type="button" class="cm-row" ' + act + '>' : '<div class="cm-row">') + (l || '') + '<span class="cm-t"><b>' + t + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + (r || '') + (act ? '</button>' : '</div>');
+const cmKv = (k, v) => '<div class="cm-kv"><span>' + k + '</span><b>' + v + '</b></div>';
+const cmSw = (attr, on, label) => '<input class="cm-sw" type="checkbox" role="switch" ' + attr + (on ? ' checked' : '') + ' aria-label="' + label + '">';
+const cmMd = (m, own) => '<div class="cm-o"><span class="cm-md"><b>' + esc(m.n) + '</b><i>' + esc(m.u) + '</i></span><p>' + esc(m.t) + '<small>' + fmtD(m.date) + (m.src ? ' · ' + esc(m.src) : '') + '</small></p></div>';
+const cmShelf = ms => '<div class="cm-shelf">' + ms.map(m => cmMd(m)).join("") + '</div>';
+function cmRoute(lines){   // the pieces of a route the server chose to show; never joined up, never on street tiles
+  let L; try { L = (lines || []).map(decodePoly).filter(x => x.length > 1); } catch(e){ return ''; } if (!L.length) return '';
+  const all = L.flat(), ys = all.map(p => p[0]), xs = all.map(p => p[1]), a = Math.min(...ys), b = Math.max(...ys), c = Math.min(...xs), d = Math.max(...xs), k = Math.cos((a + b) / 2 * Math.PI / 180);
+  const w = Math.max((d - c) * k, 1e-5), h = Math.max(b - a, 1e-5), s = Math.min(300 / w, 160 / h), xy = ([y, x]) => ((x - c) * k * s + (340 - w * s) / 2).toFixed(1) + ',' + ((b - y) * s + (200 - h * s) / 2).toFixed(1);
+  return '<div class="amap a6-map cm-map"><svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + L.map(l => '<polyline points="' + l.map(xy).join(" ") + '" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>').join("") + '</svg></div>';
+}
+const cmKudos = p => '<button type="button" class="cm-k' + (p.you ? ' on' : '') + '" data-act="cmkudos" data-sid="' + esc(p.sid) + '" aria-pressed="' + !!p.you + '" aria-label="' + (p.you ? 'Take back kudos' : 'Give kudos') + '">' + CM_K + '<span>' + (p.kudos ? cmCount(p.kudos, "kudos", "kudos") : 'Kudos') + '</span></button>';
+// comments are for friends: null = the owner turned them off, and then nothing about them shows
+const cmTalkBtn = (sid, n, own) => n == null || (own && !n) ? '' : '<button type="button" class="cm-k' + (own ? ' own' : '') + '" data-act="cmtalk" data-sid="' + esc(sid) + '"' + (own ? ' aria-label="' + cmCount(n, "comment") + '"' : '') + '>' + CM_C + '<span>' + (own ? n : n ? cmCount(n, "comment") : 'Comment') + '</span></button>';
+const cmLast = p => p.comments && p.last ? '<button type="button" class="cm-last" data-act="cmtalk" data-sid="' + esc(p.sid) + '" aria-label="Open the comments"><span><b>' + esc(p.last.you ? "You" : cmFirst(p.last.name)) + '</b> ' + esc(p.last.text) + '</span></button>' : '';
+function cmPost(p, who){
+  const a = {type: p.type, mi: p.mi, minutes: p.minutes, date: p.date}, rows = p.lifts || [], st = a6stats(a, rows), mine = !!who;
+  return '<article class="card a6 cm-post" style="--a6-tc:' + a6tone(a) + '"><button type="button" class="cm-by" data-act="cmperson" data-h="' + esc(p.who.handle) + '">' + cmAv(p.who) + '<span><b>' + esc(mine ? "You" : p.who.name) + '</b><span>' + whenTxt(a) + ' · ' + esc(p.source) + '</span></span></button>' +
+    (mine ? '' : '<button type="button" class="cm-dots" data-act="cmpostmenu" data-sid="' + esc(p.sid) + '" aria-label="More about this workout">' + CM_DOTS + '</button>') + '<h3 class="cm-pt">' + esc(p.title) + '</h3>' +
+    (st.length ? '<div class="a6-st">' + st.map(([k, v, u]) => '<div><span>' + k + '</span><b>' + v + (u ? '<small>' + u + '</small>' : '') + '</b></div>').join("") + '</div>' : '') +
+    (rows.length ? '<ul class="a6-lifts">' + rows.slice(0, 5).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '') + '</span></li>').join("") + '</ul>' : '') + cmRoute(p.route) +
+    '<div class="cm-foot">' + (mine ? '<span>' + (p.kudos ? cmCount(p.kudos, "kudos", "kudos") : 'No kudos yet') + '</span>' : cmKudos(p)) + cmTalkBtn(p.sid, p.comments) + '</div>' + cmLast(p) + '</article>';
+}
+// your own card: one line under it, only once you have a profile, and only for workouts that may be shown to someone else
+const CM_DAYS = 56, cmMay = a => ["manual", "garmin", "whoop", "polar"].includes(a.source) || (a.source === "apple" && ["garmin", "other"].includes(a.origin));
+function cmShareLine(a){
+  if (!cmOn() || !cmMay(a) || a.date < addDays(TODAY, -CM_DAYS)) return '';
+  const s = cm.shared[a.id];
+  if (s && s.hidden) return '<div class="cm-foot"><span>Taken down after a report</span></div>';
+  return '<div class="cm-foot"><button type="button" class="cm-k" data-act="cmshare" data-id="' + esc(a.id) + '">' + (s ? CM_K : ic("share")) + '<span>' + (s ? 'Shared with friends' : 'Share with friends') + '</span></button>' + (s && (s.kudos || s.comments) ? '<span class="cm-fr">' + (s.kudos ? '<span class="cm-n">' + cmCount(s.kudos, "kudos", "kudos") + '</span>' : '') + cmTalkBtn(s.sid, s.comments, true) + '</span>' : '') + '</div>';
+}
+const cmSegHtml = () => '<div class="cm-seg" role="tablist" aria-label="Your workouts or your friends">' + [["you", "You"], ["friends", "Friends"]].map(([k, l]) => '<button type="button" role="tab" data-act="cmseg" data-k="' + k + '" aria-selected="' + (cmSeg === k) + '">' + l + '</button>').join("") + '</div>';
+
+/* ---------- Activities, on Friends ---------- */
+function cmFriendsHtml(subl){
+  cmFeed();
+  const ws = mondayOf(TODAY), n = new Set((cm.feed || []).filter(p => p.date >= ws).map(p => p.who.handle)).size, req = (cm.fr && cm.fr.requests) || [], inv = cm.trains.filter(t => !t.mine && t.status === "pending");
+  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + (cmOn() && cm.me.friends ? n ? cmCount(n, "friend") + ' trained this week' : cmCount(cm.me.friends, "friend") : subl) + '</p><h2 class="sec-t">Activities</h2></div>' + cmSegHtml();
+  const some = cmOn() || crews.length;
+  if (some) h += '<div class="afilt a6-f cm-pills" role="group" aria-label="Friends and clubs">' + (cmOn() ? '<button type="button" class="cm-meb" data-act="cmperson" data-h="' + esc(cm.me.handle) + '" aria-label="Your profile">' + cmAv(cm.me, "s") + '<span>Profile</span></button>' : '') +
+    crews.map(c => '<button type="button" data-act="crewopen" data-id="' + c.id + '">' + esc(c.name) + '</button>').join("") + '<button type="button" class="cm-plus" data-act="cmadd" aria-label="Add a friend or a club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
+  if (req.length) h += '<section class="cm-card">' + req.slice(0, 3).map(r => cmRow(cmAv(r), esc(r.name), 'Friend request', '<span class="cm-two2"><button type="button" class="btn primary" data-act="cmfr" data-do="accept" data-h="' + esc(r.handle) + '" aria-label="Accept ' + esc(r.name) + '">Accept</button><button type="button" class="btn cm-x" data-act="cmfr" data-do="decline" data-h="' + esc(r.handle) + '" aria-label="Decline ' + esc(r.name) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>')).join("") +
+    (req.length > 3 ? cmRow('', cmCount(req.length, "request"), '', CM_CH, 'data-act="cmgo" data-scr="friends"') : '') + '</section>';
+  h += inv.slice(0, 3).map(cmInvite).join("");
+  if (!cmOn() || (cm.fr && !cm.me.friends && !(cm.feed || []).length)){
+    const wait = cm.fr && cm.fr.sent.length;
+    return h + '<section class="cm-card cm-empty"><h3>Train with people you know</h3><p>See the runs and lifts your friends share. Yours stay private until you share one.</p>' + (wait ? '<p>' + cmCount(wait, "request") + ' waiting for an answer.</p>' : '') +
+      '<button type="button" class="btn primary block" data-act="cminvite">Invite a friend</button>' + (crews.length ? '' : '<button type="button" class="btn block" data-act="cmclubs">Join or start a club</button>') + '</section>';
+  }
+  if (!cm.feed) return h + (cm.feedErr ? '<section class="cm-card cm-empty"><p>' + esc(cm.feedErr) + '</p><button type="button" class="btn block" data-act="cmretry">Try again</button></section>' : '<section class="card">' + skBox("Loading your friends' workouts", 3) + '</section>');
+  if (!cm.feed.length) return h + '<section class="cm-card cm-empty"><h3>Nothing shared yet</h3><p>When a friend shares a workout it shows here. Start it off: open one of yours under You and tap Share with friends.</p></section>';
+  return h + '<div class="a6-list">' + cm.feed.map(p => cmPost(p)).join("") + '</div><p class="cm-fine cm-end">That\'s everything from the last 8 weeks.</p>';
+}
+const cmKindOf = s => !s ? "other" : ["easy", "long", "workout", "lift", "bike", "swim"].includes(s.type) ? s.type : s.type === "race" ? "run" : "other";
+const cmLbl = (l, mi) => esc(l || "Workout") + (mi > 0 ? ', ' + uD(mi) : '');
+const CM_KIND = {easy: "Easy run", long: "Long run", workout: "Hard run", run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"};
+/* the session of yours that fits a friend's invite: the same kind first, then the same sort of training, then whatever is on */
+function cmMineOn(date, kind){
+  const d = plan && dayOf(date), ss = ((d && d.sessions) || []).filter(s => !s.skipped), run = k => ["easy", "long", "workout", "run"].includes(k);
+  return ss.find(s => cmKindOf(s) === kind) || ss.find(s => run(kind) && run(cmKindOf(s))) || ss[0] || null;
+}
+function cmInvite(t){
+  const s = cmMineOn(t.date, t.kind), n = cmFirst(t.who.name);
+  return '<section class="cm-card cm-inv"><div class="cm-by">' + cmAv(t.who) + '<span><b>' + esc(n) + ' invited you ' + ({lift: "to lift", bike: "to ride", swim: "to swim", other: "to train"}[t.kind] || "to run") + '</b><span>' + cmDay(t.date) + (t.time ? ' · ' + cmTime(t.time) : '') + '</span></span></div>' +
+    cmKv(esc(n), cmLbl(t.label, t.mi)) + cmKv('Your plan that day', s ? cmLbl(CM_KIND[cmKindOf(s)], s.mi) : 'Rest') + (t.place ? cmKv('Where', esc(t.place)) : '') +
+    '<div class="cm-two"><button type="button" class="btn primary" data-act="cmans" data-id="' + esc(t.id) + '" data-yes="1">I\'m in</button><button type="button" class="btn" data-act="cmans" data-id="' + esc(t.id) + '">Can\'t make it</button></div></section>';
+}
+/* Train together inside a day of the plan: who's coming, or the one link that asks someone */
+function cmTrainsOn(date, idx, s){
+  if (!cmOn()) return [];
+  const d = dayOf(date), ss = (d && d.sessions) || [], at = t => { const k = t.mine ? t.kind : cmKindOf(cmMineOn(date, t.kind)); const i = ss.findIndex(x => !x.skipped && cmKindOf(x) === k); return i < 0 ? 0 : i; };
+  return cm.trains.filter(t => t.date === date && (t.mine || t.status === "yes") && at(t) === idx);
+}
+function cmWithHtml(date, idx, s){
+  return cmTrainsOn(date, idx, s).map(t => { const n = cmFirst(t.who.name), them = t.mine ? t.their : {label: t.label, mi: t.mi};
+    const doing = them && (them.mi > 0 ? n + ({bike: " rides ", swim: " swims "}[t.kind] || " runs ") + uD(them.mi) : them.label ? n + ': ' + them.label.toLowerCase() : '');
+    return '<button type="button" class="cm-with" data-act="cmtrain" data-id="' + esc(t.id) + '">' + cmAv(t.who) + '<span><b>' + esc(t.status === "yes" ? 'With ' + n : t.status === "no" ? n + " can't make it" : 'Waiting for ' + n) + (t.status !== "no" && t.time ? ', ' + cmTime(t.time) : '') + '</b><span>' + esc([t.place, t.status === "yes" && doing].filter(Boolean).join(" · ")) + '</span></span>' + CM_CH + '</button>'; }).join("");
+}
+const cmAddLink = (key, s, date, idx) => cmOn() && cm.me.friends && s.type !== "race" && !cmTrainsOn(date, idx, s).some(t => t.status !== "no") ? '<button class="linkbtn" type="button" data-act="cmask" data-key="' + key + '">' + CM_ADD + ' Add a friend</button>' : '';
+/* Same race, on race day in the plan: off until it's switched on */
+function cmRaceHtml(){
+  if (!cmOn()) return '';
+  if (!cm.race){ if (!cm.wait.race){ cm.wait.race = 1; const k = cm; cmApi("/race").then(j => { if (k === cm){ k.race = j; cmPaint(); } }).catch(() => {}); } return ''; }
+  if (!cm.race.race) return '';
+  const on = cm.race.on;
+  return '<div class="cm-race">' + cmRow('', "Show friends I'm racing this", on ? '' : 'They see the race and the days left. Never your goal time or your plan.', cmSw('data-cmrace="1"', on, "Show friends I'm racing this")) +
+    (on ? cm.race.friends.map(f => cmRow(cmAv(f), esc(f.name), 'Racing this too', '<button type="button" class="btn cm-sm" data-act="cmcheer" data-h="' + esc(f.handle) + '"' + (f.cheered ? ' disabled>Cheered' : '>Cheer') + '</button>')).join("") : '') + '</div>';
+}
+
+/* ---------- a profile: yours, a friend's, or someone you just found ---------- */
+function cmPersonHtml(){
+  const h0 = cmWho, own = cmOn() && h0 === cm.me.handle, p = cm.person[h0]; cmGet("person", h0, "/person", {handle: h0}); if (own) cmMedals().then(() => { if (!cm.medDrawn){ cm.medDrawn = 1; cmPaint(); } });
+  if (!p) return '<section class="card">' + skBox("Loading the profile", 4) + '</section>';
+  if (p.err) return '<section class="cm-card cm-empty"><p>' + esc(p.err) + '</p></section>';
+  const w = own ? cm.me : p, ms = own ? cm.medals : p.medals, fr = p.rel === "friends" || own;
+  let h = '<section class="cm-pf">' + (own ? '<button type="button" class="cm-avb" data-act="cmphoto" aria-label="Change your photo">' + cmAv(w, "xl") + '</button>' : cmAv(w, "xl")) + '<h2>' + esc(w.name) + '</h2><p>@' + esc(w.handle) + (w.focusName ? ' · ' + esc(w.focusName) : '') + '</p>' +
+    (own ? '<div class="cm-cnt"><button type="button" data-act="cmgo" data-scr="friends"><b>' + cm.me.friends + '</b>' + (cm.me.friends === 1 ? 'friend' : 'friends') + '</button><button type="button" data-act="cmgo" data-scr="crews"><b>' + crews.length + '</b>' + (crews.length === 1 ? 'club' : 'clubs') + '</button>' + (cm.me.requests ? '<button type="button" data-act="cmgo" data-scr="friends"><b>' + cm.me.requests + '</b>' + (cm.me.requests === 1 ? 'request' : 'requests') + '</button>' : '') + '</div>' : '') + '</section>';
+  if (!fr) return h + '<section class="cm-card cm-empty"><p>' + (p.rel === "sent" ? 'Your request is waiting for an answer.' : "Once you're friends you'll see the workouts they share, and they'll see yours.") + '</p>' + (p.rel === "asked" ? '<button type="button" class="btn primary block" data-act="cmfr" data-do="accept" data-h="' + esc(h0) + '">Accept request</button>' : p.rel === "sent" ? '<button type="button" class="btn block" data-act="cmfr" data-do="cancel" data-h="' + esc(h0) + '">Take it back</button>' : '<button type="button" class="btn primary block" data-act="cmfr" data-do="add" data-h="' + esc(h0) + '">Add friend</button>') + '</section>';
+  if (p.race) h += '<section class="cm-card cm-days"><b>' + p.race.days + '</b><p>' + (p.race.days === 1 ? 'day' : 'days') + ' to ' + esc(p.race.name) + ', for both of you</p><button type="button" class="btn block" data-act="cmcheer" data-h="' + esc(h0) + '"' + (p.race.cheered ? ' disabled>Cheered this week' : '>Cheer ' + esc(cmFirst(p.name)) + ' on') + '</button></section>';
+  if (ms && ms.length) h += '<div class="cm-hh"><h3 class="cm-h">Medals</h3>' + (ms.length > 3 ? '<button type="button" data-act="cmgo" data-scr="medals">See all ' + ms.length + '</button>' : '') + '</div><section class="cm-card">' + cmShelf(ms.slice(0, 3)) + '</section>';
+  else if (own && ms) h += '<h3 class="cm-h">Medals</h3><section class="cm-card cm-empty"><p>Your first one is close: run 3.1 miles, race, bench 95 lb, or keep runs and lifts going four weeks in a row.</p></section>'.replace("3.1 miles", uM() ? "5 km" : "3.1 miles").replace("95 lb", uM() ? "40 kg" : "95 lb");
+  const xs = own ? feedActs().filter(a => a.source !== "sample") : p.posts, m0 = mondayOf(TODAY), wk = Array.from({length: 8}, (_, i) => { const s = addDays(m0, -7 * (7 - i)), e = addDays(s, 6); return xs.filter(a => a.date >= s && a.date <= e); }), mx = Math.max(1, ...wk.map(w => w.length)), now = wk[7];
+  if (xs.length) h += '<h3 class="cm-h">Last 8 weeks</h3><section class="cm-card"><div class="cm-wk" role="img" aria-label="Workouts a week, oldest first: ' + wk.map(w => w.length).join(", ") + '">' + wk.map((w, i) => '<i class="' + (i === 7 ? 'n' : '') + '" style="height:' + Math.max(4, Math.round(w.length / mx * 100)) + '%"></i>').join("") + '</div><p class="cm-fine">' + (own ? cmCount(now.length, "workout") + ' so far this week' : now.length + ' shared this week') + cmGarmin(own ? wk.flat() : wk.flat()) + '</p></section>';
+  h += '<h3 class="cm-h">' + (own ? 'Shared with friends' : 'Shared with you') + '</h3>' + (p.posts.length ? '<div class="a6-list">' + p.posts.map(x => cmPost(x, own)).join("") + '</div>' : '<section class="cm-card cm-empty"><p>' + (own ? 'Nothing yet. Open a workout under You and tap Share with friends.' : esc(cmFirst(p.name)) + " hasn't shared a workout in the last 8 weeks.") + '</p></section>');
   return h;
 }
+function cmMedalsHtml(){
+  const own = cmOn() && cmWho === cm.me.handle, ms = own ? cm.medals : (cm.person[cmWho] || {}).medals; if (own) cmMedals();
+  return !ms || !ms.length ? '<p class="sub">No medals yet.</p>' : '<section class="cm-card">' + cmShelf(ms) + '</section>';
+}
+function cmPeopleHtml(){
+  cmFeed(); const f = cm.fr; if (!f) return '<section class="card">' + skBox("Loading your friends", 3) + '</section>';
+  const open = p => 'data-act="cmperson" data-h="' + esc(p.handle) + '"', list = (t, xs, sub, right) => xs.length ? (t ? '<h3 class="cm-h">' + t + '</h3>' : '') + '<section class="cm-card">' + xs.map(p => cmRow(cmAv(p), esc(p.name), sub || '@' + esc(p.handle), right || CM_CH, open(p))).join("") + '</section>' : '';
+  return list("Requests", f.requests, "Wants to be friends") + (f.friends.length ? list(f.requests.length || f.sent.length ? "Friends" : "", f.friends) : '<section class="cm-card cm-empty"><h3>No friends here yet</h3><p>Send someone your link. Signing up from it makes you friends.</p><button type="button" class="btn primary block" data-act="cminvite">Invite a friend</button></section>') + list("Waiting for an answer", f.sent) +
+    '<button type="button" class="linkbtn cm-c" data-act="cmblocked">People you blocked</button>';
+}
+
+/* ---------- clubs (the old crews) ---------- */
+function crewCardHtml(){   // under your own workouts, only while community is switched off on the server
+  if (mode !== "account" || cm.av || !API) return '';
+  return '<section class="cm-card">' + (crews.length ? crews.slice(0, 2).map(c => cmRow('', esc(c.name), cmCount(c.members, "member"), CM_CH, 'data-act="crewopen" data-id="' + c.id + '"')).join("") : '') + cmRow('', crews.length ? 'All clubs' : 'Clubs', crews.length ? '' : 'Members see your nickname and one weekly total', CM_CH, 'data-act="go" data-scr="crews"') + '</section>';
+}
+function crewsHtml(){
+  return (crews.length ? '<section class="cm-card">' + crews.map(c => cmRow('', esc(c.name), cmCount(c.members, "member") + (c.meet && !c.meet.off ? ' · ' + DAYF[dow(c.meet.date)] + 's at ' + cmTime(c.meet.time) : ''), CM_CH, 'data-act="crewopen" data-id="' + c.id + '"')).join("") + '</section>' : '') +
+    '<section class="cm-card cm-empty"><p>Clubs are by invite. Members see your nickname, a weekly total and the workouts you choose to share there. Never your weight, food, goals, plan or routes.</p><button type="button" class="btn primary block" data-act="cmstart">Start a club</button><button type="button" class="btn block" data-act="cmcode">Join a club</button></section>';
+}
+const cmClub = () => crews.find(x => x.id === crewSel);
 function crewHtml(){
-  const c = crews.find(x => x.id === crewSel); if (!c) return '<p class="sub">This crew isn\'t available anymore.</p>';
-  return '<section class="card"><div class="card-h" style="--tone:var(--lift)"><span class="lbl">This week</span><span class="r">' + METRIC[c.metric][0] + '</span></div><ol class="board big">' +
-    c.board.map((r, i) => '<li class="' + (r.you ? 'you' : '') + '"><i>' + (i + 1) + '</i><b>' + esc(r.nickname) + (r.you ? ' (you)' : '') + '</b><em>' + METRIC[c.metric][1](r.value) + '</em></li>').join("") + '</ol><p class="fine">Resets every Monday. Counts workouts you log or sync.</p></section>' +
-    '<section class="card"><div class="card-h" style="--tone:var(--lift)"><span class="lbl">Invite friends</span></div><div class="code">' + esc(c.code) + '</div><button class="btn primary block" type="button" data-act="crewshare" data-id="' + c.id + '">Share invite</button></section>' +
-    '<section class="card form"><label>Your nickname here<input id="cn-nick" maxlength="20" value="' + esc(c.nickname) + '"></label><button class="btn block" type="button" data-act="crewnick" data-id="' + c.id + '">Save nickname</button>' +
-    (c.owner ? '<label>Weekly challenge<select id="cn-metric">' + Object.entries(METRIC).map(([k, m]) => '<option value="' + k + '"' + (k === c.metric ? ' selected' : '') + '>' + m[0] + '</option>').join("") + '</select></label><button class="btn block" type="button" data-act="crewmetric" data-id="' + c.id + '">Change challenge</button>' : '') + '</section>' +
-    '<button class="btn block" type="button" data-act="crewleave" data-id="' + c.id + '" style="color:var(--crit-t)">Leave crew</button>';
+  const c = cmClub(); if (!c) return '<p class="sub">This club isn\'t available anymore.</p>';
+  if (cm.av) cmGet("club", c.id, "/club", {club: c.id});
+  const d = cm.club[c.id] && !cm.club[c.id].err ? cm.club[c.id] : null, m = d && d.meet, own = c.owner;
+  let h = '<p class="cm-sub cm-clubn">' + cmCount(c.members, "member") + (d && d.about ? '<br>' + esc(d.about) : '') + '</p>';
+  if (m){
+    const [mo, day] = fmtD(m.date).split(" ");
+    h += '<section class="cm-card cm-inv"><div class="cm-meet"><span class="cm-dt"><i>' + mo + '</i><b>' + parseInt(day, 10) + '</b></span><span class="cm-t"><b>' + (m.off ? 'No meetup this week' : DAYF[m.day] + ', ' + cmTime(m.time)) + '</b><span>' + esc([m.place, !m.off && m.going ? m.going + ' going' : m.off ? 'Back next ' + DAYF[m.day] : ''].filter(Boolean).join(" · ")) + '</span></span></div>' +
+      (m.off ? '' : '<div class="cm-two"><button type="button" class="btn' + (m.you ? '' : ' primary') + '" data-act="cmgoing" data-on="' + (m.you ? '' : 1) + '" aria-pressed="' + m.you + '">' + (m.you ? ic("check") + "You're going" : "I'm going") + '</button>' + (m.place ? '<a class="btn" target="_blank" rel="noopener" href="' + esc((isIOS || isNativeIOS ? "https://maps.apple.com/?q=" : "https://www.google.com/maps/search/?api=1&query=") + encodeURIComponent(m.place)) + '">Directions</a>' : '') + '</div>') + '</section>';
+  } else if (d && own) h += '<section class="cm-card">' + cmRow('', 'Set a weekly meetup', 'Day, time and place. Only members see where.', CM_CH, 'data-act="cmmeet"') + '</section>';
+  const B = c.board, top = Math.max(1, ...B.map(r => r.value)), you = B.findIndex(r => r.you), show = cmAllBoard || B.length <= 6 ? B : B.slice(0, 5).concat(you > 4 ? [B[you]] : []);
+  h += '<h3 class="cm-h">This week</h3><section class="cm-card"><ol class="cm-board">' + show.map(r => '<li class="' + (r.you ? 'you' : '') + '"><i>' + (r.rank || B.indexOf(r) + 1) + '</i><span><b>' + esc(r.nickname) + (r.you ? ' (you)' : '') + '</b><u><s style="width:' + Math.round(r.value / top * 100) + '%"></s></u></span><em>' + METRIC[c.metric][1](r.value) + '</em></li>').join("") + '</ol>' + (show.length < B.length ? '<button type="button" class="cm-more" data-act="cmboard">Show everyone</button>' : '') + '</section><p class="cm-fine">' + METRIC[c.metric][0] + (c.garmin ? ', partly from Garmin' : '') + '. Starts over every Monday.</p>';
+  if (!cm.av) return h + '<section class="cm-card cm-empty"><p>Invite code: <b>' + esc(c.code) + '</b></p><button class="btn primary block" type="button" data-act="crewshare" data-id="' + c.id + '">Share invite</button><button type="button" class="btn block" data-act="cmclubset">Club settings</button></section>';
+  h += '<h3 class="cm-h">Shared with the club</h3>';
+  if (!d) return h + '<section class="card">' + (cm.club[c.id] ? '<p class="sub">' + esc(cm.club[c.id].err) + '</p>' : skBox("Loading the club", 2)) + '</section>';
+  if (d.needProfile) return h + '<section class="cm-card cm-empty"><p>Make a profile to see and share workouts here. The club only ever sees your nickname.</p><button type="button" class="btn block" data-act="cmprof">Make a profile</button></section>';
+  return h + (d.posts.length ? '<section class="cm-card">' + d.posts.map(p => '<div class="cm-row">' + cmAv(p.who) + '<button type="button" class="cm-t" ' + (p.mine ? 'disabled' : 'data-act="cmpostmenu" data-sid="' + esc(p.sid) + '" aria-label="More about ' + esc(p.title) + '"') + '><b>' + esc(p.title) + (p.mi > 0 ? ', ' + uD(p.mi) : p.minutes ? ', ' + durTxt(p.minutes) : '') + '</b><span>' + esc(p.mine ? "You" : p.who.name) + ' · ' + whenTxt(p) + ' · ' + esc(p.source) + '</span></button>' + (p.mine ? '<span class="cm-n">' + (p.kudos || '') + '</span>' : cmKudos(p).replace(/<span>[^<]*<\/span>/, '<span>' + (p.kudos || '') + '</span>')) + '</div>').join("") + '</section>'
+    : '<section class="cm-card cm-empty"><p>Nothing yet. When you share a workout, choose Friends and my clubs.</p></section>');
+}
+/* the top right of these screens */
+const cmTop = s => s === "crew" && cmClub() ? '<span class="cm-tr"><button type="button" data-act="cminviteclub">Invite</button><button type="button" class="d" data-act="cmclubmenu" aria-label="Club options">' + CM_DOTS + '</button></span>'
+  : s === "person" ? '<span class="cm-tr">' + (cmOn() && cmWho === cm.me.handle ? '<button type="button" data-act="cmprof">Edit</button>' : '<button type="button" class="d" data-act="cmpmenu" aria-label="Options">' + CM_DOTS + '</button>') + '</span>'
+  : s === "friends" ? '<span class="cm-tr"><button type="button" class="d" data-act="cmadd" aria-label="Add a friend or a club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>' : '';
+const cmGo = s => { SCR_UP[s] = ["friends", "person", "crews", "crew", "medals"].includes(scr) && scr !== s && upOf(scr) !== s ? scr : null; go(s); };
+
+/* ---------- sheets ----------
+   One at a time. cms holds what's typed (every field with data-f), so a redraw after an error keeps it. */
+function cmSheet(kind, x){
+  if ($(".back:not(.out)")) closeMenu(); haptic("light");
+  cms = {kind, v: {}, err: "", busy: false, ...(x || {})};
+  const b = document.createElement("div"); b.className = "back cmb"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet cms" role="dialog" aria-modal="true" aria-labelledby="cms-h"></div>'; document.body.appendChild(b); cms.el = b; cmsDraw();
+}
+const cmsLive = s => cms === s && s.el.isConnected && !s.el.classList.contains("out");
+function cmsKeep(){ if (cms) cms.el.querySelectorAll("[data-f]").forEach(e => { cms.v[e.dataset.f] = e.type === "checkbox" ? e.checked : e.value; }); }
+function cmsDraw(){ if (!cms) return; const el = cms.el.querySelector(".sheet"), st = el.scrollTop; el.innerHTML = CMS[cms.kind](cms, cms.v); el.scrollTop = st; }
+const cmsDone = () => { const f = document.activeElement; if (f && cms && cms.el.contains(f)) f.blur(); cms = null; closeMenu(); };
+function cmDo(fn){ const s = cms; if (!s || s.busy) return; cmsKeep(); s.busy = true; s.err = ""; cmsDraw();
+  Promise.resolve(fn(s.v, s)).catch(e => { if (cmsLive(s)){ s.busy = false; s.err = e.message; cmsDraw(); } else toast(e.message); }); }
+const cmH = (t, sub) => '<h2 id="cms-h">' + t + '</h2>' + (sub ? '<p class="cm-sub">' + sub + '</p>' : '');
+const cmIn = (l, f, v, attr) => '<label class="cm-l"><span>' + l + '</span><input data-f="' + f + '" value="' + esc(v == null ? "" : v) + '" autocomplete="off" ' + (attr || '') + '></label>';
+const cmErr = s => s.err ? '<p class="err" role="alert">' + esc(s.err) + '</p>' : '';
+const cmBtn = (s, l, act, attr) => cmErr(s) + '<button type="button" class="btn primary block" data-act="' + act + '"' + (attr || '') + (s.busy ? ' disabled aria-busy="true"' : '') + '>' + (s.busy ? 'One moment…' : l) + '</button>';
+const cmClose = l => '<button type="button" class="btn block" data-act="close">' + (l || 'Close') + '</button>';
+const cmOpt = (k, l, sub, on, act) => cmRow('', l, sub, '<i class="cm-ck' + (on ? ' on' : '') + '"></i>', 'data-act="' + (act || "cmpick") + '" data-k="' + k + '" role="radio" aria-checked="' + !!on + '"');
+const cmGoalFocus = () => { const p = (plan && plan.profile) || {}, g = String(p.goal || ""); return g === "hyrox" ? "hyrox" : /^tri/.test(g) ? "tri" : p.lifts > 0 ? (planRuns() ? "both" : "lift") : planRuns() ? "run" : "both"; };
+const CM_WHY = [["name", "Name or username"], ["nudity", "Nudity or sexual content"], ["hate", "Hate or harassment"], ["violence", "Violence"], ["fake", "Pretending to be someone else"], ["spam", "Spam"], ["other", "Something else"]];
+const cmUrl = code => "https://app.milesetapp.com/j/" + code;
+const cmTerms = by => 'By ' + by + ' you agree to the <button type="button" class="linkbtn inl" data-act="doc" data-k="terms">Terms</button>: hateful, sexual or threatening content gets an account removed.';
+const CMS = {
+  add: () => cmH("Add") + '<div>' + cmRow('', 'Invite a friend', 'Your link connects you as friends', CM_CH, 'data-act="cminvite"') + cmRow('', 'Find a username', '', CM_CH, 'data-act="cmfind"') + cmRow('', 'Join a club', 'With a link, QR code or code', CM_CH, 'data-act="cmcode"') + cmRow('', 'Start a club', '', CM_CH, 'data-act="cmstart"') + '</div>' + cmClose(),
+  clubs: () => cmH("Clubs", "Train with a group and see this week's totals.") + '<div>' + cmRow('', 'Join a club', 'With a link, QR code or code', CM_CH, 'data-act="cmcode"') + cmRow('', 'Start a club', '', CM_CH, 'data-act="cmstart"') + '</div>' + cmClose(),
+  prof: (s, v) => { const e = cmOn(), p = cm.me || {}, f = v.focus || p.focus || cmGoalFocus();
+    return cmH(e ? "Edit profile" : "Train with friends", e ? '' : 'Pick a name and username. Nothing is shared until you share a workout yourself.') + cmIn("Name", "name", v.name != null ? v.name : p.name || (me && me.name) || "", 'maxlength="30" autocapitalize="words"') + cmIn("Username", "handle", v.handle != null ? v.handle : p.handle || "", 'maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="letters, numbers, underscores"') +
+      (e ? '<label class="cm-l"><span>What you do</span><select data-f="focus">' + CM_FOCUS.map(([k, l]) => '<option value="' + k + '"' + (k === f ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label><div>' + cmRow('', 'Friends see my medals', '', cmSw('data-f="medals"', v.medals != null ? v.medals : p.medals, "Friends see my medals")) + cmRow('', 'Friends can comment', 'On the workouts you share', cmSw('data-f="comments"', v.comments != null ? v.comments : p.comments !== false, "Friends can comment")) + cmRow('', 'Profile photo', '', CM_CH, 'data-act="cmphoto"') + '</div>'
+        : '<p class="cm-fine">Friends never see your sleep, heart rate, recovery, weight, food or plan. You can turn this off or delete your profile any time. By turning it on you agree to the <button type="button" class="linkbtn inl" data-act="doc" data-k="terms">Terms</button>: hateful, sexual or threatening content gets an account removed.</p>') +
+      cmBtn(s, e ? "Save" : "Turn on", "cmprofsave") + (e ? '<div>' + cmRow('', 'Turn off my profile', 'Friends stop seeing you. Turn it back on any time.', '', 'data-act="cmoff"') + cmRow('', '<span class="cm-red">Delete my profile</span>', 'Removes your friends, photo and everything you shared', '', 'data-act="cmdel"') + '</div>' : cmClose("Not now")); },
+  photo: s => { const has = cm.me && cm.me.photo; return cmH("Profile photo") + '<div class="cm-c">' + cmAv(cm.me, "xl") + '</div><p class="cm-sub cm-c">Only your friends see it. Everyone else sees your initials.</p><div>' + (isNativeIOS && capPlugin("Camera") ? cmRow('', 'Take a photo', '', CM_CH, 'data-act="cmcam" data-src="CAMERA"') + cmRow('', 'Choose from library', '', CM_CH, 'data-act="cmcam" data-src="PHOTOS"')
+      : '<label class="cm-row"><span class="cm-t"><b>' + (has ? 'Choose another photo' : 'Choose a photo') + '</b></span>' + CM_CH + '<input type="file" id="cm-photo" accept="image/*" hidden></label>') + (has ? cmRow('', '<span class="cm-red">Remove photo</span>', '', '', 'data-act="cmphotodel"') : '') + '</div><p class="cm-fine">AI (Anthropic) checks your photo before friends see it. Nudity, hate, violence or someone else\'s photo gets removed.</p>' + (s.busy ? '<p class="cm-sub cm-c" role="status">Checking your photo…</p>' : '') + cmErr(s) + cmClose("Done"); },
+  find: (s, v) => cmH("Find a username", "Ask your friend for theirs. It has to match exactly.") + cmIn("Username", "handle", v.handle, 'maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"') + cmBtn(s, "Find", "cmfindgo") + cmClose("Not now"),
+  code: (s, v) => cmH("Join a club", "Paste the link or type the code. To use a QR code, point your phone's camera at it.") + cmIn("Link or code", "code", v.code, 'maxlength="80" autocapitalize="characters" autocorrect="off" spellcheck="false"') + cmBtn(s, "Continue", "cmcodego") + cmClose("Not now"),
+  nick: (s, v) => cmH("Join " + esc(s.club.name), "Pick what the club calls you. It doesn't have to be your name.") + cmIn("Your nickname in the club", "nick", v.nick != null ? v.nick : cmFirst(me && me.name).slice(0, 20), 'maxlength="20"') + '<p class="cm-fine">Members see this nickname and your total for the week. Never your weight, food, goals, plan or routes. ' + cmTerms("joining") + '</p>' + cmBtn(s, "Join the club", "cmjoingo") + cmClose("Not now"),
+  start: (s, v) => cmH("Start a club") + cmIn("Club name", "name", v.name, 'maxlength="30" autocapitalize="words" placeholder="Sunday Long Run Club"') + (cm.av ? '<label class="cm-l"><span>What it\'s about (shown on the club page)</span><textarea data-f="about" maxlength="140" rows="2">' + esc(v.about || "") + '</textarea></label>' : '') + cmIn("Your nickname in the club", "nick", v.nick != null ? v.nick : cmFirst(me && me.name).slice(0, 20), 'maxlength="20"') + '<p class="cm-fine">' + (cm.av ? 'You can add a weekly meetup and invite people next.' : 'Members see nicknames and weekly totals. Nothing else.') + ' ' + cmTerms("starting a club") + '</p>' + cmBtn(s, "Start the club", "cmstartgo") + cmClose("Not now"),
+  invite: s => { const c = s.club, own = !c || c.owner;
+    return cmH(c ? "Invite to the club" : "Invite a friend", c ? 'Anyone who scans this sees the club page. New to Mileset? They sign up and land in the club.' : "Whoever opens this gets connected to you as a friend. New to Mileset? They sign up first. Works for 14 days.") +
+      (s.code ? '<div class="cm-qr">' + cmQrSvg(cmUrl(s.code)) + '</div><p class="cm-sub cm-c cm-url">app.milesetapp.com/j/' + esc(s.code) + '</p>' + cmErr(s) + '<button type="button" class="btn primary block" data-act="cmsend">Share link</button><button type="button" class="btn block" data-act="cmqrsave">Save the QR code</button>' + (own ? '<button type="button" class="linkbtn cm-c" data-act="cmnewlink"' + (s.busy ? ' disabled' : '') + '>Make a new link</button>' : '')
+        : s.err ? cmErr(s) + cmClose() : skBox("Making your link", 3)); },
+  share: (s, v) => { const a = s.a, sh = cm.shared[a.id], pts = ptsOf(a), lift = a.type === "lift", det = lift ? a6lifts(a, feedActs()).length > 0 : !!(pts && pts.length > 1), clubs = v.clubs != null ? v.clubs : !!(sh && sh.clubs.length), nm = {run: "run", bike: "ride", swim: "swim"}[a.type] || "workout";
+    return cmH((sh ? "Shared " : "Share this ") + nm, esc(a.name) + ' · ' + srcName(a.source, "Mileset") + ' · ' + (a.mi > 0 ? uD(a.mi) + ' in ' : '') + (a.minutes > 0 ? (a.mi > 0 ? a6hms(a.minutes * 60) : durTxt(a.minutes)) : '')) +
+      (crews.length ? '<div role="radiogroup" aria-label="Who sees it">' + cmOpt("friends", "Friends", cmCount(cm.me.friends, "person", "people"), !clubs, "cmaud") + cmOpt("clubs", "Friends and my clubs", lift ? "Clubs never see your lifts" : "Clubs never see the map", clubs, "cmaud") + '</div>' : '') +
+      (det ? '<div>' + cmRow('', lift ? 'Show my lifts' : 'Show the map', lift ? 'Exercises, sets, reps and weight' : 'The area around your start and finish is hidden', cmSw('data-f="detail"', v.detail != null ? v.detail : !!(sh && sh.detail), lift ? 'Show my lifts' : 'Show the map')) + '</div>' : '') +
+      '<p class="cm-fine">Your heart rate, the time of day and your notes are never shared.</p>' + cmBtn(s, sh ? "Save" : "Share", "cmsharego") + (sh ? '<button type="button" class="btn block" data-act="cmunshare">Stop sharing</button>' : ''); },
+  menu: s => { const p = cm.person[cmWho] || {}, n = esc(cmFirst(p.name)); return cmH(esc(p.name || "Profile")) + '<div>' + (p.rel === "friends" ? cmRow('', 'Remove friend', "You stop seeing each other's workouts", CM_CH, 'data-act="cmunfriend"') : '') + cmRow('', 'Block', n + " can't find or add you", CM_CH, 'data-act="cmblock"') + cmRow('', 'Report', 'Tell Mileset about a name or a photo', CM_CH, 'data-act="cmreport"') + '</div>' + cmClose(); },
+  post: s => cmH(esc(s.post.title), esc(s.post.who.name) + ' · ' + whenTxt(s.post)) + '<div>' + cmRow('', 'Report this workout', 'You stop seeing it right away', CM_CH, 'data-act="cmreport"') + cmRow('', 'Block ' + esc(cmFirst(s.post.who.name)), "You won't see each other anymore", CM_CH, 'data-act="cmblock"') + '</div>' + cmClose(),
+  talk: s => cmH("Comments", s.j && s.j.title ? esc(s.j.title) : '') + '<div class="cm-talk" aria-live="polite">' + cmTalkList(s) + '</div>' + (s.j && s.j.on ? '<div class="cm-cwe">' + cmErr(s) + '</div><form class="ask-f cm-cw" id="cm-cf"><textarea id="cm-cq" rows="1" maxlength="200" enterkeyhint="send" placeholder="Add a comment" aria-label="Add a comment"></textarea><button class="btn primary" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form><p class="cm-fine cm-cwn">' + (s.j.mine ? 'Your friends can read this.' : esc(cmFirst(s.j.who)) + ' and their friends can read this.') + '</p>' : cmClose()),
+  cmt: s => cmH(s.c.you ? "Your comment" : esc(cmFirst(s.c.name)) + "'s comment", esc(s.c.text)) + cmErr(s) + '<div>' + (s.c.you || s.mine ? cmRow('', '<span class="cm-red">Delete comment</span>', '', '', 'data-act="cmtalkdel"') : '') + (s.c.you ? '' : cmRow('', 'Report', 'It disappears for everyone while we check it', CM_CH, 'data-act="cmreport"') + cmRow('', 'Block ' + esc(cmFirst(s.c.name)), "You won't see each other anymore", CM_CH, 'data-act="cmblock"')) + '</div><button type="button" class="btn block" data-act="cmtalk" data-sid="' + esc(s.sid) + '">Back to comments</button>',
+  what: s => cmH("What are you reporting?") + '<div>' + cmRow(cmAv(s.p), "The photo", '', CM_CH, 'data-act="cmwhat" data-k="photo"') + cmRow('', "The name or profile", '', CM_CH, 'data-act="cmwhat" data-k=""') + '</div>' + cmClose("Cancel"),
+  report: s => cmH(s.title, s.sub) + '<div role="radiogroup" aria-label="Reason">' + CM_WHY.filter(([k]) => s.photo ? k !== "name" && k !== "spam" : true).map(([k, l]) => cmOpt(k, s.photo && k === "fake" ? "Not their photo" : l, '', s.v.why === k)).join("") + '</div><p class="cm-fine">A person looks at every report within 24 hours. You can also write to <a href="mailto:hello@milesetapp.com">hello@milesetapp.com</a>.</p>' + cmBtn(s, "Report", "cmreportgo", s.v.why ? '' : ' disabled') + cmClose("Cancel"),
+  blocked: s => cmH("People you blocked") + (s.list ? s.list.length ? '<div>' + s.list.map(b => cmRow('', esc(b.name), '', '<button type="button" class="btn cm-sm" data-act="cmunblock" data-id="' + b.id + '">Unblock</button>')).join("") + '</div>' : '<p class="cm-sub">Nobody. If you block someone they show up here.</p>' : s.err ? cmErr(s) : skBox("Loading", 2)) + cmClose(),
+  ask: (s, v) => cmH("Train with a friend", cmDay(s.date) + ' · ' + cmLbl(CM_KIND[s.k], s.mi)) + (cm.fr ? '<div class="cm-pick" role="radiogroup" aria-label="Who">' + cm.fr.friends.map(f => '<button type="button" role="radio" data-act="cmpick" data-k="' + esc(f.handle) + '" aria-checked="' + (v.why === f.handle) + '">' + cmAv(f, "m") + '<span>' + esc(cmFirst(f.name)) + '</span></button>').join("") + '</div>' : skBox("Loading your friends", 1)) +
+    '<div><label class="cm-kv"><span>Time</span><input type="time" data-f="time" value="' + esc(v.time != null ? v.time : uset.run_time || "07:00") + '"></label><label class="cm-kv"><span>Where to meet</span><input data-f="place" maxlength="60" placeholder="Optional" value="' + esc(v.place || "") + '" autocomplete="off"></label></div>' +
+    '<p class="cm-fine">They see the day, the workout' + (s.mi > 0 ? ' and your distance' : '') + '. You each keep your own pace, and the rest of your plan stays private.</p>' + cmBtn(s, v.why && cm.fr ? 'Invite ' + esc(cmFirst((cm.fr.friends.find(f => f.handle === v.why) || {}).name)) : "Pick a friend", "cmaskgo", v.why ? '' : ' disabled'),
+  train: s => { const t = s.t, n = esc(cmFirst(t.who.name)); return cmH((t.status === "yes" ? "With " : t.status === "no" ? "Invite to " : "Waiting for ") + n, cmDay(t.date) + (t.time ? ' · ' + cmTime(t.time) : '')) + '<div>' + (t.place ? cmKv("Where", esc(t.place)) : '') + (t.mine ? cmKv("You", cmLbl(t.label, t.mi)) + (t.their ? cmKv(n, cmLbl(t.their.label, t.their.mi)) : '') : cmKv(n, cmLbl(t.label, t.mi)) + (t.their ? cmKv("You", cmLbl(t.their.label, t.their.mi)) : '')) + '</div>' + cmErr(s) +
+    '<button type="button" class="btn block" data-act="cmuntrain"' + (s.busy ? ' disabled' : '') + '>' + (t.status === "no" ? 'Remove it' : t.mine ? 'Cancel this plan' : "I can't make it") + '</button>' + cmClose(); },
+  meet: (s, v) => { const m = s.meet, day = v.day != null ? +v.day : m ? m.day : 6; return cmH("Weekly meetup") + '<div class="cm-wd" role="radiogroup" aria-label="Day">' + DAYF.map((d, i) => '<button type="button" role="radio" data-act="cmday" data-k="' + i + '" aria-checked="' + (i === day) + '" aria-label="' + d + '">' + d[0] + '</button>').join("") + '</div>' +
+    '<div><label class="cm-kv"><span>Time</span><input type="time" data-f="time" value="' + esc(v.time != null ? v.time : m ? m.time : "07:00") + '"></label><label class="cm-kv"><span>Where</span><input data-f="place" maxlength="60" placeholder="Meeting spot" value="' + esc(v.place != null ? v.place : (m && m.place) || "") + '" autocomplete="off"></label></div>' +
+    '<p class="cm-fine">Only members see the place. Whoever taps I\'m going gets a reminder the evening before.' + (m ? " Can't make it one week? Skip it and they're told." : '') + '</p>' + cmBtn(s, "Save", "cmmeetgo") + (m ? '<button type="button" class="btn block" data-act="cmskip">' + (m.off ? 'Bring back this ' : 'Skip this ') + DAYF[m.day] + '</button><button type="button" class="linkbtn cm-c" data-act="cmmeetoff">Stop the weekly meetup</button>' : ''); },
+  clubmenu: () => { const c = cmClub() || {}; return cmH(esc(c.name)) + '<div>' + (c.owner && cm.av ? cmRow('', 'Weekly meetup', '', CM_CH, 'data-act="cmmeet"') : '') + (cm.av ? cmRow('', 'Members', String(c.members), CM_CH, 'data-act="cmmembers"') : '') + cmRow('', c.owner ? 'Edit club' : 'Change my nickname', '', CM_CH, 'data-act="cmclubset"') + (cm.av && !c.owner ? cmRow('', 'Report this club', '', CM_CH, 'data-act="cmreportclub"') : '') + cmRow('', '<span class="cm-red">Leave club</span>', '', '', 'data-act="crewleave" data-id="' + esc(c.id) + '"') + '</div>' + cmClose(); },
+  clubset: (s, v) => { const c = cmClub() || {}, d = cm.club[c.id] || {}; return cmH(c.owner ? "Edit club" : "Your nickname") + (c.owner && cm.av ? cmIn("Club name", "name", v.name != null ? v.name : c.name, 'maxlength="30"') + '<label class="cm-l"><span>What it\'s about (shown on the club page)</span><textarea data-f="about" maxlength="140" rows="2">' + esc(v.about != null ? v.about : d.about || "") + '</textarea></label>' : '') +
+    (c.owner ? '<label class="cm-l"><span>What the club counts each week</span><select data-f="metric">' + Object.entries(METRIC).map(([k, m]) => '<option value="' + k + '"' + (k === (v.metric || c.metric) ? ' selected' : '') + '>' + m[0] + '</option>').join("") + '</select></label>' : '') + cmIn("Your nickname in the club", "nick", v.nick != null ? v.nick : c.nickname, 'maxlength="20"') + cmBtn(s, "Save", "cmclubsave") + cmClose("Not now"); },
+  members: () => { const d = cm.club[crewSel] || {}; return cmH("Members") + '<div>' + (d.members || []).map(m => cmRow('', esc(m.nickname) + (m.you ? ' (you)' : ''), '', m.you ? '' : CM_CH, m.you ? '' : 'data-act="cmmember" data-k="' + esc(m.ref) + '"')).join("") + '</div>' + cmClose(); },
+  member: s => { const c = cmClub() || {}; return cmH(esc(s.m.nickname), esc(c.name)) + cmErr(s) + '<div>' + (c.owner ? cmRow('', 'Remove from the club', 'The invite link changes too, so they can\'t come straight back', CM_CH, 'data-act="cmkick"') : '') + cmRow('', 'Block', "You won't see each other in the club or anywhere else", CM_CH, 'data-act="cmblock"') + cmRow('', 'Report', '', CM_CH, 'data-act="cmreport"') + '</div>' + cmClose(); },
+};
+/* who a menu, a block or a report is about */
+const cmTarget = s => s.kind === "cmt" ? {comment: s.c.id, n: cmFirst(s.c.name)} : s.kind === "post" ? {sid: s.post.sid, n: cmFirst(s.post.who.name)} : s.kind === "member" ? {club: crewSel, ref: s.m.ref, n: s.m.nickname} : {handle: cmWho, n: cmFirst((cm.person[cmWho] || {}).name)};
+/* the comments on one workout. Sending only redraws the list, so the keyboard stays up */
+function cmTalkList(s){
+  if (!s.j) return s.err ? '<div class="cm-none"><p class="cm-sub">' + esc(s.err) + '</p></div>' : skBox("Loading the comments", 3);
+  if (!s.j.on) return '<div class="cm-none"><p class="cm-sub">Comments are off for this workout.</p></div>';
+  if (!s.j.items.length) return '<div class="cm-none"><b>No comments yet</b><p class="cm-sub">' + (s.j.mine ? 'When a friend writes something it shows here.' : 'Say something about ' + esc(cmFirst(s.j.who)) + "'s " + ({run: "run", bike: "ride", swim: "swim"}[s.j.type] || "workout") + '.') + '</p></div>';
+  return s.j.items.map(c => '<div class="cm-c1">' + cmAv(c, "s") + '<div><h3>' + esc(c.you ? "You" : c.name) + '<span>' + agoText(c.at) + '</span></h3><p>' + esc(c.text) + '</p></div><button type="button" class="cm-dots" data-act="cmtalkmenu" data-id="' + esc(c.id) + '" aria-label="More about ' + (c.you ? 'your' : esc(cmFirst(c.name)) + "'s") + ' comment">' + CM_DOTS + '</button></div>').join("");
+}
+function cmTalkEnd(s){
+  const l = s.el.querySelector(".cm-talk"); if (!l) return; l.scrollTop = l.scrollHeight; if (s.at === l || !window.ResizeObserver) return;
+  s.at = l; let h = l.clientHeight; new ResizeObserver(() => { if (l.scrollTop + h >= l.scrollHeight - 8) l.scrollTop = l.scrollHeight; h = l.clientHeight; }).observe(l);   // the keyboard opens: whoever was at the newest comment stays there
+}
+// the counts on the cards behind the sheet follow what the sheet just learned
+function cmTalkSync(j){
+  const n = j.on ? j.items.length : null, l = n ? j.items[n - 1] : null, last = l && {name: l.name, text: l.text, you: l.you};
+  cmPosts().filter(p => p.sid === j.sid && p.who.handle).forEach(p => { p.comments = n; p.last = last; }); Object.values(cm.shared).filter(x => x.sid === j.sid).forEach(x => { x.comments = n; }); cmPaint();
+}
+function cmTalk(sid){
+  cmSheet("talk", {sid}); const s = cms;
+  cmApi("/comments", {sid}).then(j => { if (!cmsLive(s)) return; s.j = j; cmsDraw(); cmTalkEnd(s); cmTalkSync(j); }).catch(e => { if (cmsLive(s)){ s.err = e.message; cmsDraw(); } });
+}
+function cmTalkSend(){
+  const s = cms, q = $("#cm-cq"); if (!s || s.kind !== "talk" || !q || s.busy) return; const text = q.value.trim(); if (!text) return;
+  const b = s.el.querySelector("#cm-cf .btn"), er = s.el.querySelector(".cm-cwe"); s.busy = true; b.disabled = true; er.innerHTML = "";
+  cmApi("/comment", {sid: s.sid, text}).then(j => { haptic("medium"); s.busy = false; cmTalkSync(j); if (!cmsLive(s)) return; s.j = j; if (q.value.trim() === text){ q.value = ""; sizeCoachInput(q); } b.disabled = !q.value.trim(); s.el.querySelector(".cm-talk").innerHTML = cmTalkList(s); cmTalkEnd(s); })
+    .catch(e => { s.busy = false; if (!cmsLive(s)) return toast(e.message); b.disabled = false; er.innerHTML = '<p class="err" role="alert">' + esc(e.message) + '</p>'; });
+}
+const cmReport = (t, x) => cmSheet("report", {t, title: "Report " + esc(x.title), sub: x.sub, photo: x.photo});
+const cmPosts = () => [cm.feed || [], ...Object.values(cm.person).map(p => p.posts || []), ...Object.values(cm.club).map(c => c.posts || [])].flat();
+const cmNeed = then => cmOn() ? then() : cmSheet("prof", {then});
+const cmFresh = () => { cm.feedAt = 0; cm.person = {}; cm.wait = {}; cm.race = null; cmFeed(true); };
+const cmCrews = j => { crews = (j && j.crews) || crews; };
+const cmReload = () => api("GET", "/api/crews").then(cmCrews);
+function cmAct(act, a){
+  const d = a.dataset, s = cms;
+  if (act === "cmseg"){ if (cmSeg !== d.k){ haptic("light"); cmSeg = d.k; if (cmSeg === "friends") cmFeed(); nav("fade", () => { render(); window.scrollTo(0, 0); }); } return true; }
+  if (act === "cmretry"){ cm.feedErr = ""; cmFeed(true); render(); return true; }
+  if (act === "cmgo"){ cmGo(d.scr); return true; }
+  if (act === "cmperson"){ if (!cmOn()) return true; cmWho = d.h; if (scr === "person") render(); else cmGo("person"); return true; }
+  if (act === "cmboard"){ haptic("light"); cmAllBoard = true; render(); return true; }
+  if (act === "cmadd"){ cmSheet("add"); return true; }
+  if (act === "cmclubs"){ cmSheet("clubs"); return true; }
+  if (act === "cmfind"){ cmNeed(() => cmSheet("find")); return true; }
+  if (act === "cmcode"){ cmSheet("code"); return true; }
+  if (act === "cmstart"){ cmSheet("start"); return true; }
+  if (act === "cmprof"){ cmSheet("prof"); return true; }
+  if (act === "cmphoto"){ cmSheet("photo"); return true; }
+  if (act === "cmclubmenu"){ cmSheet("clubmenu"); return true; }
+  if (act === "cmclubset"){ cmSheet("clubset"); return true; }
+  if (act === "cmmembers"){ cmSheet("members"); return true; }
+  if (act === "cmpmenu"){ cmSheet("menu"); return true; }
+  if (act === "cmmeet"){ cmSheet("meet", {meet: (cm.club[crewSel] || {}).meet}); return true; }
+  if (act === "cmpostmenu"){ const p = cmPosts().find(x => x.sid === d.sid); if (p) cmSheet("post", {post: p}); return true; }
+  if (act === "cmmember"){ const m = (cm.club[crewSel].members || []).find(x => x.ref === d.k); if (m) cmSheet("member", {m}); return true; }
+  if (act === "cmkudos"){
+    const xs = cmPosts().filter(x => x.sid === d.sid), p = xs[0]; if (!p) return true; const on = !p.you, set = (y, n) => { xs.forEach(x => { x.you = y; x.kudos = n; }); render(); };
+    haptic(on ? "medium" : "light"); set(on, Math.max(0, p.kudos + (on ? 1 : -1))); cmApi("/kudos", {sid: d.sid, on}).then(j => set(j.you, j.kudos)).catch(e => { set(!on, Math.max(0, p.kudos + (on ? -1 : 1))); toast(e.message); }); return true; }
+  if (act === "cmtalk"){ cmTalk(d.sid); return true; }
+  if (act === "cmtalkmenu"){ const c = s && s.j && s.j.items.find(x => x.id === d.id); if (c) cmSheet("cmt", {c, sid: s.sid, mine: s.j.mine}); return true; }
+  if (act === "cmtalkdel"){ if (!s || s.busy) return true; s.busy = true; a.disabled = true; cmApi("/comment-delete", {id: s.c.id}).then(() => { haptic("light"); if (cmsLive(s)) cmTalk(s.sid); }).catch(e => { s.busy = false; s.err = e.message; if (cmsLive(s)) cmsDraw(); }); return true; }
+  if (act === "cmfr"){
+    const go_ = d.do, h = d.h; a.disabled = true;
+    cmApi("/friend", {handle: h, do: go_}).then(j => { haptic(j.rel === "friends" ? "success" : "light"); if (cm.person[h]) cm.person[h].rel = j.rel; if (cm.fr) cm.fr.requests = cm.fr.requests.filter(x => x.handle !== h); cmFresh(); cmPaint(); toast(go_ === "accept" ? "You're friends now." : j.rel === "sent" ? "Request sent." : j.rel === "friends" ? "You're friends now." : go_ === "cancel" ? "Request taken back." : "Declined. They aren't told."); }).catch(e => { a.disabled = false; toast(e.message); }); return true; }
+  if (act === "cmans"){
+    const t = cm.trains.find(x => x.id === d.id), yes = !!d.yes; if (!t) return true; const ses = cmMineOn(t.date, t.kind); a.closest(".cm-two").querySelectorAll("button").forEach(b => { b.disabled = true; });
+    cmApi("/train-answer", {id: t.id, yes, ...(yes && ses ? {kind: cmKindOf(ses), mi: ses.mi || 0} : {})}).then(j => { haptic(yes ? "success" : "light"); cm.trains = j.trains || []; cmPaint(); toast(yes ? "You're in. It's on that day in your plan." : "OK, " + cmFirst(t.who.name) + " knows."); }).catch(e => { cmPaint(); toast(e.message); }); return true; }
+  if (act === "cmcheer"){ const h = d.h; a.disabled = true; cmApi("/cheer", {handle: h}).then(() => { haptic("success"); a.textContent = "Cheered"; if (cm.race) cm.race.friends.forEach(f => { if (f.handle === h) f.cheered = true; }); if (cm.person[h] && cm.person[h].race) cm.person[h].race.cheered = true; }).catch(e => { a.disabled = false; toast(e.message); }); return true; }
+  if (act === "cmgoing"){ const c = crewSel, k = cm.club[c]; if (!k || !k.meet) return true; const on = !!d.on; a.disabled = true; cmApi("/going", {club: c, date: k.meet.date, on}).then(j => { haptic(on ? "success" : "light"); k.meet = j.meet; cmPaint(); }).catch(e => { a.disabled = false; toast(e.message); }); return true; }
+  if (act === "cmblocked"){ cmSheet("blocked"); const x = cms; cmApi("/blocked").then(j => { if (cmsLive(x)){ x.list = j.blocked || []; cmsDraw(); } }).catch(e => { if (cmsLive(x)){ x.err = e.message; cmsDraw(); } }); return true; }
+  if (act === "cminvite"){ cmNeed(() => { cmSheet("invite"); cmLink(false); }); return true; }
+  if (act === "cminviteclub"){ const c = cmClub(); if (!c) return true; if (cm.av) cmSheet("invite", {club: c, code: c.code}); else cmShareClub(c); return true; }
+  if (act === "cmshare"){ const w = feedActs().find(x => x.id === d.id); if (w) cmNeed(() => cmSheet("share", {a: w})); return true; }
+  if (act === "cmask"){ const date = d.key.slice(0, 10), ses = (dayOf(date) || {sessions: []}).sessions[+d.key.slice(11)]; if (!ses) return true; cmSheet("ask", {date, k: cmKindOf(ses), mi: ses.mi || 0, day: !!$(".back:not(.out) .sheet.pds")}); if (!cm.fr) cmApi("/friends").then(j => { cm.fr = j; if (cms && cms.kind === "ask") cmsDraw(); }).catch(e => toast(e.message)); return true; }
+  if (act === "cmtrain"){ const t = cm.trains.find(x => x.id === d.id); if (t) cmSheet("train", {t}); return true; }
+  if (act === "cmjointap"){ cmJoinTap(); return true; }
+  if (act === "cmjoinx"){ cmJoinDrop(); return true; }
+  if (act === "cmrev"){ a.disabled = true; api("POST", "/api/admin/community", {id: d.id, do: d.do}).then(() => { haptic("success"); cm.rev = null; cmRevLoad(); toast("Done."); }).catch(e => { a.disabled = false; toast(e.message); }); return true; }
+  if (!s) return true;
+  /* inside a sheet */
+  if (act === "cmpick"){ cmsKeep(); haptic("light"); s.v.why = d.k; cmsDraw(); return true; }
+  if (act === "cmaud"){ cmsKeep(); haptic("light"); s.v.clubs = d.k === "clubs"; cmsDraw(); return true; }
+  if (act === "cmday"){ cmsKeep(); haptic("light"); s.v.day = +d.k; cmsDraw(); return true; }
+  if (act === "cmprofsave"){ const was = cmOn(), then = s.then; cmDo(async v => { let j = await cmApi("/profile", {name: v.name, handle: v.handle, focus: v.focus || (cm.me && cm.me.focus) || cmGoalFocus()}); if (was && v.medals != null && v.medals !== j.medals) j = await cmApi("/medals", {friends: v.medals});
+    if (was && v.comments != null && typeof j.comments === "boolean" && v.comments !== j.comments) j.comments = (await cmApi("/comments-on", {on: v.comments})).comments;
+    const old = cm.me && cm.me.handle; cm.me = j; if (scr === "person" && cmWho === old) cmWho = j.handle; haptic("success"); cmsDone(); cmFresh(); if (was) cmLoad(true); cmPaint(); if (then) setTimeout(then, 60); else toast(was ? "Saved." : "You're set. Nothing is shared until you share a workout."); }); return true; }
+  if (act === "cmoff" || act === "cmdel"){ const del = act === "cmdel"; askSheet(del ? "Delete your profile?" : "Turn off your profile?", del ? "Your friends, photo, kudos and everything you shared are removed for good. Your own workouts and clubs stay." : "Friends stop seeing you and what you shared. Turn it back on any time and it all comes back.", del ? "Delete profile" : "Turn off", () => cmApi(del ? "/delete" : "/off", {}).then(j => { const av = cm.av; cm = {...cmNew(), uid: me.id, av, me: j, at: Date.now()}; toast(del ? "Your profile is gone." : "Your profile is off."); if (["person", "friends", "medals"].includes(scr)) go(null); else cmPaint(); }).catch(e => toast(e.message))); return true; }
+  if (act === "cmphotodel"){ cmDo(async () => { cm.me = await cmApi("/photo", {remove: true}); s.busy = false; if (cmsLive(s)) cmsDraw(); cm.person = {}; cm.wait = {}; cmPaint(); }); return true; }
+  if (act === "cmcam"){ cmCam(d.src); return true; }
+  if (act === "cmfindgo"){ cmDo(async v => { const p = await cmApi("/find", {handle: v.handle}); cmsDone(); cmWho = p.handle; cmAgain("person", p.handle); cmGo("person"); }); return true; }
+  if (act === "cmcodego"){ cmDo(async v => { const raw = String(v.code || "").trim(), k = ((/\/j\/([a-z0-9]{6,8})/i.exec(raw) || [])[1] || raw).toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!/^[A-Z0-9]{6}$|^[A-Z0-9]{8}$/.test(k)) throw new Error("That doesn't look like a Mileset link or code.");
+    if (!cm.av){ cmSheet("nick", {club: {name: "the club", code: k}}); return; } const j = await cmPeek(k); cmsDone(); cmJoinShow(j); }); return true; }
+  if (act === "cmjoingo"){ cmDo(async v => { const had = new Set(crews.map(c => c.id)); if (!String(v.nick || "").trim()) throw new Error("Pick a nickname. It doesn't have to be your real name."); const j = await api("POST", "/api/crews/join", {code: s.club.code, nickname: v.nick}); cmCrews(j); const c = crews.find(x => !had.has(x.id)) || crews.find(x => x.code === s.club.code); haptic("success"); cmsDone(); cmJoinDrop(); toast("You're in."); cmSeg = "friends"; if (c) cmOpenClub(c.id); else cmPaint(); }); return true; }
+  if (act === "cmstartgo"){ cmDo(async v => { const had = new Set(crews.map(c => c.id)); cmCrews(await api("POST", "/api/crews", {name: v.name, nickname: v.nick, metric: planRuns() ? "run_miles" : "minutes"})); const c = crews.find(x => !had.has(x.id));
+    if (c && cm.av && String(v.about || "").trim()) await cmApi("/club-edit", {club: c.id, name: c.name, about: v.about}).catch(e => toast(e.message)); haptic("success"); cmsDone(); cmSeg = "friends"; if (c){ cmOpenClub(c.id); if (cm.av) setTimeout(() => cmSheet("invite", {club: c, code: c.code}), 450); } }); return true; }
+  if (act === "cmsend"){ const u = cmUrl(s.code), msg = s.club ? "Join " + s.club.name + " on Mileset: " + u : "Train with me on Mileset: " + u; shareText(msg, s.club ? "Join my club" : "Train with me").then(r => { if (r) return; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied."), () => toast(u)); else toast(u); }); return true; }
+  if (act === "cmqrsave"){ cmQrPng(cmUrl(s.code), s.club ? s.club.name : cm.me.name, s.club ? "Scan to join" : "Scan to be friends").then(b => shareBlob(b, "mileset-invite.png", s.club ? s.club.name : "Mileset invite")).catch(() => toast("Couldn't make the picture. Try again.")); return true; }
+  if (act === "cmnewlink"){ const c = s.club; askSheet("Make a new link?", "The old link and QR code stop working right away.", "Make a new link", () => { if (c) cmApi("/club-link", {club: c.id}).then(j => { c.code = j.code; cmSheet("invite", {club: c, code: j.code}); }).catch(e => toast(e.message)); else { cmSheet("invite"); cmLink(true); } }); return true; }
+  if (act === "cmsharego"){ const w = s.a; cmDo(async v => { const cl = (v.clubs != null ? v.clubs : !!((cm.shared[w.id] || {}).clubs || []).length) ? crews.map(c => c.id) : [], j = await cmApi("/share", {activity: w.id, detail: !!v.detail, clubs: cl}); cm.shared[w.id] = {kudos: 0, ...cm.shared[w.id], sid: j.sid, activity: w.id, detail: !!v.detail, clubs: cl}; haptic("success"); cmsDone(); cm.person = {}; cm.club = {}; cm.wait = {}; cmPaint();
+    toast(v.detail && w.type !== "lift" && !j.map ? "Shared without the map: too little of it is left once your start and finish are hidden." : "Shared with your friends."); }); return true; }
+  if (act === "cmunshare"){ const w = s.a; cmDo(async () => { await cmApi("/unshare", {activity: w.id}); delete cm.shared[w.id]; cmsDone(); cm.person = {}; cm.club = {}; cm.wait = {}; cmPaint(); toast("Not shared anymore."); }); return true; }
+  if (act === "cmaskgo"){ cmDo(async v => { const j = await cmApi("/train", {handle: v.why, date: s.date, time: v.time || null, place: v.place, kind: s.k, mi: s.mi}); cm.trains = j.trains || []; haptic("success"); const f = cm.fr.friends.find(x => x.handle === v.why), back = s.day; cmsDone(); cmPaint(); toast(cmFirst(f && f.name) + " has your invite."); if (back) setTimeout(() => pdsOpen(s.date), 380); }); return true; }
+  if (act === "cmuntrain"){ const t = s.t; cmDo(async () => { const j = await cmApi(t.mine ? "/train-cancel" : "/train-answer", t.mine ? {id: t.id} : {id: t.id, yes: false}); cm.trains = j.trains || []; haptic("light"); cmsDone(); cmPaint(); toast(t.mine ? "Cancelled." : "OK, " + cmFirst(t.who.name) + " knows."); }); return true; }
+  if (act === "cmmeetgo"){ cmDo(async v => { const m = s.meet, day = v.day != null ? v.day : m ? m.day : 6, j = await cmApi("/club-meet", {club: crewSel, day, time: v.time, place: v.place}); cmMeetSet(j.meet); toast("Saved."); }); return true; }
+  if (act === "cmskip"){ cmDo(async () => { const j = await cmApi("/club-skip", {club: crewSel, date: s.meet.date, skip: !s.meet.off}); cmMeetSet(j.meet); toast(s.meet.off ? "It's back on." : "Skipped. Everyone who was going is told."); }); return true; }
+  if (act === "cmmeetoff"){ askSheet("Stop the weekly meetup?", "The day, time and place come off the club page. Members stay.", "Stop the meetup", () => cmApi("/club-meet", {club: crewSel, off: true}).then(() => cmMeetSet(null)).catch(e => toast(e.message))); return true; }
+  if (act === "cmclubsave"){ const c = cmClub(); if (!c) return true; cmDo(async v => { if (v.nick !== c.nickname) cmCrews(await api("PUT", "/api/crews/" + c.id + "/nickname", {nickname: v.nick})); if (c.owner && v.metric && v.metric !== c.metric) cmCrews(await api("PUT", "/api/crews/" + c.id + "/metric", {metric: v.metric}));
+    if (c.owner && cm.av){ await cmApi("/club-edit", {club: c.id, name: v.name, about: v.about}); await cmReload(); } haptic("success"); cmsDone(); cmAgain("club", c.id); cmPaint(); toast("Saved."); }); return true; }
+  if (act === "cmkick"){ const m = s.m; askSheet("Remove " + m.nickname + "?", "They leave the club and the invite link changes.", "Remove", () => cmApi("/club-remove", {club: crewSel, ref: m.ref}).then(() => cmReload()).then(() => { cmAgain("club", crewSel); cmPaint(); toast("Removed."); }).catch(e => toast(e.message))); return true; }
+  if (act === "cmunfriend"){ const h = cmWho, n = cmFirst((cm.person[h] || {}).name); askSheet("Remove " + n + "?", "You stop seeing each other's workouts. They aren't told.", "Remove friend", () => cmApi("/friend", {handle: h, do: "remove"}).then(() => { cmFresh(); go(null); toast("Removed."); }).catch(e => toast(e.message))); return true; }
+  if (act === "cmblock"){ const t = cmTarget(s), n = t.n; delete t.n; askSheet("Block " + n + "?", "They can't find you or see anything of yours, and you won't see them. They aren't told.", "Block", () => cmApi("/block", t).then(() => { cm.feed = null; cm.club = {}; cmFresh(); if (scr === "person") go(null); else cmPaint(); cmReload().then(cmPaint).catch(() => {}); toast("Blocked."); }).catch(e => toast(e.message))); return true; }
+  if (act === "cmunblock"){ cmDo(async () => { await cmApi("/unblock", {id: +d.id}); s.list = s.list.filter(x => String(x.id) !== d.id); s.busy = false; if (cmsLive(s)) cmsDraw(); }); return true; }
+  if (act === "cmreport"){ const t = cmTarget(s), p = cm.person[cmWho]; if (s.kind === "menu" && p && p.photo) cmSheet("what", {t, p}); else cmReport(t, {title: s.kind === "cmt" ? "this comment" : s.kind === "post" ? "this workout" : t.n, sub: s.kind === "cmt" ? "It disappears for everyone while we check it. They won't know who reported it." : s.kind === "post" ? "You stop seeing it now. After three reports it's hidden for everyone." : "They won't know who reported them."}); return true; }
+  if (act === "cmwhat"){ const t = s.t; if (d.k) cmReport({...t, photo: true}, {title: t.n + "'s photo", sub: "It disappears for everyone right away while we check it. They won't know who reported it.", photo: true}); else cmReport(t, {title: t.n, sub: "They won't know who reported them."}); return true; }
+  if (act === "cmreportclub"){ const c = cmClub(); cmReport({club: c.id}, {title: "this club", sub: "Tell us what's wrong with its name or description."}); return true; }
+  if (act === "cmreportgo"){ cmDo(async v => { const t = {...s.t}; delete t.n; await cmApi("/report", {...t, reason: v.why}); haptic("success"); cmsDone(); if (t.sid && !t.photo){ cm.feed = (cm.feed || []).filter(p => p.sid !== t.sid); } cm.person = {}; cm.club = {}; cm.wait = {}; cmPaint(); if (t.comment){ cmFeed(true); cmLoad(true); } toast("Thanks. We'll look at it within 24 hours."); }); return true; }
+  return true;
+}
+function cmMeetSet(m){ const c = cmClub(); if (cm.club[crewSel]) cm.club[crewSel].meet = m; if (c){ if (m) c.meet = {date: m.date, time: m.time, off: m.off}; else delete c.meet; } haptic("success"); cmsDone(); cmPaint(); }
+function cmOpenClub(id){ crewSel = id; cmAllBoard = false; cmAgain("club", id); if (tab !== "activities"){ scr = null; tab = "activities"; } if (scr === "crew") render(); else cmGo("crew"); }
+function cmLink(fresh){ const s = cms; cmApi("/link", {new: fresh}).then(j => { if (cmsLive(s)){ s.code = j.code; cmsDraw(); } }).catch(e => { if (cmsLive(s)){ s.err = e.message; cmsDraw(); } }); }
+function cmShareClub(c){   // the server is older than this app: the code still works
+  const msg = "Join my club \"" + c.name + "\" on Mileset. Open " + inviteUrl("invite-crew") + " and enter code " + c.code + " under Activities, Clubs. Clubs only see nicknames and weekly totals.";
+  shareText(msg, "Join my club").then(r => { if (r) return; if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Invite copied."), () => toast("Code: " + c.code)); else toast("Code: " + c.code); });
+}
+function cmRaceSet(on, el){ haptic("light"); cmApi("/race", {on}).then(j => { cm.race = j; cmPaint(); }).catch(e => { el.checked = !on; toast(e.message); }); }
+/* a profile photo: a small square cut from the middle, made on the phone. The server strips everything but the picture and has it checked */
+async function cmPhotoSave(src){
+  const s = cms; if (!s || s.kind !== "photo" || s.busy) return; s.busy = true; s.err = ""; cmsDraw();
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That file isn't a photo this phone can read.")); i.src = src; });
+    const n = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas"); c.width = c.height = 400; const g = c.getContext("2d"); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, 400, 400); g.drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 400, 400);
+    let q = .85, b = ""; do { b = c.toDataURL("image/jpeg", q).split(",")[1]; q -= .15; } while (b.length > 190000 && q > .3);
+    cm.me = await cmApi("/photo", {data: b}); if (cm.me.photo) cm.ph[cm.me.photo] = "data:image/jpeg;base64," + b; haptic("success"); cm.person = {}; cm.wait = {};
+  } catch(e){ s.err = e.message; }
+  s.busy = false; if (cmsLive(s)) cmsDraw(); cmPaint();
+}
+async function cmCam(source){
+  try { const r = await capPlugin("Camera").getPhoto({quality: 85, width: 800, height: 800, correctOrientation: true, allowEditing: false, resultType: "dataUrl", source}); if (r && r.dataUrl) cmPhotoSave(r.dataUrl); }
+  catch(e){ const m = String((e && e.message) || e); if (/cancel/i.test(m) || !cms) return; cms.err = /denied|permission/i.test(m) ? "Mileset isn't allowed to use your " + (source === "CAMERA" ? "camera" : "photos") + ". Turn it on in iPhone Settings, Mileset." : "That didn't work. Try again."; cmsDraw(); }
+}
+/* the owner's list of reports, in Settings, Reported problems */
+function cmRevLoad(){ if (cm.rev || !isOwner || !cm.av) return; const k = cm; k.rev = []; api("GET", "/api/admin/community").then(j => { k.rev = j.reports || []; cmPaint(); }).catch(() => { k.rev = null; }); }
+function cmRevHtml(){
+  cmRevLoad(); const r = cm.rev || []; if (!isOwner || !cm.av) return '';
+  const B = (id, k, l) => '<button type="button" class="btn cm-sm" data-act="cmrev" data-id="' + esc(id) + '" data-do="' + k + '">' + l + '</button>';
+  return '<h3 class="cm-h">Community reports</h3><section class="cm-card">' + (r.length ? r.map(x => '<div class="cm-rev">' + cmRow(x.photo && /^[A-Za-z0-9+/=]+$/.test(x.photo) ? '<span class="cm-av m"><img src="data:image/jpeg;base64,' + x.photo + '" alt="Reported photo"></span>' : '', esc({club: "Club: " + (x.club || ""), workout: "Workout: " + (x.title || ""), photo: "Photo of " + (x.name || ""), comment: "Comment by " + (x.name || ""), member: "Nickname: " + (x.nickname || "(left the club)") + " in " + (x.club || ""), profile: "Profile: " + (x.name || "")}[x.kind]), (x.kind === "comment" && x.quote ? '\u201c' + esc(x.quote) + '\u201d<br>' : '') + esc(((CM_WHY.find(w => w[0] === x.reason) || [])[1] || x.reason) + (x.handle ? ' · @' + x.handle : '') + (x.about ? ' · About: ' + x.about : '') + (x.place ? ' · Meets at: ' + x.place : '') + ' · ' + agoText(x.created))) + '<div class="cm-acts">' + B(x.id, "dismiss", "Keep") + B(x.id, "remove", "Take down") + (x.kind === "club" ? B(x.id, "suspend", "Suspend who runs it") : x.handle || x.kind === "member" ? B(x.id, "suspend", "Suspend") : '') + '</div></div>').join("") : '<p class="cm-fine cm-pad">None right now. Every report is due an answer within 24 hours.</p>') + '</section>';
+}
+
+/* ---------- a link or QR code was opened (?join=CODE, or /j/CODE in the iPhone app) ----------
+   The code waits on this phone through sign-up and the plan questions, then the same page comes back and joins in one tap. */
+const CMJ = "hy-join";
+const cmJoinGet = () => { try { const j = JSON.parse(localStorage.getItem(CMJ) || "null"); return j && /^[A-Z0-9]{6,8}$/.test(j.code) && Date.now() - j.at < 14 * 864e5 ? j : null; } catch(e){ return null; } };
+const cmJoinPut = (code, seen) => { try { localStorage.setItem(CMJ, JSON.stringify({code, at: Date.now(), seen: !!seen})); } catch(e){} };
+function cmJoinFrom(raw){ try { const u = new URL(raw, location.href), m = /^\/j\/([a-z0-9]{6,8})\/?$/i.exec(u.pathname), k = String((m && m[1]) || u.searchParams.get("join") || "").toUpperCase(); if (/^[A-Z0-9]{6}$|^[A-Z0-9]{8}$/.test(k)){ cmJoinPut(k); cmJoin = null; return true; } } catch(e){} return false; }
+const cmPeek = k => api("GET", "/api/join/" + k);
+/* signed out: the page shows at once, over the welcome screen. Signed in: once the plan is there and nothing else is on screen */
+let cmJoinT = 0;
+function cmJoinCheck(){
+  clearTimeout(cmJoinT); const j = cmJoinGet(); if (!j || cmJoin || $(".cm-join")) return;
+  const inn = mode === "account" || token;
+  if (loading || document.getElementById("splash") || (inn ? !plan || onb || obPost || daysAsk || setup || needsConsent() || $(".back:not(.out)") : j.seen || authv)){ if (loading || inn || !j.seen) cmJoinT = setTimeout(cmJoinCheck, 1500); return; }
+  cmJoin = {busy: true}; cmPeek(j.code).then(cmJoinShow).catch(e => { cmJoin = null; if (e.status === 404){ cmJoinDrop(); toast(e.message); } });
+}
+function cmJoinShow(j){
+  cmJoin = j; const old = document.querySelector(".cm-join"); if (old) old.remove();
+  const club = j.kind === "club", b = document.createElement("div"); b.className = "cm-join"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-labelledby", "cmj-h");
+  const mine = club && crews.some(c => c.code === j.code);
+  b.innerHTML = '<div class="cm-jw"><header><span class="cm-brand"><img src="brand/mileset-mark-192.png" alt="" width="28" height="28">Mileset</span><button type="button" class="cm-dots" data-act="cmjoinx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="cm-pf"><span class="cm-av xl' + (club ? ' club' : '') + '" aria-hidden="true">' + esc(cmIni(j.name)) + '</span><h2 id="cmj-h">' + esc(j.name) + '</h2><p>' + (club ? cmCount(j.members, "member") : 'wants to train with you') + '</p></div>' +
+    (club && j.about ? '<p class="cm-about">' + esc(j.about) + '</p>' : '') + '<section class="cm-card">' + (club ? (j.time ? cmRow('', 'Meets ' + DAYF[j.day] + 's at ' + cmTime(j.time), "You'll see where once you join") : '') + cmRow('', 'Members see your nickname', 'And only the workouts you choose to share') : cmRow('', "See each other's workouts", 'Only the ones each of you chooses to share') + cmRow('', 'The rest stays private', 'Never your sleep, heart rate, weight, food or plan')) + '</section>' +
+    (club && j.full && !mine ? '<p class="cm-about">This club is full right now.</p>' : '<button type="button" class="btn primary block" data-act="cmjointap">' + (mine ? 'Open the club' : club ? 'Join the club' : 'Be friends with ' + esc(cmFirst(j.name))) + '</button>') +
+    (mode === "account" ? '' : '<p class="cm-fine cm-c">Free. You\'ll make an account first if you\'re new, then ' + (club ? 'land right in the club.' : "you're connected.") + '</p>') + '</div>';
+  document.body.appendChild(b); b.tabIndex = -1; b.style.outline = "none"; try { b.focus({preventScroll: true}); } catch(e){}
+}
+const cmJoinHide = () => { const b = document.querySelector(".cm-join"); if (b) b.remove(); };
+function cmJoinDrop(){ cmJoinHide(); cmJoin = null; try { localStorage.removeItem(CMJ); } catch(e){} }
+function cmJoinTap(){
+  const j = cmJoin; if (!j) return; haptic("medium");
+  if (mode !== "account"){ cmJoinPut(j.code, true); cmJoinHide(); cmJoin = null; return; }   // the welcome screen is right behind it: sign up or log in, and this comes back
+  if (j.kind === "club"){ const c = crews.find(x => x.code === j.code); cmJoinDrop(); if (c){ cmSeg = "friends"; return cmOpenClub(c.id); } return cmSheet("nick", {club: j}); }
+  cmJoinDrop();
+  cmNeed(() => cmApi("/use-link", {code: j.code}).then(r => { haptic("success"); toast("You and " + cmFirst(r.friend.name) + " are friends now."); cmSeg = "friends"; cmFresh(); if (tab !== "activities" || scr){ scr = null; tab = "activities"; render(); window.scrollTo(0, 0); } }).catch(e => toast(e.message)));
+}
+
+/* ---------- QR code ----------
+   Made on the phone, so an invite link never goes to someone else's QR service. One size does it: version 3, medium error correction
+   (29 squares a side, up to 42 letters; our links are 37 at most). tests/community_ui.mjs reads the finished codes back. */
+function cmQr(text){
+  const N = 29, D = 44, E = 26, src = [...new TextEncoder().encode(text)]; if (src.length > 42) return null;
+  const bits = []; const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push(v >> i & 1); };
+  put(4, 4); put(src.length, 8); src.forEach(b => put(b, 8)); put(0, Math.min(4, D * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2)); for (let p = 0; data.length < D; p ^= 1) data.push(p ? 17 : 236);
+  const mul = (a, b) => { let r = 0; for (; b; b >>= 1){ if (b & 1) r ^= a; a <<= 1; if (a & 256) a ^= 285; } return r; };
+  let gen = [1]; for (let i = 0, r = 1; i < E; i++, r = mul(r, 2)){ const g = new Array(gen.length + 1).fill(0); gen.forEach((c, k) => { g[k] ^= c; g[k + 1] ^= mul(c, r); }); gen = g; }
+  const rem = data.concat(new Array(E).fill(0)); for (let i = 0; i < D; i++){ const f = rem[i]; if (f) gen.forEach((c, k) => { rem[i + k] ^= mul(c, f); }); }
+  const words = data.concat(rem.slice(D)), M = Array.from({length: N}, () => new Array(N).fill(null)), set = (r, c, v) => { if (r >= 0 && c >= 0 && r < N && c < N) M[r][c] = v ? 1 : 0; };
+  for (const [r0, c0] of [[0, 0], [0, N - 7], [N - 7, 0]]) for (let r = -1; r < 8; r++) for (let c = -1; c < 8; c++) set(r0 + r, c0 + c, r >= 0 && r < 7 && c >= 0 && c < 7 && (r === 0 || r === 6 || c === 0 || c === 6 || (r > 1 && r < 5 && c > 1 && c < 5)));
+  for (let r = -2; r < 3; r++) for (let c = -2; c < 3; c++) set(22 + r, 22 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+  for (let i = 8; i < N - 8; i++){ set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  const fm = (() => { const v = 0b00000; let x = v << 10; for (let i = 14; i >= 10; i--) if (x >> i & 1) x ^= 0x537 << (i - 10); return (v << 10 | x) ^ 0x5412; })(), fb_ = i => fm >> i & 1;   // medium, mask 0
+  for (let i = 0; i < 6; i++) set(i, 8, fb_(i)); set(7, 8, fb_(6)); set(8, 8, fb_(7)); set(8, 7, fb_(8)); for (let i = 9; i < 15; i++) set(8, 14 - i, fb_(i));
+  for (let i = 0; i < 8; i++) set(8, N - 1 - i, fb_(i)); for (let i = 8; i < 15; i++) set(N - 15 + i, 8, fb_(i)); set(N - 8, 8, 1);
+  let k = 0; for (let c = N - 1, up = true; c > 0; c -= 2, up = !up){ if (c === 6) c = 5; for (let i = 0; i < N; i++){ const r = up ? N - 1 - i : i; for (const x of [c, c - 1]) if (M[r][x] === null){ const b = k < words.length * 8 ? words[k >> 3] >> (7 - (k & 7)) & 1 : 0; k++; M[r][x] = b ^ ((r + x) % 2 === 0 ? 1 : 0); } } }
+  return M;
+}
+function cmQrSvg(t){ const M = cmQr(t); if (!M) return ''; let p = ''; M.forEach((r, y) => r.forEach((v, x) => { if (v) p += 'M' + x + ' ' + y + 'h1v1h-1z'; })); return '<svg viewBox="0 0 29 29" role="img" aria-label="QR code for your invite link" shape-rendering="crispEdges"><path d="' + p + '" fill="currentColor"/></svg>'; }
+async function cmQrPng(t, name, line){
+  const M = cmQr(t), W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), q = 26, x0 = (W - 29 * q) / 2, y0 = 300;
+  try { await document.fonts.load('800 64px Archivo'); } catch(e){}
+  g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H); g.fillStyle = "#090A0D"; g.textAlign = "center"; let f = 72; do { g.font = "700 " + f + "px -apple-system, system-ui, sans-serif"; f -= 4; } while (g.measureText(name).width > W - 140 && f > 32); g.fillText(name, W / 2, 170);
+  g.font = "500 38px -apple-system, system-ui, sans-serif"; g.fillText(line + " on Mileset", W / 2, 238); M.forEach((r, y) => r.forEach((v, x) => { if (v) g.fillRect(x0 + x * q, y0 + y * q, q, q); }));
+  g.font = "500 34px -apple-system, system-ui, sans-serif"; g.fillText(t.replace("https://", ""), W / 2, 1140); g.font = "800 52px Archivo, system-ui, sans-serif"; g.fillText("MILESET", W / 2, 1258);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("no image")), "image/png"));
 }
 
 /* ============ icons ============ */
@@ -8539,7 +9114,7 @@ function profileSheet(){
     row('data-act="menu"', ic("gear"), "All settings", "Appearance, units");
   const help = (mode !== "sample" ? row('data-act="wnopen"', ic("star"), "What's new") : '') + row('data-act="go" data-scr="faq"', ic("help"), "FAQ") + row('data-act="go" data-scr="set-help"', ic("heart"), "Help and support");
   // what More's Community group held (Dec 21: the More page is gone, each thing sits where people look for it)
-  const share = (API ? row('data-act="invite" data-from="profile"', ic("share"), "Invite a friend") : '') + (API && acct ? row('data-act="go" data-scr="invites"', ic("bars"), "Your invite link") : '') +
+  const share = (acct && !cm.av ? row('data-act="go" data-scr="crews"', ic("user"), "Clubs") : '') + (API ? row('data-act="invite" data-from="profile"', ic("share"), "Invite a friend") : '') + (API && acct ? row('data-act="go" data-scr="invites"', ic("bars"), "Your invite link") : '') +
     '<a class="pf-row" href="https://www.instagram.com/milesetapp/" target="_blank" rel="noopener"><span class="pf-ic">' + ic("camera") + '</span><span class="pf-l">Follow @milesetapp</span>' + CH + '</a>';
   const own = acct && isOwner ? row('data-act="go" data-scr="members"', ic("user"), "Members", "Only you see this") : '';
   const b = document.createElement("div"); b.className = "back pfb"; b.dataset.close = "1";
@@ -8692,10 +9267,12 @@ function sessHtml(s, key, big){
     (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for ' + weatherWhy(heat) + ' around ' + hr12(heat.hour) + '.' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' : '') +
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
-    (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling plan</button>' : '') : '') +
+    (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling plan</button>' + (date >= TODAY ? cmRaceHtml() : '') : '') : '') +
     (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
     (s.type === "lift" && date <= TODAY ? liftLogHtml(s, key) : '') +
-    (!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
+    (!match && !isDone && date >= TODAY ? cmWithHtml(date, idx, s) : '') +
+    (l => l ? '<div class="cm-links">' + l + '</div>' : '')((!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
+      (!match && !isDone && date >= TODAY ? cmAddLink(key, s, date, idx) : '')) +
     (!match && !isDone && date >= TODAY && s.added ? '<button class="linkbtn" type="button" data-act="rmadd" data-key="' + key + '">Remove added workout</button>' : '') +
     (note ? '<p class="fbnote">' + ic("gauge") + '<span>' + escU(note) + '</span></p>' : '') +
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
@@ -14495,7 +15072,7 @@ function pzAct(act, a){
    Mileset gives general fitness and nutrition information (Florida's exemption for general wellness advice,
    s. 468.505(1)(n)): it never presents itself as a dietitian or nutritionist and isn't for people whose doctor
    is treating a condition with a special diet. */
-const LEGAL_DATE = "December 9, 2026", HELPLINE = "866-662-1235";
+const LEGAL_DATE = "December 21, 2026", HELPLINE = "866-662-1235";
 function legalHtml(k){
   const P = t => '<p>' + t + '</p>', L = items => '<ul>' + items.map(x => '<li>' + x + '</li>').join("") + '</ul>', H = t => '<h3>' + t + '</h3>';
   if (k === "health") return H("General information only") +
@@ -14513,6 +15090,7 @@ function legalHtml(k){
     H("Use at your own risk") + P("Exercise and changes to how you eat carry risk, including injury. Mileset is provided \"as is\", without warranties of any kind. To the fullest extent the law allows, Mileset and its creator aren't liable for any injury, illness, loss or damage that comes from using the app or relying on its information.") +
     H("AI features") + P("Food reading, coach notes and workout reviews are generated by AI. They can be inaccurate and aren't reviewed by a person before you see them.") +
     H("Subscriptions") + P("Training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week stay free. Paid Mileset Pro plans ($12.99/month or $79.99/year) include a 7-day free trial for new subscribers and auto-renew unless canceled at least 24 hours before renewal in Apple Account Settings" + (isNativeIOS ? "" : " or your web billing portal") + ". Founding 100 members receive Pro free for life; creator referral members receive their first month free.") +
+    H("Friends and clubs") + P("Profiles, sharing and clubs are optional. What you put there has to be your own: your name, a photo of you, your workouts. Hateful, sexual, violent or threatening content, harassment, spam and pretending to be someone else are not allowed. We remove it and can close the account behind it. The same goes for comments: friends write them under a shared workout, you can delete your own and any on your workouts, and you can turn them off in Edit profile. Report or block anyone from their profile, their workout, their comment or the club's member list. We look at every report within 24 hours. You can also write to <a href=\"mailto:hello@milesetapp.com\">hello@milesetapp.com</a>. Meeting other members, at a club meetup or anywhere else, is your own choice and at your own risk.") +
     H("Your account") + P("Keep your password private. Don't misuse the app, try to break it, or access other people's accounts. Mileset may change or remove features, and may close accounts that misuse it. You can delete your account at any time in Settings.") +
     H("Changes") + P("These terms may be updated. If something important changes, the app will ask you to agree again.") +
     H("Questions") + P("Use Settings → Report a problem or email <a href=\"mailto:hello@milesetapp.com\">hello@milesetapp.com</a>.") + '<p class="sub">Updated ' + LEGAL_DATE + '</p>';
@@ -14540,7 +15118,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "361";
+const APP_VERSION = "371";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -14592,7 +15170,7 @@ function reportForm(){
     '<button class="btn primary block" type="button" data-act="rpsend"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Sending…' : 'Send') + '</button></section>';
 }
 function reportsHtml(){
-  let h = '<div class="rpl">';
+  let h = cmRevHtml() + '<div class="rpl">';
   if (!reports.length) return h + emptyState("check", "No reported problems", "Only you see this list.") + '</div>';
   return h + reports.map(r => { let i = {}; try { i = JSON.parse(r.info || "{}"); } catch(e){}
     const dev = /iPhone|iPad/.test(i.device || "") ? "iPhone" : /Android/.test(i.device || "") ? "Android" : "computer";
@@ -14926,6 +15504,7 @@ async function checkPush(){ try { const reg = await Promise.race([navigator.serv
 function notifHtml(){
   let h = '<div class="nset">';   // S-08: the screen's title already says Notifications
   const tgOn = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] !== false ? ' checked' : '') + '><span>' + label + '</span></label>';   // on unless turned off (server default)
+  const soc = !cmOn() ? '' : '<p class="sub" style="margin-top:8px">Friends and clubs</p>' + tgOn("n_freq", "Friend requests") + tgOn("n_fyes", "Someone accepts or joins from your link") + tgOn("n_kudos", "Kudos and cheers") + tgOn("n_comments", "Comments") + tgOn("n_train", "Invites to train together") + (crews.length ? tgOn("n_club", "Club meetups") : '');
   const meal = '<label class="tgl"><input type="checkbox" data-iosn="mealOn"' + (iosNotif.mealOn ? ' checked' : '') + '><span>Meal log reminder <small style="color:var(--muted)">Optional</small></span></label>' +
       '<label class="tm">at<input type="time" data-iosn-t="mealTime" value="' + esc(iosNotif.mealTime || "12:30") + '"></label></div>';
   // Dec 18 (Matthew: "Notifications on by default, with no setting for when"): no time pickers; Mileset picks the moments
@@ -14935,7 +15514,7 @@ function notifHtml(){
     if (!on && iosPerm === "denied") return h + '<p class="sub">Notifications are off for Mileset in iPhone Settings. Turn them on to get today\'s plan each morning.</p><button class="btn primary block" type="button" data-act="nsettings">Turn on notifications</button></div>';
     return h + '<p class="sub">' + nudgeText() + '</p>' +
       '<label class="tgl"><input type="checkbox" data-iospush="1"' + (on ? ' checked' : '') + '><span>Training reminders</span></label>' +
-      (on ? tgOn("n_morning", "Today's plan and your recovery each morning") + tgOn("n_food", "Lunch photo nudge if nothing's logged") + tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_run", "Summary after each workout") + tgOn("n_stats", "Now and then, a stat from your own training") + tgOn("n_recap", "Sunday recap of your week") + '</div>' : meal);
+      (on ? tgOn("n_morning", "Today's plan and your recovery each morning") + tgOn("n_food", "Lunch photo nudge if nothing's logged") + tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_run", "Summary after each workout") + tgOn("n_stats", "Now and then, a stat from your own training") + tgOn("n_recap", "Sunday recap of your week") + soc + '</div>' : meal);
   }
   if (isNativeIOS){
     return h + '<p class="sub">Pick daily reminders on this iPhone. Mileset asks permission only when you turn one on.</p>' +
@@ -14949,7 +15528,7 @@ function notifHtml(){
   const tg = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] ? ' checked' : '') + '><span>' + label + '</span></label>';
   return h + tg("n_morning", watchFeeding() ? "Morning readiness and today's plan" : "Morning check-in reminder") + tgOn("n_food", "Lunch photo nudge if nothing's logged") +
     tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_stats", "Now and then, a stat from your own training") + tgOn("n_recap", "Sunday recap of your week") +
-    tg("n_run", "Summary after each workout") + tg("n_stress", "Stress nudges from your Garmin (breathe, or rest on a big stress day)") + tg("n_weekly", "Monday weekly recap") + tg("n_bed", "Bedtime reminder") +
+    tg("n_run", "Summary after each workout") + tg("n_stress", "Stress nudges from your Garmin (breathe, or rest on a big stress day)") + tg("n_weekly", "Monday weekly recap") + tg("n_bed", "Bedtime reminder") + soc +
     '<div class="fbtns"><button class="btn" type="button" data-act="pushtest">Send a test</button><button class="btn" type="button" data-act="pushoff">Turn off here</button></div></div>';
 }
 function b64uToBytes(s){ s = s.replace(/-/g, "+").replace(/_/g, "/"); const raw = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(raw, c => c.charCodeAt(0)); }
@@ -14966,9 +15545,12 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.9";
+const NEW_ID = "2026-12-22.13";
 const NEWS_PRO = ["Ease today in one tap", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["share", "Comments", "Tap Comment under a friend's workout to say something. Friends can comment on what you share too; turn that off in Edit profile.", "activities", null, "2026-12-22.13"],
+  ["share", "Friends", "In Activities, tap Friends to invite someone and see the workouts they share. Yours stay private until you share one, and your heart rate, sleep and food are never shown.", "activities", null, "2026-12-22.13"],
+  ["run", "Run clubs", "Clubs now live inside Friends, with a join link, a QR code and a weekly meetup. Any club you were already in is there, with the same members.", "activities", null, "2026-12-22.13"],
   ["run", "Clearer maps", "Route maps are now bright and easy to read, in dark mode too." + (mapVia() ? " Open a workout from Activities and tap the layers button on its map to switch between Standard, Satellite and Hybrid. Mileset remembers your choice." : ""), "activities", null, "2026-12-22.7"],
   ["flag", "Work on more than one goal", "Goals now holds your main goal with strength, a weight goal and other races beside it. Tap a line to change it, then set your days, miles and lifting on Training plan.", "plan", null, "2026-12-22.12"],
   ["cal", "Your improved plan", "If a better version of your plan is ready, Today shows a row for it. Open it to see your plan now next to the new one, then use it or keep yours. Nothing changes until you tap.", "today", null, "2026-12-22.8"],
@@ -15738,9 +16320,9 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 350); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
-const SCR_T = {pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
+const SCR_T = {friends: "Friends", person: "Profile", medals: "Medals", pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
-  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
+  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Clubs", crew: "Club", invites: "Your invite link", recap: "Workout recap"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
 let navDir = null;
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -15911,6 +16493,7 @@ function scrTitle(s){
   if (plan && s === "t-races" && !["5k","10k","half","marathon","50k","fitness"].includes(plan.profile.goal) && (plan.raceDate || !planRuns())) return "Race day";
   if (plan && s === "set-run" && !planRuns()) return "Workout time";
   if (s === "prorecap"){ const c = proScope(); if (c && c.trial) return "Keep Pro?"; }
+  if (s === "crew" && cmClub()) return cmClub().name;
   return SCR_T[s] || "";
 }
 /* the back button names where it goes, as on iOS: the screen above this one, or the tab it was opened from */
@@ -15929,7 +16512,7 @@ function ibarSync(){
 function renderScreen(){
   const s = scr, upT = ibarBack(s), back = s === "cal"
     ? '<header class="scrbar"><button class="iconbtn" type="button" data-act="back" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + esc(scrTitle(s)) + '</h1></header>'
-    : '<header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="back" aria-label="Back to ' + esc(upT) + '"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(upT) + '</span></button><h1 class="ibar-t">' + esc(scrTitle(s)) + '</h1></header><div class="ibar-lt" aria-hidden="true">' + esc(scrTitle(s)) + '</div>';
+    : '<header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="back" aria-label="Back to ' + esc(upT) + '"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>' + esc(upT) + '</span></button><h1 class="ibar-t">' + esc(scrTitle(s)) + '</h1>' + cmTop(s) + '</header>' + (s === "person" ? '' : '<div class="ibar-lt" aria-hidden="true">' + esc(scrTitle(s)) + '</div>');
   const day = plan && dayOf(TODAY), p = plan && plan.profile;
   let h = '';
   if (s === "fuel") h = (day ? fuelCard(fuelFor(p, day, TODAY)) : '') + foodCard() + '<div class="slist">' +
@@ -15941,6 +16524,9 @@ function renderScreen(){
   else if (s === "members") h = membersHtml();
   else if (s === "fuelplan") h = plan ? fuelPlanHtml() : '';
   else if (s === "meals") h = plan ? mealsHtml() : '';
+  else if (s === "friends") h = cmPeopleHtml();
+  else if (s === "person") h = cmPersonHtml();
+  else if (s === "medals") h = cmMedalsHtml();
   else if (s === "crews") h = crewsHtml();
   else if (s === "invites") h = invitesHtml();
   else if (s === "crew") h = crewHtml();
@@ -16566,7 +17152,7 @@ const FAQ = [
   ["Which watches work?", "Garmin, Oura and WHOOP connect directly. Apple Watch comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, and Strava spots can be limited. No watch? Log workouts by hand."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
-  ["Who can see my data?", "Only you. Crews see just your nickname and one weekly total. Mileset never sells your data or shows ads."],
+  ["Who can see my data?", "Only you, unless you share it. Friends see just the workouts you share with them, and your medals if you leave that on. Clubs see your nickname, a weekly total and what you share there, never a map or your lifts. Nobody sees your sleep, heart rate, recovery, weight, food or plan. Mileset never sells your data or shows ads."],
   ["Is this medical or nutrition advice?", "No. Mileset gives general fitness and food guidance for healthy adults. If you have a health condition, are pregnant, or have a history of disordered eating, check with your doctor first."],
   ["How do I delete my account?", "Settings → Account and profile → Delete account. Everything is removed, and linked apps are disconnected."]
 ];
@@ -16641,6 +17227,7 @@ document.addEventListener("click", ev => {
   if (a.dataset.hap) haptic(a.dataset.hap);   // Today v6: light on rings and pills, medium on Start
   if (act === "profile"){ profileSheet(); return; }
   if (act !== "close" && a.closest(".pfs")) closeMenu();   // a Profile row: the sheet slides down as its screen pushes in, or the next sheet takes its place
+  if (/^cm/.test(act || "") && cmAct(act, a)) return;   // friends, clubs and sharing (Dec 21)
   if (/^onb/.test(act || "") && onbAct(act, a)) return;   // post-plan onboarding (Dec 7)
   if (act === "intent" && setup){ const st = setup, k = a.dataset.k || "a", v = a.dataset.v; st.picks = st.picks || [];
     if (k === "a") st.picks = st.picks.includes(v) ? st.picks.filter(x => x !== v) : st.picks.concat(v);
@@ -17008,36 +17595,11 @@ document.addEventListener("click", ev => {
       .catch(e => { v.busy = false; if (isNativeIOS && e && e.status === 402){ v.err = ""; render(); openPaywall("mealplan"); return; } v.err = e.message; render(); });
     return;
   }
-  if (act === "crewopen"){ crewSel = a.dataset.id; go("crew"); return; }
-  if (act === "crewjoin" || act === "crewmake"){
-    const v = crv, join = act === "crewjoin";
-    const body = join ? {code: ($("#cj-code") || {}).value || "", nickname: ($("#cj-nick") || {}).value || ""} : {name: ($("#cc-name") || {}).value || "", metric: ($("#cc-metric") || {}).value, nickname: ($("#cc-nick") || {}).value || ""};
-    v.code = join ? body.code : v.code; v.nick = body.nickname;
-    if (!body.nickname.trim()){ v.err = "Pick a nickname. It doesn't have to be your real name."; render(); return; }
-    v.busy = true; v.err = ""; render();
-    api("POST", join ? "/api/crews/join" : "/api/crews", body).then(j => { const before = new Set(crews.map(c => c.id)); crews = j.crews || []; crv = null;
-      const nc = crews.find(c => !before.has(c.id)) || crews[crews.length - 1]; toast(join ? "You're in." : "Crew started. Share the code with friends."); if (nc){ crewSel = nc.id; go("crew"); } else render(); })
-      .catch(e => { v.busy = false; v.err = e.message; render(); });
-    return;
-  }
-  if (act === "crewshare"){
-    const c = crews.find(x => x.id === a.dataset.id); if (!c) return;
-    const msg = "Join my crew \"" + c.name + "\" on Mileset. Open " + inviteUrl("invite-crew") + " and enter code " + c.code + " under Activities, Crews. Crews only see nicknames and weekly totals.";
-    shareText(msg, "Join my crew").then(r => { if (r) return;
-      if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Invite copied."), () => toast("Code: " + c.code));
-      else toast("Code: " + c.code); });
-    return;
-  }
+  if (act === "crewopen"){ cmOpenClub(a.dataset.id); return; }
+  if (act === "crewshare"){ const c = crews.find(x => x.id === a.dataset.id); if (c) cmShareClub(c); return; }
   if (act === "crewleave"){ const id = a.dataset.id;
-    askSheet("Leave this crew?", "You can rejoin with the code.", "Leave crew", () =>
-      api("POST", "/api/crews/" + id + "/leave", {}).then(j => { crews = j.crews || crews; toast("You left the crew."); go("crews"); }).catch(e => toast(e.message))); return; }
-  if (act === "crewnick" || act === "crewmetric"){
-    const id = a.dataset.id;
-    const req = act === "crewnick" ? api("PUT", "/api/crews/" + id + "/nickname", {nickname: ($("#cn-nick") || {}).value || ""})
-      : act === "crewmetric" ? api("PUT", "/api/crews/" + id + "/metric", {metric: ($("#cn-metric") || {}).value}) : api("POST", "/api/crews/" + id + "/leave", {});
-    req.then(j => { crews = j.crews || crews; if (act === "crewleave"){ toast("You left the crew."); go("crews"); } else { toast("Saved."); render(); } }).catch(e => toast(e.message));
-    return;
-  }
+    askSheet("Leave this club?", "You come off the club's list, and what you shared there goes with you. You can come back with an invite.", "Leave club", () =>
+      api("POST", "/api/crews/" + id + "/leave", {}).then(j => { crews = j.crews || crews; toast("You left the club."); go("crews"); }).catch(e => toast(e.message))); return; }
   if (act === "gread"){ applyGoalText(); return; }
   if (act === "raceclear"){ readStepSoft(); Object.assign(setup.p, {raceName: null, raceCity: null, raceUrl: null}); render(); return; }
   if (act === "doc"){ openDoc(a.dataset.k); return; }
@@ -17672,6 +18234,8 @@ document.addEventListener("change", ev => {
     (on ? iosPushStart() : iosPushOff().then(() => true)).then(ok => { if (on && ok) toast("Training reminders are on."); render(); }).catch(e => { toast(e.message || "Couldn't change notifications."); render(); }); return; }
   if (ev.target.dataset && ev.target.dataset.iosn){ const k = ev.target.dataset.iosn; iosNotif[k] = ev.target.checked; iosNotifApply(k); return; }
   if (ev.target.dataset && ev.target.dataset.iosnT){ const k = ev.target.dataset.iosnT; iosNotif[k] = ev.target.value || "07:00"; iosNotifApply(); return; }
+  if (ev.target.id === "cm-photo"){ const file = ev.target.files && ev.target.files[0]; if (file){ const u = URL.createObjectURL(file); cmPhotoSave(u).finally(() => URL.revokeObjectURL(u)); } return; }
+  if (ev.target.dataset && ev.target.dataset.cmrace){ cmRaceSet(ev.target.checked, ev.target); return; }
   const sk = ev.target.dataset && ev.target.dataset.set;
   if (sk === "run_time" && mode !== "account"){ uset.run_time = ev.target.value; render(); return; }
   if (sk === "run_time"){ uset.run_time = ev.target.value; safeRender(); }
@@ -17739,22 +18303,23 @@ function readBody(p, pre, optional){
   return "";
 }
 function readStepSoft(){ const keep = setup.err; if (setup.step === -4 && setup.d1) readD1Body(setup.d1, false); else if (runFlow(setup) && rsOf(setup) > 0) readRun(setup, RUN_FLOW[rsOf(setup)]); else readStep(); setup.err = keep && ""; }
-document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } if (ev.target && ev.target.id === "cm-cq" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); cmTalkSend(); } });
 document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
-document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); });
-document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); if (q) askSend(q.value, q); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
+document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); if (ev.target.id === "cm-cq"){ sizeCoachInput(ev.target); const b = ev.target.form.querySelector(".btn"); b.disabled = !ev.target.value.trim() || !!(cms && cms.busy); } });
+document.addEventListener("submit", ev => { if (ev.target.id === "cm-cf"){ ev.preventDefault(); cmTalkSend(); return; } if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); if (q) askSend(q.value, q); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
 /* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
    stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
    check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
 var ckinDay = null;   // var: Today can render before this line runs
 function notifLink(h){
-  const g = /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";
-  if (!(g && (ASK_SCREENS.includes(g[1]) || g[1] === "prorecap")) && !ckin) return false;
+  const post = /^#post=([a-f0-9]{24})$/.exec(h || ""), g = post ? ["", "friends"] : /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";   // #post=<shared workout>: Friends, with that workout's comments open
+  if (!(g && (ASK_SCREENS.includes(g[1]) || g[1] === "prorecap" || g[1] === "friends")) && !ckin) return false;
   if (ckin){ ckinDay = TODAY; ciForce = !watchFeeding(); }   // day one hides the check-in on Today; arriving from "Tap to check in" brings it back for the day
   try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
   if (!plan || setup || authv || loading || needsConsent()) return true;
   if ($(".back:not(.out)")) closeMenu();
+  if (g && g[1] === "friends"){ cmSeg = "friends"; cm.feedAt = 0; if (tab !== "activities" || scr || actSel){ actSel = null; setTab_("activities", true); } else render(); if (post) cmTalk(post[1]); return true; }   // a request, kudos, a club: Activities, on Friends
   if (g){ if (g[1] === "prorecap" && !proScope()) return true;   // the trial already ended: Today, not an empty recap
     if (scr !== g[1]) go(g[1]); return true; }
   if (tab !== "today" || scr) setTab_("today", true); else render();
@@ -17815,6 +18380,8 @@ function hideSplash(){
   const wait = Math.max(0, 1500 - (performance.now() - (window.__splashAt || 0)));
   setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", e => { if (e.target === el) el.remove(); }); setTimeout(() => el.remove(), 600); }, wait);
 }
+if (cmJoinFrom(location.href)){ try { const u = new URL(location.href); u.searchParams.delete("join"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch(e){} }   // a club or friend link: kept through sign-up
+setTimeout(cmJoinCheck, 400);
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local"){ setTimeout(plRestore, 1200); setTimeout(whatsNew, 1600); }
 if (pendingMove) setTimeout(moveFlow, 300);
@@ -17849,11 +18416,11 @@ if (isNativeIOS){
   // first source still wins, signed-out visitors only. Its sign-up then sends it like the web app does.
   const keepSrc = raw => { try { if (token) return; const sv = String(new URL(raw).searchParams.get("src") || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-");
     if (/^[a-z0-9_-]{1,48}$/.test(sv) && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", sv); } catch(e){} };
-  if (App && typeof App.getLaunchUrl === "function") App.getLaunchUrl().then(r => { if (r && r.url) keepSrc(r.url); }).catch(() => {});
+  if (App && typeof App.getLaunchUrl === "function") App.getLaunchUrl().then(r => { if (r && r.url){ keepSrc(r.url); if (cmJoinFrom(r.url)) cmJoinCheck(); } }).catch(() => {});
   if (App && typeof App.addListener === "function"){
     App.addListener("appUrlOpen", ev => {
       const raw = ev && ev.url; if (!raw) return;
-      keepSrc(raw);
+      keepSrc(raw); if (cmJoinFrom(raw)){ cmJoinCheck(); return; }
       try {
         const u = new URL(raw), rm = (u.hash || "").match(/^#reset=([a-f0-9]{64})$/);
         const rc = u.searchParams.get("referral_code") || u.searchParams.get("ref_code") || (/^\/c\/([a-z0-9_-]{1,40})/i.exec(u.pathname || "") || [])[1];
