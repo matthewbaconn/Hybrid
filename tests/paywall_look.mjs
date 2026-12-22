@@ -45,7 +45,7 @@ try {
       timezoneId: "America/New_York", locale: "en-US", serviceWorkers: "block"});
     await ctx.clock.setFixedTime(new Date(NOW));
     await ctx.addInitScript(({theme, products}) => {
-      localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-theme", theme);
+      localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-theme", theme); localStorage.setItem("hy-actpop", JSON.stringify(["a1", "a2", "a4"]));   // these workouts were seen: the after-workout sheet must not open over the buttons
       localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-ftour", "1");
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {
         MilesetStoreKit: {getProducts: async () => ({products}), purchase: async () => ({cancelled: true}), restorePurchases: async () => ({transactions: []})},
@@ -116,7 +116,7 @@ try {
       timezoneId: "America/New_York", locale: "en-US", serviceWorkers: "block"});
     await ctx.clock.setFixedTime(new Date(NOW));
     await ctx.addInitScript(({theme, products}) => {
-      localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-theme", theme);
+      localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-theme", theme); localStorage.setItem("hy-actpop", JSON.stringify(["a1", "a2", "a4"]));   // these workouts were seen: the after-workout sheet must not open over the buttons
       localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-ftour", "1");
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {
         MilesetStoreKit: {getProducts: async () => ({products}), purchase: async () => ({cancelled: true}), restorePurchases: async () => ({transactions: []})},
