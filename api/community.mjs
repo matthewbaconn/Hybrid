@@ -259,7 +259,7 @@ export function community(D){
       if (r.kind === "kudos"){ if (await kudosOn(env, r)) (kud[r.ref] = kud[r.ref] || {names: [], r}).names.push(name); continue; }
       if (r.kind in COMMENT_SOCIAL){ const c = await K.one(env, id, r.ref), text = c && K.okText(c.text); if (text){ const t = talk[c.sid] = talk[c.sid] || {xs: [], r, type: c.type}; t.xs.unshift({kind: r.kind, name, text}); } continue; }
       const photo = await photoOf(env, id, r.from_id);
-      if (r.kind in MORE_SOCIAL) add(r, await X.message(env, id, r, name), name, photo, r.kind === "train" ? {answers: [{label: "I'm in", yes: true}, {label: "Can't make it", yes: false}]} : null);
+      if (r.kind in MORE_SOCIAL) add(r, await X.message(env, id, r, name), name, photo, r.kind === "train" ? {answers: [{label: "I'm in", yes: true}, {label: "Can't make it", yes: false}], train: await env.DB.prepare("SELECT date, kind FROM community_trains WHERE id = ?").bind(r.ref).first()} : null);
       else if (await rel(env, id, r.from_id) === (r.kind === "request" ? "asked" : "friends")) add(r, socialPush(r.kind, {names: [name], ref: "x"}), name, photo, r.kind === "request" ? {answers: [{label: "Accept", yes: true}, {label: "Decline", yes: false}]} : null);
     }
     for (const sid in kud){ const {names, r} = kud[sid], m = await kudosNews(env, id, st, sid, names); add({...r, kind: "kudos"}, m, names[0], names.length === 1 ? await photoOf(env, id, r.from_id) : null); }
