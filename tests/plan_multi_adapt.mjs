@@ -77,4 +77,18 @@ for (const o of [{pv: 3}, {built: "2026-12-01", pv: 4}, {adapt: false}]){
   t(free.after.adj && free.after.adj.v === "up", "7 without soreness the easy ride steps the next one up");
   t(days.sessions.every(s => !(s.back && s.adj)) && all(r.pl2).every(x => !(x.s.back && x.s.adj && x.s.adj.v === "up")), "7 sore: no eased session is made longer");
   t(all(r.pl2).some(x => x.s.ease === "sore"), "7 sore: the plan really is eased"); }
+// 8 (Dec 22) a member who does the shorter ride or swim the app showed gets the normal plan back: two cut short, then everything
+// done exactly as shown. Before the fix it was graded against the original length, so it read "cut short" for good.
+for (const [goal, extra] of [["bike", {bikeEvent: "62"}], ["swim", {swimEvent: "1500"}], ["tri_half", {}], ["tri_olympic", {}]]) for (const free of [false, true]){
+  const p = prof({goal, raceDate: add(mon, 16 * 7 - 2), start: mon, ...extra}), log = {}, shorts = {};
+  const day = (acts, d) => HP.dayOf((free ? HP.applySafe : HP.applyAuto)(HP.buildPlan(p, mon), acts, d), d);
+  for (const [name, part, out] of [["done as shown", k => k < 2 ? .5 : 1, log], ["always half", () => .5, shorts]]){
+    const acts = [], n8 = {}; out.last = {};
+    for (let d = 0; d < 42; d++){ const date = add(mon, d); (day(acts, date) || {sessions: []}).sessions.forEach((s, i) => { if (s.type !== "bike" && s.type !== "swim") return;
+      const k = n8[s.type] = (n8[s.type] || 0) + 1; if (k > 4) out.last[s.type] = (out.last[s.type] || 0) + (s.adj && s.adj.v === "down" ? 1 : 0);
+      acts.push({id: "s" + d + i, date, type: s.type, minutes: Math.round(s.min * part(k - 1)), mi: 0}); }); }
+  }
+  const kinds = Object.keys(log.last);
+  t(kinds.length && kinds.every(k => log.last[k] === 0), "8 " + goal + (free ? " (Free)" : "") + ": after the shorter sessions are done as shown, the plan goes back to normal", JSON.stringify(log.last));
+  t(kinds.length && kinds.every(k => shorts.last[k] > 0), "8 " + goal + (free ? " (Free)" : "") + ": someone who keeps stopping halfway keeps getting shorter ones", JSON.stringify(shorts.last)); }
 console.log(bad ? bad + " of " + n + " checks failed" : "all " + n + " checks passed"); process.exit(bad ? 1 : 0);

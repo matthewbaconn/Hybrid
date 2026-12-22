@@ -1890,7 +1890,8 @@ function msVerdict(plan, s, a){
     const said = a.rpe > 0 ? Math.min(10, Math.max(1, Math.round(a.rpe))) : FEEL_RPE[a.feel] || null, less = s.type === "lift" ? "drops a set" : "has fewer rounds";
     return said >= (s.type === "hyrox" ? 10 : 9) ? {v: "down", why: "Your last " + word + " felt " + said + "/10, so this one " + less + ".", said: "Felt " + said + "/10. Your next " + word + " " + less + "."} : {v: "ok"};
   }
-  if (done != null && done < .75) return {v: "down", why: "Your last " + word + " was cut short (" + Math.round(done * 100) + "% of the plan), so this one is a little shorter.", said: Math.round(done * 100) + "% of the planned time. Your next " + word + " is a little shorter."};
+  const seen = done != null && done < .75 && plan._seen ? plan._seen(a.date, s.type, want) : want, part = done == null ? 1 : a.minutes / Math.min(want, seen);
+  if (part < .75) return {v: "down", why: "Your last " + word + " was cut short (" + Math.round(part * 100) + "% of the plan), so this one is a little shorter.", said: Math.round(part * 100) + "% of the planned time. Your next " + word + " is a little shorter."};
   if (eff != null && eff >= (q ? 9 : 7)) return {v: "down", why: "Your last " + word + " felt " + eff + "/10, harder than it was meant to be, so this one is a little easier.", said: "Felt " + eff + "/10, harder than planned. Your next " + word + " is a little shorter."};
   if (eff != null && (done == null || done >= .95) && eff <= (q ? 5 : 2)) return {v: "up", why: "Your last " + word + " felt easy (" + eff + "/10), so this one is a little longer.", said: "Felt " + eff + "/10, easier than planned. Your next " + word + " is a little longer."};
   return {v: "ok"};
@@ -1915,6 +1916,23 @@ function msScale(s, f){
     if (n.long) mid(m);
   }
   return fitSteps(n, up ? 1 : -1);   // the lines add up to the new length
+}
+/* Dec 22: a ride or swim the app had already shortened counts as done when the shorter one was done. seenBefore gives a way to look
+   up how long a session was on the morning of its day: the same steps, run again with only what was logged before then (4 weeks
+   back at most). Call it on the plan as built, before this load's changes. */
+function seenBefore(plan, acts, did, today, back, downOnly){
+  if (!n22Of(plan.profile)) return null;
+  const weeks = plan.weeks.map(w => ({...w, days: w.days.map(d => ({...d, sessions: d.sessions.slice()}))})), memo = {}, from = addDays(today, -28);
+  const seen = (date, type, want) => {
+    if (date < from) return want;
+    if (!memo[date]){
+      const c = {...plan, weeks: weeks.map(w => ({...w, days: w.days.map(d => ({...d, sessions: d.sessions.slice()}))})), _amOrig: {}, _alOrig: {}, adapt: null, _seen: seen}, old = A => A.filter(a => a.date < date);
+      adaptLoad(c, old(did), date, back); adaptMulti(c, old(acts || []), date, downOnly); memo[date] = c;
+    }
+    const day = i => (dayOf({...plan, weeks: i}, date) || {sessions: []}).sessions, j = day(weeks).findIndex(s => s.type === type && (s.min || sessionMinutes(plan, s)) === want), s1 = j >= 0 ? day(memo[date].weeks)[j] : null;
+    return s1 && s1.min > 0 ? s1.min : want;
+  };
+  return seen;
 }
 function adaptMulti(plan, acts, today, downOnly){
   if (!plan || !Array.isArray(plan.weeks)) return plan;
@@ -2074,6 +2092,7 @@ function applySafe(plan, acts, today, done){
   if (!plan.P0){ plan.P0 = plan.P; plan.pred0 = plan.pred; }
   plan.P = {...plan.P0}; plan.pred = plan.pred0; plan.auto = {on: false, changes: [], last: null};
   undoAdapt(plan); const did = tappedActs(plan, acts, done);
+  plan._seen = seenBefore(plan, acts, did, today, 2, true);
   if (plan.weeks && plan.weeks.some(w => w.v3)) adapt3(plan, did, today, 2);
   adaptLoad(plan, did, today, 2);
   adaptMulti(plan, acts, today, true);
@@ -2085,6 +2104,7 @@ function applyAuto0(plan, acts, today, done){
   const p = plan.profile || {};
   plan.P = plan.P0; plan.pred = plan.pred0;
   today = today || isoLocal(new Date()); undoAdapt(plan); const did = tappedActs(plan, acts, done);
+  plan._seen = seenBefore(plan, acts, did, today);
   if (plan.weeks && plan.weeks.some(w => w.v3)) adapt3(plan, did, today);   // v3 weeks reshape after missed or extra runs
   adaptLoad(plan, did, today);   // Dec 22 (pv 4): every other plan type, by training minutes
   adaptMulti(plan, acts, today || isoLocal(new Date()));   // Dec 21 (pv 4): the next ride or swim steps up or down from the last one
