@@ -114,12 +114,12 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
     await p.evaluate(() => { const e = [...document.querySelectorAll(".pfs .pf-row")].find(x => /My workouts/.test(x.textContent)); e && e.click(); });
     await p.waitForTimeout(700);
     check(await p.evaluate(() => !document.querySelector(".pfs") && /My workouts/i.test((document.querySelector(".scrbar") || {}).textContent || "")), tag + ": My workouts opens in one tap");
-    await p.evaluate(() => { const e = document.querySelector('[data-act="back"]'); e && e.click(); }); await p.waitForTimeout(600);
+    await p.evaluate(() => { const e = document.querySelector('[data-act="back"]'); e && e.click(); }); await p.waitForTimeout(600); check(await p.locator(".back:not(.out) .pfs").count() === 1, tag + ": Back returns to the Profile sheet it came from (Dec 22)"); await p.evaluate(() => { const d = document.querySelector(".back:not(.out) .pf-done"); d && d.click(); }); await p.waitForTimeout(500);
     // Connected tile still opens the watch screen (what the badge used to tell)
     await tap(p, '[data-act="profile"]'); await p.waitForTimeout(500);
     await tap(p, '.pfs .pf-tile[data-pf="watch"]'); await p.waitForTimeout(700);
     check(await p.evaluate(() => !document.querySelector(".pfs") && /Devices|watch/i.test((document.querySelector(".scrbar") || {}).textContent || "")), tag + ": Connected tile opens Devices and apps");
-    await p.evaluate(() => { const e = document.querySelector('[data-act="back"]'); e && e.click(); }); await p.waitForTimeout(600);
+    await p.evaluate(() => { const e = document.querySelector('[data-act="back"]'); e && e.click(); }); await p.waitForTimeout(600); check(await p.locator(".back:not(.out) .pfs").count() === 1, tag + ": Back returns to the Profile sheet it came from (Dec 22)"); await p.evaluate(() => { const d = document.querySelector(".back:not(.out) .pf-done"); d && d.click(); }); await p.waitForTimeout(500);
 
     // The profile button is on every other tab too, and what More held is in Plan and Food; clubs are in Friends, or in Profile while Friends is off (Dec 21).
     const HELD = {plan: ["Change goal or start a new plan", "Find a race", "My workouts", "HYROX calculator"], food: ["Meal prep", "Grocery list", "Race fueling", "Food targets"]};
@@ -131,26 +131,26 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
       const txt = await p.evaluate(() => [...document.querySelectorAll("#app .view")].filter(e => e.offsetParent).map(e => e.innerText).join(" ")), miss = (HELD[tab] || []).filter(x => !txt.toLowerCase().includes(x.toLowerCase()));
       check(!miss.length, tag + ": " + tab + " has its part of the old More page (missing: " + miss.join(", ") + ")");
     }
-    // a screen opened from Profile goes back to the tab it was opened over, never to a Settings screen nobody opened (the Dec 21 walk)
+    // a screen opened from Profile goes back to the Profile sheet (Dec 22), over the tab it was opened over, never to a Settings screen nobody opened (the Dec 21 walk)
     const row = async (tab, name) => { await p.locator('#tabbar [data-tab="' + tab + '"]').click(); await p.waitForTimeout(350); await p.evaluate(() => [...document.querySelectorAll('[data-act="profile"]')].find(e => e.offsetParent).click()); await p.waitForTimeout(500);
       await p.evaluate(n => [...document.querySelectorAll(".pfs button")].find(x => (x.dataset.scr === n)).click(), name); await p.waitForTimeout(700); };
     const back = () => p.evaluate(() => { const e = [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent); return e ? e.textContent.trim() : null; }), onTab = t => p.evaluate(t => ![...document.querySelectorAll('.ibar [data-act="back"]')].some(x => x.offsetParent) && document.querySelector('#tabbar [aria-current="page"]')?.dataset.tab === t, t);
     for (const [scrn, tb, nm] of [["set-help", "plan", "Plan"], ["set-acct", "food", "Food"], ["set-watch", "activities", "Activities"], ["set-train", "today", "Today"], ["set-notif", "training", "Progress"]]){
-      await row(tb, scrn); const to = await back(); await p.evaluate(() => [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent).click()); await p.waitForTimeout(650);
-      check(to === nm && await onTab(tb), tag + ": " + scrn + " from Profile goes back to " + nm + " (said " + to + ")");
+      await row(tb, scrn); const to = await back(); await p.evaluate(() => [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent).click()); await p.waitForTimeout(650); await p.evaluate(() => { const d = document.querySelector(".back:not(.out) .pf-done"); d && d.click(); }); await p.waitForTimeout(500);
+      check(to === "Profile" && await onTab(tb), tag + ": " + scrn + " from Profile goes back to Profile, over " + nm + " (said " + to + ")");
     }
-    // the same by finger, with the tab showing under it halfway, and after a visit to another tab in between
+    // leaving for another tab closes it; and the same by finger, with the tab showing under it halfway
     await row("plan", "set-help"); await p.locator('#tabbar [data-tab="food"]').click(); await p.waitForTimeout(400); await p.locator('#tabbar [data-tab="plan"]').click(); await p.waitForTimeout(500);
-    check(await back() === "Plan", tag + ": Help still goes back to Plan after a visit to Food");
+    check(await back() === null && await onTab("plan"), tag + ": Help from Profile does not stay on top of Plan after a visit to Food (Dec 22)"); await row("plan", "set-help");
     { const c = await ctx.newCDPSession(p), touch = (type, x) => c.send("Input.dispatchTouchEvent", {type, touchPoints: type === "touchEnd" ? [] : [{x, y: 420}]}); await touch("touchStart", 4);
       for (let x = 20; x <= 220; x += 20){ await touch("touchMove", x); await p.waitForTimeout(14); }
       const under = await p.evaluate(() => { const e = document.elementFromPoint(60, 300), all = [...document.querySelectorAll("body *")].filter(x => !x.children.length && x.textContent.trim() && !x.closest("#tabbar,.askbar")); return all.filter(x => { const r = x.getBoundingClientRect(); return r.width && r.left >= -120 && r.left < 170 && r.top > 100 && r.bottom < 700; }).map(x => x.textContent.trim()).slice(0, 40).join(" "); });
-      for (let x = 240; x <= 360; x += 20){ await touch("touchMove", x); await p.waitForTimeout(14); } await touch("touchEnd"); await p.waitForTimeout(800);
+      for (let x = 240; x <= 360; x += 20){ await touch("touchMove", x); await p.waitForTimeout(14); } await touch("touchEnd"); await p.waitForTimeout(800); await p.evaluate(() => { const d = document.querySelector(".back:not(.out) .pf-done"); d && d.click(); }); await p.waitForTimeout(500);
       check(/run|strength|week/i.test(under), tag + ": swiping Help back shows Plan underneath, not a blank page"); check(await onTab("plan"), tag + ": and lands on Plan"); }
     // Settings no longer repeats Profile's Invite a friend
     await p.evaluate(() => [...document.querySelectorAll('[data-act="profile"]')].find(e => e.offsetParent).click()); await p.waitForTimeout(500); await tap(p, '.pfs [data-act="menu"]'); await p.waitForTimeout(700);
     check(await p.evaluate(() => { const c = [...document.querySelectorAll(".me-card")].find(e => e.offsetParent), v = c && c.closest(".view"); return !!v && /Account and profile/.test(v.innerText) && !/Invite a friend/.test(v.innerText); }), tag + ": Invite a friend is in Profile only");
-    await p.evaluate(() => [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent).click()); await p.waitForTimeout(600);
+    await p.evaluate(() => [...document.querySelectorAll('.ibar [data-act="back"]')].find(x => x.offsetParent).click()); await p.waitForTimeout(600); await p.evaluate(() => { const d = document.querySelector(".back:not(.out) .pf-done"); d && d.click(); }); await p.waitForTimeout(500);
     // What's new > Show me lands on the moved rows
     await p.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "wnopen"; document.querySelector("#app .view").appendChild(e); e.click(); }); await p.waitForTimeout(600);
     await tap(p, '[data-act="wngo"][data-to="plan-tools"]'); await p.waitForTimeout(900);
