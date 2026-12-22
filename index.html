@@ -4425,9 +4425,9 @@ html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:v
 .sheet .apl-foot,.sheet.chg .cw-foot,html[data-theme="light"] .sheet .apl-foot,html[data-theme="light"] .sheet.chg .cw-foot{background:var(--lg-solid);-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0}   /* a sheet's pinned buttons: the sheet's own material and no edge, so no seam (a second blur here drew a lighter band) */
 /* the Coach sheet is read for long answers: fully solid (the same tint as the glass, at 100%), so no page text reads through behind
    the messages (Nov 18 rule, e2e "Ask bar"; the 96% glass of Dec 19 let it through) */
-.sheet.nlk:not(.paywall),html[data-theme="light"] .sheet.nlk:not(.paywall){background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}   /* "Time for a new look": the page colour, solid */
 html:not([data-theme="light"]) .sheet.asks,html:not([data-theme="light"]) .sheet.asks-out{background:var(--surface)}
 html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{background:var(--bg)}
+.sheet.nlk:not(.paywall),html[data-theme="light"] .sheet.nlk:not(.paywall){background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}   /* "Time for a new look": the page colour, solid */
 #lpm .lp-menu,html[data-theme="light"] #lpm .lp-menu{border-radius:var(--r-card);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
 .toast,html[data-theme="light"] .toast{border:0;border-radius:var(--r-card);color:var(--ink);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
@@ -16958,8 +16958,8 @@ const clearLeaving = () => qa("body > .back.out").forEach(x => x.remove());
 if (typeof MutationObserver === "function") new MutationObserver(recs => {
   if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
   syncSheetLock(); }).observe(document.body, {childList: true});
-function closeMenu(){ nlLater(); if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  document.body.classList.remove("asking");
+function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
+  document.body.classList.remove("asking"); nlLater();
   if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.remove("await-keyboard"); b.classList.add("out");
     const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
     const af = b.querySelector("#ask-q"); if (af) af.blur();
