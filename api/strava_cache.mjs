@@ -98,6 +98,18 @@ export async function forgetStrava(env, userId, keep){
     p("DELETE FROM strava_links WHERE user_id = ?1")]);
 }
 
+/** Once, in the first cron after migration 0070 (which only adds): the rows that were already there get when they were read and
+    which app a check-off came from, and Strava's own line leaves the daily totals we kept (policy 5.4). */
+export async function fillStrava(env){
+  if (await env.DB.prepare("SELECT 1 AS k FROM app_config WHERE key = 'strava_filled'").first()) return false;
+  await env.DB.batch([
+    env.DB.prepare("UPDATE activities SET fetched_at = created WHERE source = 'strava' AND fetched_at IS NULL"),
+    env.DB.prepare("UPDATE done_auto SET src = (SELECT a.source FROM activities a WHERE a.id = done_auto.act_id) WHERE act_id IS NOT NULL AND src IS NULL"),
+    env.DB.prepare("UPDATE funnel_daily SET synced_7d = json_remove(synced_7d, '$.strava') WHERE synced_7d LIKE '%\"strava\"%'"),
+    env.DB.prepare("INSERT OR IGNORE INTO app_config (key, value) VALUES ('strava_filled', ?)").bind(iso(Date.now()))]);
+  return true;
+}
+
 /** The cron's step: delete copies before they are 7 days old. Off while app_config strava_expire is "off". */
 export async function expireStrava(env, nowMs = Date.now()){
   const sw = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'strava_expire'").first();
