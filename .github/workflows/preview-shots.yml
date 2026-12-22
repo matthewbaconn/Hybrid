@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   red:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +23,7 @@ jobs:
         env: {JOB: red, T: "${{ secrets.GITHUB_TOKEN }}"}
         run: bash previews/maps/push.sh
   safari:
+    if: false
     runs-on: macos-15
     timeout-minutes: 25
     steps:
