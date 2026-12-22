@@ -48,11 +48,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Mileset uses your location only when you ask: to show the weather where you are, and to measure distance and splits on a run you track in the app.</string>
+	<string>Mileset uses your location only when you ask: to show the weather where you are, and, when you turn GPS on for a run in the app, to measure distance and splits and save your route map.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Mileset uses your camera to take photos of meals and scan food barcodes.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Mileset reads your workouts, distance, heart rate, active energy, steps, resting heart rate, HRV, and sleep from Apple Health to track your training week, check off planned sessions, and adjust recovery and daily fueling.</string>
+	<string>Mileset reads your workouts and their routes, distance, heart rate, active energy, steps, resting heart rate, HRV, and sleep from Apple Health to track your training week, check off planned sessions, and adjust recovery and daily fueling, and to show your route on a map.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Mileset saves workouts you log manually and optional nutrition macros to Apple Health when you choose to share them.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
