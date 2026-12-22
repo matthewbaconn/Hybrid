@@ -1390,6 +1390,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .pro-lock .pl-ic svg{width:17px;height:17px}
 .pro-lock .pl-t{flex:1;min-width:0}.rec.pro-lock .pl-t b{display:block;font-weight:600;color:var(--ink)}.pro-lock .pl-t span{display:block;margin-top:2px;font-size:var(--fs-13);line-height:1.125rem;color:var(--muted)}
 .pro-lock .pl-pro{flex:none;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--line);font:700 var(--fs-12)/1rem var(--f-body);letter-spacing:.3px;color:var(--ink)}
+.ptag{display:inline-block;flex:none;margin-left:7px;padding:0 7px;border-radius:var(--r-pill);border:1px solid var(--line);font:600 var(--fs-12)/1.125rem var(--f-body);font-style:normal;letter-spacing:0;color:var(--muted);vertical-align:1px;white-space:nowrap}   /* the small "Pro" label (Dec 22), only where proTag() draws it */
 .abtn.pro-btn{gap:6px}.abtn.pro-btn svg{width:14px;height:14px}
 .rpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
 .rpe button{min-height:38px;border-radius:var(--r-sm);border:1px solid var(--line);background:transparent;color:var(--ink);font:600 var(--fs-15)/1 var(--f-body);font-variant-numeric:tabular-nums}
@@ -4645,6 +4646,12 @@ let planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dyn
    up whenever somebody tries to use something that is pro"): a small lock, the feature's name and what it does, and the whole card
    opens the paywall on the iPhone (the web upgrade sheet on the web). */
 const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+/* The small "Pro" label (Dec 22, Boss: "Yes, add the labels") on what only Pro has, where it's described. Drawn only once charging is
+   on: for a Free member, and at sign-up when the server says so. Founding, gift, comp and paying members never see it, and nothing
+   that stays free gets one, least of all the safety rules (tests/pro_labels.mjs). */
+let signPay = false;   // signed out: the server's "charging is on", read with the Founding count
+const proTagOn = () => mode === "account" ? !!me && !isOwner && !!planLimits.limited && ent.tier === "free" && !!ent.paywall : signPay;
+const proTag = () => proTagOn() ? '<i class="ptag">Pro</i>' : '';
 function proAct(feature){ return (isNativeIOS ? 'openpaywall' : 'webupgrade') + '" data-f="' + esc(feature) + '"'; }
 function milesetLock(feature, title, desc){
   return '<button class="rec pro-lock" type="button" data-act="' + proAct(feature) + ' aria-label="' + esc(title) + ', Mileset Pro. Unlock">' +
@@ -6865,7 +6872,7 @@ let gwBusy = false;
 function watchWorkoutsHtml(){
   if (mode !== "account" || !garmin.connected) return '';
   const n = garmin.workouts, ok = n != null && n >= 0;
-  return '<section class="card"><div class="card-h" style="--tone:var(--work)">' + ic("watch") + '<span class="lbl">Workouts on your watch</span>' + (ok ? '<span class="r ok">On</span>' : '') + '</div>' +
+  return '<section class="card"><div class="card-h" style="--tone:var(--work)">' + ic("watch") + '<span class="lbl">Workouts on your watch' + proTag() + '</span>' + (ok ? '<span class="r ok">On</span>' : '') + '</div>' +
     (ok ? '<p class="sub">' + (n ? n + ' upcoming workout' + (n === 1 ? ' is' : 's are') + ' on your Garmin calendar' : 'Your next 7 days of workouts go to your Garmin calendar') + ', with warm-up, reps and pace targets. They update when your plan changes. Sync your watch to load them.</p>' +
           '<button class="btn block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : 'Send to my watch now') + '</button>'
         : n == null ? '<p class="sub">Mileset puts your next 7 days of workouts on your Garmin calendar, runs, strength, rides and swims, with warm-up, reps and pace targets. Tap below, then sync your watch.</p>' +
@@ -7197,7 +7204,7 @@ function renderFood(){
     (ai ? '' : mode === "sample" ? '<p class="fd-fine">Create an account to log food from a few words or a photo. Barcode and typed entries work now.</p>' : '');
   const avg = fzWeek(p, sel);
   const card = (scrTo, title, sub, icon) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
-  const ahead = card("meals", "Meal prep", mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list", "The shopping list for your meal prep", "check") +
+  const ahead = card("meals", "Meal prep" + proTag(), mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list" + proTag(), "The shopping list for your meal prep", "check") +
     (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "bolt") : "");
   const pmc = sel === TODAY && ready ? pmCard("food") : '';
   return '<div class="fz"><div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
@@ -8043,8 +8050,8 @@ function profileSheet(){
   const nW = mywList().length;
   const train = row('data-act="go" data-scr="myw"', ic("dumbbell"), "--d-red", "My workouts", nW ? String(nW) : '') +
     row('data-act="go" data-scr="workouts"', ic("plus"), "--cat-easy", "Log a workout") +
-    (acct ? row('data-act="racefind"', ic("flag"), "--cat-long", "Find a race") : '') +
-    row('data-act="go" data-scr="meals"', ic("fork"), "--cat-tempo", "Meal prep and groceries") +
+    (acct ? row('data-act="racefind"', ic("flag"), "--cat-long", "Find a race" + proTag()) : '') +
+    row('data-act="go" data-scr="meals"', ic("fork"), "--cat-tempo", "Meal prep and groceries" + proTag()) +
     row('data-act="gotab" data-tab="more"', DOTS, "--d-t2", "More", "Crews, fueling, FAQ");
   const sets = (acct ? row('data-act="go" data-scr="set-watch"', ic("watch"), "--cat-easy", "Devices and apps") : '') +
     row('data-act="go" data-scr="set-train"', ic("cal"), "--cat-long", "Coaching and training") +
@@ -9137,7 +9144,7 @@ function swRender(){
   else if (n === -1) g = '<p class="sub">Garmin needs your OK first: reconnect it and allow <b>Workout import</b>.</p><button class="btn primary block" type="button" data-act="gmconnect">Reconnect Garmin</button>';
   else g = '<p class="sub">' + (ok && n ? n + ' upcoming workout' + (n === 1 ? ' is' : 's are') + ' on your Garmin calendar. ' : '') + 'Your next 7 days go over with warm-up, reps and pace targets. Sync your watch to load them.</p>' +
     '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : ok && n ? 'Send my plan again' : 'Send my plan to Garmin') + '</button>';
-  el.innerHTML = '<h2 id="sw-h">Send to watch</h2>' +
+  el.innerHTML = '<h2 id="sw-h">Send to watch' + proTag() + '</h2>' +
     '<div class="swt"><div class="swh"><b>Garmin</b>' + (acct && garmin.connected && ok ? '<span class="swon">Connected</span>' : '') + '</div>' + g + '</div>' +
     '<div class="swt"><div class="swh"><b>Apple Health</b><span class="swsoon">Coming soon</span></div><p class="sub">Sending workouts to Apple Watch is on the way.</p></div>' +
     '<button class="btn block" type="button" data-act="close">Close</button>';
@@ -10634,6 +10641,7 @@ function foundPrefetch(){
   fmembers = -1;
   api("GET", "/api/founding").then(j => {
     if (j && typeof j.left === "number") fspots = j.left;
+    signPay = !!(j && j.paywall === true);
     fmembers = j && typeof j.members === "number" ? j.members : 0;
   }).catch(() => { fmembers = 0; });
 }
@@ -10816,7 +10824,8 @@ function renderObScreen(c){
       GUIDED_WEARABLES.map(([id, l, sub]) => { const on = g.wearables.includes(id), linked = id === "apple" && g.healthAsk === "allowed" && hkState && hkState.connected;
         return '<div class="ob-wrow">' + gWearTile(id) + '<span class="ob-row-t"><b>' + l + '</b><span>' + sub + '</span></span>' +
           (linked ? '<span class="ob-linked">' + ic("check") + 'Connected</span>' : '<button type="button" class="ob-conn" data-act="gpick" data-k="wearable" data-v="' + id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Added: ' : 'Connect ') + esc(l) + '">' + (on ? ic("check") + 'Added' : 'Connect') + '</button>') + '</div>'; }).join("") + '</div>' +
-      (g.wearables.some(x => x !== "apple") ? '<p class="ob-note">We\'ll link the ones you added right after your plan is ready.</p>' : '');
+      (g.wearables.some(x => x !== "apple") ? '<p class="ob-note">We\'ll link the ones you added right after your plan is ready.</p>' : '') +
+      (proTagOn() && g.wearables.length > 1 ? '<p class="ob-note ob-pnote">One watch or app is free. Linking more is' + proTag() + '</p>' : '');
     skip = true; foot = obFoot("Continue");
   }
   return '<section class="setup view obg obg-' + scr + (sheet ? ' ob-psheet-open' : '') + '">' + obTop(c, skip) + body +
@@ -11088,7 +11097,7 @@ function renderSetup(){
       (p.goal === "swim" ? '<div class="q"><span class="ql">Swim distance</span>' + optList("swimEvent", Object.entries(HP.SWIM_EVENTS).map(([k, v]) => [k, v[0]]), p.swimEvent || "1500") + '</div>' : '') +
       (p.goal === "bike" ? '<div class="q"><span class="ql">Ride distance</span>' + optList("bikeEvent", Object.entries(HP.BIKE_EVENTS).map(([k, v]) => [k, v[0]]), p.bikeEvent || "62") + '</div>' : '') +
       (!noRace ? (p.raceName ? '<div class="picked"><div><b>' + esc(p.raceName) + '</b><span>' + (p.raceCity ? esc(p.raceCity) + ' · ' : '') + DAYF[dow(p.raceDate)] + ', ' + fmtD(p.raceDate) + ' ' + String(p.raceDate).slice(0, 4) + '</span></div><button class="linkbtn" type="button" data-act="raceclear">Change</button></div>' : '') +
-        (mode === "account" ? '<button class="btn block" type="button" data-act="racefind">' + ic("flag") + 'Find my race</button>' : '') +
+        (mode === "account" ? '<button class="btn block" type="button" data-act="racefind">' + ic("flag") + 'Find my race' + proTag() + '</button>' : '') +
         '<div class="two"><div class="q"><label for="s-date">Race date</label><input id="s-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(p.raceDate) + '"></div>' +
         (["5k","10k","half","marathon","50k"].includes(p.goal) ? '<div class="q"><label for="s-goal">Goal time</label><input id="s-goal" inputmode="numeric" placeholder="' + ({"5k":"22:00","10k":"48:00","half":"1:45:00","marathon":"3:45:00","50k":"5:30:00"}[p.goal]) + '" value="' + (p.goalSec ? fmtTime(p.goalSec) : '') + '"></div>' : '<div></div>') + '</div><p class="hint">' + (["5k","10k","half","marathon","50k"].includes(p.goal) ? 'Goal time is optional. Just type the numbers; the colons fill in. Leave it blank to use your current fitness.' : 'Not sure of the exact date? Pick your best guess. You can change it later.') + '</p>' : p.goal === "everyday" ? '' : '<p class="sub">You\'ll get a 12-week plan that ends with a 5K time trial to see your progress.</p>');
   } else if (st.step === 1){
@@ -13052,8 +13061,8 @@ function settingsScreen(k){
       : plan && plan.multi ? 'your event, the hours you train now and the days you can train. It builds up for a few weeks, then eases off before race day.'
       : 'your goal race, your recent race time and how much you run now. It builds up for a few weeks, then eases off before race day.') + '</p>' +
     '<p><b>Readiness</b> comes from your morning check-in (and your watch, if connected). On low days, today\'s ' + (runs ? 'run' : 'session') + ' comes with a shorter or easier version to pick' + (fit && !runs ? '' : ', and you can move hard workouts to a better day') + '.</p>' +
-    (runs ? '<p><b>Run paces</b> adjust from how your last workouts went, and from the heat when it\'s hot out.</p>' : '') +
-    '<p><b>Calories</b> are a base for your body weight, plus what you burn in workouts, ' + (ap.bodyGoal === "gain" ? 'plus a small surplus while you\'re working toward a higher weight' : 'minus a small deficit if you\'re working toward a lower weight') + '.</p>' +
+    (runs ? '<p><b>Run paces</b> ' + (onFree() ? 'slow down when it\'s hot out. They also adjust from how your last workouts went' + proTag() : 'adjust from how your last workouts went, and from the heat when it\'s hot out.') + '</p>' : '') +
+    '<p><b>Calories</b> are a base for your body weight' + (onFree() ? ' and how active you are, the same every day, ' : ', plus what you burn in workouts, ') + (ap.bodyGoal === "gain" ? 'plus a small surplus while you\'re working toward a higher weight' : 'minus a small deficit if you\'re working toward a lower weight') + '.' + (onFree() ? ' Targets that rise on training days' + proTag() : '') + '</p>' +
     '<p><b>Your data</b> is saved to your Mileset account so it\'s on every phone you log in on. Delete your account any time in Settings and it\'s all removed.</p></section><p class="sub" style="text-align:center">Mileset · version ' + APP_VERSION + '</p>'; }
   if (mode !== "account" && k !== "set-report") return '';
   if (k === "set-email") return acctForm("email");
@@ -13252,7 +13261,7 @@ function pacesScreen(){
   const e = pzEdit || (pzEdit = pzStart()), A = pzAuto(), Pa = plan.Pauto || plan.P, ph = uM() ? "5:30" : "8:45";
   const autoTxt = k => k === "E" ? uPn(Pa.E[0]) + "–" + uPn(Pa.E[1]) : uPn(A[k]);
   let h = '<section class="card pzs"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your zones</span><span class="r">min' + uPU() + '</span></div>' +
-    '<p class="sub">Blank boxes follow your runs. A pace you type counts from today on: your workouts, your watch and the voice coach. Finished workouts keep theirs.</p><div class="pzl">' +
+    '<p class="sub">' + (onFree() ? 'Blank boxes keep the paces from your set-up.' : 'Blank boxes follow your runs.') + ' A pace you type counts from today on: your workouts, your watch and the voice coach. Finished workouts keep theirs.</p><div class="pzl">' +
     HP.ZONES.map(k => { const mine = !!e.v[k];
       return '<div class="pzr"><label for="pz-' + k + '"><b>' + esc(HP.ZONE_NAME[k]) + '</b><span>' + PZ_HINT[k] + '</span><span class="pza">Auto ' + autoTxt(k) + uPU() + '</span></label>' +
         '<div class="pzi"><input id="pz-' + k + '" inputmode="numeric" autocomplete="off" placeholder="' + uPn(A[k]) + '" value="' + esc(e.v[k]) + '" aria-describedby="pzh-' + k + '">' +
@@ -13767,6 +13776,7 @@ async function pushOn(){
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-22.6";
+const NEWS_PRO = ["Ease today in one tap", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
   ["flag", "Your race, one tap from Today", "Tap your race at the top of Today to see the days left, your goal time and race pace, every week of your plan and race fueling. No race? It shows your plan week and opens Plan.", "today", null, "2026-12-22.6"],
   ["run", "Your route in color", "Open a workout from Activities: the route turns green, yellow or red by pace, heart rate or hills. Easy and long runs are judged against your plan. Tap the map for full screen and drag the chart to read any spot. Works with new Garmin workouts, Strava, Apple Watch workouts from Apple Health, and runs you start in Mileset with GPS on.", "activities", null, "2026-12-22.6"],
@@ -13827,7 +13837,7 @@ function whatsNew(force){
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet wnew" role="dialog" aria-modal="true" aria-labelledby="wn-h"><p class="kick">New in Mileset</p><h2 id="wn-h">Here\'s what changed</h2>' +
-    list.map(x => '<div class="wn">' + ic(x[0]) + '<div><b>' + uX(x[1]) + '</b><p>' + uX(x[2]) + '</p>' + (x[3] ? '<button class="linkbtn" type="button" data-act="wngo" data-to="' + x[3] + '">Show me</button>' : '') + '</div></div>').join("") +
+    list.map(x => '<div class="wn">' + ic(x[0]) + '<div><b>' + uX(x[1]) + (NEWS_PRO.includes(x[1]) ? proTag() : '') + '</b><p>' + uX(x[2]) + '</p>' + (x[3] ? '<button class="linkbtn" type="button" data-act="wngo" data-to="' + x[3] + '">Show me</button>' : '') + '</div></div>').join("") +
     '<button class="btn primary block" type="button" data-act="wndone">Got it</button></div>';
   document.body.appendChild(b);
 }
@@ -14641,7 +14651,7 @@ function renderScreen(){
   let h = '';
   if (s === "fuel") h = (day ? fuelCard(fuelFor(p, day, TODAY)) : '') + foodCard() + '<div class="slist">' +
       (plan && plan.raceDate ? '<button class="srow" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + '<div><b>Race fueling and hydration</b><span>Carbs, fluid and sodium per hour, plus a sweat test</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' : '') +
-      '<button class="srow" type="button" data-act="go" data-scr="meals">' + ic("fork") + '<div><b>Meal prep and grocery list</b><span>' + (mealplan ? 'Your plan is ready' : 'Two preps a week, sized to your targets') + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button></div>';
+      '<button class="srow" type="button" data-act="go" data-scr="meals">' + ic("fork") + '<div><b>Meal prep and grocery list' + proTag() + '</b><span>' + (mealplan ? 'Your plan is ready' : 'Two preps a week, sized to your targets') + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button></div>';
   else if (s === "pblock") h = plan ? pblockHtml() : '';
   else if (s === "faq") h = faqHtml();
   else if (s === "members") h = membersHtml();
@@ -14984,12 +14994,12 @@ function renderMore(){
   const grp = (t, rows) => rows ? '<section class="mgrp"><h3 class="gh">' + t + '</h3><div class="scards">' + rows + '</div></section>' : '';
   let h = '<div class="ttl-b"><h2 class="sec-t">More</h2><p class="tsub">Plans, people and the rest</p></div>' + (founding ? '<div class="fcard"><i class="fmark"><img src="icon-192.png" alt="" width="42" height="42" decoding="async"></i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '');
   let a = '', c = '', d = '';
-  if (mode === "account") a += card("racefind", "Find a race", "Search races anywhere in the world and build a plan for it", "flag", "", "hi");
+  if (mode === "account") a += card("racefind", "Find a race" + proTag(), "Search races anywhere in the world and build a plan for it", "flag", "", "hi");
   if (plan) a += card("go", "My workouts", mywList().length ? mywList().length + (mywList().length === 1 ? " workout" : " workouts") + " · log them and watch every lift go up" : "Build your own, like a shoulder day, and track every lift week to week", "dumbbell", "myw");
   a += card("edit", "Change goal or start a new plan", plan ? "Now: " + esc(HP.raceName(plan.profile)) + (plan.raceDate ? " · " + fmtD(plan.raceDate) : "") : "Pick a goal and your training days", "cal");
   if (plan && plan.raceDate) a += card("go", "Race fueling and hydration", "Carbs, fluid and sodium per hour, and a sweat test", "bolt", "fuelplan");
   a += card("go", "Food log and calorie targets", "Log meals and see today's target", "scale", "fuel");
-  a += card("go", "Meal prep and grocery list", "Two preps a week, sized to your targets", "fork", "meals");
+  a += card("go", "Meal prep and grocery list" + proTag(), "Two preps a week, sized to your targets", "fork", "meals");
   const pg = plan && plan.profile, noRun = pg && (pg.goal === "swim" || pg.goal === "bike" || (pg.goal === "everyday" && pg.cardio !== "run"));
   if (!noRun) a += '<a class="scard" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="mi">' + ic("bolt") + '</i><div><b>HYROX calculator</b><span>Run and station splits for your goal time</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
   if (mode === "account") c += card("go", "Crews", "Train with friends. They only see your nickname and weekly total", "user", "crews");
@@ -15279,7 +15289,7 @@ function membersHtml(){
 const FAQ = [
   ["How is my plan built?", "From your goal, your current fitness and the days you can train. It builds up for a few weeks, takes an easier week every third or fourth week, and eases off before race day. Everyday plans mix strength and cardio and keep building in 12-week blocks."],
   ["Can I change my goal or race?", "Yes. More → Change goal or start a new plan. Your plan rebuilds from this week on, and your logged workouts and food stay."],
-  ["How do I find my race?", "More → Find a race. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website."],
+  ["How do I find my race?", "More → Find a race. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website.", 1],
   ["How are my calories worked out?", "Your resting burn (BMR) comes from your height, weight, age and sex. Mileset adds how active your day is and the workouts you log, then adjusts for your goal: a deficit to lose, a small surplus to gain. It never goes below safe minimums."],
   ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days Today suggests a shorter or easier version, and you decide."],
   ["Which watches work?", "Garmin, Oura and WHOOP connect directly. Apple Watch comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, and Strava spots can be limited. No watch? Log workouts by hand."],
@@ -15290,7 +15300,7 @@ const FAQ = [
   ["How do I delete my account?", "Settings → Account and profile → Delete account. Everything is removed, and linked apps are disconnected."]
 ];
 function faqHtml(){
-  return '<section class="card faq">' + FAQ.map(([q, a]) => '<details><summary>' + esc(q) + '</summary><p>' + esc(a) + '</p></details>').join("") + '</section>' +
+  return '<section class="card faq">' + FAQ.map(([q, a, pro]) => '<details><summary>' + esc(q) + (pro ? proTag() : '') + '</summary><p>' + esc(a) + '</p></details>').join("") + '</section>' +
     '<p class="sub" style="text-align:center">Still stuck? <button class="linkbtn inl" type="button" data-act="go" data-scr="set-report">Report a problem</button></p>';
 }
 function setTab(t, scroll, bar){ if (bar && t === "training" && tab !== "training" && paSeg() === "recovery") t = "recovery"; if (bar) haptic("light"); snapKeep("tab"); pushEnd(); setTab_(t, scroll, bar); }   // Dec 19 (build 11): instant, as on iOS (was a fade)
@@ -15585,7 +15595,7 @@ document.addEventListener("click", ev => {
   }
   if (act === "prev" && runFlow(setup) && rsOf(setup) > 0){ setup.err = ""; setup.resumed = false; setup.rs = rsOf(setup) - 1; setup.step = RUN_STEP[RUN_FLOW[setup.rs]]; render(); window.scrollTo(0, 0); return; }
   if (act === "prev"){ setup.err = ""; setup.resumed = false; if (setup.step === 0 && plan){ setup = null; render(); return; } setup.step = Math.max(-1, setup.step - 1); render(); window.scrollTo(0, 0); return; }
-  if (act === "sample"){ if (!sampleOk()) return; if (API){ mode = "sample"; dev = sampleDev(); } plan = buildPlan({...SAMPLE}); setup = null; save(); setTab("today", true); toast("Showing a sample runner. Tap the gear to build your own plan."); return; }
+  if (act === "sample"){ if (!sampleOk()) return; if (API){ foundPrefetch(); mode = "sample"; dev = sampleDev(); } plan = buildPlan({...SAMPLE}); setup = null; save(); setTab("today", true); toast("Showing a sample runner. Tap the gear to build your own plan."); return; }
   if (act === "done"){
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
     if (on) done[k] = 1; else delete done[k]; save(); render();   // in place: only the card changes, and the tick draws itself (below)

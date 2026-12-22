@@ -6,7 +6,7 @@ import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie,
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
-import { hqState } from "./hq_state.mjs";
+import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
@@ -3417,7 +3417,7 @@ async function route(req, env, path, ctx){
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
-  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01",
+  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env),   // charging on or off: sign-up puts a "Pro" label on what only Pro has
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
@@ -4729,6 +4729,8 @@ async function route(req, env, path, ctx){
         last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
   }
   if (M === "DELETE" && path === "/api/account"){
+    /* Dec 22 (Boss: "yes" to deleting the leftover ID-only records too): ID_ONLY (api/hq_state.mjs) are the tables that held nothing but
+       the account's id and a date, and used to stay behind. Payment records still stay with the person's link blanked, as before. */
     /* Dec 15 (Matthew: "Add all three"): the optional "why are you leaving?" answer. Reading or saving it can never stop
        or slow the delete: a missing, odd or unreadable body is just no answer, and it is saved only after the delete,
        with no user id, email or name (api/migrations/0066_leaving_reasons.sql). */
@@ -4744,8 +4746,9 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
-      .concat([env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
+    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup", ...ID_ONLY].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+      .concat([env.DB.prepare("DELETE FROM ai_spend WHERE k GLOB ?").bind("u:*:" + user.id),   // the daily AI cost counter kept under this account's id
+        env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
