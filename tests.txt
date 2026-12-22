@@ -1,0 +1,243 @@
+ok   dark: Devices row says at capacity
+ok   dark: its sheet says at capacity and points to Garmin and Apple Health
+ok   dark: no old 'full right now' wording
+ok   dark: the Strava button joins the waitlist, not a sign-in
+ok   dark: onboarding gear row says at capacity, button reads Waitlist
+ok   dark: tapping it joins the waitlist and the row repaints (no stuck Opening)
+ok   dark: asked the server once and stayed in the app (no trip to Strava)
+ok   dark: Garmin still offers Connect beside it
+ok   dark: no page errors
+ok   light: Devices row says at capacity
+ok   light: its sheet says at capacity and points to Garmin and Apple Health
+ok   light: no old 'full right now' wording
+ok   light: the Strava button joins the waitlist, not a sign-in
+ok   light: onboarding gear row says at capacity, button reads Waitlist
+ok   light: tapping it joins the waitlist and the row repaints (no stuck Opening)
+ok   light: asked the server once and stayed in the app (no trip to Strava)
+ok   light: Garmin still offers Connect beside it
+ok   light: no page errors
+ok   Activities card: at capacity with Join waitlist
+ok   Activities points to Garmin and Apple Health
+ok   no page errors
+ok   Waitlisted: the sheet has the whole line
+ok   Waitlisted: place in line, no Connect
+ok   Waitlisted: onboarding row shows On waitlist, no button
+ok   no page errors
+ok   Connected member: Strava has a Connected card
+ok   Connected member: Strava linked, no capacity line
+ok   Connected member: onboarding row shows Connected
+ok   no page errors
+ok   Spots free: Activities offers a plain Connect
+ok   Spots free: onboarding row offers Connect
+ok   Spots free: Connect goes to Strava's sign-in
+ok   no page errors
+ALL STRAVA CAPACITY TESTS PASSED
+== strava_capacity finished with 0
+ok   a new member with a plan and no workout gets the flow (a dialog)
+ok   four progress dots, the first one current
+ok   screen 1: Log your first meal
+ok   the main button is Log your first meal
+ok   Skip for now under it
+ok   today's calorie and protein target from the plan (2,340cal calories 155g protein)
+ok   the meal screen sets no colours of its own (the flow's red and greys only)
+ok   meal screen: main button on screen (bottom 776), no sideways scroll
+ok   Skip for now goes to Connect your gear, second dot current
+ok   Workouts: Garmin, Apple Health, Strava; Recovery: Oura, WHOOP (Garmin Connect, Apple Health, Strava, Oura, WHOOP)
+ok   Strava says it covers COROS and Zwift
+ok   Connect buttons for Strava and Garmin (the existing connect flows)
+ok   Strava's Connect opens the sheet with Strava's own 48px button, on top of the flow
+ok   Not now closes the sheet and stays on Connect your gear
+ok   Wahoo, Polar and Suunto shown as coming soon
+ok   not available here (Apple Health off iPhone, Oura and WHOOP without a link) are greyed
+ok   screen 1: main button on screen (bottom 826), no sideways scroll
+ok   screen 1 on a 664px-tall screen: no list is squashed, the last row (WHOOP) scrolls fully into view above the button, and the button stays on screen ({"squashed":0,"reach":true,"foot":true})
+ok   Skip for now goes to When do you start, third dot current
+ok   Today, Tomorrow and Jan 1 (Today, Tomorrow, Jan 1)
+ok   today is picked to start with
+ok   each option says what's first that day (Hill sprints, 50 min)
+ok   screen 2: main button on screen (bottom 776), no sideways scroll
+ok   Tomorrow shifts the plan: startOn = tomorrow, saved in the background
+ok   screen 3: Ready, Casey, first session on or after the start day, not today (Ready, Casey. / Friday, Dec 25 at 7:00 AM)
+ok   a later start: one button, Add to calendar
+ok   screen 3 shows the goal and a 7-day week preview
+ok   Back: screen 2 shows Tomorrow picked
+ok   Today shifts it back (no startOn)
+ok   today's run: one button, Start
+ok   screen 3: main button on screen (bottom 776), no sideways scroll
+ok   Start closes the flow and opens the phone coach
+ok   onboarding_step events: meal seen, meal skip, gear seen, gear skip, start seen, start tomorrow, first seen, start today, first start
+ok   a screen seen twice is counted once
+ok   Log your first meal opens the photo picker (snap or choose a photo)
+ok   the flow steps aside for the Food tab's own Add food sheet
+ok   the photo shows in the sheet with Add food (and a box to add words)
+ok   the photo is read and the meal saved through the existing food endpoints
+ok   the flow comes back: First meal logged, with the meal and its calories (Today, breakfast Chicken rice bowl 640cal eaten 42g protein 1,700cal left today Photo reads are estimates. Open Food to )
+ok   the sheet is closed, nothing left over
+ok   meal logged: main button on screen (bottom 826), no sideways scroll
+ok   Continue goes on to Connect your gear
+ok   meal seen, log, saved and next are counted: meal seen, meal log, meal saved, meal next, gear seen
+ok   no push, email or nudge is sent
+ok   closing the sheet brings back the meal screen, Skip for now still there
+ok   nothing counted as saved
+ok   a lift today: one button, Mark done
+ok   Mark done checks today's session off
+ok   Day 1 done, with what's next (Thursday: Hill sprints)
+ok   Day 1 done: main button on screen (bottom 826), no sideways scroll
+ok   See Today: Today shows the session done
+ok   first done, day1 seen and day1 next are counted
+ok   rest day today: screen 3 offers the next workout today (Today, moved up from Thursday at 7:00 AM)
+ok   the week preview marks today as Day 1
+ok   the workout is moved to today (the Do it today swap)
+ok   left on screen 2: opens on screen 2
+ok   the resume is counted
+ok   a finished flow never opens on its own
+ok   an existing member who has trained doesn't get it on their own
+ok   Settings has Setup guide
+ok   Setup guide opens it on screen 1, the first meal (counted as opened from Settings)
+ok   its steps are tagged settings
+ok   a member who has trained can't restart their plan here: Your plan is under way
+ok   the X closes it to Today (counted)
+ok   meta_day1: opens straight on the first-workout screen (unchanged)
+ok   its steps are tagged meta_day1
+ok   back from Strava: screen 1 with Strava marked Connected
+ok   the connection is counted once
+ok   with something connected the button reads Continue
+ok   the first I did it on Today shows Day 1 done
+ok   no flow for automated browsers without the test flag
+all onboarding checks pass
+== onboarding finished with 0
+ok   iOS signed-out: no Get app button
+ok   iOS signed-out: Meta Pixel fbq is not loaded
+ok   iOS signup: web Google Sign-In popup skipped
+ok   iOS signup: Continue with Apple shown
+ok   iOS signup: server-side Meta CAPI px payload omitted
+ok   iOS signed-in: no Get app button
+ok   iOS signed-in: no PWA install or home-screen notification prompt
+ok   HealthKit permission NOT requested on launch
+ok   Notifications permission NOT requested on launch
+ok   iOS Settings > Notifications shows native local reminders without Home Screen prompt
+ok   Toggling local notification asks permission & schedules daily reminder
+ok   iOS Apple Health Connect requests permission on tap & syncs HealthKit data
+ok   iOS Apple Health's sheet has Sync now and Disconnect
+ok   Garmin's sheet says AI use is the member's choice before connecting
+ok   iOS Garmin connect opens in Capacitor Browser
+ok   iOS Garmin status refreshes to Linked after Browser closes
+ok   iOS Strava connect opens in Capacitor Browser
+ok   iOS Strava status refreshes to Connected after Browser closes, Disconnect in its sheet
+ok   iOS forgot password sends reset email
+ok   iOS password reset deep link logs user back in
+ok   Food sheet keeps manual logging option
+ok   Specific camera permission message + library/manual recovery shown
+ok   Manual logging saves Oatmeal to Food diary
+ok   Asks permission before sending meal photo to AI (0 analyze calls so far)
+ok   Clear failure state shown when AI estimate fails
+ok   Estimate shown for review before saving to diary
+ok   Editable estimate updates total live
+ok   Edited estimate saves to diary and shows in Food tab
+ok   402 photo limit opens StoreKit paywall without Stripe links
+ok   StoreKit purchase verifies receipt with backend and dismisses paywall
+ok   Delete account confirmation warns about active Apple subscription
+ok   Account deletion calls DELETE /api/account and signs out
+ok   Web mode (non-Capacitor) still shows Get app button
+ok   no uncaught page errors
+iOS app checks: all pass
+== ios_app finished with 0
+ok   a 6 mile run is thinned to at most 500 points (500)
+ok   it starts at 0 and keeps the full distance
+ok   heart rate and hills are kept, power isn't made up
+ok   one workout's points stay small (10345 bytes)
+ok   easy range 9:04: 9:20 is green, 8:50 yellow, 8:00 red (0,1,2)
+ok   each colour starts where the pace changed
+ok   with no plan range, faster than its own average is green and slower is red
+ok   a steady run is one colour, not confetti
+ok   slower than the easy range is never red
+ok   heart rate cut-offs are the member's own zones (133,152)
+ok   no zones, no heart rate colours
+ok   choices follow the data, no hills for a swim
+ok   a 5 minute pause doesn't count as slow
+ok   no samples or no GPS: no track
+ok   Strava's estimated watts are left out, a power meter's are used
+ok   Strava streams without a route: nothing
+ok   laps use the same cut-offs (1,2,0)
+ok   one lap, or laps without heart rate: no bars
+ok   the test member has a long run on the plan (2026-12-06, 9 mi, easy range from 9:04)
+ok   dark: the feed reads no track and keeps the plain route
+ok   light: the feed reads no track and keeps the plain route
+ok   dark: a Garmin run has Pace, Heart rate and Hills (Pace*,Heart rate,Hills)
+ok   dark: the long run is judged against the plan (Pace /mi against your plan's easy range Easy pace 9:04 or slower A bit fast 8:44–9:04 Too fast under 8:44)
+ok   dark: the map draws green, yellow and red, and every red stretch has ticks
+ok   dark: green is the locked stat green
+ok   dark: too fast is a true red, not orange
+ok   dark: the ticks and outline are Night, rgb(9, 10, 13)
+ok   dark: nothing sticks out 
+ok   dark: Heart rate recolours it, against zones
+ok   kilometres: the key is per km (Pace /km against your plan's easy range Easy pace 5:38 or slower A bit fast 5:25–5:38 Too fast under 5:25)
+ok   dark: Hills
+ok   dark: switching asks the server nothing more
+ok   light: a Garmin run has Pace, Heart rate and Hills (Pace*,Heart rate,Hills)
+ok   light: the long run is judged against the plan (Pace /mi against your plan's easy range Easy pace 9:04 or slower A bit fast 8:44–9:04 Too fast under 8:44)
+ok   light: the map draws green, yellow and red, and every red stretch has ticks
+ok   light: green is the locked stat green
+ok   light: too fast is a true red, not orange
+ok   light: the ticks and outline are Night, rgb(9, 10, 13)
+ok   light: nothing sticks out 
+ok   light: Heart rate recolours it, against zones
+ok   393 wide, text x1.75, workout 1 fits 
+ok   320 wide, text x1, workout 1 fits 
+ok   light: Hills
+ok   light: switching asks the server nothing more
+ok   kilometres in full screen
+ok   430 wide, text x1, workout 1 fits 
+ok   dark: full screen has its own map with mile dots (8)
+ok   dark: full screen fits 
+ok   dark: dragging the chart reads that spot (9:25 /mi at mile 2.6 · 136 bpm)
+ok   dark: the keyboard moves it too
+ok   dark: switching there switches the workout behind it
+ok   light: full screen has its own map with mile dots (8)
+ok   light: full screen fits 
+ok   light: dragging the chart reads that spot (9:25 /mi at mile 2.6 · 136 bpm)
+ok   light: the keyboard moves it too
+ok   light: switching there switches the workout behind it
+FAIL dark: Close closes it
+FAIL light: Close closes it
+ok   metric swim is per 100 m
+ok   393 wide, text x1.75, workout 2 fits 
+ok   320 wide, text x1, workout 2 fits 
+ok   430 wide, text x1, workout 2 fits 
+ok   393 wide, text x1.75, workout 4 fits 
+ok   320 wide, text x1, workout 4 fits 
+ok   430 wide, text x1, workout 4 fits 
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.rcf .rc-x')
+    - locator resolved to <button class="rc-x" type="button" data-act="close" aria-label="Close">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - element is outside of the viewport
+    - retrying click action
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - element is outside of the viewport
+  - retrying click action
+    - waiting 100ms
+    - waiting for element to be visible, enabled and stable
+  - element was detached from the DOM, retrying
+
+    at go (/tmp/after-b11-strava/tests/route_colors.mjs:107:94)
+    at async screens (/tmp/after-b11-strava/tests/route_colors.mjs:138:3)
+    at async file:///tmp/after-b11-strava/tests/route_colors.mjs:159:1 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.23.5
+== route_colors finished with 1
