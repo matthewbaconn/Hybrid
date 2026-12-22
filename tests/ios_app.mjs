@@ -255,23 +255,27 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.waitForSelector('[data-act="hkconnect"]');
   await p.click('[data-act="hkconnect"]');
   await p.waitForTimeout(400);
-  ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 1 && state.hkSyncs >= 1 && await p.isVisible('[data-act="hksyncnow"]'), "iOS Apple Health Connect requests permission on tap & syncs HealthKit data");
-  await p.waitForSelector('[data-act="gmconnect"]');
+  ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 1 && state.hkSyncs >= 1 && /Apple Health\s*Connected/.test(await p.innerText(".apps")), "iOS Apple Health Connect requests permission on tap & syncs HealthKit data");
+  // Dec 21 (look A): a card opens the brand's sheet, where Sync now and Disconnect live
+  const sheet = async id => { await p.click('[data-act="dvopen"][data-id="' + id + '"]'); await p.waitForSelector(".dvs"); const t = await p.innerText(".dvs"); return t; }, shut = async () => { await p.click(".dvx"); await p.waitForTimeout(500); };
+  ok(/Sync now/.test(await sheet("apple-health")) && /Disconnect Apple Health/.test(await p.innerText(".dvs")), "iOS Apple Health's sheet has Sync now and Disconnect"); await shut();
+  ok(/you choose whether the AI coach may read them/.test(await sheet("garmin")), "Garmin's sheet says AI use is the member's choice before connecting");
   state.garmin = true;
-  await p.click('[data-act="gmconnect"]');
+  await p.click('.dvs [data-act="gmconnect"]');
   await p.waitForTimeout(300);
   ok((await p.evaluate(() => window.__cap.openedUrls)).some(u => /garmin\.com/.test(u)), "iOS Garmin connect opens in Capacitor Browser");
   await p.evaluate(() => (window.__cap.listeners.browserFinished || []).forEach(fn => fn()));
   await p.waitForTimeout(500);
-  ok(/Linked/i.test(await p.innerText("#app")), "iOS Garmin status refreshes to Linked after Browser closes");
+  ok(/Linked/.test(await p.innerText(".dvs")) && /Garmin Connect\s*Connected/.test(await p.innerText(".apps")), "iOS Garmin status refreshes to Linked after Browser closes");
 
+  await shut();
   state.strava = true;
   await p.click('[data-act="stconnect"]');
   await p.waitForTimeout(300);
   ok((await p.evaluate(() => window.__cap.openedUrls)).some(u => /strava\.com/.test(u)), "iOS Strava connect opens in Capacitor Browser");
   await p.evaluate(() => (window.__cap.listeners.browserFinished || []).forEach(fn => fn()));
   await p.waitForTimeout(500);
-  ok(/Disconnect Strava/i.test(await p.innerText("#app")), "iOS Strava status refreshes to Linked after Browser closes");
+  ok(/Strava\s*Connected/.test(await p.innerText(".apps")) && /Disconnect Strava/.test(await sheet("strava")), "iOS Strava status refreshes to Connected after Browser closes, Disconnect in its sheet"); await shut();
 
   // Password reset (forgot + #reset= deep link)
   await p.click('[data-act="back"]');

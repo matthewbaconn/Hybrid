@@ -1182,20 +1182,18 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .exsw select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:var(--fs-17);-webkit-appearance:none;appearance:none}
 .chgtabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--sunk);border-radius:var(--r-sm);padding:3px} .chgtabs button{border:0;background:none;border-radius:var(--r-xs);min-height:38px;font-weight:600;font-size:var(--fs-13);color:var(--muted)} .chgtabs button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 /* Appearance (Settings): three little previews of the look; the chosen one gets a white ring, like every chosen option */
-.thm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.thm button{display:grid;gap:9px;justify-items:center;padding:10px 10px 12px;border-radius:var(--r-in);border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:600 var(--fs-15)/1 var(--f-body);cursor:pointer;transition:border-color .15s,color .15s,transform .15s ease}
-.thm button:active{transform:scale(.97)}
-.thm button[aria-checked="true"]{border-color:var(--ink);color:var(--ink)}
-/* Units (Dec 7): the same chosen-option ring as Appearance, two choices, a sample of each system instead of a swatch */
-.thm.unt{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))}.unt-s{display:block;font:700 clamp(var(--fs-13),4.3vw,var(--fs-17))/1.2 var(--f-body);white-space:normal;letter-spacing:-.01em;font-style:normal;color:var(--ink);padding:10px 0 2px}
-.thm-sw{position:relative;display:block;width:100%;height:62px;border-radius:var(--r-sm);overflow:hidden;font-style:normal;border:1px solid rgba(128,128,128,.25)}
-.thm-sw u,.thm-sw s{position:absolute;left:9px;height:8px;border-radius:var(--r-xs);text-decoration:none}
-.thm-sw u{top:10px;width:46%;background:#FF4D5E}
-.thm-sw s{top:24px;right:9px;height:26px;border-radius:var(--r-xs)}
-.thm-dark{background:#0A0B0F} .thm-dark s{background:#1C1C1E}
-.thm-light{background:#F2F2F7} .thm-light s{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08)}
-.thm-system{background:linear-gradient(120deg,#F2F2F7 0 50%,#0A0B0F 50% 100%)} .thm-system s{background:linear-gradient(120deg,#fff 0 50%,#1C1C1E 50% 100%)}
-.slist:has(> .thm){padding:12px} .thm-n{margin:10px 4px 0;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
+/* Appearance and Units: an iOS segmented control on the right of its row (Dec 21, look A) */
+.thm{display:flex;flex:none;max-width:100%;padding:2px;border-radius:var(--r-in);background:var(--sunk)}
+.thm button{min-height:44px;padding:0 12px;border:0;border-radius:var(--r-in);background:none;color:var(--muted);cursor:pointer;transition:background-color .15s,color .15s}
+.thm button b{font:500 var(--fs-13)/1 var(--f-body)!important;color:inherit}
+.thm button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px var(--shade)}html:not([data-theme="light"]) .thm button[aria-checked="true"]{background:var(--mark)}
+.srow.sseg{flex-wrap:wrap;gap:8px 14px;padding:6px 6px 6px 16px}.srow.sseg > b{flex:1 1 auto}.srow.sseg > .thm{flex:none;margin-left:auto}
+.sgroup > .thm-n{margin:0 16px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
+/* who you are, on top of Settings */
+.view > .me-card.me-hero{display:grid;justify-items:center;gap:8px;padding:22px 16px 14px!important;text-align:center}.me-hero .avatar{width:84px;height:84px;font-size:var(--fs-34)!important}
+.me-hero > div b{font-size:var(--fs-22);line-height:1.75rem}.me-hero > div > span{font-size:var(--fs-15);line-height:1.25rem}
+.me-hero .me-f{display:flex;width:100%;gap:8px;margin-top:8px;padding-top:14px;border-top:1px solid var(--line);word-break:normal}.me-f > span{flex:1;min-width:0;word-break:normal;overflow-wrap:anywhere}
+.me-f b{font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}.me-f i{display:block;font-style:normal;font-size:var(--fs-13);line-height:1.125rem;color:var(--muted)}
 .chg .mvo small{display:block;font-size:var(--fs-13);color:var(--muted);margin-top:4px} .chg .mvo .ty{display:inline-block;font-size:var(--fs-11);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tc,var(--muted));margin-bottom:2px}
 .del-why{display:grid;gap:6px;margin:0 0 14px;font-size:var(--fs-15);color:var(--ink)} .del-why small{color:var(--muted);font-weight:400;margin-left:4px} .del-why textarea{min-height:64px;box-sizing:border-box;resize:none;line-height:1.4}
 .chg label.f{display:grid;gap:5px;font-size:var(--fs-13);color:var(--muted)} .chg textarea{min-height:110px;font:inherit} .chg .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -1254,7 +1252,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 /* Devices and apps (Dec 5): compact cards, one quiet button style, logos as footnotes. Tile | text | action; the action sits under the text on a phone and at the right of the row on a wide screen. */
 .icard{grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;padding:14px 16px;border-radius:var(--r-card)}
 .icard-r{display:contents}.icard-r>.atile{grid-column:1;grid-row:1}.icard-r>div{grid-column:2;grid-row:1}.icard-r>.pill2{grid-column:3;grid-row:1}
-.icard .atile{width:36px;height:36px;border-radius:var(--r-sm)}.icard .atile .ic{width:20px;height:20px}.atile img.brt{padding:0;background:var(--black)}.atile img.brt-oura{padding:8px 9px;background:#151619}.atile img.brt-whoop{background:transparent}.atile img.brt-wahoo.brt-l{background:transparent}.atile img.brt-l{display:none}
+.icard .atile{width:36px;height:36px;border-radius:var(--r-sm)}.icard .atile .ic{width:20px;height:20px}
 .icard-r b{font-size:var(--fs-17)}.icard-r>div span{font-size:var(--fs-13);margin-top:2px}
 .icx{grid-column:2 / -1;grid-row:2;justify-self:start;display:flex;align-items:center}
 @media (min-width:720px){.icard:not(:has(.pill2)) .icx{grid-column:3;grid-row:1;justify-self:end}}
@@ -1700,12 +1698,10 @@ input.ob-pill::placeholder{color:var(--muted)}
 html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28px var(--shade)}
 @media (prefers-reduced-motion:reduce){.ob-psheet,.ob-psheet-back{animation:none}}
 /* A07 wearables */
-.ob-wrow{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px 8px 12px}
-.ob-wrow > .ob-row-t{flex:1;min-width:0}   /* Dec 21: at 320 wide and large text the name wraps, Connect stays whole (tests/onboarding_layout.mjs) */
-.ob-wrow .atile{width:36px;height:36px;border-radius:var(--r-sm);flex:none;display:grid;place-items:center;overflow:hidden}
-.ob-wrow .atile img{width:36px;height:36px}
-.ob-ahtile{background:#fff;color:#FF2D55}
-.ob-ahtile .ic{width:20px;height:20px;fill:currentColor}
+.ob-wrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px;min-height:76px;padding:10px 12px 10px 14px}
+.ob-wrow > .ob-row-t{flex:1 1 80px;min-width:min-content}.ob-wrow > .ob-conn{margin-left:auto}   /* at 320 wide and large text Connect drops under the name, whole (tests/onboarding_layout.mjs) */
+.ob-wrow .atile{width:56px;height:56px;border:0;border-radius:var(--r-in);flex:none;display:grid;place-items:center;overflow:hidden}
+.ob-wrow .atile img{width:56px;height:56px}
 .ob-conn{min-height:34px;min-width:84px;padding:0 14px;border-radius:var(--r-pill);border:0;background:var(--track);color:var(--ink);font:600 min(var(--fs-15),4.6vw)/1 var(--f-body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;position:relative}
 .ob-conn::after{content:"";position:absolute;inset:-6px -2px}
 .ob-conn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2)}
@@ -1713,8 +1709,7 @@ html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28p
 .ob-linked{display:inline-flex;align-items:center;gap:4px;color:var(--accent-2);font:600 var(--fs-15)/1 var(--f-body);flex:none}
 /* A08 Apple Health */
 .ob-ahero{display:grid;justify-items:center;text-align:center;gap:12px;margin-top:14px}
-.ob-ahicon{width:84px;height:84px;border-radius:var(--r-card);background:#fff;display:grid;place-items:center;color:#FF2D55;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 10px 40px rgba(255,77,94,.35)}
-.ob-ahicon .ic{width:30px;height:30px;fill:currentColor}
+.ob-ahicon{display:block;width:84px;height:84px;margin-bottom:8px}   /* Apple's own icon, unmasked: no border, shadow or glow */
 .ob-ahero h2{margin:8px 0 0;font:700 var(--fs-28)/1.15 var(--f-body);letter-spacing:-.025em;max-width:15ch}
 .ob-ahero p{margin:0;max-width:30ch;color:var(--muted);font-size:var(--fs-15);line-height:1.45}
 .ob-kv > div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:0 16px;font-size:var(--fs-17);color:var(--ink)}
@@ -3248,9 +3243,9 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .onb-list{display:grid;gap:2px;margin:0 0 20px;border-radius:var(--r-card);overflow:hidden;background:var(--surface)}
 .onb-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px 10px 14px;background:var(--surface)}
 .onb-row + .onb-row{box-shadow:inset 0 1px 0 var(--line)}
-.onb-row .atile{flex:none}
+.onb-row .atile{flex:none;display:grid;width:56px;height:56px;border:0;border-radius:var(--r-in)}.onb-row .atile img{width:56px;height:56px}
 .onb-row > div{flex:1;min-width:0} .onb-row b{display:block;font-size:var(--fs-17);font-weight:600} .onb-row span{display:block;color:var(--muted);font-size:var(--fs-13);line-height:1.35}
-.onb-row.off{opacity:.42}
+.onb-row.off b{color:var(--muted)}   /* not available yet: the name is grey, the brand's logo is never faded */
 .onb-con{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink);font:600 var(--fs-15) var(--f-body);transition:transform .12s,background-color .15s}
 .onb-con:active{transform:scale(.95)}
 .onb-ok{flex:none;display:flex;align-items:center;gap:7px;color:var(--ink);font-size:var(--fs-15);font-weight:600}
@@ -3312,23 +3307,40 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 #onbpill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:640px){#onb .onb-vp,#onb .onb-top{width:100%;max-width:460px;margin-inline:auto}}
 @media (prefers-reduced-motion:reduce){#onb,#onb *{animation:none!important;transition:none!important}}
-/* Devices and apps (Dec 8 redesign): grouped lists like the rest of Settings. A row is the app's tile, its name and one line, and either its
-   status or the compact Connect button (.abtn). Mini rows for the watches that come in through Strava or Apple Health. */
-.apps{display:grid;gap:24px}.apps .sgroup{gap:8px}
-.arow.icard{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:64px;border:0;border-radius:0;background:none;box-shadow:none;grid-template-columns:none;color:var(--ink);text-align:left;width:100%}
-.arow + .arow:before{left:66px}
-.arow > div{flex:1;min-width:0}.arow > div > span{margin-top:1px;color:var(--muted)}.arow > div > span b{display:inline;font-size:inherit;line-height:inherit;font-weight:600;letter-spacing:0;color:var(--ink)}
-.arow .atile{flex:none}.slist .arow .atile .ic{color:inherit}.arow .cws{margin-top:7px}
-.astat{flex:none;display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:var(--fs-13);font-weight:600;color:var(--muted);white-space:nowrap}
-.astat.on{color:var(--ink)}.astat.on:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good)}
-.astat.soon{color:var(--warn)}.astat.wait{color:var(--ink);font-variant-numeric:tabular-nums}
-.arow > .rchev{flex:none;margin-left:-6px;color:var(--muted)}
-.arow .abtn{flex:none;min-height:34px;padding:0 15px}
-.arow.amini{min-height:52px;padding:9px 16px;gap:12px}.arow.amini + .arow.amini:before{left:56px}
-.amini .atile{width:28px;height:28px;border-radius:var(--r-sm)}.amini .atile .ic{width:16px;height:16px}.amini b{font-size:var(--fs-15);line-height:1.25rem}.amini > div > span{font-size:var(--fs-13);line-height:1rem}
-.apnote{margin:-12px 4px 0;padding:0;background:none;font-size:var(--fs-13);line-height:1.45;color:var(--muted)}
-.apps + .card,.apps ~ .card{margin-top:0}
-@media (min-width:720px){.arow.icard{padding:14px 20px}.arow + .arow:before{left:70px}}
+/* Devices and apps, look A (Dec 21, Matthew: "i like A but make sure everything i mean everything has a logo"): a card for each device that
+   is connected, one card of things to add, one card of watches that come in through Strava. Every brand has a tile and every tile is one size.
+   Longer words (what it sends, the AI choice, Disconnect) are in the sheet a card or row opens (devSheet). */
+.apps{display:grid;gap:12px}.apps .sgroup{gap:10px;margin-top:12px}.apps .sgroup:first-child{margin-top:0}.apps .sgroup h2{margin:0 16px;font:700 var(--fs-20)/1.5625rem var(--f-body);letter-spacing:-.3px;color:var(--ink)}
+.dvc.icard{display:block;padding:0;background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.arow.icard{position:relative;display:flex;align-items:center;gap:0;padding:0;min-height:80px;border:0;border-radius:0;background:none;box-shadow:none;grid-template-columns:none;color:var(--ink);width:100%}
+.arow + .arow:before{left:86px}
+.dvm{flex:1;min-width:0;width:100%;align-self:stretch;display:flex;align-items:center;gap:14px;padding:10px 14px 10px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left}
+.arow .dvm:not(:last-child){padding-right:8px}.dvc .dvm{padding:16px 14px 14px 16px}
+button.dvm:active{background:var(--press)}.dvm > div{flex:1;min-width:0}
+.dvm b{display:block;font-size:var(--fs-17);line-height:1.375rem;font-weight:600;letter-spacing:-.2px;overflow-wrap:anywhere}
+.dvm div > span{display:block;font-size:var(--fs-13);line-height:1.125rem;color:var(--muted)}.dvc .dvm div > span{font-size:var(--fs-15);line-height:1.25rem}.dvm div > span.w{color:var(--warn)!important}
+.dvm span.dvok:before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--good)}
+.dvm > .rchev{flex:none;color:var(--muted)}
+.dvf{display:flex;gap:16px;margin:0 16px;padding:12px 0 14px;border-top:1px solid var(--line)}.dvf > div{flex:1;min-width:0}
+.dvf span{display:block;font-size:var(--fs-13);line-height:1.125rem;color:var(--muted)}.dvf b{display:block;font-size:var(--fs-15);line-height:1.25rem;font-weight:600;color:var(--ink)}
+.dvfix{padding:0 16px 16px}.dvfix .abtn{width:100%;min-height:44px;justify-content:center;border-radius:var(--r-pill)}
+.icard .atile,.arow .atile{flex:none;width:56px;height:56px;border:0;border-radius:var(--r-in)}.arow .atile .ic{color:inherit;width:28px;height:28px}
+.arow .abtn{flex:none;min-height:36px;padding:0 14px;margin-right:14px;border-radius:var(--r-pill)}
+.apnote{margin:0 16px;padding:0;background:none;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}.apnote .linkbtn{font-size:inherit}
+.apps .sleeppick{border:0;border-radius:0;margin:0}.apps .spk{padding:12px 16px;gap:14px}.apps .spk b{font-size:var(--fs-17);line-height:1.375rem}.apps .slist > .fine{margin:0;padding:10px 16px 12px}
+.apps + .card,.apps ~ .card{margin-top:0}.apps + .apps{margin-top:24px}
+.spk .atile{width:56px;height:56px;border:0;border-radius:var(--r-in);background:var(--black);color:var(--white)}.spk .atile .ic{width:28px;height:28px;stroke:currentColor}.spk > span:not(.atile){flex:1;min-width:0}
+/* the tiles: black, with the brand's own file whole inside it. Garmin's and Apple's files are app icons already, so they are the tile */
+.atile img.brt{padding:0;background:transparent}.atile:has(.brt),.arow .atile,.icard .atile,.onb-row .atile,.ob-wrow .atile,.dvs .atile{background:var(--black);color:var(--white)}
+.atile img.brt-oura{padding:23%}.atile img.brt-whoop{padding:14%}.atile img.brt-strava,.atile img.brt-wahoo{padding:0 8%}
+.atile:has(.brt-garmin),.atile:has(.brt-apple-health){background:transparent!important;border-radius:0!important;overflow:visible}
+.sheet.dvs{gap:0;outline:0}.dvs .dvx{justify-self:end;display:grid;place-items:center;width:44px;height:44px;margin:-6px -10px -38px 0;padding:0;border:0;background:none;color:var(--muted);z-index:1}
+.dvs .dvx svg{width:30px;height:30px;padding:8px;box-sizing:border-box;border-radius:50%;background:var(--sunk);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.dvh{display:grid;justify-items:center;text-align:center;gap:2px;padding:8px 40px 16px}.dvs .atile{width:88px;height:88px;border:0;border-radius:var(--r-sheet);margin-bottom:12px}.dvs .atile .ic{width:44px;height:44px}   /* 88px: Garmin's minimum height for its tile */
+.dvh h2{margin:0;font:700 var(--fs-22)/1.75rem var(--f-body);letter-spacing:-.3px;color:var(--ink)}.dvh span:not(.atile){font-size:var(--fs-15);color:var(--muted)}.dvh span.w{color:var(--warn)}
+.dvb p{margin:0 0 12px;font-size:var(--fs-15);line-height:1.45;color:var(--ink)}.dvb p b{font-weight:600}
+.dva{display:grid;gap:8px}.dva .abtn{width:100%;min-height:50px;justify-content:center;border-radius:var(--r-pill);font-size:var(--fs-17)}.dva .dvd{color:var(--crit)}
+@media (min-width:720px){.arow.icard{padding:0}}
 /* Dec 18 (build 11, Matthew: "the after-workout pop-up feels web-like, a square box that slides up and down, not smooth. Rebuild
    it as a native iOS-style bottom sheet"): every bottom sheet rises and leaves on the curve iOS sheets use (fast, then settling
    softly; the old close sped up as it left, like a web page), with larger rounded top corners, a grabber, and a dim that fades
@@ -3404,6 +3416,21 @@ html[data-theme="light"] :is(.srow,.dr,.rs-item,.lrow,.mrow,.deep,.mvo,.rc-q):ac
 .slist > .srow.danger > svg.ic{color:var(--accent-2)!important}
 :is(.scards > .scard,.slist > .srow) > :is(.rchev,i:last-child:not(.mi)){color:var(--hint)!important;flex:none}
 :is(.scards > .scard,.slist > .srow) .rchev svg{width:18px;height:18px}
+/* Settings, look A: one line per row, a plain icon, the name, what it's set to, a chevron */
+.scards > .scard:has(> b){align-items:center;min-height:56px;gap:14px;padding:10px 16px}.scard > b{flex:1 1 auto;min-width:0;max-width:100%;text-align:left}
+.scards > .scard > span{flex:0 99 auto;min-width:min-content;margin:0!important;font-size:var(--fs-15)!important;line-height:1.25rem!important;text-align:right}
+.scards > .scard:has(> b) .mi{width:24px!important;height:24px!important}.scards > .scard:has(> b) .mi > svg.ic,.slist > .srow.sseg > svg.ic{width:24px!important;height:24px!important;padding:0;border-radius:0;background:none}
+.scards > .scard:has(> b) + .scard:before,.slist > .srow.sseg + .srow:before{left:54px}
+.scards > .scard.sout{justify-content:center}.scards > .scard.sout > b{flex:none;color:var(--accent-2)}
+.scards + .scards,.me-hero + .scards{margin-top:0}
+/* Devices and apps, look A: the shared row rules above are for plain lists; here the name is bold beside a 56px tile */
+.slist > .arow + .arow:before{left:86px!important}.slist > .arow .dvm b{font-weight:600!important}.slist > .arow span.w{color:var(--warn)!important}.apps .slist > .srow.arow.icard{padding:0!important}.apps .slist > .srow.arow.icard:has(.atile){min-height:80px}
+.apps .arow .abtn,.dva .abtn,.dvfix .abtn{border-color:transparent;background:var(--accent);color:var(--on-accent)}.apps .arow .abtn:disabled{opacity:.6}
+.atile b.mono{font:600 var(--fs-22)/1 var(--f-body)!important;color:var(--white)!important}
+.slist > .srow .thm button b{font:500 var(--fs-13)/1 var(--f-body)!important;color:inherit;letter-spacing:0!important}.slist > .srow .thm button[aria-checked="true"] b{font-weight:600!important}
+/* Apple's icon is white and may not get a border or a backing tile, and must be as big as its neighbours: so in Light the
+   cards it sits on are cream, not white, and the whole icon shows at full size */
+html[data-theme="light"] .apps .slist,html[data-theme="light"] .dvc.icard,html[data-theme="light"] :is(.onb-list,.onb-row,.ob-wear){background:var(--sunk)!important}html[data-theme="light"] .onb-con{background:var(--track)}html[data-theme="light"] .sheet.dvs{background:var(--bg)!important}
 :is(.scards > .scard,.slist > .srow):active{background:var(--press)!important;transition:none}
 html[data-theme="light"] :is(.scards,.slist){background:var(--surface)!important}
 html[data-theme="light"] :is(.scards > .scard,.slist > .srow) + :is(.scard,.srow):before{background:var(--line)!important}
@@ -3755,7 +3782,7 @@ html[data-theme="light"] .ww .ww-g{filter:invert(1);mix-blend-mode:multiply}
 /* Dec 7 (Matthew: "the black is just ugly"): light mode drops the black pill. Strava shows its own orange badge for light
    backgrounds; the WHOOP and Garmin marks are drawn in ink (the Garmin file is white on black: inverted, its white
    background then disappears into the page). */
-html[data-theme="light"] .atile img.brt-l{display:block}html[data-theme="light"] .atile img.brt-d{display:none}
+
 html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;padding:0}
 html[data-theme="light"] .tc.hero{background:none}
 /* tinted light (Matthew, Dec 6, T2): a pink-grey page with white cards and maroon-grey section labels. Cards stand out by their fill, as in Dark
@@ -6497,7 +6524,7 @@ function sampleActs(){
    (at most every 45 s), and every 10 min while it's open. A sync never redraws over something
    you're typing: it waits until you leave the field. */
 let syncing = false, pendingRender = false;
-function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || !!$(".back:not(.out)"); }
+function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || [...document.querySelectorAll(".back:not(.out)")].some(b => !b.querySelector(".dvs")); }   // a brand's sheet in Devices repaints itself, so a new link shows there and behind it
 function safeRender(){ if (typing()){ pendingRender = true; return; } pendingRender = false; captureFood(); render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !typing()) safeRender(); }, 150));
 function waitForReview(id){
@@ -7110,13 +7137,11 @@ let gwBusy = false;
 function watchWorkoutsHtml(){
   if (mode !== "account" || !garmin.connected) return '';
   const n = garmin.workouts, ok = n != null && n >= 0;
-  return '<section class="card"><div class="card-h" style="--tone:var(--work)">' + ic("watch") + '<span class="lbl">Workouts on your watch</span>' + (ok ? '<span class="r ok">On</span>' : '') + '</div>' +
-    (ok ? '<p class="sub">' + (n ? n + ' upcoming workout' + (n === 1 ? ' is' : 's are') + ' on your Garmin calendar' : 'Your next 7 days of workouts go to your Garmin calendar') + ', with warm-up, reps and pace targets. They update when your plan changes. Sync your watch to load them.</p>' +
-          '<button class="btn block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : 'Send to my watch now') + '</button>'
-        : n == null ? '<p class="sub">Mileset puts your next 7 days of workouts on your Garmin calendar, runs, strength, rides and swims, with warm-up, reps and pace targets. Tap below, then sync your watch.</p>' +
-          '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : 'Send workouts to my Garmin') + '</button>'
-        : '<p class="sub">Mileset can put each planned workout on your Garmin, with pace targets and intervals. Garmin needs your OK first: reconnect Garmin and allow <b>Workout import</b>.</p>' +
-          '<button class="btn primary block" type="button" data-act="gmconnect">Reconnect Garmin</button><button class="linkbtn" type="button" data-act="gwsync" style="margin-top:8px">I already allowed it, check again</button>') + '</section>';
+  const btn = (act, t, label) => '<button class="abtn" type="button" data-act="' + act + '"' + (act === "gwsync" && gwBusy ? ' disabled aria-busy="true"' : '') + ' aria-label="' + label + '">' + (act === "gwsync" && gwBusy ? 'Sending…' : t) + '</button>';
+  const [line, b, note] = ok ? [n ? n + ' upcoming workout' + (n === 1 ? '' : 's') : 'On, next 7 days', btn("gwsync", "Send", "Send to my watch now"), 'Runs, strength, rides and swims go to your Garmin calendar with warm-up, reps and pace targets, and update when your plan changes. Sync your watch to load them.']
+    : n == null ? ['Your next 7 days', btn("gwsync", "Send", "Send workouts to my Garmin"), 'Runs, strength, rides and swims go to your Garmin calendar with warm-up, reps and pace targets. Tap Send, then sync your watch.']
+    : ['Garmin needs your OK first', btn("gmconnect", "Reconnect", "Reconnect Garmin"), 'Reconnect Garmin and allow <b>Workout import</b> to get each planned workout on your watch, with pace targets and intervals. <button class="linkbtn" type="button" data-act="gwsync">I already allowed it, check again</button>'];
+  return '<div class="apps"><section class="sgroup"><h2>Workouts on your watch</h2><div class="slist"><div class="srow arow icard"><div class="dvm">' + appTile({id: "garmin"}) + '<div><b>Garmin Connect</b><span>' + line + '</span></div></div>' + b + '</div></div><p class="apnote">' + note + '</p></section></div>';
 }
 function syncLine(short){   // short (Today): the first linked source and notifications, one line
   if (mode !== "account") return '';
@@ -10961,8 +10986,8 @@ const OB_ICON = '<img src="brand/mileset-mark-192.png" alt="" width="40" height=
    docs/build11-onboarding/). Matthew's standing rules win over the mockup: the real Mileset icon (the mockup's bolt is wrong), no
    green/orange/purple, the email password rule with its live checklist, and Continue with Google beside Apple. */
 const GUIDED_WEARABLES = [
-  ["apple", "Apple Health", "Workouts, sleep, HRV, weight"],
-  ["garmin", "Garmin", "Workouts, sleep, HRV"],
+  ["apple", "Apple Health", "Workouts, sleep, HRV"],
+  ["garmin", "Garmin Connect", "Workouts, sleep, HRV"],
   ["oura", "Oura", "Sleep and readiness"],
   ["whoop", "WHOOP", "Recovery, strain, sleep"],
   ["coros", "COROS", "Workouts, through Strava"],
@@ -11125,10 +11150,6 @@ function gWheelInit(){
   };
   snap("wh-cur", d.weight, 180); snap("wh-goal", d.goalWeight, 165);
 }
-function gWearTile(id){
-  if (id === "apple") return '<span class="atile ob-ahtile">' + ic("heart") + '</span>';
-  return appTile({id});
-}
 const obHt = h => !h ? "" : uM() ? Math.round(h * 2.54) + " cm" : Math.floor(Math.round(h) / 12) + " ft " + (Math.round(h) % 12) + " in";
 const OB_BIRTH_MAX = () => addDays(TODAY, -Math.ceil(18 * 365.25));
 function obAge(bday){ if (!/^\d{4}-\d\d-\d\d$/.test(bday || "")) return null; let a = +TODAY.slice(0, 4) - +bday.slice(0, 4); if (TODAY.slice(5) < bday.slice(5)) a--; return a; }
@@ -11216,7 +11237,7 @@ function renderObScreen(c){
     body = obHead("Connect your wearable", "Workouts check off on their own, and each day adjusts to your sleep and recovery.") +
       '<div class="ob-list ob-wear" role="group" aria-labelledby="obg-h">' +
       GUIDED_WEARABLES.map(([id, l, sub]) => { const on = g.wearables.includes(id), linked = id === "apple" && g.healthAsk === "allowed" && hkState && hkState.connected;
-        return '<div class="ob-wrow">' + gWearTile(id) + '<span class="ob-row-t"><b>' + l + '</b><span>' + sub + '</span></span>' +
+        return '<div class="ob-wrow">' + appTile({id}) + '<span class="ob-row-t"><b>' + l + '</b><span>' + sub + '</span></span>' +
           (linked ? '<span class="ob-linked">' + ic("check") + 'Connected</span>' : '<button type="button" class="ob-conn" data-act="gpick" data-k="wearable" data-v="' + id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Added: ' : 'Connect ') + esc(l) + '">' + (on ? ic("check") + 'Added' : 'Connect') + '</button>') + '</div>'; }).join("") + '</div>' +
       (g.wearables.some(x => x !== "apple") ? '<p class="ob-note">We\'ll link the ones you added right after your plan is ready.</p>' : '');
     skip = true; foot = obFoot("Continue");
@@ -11257,7 +11278,7 @@ function renderObPro(c){
 }
 function renderObHealth(c){
   return '<section class="setup view obg obg-applehealth">' + obTop(c, false) +
-    '<div class="ob-ahero"><span class="ob-ahicon">' + ic("heart") + '</span><h2 id="obg-h">Mileset works best with Apple Health</h2><p>Next, Apple asks what to share. Turn them all on for the smartest plan.</p></div>' +
+    '<div class="ob-ahero"><img class="ob-ahicon" src="' + BRAND_LOGOS["apple-health"] + '" alt="Apple Health" width="84" height="84"><h2 id="obg-h">Mileset works best with Apple Health</h2><p>Next, Apple asks what to share. Turn them all on for the smartest plan.</p></div>' +
     '<div class="ob-list ob-kv">' + [["Workouts", "Check off your plan"], ["Sleep and HRV", "Adjust each day"], ["Weight", "Track your goal"], ["Meals", "Saved back to Health"]].map(([a, b]) => '<div><span>' + a + '</span><em>' + b + '</em></div>').join("") + '</div>' +
     '<p class="err" id="s-err" role="alert">' + esc(c.g.err || "") + '</p>' +
     '<div class="obg-foot"><button class="btn primary block" type="button" data-act="gahallow">Continue</button><button class="linkbtn oblink" type="button" data-act="gahskip">Not now</button></div></section>';
@@ -13380,16 +13401,14 @@ function settingsScreen(k){
     (plan ? row("", "Time off", (pn => !pn ? 'Sick, injured or away: your plan pauses, then eases you back in' : pn.from > TODAY ? 'Starts ' + fmtD(pn.from) + (pn.why ? ' · ' + PZ_WHY[pn.why] : '') : (pn.open ? 'Until you\'re back' : 'Back ' + fmtD(addDays(pn.to, 1))) + (pn.why ? ' · ' + PZ_WHY[pn.why] : ''))(HP.pauseNext(plan, TODAY)), "moon", "pauseopen") : '') +
     row("set-hr", "Heart rate zones", hrSummary(), "heart") + (plan && planRuns() ? row("set-paces", "Training paces", HP.hasZones(plan.paces) ? 'Yours · interval ' + uPn(plan.P.I) + uPU() : 'Auto, from your runs', "gauge") : '') + row("set-run", plan && !planRuns() ? "Workout time" : "Running", (plan && planRuns() ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && planRuns() && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + (plan && !planRuns() ? 'Usual workout time ' : 'Usual run time ') + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
   const SET_IC = {"set-acct": "user", "set-watch": "watch", onbopen: "flag", "set-train": "run", "set-notif": "bell", "set-help": "help", invite: "share"};
-  const card = (to, title, sub, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<i class="mi">' + ic(SET_IC[to || act] || icon || "gear") + '</i><div><b>' + title + '</b></div>' + (sub && sTxt(sub).length <= 18 ? '<span class="sval">' + sub + '</span>' : '') + D_NEXT + '</button>';
-  const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"').replace('data-act="invite"', 'data-act="invite" data-from="settings"') : '';
-  const helpCard = card("set-help", "Help and support", "Report a problem, how Mileset works, health and safety, terms and privacy");
-  const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · ' + runWord().replace("train", "workout") + ' time' : 'Goal, heart rate zones and run time');
-  const look = group("Appearance", '<div class="thm" role="radiogroup" aria-label="Appearance">' + [["dark", "Dark"], ["light", "Light"], ["system", "System"]].map(([v, l]) =>
-    '<button type="button" role="radio" aria-checked="' + (themePref() === v) + '" data-act="theme" data-v="' + v + '"><i class="thm-sw thm-' + v + '" aria-hidden="true"><u></u><s></s></i><b>' + l + '</b></button>').join("") +
-    '</div><p class="thm-n">System matches your phone, so Mileset turns light or dark when your phone does.</p>') +
-    group("Units", '<div class="thm unt" role="radiogroup" aria-label="Units">' + [["imperial", "Imperial", "mi · lb · °F"], ["metric", "Metric", "km · kg · °C"]].map(([v, l, x]) =>
-      '<button type="button" role="radio" aria-checked="' + (units() === v) + '" data-act="units" data-v="' + v + '"><i class="unt-s" aria-hidden="true">' + x + '</i><b>' + l + '</b></button>').join("") +
-      '</div><p class="thm-n">Distances, paces, weights and temperatures everywhere in Mileset, your watch workouts and your coach.</p>');
+  const card = (to, title, val, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<i class="mi">' + ic(SET_IC[to || act] || icon || "gear") + '</i><b>' + title + '</b>' + (val ? '<span>' + val + '</span>' : '') + D_NEXT + '</button>';
+  const invite = API ? card("", "Invite a friend", "", "share", "invite").replace('data-act="invite"', 'data-act="invite" data-from="settings"') : '';
+  const helpCard = card("set-help", "Help and support", "");
+  const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) : '');
+  const seg = (cls, label, act, cur, opts) => '<div class="thm ' + cls + '" role="radiogroup" aria-label="' + label + '">' + opts.map(([v, l]) => '<button type="button" role="radio" aria-checked="' + (cur === v) + '" data-act="' + act + '" data-v="' + v + '"><b>' + l + '</b></button>').join("") + '</div>';
+  const look = '<section class="sgroup"><div class="slist"><div class="srow sseg">' + ic("sun") + '<b>Appearance</b>' + seg("", "Appearance", "theme", themePref(), [["dark", "Dark"], ["light", "Light"], ["system", "System"]]) + '</div>' +
+    '<div class="srow sseg">' + ic("gauge") + '<b>Units</b>' + seg("unt", "Units", "units", units(), [["imperial", "Imperial"], ["metric", "Metric"]]) + '</div></div>' +
+    '<p class="thm-n">System matches your phone. Units change distances, paces, weights and temperatures everywhere, on your watch workouts and with your coach.</p></section>';
   const iosSubGroup = () => {
     if (!isNativeIOS || mode !== "account" || isOwner) return '';   // Dec 21: the owner isn't a member (not_members), so never an upgrade prompt
     if (ent.tier === "founding" || founding){
@@ -13429,18 +13448,19 @@ function settingsScreen(k){
       row("", "Annual plan · $79.99/yr", "7-day free trial · save 48%", "bolt", "stripecheckout-yr"), "pro");
   };
   if (k === "settings"){
-    if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + ' · Free for life</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
+    if (mode === "account"){
+      const nDev = dvItems().filter(x => x.on).length, days = plan && plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null;
+      const facts = [plan ? [esc(HP.raceName(pr)), days != null ? "Goal race" : "Goal"] : null, days != null && days >= 0 ? [days ? days + (days === 1 ? " day" : " days") : "Today", days ? "To race day" : "Race day"] : null, [nDev, nDev === 1 ? "Device" : "Devices"]].filter(Boolean);
+      return '<button class="me-card me-hero" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + ' · Free for life</em>' : '') + '</div>' +
+        (plan ? '<span class="me-f">' + facts.map(f => '<span><b>' + f[0] + '</b><i>' + f[1] + '</i></span>').join("") + '</span>' : '') + '</button>' +
       iosSubGroup() + webSubGroup() +
-      '<div class="scards">' + invite +
-      card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
-      card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + (isNativeIOS && hkState.connected ? ' · Apple Health linked' : '') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + (isNativeIOS ? ' · and more' : ' · Apple Health and more')) +
-      (plan && !plan.profile.sample ? card("", "Setup guide", "Connect your gear, pick your start day and see your first workout", "", "onbopen") : '') +
-      trainCard +
-      card("set-notif", "Notifications", isNativeIOS ? (iosPushOn() ? 'On · training reminders' : iosNotif.workoutOn || iosNotif.mealOn ? 'On · daily reminders' : 'Daily workout and meal reminders') : (pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries')) +
-      helpCard + '</div>' + look +
-      group("", row("", "Log out", "", "logout", "logout"));
+      '<div class="scards">' + card("set-acct", "Account and profile", "") + card("set-watch", "Devices and apps", nDev ? nDev + ' connected' : 'None yet') + trainCard +
+      card("set-notif", "Notifications", (isNativeIOS ? iosPushOn() || iosNotif.workoutOn || iosNotif.mealOn : pushState.on) ? 'On' : 'Off') + '</div>' + look +
+      '<div class="scards">' + invite + (plan && !plan.profile.sample ? card("", "Setup guide", "", "", "onbopen") : '') + helpCard + '</div>' +
+      '<div class="scards"><button class="scard sout" type="button" data-act="logout"><b>Log out</b></button></div>';
+    }
     if (mode === "sample") return group("Sample runner", '<p class="sub" style="padding:16px 16px 4px">You\'re looking at a sample runner. Nothing here is saved.</p>' + row("", "Create a free account", "", "user", "authsignup") + row("", "Log in", "", "logout", "authlogin")) + '<div class="scards">' + trainCard + helpCard + '</div>' + look;
-    return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + look + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
+    return '<div class="scards">' + card("set-acct", "Profile", "") + trainCard + helpCard + '</div>' + look + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
   }
   if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
       iosSubGroup() + webSubGroup() +
@@ -13472,12 +13492,8 @@ function settingsScreen(k){
   if (k === "set-2fa") return tfaHtml();
   if (k === "set-account") return '<section class="card" style="--tone:var(--crit)"><div class="card-h"><span class="lbl">Delete account</span></div><p class="sub">Removes your plan, food, workouts and everything else for good. This can\'t be undone.</p><button class="btn block" type="button" data-act="delacct" style="color:var(--crit)">Delete my account</button></section>';
   if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>' + (plan ? calCardHtml() : '');
-  if (k === "set-watch"){   // Dec 8 redesign: apps first, then what Garmin does on your watch and where sleep comes from, Disconnect last
-    const dis = (garmin.connected ? row("", "Disconnect Garmin", "", "watch", "gmdisc", "danger") : '') +
-      (strava.connected ? row("", "Disconnect Strava", strava.name ? esc(strava.name) : "", "run", "stdisc", "danger") : '') +
-      devices.filter(d => d.connected).map(d => row("", "Disconnect " + esc(d.name), "", "watch", "devdisc", "danger").replace('data-act="devdisc"', 'data-act="devdisc" data-dev="' + esc(d.id) + '"')).join('') +
-      (isNativeIOS && hkState.connected ? row("", "Disconnect Apple Health", "", "heart", "hkdisc", "danger") : !isNativeIOS && healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
-    return healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
+  if (k === "set-watch"){   // apps first, then what Garmin does on your watch and where sleep comes from; Disconnect is in each app's sheet (Dec 21)
+    return healthHtml() + watchWorkoutsHtml() + sleepSrcHtml();
   }
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
   if (k === "set-report") return reportForm();
@@ -13757,7 +13773,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "343";
+const APP_VERSION = "344";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -13781,11 +13797,11 @@ function sleepName(id){ return id === "apple" ? "Apple Health" : srcName(id, id)
 function sleepChoices(marked){
   const srcs = sleepSrc.sources, cur = srcs.includes(sleepSrc.pref) ? sleepSrc.pref : "auto";
   const order = srcs.slice().sort((a, b) => SRC_RANK(a) - SRC_RANK(b)).map(sleepName);
-  const btn = (v, t, sub) => '<button class="spk' + (marked && v === cur ? ' on' : '') + '" type="button" data-act="sleepset" data-v="' + esc(v) + '" aria-pressed="' + (marked && v === cur) + '"><span><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (marked && v === cur ? ic("check") : '') + '</button>';
+  const btn = (v, t, sub) => '<button class="spk' + (marked && v === cur ? ' on' : '') + '" type="button" data-act="sleepset" data-v="' + esc(v) + '" aria-pressed="' + (marked && v === cur) + '">' + (v === "auto" ? '<span class="atile">' + ic("moon") + '</span>' : appTile({id: v, name: t})) + '<span><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (marked && v === cur ? ic("check") : '') + '</button>';
   // device numbers never reach the AI coach (api/devices.mjs): say so when the pick is one of those
   const own = srcs.filter(x => x === "garmin" || x === "apple").map(sleepName);
   const aiNote = marked && aiSt.available && aiSt.on && cur !== "auto" && SRC_RANK(cur) === 1 ? '<p class="fine">The AI coach never reads ' + esc(sleepName(cur)) + '\'s numbers, so its notes ' + (own.length ? 'go by ' + esc(own.join(" and ")) + '.' : 'won\'t mention your sleep.') + '</p>' : '';
-  return '<div class="sleeppick" role="group" aria-label="Sleep and recovery from">' + srcs.map(v => btn(v, esc(sleepName(v)), '')).join('') +
+  return '<div class="sleeppick" role="group" aria-label="Sleep and recovery from">' + srcs.map(v => btn(v, v === "garmin" ? "Garmin Connect" : esc(sleepName(v)), '')).join('') +
     btn("auto", "Whichever has the night", esc(order.join(", then "))) + '</div>' + aiNote;
 }
 function sleepAskCard(){
@@ -13794,7 +13810,7 @@ function sleepAskCard(){
 }
 function sleepSrcHtml(){
   if (mode !== "account" || (sleepSrc.sources.length < 2 && !sleepSrc.sources.includes(sleepSrc.pref))) return '';
-  return '<section class="card"><div class="card-h">' + ic("moon") + '<span class="lbl">Sleep and recovery from</span></div><p class="sub">Sleep, sleep score, HRV, resting heart rate and readiness. Workouts and steps aren\'t affected.</p>' + sleepChoices(true) + '</section>';
+  return '<div class="apps"><section class="sgroup"><h2>Sleep and recovery from</h2><div class="slist">' + sleepChoices(true) + '</div><p class="apnote">Sleep, sleep score, HRV, resting heart rate and readiness. Workouts and steps aren\'t affected.</p></section></div>';
 }
 function setSleepSrc(v){
   return api("PUT", "/api/settings", {sleep_src: v}).then(async j => { uset = j.settings || uset; sleepSrc = {...sleepSrc, pref: v}; await refreshMe(); render();
@@ -13844,18 +13860,15 @@ const APPS = [
   {id: "wahoo", name: "Wahoo", group: "strava"}, {id: "zwift", name: "Zwift", group: "strava"},
   {id: "whoop", name: "WHOOP", group: "health"}, {id: "oura", name: "Oura", group: "health"}
 ];
-/* Official logos (Dec 5): footnotes, not features. Every file's source and guideline is in brand/README.txt.
-   BRAND_LOGOS: the card tile. Garmin: the Garmin Connect tile (Garmin API Brand Guidelines, "Authenticating applications": the full
-   name "Garmin Connect" with the tile). WHOOP: its Puck, the icon WHOOP provides for small scale. Strava has no square mark and its
-   guidelines bar using a Strava logo as an icon, so it keeps the plain tile. Oura (Dec 7): its white logomark from Oura's public
-   brand portal on Oura Black (#151619) with clear space round it; the white wordmark in the Connects-to row at 16px+ high, so it is
-   never under Oura's 50px digital minimum. WHOOP's wordmark is 16px high everywhere (100px wide, WHOOP's minimum). Wahoo (Dec 7):
-   the whole files from the Wahoo Fitness Media Kit, uncropped (its terms: "used in full"), white-on-black in dark, black in light;
-   card tile only, never in the Connects-to row or on the website (Wahoo API Agreement: no Wahoo Marks in advertising without OK). Apple Health: Apple's Works with Apple Health badge, under the license Matthew accepted (Dec 15), in the start-screen logo row only (worksWith).
-   Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
-const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg", oura: "brand/oura-logomark-white.png", wahoo: "brand/wahoo-white-on-black.jpg"};
-const BRAND_LOGOS_LIGHT = {whoop: "brand/whoop-puck-black.svg", wahoo: "brand/wahoo-black.png"};   /* light theme: WHOOP's black Puck (WHOOP: white or black only); Wahoo's black-on-transparent file */
-const SOON = ["polar", "suunto", "wahoo"];
+/* Official logos: every file's source and rule is in brand/README.txt. BRAND_LOGOS is the tile, always the brand's own file, whole.
+   Garmin: the Garmin Connect tile with the full name "Garmin Connect" (API Brand Guidelines, "Authenticating applications"). Apple Health:
+   Apple's Health icon, unmasked, allowed in a list of health apps. WHOOP: its Puck. Oura: its white logomark on black with clear space.
+   Strava has no square mark, so its whole stacked "Compatible with Strava" logo, never just the chevron. Wahoo: the whole white-on-black
+   file from its media kit (its terms: "used in full"), here only, never on the website or in ads. */
+const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile-480.png", "apple-health": "brand/apple-health-icon.png", whoop: "brand/whoop-puck-white.svg", oura: "brand/oura-logomark-white.png",
+  strava: "brand/compatible-strava-stack-white.svg", wahoo: "brand/wahoo-white-on-black.jpg"};
+/* COROS, Polar, Suunto and Zwift: no logo until the company says yes (brand/README.txt). Until then the tile holds the first letter in our own
+   font, like a contact with no photo, never a drawing of their mark. When a yes comes: add the file to brand/ and its line above. */
 /* Logo row (Matthew, Dec 8: no label, it read "Works with Compatible with Strava"): the bare white logos at one height on their own centred row, so a 360px phone wraps
    them as whole logos under the label rather than mid-line. The label isn't "Works with", so it never reads "Works with ... Compatible
    with Strava"; Strava's "Compatible with Strava" logo is its required wording and stays as it is. Garmin's tag only ships on its own
@@ -13878,87 +13891,96 @@ function worksWith(){
     '<img class="ww-ahb" src="brand/works-with-apple-health.svg" alt="Works with Apple Health" width="123" height="34">' +
     '</p>';
 }
-const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
-  wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
-function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt brt-' + x.id + (BRAND_LOGOS_LIGHT[x.id] ? ' brt-d' : '') + '" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36">' + (BRAND_LOGOS_LIGHT[x.id] ? '<img class="brt brt-' + x.id + ' brt-l" src="' + BRAND_LOGOS_LIGHT[x.id] + '" alt="" width="36" height="36">' : '') + '</span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
-/* Devices and apps (Dec 8 redesign, Matthew: "redesign the look of that devices and apps section so it matches the rest of the app aesthetically,
-   and easy to navigate, make it work for light and dark mode"). Same grouped lists as the other Settings screens: what's linked first, then
-   what you can add (each with the app's one compact Connect button, .abtn, as Strava's brand guideline and the other screens use), then the watches that come in through Strava or Apple Health, then Disconnect at the bottom.
-   Rows keep the .icard class and the .apps wrapper the tests look for; the light twins come from the app's own light pass. */
-function healthHtml(){
-  const A = id => APPS.find(x => x.id === id);
-  const nm = x => esc(x.id === "garmin" ? "Garmin Connect" : x.name);
-  const stat = (t, cls) => '<em class="astat ' + (cls || '') + '">' + t + '</em>';
-  const CHEV = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
-  // a row: act makes the whole row the button (data-act plus any extra attributes; only Apple Health's setup link), right is the status or a Connect button
-  const row = (x, sub, right, o) => { o = o || {};
-    const inner = appTile(x) + '<div><b>' + nm(x) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + (o.extra || '') + '</div>' + (right || '');
-    return o.act ? '<button class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '" type="button" data-act="' + o.act + '"' + (o.attrs || '') + (o.label ? ' aria-label="' + o.label + '"' : '') + '>' + inner + '</button>'
-      : '<div class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '">' + inner + '</div>'; };
-  const btn = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
-  const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
-  const linked = [], add = [];
+/* Dec 21 (Matthew: "make sure we are using the actual brands logos"): a tile is the brand's own file, whole and unaltered, or a letter in our
+   own font. Strava has no square mark, so its whole stacked "Compatible with Strava" logo sits in the tile (it is never cropped to the
+   chevron, and never Mileset's own icon). The sheet shows the same tile at 88px, the minimum Garmin asks for. */
+function appTile(x){ const id = x.id === "apple" ? "apple-health" : x.id;
+  return '<span class="atile">' + (BRAND_LOGOS[id] ? '<img class="brt brt-' + id + '" src="' + BRAND_LOGOS[id] + '" alt="" width="56" height="56">' : '<b class="mono" aria-hidden="true">' + esc(((APPS.find(a => a.id === id) || x).name || id || "?").slice(0, 1).toUpperCase()) + '</b>') + '</span>'; }
+/* Devices and apps (Dec 21, Matthew: "that page doesnt look ios native"): dvItems() is every brand's state once; healthHtml() draws
+   the short rows and devSheet() the sheet behind each row. Rows keep the .icard class and the .apps wrapper the tests look for. */
+function dvItems(){
+  const A = id => APPS.find(x => x.id === id), out = [];
+  const add = (x, o) => out.push({id: x.id, name: x.id === "garmin" ? "Garmin Connect" : x.name, ...o});
+  const big = (act, t, attrs, cls) => '<button class="btn block' + (cls === undefined ? ' primary' : cls) + '" type="button" data-act="' + act + '"' + (attrs || '') + '>' + t + '</button>';
+  const small = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
+  const off = (act, name, attrs) => big(act, "Disconnect " + name, attrs, " dvd");
   const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || strava.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
-  const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn pro-btn" type="button" data-act="' + proAct("devices") + ' aria-label="Connect ' + esc(lbl) + ', Mileset Pro">' + LOCK_SVG + 'Pro</button>' : fallbackBtn;
-  // Connected items first (Linked), then Add: Garmin, Apple Health, Oura/WHOOP/Wahoo right away before Strava (limited spots)
-  if (garmin.connected && garmin.paused)
-    linked.push(row(A("garmin"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing without reconnecting.", stat("Paused", "soon")));
-  else if (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5)   // Dec 8: Garmin went quiet for 3+ days
-    linked.push(row(A("garmin"), "No data from Garmin in " + Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5) + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect.",
-      stat("Check it", "soon") + (mode === "account" ? btn("gmconnect", "Reconnect", "Reconnect Garmin") : "")));
-  else if (garmin.connected) linked.push(row(A("garmin"), garmin.last_push ? "Last data " + agoText(garmin.last_push) : "Data comes in after your next watch sync", stat("Linked", "on")));
-  // Garmin's developer terms: AI use is the member's choice, said before they connect (tests/brand.mjs)
-  else if (garmin.available && mode === "account") add.push(row(A("garmin"), "Connects right away · workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.",
-    lockDevBtn("Garmin", '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')));
-  else if (!isNativeIOS) add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));   // the app shows only what works today (Apple 2.1)
-  // Apple Health: native HealthKit on iOS build; Shortcut setup on web
+  const lock = (lbl, o) => devLock ? (b => ({btn: b, acts: b}))('<button class="abtn pro-btn" type="button" data-act="' + proAct("devices") + ' aria-label="Connect ' + esc(lbl) + ', Mileset Pro">' + LOCK_SVG + 'Pro</button>') : o;
+  const paused = {on: 1, sub: "Paused on the Free plan", warn: 1}, P = t => '<p>' + t + '</p>';
+  const PAUSE = P("Paused on the Free plan (1 active device limit). Upgrade to resume syncing without reconnecting.");
+  // Garmin
+  const gBrings = "Workouts, sleep, resting heart rate and HRV come in on their own after your watch syncs.", gOff = off("gmdisc", "Garmin");
+  if (garmin.connected && garmin.paused) add(A("garmin"), {...paused, body: PAUSE, acts: gOff});
+  else if (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5){   // Dec 8: Garmin went quiet for 3+ days
+    const d = Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5), can = mode === "account";
+    add(A("garmin"), {on: 1, warn: 1, sub: "No data in " + d + " days", btn: can ? small("gmconnect", "Reconnect", "Reconnect Garmin") : "",
+      body: P("No data from Garmin in " + d + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect."), acts: (can ? big("gmconnect", "Reconnect Garmin") : "") + gOff}); }
+  else if (garmin.connected) add(A("garmin"), {on: 1, sub: garmin.last_push ? "Last data " + agoText(garmin.last_push) : "Waiting for your next watch sync",
+    facts: [["Last sync", garmin.last_push ? agoText(garmin.last_push) : "Not yet"], garmin.workouts > 0 ? ["On your watch", garmin.workouts + " workout" + (garmin.workouts === 1 ? "" : "s")] : ["Sends", "Workouts, sleep"]], body: P(gBrings), acts: gOff});
+  // Garmin's developer terms: AI use is the member's choice, said before they connect (tests/brand.mjs). So Garmin's Connect opens the sheet with that sentence, and the sheet's button connects.
+  else if (garmin.available && mode === "account") add(A("garmin"), {sub: "Workouts and sleep", body: P("Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them."),
+    ...lock("Garmin", {btn: small("dvopen", "Connect", "Connect Garmin", ' data-id="garmin"'), acts: big("gmconnect", "Connect Garmin")})});
+  else if (!isNativeIOS) add(A("garmin"), {sub: "Link it through Strava for now", body: P("Direct sync is on the way. For now, link Garmin to Strava."), acts: ""});   // the app shows only what works today (Apple 2.1)
+  // Apple Health: native HealthKit on the iPhone app; on the website only members already linked keep it (Dec 15), Connect points to the app
+  const AH = A("apple-health"), ahReads = "Workouts, routes, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep.";
   if (isNativeIOS){
-    if (hkState.connected){
-      linked.push(row(A("apple-health"), hkState.paused ? "Paused on Free (1 active device limit)." : (hkState.last_sync ? "Last sync " + agoText(hkState.last_sync) : "Workouts, steps, sleep, HRV and heart rate connected"),
-        (hkState.paused ? stat("Paused", "soon") : '<span style="display:flex;align-items:center;gap:6px;flex:none">' + btn("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", "Sync Apple Health now", hkState.syncing ? ' disabled' : '') +
-        '<button class="iconbtn" type="button" data-act="hlsetup" aria-label="Apple Health settings">' + CHEV + '</button></span>')));
-    } else {
-      add.push(row(A("apple-health"), "Connects right away · workouts, routes, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep",
-        lockDevBtn("Apple Health", btn("hkconnect", "Connect", "Connect Apple Health"))));
-    }
+    if (hkState.connected) add(AH, {...(hkState.paused ? paused : {sub: hkState.last_sync ? "Synced " + agoText(hkState.last_sync) : "Connected", facts: [["Last sync", hkState.last_sync ? agoText(hkState.last_sync) : "Not yet"], ["Sends", "Workouts, sleep"]]}), on: 1, body: hkState.paused ? PAUSE : P(ahReads),
+      acts: (hkState.paused ? "" : big("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", hkState.syncing ? " disabled" : "")) + big("hlsetup", "Apple Health settings", "", "") + off("hkdisc", "Apple Health")});
+    else add(AH, {sub: "Workouts, sleep and heart rate", body: P(ahReads), ...lock("Apple Health", {btn: small("hkconnect", "Connect", "Connect Apple Health"), acts: big("hkconnect", "Connect Apple Health")})});
   } else {
-    const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
-    if (on) linked.push(row(A("apple-health"), healthLink && healthLink.paused ? "Paused on Free (1 active device limit)." : ([ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · ")),
-      (healthLink && healthLink.paused ? stat("Paused", "soon") : appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
-    /* Dec 15 (Matthew: "let's work on taking that off the web app"): Apple Health connects only inside the iPhone app, straight
-       through HealthKit. The website no longer offers the Shortcut set-up; members already linked that way keep their row above.
-       On the website, Connect opens ahWebSheet() with the iPhone app link. */
-    // Dec 15 (Matthew: "put a little block on the connect button ... and it brings up the beta link"): Connect opens a small box, never a web set-up
-    else add.push(row(A("apple-health"), "Connects in the Mileset iPhone app · workouts, sleep, HRV and heart rate", btn("ahweb", "Connect", "Connect Apple Health")));
+    const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), pz = healthLink && healthLink.paused, stale = appleRecStale();
+    if (ws || rl) add(AH, {...(pz ? paused : stale ? {warn: 1, sub: "Recovery: no sync in 2 days"} : {sub: "Synced " + agoText([ws, rl].filter(Boolean).sort().pop()), facts: [["Last sync", agoText([ws, rl].filter(Boolean).sort().pop())], ["Sends", ws && rl ? "Workouts, sleep" : ws ? "Workouts" : "Sleep, HRV"]]}), on: 1,
+      body: pz ? PAUSE : (ws ? P("Workouts synced " + agoText(strava.apple_seen)) : "") + (rl ? P(stale ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""),
+      acts: big("hlsetup", stale ? "Fix it" : "Apple Health setup") + (healthLink && healthLink.on ? off("hloff", "Apple Health") : "")});
+    else add(AH, {sub: "In the iPhone app", body: P("Connects in the Mileset iPhone app. Workouts, sleep, HRV and heart rate."), btn: small("ahweb", "Connect", "Connect Apple Health"), acts: big("ahweb", "Get the iPhone app")});
   }
   // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
-  const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
-  devices.filter(d => own(d.id)).forEach(d => { const x = A(d.id) || {id: d.id, name: d.name}, dv = ' data-dev="' + esc(d.id) + '"';
-    if (d.connected && d.paused) linked.push(row(x, "Paused on the Free plan (1 active device limit). Upgrade to resume syncing.", stat("Paused", "soon")));
-    else if (d.connected && d.reconnect) linked.push(row(x, "Sign in again to keep it syncing", btn("devconnect", "Reconnect", "Reconnect " + esc(d.name), dv), {cls: "devbtn"}));
-    else if (d.connected) linked.push(row(x, d.last_sync ? "Last sync " + agoText(d.last_sync) : "Your first sync is on the way", stat("Linked", "on")));
-    else add.push(row(x, esc(d.brings), lockDevBtn(d.name, btn("devconnect", "Connect", "Connect " + esc(d.name), dv)), {cls: "devbtn"})); });
-  // Strava: shown after Garmin, Apple Health, WHOOP & Oura when adding new devices because spots are limited right now
-  if (strava.connected && strava.paused)
-    linked.push(row(A("strava"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing.", stat("Paused", "soon")));
-  else if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
-    linked.push(row(A("strava"), "Sign in again to keep your workouts syncing", stat("Reconnect", "soon") + btn("stconnect", "Reconnect", "Reconnect Strava")));
-  else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on"),
-    {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
-  else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
-  else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine().replace(/<\/?b>/g, ""), stat("#" + stravaWait.position, "wait")));
-  else add.push(row(A("strava"), stvFull() ? stvOpenLine().replace(/<\/?b>/g, "") :   // plain in this row: a <b> here reads as a second title
- stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and heart rate.", stvBtn()));
-  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id) && !(isNativeIOS && SOON.includes(x.id))).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
-  const anyOwn = devices.some(d => d.connected);
-  return '<div class="apps">' +
-    group("Linked", linked.join("")) +
-    group(linked.length ? "Add another" : "Connect a watch or app", add.join("")) +
-    (anyOwn ? '<p class="apnote">Workouts, sleep and recovery from these feed your readiness score and workout checks. The AI coach doesn\'t read them for now.</p>' : '') +
-    group("Works through Strava", via("strava", "Link it to Strava once")) +
-    group("Works through Apple Health", via("health", "Sleep comes in with Apple Health")) +
-    '<p class="apnote">To link a watch to Strava, open the Strava app, then Settings, then Applications, Services, and Devices.</p></div>';
+  const noAi = P("They feed your readiness score and workout checks. The AI coach doesn't read them for now.");
+  devices.filter(d => dvOwn(d.id)).forEach(d => { const x = A(d.id) || {id: d.id, name: d.name}, dv = ' data-dev="' + esc(d.id) + '"', n = esc(d.name), dOff = off("devdisc", n, dv);
+    if (d.connected && d.paused) add(x, {...paused, body: PAUSE, acts: dOff});
+    else if (d.connected && d.reconnect) add(x, {on: 1, warn: 1, sub: "Sign in again to keep syncing", btn: small("devconnect", "Reconnect", "Reconnect " + n, dv), body: P("Sign in again to keep it syncing.") + noAi, acts: big("devconnect", "Reconnect " + n, dv) + dOff});
+    else if (d.connected) add(x, {on: 1, sub: d.last_sync ? "Synced " + agoText(d.last_sync) : "First sync on the way", facts: [["Last sync", d.last_sync ? agoText(d.last_sync) : "On the way"], ["Sends", d.sleep ? "Sleep, HRV" : "Workouts"]], body: P(esc(d.brings) + ".") + noAi, acts: dOff});
+    else add(x, {sub: d.sleep ? "Sleep and HRV" : "Workouts", body: P(esc(d.brings) + ".") + noAi, ...lock(d.name, {btn: small("devconnect", "Connect", "Connect " + n, dv), acts: big("devconnect", "Connect " + n, dv)})}); });
+  // Strava comes last when adding: its spots are limited right now
+  const sOff = off("stdisc", "Strava"), S = A("strava");
+  if (strava.connected && strava.paused) add(S, {...paused, body: PAUSE, acts: sOff});
+  else if (strava.connected && strava.reconnect) add(S, {on: 1, warn: 1, sub: "Sign in again to keep syncing", btn: small("stconnect", "Reconnect", "Reconnect Strava"), body: P("Sign in again to keep your workouts syncing."), acts: big("stconnect", "Reconnect Strava") + sOff});   // Dec 8
+  else if (strava.connected) add(S, {on: 1, sub: strava.last_sync ? "Synced " + agoText(strava.last_sync) : "Connected", facts: [["Last sync", strava.last_sync ? agoText(strava.last_sync) : "Not yet"], ["Sends", "Workouts, routes"]], body: (strava.name ? P("Linked as " + esc(strava.name)) : "") + P("Workouts, routes and heart rate sync on their own."), acts: sOff});
+  else if (!strava.available) add(S, {sub: "Unavailable right now", body: P("Workouts, routes and heart rate from any watch."), acts: ""});
+  else if (stvWaiting()) add(S, {sub: "Waitlist, #" + stravaWait.position + " in line", body: P(stvWaitLine()), acts: ""});
+  else add(S, {sub: stvFull() ? "At capacity for now" : stravaWait && stravaWait.open ? "A spot is open for you" : "Workouts from any watch",
+    body: P(stvFull() ? stvOpenLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch. Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away)."),
+    btn: stvBtn(), acts: big("stconnect", stvFull() ? "Join the waitlist" : "Connect Strava")});
+  return out;
 }
+const dvOwn = id => { const d = devices.find(d => d.id === id); return !!(d && (d.connected || (d.available && mode === "account"))); };
+function healthHtml(){
+  if ($(".back:not(.out) .dvs")) setTimeout(dvPaint, 0);   // a sync or a new link shows in the open sheet too
+  const L = dvItems(), linked = L.filter(x => x.on), add = L.filter(x => !x.on);
+  const head = (x, line) => '<button class="dvm" type="button" data-act="dvopen" data-id="' + esc(x.id) + '" aria-haspopup="dialog">' + appTile(x) + '<div><b>' + esc(x.name) + '</b>' + line + '</div>' + (x.on || !x.btn ? D_NEXT : '') + '</button>';
+  const cardOf = x => '<div class="dvc icard">' + head(x, x.warn ? '<span class="w">' + x.sub + '</span>' : '<span class="dvok">Connected</span>') +
+    (x.facts && !x.warn ? '<div class="dvf">' + x.facts.map(f => '<div><span>' + f[0] + '</span><b>' + f[1] + '</b></div>').join("") + '</div>' : '') + (x.btn ? '<div class="dvfix">' + x.btn + '</div>' : '') + '</div>';
+  const row = x => '<div class="srow arow icard">' + head(x, '<span>' + x.sub + '</span>') + (x.btn || '') + '</div>';
+  const group = (title, rows, note) => rows ? '<section class="sgroup"><h2>' + title + '</h2><div class="slist">' + rows + '</div>' + (note ? '<p class="apnote">' + note + '</p>' : '') + '</section>' : '';
+  const via = (grp, how) => APPS.filter(x => x.group === grp && !dvOwn(x.id)).map(x => '<div class="srow arow icard"><div class="dvm">' + appTile(x) + '<div><b>' + esc(x.name) + '</b><span>Comes in through ' + how + '</span></div></div></div>').join("");
+  return '<div class="apps">' + linked.map(cardOf).join("") + group(linked.length ? "Add another" : "Connect a watch or app", add.map(row).join("")) +
+    group("Also works with", via("strava", "Strava"), "Link your watch to Strava once. In the Strava app, open Settings, then Applications, Services, and Devices.") +
+    group("With Apple Health", via("health", "Apple Health")) + '</div>';
+}
+/* one brand's sheet: what it sends, anything the brand or our AI rule needs said, its official logo, and Connect or Disconnect */
+function dvBody(x){
+  return '<button class="dvx" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>' +
+    '<div class="dvh">' + appTile(x) + '<h2 id="dv-h">' + esc(x.name) + '</h2><span' + (x.warn ? ' class="w"' : '') + '>' + (x.on && !x.warn ? 'Linked · ' : '') + x.sub + '</span></div><div class="dvb">' + x.body + '</div>' + (x.acts ? '<div class="dva">' + x.acts + '</div>' : '');
+}
+function devSheet(id){
+  const x = dvItems().find(i => i.id === id); if (!x || $(".back:not(.out) .dvs")) return;
+  haptic("light");
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet dvs" role="dialog" aria-modal="true" aria-labelledby="dv-h" tabindex="-1" data-id="' + esc(id) + '">' + dvBody(x) + '</div>';
+  document.body.appendChild(b);
+  try { b.querySelector(".dvs").focus({preventScroll: true}); } catch(e){}
+}
+function dvPaint(){ const el = $(".back:not(.out) .dvs"), x = el && dvItems().find(i => i.id === el.dataset.id); if (x) el.innerHTML = dvBody(x); }
 
 /* Apple Health setup (Dec 6, Matthew: "make the apple health connection easier ... it shouldnt be so confusing"). Three steps with a drawing
    each and a status line on top that says where you are: not set up, waiting for the first sync, or connected with the last sync time.
@@ -14177,8 +14199,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-22.7";
+const NEW_ID = "2026-12-22.9";
 const NEWS = [
+  ["watch", "A cleaner Devices and Settings", "Each device you connect has its own card with its last sync. Tap a card to see what it sends or to disconnect it.", "set-watch", null, "2026-12-22.9"],
   ["bars", "Full workout details", "Open a workout from Activities to see what its sport is about: pace per 100 for swims, splits for rides, every lift with its volume and records, HYROX runs and stations. Tap More details for heart rate, pace and hill charts, time in zones, cadence and power, whenever your watch sends them.", "activities", null, "2026-12-22.7"],
   ["share", "New pictures to share", "Open a workout and tap Share. Pick a see-through picture, tap Copy, then paste it over your own photo. Stats lets you choose what shows.", "activities", null, "2026-12-22.6"],
   ["flag", "Your race, one tap from Today", "Tap your race at the top of Today to see the days left, your goal time and race pace, every week of your plan and race fueling. No race? It shows your plan week and opens Plan.", "today", null, "2026-12-22.6"],
@@ -16409,8 +16432,9 @@ document.addEventListener("click", ev => {
   if (act === "hlcheck"){ refreshMe().then(() => { if (!healthLink.last_used) toast("Nothing yet. Run the Shortcut, then check again."); }); return; }
   if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
     try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
-  if (act === "hlsetup"){ go("set-health"); return; }
-  if (act === "ahweb"){ ahWebSheet(); return; }
+  if (act === "dvopen"){ devSheet(a.dataset.id); return; }
+  if (act === "hlsetup"){ if ($(".back:not(.out) .dvs")) closeMenu(); go("set-health"); return; }
+  if (act === "ahweb"){ if ($(".back:not(.out) .dvs")) closeMenu(); ahWebSheet(); return; }
   if (act === "hloff"){ askSheet("Disconnect Apple Health?", "Your Shortcut stops sending data until you tap Connect again.", "Disconnect", () => api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message))); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ wkSlide(+a.dataset.dir, 0); return; }
