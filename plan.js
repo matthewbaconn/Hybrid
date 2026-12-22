@@ -1334,7 +1334,7 @@ function stressNudge(t, usualAvg, readinessLevel){
 const MORNING = {
   primed: [["You're primed{,n}", "{s} today. Load the bar."], ["Big day energy", "{s} today. Go have a day."], ["{n:You're} cooking", "{s} is on deck, so go after it."]],
   ready: [["Green light{,n}", "{s} today. Make it count."], ["Good to go{,n}", "Bounced back overnight. {s} today."], ["We're on{,n}", "{s} is the move today."]],
-  easy: [["Easy does it{,n}", "{s}, trimmed. Cap the effort."], ["Dial it back{,n}", "{s}: smooth, not hard."], ["Not a PR day", "Do {s} lighter today."]],
+  easy: [["Easy does it{,n}", "{s}: go shorter, cap the effort."], ["Dial it back{,n}", "{s}: smooth, not hard."], ["Not a PR day", "Do {s} lighter today."]],
   calm: [["Good to go{,n}", "{s} today. Keep it smooth."], ["Feeling good{,n}", "{s} today, easy does it."], ["All set{,n}", "{s} is on the plan. Enjoy it."]],
   rest: [["Sit this one out{,n}", "Easy or rest today. Walk, stretch, eat."], ["Recovery day{,n}", "Your body wants a break. Give it one."], ["Couch is the workout", "Keep today easy or off."]],
   off: [["Rest day{,n}", "Nothing planned. Enjoy it."], ["Day off{,n}", "Walk, eat well, sleep early."], ["Recharge day{,n}", "No training today. Let it soak in."]]
