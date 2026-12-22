@@ -83,7 +83,7 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
       const r = s.getBoundingClientRect(), st = getComputedStyle(s);
       return {name: txt.includes("Alex Runner"), goal: !!s.querySelector('.pf-tile[data-pf="goal"]'), conn: !!s.querySelector('.pf-tile[data-pf="watch"]'),
         garmin: /Garmin/.test((s.querySelector('.pf-tile[data-pf="watch"]') || {}).textContent || ""),
-        workouts: rows.some(e => /My workouts/.test(e.textContent)), logw: rows.some(e => /Log a workout/.test(e.textContent)), more: rows.some(e => /^More/.test(e.textContent.trim())), moved: ["Invite a friend", "Your invite link", "Follow @milesetapp", "What's new", "FAQ"].filter(x => !rows.some(e => e.textContent.includes(x))),
+        workouts: rows.some(e => /My workouts/.test(e.textContent)), logw: rows.some(e => /Log a workout/.test(e.textContent)), more: rows.some(e => /^More/.test(e.textContent.trim())), moved: ["Clubs", "Invite a friend", "Your invite link", "Follow @milesetapp", "What's new", "FAQ"].filter(x => !rows.some(e => e.textContent.includes(x))),
         settings: rows.some(e => /Notifications/.test(e.textContent)), help: rows.some(e => /Help/.test(e.textContent)),
         minH: Math.min(...rows.map(e => e.getBoundingClientRect().height)), chev: rows.filter(e => e.querySelector(".pf-chev")).length, rows: rows.length,
         groups: s.querySelectorAll(".pf-grp").length, radius: parseFloat(getComputedStyle(s.querySelector(".pf-grp")).borderTopLeftRadius),
@@ -121,8 +121,8 @@ for (const mode of ["web", "ios"]) for (const theme of ["dark", "light"]){
     check(await p.evaluate(() => !document.querySelector(".pfs") && /Devices|watch/i.test((document.querySelector(".scrbar") || {}).textContent || "")), tag + ": Connected tile opens Devices and apps");
     await p.evaluate(() => { const e = document.querySelector('[data-act="back"]'); e && e.click(); }); await p.waitForTimeout(600);
 
-    // The profile button is on every other tab too, and what More held is in Plan, Food and Activities (Dec 21).
-    const HELD = {plan: ["Change goal or start a new plan", "Find a race", "My workouts", "HYROX calculator"], food: ["Meal prep", "Grocery list", "Race fueling", "Food targets"], activities: ["crew"]};
+    // The profile button is on every other tab too, and what More held is in Plan and Food; clubs are in Friends, or in Profile while Friends is off (Dec 21).
+    const HELD = {plan: ["Change goal or start a new plan", "Find a race", "My workouts", "HYROX calculator"], food: ["Meal prep", "Grocery list", "Race fueling", "Food targets"]};
     for (const tab of ["plan", "food", "training", "activities"]){
       await p.locator('#tabbar [data-tab="' + tab + '"]').click();
       await p.waitForTimeout(400);
