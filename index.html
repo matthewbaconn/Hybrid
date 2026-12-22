@@ -16110,7 +16110,7 @@ document.addEventListener("click", ev => {
     const c = {date: TODAY, sleep_h: d.sleep_h, sleep_q: d.sleep_q, soreness: d.soreness, energy: d.energy, stress: d.stress};
     ci.busy = true; render();
     notePending = true;
-    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; save(); render(); const r = readiness(c, sigOn(TODAY)); toast(r.word + (r.level ? ". Today's session is adjusted." : ".")); })
+    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; ciForce = true; save(); render(); const r = readiness(c, sigOn(TODAY));   /* ciForce: the score and the coach's note stay on Today after Save, before noon too (Dec 22) */ toast(r.word + (r.level ? ". Today's session is adjusted." : ".")); })
       .catch(e => { ci.busy = false; ci.err = e.message; render(); });
     return;
   }
