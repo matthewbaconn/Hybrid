@@ -4274,7 +4274,7 @@ html[data-theme="light"] .wt-choice[aria-pressed=true]::after{background-image:u
 html .card.pv6-cal,html .view:has(> .cal){grid-template-columns:minmax(0,1fr)}
 html .cal,html .cal-h{min-width:0}
 html .cal-h{flex-wrap:wrap}
-
+html .cal-t{font-size:min(var(--fs-20),(100vw - 160px)/8.1)}
 /* Dec 21 (simulator, third pass: at the largest text the Free column ran over the row names in Keep Pro, the recap and the
    Free/Pro table): the two value columns stop growing at a share of the screen, and long values wrap inside their own column */
 html .pw-tb>div{grid-template-columns:minmax(0,1fr) min(4.75rem,22vw) min(5.375rem,25vw)}
@@ -9022,7 +9022,7 @@ function renderToday(){
   const ib = iosBetaCard();
   const col = (hd, l) => '<div class="tdy t6">' + hd + '<div class="dcol">' + ib + l + '</div></div>';
   const d1o = mode !== "sample" && !trainedYet();
-  const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div>' + pfBtn("pf-ttl") + '</section>';
+  const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div></section>';   // the race line (#778); the profile button is in the bar, as on every tab (#755)
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   const wxl = d1o ? '' : t6Wx();
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head + wxl, startsCard(first));
