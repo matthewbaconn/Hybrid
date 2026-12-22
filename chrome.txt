@@ -1,0 +1,24 @@
+chrome-dark
+{"plain":false,"mk":true,"btn":true,"v":"6.1.212","dom":"DIV.mk-map-view CANVAS.syrup-canvas STYLE. CANVAS.rt-root DIV.mk-font-size-detector DIV.mk-map-node-element DIV.mk-controls-container mk-text-zoom","shadow":0,"links":[]}
+chrome-dark STOPPED TimeoutError: locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for locator('#lpm [data-k="satellite"]')
+    - locator resolved to <button type="button" data-act="mapkind" data-k="satellite" role="menuitemradio" aria-checked="false">…</button>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrol
+chrome-light
+{"plain":false,"mk":true,"btn":true,"v":"6.1.212","dom":"DIV.mk-map-view CANVAS.syrup-canvas STYLE. CANVAS.rt-root DIV.mk-font-size-detector DIV.mk-map-node-element","shadow":0,"links":[]}
+chrome-light STOPPED TimeoutError: locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for locator('#lpm [data-k="satellite"]')
+    - locator resolved to <button type="button" data-act="mapkind" data-k="satellite" role="menuitemradio" aria-checked="false">…</button>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrol
+chrome-old-dark
+{"plain":true,"mk":false,"btn":false,"dom":"","shadow":0,"links":[]}
+{"plain":true,"mk":false,"btn":false,"dom":"","shadow":0,"links":[]}
+errors []
