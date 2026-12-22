@@ -28,11 +28,11 @@ red only for actions. No green, no orange. Layout from Dec 3: edge to edge, a tw
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{color-scheme:dark;--bg:#0A0B0F;--panel:#101116;--raise:#1A1A1C;--raise2:#242427;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.2);--ink:#F5F6FA;--muted:#8E8E93;
---maroon:#800000;--red:#FF4D5E;--tint:#E8545A;--soft:#2A1213;--glow:rgba(190,56,62,.2);--ring:inset 0 0 0 1px rgba(255,255,255,.05);--navbg:rgba(10,11,15,.88);
+--maroon:#800000;--red:#A81F23;--tint:#F04E53;--soft:#2A1213;--glow:rgba(168,31,35,.2);--ring:inset 0 0 0 1px rgba(255,255,255,.05);--navbg:rgba(10,11,15,.88);
 --easy:#7F93B2;--work:#C9A45C;--lift:#8F9BAD;--other:#B2BAC6;--long:#A596C9;
 --g:clamp(20px,3.6vw,64px);--navh:68px;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--num:"Archivo",system-ui,sans-serif}
 [data-theme=light]{color-scheme:light;--bg:#F6F2EB;--panel:#E9E9ED;--raise:#FFFFFF;--raise2:#F6F2EB;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--ink:#1B1B1F;--muted:#5E5E63;
---soft:#FBEAEA;--tint:#B02A30;--glow:rgba(190,56,62,.12);--ring:0 0 0 1px rgba(0,0,0,.06);--navbg:rgba(246,242,235,.9)}
+--soft:#FBEAEA;--tint:#A81F23;--glow:rgba(168,31,35,.12);--ring:0 0 0 1px rgba(0,0,0,.06);--navbg:rgba(246,242,235,.9)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--navh) + 12px)}
 ::selection{background:var(--red);color:#fff}
@@ -53,7 +53,7 @@ section{border-top:1px solid var(--line)}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:999px;border:0;font:600 16px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,box-shadow .15s,transform .08s}
 .btn:active{transform:scale(.97)}
-.btn.go{background:#FF4D5E;color:#fff;box-shadow:0 10px 24px -12px rgba(128,0,0,.8)}
+.btn.go{background:#A81F23;color:#fff;box-shadow:0 10px 24px -12px rgba(128,0,0,.8)}
 .btn.go:hover{background:#F03E50}
 .btn.quiet{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line2)}
 .btn.quiet:hover{box-shadow:inset 0 0 0 1.5px var(--muted)}
@@ -227,8 +227,8 @@ h1,h2,h3{font-weight:600}
 .ph-wrap{margin:0;position:relative;overflow:hidden;aspect-ratio:4/5;background:var(--raise);border-radius:4px 4px 4px 120px}
 .ph-wrap img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;filter:grayscale(.55) contrast(.95) saturate(.7);display:block}
 [data-theme=dark] .ph-wrap img{filter:grayscale(.55) contrast(.92) saturate(.7) brightness(.8)}
-.ph-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 0%,transparent 34%),linear-gradient(135deg,rgba(190,56,62,.22),transparent 55%);mix-blend-mode:normal;pointer-events:none}
-[data-theme=light] .ph-wrap::after{background:linear-gradient(to top,var(--bg) 0%,transparent 30%),linear-gradient(135deg,rgba(190,56,62,.16),transparent 55%)}
+.ph-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 0%,transparent 34%),linear-gradient(135deg,rgba(168,31,35,.22),transparent 55%);mix-blend-mode:normal;pointer-events:none}
+[data-theme=light] .ph-wrap::after{background:linear-gradient(to top,var(--bg) 0%,transparent 30%),linear-gradient(135deg,rgba(168,31,35,.16),transparent 55%)}
 .ph{width:100%;height:100%;display:grid;place-items:center;background:repeating-linear-gradient(135deg,transparent 0 14px,var(--line) 14px 15px)}
 .ph span{display:none}
 .ftext{padding-bottom:clamp(8px,3vw,48px)}
@@ -290,7 +290,7 @@ html[data-live] .gnote{display:none}
 .ctas.two{flex-wrap:nowrap;width:min(420px,100%);gap:10px}.ctas.two .btn{flex:1 1 0;padding:0 14px;white-space:nowrap}
 .tryopts{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0 0;font-size:14px}.tryopts a{color:var(--muted);text-decoration:none;padding:8px 4px;transition:color .25s}.tryopts a:hover,.tryopts a:focus-visible{color:var(--ink)}.tryopts span{color:var(--line2)}
 .stk{display:none}
-@media (max-width:760px){.stk{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:999px;background:#FF4D5E;color:#fff;font-weight:650;font-size:16px;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(140%);transition:transform .3s ease;pointer-events:none}.stk small{font-size:11px;font-weight:500;opacity:.9}.stk.show{transform:none;pointer-events:auto}}
+@media (max-width:760px){.stk{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:999px;background:#A81F23;color:#fff;font-weight:650;font-size:16px;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(140%);transition:transform .3s ease;pointer-events:none}.stk small{font-size:11px;font-weight:500;opacity:.9}.stk.show{transform:none;pointer-events:auto}}
 .l-get{display:none}html[data-live] .l-free{display:none}html[data-live] .l-get{display:inline}
 html[data-live] .spotline{display:none}
 .cd1 .spotline{margin:clamp(14px,2.4vh,22px) 0 0}
@@ -397,7 +397,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <main id="top">
 <div class="page" data-page="how"><section class="inner how"><h1>Your plan moves when you do.</h1>
  <div class="steps" id="steps"><div class="spine" aria-hidden="true"><i></i></div>
- <article class="step"><div class="txt"><div class="num" aria-hidden="true">1</div><h2>Your whole week, laid out to race day.</h2><p>Runs, lifts and rest with the miles and minutes for each. Move a workout and it trades places with another day.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/plan-light.webp" type="image/webp"><img src="/plan.webp" alt="The Mileset Plan tab: the week with runs, lifts and rest" width="640" height="1385" draggable="false"></picture></div></div></div></article><article class="step flip"><div class="txt"><div class="num" aria-hidden="true">2</div><h2>Tired? See it before you train.</h2><p>A 20-second check-in sets your readiness each morning. On low days Mileset suggests a shorter or easier version.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/recovery-light.webp" type="image/webp"><img src="/recovery.webp" alt="The Mileset Recovery screen" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article><article class="step"><div class="txt"><div class="num" aria-hidden="true">3</div><h2>Food targets that move with your training.</h2><p>Calories start from your body and your day, then add what you burn. Snap a photo or scan a barcode to log a meal.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/fuel-light.webp" type="image/webp"><img src="/fuel.webp" alt="The Mileset Food tab" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article></div></section></div>
+ <article class="step"><div class="txt"><div class="num" aria-hidden="true">1</div><h2>Your whole week, laid out to race day.</h2><p>Runs, lifts and rest with the miles and minutes for each. Move a workout and it trades places with another day.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/plan-light.webp" type="image/webp"><img src="/plan.webp" alt="The Mileset Plan tab: the week with runs, lifts and rest" width="640" height="1385" draggable="false"></picture></div></div></div></article><article class="step flip"><div class="txt"><div class="num" aria-hidden="true">2</div><h2>Tired? See it before you train.</h2><p>A 20-second check-in sets your readiness each morning. On low days Mileset suggests a shorter or easier version. With Pro it makes the change for you, and you can undo it.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/recovery-light.webp" type="image/webp"><img src="/recovery.webp" alt="The Mileset Recovery screen" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article><article class="step"><div class="txt"><div class="num" aria-hidden="true">3</div><h2>Food targets that move with your training.</h2><p>Calories start from your body and your day, then add what you burn. Snap a photo or scan a barcode to log a meal.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/fuel-light.webp" type="image/webp"><img src="/fuel.webp" alt="The Mileset Food tab" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article></div></section></div>
 <script>(function(){ var h = location.hash.replace(/^#\/?/, ""); if (!h || h === "home"){ var pg = document.querySelector(".page[data-page=home]"); if (pg){ pg.classList.add("on"); var hero = pg.querySelector(".hero"); if (hero) hero.classList.add("go"); } } })();</script>
 </main>
 <footer class="calmfoot"><nav class="tools" aria-label="Free tools"><span>Free tools</span><a href="https://milesetapp.com/fueling-calculator">Fueling calculator</a><a href="https://milesetapp.com/calorie-calculator-for-runners">Calorie calculator</a><a href="https://milesetapp.com/carb-loading-calculator">Carb loading calculator</a><a href="https://milesetapp.com/race-pace-calculator">Race pace calculator</a><a href="https://milesetapp.com/hyrox-pace-calculator">HYROX pace calculator</a><a href="https://milesetapp.com/training-load-check">Training load check</a></nav>

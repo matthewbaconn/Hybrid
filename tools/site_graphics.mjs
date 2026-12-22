@@ -27,7 +27,7 @@ async function capture(){
   const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7;
   await import(path.join(src, "plan.js")); const HP = globalThis.HP, mon = HP.mondayOf(today);
   const prof = {name: "Casey", goal: "half", raceDate: add(today, 84), days: [0, 3, 4, 6], longDay: 6, weekly: 22, longest: 8, prDist: "10k", prSec: 3000,
-    lifts: 2, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * 5), built: HP.addDays(mon, -7 * 5), pv: 2, age: 30};
+    lifts: 2, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * 5), built: HP.addDays(mon, -7 * 5), pv: HP.PLAN_V || 4, age: 30};
   const plan = HP.buildPlan(prof, today), acts = []; let n = 0;
   for (const w of plan.weeks) for (const d of w.days){ if (d.date >= today || d.date < prof.built) continue; d.sessions.forEach(s => {
     if (s.type === "easy" || s.type === "long" || (s.type === "workout" && s.mi)){ const mi = s.mi || 3; acts.push({id: "e" + n++, source: "garmin", date: d.date, type: "run", name: s.type === "long" ? "Long run" : s.type === "workout" ? String(s.title || "Workout").split(" · ")[0] : "Easy run", mi, minutes: Math.round(mi * 10.4), avg_hr: 142}); } }); }
@@ -153,6 +153,9 @@ async function compose(){
     await shoot(tall("dark", n + "-dark"), 390, 844, [{file: "home/" + n + ".webp", type: "webp", w: 640, h: 1385, q: .8}, {file: "home/" + n + ".jpg", type: "jpg", w: 780, h: 1688, q: .82}]);
     await shoot(tall("light", n + "-light"), 390, 844, [{file: "home/" + n + "-light.webp", type: "webp", w: 640, h: 1385, q: .8}]);
   }
+  // Friends and clubs: real screens from tools/site_community.mjs (run it first, with the same CACHE)
+  for (const n of ["together", "club", "clubinvite"]) for (const th of ["dark", "light"])
+    await shoot(`<img src="${png(n + "-" + th)}" style="position:absolute;left:0;top:0;width:390px;height:844px">`, 390, 844, [{file: "home/" + n + (th === "light" ? "-light" : "") + ".webp", type: "webp", w: 640, h: 1385, q: .8}]);
   // 1200x630 share images: caption on the left, phones cropped by the bottom edge on the right
   const og = (file, title, sub, shots) => {
     const ph = shots.map(([n, x, y, w, rot]) => phone(n, w, `left:${x}px;top:${y}px;${rot ? `transform:rotate(${rot}deg);` : ""}`)).join("");
@@ -162,8 +165,8 @@ async function compose(){
   await og("home/og-home.jpg", "Train for anything. Eat for it too.", ["Your training, food, recovery and the people you train with, in one app.", 392], [["today-dark", 690, 100, 236], ["together-dark", 946, 150, 236]]);
   await og("home/og-clubs.jpg", "Your club’s week, in one place.", ["One link, one weekly meetup, everyone on their own plan.", 392], [["club-dark", 690, 100, 236], ["clubinvite-dark", 946, 150, 236]]);
   await og("home/og-plan.jpg", "Every session, laid out to race day.", ["Runs, lifts and rest, moved when your week changes.", 392], [["plan-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
-  await og("home/og-fuel.jpg", "Food targets that move with your training.", ["Calories and macros that add what you burn.", 392], [["fuel-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
-  await og("home/og-recovery.jpg", "Tired? Your plan already knows.", ["Sleep, HRV and a morning check-in set today's workout.", 392], [["recovery-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
+  await og("home/og-fuel.jpg", "Food targets that move with your training.", ["Calories and macros that add what you burn.", 424], [["fuel-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
+  await og("home/og-recovery.jpg", "Tired? See it before you train.", ["Sleep, HRV and a quick check-in, in one morning score.", 392], [["recovery-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
   await og("home/og-compare.jpg", "Training, food and friends, in one app.", ["Your plan, your food log and the people you train with.", 392], [["today-dark", 690, 100, 236], ["fuel-dark", 946, 150, 236]]);
   // "Connects to" graphic: the official logos unmodified (Garmin tag, WHOOP and Oura wordmarks), Strava and Apple Health as text: Apple's badge may not be shared on social media (brand/README.txt)
   const conn = `<div class="glow"></div><div class="grain"></div><div class="brand"><img src="/home/mark-96.png">MILESET</div>
@@ -174,9 +177,6 @@ async function compose(){
   await shoot(conn, 1200, 630, [{file: "home/og-devices.jpg", type: "jpg", w: 1200, h: 630, q: .84}, {file: "home/connects.webp", type: "webp", w: 1200, h: 630, q: .8}]);
   // feature art for the "New" cards on the homepage: 800x640, phone cropped at the bottom
   const art = (file, shots) => shoot(`<div class="glow" style="--gx:50%;--gy:100%"></div><div class="grain"></div>${shots.map(([n, x, y, w, rot]) => phone(n, w, `left:${x}px;top:${y}px;${rot ? `transform:rotate(${rot}deg);` : ""}`)).join("")}`, 800, 640, [{file, type: "webp", w: 800, h: 640, q: .8}])  ;
-  await art("home/new-food.webp", [["fuel-dark", 250, 70, 300]]);
-  await art("home/new-units.webp", [["units-dark", 250, 70, 300]]);
-  await art("home/new-calendar.webp", [["calendar-dark", 250, 70, 300]]);
   // Dec 18: weight trends, coach week changes, cardiac drift and one-tap lift Done
   await art("home/new-weight.webp", [["weight-dark", 250, 70, 300]]);
   await art("home/new-askweek.webp", [["askweek-dark", 250, 40, 300]]);

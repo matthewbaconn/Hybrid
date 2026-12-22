@@ -29,7 +29,7 @@
     ".tsw .seg3 button{display:grid;place-items:center;width:34px;height:30px;margin:0;padding:0;border:0;border-radius:999px;background:none;color:var(--tm);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s,color .15s}" +
     ".tsw .seg3 button:hover{color:var(--ti)}" +
     ".tsw .seg3 button[aria-checked=true]{background-color:var(--ti);color:var(--tg)}" +
-    ".tsw .seg3 button:focus-visible{outline:2px solid #E8545A;outline-offset:2px}" +
+    ".tsw .seg3 button:focus-visible{outline:2px solid #F04E53;outline-offset:2px}" +
     ".tsw .seg3 span{" + VH + "}" +
     /* phones: every choice is a 44px target; the filled circle sits inside it */
     "@media (max-width:560px),(pointer:coarse){.tsw .seg3{gap:0;padding:0}.tsw .seg3 button{width:44px;height:44px;padding:5px;background-clip:content-box}}" +
