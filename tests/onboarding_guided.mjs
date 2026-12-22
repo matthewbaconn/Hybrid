@@ -147,7 +147,7 @@ try {
     startTop: document.querySelector('.welcome [data-act="d1"]')?.getBoundingClientRect().top
   }));
   t(wel.mark === "brand/mileset-mark-192.png", "A01: the real Mileset app icon");
-  t(wel.h1 === "Run, lift and eat on one plan.", "A01: the headline");
+  t(wel.h1 === "Start anywhere. Train for anything.", "A01: the headline");
   t(wel.start === "Get started" && wel.login === "I already have an account" && wel.buttons === 2, "A01: exactly two paths", JSON.stringify(wel));
   t(!wel.header, "A01: no app header (no second MILESET, no bare mark)");
   t(wel.startTop > 852 * 0.6, "A01: Get started sits low, in the thumb zone", String(wel.startTop));
