@@ -10,7 +10,7 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 for (const [f, b] of Object.entries(BLOCKS)) t(render(home(f), b) === home(f), f + ": tables match tools/seo-answers.mjs (re-run it after a change to plan.js)");
 const n = x => x.toLocaleString("en-US"), calc = home("calorie-calculator-for-runners.html"), at = calc.indexOf("How many calories should a runner eat a day?</h3>");
 t(at > 0 && [targets(MAN, 0, 0), targets(MAN, 6, 45), targets(WOMAN, 0, 0), targets(WOMAN, 6, 45)].every(x => calc.slice(at, at + 520).includes(n(x.cal))), "calculator: the FAQ answer uses the same four numbers");
-const strip = s => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const strip = s => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 for (const f of ["runna-alternative-with-food-tracking.html", "strava-plus-nutrition.html", "training-app-with-food-tracking.html"]){   // get-the-app.html: its Wahoo line follows after #766, which edits next to it
   const s = home(f), vis = [...s.matchAll(/<details[^>]*><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)];
   const fp = [...s.matchAll(/ld\+json">([\s\S]*?)<\/script>/g)].flatMap(m => { const j = JSON.parse(m[1]); return j["@graph"] || [j]; }).find(x => x["@type"] === "FAQPage");
