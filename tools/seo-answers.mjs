@@ -17,16 +17,15 @@ export function targets(who, mi, lift){
 export const DAYS = [["Rest day", 0, 0], ["45 min strength", 0, 45], ["Easy 4-mile run", 4, 0], ["6-mile run + 45 min strength", 6, 45], ["12-mile long run", 12, 0]];
 export const WEIGHTS = [120, 140, 160, 180, 200, 220], MILES = [1, 3, 6, 10, 13.1];
 const burn = (lb, mi) => r5(HP.burnOf({type: "run", mi}, lb));
-const cell = t => n(t.cal) + "<br><small>" + n(t.carb) + " g carbs</small>";
+const cell = t => n(t.cal) + "<br><small>" + n(t.carb) + "&nbsp;g&nbsp;carbs</small>";
 const table = (head, rows) => "<table><thead><tr>" + head.map(h => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>\n" + rows.map(r => "  <tr>" + r.map((c, i) => "<td>" + (i ? c : "<b>" + c + "</b>") + "</td>").join("") + "</tr>").join("\n") + "\n</tbody></table>";
-const dayTable = table(["Day", "Man, 175 lb", "Woman, 140 lb"], DAYS.map(([l, mi, li]) => [l, cell(targets(MAN, mi, li)), cell(targets(WOMAN, mi, li))]));
+const dayTable = table(["Day", "Man, 175&nbsp;lb", "Woman, 140&nbsp;lb"], DAYS.map(([l, mi, li]) => [l, cell(targets(MAN, mi, li)), cell(targets(WOMAN, mi, li))]));
 const m0 = targets(MAN, 0, 0), m1 = targets(MAN, 6, 45), w0 = targets(WOMAN, 0, 0), w1 = targets(WOMAN, 6, 45);
 const who = "Both are 30, on their feet some of the day and holding their weight. He's 5'10\", she's 5'5\".";
 export const BLOCKS = {
   "calorie-calculator-for-runners.html": {
-    short: `<p class="note"><b>Short answer:</b> a 175 lb man needs about ${n(m0.cal)} calories on a rest day and about ${n(m1.cal)} on a day with a 6-mile run and 45 minutes of lifting. A 140 lb woman needs about ${n(w0.cal)} and ${n(w1.cal)}. ${who}</p>`,
     days: `<h2>How many calories runners need, by day</h2>
-<p class="note">Worked examples from the calculator above. ${who} Protein stays the same every day: about ${m0.pro} g for him and ${w0.pro} g for her.</p>
+<p class="note">A 175 lb man needs about ${n(m0.cal)} calories on a rest day and about ${n(m1.cal)} on a day with a 6-mile run and 45 minutes of lifting. A 140 lb woman needs about ${n(w0.cal)} and ${n(w1.cal)}. ${who} Protein stays the same every day: about ${m0.pro} g for him and ${w0.pro} g for her.</p>
 ${dayTable}`,
     burn: `<h2>Calories burned running, by weight and distance</h2>
 <p class="note">About 0.72 calories per pound of body weight per mile. Pace barely changes it: running a mile faster burns it sooner, not more of it.</p>
