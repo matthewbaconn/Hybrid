@@ -140,12 +140,12 @@ try {
       if (await page.inputValue("#a-email") === email && await page.inputValue("#a-pass") === pass && await page.isChecked("#a-agree")) break;
     }
     await page.click('#authform [type="submit"]');
-    try { await page.waitForSelector(".hub-hero, .dask, .obg:not(.ob-still)", {timeout: 30000});
+    try { await page.waitForSelector(".hub-hero, .dhero, .dask, .obg:not(.ob-still)", {timeout: 30000});
       // Dec 22: Build 11 asks about watches, builds the plan and shows the first week after the account, then Today opens
-      for (let i = 0; i < 40 && !await page.locator(".hub-hero, .dask").count(); i++){ await obNext(); await page.waitForTimeout(300); }
-      await page.waitForSelector(".hub-hero, .dask", {timeout: 15000});
+      for (let i = 0; i < 40 && !await page.locator(".hub-hero, .dhero, .dask").count(); i++){ await obNext(); await page.waitForTimeout(300); }
+      await page.waitForSelector(".hub-hero, .dhero, .dask", {timeout: 15000});
       // Dec 15: a new account picks its training days next ("Which days can you train?"), then Today opens
-      if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero", {timeout: 30000}); } }
+      if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero, .dhero", {timeout: 30000}); } }
     catch(e){
       const shown = await page.locator("#authform .err").first().innerText().catch(() => "");
       throw new Error(signupStatus && signupStatus !== 200 ? "the server refused it (HTTP " + signupStatus + (signupErr ? ": " + signupErr : "") + ")"
