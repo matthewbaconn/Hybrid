@@ -243,6 +243,24 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         store.execute(q)
     }
 
+    // Heart rate through a workout as at most 240 averages, each covering the same number of seconds. A stretch with no reading is null.
+    private func heartLine(_ beats: [(Date, Double)], workout: HKWorkout) -> (Int, [Any])? {
+        let total = workout.endDate.timeIntervalSince(workout.startDate)
+        guard beats.count >= 8, total >= 120, total <= 86400 else { return nil }
+        let step = max(10, Int((total / 240).rounded(.up)))
+        var sums = [Double](repeating: 0, count: 240)
+        var counts = [Int](repeating: 0, count: 240)
+        for b in beats {
+            let i = Int(b.0.timeIntervalSince(workout.startDate)) / step
+            guard i >= 0, i < 240 else { continue }
+            sums[i] += b.1
+            counts[i] += 1
+        }
+        guard let last = counts.lastIndex(where: { $0 > 0 }) else { return nil }
+        let line: [Any] = (0...last).map { counts[$0] > 0 ? Int(round(sums[$0] / Double(counts[$0]))) as Any : NSNull() as Any }
+        return (step, line)
+    }
+
     private func routePoints(_ locs: [CLLocation], beats: [(Date, Double)], workout: HKWorkout) -> [[Any]] {
         // stretches the member paused, so standing at a light with the watch paused isn't slow running
         var pauses: [(Date, Date)] = []
@@ -331,6 +349,14 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                 if let energy = self?.workoutEnergyKcal(w), energy > 0 {
                     row["energy"] = "\(Int(round(energy))) kcal"
                 }
+                // Dec 22, full workout details: what the watch saved with the workout itself, under the same permission
+                if let up = w.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity, up.is(compatibleWith: .meter()) {
+                    row["up"] = round(up.doubleValue(for: .meter()) * 10) / 10
+                }
+                if let pool = w.metadata?[HKMetadataKeyLapLength] as? HKQuantity, pool.is(compatibleWith: .meter()) {
+                    row["pool"] = round(pool.doubleValue(for: .meter()) * 100) / 100
+                }
+                if let dev = w.device?.name ?? w.device?.model { row["dev"] = dev }
                 if let hrType = HKQuantityType.quantityType(forIdentifier: .heartRate) {
                     hrGroup.enter()
                     let hrPred = HKQuery.predicateForSamples(withStart: w.startDate, end: w.endDate, options: .strictStartDate)
@@ -342,12 +368,26 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                         if let mx = stats?.maximumQuantity()?.doubleValue(for: bpm), mx >= 30 {
                             row["max_hr"] = Int(round(mx))
                         }
-                        let finish: ([[Any]]?) -> Void = { route in
-                            if let route = route { row["route"] = route }
+                        let send = {
                             lock.lock()
                             workoutsOut.append(row)
                             lock.unlock()
                             hrGroup.leave()
+                        }
+                        let finish: ([[Any]]?) -> Void = { route in
+                            if let route = route { row["route"] = route }
+                            // no route (strength, HYROX, a pool, a treadmill): the newest 15 send their heart rate over time instead
+                            guard route == nil, index < 15, let self = self else {
+                                send()
+                                return
+                            }
+                            self.heartRates(w, store: store) { beats in
+                                if let line = self.heartLine(beats, workout: w) {
+                                    row["hs"] = line.0
+                                    row["hrs"] = line.1
+                                }
+                                send()
+                            }
                         }
                         if wantsRoute, let self = self {
                             self.workoutRoute(w, store: store, completion: finish)

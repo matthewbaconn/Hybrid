@@ -11,6 +11,7 @@
    the phone itself. Without an offset the member's time zone is used. "Dec 5, 2026 at 11:41 PM" (the iPhone's default
    US format) is read too. Anything unreadable is skipped and counted, never guessed. Nothing here touches the database. */
 
+import { appleStats } from "./act_stats.mjs";
 export const SYNC_DAYS = 7;
 export const MAX_AGE_DAYS = 400;     // history (Matthew, Dec 7: "as much data history as we can get"): the first run sends 90 days in
                                      // 30-day posts; anything up to about a year back is taken, older is skipped
@@ -137,6 +138,7 @@ export async function normalize(b, tz){
     workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), type: wType(type), name: wName(type),
       mi: mi > 0 && mi < 400 ? Math.round(mi * 100) / 100 : 0, minutes: Math.round(min), cal: cal > 0 && cal < 20000 ? Math.round(/kj/i.test(pick(r, "energy", "calories")) ? cal / 4.184 : cal) : 0,
       avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, max_hr: mhr >= 30 && mhr <= 230 ? Math.round(mhr) : 0, sport: type.slice(0, 30), via_strava: /strava/i.test(String(pick(r, "source") || "")),
+      elev_ft: Number(r.up) > 0 && Number(r.up) < 9000 ? Math.round(Number(r.up) * 3.281) : 0, stats: appleStats(r, min),   // Dec 22: climb, pool length, heart rate over time (api/act_stats.mjs)
       route: Array.isArray(r.route) ? r.route : null});   // Dec 21: the workout's own points, checked by api/track.mjs before anything is stored
   }
   return {samples, workouts, skipped};
