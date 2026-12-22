@@ -12445,7 +12445,7 @@ function linkPicks(cp){
 }
 function d1FromLink(st){
   const l = st && st.link, d = st && st.d1; if (!l || !d || !l.goal || l.sport !== d.sport) return;
-  if ((d1Dists(d.sport) || []).some(x => x[0] === l.goal)) d.goal = l.goal;
+  if ((d1Dists(d.sport) || []).some(x => x[0] === l.goal) && d.goal !== l.goal){ d.goal = l.goal; d.goalSec = l.goalSec || null; }
 }
 function intentApply(st){
   const k = pickInfo(st); if (!k.any) return;
@@ -14721,7 +14721,7 @@ function render(){
     // Day 1 first for site visitors too (Dec 3, Matthew: "Add the Day 1 preview"): a plan button on milesetapp.com opens
     // the Day 1 screen with their goal already tapped. Goals the Day 1 screen has no chip for (trail, HYROX, tri, swim,
     // bike), the lose-weight, maintain and build-muscle goals, and a calculator result with a goal time still go straight
-    // to question 1 as before.
+    // to question 1 as before (signed in only: signed out, setup.link carries the race and goal time to the race screen).
     // Dec 6: HYROX, triathlon, cycling and swim links open them too, with the sport tapped (and the distance, where the link names one).
     const dg = !cp ? null : cp.goalSec ? undefined : /^(5k|10k|half|marathon|fitness|hyrox|tri_sprint|tri_olympic|tri_half|tri_full)$/.test(cp.goal) ? cp.goal
       : cp.goal === "bike" || cp.goal === "swim" ? (cp[cp.goal + "Event"] && (SPORT_DISTS[cp.goal] || []).some(x => x[0] === cp.goal + ":" + cp[cp.goal + "Event"]) ? cp.goal + ":" + cp[cp.goal + "Event"] : cp.goal) : undefined;
@@ -14730,6 +14730,7 @@ function render(){
        page, whatever link brought them. A plan button on milesetapp.com only ticks its goal there (and its distance carries to the next
        screen, d1FromLink); nothing skips ahead. */
     if (API && mode === "none"){ setup.step = -1; const pk = linkPicks(cp); if (pk.length){ setup.picks = pk; setup.intent = pk[0]; } if (dg) setup.link = {goal: dGoal, sport: dSport};
+      else if (cp && cp.goalSec) setup.link = {goal: cp.goal, sport: "run", goalSec: cp.goalSec};   // a calculator result: its race and goal time (Dec 22)
       const od = !pk.length && !dg ? obDraft.get() : null;   // a refresh mid-way: back to the same screen and answers (a new plan link starts fresh)
       if (od){ setup.step = -2; setup.g = od.g; setup.d1 = od.d1 || undefined; setup.picks = od.picks; if (od.p) setup.p = Object.assign(blankProfile(), od.p); if (!setup.d1) guidedSync(setup); }
       return render(); }
@@ -17867,7 +17868,7 @@ document.addEventListener("click", ev => {
     const oe = document.getElementById("g-other"); if (oe) g.other = d.other = otherVal("g-other") || "";
     if (k === "pick"){ g.picks = g.picks.includes(v) ? g.picks.filter(x => x !== v) : g.picks.concat(v); if (setup && !c.post){ setup.d1Touched = false; guidedSync(setup); } if (isNativeIOS) haptic("light"); }
     else if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } }
-    else if (k === "goal"){ d.goal = v; if (!["5k", "10k", "half", "marathon"].includes(v)) d.goalSec = null; }
+    else if (k === "goal"){ if (d.goal !== v) d.goalSec = null; d.goal = v; }   // a goal time belongs to one race
     else if (k === "lifts"){ d.lifts = +v; d.liftChosen = true; }
     else if (k === "sex"){ d.sex = v; }
     else if (k === "days"){ const n = +v, ds = d.days || []; if (ds.includes(n)){ if (ds.length <= 3){ g.err = "Keep at least 3 training days."; render(); return; } d.days = ds.filter(x => x !== n); } else if (ds.length >= 6){ g.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else d.days = ds.concat(n).sort((x, y) => x - y);
