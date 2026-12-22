@@ -1405,7 +1405,7 @@ async function wahooHook(env, wahooUserId, workoutId, ctx){
 }
 
 /* ---------- each person's data, in their own time zone ---------- */
-const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true, n_freq: true, n_fyes: true, n_kudos: true, n_club: true, n_train: true, show_medals: true};
+const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true, n_freq: true, n_fyes: true, n_kudos: true, n_club: true, n_train: true, n_comments: true, show_medals: true};
 function localNow(tz){
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"})
     .formatToParts(new Date()).map(p => [p.type, p.value]));
@@ -4255,7 +4255,7 @@ async function route(req, env, path, ctx){
     for (const k of ["morning", "bedtime", "run_time"]) if (/^([01]\d|2[0-3]):[0-5]\d$/.test(b[k] || "")) next[k] = b[k];
     if (b.lat === null){ delete next.lat; delete next.lon; }
     else if (Number.isFinite(+b.lat) && Number.isFinite(+b.lon) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lon) <= 180){ next.lat = Math.round(+b.lat * 100) / 100; next.lon = Math.round(+b.lon * 100) / 100; if (typeof b.place === "string") next.place = b.place.slice(0, 60); }
-    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats", "n_freq", "n_fyes", "n_kudos", "n_club", "n_train", "show_medals"]) if (typeof b[k] === "boolean") next[k] = b[k];
+    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats", "n_freq", "n_fyes", "n_kudos", "n_club", "n_train", "n_comments", "show_medals"]) if (typeof b[k] === "boolean") next[k] = b[k];
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
