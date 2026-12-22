@@ -3660,7 +3660,7 @@ html[data-theme="light"] :is(.scards > .scard,.slist > .srow):active{background:
    into a blurred bar with a small centred title once the large title has scrolled under it. */
 html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;display:flex!important;align-items:center;justify-content:space-between;box-sizing:border-box;
   height:calc(env(safe-area-inset-top,0px) + 44px);min-height:0!important;padding:env(safe-area-inset-top,0px) 8px 0!important;margin:calc(-1 * env(safe-area-inset-top,0px)) 0 0!important;
-  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 .5px 0 transparent;
+  background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 .5px 0 transparent;
   transition:background-color .2s ease,box-shadow .2s ease}
 .ibar .ibar-t{position:absolute;left:max(96px,calc(36px + 4.25em));right:max(96px,calc(36px + 4.25em));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 var(--fs-17)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .18s ease;pointer-events:none}
@@ -4397,7 +4397,8 @@ body.has-ask::after{height:calc(68px + clamp(44px,2.75rem,60px) + env(safe-area-
 body.kb-open::after,body.asking::after,html.sheet-open body::after{display:none}
 body:has(#tabbar[hidden])::after{display:none}   /* no tab bar (sign-up, onboarding, log in): no fade, so it never dims their own bottom buttons */
 /* Dec 22 (Matthew, on his phone: the title, bell and profile circle were blurry once the page scrolled): the top bars are solid, in the
-   page colour with a hairline. No blur on a bar that holds text, so its title and icons are sharp at every scroll position. */
+   page colour with a hairline. No blur on a bar that holds text, so its title and icons are sharp at every scroll position. It is solid
+   before you scroll too ("Activities" and "Edit" on his profile were fuzzy at the top of the page): the hairline is what scrolling adds. */
 html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--bg)!important;box-shadow:0 .5px 0 var(--line)}
 .view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 .5px 0 var(--line)}
 .sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);

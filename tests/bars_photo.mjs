@@ -26,7 +26,8 @@ async function run(w, h, theme, photo){
   await p.goto(NEW + "/"); await p.waitForSelector("#tabbar:not([hidden])"); await p.waitForTimeout(800);
   for (let i = 0; i < 4; i++){ const o = await p.evaluate(() => { const k = document.querySelector(".back:not(.out)"); if (!k) return 0; const x = k.querySelector('[data-act="close"],.x'); x ? x.click() : k.click(); return 1; }); if (!o) break; await p.waitForTimeout(450); }
   for (const tab of ["plan", "food", "today", "training", "activities"]){
-    await p.click('#tabbar [data-tab="' + tab + '"]'); await p.waitForTimeout(450); await p.evaluate(() => scrollTo(0, 260)); await p.waitForTimeout(350);
+    await p.click('#tabbar [data-tab="' + tab + '"]'); await p.waitForTimeout(450); const rest = await p.evaluate(() => { const c = getComputedStyle(document.querySelector("#app .pane:not(.off) .ibar")); return [c.backgroundColor, c.backdropFilter || "none", getComputedStyle(document.body).backgroundColor]; });
+    t(rest[0] === rest[2] && rest[1] === "none", tag + " " + tab + ": the top bar is solid before scrolling too", rest); await p.evaluate(() => scrollTo(0, 260)); await p.waitForTimeout(350);
     const r = await p.evaluate(() => { const bar = document.querySelector("#app .pane:not(.off) .ibar") || document.querySelector("#app .ibar"), cs = getComputedStyle(bar), solid = e => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g); return m && (m.length < 4 || +m[3] === 1); };
       let blur = []; for (let e = bar; e && e !== document.documentElement; e = e.parentElement){ const c = getComputedStyle(e); if ((c.backdropFilter || "none") !== "none" || c.filter !== "none" || (e !== bar && +c.opacity < 1)) blur.push(e.className); }
       for (const e of bar.querySelectorAll("*")){ const c = getComputedStyle(e); if ((c.backdropFilter || "none") !== "none" || (c.filter !== "none" && !/svg/i.test(e.tagName))) blur.push(e.className); }
