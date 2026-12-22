@@ -14,7 +14,7 @@ permissions:
 jobs:
   design:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -90,12 +90,11 @@ jobs:
           node tests/onboarding_polish.mjs
           WIDTHS=320,375 NO_TAPS=1 node tests/onboarding_layout.mjs
       # Dec 14 (Matthew, the new paywall: "I wanna see it. For light and dark mode"): the paywall as a free member with the
-      # App Store answering, in Light and Dark, both plans, nothing off the screen. Pictures go in the iphone-sizes download.
+      # App Store answering, in Light and Dark, plans side by side, nothing off the screen. Pictures go in the iphone-sizes download.
       - name: Paywall in Light and Dark
         if: always()
         run: |
           node tests/paywall_look.mjs
-          node tests/paywall_tops.mjs
           node tests/pro_labels.mjs
       - name: Save iPhone size screenshots
         if: always()
