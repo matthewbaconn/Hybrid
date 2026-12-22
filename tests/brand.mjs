@@ -127,7 +127,7 @@ t(!/\.onb-row\.off\{opacity/.test(appJs), "a brand's logo is never faded (brands
   const spans = [...code.matchAll(/<span class="atile[^\n]{0,40}/g)].map(m => m[0]);
   t(spans.length === 2 && spans.some(x => /ic\("moon"\)/.test(x)), "only appTile() draws a brand tile (the other one is the moon for \"whichever has the night\"): " + spans.length);
   for (const [cls, what] of [["ob-wrow", "sign-up's Connect your wearable"], ["onb-row", "Connect your gear"], ["srow arow icard", "Devices and apps"], ["dvh", "a device's sheet"]]){
-    const rows = [...code.matchAll(new RegExp('<div class="' + cls + "[^\\n]{0,160}", "g"))].map(m => m[0]);
+    const rows = [...code.matchAll(new RegExp('<div class="' + cls + "[^\\n]{0,160}", "g"))].map(m => m[0]).filter(x => !/^[^>]*">' \+ ic\(/.test(x) && !/'">' \+ ic\(/.test(x));   // a row that draws an app icon (the first-week reminder row) is not a brand row
     t(/const head = \(x, line\) => [^\n]*appTile\(x\)/.test(code) && rows.length > 0 && rows.every(x => /appTile\(|head\(x,/.test(x)), what + " uses appTile() for every row (" + rows.length + ")"); } }
 t(/\.dvs \.atile\{width:88px;height:88px/.test(appJs), "a brand's sheet shows its tile at 88px, Garmin's stated minimum");
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];

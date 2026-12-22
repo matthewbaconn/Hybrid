@@ -4452,6 +4452,7 @@ html[data-theme="light"] .wt-choice[aria-pressed=true]::after{background-image:u
 /* Dec 21 (simulator, third pass: the month calendar ran past its card on the SE at the largest text, cutting off Sunday and the
    next-month arrow): the card's one column may shrink to the screen, and the month name gives way first */
 html .card.pv6-cal,html .view:has(> .cal){grid-template-columns:minmax(0,1fr)}
+html .view:has(> .ibar-lt){grid-template-columns:minmax(0,1fr)}   /* the 320px iPhone: a settings page never grows past the screen (Build 11 merge, iphone_layout_matrix) */
 html .cal,html .cal-h{min-width:0}
 html .cal-h{flex-wrap:wrap}
 html .cal-t{font-size:min(var(--fs-20),(100vw - 160px)/8.1)}
