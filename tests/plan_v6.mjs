@@ -77,7 +77,10 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   const bars = await p.evaluate(() => ({dn: document.querySelector(".pv6-dn").style.width, pl: document.querySelector(".pv6-pl").style.width, ls: document.querySelector(".pv6-ls").style.width}));
   t(bars.pl === "100%" && Math.abs(parseFloat(bars.dn) - 36.9) < 0.2 && Math.abs(parseFloat(bars.ls) - 92.6) < 0.2, "bars share one scale", JSON.stringify(bars));
   t(/5 runs/.test(wk) && /2 strength/.test(wk), "counts: 5 runs, 2 strength", wk);
-  t(!!(await p.$(".pv6-cal .wkkey")) && /What the colors mean/.test(await p.innerText("#app")), "the colour key is kept, under the month calendar (Matthew, Dec 21: restyle, never drop)");
+  t(!(await p.$(".cal-vp")), "one calendar: the week row, no month card (tests/plan_calendar.mjs)");
+  await p.click(".weekhead-card .calbtn"); await p.waitForTimeout(500);
+  t(!!(await p.$(".pv6-mo .wkkey")) && /What the colors mean/.test(await p.innerText("#app")), "the colour key is kept, under the month calendar (Matthew, Dec 21: restyle, never drop)");
+  await p.click(".weekhead-card .calbtn"); await p.waitForTimeout(500);
   const days = await p.evaluate(() => [...document.querySelectorAll(".pv6-day")].map(e => ({id: e.id, cls: e.className, bars: [...e.querySelectorAll(".pv6-gl")].map(i => i.className.replace("pv6-gl ", "")), stripe: !!e.querySelector(".pv6-cb, .pv6-cbs"), t: e.innerText.replace(/\s+/g, " ").trim(), ok: !!e.querySelector(".pv6-ok"), go: !!e.querySelector(".pv6-go"), bs: getComputedStyle(e).boxShadow})));
   const D = id => days.find(x => x.id === "d-" + id) || {};
   t(days.length === 7, "one card per day", days.length);
