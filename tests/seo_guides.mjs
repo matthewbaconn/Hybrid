@@ -81,5 +81,7 @@ try {
 } finally { await b.close(); srv.close(); }
 // Dec 21: the worked food numbers on the calculator and food pages (tests/seo_answers.mjs), in the same check
 if (spawnSync(process.execPath, [path.join(root, "tests/seo_answers.mjs")], {stdio: "inherit"}).status !== 0) bad++;
+// Dec 22: the sign-up line at the top of the pages, page data and dates, and the new tables (tests/seo_overnight.mjs)
+if (spawnSync(process.execPath, [path.join(root, "tests/seo_overnight.mjs")], {stdio: "inherit"}).status !== 0) bad++;
 console.log(bad ? bad + " failed" : "all guide page checks pass");
 process.exit(bad ? 1 : 0);

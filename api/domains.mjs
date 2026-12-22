@@ -58,6 +58,10 @@ export function siteRoute(host, pathname, search, env, scheme){
     if (!(sp.get("src") || "").trim()) sp.set("src", "ig-bio");
     return {redirect: "https://" + NEW.site + "/get-the-app?" + sp.toString(), temporary: true};
   }
+  // Dec 22 (Matthew: fix "broken addresses"): Google lists milesetapp.com/10 and milesetapp.com/mi), which were never pages. It
+  // guessed them from bits of page scripts ("/10", "/mi)"). They go to the page a person most likely wanted, not to a 404.
+  if (host === NEW.site && /^\/10\/?$/.test(path)) return {redirect: "https://" + NEW.site + "/"};
+  if (host === NEW.site && /^\/(mi|km)(\)|%29)\/?$/i.test(path)) return {redirect: "https://" + NEW.site + "/race-pace-calculator"};
   if (host === OLD.app && live){
     if (/^\/hq(\/|$)/.test(path)) return {hop: true};
     if (/^\/vesper-hud(\/|$)/.test(path)) return {redirect: "https://" + NEW.app + path + q};   // its data rides in the #part, which the browser keeps
