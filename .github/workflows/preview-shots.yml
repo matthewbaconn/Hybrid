@@ -13,7 +13,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/strava-rules:strava,stvgear:onboarding+ios_app claude/b11-strava:strava,stvgear:strava_capacity+ios_app+onboarding"
+  PREVIEW_BRANCHES: "main:strava,stvgear: claude/b11-strava:strava,stvgear:strava_capacity+route_colors+ios_app"
 
 jobs:
   shots:
