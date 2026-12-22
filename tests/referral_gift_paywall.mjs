@@ -13,7 +13,7 @@ function fn(name){
 }
 // the Free/Pro table and the words above it (Dec 21) are drawn by the same sheet
 const line = name => { const m = html.match(new RegExp("^const " + name + " ?=.*$", "m")); if (!m) throw new Error("missing " + name); return m[0]; };
-const src = "var plan = null;\n" + ["GOAL_PRO", "goalHead", "PW_YES"].map(line).join("\n") + "\n" + ["pwTable", "pwWords", "skProd", "skTrialDays", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
+const src = "var plan = null;\n" + ["GOAL_PRO", "goalHead", "PW_YES", "freeRise"].map(line).join("\n") + "\n" + ["pwTable", "pwWords", "skProd", "skTrialDays", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
 function run(ent, act){
   const sheet = {innerHTML: "", dataset: {}, classList: {contains: () => false}}, calls = [];
   const ctx = {ent, skProducts: [{id: "mileset_yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7, introEligible: true}, {id: "mileset_monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7, introEligible: true}], skSel: "mileset_yearly", skBusy: false, skLoad: "ok", Intl, Date, Number, Math,
