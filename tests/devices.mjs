@@ -36,7 +36,7 @@ const mock = http.createServer((req, res) => {
     {day: Y3, type: "long_sleep", total_sleep_duration: 28800, lowest_heart_rate: 47, average_hrv: 72},
     {day: Y4, type: "long_sleep", total_sleep_duration: 25200, lowest_heart_rate: 49, average_hrv: 66}]});
   if (u === "/oura/v2/usercollection/workout") return send(200, {data: [
-    {id: "ow1", activity: "running", start_datetime: Y + "T07:00:00-05:00", end_datetime: Y + "T07:45:00-05:00", distance: 8046.7, calories: 500}]});
+    {id: "ow1", activity: "running", start_datetime: Y + "T07:00:00-05:00", end_datetime: Y + "T07:45:00-05:00", distance: 8046.7, calories: 500, intensity: "hard"}]});
   if (u === "/whoop/oauth/oauth2/token") return send(200, {access_token: "whoop-tok", refresh_token: "whoop-r", expires_in: 3600});
   if (u === "/whoop/developer/v2/user/profile/basic") return send(200, {user_id: 777});
   if (u === "/whoop/developer/v2/user/access") return send(204, {});
@@ -44,7 +44,9 @@ const mock = http.createServer((req, res) => {
     score: {sleep_performance_percentage: 90, stage_summary: {total_in_bed_time_milli: 8 * 3600e3, total_awake_time_milli: 1800e3}}}], next_token: null});
   if (u === "/whoop/developer/v2/recovery") return send(200, {records: [{sleep_id: "s1", score_state: "SCORED", score: {recovery_score: 60, resting_heart_rate: 50, hrv_rmssd_milli: 65.4}}]});
   if (u === "/whoop/developer/v2/activity/workout") return send(200, {records: [{id: "ww1", sport_name: "running", start: Y2 + "T12:00:00Z", end: Y2 + "T12:40:00Z", timezone_offset: "-05:00",
-    score: {distance_meter: 6437, kilojoule: 2000, average_heart_rate: 150, max_heart_rate: 170}}]});
+    score: {distance_meter: 6437, kilojoule: 2000, average_heart_rate: 150, max_heart_rate: 170}},
+    {id: "ww2", sport_name: "weightlifting", start: Y2 + "T21:00:00Z", end: Y2 + "T21:50:00Z", timezone_offset: "-05:00", score_state: "SCORED",
+    score: {strain: 12.34, kilojoule: 1200, average_heart_rate: 118, max_heart_rate: 151, zone_durations: {zone_zero_milli: 60000, zone_one_milli: 600000, zone_two_milli: 1200000, zone_three_milli: 900000, zone_four_milli: 240000, zone_five_milli: 0}}}]});
   send(404, {});
 }).listen(MOCK, "127.0.0.1");
 
@@ -112,11 +114,15 @@ try {
   ok(!sql("SELECT 1 FROM activities WHERE id = 'ap1'").length, "the Apple Health copy of the same run is gone too (one workout, not two)");
   ok(!hits.some(h => /no user-agent/.test(h)), "every call to Oura sends a User-Agent");
 
+  ok(oa[0] && JSON.parse(oa[0].stats || "{}").int === "hard", "Oura's effort word is kept for the workout page " + (oa[0] || {}).stats);
+
   // a Garmin day and workout beat WHOOP
   await connect(token, "whoop");
   const h2 = sql(`SELECT * FROM health_daily WHERE user_id = '${uid}' AND date = '${Y2}'`)[0] || {};
   ok(h2.source === "whoop" && h2.sleep_h === 7.5 && h2.recovery === 60 && h2.rhr === 50 && h2.hrv === 65 && h2.sleep_score === 90, "WHOOP night lands on the day you woke up, with recovery " + JSON.stringify(h2));
-  ok(!sql(`SELECT 1 FROM activities WHERE user_id = '${uid}' AND source = 'whoop'`).length && sql("SELECT 1 FROM activities WHERE id = 'gm1'").length, "a WHOOP workout already here from Garmin is skipped, Garmin's stays");
+  ok(!sql(`SELECT 1 FROM activities WHERE user_id = '${uid}' AND source = 'whoop' AND type = 'run'`).length && sql("SELECT 1 FROM activities WHERE id = 'gm1'").length, "a WHOOP workout already here from Garmin is skipped, Garmin's stays");
+  const ws = JSON.parse((sql(`SELECT stats FROM activities WHERE user_id = '${uid}' AND source = 'whoop'`)[0] || {}).stats || "{}");
+  ok(ws.strain === 12.3 && JSON.stringify(ws.z) === "[60,600,1200,900,240,0]", "WHOOP's strain and time in zones are kept for the workout page " + JSON.stringify(ws));
 
   // the app's view
   me = await (await fetch(API + "/api/me", {headers: H(token)})).json();
