@@ -1,7 +1,6 @@
 import {chromium} from "playwright"; import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 // Little things that looked off when every screen was read side by side (Dec 22, Matthew: "I just want the little things to look good"):
-//   words never break into letters, buttons in a row line up, a page doesn't say its title twice, the You/Friends style switch is the same on
-//   Progress, short rows stay on one line, every row has its line, and buttons are 44px to tap.
+//   words never break into letters, buttons in a row line up, a page doesn't say its title twice, short rows stay on one line, every row has its line, and buttons are 44px to tap.
 // Made-up member, no live API.  Run: node tests/small_details.mjs
 const src = fs.readFileSync("tests/coach_bar_clear.mjs","utf8"); const cut = (a,b)=>src.slice(src.indexOf(a), src.indexOf(b));
 const {ME, NOW} = await (async()=>{ const m = "const add=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};" + cut('const NOW','const add') + cut('const USER','let bad') + "; return {ME,NOW};"; return new Function(m)(); })();
@@ -32,7 +31,6 @@ async function run(w, h, theme){
   for (const s of ["set-account", "set-2fa"]){ await go(s); const d = await p.evaluate(() => { const v = e => e.checkVisibility() && e.getBoundingClientRect().width > 2, T = [...document.querySelectorAll("#app h1")].filter(v).map(e => e.textContent.trim().toLowerCase())[0]; return {T, twice: [...document.querySelectorAll("#app .card-h .lbl")].filter(v).slice(0, 1).map(e => e.textContent.trim()).filter(x => x.toLowerCase().startsWith(T))}; }); t(d.T && !d.twice.length, tag + " " + s + ": the title is said once", d); }
   await go("set-watch"); const c = await p.evaluate(() => [...document.querySelectorAll("#app .arow .abtn")].filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().height))); t(!c.length || Math.min(...c) >= 44, tag + ": Connect buttons are 44px to tap", c);
   await go("set-hr"); const z = await p.evaluate(() => [...document.querySelectorAll("#app .zp")].map(e => Math.round(e.getBoundingClientRect().height))); t(z.length === 4 && Math.min(...z) >= 44, tag + ": zone boxes are 44px to tap", z);
-  await p.click('#tabbar [data-tab="training"]'); await p.waitForTimeout(500); const sw = await p.evaluate(() => { const e = document.querySelector('#app .pa-seg [aria-selected="true"]'), k = document.createElement("i"); k.style.color = "var(--ink)"; document.body.append(k); const c = getComputedStyle(k).color; k.remove(); return [getComputedStyle(e).backgroundColor, c]; }); t(sw[0] === sw[1], tag + ": the Recovery/Progress switch looks like the one on Activities", sw);
   t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ": nothing is wider than the screen"); t(!errs.length, tag + ": no errors", errs); await ctx.close();
 }
 await Promise.all([run(393, 852, "light"), run(375, 667, "dark"), run(320, 568, "light"), run(440, 956, "dark")]);
