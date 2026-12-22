@@ -79,9 +79,10 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   --lg-blur:blur(24px) saturate(180%); --lg-shadow:0 8px 32px var(--shade);
   /* the same in both looks: switch knobs, map halos, Apple and Google buttons */
   --white:#FFFFFF; --black:#000000; --chk-a:#85868D; --chk-b:#7A7B82;
-  --a6-tiles:grayscale(.85) invert(1) hue-rotate(180deg) brightness(1.6) contrast(1.08);
+  /* the paper behind a map while it loads: maps are light in both looks (option A, Dec 22) */
+  --map:#F6F2EB;
   /* the colored route on a workout map: right on, a little off, well off, and its dark edge; the same in both looks because the map behind is */
-  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D;
+  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:dark;
 }
 html[data-theme="light"]:root{
@@ -93,8 +94,8 @@ html[data-theme="light"]:root{
   --press:rgba(9,10,13,.05); --scrim:rgba(9,10,13,.4); --shade:rgba(9,10,13,.14);
   --chk-a:#85868D; --chk-b:#7A7B82;
   --lg-bg:rgba(255,255,255,.6); --lg-bg-strong:rgba(255,255,255,.82); --lg-solid:rgba(255,255,255,.96); --lg-border:rgba(9,10,13,.1); --lg-hi:rgba(255,255,255,.9);
-  --a6-tiles:saturate(.6) sepia(.1) contrast(1.12) brightness(.98);
-  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D;
+  --map:#F6F2EB;
+  --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:light;
 }
 /* names for a job, all taken from the colors above: workout types (runs red, strength Bone, other cardio rose) and heart-rate zones */
@@ -370,12 +371,18 @@ button{cursor:pointer}
 .actc h3{margin:12px 18px 0;font:700 var(--fs-20)/1.2 var(--f-body);letter-spacing:-.01em;overflow-wrap:anywhere}
 .ast{display:flex;flex-wrap:wrap;gap:6px 26px;padding:12px 18px 16px}
 .ast span{display:block;font-size:var(--fs-13);color:var(--muted)} .ast b{font:700 var(--fs-20)/1.25 var(--f-body);white-space:nowrap}
-.amap{height:220px;background:var(--bg);position:relative;z-index:0;isolation:isolate;overflow:hidden;contain:paint;border-top:1px solid var(--line)}
+.amap{height:220px;background:var(--map);position:relative;z-index:0;isolation:isolate;overflow:hidden;contain:paint;border-top:1px solid var(--line)}
 .amap.big{height:300px;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--line)}
+.amap[data-kind="satellite"] .rt,.amap[data-kind="hybrid"] .rt{stroke:var(--route-sat)}
+.amap[data-kind="satellite"] .rt-f,.amap[data-kind="hybrid"] .rt-f{fill:var(--route-sat)}
 .amap > svg{position:absolute;inset:0;width:100%;height:100%}
-.amap .leaflet-container,.amap.leaflet-container{background:var(--bg);font:var(--fs-11) var(--f-body)}
-.amap .leaflet-control-attribution{background:var(--scrim)!important;color:var(--muted)!important}
-.amap .leaflet-control-attribution a{color:var(--muted)!important}
+.amap .leaflet-container,.amap.leaflet-container{background:var(--map);font:var(--fs-11) var(--f-body)}
+/* the street map's credit (only when Apple's map isn't used, which prints its own): dark on light, like the map, in both looks */
+.amap .leaflet-control-attribution,.rcf-m .leaflet-control-attribution{background:color-mix(in srgb,var(--white) 80%,transparent)!important;color:color-mix(in srgb,var(--black) 70%,transparent)!important;font-size:var(--fs-11);line-height:1.2;padding:0 4px;border-radius:var(--r-sm);margin:0 10px 6px 0!important}
+.amap .leaflet-control-attribution a,.rcf-m .leaflet-control-attribution a{color:inherit!important}
+.leaflet-control-attribution:empty{display:none}
+/* Apple's live map on the web sits under the route and follows it; on the full-screen map its Legal link takes taps */
+.map-mk{position:absolute;inset:0;pointer-events:none}.rcf-m .map-mk{pointer-events:auto}
 /* Activities feed, version A (Build 11, Dec 21). Colours from the locked key v3 as variables, set per theme on selectors that name
    data-theme, so the generated Light pass leaves them alone and each mode gets exactly the key's colours. */
 #app .a6-ttl{gap:2px;padding-top:2px}
@@ -408,14 +415,8 @@ button{cursor:pointer}
 #app .a6 .a6-lifts b{flex:1;min-width:0;font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--ink);overflow-wrap:anywhere}
 #app .a6 .a6-lifts span{flex:0 1 auto;min-width:0;font:400 var(--fs-12)/1rem var(--f-body);color:var(--muted);text-align:right}
 #app .a6 .a6-lifts em{flex:none;font:600 var(--fs-11)/1 var(--f-body);font-style:normal;padding:4px 8px;border-radius:var(--r-pill);color:var(--ink);background:var(--sunk)}
-#app .a6 .a6-map{display:block;height:170px;margin:0;padding:0;border:0;border-radius:0;background:var(--sunk);grid-column:auto}
-#app .a6 .a6-map .leaflet-container,#app .a6 .a6-map.leaflet-container{background:var(--sunk)}
-#app .a6 .a6-map .leaflet-tile-pane{filter:var(--a6-tiles)}
-#app .a6 .a6-map .leaflet-control-attribution{background:color-mix(in srgb,var(--surface) 70%,transparent)!important;color:var(--hint)!important;font-size:var(--fs-11);line-height:1.2;padding:0 4px}
-#app .a6 .a6-map .leaflet-control-attribution a{color:var(--hint)!important}
-#app .a6 .a6-map .leaflet-control-attribution{margin:0 12px 6px 0!important;border-radius:var(--r-sm)}
-#app .a6 .a6-map > svg polyline:first-child{stroke:var(--hint);stroke-opacity:.3}
-#app .a6 .a6-map > svg polyline:last-child{stroke:var(--accent)}
+#app .a6 .a6-map{display:block;height:170px;margin:0;padding:0;border:0;border-radius:0;background:var(--map);grid-column:auto}
+#app .a6 .a6-map .leaflet-container,#app .a6 .a6-map.leaflet-container{background:var(--map)}
 /* Plan match card (shared by Save run and the workout's screen) */
 #app .pmx{display:block;padding:16px;border-radius:var(--r-card);background:var(--surface);color:var(--ink)}
 #app .pmx .pmx-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
@@ -442,14 +443,15 @@ button{cursor:pointer}
 .rc-p button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--sunk);color:var(--muted);font:600 var(--fs-15)/1 var(--f-body)}
 .rc-p button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 .rc-m{position:relative}
-.amap.big.rc-map{border-radius:var(--r-card);border:0;background:var(--sunk)}
+.amap.big.rc-map{border-radius:var(--r-card);border:0;background:var(--map)}
 .rc-m:has(.rc-x) .rc-map{cursor:pointer}
-.amap.big.rc-map.leaflet-container,.rcf .rcf-m.leaflet-container{background:var(--sunk)}
-.rc-tiles{filter:var(--a6-tiles)}
-.rc-map .leaflet-control-attribution,.rcf-m .leaflet-control-attribution{background:color-mix(in srgb,var(--surface) 70%,transparent)!important;color:var(--muted)!important;border-radius:var(--r-sm);margin:0 10px 6px 0!important}
-.rc-map .leaflet-control-attribution a,.rcf-m .leaflet-control-attribution a{color:var(--muted)!important}
-.rc-x{position:absolute;right:8px;top:8px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center}
-.rc-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.amap.big.rc-map.leaflet-container,.rcf .rcf-m.leaflet-container{background:var(--map)}
+.rc-x,.rc-ly{position:absolute;right:8px;top:8px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center}
+.rc-x svg,.rc-ly svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+/* the layer button, under the full-screen one; gone when only the street map is there (nothing to choose) */
+.rc-x ~ .rc-ly{top:60px}
+.rc-map.plain ~ .rc-ly,.rcf-m.plain ~ .rc-ly{display:none}
+.lp-menu button[role="menuitemradio"][aria-checked="false"] svg{visibility:hidden}
 .rc-k{display:grid;gap:8px;min-width:0}
 .rc-k p{margin:0;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
 .rc-k ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.25rem),1fr));gap:8px}
@@ -470,6 +472,8 @@ button{cursor:pointer}
 .rcf-m{flex:1 1 0;min-height:180px;position:relative;z-index:0}
 .rcf-m .leaflet-bottom{bottom:20px}
 .rcf .rc-x{left:calc(16px + env(safe-area-inset-left,0px));right:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.rcf-m::after{content:"";position:absolute;z-index:1000;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);pointer-events:none}   /* the iPhone's clock stays readable over a light map */
+.rcf .rc-ly{right:calc(16px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}
 .rcf-s{flex:0 1 auto;max-height:62%;overflow-y:auto;position:relative;z-index:1;margin-top:-20px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--bg);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;width:100%;max-width:640px;margin-inline:auto}
 .rcf-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;min-height:2.125rem}
 .rcf-v b{font:700 var(--fs-28)/2.125rem var(--f-num);color:var(--ink)}.rcf-v span{font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}
@@ -889,7 +893,6 @@ a.srow{text-decoration:none;box-sizing:border-box}
 .zr div{flex:1;min-width:0} .zr b{display:block;font-weight:600} .zr span{font-size:var(--fs-13);color:var(--muted)}
 .zr .zp{background:var(--surface);width:52px;min-height:30px;padding:0 6px;font-size:var(--fs-15);text-align:center;display:inline-block;margin:0 2px}
 .zr em{font-style:normal;font-weight:700;white-space:nowrap}
-.dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(1.45) contrast(.92) saturate(.75)}   /* Nov 18: a little brighter */
 .shbtn{display:flex;align-items:center;justify-content:center;gap:8px}.shbtn svg{width:18px;height:18px}
 
 /* setup */
@@ -4379,7 +4382,6 @@ html[data-theme="light"] .ob-bsteps li.done .ob-chk{border-color:var(--accent);b
 html[data-theme="light"] .fa-seg{background:var(--sunk)}
 html[data-theme="light"] .fa-seg button[aria-checked="true"]{background:var(--white);color:var(--ink);box-shadow:0 3px 8px var(--shade)}
 .pa-band{fill:var(--press)}html[data-theme="light"] .pa-band{fill:var(--press)}
-html[data-theme="light"] .dark-tiles{filter:saturate(.8) contrast(.96)}
 /* Dec 21 (simulator: "the lower Today cards still look like the old app"): the weigh-in, every older card on Today ("not checked off",
    the quick question, asks and nudges) and the quick
    changes wear Today's new look. One card each on the page margin, a plain title inside, the only red left is the run's Start;
@@ -5495,7 +5497,7 @@ function routeSvg(pts){
   const k = Math.cos((a + b) / 2 * Math.PI / 180), w = Math.max((d - c) * k, 1e-5), h = Math.max(b - a, 1e-5), s = Math.min(300 / w, 160 / h);
   const xy = ([y, x]) => ((x - c) * k * s + (340 - w * s) / 2).toFixed(1) + ',' + ((b - y) * s + (200 - h * s) / 2).toFixed(1);
   const step = Math.max(1, Math.floor(pts.length / 400)), path = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(xy).join(' ');
-  return '<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polyline points="' + path + '" fill="none" stroke="var(--accent)" stroke-width="7" stroke-opacity=".25" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + path + '" fill="none" stroke="var(--accent-2)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polyline points="' + path + '" fill="none" stroke="var(--route)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 }
 /* More in each workout's box (Matthew's Nov 18 list, item 4): heart rate with zone, climb, effort, and how it lined up with the
    plan, as small chips under the stats. Every chip comes from the member's own workout and plan; nothing is guessed. */
@@ -5781,9 +5783,10 @@ const rcPills = (a, K, k) => '<div class="rc-p" role="group" aria-label="Color b
 function rcTop(a, pts){
   const map = '<div class="amap big rc-map" data-map="' + esc(a.id) + '" data-big="1">' + routeSvg(pts) + '</div>';
   const K = rcKinds(a), r = rcT.get(a.id), wait = rcWant(a) && (!r || r.s === "load"), V = K.length ? HP.trackView(r.t, rcKind(a, K), rcOpt(a)) : null;
-  if (!wait && !V) return map;
+  const ly = mapVia() ? '<button class="rc-ly" type="button" data-act="maplayer" aria-haspopup="menu" aria-label="Map type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg></button>' : '';
+  if (!wait && !V) return ly ? '<div class="rc-m">' + map + ly + '</div>' : map;
   return '<div class="rc' + (wait ? ' rc-wait' : '') + '" data-rc="' + esc(a.id) + '">' + (V ? rcPills(a, K, V.kind) : '<div class="rc-p" aria-hidden="true"></div>') +
-    '<div class="rc-m">' + map + (V ? '<button class="rc-x" type="button" data-act="rcfull" data-id="' + esc(a.id) + '" aria-label="Open the map full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>' : '') + '</div>' +
+    '<div class="rc-m">' + map + (V ? '<button class="rc-x" type="button" data-act="rcfull" data-id="' + esc(a.id) + '" aria-label="Open the map full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>' : '') + ly + '</div>' +
     '<div class="rc-k">' + (V ? rcKey(a, V) : '') + '</div></div>';
 }
 // no route (pool, treadmill, trainer): the laps as bars in the same colours. '' when the watch sent no laps.
@@ -5848,13 +5851,13 @@ function rcFull(a){
   const r = rcT.get(a.id); if (!r || r.s !== "ok" || $(".rcf")) return;
   if (rcF && rcF.m) try { rcF.m.remove(); } catch(e){}   // the last one opened
   const b = document.createElement("div"); b.className = "back rcf-back";
-  b.innerHTML = '<div class="sheet rcf" role="dialog" aria-modal="true" aria-label="Map of ' + esc(a.name) + '"><div class="rcf-m"></div><button class="rc-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="rcf-s"></div></div>';
+  b.innerHTML = '<div class="sheet rcf" role="dialog" aria-modal="true" aria-label="Map of ' + esc(a.name) + '"><div class="rcf-m"></div><button class="rc-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + (mapVia() ? '<button class="rc-ly" type="button" data-act="maplayer" aria-haspopup="menu" aria-label="Map type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg></button>' : '') + '<div class="rcf-s"></div></div>';
   document.body.appendChild(b); haptic("light"); rcF = {id: a.id, b, i: -1}; rcFullDraw(a); $(".rc-x", b).focus({preventScroll: true});
   leaflet().then(L => {
     const el = $(".rcf-m", b); if (!b.isConnected || b.classList.contains("out")) return;
-    const m = L.map(el, {zoomControl: false, attributionControl: true, scrollWheelZoom: true, keyboard: true, zoomSnap: .25});
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, className: "rc-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(m); m.attributionControl.setPrefix(false);
-    m.fitBounds(L.latLngBounds(r.pts), {paddingTopLeft: [28, 72], paddingBottomRight: [28, 48]}); rcF.m = m; rcFullDraw(a);
+    const m = L.map(el, {zoomControl: false, attributionControl: true, scrollWheelZoom: true, keyboard: true, zoomSnap: .25, maxZoom: 19, zoomAnimation: mapVia() !== "web"});
+    m.attributionControl.setPrefix(false); mapBase(L, m, {wide: true, cut: 20});
+    m.fitBounds(L.latLngBounds(r.pts), {paddingTopLeft: [28, Math.round($(".rc-x", b).getBoundingClientRect().bottom - el.getBoundingClientRect().top) + 16], paddingBottomRight: [28, 48]}); rcF.m = m; rcFullDraw(a);
   }).catch(() => {});
 }
 function rcFullDraw(a){
@@ -6518,7 +6521,7 @@ function aplFlush(){
   };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true});
 }
-/* maps: the route is drawn right away; dark street tiles load on top when the card scrolls into view */
+/* maps: the route is drawn right away; the map loads under it when the card scrolls into view */
 let LP = null, mapObs = null;
 function leaflet(){
   if (window.L) return Promise.resolve(window.L);
@@ -6529,6 +6532,106 @@ function leaflet(){
   });
   return LP;
 }
+/* The map under every route (Dec 22, 2026; Matthew: "a clearer map instead of the dark one", picked A): Apple's light map in both
+   looks, with Standard, Satellite or Hybrid from the layer button on a workout's map and its full-screen one. Leaflet still draws the
+   route and takes the gestures; this only puts Apple's map behind it.
+     iPhone app: MilesetMapPlugin.swift hands over Apple's own map as a picture of exactly what's on screen. No key, no limit.
+     Web app:    MapKit JS with MAPKIT_TOKEN. That token isn't a secret: every visitor's browser gets it, and Apple only accepts it
+                 from the one address it was made for (MAPKIT_HOST, no expiry). Anywhere else, such as Home Screen icons still on
+                 app.hybrdrunning.com, Apple isn't asked at all.
+     Neither:    OpenStreetMap's own light tiles, no layer button; and if those can't load either, the route on its own (dead()). */
+const MAPKIT_TOKEN = "eyJraWQiOiJVNEhaNExGQ1cyIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiI2NE05OU5KRktIIiwiaWF0IjoxNzk3ODk5MDIyLCJvcmlnaW4iOiJhcHAubWlsZXNldGFwcC5jb20iLCJzY29wZSI6Im1hcGtpdF9qcyJ9.nCBqjzL_c3jT8Z5m1IfOBJznHmceo5XvApONvKlX8rIHAl7lDWWH8JmhxVDZQLVkz6CAGroirTbl-vkLmjaT2A", MAPKIT_HOST = "app.milesetapp.com";
+const MAP_KINDS = [["standard", "Standard"], ["satellite", "Satellite"], ["hybrid", "Hybrid"]];
+let mapKindNow = "", mkOff = false;   // the choice when the phone won't store it; mkOff: Apple refused the web key this visit
+const mapKind = () => { let k = mapKindNow; try { k = localStorage.getItem("hy-map") || k; } catch(e){} return MAP_KINDS.some(x => x[0] === k) ? k : "standard"; };
+const mapVia = () => capPlugin("MilesetMap") ? "ios" : !isNativeIOS && MAPKIT_TOKEN && location.hostname === MAPKIT_HOST && !mkOff ? "web" : "";
+// o: kind "" = the member's choice (else always this one), wide = also fetch around the screen for dragging, cut = px hidden at the bottom
+function mapBase(L, m, o){
+  let gone = false; m.on("unload", () => { gone = true; });
+  const plain = () => { if (gone) return; m.getContainer().classList.add("plain"); delete m.getContainer().dataset.kind; let ok = 0, bad = 0;
+    const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'});
+    tl.on("tileload", () => ok++).on("tileerror", () => { if (++bad >= 4 && !ok && !gone && o.dead) o.dead(); });
+    tl.addTo(m); m.getContainer().querySelectorAll(".leaflet-control-attribution a").forEach(x => x.addEventListener("click", e => e.stopPropagation())); };
+  m.getContainer().classList.remove("plain");
+  const via = mapVia(); if (!via){ plain(); return; }
+  const lay = (via === "ios" ? mapStill : mapLive)(L, {...o, kind: o.kind || mapKind(), fail: () => { if (gone) return; lay.remove(); plain(); }});
+  const say = k => { m.getContainer().dataset.kind = k; }; say(o.kind || mapKind());
+  if (!o.kind) m._pickKind = k => { if (m.hasLayer(lay)){ lay.setKind(k); say(k); } };
+  lay.addTo(m);
+}
+const mapPics = new Map();   // the last pictures, so scrolling back up the list or coming back to a workout shows them at once
+function mapPic(q){
+  const key = JSON.stringify(q), had = mapPics.get(key); if (had){ mapPics.delete(key); mapPics.set(key, had); return Promise.resolve(had); }
+  return new Promise((ok, no) => { const t = setTimeout(() => no(new Error("slow")), 15000);
+    capPlugin("MilesetMap").snapshot(q).then(j => { const i = new Image(); i.onload = () => ok(i.src); i.onerror = no; i.src = j.image; }).catch(no).finally(() => clearTimeout(t)); })
+    .then(src => { mapPics.set(key, src); if (mapPics.size > 24) mapPics.delete(mapPics.keys().next().value); return src; });
+}
+function mapStill(L, o){
+  const C = L.Layer.extend({
+    onAdd(m){ this._pic = {}; this._kind = o.kind; this._ask(); return m; },
+    onRemove(){ for (const k in this._pic) this._pic[k].remove(); this._pic = {}; this._gone = true; },
+    getEvents(){ return {moveend: this._ask, resize: this._ask}; },
+    setKind(k){ this._kind = k; this._try = 0; this._ask(); },
+    // one picture at a time: moves made meanwhile are answered by one more, from where the map is then
+    _ask(){ if (this._busy){ this._more = true; return; } if (this._gone) return; this._busy = true;
+      const kind = this._kind, m = this._map, z = m.getZoom();
+      this._get(0, kind, z).then(() => { this._try = 0; return o.wide && !this._more && !this._gone ? this._get(1, kind, z).catch(() => {}) : 0; })
+        .catch(() => { if (this._gone) return; if (!this._try){ this._try = 1; setTimeout(() => this._ask(), 900); } else if (!this._pic[0]) o.fail(); else if (this._pic[0]._kind !== this._kind) toast("Couldn't load that map. Check your connection."); })
+        .then(() => { this._busy = false; if (this._more){ this._more = false; this._ask(); } }); },
+    _get(wide, kind, z){
+      const L = window.L, m = this._map, s = 256 * Math.pow(2, z), b = m.getPixelBounds(), c = b.getSize(), W = c.x, H = c.y - (wide ? 0 : o.cut || 0);
+      if (W < 2 || H < 2) return Promise.resolve();   // not on screen yet: resize asks again
+      const a = wide ? b.min.subtract([W / 2, H / 2]) : b.min, w = wide ? W * 2 : W, h = wide ? H * 2 : H, n = x => +(x / s).toFixed(9);
+      return mapPic({x: n(a.x), y: n(a.y), w: n(w), h: n(h), width: Math.round(w), height: Math.round(h), scale: wide ? 1 : Math.min(3, window.devicePixelRatio || 2), type: kind}).then(src => {
+        if (this._gone || kind !== this._kind) return;
+        const old = this._pic[wide], im = L.imageOverlay(src, L.latLngBounds(m.unproject(a, z), m.unproject(a.add([w, h]), z)), {pane: "tilePane", zIndex: wide ? 1 : 2, className: "map-pic", alt: ""});
+        im._kind = kind; im.addTo(m); this._pic[wide] = im;
+        if (!wide && this._pic[1] && this._pic[1]._kind !== kind){ this._pic[1].remove(); delete this._pic[1]; }
+        if (old) requestAnimationFrame(() => old.remove()); }); }
+  });
+  return new C();
+}
+let MK = null; const mkLive = new Set();
+function mapkitJs(){
+  return MK || (MK = new Promise((ok, no) => {
+    const s = document.createElement("script"), t = setTimeout(() => no(new Error("slow")), 12000); s.src = "https://cdn.apple-mapkit.com/mk/6/mapkit.core.js"; s.async = true; s.crossOrigin = "anonymous";
+    s.dataset.callback = "hyMapkit"; s.dataset.libraries = "map"; s.dataset.token = MAPKIT_TOKEN; window.hyMapkit = () => {};
+    s.onerror = no; s.onload = () => { const mk = window.mapkit; if (!mk || !mk.load){ no(new Error("mapkit")); return; }
+      mk.addEventListener("error", () => { mkOff = true; no(new Error("key")); [...mkLive].forEach(f => f()); });   // key refused or over the daily limit
+      Promise.resolve(mk.load(["map"])).then(() => { clearTimeout(t); ok(mk); }, no); };
+    document.head.appendChild(s);
+  }).catch(e => { MK = null; throw e; }));
+}
+function mapLive(L, o){
+  const C = L.Layer.extend({
+    onAdd(m){ this._kind = o.kind; const el = this._el = document.createElement("div"); el.className = "map-mk"; m.getContainer().prepend(el); mkLive.add(o.fail);
+      mapkitJs().then(mk => { if (!this._el) return; this._mk = new mk.Map(el, {colorScheme: (mk.ColorScheme || mk.Map.ColorSchemes).Light, padding: new mk.Padding(0, 0, o.cut || 0, 0),   // the logo clears the panel over the bottom edge
+           mapType: this._type(mk), showsPointsOfInterest: false, showsMapTypeControl: false, showsZoomControl: false,
+          showsUserLocationControl: false, isRotationEnabled: false, isScrollEnabled: false, isZoomEnabled: false}); this._see(); }).catch(() => { if (this._el) o.fail(); }); return m; },
+    onRemove(){ mkLive.delete(o.fail); try { if (this._mk) this._mk.destroy(); } catch(e){} this._mk = null; if (this._el) this._el.remove(); this._el = null; },
+    getEvents(){ return {move: this._see, zoom: this._see, resize: this._see}; },
+    _type(mk){ return (mk.MapType || mk.Map.MapTypes)[{satellite: "Satellite", hybrid: "Hybrid"}[this._kind] || "Standard"]; },
+    setKind(k){ this._kind = k; if (this._mk) this._mk.mapType = this._type(window.mapkit); },
+    _see(){ if (!this._mk) return; const mk = window.mapkit, m = this._map, s = 256 * Math.pow(2, m.getZoom()), b = m.getPixelBounds(), c = b.getSize();
+      this._mk.setVisibleMapRectAnimated(new mk.MapRect(b.min.x / s, b.min.y / s, c.x / s, (c.y - (o.cut || 0)) / s), false); }
+  });
+  return new C();
+}
+function mapMenu(btn){
+  const now = mapKind(); lpClose(true); haptic("light");
+  const r = btn.getBoundingClientRect(), o = document.createElement("div"); o.id = "lpm"; o.className = "pop"; o.setAttribute("role", "presentation");
+  const m = document.createElement("div"); m.className = "lp-menu"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", "Map type");
+  m.innerHTML = MAP_KINDS.map(([k, t]) => '<button type="button" role="menuitemradio" aria-checked="' + (k === now) + '" data-act="mapkind" data-k="' + k + '"><span>' + t + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg></button>').join("");
+  o.append(m); document.body.appendChild(o);
+  m.style.top = (r.bottom + 8) + "px"; m.style.right = Math.max(12, innerWidth - r.right) + "px"; m.style.transformOrigin = "top right";
+  requestAnimationFrame(() => o.classList.add("on"));
+  o.addEventListener("click", e => { const b = e.target.closest("button[data-act]"); lpClose(); if (!b){ e.stopPropagation(); e.preventDefault(); } }, true);
+  m.tabIndex = -1; m.focus({preventScroll: true});
+}
+function mapPick(k){
+  mapKindNow = k; try { localStorage.setItem("hy-map", k); } catch(e){} haptic("light");
+  [...qa(".rc-map").map(e => e._map), rcF && rcF.b.isConnected && rcF.m].forEach(m => { if (m && m._pickKind) m._pickKind(k); });
+}
 function mountMaps(){
   const els = [...qa(".amap[data-map]")];
   if (!els.length) return;
@@ -6537,25 +6640,16 @@ function mountMaps(){
     if (!el.isConnected || el._map || el.dataset.fallback) return;
     const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); if (!pts) return;
     const big = !!el.dataset.big, cs = getComputedStyle(document.documentElement);
-    const col = "#FF4D5E";   // Activities A: Mileset red from the locked key v3
+    const col = rcVar("--route");   // the plain route: one clean line in the app icon's red, no edge (Matthew, Dec 22); --route-sat on satellite and hybrid
     el.innerHTML = "";
-    const m = L.map(el, {zoomControl: false, attributionControl: true, dragging: big && !matchMedia("(pointer:coarse)").matches, touchZoom: big, doubleClickZoom: big, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false});
-    const a6 = el.classList.contains("a6-map");   // the Activities list: a muted street style per theme (CSS), new start and finish dots
-    const tl = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, detectRetina: true, className: a6 ? "a6-tiles" : el.classList.contains("rc-map") ? "rc-tiles" : "dark-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
-    let okT = 0, badT = 0; tl.on("tileload", () => okT++);
-    tl.on("tileerror", () => { if (++badT >= 4 && !okT && el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = routeSvg(pts); rcPaint(el); } });
+    const m = L.map(el, {zoomControl: false, attributionControl: true, dragging: big && !matchMedia("(pointer:coarse)").matches, touchZoom: big, doubleClickZoom: big, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, maxZoom: 19, zoomAnimation: mapVia() !== "web"});
+    const a6 = el.classList.contains("a6-map");   // the Activities list: always Apple's standard map, new start and finish dots
     m.attributionControl.setPrefix(false);
-    const lt = document.documentElement.getAttribute("data-theme") === "light";
+    mapBase(L, m, {kind: el.classList.contains("rc-map") ? "" : "standard", dead: () => { if (el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = routeSvg(pts); rcPaint(el); } }});
     const base = el._base = [];   // the plain route: rcPaint swaps it for the coloured one
-    base.push(L.polyline(pts, {color: "#090A0D", weight: a6 ? 6.5 : 8, opacity: a6 && lt ? .18 : .55, smoothFactor: .4, interactive: false}).addTo(m));
-    const line = L.polyline(pts, {color: col, weight: big ? 4.5 : 3.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false}).addTo(m);
-    if (a6){   // start: a white dot with a dark ring; finish: a red dot with a light ring (Activities A)
-      L.circleMarker(pts[0], {radius: 5, color: "#090A0D", weight: 2.5, fillColor: "#FFFFFF", fillOpacity: 1, interactive: false}).addTo(m);
-      L.circleMarker(pts[pts.length - 1], {radius: 5, color: "#F6F2EB", weight: 2.5, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m);
-    } else {
-      base.push(L.circleMarker(pts[0], {radius: 6, color: "#090A0D", weight: 2, fillColor: "#30D158", fillOpacity: 1, interactive: false}).addTo(m),
-        L.circleMarker(pts[pts.length - 1], {radius: 6, color: "#090A0D", weight: 2, fillColor: "#FF4D5E", fillOpacity: 1, interactive: false}).addTo(m));
-    }
+    const line = L.polyline(pts, {color: col, weight: 5.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false, className: "rt"}).addTo(m);
+    const dot = (at, fill) => L.circleMarker(at, {radius: a6 ? 5 : 6, color: col, weight: 2.5, fillColor: fill, fillOpacity: 1, interactive: false, className: fill === col ? "rt rt-f" : "rt"}).addTo(m);
+    base.push(dot(pts[0], "#FFFFFF"), dot(pts[pts.length - 1], col));   // start: white inside; finish: solid
     base.push(line); m.fitBounds(line.getBounds(), {padding: a6 ? [18, 18] : [22, 22]});
     if (a6) a6Live.push(el);
     el.querySelectorAll(".leaflet-control-attribution a").forEach(x => { x.target = "_blank"; x.rel = "noopener"; x.addEventListener("click", e => e.stopPropagation()); });
@@ -6568,13 +6662,19 @@ function mountMaps(){
        when it scrolls well away, and at most A6_MAX are live at once (the farthest goes first), so a long feed scrolls
        smoothly on an older iPhone. The workout's own big map mounts once, as before. */
     mapObs = new IntersectionObserver(es => es.forEach(e => { const el = e.target, a6 = el.classList.contains("a6-map");
-      if (e.isIntersecting){ if (!a6) mapObs.unobserve(el); if (a6) a6Trim(el); go(el); }
-      else if (a6 && el._map) a6Drop(el); }), {rootMargin: "300px"});
+      if (e.isIntersecting){ if (!a6) mapObs.unobserve(el); el._near = true; if (a6) a6Calm(el, () => { a6Trim(el); go(el); }); else go(el); }
+      else { el._near = false; if (a6 && el._map) a6Drop(el); } }), {rootMargin: "300px"});
     els.forEach(el => mapObs.observe(el));
   } else els.slice(0, A6_MAX).forEach(go);
 }
 const A6_MAX = 6;
-let a6Live = [];
+let a6Live = [], a6Moved = 0;
+addEventListener("scroll", () => { a6Moved = performance.now(); }, {passive: true, capture: true});
+/* On the web each Apple map is a live one and costly to start, so a card keeps its route drawing until the finger rests. */
+function a6Calm(el, fn){
+  if (!el._near || !el.isConnected) return;
+  if (mapVia() !== "web" || performance.now() - a6Moved > 140) fn(); else setTimeout(() => a6Calm(el, fn), 80);
+}
 function a6Drop(el){
   try { el._map.remove(); } catch(e){} el._map = null; a6Live = a6Live.filter(x => x !== el);
   const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); el.innerHTML = pts ? routeSvg(pts) : "";
@@ -6777,7 +6877,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
     const obs = !to && btn && (/^(prev|gback)$/.test(act) || btn.classList.contains("auth-top-back")) ? obSnaps[obSnaps.length - 1] : null;
     if (obs || (snap && to && snap.key === to)){
       const c = (obs || snap).el.cloneNode(true);
-      c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "var(--sunk)"; });
+      c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "var(--map)"; });
       c.style.transform = "translate3d(0," + (-(obs ? obs.y : scrollMem[to] || 0)) + "px,0)";
       // Dec 18 (build 11, the Mac's review): the page sits below the status bar (the body's top padding, 62 px on an iPhone with
       // a Dynamic Island), this layer is fixed to the top of the screen, so the copy was 62 px too high and jumped on letting go
@@ -14363,7 +14463,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "354";
+const APP_VERSION = "355";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -14792,6 +14892,7 @@ async function pushOn(){
 const NEW_ID = "2026-12-22.9";
 const NEWS_PRO = ["Ease today in one tap", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["run", "Clearer maps", "Route maps are now bright and easy to read, in dark mode too." + (mapVia() ? " Open a workout from Activities and tap the layers button on its map to switch between Standard, Satellite and Hybrid. Mileset remembers your choice." : ""), "activities", null, "2026-12-22.7"],
   ["flag", "Work on more than one goal", "Goals now holds your main goal with strength, a weight goal and other races beside it. Tap a line to change it, then set your days, miles and lifting on Training plan.", "plan", null, "2026-12-22.12"],
   ["cal", "Your improved plan", "If a better version of your plan is ready, Today shows a row for it. Open it to see your plan now next to the new one, then use it or keep yours. Nothing changes until you tap.", "today", null, "2026-12-22.8"],
   ["watch", "Every workout on your watch", "Garmin now gets your strength, rides, swims and HYROX step by step, not just runs. In the iPhone app, Plan > Send to watch has a new switch that puts your next 7 days in the Workout app on your Apple Watch.", "plan", null, "2026-12-22.7"],
@@ -15599,7 +15700,7 @@ function pushTake(){
   const c = document.createElement("div"); c.className = a.className.replace(/\b(swiping|swipe-settle|pulling|settle)\b/g, "").trim() || "wrap";
   for (const n of (a.querySelector(":scope > .pane:not(.off)") || a).childNodes) c.appendChild(n.cloneNode(true));
   c.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
-  c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "var(--sunk)"; });
+  c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "var(--map)"; });
   c.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").replace(/\bstagger\b/g, "").trim(); });
   c.style.cssText = "position:absolute;margin:0 auto;top:" + bs.paddingTop + ";left:" + bs.paddingLeft + ";right:" + bs.paddingRight + ";transform:translate3d(0," + (-window.scrollY) + "px,0)";
   const dim = document.createElement("div"); dim.className = "nav-dim";
@@ -16670,6 +16771,8 @@ document.addEventListener("click", ev => {
   }
   if (act === "actgo"){ const id = a.dataset.id; nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
   if (act === "rckind"){ rcPick(a.dataset.id, a.dataset.k); return; }
+  if (act === "maplayer"){ mapMenu(a); return; }
+  if (act === "mapkind"){ mapPick(a.dataset.k); return; }
   if (act === "rcfull"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) rcFull(x); return; }
   if (act === "ashare"){ const x = feedActs().find(y => y.id === a.dataset.id); if (x) shareSheet(x); return; }
   if (act === "aplsave"){ aplSave(); return; }
