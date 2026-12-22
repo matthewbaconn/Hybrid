@@ -13,7 +13,7 @@ function fn(name){
 }
 // the Free/Pro table and the words above it (Dec 21) are drawn by the same sheet
 const line = name => { const m = html.match(new RegExp("^const " + name + " ?=.*$", "m")); if (!m) throw new Error("missing " + name); return m[0]; };
-const src = "var plan = null;\n" + ["GOAL_PRO", "goalHead", "PW_YES"].map(line).join("\n") + "\n" + ["pwTable", "pwWords", "skProd", "skTrialDays", "loadSkProducts", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
+const src = "var plan = null;\n" + ["GOAL_PRO", "goalHead", "PW_YES", "freeRise"].map(line).join("\n") + "\n" + ["pwTable", "pwWords", "skProd", "skTrialDays", "loadSkProducts", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
 const P = (id, price, extra) => Object.assign({id, displayPrice: "$" + price, price}, extra || {});
 const both = extra => [P("mileset_yearly", 79.99, extra), P("mileset_monthly", 12.99, extra)];
 function ctxOf(state, plugin){
@@ -22,7 +22,7 @@ function ctxOf(state, plugin){
   const ctx = Object.assign({ent: {tier: "free", active: false}, skProducts: [], skSel: "mileset_yearly", skBusy: false, skLoad: "idle",
     Intl, Date, Number, Math, Promise, setTimeout, clearTimeout, Array,
     $: q => q === ".sheet.paywall" ? sheet : null, esc: s => String(s), fmtD: d => "D" + d,
-    capPlugin: () => sk, toast(){}, closeMenu(){}, freeRise: () => false}, state);   // freeRise: #792, a free member losing weight (not this test)
+    capPlugin: () => sk, toast(){}, closeMenu(){}}, state);
   vm.createContext(ctx); vm.runInContext(src, ctx);
   return {ctx, sheet, calls};
 }

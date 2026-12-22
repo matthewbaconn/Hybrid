@@ -28,7 +28,7 @@ try {
   const stmts = ["INSERT INTO crews (id, name, code, owner_id, created) VALUES ('crew1', 'Crew', 'CODE1', '" + S + "', '2026-12-01')"], info = sql("SELECT m.name AS t, c.name, c.type, c.\"notnull\" AS nn, c.pk FROM sqlite_master m, pragma_table_info(m.name) c WHERE m.type = 'table' AND m.name IN ('" + tables.join("','") + "')");
   for (const x of tables) for (const u of [G, S]){
     const cols = info.filter(c => c.t === x && ( c.name === "user_id" || c.nn || (c.pk && !/INT/i.test(c.type)) || c.name === "tx_id"));
-    stmts.push("INSERT OR IGNORE INTO " + x + " (" + cols.map(c => c.name).join(", ") + ") VALUES (" + cols.map(c => c.name === "user_id" ? "'" + u + "'" : c.name === "crew_id" ? "'crew1'" :
+    stmts.push("INSERT OR IGNORE INTO " + x + " (" + cols.map(c => c.name).join(", ") + ") VALUES (" + cols.map(c => ["user_id", "from_id", "blocked_id"].includes(c.name) ? "'" + u + "'" : c.name === "crew_id" ? "'crew1'" :
       x === "admin_log" && c.name === "kind" ? "'welcome'" : /INT|REAL/i.test(c.type) ? "1" : "'t-" + u.slice(0, 8) + "'").join(", ") + ")");
   }
   stmts.push("INSERT INTO ai_spend (k, micros, calls) VALUES ('u:2026-12-20:" + G + "', 5, 1), ('u:2026-12-20:" + S + "', 5, 1), ('g:2026-12-20', 10, 2)");
