@@ -1,0 +1,22 @@
+name: tmp rating popup in the simulator
+on: {push: {branches: [claude/project-thread-ayxe4f]}}
+permissions: {contents: read}
+jobs:
+  sim:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          npm run ios:sync > /dev/null
+          for c in Release Debug; do xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration $c -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > $c.txt 2>&1 || F=1; echo "== $c"; grep -E "MilesetViewController.*(warning|error)|error:|BUILD" $c.txt | sort -u | head; done; [ -z "$F" ]
+      - name: Run
+        run: |
+          IOS=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['platform']=='iOS'][-1])")
+          P=$(xcrun simctl create RateTest "iPhone 16" "$IOS") && xcrun simctl boot $P && xcrun simctl bootstatus $P > /dev/null; echo "runtime $IOS"
+          A=$(find dd/Build/Products/Debug-iphonesimulator -name App.app | head -1); H=ios/App/App/public/index.html; cp $H $H.orig
+          go(){ xcrun simctl launch --console-pty --terminate-running-process $P com.milesetapp.app > $1.log 2>&1 & sleep $2; xcrun simctl io $P screenshot $1.png; sips -Z 900 -s format jpeg -s formatOptions 60 $1.png --out $1.jpg >/dev/null; echo "== $1"; grep -aE "MilesetReview|RATE saved|asked|rror" $1.log | cut -c1-200 | sort | uniq -c | head -12; echo "SHOT $1 $(base64 -i $1.jpg | tr -d '\n')"; }
+          node tools/tmp-rate/inject.mjs unfinished; cp $H $A/public/index.html; xcrun simctl install $P $A; go warm 60; go unfinished 60
+          node tools/tmp-rate/inject.mjs finished; cp $H $A/public/index.html; xcrun simctl install $P $A; go early 12; go finished 75; go again 60
