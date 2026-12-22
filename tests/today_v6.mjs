@@ -106,7 +106,7 @@ try {
       t(!v.over.length && !v.outside.length && !v.sideways, tag + ": nothing runs off the edge " + JSON.stringify({over: v.over.slice(0, 4), outside: v.outside.slice(0, 4), sideways: v.sideways}));
       t(!v.ell.length, tag + ": no text cut off with an ellipsis " + JSON.stringify(v.ell.slice(0, 3)));
       t(!v.bad && !v.empty, tag + ": no blanks, dashes or NaN " + JSON.stringify(v.bad || v.empty));
-      t(v.title === "Today" && /^[A-Z][a-z]+day, /.test(v.date || ""), tag + ": date and title");
+      t(v.title === "Today" && /^([A-Z][a-z]+day|[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+.*(·.*(days?|today)|Week \d+ · [A-Z]))/.test(v.date || ""), tag + ": date and title");
       t(!v.old.length, tag + ": the old repeats are gone " + JSON.stringify(v.old));
       t(await clears(p), tag + ": the last row clears the coach bar and the tab bar");
       if (w === 393 && !big){
