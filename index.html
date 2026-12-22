@@ -3111,12 +3111,17 @@ button.nr-m:focus-visible{outline:2px solid var(--accent-2);outline-offset:-3px}
 .sheet.pfs::before{margin:6px 0 0;width:36px;height:5px;border-radius:var(--r-xs)}
 .pfs button{font:inherit;letter-spacing:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 .pf-nav{position:sticky;top:0;z-index:2;margin:0 -16px;padding:0 8px;min-height:52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
-  background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+  background:var(--bg)}
 .pf-nav h2{margin:0;font-size:var(--fs-17);line-height:1.375rem;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
 .pfs .pf-done{justify-self:end;border:0;background:none;min-width:44px;min-height:44px;padding:0 8px;color:var(--accent-2);font-weight:600;text-align:right}
 .pf-me{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;margin-top:6px;padding:12px 14px;border:0;border-radius:var(--r-card);background:var(--surface);box-shadow:none}
 .pf-me-av{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--sunk);color:var(--ink);font-size:var(--fs-22);font-weight:600;letter-spacing:.01em}
 .pf-me-av .ic{width:26px;height:26px}
+.pfav > span,.pf-me-av,.avatar{overflow:hidden}:is(.pfav > span,.pf-me-av,.avatar) > img{display:block;width:100%;height:100%;object-fit:cover}
+.pf-me2 .pf-me-go{flex:1;display:flex;align-items:center;gap:14px;min-width:0;min-height:56px;padding:0;border:0;background:none}
+.pf-pic{position:relative;flex:none;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:none}
+.pf-pic > i{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--on-ink);box-shadow:0 0 0 2px var(--surface)}.pf-pic > i .ic{width:14px;height:14px}
+.pf-pic:active,.pf-me2 .pf-me-go:active{opacity:.6}
 .pf-me-t{flex:1;min-width:0;display:grid;gap:2px}
 .pf-me-t b{font-size:var(--fs-20);line-height:1.5rem;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
 .pf-me-t > span{font-size:var(--fs-15);line-height:1.25rem;color:var(--muted);overflow-wrap:anywhere}
@@ -3655,10 +3660,9 @@ html[data-theme="light"] :is(.scards > .scard,.slist > .srow):active{background:
    into a blurred bar with a small centred title once the large title has scrolled under it. */
 html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;display:flex!important;align-items:center;justify-content:space-between;box-sizing:border-box;
   height:calc(env(safe-area-inset-top,0px) + 44px);min-height:0!important;padding:env(safe-area-inset-top,0px) 8px 0!important;margin:calc(-1 * env(safe-area-inset-top,0px)) 0 0!important;
-  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 .5px 0 transparent;
-  transition:background-color .2s ease,box-shadow .2s ease,-webkit-backdrop-filter .2s ease,backdrop-filter .2s ease}
-html body .ibar.ibar.on{background:var(--lg-bg)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important;backdrop-filter:blur(20px) saturate(180%)!important;box-shadow:0 .5px 0 var(--line)}
-.ibar .ibar-t{position:absolute;left:max(96px,calc(36px + 4.25em));right:max(96px,calc(36px + 4.25em));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 var(--fs-17)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
+  background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:0 .5px 0 transparent;
+  transition:background-color .2s ease,box-shadow .2s ease}
+.ibar .ibar-t{position:absolute;left:max(96px,calc(36px + 4.25em));right:max(96px,calc(36px + 4.25em));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 min(var(--fs-17),5vw)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .18s ease;pointer-events:none}
 .ibar.on .ibar-t{opacity:1}
 .ibar .ibar-back{display:flex!important;align-items:center;gap:0;width:auto!important;max-width:44vw;height:44px!important;margin:0!important;padding:0 8px 0 0!important;background:none!important;
@@ -3678,7 +3682,6 @@ html body .ibar.ibar.on{background:var(--lg-bg)!important;-webkit-backdrop-filte
 .ibar-more:active{opacity:.4;transform:none!important}
 #lpm.pop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 #lpm.pop.on{background:var(--shade);-webkit-backdrop-filter:none;backdrop-filter:none}
-html[data-theme="light"] .ibar.on{background:var(--lg-bg-strong)!important;box-shadow:0 .5px 0 var(--line)}
 @media (prefers-reduced-motion:reduce){.ibar,.ibar .ibar-t{transition:none}}
 /* Dec 19 (build 11, item 4): the Add food sheet. Two fixed heights: the choices at half height, anything you type or review at
    full height, so the sheet doesn't jump as its content changes; only the middle scrolls. */
@@ -4379,32 +4382,37 @@ html[data-theme="light"] .obg-foot .linkbtn{color:var(--muted)!important}
    the light selector too and wins in both themes. Where the phone can't blur, a solid surface takes its place (@supports below). */
 /* --lg-solid (Matthew, Dec 19, on #699: page text must not read through the coach bar or the tab bar): the glass tint at 96%,
    so only the blur's colour and the rim show; the bars, sheets and a sheet's pinned buttons use it. Light value just below. */
-.tabbar,html[data-theme="light"] .tabbar{border:0;border-radius:var(--r-pill);padding:5px;background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
-  box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
+.tabbar,html[data-theme="light"] .tabbar{border:0;border-radius:var(--r-pill);padding:5px;background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line),0 0 0 6px var(--bg)}
 .tabbar button{min-height:54px;border-radius:var(--r-pill)}
 .tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span,
 html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar .tb-today[aria-current="page"]{color:var(--accent-2)!important}
 .tabbar .tb-today .ic.mark{width:7px;height:27px;margin:-2.5px 0;filter:none;stroke-width:2.1}   /* the real Mileset mark (index.html LOGO_MARK), its fine line kept */
 .tabbar .tb-lens,html[data-theme="light"] .tabbar .tb-lens{top:5px;height:54px;border-radius:var(--r-pill);
   background:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--lg-hi) 85%,transparent),color-mix(in srgb,var(--accent-2) 16%,transparent) 55%,color-mix(in srgb,var(--accent) 26%,transparent));
-  box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 42%,transparent),0 4px 16px color-mix(in srgb,var(--accent-2) 26%,transparent)}
-.askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:var(--r-pill);background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
-  box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
-/* Dec 19 (Matthew, on #699: page text still showed behind and around the coach bar on Today): a soft fade in the page colour sits
-   under the coach bar and the tab bar (above the page, below both bars), so text going under them melts away instead of reading
-   through or around them. Taller when the coach bar is up. It never takes taps. */
-body::after{content:"";position:fixed;left:0;right:0;bottom:0;z-index:28;pointer-events:none;height:calc(112px + env(safe-area-inset-bottom,0px));
-  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 60px)}
-body.has-ask::after{height:calc(196px + env(safe-area-inset-bottom,0px))}
-body.kb-open::after,body.asking::after,html.sheet-open body::after{display:none}
-body:has(#tabbar[hidden])::after{display:none}   /* no tab bar (sign-up, onboarding, log in): no fade, so it never dims their own bottom buttons */
-html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--lg-bg-strong)!important;-webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;box-shadow:0 .5px 0 var(--lg-border)}
-.view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:0 .5px 0 var(--lg-border)}
+  box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 42%,transparent)}
+.askbar,.askbar:active,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active{border:0;border-radius:var(--r-pill);background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line),0 0 0 6px var(--bg)}
+/* Dec 22 (Matthew picked "A, the floating no haze"): the coach bar and the tab bar float, solid, over a page that stays sharp right up to
+   them: no fade, blur or shadow. Each wears a 6px ring of the page colour, and body::after fills the corners between the two, so no
+   sliver of page text shows in the gap. body::before does the same under the tab bar (Matthew: "Yes, make it solid"): from its middle down
+   to the edge of the screen there is only the page colour, so no piece of a card or button shows or can be tapped below it. */
+body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(42px + env(safe-area-inset-bottom,0px));z-index:28;background:var(--bg)}
+body.has-ask::after{content:"";position:fixed;--tb-b:10px;left:8px;right:8px;bottom:calc(var(--tb-b) + 32px + env(safe-area-inset-bottom,0px));height:calc(38px + clamp(44px,2.75rem,60px) / 2);z-index:28;pointer-events:none;background:var(--bg)}
+.askbar{left:14px;right:14px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+@media (min-width:700px){.askbar{max-width:520px}body.has-ask::after{max-width:532px;margin:0 auto}}
+@media (min-width:1024px){.askbar{max-width:480px;bottom:86px}body.has-ask::after{--tb-b:16px;max-width:492px}body::before{height:48px}}
+body.kb-open::after,body.asking::after,html.sheet-open body::after,body.kb-open::before{display:none}
+body:has(#tabbar[hidden])::after,body:has(#tabbar[hidden])::before{display:none}   /* no tab bar (sign-up, onboarding, log in): no plate, so it never covers their own bottom buttons */
+/* Dec 22 (Matthew, on his phone: the title, bell and profile circle were blurry once the page scrolled): the top bars are solid, in the
+   page colour with a hairline. No blur on a bar that holds text, so its title and icons are sharp at every scroll position. It is solid
+   before you scroll too ("Activities" and "Edit" on his profile were fuzzy at the top of the page): the hairline is what scrolling adds. */
+html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--bg)!important;box-shadow:0 .5px 0 var(--line)}
+.view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 .5px 0 var(--line)}
 .sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--lg-border),var(--lg-shadow)}
 .sheet .apl-foot,.sheet.chg .cw-foot,html[data-theme="light"] .sheet .apl-foot,html[data-theme="light"] .sheet.chg .cw-foot{background:var(--lg-solid);-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0}   /* a sheet's pinned buttons: the sheet's own material and no edge, so no seam (a second blur here drew a lighter band) */
 /* the Coach sheet is read for long answers: fully solid (the same tint as the glass, at 100%), so no page text reads through behind
    the messages (Nov 18 rule, e2e "Ask bar"; the 96% glass of Dec 19 let it through) */
+.sheet.pfs:not(.paywall),html[data-theme="light"] .sheet.pfs:not(.paywall){background:var(--bg)}   /* a grouped list: the page colour behind, so its cards show */
 html:not([data-theme="light"]) .sheet.asks,html:not([data-theme="light"]) .sheet.asks-out{background:var(--surface)}
 html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{background:var(--bg)}
 #lpm .lp-menu,html[data-theme="light"] #lpm .lp-menu{border-radius:var(--r-card);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
@@ -4415,8 +4423,7 @@ html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{ba
   box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
 #ptr,html[data-theme="light"] #ptr{border:0}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .tabbar,.askbar,.askbar:active,html body .ibar.ibar.on,.view > .scrbar:not(.ibar),.view > .adet-h,.sheet:not(.paywall),#lpm .lp-menu,.toast,#wnpill,#obpill,#ptr,
-  html[data-theme="light"] .tabbar,html[data-theme="light"] .askbar,html[data-theme="light"] .askbar:active,html[data-theme="light"] body .ibar.ibar.on,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h,
+  .sheet:not(.paywall),#lpm .lp-menu,.toast,#wnpill,#obpill,#ptr,
   html[data-theme="light"] .sheet:not(.paywall),html[data-theme="light"] #lpm .lp-menu,html[data-theme="light"] .toast,html[data-theme="light"] #wnpill,html[data-theme="light"] #obpill,html[data-theme="light"] #ptr{
     background:var(--surface)!important;background:color-mix(in srgb,var(--surface) 96%,transparent)!important}
   .sheet .apl-foot,.sheet.chg .cw-foot,html[data-theme="light"] .sheet .apl-foot,html[data-theme="light"] .sheet.chg .cw-foot{background:var(--surface)}
@@ -5569,7 +5576,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ cm = cmNew(); cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -8826,7 +8833,7 @@ function cmLoad(force){
   if (cm.uid !== me.id){ cm = {...cmNew(), uid: me.id}; }
   if (!force && Date.now() - cm.at < 60e3) return; cm.at = Date.now(); const k = cm;
   cmApi("").then(j => {
-    if (k !== cm || typeof (j && j.on) !== "boolean") return; k.av = true; k.me = j; cmPaint();
+    if (k !== cm || typeof (j && j.on) !== "boolean") return; k.av = true; k.me = j; cmMine(); cmPaint();
     if (!j.on){ k.feed = null; k.fr = null; k.trains = []; k.shared = {}; k.race = null; return; }
     return Promise.all([cmApi("/shared"), cmApi("/train")]).then(([s, t]) => { if (k !== cm) return; k.shared = {}; (s.shared || []).forEach(x => k.shared[x.activity] = x); k.trains = t.trains || []; cmPaint(); });
   }).catch(e => { if (k === cm && e.status === 404){ cm = {...cmNew(), uid: me.id, at: Date.now()}; cmPaint(); } });   // switched off on the server
@@ -8858,7 +8865,7 @@ function cmAv(w, cls){
 }
 function cmPhoto(id){
   const w = "ph|" + id, k = cm; if (k.wait[w]) return; k.wait[w] = 1;
-  cmApi("/photo-data", {id}).then(j => { if (k !== cm || !/^[A-Za-z0-9+/=]+$/.test(j.data || "")) return; const s = k.ph[id] = "data:image/jpeg;base64," + j.data; document.querySelectorAll('.cm-av[data-ph="' + id + '"]').forEach(e => { e.innerHTML = '<img src="' + s + '" alt="">'; }); }).catch(() => { k.ph[id] = "none"; });
+  cmApi("/photo-data", {id}).then(j => { if (k !== cm || !/^[A-Za-z0-9+/=]+$/.test(j.data || "")) return; const s = k.ph[id] = "data:image/jpeg;base64," + j.data; cmMine(); document.querySelectorAll('[data-ph="' + id + '"]').forEach(e => { e.innerHTML = '<img src="' + s + '" alt="">'; }); }).catch(() => { k.ph[id] = "none"; });
 }
 const cmRow = (l, t, s, r, act) => (act ? '<button type="button" class="cm-row" ' + act + '>' : '<div class="cm-row">') + (l || '') + '<span class="cm-t"><b>' + t + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + (r || '') + (act ? '</button>' : '</div>');
 const cmKv = (k, v) => '<div class="cm-kv"><span>' + k + '</span><b>' + v + '</b></div>';
@@ -9128,6 +9135,7 @@ function cmAct(act, a){
   if (act === "cmstart"){ cmSheet("start"); return true; }
   if (act === "cmprof"){ cmSheet("prof"); return true; }
   if (act === "cmphoto"){ cmSheet("photo"); return true; }
+  if (act === "cmpfp"){ cmNeed(() => cmSheet("photo")); return true; }   // from the Profile sheet: a photo belongs to the Friends profile, so that comes first
   if (act === "cmclubmenu"){ cmSheet("clubmenu"); return true; }
   if (act === "cmclubset"){ cmSheet("clubset"); return true; }
   if (act === "cmmembers"){ cmSheet("members"); return true; }
@@ -9167,7 +9175,7 @@ function cmAct(act, a){
     if (was && v.comments != null && typeof j.comments === "boolean" && v.comments !== j.comments) j.comments = (await cmApi("/comments-on", {on: v.comments})).comments;
     const old = cm.me && cm.me.handle; cm.me = j; if (scr === "person" && cmWho === old) cmWho = j.handle; haptic("success"); cmsDone(); cmFresh(); if (was) cmLoad(true); cmPaint(); if (then) setTimeout(then, 60); else toast(was ? "Saved." : "You're set. Nothing is shared until you share a workout."); }); return true; }
   if (act === "cmoff" || act === "cmdel"){ const del = act === "cmdel"; askSheet(del ? "Delete your profile?" : "Turn off your profile?", del ? "Your friends, photo, kudos and everything you shared are removed for good. Your own workouts and clubs stay." : "Friends stop seeing you and what you shared. Turn it back on any time and it all comes back.", del ? "Delete profile" : "Turn off", () => cmApi(del ? "/delete" : "/off", {}).then(j => { const av = cm.av; cm = {...cmNew(), uid: me.id, av, me: j, at: Date.now()}; toast(del ? "Your profile is gone." : "Your profile is off."); if (["person", "friends", "medals"].includes(scr)) go(null); else cmPaint(); }).catch(e => toast(e.message))); return true; }
-  if (act === "cmphotodel"){ cmDo(async () => { cm.me = await cmApi("/photo", {remove: true}); s.busy = false; if (cmsLive(s)) cmsDraw(); cm.person = {}; cm.wait = {}; cmPaint(); }); return true; }
+  if (act === "cmphotodel"){ cmDo(async () => { cm.me = await cmApi("/photo", {remove: true}); cmMine(); s.busy = false; if (cmsLive(s)) cmsDraw(); cm.person = {}; cm.wait = {}; cmPaint(); }); return true; }
   if (act === "cmcam"){ cmCam(d.src); return true; }
   if (act === "cmfindgo"){ cmDo(async v => { const p = await cmApi("/find", {handle: v.handle}); cmsDone(); cmWho = p.handle; cmAgain("person", p.handle); cmGo("person"); }); return true; }
   if (act === "cmcodego"){ cmDo(async v => { const raw = String(v.code || "").trim(), k = ((/\/j\/([a-z0-9]{6,8})/i.exec(raw) || [])[1] || raw).toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!/^[A-Z0-9]{6}$|^[A-Z0-9]{8}$/.test(k)) throw new Error("That doesn't look like a Mileset link or code.");
@@ -9213,7 +9221,7 @@ async function cmPhotoSave(src){
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That file isn't a photo this phone can read.")); i.src = src; });
     const n = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas"); c.width = c.height = 400; const g = c.getContext("2d"); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, 400, 400); g.drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 400, 400);
     let q = .85, b = ""; do { b = c.toDataURL("image/jpeg", q).split(",")[1]; q -= .15; } while (b.length > 190000 && q > .3);
-    cm.me = await cmApi("/photo", {data: b}); if (cm.me.photo) cm.ph[cm.me.photo] = "data:image/jpeg;base64," + b; haptic("success"); cm.person = {}; cm.wait = {};
+    cm.me = await cmApi("/photo", {data: b}); if (cm.me.photo) cm.ph[cm.me.photo] = "data:image/jpeg;base64," + b; cmMine(); haptic("success"); cm.person = {}; cm.wait = {};
   } catch(e){ s.err = e.message; }
   s.busy = false; if (cmsLive(s)) cmsDraw(); cmPaint();
 }
@@ -9469,7 +9477,17 @@ function pfInitials(){
   const raw = String((me && me.name) || (plan && plan.profile && plan.profile.name) || "").trim(), w = raw.split(/\s+/).filter(Boolean);
   return w.length > 1 ? (w[0][0] + w[w.length - 1][0]).toUpperCase() : w.length ? w[0].slice(0, 1).toUpperCase() : "";
 }
-const pfBtn = cls => '<button class="pfav' + (cls ? ' ' + cls : '') + '" type="button" data-act="profile" aria-haspopup="dialog" aria-label="Profile, settings and more"><span aria-hidden="true">' + (pfInitials() ? esc(pfInitials()) : ic("user")) + '</span></button>';
+/* your own photo (set in Friends or from the Profile sheet) takes the place of your initials: in the header, the Profile sheet and Settings.
+   It is kept on this phone for this account, so the header doesn't open on a letter and then swap. */
+const cmMine = () => { const id = cm.me && cm.me.photo; try { if (!id) localStorage.removeItem("hy-pfp"); else if (cm.ph[id] && cm.ph[id] !== "none") localStorage.setItem("hy-pfp", JSON.stringify({u: me.id, id, src: cm.ph[id]})); } catch(e){} };
+let pfpC = null;
+function pfPic(cls, ini){
+  let id = cm.me ? cm.me.photo : null, src = id && cm.ph[id];
+  if (!cm.me && mode === "account" && me){ if (!pfpC || pfpC.u !== me.id) try { pfpC = JSON.parse(localStorage.getItem("hy-pfp")) || {}; } catch(e){ pfpC = {}; } if (pfpC.u === me.id && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pfpC.src || "")){ id = pfpC.id; src = pfpC.src; cm.ph[id] = src; } }
+  if (id && !src) cmPhoto(id);
+  return '<span' + (cls ? ' class="' + cls + '"' : '') + (id ? ' data-ph="' + esc(id) + '"' : '') + ' aria-hidden="true">' + (src && src !== "none" ? '<img src="' + src + '" alt="">' : ini) + '</span>';
+}
+const pfBtn = cls => '<button class="pfav' + (cls ? ' ' + cls : '') + '" type="button" data-act="profile" aria-haspopup="dialog" aria-label="Profile, settings and more">' + pfPic("", pfInitials() ? esc(pfInitials()) : ic("user")) + '</button>';
 function profileSheet(){
   if (!plan || setup) return;   // never over goal setup: its rows would open nothing and the picks would be lost
   if ($(".back:not(.out)")) closeMenu();
@@ -9479,9 +9497,11 @@ function profileSheet(){
   const row = (attrs, icon, label, val) => '<button class="pf-row" type="button" ' + attrs + '><span class="pf-ic">' + icon + '</span><span class="pf-l">' + label + '</span>' + (val ? '<span class="pf-v">' + val + '</span>' : '') + CH + '</button>';
   const grp = (t, rows) => rows ? '<section class="pf-sec">' + (t ? '<h3 class="pf-gh">' + t + '</h3>' : '') + '<div class="pf-grp">' + rows + '</div></section>' : '';
   // who: the same account row Settings opens with
-  const who = '<span class="pf-me-av" aria-hidden="true">' + (pfInitials() ? esc(pfInitials()) : ic("user")) + '</span><span class="pf-me-t"><b id="pf-h">' + esc(nm || (mode === "sample" ? "Sample plan" : "Your plan")) + '</b>' +
+  const pic = pfPic("pf-me-av", pfInitials() ? esc(pfInitials()) : ic("user")), canPic = acct && cm.av;   // canPic: Friends is on, where photos are kept and checked
+  const who = (canPic ? '' : pic) + '<span class="pf-me-t"><b id="pf-h">' + esc(nm || (mode === "sample" ? "Sample plan" : "Your plan")) + '</b>' +
     '<span>' + esc(acct && me && me.email ? me.email : mode === "sample" ? "Sample · nothing is saved" : "Saved on this phone") + '</span>' + (founding ? '<em class="pf-fm">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</span>';
-  const head = acct ? '<button class="pf-me" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button>' : '<div class="pf-me">' + who + '</div>';
+  const head = canPic ? '<div class="pf-me pf-me2"><button class="pf-pic" type="button" data-act="cmpfp" aria-label="' + (cm.me && cm.me.photo ? 'Change your profile photo' : 'Add a profile photo') + '">' + pic + '<i aria-hidden="true">' + ic("camera") + '</i></button><button class="pf-me-go" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button></div>'
+    : acct ? '<button class="pf-me" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button>' : '<div class="pf-me">' + who + '</div>';
   // the two tiles: the goal, and what's linked (what the old watch badge told, one tap from Devices and apps)
   const rn = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
   const linked = [garmin.connected && "Garmin", strava.connected && "Strava", isNativeIOS && hkState.connected && "Apple Health", !isNativeIOS && healthLink && healthLink.on && "Apple Health"]
@@ -9497,7 +9517,7 @@ function profileSheet(){
   const sets = (acct ? row('data-act="go" data-scr="set-watch"', ic("watch"), "Devices and apps") : '') +
     row('data-act="go" data-scr="set-train"', ic("cal"), "Coaching and training") +
     (acct ? row('data-act="go" data-scr="set-notif"', ic("bell"), "Notifications") : '') +
-    row('data-act="menu"', ic("gear"), "All settings", "Appearance, units");
+    row('data-act="menu"', ic("gear"), "All settings");
   const help = (mode !== "sample" ? row('data-act="wnopen"', ic("star"), "What's new") : '') + row('data-act="go" data-scr="faq"', ic("help"), "FAQ") + row('data-act="go" data-scr="set-help"', ic("heart"), "Help and support");
   // what More's Community group held (Dec 21: the More page is gone, each thing sits where people look for it)
   const share = (acct && !cm.av ? row('data-act="go" data-scr="crews"', ic("user"), "Clubs") : '') + (API ? row('data-act="invite" data-from="profile"', ic("share"), "Invite a friend") : '') + (API && acct ? row('data-act="go" data-scr="invites"', ic("bars"), "Your invite link") : '') +
@@ -10994,7 +11014,7 @@ function pv6Did(d){
 }
 function pv6Day(d, k){
   const lv = pv6Live(d).map(x => x.s), mm = dayMatches(d.date), today = d.date === TODAY, dn = pv6DayDone(d, mm), mn = movedNote(d.date), od = d.date <= TODAY ? Object.values(insteadOn(d.date, mm))[0] : null;
-  const off = d.paused || d.pre || d.preJoin;
+  const off = d.paused || d.pre || d.preJoin, nd = pv6Live(d).filter(x => sessDone(d.date, x.i, mm)).length;   // nd: a run done and its lift not is "1 of 2 done", not "Missed"
   const did = pv6Did(d); let title, det, rest = false, raw = "";
   if (d.paused){ title = "Time off"; det = '<span>Plan paused. Rest up.</span>'; rest = true; }
   else if (d.preJoin){ title = "Before you joined"; det = '<span>Your plan starts ' + fmtD(d.preJoin) + '.</span>'; rest = true; }
@@ -11004,7 +11024,7 @@ function pv6Day(d, k){
     const am = lv.map((s, i) => { const a = pv6Amt(s); return a ? (i ? 'then ' : '') + a : ''; }).filter(Boolean);
     det = lv.map(s => '<b class="c-' + pv6Cat(s) + '">' + PV6_TN[pv6Cat(s)] + '</b>').filter((x, i, a) => a.indexOf(x) === i).join(' + ') + (am.length ? '<span> · ' + esc(am.join(" · ")) + '</span>' : ''); }
   const gl = rest || off ? '' : lv.slice(0, 2).map(s => pv6Cat(s)).filter((c, i, a) => a.indexOf(c) === i).map(c => '<i class="pv6-gl c-' + c + '" aria-hidden="true">' + ic(PV6_GL[c]) + '</i>').join("");
-  const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (od ? 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
+  const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (lv.length > 1 && nd ? nd + ' of ' + lv.length + ' done' : od ? 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
   return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '') + (did ? ', ' + did : '')) + '. Press and hold to move or skip.">' +
     '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + '</span></b><p class="pv6-dd">' + det + '</p>' + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
 }
@@ -12408,7 +12428,7 @@ function linkPicks(cp){
 }
 function d1FromLink(st){
   const l = st && st.link, d = st && st.d1; if (!l || !d || !l.goal || l.sport !== d.sport) return;
-  if ((d1Dists(d.sport) || []).some(x => x[0] === l.goal)) d.goal = l.goal;
+  if ((d1Dists(d.sport) || []).some(x => x[0] === l.goal) && d.goal !== l.goal){ d.goal = l.goal; d.goalSec = l.goalSec || null; }
 }
 function intentApply(st){
   const k = pickInfo(st); if (!k.any) return;
@@ -14699,7 +14719,7 @@ function render(){
     // Day 1 first for site visitors too (Dec 3, Matthew: "Add the Day 1 preview"): a plan button on milesetapp.com opens
     // the Day 1 screen with their goal already tapped. Goals the Day 1 screen has no chip for (trail, HYROX, tri, swim,
     // bike), the lose-weight, maintain and build-muscle goals, and a calculator result with a goal time still go straight
-    // to question 1 as before.
+    // to question 1 as before (signed in only: signed out, setup.link carries the race and goal time to the race screen).
     // Dec 6: HYROX, triathlon, cycling and swim links open them too, with the sport tapped (and the distance, where the link names one).
     const dg = !cp ? null : cp.goalSec ? undefined : /^(5k|10k|half|marathon|fitness|hyrox|tri_sprint|tri_olympic|tri_half|tri_full)$/.test(cp.goal) ? cp.goal
       : cp.goal === "bike" || cp.goal === "swim" ? (cp[cp.goal + "Event"] && (SPORT_DISTS[cp.goal] || []).some(x => x[0] === cp.goal + ":" + cp[cp.goal + "Event"]) ? cp.goal + ":" + cp[cp.goal + "Event"] : cp.goal) : undefined;
@@ -14708,6 +14728,7 @@ function render(){
        page, whatever link brought them. A plan button on milesetapp.com only ticks its goal there (and its distance carries to the next
        screen, d1FromLink); nothing skips ahead. */
     if (API && mode === "none"){ setup.step = -1; const pk = linkPicks(cp); if (pk.length){ setup.picks = pk; setup.intent = pk[0]; } if (dg) setup.link = {goal: dGoal, sport: dSport};
+      else if (cp && cp.goalSec) setup.link = {goal: cp.goal, sport: "run", goalSec: cp.goalSec};   // a calculator result: its race and goal time (Dec 22)
       const od = !pk.length && !dg ? obDraft.get() : null;   // a refresh mid-way: back to the same screen and answers (a new plan link starts fresh)
       if (od){ setup.step = -2; setup.g = od.g; setup.d1 = od.d1 || undefined; setup.picks = od.picks; if (od.p) setup.p = Object.assign(blankProfile(), od.p); if (!setup.d1) guidedSync(setup); }
       return render(); }
@@ -15385,7 +15406,7 @@ function settingsScreen(k){
     if (mode === "account"){
       const nDev = dvItems().filter(x => x.on).length, days = plan && plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null;
       const facts = [plan ? [esc(HP.raceName(pr)), days != null ? "Goal race" : "Goal"] : null, days != null && days >= 0 ? [days ? days + (days === 1 ? " day" : " days") : "Today", days ? "To race day" : "Race day"] : null, [nDev, nDev === 1 ? "Device" : "Devices"]].filter(Boolean);
-      return redSplashTip() + '<button class="me-card me-hero" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + ' · Free for life</em>' : '') + '</div>' +
+      return redSplashTip() + '<button class="me-card me-hero" type="button" data-act="go" data-scr="set-acct">' + pfPic("avatar", esc((nm || me.email || "?").slice(0, 1).toUpperCase())) + '<div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + ' · Free for life</em>' : '') + '</div>' +
         (plan ? '<span class="me-f">' + facts.map(f => '<span><b>' + f[0] + '</b><i>' + f[1] + '</i></span>').join("") + '</span>' : '') + '</button>' +
       iosSubGroup() + webSubGroup() +
       '<div class="scards">' + card("set-acct", "Account and profile", "") + card("set-watch", "Devices and apps", nDev ? nDev + ' connected' : 'None yet') + trainCard +
@@ -17845,7 +17866,7 @@ document.addEventListener("click", ev => {
     const oe = document.getElementById("g-other"); if (oe) g.other = d.other = otherVal("g-other") || "";
     if (k === "pick"){ g.picks = g.picks.includes(v) ? g.picks.filter(x => x !== v) : g.picks.concat(v); if (setup && !c.post){ setup.d1Touched = false; guidedSync(setup); } if (isNativeIOS) haptic("light"); }
     else if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } }
-    else if (k === "goal"){ d.goal = v; if (!["5k", "10k", "half", "marathon"].includes(v)) d.goalSec = null; }
+    else if (k === "goal"){ if (d.goal !== v) d.goalSec = null; d.goal = v; }   // a goal time belongs to one race
     else if (k === "lifts"){ d.lifts = +v; d.liftChosen = true; }
     else if (k === "sex"){ d.sex = v; }
     else if (k === "days"){ const n = +v, ds = d.days || []; if (ds.includes(n)){ if (ds.length <= 3){ g.err = "Keep at least 3 training days."; render(); return; } d.days = ds.filter(x => x !== n); } else if (ds.length >= 6){ g.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else d.days = ds.concat(n).sort((x, y) => x - y);

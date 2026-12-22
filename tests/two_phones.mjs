@@ -31,11 +31,15 @@ await p.click('#tabbar [data-tab="food"]'); await p.waitForTimeout(400);
 const text = () => p.innerText("#app"), back = async () => { await p.clock.fastForward(70e3); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.clock.runFor(1700); await p.waitForTimeout(700); };
 t(/Rice bowl/.test(await text()) && /Apple pie/.test(await text()), "this phone shows its food");
 DB.food = [DB.food[0], item("f3", "Bean chili")]; await back();
+// a busy test machine can take longer than back() waits, so wait for the catch-up itself; the check after it still decides
+const settle = f => p.waitForFunction(f, null, {timeout: 10000}).catch(() => {});
+await settle(() => { const x = document.querySelector("#app").innerText; return /Bean chili/.test(x) && !/Apple pie/.test(x); });
 let x = await text(); t(/Bean chili/.test(x) && !/Apple pie/.test(x), "opened again a minute later: food added and removed on the other phone is caught up", x.slice(0, 300));
 DB.food.push(item("f4", "Oat bar")); await p.clock.fastForward(70e3);
 await p.locator('[data-act="fdel"][data-id="f1"]').first().click(); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.clock.runFor(1700); await p.waitForTimeout(500);
 const rows = () => p.locator('[data-act="fdel"]').evaluateAll(e => e.map(y => y.dataset.id));
 t(!(await rows()).includes("f1") && !dels.length, "a food deleted here a second ago stays gone while Undo is up", JSON.stringify(await rows()));
 await p.clock.runFor(4500); await p.waitForTimeout(300); await back();
+await settle(() => { const i = [...document.querySelectorAll('[data-act="fdel"]')].map(e => e.dataset.id); return i.includes("f4") && !i.includes("f1"); });
 const ids = await rows(); t(dels.includes("f1") && ids.includes("f4") && !ids.includes("f1"), "once the delete is sent, the next read catches up again", JSON.stringify([dels, ids]));
 await b.close(); srv.close(); console.log(bad ? bad + " failed" : "Two phones OK"); process.exit(bad ? 1 : 0);
