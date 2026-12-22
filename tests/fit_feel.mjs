@@ -108,6 +108,22 @@ for (const theme of ["dark", "light"]) for (const W of [320, 393]){
   const segs = await p.evaluate(() => [...document.querySelectorAll(".mseg button")].filter(b => b.getBoundingClientRect().width > 0 && !/\s/.test(b.textContent.trim())).map(b => { const r = document.createRange(); r.selectNodeContents(b); return b.textContent.trim() + ":" + r.getClientRects().length; }));
   ok(segs.every(x => x.endsWith(":1")), `${tag}: one-word segment labels stay on one line (${segs.join(" ")})`);
 
+  // 5. clipped descenders (Boss, Dec 21: "Message your coach" cut off the bottom of g and y): every one-line text box that hides its
+  //    overflow is at least as tall as its font's ascent plus descent, the coach bar's label included
+  for (const fs of [16, 28]){
+    const clip = await p.evaluate(fs => { document.documentElement.style.fontSize = fs + "px"; const ab = document.querySelector("#askbar"); if (ab) ab.hidden = false;
+      const cv = document.createElement("canvas").getContext("2d"), bad = [];
+      for (const e of document.querySelectorAll("#askbar .t, #tabbar *, .ibar *, .view *")){
+        const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        const c = getComputedStyle(e); if (!/hidden|clip/.test(c.overflowY) || c.whiteSpace !== "nowrap") continue;
+        const t = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim(); if (!/[gjpqy]/.test(t)) continue;
+        cv.font = c.font; const m = cv.measureText(t), need = Math.max(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) * .9), have = e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) + parseFloat(c.paddingBottom);
+        if (have + 0.5 < need) bad.push((e.className || e.tagName) + " '" + t.slice(0, 24) + "' " + have.toFixed(1) + "<" + need.toFixed(1));
+      }
+      document.documentElement.style.fontSize = ""; return bad; }, fs);
+    ok(clip.length === 0, `${tag}: no one-line label clips its g, j, p, q or y at ${fs}px text (${clip.slice(0, 4).join("; ")})`);
+  }
+
   // 4. no raw program errors on the invite page
   await GO(p, "invites"); await p.waitForTimeout(900);
   const txt = await p.evaluate(() => document.body.innerText);
