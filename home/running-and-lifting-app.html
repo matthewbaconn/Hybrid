@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>App for Running and Lifting: One Plan, One Food Log</title>
+<meta name="description" content="What to look for in an app for running and lifting: both in one week, hard days that don't clash, and food targets to match. See a real week with its calories.">
+<meta property="og:title" content="One app for running and lifting · Mileset">
+<meta property="og:description" content="What to check before you pick one, and a real week with its food targets.">
+<meta property="og:image" content="https://milesetapp.com/og-plan.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://milesetapp.com/og-plan.jpg">
+<meta property="og:type" content="article">
+<link rel="canonical" href="https://milesetapp.com/running-and-lifting-app">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"One app for running and lifting.","description":"What to look for in an app for running and lifting: both in one week, hard days that don't clash, and food targets to match. See a real week with its calories.","image":"https://milesetapp.com/og-plan.jpg","datePublished":"2026-12-21","dateModified":"2026-12-21","mainEntityOfPage":"https://milesetapp.com/running-and-lifting-app","author":{"@type":"Organization","name":"The Mileset Team","url":"https://milesetapp.com/"},"publisher":{"@type":"Organization","@id":"https://milesetapp.com/#organization","name":"Mileset","url":"https://milesetapp.com/"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the best app for running and lifting?","acceptedAnswer":{"@type":"Answer","text":"The one that plans both in the same week instead of tracking them side by side. Mileset is built for that: it places runs and lifts so hard days don't clash, sets food targets for each day and eases off when recovery is low. If you only run or only lift, an app made for that one thing may suit you better."}},{"@type":"Question","name":"Is there one app for running, lifting and food tracking?","acceptedAnswer":{"@type":"Answer","text":"Yes. Mileset puts a running plan, strength sessions and a food log in one app. Your calorie and macro targets come from the same plan, so they go up on long-run days and down on rest days."}},{"@type":"Question","name":"Which watches does Mileset work with?","acceptedAnswer":{"@type":"Answer","text":"Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, where spots are limited right now. You can also use it with no watch."}},{"@type":"Question","name":"Does it work on iPhone and Android?","acceptedAnswer":{"@type":"Answer","text":"It runs in the browser on any phone, and you can add it to your Home Screen. The iPhone app also connects to Apple Health."}},{"@type":"Question","name":"Is it only for marathon runners?","acceptedAnswer":{"@type":"Answer","text":"No. Plans cover 5K to marathon and 50K trail, HYROX, triathlon, swimming and cycling events, and general fitness. It's fine for beginners too: early weeks can use run-walk intervals."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Mileset","item":"https://milesetapp.com/"},{"@type":"ListItem","position":2,"name":"App for running and lifting","item":"https://milesetapp.com/running-and-lifting-app"}]}]}</script>
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<style>
+:root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
+  --easy:#22D3EE;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;--hyrox:#FB7185;--race:#FF4D5E;
+  --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(760px,100% - 40px);margin:0 auto}
+.nav{border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--f-display);text-decoration:none}
+.brand img{width:30px;height:30px;border-radius:7px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;border:0;font:700 15.5px/1 var(--f-body);text-decoration:none;cursor:pointer;background:var(--accent);color:#fff}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14.5px}
+.tag{display:inline-block;padding:7px 12px;border-radius:999px;background:rgba(224,70,76,.12);color:#ff8a8f;font:700 12.5px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;margin-top:36px}
+h1{font:800 clamp(34px,5.4vw,54px)/1.05 var(--f-display);letter-spacing:-.03em;margin:16px 0 12px}
+h1 em{font-style:normal;color:var(--accent-2)}
+.lead{color:var(--muted);margin:0 0 26px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;margin:0 0 18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:14.5px;margin-bottom:6px}
+label small{display:block;color:var(--muted);font-weight:400}
+input,select{width:100%;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:500 16px var(--f-body);padding:0 12px}
+.dur{display:flex;gap:8px}.dur input{text-align:center}
+.out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 14px}
+@media(max-width:560px){.out{grid-template-columns:1fr 1fr}}
+.stat{background:var(--sunk);border-radius:10px;padding:14px}
+.stat span{display:block;color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.stat b{display:block;font:800 30px/1.1 var(--f-display);margin-top:6px}
+.stat b small{font-size:15px;color:var(--muted);font-weight:600}
+.plan{margin:0;padding-left:20px;color:var(--ink)}.plan li{margin:4px 0}
+.note{color:var(--muted);font-size:15px}
+h2{font:800 24px/1.2 var(--f-display);margin:30px 0 10px}
+.cta{background:linear-gradient(135deg,#800000,#BE383E);border:0}
+.cta p{margin:6px 0 16px;color:#ffe3e4}
+.cta .btn{background:#fff;color:#800000}
+.src{font-size:14px;color:var(--muted)}.src li{margin:6px 0}
+footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:600 14.5px var(--f-body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.hms{display:flex;gap:8px}.hms input{text-align:center}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.splits{max-height:360px;overflow:auto}
+.hide{display:none}
+
+.week{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;background:var(--sunk);border-radius:10px;padding:12px}
+.day>b{font:800 15px/1.6 var(--f-display);color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-block;padding:5px 10px;border-radius:999px;font:700 13.5px/1.3 var(--f-body);color:#0A0B0F}
+.chip.easy{background:var(--easy)}.chip.long{background:var(--long)}.chip.q{background:var(--work)}.chip.lift{background:var(--lift)}.chip.hyrox{background:var(--hyrox)}.chip.race{background:var(--race)}.chip.rest{background:var(--line);color:var(--muted)}
+.why{display:block;width:100%;color:var(--muted);font-size:13.5px;margin-top:4px}
+details.s{width:100%}details.s summary{list-style:none;cursor:pointer;display:inline-block}details.s summary::-webkit-details-marker{display:none}
+details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14px}details.s ul li{margin:2px 0}
+.chip i{font-style:normal;font-weight:600;opacity:.75}
+</style>
+<meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<body>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div><a class="btn sm" href="https://app.milesetapp.com/?src=seo-run-lift-app"><span>Open <span class="tsw-the">the </span>app</span></a></div></header>
+<main class="wrap">
+<span class="tag">Hybrid training · choosing an app</span>
+<h1>One app for <em>running and lifting</em>.</h1>
+<p class="lead">The app to look for plans your runs and your lifts in the same week, so heavy legs never land the day before a hard run, and sets your food to match. That's what Mileset does: one plan for running and strength, food tracking by photo, barcode or text, and lighter days when your sleep and recovery are off.</p>
+<p class="note">By the Mileset team · Updated <time datetime="2026-12-21">December 21, 2026</time></p>
+<section class="card">
+  <h2 style="margin:0 0 10px">What to check before you pick one</h2>
+  <table><thead><tr><th>Check</th><th>In Mileset</th></tr></thead><tbody>
+    <tr><td><b>Does it plan both, or only log one?</b><br>A lifting log doesn't know you ran 13 miles on Sunday.</td><td>Builds runs and 1 to 4 lifts into the same week, around your race and the days you have.</td></tr>
+    <tr><td><b>Does it keep hard days apart?</b><br>Heavy legs the night before intervals ruins both.</td><td>A hard run never lands the day after a heavy leg session, and nothing heavy goes on long-run day.</td></tr>
+    <tr><td><b>Does food follow the training?</b><br>A long-run day and a rest day need different amounts.</td><td>Calorie, protein, carb and fat targets that add what each run and lift burns. Log with a photo, a barcode or a few words.</td></tr>
+    <tr><td><b>Does it react to a bad night?</b><br>A plan that ignores sleep pushes you when you're worn out.</td><td>A readiness score from sleep, resting heart rate and HRV. Low days get a shorter or easier session.</td></tr>
+    <tr><td><b>Does it work with your watch?</b><br>Typing in every run gets old fast.</td><td>Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. No watch is fine too.</td></tr>
+    <tr><td><b>Can life get in the way?</b><br>Everyone misses a Tuesday.</td><td>Move or skip any session, mark busy days, or take time off, and the week adjusts.</td></tr>
+  </tbody></table>
+</section>
+
+<h2>What one week looks like, with the food</h2>
+<p class="note">A build week from the Mileset plan builder for a runner training for a marathon: 4 runs, 2 lifts, about 32 miles. The food is for a 175 lb, 5'10", 30-year-old man holding his weight, counting 50 minutes for each lift. Calories go from 2,380 on a rest day to 4,010 on long-run day. Protein stays at 160 g and fat at 55 g; carbs do the moving.</p>
+<section class="card">
+  <table><thead><tr><th>Day</th><th>Training</th><th>Calories</th><th>Carbs</th></tr></thead><tbody>
+    <tr><td><b>Mon</b></td><td>Rest</td><td>2,380</td><td>310 g</td></tr>
+    <tr><td><b>Tue</b></td><td>Tempo · 5.5 mi<br>Strength · lower body</td><td>3,320</td><td>545 g</td></tr>
+    <tr><td><b>Wed</b></td><td>Easy run · 8.5 mi</td><td>3,450</td><td>580 g</td></tr>
+    <tr><td><b>Thu</b></td><td>Rest</td><td>2,380</td><td>310 g</td></tr>
+    <tr><td><b>Fri</b></td><td>800s · 4.5 mi<br>Strength · upper body</td><td>3,190</td><td>515 g</td></tr>
+    <tr><td><b>Sat</b></td><td>Rest</td><td>2,380</td><td>310 g</td></tr>
+    <tr><td><b>Sun</b></td><td>Long run · 13 mi</td><td>4,010</td><td>720 g</td></tr>
+  </tbody></table>
+</section>
+<p class="note">Get your own numbers from the free <a href="/calorie-calculator-for-runners">calorie calculator for runners</a>, or try other mixes of runs and lifts in the <a href="/running-and-strength-training-plan">running and strength plan builder</a>.</p>
+
+<h2>One app or separate apps?</h2>
+<ul class="note">
+  <li><b>One app makes sense</b> if you run and lift most weeks and you're tired of being the one who fits a running plan, a lifting plan and a food log together.</li>
+  <li><b>Separate apps are fine</b> if you mostly do one of the two, already have a coach planning your week, or only want a record of what you did.</li>
+</ul>
+<p class="note">The reason to plan them together is timing. A meta-analysis found that how often and how long people do endurance work is what mostly drives the clash with strength gains, and that running clashes more than cycling (Wilson et al., 2012). In the other direction, strength training improved running economy in trained runners (Balsalobre-Fernández et al., 2016). You want both, spaced well: see <a href="/run-or-lift-first">whether to run or lift first</a> and a full <a href="/hybrid-training-plan">hybrid training week</a>.</p>
+
+<h2>What Mileset doesn't do</h2>
+<ul class="note">
+  <li>There's no human coach on the other end. Plans come from set training rules, and the AI coach is optional.</li>
+  <li>Calories from a photo are an estimate. Check them when the exact number matters to you.</li>
+  <li>There's no app in the Google Play store. On Android it runs in your browser.</li>
+</ul>
+<section class="card cta">
+  <h2 style="margin:0">See your own week</h2>
+  <p>Pick a race or a goal, the days you can train and how many lifts you want. Mileset builds the week, with food targets for each day. Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura connect right away; Strava spots are limited right now. It's free to start.</p>
+  <a class="btn" href="https://app.milesetapp.com/?src=seo-run-lift-app">Start free</a>
+</section>
+
+<h2>FAQ</h2>
+<h3>What is the best app for running and lifting?</h3>
+<p class="note">The one that plans both in the same week instead of tracking them side by side. Mileset is built for that: it places runs and lifts so hard days don't clash, sets food targets for each day and eases off when recovery is low. If you only run or only lift, an app made for that one thing may suit you better.</p>
+<h3>Is there one app for running, lifting and food tracking?</h3>
+<p class="note">Yes. Mileset puts a running plan, strength sessions and a food log in one app. Your calorie and macro targets come from the same plan, so they go up on long-run days and down on rest days.</p>
+<h3>Which watches does Mileset work with?</h3>
+<p class="note">Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, where spots are limited right now. You can also use it with no watch.</p>
+<h3>Does it work on iPhone and Android?</h3>
+<p class="note">It runs in the browser on any phone, and you can add it to your Home Screen. The iPhone app also connects to Apple Health.</p>
+<h3>Is it only for marathon runners?</h3>
+<p class="note">No. Plans cover 5K to marathon and 50K trail, HYROX, triathlon, swimming and cycling events, and general fitness. It's fine for beginners too: early weeks can use run-walk intervals.</p>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Wilson JM, Marin PJ, Rhea MR, et al. Concurrent training: a meta-analysis examining interference of aerobic and resistance exercises. <i>J Strength Cond Res</i> 2012;26(8):2293–2307.</li>
+  <li>Balsalobre-Fernández C, Santos-Concejero J, Grivas GV. Effects of strength training on running economy in highly trained runners: a systematic review with meta-analysis of controlled trials. <i>J Strength Cond Res</i> 2016;30(8):2361–2368.</li>
+  <li>Mifflin MD, St Jeor ST, et al. A new predictive equation for resting energy expenditure in healthy individuals. <i>Am J Clin Nutr</i> 1990;51(2):241–247.</li>
+</ul>
+<p class="note">Mostly here for the food side? See the <a href="/training-app-with-food-tracking">training app with food tracking</a>. This page is general training information, not medical advice.</p>
+</main>
+<footer class="wrap">© Mileset · <a href="/">Home</a> · <a href="/5k-plan-for-beginners">5K plan for beginners</a> · <a href="/half-marathon-plan-for-lifters">Half marathon plan for lifters</a> · <a href="/marathon-plan-with-lifting">Marathon plan with lifting</a> · <a href="/running-and-strength-training-plan">Running and strength training plan</a> · <a href="/hyrox-training-plan">HYROX training plan</a> · <a href="/triathlon-training-plan">Triathlon training plan</a> · <a href="/hybrid-training-plan">Hybrid training plan</a> · <a href="/strength-training-for-runners">Strength training for runners</a> · <a href="/run-or-lift-first">Run or lift first?</a> · <a href="/how-long-to-train-for-hyrox">How long to train for HYROX</a> · <a href="/lose-weight-marathon-training">Losing weight while marathon training</a> · <a href="/race-pace-calculator">Race pace calculator</a> · <a href="/hyrox-pace-calculator">HYROX pace calculator</a> · <a href="/fueling-calculator">Fueling calculator</a> · <a href="/calorie-calculator-for-runners">Calorie calculator for runners</a> · <a href="/carb-loading-calculator">Carb loading calculator</a> · <a href="/training-load-check">Training load check</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+<script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
+   (this site's localStorage, first one wins) and every "open the app" link carries it, so the app records the real channel
+   instead of this page's own tag. No tag: the page's own ?src= stays. Nothing but the tag is stored. tests/src_persist.mjs */
+(function(){ try {
+  var q = new URLSearchParams(location.search), L = localStorage;
+  var s = String(q.get("src") || q.get("utm_source") || (q.get("fbclid") ? "fb" : "") || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-");
+  var r = String(q.get("ref") || "").toLowerCase();
+  if (/^[a-z0-9_-]{1,48}$/.test(s) && !L.getItem("ms-src")) L.setItem("ms-src", s);
+  if (/^[a-f0-9]{8}$/.test(r) && !L.getItem("ms-ref")) L.setItem("ms-ref", r);
+  var f = String(q.get("fbclid") || ""); if (/^[A-Za-z0-9_-]{8,500}$/.test(f)) L.setItem("ms-fbclid", f);   // Dec 18: the latest Meta ad click ID rides along to the app (it keeps it only where its pixel may run)
+  s = L.getItem("ms-src"); r = L.getItem("ms-ref"); f = L.getItem("ms-fbclid"); if (!s && !r && !f) return;
+  var a = document.querySelectorAll('a[href^="https://app.milesetapp.com/"]');
+  for (var i = 0; i < a.length; i++){
+    var u = new URL(a[i].href); if (!/^\/(index\.html)?$/.test(u.pathname)) continue;
+    if (s) u.searchParams.set("src", s); else if (r) u.searchParams.delete("src");   // invite with no channel tag: the app labels it "invite"
+    if (r) u.searchParams.set("ref", r);
+    if (f) u.searchParams.set("fbclid", f); a[i].href = u.toString();
+  }
+} catch(e){} })();</script>
+</body>
+</html>

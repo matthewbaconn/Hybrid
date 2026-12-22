@@ -10,6 +10,10 @@
 
 ## Main pages
 - [Home](https://milesetapp.com/): what Mileset does and how it works
+- [How it works](https://milesetapp.com/how-it-works): the week, the readiness score and food targets that move with training
+- [Get the app](https://milesetapp.com/get-the-app): iPhone or any phone browser, and answers to common questions
+- [Founder](https://milesetapp.com/founder): who built Mileset and why
+- [Support](https://milesetapp.com/support): connecting devices, plans and prices, accounts
 - [Train together](https://milesetapp.com/train-together): start a plan with one friend
 - [Ambassadors](https://milesetapp.com/ambassadors): the founding ambassador program
 
@@ -18,7 +22,7 @@
 - [Race pace calculator](https://milesetapp.com/race-pace-calculator): paces and splits for a goal time
 - [HYROX race time calculator](https://milesetapp.com/hyrox-pace-calculator): run and station splits for a HYROX goal time
 - [Training load check](https://milesetapp.com/training-load-check): whether a planned run is a risky jump from your recent longest run
-- [Calorie calculator for runners](https://milesetapp.com/calorie-calculator-for-runners): calories, protein, carbs and fat for the run and lift you're doing today
+- [Calorie calculator for runners](https://milesetapp.com/calorie-calculator-for-runners): calories, protein, carbs and fat for the run and lift you're doing today, plus tables of calories by day and calories burned by weight and distance
 - [Carb loading calculator](https://milesetapp.com/carb-loading-calculator): grams of carbs per day and per meal before a marathon, half marathon, triathlon or HYROX
 
 ## Free plans
@@ -36,6 +40,7 @@
 - [Training app with food tracking](https://milesetapp.com/training-app-with-food-tracking)
 
 ## Training guides
+- [App for running and lifting](https://milesetapp.com/running-and-lifting-app): what to check before you pick one, and a real week with its calories and carbs
 - [Hybrid training plan](https://milesetapp.com/hybrid-training-plan): a real week of 4 runs and 3 lifts, and the rules that keep them from clashing
 - [Strength training for runners](https://milesetapp.com/strength-training-for-runners): the lifts in a Mileset running plan and which days they go on
 - [Run or lift first?](https://milesetapp.com/run-or-lift-first): how to order a run and a lift on the same day
