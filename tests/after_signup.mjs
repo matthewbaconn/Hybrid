@@ -67,7 +67,7 @@ async function toEnd(p){
   await next(p); await wait(p, ".ob-about");
   await tap(p, '[data-act="gopen"][data-v="sex"]'); await tap(p, '[data-act="gpick"][data-k="sex"][data-v="m"]');
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
-  await p.selectOption("#g-ft", "5"); await p.selectOption("#g-in", "10"); await tap(p, ".ob-psheet-ok");
+  await p.evaluate(() => { const [ft, inch] = document.querySelectorAll(".ob-psheet .wh"); ft.scrollTop = 36; inch.scrollTop = 360; }); await p.waitForTimeout(200); await tap(p, ".ob-psheet-ok");
   await p.waitForTimeout(200); await next(p);
   await Promise.race([wait(p, ".obg-offer"), wait(p, ".ob-sheet")]);
   return (await has(p, ".obg-offer")) ? "offer" : (await has(p, ".ob-sheet")) ? "sheet" : "stuck:" + (await p.evaluate(() => (document.querySelector("#obg-h") || {}).textContent));

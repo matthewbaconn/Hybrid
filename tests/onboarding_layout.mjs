@@ -55,7 +55,7 @@ const settle = p => p.waitForTimeout(450);
 
 // one screen: sideways scroll, text off screen or cut off, centring, corner radii
 const CENTRED = ['.obg-foot [data-act="gnext"]', ".ob-list", ".ob-about", ".ob-sheet", ".ob-psheet", ".ob-psum", ".lgA-card", ".lgA-foot .btn", '.welcome [data-act="d1"]', ".ob-sheet .gsi", "#authform.lgA .gsi"];
-const RADII = [".ob-list", ".ob-about", ".ob-sheet", ".ob-psheet", ".ob-psum", ".lgA-card", ".ob-gic", ".wa-chip", ".ob-sheet .applebtn", ".ob-sheet .googlebtn", "#authform.lgA .applebtn", "#authform.lgA .googlebtn", ".ob-psheet-body input", ".ob-psheet-body select", ".ob-fbar-t"];
+const RADII = [".ob-list", ".ob-about", ".ob-sheet", ".ob-psheet", ".ob-psum", ".lgA-card", ".ob-gic", ".wa-chip", ".ob-sheet .applebtn", ".ob-sheet .googlebtn", "#authform.lgA .applebtn", "#authform.lgA .googlebtn", ".ob-psheet-body input", ".ob-psheet .wh-band", ".ob-fbar-t"];
 async function check(p, tag){
   const r = await p.evaluate(([CENTRED, RADII]) => {
     const W = innerWidth, out = [];

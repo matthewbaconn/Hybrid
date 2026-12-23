@@ -199,7 +199,7 @@ try {
   await p.click('[data-act="gpick"][data-k="sex"][data-v="m"]');
   await p.click('[data-act="gsheet"][data-v="height"]');   // Dec 21 (polish A): height opens a bottom sheet, Cancel / Done
   await p.waitForSelector(".ob-psheet");
-  await p.selectOption("#g-ft", "5"); await p.selectOption("#g-in", "10");
+  await p.evaluate(() => { const [ft, inch] = document.querySelectorAll(".ob-psheet .wh"); ft.scrollTop = 36; inch.scrollTop = 360; }); await p.waitForTimeout(200);   // the wheels: 4 to 7 ft, 0 to 11 in
   await p.click(".ob-psheet-ok");
   t(/5 ft 10 in/.test(await p.innerText(".ob-about")) && /Male/.test(await p.innerText(".ob-about")), "A05: rows show what was picked");
   await snap(p, "05-about-you.jpg");
