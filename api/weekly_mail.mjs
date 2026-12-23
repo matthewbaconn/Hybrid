@@ -73,16 +73,16 @@ const shotFor = f => f.shot ? f.shot : f.icon === "swap" || f.icon === "cal" ? "
 
 /**
  * The email for one member. body: this week's words with {name} already filled in; card: weekCard(...) or null;
- * features: pickFeatures(...) (the hero first) or none; assets: where the box icons live (previews use local copies).
+ * features: pickFeatures(...) (the hero first) or none; opening: words that take the week line's place (friday_specials.mjs); assets: where the box icons live (previews use local copies).
  */
-export function weeklyMail({body, card, features, unsub, addr, app, assets}){
+export function weeklyMail({body, card, features, opening, unsub, addr, app, assets}){
   const link = app || APP, icons = assets || BRAND + "email/", feats = (features || []).slice(0, 3);
   const paras = String(body).trim().split(/\n{2,}/);
   const hey = paras.findIndex(x => /^Hey\b/.test(x)), at = hey < 0 ? -1 : hey;
   const pre = at > 0 ? paras.slice(0, at) : [], rest = paras.slice(at + 1);
   const signed = rest.length && /^(?:The Mileset Team|Matthew\nMileset)$/.test(rest[rest.length - 1].trim()) ? rest.pop() : null;
   const line = weekLine(card), name = at >= 0 ? paras[at].replace(/,\s*$/, "") : null;
-  const greet = name ? name + ", " + (line || (feats.length ? "here's what's worth opening in Mileset this week." : "")) : "";
+  const greet = name ? name + ", " + (opening || line || (feats.length ? "here's what's worth opening in Mileset this week." : "")) : "";
   const tile = (f, size) => '<img src="' + icons + "ic-" + (ICON_KEYS.has(f.icon) ? f.icon : "spark") + '.png" width="' + size + '" height="' + size + '" alt="" style="display:block;border:0;border-radius:' + Math.round(size / 4) + 'px">';
   const tag = f => '<div style="font-size:13px;line-height:1.4;font-weight:600;color:' + RED + ';margin-bottom:2px">' + (f.fresh ? "New" : "Worth a try") + '</div>';
   const open = (f, big) => '<a href="' + esc(f.link || link) + '" style="display:inline-block;margin-top:' + (big ? 12 : 8) + 'px;font-size:' + (big ? 15 : 14) + 'px;font-weight:700;color:' + RED + ';text-decoration:none">Open &rarr;</a>';

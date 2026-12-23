@@ -33,6 +33,7 @@ import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // 
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
+import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
@@ -2935,10 +2936,10 @@ async function mailToday(env, t){
     }
     // the Friday email
     if (et.weekday === WEEKLY_DAY && et.date >= WEEKLY_FIRST && env.WEEKLY_AUTO !== "0"){
-      const id = et.date + "-weekly", d = await env.DB.prepare("SELECT subject, status, send_after FROM weekly_drafts WHERE id = ?").bind(id).first(), ed = editionFor(et.date);
+      const id = et.date + "-weekly", d = await env.DB.prepare("SELECT subject, status, send_after FROM weekly_drafts WHERE id = ?").bind(id).first(), ed = editionFor(et.date), sp = specialFor(et.date);
       if (!(await env.DB.prepare("SELECT 1 FROM mail_sent WHERE id = ?").bind(id).first())){
-        const at = d ? Date.parse(d.send_after) : Math.max(noon, t + WEEKLY_HOLD), skip = await fridaySkips(env, at); for (const x of early) skip.add(x);
-        const row = {email: "Friday email", subject: d ? d.subject : ed ? ed.subject : null, members: await everyone(skip), at: new Date(at).toISOString(), status: d && d.status !== "ready" ? d.status : "due"};
+        const at = d ? Date.parse(d.send_after) : Math.max(noon, t + WEEKLY_HOLD), skip = await fridaySkips(env, at, sp === "challenge"); for (const x of early) skip.add(x);
+        const row = {email: "Friday email", subject: d ? d.subject : ed ? ed.subject : sp === "challenge" ? CHALLENGE_SUBJECT : null, ...(sp ? {special: SPECIAL_NAMES[sp]} : {}), members: await everyone(skip), at: new Date(at).toISOString(), status: d && d.status !== "ready" ? d.status : "due"};
         if (row.status === "due" && ((one && one.status === "due" && Date.parse(one.at) <= at) || await bulkToday(env, at, id))) Object.assign(row, {status: "held", why: "another email goes to everyone today", members: 0});
         out.push(row);
       }
@@ -2999,20 +3000,23 @@ const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev
 // weekly (Dec 11): the Friday email's date. Each member then gets the weekly design (api/weekly_mail.mjs): a line about
 // their own week, the feature boxes (features: api/weekly_features.mjs, hero first), from "Matthew at Mileset". Every other
 // member email is unchanged.
-async function sendUpdate(env, owner, subject, message, test, audience, skipDomains, weekly, features){
+// special (Dec 23): {kind, count} on a Friday that isn't the usual one (api/friday_specials.mjs).
+async function sendUpdate(env, owner, subject, message, test, audience, skipDomains, weekly, features, special){
   const garmin = audience === "garmin", own0 = garmin && !test ? await ownerId(env) : null;
   const skipped = u => (skipDomains || []).includes(String(u.email || "").toLowerCase().split("@").pop());
-  const tooMany = weekly && !test ? await fridaySkips(env, weeklyNow(env)) : new Set();   // Dec 23: not to someone emailed today, or twice this week (api/mail_rules.mjs)
+  const tooMany = weekly && !test ? await fridaySkips(env, weeklyNow(env), !!special && special.kind === "challenge") : new Set();   // Dec 23: not to someone emailed today, or twice this week (api/mail_rules.mjs)
   const list = test ? [owner] : (garmin
     ? (await env.DB.prepare("SELECT u.id, u.email, u.name FROM users u JOIN garmin_links g ON g.user_id = u.id WHERE u.email NOT LIKE '%@example.com' AND u.no_mail = 0 ORDER BY u.created").all()).results.filter(u => u.id !== own0)
-    : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results).filter(u => !skipped(u) && !tooMany.has(u.id));
+    : (await env.DB.prepare("SELECT id, email, name, created FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results).filter(u => !skipped(u) && !tooMany.has(u.id));
   // Matthew always gets his own copy of every member email, exactly as members get it (Dec 4, 2026: "always send me
   // one too, just so i can see it"), even if his own account is unsubscribed. Never twice. Not for the Garmin-only send.
   if (!test && !garmin){
     const own = await ownerId(env);
     if (own && !list.some(u => u.id === own)){ const o = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first(); if (o) list.push(o); }
   }
-  const addr = env.MAIL_ADDRESS || "";
+  const addr = env.MAIL_ADDRESS || "", kind = weekly && special ? special.kind : null;
+  const mine = kind === "results" ? await logged(env, CHALLENGE.from, CHALLENGE.to) : kind === "month" ? await logged(env, weekly.slice(0, 8) + "01", weekly) : null;
+  const linked = kind === "month" ? new Set((await env.DB.prepare("SELECT user_id FROM strava_links").all()).results.map(x => x.user_id)) : null;
   let sent = 0, failed = 0;
   for (let i = 0; i < list.length; i += 100){
     const batch = [];
@@ -3020,10 +3024,13 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
       const first = String(u.name || "").trim().split(/\s+/)[0] || "there";
       const body = message.replace(/\{name\}/g, first), unsub = API_BASE(env) + "/api/unsubscribe?u=" + u.id + "&s=" + (await mailSig(env, u.id));
       if (weekly){
-        let card = null;
-        try { const U = await loadUser(env, u.id, weekly); if (U) card = weekCard(U, weekly, (await settingsOf(env, u.id)).units_pref); } catch(e){ card = null; }   // no box beats no email
-        const w = weeklyMail({body, card, features, unsub, addr: env.MAIL_ADDRESS || ""});
-        batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + subject, html: w.html, text: w.text,
+        let card = null, units = null;
+        try { const U = await loadUser(env, u.id, weekly); units = (await settingsOf(env, u.id)).units_pref; if (U) card = weekCard(U, weekly, units); } catch(e){ card = null; }   // no box beats no email
+        const note = test ? body.split("\n\n")[0] : null;   // his copy opens with the cancel link
+        const own = kind === "challenge" ? challengeMail({name: u.name, unsub, addr, note}) : kind === "month" ? monthMail({name: u.name, mine: mine.get(u.id), date: weekly, card, strava: linked.has(u.id), dist: mi => { const n = HU.dist(mi, units, mi < 10 ? 1 : 0); return n + (units === "metric" ? " km" : n === 1 ? " mile" : " miles"); }, unsub, addr, note}) : null;
+        const opening = kind === "results" ? resultsOpening({mine: mine.get(u.id), count: special.count, joined: u.created}) : null;
+        const w = own || weeklyMail({body, card, features, opening, unsub, addr});
+        batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + (own ? own.subject : subject), html: w.html, text: w.text,
           headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
         continue;
       }
@@ -3096,6 +3103,7 @@ async function outbox(env){
    2 hours later unless he cancels, and he gets the members' copy too (sendUpdate). Same id as mail/outbox.json ("<date>-weekly") and the same mail_sent claim, so a
    week can never be sent twice. WEEKLY_AUTO="0" switches it off. WEEKLY_NOW and NEWS_URL are for tests only. */
 const IG_URL = "https://www.instagram.com/milesetapp/", WEEKLY_HOLD = 2 * 3600e3;
+const SPECIAL_NAMES = {challenge: "the Quitter's Day challenge", results: "the challenge results, then what's new", month: "each member's own month, or the usual email if they didn't train"};
 const WEEKLY_DAY = "Fri", WEEKLY_FIRST = "2026-12-11";
 // Oura and WHOOP were announced to every member in their own email on Dec 4, 2026, so the first Friday email
 // doesn't repeat them even if a What's new entry about them lands that week.
@@ -3200,19 +3208,23 @@ async function weeklyAuto(env){
       const recent = (await env.DB.prepare("SELECT cards FROM weekly_drafts WHERE cards IS NOT NULL ORDER BY created DESC LIMIT 4").all()).results;
       const shown = recent.flatMap(r => { try { return JSON.parse(r.cards).flatMap(c => c.news ? [c.title, c.news] : [c.title]); } catch(e){ return []; } });
       const picked = editionFor(et.date);   // Dec 23: a Friday whose features Matthew chose himself
-      const cards = picked ? picked.cards : pickFeatures(await newsEntries(env), et.date, {shown, skip: weeklySkip});
+      const sp = specialFor(et.date), count = sp === "results" ? await challengeCount(env, REAL("u.")) : null;
+      const special = !sp || (sp === "results" && count == null) ? null : {kind: sp, ...(sp === "results" ? {count} : {})};   // no challenge email last week: the usual Friday
+      const cards = picked ? picked.cards : sp === "challenge" ? [] : pickFeatures(await newsEntries(env), et.date, {shown, skip: weeklySkip});
       const lastRow = await env.DB.prepare("SELECT subject, message FROM weekly_drafts ORDER BY created DESC LIMIT 1").first();
-      const ai = picked ? null : await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
+      const ai = picked || special ? null : await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
       if (picked) d.subject = picked.subject;
+      if (sp === "challenge") Object.assign(d, {subject: CHALLENGE_SUBJECT, message: challengeWords()});
+      if (special && sp === "results") d.subject = resultsSubject(count) || d.subject;
       const token = rand(16), after = new Date(t + WEEKLY_HOLD).toISOString();
-      const ins = await env.DB.prepare("INSERT OR IGNORE INTO weekly_drafts (id, subject, message, source, created, send_after, status, token, cards) VALUES (?, ?, ?, ?, ?, ?, 'ready', ?, ?)")
-        .bind(id, d.subject, d.message, ai ? "ai" : "template", iso, after, token, cards.length ? JSON.stringify(cards) : null).run();
+      const ins = await env.DB.prepare("INSERT OR IGNORE INTO weekly_drafts (id, subject, message, source, created, send_after, status, token, cards, special) VALUES (?, ?, ?, ?, ?, ?, 'ready', ?, ?, ?)")
+        .bind(id, d.subject, d.message, ai ? "ai" : "template", iso, after, token, cards.length ? JSON.stringify(cards) : null, special ? JSON.stringify(special) : null).run();
       if (ins.meta.changes){
         await logEvent(env, "weekly_auto", true, ai ? "draft ai" : "draft template");
         const own = await ownerId(env), link = API_BASE(env) + "/api/weekly/" + token, when = etClock(t + WEEKLY_HOLD) + " ET";
         const owner = own ? await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first() : null;
         if (owner){
-          await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true, null, null, et.date, cards);
+          await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true, null, null, et.date, cards, special);
           // Dec 11: the notification opens the email's preview page (read it or cancel it there). Without a link of its own it
           // only opened Today, which shows nothing about the email. tests/notif_links.mjs
           await pushTo(env, own, {title: "Weekly email goes out at " + when, body: "\"" + d.subject + "\". Tap to read it or cancel.", tag: "weekly-" + et.date, url: link});
@@ -3228,7 +3240,8 @@ async function weeklyAuto(env){
     if (!claim.meta.changes){ await env.DB.prepare("UPDATE weekly_drafts SET status = 'skipped' WHERE id = ?").bind(d.id).run(); continue; }
     await env.DB.prepare("UPDATE weekly_drafts SET status = 'sent' WHERE id = ?").bind(d.id).run();
     let cards = null; try { cards = d.cards ? JSON.parse(d.cards) : null; } catch(e){ cards = null; }   // no boxes beats no email
-    const res = await sendUpdate(env, null, d.subject, d.message, false, null, null, etParts(t).date, cards);
+    let special = null; try { special = d.special ? JSON.parse(d.special) : null; } catch(e){ special = null; }
+    const res = await sendUpdate(env, null, d.subject, d.message, false, null, null, d.id.slice(0, 10), cards, special);
     await env.DB.prepare("UPDATE mail_sent SET sent = ? WHERE id = ?").bind(res.sent, d.id).run();
     const own = await ownerId(env);
     if (own) await pushTo(env, own, {title: "Weekly email sent", body: "\"" + d.subject + "\" went to " + res.sent + " member" + (res.sent === 1 ? "" : "s") + (res.failed ? " (" + res.failed + " failed)" : "") + ".", tag: "weekly-sent-" + d.id.slice(0, 10)});
@@ -3249,7 +3262,7 @@ async function weeklyPage(req, env, token){
   return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weekly email</title>' +
     '<body style="font-family:-apple-system,sans-serif;background:#0A0B0F;color:#fff;margin:0;padding:20px 16px;line-height:1.5"><div style="max-width:560px;margin:0 auto">' +
     '<div style="background:#A81F23;display:inline-block;font-weight:800;padding:8px 14px;border-radius:6px">Mileset</div><h1 style="font-size:20px;margin:18px 0 6px">Weekly member email</h1>' +
-    '<p style="color:#9aa;margin:0 0 16px">' + e(state) + '</p>' +
+    '<p style="color:#9aa;margin:0 0 16px">' + e(state) + '</p>' + (d && /"month"/.test(d.special || "") ? '<p style="margin:0 0 16px">Members who trained this month get their own month instead, with their own numbers. The words below go to everyone else.</p>' : "") +
     (d ? '<div style="background:#16181f;border-radius:8px;padding:16px"><p style="margin:0 0 12px;font-weight:700">' + e(d.subject) + '</p>' + d.message.split(/\n{2,}/).map(p => '<p style="margin:0 0 12px">' + e(p).replace(/\n/g, "<br>") + '</p>').join("") + '</div>' +
       (() => { let c = []; try { c = JSON.parse(d.cards || "[]"); } catch(x){} return c.length ? '<p style="color:#9aa;margin:14px 0 6px">Feature boxes, biggest first:</p>' + c.map((x, i) => '<p style="margin:0 0 6px">' + (i ? "" : "<b>Big box:</b> ") + e(x.title) + (x.fresh ? "" : " (worth a try)") + '</p>').join("") : ""; })() +
       '<p style="color:#9aa;font-size:13px">Written by ' + (d.source === "ai" ? "the AI from this week's What's new list" : "the fixed template") + '. {name} becomes each member\'s first name.</p>' +

@@ -16,3 +16,5 @@ Optional fields:
 - How often anyone may be emailed: `api/mail_rules.mjs` (never two in a day, at most two in 7 days with Friday's, only the Friday
   email on Fridays). An update here waits a day if another email to everyone just went out, and the Friday email is dropped on a day
   an update went out, so January 1 sends one email, not two. Checks: `cd api && node ../tests/mail_rules.mjs`, `node ../tests/soft_mail.mjs`.
+- Fridays that aren't the usual email (Quitter's Day challenge Jan 8, results Jan 15, each member's own month on the last Friday):
+  `api/friday_specials.mjs`. Check: `cd api && node ../tests/friday_specials.mjs`.
