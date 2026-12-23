@@ -1,0 +1,4 @@
+phone before logo widths ["150px","150px"]
+phone after logo widths ["150px","150px"]
+desktop before logo widths ["150px","150px"]
+desktop after logo widths ["150px","150px"]
