@@ -1742,7 +1742,7 @@ async function easeDay(env, userId, U, L){
 const easedOn = (U, date) => ((HP.dayOf(U.plan, date) || {}).sessions || []).filter(HP.isEased);
 function sessionsText(U, date, fbk){
   const day = HP.dayOf(U.plan, date); if (!day || !day.sessions.length) return "Rest day";
-  return day.sessions.map((s, i) => { const k = date + "-" + i; if (s.hurt) return s.title + " (paused by the member because something hurts: do not tell them to do it)"; let t = s.title; if (fbk.extra[k]) t += " (+1 rep)"; return t; }).join(" + ");
+  return day.sessions.map((s, i) => { const k = date + "-" + i; if (s.hurt) return s.title + " (paused by the member because something hurts: do not tell them to do it)"; if (s.ezOff) return s.title + " (left out: the member asked for an easy week, today is rest)"; let t = s.title; if (fbk.extra[k]) t += " (+1 rep)"; return t; }).join(" + ");
 }
 
 /* ---------- AI coach ---------- */

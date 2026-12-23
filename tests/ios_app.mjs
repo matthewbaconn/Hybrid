@@ -223,6 +223,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   ok(await p.isVisible('[data-act="appleauth"]'), "iOS signup: Continue with Apple shown");
   await p.fill("#a-email", "ios-test@example.com");
   await p.fill("#a-pass", "SuperSecret1!");
+  await p.fill("#a-name", "Casey");
   await p.check("#a-agree");
   await p.click('#authform [type="submit"]');
   await p.waitForTimeout(500);
