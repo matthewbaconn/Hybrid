@@ -50,6 +50,7 @@ try {
     await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); await tap(p, '[data-act="gnext"]');
     await p.waitForSelector('[data-act="gpick"][data-v="half"]'); await tap(p, '[data-act="gpick"][data-v="half"]');
     await p.waitForSelector('#g-rdate'); await tap(p, '.obg-foot [data-act="gnext"]');   // race and race day
+    await p.waitForSelector('#g-miles'); await tap(p, '.obg-foot [data-act="gnext"]');   // how much they run now
     await p.waitForSelector('.ob-about'); await tap(p, '.obg-foot [data-act="gnext"]');   // a bit about you (days, lifts, long run)
     if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta");   // Dec 21: the Founding offer comes before the account
     await p.waitForSelector('.ob-sheet', {timeout: 15000});

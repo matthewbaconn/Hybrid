@@ -1792,6 +1792,7 @@ input.ob-pill::placeholder{color:var(--muted)}
 .ob-psheet-body input[type="date"]:focus{outline:2px solid var(--accent-2);outline-offset:-2px;box-shadow:none}
 .ob-psheet .err:empty{display:none}
 .ob-psheet:focus{outline:none}.ob-psheet .wheels{margin:0}.ob-psheet .wh{overscroll-behavior:contain}
+.ob-miles .wheels{margin:0;height:180px}.ob-miles .wh{padding:72px 0;scroll-padding-top:72px}.ob-miles .wh-band{top:72px}#g-longrow[hidden]{display:none}#g-longrow small{color:var(--muted);font-size:var(--fs-13)}
 .ob-psheet-note{margin:0;text-align:center;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28px var(--shade)}
 @media (prefers-reduced-motion:reduce){.ob-psheet,.ob-psheet-back{animation:none}}
@@ -3744,7 +3745,7 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .wh-band{position:absolute;left:0;right:0;top:108px;height:36px;border-radius:var(--r-sm);background:var(--track);pointer-events:none}
 .wh{position:relative;width:96px;height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;padding:108px 0;box-sizing:border-box;outline:none}
 .wh{scroll-padding-top:108px}.wh::-webkit-scrollbar{display:none}.g-r input[type=checkbox]{flex:none;width:51px!important;height:31px!important;min-height:0!important;margin:0!important}
-.wh-i{height:36px;line-height:36px;text-align:center;scroll-snap-align:start;font:400 var(--fs-20) var(--f-body);color:var(--muted);user-select:none;-webkit-user-select:none}
+.wh-i{height:36px;text-align:center;scroll-snap-align:start;font:400 var(--fs-20)/36px var(--f-body);color:var(--muted);user-select:none;-webkit-user-select:none}
 .wh-i[aria-selected="true"]{color:var(--ink)}
 /* Goals and Training plan pages (Dec 22, Boss picked version C): grouped rows, day circles, wheels in sheets */
 .setup.ed{gap:0}
@@ -3788,9 +3789,9 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .eds .g-r:disabled{opacity:1}
 .eds .g-r[aria-current]::after{content:"";flex:none;width:13px;height:7px;margin-top:-4px;border:solid var(--accent-2);border-width:0 0 2.4px 2.4px;transform:rotate(-45deg)}
 .eds .wheels{margin:4px 0 0}
-.eds .wh,.ob-psheet .wh{flex:1 1 0;width:auto;min-width:0;touch-action:pan-y}
+.eds .wh,.ob-psheet .wh,.ob-miles .wh{flex:1 1 0;width:auto;min-width:0;touch-action:pan-y}
 .eds .wh-band{background:var(--sunk)}
-.eds .wh-i,.ob-psheet .wh-i{font-size:min(var(--fs-20),5.4vw);white-space:nowrap}.eds .wh-i[aria-selected="true"],.ob-psheet .wh-i[aria-selected="true"]{font-weight:500}
+.eds .wh-i,.ob-psheet .wh-i,.ob-miles .wh-i{font-size:min(var(--fs-20),5.4vw);white-space:nowrap}.eds .wh-i[aria-selected="true"],.ob-psheet .wh-i[aria-selected="true"],.ob-miles .wh-i[aria-selected="true"]{font-weight:500}
 .eds-cap{display:flex;margin-top:6px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted);text-align:center}.eds-cap span{flex:1}
 .eds-n{margin:10px 8px 0;text-align:center;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}
 .eds .err{margin:8px 8px 0;text-align:center;font-size:var(--fs-15)}
@@ -11435,7 +11436,7 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
   return {p, say, np, note};
 }
 function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
-  const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V};
+  const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1};
   delete prof.startOn; if (so) prof.startOn = so; delete prof.upAt; delete prof.keepPv; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
   if (Array.isArray(prof.adds)){ prof.adds = prof.adds.filter(x => x && x.date < TODAY); if (!prof.adds.length) delete prof.adds; }
   return HP.withMoves(prof, HP.keepMoves(plan, prof, TODAY));   // a workout moved to another day stays there when it still fits (Dec 22)
@@ -12589,13 +12590,14 @@ function guidedSync(st){
    account (a screen that doesn't fit the answers so far is skipped); "account" is the "Save your plan" sheet (Apple, Google, email);
    names after it show once the account is made and the plan is saved. The two primers ask iOS for something, so they show in the
    iPhone app only. Any screen works on either side of "account". Why this order, with sources: PR #689. */
-const OB_ORDER = ["train", "weight", "main", "race", "about", "offer", "account", "wearables", "applehealth", "notifications", "pro", "build", "ready"];
-const OB_ASKS = ["train", "weight", "main", "race", "about", "account", "wearables", "applehealth", "notifications"];   // the screens the thin bar counts
+const OB_ORDER = ["train", "weight", "main", "race", "miles", "about", "offer", "account", "wearables", "applehealth", "notifications", "pro", "build", "ready"];
+const OB_ASKS = ["train", "weight", "main", "race", "miles", "about", "account", "wearables", "applehealth", "notifications"];   // the screens the thin bar counts
 function obWants(c, scr){
   const g = c.g, d = c.d1, cards = g.picks.filter(x => CARDIO_ORDER.includes(x)), sp = d.sport, dl = sp && d1Dists(sp);
   if (scr === "weight") return g.picks.includes("lose");
   if (scr === "main") return cards.length > 1;
   if (scr === "race") return sp === "hyrox" || (!!dl && !(sp === "fit" && g.picks.includes("lose")));
+  if (scr === "miles") return sp === "run";   // running plans only: a HYROX or triathlon plan is sized by hours, so the answer would barely move it
   if (scr === "applehealth") return isNativeIOS && g.wearables.includes("apple") && g.healthAsk !== "allowed";
   if (scr === "notifications") return isNativeIOS && g.notifAsk !== "allowed";
   if (scr === "offer") return !!API && mode === "none" && foundLive();
@@ -12717,7 +12719,29 @@ const obHtIn = () => { const v = obHtW.map(c => c.v[c.at][0]); return v.length >
 function obHtStart(d){ const w = obHtW = obHtCols(d.heightIn);
   queueMicrotask(() => { const sh = document.querySelector(".ob-psheet"); if (sh && w === obHtW) edWheelStart(sh, w, () => { d.heightIn = obHtIn(); }); });   // once the sheet is on the page
   return edWheels(w); }
-const OB_SHEET_ROWS = {height: ["Height", "Used for your daily calories. Only you see it."], bday: ["Birthday", "Used for your heart rate zones. Only you see it."]};
+/* Dec 22 (Boss: "Add it to this update"): "How much do you run now?". Sign-up used to save 15 miles a week for everyone, so a 45 mile runner
+   started far too low. The wheel fills the profile's own weekly and longest, so plan.js is unchanged. Skip keeps 15 and 6, as before.
+   The longest run stays between a quarter and half of the week (never under 2 miles): outside that the long run jumps or starts too low;
+   not given, it's 30% of the week, as in Settings. tests/signup_miles_plans.mjs. */
+const OB_MI_MAX = 80;
+const obRunSave = d => d.weekly == null ? {} : {weekly: d.weekly, longest: d.longest == null ? Math.max(2, Math.round(d.weekly * .3)) : Math.max(2, Math.round(Math.min(d.weekly * .5, Math.max(d.weekly * .25, d.longest)) * 10) / 10)};
+const obLongRange = w => [Math.max(2, w * .25), w * .5], obLongAsk = w => { const [a, b] = obLongRange(w); return b - a >= 1.5; };   // from 6 miles a week there's something to choose
+let obMiW = null, obLgW = null;
+const obMiCols = d => { const c = edMiles(uDC() + " a week now", 0, OB_MI_MAX, d.weekly != null ? d.weekly : 15); c.v[0] = [0, "Not running yet"]; return [c]; };
+const obMiVal = c => Math.round(c[0].v[c[0].at][0] * 10) / 10;
+const obLongTxt = d => d.longest == null ? "" : uD(obRunSave(d).longest);
+// the page's own wheel: started after each draw; its row ids differ from the sheet's, which can be open over it
+function obMiStart(d){ const w = obMiW = obMiCols(d);
+  queueMicrotask(() => { const el = document.getElementById("g-miles"); if (!el || w !== obMiW) return;
+    edWheelStart(el, w, () => { d.weekly = obMiVal(w); obMiPaint(d); });
+    const wh = el.querySelector(".wh"); wh.querySelectorAll(".wh-i").forEach((x, i) => { x.id = "gmi-" + i; }); wh.setAttribute("aria-activedescendant", "gmi-" + w[0].at); });
+  return edWheels(w); }
+function obMiPaint(d){ const r = document.getElementById("g-longrow"); if (!r) return; r.hidden = !obLongAsk(d.weekly);
+  const e = r.querySelector("em"); if (e){ e.textContent = obLongTxt(d) || "Add"; e.className = d.longest == null ? "unset" : ""; } }
+function obLgStart(d){ const [a, b] = obLongRange(d.weekly), w = obLgW = [edMiles("Longest run lately", a, b, obRunSave(d).longest)];
+  queueMicrotask(() => { const sh = document.querySelector(".ob-psheet"); if (sh && w === obLgW) edWheelStart(sh, w, () => { d.longest = obMiVal(w); }); });
+  return edWheels(w); }
+const OB_SHEET_ROWS = {longest: ["Longest run lately", "A quarter to half of your week, so your long runs build safely."], height: ["Height", "Used for your daily calories. Only you see it."], bday: ["Birthday", "Used for your heart rate zones. Only you see it."]};
 function obPickSheet(key, editor, err){
   const [t, note] = OB_SHEET_ROWS[key];
   return '<div class="ob-psheet-back" data-act="gsheetx" aria-hidden="true"></div>' +
@@ -12776,6 +12800,14 @@ function renderObScreen(c){
         (runR ? '<label class="ob-frow" for="g-gtime"><span>Goal time <small>Optional</small></span><input id="g-gtime" class="ob-pill" inputmode="numeric" autocomplete="off" placeholder="' + ({"5k": "25:00", "10k": "52:00", "half": "1:55:00", "marathon": "4:00:00"}[d.goal]) + '" value="' + (d.goalSec ? fmtTime(d.goalSec) : '') + '"></label>' : '') + '</div>' +
         '<p class="ob-note" id="g-rnote">' + wks + ' week' + (wks === 1 ? '' : 's') + ' from now. ' + (d1Long(sp) ? longDayLabel(sp === "hyrox" ? "run" : sp).replace(/ day$/, "s") + ' on ' + ld + 's, you can change that next.' : 'You can change it later.') + '</p>' : '');
     foot = obFoot("Continue", sp === "hyrox" || dl.some(x => x[0] === d.goal));
+  } else if (scr === "miles"){
+    const M = uM(), w = d.weekly != null ? d.weekly : 15;
+    if (g.open === "longest") sheet = obPickSheet("longest", obLgStart(d), g.err);
+    body = obHead("How much do you run now?", uDC() + " in a usual week. Your plan starts there.") +
+      '<div class="ob-unit-seg" role="group" aria-label="Distance units"><button type="button" data-act="gunit" data-v="imperial" aria-checked="' + (!M) + '" aria-label="Miles">mi</button><button type="button" data-act="gunit" data-v="metric" aria-checked="' + M + '" aria-label="Kilometers">km</button></div>' +
+      '<div class="ob-miles" id="g-miles">' + obMiStart(d) + '</div>' +
+      '<div class="ob-list" id="g-longrow"' + (obLongAsk(w) ? '' : ' hidden') + '>' + obAboutRow(c, "longest", "Longest run lately <small>Optional</small>", obLongTxt(d)) + '</div>';
+    skip = true; foot = obFoot("Continue");
   } else if (scr === "about"){
     const ht = obHt(d.heightIn), ds = d.days || [];
     const sexL = {m: "Male", f: "Female", x: "Prefer not to say"}[d.sex] || "";
@@ -13301,7 +13333,7 @@ function readShort(p, pre){
   return "";
 }
 function runProf(st){
-  const so = startDateOf(st), prof = {...st.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;
+  const so = startDateOf(st), prof = {...st.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;
   return prof;
 }
 function renderRunStep(st){
@@ -13455,7 +13487,7 @@ function readPreviewEdit(st){
 /* the last step of setup, and Update my plan: save the draft and build the plan */
 function setupBuild(){
   const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
-  const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
+  const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
   { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
     prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
   // a day made easier for low recovery belonged to the old plan: the new one is looked at fresh
@@ -13716,7 +13748,8 @@ function edWeightSheet(kind){
 }
 function edNumSheet(k){
   const st = setup, p = st.p, set = f => x => { edUnseed(st); f(x); }, lbl = {weekly: uDC() + " a week now", peak: "Build up to", longest: "Longest run lately", longRide: "Longest ride lately", hours: "Hours a week", age: "Age", weight: "Weight", height: "Height", keepMi: "Running " + uDW()}[k];
-  if (k === "weekly") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 150, p.weekly != null ? p.weekly : 15)], foot: "Your last month or so. 0 is fine: you'll start gently.", done: set(x => { const y = Math.round(x * 10) / 10; if (y !== p.weekly && (!st.peakTouched || p.peak < y)){ delete p.peak; st.peakTouched = false; } p.weekly = y; if (p.longest == null) p.longest = Math.max(2, Math.round(y * .3)); })});
+  if (k === "weekly") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 150, p.weekly != null ? p.weekly : 15)], foot: "Your last month or so. 0 is fine: you'll start gently.", done: set(x => { const y = Math.round(x * 10) / 10; if (y !== p.weekly && (!st.peakTouched || p.peak < y)){ delete p.peak; st.peakTouched = false; } const own = p.longest != null && p.longest !== Math.max(2, Math.round((p.weekly || 0) * .3)) && !(p.weekly === 15 && p.longest === 6);   // a longest run they typed stays; one the app filled in follows the new miles, or 15 to 35 a week still started near 17
+    p.weekly = y; if (!own) p.longest = Math.max(2, Math.round(y * .3)); })});
   if (k === "peak"){ const def = runPeakDefault(p, st); return edSheet({t: lbl, cols: [edMiles(lbl, Math.max(1, p.weekly || 0), HP.PEAK_MAX, edPeak(p, st))], foot: "Suggested for you: " + uD(def), done: set(x => { if (Math.abs(x - def) > .05){ p.peak = Math.round(x * 10) / 10; st.peakTouched = true; } else { delete p.peak; st.peakTouched = false; } })}); }
   if (k === "longest") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 50, p.longest != null ? p.longest : 6)], done: set(x => { p.longest = Math.round(x * 10) / 10; })});
   if (k === "longRide") return edSheet({t: lbl, cols: [edMiles(lbl, 0, 300, p.longRide != null ? p.longRide : 20)], done: set(x => { p.longRide = x; })});
@@ -13914,14 +13947,15 @@ function d1Profile(d){
   const baseDays = Array.isArray(d.days) && d.days.length >= 3 ? d.days.slice() : null;
   if (d.sport === "other"){ const p = Object.assign(blankProfile(), {goal: "everyday", bodyGoal: "maintain", fitLevel: "some", cardio: "own", otherSport: HP.ownSport({goal: "everyday", cardio: "own", otherSport: d.other}), lifts: d.lifts, longDay: d.longDay, raceDate: null, goalSec: null});
     if (baseDays) p.days = baseDays;
-    if (d.longDay == null) p.longDay = 6; p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b); return Object.assign(p, extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}, d.lifts === 0 ? {noLift: true} : {}); }
+    if (d.longDay == null) p.longDay = 6; p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b); return Object.assign(p, extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}, d.lifts === 0 ? {noLift: true} : {}); }
   const p = Object.assign(blankProfile(), goalParts(d.goal), {lifts: d.lifts, longDay: d.longDay});
   if (baseDays) p.days = baseDays;
   if (d.longDay == null) p.longDay = 6;   // no pick (a plan without a long session, or they skipped it): the plan's usual Sunday
   p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b);
   if (p.goal === "everyday") Object.assign(p, {fitLevel: "some", cardio: "walk", raceDate: null, goalSec: null});   // question 2's defaults
   else if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
-  return Object.assign(p, extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}, d.lifts === 0 ? {noLift: true} : {});   // no lifting days picked: no lift sessions at all (plan.js)
+  if (d.sport === "run") Object.assign(p, obRunSave(d));   // what they run now; skipped, the blank profile's 15 and 6 stay
+  return Object.assign(p, extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}, d.lifts === 0 ? {noLift: true} : {});   // no lifting days picked: no lift sessions at all (plan.js)
 }
 const d1NeedsBody = st => !!(st && !st.fr && (pickInfo(st).lose || (st.d1 && st.d1.goal === "fit-lose")));
 function renderD1Body(st){
@@ -17857,21 +17891,22 @@ document.addEventListener("click", ev => {
   }
   if (act === "gopen" && obCtx()){ const c = obCtx(), y = window.scrollY; c.g.open = c.g.open === a.dataset.v ? null : a.dataset.v; c.g.err = ""; render(); window.scrollTo(0, y); return; }
   // the height / birthday sheet (A05): open keeps a copy so Cancel can put it back; Done saves what the picker shows
-  if (act === "gsheet" && obCtx()){ const c = obCtx(), d = c.d1, y = window.scrollY; c.g.open = a.dataset.v; c.g.sheetPrev = {heightIn: d.heightIn == null ? null : d.heightIn, bday: d.bday || null, age: d.age == null ? null : d.age}; c.g.err = ""; render(); window.scrollTo(0, y);
+  if (act === "gsheet" && obCtx()){ const c = obCtx(), d = c.d1, y = window.scrollY; c.g.open = a.dataset.v; if (c.scr === "miles" && obMiW) d.weekly = obMiVal(obMiW); c.g.sheetPrev = {longest: d.longest == null ? null : d.longest, heightIn: d.heightIn == null ? null : d.heightIn, bday: d.bday || null, age: d.age == null ? null : d.age}; c.g.err = ""; render(); window.scrollTo(0, y);
     const f = document.querySelector(".ob-psheet .wh") || document.querySelector(".ob-psheet"); if (f) f.focus({preventScroll: true}); return; }
   if ((act === "gsheetok" || act === "gsheetx") && obCtx()){
     const c = obCtx(), d = c.d1, g = c.g, y = window.scrollY, key = g.open;
     if (act === "gsheetok"){
       if (g.open === "height" && obHtW) d.heightIn = obHtIn();
+      if (g.open === "longest" && obLgW) d.longest = obMiVal(obLgW);
       if (g.open === "bday"){ const v = (document.getElementById("g-bday") || {}).value || "";
         if (v && !(/^\d{4}-\d\d-\d\d$/.test(v) && v <= OB_BIRTH_MAX())){ g.err = "Mileset is for people 18 and older. Check your birthday."; render(); return; }
         if (v){ d.bday = v; d.age = obAge(v); } }
       if (isNativeIOS) haptic("light");
-    } else if (g.sheetPrev){ d.heightIn = g.sheetPrev.heightIn; d.bday = g.sheetPrev.bday; d.age = g.sheetPrev.age; }
+    } else if (g.sheetPrev){ d.longest = g.sheetPrev.longest; d.heightIn = g.sheetPrev.heightIn; d.bday = g.sheetPrev.bday; d.age = g.sheetPrev.age; }
     g.open = null; g.sheetPrev = null; if (act === "gsheetx") g.err = ""; render(); window.scrollTo(0, y);
     const r = document.querySelector('[data-act="gsheet"][data-v="' + key + '"]'); if (r) r.focus({preventScroll: true}); return; }
   if (act === "gunit" && obCtx()){
-    const c = obCtx(); gWheelSync("wh-cur"); gWheelSync("wh-goal");
+    const c = obCtx(); gWheelSync("wh-cur"); gWheelSync("wh-goal"); if (c.scr === "miles" && obMiW) c.d1.weekly = obMiVal(obMiW);
     c.g.weightUnit = a.dataset.v === "metric" ? "metric" : "imperial";
     unitsSet(c.g.weightUnit); render(); requestAnimationFrame(() => gWheelInit()); return;
   }
@@ -17903,6 +17938,8 @@ document.addEventListener("click", ev => {
       if (d.goal && !d1NoRace(d) && !(d.date > TODAY)){ g.err = "Pick a race date from tomorrow on."; render(); return; }
       const te = document.getElementById("g-gtime");
       if (te){ const t = te.value.trim(), sec = t ? HP.parseTime(t) : null; if (t && !(sec > 0)){ g.err = "Type a goal time like 1:55:00, or leave it empty."; render(); return; } d.goalSec = sec || null; }
+    } else if (c.scr === "miles"){
+      if (skip){ d.weekly = null; d.longest = null; } else if (obMiW) d.weekly = obMiVal(obMiW);
     } else if (c.scr === "about"){
       if (skip){ d.heightIn = null; d.bday = null; d.age = null; d.sex = null; }
       if (!(d.days && d.days.length >= 3 && d.days.length <= 6)){ g.err = "Pick 3 to 6 training days."; render(); return; }

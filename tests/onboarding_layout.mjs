@@ -100,6 +100,7 @@ async function walk(o, tag, visit){
     if (scr && !seen.has(scr)){ seen.add(scr); await settle(p);
       if (await has(p, '.obg-foot [data-act="gnext"][disabled]') && await has(p, '.ob-list [data-act="gpick"]')) await tap(p, '.ob-list [data-act="gpick"]');
       await visit(scr);
+      if (scr === "miles"){ await tap(p, '[data-act="gsheet"][data-v="longest"]'); await wait(p, ".ob-psheet"); await settle(p); await visit("miles, longest run sheet"); await tap(p, ".ob-psheet-x"); await p.waitForTimeout(100); }
       if (scr === "about"){
         for (const k of ["bday", "height"]){ await tap(p, '[data-act="gsheet"][data-v="' + k + '"]'); await wait(p, ".ob-psheet"); await settle(p); await visit("about, " + k + " sheet"); await tap(p, ".ob-psheet-x"); await p.waitForTimeout(100); }
         if (await has(p, '[data-act="gopen"][data-v="days"]')){ await tap(p, '[data-act="gopen"][data-v="days"]'); await settle(p); await visit("about, training days open"); await tap(p, '[data-act="gopen"][data-v="days"]'); }

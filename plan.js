@@ -589,7 +589,18 @@ function run3(o){
     // easy runs fill the rest: short days up to their cap, the other days share what's left
     let easy = runDays.filter(d => !days[d].sessions.length && (raceIdx == null || d < raceIdx));
     if (raceIdx != null){
-      easy.forEach(d => { const e = d === raceIdx - 1 ? 2 : Math.min(capOf(d) || 99, d >= raceIdx - 3 ? 3 : 4);
+      const rw = {}; easy.forEach(d => { rw[d] = d === raceIdx - 1 ? 2 : Math.min(capOf(d) || 99, d >= raceIdx - 3 ? 3 : 4); });
+      if (p.rwFit){   // stamped on plans made from Build 12 on, so a saved plan keeps its race week. A small week: shorter runs, then fewer, the day before the race kept
+        const fl = x => Math.floor(x * 2) / 2, sum = () => easy.reduce((a, d) => a + rw[d], 0);
+        const room = Math.max(3, +p.weekly || 0, i ? weeks[i - 1].days.reduce((a, d) => a + d.sessions.reduce((b, x) => b + (x.mi || 0), 0), 0) : 0) - (used - RACES[goal].mi);
+        while (easy.length && sum() > room){
+          const eve = easy.includes(raceIdx - 1) ? Math.min(2, fl(room)) : 0, rest = easy.filter(d => d !== raceIdx - 1), e = rest.length ? fl((room - eve) / rest.length) : 0;
+          if (rest.length && e < 1.5){ easy = easy.filter(d => d !== rest[rest.length - 1]); continue; }
+          if (eve >= 1) rw[raceIdx - 1] = eve; else easy = easy.filter(d => d !== raceIdx - 1);
+          rest.forEach(d => { rw[d] = Math.min(rw[d], e); }); break;
+        }
+      }
+      easy.forEach(d => { const e = rw[d];
         days[d].sessions.push({type: "easy", title: (d === raceIdx - 1 ? "Shakeout · " : "Easy run · ") + e + " mi", mi: e, k: "E", steps: [["Easy, you should be able to talk", e, "E"]], why: "Easy miles keep you loose without adding fatigue before race day."}); used += e; });
     } else {
       const minE = target < 12 ? 1.5 : target < 25 ? 2.5 : 3;
@@ -626,6 +637,7 @@ function run3(o){
       if (NEW22 && target >= 45 && target - used > 1.5){
         const dbl = easy.filter(d => !short[d] && !hard.has((d + 1) % 7)).concat(easy.filter(d => !short[d] && hard.has((d + 1) % 7))).slice(0, 5);
         let need = target - used;
+        if (p.rwFit) need = Math.min(need, 1.15 * weeks.reduce((m, w) => Math.max(m, w.days.reduce((a, d) => a + d.sessions.reduce((b, x) => b + (x.mi || 0), 0), 0)), +p.weekly || 0) - used);   // second runs come in gradually, never a big jump over the biggest week so far
         dbl.forEach((d, k) => { if (need < 1.5) return; const e = half(Math.max(3, Math.min(7, need / (dbl.length - k)))); if (e > need + .5) return;
           days[d].sessions.push({type: "easy", title: "Second run · " + e + " mi", mi: e, k: "E", dbl: 1, steps: [["Easy, later in the day: at least 4 hours after the first run", e, "E"]],
             why: "A short second run adds easy miles without making any one run long. This is how high-mileage runners fit their weeks."}); used += e; need -= e; });
@@ -3376,7 +3388,7 @@ function frProfile(a, today){
     easyPace: null, weight: null, goalWeight: null, lifts: lift ? wantL : Math.min(2, nL), liftExp: "Some", days, longDay, liftDays: picks.sort((x, y) => x - y), fr: "week"};
   if (lift){ p.bodyGoal = body; p.fitLevel = "some"; p.cardio = "walk"; }
   if (/^\d{4}-\d{2}-\d{2}$/.test(a.startOn || "") && a.startOn > today) p.startOn = a.startOn;
-  return Object.assign(p, {start: mondayOf(p.startOn || today), built: today, pv: PLAN_V});
+  return Object.assign(p, {start: mondayOf(p.startOn || today), built: today, pv: PLAN_V, rwFit: 1});
 }
 function applyPause(plan){
   const ps = cleanPauses(plan.profile && plan.profile.pauses); if (!ps.length) return plan;
@@ -4064,7 +4076,7 @@ function planOffer(p, today, longest){
   const built = /^\d{4}-\d{2}-\d{2}$/.test((p && p.built) || "") ? p.built : "";
   if (!p || p.sample || (built >= SAFE21 && (+p.pv || 1) >= PLAN_V) || p.keepPv === PLAN_V) return null;
   if (p.raceDate && daysBetween(today, p.raceDate) < OFFER_DAYS) return null;
-  const so = p.startOn && p.startOn > today ? p.startOn : null, q = {...p, built: today, pv: PLAN_V, upAt: today, start: mondayOf(so || today), fitAt: p.fitAt || p.built || p.start || today};
+  const so = p.startOn && p.startOn > today ? p.startOn : null, q = {...p, built: today, pv: PLAN_V, rwFit: 1, upAt: today, start: mondayOf(so || today), fitAt: p.fitAt || p.built || p.start || today};
   if (!so) delete q.startOn; delete q.keepPv;
   if (longest > 0) q.longest = Math.max(+p.longest || 0, Math.round(longest * 10) / 10);
   let a, b, k; try { a = buildPlan(p, today); if (pauseOn(a, today)) return null; k = keepMoves(a, q, today); withMoves(q, k); keepChanges(a, q, today); b = buildPlan(q, today); } catch(e){ return null; }

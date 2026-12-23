@@ -56,7 +56,7 @@ const guard = (name, f) => f().catch(e => t(false, name + " crashed", String(e.m
 
 const jobs = Object.entries(P).map(([name, prof]) => () => guard(name, async () => {   // nothing touched: the same choices are saved
   const s = await open(prof); await s.next(); await s.tap('[data-act="gp-back"]'); await s.next(); const x = await s.save();
-  const skip = new Set(["start", "startOn", "built", "fitAt", "pv", "swaps", "adds", "paceUnknown"]), norm = o => J(Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => !skip.has(k) && v != null).sort()));
+  const skip = new Set(["start", "startOn", "built", "fitAt", "pv", "rwFit", "swaps", "adds", "paceUnknown"]), norm = o => J(Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => !skip.has(k) && v != null).sort()));
   t(x && norm(x) === norm(prof), name + ": Update with nothing changed keeps every choice", x ? norm(x) + "\n     " + norm(prof) : "not saved"); await s.ctx.close(); }));
 
 jobs.push(() => guard("several goals", async () => {
@@ -89,6 +89,11 @@ jobs.push(() => guard("every old control", async () => {
   await s.tap('[data-act="gp-start"]'); await s.pick("tomorrow"); await s.tap('[data-act="gp-preview"]'); t(/Phases/.test(await s.sheet()) && /From 26 mi/.test(await s.sheet()), "the plan can be seen first"); await s.close();
   const x = await s.save(); t(x && x.weekly === 26 && x.peak === 45 && x.prDist === "10k" && x.prSec === 2910 && J(x.shortDays) === '[{"d":3,"min":35}]' && x.days.join() === "0,1,2,3,5,6" && x.liftDays.join() === "1,2" && x.longDay === 5 && x.liftGear === "db" && x.liftMin === 30 && x.daily === "feet" && x.startOn, "every change is saved", x);
   await s.ctx.close(); }));
+
+// Dec 22: sign-up fills the longest run in from the miles a week, so a new number later has to move it too (15 to 35 a week still started at 17); a longest run they typed stays
+for (const [was, long, now, want] of [[15, 5, 35, 11], [45, 14, 10, 3], [15, 6, 35, 11], [20, 9, 35, 9]]) jobs.push(() => guard("new miles, " + was + " to " + now, async () => {
+  const s = await open({...RUN, weekly: was, longest: long, peak: undefined}); await s.next(); await s.tap('[data-act="gp-num"][data-k="weekly"]'); await s.wheel(0, now + " mi"); await s.done();
+  const x = await s.save(); t(x && x.weekly === now && x.longest === want, was + " mi with a " + long + " mi longest, changed to " + now + ": longest " + want, x && [x.weekly, x.longest]); await s.ctx.close(); }));
 
 jobs.push(() => guard("lift room", async () => {
   const s = await open(P["70.3, 4 lifts asked"]); await s.next(); t(/You asked for 4 lifts a week\. This plan fits/.test(await s.text()), "4 lifts asked of a triathlon plan: it says what fits", await s.text()); await s.ctx.close();

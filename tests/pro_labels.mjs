@@ -96,7 +96,7 @@ try {
     const p = await open(who, {out: true, theme, pay: who === "free"}), next = async () => { await p.click('.obg-foot [data-act="gnext"]'); await p.waitForTimeout(400); };
     await p.click('[data-act="d1"]'); await p.waitForSelector("#obg-h");
     await p.click('[data-act="gpick"][data-k="pick"][data-v="run"]'); await next();
-    await p.click('[data-act="gpick"][data-k="goal"][data-v="half"]'); await next(); await next();
+    await p.click('[data-act="gpick"][data-k="goal"][data-v="half"]'); await next(); await next(); await next();   // race, how much they run now, about you
     await p.waitForSelector(".ob-sheet"); await p.click('[data-act="authemail"]'); await p.waitForSelector("#a-pass");
     await p.fill("#a-email", "casey@example.com"); await p.fill("#a-pass", "Mileset-Runner-11!"); await p.fill("#a-name", "Casey"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
     await p.waitForSelector(".ob-wear", {timeout: 15000});

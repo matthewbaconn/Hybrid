@@ -193,6 +193,8 @@ try {
 
   // A05 about you: rows that open in place
   await next(p);
+  await p.waitForSelector("#g-miles"); t(/How much do you run now\?/.test(await p.innerText(".obg")) && await p.locator("#g-miles .wh-i[aria-selected=\"true\"]").innerText() === "15 mi", "running plans: How much do you run now? starts at 15");
+  await p.waitForTimeout(400); await p.click('.obg:not(.ob-still) .obg-foot [data-act="gnext"]');
   await p.waitForSelector(".ob-about");
   t(await title(p) === "A bit about you", "A05: A bit about you");
   await p.click('[data-act="gopen"][data-v="sex"]');
