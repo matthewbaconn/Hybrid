@@ -4581,6 +4581,18 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .rdp-t .rdp-f{color:var(--muted);font-size:min(var(--fs-13),4.2vw);white-space:normal}
 .rdp-note{margin:0;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.rdp-all summary svg{transition:none}}
+/* effort out of 10 and the VO2 max estimate (Dec 23, Build 13): neutral ink, because a hard workout isn't bad and an easy one isn't good */
+.eff{margin:2px 0 8px}
+.eff > div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
+.asum .eff b{margin:0;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink)} .eff em{font:700 var(--fs-22)/1.2 var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)} .eff em small{font:400 var(--fs-13) var(--f-body);color:var(--muted)}
+.eff > i{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0 6px} .eff > i u{height:8px;border-radius:var(--r-pill);background:var(--line)} .eff > i u.on{background:var(--ink)}
+.asum .eff p{margin:0}
+.vo2 .vo2-n{margin:0;font:700 var(--fs-56)/1 var(--f-num);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.vo2 p{margin:8px 0 0;font-size:var(--fs-15);line-height:1.4;color:var(--muted);overflow-wrap:anywhere} .vo2 p b{color:var(--ink);font-size:var(--fs-17);font-weight:600}
+.vo2-b{position:relative;height:8px;margin:18px 0 8px;border-radius:var(--r-pill);background:var(--line)} .vo2-b i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);border:3px solid var(--surface)}
+.vo2 details{margin-top:12px;border-top:1px solid var(--line)} .vo2 summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink);cursor:pointer} .vo2 summary::-webkit-details-marker{display:none}
+.vo2 summary svg{flex:none;margin-right:4px;color:var(--muted)} .vo2 details[open] summary svg{transform:rotate(90deg)} .vo2 details p{margin:0 0 8px}
+.vo2-k{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-13);color:var(--muted)}
 .tdy.t6 .t6shape{margin:8px 0 4px;min-width:0}
 .tdy.t6 .t6shape .effort{display:flex;align-items:flex-end;gap:3px;height:44px;margin:0;padding:0;background:none}
 .tdy.t6 .t6shape .eg{display:flex;flex-direction:column;min-width:0}
@@ -5925,9 +5937,15 @@ function effortPicker(id, val){
   return '<div class="rpe" role="group" aria-label="Effort from 1 to 10" data-for="' + id + '">' + [1,2,3,4,5,6,7,8,9,10].map(n => '<button type="button" data-act="rpe" data-for="' + id + '" data-v="' + n + '" aria-pressed="' + (val === n) + '" aria-label="' + n + ' ' + RPE_W[n] + '">' + n + '</button>').join("") + '</div><span class="rpe-w" id="' + id + '-w">' + (val ? RPE_W[val] : '1 = could do it all day · 10 = all-out') + '</span>';
 }
 function maxHrNow(){ try { const c = hrCfg(); if (c.base) return c.method === "lthr" ? Math.round(c.base / .9) : c.base; } catch(e){} const p = plan && plan.profile; return p && p.age ? Math.round(208 - .7 * p.age) : 0; }
+/* Effort out of 10 as one row (Dec 23, Build 13): the score was already worked out, but sat inside a sentence. Held for Build 13 with
+   the VO2 max estimate as features.effort (api/build13.mjs); off, the sentence stays as it was. tests/effort_vo2.mjs, tests/effort_ui.mjs */
+const effOn = () => !!(feat && feat.effort), effKnown = a => a.rpe > 0 || !!a.feel || a.avg_hr > 0 && maxHrNow() > 0;
+const effRow = (a, sm) => '<div class="eff"><div><b>Effort: ' + RPE_W[sm.rpe].toLowerCase() + '</b><em>' + sm.rpe + ' <small>of 10</small></em></div><i aria-hidden="true">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<u' + (n <= sm.rpe ? ' class="on"' : '') + '></u>').join("") + '</i><p>' + (a.rpe > 0 || a.feel ? 'How you said it felt.' : effKnown(a) ? 'From your heart rate.' : 'Typical for this kind of workout.') + '</p></div>';
 function summaryHtml(a){
   if (!plan || !a) return '';
   const sm = HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow());
+  if (effOn()) return '<div class="asum">' + effRow(a, sm) + sm.lines.slice(1).map(l => '<p>' + escU(l.replace(/ \(\d+ of \d+\)/, "")) + '</p>').join("") +
+    (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? Your answer replaces this score.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
   return '<div class="asum"><b>' + escU(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? It makes the numbers yours.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
 }
@@ -6547,7 +6565,7 @@ function adxMore(a){
   put("Power", [s.w && [kg > 30 && pw ? "Average for your weight" : "Average", kg > 30 && pw ? (s.w / kg).toFixed(1) + ' W per kg' : s.w + ' W', !pw && kg > 30 ? (s.w / kg).toFixed(1) + ' W per kg' : ''], s.np && ["Weighted average", s.np + ' W', "Counts hard efforts more"], s.wx && ["Highest", s.wx + ' W'], s.kj && ["Work", comma(s.kj) + ' kJ']], pw && adxChart(a, "Power", pw.d, pw.v, v => Math.round(v) + ' W', atD, {avg: s.w, min: 40}));
   // how hard it was
   const mx = maxHrNow(), load = (a.avg_hr && mx) || a.rpe > 0 || a.feel ? HP.loadOf(a, mx) : 0;
-  put("Effort", [load > 0 && ["Training load", String(load), "Minutes times effort out of 10"], a.rpe > 0 && ["How it felt", a.rpe + ' of 10'], s.strain && ["WHOOP strain", s.strain.toFixed(1)], s.re && ["Relative Effort", String(s.re), "From Strava"], s.int && ["Intensity", s.int[0].toUpperCase() + s.int.slice(1), "From Oura"]]);
+  put("Effort", [load > 0 && ["Training load", String(effOn() ? Math.round(loadOf(a)) : load), effOn() ? "Time and effort together, as on Progress" : "Minutes times effort out of 10"], a.rpe > 0 && ["How it felt", a.rpe + ' of 10'], s.strain && ["WHOOP strain", s.strain.toFixed(1)], s.re && ["Relative Effort", String(s.re), "From Strava"], s.int && ["Intensity", s.int[0].toUpperCase() + s.int.slice(1), "From Oura"]]);
   // against the ones before
   const cmp = svbCompare(a), ae = svbAero(a);
   if (cmp) G.push(svbCard("", cmp.by === "route" ? "Same route before" : "Same distance before", '<div class="svb-rows">' + [a].concat(cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + (x.type === "swim" ? adxSwimD(x) : uD(x.mi, 2)) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : x.type === "swim" ? adxSwimP(x) : uS(x.mi / x.minutes * 60)) + '</span></div>').join("") + '</div>'));
@@ -12355,6 +12373,20 @@ function zoneState(all){
   const z = hrZones(), zt = [0, 0, 0, 0, 0]; all.filter(a => a.date > addDays(TODAY, -30)).forEach(a => { const q = zoneOf(a.avg_hr); if (q) zt[q - 1] += a.minutes || 0; });
   return {z, zt, zs: zt.reduce((a, b) => a + b, 0), range: i => z && z[i] ? (z[i][0] ? z[i][0] + (z[i][1] ? '–' + z[i][1] : '+') : 'under ' + (z[i][1] + 1)) : ''};
 }
+/* VO2 max, estimated (Dec 23, Build 13): on the Training load screen only, with one line on Progress's Training time card, which opens it. HP.vo2Est
+   says where the number comes from; with nothing to go on it says how to get one instead of guessing. Runners only. */
+const vo2Now = () => effOn() && plan ? HP.vo2Est(plan, acts, TODAY, maxHrNow()) : null;
+function vo2Html(){
+  if (!effOn()) return '';
+  const V = vo2Now(), what = '<p>VO2 max is how much oxygen your body can use when you work hard. A higher number means a faster pace feels easier. Easy miles most days and one hard run a week raise it over a few months.</p>';
+  if (!V) return planRuns() ? '<section class="card vo2"><div class="card-h"><span class="lbl">VO2 max</span></div><p><b>No estimate yet.</b></p><p>Record a 5K, or three steady runs of 20 minutes or more with a heart rate.' + (acts.some(a => a.source === "strava" && a.type === "run") ? ' Runs from Strava don\'t count here.' : '') + '</p></section>' : '';
+  const R = V.key ? RACES[V.key].name : '', c = V.cmp;
+  return '<section class="card vo2"><div class="card-h"><span class="lbl">VO2 max</span><span class="r">Estimate</span></div><p class="vo2-n">' + V.v + '</p>' +
+    (c ? '<p><b>' + c.word + '</b> for ' + (c.sex === "f" ? 'women' : 'men') + ' in their ' + c.from + 's</p><div class="vo2-b" aria-hidden="true"><i style="left:' + (c.at * 100).toFixed(1) + '%"></i></div><div class="vo2-k" aria-hidden="true"><span>Lower</span><span>Average</span><span>Higher</span></div>' : '') +
+    '<p>' + (V.by === "race" ? 'From your ' + R + ' in ' + fmtTime(V.t) + ' on ' + fmtD(V.date) + '.' : V.by === "typed" ? 'From the ' + R + ' time you gave us, ' + fmtTime(V.t) + '.' + (V.old ? ' It\'s a few months old, so a new race would sharpen it.' : '') : 'From pace and heart rate on ' + V.n + ' recent runs.' + (hrCfg().base ? '' : ' It uses a max heart rate guessed from your age.')) + '</p>' +
+    (V.by === "hr" && !hrCfg().base ? '<button class="linkbtn" type="button" data-act="go" data-scr="set-hr">Set your max heart rate</button>' : '') +
+    '<details><summary><span>What this means</span>' + D_CHEV + '</summary>' + what + '<p>It\'s an estimate, not a lab test. Heat, hills' + (V.by === "hr" ? ' and heart medicine' : ' and a crowded course') + ' can shift it.</p></details></section>';
+}
 function loadDetail(){
   const all = feedActs(), st = loadState(all), fs_ = fitnessSeries(90, all), typical = Math.max(1, fs_[fs_.length - 1].ctl), days = st.days;
   const kind = a => TYPE_C[a.type] ? a.type : "other", used = Object.keys(TYPE_C).filter(k => days.some(d => (st.byDay[d] || []).some(a => kind(a) === k)));
@@ -12363,7 +12395,7 @@ function loadDetail(){
   const wk0 = mondayOf(TODAY), wks = Array.from({length: 12}, (_, i) => { const ws = addDays(wk0, -7 * (11 - i)), ds = Array.from({length: 7}, (_, j) => addDays(ws, j)); return {ws, load: Math.round(ds.reduce((t, d) => t + (st.byDay[d] || []).reduce((u, a) => u + loadOf(a), 0), 0)), n: ds.reduce((t, d) => t + (st.byDay[d] || []).length, 0)}; });
   let h = '<section class="card" style="--tone:var(--lift)"><div class="card-h"><span class="lbl">Last 7 days</span><span class="r">' + st.load7 + ' load</span></div>' +
     '<p><b>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
-    '<div class="pf" style="display:flex;justify-content:space-between;gap:12px"><span>This week vs your last 4 weeks</span><b>' + (st.ratio && !st.young ? st.ratio.toFixed(2) + '×' : '–') + '</b></div></section>';
+    '<div class="pf" style="display:flex;justify-content:space-between;gap:12px"><span>This week vs your last 4 weeks</span><b>' + (st.ratio && !st.young ? st.ratio.toFixed(2) + '×' : '–') + '</b></div></section>' + vo2Html();
   h += '<section class="card"><div class="card-h"><span class="lbl">Daily load · 4 weeks</span><span class="r">Tap any day</span></div>' +
     tChart({n: 28, kind: "bar", vals: dv, refs: [{v: Math.round(typical), name: 'A typical day at your current fitness'}], whole: true, xl: days.map((d, i) => i % 7 === 6 ? (i === 27 ? 'Today' : shortD(d)) : ''),
       read: i => { const xs = st.byDay[days[i]] || []; return {v: String(Math.round(st.sum(days[i]))), u: 'load', d: dn(days[i]), n: xs.length ? xs.map(a => a.name).join(' + ') : 'Rest day'}; },
@@ -12372,7 +12404,7 @@ function loadDetail(){
     tChart({n: 12, kind: "bar", vals: wks.map(w => w.load), color: "var(--lift)", whole: true, short: v => String(v), labels: "all", xl: wks.map((w, i) => (11 - i) % 2 ? '' : shortD(w.ws)),
       read: i => ({v: String(wks[i].load), u: 'load', d: 'Week of ' + shortD(wks[i].ws) + (i === 11 ? ' · this week' : ''), n: wks[i].n + (wks[i].n === 1 ? ' workout' : ' workouts')}), aria: "Training load per week, 12 weeks"}) + '</section>';
   const recent = all.filter(a => a.date >= addDays(TODAY, -6)).slice(0, 12);
-  h += '<section class="card"><div class="card-h"><span class="lbl">What made up this week</span></div>' + (recent.length ? '<ul class="fl">' + recent.map(a => '<li class="act" data-act="actgo" data-id="' + esc(a.id) + '" role="button" tabindex="0"><div class="fi"><b>' + esc(a.name) + '</b><span>' + whenTxt(a) + ' · ' + durTxt(a.minutes) + (a.rpe ? ' · felt ' + a.rpe + '/10' : '') + '</span></div><span class="fc">' + Math.round(loadOf(a)) + '</span></li>').join("") + '</ul>' : '<p class="sub">No workouts in the last 7 days.</p>') +
+  h += '<section class="card"><div class="card-h"><span class="lbl">What made up this week</span></div>' + (recent.length ? '<ul class="fl">' + recent.map(a => '<li class="act" data-act="actgo" data-id="' + esc(a.id) + '" role="button" tabindex="0"><div class="fi"><b>' + esc(a.name) + '</b><span>' + whenTxt(a) + ' · ' + durTxt(a.minutes) + (effOn() ? effKnown(a) ? ' · effort ' + HP.effortOf(a, maxHrNow()) + '/10' : '' : a.rpe ? ' · felt ' + a.rpe + '/10' : '') + '</span></div><span class="fc">' + Math.round(loadOf(a)) + '</span></li>').join("") + '</ul>' : '<p class="sub">No workouts in the last 7 days.</p>') +
     '<p class="fine">Load = time × how hard it was (heart rate zone, or the 1 to 10 you tap, or what the sport usually is). Every sport counts.</p></section>';
   return h;
 }
@@ -12525,7 +12557,7 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
   const sumMin = (a, b) => acts.filter(x => x.date > addDays(TODAY, -a) && x.date <= addDays(TODAY, -b)).reduce((t, x) => t + (x.minutes || 0), 0);
   const m30 = sumMin(30, 0), mPrev = sumMin(60, 30), diff = m30 - mPrev, mx = Math.max(1, m30, mPrev), FO = focusState(acts), Z = zoneState(acts);
   h += '<h3 class="pgh">Where your time went · 30 days</h3>' +
-    pc("p-load", "bars", "Training time", '<div class="pv">' + (diff >= 0 ? '+' : '−') + hmin(Math.abs(diff)) + '<small>vs the 30 days before</small></div><div class="mrows">' + mrow("Last 30 days", '', hmin(m30), '', m30 / mx, "var(--ink)") + mrow("The 30 days before", '', hmin(mPrev), '', mPrev / mx, "var(--hint)") + '</div>') +
+    pc("p-load", "bars", "Training time", '<div class="pv">' + (diff >= 0 ? '+' : '−') + hmin(Math.abs(diff)) + '<small>vs the 30 days before</small></div><div class="mrows">' + mrow("Last 30 days", '', hmin(m30), '', m30 / mx, "var(--ink)") + mrow("The 30 days before", '', hmin(mPrev), '', mPrev / mx, "var(--hint)") + '</div>' + (V => V ? '<div class="pf"><span>VO2 max, estimated</span><b>' + V.v + '</b></div>' : '')(vo2Now())) +
     (ranAny ? pc("p-focus", "gauge", "Running focus", '<div class="mrows">' + FO.rows + '</div><p class="pk">' + FO.say + '</p>') : (() => {
       // no running: where the 30 days went, by kind of workout (their own sport by its name)
       const own = HP.ownSport(p), K = [["lift", "Strength", "var(--lift)"], ["other", own || "Other sports", "var(--work)"], ["walk", "Walks", "var(--long)"], ["bike", "Rides", "var(--bike)"], ["swim", "Swims", "var(--swim)"]];
