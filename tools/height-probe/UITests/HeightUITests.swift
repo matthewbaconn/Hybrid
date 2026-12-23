@@ -16,7 +16,7 @@ final class HeightUITests: XCTestCase {
         let WHEEL = ProcessInfo.processInfo.environment["WHICH"] == "after"
         // the box or the wheel sits in the lower part of the screen
         row("Height").tap(); usleep(600_000); shot("opened-0.6s"); sleep(2); shot("opened"); say("opened: \(menu()) \(ev())")
-        let mid = WHEEL ? up(220) : up(116)
+        let mid = WHEEL ? up(210) : up(92)
         mid.tap(); sleep(2); shot("tapped"); say("tapped: \(menu()) \(ev())")
         mid.tap(); sleep(2); shot("tapped-again"); say("tapped again: \(menu()) \(ev())")
         mid.press(forDuration: 0.05, thenDragTo: mid.withOffset(CGVector(dx: 0, dy: -80))); sleep(2); shot("dragged"); say("dragged: \(menu()) \(ev())")
@@ -27,7 +27,7 @@ final class HeightUITests: XCTestCase {
         continueAfterFailure = true
         app.launch(); let ok = row("Birthday").waitForExistence(timeout: 60); sleep(1); say("bday about \(ok)"); if !ok { return }
         row("Birthday").tap(); usleep(600_000); shot("bday-opened-0.6s"); sleep(2); shot("bday-opened"); say("bday opened: \(menu()) \(ev())")
-        up(116).tap(); sleep(2); shot("bday-tapped"); say("bday tapped: \(menu()) \(ev())")
-        up(116).tap(); sleep(2); shot("bday-tapped-again"); say("bday tapped again: \(menu()) \(ev())")
+        up(108).tap(); sleep(2); shot("bday-tapped"); say("bday tapped: \(menu()) \(ev())")
+        up(108).tap(); sleep(2); shot("bday-tapped-again"); say("bday tapped again: \(menu()) \(ev())")
     }
 }
