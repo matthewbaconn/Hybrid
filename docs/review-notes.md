@@ -22,7 +22,7 @@ PAID PLANS
 - Members who joined before Jan 1, 2027 as Founding 100 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
 
 MOVING WORKOUTS (NEW IN BUILD 13)
-Plan: press and hold a day, keep holding and drag it onto another day of that week; the two trade places. Plan > Adjust plan > Swap two weeks trades two whole weeks. This demo account has both now; every member gets them when Build 13 is released.
+Plan: hold a day and drag it onto another day of that week. Plan > Adjust plan > Swap two weeks. On for this demo account now, for every member when Build 13 is released.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
