@@ -4,7 +4,7 @@
 // health event with only its status. Runs its own local API on a throwaway database.
 //   cd api && node ../tests/apple_refusals.mjs
 import {spawn, execFileSync} from "node:child_process";
-import {mkdtempSync, rmSync} from "node:fs";
+import {mkdtempSync, readFileSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {d1exec} from "./d1_local.mjs";
@@ -35,10 +35,15 @@ try {
   ok(await post("/api/import", JSON.stringify({key: "y".repeat(30), sleep: "7 hr"})) === 401, "/api/import: a dead link is refused (401)");
   await sleep(500);
   ok(events("health_import").some(e => e.ok === 0 && e.detail === "HTTP 401"), "the refusal is logged as a failed health_import, HTTP 401");
+  // Dec 23: the smoke test's own made-up link is refused the same way, but isn't counted as a failed import
+  const smoke = readFileSync(new URL("../.github/workflows/smoke-test.yml", import.meta.url), "utf8").match(/api\/import\?key=(hl_wrong\w*)/);
+  ok(smoke && (await fetch(API + "/api/import?key=" + smoke[1] + "&weight=180")).status === 401, "the smoke test's made-up link is refused (401)");
+  await sleep(500);
+  ok(events("health_import").filter(e => e.ok === 0).length === 1 && events("health_import_test").length === 1 && events("health_import_test")[0].ok === 1, "it logs as health_import_test, not as a failed import");
   // other routes are untouched: a refused login is not a health event
   await post("/api/login", JSON.stringify({email: "nobody@example.com", password: "x"}));
   await sleep(500);
-  ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind LIKE 'health%'")[0].n === 3, "only the two Apple Health routes log refusals");
+  ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind LIKE 'health%'")[0].n === 4, "only the two Apple Health routes log refusals");
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }
 console.log(failed ? failed + " failed" : "all passed");
