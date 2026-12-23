@@ -61,7 +61,8 @@ const item = (k, title, acts, badge) => `<li><div class="hitem"><div class="hite
 function vNeeds(C, N){
   const A = (C.M.alerts || []).filter(a => !a.inc && (a.h === "bad" || a.h === "warn")).sort((a, b) => (a.h === "bad" ? 0 : 1) - (b.h === "bad" ? 0 : 1)), mt = mailTurn();
   const T = mt && HQ.inbox.all ? HQ.inbox.all().filter(r => r.turn) : [];
-  const total = N.n + A.length + mt;
+  const pr = (C.M.hs && C.M.hs.problems && +C.M.hs.problems.waiting) || 0;   // Dec 22: problems members reported, until marked done
+  const total = N.n + A.length + mt + pr;
   if (!total) return `<section class="hsec hneeds" id="hneeds" aria-label="Needs you" data-n="0">${head("Needs you", "", "")}<p class="hclear"><i aria-hidden="true"></i>Nothing needs you.</p></section>`;
   const ap = N.L.slice(0, 5).map(x => item(esc(x.kind + (x.n ? " #" + x.n : "")), cut(x.title, 90) || "Open Approvals to see it",
     (/^https:/.test(x.url) ? link(x) : link({go: "approvals"})) + (x.id && C.apCan && C.waiting && !x.own_tap ? `<button type="button" class="row-btn primary" data-home-ap="yes" data-apid="${esc(x.id)}">Approve</button><button type="button" class="row-btn" data-home-ap="no" data-apid="${esc(x.id)}">Decline</button>` : ""),
@@ -69,9 +70,10 @@ function vNeeds(C, N){
   const lb = canDo("reply") ? "Reply" : "Open";
   const mail = T.length ? T.slice(0, 3).map(t => item("Email from " + esc(t.who || t.dom || "someone"), cut(t.s || "(no subject)", 85), `<button type="button" class="row-btn" data-mail="${esc(t.id)}">${lb}</button>`)).join("") + (mt > 3 ? `<li class="hmore"><button type="button" class="hgo" data-go="growth#growth-emails">${esc(mt - 3)} more in Emails</button></li>` : "")
     : mt ? item("Mail desk", plural(mt, "reply is", "replies are") + " waiting on us", `<button type="button" class="row-btn" data-mail="1">Open</button>`) : "";
-  const say = [N.n ? plural(N.n, "item") + " waiting for your OK" : "", mt ? plural(mt, "email") + " to answer" : "", A.length ? plural(A.length, "alert") : ""].filter(Boolean).join(", ");
+  const prob = pr ? item("From members", plural(pr, "problem") + " reported", `<button type="button" class="row-btn" data-go="members#problems">Open</button>`) : "";
+  const say = [N.n ? plural(N.n, "item") + " waiting for your OK" : "", mt ? plural(mt, "email") + " to answer" : "", pr ? plural(pr, "problem") + " reported" : "", A.length ? plural(A.length, "alert") : ""].filter(Boolean).join(", ");
   return `<section class="hsec hneeds on" id="hneeds" aria-label="Needs you" data-n="${esc(N.n)}">${head("Needs you", N.n ? "approvals" : "", "Approvals")}
-    <p class="hoff">${esc(cap(say))}.</p><ul class="hlist">${ap}${N.L.length > 5 ? `<li class="hmore">${esc(N.L.length - 5)} more in Approvals</li>` : ""}${mail}${A.map(a => `<li class="halert" data-h="${a.h}"><i aria-hidden="true"></i><span>${esc(a.text)}</span></li>`).join("")}</ul></section>`; }
+    <p class="hoff">${esc(cap(say))}.</p><ul class="hlist">${ap}${N.L.length > 5 ? `<li class="hmore">${esc(N.L.length - 5)} more in Approvals</li>` : ""}${prob}${mail}${A.map(a => `<li class="halert" data-h="${a.h}"><i aria-hidden="true"></i><span>${esc(a.text)}</span></li>`).join("")}</ul></section>`; }
 
 // ---------- Anything broken: the one list Home and "What's broken" both show ----------
 // retry: only what Vesper can safely run again (a worker's run, a failed coding task, a re-check of an open incident).

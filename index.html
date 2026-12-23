@@ -482,7 +482,7 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 /* comments (Dec 22): the count beside kudos, the newest one under them, and the sheet with all of them */
 .cm-post .cm-foot{justify-content:flex-start;gap:0 24px;flex-wrap:wrap}.cm-fr{display:flex;align-items:center;gap:0 18px}.cm-k.own{color:var(--muted)}
 .cm-last{display:block;width:100%;min-height:44px;margin-top:-4px;padding:2px 16px 14px;border:0;background:none;text-align:left;color:var(--ink);font:400 var(--fs-15)/1.3125rem var(--f-body);-webkit-tap-highlight-color:transparent}.cm-last span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.cm-last b{font-weight:600}.cm-last:active{opacity:.55}
-.sheet.cms:has(.cm-talk){display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}.back:has(.cm-talk) .sheet{min-height:min(26rem,100%)}.sheet.cms:has(.cm-talk)::before{align-self:center;flex:none}
+.sheet.cms:has(.cm-talk){display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}.back:has(.cm-talk) .sheet{--cm-h:calc(100% - 12px - env(safe-area-inset-top,0px));min-height:min(26rem,var(--cm-h));max-height:var(--cm-h)}.sheet.cms:has(.cm-talk)::before{align-self:center;flex:none}
 .cm-talk{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px}
 .cm-c1{display:flex;gap:12px;padding:8px 0}.cm-c1 .cm-av{margin-top:2px}.cm-c1 > div{flex:1;min-width:0}.cm-c1 h3{margin:0;font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink);overflow-wrap:anywhere}.cm-c1 h3 span{margin-left:8px;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);white-space:nowrap}.cm-c1 p{margin:2px 0 0;font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--ink);overflow-wrap:anywhere}
 .cm-c1 .cm-dots{flex:none;margin:-8px -10px 0 0}
@@ -4427,6 +4427,8 @@ body.ask-away::after{display:none}
 @media (min-width:1024px){:root{--tbb:16px}.askbar{max-width:480px}body.has-ask::after{max-width:492px}}
 body.kb-open::after,body.asking::after,html.sheet-open body::after,body.kb-open::before{display:none}
 body:has(#tabbar[hidden])::after,body:has(#tabbar[hidden])::before{display:none}   /* no tab bar (sign-up, onboarding, log in): no plate, so it never covers their own bottom buttons */
+/* the sign-up and Log in form keeps its strip under the clock, though the tab bar is away and the keyboard is up (Dec 22) */
+html body:has(#authform.view)::before{display:block}
 /* Dec 22 (Matthew, on his phone: the title, bell and profile circle were blurry once the page scrolled): the top bars are solid, in the
    page colour, and one piece with the page: no line under them (Matthew: "there shouldn't be a separate bar"). No blur on a bar that holds text, so its title and icons are sharp at every scroll position. It is solid
    before you scroll too ("Activities" and "Edit" on his profile were fuzzy at the top of the page): scrolling only adds the small title. */
@@ -11516,7 +11518,7 @@ function askOpen(hint, kind, about){
 }
 /* Capacitor changes WKWebView's frame late in the keyboard transition. Use its early keyboard event for Coach,
    then clamp to the actual visible area as WebKit catches up. Web sheets continue to follow visualViewport. */
-let sheetFrame = 0, coachKeyboardTop = null;
+let sheetFrame = 0, coachKeyboardTop = null, fullH = 0;
 /* S-01: a text box has focus (the keyboard is up on a phone) */
 const kbField = el => !!(el && el.matches && el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="file"]), textarea, select'));
 document.addEventListener("focusin", e => { if (kbField(e.target)) document.body.classList.add("kb-open"); });
@@ -11541,7 +11543,9 @@ window.addEventListener("resize", queueSheetFit);
 if (isNativeIOS){
   window.addEventListener("keyboardWillShow", e => {
     if (e.keyboardHeight > 0){
-      coachKeyboardTop = Math.round(window.innerHeight - e.keyboardHeight);
+      /* said again when the word suggestions or the emoji keys change its height: the page is already shorter by then, so measure from the full screen */
+      if (coachKeyboardTop == null) fullH = window.innerHeight;
+      coachKeyboardTop = Math.round(fullH - e.keyboardHeight);
       document.documentElement.style.setProperty("--kb-h", Math.round(e.keyboardHeight) + "px");
     }
     fitSheets();
