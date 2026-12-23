@@ -28,7 +28,7 @@ export const steps = list => '<table role="presentation" width="100%" cellpaddin
 /** Label and words in rows, a thin line between them: [[label, words]]. */
 export const rows = list => box('<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + list.map(([t, w], i) => '<tr><td style="' + F + 'font-size:15px;line-height:1.5;color:' + BODY + ';padding:' + (i ? "12px" : "0") + ' 0 ' + (i < list.length - 1 ? "12px;border-bottom:1px solid " + LINE : "0") + '">' +
   '<b style="color:' + INK + '">' + esc(t) + '</b><br>' + esc(w) + '</td></tr>').join("") + '</table>');
-// Real screens of the app (Build 12), light, 1040 x 1000. Retake them when a screen's look changes: brand/email/README.md
+// Real screens of the app (Build 12), light, 1040 x 1080. Retake them when a screen's look changes: brand/email/README.md
 const SHOTS = {
   today: "The Today screen: recovery, this week's sessions, food left and today's workout",
   plan: "The Plan screen: a week of running and strength",
