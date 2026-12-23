@@ -7,34 +7,34 @@ on:
     paths: ['tools/height-probe/UITests/**', 'tools/height-probe/inject.html', '.github/workflows/tmp-height-probe.yml']
 permissions:
   contents: read
+concurrency: {group: height-probe, cancel-in-progress: true}
 jobs:
   sim:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: {which: [before, after], os: [macos-26, macos-15]}
+      matrix: {os: [macos-15, macos-26]}
     steps:
       - uses: actions/checkout@v4
         with: {path: probe}
       - uses: actions/checkout@v4
-        with: {path: app, ref: "${{ matrix.which == 'before' && 'main' || 'claude/fix-signup-height-wheel' }}"}
-      - run: brew install -q xcodegen
-      - name: Build the app for the simulator (offline)
-        run: |
+        with: {path: before, ref: main}
+      - uses: actions/checkout@v4
+        with: {path: after, ref: claude/fix-signup-height-wheel}
+      - run: |
+          set +e; brew install -q xcodegen > /dev/null 2>&1
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
-          cd app && npm run ios:sync > /dev/null
-          P=ios/App/App/public/index.html; grep -c 'hybrid-api.hybridapp.workers.dev' $P
-          sed -i '' 's#https://hybrid-api.hybridapp.workers.dev#https://offline-probe.invalid#g' $P
-          python3 -c "import sys;p=sys.argv[1];s=open(p,encoding='utf-8').read();i=s.index('</head>');open(p,'w',encoding='utf-8').write(s[:i]+open('../probe/tools/height-probe/inject.html',encoding='utf-8').read()+s[i:])" $P
-          xcodebuild build -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > log.txt 2>&1 || { grep -E "error:|BUILD" log.txt | sort -u | head -30; exit 1; }
-      - name: Tap through it
-        run: |
-          set +e
           D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];x=[(k,v['name'],v['udid']) for k in sorted(d) if 'iOS' in k for v in d[k] if v['name'] in ('iPhone 17 Pro','iPhone 16 Pro')];print(x[-1],file=sys.stderr);print(x[-1][2])")
-          xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null; xcrun simctl install $D "$(find app/dd/Build/Products -name App.app | head -1)"
-          cd probe/tools/height-probe && xcodegen -q
-          TEST_RUNNER_WHICH=${{ matrix.which }} xcodebuild test -project HeightProbe.xcodeproj -scheme HeightProbe -destination "id=$D" -resultBundlePath r.xcresult -derivedDataPath dd -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 > log.txt 2>&1
-          grep -E "^RESULT|error:|Test Case|TEST " log.txt | cut -c1-700; tail -5 log.txt
-          xcrun xcresulttool export attachments --path r.xcresult --output-path shots
-          cd shots; for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done; true
+          xcrun simctl boot $D; (cd probe/tools/height-probe && xcodegen -q)
+          for W in before after; do
+            (cd $W && npm run ios:sync > /dev/null 2>&1
+             P=ios/App/App/public/index.html; sed -i '' 's#https://hybrid-api.hybridapp.workers.dev#https://offline-probe.invalid#g' $P
+             python3 -c "import sys;p=sys.argv[1];s=open(p,encoding='utf-8').read();i=s.index('</head>');open(p,'w',encoding='utf-8').write(s[:i]+open('../probe/tools/height-probe/inject.html',encoding='utf-8').read()+s[i:])" $P
+             xcodebuild build -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination "id=$D" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > log.txt 2>&1 || grep -E "error:|BUILD" log.txt | sort -u | head)
+            xcrun simctl bootstatus $D > /dev/null; xcrun simctl uninstall $D com.milesetapp.app; xcrun simctl install $D "$(find $W/dd/Build/Products -name App.app | head -1)"
+            (cd probe/tools/height-probe && TEST_RUNNER_WHICH=$W xcodebuild test -project HeightProbe.xcodeproj -scheme HeightProbe -destination "id=$D" -resultBundlePath $W.xcresult -derivedDataPath dd -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 > $W.txt 2>&1
+             grep -E "^RESULT|error:|Test Case|TEST " $W.txt | cut -c1-700
+             xcrun xcresulttool export attachments --path $W.xcresult --output-path shots-$W > /dev/null
+             cd shots-$W; for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'].split('_')[0] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -Z 1000 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done)
+          done; true
