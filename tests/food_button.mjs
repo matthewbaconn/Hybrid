@@ -45,6 +45,7 @@ async function open(theme, ai = true){
     if (u.pathname === "/api/food" && m === "POST"){ const j = JSON.parse(r.request().postData()); return r.fulfill({json: {items: j.items.map(x => ({...x, id: "f" + (++nid), meal: j.meal, date: j.date}))}}); }
     return r.fulfill({json: {}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-theme", th); }, theme);
+  if (process.env.SLOW) await (await ctx.newCDPSession(p)).send("Emulation.setCPUThrottlingRate", {rate: +process.env.SLOW});
   await p.goto(`http://localhost:${PORT}/index.html#today`); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await p.waitForTimeout(700);
   return {p, ctx, seen}; }
 const state = p => p.evaluate(() => { const sh = document.querySelector(".sheet.fadd"), cur = document.querySelector("#tabbar [aria-current]"), nw = document.querySelector(".fd-r.fd-new");
@@ -54,6 +55,8 @@ const state = p => p.evaluate(() => { const sh = document.querySelector(".sheet.
     lit: nw ? nw.querySelector(".fd-n b").textContent : null, litInView: !!r && r.top >= 0 && r.bottom <= innerHeight, err: sh ? (sh.querySelector(".err") || {}).textContent || "" : ""}; });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const shot = (p, n) => SHOTS ? p.screenshot({path: path.join(SHOTS, n + ".png")}) : null;
+// after Add: wait for the sheet to finish closing and the new food to be lit and scrolled to, however slow the machine (a fixed 700 ms caught the sheet mid-slide on GitHub, Dec 23)
+const added = (p, re) => p.waitForFunction(re => { const n = document.querySelector(".fd-r.fd-new .fd-n b"); const r = n && n.closest(".fd-r").getBoundingClientRect(); return !document.querySelector(".sheet.fadd") && n && new RegExp(re).test(n.textContent) && r.top >= 0 && r.bottom <= innerHeight; }, re, {timeout: 8000, polling: 50}).catch(() => {}).then(() => p.waitForTimeout(400));
 const addFood = p => p.click('.t6add[data-act="todayfood"] >> visible=true').then(() => p.waitForTimeout(500));
 
 for (const theme of ["dark", "light"]){
@@ -68,18 +71,18 @@ for (const theme of ["dark", "light"]){
   // 1. barcode: the app's own scanner reads it, then Add puts it in the diary
   await p.setInputFiles("#food-barcode", await barcodePng(p)); await p.waitForSelector('.sheet.fadd [data-act="bcadd"]', {timeout: 15000}).catch(() => {});
   s = await state(p); ok(seen.off === 1 && await p.isVisible('.sheet.fadd [data-act="bcadd"]'), T + ": a barcode photo is read and the product found", {seen, s});
-  await p.click('.sheet.fadd [data-act="bcadd"]'); await p.waitForTimeout(700); s = await state(p);
+  await p.click('.sheet.fadd [data-act="bcadd"]'); await added(p, "Rye crackers"); s = await state(p);
   ok(!s.sheet && s.tab === "food" && s.diary.some(x => /Rye crackers/.test(x)), T + ": barcode: added, and the food diary shows it", s);
   ok(/Rye crackers/.test(s.lit || "") && s.litInView, T + ": the new food is lit up and on screen", s); await shot(p, theme + "-3-diary");
   // 2. photo: read straight away, no extra tap
   await p.click('.tabbar [data-tab="today"]'); await p.waitForTimeout(500); await addFood(p);
-  await p.setInputFiles("#food-photo", await plate(p)); await p.waitForTimeout(1800); s = await state(p);
+  await p.setInputFiles("#food-photo", await plate(p)); await added(p, "Toast"); s = await state(p);
   ok(seen.analyze === 1 && !s.sheet && s.tab === "food" && s.diary.some(x => /Toast with peanut butter/.test(x)) && /Toast/.test(s.lit || ""), T + ": photo: read right away and in the diary, lit up", {seen, s});
   // 3. enter it yourself
   await p.click('.tabbar [data-tab="today"]'); await p.waitForTimeout(500); await addFood(p);
   await p.click('.sheet.fadd [data-act="fsv"][data-v="manual"]'); await p.waitForTimeout(250);
   await p.fill("#m-name", "Banana"); await p.fill("#m-cal", "105"); await p.fill("#m-carbs", "27");
-  await p.click('.sheet.fadd [data-act="fsave"]'); await p.waitForTimeout(700); s = await state(p);
+  await p.click('.sheet.fadd [data-act="fsave"]'); await added(p, "Banana"); s = await state(p);
   ok(!s.sheet && s.tab === "food" && s.diary.length === 3 && /Banana/.test(s.lit || ""), T + ": typed in: in the diary, lit up", s);
   // the link to the other ways, then Close changes nothing
   await p.click('.tabbar [data-tab="today"]'); await p.waitForTimeout(500); await addFood(p);
