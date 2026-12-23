@@ -21,6 +21,21 @@ PAID PLANS
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
 - Members who joined before Jan 1, 2027 as Founding 100 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
 
+NEW IN BUILD 13
+This demo account has the next four now; every member gets them when Build 13 is released.
+
+RACE DAY PLAN
+Today > tap the race name at the top > Race day plan.
+
+VO2 MAX AND EFFORT
+Progress > More detail > Easy and hard time shows a VO2 max estimate from the member's own runs, labelled as an estimate and not a lab test. Any workout in Activities shows its effort out of 10.
+
+NEXT MEAL
+Food shows a suggested size for the next meal under today's calories, from what was already logged. Simple arithmetic on the phone, no AI.
+
+WEEK IN REVIEW
+A short card on Today, Sunday evening to Wednesday, after a full week on a plan. Worked out on the phone, no AI. It won't show on other days.
+
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
 
@@ -99,3 +114,4 @@ Seeded demo data included on first sign-in:
 - **Founding 100:** members who joined before Jan 1, 2027 are free for life, granted on our server; they never see a purchase screen. The demo account is not one of them.
 - **Strava:** Strava limits new apps to a small number of athletes until it approves the app, so connecting Strava may show "Strava is full right now". Apple Health and the seeded demo data cover every flow without it.
 - **AI:** meal photos and coach questions go to Anthropic only after the member says yes on a permission screen; both can be turned off in Settings, and every coach answer has a Report button.
+- **Simpler screens (new in Build 13):** Today, Progress, Plan and Log a workout show less at once; everything else is one tap away in **Change today**, **Log something**, **More for you**, **More detail**, **More details** and **More tools**. Runners without a known pace see "Easy, slow enough to talk" instead of a pace, on the phone and in workouts sent to a watch. No feature was added or removed. This review account has them now; every member gets them, and new members get an **I'm not running yet** button at sign-up, when Build 13 is released.
