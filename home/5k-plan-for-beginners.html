@@ -175,6 +175,7 @@ var W={"3-5-a-0-1":[8,"Base",[[["easy",0,1,[2]]],[],[["easy",0,1,[2]]],[],[],[["
   var rb=document.createElement("button");rb.type="button";rb.textContent="5 to 8";rb.setAttribute("aria-label","Weeks 5 to 8, in the app");rb.dataset.w=5;seg.appendChild(rb);
   seg.addEventListener("click",function(e){var w=e.target.dataset&&e.target.dataset.w;if(w){wk=+w;build()}});
   function build(){
+    $("rest").hidden=wk===5;
     if(wk===5){[].forEach.call(seg.children,function(b){b.setAttribute("aria-pressed",+b.dataset.w===5?"true":"false")});
       $("wt").textContent="Weeks 5 to 8 are in the app";$("sum").textContent="";$("tap").hidden=true;
       $("week").innerHTML='<p class="note" style="margin:0">It\'s free to join, and a free account shows your whole plan, built around your own race date and the days you can run.</p><p style="margin:6px 0 0"><a class="btn">Sign up to get the rest</a></p>';

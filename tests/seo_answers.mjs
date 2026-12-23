@@ -60,8 +60,8 @@ try {
   await p.goto("http://localhost:8097/5k-plan-for-beginners.html"); await p.waitForTimeout(200);
   const chips = () => p.$$eval("#wk button", b => b.map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")).join(" "));
   t(await chips() === "1* 2 3 4 5 to 8", "5K page: weeks 1 to 4, then one button for the rest (" + await chips() + ")");
-  await p.click("#wk button:last-child"); const gate = await p.evaluate(() => ({h: document.getElementById("wt").textContent, a: document.querySelector("#week a").href, b: document.querySelector("#week a").textContent, days: document.querySelectorAll("#week .day").length}));
-  t(gate.days === 0 && /in the app/.test(gate.h) && gate.b === "Sign up to get the rest" && /src=5k-first4&goal=5k$/.test(gate.a), "5K page: weeks 5 to 8 open the sign-up button " + JSON.stringify(gate));
+  await p.click("#wk button:last-child"); const gate = await p.evaluate(() => ({h: document.getElementById("wt").textContent, a: document.querySelector("#week a").href, b: document.querySelector("#week a").textContent, days: document.querySelectorAll("#week .day").length, twice: document.getElementById("rest").offsetHeight > 0}));
+  t(gate.days === 0 && !gate.twice && /in the app/.test(gate.h) && gate.b === "Sign up to get the rest" && /src=5k-first4&goal=5k$/.test(gate.a), "5K page: weeks 5 to 8 open the sign-up button " + JSON.stringify(gate));
   await p.click("#wk button:nth-child(4)"); t(await p.$$eval("#week .day", d => d.length) === 7 && await chips() === "1 2 3 4* 5 to 8", "5K page: going back to week 4 shows its seven days");
 } finally { await b.close(); srv.close(); }
 console.log(bad ? bad + " failed" : "all passed"); process.exit(bad ? 1 : 0);
