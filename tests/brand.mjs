@@ -38,7 +38,8 @@ for (const f of SURFACES){
 
 // 2. every picture in an email is a current Mileset mark: hosted (absolute https), sized, alt text, file exists, not an old picture
 const worker = read("api/worker.js").replaceAll("\r\n", "\n");
-const imgs = [...worker.matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
+const look = read("api/mail_look.mjs"), mails = read("api/member_mail.mjs") + read("api/trial_mail.mjs") + read("api/weekly_mail.mjs");
+const imgs = [...look.replaceAll("' + BRAND + '", "https://app.milesetapp.com/brand/").split("export const h1")[0].matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
 t(imgs.length > 0, "the Worker's emails have a logo");
 for (const tag of imgs){
   const src = (tag.match(/\bsrc="([^"]+)"/) || [])[1] || "";
@@ -49,9 +50,11 @@ for (const tag of imgs){
   if (existsSync(join(ROOT, path))) t(!RETIRED_SHA[sha(path)], path + " is not an old picture" + (RETIRED_SHA[sha(path)] ? " (" + RETIRED_SHA[sha(path)] + ")" : ""));
   else t(false, path + " exists in the repo (Pages serves it)");
 }
-const head = (worker.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
+const head = (look.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
 t(/>MILESET</.test(head), "the email header wordmark says MILESET, like the app header");
-t((worker.match(/\+ MAIL_HEAD|MAIL_HEAD \+/g) || []).length >= 5, "welcome, first workout, nudge, member update and password reset emails all use the shared header");
+t(/MAIL_HEAD \+ inner/.test(look) && (mails.match(/\bmailPage\(\{/g) || []).length === 7 && !/max-width:560px;margin:0 auto;padding:24px/.test(worker), "welcome, first workout, nudge, password reset, member update, trial and Friday emails all use the shared page and header");
+// Dec 23: email buttons and links match the app's red (#A81F23)
+t(/export const RED = "#A81F23"/.test(look) && !/#BE383E|#B02A30/i.test(worker + look + mails), "every member email's button and links use the app's red, not the old one");
 
 // 3. every current mark file differs from the retired pictures
 for (const f of [...EMAIL_LOGOS, "brand/mileset-profile-1024.png", "brand/profile-240.png"].filter(f => existsSync(join(ROOT, f))))
