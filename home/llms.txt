@@ -6,8 +6,8 @@
 - Name: Mileset was called HYBRD Running until November 2026. The site is milesetapp.com. Other apps with HYBRD in their name are not Mileset, and mileset.app is a different company's travel planner.
 - Sports: running from 5K to marathon and 50K trail, strength, HYROX, triathlon from sprint to 140.6, open water swims, cycling events, and general fitness.
 - Founding 100: the first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.
-- Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; the next 7 days of workouts go to the watch), Strava, Apple Health (directly in the iPhone app: workouts, sleep, resting heart rate, HRV and steps; on the web, sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut; Apple Watch data comes in through Apple Health), and Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery). Strava spots are limited right now, with a waitlist. Direct Polar, Suunto and Wahoo links are coming soon; until then they, COROS and Zwift can come in through Strava.
-- The app has five tabs: Plan, Food, Today, Progress and Activities. The Food tab shows what you've eaten, calories and macros left, your last 7 days and what today's training adds, and you add food by photo, a few words, a barcode, recent foods or typed numbers. Barcode scans look up Open Food Facts, an open database of more than 3.6 million products. Photo and text reads are estimates you check before saving.
+- Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; the next 7 days of workouts go to the watch), Apple Health (directly in the iPhone app: workouts, including Apple Watch workouts, sleep, resting heart rate, HRV and steps; on the website, sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut), Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery), and Strava (spots are limited right now, with a waitlist). Direct Polar, Suunto and Wahoo links are coming soon. With any other watch, or none, workouts can be logged by hand.
+- The app has five tabs: Plan, Food, Today, Progress and Activities. The Food tab shows what you've eaten, calories and macros left, your last 7 days and what today's training adds, with one Add food button (photo, describe it, barcode, recent foods or numbers). Barcode scans look up Open Food Facts, an open database of more than 3.6 million products. Photo and text reads are estimates you check before saving.
 - Strength sessions are part of the same plan as the runs: 1 to 4 lifts a week, placed so heavy legs don't land the day before a hard run.
 - A readiness score uses a short morning check-in plus sleep, resting heart rate and HRV. On a low day Mileset makes that day's session easier by itself, says what changed and why, and the member can undo it. This covers runs, lifts, rides, swims, HYROX and triathlon sessions. From Jan 1, 2027 the automatic part is in Mileset Pro, and the free plan suggests the easier version instead.
 - If you wear two sleep trackers, you pick which one Mileset uses for sleep and recovery.
@@ -19,6 +19,7 @@
 - [Founder](https://milesetapp.com/founder): who built Mileset and why
 - [Support](https://milesetapp.com/support): connecting devices, plans and prices, accounts
 - [Train together](https://milesetapp.com/train-together): start a plan with one friend
+- [Run clubs](https://milesetapp.com/run-clubs): start a club with one join link and a weekly meetup
 - [Ambassadors](https://milesetapp.com/ambassadors): the founding ambassador program
 
 ## Free calculators

@@ -69,7 +69,7 @@ async function finishPost(p){
   }
   return wait(p, "#tabbar:not([hidden])", 10000);
 }
-async function signUp(p){ await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); if (await has(p, "#a-agree")) await p.check("#a-agree"); await p.click('#authform [type="submit"]'); }
+async function signUp(p){ await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.fill("#a-name", "Test"); if (await has(p, "#a-agree")) await p.check("#a-agree"); await p.click('#authform [type="submit"]'); }
 
 try {
   for (const theme of ["light", "dark"]) for (const width of [393, 320]){
@@ -129,7 +129,7 @@ try {
     await tap(p, '.ob-list [data-act="gpick"][data-v="run"]');
     await p.locator('[data-act="gnext"]').dblclick();
     t(await wait(p, '[data-act="gpick"][data-k="goal"]'), "double tap on Continue advances once");
-    await toSignup(p); await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.check("#a-agree");
+    await toSignup(p); await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.fill("#a-name", "Test"); await p.check("#a-agree");
     await p.locator('#authform [type="submit"]').dblclick(); await finishPost(p);
     t(o.st.signups === 1 && o.st.puts === 1, "double tap sign-up creates one account and saves once");
     await done("double taps", o); }

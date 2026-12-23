@@ -40,7 +40,7 @@ export const RUNWEEK = WR["half-4-3-6"], RUNRACES = [["5K", "5k"], ["10K", "10k"
 export const BLOCKS = {
   "running-and-strength-training-plan.html": {
     week: `<h2>What does a good running workout plan look like?</h2>
-<p class="note">For most people, three or four runs a week with one faster run, one long run and the rest easy, plus two or three lifts and at least one full rest day. Here's a build week for a half marathon with 4 runs and 3 lifts, about ${n(RUNWEEK[0])} miles in all.</p>
+<p class="note">For most people, three or four runs a week with one or two faster runs, one long run and the rest easy, plus two or three lifts and at least one full rest day. Here's a build week for a half marathon with 4 runs and 3 lifts, about ${n(RUNWEEK[0])} miles in all.</p>
 ${table(["Day", "Run", "Lift"], RUNWEEK[2].map((d, i) => { const r = d.filter(x => x[0] !== "lift").map(x => TR[x[1]]), l = d.filter(x => x[0] === "lift").map(x => cap(TR[x[1]].replace(/^Strength · /, ""))); return [DAY[i], r.join(", ") || (l.length ? "No run" : "Rest"), l.join(", ") || (r.length ? "No lift" : "Rest")]; }))}
 <h3>How many miles a week, by race?</h3>
 <p class="note">The same build week, 4 runs and 3 lifts, for each race. Your own miles start from what you run now.</p>

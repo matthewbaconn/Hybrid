@@ -361,7 +361,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
   const rows = w.days.map((d, i) => { const mi = d.sessions.reduce((t, s) => t + (s.mi || 0), 0), lifts = d.sessions.filter(s => s.type === "lift").length, f = food(who, mi, lifts * LIFT_MIN);
     return {day: DAYS[i], what: d.sessions.map(s => esc(s.title)).join("<br>") || "Rest", ...f}; });
   const cals = rows.map(r => r.cal), n = x => x.toLocaleString("en-US");
-  pages.push({slug: "running-and-lifting-app", src, app, published: "2026-12-21", updated: "2026-12-22", crumb: "App for running and lifting", og: "og-plan.jpg",
+  pages.push({slug: "running-and-lifting-app", src, app, published: "2026-12-21", updated: "2026-12-23", crumb: "App for running and lifting", og: "og-plan.jpg",
     offer: "It's free to start.",
     title: "App for Running and Lifting: One Plan, One Food Log",
     desc: "What to look for in an app for running and lifting: both in one week, hard days that don't clash, and food targets to match. See a real week with its calories.",
@@ -406,7 +406,7 @@ ${rows.map(r => `    <tr><td><b>${r.day}</b></td><td>${r.what}</td><td>${n(r.cal
     faq: [
       ["What is the best app for running and lifting?", "The one that plans both in the same week instead of tracking them side by side. Mileset is built for that: it places runs and lifts so hard days don't clash, sets food targets for each day and suggests an easier session when recovery is low. If you only run or only lift, an app made for that one thing may suit you better."],
       ["Is there one app for running, lifting and food tracking?", "Yes. Mileset puts a running plan, strength sessions and a food log in one app. Your calorie and macro targets come from the same plan, so they go up on long-run days and down on rest days."],
-      ["Which watches does Mileset work with?", "Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, where spots are limited right now. You can also use it with no watch."],
+      ["Which watches does Mileset work with?", "Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. Strava spots are limited right now, with a waitlist. With any other watch, or none, you can log workouts by hand."],
       ["Does it work on iPhone and Android?", "It runs in the browser on any phone, and you can add it to your Home Screen. The iPhone app also connects to Apple Health."],
       ["Is it only for marathon runners?", "No. Plans cover 5K to marathon and 50K trail, HYROX, triathlon, swimming and cycling events, and general fitness. It's fine for beginners too: early weeks can use run-walk intervals."],
     ],

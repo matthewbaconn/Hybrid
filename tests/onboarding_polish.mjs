@@ -2,6 +2,7 @@
 //   node tests/onboarding_polish.mjs        (CHROME=<path to chrome> to use an installed browser)
 // 1 welcome fits with no scroll · 2 the route and chips animate, and stay still with reduced motion · 3 each goal has its own
 // icon colour · 4 birthday and height open a sheet with Cancel / Done, Done saves, Cancel keeps the old value, under 18 is refused ·
+// height is the app's own wheel, never a native select (Dec 22, TestFlight build 11: "Can't alter height"), in ft and in and in cm ·
 // 5 a refresh mid-way comes back to the same screen and answers · 6 Apple shows only with the iPhone app's plugin · 7 the full
 // sign-up form refuses Apple and Google without the 18+ box · 8 the old-icon note is one line · 9 haptics on iPhone only.
 import {chromium} from "playwright";
@@ -21,6 +22,7 @@ async function open(opt = {}){
   await p.exposeFunction("__hap", k => st.haptics.push(k));
   await p.addInitScript(o => { try { Object.defineProperty(Navigator.prototype, "webdriver", {get: () => false, configurable: true});
     if (!sessionStorage.getItem("pol-init")){ sessionStorage.setItem("pol-init", "1"); localStorage.setItem("hy-theme", "dark"); sessionStorage.setItem("hp-intro-seen", "1"); }
+    if (o.units) localStorage.setItem("hy-units", o.units);
     if (o.standalone) Object.defineProperty(Navigator.prototype, "standalone", {get: () => true, configurable: true});
     if (o.ios) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {
       MilesetAppleAuth: {async authorize(){ window.__appleCalls = (window.__appleCalls || 0) + 1; return {}; }},
@@ -54,7 +56,34 @@ async function toAbout(p, picks = ["run", "strength"]){
   }
   return wait(p, ".ob-about");
 }
+const wheel = (p, n, txt) => p.evaluate(([n, txt]) => { const w = document.querySelectorAll(".ob-psheet .wh")[n], i = [...w.children].findIndex(e => e.textContent === txt); if (i < 0) throw Error("no " + txt); w.scrollTop = i * 36; }, [n, txt]).then(() => p.waitForTimeout(200));   // turn the height wheel to a row
 const rowText = (p, k) => p.evaluate(k => { const n = document.querySelector('[data-act="gsheet"][data-v="' + k + '"]'); return n ? n.innerText.replace(/\s+/g, " ") : ""; }, k);
+
+/* the height sheet, already open: Done untouched, Cancel, the wheel, a redraw behind it, the arrow keys and a finger */
+async function heightChecks(p, x){
+  const row = () => rowText(p, "height"), reopen = async () => { await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet"); await p.waitForTimeout(450); };
+  const mid = () => p.evaluate(() => [...document.querySelectorAll(".ob-psheet .wh")].map(w => { const r = w.getBoundingClientRect(), s = w.querySelector('[aria-selected="true"]'), q = s.getBoundingClientRect();
+    return s.textContent + (Math.abs(q.top + q.height / 2 - r.top - r.height / 2) < 2 && w.getAttribute("aria-activedescendant") === s.id ? "" : " (off centre)"); }));
+  const saved = () => p.evaluate(() => { const f = o => o && typeof o === "object" ? (typeof o.heightIn === "number" ? o.heightIn : Object.values(o).map(f).find(v => v != null)) : null; return f(JSON.parse(localStorage.getItem("hp-obdraft"))); });
+  await p.waitForTimeout(450);
+  t(await p.evaluate(() => !document.querySelector(".ob-psheet select") && document.querySelectorAll(".ob-psheet .wh").length) === x.n && (await mid()).join() === x.shown.join(), x.shown.join(" ") + ": the sheet shows the app's wheel, not a native select", (await mid()).join());
+  t(await p.evaluate(() => document.activeElement === document.querySelector(".ob-psheet .wh")), "height: the wheel has the keyboard");
+  t(await p.evaluate(() => { const c = getComputedStyle(document.querySelector(".ob-psheet")).backgroundColor; return !/^rgba/.test(c); }), "height: the page behind doesn't show through the wheel");
+  await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.untouched, "height: Done without turning it saves what it shows", await row());
+  await reopen(); for (const [n, v] of x.turn) await wheel(p, n, v);
+  await tap(p, ".ob-psheet-x"); t((await row()) === "Height " + x.untouched, "height: Cancel puts the old value back", await row());
+  await reopen(); for (const [n, v] of x.turn) await wheel(p, n, v);
+  await p.evaluate(() => { const b = document.createElement("button"); b.dataset.act = "gpick"; b.dataset.k = "sex"; b.dataset.v = "x"; document.querySelector(".ob-about").append(b); b.click(); }); await p.waitForTimeout(150);   // another answer redraws the page behind the sheet
+  t((await mid()).join(" ") === x.turned, "height: a redraw behind the sheet keeps the wheel where it was", (await mid()).join(" "));
+  await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.turned && (await saved()) === x.inches, "height: Done saves the turned wheel", (await row()) + " " + (await saved()));
+  await reopen(); await p.locator(".ob-psheet .wh").nth(x.row).focus(); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
+  await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.next, "height: the down arrow moves it one row", await row());
+  await reopen(); const b = await p.locator(".ob-psheet .wh").nth(x.row).boundingBox(), cdp = await p.context().newCDPSession(p);
+  const at = dy => [{x: b.x + b.width / 2, y: b.y + b.height / 2 - dy}]; await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: at(0)});
+  for (let i = 1; i <= 9; i++){ await p.waitForTimeout(16); await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: at(i * 10)}); } await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await p.waitForTimeout(800);
+  t(await has(p, ".ob-psheet") && !/off/.test((await mid()).join()), "height: a finger turns the wheel and it settles on a row", (await mid()).join());
+  await tap(p, ".ob-psheet-ok"); t(x.swipe.test(await row()), "height: what the finger picked is saved", await row());
+}
 
 // 1-3, 4, 5 and the web side of 6, in the web app
 { const o = await open(), p = o.p;
@@ -98,13 +127,13 @@ const rowText = (p, k) => p.evaluate(k => { const n = document.querySelector('[d
   t(!(await has(p, ".ob-psheet")) && /Apr 2, 1999/.test(await rowText(p, "bday")), "birthday: Done saves it", await rowText(p, "bday"));
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
-  t(!(await has(p, ".ob-psheet")), "height: Escape closes the sheet");
+  t(!(await has(p, ".ob-psheet")) && /Add/.test(await rowText(p, "height")), "height: Escape closes the sheet and sets nothing");   // the next check: it still opens on 5 ft 9 in, not on the first row
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
-  if (await has(p, "#g-ft")){ await p.selectOption("#g-ft", "5"); await p.selectOption("#g-in", "10"); } else await p.fill("#g-cm", "178");
-  await tap(p, ".ob-psheet-ok");
-  t(/5 ft 10 in|178 cm/.test(await rowText(p, "height")), "height: Done saves it", await rowText(p, "height"));
+  await heightChecks(p, {n: 2, shown: ["5 ft", "9 in"], untouched: "5 ft 9 in", turn: [[0, "6 ft"], [1, "2 in"]], turned: "6 ft 2 in", inches: 74, row: 1, next: "6 ft 3 in", swipe: /^Height 6 ft ([4-9]|1[01]) in$/});
+  await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet"); await wheel(p, 0, "5 ft"); await wheel(p, 1, "10 in"); await tap(p, ".ob-psheet-ok");
+  t(/5 ft 10 in/.test(await rowText(p, "height")), "height: opened again and changed again", await rowText(p, "height"));
   await p.reload(); await p.waitForTimeout(600);
-  t(await wait(p, ".ob-about") && /Apr 2, 1999/.test(await rowText(p, "bday")) && /5 ft 10 in|178 cm/.test(await rowText(p, "height")), "a refresh mid-way comes back to the same screen with the answers");
+  t(await wait(p, ".ob-about") && /Apr 2, 1999/.test(await rowText(p, "bday")) && /5 ft 10 in/.test(await rowText(p, "height")), "a refresh mid-way comes back to the same screen with the answers");
   await tap(p, '.obg-foot [data-act="gnext"]'); if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta"); await wait(p, ".ob-sheet");   // Dec 21: the Founding offer comes before the account
   await p.waitForSelector('.ob-sheet .ob-fbar [role="progressbar"]', {timeout: 5000}).catch(() => {});   // the count arrives a moment after the sheet; a slow machine read the bar too early (Dec 22)
   const sv = await p.evaluate(() => ({apple: document.querySelectorAll('.ob-sheet [data-act="appleauth"]').length, email: document.querySelectorAll('.ob-sheet [data-act="authemail"]').length,
@@ -126,6 +155,13 @@ const rowText = (p, k) => p.evaluate(k => { const n = document.querySelector('[d
   for (let i = 0; i < 8 && !(await has(p, ".welcome h1")); i++){ await tap(p, '[data-act="gback"]'); await p.waitForTimeout(120); }
   t(await p.evaluate(() => localStorage.getItem("hp-obdraft")) === null, "back on the start page: the saved answers are cleared");
   await done("web onboarding", o); }
+
+// the height wheel in cm (the unit of the report)
+{ const o = await open({units: "metric"}), p = o.p;
+  t(await toAbout(p), "metric: reach A bit about you");
+  await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
+  await heightChecks(p, {n: 1, shown: ["175 cm"], untouched: "175 cm", turn: [[0, "182 cm"]], turned: "182 cm", inches: 71.7, row: 0, next: "183 cm", swipe: /^Height (18[4-9]|19\d) cm$/});
+  await done("height in cm", o); }
 
 // 2 with reduced motion
 { const o = await open({reduced: true}), p = o.p;
