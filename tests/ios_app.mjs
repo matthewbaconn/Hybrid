@@ -357,7 +357,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   const pwText = await p.innerText('.sheet.paywall');
   ok(/Mileset/i.test(pwText) && /7-day free trial/i.test(pwText) && !/Stripe/i.test(pwText), "402 photo limit opens StoreKit paywall without Stripe links");
   await p.click('.sheet.paywall [data-act="skbuy"]');
-  await p.waitForTimeout(400);
+  await p.waitForSelector('.sheet.paywall', {state: "detached", timeout: 8000}).catch(() => {});   // a slow test machine needs more than a fixed 400 ms
   ok(state.verifyCalls === 1 && !(await p.locator('.sheet.paywall').count()), "StoreKit purchase verifies receipt with backend and dismisses paywall");
 
   // Delete account confirmation sheet
