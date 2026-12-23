@@ -124,7 +124,7 @@ const EDITIONS = {
   "2026-12-25": {
     subject: "Mileset has a new look",
     cards: [
-      {icon: "spark", title: "Time for a new look", shot: "today", kind: "look", screen: "today", headline: "A new look, friends and run clubs",
+      {icon: "gauge", title: "Time for a new look", shot: "today", kind: "look", screen: "today", headline: "A new look, friends and run clubs",
         line: "Everything you use is still here, and it's easier to read. Today shows your recovery, your workout and the food you have left in one place."},
       {icon: "share", title: "Train with friends", news: "Friends", shot: "friends", kind: "share", screen: "activities",
         line: "In Activities, tap Friends to invite someone. Cheer on their workouts, comment or plan a run together. Yours stay private until you share one."},
