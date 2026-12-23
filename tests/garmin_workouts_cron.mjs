@@ -85,7 +85,8 @@ try {
   ok(sql("SELECT COUNT(*) AS n FROM garmin_links WHERE permissions IS NULL")[0].n === names.length, "every link starts with no stored permissions");
 
   const tick = async () => { for (let k = 0; k < 4; k++){ try { if ((await fetch(API + "/__scheduled?cron=*+*+*+*+*")).ok) break; } catch(e){} await sleep(1000); } await sleep(5000); };
-  await tick();
+  // Dec 23: one run makes a limited number of calls to Garmin (garmin_send_retry.mjs), so eight members take a few runs
+  for (let k = 0; k < 6; k++){ await tick(); if (!sql("SELECT COUNT(*) AS n FROM garmin_links WHERE wk_due IS NOT NULL")[0].n) break; }
 
   const perm = n => sql(`SELECT permissions FROM garmin_links WHERE user_id = '${id[n]}'`)[0].permissions;
   const sent = tok => seen.filter(s => s.method === "POST" && s.path === "/workoutportal/workout/v2" && s.tok === tok).length;
@@ -98,7 +99,7 @@ try {
   ok(perm("Err") === null, "permissions call refused: nothing stored");
   ok(sent("tok-err") > 0, "permissions call refused: workouts still sent, Garmin decides (" + sent("tok-err") + ")");
   const pe = sql("SELECT ok, detail FROM events WHERE kind = 'garmin_perms' ORDER BY detail");
-  ok(pe.length === 3 && pe.every(e => e.ok === 0) && pe[0].detail === "permissions HTTP 500" && pe.filter(e => e.detail === "permissions shape other").length === 2,
+  ok(pe.length >= 3 && pe.every(e => e.ok === 0) && pe[0].detail === "permissions HTTP 500" && pe.filter(e => e.detail === "permissions shape other").length >= 2,
     "garmin_perms failures carry only Garmin's code or the answer's shape (" + JSON.stringify(pe) + ")");
   ok(/WORKOUT_IMPORT/.test(perm("Obj") || "") && sent("tok-obj") > 0, "list wrapped in an object: stored and workouts sent (" + perm("Obj") + ")");
   ok(perm("Odd") === null && sent("tok-odd") > 0, "unreadable answer: nothing stored, workouts still sent (" + sent("tok-odd") + ")");

@@ -98,6 +98,14 @@ const reset = () => { posts.length = 0; mode.copy = 200; mode.real = 200; };
   t(events(db, "copy_failed").length === 0, "no copy_failed event when the copy goes through");
 }
 
+// 1b. (Dec 22) a password email: the member gets the working link, the copy in our inbox doesn't
+{ const db = freshDb(); reset(); const wait = [];
+  await worker.fetch(new Request("https://api.test/api/password/forgot", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://app.milesetapp.com", "CF-Connecting-IP": "10.0.1.9"},
+    body: JSON.stringify({email: "gina@mileset.test"})}), envOf(db), {waitUntil: p => wait.push(p)}); await Promise.allSettled(wait);
+  const m = real()[0] || {}, c = copies()[0] || {}, key = /#reset=[a-f0-9]{64}/;
+  t(key.test(m.html || "") && key.test(m.text || ""), "password email: the member's own email has the working link");
+  t(!!c.html && c.subject === m.subject && !key.test(c.html + c.text), "password email: the copy has the words but not the working link"); }
+
 // 2. a batch (the member outbox): one copy per email, in one batch call
 { const db = freshDb(); reset();
   outboxFile = {id: "2026-12-07-copytest", subject: "A quick update", send_after: past, message: "Hey {name},\n\nA short member update for the copy test.\n\nMatthew"};
