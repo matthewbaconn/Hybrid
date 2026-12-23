@@ -34,4 +34,7 @@ for (const [w, h, sz] of [[375, 667, "smallest"], [440, 956, "largest"]]) for (c
   { const pr = find(KINDS.long), s = HP.dayOf(HP.buildPlan(pr, TODAY), TODAY).sessions[0], {ctx, p} = await open(pr, [run(s, {mi: +(s.mi * .7).toFixed(1), minutes: Math.round(s.mi * 7.4)})]);
     const l = await p.$$eval(".t6how", x => x.filter(e => !e.closest(".pane.off")).map(e => e.innerText.trim())); t(l.length && /Shorter than the plan/.test(l[0]), tag + " short long run: says so kindly", l); await shot(p, "short"); await ctx.close(); }
 }
+{ const g = {goal: "tri_half", hours: 8, raceDate: add(TODAY, 120)}, {ctx, p} = await openApp(b, {theme: "dark", native: true, me: member({profile: g}), w: 393, h: 852, dsf: 1}); await p.waitForTimeout(500);
+  const c = await p.evaluate(() => [...document.querySelectorAll(".t6hero")].filter(e => e.getClientRects().length).map(e => [e.querySelector(".t6t").innerText, (e.querySelector(".t6d") || {}).innerText || ""]));
+  t(c.length && c.every(([m, d]) => !d.replace(/,/g, "").includes(m.replace(/,/g, "")) && !(/^\d+ h$/.test(m) && /^\d+:\d\d/.test(d))), "triathlon: a ride or swim never says its length twice", c); await ctx.close(); }
 await b.close(); console.log(bad ? bad + " failed" : "all ok"); process.exit(bad ? 1 : 0);
