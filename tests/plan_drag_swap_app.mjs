@@ -86,6 +86,7 @@ else t(false, "a pair with a warning to test");
   await tapIn(s.p, '[data-act="gp-done"]'); await s.p.waitForTimeout(1000);
   t(s.puts.length === 1 && J(s.puts[0].swaps) === J([[A, B, "w"]]) && s.puts[0].built === PROF.built, "Swap saves only the trade; the plan isn't rebuilt", s.puts[0] && [s.puts[0].swaps, s.puts[0].built]);
   t(!(await s.p.$(".ed")) && (await s.text(".pane:not(.off) .pv6-sub")).includes(lab[0].split("–")[0]) && (await s.text(".pane:not(.off) .pv6-num")).includes(String(mi[2])), "it lands on the week, with its new miles", await s.text(".pane:not(.off) .pv6-num"));
+  const tb = await s.p.evaluate(() => ({t: document.querySelector(".toast").getBoundingClientRect().bottom, n: document.querySelector(".pane:not(.off) .pv6-num").getBoundingClientRect().top})); t(tb.t < 90 && tb.t < tb.n, "the message sits at the top, clear of the week's numbers", tb);
   t(!/Moved from/.test(await s.text(".pane:not(.off) .pv6-days")), "no day wrongly says it was moved"); await tapIn(s.p, ".toast button"); await s.p.waitForTimeout(400); t(!s.puts.at(-1).swaps, "Undo puts the weeks back");
   await tapIn(s.p, '[data-act="adjust"]'); await s.p.waitForSelector('.ed [data-act="gp-weeks"]'); await s.p.waitForTimeout(500); await tapIn(s.p, '.ed-d.lift[aria-pressed="true"]'); await s.p.waitForTimeout(200); await tapIn(s.p, '[data-act="gp-weeks"]'); await s.p.waitForTimeout(300);
   t(!(await s.p.$(".back:not(.out) .eds")) && /Update my plan first/.test(await s.text(".toast")), "unsaved edits come first"); await s.ctx.close(); }
