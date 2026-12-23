@@ -8,11 +8,11 @@ permissions:
   contents: read
 jobs:
   sim:
-    runs-on: macos-15
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {which: [before, after]}
+      matrix: {which: [before, after], os: [macos-26, macos-15-intel]}
     steps:
       - uses: actions/checkout@v4
         with: {path: probe}
@@ -37,34 +37,16 @@ jobs:
           grep -E "^RESULT|^TREE|error:|Test Case|TEST " log.txt | cut -c1-600
           xcrun xcresulttool export attachments --path r.xcresult --output-path shots
           cd shots; for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done
-  web:
+  polish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: {path: probe}
-      - uses: actions/checkout@v4
-        with: {path: before, ref: main}
-      - uses: actions/checkout@v4
-        with: {path: after, ref: claude/fix-signup-height-wheel}
+        with: {ref: claude/fix-signup-height-wheel}
       - uses: actions/setup-node@v4
         with: {node-version: "22"}
       - run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
-          for d in before after; do (cd $d && npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null); done
-          cd after && (npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; })
-      - name: Pictures
-        if: always()
-        run: |
-          for d in before after; do node probe/tools/height-probe/shots.mjs $d $d shots; done
-          for f in shots/*.jpg; do echo "IMG $(basename $f .jpg)"; base64 -w 2000 $f | sed 's/^/B64 /'; done
-      - name: New checks on the old app (should fail)
-        if: always()
-        run: cp after/tests/onboarding_polish.mjs before/tests/ && cd before && timeout 240 node tests/onboarding_polish.mjs 2>&1 | grep -E "FAIL|Error" | head -8 || true
-      - {name: polish, if: always(), run: cd after && node tests/onboarding_polish.mjs}
-      - {name: guided, if: always(), run: cd after && node tests/onboarding_guided.mjs}
-      - {name: after_signup, if: always(), run: cd after && node tests/after_signup.mjs}
-      - {name: goals_edit, if: always(), run: cd after && node tests/goals_edit.mjs}
-      - {name: native_list, if: always(), run: cd after && node tests/native_list.mjs}
-      - {name: layout, if: always(), run: "cd after && WIDTHS=320,393 NO_TAPS=1 node tests/onboarding_layout.mjs"}
-      - {name: taps, if: always(), run: "cd after && TAPS_ONLY=1 timeout 900 node tests/onboarding_layout.mjs"}
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
+          timeout 300 node tests/onboarding_polish.mjs
