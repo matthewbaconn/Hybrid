@@ -25,7 +25,7 @@ t(FIVEK.length === 8 && FIVEK.every(w => Math.abs(w.easy + w.fastMi + (w.long ||
 t(FIVEK.every((w, i) => !i || !w.long || !FIVEK[i - 1].long || w.long - FIVEK[i - 1].long <= 2), "5K table: the long run never grows by more than 2 miles, as the page says");
 t(GOALS.every(([, km, ts]) => ts.every(s => Math.abs(perKm(km, s) * km - s) <= km / 2 + 1e-6 && Math.abs(perMile(km, s) * km / 1.609344 - s) <= km / 1.609344 / 2 + 1e-6)), "pace chart: each pace times the distance gives the goal time, within the rounding");
 { // the marathon page says "the exact week the Mileset marathon plan builds", so its sample weeks have to be what plan.js builds today
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "weeks-")), pages = ["marathon-plan-with-lifting", "running-and-strength-training-plan"];
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "weeks-")), pages = ["5k-plan-for-beginners", "marathon-plan-with-lifting", "running-and-strength-training-plan"];
   for (const d of ["tools", "home"]) fs.mkdirSync(path.join(tmp, d));
   for (const f of ["plan.js", "tools/seo-weeks.mjs", ...pages.map(x => "home/" + x + ".html")]) fs.copyFileSync(path.join(root, f), path.join(tmp, f));
   execFileSync(process.execPath, [path.join(tmp, "tools/seo-weeks.mjs")]);
