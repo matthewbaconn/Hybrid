@@ -124,6 +124,7 @@ async function run(name, ctxOpt, phone){
     github: {ok: true, pulls: PULLS, runs: RUNS},
     meta_pixel: {pixel_id: "2638138973279384", website_on: true, server_on: true, server: {sent_24h: 3, failed_24h: 0, sent_7d: 11, failed_7d: 1, last_ok: new Date().toISOString(), last_fail: {at: new Date(Date.now() - 2 * 864e5).toISOString(), code: "http 400"}},
       meta_d7: {PageView: 412, CompleteRegistration: 12}, meta_why: null, events_manager: "https://business.facebook.com/events_manager2/list/dataset/2638138973279384/overview"},
+    app_ai: {since: day(-17), today_usd: 0.0621, cap_usd: 10, month_usd: 3.21, total_usd: 3.21, calls: 1200, days: Array.from({length: 18}, (_, i) => [day(i - 17), i === 4 ? 0 : 0.1 + i / 100, 60]), features: [["food", 2.4, 800], ["morning", 0.5, 300], ["ask", 0.31, 99], ["photo", 0.0004, 1]]},
     creators: [{code: "maya", name: "Maya Test", photo: "https://cdn.example.test/m.jpg", clip: null, active: true, visits: 40, signed_up: 7, started: 5}, {code: "test-creator", name: "Test Creator", photo: "brand/creator-test.svg", clip: null, active: false, visits: 0, signed_up: 0, started: 0}],
     revenue: {any: false, charging: false, charging_from: "2027-01-01T05:00:00.000Z", month: "2026-12", mrr_cents: 0, paying: 0, trials: {running: 0, finished: 0, became_paid: 0}}, not_connected: [{key: "claude_usage", what: "Claude Ultra usage", why: "no live source reaches HQ yet"}, {key: "meta_ads", what: "Meta Ads", why: "no server access yet"}]}; };
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
@@ -239,6 +240,10 @@ async function run(name, ctxOpt, phone){
   await wait(() => /AI cost per member who trained/.test(document.querySelector("#money").textContent) && /\$2\.38/.test(document.querySelector("#money").textContent));
   const mo = await txt("#money");
   check(await page.locator("#money .bars i").count() === 30 && /\$2\.38/.test(mo), T("Money: 30-day spend chart and AI cost per member who trained ($21.40 ÷ 9)"));
+  const ap = await txt("#app-ai");
+  check(/\$0\.06 of \$10\.00/.test(ap) && /\$3\.21/.test(ap) && /Food logging/.test(ap) && /\$2\.40/.test(ap) && /under \$0\.01/.test(ap) && /Estimated by the app/.test(ap) && !/NaN|undefined|null/.test(ap), T("Mileset app AI: today, total and what it went to, labelled as estimates: " + ap.slice(0, 200)));
+  check(await page.locator("#app-ai .bars i").count() === 18 && !/\$3\.21/.test(await txt("#money")), T("Mileset app AI: a bar per day, kept apart from Vesper's spend"));
+  if (SHOTS){ const b = await pic(page, "#app-ai"); if (b) fs.writeFileSync(`${SHOTS}/${name}-app-ai.png`, b); }
   const vals = await page.$$eval("#money .bars .val", L => L.map(e => e.textContent.trim()));
   check(vals.length === 30 && vals.every(v => /^\$\d+\.\d\d$/.test(v)) && vals[29] === "$1.13", T("every bar in the spend chart shows its own number (last day " + vals[29] + ")"));
   check(!/\d{4}-\d\d-\d\d/.test(await txt("#money .axis")), T("chart dates read like Nov 29, not 2026-11-29"));

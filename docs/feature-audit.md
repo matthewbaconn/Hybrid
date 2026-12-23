@@ -251,6 +251,7 @@ first workout (below).
   AI report (Dec 9): the header's "AI report" button exports the whole business state (counts only) as Markdown or JSON for any AI (docs/hq-ai-report.md).
 - HQ, Members > Everyone (Matthew only, Dec 22): every member with where they came from in plain words (`hq/srcname.js`), joined, last active, workouts and access; search, filters, and give, change or remove free access with an are-you-sure step. Needs the HQ key and the owner's own Mileset sign-in. `tests/hq_members.mjs`.
 - HQ, Members > Problems (Matthew only, Dec 22): every stored problem report, old and new: what they wrote, who, when, which screen, phone and app version, with Mark done (asks first, then deletes it here and in the app). Home's Needs you shows how many wait, and the notification opens Help and support. Same key and owner sign-in as Everyone. `tests/hq_problems.mjs`.
+- HQ, Settings > Budgets (Matthew only, Dec 22): "Mileset app AI" shows what the app's own AI calls cost (today against the daily limit, month, total, per day, per feature), read from the spend guard's ledger and labelled as the app's estimate, apart from Vesper's spend (`api/ai_costs.mjs`).
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
 ## Not built yet (often asked for elsewhere)

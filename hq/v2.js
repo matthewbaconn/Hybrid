@@ -267,6 +267,23 @@ function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
   h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div></div>`;
   return h + `</section>`; }
 
+// ---------- The app's own AI spend (Dec 22, Boss: show what Mileset itself spends through the AI API) ----------
+// From /api/hq-state `app_ai` (api/ai_costs.mjs): the spend guard's ledger, priced by the app itself. Never added to Vesper's spend above.
+const AI_USE = {food: "Food logging", morning: "Morning check-ins", review: "Workout reviews", ask: "Coach questions", meal: "Meal plans", race: "Race search", weekly: "Weekly email", photo: "Profile photo checks", s180: "Your Strong at 180 plan"};
+const aiUsd = v => +v > 0 && +v < 0.005 ? "under $0.01" : money(v);
+function vAppAi(){ const hs = M.hs, A = hs && hs.app_ai;
+  let h = `<section class="card" id="app-ai"><h2>Mileset app AI</h2><p class="sub">What members' food logging, coach and check-ins cost. Estimated by the app from its price list, not the actual bill. Separate from Vesper's spend above.</p>`;
+  if (!A) return h + empty(!HQ.keyStr() ? "Unlock HQ to see what the app's AI costs." : hs ? "The app's server hasn't reported its AI spend yet." : "Waiting for the live numbers from the app.") + `</section>`;
+  if (!A.since) return h + empty("The app hasn't made an AI call yet.") + `</section>`;
+  const p = A.cap_usd ? 100 * A.today_usd / A.cap_usd : 0, turn = new Date(A.days[A.days.length - 1][0] + "T00:00:00Z").toLocaleTimeString("en-US", {hour: "numeric", timeZone: "America/New_York"});
+  const name = new Date(A.days[A.days.length - 1][0] + "T12:00:00Z").toLocaleDateString("en-US", {month: "long", timeZone: "UTC"}), all = A.features.reduce((s, f) => s + f[1], 0);
+  h += `<div class="m"><div class="l"><span>Today's spend</span><b class="num">${esc(aiUsd(A.today_usd))} of ${esc(money(A.cap_usd))}</b></div>${meter(p, hOf(p))}
+    <p class="xs mut" style="margin:6px 0 0">Each day starts at ${esc(turn)} Eastern. At the limit, the app pauses its AI until the next day.</p></div>`;
+  h += `<div class="kv"><div><span>${esc(name)} so far</span><b class="num">${esc(aiUsd(A.month_usd))}</b><span>this calendar month</span></div><div><span>Since ${esc(dayLbl(A.since))}</span><b class="num">${esc(aiUsd(A.total_usd))}</b><span>all time, ${esc(nf(A.calls))} AI call${A.calls === 1 ? "" : "s"}</span></div></div>`;
+  h += `<h3>App AI spend per day</h3>` + bars(A.days, 1, "money", "App AI spend per day");
+  h += `<h3>What it went to, last 30 days</h3>` + A.features.map(([k, v, n]) => `<div class="hbar"><b>${esc(AI_USE[k] || words(k))}</b>${meter(all ? 100 * v / all : 0)}<span class="v num" style="min-width:92px">${esc(aiUsd(v))}<span class="xs mut" style="display:block;font-weight:400">${esc(nf(n))} call${n === 1 ? "" : "s"}</span></span></div>`).join("");
+  return h + `</section>`; }
+
 function outsideLine(AD){ const O = (AD.outside || []).filter(a => a.status === "active");
   if (!O.length) return ""; const td = O.reduce((s, a) => s + ((a.today || {}).spend || 0), 0);
   return (O.length === 1 ? "Your own ad from Ads Manager is running (" : O.length + " of your own ads from Ads Manager are running (") + esc(money(td)) + " today, outside the engine's $5 cap). "; }
@@ -850,7 +867,7 @@ function vSystem(){ const sub = activeSub("system");
   if (sub === "devices") return vDevices() + vMailbox();
   if (sub === "keys") return vMissing() + vTools();
   if (sub === "logs") return vHistory() + vFeed();
-  return vMoney(); }
+  return vMoney() + vAppAi(); }
 
 // ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with his passcode ----------
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
