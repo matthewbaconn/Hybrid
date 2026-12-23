@@ -18,4 +18,9 @@ for (const [w, h, sz] of [[320, 568, "narrow"], [375, 667, "smallest"], [440, 95
   if (SH) await p.screenshot({path: SH + "/activities-form-" + sz + "-" + theme + ".png"});
   const bk = await live('[data-act="back"],.nb-back,.bk'); if (bk.asElement()) await bk.click(); else await E('history.back()'); await p.waitForTimeout(900);
   t(await E("scr") === null && await E("tab") === "activities", tag + ": Back goes to Activities", [await E("scr"), await E("tab")]); t(!errs.length, tag + ": no page errors", errs.slice(0, 2)); await ctx.close(); }
+// with a workout already logged today the form sits below it: + still shows the form from its first field, not from the middle
+for (const [w, h] of [[375, 667], [440, 956]]){ const me = member(); me.activities.unshift({...me.activities[0], id: "now1", date: TODAY, start_local: TODAY + "T06:40:00"}); const {ctx, p} = await openApp(b, {theme: "dark", native: true, me, w, h, dsf: 1});
+  await p.evaluate(() => __t.ev('setTab("activities")')); await p.waitForTimeout(700); await p.evaluate(() => [...document.querySelectorAll(".a6-add")].find(e => e.getClientRects().length).click()); await p.waitForTimeout(1500);
+  const top = await p.evaluate(() => [...document.querySelectorAll(".aform select")].find(e => e.getClientRects().length).getBoundingClientRect().top);
+  t(top >= 64 && top < h * .5, w + " wide, one logged today: the first field is in view (" + Math.round(top) + ")", top); await ctx.close(); }
 await b.close(); console.log(bad ? bad + " failed" : "all ok"); process.exit(bad ? 1 : 0);

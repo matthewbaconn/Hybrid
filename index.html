@@ -10212,7 +10212,7 @@ function whatFor(s){
   if (!s || s.type === "race" || s.back || s.adapt || s.adj || isEased(s) || !s.why) return "";
   if (s.type !== "lift") return uX(s.why);
   const x = String(s.why).match(/[^.]+\./g) || [];
-  return (x.map(y => y.trim()).find(y => !/block:|^Lighter week|^Leave |^Lift after|^Run first/.test(y))) || "Strength keeps you durable, so you can keep training week after week.";
+  return (x.map(y => y.trim()).find(y => !/block:|^Lighter week|^Leave |^Lift after|^Run first|^Easy days pair/.test(y))) || "Strength keeps you durable, so you can keep training week after week.";
 }
 /* and once it's done: how it went against the plan (planMatch, the finished workout's own check), one tap from the recap */
 function howWent(a){
@@ -10226,6 +10226,7 @@ function t6Hero(day, d1o, sub, own1){
   if (day.sessions.every(s => s.skipped) && day.sessions.some(s => s.hurt)) return '';   // all paused: the "Runs are paused" card says it
   const m = dayMatches(TODAY), F = fb(), r = readiness(checkins[TODAY], sigOn(TODAY)), x = dayOne(), other = insteadOn(TODAY, m), opt = optionalOn(TODAY, m);
   const wuI = day.sessions.findIndex((s, i) => !s.skipped && wuFor(s) && !m[i] && !done[TODAY + "-" + i]), fwS = fwStep();
+  const lead = day.sessions.findIndex(s => !s.skipped);   // the first card shown: with the run skipped, strength isn't "Also today"
   return '<section class="ds dhero"><h2 class="vh">Today\'s session</h2>' + day.sessions.map((s, i) => {
     if (s.skipped) return '';
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), offs = heatOffs(s, TODAY, F.offs, P), tt = estTime(s, offs, P);
@@ -10239,7 +10240,7 @@ function t6Hero(day, d1o, sub, own1){
     const start = !canStart || swap ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="medium">' + esc(d1.btn) + '</button>'
       : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="medium" aria-label="Start ' + escU(s.title) + '">Start</button>';
     return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + '">' +
-      '<div class="t6lab">' + (i ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (det.filter(x => x !== nm.main).length ? '<p class="t6d">' + det.filter(x => x !== nm.main).map(esc).join(' · ') + '</p>' : '') +
+      '<div class="t6lab">' + (i !== lead ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (det.filter(x => x !== nm.main).length ? '<p class="t6d">' + det.filter(x => x !== nm.main).map(esc).join(' · ') + '</p>' : '') +
       (isDone || od ? '' : (w => w ? '<p class="t6note t6coach">' + w + '</p>' : '')(own1 || i ? esc(whatFor(s)) || (i ? '' : sub) : sub)) +
       (s.back ? '<p class="t6note">' + (s.ease === "easy" ? 'Your easy week: lighter than planned.' : s.ease === "sore" ? 'Easier today because you\'re sore.' : s.ease === "run" ? 'Easing back into running: shorter and easy. Stop if it hurts.' : 'Easing back in after your pause: easier and shorter than planned.') + '</p>' : '') +
       (isDone || swap ? '' : easeRow(i) || (adj ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '')) +
@@ -15062,7 +15063,9 @@ function plEnd(end){
   plLog({type, name: s.title, mi: mi || 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date: String(key || "").slice(0, 10) || TODAY,
     sport: type === "other" ? (s.type === "walk" ? "Walk" : "") : "", venue, rpe: 0, route}, key, pre);
 }
-function plForm(){ go("workouts"); setTimeout(() => { const f = $(".aform"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 60); }
+function plForm(){ go("workouts"); setTimeout(() => { const f = qa(".aform").find(e => e.getClientRects().length), t = f && (f.querySelector("label") || f); if (!f) return;
+  if (aw && aw.err){ f.scrollIntoView({behavior: "smooth", block: "center"}); return; }
+  t.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); }, 60); }   // from its first field, never the middle of a long form (Dec 23)
 function plLog(x, key, pre, after){
   const firstEver = !trainedYet();
   if (key && !done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }

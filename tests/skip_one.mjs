@@ -38,6 +38,7 @@ for (const theme of ["dark", "light"]){
     await E("closeMenu(); pdsOpen('" + d + "')"); await p.waitForTimeout(500); await click(p, PDS + ".skb");
     t((await E("dayOf('" + d + "').sessions.map(s => s.skipped ? 1 : 0)")).every((x, i) => x === (i === r ? 1 : 0)), name + ": only the run is skipped, the done strength stays done");
     t(!(await E("canSkip('" + d + "')")), name + ": nothing left to skip");
+    if (d === TODAY){ await E("setTab('today'); render()"); await p.waitForTimeout(500); const h = (await shown(p, ".dhero"))[0] || ""; t(/strength/i.test(h) && !/also today/i.test(h), "today: the one workout left isn't called Also today"); }
   }
   await ctx.close(); }
 // the month calendar
