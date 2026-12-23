@@ -35,7 +35,7 @@ Activities > Friends. Optional and off until turned on. No public feed, no searc
 - Filter: names, club text, workout titles and comments go through a word filter. Profile photos are checked before friends see them.
 - Report: on a friend, workout, club or comment. Reported photos and comments are hidden at once. A person looks at every report within 24 hours.
 - Block: on a friend or club member. You no longer see each other.
-- Health data and food are never shared. Members share one workout at a time, or turn on automatic sharing with friends (off by default). A route is shared only if the member turns it on.
+- Health data and food are never shared. Members share one workout at a time, or turn on automatic sharing with friends (off by default). That switch is new in Build 13: this review account has it now, every member gets it when Build 13 is released. A route is shared only if the member turns it on.
 - Contact: hello@milesetapp.com
 
 ACCOUNT DELETION
@@ -79,7 +79,7 @@ Seeded demo data included on first sign-in:
 5. **In-App Account Deletion:** Open **Settings -> Account and profile -> Delete account**. Explains everything deleted, reminds active Apple subscribers to cancel via Apple Settings with a direct deep link, revokes Sign in with Apple refresh tokens, deletes member data, and signs out.
 
 6. **Friends and clubs (new in Build 11, Guideline 1.2):** Open **Activities -> Friends**.
-   - **What it is:** optional and off until a member turns it on. Only accepted friends (or a club they joined) see what a member shares: one workout at a time, or every new workout once the member turns on **Share workouts automatically** (Build 13; off by default, a sheet says what friends will see before it goes on, any workout can be kept private, Strava and Oura workouts are left out). No public feed, no search by name, no strangers' posts, no private messages. Friends can leave short comments on a workout that was shared with them; each member can switch comments off.
+   - **What it is:** optional and off until a member turns it on. Only accepted friends (or a club they joined) see what a member shares: one workout at a time, or every new workout once the member turns on **Share workouts automatically** (Build 13; the review account has the switch now, every member gets it when Build 13 is released; off by default, a sheet says what friends will see before it goes on, any workout can be kept private, Strava and Oura workouts are left out). No public feed, no search by name, no strangers' posts, no private messages. Friends can leave short comments on a workout that was shared with them; each member can switch comments off.
    - **Terms first:** the profile, Start a club and Join a club screens each state the Terms before the button. Accounts are 18+.
    - **Filter:** names, usernames, nicknames, club names, descriptions, meetup places, workout titles and comments go through a word filter. Every profile photo is checked before friends can see it.
    - **Report:** open a friend, a shared workout or a club, or tap a comment -> **Report** -> pick a reason. A reported photo or comment is hidden at once. A person looks at every report within 24 hours, removes the content and suspends the member if needed.
