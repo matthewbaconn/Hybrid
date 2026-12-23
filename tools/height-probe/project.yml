@@ -1,0 +1,17 @@
+name: HeightProbe
+options: {bundleIdPrefix: com.milesetapp.heightprobe, deploymentTarget: {iOS: "17.0"}}
+targets:
+  HeightProbe:
+    type: application
+    platform: iOS
+    sources: [App]
+    info: {path: build/Info.plist, properties: {UILaunchScreen: {}}}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: com.milesetapp.heightprobe, SWIFT_VERSION: "5.0"}
+  HeightUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: HeightProbe}]
+    settings: {GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0"}
+schemes:
+  HeightProbe: {build: {targets: {HeightProbe: all, HeightUITests: [test]}}, test: {targets: [HeightUITests]}}

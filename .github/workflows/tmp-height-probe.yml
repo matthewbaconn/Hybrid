@@ -1,0 +1,39 @@
+name: tmp height picker probe
+# Temporary (Dec 22): opens the sign-up height sheet in an iPhone simulator, before and after the fix. Never merged. No secrets,
+# and the app's server address is replaced, so nothing reaches the live API.
+on:
+  push:
+    branches: [claude/height-sim-probe]
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: {which: [before]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: probe}
+      - uses: actions/checkout@v4
+        with: {path: app, ref: "${{ matrix.which == 'before' && 'main' || 'claude/fix-signup-height-wheel' }}"}
+      - run: brew install -q xcodegen
+      - name: Build the app for the simulator (offline)
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          cd app && npm run ios:sync > /dev/null
+          P=ios/App/App/public/index.html; grep -c 'hybrid-api.hybridapp.workers.dev' $P
+          sed -i '' 's#https://hybrid-api.hybridapp.workers.dev#https://offline-probe.invalid#g' $P
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > log.txt 2>&1 || { grep -E "error:|BUILD" log.txt | sort -u | head -30; exit 1; }
+      - name: Tap through it
+        run: |
+          IOS=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['platform']=='iOS'][-1])")
+          PT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([t['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['identifier']=='$IOS' for t in r['supportedDeviceTypes'] if 'Pro' in t['name'] and 'Max' not in t['name'] and t['productFamily']=='iPhone'][-1])")
+          echo "phone $IOS $PT"; D=$(xcrun simctl create HeightProbe "$PT" "$IOS"); xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
+          xcrun simctl install $D "$(find app/dd/Build/Products -name App.app | head -1)"
+          cd probe/tools/height-probe && xcodegen -q
+          TEST_RUNNER_WHICH=${{ matrix.which }} xcodebuild test -project HeightProbe.xcodeproj -scheme HeightProbe -destination "id=$D" -resultBundlePath r.xcresult -derivedDataPath dd > log.txt 2>&1; R=$?
+          grep -E "^RESULT|^TREE|error:|Test Case|TEST " log.txt | cut -c1-600
+          xcrun xcresulttool export attachments --path r.xcresult --output-path shots
+          cd shots; for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done
