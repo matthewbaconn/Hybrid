@@ -63,6 +63,8 @@ try {
        INSERT INTO page_view_kinds (day, path, kind, n) VALUES ('${day(-1)}', '/', 'mobile', 5), ('${day(-1)}', '/terms', 'desktop', 2), ('${day(-1)}', 'app:/', 'in-app', 3),
          ('${day(-1)}', '/', 'bot', 40), ('${day(-1)}', '/', 'cloud', 6), ('${day(-1)}', '/', 'own', 4), ('${day(-1)}', '(scan)', 'scan', 3), ('${day(-1)}', '/wp-json', 'desktop', 5),
          ('${day(-1)}', '/', 'other', 2), ('${day(-30)}', '/', 'mobile', 99);
+       INSERT INTO ai_spend (k, micros, calls) VALUES ('g:${day(0)}', 250000, 12), ('f:${day(0)}:food', 200000, 10), ('f:${day(0)}:ask', 50000, 2), ('g:${day(-2)}', 1000000, 40), ('f:${day(-2)}:food', 1000000, 40),
+         ('g:${day(-40)}', 3000000, 100), ('f:${day(-40)}:meal', 3000000, 100), ('a:${day(0)}', 0, 0), ('u:${day(0)}:${id.Fresh}', 7770000, 777);
        INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', '${IV}', '${CT}', '${new Date().toISOString()}');`);
   const before = JSON.stringify(sql("SELECT id, email, name, created FROM users ORDER BY id"));
 
@@ -83,6 +85,12 @@ try {
   ok(j.github && j.github.ok === false, "GitHub off in this test: reported as not ok, nothing invented");
   ok(Array.isArray(j.not_connected) && ["claude_usage", "actions_minutes", "meta_ads", "tiktok"].every(k => j.not_connected.some(x => x.key === k)), "the not-connected list names every missing feed");
   ok(j.revenue && j.revenue.any === false && j.revenue.mrr_cents === 0 && j.revenue.paying === 0, "revenue: nobody has paid, so any is false and MRR is 0 (tests/revenue.mjs checks real test payments)");
+  // Dec 22: the app's own AI spend (api/ai_costs.mjs): day totals and features only, never the per-account rows
+  const A = j.app_ai || {}, mon = 0.25 + (day(-2).slice(0, 7) === day(0).slice(0, 7) ? 1 : 0);
+  ok(A.today_usd === 0.25 && A.cap_usd === 10 && A.total_usd === 4.25 && A.calls === 152 && A.since === day(-40) && A.month_usd === mon, "app AI spend: today, limit, month and total from the ledger's day rows: " + JSON.stringify({...A, days: undefined}));
+  ok(A.days && A.days.length === 30 && A.days[29][1] === 0.25 && A.days[28][1] === 0 && A.days[27][1] === 1 && A.days[29][0] === day(0), "app AI spend: 30 days, a day with no calls is a zero");
+  ok(JSON.stringify(A.features) === '[["food",1.2,50],["ask",0.05,2]]', "app AI spend: per feature for the last 30 days only, biggest first: " + JSON.stringify(A.features));
+  ok(!JSON.stringify(A).includes("777"), "app AI spend: no per-account row is read");
   const text = JSON.stringify(j);
   ok(!Object.values(id).some(x => text.includes(x)) && !/@hqs\.test|@example\.com|"Early"|"Stalled"/.test(text), "no member id, email or name anywhere in the answer");
   ok((await get("?box=" + OTHER)).status === 404, "another made-up mailbox still gets nothing");

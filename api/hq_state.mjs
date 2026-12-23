@@ -15,6 +15,7 @@ import { metaBlock, metaStats } from "./meta_pixel.mjs";
 import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
 import { trainedIn, trainedEver, trainedCounts } from "./trained.mjs";
 import { revenueState } from "./revenue.mjs";
+import { aiCosts } from "./ai_costs.mjs";
 
 export const HQ_STATE_VERSION = 2;
 // a real person's visit: one of the REAL_KINDS on one of the site's pages (fixed strings from api/visits.mjs, never input)
@@ -183,6 +184,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     left_after_delete: await leftAfterDelete(DB),   // Dec 22: ID-only rows from accounts deleted before the delete cleared them (counts only)
     creators: await safe(() => d.creatorStats ? d.creatorStats(env) : [], []),   // Dec 9: per-creator visits, sign-ups and started (counts only)
     revenue: await safe(() => revenueState(env, d, nowMs), null),   // Dec 21: MRR, paying members, trials (api/revenue.mjs); counts and totals only
+    app_ai: await safe(() => aiCosts(env, nowMs), null),   // Dec 22: what the app's own AI calls cost, its own estimate (api/ai_costs.mjs); dollars and counts only
     not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
   };
 }

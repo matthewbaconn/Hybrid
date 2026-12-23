@@ -229,7 +229,9 @@ function build(inp){
     ai_spend_by_model_today: M(osp.by_model || null, "verified", VS, "today"),
     ai_spend_by_job_today: M(osp.by_job ? scrubObj(osp.by_job) : null, "verified", VS, "today"),
     growth_workers_ai_today_usd: M(sc && sc.ai_today != null ? +sc.ai_today : null, "verified", "Vesper's worker scorecard", "today", sc && sc.ai_limit ? "Limit $" + sc.ai_limit + "/day" : null),
-    in_app_coach_ai_cost: missing("not exported", "The app's own Anthropic calls are capped per account and app-wide in the Worker (api/ai_guard.mjs), but the dollar total isn't in HQ's live read yet."),
+    // Dec 22: the app's own AI calls (hq-state app_ai, api/ai_costs.mjs), apart from Vesper's spend above
+    in_app_ai_cost: M(hs && hs.app_ai && hs.app_ai.since ? {today_usd: hs.app_ai.today_usd, daily_cap_usd: hs.app_ai.cap_usd, month_usd: hs.app_ai.month_usd, total_usd: hs.app_ai.total_usd, calls: hs.app_ai.calls, since: hs.app_ai.since,
+      by_feature_30d_usd: Object.fromEntries(hs.app_ai.features.map(f => [f[0], f[1]]))} : null, "estimate", "Mileset API (AI spend guard)", "today, month and total, UTC days", "The app's own estimate from token counts and its price list, not Anthropic's bill. Not included in ai_spend_workers."),
     operating_expenses_and_subscriptions: missing("not tracked", "Hosting, domains, Claude plan, Resend and other subscriptions aren't recorded in any system HQ reads. Needs a simple expenses ledger."),
     meta_ads_spend: M(ads && ads.card && ads.card.spend != null ? num(ads.card.spend) : null, "verified", "Meta Ads read via Vesper", null, ads && ads.ready ? null : "Meta Ads isn't connected to Vesper's server yet."),
     budget: M(ts || mo.today_cap != null ? {daily_cap_usd: num(ts ? ts.cap : mo.today_cap), monthly_cap_usd: num(ts ? ts.month_cap : mo.month_cap), month_used_pct: pct(ts ? ts.month : mo.month, ts ? ts.month_cap : mo.month_cap)} : null, "verified", "Vesper spend caps")};
