@@ -1,0 +1,28 @@
+name: tmp height web checks
+# Temporary (Dec 22): never merged.
+on:
+  push:
+    branches: [claude/height-sim-probe]
+    paths: ['.github/workflows/tmp-height-web.yml', 'tools/height-probe/shots.mjs']
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        cmd: ["node tests/onboarding_polish.mjs", "node tests/onboarding_guided.mjs && node tests/after_signup.mjs", "node tests/goals_edit.mjs && node tests/native_list.mjs", "WIDTHS=320,375 NO_TAPS=1 node tests/onboarding_layout.mjs", "WIDTHS=393,430 NO_TAPS=1 node tests/onboarding_layout.mjs", "TAPS_ONLY=1 node tests/onboarding_layout.mjs", "node tests/light_mode.mjs && node tests/readability.mjs", "node tests/onboarding_break.mjs && node tests/design_guard.mjs", "node ../probe/tools/height-probe/shots.mjs . after shots; for f in shots/*.jpg; do echo IMG $(basename $f .jpg); base64 -w 2000 $f | sed 's/^/B64 /'; done"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: probe}
+      - uses: actions/checkout@v4
+        with: {path: after, ref: claude/fix-signup-height-wheel}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          cd after && git log -1 --format=%H && npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
+      - run: "cd after; ${{ matrix.cmd }}"

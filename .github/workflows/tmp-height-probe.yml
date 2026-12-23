@@ -4,6 +4,7 @@ name: tmp height picker probe
 on:
   push:
     branches: [claude/height-sim-probe]
+    paths: ['tools/height-probe/UITests/**']
 permissions:
   contents: read
 jobs:
@@ -37,16 +38,3 @@ jobs:
           grep -E "^RESULT|^TREE|error:|Test Case|TEST " log.txt | cut -c1-600
           xcrun xcresulttool export attachments --path r.xcresult --output-path shots
           cd shots; for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done
-  polish:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: claude/fix-signup-height-wheel}
-      - uses: actions/setup-node@v4
-        with: {node-version: "22"}
-      - run: |
-          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
-          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
-          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
-          timeout 300 node tests/onboarding_polish.mjs
