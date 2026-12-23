@@ -48,7 +48,10 @@ const run = {...body, goal: "half", raceDate: at(90), days: [1, 2, 4, 6], longDa
   t(HP.classTitle({sport: "other", name: "run club"}) === "Run club" && HP.classTitle({sport: "other", name: "soccer"}) === "Soccer practice" && HP.classTitle({sport: "swim"}) === "Swim class", "class names read like a person wrote them");
   t(J(HP.cleanClasses([{sport: "x", days: [1]}, {sport: "swim", days: []}, {sport: "swim", days: ["3", 1, 9, 1], min: 9999}, {sport: "other", name: "<b>Judo</b>", days: [0], min: 60}, null])) === J([{sport: "swim", days: [1, 3], min: 240}, {sport: "other", days: [0], min: 60, name: "bJudo/b"}]), "bad saved values are cleaned up", HP.cleanClasses([{sport: "other", name: "<b>Judo</b>", days: [0], min: 60}])); }
 
-/* 3. watches, easing */
+/* 3. watches, easing, grading */
+{ const pl = HP.buildPlan({...run, classes: [{sport: "run", days: [2], min: 60}]}, MON), fast = [{id: "a", type: "run", date: at(2), mi: 8, minutes: 52, source: "garmin"}], F = HP.feedback(pl, fast, at(4)), i = pl.weeks[0].days[2].sessions.findIndex(s => s.cls);
+  t(!!HP.dayMatches(pl, fast, at(2))[i] && !F.assess[at(2) + "-" + i], "a fast run club checks off the class and is never graded too fast");
+  if (HP.weekReview){ const v = HP.weekReview(pl, fast, MON, () => true, {today: at(7), assess: {[at(2) + "-" + i]: {verdict: "hard"}, [at(4) + "-0"]: {verdict: "hard"}}, paceKnown: true}); t(!!v && !/too fast|slow down|easier/i.test(J(v.work || "")), "the week in review doesn't tell them to slow down in class", v && v.work); } }
 for (const [sport, want] of [["swim", "LAP_SWIMMING"], ["run", "RUNNING"], ["lift", "STRENGTH_TRAINING"], ["bike", "CYCLING"], ["hyrox", "CARDIO_TRAINING"], ["other", "CARDIO_TRAINING"]]){
   const pl = HP.buildPlan({...run, classes: [{sport, name: "Yoga", days: [2], min: 45}]}, MON), s = pl.weeks[2].days[2].sessions.find(x => x.cls), g = HP.garminWorkout(pl, s, {}, null, pl.weeks[2].days[2].date), st = g && g.segments[0].steps, ap = HP.appleWorkout(pl, s, {}, null, pl.weeks[2].days[2].date);
   t(g && g.sport === want && st.length === 1 && st[0].durationType === "TIME" && st[0].durationValue === 2700 && !!ap, sport + " class on the watch: one 45 minute timer", g && {sport: g.sport, st}); }
@@ -62,7 +65,7 @@ for (const [name, prof, sp, dd, theme, W] of [["triathlon", tri, "swim", [1, 3],
   await pg.clock.setFixedTime(new Date(MON + "T09:41:00-05:00")); pg.on("pageerror", e => errs.push(e.message));
   await pg.route(/fonts\.g|tile\.|open-meteo|posthog|facebook|googletag/, r => r.abort());
   await pg.route(/workers\.dev|api\.milesetapp/, r => { const u = new URL(r.request().url());
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "g1", name: "Alex", email: "g@t.test", terms_at: "2026-11-18T10:00:00Z", created: at(-30)}, profile: S.prof, activities: [], done: [], features: S.on ? {classes: true} : {classes: false}, strava: {}, garmin: {}, push: {}, settings: {}}});
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "g1", name: "Alex", email: "g@t.test", terms_at: "2026-11-18T10:00:00Z", created: at(-30)}, profile: S.prof, activities: [], done: [], features: S.on ? {classes: true, ...(name === "running" ? {simple: true, raceplan: true, effort: true, nextmeal: true, weekreview: true} : {})} : {classes: false}, strava: {}, garmin: {}, push: {}, settings: {}}});
     if (r.request().method() === "PUT" && u.pathname === "/api/profile"){ saved = JSON.parse(r.request().postData()).profile; S.prof = saved; } return r.fulfill({json: {ok: true}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "x"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-theme", th); }, theme);
   await pg.goto("http://localhost:8421/#plan"); await pg.waitForSelector("#tabbar:not([hidden])", {timeout: 20000});

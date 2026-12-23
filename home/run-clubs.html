@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Run clubs in Mileset: one link, one weekly meetup</title>
+<meta name="description" content="Start a run club in Mileset. Share one link or QR code, set the weekly meetup and see who’s coming. Every member keeps their own training plan.">
+<meta property="og:title" content="Run clubs in Mileset: one link, one weekly meetup">
+<meta property="og:description" content="Share one link, set the weekly meetup and see who’s coming.">
+<meta property="og:image" content="https://milesetapp.com/og-clubs.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://milesetapp.com/og-clubs.jpg">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://milesetapp.com/run-clubs">
+<meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<style>
+@font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+/* Dec 6, 2026: the app's new look. Dark by default, light when html[data-theme="light"] (the device's setting or the Light/Dark/System switch, theme.js). */
+:root{color-scheme:dark;--bg:#0A0B0F;--panel:#1A1A1C;--line:rgba(255,255,255,.09);--ink:#F5F6FA;--muted:#8E8E93;--ring:inset 0 0 0 1px rgba(255,255,255,.05);
+  --f:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--fn:Archivo,"Instrument Sans",sans-serif}
+:root[data-theme="light"]{color-scheme:light;--bg:#F6F2EB;--panel:#FFFFFF;--line:rgba(0,0,0,.1);--ink:#1B1B1F;--muted:#5E5E63;--ring:0 0 0 1px rgba(0,0,0,.06)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(620px,100% - 32px);margin:0 auto;padding:44px 0 30px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 17px/1 var(--fn);font-stretch:125%;letter-spacing:.08em;text-transform:uppercase;margin-bottom:40px}
+.brand img{width:30px;height:30px;border-radius:8px}
+.eyebrow{font-size:15px;color:var(--muted);margin:0 0 12px}
+h1{font-weight:700;font-size:clamp(34px,8vw,52px);line-height:1.04;letter-spacing:-.04em;margin:0 0 16px;text-wrap:balance}
+h2{font-weight:700;font-size:24px;letter-spacing:-.03em;margin:44px 0 12px}
+p{margin:0 0 14px}
+.lead{font-size:19px;color:var(--muted)}
+ol{padding:0;margin:0;list-style:none;counter-reset:s}
+ol li{counter-increment:s;padding:16px 0 16px 46px;border-top:1px solid var(--line);position:relative}
+ol li:last-child{border-bottom:1px solid var(--line)}
+ol li::before{content:counter(s);position:absolute;left:0;top:15px;width:30px;height:30px;border:1px solid var(--line);background:var(--panel);border-radius:50%;display:grid;place-items:center;font:500 14px var(--fn)}
+ol b{display:block;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 22px;border-radius:999px;background:#A81F23;color:#fff;font:600 16px/1 var(--f);text-decoration:none;border:0;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:0;box-shadow:inset 0 0 0 1.5px var(--line);margin-top:10px}
+.note{background:var(--panel);box-shadow:var(--ring);border-radius:14px;padding:20px 22px;margin:18px 0}
+.msg{white-space:pre-wrap;font-size:16px}
+.small{font-size:14px;color:var(--muted)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
+.fields label{font-size:13px;color:var(--muted);display:block}
+.fields input{width:100%;margin-top:4px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:400 16px var(--f)}
+@media(max-width:420px){.fields{grid-template-columns:1fr}}
+.cta{margin-top:48px;padding-top:28px;border-top:1px solid var(--line)}
+footer{color:var(--muted);font-size:13px;padding:34px 0 40px}
+footer a{color:var(--muted)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:34px 0 0}
+.shots figure{margin:0}.shots figcaption{font-size:14px;color:var(--muted);text-align:center;margin-top:12px}
+.ph{padding:5px;border-radius:32px;background:#0b0c0f;box-shadow:inset 0 0 0 1.5px #3b3c42}
+.ph img{display:block;width:100%;height:auto;border-radius:27px}
+.plain{margin:0;padding:0;list-style:none}.plain li{padding:14px 0;border-top:1px solid var(--line)}.plain li:last-child{border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="tsw-row"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div></div>
+
+<p class="eyebrow">Run clubs</p>
+<h1>Your club’s week, in one place.</h1>
+<p class="lead">Start a club in Mileset, share one link, and everyone knows when you’re meeting. Each member keeps their own plan.</p>
+
+<div class="shots">
+<figure><div class="ph"><picture><source media="(prefers-color-scheme: light)" srcset="/club-light.webp" type="image/webp"><img src="/club.webp" alt="A run club in Mileset: Sunday meetup and this week’s miles" width="640" height="1385" draggable="false"></picture></div><figcaption>What members see</figcaption></figure>
+<figure><div class="ph"><picture><source media="(prefers-color-scheme: light)" srcset="/clubinvite-light.webp" type="image/webp"><img src="/clubinvite.webp" alt="The club invite with a QR code and a link" width="640" height="1385" draggable="false"></picture></div><figcaption>One link or QR code</figcaption></figure>
+</div>
+
+<h2>How it works</h2>
+<ol>
+<li><b>Start the club</b>Give it a name and a line about what you do.</li>
+<li><b>Set the weekly meetup</b>Pick the day, time and place. Can’t make it one week? Skip it and members are told.</li>
+<li><b>Share the link</b>Post it in the group chat or print the QR code. New people see your club page, make an account and land in the club.</li>
+<li><b>See who’s coming</b>Members tap I’m going, and everyone sees the count before the day.</li>
+</ol>
+
+<h2>What members see</h2>
+<ul class="plain">
+<li>The next meetup, with directions</li>
+<li>This week’s miles, by nickname</li>
+<li>Workouts someone chose to share with the club</li>
+</ul>
+
+<h2>What stays private</h2>
+<p>People who haven’t joined never see where you meet. Members see nicknames, not full names. Food, weight, sleep and plans are never shown to a club. A club can have up to 500 members, and only people with the link can find it.</p>
+
+<section class="cta">
+<h2 style="margin-top:0">Start yours</h2>
+<p>Open Activities, tap Friends, then Start a club.</p>
+<a class="btn" href="https://app.milesetapp.com/?src=run-clubs">Open Mileset</a>
+<a class="btn ghost" href="/train-together">Training with one friend?</a>
+</section>
+
+<footer>The Mileset Team · <a href="mailto:hello@milesetapp.com">hello@milesetapp.com</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+</main>
+
+<script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
+   (this site's localStorage, first one wins) and every "open the app" link carries it, so the app records the real channel
+   instead of this page's own tag. No tag: the page's own ?src= stays. Nothing but the tag is stored. tests/src_persist.mjs */
+(function(){ try {
+  var q = new URLSearchParams(location.search), L = localStorage;
+  var s = String(q.get("src") || q.get("utm_source") || (q.get("fbclid") ? "fb" : "") || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-");
+  var r = String(q.get("ref") || "").toLowerCase();
+  if (/^[a-z0-9_-]{1,48}$/.test(s) && !L.getItem("ms-src")) L.setItem("ms-src", s);
+  if (/^[a-f0-9]{8}$/.test(r) && !L.getItem("ms-ref")) L.setItem("ms-ref", r);
+  var f = String(q.get("fbclid") || ""); if (/^[A-Za-z0-9_-]{8,500}$/.test(f)) L.setItem("ms-fbclid", f);   // Dec 18: the latest Meta ad click ID rides along to the app (it keeps it only where its pixel may run)
+  s = L.getItem("ms-src"); r = L.getItem("ms-ref"); f = L.getItem("ms-fbclid"); if (!s && !r && !f) return;
+  var a = document.querySelectorAll('a[href^="https://app.milesetapp.com/"]');
+  for (var i = 0; i < a.length; i++){
+    var u = new URL(a[i].href); if (!/^\/(index\.html)?$/.test(u.pathname)) continue;
+    if (s) u.searchParams.set("src", s); else if (r) u.searchParams.delete("src");   // invite with no channel tag: the app labels it "invite"
+    if (r) u.searchParams.set("ref", r);
+    if (f) u.searchParams.set("fbclid", f); a[i].href = u.toString();
+  }
+} catch(e){} })();</script>
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
+</body>
+</html>

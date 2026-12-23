@@ -173,6 +173,38 @@ export function sameHealthKitWorkout(a, b){
 export const sameAppleCopy = (a, w) => a.source === "apple" && a.ext_id !== w.uid && !!a.start_local && [w.start_local, w.utc].includes(String(a.start_local).slice(0, 16)) &&
   Math.abs((a.minutes || 0) - (w.minutes || 0)) <= 1 && (a.type === w.type || a.type === "other" || w.type === "other");
 
+/* Copies of one Apple Health workout saved before the Dec 22 fix (Dec 23, 2026; Matthew: "Yes, hide the repeats"). They count and show
+   once: this picks which rows a member sees and touches nothing stored. One workout = both from Apple Health, the same start (a minute
+   apart at most, and only when longer than 5 minutes), one kind (or one of them just "other"), and the same length to the minute or the
+   same distance (a watch's moving time beside an app's full time). Anything less sure stays: two workouts on one day are both real.
+   Shown: the copy the member wrote on, then one with a distance, a named kind, a heart rate, a coach note, then the first saved. */
+const startMin = a => Date.parse(String(a.start_local || "").slice(0, 16) + "Z") / 60e3;
+const kindOf = a => a.src_type || a.type;   // the kind it came with: a member changing it on one copy doesn't bring the others back
+const oneAppleWorkout = (a, b) => {
+  const d = Math.abs(startMin(a) - startMin(b)), m = a.minutes || 0, n = b.minutes || 0, x = kindOf(a), y = kindOf(b);
+  return (d === 0 || (d === 1 && Math.min(m, n) > 5)) && (x === y || x === "other" || y === "other") &&
+    (Math.abs(m - n) <= 1 || (a.mi > 0 && b.mi > 0 && Math.abs(a.mi - b.mi) <= 0.05));
+};
+const written = a => !!(a.src_name || a.src_type || a.rpe || a.descr || a.tag || a.note || a.gear_id || (a.said && !a.said_auto));
+export function hideCopies(rows){
+  const near = new Map(), groups = new Set(), hidden = new Set();   // near: start minute -> the rows that began then
+  rows.forEach((a, i) => {
+    const t = startMin(a); if (a.source !== "apple" || !Number.isFinite(t)) return;
+    const g = {ids: [i]}; groups.add(g);
+    for (const o of [t - 1, t, t + 1].flatMap(m => near.get(m) || [])) if (o.g !== g && oneAppleWorkout(rows[o.i], a)){
+      const old = o.g; groups.delete(old); g.ids.push(...old.ids);   // a row can join up two groups
+      [t - 2, t - 1, t, t + 1, t + 2].forEach(m => (near.get(m) || []).forEach(x => { if (x.g === old) x.g = g; }));
+    }
+    near.set(t, [...(near.get(t) || []), {i, g}]);
+  });
+  const rank = a => [written(a), a.mi > 0, kindOf(a) !== "other", a.avg_hr > 0, !!a.noted].reduce((v, x) => v * 2 + (x ? 1 : 0), 0);
+  for (const {ids: g} of groups) if (g.length > 1){
+    const keep = g.sort((x, y) => x - y).reduce((k, j) => rank(rows[j]) > rank(rows[k]) ? j : k);
+    g.forEach(j => { if (j !== keep) hidden.add(j); });
+  }
+  return rows.filter((a, i) => !hidden.has(i)).map(({noted, ...a}) => a);
+}
+
 /* one day's numbers from every sample stored for it. Sleep: the asleep stretches joined, so a watch and a phone that both
    wrote the same night are not counted twice; only "in bed" when the night has no asleep stages at all. */
 export function dayNumbers(list){

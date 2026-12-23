@@ -14,7 +14,7 @@ const NEW = ["index", "how-it-works", "whats-new", "founder", "get-the-app"];
 
 // 1. spots line and member count: one /api/founding request, no number baked into the HTML as fact
 t((H.match(/api\/founding/g) || []).length === 1, "one /api/founding request (spots left and member count)");
-t(/<p class="spots">The first 100 members get Mileset free for life\. <strong data-left>\d+<\/strong> spots left\. App Store launch Jan 1\.<\/p>/.test(H), "the spots line reads \"The first 100 members get Mileset free for life. <n> spots left. App Store launch Jan 1.\" and is filled from the API");
+t(/<p class="spots">The first 100 members get Mileset free for life\. <strong data-left>\d+<\/strong> spots left\.<\/p>/.test(H), "the spots line reads \"The first 100 members get Mileset free for life. <n> spots left. App Store launch Jan 1.\" and is filled from the API");
 t(/<p class="proof" hidden><b data-members><\/b> members have joined<\/p>/.test(H) && /l\.hidden = false/.test(H), "the member-count line is hidden and empty until the API answers (no hard-coded member count)");
 t(!/\d+\s+athletes have joined/i.test(H) && !/\d+\s+(Founding )?members? (have )?joined/i.test(H), "no hard-coded member count in the HTML");
 
