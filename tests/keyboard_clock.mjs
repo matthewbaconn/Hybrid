@@ -25,9 +25,9 @@ async function run(w, h, kb, theme, scale){
     const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: inset, bottom: h > 700 ? 34 : 0, left: 0, right: 0}});
     await p.goto(ORIGIN + "/"); await p.waitForTimeout(1500); await p.addStyleTag({content: "body::before{pointer-events:auto!important}"}); return p; };   // so the strip under the clock counts as what is on top there
   const act = (p, d) => p.evaluate(d => { const k = document.createElement("button"); Object.assign(k.dataset, d); document.body.append(k); k.click(); k.remove(); }, d);
-  const keyboard = async (p, sel) => { await p.evaluate(s => document.querySelector(s).focus(), sel); const say = (name) => p.evaluate(([name, k]) => { const e = new Event(name); e.keyboardHeight = k; window.dispatchEvent(e); }, [name, kb]);
+  const keyboard = async (p, sel, rising) => { await p.evaluate(s => document.querySelector(s).focus(), sel); const say = (name) => p.evaluate(([name, k]) => { const e = new Event(name); e.keyboardHeight = k; window.dispatchEvent(e); }, [name, kb]);
     // the iPhone's order: announced, finished moving, then the web view shrinks; and it is announced again when the word suggestions appear
-    await say("keyboardWillShow"); await p.waitForTimeout(300); await say("keyboardDidShow"); await p.waitForTimeout(150); await p.setViewportSize({width: w, height: h - kb}); await p.waitForTimeout(300); await say("keyboardWillShow"); await say("keyboardDidShow"); await p.waitForTimeout(500); };
+    await say("keyboardWillShow"); await p.waitForTimeout(300); if (rising) await rising(); await say("keyboardDidShow"); await p.waitForTimeout(150); await p.setViewportSize({width: w, height: h - kb}); await p.waitForTimeout(300); await say("keyboardWillShow"); await say("keyboardDidShow"); await p.waitForTimeout(500); };
   // any words, box or picture that shows in the clock's strip (what is really on top there, not what is covered)
   const under = (p, front) => p.evaluate(([inset, front]) => { const out = new Set(), root = front && document.querySelector(front); for (let y = 1; y < inset; y += 3) for (let x = 6; x < innerWidth; x += 9){ const e = document.elementFromPoint(x, y); if (!e || (root && !root.contains(e))) continue;
     const words = [...e.childNodes].filter(k => k.nodeType === 3 && k.nodeValue.trim()).some(k => { const r = document.createRange(); r.selectNodeContents(k); return [...r.getClientRects()].some(q => q.top < inset && q.bottom > 0); });
@@ -44,7 +44,8 @@ async function run(w, h, kb, theme, scale){
     await p.evaluate(() => scrollTo(0, 260)); await p.waitForTimeout(300);
     if (s === "coach") await act(p, {act: "askopen"}); else await act(p, {act: "cmtalk", sid: "s1"}); await p.waitForTimeout(900);
     const field = s === "coach" ? "#ask-q" : "#cm-cq"; if (!(await p.$(field))){ t(false, tag + ": " + s + " opened"); await p.context().close(); continue; }
-    await keyboard(p, field); await snap(p, s); const f = await box(p, field), sh = await box(p, ".back:not(.out) .sheet");
+    // the keyboard is up but the web view has not shrunk yet (0.5 to 1.2 s on a real iPhone): the box must be above it already
+    await keyboard(p, field, async () => { const f = await box(p, field), sh = await box(p, ".back:not(.out) .sheet"); t(f.bottom <= h - kb && sh.bottom <= h - kb + 1 && sh.top >= inset, tag + ": " + s + ": rises with the keyboard, not after it", {field: f, sheet: sh, keyboard: h - kb}); }); await snap(p, s); const f = await box(p, field), sh = await box(p, ".back:not(.out) .sheet");
     t(sh.top >= inset, tag + ": " + s + ", keyboard open: the sheet starts below the clock", {...sh, inset}); t(f.bottom <= f.h && f.top > sh.top, tag + ": " + s + ": the box to type in is on screen, above the keyboard", f); t(sh.bottom >= sh.h - 1, tag + ": " + s + ": the sheet reaches down to the keyboard", sh);
     const u = await under(p); t(!u.length, tag + ": " + s + ": nothing under the clock", u); t(!p.errs.length, tag + ": " + s + ": no errors", p.errs); await p.context().close(); }
 }

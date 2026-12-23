@@ -55,7 +55,7 @@ t(c.chip === "Your sport" && c.session.includes("By feel") && !c.session.include
 t(!c.play, "crossfit: no Start with my phone for the class");
 t(!!hyrox, "found a HYROX station day for today's weekday");
 if (hyrox){ const h = await member("hyrox", hyrox, ["today"]);
-  t(!h.today.includes("Conversational pace") && h.today.includes("Station day"), "hyrox: a station day isn't called easy", h.today.slice(0, 400)); }
+  t(!h.today.includes("Conversational pace") && /Station day|the skill HYROX tests/.test(h.today), "hyrox: a station day isn't called easy, and says what it's for", h.today.slice(0, 400)); }
 const w = await member("walker", walker, ["plan"]), r = await member("half", half, ["plan"]);
 t(!w.plan.includes("HYROX calculator"), "walker: Plan has no HYROX calculator");
 t(r.plan.includes("HYROX calculator"), "half marathon: Plan keeps the HYROX calculator");

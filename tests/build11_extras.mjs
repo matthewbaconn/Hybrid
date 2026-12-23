@@ -47,7 +47,7 @@ for (const th of themes){
   // 3. it hurts, 4. warm-up, 5. nights
   { const me = member({profile: {pv: 4, days: [0, 1, 2, 3, 5, 6], liftDays: [1, 4]}}), {ctx, p, errs} = await open(me), P = () => me.profile;
     await p.evaluate(() => document.querySelector('[data-act="feelopen"]').scrollIntoView({block: "center"})); await tap(p, '[data-act="feelopen"]', 700);
-    t((await p.$$(".fls [data-act=hurtpick]")).length === 5 && /doctor or physical therapist/.test(await txt(p, ".fls")), th + " hurt: five choices and see a professional");
+    t((await p.$$(".fls [data-act=hurtpick]")).length === 6 && /doctor or physical therapist/.test(await txt(p, ".fls")), th + " hurt: six choices and see a professional");
     await clean(p, th + " hurt sheet", ".sheet.fls"); await shot(p, "hurt-sheet", th);
     await tap(p, '.fls [data-v="run"]', 900); t(P().hurt && P().hurt.length === 1 && P().hurt[0].kind === "run" && P().hurt[0].from === TODAY && P().hurt[0].to === add(TODAY, 6), th + " hurt: runs pause 7 days, saved " + JSON.stringify(P().hurt));
     t(/Runs are paused/.test(await txt(p, ".t6ht")) && /Back Thursday, Dec 24/.test(await txt(p, ".t6ht")), th + " hurt: Today says so and when it ends"); await clean(p, th + " paused"); await p.waitForTimeout(300); await shot(p, "hurt-today", th);
