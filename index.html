@@ -600,6 +600,26 @@ html .back.rcf-back .sheet.rcf,html .back.apl .sheet.apls.svb{box-shadow:none}  
 .shs-seg button[aria-pressed="true"]{background:var(--mark);color:var(--ink);font-weight:600}
 html[data-theme="light"] .shs-seg button[aria-pressed="true"]{background:var(--surface)}
 .shs-cw{flex:1 1 0;min-height:120px;container-type:size}
+/* "Time for a new look" (Dec 22, 2026, Matthew picked the pictures): one card, three swipes. Script: newLook() */
+.back.nlk-back{padding:0}
+.back > .sheet.nlk{display:flex;flex-direction:column;gap:0;max-width:560px;height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)));max-height:960px;margin:0;padding:0;border:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;overflow:hidden}
+.back > .sheet.nlk::before{content:"";align-self:center;flex:none;width:36px;height:5px;border-radius:var(--r-xs);background:var(--mark);margin:6px 0 0}
+.nlk-car{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:none}
+.nlk-car::-webkit-scrollbar{display:none}
+.nlk-s{flex:none;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;scroll-snap-align:center;scroll-snap-stop:always;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+.nlk-t{flex:none;padding:22px 24px 20px;text-align:center}
+.sheet.nlk .nlk-t h2.nlk-hh{margin:0;padding:0;text-transform:none;font:700 var(--fs-28)/1.214 var(--f-body);letter-spacing:-.6px;color:var(--ink);text-wrap:balance}
+.sheet.nlk .nlk-t p{margin:8px auto 0;max-width:20rem;font:400 var(--fs-17)/1.4 var(--f-body);letter-spacing:-.2px;color:var(--muted);text-wrap:balance}
+.nlk-v{flex:1;min-height:240px;display:flex;justify-content:center;padding:1px 16px}
+.nlk-ph{height:100%;aspect-ratio:393/720;box-sizing:border-box;display:flex;flex-direction:column;gap:12px}
+.nlk-ph img{display:block;width:100%;flex:1 1 0;min-height:0;object-fit:cover;object-position:top;border-radius:var(--r-sheet);box-shadow:0 0 0 1px var(--mark)}
+.nlk-ph img + img{flex-grow:1.1}
+.nlk-d{flex:none;display:flex;justify-content:center;gap:8px;padding:18px 0 16px}
+.nlk-d i{width:8px;height:8px;border-radius:50%;background:var(--mark);transition:background-color .2s ease}.nlk-d i.on{background:var(--ink)}
+.nlk-b{flex:none;padding:0 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.nlk-b .btn{min-height:52px;margin:0}
+@media (max-height:700px){.nlk-t{padding:14px 20px}.nlk-d{padding:12px 0}}
+@media (prefers-reduced-motion:reduce){.nlk-d i{transition:none}}
 .shs-car{--w:min(80cqw,100cqh);height:100cqh;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;touch-action:pan-x;scrollbar-width:none;padding:0 calc(50cqw - var(--w) / 2)}
 .shs:not(.see):not(.sq) .shs-car{--w:56.25cqh}
 .shs-car::-webkit-scrollbar{display:none}
@@ -4432,6 +4452,7 @@ html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:v
 .sheet.pfs:not(.paywall),html[data-theme="light"] .sheet.pfs:not(.paywall){background:var(--bg)}   /* a grouped list: the page colour behind, so its cards show */
 html:not([data-theme="light"]) .sheet.asks,html:not([data-theme="light"]) .sheet.asks-out{background:var(--surface)}
 html[data-theme="light"] .sheet.asks,html[data-theme="light"] .sheet.asks-out{background:var(--bg)}
+.sheet.nlk:not(.paywall),html[data-theme="light"] .sheet.nlk:not(.paywall){background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}   /* "Time for a new look": the page colour, solid */
 #lpm .lp-menu,html[data-theme="light"] #lpm .lp-menu{border-radius:var(--r-card);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 0 0 1px var(--lg-border),inset 0 1px 0 var(--lg-hi),var(--lg-shadow)}
 .toast,html[data-theme="light"] .toast{border:0;border-radius:var(--r-card);color:var(--ink);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
@@ -16440,7 +16461,53 @@ const NEWS = [
   ["timer", "Guided timer for lift and class days", "Open a lift, circuit or HYROX day and tap Start guided. It calls each set, counts your rest and rounds with a 3-2-1 before every change, then logs the workout. Tap the speaker to turn the voice off.", "session", null, "2026-12-09.3"],
   ["fork", "Add food from Today", "Tap Add food at the top of Today and pick one: scan a barcode, take a photo of your food, or type it in. You land on your food diary with the new food right there.", null, null, "2026-12-09.2"]
 ];
+/* "Time for a new look" (Dec 22, 2026; Matthew: "Yes build it", and it "should only go out when build 11 is live for the iOS beta
+   members too"): one card for members who knew the old app, trained or not: Today, then Plan and Food, then Friends. It stays hidden
+   until the server's NEW_LOOK is "on" (features.newlook in /api/me), on the web and in the iPhone app alike. It has its own seen mark
+   (settings.new_look on the account, hy-nlook on the phone), so closing a What's new pop-up doesn't use it up, and one look covers every
+   device. The big What's new pop-up stands back while it is due and counts as seen after it; the list stays in Profile.
+   Who: joined before the new look went live, or has used the old iPhone app on this phone. The pictures are the real screens, in
+   brand/new-look-*.webp; take them again if those screens change. tests/new_look.mjs */
+const NL_LIVE = "2026-12-22T15:39", NL_NEWS = "2026-12-22.13", NL_S = [
+  ["Time for a new look", "Everything you use is still here. It just looks and feels better.", [["today", "The new Today screen"]]],
+  ["Your plan and your food", "See your whole week in one place, and what's left to eat today.", [["plan", "The new Plan screen"], ["food", "The new Food screen"]]],
+  ["Train with friends", "Open Activities, then tap Friends. You choose what to share.", [["friends", "Friends, inside Activities"]]]];
+let nlBusy = false, nlT = 0;
+if (isNativeIOS){ try { const v = localStorage.getItem("hy-new") || ""; if (v && v < "2026-12-22") localStorage.setItem("hy-oldapp", "1"); } catch(e){} }   // this phone had the old look
+function nlDue(){
+  if (mode !== "account" || !me || !feat.newlook || uset.new_look) return false;
+  let mine = "", old = ""; try { mine = localStorage.getItem("hy-nlook") || ""; old = localStorage.getItem("hy-oldapp") || ""; } catch(e){}
+  return mine !== me.id && ((me.created || "") < NL_LIVE || (isNativeIOS && old === "1"));
+}
+const nlClear = () => nlDue() && !!plan && !plan.profile.sample && !loading && !setup && !authv && !needsConsent() && !daysAsk && !obPost && !onb && !PL && !GT && tab === "today" && !scr && !$(".back");
+async function newLook(){
+  if (nlBusy || !nlClear()) return; nlBusy = true;
+  try {
+    const th = document.documentElement.dataset.theme === "light" ? "light" : "dark", src = n => "brand/new-look-" + n + "-" + th + ".webp";
+    await Promise.all(NL_S.flatMap(s => s[2]).map(([n]) => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = src(n); })));   // never an empty frame: no pictures, no card this time
+    if (!nlClear()) return;
+    const b = document.createElement("div"); b.className = "back nlk-back"; b.dataset.close = "1";
+    b.innerHTML = '<div class="sheet nlk" role="dialog" aria-modal="true" aria-labelledby="nlk-h"><div class="nlk-car" tabindex="0" role="group" aria-label="What\'s new, 3 pages">' +
+      NL_S.map((s, i) => '<section class="nlk-s" aria-label="' + (i + 1) + ' of 3"><div class="nlk-t"><h2 class="nlk-hh"' + (i ? '' : ' id="nlk-h"') + '>' + s[0] + '</h2><p>' + s[1] + '</p></div><div class="nlk-v"><div class="nlk-ph">' + s[2].map(([n, alt]) => '<img src="' + src(n) + '" alt="' + alt + '" draggable="false">').join("") + '</div></div></section>').join("") +
+      '</div><div class="nlk-d" aria-hidden="true"><i class="on"></i><i></i><i></i></div><div class="nlk-b"><button class="btn primary block" type="button" data-act="nlnext">Next</button></div></div>';
+    const car = b.querySelector(".nlk-car"); car.addEventListener("scroll", () => nlSync(b), {passive: true});
+    document.body.appendChild(b); syncSheetLock();
+    try { localStorage.setItem("hy-nlook", me.id); const v = localStorage.getItem("hy-new"); localStorage.setItem("hy-new", !v ? NEW_ID : v > NL_NEWS ? v : NL_NEWS); } catch(e){}   // shown once, however it's closed; it stands in for the new look's own news only, so anything newer still pops up next time
+    uset = {...uset, new_look: true}; api("PUT", "/api/settings", {new_look: true}).then(j => { uset = j.settings || uset; }).catch(() => {});
+  } catch(e){} finally { nlBusy = false; }
+}
+const nlAt = car => Math.max(0, Math.min(NL_S.length - 1, Math.round(car.scrollLeft / (car.clientWidth || 1))));
+function nlSync(b){
+  const i = nlAt(b.querySelector(".nlk-car")), btn = b.querySelector('[data-act="nlnext"]'), w = i === NL_S.length - 1 ? "Let's go" : "Next";
+  b.querySelectorAll(".nlk-d i").forEach((d, k) => d.classList.toggle("on", k === i)); if (btn.textContent !== w) btn.textContent = w;
+}
+function nlNext(a){
+  const car = a.closest(".nlk").querySelector(".nlk-car"), i = nlAt(car); if (i === NL_S.length - 1){ closeMenu(); return; }
+  car.scrollTo({left: (i + 1) * car.clientWidth, behavior: reduceMotion ? "auto" : "smooth"});
+}
+const nlLater = () => { clearTimeout(nlT); if (nlDue()) nlT = setTimeout(newLook, 1200); };   // another card was up first: once Today is clear again
 function whatsNew(force){
+  if (!force && nlDue()){ newLook(); return; }
   if (!plan || mode === "sample" || setup || $(".back:not(.out)") || onb) return;
   let seen = "", off = ""; try { seen = localStorage.getItem("hy-new") || ""; off = localStorage.getItem("hy-nonew") || ""; } catch(e){}
   if (!force && (seen === NEW_ID || off)) return;   // hy-nonew: automated tests
@@ -17106,7 +17173,7 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
   syncSheetLock(); }).observe(document.body, {childList: true});
 const closeTop = b => { const d = b && b.dataset.pds; closeMenu(); if (d) pdsOpen(d); };   // Cancel in Change workout or Move goes back to the day sheet it was opened from
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  document.body.classList.remove("asking"); if (b && b.cmBack) cmAfterDoc(b);
+  document.body.classList.remove("asking"); nlLater(); if (b && b.cmBack) cmAfterDoc(b);
   if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.remove("await-keyboard"); b.classList.add("out");
     const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
     const af = b.querySelector("#ask-q"); if (af) af.blur();
@@ -18848,6 +18915,7 @@ document.addEventListener("click", ev => {
   if (act === "nblockno"){ try { localStorage.setItem("hy-nblock", TODAY); } catch(e){} render(); return; }
   if (act === "nudgeon"){ a.disabled = true; a.textContent = "One moment…"; nudgeOn().then(ok => { if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "naskapp"){ closeMenu(); openInstall(); return; }
+  if (act === "nlnext"){ nlNext(a); return; }
   if (act === "wndone"){ wnSeen(); wnPill(false); return; }
   if (act === "wngo"){ const low = a.dataset.to === "plan-tools", to = low ? "plan" : a.dataset.to; wnSeen(); if (to === "progress" || to === "recovery" || to === "activities" || to === "plan" || to === "food"){ scr = null; actSel = null; tab = to === "progress" ? "training" : to; render(); const g = low && document.getElementById("plan-tools"); if (g) g.scrollIntoView({block: "center"}); else window.scrollTo(0, 0); } else go(to); wnPill(true); return; }
   if (act === "wnback" || act === "wnopen"){ wnPill(false); whatsNew(true); return; }
