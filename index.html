@@ -6540,8 +6540,7 @@ function actDetail(a){
   h += actChips(a, true).replace('class="achips"', 'class="achips adet-chips"');   // heart rate, climb, effort and the plan line, moved here from the feed cards (Activities A)
   h += planMatchHtml(a);   // Build 11: how this run lined up with its plan day (same card as Save run)
   const laps = lapsOf(a);
-  const even = laps.length > 1 && laps.every(l => Math.abs(l[0] - (uM() ? 1000 : 1609.34)) < 9);   // every lap a full mile (or km): nothing to add
-  if (bars && a.type === "run") h += even ? '' : '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p>';   // the bars at the top are this run's splits
+  if (bars && a.type === "run") h += '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p>';   // the bars at the top are this run's splits
   else if (a.type === "run" && laps.length > 1){
     const paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
     h += '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">Splits</span><span class="r">' + laps.length + ' laps</span></div><div class="splits"><div class="sp hd"><span>Lap</span><span>Pace</span><span></span><em>HR</em></div>' +
