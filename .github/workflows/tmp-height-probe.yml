@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: probe}
       - uses: actions/checkout@v4
-        with: {path: before, ref: main}
+        with: {path: before, ref: 819360af01a897ef20371b86aac73fcfe15dae34}
       - uses: actions/checkout@v4
         with: {path: after, ref: claude/fix-signup-height-wheel}
       - run: |
