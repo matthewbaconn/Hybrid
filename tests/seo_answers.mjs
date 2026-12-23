@@ -3,8 +3,8 @@
 // page says Wahoo links directly while the app only gets it through Strava, and the FAQ data search engines read is the FAQ on the page.
 //   node tests/seo_answers.mjs        (CHROME=/path/to/chrome if Playwright's browser isn't installed)
 import {chromium} from "playwright";
-import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
-import {BLOCKS, render, targets, MAN, WOMAN, DAYS} from "../tools/seo-answers.mjs";
+import http from "node:http"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import {execFileSync} from "node:child_process"; import {fileURLToPath} from "node:url";
+import {BLOCKS, render, targets, MAN, WOMAN, DAYS, FIVEK, GOALS, perMile, perKm} from "../tools/seo-answers.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), home = f => fs.readFileSync(path.join(root, "home", f), "utf8").replace(/\r\n/g, "\n");
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 for (const [f, b] of Object.entries(BLOCKS)) t(render(home(f), b) === home(f), f + ": tables match tools/seo-answers.mjs (re-run it after a change to plan.js)");
@@ -16,6 +16,17 @@ for (const f of ["runna-alternative-with-food-tracking.html", "strava-plus-nutri
   const fp = [...s.matchAll(/ld\+json">([\s\S]*?)<\/script>/g)].flatMap(m => { const j = JSON.parse(m[1]); return j["@graph"] || [j]; }).find(x => x["@type"] === "FAQPage");
   t(!!fp && vis.length === fp.mainEntity.length && fp.mainEntity.every((q, i) => q.name === strip(vis[i][1]) && q.acceptedAnswer.text === strip(vis[i][2])), f + ": FAQ data matches the " + vis.length + " questions on the page");
   t(!/<b>Wahoo<\/b>|Wahoo links directly/.test(s), f + ": Wahoo is described as coming through Strava");
+}
+// Dec 23: the 5K table is the page's own plan, and every line of the pace chart adds back up to its goal time
+t(FIVEK.length === 8 && FIVEK.every(w => Math.abs(w.easy + w.fastMi + (w.long || w.total - w.easy - w.fastMi) - w.total) < .01) && FIVEK[7].long === null, "5K table: each week's runs add up to the plan's weekly miles, and week 8 ends in the race");
+t(FIVEK.every((w, i) => !i || !w.long || !FIVEK[i - 1].long || w.long - FIVEK[i - 1].long <= 2), "5K table: the long run never grows by more than 2 miles, as the page says");
+t(GOALS.every(([, km, ts]) => ts.every(s => Math.abs(perKm(km, s) * km - s) <= km / 2 + 1e-6 && Math.abs(perMile(km, s) * km / 1.609344 - s) <= km / 1.609344 / 2 + 1e-6)), "pace chart: each pace times the distance gives the goal time, within the rounding");
+{ // the marathon page says "the exact week the Mileset marathon plan builds", so its sample weeks have to be what plan.js builds today
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "weeks-")), pages = ["5k-plan-for-beginners", "marathon-plan-with-lifting", "running-and-strength-training-plan"];
+  for (const d of ["tools", "home"]) fs.mkdirSync(path.join(tmp, d));
+  for (const f of ["plan.js", "tools/seo-weeks.mjs", ...pages.map(x => "home/" + x + ".html")]) fs.copyFileSync(path.join(root, f), path.join(tmp, f));
+  execFileSync(process.execPath, [path.join(tmp, "tools/seo-weeks.mjs")]);
+  for (const x of pages.slice(0, 2)) t(fs.readFileSync(path.join(tmp, "home", x + ".html"), "utf8").replace(/\r\n/g, "\n") === home(x + ".html"), x + ": the sample weeks match the plan builder (re-run tools/seo-weeks.mjs after a change to plan.js)");
 }
 const srv = http.createServer((q, r) => { fs.readFile(path.join(root, "home", decodeURIComponent(q.url.split("?")[0])), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": /css/.test(q.url) ? "text/css" : "text/html"}); r.end(b); }); }).listen(8097);
 const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
@@ -30,7 +41,15 @@ try {
       t(got.join() === [x.cal, x.pro, x.carb, x.fat].join(), who.weight + " lb, " + label + ": the calculator shows the table's numbers (" + got.join(" / ") + ")");
     }
   }
-  for (const f of ["calorie-calculator-for-runners", "training-app-with-food-tracking", "index"]){
+  await p.goto("http://localhost:8097/race-pace-calculator.html");
+  const mmss = x => Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0");
+  for (const [name, km, ts] of GOALS){
+    await p.selectOption("#d", String(km));
+    for (const s of ts){ await p.evaluate(v => { const set = (i, x) => { const e = document.getElementById(i); e.value = x; e.dispatchEvent(new Event("input", {bubbles: true})); }; set("th", Math.floor(v / 3600)); set("tm", Math.floor(v % 3600 / 60)); set("ts", v % 60); }, s); await p.waitForTimeout(20);
+      const got = await p.evaluate(() => ["omi", "okm"].map(i => document.getElementById(i).textContent.replace(/[^0-9:]/g, "")));
+      t(got[0] === mmss(perMile(km, s)) && got[1] === mmss(perKm(km, s)), name + " in " + s + " s: the calculator shows the chart's paces (" + got.join(", ") + ")"); }
+  }
+  for (const f of ["5k-plan-for-beginners", "race-pace-calculator", "hybrid-training-plan", "run-or-lift-first", "how-long-to-train-for-hyrox", "hyrox-pace-calculator", "calorie-calculator-for-runners", "training-app-with-food-tracking", "index"]){
     await p.goto("http://localhost:8097/" + f + ".html"); await p.waitForTimeout(200);
     t(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), f + ": no sideways scroll at phone width");
   }
