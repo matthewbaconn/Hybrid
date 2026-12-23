@@ -93,7 +93,8 @@ WAHOO_ENV = "production"
 # WAHOO_PLANS: "1" also asks members for plans_write (planned workouts to an ELEMNT or KICKR). Off: nothing sends plans yet.
 WAHOO_PLANS = "0"
 # NEW_LOOK (Dec 22, 2026): "on" shows the "Time for a new look" card once to members who knew the old app, on the web and in the
-# iPhone app. Matthew: only once Build 11 is live for the iPhone beta members too. "off" hides it from everyone.
+# iPhone app. Matthew: only once the iPhone beta members have it too. The first TestFlight Build 11 (uploaded Dec 22) does not hold
+# the card, so keep this off until a later build that does is with the testers. "off" hides it from everyone.
 NEW_LOOK = "off"
 
 [triggers]
