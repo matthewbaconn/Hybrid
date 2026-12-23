@@ -92,6 +92,14 @@ for (const theme of ["dark", "light"]){
   ok(!s.sheet && s.tab === "food" && s.diary.length === 3, T + ": Close leaves the diary as it was", s);
   await ctx.close();
 }
+// two foods in a row: the first one's "stop lighting up" timer (2.4 s) must not switch off the second's. Here it goes off at the worst moment,
+// just before the second is drawn, as it did on a slow GitHub machine (Dec 23)
+{ const {p, ctx} = await open("dark");
+  const manual = async n => { await p.click('.tabbar [data-tab="today"]'); await p.waitForTimeout(500); await addFood(p); await p.click('.sheet.fadd [data-act="fsv"][data-v="manual"]'); await p.waitForTimeout(250);
+    await p.fill("#m-name", n); await p.fill("#m-cal", "95"); await p.click('.sheet.fadd [data-act="fsave"]'); await added(p, n); };
+  await p.evaluate(() => { const st = window.setTimeout, held = []; window.setTimeout = (f, d, ...a) => d === 2400 ? (held.push(f), 0) : st(d ? f : () => { held.splice(0).forEach(h => h()); f(); }, d, ...a); });
+  await manual("Apple"); await manual("Pear"); const s = await state(p);
+  ok(s.diary.length === 2 && /Pear/.test(s.lit || "") && s.litInView, "two foods in a row: the second is lit up too", s); await ctx.close(); }
 // AI coach off (build 11, F-07): the photo choice stays; only that photo goes to AI, and only after "Send meal photo to AI?"
 let {p, ctx} = await open("dark", false); await addFood(p); const s = await state(p);
 ok(s.sheet && s.rows.length === 3 && s.rows.some(x => /photo/i.test(x)) && s.rows.some(x => /barcode/i.test(x)), "AI coach off: barcode, photo and enter it yourself", s.rows);
