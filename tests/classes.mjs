@@ -56,6 +56,9 @@ for (const [sport, want] of [["swim", "LAP_SWIMMING"], ["run", "RUNNING"], ["lif
   const pl = HP.buildPlan({...run, classes: [{sport, name: "Yoga", days: [2], min: 45}]}, MON), s = pl.weeks[2].days[2].sessions.find(x => x.cls), g = HP.garminWorkout(pl, s, {}, null, pl.weeks[2].days[2].date), st = g && g.segments[0].steps, ap = HP.appleWorkout(pl, s, {}, null, pl.weeks[2].days[2].date);
   t(g && g.sport === want && st.length === 1 && st[0].durationType === "TIME" && st[0].durationValue === 2700 && !!ap, sport + " class on the watch: one 45 minute timer", g && {sport: g.sport, st}); }
 
+{ const w = fs.readFileSync(path.join(root, "api/worker.js"), "utf8").split("\n").filter(l => /^import /.test(l)), names = w.flatMap(l => (/\{([^}]*)\}/.exec(l) || ["", ""])[1].split(",").map(x => x.trim().split(" as ").pop()).filter(Boolean)), twice = names.filter((n, i) => names.indexOf(n) !== i);
+  t(w.length > 5 && !twice.length, "the server file imports each name once (joining Build 13 branches can double one, and then the server doesn't start)", twice); }
+
 /* 4. the page */
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8421);
