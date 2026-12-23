@@ -72,13 +72,14 @@ async function heightChecks(p, x){
   await reopen(); for (const [n, v] of x.turn) await wheel(p, n, v);
   await tap(p, ".ob-psheet-x"); t((await row()) === "Height " + x.untouched, "height: Cancel puts the old value back", await row());
   await reopen(); for (const [n, v] of x.turn) await wheel(p, n, v);
-  await p.evaluate(() => render()); await p.waitForTimeout(100);   // the founding count or another answer redraws the page behind the sheet
+  await p.evaluate(() => { const n = document.createElement("button"); Object.assign(n.dataset, {act: "gpick", k: "sex", v: "m"}); document.body.append(n); n.click(); n.remove(); }); await p.waitForTimeout(100);   // another answer redraws the page behind the sheet
   t((await mid()).join(" ") === x.turned, "height: a redraw behind the sheet keeps the wheel where it was", (await mid()).join(" "));
   await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.turned && (await saved()) === x.inches, "height: Done saves the turned wheel", (await row()) + " " + (await saved()));
   await reopen(); await p.locator(".ob-psheet .wh").nth(x.row).focus(); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
   await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.next, "height: the down arrow moves it one row", await row());
   await reopen(); const b = await p.locator(".ob-psheet .wh").nth(x.row).boundingBox(), cdp = await p.context().newCDPSession(p);
-  await cdp.send("Input.synthesizeScrollGesture", {x: b.x + b.width / 2, y: b.y + b.height / 2, yDistance: -90, gestureSourceType: "touch", speed: 400}); await p.waitForTimeout(600);
+  const fx = b.x + b.width / 2, fy = b.y + b.height / 2, touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: pts});   // real touch events: a synthesized gesture doesn't scroll in headless Chrome
+  await touch("touchStart", [{x: fx, y: fy}]); for (let i = 1; i <= 12; i++){ await touch("touchMove", [{x: fx, y: fy - i * 8}]); await p.waitForTimeout(16); } await touch("touchEnd", []); await p.waitForTimeout(800);
   t(await has(p, ".ob-psheet") && !/off/.test((await mid()).join()), "height: a finger turns the wheel and it settles on a row", (await mid()).join());
   await tap(p, ".ob-psheet-ok"); t(x.swipe.test(await row()), "height: what the finger picked is saved", await row());
 }
