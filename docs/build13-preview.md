@@ -40,6 +40,24 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
 the same pull request. Missing or empty means held. Later, take the names and checks out.
 
-## Until #852 is merged
-The list lives on its branch, `claude/project-thread-sf9se1`. Another Build 13 branch that needs it takes that branch's
-`api/build13.mjs`, the `B13` lines in `api/worker.js` and `BUILD13_OPEN` in `api/wrangler.toml` unchanged, and adds its own name.
+### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
+```js
+["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
+["swap", "Move workouts by dragging", "Hold a day on Plan and drag it to another day. To trade two whole weeks, tap Adjust plan, then Swap two weeks.", "plan", null, "<id>"],
+["flag", "A plan for race day", "Tap your race at the top of Today, then Race day plan: a pace for every mile, when to take your fuel, and your race morning.", "today", null, "<id>"],
+["star2", "Your week in review", "From Sunday evening, Today shows what went well, one thing to work on and the week ahead.", "today", null, "<id>"],
+["fork", "How big should your next meal be?", "Food shows it under today's calories, from what you've eaten so far.", "food", null, "<id>"],
+["trend", "VO2 max and effort", "On Progress, tap Easy and hard time for your VO2 max estimate. Every workout now shows its effort out of 10.", "training", null, "<id>"],
+["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
+["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
+```
+Check each line against the screen before release: this is a draft, written while the features were held.
+
+## All of Build 13 on one branch (Dec 23)
+`claude/project-thread-9ws1tj` holds #852, #857, #858, #859, #860, #861, #863, #866, #868 and #869 on top of main (#826, the new
+look card, was already there with its own switch, `NEW_LOOK`). `api/worker.js` must import `build13.mjs` once only.
+
+Before it merges, and again after taking main:
+- `node tests/plan_saved_same.mjs`: every member's saved plan comes out the same as on main (needs `origin/main` fetched).
+- `node tests/every_button.mjs`, then again with `B13=0`, `THEME=light` and `W=320 H=568`.
+- The usual tests twice: as is, and with `BUILD13_OPEN = "all"`. A test of the held side fails on the second run by design.
