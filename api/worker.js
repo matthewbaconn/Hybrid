@@ -1619,7 +1619,42 @@ async function garminBackfill(env, userId, tok){
     await logEvent(env, "garmin_backfill", !!(br && (br.ok || br.status === 409)), k + " " + (br ? br.status : "net"));
   }
 }
+/* Dec 23: Garmin takes about 100 calls a minute from all of Mileset together. At 4:01 AM it answered 429 partway through the
+   daily send: changed workouts were already off the watch, their new copy was refused, and nothing tried again that day. Now:
+   - the new copy goes on first, and the old one comes off only once the new one is on the calendar;
+   - a 429 stops everything at once and garmin_links.wk_due says when the cron tries again (15 minutes, then longer);
+   - the cron makes at most GARMIN_PER_TICK calls per run, so a morning where every plan changed is spread out;
+   - a copy Garmin didn't take off is remembered in garmin_workouts.old and tried again.
+   tests/garmin_send_retry.mjs */
+const GARMIN_PER_TICK = 75;
 async function garminWorkouts(env, userId, opts){
+  const l = await env.DB.prepare("SELECT wk_tries FROM garmin_links WHERE user_id = ?").bind(userId).first();
+  if (!l) return {ok: false, why: "not_connected"};
+  const tries = l.wk_tries || 0, R = {calls: 0, max: (opts && opts.max) || 40, wait: false, left: false, after: 0};   // 40: well under Garmin's daily limit per athlete
+  const due = (mins, n) => env.DB.prepare("UPDATE garmin_links SET wk_due = ?, wk_tries = ? WHERE user_id = ?").bind(mins == null ? null : new Date(Date.now() + mins * 60e3).toISOString(), n, userId).run();
+  await due(10, tries);   // ours for 10 minutes: the cron leaves it alone, and picks it up if this run dies halfway
+  let out;
+  try { out = await garminSend(env, userId, opts, R); }
+  catch(e){ const again = tries < 3 && (!(e instanceof HttpError) || e.status === 502); await due(again ? 14 : null, again ? tries + 1 : 0); throw e; }
+  if (R.wait){
+    await logEvent(env, "garmin_wait", true, "rate limited");
+    if (tries === 4) await logEvent(env, "garmin_workout", false, "rate limited");   // five in a row: worth a look
+    await due(Math.min(Math.max(14 * (tries + 1), R.after / 60), 180), tries + 1);
+  } else if (R.left) await due(0, 0);
+  else if ((out.failed || R.stuck) && tries < 3) await due(14, tries + 1);
+  else await due(null, 0);
+  return {...out, ok: !!out.ok && !R.wait && !R.left, calls: R.calls, wait: R.wait};
+}
+// the links whose turn it is, longest waiting first; stops at the first 429 or when this run's share of calls is used
+async function garminDue(env){
+  let used = 0;
+  for (const {user_id} of (await env.DB.prepare("SELECT user_id FROM garmin_links WHERE wk_due <= ? ORDER BY wk_due").bind(now()).all()).results){
+    if (used >= GARMIN_PER_TICK) break;
+    try { const r = await garminWorkouts(env, user_id, {max: Math.min(40, GARMIN_PER_TICK - used), tidy: true}); used += r.calls || 0; if (r.wait) break; }
+    catch(e){ await logEvent(env, "garmin_workout", false, "cron " + errName(e)); }
+  }
+}
+async function garminSend(env, userId, opts, R){
   const link = await env.DB.prepare("SELECT * FROM garmin_links WHERE user_id = ?").bind(userId).first();
   if (!link) return {ok: false, why: "not_connected"};
   if (paywallOn(env)){
@@ -1647,44 +1682,100 @@ async function garminWorkouts(env, userId, opts){
     const done = HP.dayMatches(U.plan, U.acts, date);
     day.sessions.forEach((s, i) => { if (done[i] || s.skipped) return; const w = HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref); if (w) want[date + "-" + i] = {date, i, w, plain: () => HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref, true)}; });
   }
-  let added = 0, removed = 0, failed = 0, calls = 0;
+  let added = 0, removed = 0, failed = 0;
+  const hit = async (path, method, data) => {
+    if (R.wait) return null;
+    R.calls++;
+    const r = await fetch(base + path, {method, headers: H, ...(data ? {body: JSON.stringify(data)} : {})}).catch(() => null);
+    if (r && r.status === 429){ R.wait = true; R.after = +r.headers.get("Retry-After") || 0; }
+    return r;
+  };
+  const stop = () => R.wait || (R.calls >= R.max && (R.left = true));
+  const oldOf = r => { let o = []; try { o = JSON.parse(r && r.old || "[]"); } catch(e){} return o; };
+  const idsOf = r => r ? [...oldOf(r), [r.schedule_id, r.workout_id]].filter(x => x[0] || x[1]) : [];
+  // takes copies off Garmin and returns the ones it still has
+  const takeOff = async list => {
+    const rest = [], off = r => r && (r.ok || r.status === 404);
+    for (let [sid, wid] of list){
+      if (sid && off(await hit("/training-api/schedule/" + sid, "DELETE"))) sid = null;
+      if (!sid && wid && off(await hit("/training-api/workout/v2/" + wid, "DELETE"))) wid = null;
+      if (sid || wid) rest.push([sid, wid]);
+    }
+    if (rest.length && !R.wait) R.stuck = true;
+    return rest;
+  };
+  const save = (r, hash, wid, sid, old) => env.DB.prepare("INSERT INTO garmin_workouts (user_id, date, idx, hash, workout_id, schedule_id, updated, old) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, date, idx) DO UPDATE SET hash = excluded.hash, workout_id = excluded.workout_id, schedule_id = excluded.schedule_id, updated = excluded.updated, old = excluded.old")
+    .bind(userId, r.date, r.idx, hash, String(wid || ""), sid, now(), old.length ? JSON.stringify(old) : null).run();
   const drop = async r => {
-    if (r.schedule_id){ calls++; await fetch(base + "/training-api/schedule/" + r.schedule_id, {method: "DELETE", headers: H}).catch(() => null); }
-    if (r.workout_id){ calls++; await fetch(base + "/training-api/workout/v2/" + r.workout_id, {method: "DELETE", headers: H}).catch(() => null); }
+    const rest = await takeOff(idsOf(r));
+    if (rest.length){ await save(r, "off", "", null, rest); return; }   // still on Garmin: tried again next time
     await env.DB.prepare("DELETE FROM garmin_workouts WHERE user_id = ? AND date = ? AND idx = ?").bind(userId, r.date, r.idx).run(); removed++;
   };
-  for (const k of Object.keys(have)) if (!want[k]) await drop(have[k]);
   for (const k of Object.keys(want)){
-    if (calls > 40) break;   // stay well under Garmin's 200 calls per athlete per day
-    const {date, i, w} = want[k], hash = (await sha256(JSON.stringify(w))).slice(0, 16);
-    if (have[k] && have[k].hash === hash) continue;
-    if (have[k]) await drop(have[k]);
-    calls++;
-    let cr = await fetch(base + "/workoutportal/workout/v2", {method: "POST", headers: H, body: JSON.stringify(w)}).catch(() => null);
+    const {date, i, w} = want[k], hash = (await sha256(JSON.stringify(w))).slice(0, 16), was = have[k], at = {date, idx: i};
+    if (was && was.hash === hash){
+      if (was.old && !stop()) await save(at, hash, was.workout_id, was.schedule_id, await takeOff(oldOf(was)));
+      continue;
+    }
+    if (stop()) break;
+    let cr = await hit("/workoutportal/workout/v2", "POST", w);
     // Dec 21: lifts, rides, swims and HYROX days go over with real steps. If Garmin won't take one as written (400), the plain
     // version it has always taken goes instead, so nobody loses a workout; garmin_plain counts how often that happens.
     if (cr && (cr.status === 400 || cr.status === 422)){
       const p = want[k].plain();
       if (p && JSON.stringify(p) !== JSON.stringify(w)){
-        await logEvent(env, "garmin_plain", true, w.sport + " " + cr.status); calls++;
-        cr = await fetch(base + "/workoutportal/workout/v2", {method: "POST", headers: H, body: JSON.stringify(p)}).catch(() => null);
+        await logEvent(env, "garmin_plain", true, w.sport + " " + cr.status);
+        cr = await hit("/workoutportal/workout/v2", "POST", p);
       }
     }
+    if (R.wait) break;   // the old copy is still on the watch
     if (!cr || !cr.ok){ failed++; await logEvent(env, "garmin_workout", false, "create " + (cr ? cr.status : "net")); if (cr && (cr.status === 412 || cr.status === 403)) return {ok: false, why: "needs_permission"}; continue; }
     const cw = await cr.json().catch(() => ({}));
-    calls++;
-    const sr = await fetch(base + "/training-api/schedule/", {method: "POST", headers: H, body: JSON.stringify({workoutId: cw.workoutId, date})}).catch(() => null);
+    const sr = await hit("/training-api/schedule/", "POST", {workoutId: cw.workoutId, date});
     const sid = sr && sr.ok ? await sr.text().then(t => { try { const j = JSON.parse(t); return String(j.scheduleId || j); } catch(e){ return t.trim(); } }) : null;
-    if (!sid){ failed++; await logEvent(env, "garmin_workout", false, "schedule " + (sr ? sr.status : "net")); }
-    await env.DB.prepare("INSERT INTO garmin_workouts (user_id, date, idx, hash, workout_id, schedule_id, updated) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, date, idx) DO UPDATE SET hash = excluded.hash, workout_id = excluded.workout_id, schedule_id = excluded.schedule_id, updated = excluded.updated")
-      .bind(userId, date, i, sid ? hash : "retry", String(cw.workoutId || ""), sid, now()).run();
-    if (sid) added++;
+    if (!sid){   // not on the calendar: the old copy stays, the new one is taken back
+      if (!R.wait){ failed++; await logEvent(env, "garmin_workout", false, "schedule " + (sr ? sr.status : "net")); }
+      const rest = await takeOff([[null, cw.workoutId]]);
+      await save(at, was ? was.hash : "retry", was && was.workout_id, was ? was.schedule_id : null, [...oldOf(was), ...rest]);
+      continue;
+    }
+    await save(at, hash, cw.workoutId, sid, idsOf(was)); added++;
+    if (idsOf(was).length){ const rest = await takeOff(idsOf(was)); await save(at, hash, cw.workoutId, sid, rest); if (!rest.length) removed++; }
   }
+  // sessions that left the plan come off last: a moved workout is on its new day before it leaves the old one
+  for (const k of Object.keys(have)) if (!want[k]){ if (stop()) break; await drop(have[k]); }
+  if (opts && opts.tidy && link.wk_tidy == null && !failed && !stop()) await garminTidy(env, userId, today, hit, takeOff, stop);
   if (added || removed || failed) await logEvent(env, "garmin_workout", failed === 0, added + " sent, " + removed + " removed, " + failed + " failed");
   // Dec 10: a run with nothing to send left no trace, so a member whose plan hasn't begun (a race over 24 weeks out puts
   // week 1 later, plan.js buildPlan) looked like a push we skipped. It is an ok outcome, logged so checks can tell it apart.
   else if (!Object.keys(want).length) await logEvent(env, "garmin_workout", true, "0 sent, nothing planned next 7 days");
   return {ok: failed === 0, added, removed, failed, upcoming: Object.keys(want).length};
+}
+/* Dec 23: until today a copy Garmin refused to take off was forgotten, so it stayed on the watch beside the new one. Once per link,
+   look at the next 7 days on Garmin and take off workouts Mileset made (Garmin names the maker) that we have no record of.
+   Anything a member or another app made is never touched. An answer we can't read changes nothing. */
+async function garminTidy(env, userId, today, hit, takeOff, stop){
+  const r = await hit("/training-api/schedule?startDate=" + today + "&endDate=" + HP.addDays(today, 6), "GET");
+  if (!r || r.status === 429) return;   // asked again next time
+  const list = r.ok ? await r.json().catch(() => null) : null;
+  let gone = 0, other = 0;
+  if (Array.isArray(list)){
+    const mine = new Set();   // read after the list, so a workout sent a moment ago is known
+    for (const x of (await env.DB.prepare("SELECT schedule_id, old FROM garmin_workouts WHERE user_id = ?").bind(userId).all()).results){
+      mine.add(String(x.schedule_id)); try { JSON.parse(x.old || "[]").forEach(o => mine.add(String(o[0]))); } catch(e){}
+    }
+    for (const x of list){
+      if (!x || !x.scheduleId || !x.workoutId || !(x.date >= today) || mine.has(String(x.scheduleId))) continue;
+      if (stop()) return;
+      const wr = await hit("/training-api/workout/v2/" + x.workoutId, "GET"), w = wr && wr.ok ? await wr.json().catch(() => null) : null;
+      if (!w || w.workoutProvider !== "Mileset"){ other++; continue; }
+      if ((await takeOff([[String(x.scheduleId), String(x.workoutId)]])).length) return;
+      gone++;
+    }
+    if (stop()) return;
+  }
+  await env.DB.prepare("UPDATE garmin_links SET wk_tidy = 1 WHERE user_id = ?").bind(userId).run();
+  await logEvent(env, "garmin_tidy", Array.isArray(list), Array.isArray(list) ? list.length + " seen, " + gone + " removed, " + other + " skipped" : "HTTP " + r.status);
 }
 /* Dec 21 (Pro launch): what a member on Free is given, on the server as in the app (planLimits): setup paces and one flat food
    target (except while losing weight: then it rises on training days, free; Boss, Dec 22). Before, the coach bar and the morning note were sent the updated paces and the training-day calories for everyone, so
@@ -2475,9 +2566,10 @@ async function cron(env, ctx){
   // Dec 6: links whose permissions were never fetched (NULL) are included too; garminWorkouts asks Garmin for them and
   // stores the answer, so a link that turns out not to allow WORKOUT_IMPORT is skipped quietly from the next day on.
   for (const {user_id} of (await env.DB.prepare("SELECT user_id FROM garmin_links WHERE permissions IS NULL OR permissions LIKE '%WORKOUT_IMPORT%'").all()).results){
-    try { const L = localNow((await settingsOf(env, user_id)).tz); if (L.hm >= "04:00" && await once(env, user_id, "gwork", L.date)) await garminWorkouts(env, user_id); }
+    try { const L = localNow((await settingsOf(env, user_id)).tz); if (L.hm >= "04:00" && await once(env, user_id, "gwork", L.date)) await env.DB.prepare("UPDATE garmin_links SET wk_due = ?, wk_tries = 0 WHERE user_id = ?").bind(now(), user_id).run(); }
     catch(e){ await logEvent(env, "garmin_workout", false, "cron " + errName(e)); }
   }
+  await garminDue(env).catch(e => logEvent(env, "garmin_workout", false, "cron " + errName(e)));   // Dec 23: a share of them per run, and whoever is still waiting
   // more devices (api/devices.mjs): the last 3 days every 2 hours, 5 am to 11 pm local, at most 40 links a run
   const live = DEVICE_IDS.filter(id => deviceAvailable(env, id));
   const devLinks = live.length ? (await env.DB.prepare("SELECT user_id, provider FROM device_links WHERE status != 'reconnect' AND provider IN (" + live.map(() => "?").join(",") + ") AND (last_try IS NULL OR last_try < ?) ORDER BY last_try LIMIT 40")
