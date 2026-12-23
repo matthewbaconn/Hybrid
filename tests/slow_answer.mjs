@@ -4,7 +4,7 @@
 //   node tests/slow_answer.mjs
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
-const root = process.env.ROOT || fileURLToPath(new URL("../", import.meta.url)), PORT = 8811;
+const root = process.env.ROOT || fileURLToPath(new URL("../", import.meta.url)), PORT = 8817;
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
