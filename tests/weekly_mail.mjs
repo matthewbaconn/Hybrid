@@ -49,6 +49,7 @@ t(weekLine(cs) === "you got in all 24 miles and all 8 sessions this week. Next u
 t(weekLine(cj) === "you got in 5 of 6 sessions this week. Next up is your strength today (lower body, light).", "week line for a sessions plan (" + weekLine(cj) + ")");
 t(weekLine({last: "0 of 3 sessions", next: null}) === null && weekLine(null) === null, "nothing done and nothing next: no line");
 
+import { editionFor } from "../api/weekly_features.mjs";
 const body = "Hey Sam,\n\nThanks for training with Mileset.\n\nTraining tips on Instagram: https://www.instagram.com/milesetapp/\n\nThe Mileset Team";
 const APP = "https://app.milesetapp.com/?m=1";
 const feats = [
@@ -80,6 +81,12 @@ const x = weeklyMail({body: "Hey <b>Sam</b>,\n\nHi", card: {last: "<script>", ne
 t(!/<script>|<b>Sam|<i>t|<img>/.test(x.html) && /ic-spark\.png/.test(x.html), "member text and box text are escaped, unknown icons fall back");
 t(WEEKLY_FROM === "The Mileset Team <hello@milesetapp.com>", "sent from The Mileset Team, still hello@milesetapp.com");
 
+// Dec 25, 2026: Matthew chose the features (the new look, Friends, run clubs)
+const ed = editionFor("2026-12-25"), em = weeklyMail({body, card: cs, features: ed.cards, unsub: U}), ei = s => em.html.indexOf(s);
+t(editionFor("2027-01-01") === null && editionFor("constructor") === null && ed.subject === "Mileset has a new look", "only Dec 25 has chosen features; every other Friday is picked as before");
+t(ei("A new look, friends and run clubs") > 0 && ei(">Time for a new look") < ei(">Train with friends") && ei(">Train with friends") < ei(">Start a run club"), "Dec 25: new look, then Friends, then run clubs");
+t(ei("email/app-today.jpg") > ei(">Time for a new look") && ei("email/app-friends.jpg") > ei(">Train with friends") && (em.html.match(/email\/app-/g) || []).length === 2, "Dec 25: the new Today on top and the Friends screen in its box");
+t(ed.cards.every(c => /^https:\/\/app\.milesetapp\.com\/\?m=1#(today|activities)$/.test(c.link) && !/[\u2013\u2014]|\p{Extended_Pictographic}/u.test(c.title + c.line)) && /recovery/.test(ed.cards[0].line) && /food/.test(ed.cards[0].line), "Dec 25: links carry ?m=1, no dashes or emoji, food and recovery are named");
 if (process.env.PREVIEW){
   mkdirSync(process.env.PREVIEW, {recursive: true});
   const page = (who, mm) => '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + who + '</title><body style="margin:0;background:#fff">' + mm.html;

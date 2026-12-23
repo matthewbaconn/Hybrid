@@ -104,14 +104,19 @@ r = await run({newToken: NEW_T, url: NEWA + "/#move=" + NEW_T});
 t(r.token === NEW_T && !r.calls.includes("/api/move/finish"), "the old link format (a session token) signs nobody in");
 
 // Worker: every member email's app link carries ?m=1 (links are written as app.milesetapp.com)
-const w = fs.readFileSync(path.join(root, "api/worker.js"), "utf8");
+// Dec 23: the words live in api/member_mail.mjs and api/weekly_mail.mjs, so read the links from the finished emails (html and text).
+const {welcomeContent, firstWorkoutContent, nudgeContent, updateContent} = await import("../api/member_mail.mjs"), {weeklyMail} = await import("../api/weekly_mail.mjs"), {featureLink} = await import("../api/weekly_features.mjs");
+const mm = {name: "Sam", unsub: "https://api.example/u"};
+const mails = [welcomeContent(mm), firstWorkoutContent({...mm, when: "Today", title: "Easy run"}), nudgeContent(mm), updateContent({...mm, subject: "An update", body: "Hey Sam,\n\nNews."}),
+  weeklyMail({body: "Hey Sam,\n\nThanks.", unsub: mm.unsub, features: [{icon: "run", title: "A", line: "B", link: featureLink("plan"), kind: "plan", fresh: true}]})];
+const w = mails.map(m => m.html + "\n" + m.text).join("\n") + "\n" + fs.readFileSync(path.join(root, "api/worker.js"), "utf8");
 // Nov 28 (#173): the first-workout nudge links straight to app.milesetapp.com with its own ?src= tag, so count both addresses.
 // Pictures (the invite page's preview image) are not links.
-const links = [...w.matchAll(/https:\/\/app\.(?:hybrdrunning|milesetapp)\.com\/[^"'\s\\]*/g)].map(m => m[0].replace(/&amp;/g, "&"))
+const links = [...w.matchAll(/https:\/\/app\.(?:hybrdrunning|milesetapp)\.com\/[^"'\s\\<]*/g)].map(m => m[0].replace(/&amp;/g, "&"))
   .filter(u => !/\/brand\//.test(u) && !/\.png$/.test(u) && !/^https:\/\/app\.(?:hybrdrunning|milesetapp)\.com\/$/.test(u))
   .filter(u => !/[?&]src=ios-banner\b/.test(u));   // Dec 10: the website's iPhone launch banner (IOS_LAUNCH_BANNER), not an email link
 const marked = u => { try { return new URL(u).searchParams.get("m") === "1"; } catch(e){ return false; } };
-t(links.length >= 8 && links.every(marked), "member emails mark their app links with ?m=1 (" + links.length + " links" + (links.filter(u => !marked(u)).length ? "; unmarked: " + links.filter(u => !marked(u)).join(" ") : "") + ")");
+t(links.length >= 10 && mails.every(m => /[?&](?:amp;)?m=1/.test(m.html) && /[?&]m=1/.test(m.text)) && links.every(marked), "member emails mark their app links with ?m=1 (" + links.length + " links" + (links.filter(u => !marked(u)).length ? "; unmarked: " + links.filter(u => !marked(u)).join(" ") : "") + ")");
 
 await b.close();
 console.log(bad ? bad + " FAILED" : "ALL PASS");

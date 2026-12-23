@@ -69,7 +69,7 @@ export function weekLine(card){
 // The big box carries a real screen of the app (Dec 23: the drawn ones showed the old look), picked by the feature's icon or
 // kind. Oura, WHOOP and the like show Recovery, the screen they feed. No match: Today.
 const SHOT = {plan: "plan", food: "food", progress: "recovery", device: "recovery", share: "friends"};
-const shotFor = f => f.icon === "swap" || f.icon === "cal" ? "plan" : SHOT[f.kind] || "today";
+const shotFor = f => f.shot ? f.shot : f.icon === "swap" || f.icon === "cal" ? "plan" : SHOT[f.kind] || "today";
 
 /**
  * The email for one member. body: this week's words with {name} already filled in; card: weekCard(...) or null;
@@ -93,9 +93,10 @@ export function weeklyMail({body, card, features, unsub, addr, app, assets}){
   const small = f => '<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F2EB;border-radius:16px"><tr>' +
     '<td width="40" valign="top" style="padding:18px 0 18px 18px">' + tile(f, 40) + '</td>' +
     '<td valign="top" style="padding:16px 18px 16px 14px;' + F + '">' + tag(f) + '<div style="font-size:16px;line-height:1.35;font-weight:700;color:#0B0B0D;margin-bottom:3px">' + esc(f.title) + '</div>' +
-    '<div style="font-size:14px;line-height:1.5;color:#3A3733">' + esc(f.line) + '</div>' + open(f) + '</td></tr></table></td></tr>';
+    '<div style="font-size:14px;line-height:1.5;color:#3A3733">' + esc(f.line) + '</div>' + (f.shot ? "" : open(f)) + '</td></tr>' +
+    (f.shot ? '<tr><td colspan="2" style="padding:0 18px 18px;' + F + '">' + shot(f.shot, assets).replace("margin:0 0 20px", "margin:0") + open(f, true) + '</td></tr>' : "") + '</table></td></tr>';
   const fresh = feats.filter(f => f.fresh).length;
-  const headline = !feats.length ? "" : fresh === feats.length ? NUM[fresh] + " new thing" + (fresh > 1 ? "s" : "") + " for your training"
+  const headline = !feats.length ? "" : feats[0].headline ? feats[0].headline : fresh === feats.length ? NUM[fresh] + " new thing" + (fresh > 1 ? "s" : "") + " for your training"
     : !fresh ? "Worth a try this week" : NUM[fresh] + " new thing" + (fresh > 1 ? "s" : "") + ", and " + NUM[feats.length - fresh].toLowerCase() + " worth a try";
   const inner = pre.map(t => p(t, "font-size:13px;line-height:1.5;background:#F6F2EB;border-radius:12px;padding:10px 12px")).join("") +
     (feats.length ? h1(headline) : "") + (greet ? p(greet) : "") +
