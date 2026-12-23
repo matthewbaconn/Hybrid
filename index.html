@@ -8838,7 +8838,7 @@ const METRIC = {minutes: ["Active minutes", v => hmin(v)], workouts: ["Workouts"
 /* ============ community (Dec 21, 2026) ============
    Matthew: "a profile and to add friends like Strava ... I just don't want it to be overwhelming". It lives inside Activities behind
    one switch, You | Friends. Everything a friend may see comes from api/community.mjs, which decides who sees what; this only draws it.
-   Nothing is shared until the member makes a profile AND shares a workout. If the server says community is off, the switch, the share
+   Nothing is shared until the member makes a profile AND shares a workout (or switches on Share workouts automatically). If the server says community is off, the switch, the share
    lines and the friend links all disappear and clubs keep working the way crews did. Clubs are the old crews: same data, same codes.
    The pictures Matthew approved: launch/community v2 and v3 in the project files. tests/community_ui.mjs */
 const cmNew = () => ({av: false, me: null, at: 0, feed: null, feedAt: 0, fr: null, trains: [], race: null, shared: {}, medals: null, ph: {}, person: {}, club: {}, wait: {}});
@@ -8943,7 +8943,7 @@ function cmFriendsHtml(subl){
     crews.map(c => '<button type="button" data-act="crewopen" data-id="' + c.id + '">' + esc(c.name) + '</button>').join("") + '<button type="button" class="cm-plus" data-act="cmadd" aria-label="Add a friend or a club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
   if (req.length) h += '<section class="cm-card">' + req.slice(0, 3).map(r => cmRow(cmAv(r), esc(r.name), 'Friend request', '<span class="cm-two2"><button type="button" class="btn primary" data-act="cmfr" data-do="accept" data-h="' + esc(r.handle) + '" aria-label="Accept ' + esc(r.name) + '">Accept</button><button type="button" class="btn cm-x" data-act="cmfr" data-do="decline" data-h="' + esc(r.handle) + '" aria-label="Decline ' + esc(r.name) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>')).join("") +
     (req.length > 3 ? cmRow('', cmCount(req.length, "request"), '', CM_CH, 'data-act="cmgo" data-scr="friends"') : '') + '</section>';
-  h += inv.slice(0, 3).map(cmInvite).join("");
+  h += inv.slice(0, 3).map(cmInvite).join("") + cmAutoRow();
   if (!cmOn() || (cm.fr && !cm.me.friends && !(cm.feed || []).length)){
     const wait = cm.fr && cm.fr.sent.length;
     return h + '<section class="cm-card cm-empty"><h3>Train with people you know</h3><p>See the runs and lifts your friends share. Yours stay private until you share one.</p>' + (wait ? '<p>' + cmCount(wait, "request") + ' waiting for an answer.</p>' : '') +
@@ -8954,6 +8954,17 @@ function cmFriendsHtml(subl){
   return h + '<div class="a6-list">' + cm.feed.map(p => cmPost(p, p.mine)).join("") + '</div><p class="cm-fine cm-end">That\'s everything from the last 8 weeks.</p>';
 }
 const cmKindOf = s => !s ? "other" : ["easy", "long", "workout", "lift", "bike", "swim"].includes(s.type) ? s.type : s.type === "race" ? "run" : "other";
+/* Share workouts automatically (Dec 23, Matthew: "not too hidden"): one row, the same on Friends and on your profile. Switching it on
+   asks first (what friends will see); tapping the words opens the same sheet later. An older server sends no `auto`: no row. */
+function cmAutoRow(){
+  const u = cmOn() && cm.me.auto; if (!u) return '';
+  const w = u.map && u.lifts ? 'With the map and lifts' : u.map ? 'With the map' : u.lifts ? 'With lifts' : 'No map or lifts', words = '<b>Share workouts automatically</b><span>' + (u.on ? 'On for new workouts. ' + w + '.' : 'Friends see each new workout. Not Strava or Oura.') + '</span>';
+  return '<section class="cm-card cm-auto"><div class="cm-row"><button type="button" class="cm-t" data-act="cmauto">' + words + '</button>' + cmSw('data-cmauto="1"', u.on, "Share workouts automatically") + '</div></section>';
+}
+function cmAutoSet(on, el){
+  if (on){ el.checked = false; cmSheet("auto"); return; }   // the switch moves once they've said yes in the sheet
+  haptic("light"); cmApi("/auto", {on: false}).then(j => { cm.me = j; cmPaint(); toast("Off. What you already shared stays shared."); }).catch(e => { el.checked = true; toast(e.message); });
+}
 const cmLbl = (l, mi) => esc(l || "Workout") + (mi > 0 ? ', ' + uD(mi) : '');
 const CM_KIND = {easy: "Easy run", long: "Long run", workout: "Hard run", run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"};
 /* the session of yours that fits a friend's invite: the same kind first, then the same sort of training, then whatever is on */
@@ -8998,6 +9009,7 @@ function cmPersonHtml(){
   let h = '<section class="cm-pf">' + (own ? '<button type="button" class="cm-avb" data-act="cmphoto" aria-label="Change your photo">' + cmAv(w, "xl") + '</button>' : cmAv(w, "xl")) + '<h2>' + esc(w.name) + '</h2><p>@' + esc(w.handle) + (w.focusName ? ' · ' + esc(w.focusName) : '') + '</p>' +
     (own ? '<div class="cm-cnt"><button type="button" data-act="cmgo" data-scr="friends"><b>' + cm.me.friends + '</b>' + (cm.me.friends === 1 ? 'friend' : 'friends') + '</button><button type="button" data-act="cmgo" data-scr="crews"><b>' + crews.length + '</b>' + (crews.length === 1 ? 'club' : 'clubs') + '</button>' + (cm.me.requests ? '<button type="button" data-act="cmgo" data-scr="friends"><b>' + cm.me.requests + '</b>' + (cm.me.requests === 1 ? 'request' : 'requests') + '</button>' : '') + '</div>' : '') + '</section>';
   if (!fr) return h + '<section class="cm-card cm-empty"><p>' + (p.rel === "sent" ? 'Your request is waiting for an answer.' : "Once you're friends you'll see the workouts they share, and they'll see yours.") + '</p>' + (p.rel === "asked" ? '<button type="button" class="btn primary block" data-act="cmfr" data-do="accept" data-h="' + esc(h0) + '">Accept request</button>' : p.rel === "sent" ? '<button type="button" class="btn block" data-act="cmfr" data-do="cancel" data-h="' + esc(h0) + '">Take it back</button>' : '<button type="button" class="btn primary block" data-act="cmfr" data-do="add" data-h="' + esc(h0) + '">Add friend</button>') + '</section>';
+  if (own) h += cmAutoRow();
   if (p.race) h += '<section class="cm-card cm-days"><b>' + p.race.days + '</b><p>' + (p.race.days === 1 ? 'day' : 'days') + ' to ' + esc(p.race.name) + ', for both of you</p><button type="button" class="btn block" data-act="cmcheer" data-h="' + esc(h0) + '"' + (p.race.cheered ? ' disabled>Cheered this week' : '>Cheer ' + esc(cmFirst(p.name)) + ' on') + '</button></section>';
   if (ms && ms.length) h += '<div class="cm-hh"><h3 class="cm-h">Medals</h3>' + (ms.length > 3 ? '<button type="button" data-act="cmgo" data-scr="medals">See all ' + ms.length + '</button>' : '') + '</div><section class="cm-card">' + cmShelf(ms.slice(0, 3)) + '</section>';
   else if (own && ms) h += '<h3 class="cm-h">Medals</h3><section class="cm-card cm-empty"><p>Your first one is close: run 3.1 miles, race, bench 95 lb, or keep runs and lifts going four weeks in a row.</p></section>'.replace("3.1 miles", uM() ? "5 km" : "3.1 miles").replace("95 lb", uM() ? "40 kg" : "95 lb");
@@ -9100,7 +9112,10 @@ const CMS = {
     return cmH((sh ? "Shared " : "Share this ") + nm, esc(a.name) + ' · ' + srcName(a.source, "Mileset") + ' · ' + (a.mi > 0 ? uD(a.mi) + ' in ' : '') + (a.minutes > 0 ? (a.mi > 0 ? a6hms(a.minutes * 60) : durTxt(a.minutes)) : '')) +
       (crews.length ? '<div role="radiogroup" aria-label="Who sees it">' + cmOpt("friends", "Friends", cmCount(cm.me.friends, "person", "people"), !clubs, "cmaud") + cmOpt("clubs", "Friends and my clubs", lift ? "Clubs never see your lifts" : "Clubs never see the map", clubs, "cmaud") + '</div>' : '') +
       (det ? '<div>' + cmRow('', lift ? 'Show my lifts' : 'Show the map', lift ? 'Exercises, sets, reps and weight' : 'The area around your start and finish is hidden', cmSw('data-f="detail"', v.detail != null ? v.detail : !!(sh && sh.detail), lift ? 'Show my lifts' : 'Show the map')) + '</div>' : '') +
-      '<p class="cm-fine">Your heart rate, the time of day and your notes are never shared.</p>' + cmBtn(s, sh ? "Save" : "Share", "cmsharego") + (sh ? '<button type="button" class="btn block" data-act="cmunshare">Stop sharing</button>' : ''); },
+      '<p class="cm-fine">Your heart rate, the time of day and your notes are never shared.</p>' + cmBtn(s, sh ? "Save" : "Share", "cmsharego") + (sh ? '<button type="button" class="btn block" data-act="cmunshare">' + (cm.me.auto && cm.me.auto.on ? 'Keep this one private' : 'Stop sharing') + '</button>' : ''); },
+  auto: (s, v) => { const u = cm.me.auto; return cmH("Share automatically", u.on ? "Friends see each new workout as it comes in." : "Friends see each new workout as it comes in, starting with your next one.") +
+    '<div>' + cmRow('', 'Show the map', 'The area around your start and finish is hidden', cmSw('data-f="map"', v.map != null ? v.map : u.map, "Show the map")) + cmRow('', 'Show my lifts', 'Exercises, sets, reps and weight', cmSw('data-f="lifts"', v.lifts != null ? v.lifts : u.lifts, "Show my lifts")) + '</div>' +
+    '<p class="cm-fine">Strava and Oura workouts are left out. Clubs don\'t see these. Your heart rate, the time of day and your notes are never shared. To keep one workout private, tap Shared with friends under it.</p>' + cmBtn(s, u.on ? "Save" : "Turn on", "cmautogo") + cmClose(u.on ? "Close" : "Not now"); },
   menu: s => { const p = cm.person[cmWho] || {}, n = esc(cmFirst(p.name)); return cmH(esc(p.name || "Profile")) + '<div>' + (p.rel === "friends" ? cmRow('', 'Remove friend', "You stop seeing each other's workouts", CM_CH, 'data-act="cmunfriend"') : '') + cmRow('', 'Block', n + " can't find or add you", CM_CH, 'data-act="cmblock"') + cmRow('', 'Report', 'Tell Mileset about a name or a photo', CM_CH, 'data-act="cmreport"') + '</div>' + cmClose(); },
   post: s => cmH(esc(s.post.title), esc(s.post.who.name) + ' · ' + whenTxt(s.post)) + '<div>' + cmRow('', 'Report this workout', 'You stop seeing it right away', CM_CH, 'data-act="cmreport"') + cmRow('', 'Block ' + esc(cmFirst(s.post.who.name)), "You won't see each other anymore", CM_CH, 'data-act="cmblock"') + '</div>' + cmClose(),
   talk: s => cmH("Comments", s.j && s.j.title ? esc(s.j.title) : '') + '<div class="cm-talk" aria-live="polite">' + cmTalkList(s) + '</div>' + (s.j && s.j.on ? '<div class="cm-cwe">' + cmErr(s) + '</div><form class="ask-f cm-cw" id="cm-cf"><textarea id="cm-cq" rows="1" maxlength="200" enterkeyhint="send" placeholder="Add a comment" aria-label="Add a comment"></textarea><button class="btn primary" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form><p class="cm-fine cm-cwn">' + (s.j.mine ? 'Your friends can read this.' : esc(cmFirst(s.j.who)) + ' and their friends can read this.') + '</p>' : cmClose()),
@@ -9170,6 +9185,7 @@ function cmAct(act, a){
   if (act === "cmstart"){ cmSheet("start"); return true; }
   if (act === "cmprof"){ cmSheet("prof"); return true; }
   if (act === "cmphoto"){ cmSheet("photo"); return true; }
+  if (act === "cmauto"){ cmSheet("auto"); return true; }
   if (act === "cmpfp"){ cmNeed(() => cmSheet("photo")); return true; }   // from the Profile sheet: a photo belongs to the Friends profile, so that comes first
   if (act === "cmclubmenu"){ cmSheet("clubmenu"); return true; }
   if (act === "cmclubset"){ cmSheet("clubset"); return true; }
@@ -9223,6 +9239,7 @@ function cmAct(act, a){
   if (act === "cmnewlink"){ const c = s.club; askSheet("Make a new link?", "The old link and QR code stop working right away.", "Make a new link", () => { if (c) cmApi("/club-link", {club: c.id}).then(j => { c.code = j.code; cmSheet("invite", {club: c, code: j.code}); }).catch(e => toast(e.message)); else { cmSheet("invite"); cmLink(true); } }); return true; }
   if (act === "cmsharego"){ const w = s.a; cmDo(async v => { const cl = (v.clubs != null ? v.clubs : !!((cm.shared[w.id] || {}).clubs || []).length) ? crews.map(c => c.id) : [], j = await cmApi("/share", {activity: w.id, detail: !!v.detail, clubs: cl}); cm.shared[w.id] = {kudos: 0, ...cm.shared[w.id], sid: j.sid, activity: w.id, detail: !!v.detail, clubs: cl}; haptic("success"); cmsDone(); cm.club = {}; cmFresh(); cmPaint();
     toast(v.detail && w.type !== "lift" && !j.map ? "Shared without the map: too little of it is left once your start and finish are hidden." : cm.me && cm.me.friends ? "Shared. It's in Friends now." : "Shared. Add a friend so someone sees it."); }); return true; }
+  if (act === "cmautogo"){ const was = cm.me.auto.on; cmDo(async v => { cm.me = await cmApi("/auto", {on: true, map: !!v.map, lifts: !!v.lifts}); haptic("success"); cmsDone(); cmPaint(); toast(was ? "Saved. It counts for new workouts." : cm.me.friends ? "On. Your next workout goes to Friends." : "On. Add a friend so someone sees it."); }); return true; }
   if (act === "cmunshare"){ const w = s.a; cmDo(async () => { await cmApi("/unshare", {activity: w.id}); delete cm.shared[w.id]; cmsDone(); cm.club = {}; cmFresh(); cmPaint(); toast("Not shared anymore."); }); return true; }
   if (act === "cmaskgo"){ cmDo(async v => { const j = await cmApi("/train", {handle: v.why, date: s.date, time: v.time || null, place: v.place, kind: s.k, mi: s.mi}); cm.trains = j.trains || []; haptic("success"); const f = cm.fr.friends.find(x => x.handle === v.why), back = s.day; cmsDone(); cmPaint(); toast(cmFirst(f && f.name) + " has your invite."); if (back) setTimeout(() => pdsOpen(s.date), 380); }); return true; }
   if (act === "cmuntrain"){ const t = s.t; cmDo(async () => { const j = await cmApi(t.mine ? "/train-cancel" : "/train-answer", t.mine ? {id: t.id} : {id: t.id, yes: false}); cm.trains = j.trains || []; haptic("light"); cmsDone(); cmPaint(); toast(t.mine ? "Cancelled." : "OK, " + cmFirst(t.who.name) + " knows."); }); return true; }
@@ -15833,7 +15850,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "409";
+const APP_VERSION = "410";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16256,9 +16273,10 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-23";
+const NEW_ID = "2026-12-23.2";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["share", "Share workouts automatically", "In Activities, tap Friends and switch on Share workouts automatically. Friends then see each new workout, and you can still keep any one private. Strava and Oura workouts are left out.", "activities", null, "2026-12-23.2"],
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
   ["moon", "Make this week easy", "Tired? Tap Make this week easy at the bottom of Plan. It keeps up to 3 short, easy runs for the next 7 days, then brings your full plan back.", "plan", null, "2026-12-23"],
   ["run", "Choose your longest run", "Running plans let you pick how far your long runs build. Tap Adjust plan, then Build long runs to. If it's further than is safe, your plan stops short and says why.", "plan", null, "2026-12-23"],
@@ -17866,7 +17884,7 @@ const FAQ = [
   ["Which watches work?", "Garmin, Oura and WHOOP connect directly. Apple Watch comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, and Strava spots can be limited. No watch? Log workouts by hand."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
-  ["Who can see my data?", "Only you, unless you share it. Friends see just the workouts you share with them, and your medals if you leave that on. Clubs see your nickname, a weekly total and what you share there, never a map or your lifts. Nobody sees your sleep, heart rate, recovery, weight, food or plan. Mileset never sells your data or shows ads."],
+  ["Who can see my data?", "Only you, unless you share it. Friends see just the workouts you share with them, one at a time or automatically if you switch that on, and your medals if you leave that on. Clubs see your nickname, a weekly total and what you share there, never a map or your lifts. Nobody sees your sleep, heart rate, recovery, weight, food or plan. Mileset never sells your data or shows ads."],
   ["Is this medical or nutrition advice?", "No. Mileset gives general fitness and food guidance for healthy adults. If you have a health condition, are pregnant, or have a history of disordered eating, check with your doctor first."],
   ["How do I delete my account?", "Settings → Account and profile → Delete account. Everything is removed, and linked apps are disconnected."]
 ];
@@ -18953,6 +18971,7 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.notif){ const el = ev.target, on = el.checked; el.disabled = true;
     notifSwitch(on).then(ok => { if (on ? ok : true) toast(on ? "Notifications are on." : "Notifications are off."); render(); }).catch(e => { toast(e.message || "Couldn't change notifications."); render(); }); return; }
   if (ev.target.id === "cm-photo"){ const file = ev.target.files && ev.target.files[0]; if (file){ const u = URL.createObjectURL(file); cmPhotoSave(u).finally(() => URL.revokeObjectURL(u)); } return; }
+  if (ev.target.dataset && ev.target.dataset.cmauto){ cmAutoSet(ev.target.checked, ev.target); return; }
   if (ev.target.dataset && ev.target.dataset.cmrace){ cmRaceSet(ev.target.checked, ev.target); return; }
   const sk = ev.target.dataset && ev.target.dataset.set;
   if (sk === "run_time" && mode !== "account"){ uset.run_time = ev.target.value; render(); return; }
