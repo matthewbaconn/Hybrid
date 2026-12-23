@@ -42,7 +42,7 @@ async function open(prof, o = {}){
   await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "x"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
   await p.goto("http://localhost:8093/#plan"); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 20000}); await p.waitForTimeout(500);
   if (o.fs) await p.addStyleTag({content: "html{font-size:" + o.fs * 100 + "%!important}"});
-  s.tap = async (sel, ms = 420) => { await p.click(sel); await p.waitForTimeout(ms); };
+  s.tap = async (sel, ms = 420) => { await p.click(sel); await p.waitForTimeout(ms); await p.waitForFunction(() => !document.querySelector(".nav-old,#app.pushing"), null, {timeout: 5000}).catch(() => {}); };   // the pages slide now (Dec 23): measure once they have landed
   s.edit = async () => { await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "edit"; document.body.append(x); x.click(); x.remove(); }); await p.waitForSelector('.ed[data-ed="goals"]'); };
   s.text = () => p.innerText(".ed"); s.sheet = () => p.innerText(".back:not(.out) .eds");
   s.wheel = async (n, txt) => { await p.evaluate(([n, txt]) => { const w = document.querySelectorAll(".back:not(.out) .eds .wh")[n], i = [...w.children].findIndex(e => e.textContent === txt); if (i < 0) throw Error("no " + txt); w.scrollTop = i * 36; }, [n, txt]); await p.waitForTimeout(180); };
