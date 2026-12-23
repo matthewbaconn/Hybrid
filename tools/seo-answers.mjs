@@ -28,7 +28,7 @@ export const PACES = [240, 270, 300, 330, 360, 390, 420], OTHER = [35, 40, 45, 5
 const five = fs.readFileSync(path.join(root, "home/5k-plan-for-beginners.html"), "utf8"), T5 = JSON.parse(five.match(/var T=(\[.*\]);/)[1]), W5 = JSON.parse(five.match(/var W=(\{.*\});/)[1]);
 const mk = mi => mi + "&nbsp;mi<br><small>" + Math.round(mi * 1.609344 * 2) / 2 + "&nbsp;km</small>";
 export const FIVEK = [1, 2, 3, 4, 5, 6, 7, 8].map(i => { const w = W5["3-6-a-0-" + i], ss = w[2].flat(), of = k => ss.find(x => x[0] === k), mi = x => parseFloat(T5[x[1]].split(" · ")[1]);
-  return {week: i, total: w[0], easy: mi(of("easy")), fast: T5[of("workout")[1]].split(" · ")[0], fastMi: mi(of("workout")), long: of("long") ? mi(of("long")) : null}; });
+  return {week: i, total: w[0], easy: mi(ss.filter(x => x[0] === "easy").pop()), fast: T5[of("workout") ? of("workout")[1] : ss[0][1]].split(" · ")[0], fastMi: mi(of("workout") || ss[0]), quick: !!of("workout"), long: of("long") ? mi(of("long")) : null}; });
 // goal times people ask for, with the calculator's own distances
 export const GOALS = [["5K", 5, [1200, 1500, 1800, 2100]], ["10K", 10, [2400, 3000, 3600, 4200]], ["Half marathon", 21.0975, [5400, 6300, 7200, 8100]], ["Marathon", 42.195, [10800, 12600, 14400, 16200, 18000]]];
 export const perMile = (km, s) => Math.round(s / km * 1.609344), perKm = (km, s) => Math.round(s / km);
@@ -36,8 +36,8 @@ const goalMi = (name, s) => hms(perMile(GOALS.find(g => g[0] === name)[1], s));
 export const BLOCKS = {
   "5k-plan-for-beginners.html": {
     weeks: `<h2>The 8-week 5K running plan in one table</h2>
-<p class="note">If you can run 3 miles now, 8 weeks and three runs a week is enough to train for a 5K: one easy run, one faster session and one long run. A 5K is 5 km, or 3.1 miles. Weekly miles go from about ${FIVEK[0].total} to about ${Math.max(...FIVEK.map(w => w.total))}. This is the plan above with 3 run days and no lifting, in miles and km.</p>
-${table(["Week", "Easy run", "Faster session", "Long run"], FIVEK.map(w => [String(w.week), mk(w.easy), w.fast + "<br><small>" + w.fastMi + "&nbsp;mi with warm-up</small>", w.long ? mk(w.long) : "Race day: 5K"]))}`,
+<p class="note">If you can run 3 miles now, 8 weeks and three runs a week is enough to train for a 5K. The first two weeks are all easy running. From week 3 there's one easy run, one faster run and one long run. A 5K is 5 km, or 3.1 miles. Weekly miles go from about ${FIVEK[0].total} to about ${Math.max(...FIVEK.map(w => w.total))}. This is the plan above with 3 run days and no lifting, in miles and km.</p>
+${table(["Week", "Easy run", "Second run", "Long run"], FIVEK.map(w => [String(w.week), mk(w.easy), w.fast + "<br><small>" + w.fastMi + "&nbsp;mi" + (w.quick && w.fast !== "Fartlek" ? " with warm-up" : "") + "</small>", w.long ? mk(w.long) : "Race day: 5K"]))}`,
   },
   "race-pace-calculator.html": {
     goals: `<h2>Race pace chart: what pace do you need for each goal time?</h2>
