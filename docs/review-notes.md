@@ -21,6 +21,9 @@ PAID PLANS
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
 - Members who joined before Jan 1, 2027 as Founding 100 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
 
+CLASSES (NEW IN BUILD 13)
+Plan > Adjust plan > Classes: pick the sport, days and length of a class you go to every week, then Update my plan. This demo account has it now; every member gets it when Build 13 is released.
+
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
 

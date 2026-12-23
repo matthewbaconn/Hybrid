@@ -34,6 +34,7 @@ import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stat
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
+import { build13 } from "./build13.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
 import { stravaActId, restoreOwn, dropStrava, dropMissing, forgetStrava, expireStrava, fillStrava, RELOAD_MS, YOUNG_MS, WINDOW_DAYS } from "./strava_cache.mjs";   // Strava workouts are a 7-day copy (Dec 21, migration 0070)
 const HP = globalThis.HP;
@@ -78,6 +79,7 @@ async function aiAlert(env, a){
 }
 
 // Community (api/community.mjs): the only place one member's workouts are read for another
+const B13 = build13({ownerId: e => ownerId(e)});   // the Build 13 preview list: docs/build13-preview.md
 const COMMUNITY = community({HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
   ownerId: e => ownerId(e), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d), encodePolyline: q => encodePolyline(q),
   // a new profile photo is looked at once, before anyone can see it: "ok", "no", or null when it couldn't be checked (then it isn't saved)
@@ -348,6 +350,7 @@ async function ownerIdRaw(env){
    "ask" (the coach bar) was released Nov 17 after its stress test passed, so the list is empty for now.
    PREVIEW_ADD is for tests only (tests/ask.mjs sets it to "ask" so the owner-only switch stays tested); it can only
    narrow who sees a feature, never widen it. */
+/* Held for Build 13 (Apple's review account and the owner have them early): a separate list, api/build13.mjs. */
 const PREVIEW = new Set([]);   // Nov 18 6:13am, Matthew: "Everything should be live for all clients": liftdays, rough, refreward and source released; ready2, rename and ask released Nov 17
 const REWARD_NEED = 2;   // referral reward: training partners who joined through your link and built a plan
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
@@ -4112,7 +4115,7 @@ async function route(req, env, path, ctx){
       devices: devItems, ios_beta_url: iosBeta,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {friends: env.COMMUNITY_OFF !== "1", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding,
+      owner, features: {friends: env.COMMUNITY_OFF !== "1", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2"), ...(await B13.features(env, user.id))}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {

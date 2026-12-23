@@ -13650,8 +13650,10 @@ function edTips(st, w, pl){
 }
 /* ----- classes (Dec 23, 2026; Boss picked version A: one row, one sheet) -----
    A class or practice on set days every week (HP.cleanClasses, HP.applyClasses): the plan counts it and builds the week around it.
+   Held for Build 13 (api/build13.mjs): until it opens, only Apple's review account and Matthew's get features.classes and see the row.
    No class: the row opens the sheet. One: the same sheet, filled in. More: a short list first. tests/classes.mjs */
 const CLS_SP = [["swim", "Swim"], ["bike", "Ride"], ["run", "Run"], ["lift", "Strength"], ["hyrox", "HYROX"], ["other", "Other"]];
+const clsOn = p => !!(feat && feat.classes) || HP.cleanClasses(p.classes).length > 0;
 const clsNm = c => c.sport === "other" ? c.name || "Class" : (CLS_SP.find(x => x[0] === c.sport) || [, "Class"])[1];
 const clsMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : "");
 const clsLine = p => { const a = HP.cleanClasses(p.classes); return a.length > 2 ? a.length + " classes" : a.length === 1 ? clsNm(a[0]) + ", " + edDays(a[0].days) : edAnd(a.map(clsNm)); };
@@ -13745,7 +13747,7 @@ const edShortLine = p => { const s = p.shortDays || []; if (!s.length) return "N
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
   const wk = edG(edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Lift", w.lifts) +
-    (from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : '') + edRow("gp-cls", "Classes", clsLine(p)));
+    (from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : '') + (clsOn(p) ? edRow("gp-cls", "Classes", clsLine(p)) : ''));
   let now = "";
   if (k === "fit") now = edH("Where you are now") + edG(edOptRow(p, "fitLevel") + edOptRow(p, "cardio") + (p.cardio === "own" ? edRow("gp-text", "Your sport", p.otherSport || "", {k: "otherSport"}) : '') + (p.cardio === "run" ? edNum("keepMi", "Keep my running " + uDW(), p.keepMi ? uD(keepMiDefault(p), 0) + " a week" : "Off") : '')) +
     edF(p.cardio === "run" ? "Turn on Keep my running " + uDW() + " to hold the same weekly total while lifting stays the main focus." : "");
@@ -16294,10 +16296,9 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-23.2";
+const NEW_ID = "2026-12-23";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
-  ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "2026-12-23.2"],
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
   ["moon", "Make this week easy", "Tired? Tap Make this week easy at the bottom of Plan. It keeps up to 3 short, easy runs for the next 7 days, then brings your full plan back.", "plan", null, "2026-12-23"],
   ["run", "Choose your longest run", "Running plans let you pick how far your long runs build. Tap Adjust plan, then Build long runs to. If it's further than is safe, your plan stops short and says why.", "plan", null, "2026-12-23"],

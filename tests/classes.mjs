@@ -5,7 +5,7 @@
 //      in race week and no class in the 3 days before the race
 //   2. running and triathlon weeks a person would read: a swim class counts as a swim, a run club as an easy run, never doubled
 //   3. a class is one timer on Garmin and Apple Watch, and easing or adapting the plan leaves it alone
-//   4. the page: the row, the sheet, two classes, change, remove, and what Today and the session page say
+//   4. the page: no row while it's held for Build 13 (api/build13.mjs), then the row, the sheet, two classes, change, remove, and what Today and the session page say
 // Mocks the API in the browser (no live data). Run: node tests/classes.mjs  (serves this folder itself)
 import "../units.js"; import "../plan.js";
 import {chromium} from "playwright";
@@ -58,17 +58,18 @@ const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8421);
 const br = await chromium.launch();
 for (const [name, prof, sp, dd, theme, W] of [["triathlon", tri, "swim", [1, 3], "dark", 393], ["running", run, "run", [2], "light", 320]]){
-  const ctx = await br.newContext({viewport: {width: W, height: 800}, timezoneId: "America/New_York", reducedMotion: "reduce", serviceWorkers: "block"}), pg = await ctx.newPage(), S = {prof: {...prof, start: at(-14), built: at(-14)}}, errs = []; let saved = null;
+  const ctx = await br.newContext({viewport: {width: W, height: 800}, timezoneId: "America/New_York", reducedMotion: "reduce", serviceWorkers: "block"}), pg = await ctx.newPage(), S = {prof: {...prof, start: at(-14), built: at(-14)}, on: false}, errs = []; let saved = null;
   await pg.clock.setFixedTime(new Date(MON + "T09:41:00-05:00")); pg.on("pageerror", e => errs.push(e.message));
   await pg.route(/fonts\.g|tile\.|open-meteo|posthog|facebook|googletag/, r => r.abort());
   await pg.route(/workers\.dev|api\.milesetapp/, r => { const u = new URL(r.request().url());
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "g1", name: "Alex", email: "g@t.test", terms_at: "2026-11-18T10:00:00Z", created: at(-30)}, profile: S.prof, activities: [], done: [], features: {}, strava: {}, garmin: {}, push: {}, settings: {}}});
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "g1", name: "Alex", email: "g@t.test", terms_at: "2026-11-18T10:00:00Z", created: at(-30)}, profile: S.prof, activities: [], done: [], features: S.on ? {classes: true} : {classes: false}, strava: {}, garmin: {}, push: {}, settings: {}}});
     if (r.request().method() === "PUT" && u.pathname === "/api/profile"){ saved = JSON.parse(r.request().postData()).profile; S.prof = saved; } return r.fulfill({json: {ok: true}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "x"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-theme", th); }, theme);
   await pg.goto("http://localhost:8421/#plan"); await pg.waitForSelector("#tabbar:not([hidden])", {timeout: 20000});
   const tap = async (q, ms = 250) => { await pg.click(q); await pg.waitForTimeout(ms); }, tx = q => pg.$eval(q, e => e.innerText.replace(/\s+/g, " ").trim()), done = () => tap('.back:not(.out) [data-act="gp-done"]', 500), row = () => tx('[data-act="gp-cls"]');
   const wide = () => pg.evaluate(() => [...document.querySelectorAll(".eds button:not([hidden]), .eds input:not([hidden]), .ed-r")].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length + (document.documentElement.scrollWidth > innerWidth ? 1 : 0));
-  await tap('[data-act="adjust"]', 500); t(await row() === "Classes Add", name + ": the Classes row starts as Add", await row());
+  await tap('[data-act="adjust"]', 500); t(!await pg.$('[data-act="gp-cls"]') && !!await pg.$('[data-act="gp-long"]'), name + ": held for Build 13, a member doesn't see the row");
+  S.on = true; await pg.goto("http://localhost:8421/?r=0#plan"); await pg.waitForSelector('[data-act="adjust"]'); await tap('[data-act="adjust"]', 500); t(await row() === "Classes Add", name + ": the Classes row starts as Add", await row());
   await tap('[data-act="gp-cls"]'); await done(); t(/sport/.test(await tx("#eds-e")), name + ": Done with nothing picked says what's missing");
   await tap('[data-act="gp-csport"][data-v="' + sp + '"]'); await done(); t(/at least one day/.test(await tx("#eds-e")), name + ": and that a day is missing");
   for (const d of dd) await tap('[data-act="gp-cday"][data-v="' + d + '"]', 80);
