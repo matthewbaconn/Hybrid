@@ -1768,8 +1768,7 @@ input.ob-pill::placeholder{color:var(--muted)}
 .ob-arow.open .ob-rchev{transform:rotate(90deg)}
 .ob-arow-e{padding:2px 14px 14px;display:grid;gap:10px;animation:ob-open .22s cubic-bezier(.32,.72,0,1)}
 @keyframes ob-open{from{opacity:0;transform:translateY(-4px)}}
-.ob-arow-e input[type="date"],.ob-sel select{width:100%;min-height:44px;border-radius:var(--r-in);border:0;background:var(--sunk);color:var(--ink);font:500 var(--fs-17)/1 var(--f-body);padding:0 12px}
-.ob-sel.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ob-arow-e input[type="date"]{width:100%;min-height:44px;border-radius:var(--r-in);border:0;background:var(--sunk);color:var(--ink);font:500 var(--fs-17)/1 var(--f-body);padding:0 12px}
 .ob-seg{display:flex;gap:2px;padding:3px;border-radius:var(--r-in);background:var(--sunk)}
 .ob-seg button{flex:1;min-height:38px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font:600 var(--fs-15)/1.1 var(--f-body);cursor:pointer;padding:0 4px}
 .ob-seg button[aria-pressed="true"]{background:var(--mark);color:var(--ink)}
@@ -1789,9 +1788,10 @@ input.ob-pill::placeholder{color:var(--muted)}
 .ob-psheet-x{justify-self:start;color:var(--muted)}
 .ob-psheet-ok{justify-self:end;color:var(--accent-2);font-weight:600}
 .ob-psheet-body{display:grid;gap:10px;touch-action:auto}
-.ob-psheet-body input[type="date"],.ob-psheet-body select{width:100%;box-sizing:border-box;min-height:52px;border-radius:var(--r-in);border:0;background:var(--sunk);color:var(--ink);font:500 var(--fs-17)/1 var(--f-body);padding:0 14px;text-align:center}
-.ob-psheet-body input[type="date"]:focus,.ob-psheet-body select:focus{outline:2px solid var(--accent-2);outline-offset:-2px;box-shadow:none}
+.ob-psheet-body input[type="date"]{width:100%;box-sizing:border-box;min-height:52px;border-radius:var(--r-in);border:0;background:var(--sunk);color:var(--ink);font:500 var(--fs-17)/1 var(--f-body);padding:0 14px;text-align:center}
+.ob-psheet-body input[type="date"]:focus{outline:2px solid var(--accent-2);outline-offset:-2px;box-shadow:none}
 .ob-psheet .err:empty{display:none}
+.ob-psheet:focus{outline:none}.ob-psheet .wheels{margin:0}.ob-psheet .wh{overscroll-behavior:contain}
 .ob-psheet-note{margin:0;text-align:center;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28px var(--shade)}
 @media (prefers-reduced-motion:reduce){.ob-psheet,.ob-psheet-back{animation:none}}
@@ -3788,9 +3788,9 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .eds .g-r:disabled{opacity:1}
 .eds .g-r[aria-current]::after{content:"";flex:none;width:13px;height:7px;margin-top:-4px;border:solid var(--accent-2);border-width:0 0 2.4px 2.4px;transform:rotate(-45deg)}
 .eds .wheels{margin:4px 0 0}
-.eds .wh{flex:1 1 0;width:auto;min-width:0;touch-action:pan-y}
+.eds .wh,.ob-psheet .wh{flex:1 1 0;width:auto;min-width:0;touch-action:pan-y}
 .eds .wh-band{background:var(--sunk)}
-.eds .wh-i{font-size:min(var(--fs-20),5.4vw);white-space:nowrap}.eds .wh-i[aria-selected="true"]{font-weight:500}
+.eds .wh-i,.ob-psheet .wh-i{font-size:min(var(--fs-20),5.4vw);white-space:nowrap}.eds .wh-i[aria-selected="true"],.ob-psheet .wh-i[aria-selected="true"]{font-weight:500}
 .eds-cap{display:flex;margin-top:6px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted);text-align:center}.eds-cap span{flex:1}
 .eds-n{margin:10px 8px 0;text-align:center;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}
 .eds .err{margin:8px 8px 0;text-align:center;font-size:var(--fs-15)}
@@ -12707,13 +12707,21 @@ const obHt = h => !h ? "" : uM() ? Math.round(h * 2.54) + " cm" : Math.floor(Mat
 const OB_BIRTH_MAX = () => addDays(TODAY, -Math.ceil(18 * 365.25));
 function obAge(bday){ if (!/^\d{4}-\d\d-\d\d$/.test(bday || "")) return null; let a = +TODAY.slice(0, 4) - +bday.slice(0, 4); if (TODAY.slice(5) < bday.slice(5)) a--; return a; }
 /* A05 "A bit about you": one row each (iOS inset list), tap to open it in place. Every row is optional except the days. */
-/* Dec 21 polish (version A): height and birthday open a bottom sheet with Cancel and Done, as on an iPhone. Inside it is the phone's
-   own picker (a native date input and selects, so iOS shows Apple's wheel); Cancel puts back what was there, Done keeps it. */
+/* Dec 21 polish (version A): height and birthday open a bottom sheet with Cancel and Done, as on an iPhone. Cancel puts back what was there, Done keeps it.
+   Dec 22 (TestFlight build 11: "Can't alter height"): height was a native select, and on the iPhone its menu didn't open. It is the
+   app's own wheel now, as in Settings. The wheel writes to the answers as it turns, so a redraw behind the sheet loses nothing. */
+let obHtW = null;
+const obHtCols = h => uM() ? [edCol(["Height in centimeters", v => v + " cm"], edRange(140, 220, 1, n => [n, n + " cm"]), h ? Math.round(h * 2.54) : 175)]
+  : (n => [edCol(["Feet", v => v + " ft"], edRange(4, 7, 1, x => [x, x + " ft"]), Math.floor(n / 12)), edCol(["Inches"], edRange(0, 11, 1, x => [x, x + " in"]), n % 12)])(Math.round(h || 69));
+const obHtIn = () => { const v = obHtW.map(c => c.v[c.at][0]); return v.length > 1 ? v[0] * 12 + v[1] : Math.round(v[0] / 2.54 * 10) / 10; };
+function obHtStart(d){ const w = obHtW = obHtCols(d.heightIn);
+  queueMicrotask(() => { const sh = document.querySelector(".ob-psheet"); if (sh && w === obHtW) edWheelStart(sh, w, () => { d.heightIn = obHtIn(); }); });   // once the sheet is on the page
+  return edWheels(w); }
 const OB_SHEET_ROWS = {height: ["Height", "Used for your daily calories. Only you see it."], bday: ["Birthday", "Used for your heart rate zones. Only you see it."]};
 function obPickSheet(key, editor, err){
   const [t, note] = OB_SHEET_ROWS[key];
   return '<div class="ob-psheet-back" data-act="gsheetx" aria-hidden="true"></div>' +
-    '<div class="ob-psheet" role="dialog" aria-modal="true" aria-labelledby="obp-h"><span class="ob-grab" aria-hidden="true"></span>' +
+    '<div class="ob-psheet" role="dialog" aria-modal="true" aria-labelledby="obp-h" tabindex="-1"><span class="ob-grab" aria-hidden="true"></span>' +
     '<div class="ob-psheet-hd"><button type="button" class="ob-psheet-x" data-act="gsheetx">Cancel</button><b id="obp-h">' + t + '</b><button type="button" class="ob-psheet-ok" data-act="gsheetok">Done</button></div>' +
     '<div class="ob-psheet-body">' + editor + '</div>' + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '') + '<p class="ob-psheet-note">' + note + '</p></div>';
 }
@@ -12769,17 +12777,14 @@ function renderObScreen(c){
         '<p class="ob-note" id="g-rnote">' + wks + ' week' + (wks === 1 ? '' : 's') + ' from now. ' + (d1Long(sp) ? longDayLabel(sp === "hyrox" ? "run" : sp).replace(/ day$/, "s") + ' on ' + ld + 's, you can change that next.' : 'You can change it later.') + '</p>' : '');
     foot = obFoot("Continue", sp === "hyrox" || dl.some(x => x[0] === d.goal));
   } else if (scr === "about"){
-    const M = uM(), ht = obHt(d.heightIn), ds = d.days || [];
-    const ft = d.heightIn ? Math.floor(d.heightIn / 12) : 5, inch = d.heightIn ? Math.round(d.heightIn - ft * 12) : 9, cm = d.heightIn ? Math.round(d.heightIn * 2.54) : 175;
-    const htEd = M ? '<div class="ob-sel"><select id="g-cm" aria-label="Height in centimeters">' + Array.from({length: 81}, (_, i) => 140 + i).map(v => '<option value="' + v + '"' + (v === cm ? ' selected' : '') + '>' + v + ' cm</option>').join("") + '</select></div>'
-      : '<div class="ob-sel two"><select id="g-ft" aria-label="Feet">' + [4, 5, 6, 7].map(v => '<option value="' + v + '"' + (v === ft ? ' selected' : '') + '>' + v + ' ft</option>').join("") + '</select><select id="g-in" aria-label="Inches">' + Array.from({length: 12}, (_, i) => i).map(v => '<option value="' + v + '"' + (v === inch ? ' selected' : '') + '>' + v + ' in</option>').join("") + '</select></div>';
+    const ht = obHt(d.heightIn), ds = d.days || [];
     const sexL = {m: "Male", f: "Female", x: "Prefer not to say"}[d.sex] || "";
     const bdEd = '<input id="g-bday" type="date" max="' + OB_BIRTH_MAX() + '" min="1920-01-01" value="' + esc(d.bday || ((TODAY.slice(0, 4) - 30) + TODAY.slice(4)).replace("-02-29", "-02-28")) + '" aria-label="Birthday">';   /* Dec 21 (simulator): an empty birthday opens 30 years back, not on this month */
-    if (OB_SHEET_ROWS[g.open]) sheet = obPickSheet(g.open, g.open === "height" ? htEd : bdEd, g.err);
+    if (OB_SHEET_ROWS[g.open]) sheet = obPickSheet(g.open, g.open === "height" ? obHtStart(d) : bdEd, g.err);
     body = obHead("A bit about you", "Sets your heart rate zones and daily calories.") +
       '<div class="ob-list ob-about">' +
-      obAboutRow(c, "height", "Height", ht, htEd) +
-      obAboutRow(c, "bday", "Birthday", d.bday ? fmtD(d.bday) + ', ' + d.bday.slice(0, 4) : "", bdEd) +
+      obAboutRow(c, "height", "Height", ht) +
+      obAboutRow(c, "bday", "Birthday", d.bday ? fmtD(d.bday) + ', ' + d.bday.slice(0, 4) : "") +
       obAboutRow(c, "sex", "Sex", sexL, obSeg("sex", [["m", "Male"], ["f", "Female"], ["x", "Prefer not to say"]], d.sex || "")) +
       obAboutRow(c, "days", "Training days", ds.length ? ds.map(i => DAYS[i]).join(", ") : "", '<div class="ob-days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => '<button type="button" data-act="gpick" data-k="days" data-v="' + i + '" aria-pressed="' + ds.includes(i) + '" aria-label="' + DAYF[i] + '">' + x.slice(0, 1) + '</button>').join("") + '</div><p class="ob-note">Pick 3 to 6.</p>') +
       obAboutRow(c, "lifts", "Lifting days", d.lifts ? d.lifts + ' a week' : 'None', obSeg("lifts", OB_LIFTS, d.lifts)) +
@@ -13651,10 +13656,11 @@ function edSheet(o){
   document.body.appendChild(b); if (o.cols) edWheelStart(b); edNote();
 }
 const edWheels = cols => '<div class="wheels"><i class="wh-band" aria-hidden="true"></i>' + cols.map((c, n) => '<div class="wh" data-n="' + n + '" role="listbox" tabindex="0" aria-label="' + esc(c.l) + '">' + c.v.map((x, i) => '<div class="wh-i" role="option" aria-selected="' + (i === c.at) + '">' + esc(x[1]) + '</div>').join("") + '</div>').join("") + '</div>';
-function edWheelStart(b){
+function edWheelStart(b, cols = edS.cols, after = edNote){
   b.querySelectorAll(".wh").forEach(w => {
-    const c = edS.cols[+w.dataset.n], items = [...w.children]; let raf = 0; w.scrollTop = c.at * WH;
-    const mark = () => { raf = 0; const i = Math.max(0, Math.min(items.length - 1, Math.round(w.scrollTop / WH))); if (i !== c.at){ items[c.at].setAttribute("aria-selected", "false"); items[i].setAttribute("aria-selected", "true"); c.at = i; haptic("selection"); edNote(); } };
+    const c = cols[+w.dataset.n], items = [...w.children]; let raf = 0; w.scrollTop = c.at * WH;
+    items.forEach((x, i) => { x.id = "whi-" + w.dataset.n + "-" + i; }); const say = () => w.setAttribute("aria-activedescendant", items[c.at].id); say();   // a screen reader hears the row in the middle
+    const mark = () => { raf = 0; const i = Math.max(0, Math.min(items.length - 1, Math.round(w.scrollTop / WH))); if (i !== c.at){ items[c.at].setAttribute("aria-selected", "false"); items[i].setAttribute("aria-selected", "true"); c.at = i; say(); haptic("selection"); after(); } };
     c.go = i => { w.scrollTop = Math.max(0, Math.min(items.length - 1, i)) * WH; mark(); };
     w.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(mark); }, {passive: true});
     w.addEventListener("click", e => { const it = e.target.closest(".wh-i"); if (it) w.scrollTo({top: items.indexOf(it) * WH, behavior: reduceMotion ? "auto" : "smooth"}); });
@@ -17852,11 +17858,11 @@ document.addEventListener("click", ev => {
   if (act === "gopen" && obCtx()){ const c = obCtx(), y = window.scrollY; c.g.open = c.g.open === a.dataset.v ? null : a.dataset.v; c.g.err = ""; render(); window.scrollTo(0, y); return; }
   // the height / birthday sheet (A05): open keeps a copy so Cancel can put it back; Done saves what the picker shows
   if (act === "gsheet" && obCtx()){ const c = obCtx(), d = c.d1, y = window.scrollY; c.g.open = a.dataset.v; c.g.sheetPrev = {heightIn: d.heightIn == null ? null : d.heightIn, bday: d.bday || null, age: d.age == null ? null : d.age}; c.g.err = ""; render(); window.scrollTo(0, y);
-    const f = document.querySelector(".ob-psheet-body input, .ob-psheet-body select"); if (f) f.focus({preventScroll: true}); return; }
+    const f = document.querySelector(".ob-psheet .wh") || document.querySelector(".ob-psheet"); if (f) f.focus({preventScroll: true}); return; }
   if ((act === "gsheetok" || act === "gsheetx") && obCtx()){
-    const c = obCtx(), d = c.d1, g = c.g, y = window.scrollY, key = g.open, num = id => +((document.getElementById(id) || {}).value || 0);
+    const c = obCtx(), d = c.d1, g = c.g, y = window.scrollY, key = g.open;
     if (act === "gsheetok"){
-      if (g.open === "height") d.heightIn = document.getElementById("g-cm") ? Math.round(num("g-cm") / 2.54 * 10) / 10 : num("g-ft") * 12 + num("g-in");
+      if (g.open === "height" && obHtW) d.heightIn = obHtIn();
       if (g.open === "bday"){ const v = (document.getElementById("g-bday") || {}).value || "";
         if (v && !(/^\d{4}-\d\d-\d\d$/.test(v) && v <= OB_BIRTH_MAX())){ g.err = "Mileset is for people 18 and older. Check your birthday."; render(); return; }
         if (v){ d.bday = v; d.age = obAge(v); } }
@@ -18815,12 +18821,6 @@ app.addEventListener("scroll", ev => {
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".ob-psheet")) cancel(); });
 })();
 document.addEventListener("change", ev => {
-  if ((ev.target.id === "g-ft" || ev.target.id === "g-in" || ev.target.id === "g-cm") && obCtx()){
-    const c = obCtx(), num = id => +((document.getElementById(id) || {}).value || 0);
-    c.d1.heightIn = ev.target.id === "g-cm" ? Math.round(num("g-cm") / 2.54 * 10) / 10 : num("g-ft") * 12 + num("g-in");
-    const e2 = ev.target.closest(".ob-arow") && ev.target.closest(".ob-arow").querySelector(".ob-arow-h em"); if (e2){ e2.textContent = obHt(c.d1.heightIn); e2.classList.remove("unset"); }
-    return;
-  }
   if (onb && ev.target.id === "onb-t"){ if (/^\d\d:\d\d$/.test(ev.target.value)) onb.time = ev.target.value; onbTimePaint(); return; }
   if (onb && ev.target.id === "onb-rem"){ onb.remind = ev.target.checked; haptic(); return; }
   if (ev.target.dataset && ev.target.dataset.exsw){ const v = ev.target.value; if (v) swapExercise(ev.target.dataset.exsw, +ev.target.dataset.i, v); return; }
