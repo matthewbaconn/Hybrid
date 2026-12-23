@@ -23,7 +23,7 @@ const glyph = hits(/>\s*(?:‹|›|×|\+|−|&lsaquo;|&rsaquo;|&times;)\s*<\/(?:
 t(!glyph.length, "no text characters as icons in buttons (use an SVG: .chev, .rchev, svg.stp)", glyph.join("\n     "));
 
 // 1b. every icon asked for by name exists: ic("swim") drew an empty space for weeks, with no error anywhere (Dec 23)
-{ const a = html.indexOf("const IC = {"), have = new Set([...html.slice(a, html.indexOf("\n};", a)).matchAll(/^\s*(\w+):\s*'/gm)].map(m => m[1])), gone = [];
+{ const a = html.indexOf("const IC = {"), have = new Set([...html.slice(a, html.indexOf("\n};", a)).matchAll(/(?:^|',)\s*(\w+):\s*'/gm)].map(m => m[1])), gone = [];
   for (const m of html.matchAll(/(?<![\w$.])ic\(((?:[^()"']|"[^"]*"|'[^']*')*)\)/g)) for (const s of m[1].split(/,\s*(?=["'][^"']*["']\s*$)/)[0].matchAll(/([=!]==?\s*)?["']([a-z]\w*)["']/g)) if (!s[1] && !have.has(s[2])) gone.push("line " + lineOf(m.index) + ": " + m[0].slice(0, 90));
   for (const m of html.matchAll(/const \w+_(?:IC|GL) = \{([^<>]*?)\};/g)) for (const s of m[1].matchAll(/:\s*\[?"(\w+)"/g)) if (!have.has(s[1])) gone.push("line " + lineOf(m.index) + ": " + s[1]);
   t(have.size > 30 && !gone.length, "every icon asked for by name exists in IC", gone.join("\n     ")); }
