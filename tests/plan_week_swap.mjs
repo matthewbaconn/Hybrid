@@ -66,5 +66,10 @@ for (const pv of [HP.PLAN_V, 3]) for (const goal of goals) for (const [lv, L] of
   const off = HP.buildPlan({...p, pauses: [{from: d(A, 1), to: d(A, 3)}]}, today); t(!!HP.weekSwapCheck(off, A, B, today).no, "a week with time off stays put");
   const ev = HP.buildPlan({...p, events: [{date: d(A, 5), name: "Town 5K"}]}, today); t(!!HP.weekSwapCheck(ev, A, B, today).no, "a week with another race stays put");
   t(HP.weekSwapCheck(pl, mon, HP.addDays(mon, 7), today).no, "this week stays once it has started"); }
+// weekly classes (#858, joined in Build 13; skipped until its plan.js is here): a trade leaves every class on its own day
+if (HP.cleanClasses) for (const goal of ["half", "marathon", "10k", "tri_half", "hyrox", "everyday"]) for (const classes of [[{sport: "swim", days: [1, 3], min: 60, from: mon}], [{sport: "run", days: [2], min: 45, from: mon}, {sport: "lift", days: [4], min: 45, from: mon}]]){
+  const p = {goal, raceDate: goal === "everyday" ? null : HP.addDays(mon, 110), ...levels.some, weight: 170, start: mon, built: today, pv: HP.PLAN_V, classes}, pl = HP.buildPlan(p, today), cls = w => J(w.days.map(d => d.sessions.filter(s => s.cls).map(s => s.title)));
+  pl.weeks.forEach((u, i) => { const v = pl.weeks[i + 1]; if (!v || HP.weekSwapCheck(pl, u.start, v.start, today).no) return; const n = HP.buildPlan(HP.swapWeeks(p, u.start, v.start), today);
+    t(cls(u).includes("lass") && cls(n.weeks[i]) === cls(u) && cls(n.weeks[i + 1]) === cls(v), "classes stay on their days", goal + " week " + u.n + " " + cls(u) + " " + cls(n.weeks[i])); }); }
 console.log(plans + " plans, " + trades + " trades allowed (" + warned + " with a caution), " + none + " plans with none. Refused: " + J(refused));
 console.log(bad ? bad + " problems" : "ok"); process.exit(bad ? 1 : 0);
