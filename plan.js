@@ -535,6 +535,10 @@ function run3(o){
   }
   const weeks = []; let prevL = Math.max(2, o.L0 || 3), peakL = prevL, cnt = {T: 0, I: 0, R: 0, RP: 0, hills: 0, fartlek: 0}, longN = 0, below = 0;
   const lMax = LONG3[goal];
+  // Boss, Dec 22: a marathoner already on 35+ mi a week, 4+ days, with a recent 14+ mi long run builds to 20-22 mi, plans made from Build 12 on (rwFit).
+  // About a mile more a week, 20s only in the last weeks of the build and every other week at most (never more than 5), the longest 3 weeks out; never over 45% of the week or 3 h 15 min at their easy pace. tests/plan_long_marathon.mjs
+  const XL = !!p.rwFit && race && goal === "marathon" && N >= 8 && +p.weekly >= 35 && +p.longest >= 14 && runDays.length >= 4, xK = L.R + L.H - 1;
+  const xCap = Math.min(22, Math.floor(195 * 60 / ((P.L[0] + P.L[1]) / 2) * 2) / 2); let xBest = prevL, xGap = 0;
   for (let i = 0; i < N; i++){
     const ws = addDays(o.start, i * 7), {ph, cut} = plan[i], target = half(plan[i].mi), light = !!cut;
     const days = Array.from({length: 7}, (_, d) => ({date: addDays(ws, d), sessions: []}));
@@ -559,6 +563,12 @@ function run3(o){
       else Lm = Math.min(i === 0 ? prevL : prevL + 1, NEW22 && ML3[goal] && target >= 45 ? Math.max(lMax, Math.min(ML3[goal] + 2, half(target * .2))) : lMax, Math.max(target < 6 ? 1.5 : 3, half(target * longFrac(target, goal))));   // NEW22: a big short-race week lets the long run pass LONG3, staying the longest run
       const cap = capOf(longDay); if (cap) Lm = Math.min(Lm, cap);
       Lm = half(Lm); if (!light && ph !== "Taper"){ prevL = Lm; peakL = Math.max(peakL, Lm); }
+      if (XL){
+        const sh = Math.floor(target * .45 * 2) / 2, up = x => { Lm = Math.max(Lm, Math.min(x, xCap, sh, cap || 99)); };
+        if (ph === "Taper") Lm = Math.max(3, half(Math.min(xBest * [.75, .6][Math.min(1, i - xK - 1)], sh, cap || 99)));
+        else if (light){ xGap++; up(half(xBest * .8)); }
+        else { xGap++; const top = xBest + (i ? Math.min(2, xGap) : 0); up(top); Lm = Math.min(Lm, i ? top : Lm, (xK - i) % 2 || xK - i > 8 ? 18 : 22); if (Lm > xBest || !i){ xBest = Lm; xGap = 0; } }
+      }
       const fl = x => Math.floor(x * 2) / 2, finFor = f => Lm - f >= 2 ? f : fl(Lm / 2) >= 1 ? fl(Lm / 2) : 0;
       const mpFin = goal === "marathon" && !light && (ph === "Build" || ph === "Peak") && (longN++ % 2 === 1) ? finFor(Math.min(6, Math.max(3, half(Lm * .25)))) : 0;
       const hFin = goal === "half" && !light && ph === "Peak" ? finFor(3) : 0;
@@ -613,7 +623,8 @@ function run3(o){
       const alloc = {}, capped = easy.filter(d => capOf(d) != null), open = easy.filter(d => capOf(d) == null);
       const fair = easy.length ? left / easy.length : 0;
       capped.forEach(d => { alloc[d] = Math.min(capOf(d), Math.max(minE, half(fair))); left -= alloc[d]; });
-      const longMi = days[longDay] && days[longDay].sessions[0] ? days[longDay].sessions[0].mi || 0 : 0, eMax0 = Math.max(minE, longMi || target * .3, 4);
+      const longMi = days[longDay] && days[longDay].sessions[0] ? days[longDay].sessions[0].mi || 0 : 0, small = !!p.rwFit && longMi > 0 && target < 20,   // plans made from Build 12 on: in a small week nothing is longer than the long run
+        eMax0 = small ? Math.max(minE, longMi) : Math.max(minE, longMi || target * .3, 4);
       // NEW22: a big week on a short-race goal keeps easy runs at ML3 (10-12 mi), never over the long run; the rest comes as second runs
       const eMax = NEW22 && ML3[goal] && target >= 45 ? Math.min(longMi || 99, Math.max(ML3[goal], minE)) : eMax0;
       open.forEach((d, k) => { const e = Math.min(eMax, Math.max(minE, half(left / (open.length - k)))); alloc[d] = e; left -= e; });
@@ -629,7 +640,7 @@ function run3(o){
       // still miles left (few open days): up to 2 mi more easy running after each workout's cool-down
       let rest = target - used;
       days.forEach(dd => dd.sessions.forEach(s => { if (rest < 1 || s.type !== "workout" || !Array.isArray(s.steps)) return;
-        const x = Math.min(2, half(rest)); if (x < .5) return;
+        const x = Math.min(2, half(rest), small ? Math.floor((longMi - s.mi) * 2) / 2 : 2); if (x < .5) return;
         if (s.base){ const e = (s.steps[0][1] || 0) + x; s.steps = [["Easy " + e + " mi", e, "E"]].concat(s.steps.slice(1)); }
         else { const last = s.steps[s.steps.length - 1], cd = (last[1] || 0) + x; s.steps = s.steps.slice(0, -1).concat([["Cool down " + cd + " mi easy", cd, "E"]]); }
         s.mi = half(s.mi + x); s.title = s.title.replace(/ · [\d.]+ mi$/, " · " + s.mi + " mi"); used += x; rest -= x; }));

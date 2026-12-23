@@ -59,6 +59,12 @@ const jobs = Object.entries(P).map(([name, prof]) => () => guard(name, async () 
   const skip = new Set(["start", "startOn", "built", "fitAt", "pv", "rwFit", "swaps", "adds", "paceUnknown"]), norm = o => J(Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => !skip.has(k) && v != null).sort()));
   t(x && norm(x) === norm(prof), name + ": Update with nothing changed keeps every choice", x ? norm(x) + "\n     " + norm(prof) : "not saved"); await s.ctx.close(); }));
 
+jobs.push(() => guard("longer marathon long runs", async () => {   // Build 12: a saved plan keeps its long runs until the member taps Update my plan
+  await import(new URL("../plan.js", import.meta.url)); const HP = globalThis.HP, long = q => HP.buildPlan(q, iso(T0)).weeks.map(w => Math.max(0, ...w.days.flatMap(d => d.sessions).filter(x => x.type === "long").map(x => x.mi)));
+  const prof = {...RUN, raceDate: add(75), goalSec: 11700, weekly: 40, longest: 16, peak: 55, prSec: 5160, days: [0, 1, 3, 4, 5], longDay: 5, liftDays: [2], lifts: 1, start: iso(T0)}, s = await open(prof);
+  const was = long(prof); await s.next(); const x = await s.save(), now = long(x);
+  t(Math.max(...was) < 20 && Math.max(...now) >= 20 && Math.max(...now) <= 22, "a 40 mile runner taps Update my plan: long runs go from " + Math.max(...was) + " to 20 to 22 miles", {was, now}); await s.ctx.close(); }));
+
 jobs.push(() => guard("several goals", async () => {
   const s = await open({...RUN, liftDays: undefined, ownWeek: undefined, lifts: 0, noLift: true}), {p} = s;
   t(/Main goal\s*Marathon\s*19 weeks to go/.test(await s.text()) && !/Strength/.test(await s.text()), "Goals leads with the main goal", await s.text());
