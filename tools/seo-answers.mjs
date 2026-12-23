@@ -33,7 +33,19 @@ export const FIVEK = [1, 2, 3, 4, 5, 6, 7, 8].map(i => { const w = W5["3-6-a-0-"
 export const GOALS = [["5K", 5, [1200, 1500, 1800, 2100]], ["10K", 10, [2400, 3000, 3600, 4200]], ["Half marathon", 21.0975, [5400, 6300, 7200, 8100]], ["Marathon", 42.195, [10800, 12600, 14400, 16200, 18000]]];
 export const perMile = (km, s) => Math.round(s / km * 1.609344), perKm = (km, s) => Math.round(s / km);
 const goalMi = (name, s) => hms(perMile(GOALS.find(g => g[0] === name)[1], s));
+// the running and strength page's own weeks (tools/seo-weeks.mjs): 4 runs, 3 lifts, Sunday long run, a build week
+const rs = fs.readFileSync(path.join(root, "home/running-and-strength-training-plan.html"), "utf8"), TR = JSON.parse(rs.match(/var T=(\[.*\]);/)[1]), WR = JSON.parse(rs.match(/var W=(\{.*\});/)[1]);
+const DAY = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], cap = x => x[0].toUpperCase() + x.slice(1);
+export const RUNWEEK = WR["half-4-3-6"], RUNRACES = [["5K", "5k"], ["10K", "10k"], ["Half marathon", "half"], ["Marathon", "marathon"]].map(([l, k]) => { const w = WR[k + "-4-3-6"], long = w[2][6].find(x => x[0] === "long"), hard = w[2].flat().find(x => x[0] === "workout"); return {race: l, miles: w[0], long: long[2], hard: TR[hard[1]]}; });
 export const BLOCKS = {
+  "running-and-strength-training-plan.html": {
+    week: `<h2>What does a good running workout plan look like?</h2>
+<p class="note">For most people, three or four runs a week with one faster run, one long run and the rest easy, plus two or three lifts and at least one full rest day. Here's a build week for a half marathon with 4 runs and 3 lifts, about ${n(RUNWEEK[0])} miles in all.</p>
+${table(["Day", "Run", "Lift"], RUNWEEK[2].map((d, i) => { const r = d.filter(x => x[0] !== "lift").map(x => TR[x[1]]), l = d.filter(x => x[0] === "lift").map(x => cap(TR[x[1]].replace(/^Strength · /, ""))); return [DAY[i], r.join(", ") || (l.length ? "No run" : "Rest"), l.join(", ") || (r.length ? "No lift" : "Rest")]; }))}
+<h3>How many miles a week, by race?</h3>
+<p class="note">The same build week, 4 runs and 3 lifts, for each race. Your own miles start from what you run now.</p>
+${table(["Race", "Week", "Long run", "Faster run"], RUNRACES.map(r => [r.race, r.miles + "&nbsp;mi", r.long + "&nbsp;mi", r.hard]))}`,
+  },
   "5k-plan-for-beginners.html": {
     weeks: `<h2>The 8-week 5K running plan in one table</h2>
 <p class="note">If you can run 3 miles now, 8 weeks and three runs a week is enough to train for a 5K: one easy run, one faster session and one long run. A 5K is 5 km, or 3.1 miles. Weekly miles go from about ${FIVEK[0].total} to about ${Math.max(...FIVEK.map(w => w.total))}. This is the plan above with 3 run days and no lifting, in miles and km.</p>
