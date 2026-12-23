@@ -235,7 +235,7 @@ try {
   t(state.signupBodies.length === 0 && /capital/i.test(await p.innerText("#authform .err")), "email: the app refuses a password with no capital letter before calling the server");
   await p.locator("#a-pass").scrollIntoViewIfNeeded();
   await p.screenshot({ path: path.join(SHOTS, "06b-email-password-checklist.jpg"), type: "jpeg", quality: 84 }); savedShots.push("06b-email-password-checklist.jpg");
-  await p.fill("#a-pass", "Mileset-Runner-11!");
+  await p.fill("#a-pass", "Mileset-Runner-11!"); await p.fill("#a-name", "Casey");
   ck = await p.evaluate(() => Array.from(document.querySelectorAll("#pw-str li")).map(el => el.classList.contains("met")));
   t(ck.join() === "true,true,true", "email: all three rules met");
   await p.click('#authform [type="submit"]');

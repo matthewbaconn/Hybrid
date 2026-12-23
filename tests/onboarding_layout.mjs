@@ -110,7 +110,7 @@ async function walk(o, tag, visit){
   }
   t(await wait(p, ".ob-sheet"), tag + ": Save your plan sheet opens"); await settle(p); await visit("save your plan sheet");
   await tap(p, '.ob-sheet [data-act="authemail"]'); await wait(p, "#a-email"); await settle(p); await visit("sign-up form");
-  await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); if (await has(p, "#a-agree")) await p.check("#a-agree");
+  await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.fill("#a-name", "Test"); if (await has(p, "#a-agree")) await p.check("#a-agree");
   await tap(p, '#authform [type="submit"]');
   const post = new Set();
   for (let i = 0; i < 18; i++){
