@@ -8960,7 +8960,7 @@ const cmKindOf = s => !s ? "other" : ["easy", "long", "workout", "lift", "bike",
 /* Share workouts automatically (Dec 23, Matthew: "not too hidden", then "a smooth little thing ... in one spot or two spots"): one quiet
    line, no card, only on Friends and on your profile. Never add it anywhere else. Switching it on
    asks first (what friends will see); tapping the words opens the same sheet later. The server sends no `auto` while
-   it's off for this member (AUTO_SHARE in api/community.mjs): no line. */
+   it's off for this member (api/build13.mjs): no line. */
 function cmAutoRow(){
   const u = cmOn() && cm.me.auto; if (!u) return '';
   return '<div class="cm-auto"><button type="button" class="cm-autol" data-act="cmauto">Share workouts automatically</button>' + cmSw('data-cmauto="1"', u.on, "Share workouts automatically") + '</div>';

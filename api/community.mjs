@@ -195,22 +195,21 @@ export function community(D){
   const TWIN = "a2.user_id = a.user_id AND a2.id != a.id AND a2.date = a.date AND ABS(COALESCE(a2.minutes, 0) - COALESCE(a.minutes, 0)) <= 5 AND a.start_local IS NOT NULL AND a2.start_local IS NOT NULL AND ABS(strftime('%s', a2.start_local) - strftime('%s', a.start_local)) <= 900";
   const FREE = "NOT EXISTS (SELECT 1 FROM community_shares x WHERE x.activity_id = a.id) AND NOT EXISTS (SELECT 1 FROM community_private x WHERE x.activity_id = a.id) AND NOT EXISTS (SELECT 1 FROM activities a2 WHERE " + TWIN + " AND (EXISTS (SELECT 1 FROM community_shares x WHERE x.activity_id = a2.id) OR EXISTS (SELECT 1 FROM community_private x WHERE x.activity_id = a2.id)))";
   const AUTO = " FROM community_profiles p JOIN activities a ON a.user_id = p.user_id WHERE p.status = 'on' AND p.auto_from IS NOT NULL AND a.created >= p.auto_from AND a.date >= p.auto_day AND a.date >= ?2 AND " + SOURCE_OK;
-  /* Off for members until Apple approves Build 13 (Matthew, Dec 23). AUTO_SHARE = "1" on the Worker switches it on for everyone; anything
-     else leaves it to Apple's review account alone (not_members, why = 'review'; tools/seed-app-review.mjs), so the reviewer can see it.
-     For everyone else the server sends no `auto`, /auto isn't there and nothing is shared by itself, even if it was on before. */
-  const autoAll = env => String(env.AUTO_SHARE || "") === "1", REVIEW = "(SELECT user_id FROM not_members WHERE why = 'review')";
-  const autoOk = async (env, id) => autoAll(env) || !!(await env.DB.prepare("SELECT 1 AS ok FROM not_members WHERE user_id = ? AND why = 'review'").bind(id).first("ok"));
+  /* On the Build 13 preview list (api/build13.mjs): off for members until Apple approves Build 13. For them the server sends no `auto`,
+     /auto isn't there and nothing is shared by itself, even if it was on before. */
+  const autoOk = (env, id) => D.b13.ok(env, id, "autoshare");
   const autoShare = async (env, me, who) => { try {
-    if (!autoAll(env)) who = "p.user_id IN " + REVIEW + " AND " + who;
+    const early = D.b13.open(env, "autoshare") ? null : await D.b13.ids(env), has = r => !early || early.has(r.uid);
     const cut = async r => { const l = r.poly ? await cutRoute(decodePolyline(r.poly), r.salt) : null; return l ? JSON.stringify(l.map(encodePolyline)) : null; };
     const rows = await all(env.DB.prepare("SELECT a.id, a.user_id AS uid, a.title, COALESCE(a.type_set, a.type) AS type, CASE WHEN p.auto_map = 1 THEN a.poly END AS poly, p.salt, p.auto_lifts AS lifts, p.auto_from AS since" + AUTO + " AND " + who + " AND " + FREE + " ORDER BY a.date DESC, a.created DESC LIMIT 60").bind(me, dayAgo(DAYS)));
     for (const r of rows){
-      if (r.title && badWords(r.title, nickKey)) continue;
+      if (!has(r) || (r.title && badWords(r.title, nickKey))) continue;
       // everything is checked again in the same statement: switched off, taken back or shared by hand a moment ago wins
       await env.DB.prepare("INSERT OR IGNORE INTO community_shares (id, activity_id, user_id, route, lifts, auto, created) SELECT ?3, a.id, a.user_id, ?4, ?5, 1 + p.auto_map, ?6" + AUTO + " AND a.id = ?1 AND p.auto_from = ?7 AND " + FREE).bind(r.id, dayAgo(DAYS), rand(12), r.type === "lift" ? null : await cut(r), r.type === "lift" && r.lifts ? 1 : 0, now(), r.since).run();
     }
     // a watch often sends the route a little after the workout: added for a day, only to one shared with the map on (auto = 2)
-    for (const r of await all(env.DB.prepare("SELECT s.id, a.poly, p.salt FROM community_shares s JOIN activities a ON a.id = s.activity_id AND a.user_id = s.user_id JOIN community_profiles p ON p.user_id = s.user_id WHERE s.auto = 2 AND s.route IS NULL AND s.created >= ?2 AND p.auto_from IS NOT NULL AND p.auto_map = 1 AND a.poly IS NOT NULL AND COALESCE(a.type_set, a.type) != 'lift' AND " + who + " LIMIT 20").bind(me, new Date(Date.now() - 864e5).toISOString()))){
+    for (const r of await all(env.DB.prepare("SELECT s.id, s.user_id AS uid, a.poly, p.salt FROM community_shares s JOIN activities a ON a.id = s.activity_id AND a.user_id = s.user_id JOIN community_profiles p ON p.user_id = s.user_id WHERE s.auto = 2 AND s.route IS NULL AND s.created >= ?2 AND p.auto_from IS NOT NULL AND p.auto_map = 1 AND a.poly IS NOT NULL AND COALESCE(a.type_set, a.type) != 'lift' AND " + who + " LIMIT 20").bind(me, new Date(Date.now() - 864e5).toISOString()))){
+      if (!has(r)) continue;
       const route = await cut(r); if (route) await env.DB.prepare("UPDATE community_shares SET route = ? WHERE id = ? AND auto = 2 AND route IS NULL").bind(route, r.id).run(); }
   } catch(e){ console.log("auto share", e && e.message); } };
   const photoOf = (env, v, who) => env.DB.prepare("SELECT " + PHOTO("?1", "?2") + " AS photo").bind(v, who).first("photo");

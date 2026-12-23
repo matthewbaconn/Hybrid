@@ -15,7 +15,7 @@ const HOME = [38.9012, -77.0412];
 const loop = []; for (let i = 0; i <= 120; i++){ const t = i / 120 * 2 * Math.PI; loop.push([HOME[0] + .018 * (1 - Math.cos(t)), HOME[1] + .02 * Math.sin(t)]); }
 
 let dir = mkdtempSync(join(tmpdir(), "auto-")), sql = q => JSON.parse(d1exec(dir, q))[0].results; freshDb(dir);
-let dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "AUTO_SHARE:1"], {stdio: "ignore", detached: true});
+let dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "BUILD13_OPEN:autoshare"], {stdio: "ignore", detached: true});
 try {
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
   const tok = {}, id = {};
@@ -78,14 +78,16 @@ try {
   const kept = sql("SELECT COUNT(*) AS n FROM community_private")[0].n; await call("ann", "DELETE", "/api/account", {password: PASS, confirm: "DELETE"});
   ok(kept > 0 && sql("SELECT (SELECT COUNT(*) FROM community_private) + (SELECT COUNT(*) FROM community_shares) AS n")[0].n === 0, "deleting the account removes all of it");
 
-  // as it ships: AUTO_SHARE is off in wrangler.toml, so only Apple's review account has it
+  // as it ships: held for Build 13 (api/build13.mjs), so only Apple's review account and the owner's have it
   process.kill(-dev.pid); await sleep(1500);
-  dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {stdio: "ignore", detached: true});
+  dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "OWNER_EMAIL:cat-auto@mileset-test.dev"], {stdio: "ignore", detached: true});
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
   await C("dan", "/profile", {name: "Dan", handle: "dan_runs"}); await C("ben", "/friend", {handle: "dan_runs", do: "add"}); await C("dan", "/friend", {handle: "ben_runs", do: "accept"});
   ok((await C("dan", "")).on && !("auto" in await C("dan", "")) && (await C("dan", "/auto", {on: true})).s === 404, "switched off for members: no switch, and it can't be turned on");
   sql("UPDATE community_profiles SET auto_from = '" + ago(1) + "', auto_day = '" + day(0) + "' WHERE user_id = '" + id.dan + "'"); add("dan", "x1"); ok(!(await feed("ben")).some(p => p.who.handle === "dan_runs") && !(await mine("dan")), "and nothing goes out by itself, even if it was on before");
   sql("UPDATE community_profiles SET auto_from = NULL WHERE user_id = '" + id.dan + "'; INSERT OR REPLACE INTO not_members (user_id, why, created) VALUES ('" + id.dan + "', 'review', 'x')");
+  const nm = () => sql("SELECT COUNT(*) AS n FROM not_members")[0].n, fe = async w => ((await call(w, "GET", "/api/me")).features || {}).autoshare; ok(await fe("ben") === false && await fe("dan") === true && await fe("cat") === true, "/api/me says who has it: the review account and the owner, not a member");
+  const n0 = nm(); ok((await C("cat", "/auto", {on: true})).auto.on === true && !("auto" in await C("ben", "")) && nm() === n0, "the owner has it too, and who counts as a member didn't change");
   ok((await C("dan", "")).auto.on === false && (await C("dan", "/auto", {on: true})).auto.on === true, "Apple's review account has the switch"); await sleep(20); add("dan", "x2"); ok((await feed("ben")).filter(p => p.who.handle === "dan_runs").length === 1, "and it works there");
 } catch(e){ ok(false, "the test ran to the end: " + (e && e.stack || e)); }
 finally { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); }

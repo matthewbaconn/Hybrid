@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 const mock = http.createServer((q, r) => { q.resume(); q.on("end", () => { r.setHeader("Content-Type", "application/json"); r.end(JSON.stringify({stop_reason: "end_turn", usage: {input_tokens: 90, output_tokens: 2}, content: [{type: "text", text: "OK"}]})); }); }).listen(MOCK, "127.0.0.1");
 const dir = fs.mkdtempSync(path.join(tmpdir(), "commui-")); freshDb(dir);
 const sql = q => JSON.parse(d1exec(dir, q))[0].results, mail = n => n + "-ui@mileset-test.dev";
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "AUTO_SHARE:1",
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "BUILD13_OPEN:all",
   ...Object.entries({ANTHROPIC_URL: "http://127.0.0.1:" + MOCK + "/v1/messages", ANTHROPIC_API_KEY: "test-key", OWNER_EMAIL: mail("own"), OUTBOX_URL: "http://127.0.0.1:1/none"}).flatMap(([k, v]) => ["--var", k + ":" + v])], {cwd: path.join(root, "api"), stdio: "ignore", detached: true});
 const b = await chromium.launch();
 const stop = async () => { try { await b.close(); } catch(e){} try { process.kill(-dev.pid); } catch(e){} mock.close(); srv.close(); mock.closeAllConnections(); srv.closeAllConnections(); fs.rmSync(dir, {recursive: true, force: true}); };
