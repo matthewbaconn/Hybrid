@@ -1,6 +1,6 @@
 # App Review Notes — Mileset (iOS)
 
-## Paste this into App Store Connect (Build 12)
+## Paste this into App Store Connect (Build 13)
 Apple's Notes box holds about 4,000 characters, and the sections further down are longer than that together. Paste only this block. The rest of this file is background.
 
 ```
@@ -22,25 +22,15 @@ PAID PLANS
 - Members who joined before Jan 1, 2027 as Founding 100 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
 
 NEW IN BUILD 13
-This demo account has the next five now; every member gets them when Build 13 is released.
-
-RACE DAY PLAN
-Today > tap the race name at the top > Race day plan.
-
-VO2 MAX AND EFFORT
-Progress > More detail > Easy and hard time shows a VO2 max estimate from the member's own runs, labelled as an estimate and not a lab test. Any workout in Activities shows its effort out of 10.
-
-NEXT MEAL
-Food shows a suggested size for the next meal under today's calories, from what was already logged. Simple arithmetic on the phone, no AI.
-
-WEEK IN REVIEW
-A short card on Today, Sunday evening to Wednesday, after a full week on a plan. Worked out on the phone, no AI. It won't show on other days.
-
-CLASSES
-Plan > Adjust plan > Classes: pick the sport, days and length of a class you go to every week, then Update my plan. The plan then counts that class and builds the week around it.
-
-MOVING WORKOUTS (NEW IN BUILD 13)
-Plan: hold a day and drag it onto another day of that week. Plan > Adjust plan > Swap two weeks. On for this demo account now, for every member when Build 13 is released.
+On for this demo account now, for every member when Build 13 is released.
+- Race day plan: Today > the race name at the top > Race day plan.
+- VO2 max and effort: Progress > More detail > Easy and hard time shows a VO2 max estimate, labelled as not a lab test. Any workout in Activities shows its effort out of 10.
+- Next meal: Food, under today's calories. No AI.
+- Week in review: a card on Today, Sunday evening to Wednesday only, after a full week on a plan. No AI.
+- Classes: Plan > Adjust plan > Classes.
+- Moving workouts: Plan, hold a day and drag it to another day. Plan > Adjust plan > Swap two weeks.
+- Automatic sharing with friends: Activities > Friends, off by default.
+- Simpler screens: extras moved one tap away.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
@@ -56,7 +46,7 @@ Activities > Friends. Optional and off until turned on. No public feed, no searc
 - Filter: names, club text, workout titles and comments go through a word filter. Profile photos are checked before friends see them.
 - Report: on a friend, workout, club or comment. Reported photos and comments are hidden at once. A person looks at every report within 24 hours.
 - Block: on a friend or club member. You no longer see each other.
-- Health data and food are never shared. Members share one workout at a time, or turn on automatic sharing with friends (off by default). That switch is new in Build 13: this review account has it now, every member gets it when Build 13 is released. A route is shared only if the member turns it on.
+- Health data and food are never shared. Members share one workout at a time, or turn on automatic sharing with friends (off by default). A route is shared only if the member turns it on.
 - Contact: hello@milesetapp.com
 
 ACCOUNT DELETION
