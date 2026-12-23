@@ -126,6 +126,29 @@ for (const theme of ["dark", "light"]){
   t(await p.evaluate(() => localStorage.getItem("hp-token")) === "a".repeat(64) && await p.locator("#authform").count() === 0, "signed in: token kept, the sign-up screen is gone");
   await ctx.close(); }
 
+// 3b. Dec 22 (Matthew: "Yes, line it up"): the email form needs a first name. A blank one (or only spaces) sends nothing and keeps
+// what was typed; Google (and Apple) sign-up never asks for it
+{ const {p, ctx, sent} = await open({auth: u => u === "/api/signup" || u === "/api/auth/google" ? {status: 200, json: {token: "b".repeat(64), user: meJ.user, created: true}} : {status: 500, json: {}}});
+  const signups = () => sent.filter(s => s.path === "/api/signup"), errT = () => p.textContent("#authform .err");
+  await toAuth(p, "signup"); await p.waitForSelector("#fake-g");
+  t(await p.getAttribute("#a-name", "placeholder") === "Required" && await p.getAttribute("#a-name", "aria-required") === "true", "email sign-up: First name says Required, on screen and to VoiceOver");
+  await p.fill("#a-email", "new@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree");
+  for (const [v, what] of [["", "blank"], ["   ", "only spaces"]]){
+    await p.fill("#a-name", v); await p.click('#authform [type="submit"]'); await p.waitForTimeout(300);
+    t(signups().length === 0 && await p.locator("#authform").count() === 1 && /Enter your first name/.test(await errT()), "email sign-up, first name " + what + ": says so and sends nothing");
+    if (!await p.locator("#authform").count()) break; }
+  if (await p.locator("#authform").count()){
+    t(await p.inputValue("#a-email") === "new@t.test" && await p.inputValue("#a-pass") === "Testpass123-1!" && await p.isChecked("#a-agree"), "the email, password and box are kept");
+    await p.fill("#a-name", " Casey "); await p.click('#authform [type="submit"]');
+    await p.waitForFunction(() => localStorage.getItem("hp-token"), null, {timeout: 8000}).catch(() => {});
+    t(signups().length === 1 && signups()[0].body.name === "Casey", "with a first name: one sign-up request, with the name"); }
+  await ctx.close(); }
+{ const {p, ctx, sent} = await open({auth: u => u === "/api/auth/google" ? {status: 200, json: {token: "c".repeat(64), user: meJ.user, created: true}} : {status: 500, json: {}}});
+  await toAuth(p, "signup"); await p.waitForSelector("#fake-g"); await p.check("#a-agree"); await p.click("#fake-g");
+  await p.waitForFunction(() => localStorage.getItem("hp-token"), null, {timeout: 8000}).catch(() => {});
+  t(sent.filter(s => s.path === "/api/auth/google").length === 1, "sign-up with Google, first name blank: goes through as before");
+  await ctx.close(); }
+
 // 4. log in with Google, no account yet -> sign-up
 { const {p, ctx} = await open({auth: u => u === "/api/auth/google" ? {status: 409, json: {error: "No Mileset account uses new@t.test yet. Tick the 18+ and terms box, then continue with Google to create one."}} : {status: 500, json: {}}});
   await toAuth(p, "login"); await p.waitForSelector("#fake-g"); await p.click("#fake-g"); await p.waitForTimeout(600);
