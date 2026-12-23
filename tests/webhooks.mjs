@@ -47,6 +47,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["events_privacy.mjs", "event-log privacy test failed", false, [8796, 9916], 50],
   // Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
   ["sleep_week.mjs", "bedtime sleep average test failed", false, [], 0],
+  // Dec 23: no guessed pace on a new runner's watch (Build 13, held), against a fake Garmin
+  ["watch_by_feel.mjs", "watch by feel test failed", false, [8872, 9972], 40],
   // The setup-step test (Nov 17).
   ["setup_step.mjs", "setup step test failed", false, [8799], 60],
   // The food-read retry test (Nov 17).

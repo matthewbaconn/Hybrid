@@ -9676,16 +9676,12 @@ function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks
 const simple = () => mode === "account" && !!(feat && feat.simple);
 /* A new runner's paces are only a guess (setup never asks), so they read the same 9:19 to 10:43 a mile whoever they are. Until a recent
    race, a pace they set, or three of their own runs back the guess up, the app says how a run should feel instead. Display only: plan.P,
-   the saved plan, the watch and the plan's own maths never change. {known, own}: own = their usual pace, seconds a mile. */
+   the saved plan and the plan's own maths never change. Watch workouts follow the same rule (plan.byFeel). {known, own}: own = their usual pace, seconds a mile. */
 let pkMemo = null;
 function paceSay(){
   if (!simple() || !plan) return {known: true, own: 0};
   if (pkMemo && pkMemo.p === plan && pkMemo.e === plan.P.E[1] && pkMemo.a === acts && pkMemo.n === acts.length && pkMemo.d === TODAY) return pkMemo;
-  if (!planRuns()) return pkMemo = {p: plan, e: plan.P.E[1], a: acts, n: acts.length, d: TODAY, known: true, own: 0};
-  const p = plan.profile, set = !!((p.prSec && p.prDist && p.prDist !== "none") || p.easyPace || HP.hasZones(plan.paces) || p.weekly >= 20);
-  const from = addDays(TODAY, -42), r = set ? [] : planActs().filter(a => a.type === "run" && a.date >= from && a.date <= TODAY && a.mi >= 1 && a.minutes > 0).map(a => a.minutes * 60 / a.mi).filter(v => v >= 240 && v <= 1800).sort((x, y) => x - y);
-  const own = r.length >= 3 ? Math.round(r[r.length >> 1]) : 0;
-  return pkMemo = {p: plan, e: plan.P.E[1], a: acts, n: acts.length, d: TODAY, known: set || (own > 0 && own <= plan.P.E[1] * 1.05), own};
+  return pkMemo = {p: plan, e: plan.P.E[1], a: acts, n: acts.length, d: TODAY, ...HP.paceKnown(plan, planActs(), TODAY)};   // the same rule the watch workouts use
 }
 const byFeel = s => !paceSay().known && !!s && (s.type === "race" ? !plan.profile.goalSec : ["easy", "long", "workout"].includes(s.type));
 const feelShort = s => { const o = paceSay().own; return s.type === "race" ? "Your own steady pace" : s.type === "workout" ? "Faster parts by feel" : o ? "About " + uPn(o) + uPU() + ", easy" : "Easy, slow enough to talk"; };
@@ -11071,7 +11067,7 @@ const awLive = () => awOn() && awS.state === "on" && awS.n > 0;
 function awTick(){ if (awOn() && plan && planLimits.watch_workouts){ clearTimeout(awT); awT = setTimeout(() => { awSync().catch(() => {}); }, 1500); } }
 async function awSync(){
   const w = awPlug(); if (!w || !awOn() || !plan) return;
-  const items = HP.appleWeek(plan, planActs(), TODAY, units(), (d, i) => !!done[d + "-" + i]), sig = TODAY + JSON.stringify(items); if (sig === awSent) return;
+  plan.byFeel = !paceSay().known; const items = HP.appleWeek(plan, planActs(), TODAY, units(), (d, i) => !!done[d + "-" + i]), sig = TODAY + JSON.stringify(items); if (sig === awSent) return;
   awSent = sig;
   try { const who = awKey(), r = await Promise.race([w.sync({items}), new Promise((ok, no) => setTimeout(() => no(new Error("slow")), 45e3))]); if (who !== awKey() || !awOn()) return;
     const was = awLive() + "|" + awS.n; awS.state = r.state; awS.n = r.total == null ? null : r.total; if (r.state !== "on") awSent = "";
