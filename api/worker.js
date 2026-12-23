@@ -33,7 +33,7 @@ import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // 
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
-import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
+import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
@@ -3026,6 +3026,7 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
   const addr = env.MAIL_ADDRESS || "", kind = weekly && special ? special.kind : null;
   const mine = kind === "results" ? await logged(env, CHALLENGE.from, CHALLENGE.to) : kind === "month" ? await logged(env, weekly.slice(0, 8) + "01", weekly) : null;
   const linked = kind === "month" ? new Set((await env.DB.prepare("SELECT user_id FROM strava_links").all()).results.map(x => x.user_id)) : null;
+  const story = weekly && special && special.story ? await storyFor(env, special.story) : null;   // read again at noon: a yes taken back takes the story out
   let sent = 0, failed = 0;
   for (let i = 0; i < list.length; i += 100){
     const batch = [];
@@ -3038,7 +3039,7 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
         const note = test ? body.split("\n\n")[0] : null;   // his copy opens with the cancel link
         const own = kind === "challenge" ? challengeMail({name: u.name, unsub, addr, note}) : kind === "month" ? monthMail({name: u.name, mine: mine.get(u.id), date: weekly, card, strava: linked.has(u.id), dist: mi => { const n = HU.dist(mi, units, mi < 10 ? 1 : 0); return n + (units === "metric" ? " km" : n === 1 ? " mile" : " miles"); }, unsub, addr, note}) : null;
         const opening = kind === "results" ? resultsOpening({mine: mine.get(u.id), count: special.count, joined: u.created}) : null;
-        const w = own || weeklyMail({body, card, features, opening, unsub, addr});
+        const w = own || weeklyMail({body, card, features, opening, story, unsub, addr});
         batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + (own ? own.subject : subject), html: w.html, text: w.text,
           headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
         continue;
@@ -3218,13 +3219,14 @@ async function weeklyAuto(env){
       const shown = recent.flatMap(r => { try { return JSON.parse(r.cards).flatMap(c => c.news ? [c.title, c.news] : [c.title]); } catch(e){ return []; } });
       const picked = editionFor(et.date);   // Dec 23: a Friday whose features Matthew chose himself
       const sp = specialFor(et.date), count = sp === "results" ? await challengeCount(env, REAL("u.")) : null;
-      const special = !sp || (sp === "results" && count == null) ? null : {kind: sp, ...(sp === "results" ? {count} : {})};   // no challenge email last week: the usual Friday
+      const kind = sp === "results" && count == null ? null : sp, story = sp !== "challenge" && !!(await storyFor(env, et.date));
+      const special = kind || story ? {kind, ...(kind === "results" ? {count} : {}), ...(story ? {story: et.date} : {})} : null;   // no challenge email last week: the usual Friday
       const cards = picked ? picked.cards : sp === "challenge" ? [] : pickFeatures(await newsEntries(env), et.date, {shown, skip: weeklySkip});
       const lastRow = await env.DB.prepare("SELECT subject, message FROM weekly_drafts ORDER BY created DESC LIMIT 1").first();
-      const ai = picked || special ? null : await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
+      const ai = picked || kind ? null : await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
       if (picked) d.subject = picked.subject;
       if (sp === "challenge") Object.assign(d, {subject: CHALLENGE_SUBJECT, message: challengeWords()});
-      if (special && sp === "results") d.subject = resultsSubject(count) || d.subject;
+      if (kind === "results") d.subject = resultsSubject(count) || d.subject;
       const token = rand(16), after = new Date(t + WEEKLY_HOLD).toISOString();
       const ins = await env.DB.prepare("INSERT OR IGNORE INTO weekly_drafts (id, subject, message, source, created, send_after, status, token, cards, special) VALUES (?, ?, ?, ?, ?, ?, 'ready', ?, ?, ?)")
         .bind(id, d.subject, d.message, ai ? "ai" : "template", iso, after, token, cards.length ? JSON.stringify(cards) : null, special ? JSON.stringify(special) : null).run();

@@ -72,6 +72,12 @@ export function resultsOpening({mine, count, joined}){
   return count + " of us finished last week's challenge. If yours got away from you, this is a good week for those three workouts.";
 }
 
+/** This Friday's member story, only once that member said yes to the finished words and photo. */
+export async function storyFor(env, date){
+  const s = await env.DB.prepare("SELECT name, about, quote, stats, photo FROM member_stories WHERE date = ? AND said_yes IS NOT NULL AND said_yes != ''").bind(date).first();
+  return s ? {...s, photo: /^https:\/\/[\w.-]+\/[\w./%-]+$/.test(s.photo || "") ? s.photo : null} : null;
+}
+
 const LINK = (src, tab) => "https://app.milesetapp.com/?src=" + src + "&m=1#" + tab;
 const UNSUB = unsub => "\n\nUnsubscribe: " + unsub, FOOT = "You're getting this because you have a Mileset account.";
 export const CHALLENGE_SUBJECT = "Today is Quitter's Day. Let's skip it.";

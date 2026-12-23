@@ -71,21 +71,23 @@ try {
   });
   const wk = ["2027-01-08", "2027-01-10", "2027-01-14"], sent = "INSERT INTO mail_sent (id, sent_at, sent) VALUES ('2027-01-08-weekly', '2027-01-08T17:00:00Z', 80);", fins = ["A1", "A2", "A3", "A4", "Sam"];
   await friday(8864, "2027-01-15", [...fins, "Missed", "Strava", "Late"], ({id, act, tap, ate}) => sent + fins.map((n, i) => (i % 2 ? wk.map(d => act(n, d, "garmin", "run", 3, 30)).join("") : wk.map(d => tap(n, d)).join("")) + ate(n, ...wk)).join("") +
-    wk.map(d => act("Strava", d, "strava", "run", 5, 50) + tap("Strava", d, "strava")).join("") + ate("Strava", ...wk) + act("Missed", "2027-01-07", "manual", "run", 3, 30) + `UPDATE users SET created = '2027-01-11T12:00:00Z' WHERE id = '${id.Late}';`, ({of, draft}) => {
+    wk.map(d => act("Strava", d, "strava", "run", 5, 50) + tap("Strava", d, "strava")).join("") + ate("Strava", ...wk) + `INSERT INTO member_stories (date, user_id, name, about, quote, stats, photo, said_yes) VALUES ('2027-01-15', '${id.A1}', 'Ana', 'Ana lifts twice a week.', 'It fits my week.', '14 workouts since December.', 'https://app.milesetapp.com/brand/x.jpg', '2027-01-12');` + act("Missed", "2027-01-07", "manual", "run", 3, 30) + `UPDATE users SET created = '2027-01-11T12:00:00Z' WHERE id = '${id.Late}';`, ({of, draft}) => {
     const s = of("Sam")[0] || {}, m = of("Missed")[0] || {}, l = of("Late")[0] || {};
     ok(s.subject === "5 of us skipped Quitter's Day" && JSON.parse(draft.special).count === 5, "results: the real count, Strava workouts not in it (" + s.subject + ")");
     ok(/Hey Sam, you did it\./.test(s.text) && /5 of us finished/.test(s.text) && /Here's your first say/.test(s.text), "results: a finisher is told so");
     ok(/Hey Missed, 5 of us finished last week's challenge/.test(m.text) && /Log food faster/.test(m.text) && /Move a workout/.test(m.text), "results: others get the count, then the week's features with food");
+    ok(/Meet Ana\n/.test(l.text) && /\u201cIt fits my week\.\u201d/.test(l.text) && /brand\/x\.jpg/.test(l.html), "story: shown in the Friday email once the member said yes");
     ok(!/finished|you did it/.test(l.text || "x finished"), "results: someone who joined later gets the usual greeting");
   });
   await friday(8867, "2027-01-29", ["Sam", "Metric", "Idle", "Strava"], ({id, act, tap, ate}) => act("Sam", "2027-01-17", "garmin", "run", 8, 80) + act("Sam", "2027-01-19", "manual", "run", 4.2, 40) + tap("Sam", "2027-01-20") + act("Sam", "2026-12-30", "manual", "run", 20, 200) + ate("Sam", "2027-01-17", "2027-01-18") +
-    `INSERT INTO profiles (user_id, data, updated) VALUES ('${id.Sam}', '${profile}', '2026-12-07');` + act("Metric", "2027-01-05", "manual", "run", 10, 90) + act("Metric", "2027-01-06", "manual", "bike", 20, 70) + `INSERT INTO settings (user_id, data) VALUES ('${id.Metric}', '{"units_pref":"metric"}') ON CONFLICT (user_id) DO UPDATE SET data = excluded.data;` +
+    `INSERT INTO member_stories (date, user_id, name, about, quote) VALUES ('2027-01-29', '${id.Idle}', 'Idle', 'x', 'y');` + `INSERT INTO profiles (user_id, data, updated) VALUES ('${id.Sam}', '${profile}', '2026-12-07');` + act("Metric", "2027-01-05", "manual", "run", 10, 90) + act("Metric", "2027-01-06", "manual", "bike", 20, 70) + `INSERT INTO settings (user_id, data) VALUES ('${id.Metric}', '{"units_pref":"metric"}') ON CONFLICT (user_id) DO UPDATE SET data = excluded.data;` +
     act("Strava", "2027-01-26", "strava", "run", 9, 90) + tap("Strava", "2027-01-12") + `INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) VALUES ('${id.Strava}', '1', 'x', 'x', 1);`, ({of, page}) => {
     const s = of("Sam")[0] || {}, k = of("Metric")[0] || {}, i = of("Idle")[0] || {}, v = of("Strava")[0] || {};
     ok(s.subject === "Your January, Sam" && /- 3 workouts\n- 12 miles\n- 2 days of food logged\n- Longest run: 8 miles on January 17/.test(s.text), "month: their own numbers, this month only " + JSON.stringify((s.text || "").slice(0, 400)));
     ok(/Next up is your .+\. What are you training for this spring\?/.test(s.text), "month: their next key session");
     ok(/16 km of running/.test(k.text) && /32 km of riding/.test(k.text), "month: in their own units");
     ok(i.subject && !/Your January/.test(i.subject) && /Log food faster/.test(i.text), "month: nothing logged, the usual email");
+    ok(!/Meet Idle/.test(i.text), "story: never shown without that member's yes");
     ok(/- 1 workout\n/.test(v.text) && !/9 miles/.test(v.text) && /only from Strava aren't in these numbers/.test(v.text), "month: Strava workouts are left out, and it says so");
     ok(/get their own month instead/.test(page), "month: Matthew's page says who gets what");
   });
