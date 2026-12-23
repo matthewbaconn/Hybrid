@@ -2622,7 +2622,7 @@ function racePlan(plan, units, acts, today){
       that heart rate means (Swain 1994: % of max HR = .64 x % of VO2 max + 37), the middle one of up to 10;
    4. an older typed race time. None of those: null, never a guess.
    Strava runs are left out (no statistic is made from Strava data). The comparison is FRIEND, measured treadmill tests of 7,783 US
-   adults aged 20 to 79 (Kaminsky 2015, Mayo Clin Proc 90:1515, table 3): 10th, 25th, 50th, 75th and 90th percentiles. */
+   adults aged 20 to 79 (Kaminsky 2015, Mayo Clin Proc 90:1515, table 3): 10th, 25th, 50th, 75th and 90th percentiles. An estimate is easily 3 points off, so the middle third all reads "About average". */
 const VO2_FRIEND = {
   m: [[32.1, 40.1, 48, 55.2, 61.8], [30.2, 35.9, 42.4, 49.2, 56.5], [26.8, 31.9, 37.8, 45, 52.1], [22.8, 27.1, 32.6, 39.7, 45.6], [19.8, 23.7, 28.2, 34.5, 40.3], [17.1, 20.4, 24.4, 30.4, 36.6]],
   f: [[23.9, 30.5, 37.6, 44.7, 51.3], [20.9, 25.3, 30.2, 36.1, 41.4], [18.8, 22.1, 26.7, 32.4, 38.4], [17.3, 19.9, 23.4, 27.6, 32], [14.6, 17.2, 20, 23.8, 27], [13.6, 15.6, 18.3, 20.8, 23.1]]};
@@ -2635,7 +2635,7 @@ function vo2Est(plan, acts, today, maxHr){
     v = Math.round(v); const band = VO2_FRIEND[p.sex], age = Math.round(p.age || 0), row = band && age >= 20 && age <= 79 ? band[Math.floor(age / 10) - 2] : null;
     let cmp = null;
     if (row){ const n = row.findIndex(x => v < x), i = n < 0 ? 5 : n, at = i === 0 ? Math.max(.04, .1 * v / row[0]) : i === 5 ? Math.min(.96, .9 + (v - row[4]) / 100) : (() => { const P = [.1, .25, .5, .75, .9]; return P[i - 1] + (P[i] - P[i - 1]) * (v - row[i - 1]) / (row[i] - row[i - 1]); })();
-      cmp = {at, word: at >= .75 ? "Well above average" : at >= .55 ? "Above average" : at >= .45 ? "About average" : at >= .25 ? "A little below average" : "Below average", sex: p.sex, from: Math.floor(age / 10) * 10}; }
+      cmp = {at, word: at >= .75 ? "Well above average" : at >= .65 ? "Above average" : at >= .35 ? "About average" : at >= .25 ? "A little below average" : "Below average", sex: p.sex, from: Math.floor(age / 10) * 10}; }
     return {v, ...x, cmp};
   };
   let best = null;

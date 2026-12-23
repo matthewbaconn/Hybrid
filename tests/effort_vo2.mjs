@@ -29,7 +29,7 @@ const OLD = {start: add(TODAY, -200), built: add(TODAY, -200), fitAt: add(TODAY,
 const C = (sex, age, prSec) => (est({sex, age, prDist: "5k", prSec}) || {}).cmp;
 t(C("x", 35, 1500) === null && C("m", 19, 1500) === null && C("m", 81, 1900) === null, "no comparison without a matching group");
 t(C("f", 45, 1980).word === "About average" && C("m", 45, 1980).word !== "About average", "the same time reads differently for women and men");
-t(C("f", 65, 2400).word === "Above average" || C("f", 65, 2400).word === "Well above average", "a 40:00 5K at 65 is above average for women");
+t(C("f", 65, 2160).word === "Above average" && C("f", 25, 2160).word === "Below average" || C("f", 65, 2160).word === "Well above average", "a 36:00 5K is above average at 65, not at 25");
 for (const sex of ["m", "f"]) for (const age of [20, 29, 30, 44, 59, 60, 79]){ let prev = 0; for (let s = 3000; s >= 900; s -= 60){ const V = est({sex, age, prDist: "5k", prSec: s}); if (!V) continue; t(V.cmp.at >= prev - 1e-9 && V.cmp.at > 0 && V.cmp.at < 1, sex + age + " " + s + ": the marker only moves right as they get faster"); prev = V.cmp.at; } }
 if (process.argv[1] === fileURLToPath(import.meta.url)){ console.log(bad ? bad + " of " + n + " checks failed" : "all " + n + " VO2 max checks passed"); process.exit(bad ? 1 : 0); }
 export default bad;

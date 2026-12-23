@@ -4569,6 +4569,8 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .vo2 .vo2-n{margin:0;font:700 var(--fs-56)/1 var(--f-num);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
 .vo2 p{margin:8px 0 0;font-size:var(--fs-15);line-height:1.4;color:var(--muted);overflow-wrap:anywhere} .vo2 p b{color:var(--ink);font-size:var(--fs-17);font-weight:600}
 .vo2-b{position:relative;height:8px;margin:18px 0 8px;border-radius:var(--r-pill);background:var(--line)} .vo2-b i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);border:3px solid var(--surface)}
+.vo2 details{margin-top:12px;border-top:1px solid var(--line)} .vo2 summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink);cursor:pointer} .vo2 summary::-webkit-details-marker{display:none}
+.vo2 summary svg{flex:none;margin-right:4px;color:var(--muted)} .vo2 details[open] summary svg{transform:rotate(90deg)} .vo2 details p{margin:0 0 8px}
 .vo2-k{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-13);color:var(--muted)}
 .tdy.t6 .t6shape{margin:8px 0 4px;min-width:0}
 .tdy.t6 .t6shape .effort{display:flex;align-items:flex-end;gap:3px;height:44px;margin:0;padding:0;background:none}
@@ -5921,7 +5923,7 @@ const effRow = (a, sm) => '<div class="eff"><div><b>Effort: ' + RPE_W[sm.rpe].to
 function summaryHtml(a){
   if (!plan || !a) return '';
   const sm = HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow());
-  if (effOn()) return '<div class="asum">' + effRow(a, sm) + sm.lines.slice(1).map(l => '<p>' + escU(l) + '</p>').join("") +
+  if (effOn()) return '<div class="asum">' + effRow(a, sm) + sm.lines.slice(1).map(l => '<p>' + escU(l.replace(/ \(\d+ of \d+\)/, "")) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? Your answer replaces this score.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
   return '<div class="asum"><b>' + escU(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? It makes the numbers yours.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
@@ -12354,14 +12356,14 @@ function zoneState(all){
 const vo2Now = () => effOn() && plan ? HP.vo2Est(plan, acts, TODAY, maxHrNow()) : null;
 function vo2Html(){
   if (!effOn()) return '';
-  const V = vo2Now(), what = '<p>It\'s how much oxygen your body can use when you work hard. A higher number means a faster pace feels easier. Easy miles most days and one hard run a week raise it over a few months.</p>';
+  const V = vo2Now(), what = '<p>VO2 max is how much oxygen your body can use when you work hard. A higher number means a faster pace feels easier. Easy miles most days and one hard run a week raise it over a few months.</p>';
   if (!V) return planRuns() ? '<section class="card vo2"><div class="card-h"><span class="lbl">VO2 max</span></div><p><b>No estimate yet.</b></p><p>Record a 5K, or three steady runs of 20 minutes or more with a heart rate.' + (acts.some(a => a.source === "strava" && a.type === "run") ? ' Runs from Strava don\'t count here.' : '') + '</p></section>' : '';
   const R = V.key ? RACES[V.key].name : '', c = V.cmp;
   return '<section class="card vo2"><div class="card-h"><span class="lbl">VO2 max</span><span class="r">Estimate</span></div><p class="vo2-n">' + V.v + '</p>' +
     (c ? '<p><b>' + c.word + '</b> for ' + (c.sex === "f" ? 'women' : 'men') + ' in their ' + c.from + 's</p><div class="vo2-b" aria-hidden="true"><i style="left:' + (c.at * 100).toFixed(1) + '%"></i></div><div class="vo2-k" aria-hidden="true"><span>Lower</span><span>Average</span><span>Higher</span></div>' : '') +
-    '<p>' + (V.by === "race" ? 'From your ' + R + ' in ' + fmtTime(V.t) + ' on ' + fmtD(V.date) + '.' : V.by === "typed" ? 'From the ' + R + ' time you gave us, ' + fmtTime(V.t) + '.' + (V.old ? ' It\'s a few months old, so a new race would sharpen it.' : '') : 'From pace and heart rate on ' + V.n + ' recent runs.' + (hrCfg().base ? '' : ' It uses a max heart rate guessed from your age.')) + '</p>' + what +
+    '<p>' + (V.by === "race" ? 'From your ' + R + ' in ' + fmtTime(V.t) + ' on ' + fmtD(V.date) + '.' : V.by === "typed" ? 'From the ' + R + ' time you gave us, ' + fmtTime(V.t) + '.' + (V.old ? ' It\'s a few months old, so a new race would sharpen it.' : '') : 'From pace and heart rate on ' + V.n + ' recent runs.' + (hrCfg().base ? '' : ' It uses a max heart rate guessed from your age.')) + '</p>' +
     (V.by === "hr" && !hrCfg().base ? '<button class="linkbtn" type="button" data-act="go" data-scr="set-hr">Set your max heart rate</button>' : '') +
-    '<p class="fine">Not a lab test. Heat, hills' + (V.by === "hr" ? ' and heart medicine' : ' and a crowded course') + ' can shift it.</p></section>';
+    '<details><summary><span>What this means</span>' + D_CHEV + '</summary>' + what + '<p>It\'s an estimate, not a lab test. Heat, hills' + (V.by === "hr" ? ' and heart medicine' : ' and a crowded course') + ' can shift it.</p></details></section>';
 }
 function loadDetail(){
   const all = feedActs(), st = loadState(all), fs_ = fitnessSeries(90, all), typical = Math.max(1, fs_[fs_.length - 1].ctl), days = st.days;
