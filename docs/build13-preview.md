@@ -33,6 +33,8 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `effort` | VO2 max estimate, and effort out of 10 on every workout | Progress > More detail > Easy and hard time, and any workout in Activities | Yes |
 | `simple` | Simpler screens: Today, Progress, Log a workout, Plan, paces for new runners, "I'm not running yet" at sign-up | Every tab. The sign-up button shows only once the name is open to everyone (nobody is signed in there) | Yes |
 | `classes` | Classes: the plan counts a class you go to every week (#858) | Plan > Adjust plan > Classes | Yes |
+| `weekswap` | Swap two weeks of a plan | Plan > Adjust plan > Swap two weeks | Yes |
+| `dragday` | Drag a day to another day of the week | Plan: press and hold a day, then move your finger | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in

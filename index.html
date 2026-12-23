@@ -3822,7 +3822,7 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .eds .wh-band{background:var(--sunk)}
 .eds .wh-i,.ob-psheet .wh-i,.ob-miles .wh-i{font-size:min(var(--fs-20),5.4vw);white-space:nowrap}.eds .wh-i[aria-selected="true"],.ob-psheet .wh-i[aria-selected="true"],.ob-miles .wh-i[aria-selected="true"]{font-weight:500}
 .eds-cap{display:flex;margin-top:6px;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted);text-align:center}.eds-cap span{flex:1}
-.eds-n{margin:10px 8px 0;text-align:center;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}
+.eds-n{white-space:pre-line;margin:10px 8px 0;text-align:center;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}
 .eds .err{margin:8px 8px 0;text-align:center;font-size:var(--fs-15)}
 .linkbtn.eds-rm{display:block;min-height:44px;margin:8px auto 0;color:var(--accent-2);font:400 var(--fs-17)/1.2 var(--f-body);text-decoration:none}
 .eds-in{width:100%;box-sizing:border-box;min-height:48px;padding:11px 16px;border:0;border-radius:var(--r-in);background:var(--sunk);color:var(--ink);font:400 var(--fs-17)/1.35 var(--f-body)}
@@ -3922,6 +3922,11 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-dd b{font-weight:700}
 .pv6-dd b.c-run,.pv6-dd b.c-hyx{color:var(--accent-2)}.pv6-dd b.c-str{color:var(--ink)}.pv6-dd b.c-bike,.pv6-dd b.c-swim,.pv6-dd b.c-oth{color:var(--rose-t)}.pv6-dd b.c-walk{color:var(--muted)}
 .pv6-day .mvmark{margin:0;font-size:var(--fs-12)}
+.dg-on > .pv6-day{transition:opacity .16s ease}.dg-on > .pv6-day:not(.dg-ok){opacity:.45}.dg-on > .pv6-day.dg-src{opacity:.3}.dg-on > .pv6-day:active{transform:none}
+.dg-on > .pv6-day.dg-to{opacity:.3}
+.card.day.pv6-day.dg-g{position:fixed;z-index:290;margin:0!important;pointer-events:none;background:var(--surface)!important;border-radius:var(--r-card)!important;box-shadow:0 12px 40px var(--shade)!important;transition:none;will-change:transform}
+.dg-g .pv6-go,.dg-g .pv6-ms,.dg-g .mvmark{display:none}
+.card.day.pv6-day.dg-g.dg-land{transition:transform .18s ease-out}
 .pv6-day.rest .pv6-dt{color:var(--muted);font-weight:500}
 .pv6-day.rest .pv6-dd{color:var(--muted)}
 .pv6-ok{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
@@ -11635,9 +11640,10 @@ function bestDay(date){
     const sc = Math.abs(daysBetween(date, o.date)) + (o.sessions.length ? 3 : 0) + (o.date < date ? .5 : 0); if (!best || sc < best.sc) best = {d: o.date, sc}; });
   return best && best.d;
 }
-function lastSwap(date){ const sw = plan.profile.swaps || []; for (let i = sw.length - 1; i >= 0; i--) if (sw[i][0] === date || sw[i][1] === date) return {i, a: sw[i][0], b: sw[i][1]}; return null; }
+function lastSwap(date){ const sw = plan.profile.swaps || []; for (let i = sw.length - 1; i >= 0; i--){ if (HP.isWeekSwap(sw[i])){ if (sw[i].slice(0, 2).includes(mondayOf(date))) return null; continue; }   // the whole week moved after that: the day's own move is no longer what it says
+    if (sw[i][0] === date || sw[i][1] === date) return {i, a: sw[i][0], b: sw[i][1]}; } return null; }
 function movedNote(date){ const l = lastSwap(date); if (!l) return ''; const o = l.a === date ? l.b : l.a; if (date < TODAY && o >= TODAY) return ''; return 'Moved from ' + DAYF[dow(o)] + (weekOf(o) !== weekOf(date) ? ' ' + fmtD(o) : ''); }
-function isLastSwap(a, b){ const sw = plan.profile.swaps || [], x = sw[sw.length - 1]; return !!x && ((x[0] === a && x[1] === b) || (x[0] === b && x[1] === a)); }
+function isLastSwap(a, b){ const sw = plan.profile.swaps || [], x = sw[sw.length - 1]; return !!x && x.length === 2 && ((x[0] === a && x[1] === b) || (x[0] === b && x[1] === a)); }
 /* ---------- Ask bar (shown when /api/me says features.ask: the coach is set up, and the feature is not held in preview) ----------
    One line above the tab bar opens the coach. Questions go to /api/ask. The coach never changes anything: a change
    comes back as a button, worded here from the plan itself, and runs the app's own Move / Change workout code
@@ -12025,7 +12031,7 @@ function doMove(A, B, msg){
   const prof = {...plan.profile}, sw = (prof.swaps || []).slice(), last = sw[sw.length - 1];
   if (Array.isArray(prof.adds) && prof.adds.some(x => x && (x.date === A || x.date === B)))
     prof.adds = prof.adds.map(x => x && x.date === A ? {...x, date: B} : x && x.date === B ? {...x, date: A} : x);
-  if (last && ((last[0] === A && last[1] === B) || (last[0] === B && last[1] === A))) sw.pop(); else sw.push([A, B]);
+  if (last && last.length === 2 && ((last[0] === A && last[1] === B) || (last[0] === B && last[1] === A))) sw.pop(); else sw.push([A, B]);
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
@@ -12280,7 +12286,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") lpClose(); }
   document.addEventListener("touchstart", e => { stop(); const el = e.target.closest && e.target.closest(LP_SEL); if (!el || e.touches.length !== 1 || el.closest(".pane.off,#lpm,.sheet")) return;
     if (e.target.closest("input,textarea,select,.leaflet-container,.amap")) return;
     hx = e.touches[0].clientX; hy = e.touches[0].clientY; sy = window.scrollY;
-    hold = setTimeout(() => { hold = null; if (fdSwiping() || Math.abs(window.scrollY - sy) > 4) return; if (lpOpen(el)){ heldAt = performance.now(); wkNoClick = heldAt; } }, 480); }, {passive: true});
+    hold = setTimeout(() => { hold = null; if (fdSwiping() || Math.abs(window.scrollY - sy) > 4) return; if (lpOpen(el)){ heldAt = performance.now(); wkNoClick = heldAt; dgArm(el, hx, hy); } }, 480); }, {passive: true});
   document.addEventListener("touchmove", e => { if (hold && (Math.abs(e.touches[0].clientX - hx) > 8 || Math.abs(e.touches[0].clientY - hy) > 8)) stop(); }, {passive: true});
   window.addEventListener("scroll", stop, {passive: true});
   document.addEventListener("touchend", e => { stop(); if (heldAt && performance.now() - heldAt < 1500 && e.cancelable) e.preventDefault(); }, {passive: false});   // the lift after a hold is not a tap
@@ -12288,6 +12294,48 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") lpClose(); }
   document.addEventListener("click", e => { if (heldAt && performance.now() - heldAt < 700 && !(e.target.closest && e.target.closest("#lpm"))){ heldAt = 0; e.stopPropagation(); e.preventDefault(); } }, true);
   // a right-click (or a long-press where the browser reports one) opens the same menu
   document.addEventListener("contextmenu", e => { const el = e.target.closest && e.target.closest(LP_SEL); if (!el || el.closest(".pane.off,#lpm")) return; e.preventDefault(); if (!heldAt || performance.now() - heldAt > 1500) lpOpen(el); }); }
+/* Drag a day to another day (Dec 23, 2026, Build 13; Boss: not crowded, so nothing new on the screen). Press and hold a day on the Plan
+   tab opens its menu, as before; keep the finger down and move, as on the iPhone's Home Screen, and the menu gives way to the day itself.
+   Let go on another day of that week and the two trade places: the same rules (canMoveFrom, moveTargets), the same save and the same Undo as Move
+   (doMove). A drop that Move would warn about opens the Move sheet with that day picked, so the warning is read before anything changes. */
+let dg = null;
+function dgArm(el, x, y){
+  dg = null; if (!(feat && feat.dragday) || !el.matches(".pv6-days > .pv6-day")) return;
+  const date = el.dataset.date, d = dayOf(date); if (!d || d.paused || !d.sessions.some(s => !s.skipped) || !canMoveFrom(date)) return;
+  const to = new Set(moveTargets(date).map(o => o.date)), rows = [...el.parentElement.children].filter(r => r !== el && to.has(r.dataset.date)); if (!rows.length) return;
+  dg = {el, date, rows, x, y, ty: y, on: false, over: null};
+}
+function dgStart(){
+  const g = dg, r = g.el.getBoundingClientRect(); lpClose(true); g.on = true; g.off = g.y - r.top;
+  const c = g.c = g.el.cloneNode(true); c.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); ["id", "data-act", "role", "tabindex", "aria-label"].forEach(k => c.removeAttribute(k));
+  c.setAttribute("aria-hidden", "true"); c.classList.add("dg-g"); c.style.cssText = "left:" + r.left + "px;top:0;width:" + r.width + "px;height:" + r.height + "px"; document.body.appendChild(c);
+  g.el.parentElement.classList.add("dg-on"); g.el.classList.add("dg-src"); g.rows.forEach(x => x.classList.add("dg-ok")); haptic("light");
+  const step = () => { if (dg !== g || !g.on) return; const v = g.ty < 130 ? -1 : g.ty > innerHeight - 170 ? 1 : 0;   // near the top or bottom bars the page follows
+    if (v){ const y0 = window.scrollY; window.scrollBy({top: v * 7, behavior: "instant"}); if (window.scrollY !== y0) dgPose(); } requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function dgPose(){
+  const g = dg; g.c.style.transform = "translateY(" + (g.ty - g.off) + "px) scale(1.02)";
+  const o = g.rows.find(r => { const b = r.getBoundingClientRect(); return g.ty >= b.top - 5 && g.ty <= b.bottom + 5; }) || null;
+  if (o === g.over) return; if (g.over) g.over.classList.remove("dg-to"); if (o){ o.classList.add("dg-to"); haptic("selection"); } g.over = o;
+  const l = g.c.querySelector(".pv6-dl"), n = (o || g.el).querySelector(".pv6-dl"); if (l && n) l.textContent = n.textContent;   // the day it would land on
+}
+function dgEnd(drop){
+  const g = dg; dg = null; if (!g || !g.on) return; const to = drop && g.over ? g.over.dataset.date : null, date = g.date;
+  const done = () => { g.c.remove(); document.querySelectorAll(".dg-on,.dg-src,.dg-ok,.dg-to").forEach(x => x.classList.remove("dg-on", "dg-src", "dg-ok", "dg-to"));
+    if (!to || !plan) return; const missed = missedDay(date), at = dayOf(to);
+    if (HP.swapCheck(plan, date, to, missed).length || (missed && at && at.sessions.length)){ openMove(date); if (mv){ mv.pick = to; mvRender(); } return; }
+    doMove(date, to); };
+  if (reduceMotion){ done(); return; }
+  g.c.classList.add("dg-land"); g.c.style.transform = "translateY(" + (to ? g.over : g.el).getBoundingClientRect().top + "px)"; setTimeout(done, 190);
+}
+document.addEventListener("touchmove", e => {
+  if (!dg) return; if (e.touches.length !== 1){ dgEnd(false); return; }
+  const t = e.touches[0]; if (e.cancelable) e.preventDefault(); e.stopPropagation();   // the page and pull to refresh stay still
+  dg.ty = t.clientY; if (!dg.on){ if (Math.abs(t.clientY - dg.y) < 10 && Math.abs(t.clientX - dg.x) < 10) return; dgStart(); }
+  dgPose(); }, {passive: false});
+document.addEventListener("touchend", e => { if (dg && dg.on && e.cancelable) e.preventDefault(); dgEnd(true); }, {passive: false});
+document.addEventListener("touchcancel", () => dgEnd(false), {passive: true});
 /* swipe left on a food: Delete slides out from the right edge; a long swipe deletes it straight away */
 let fdSw = null;
 const fdSwiping = () => !!(fdSw && fdSw.on);
@@ -14085,10 +14133,37 @@ function edPlanPage(st){
   }
   const race = !edNoRace(p) && p.raceDate, sc = startChoices(p).find(c => c[0] === startPickOf(st)), v = pl && pl.weeks.length;
   return wk + edF(edTips(st, w, pl).map(esc).join(" ")) + now + (w.lifts.length ? edH("Lifting") + edG(edOptRow(p, "liftGear") + edOptRow(p, "liftMin") + edOptRow(p, "liftExp")) : '') +
-    edH("Your plan") + edG(edRow("gp-start", "Start", sc ? sc[1].replace(" · ", ", ") : "Today") + (k === "run" && v ? edRow("gp-preview", "See the plan first", v + (v === 1 ? " week" : " weeks")) : '')) + (pl && pl.note ? edF(esc(uX(pl.note))) : '') +
+    edH("Your plan") + edG(edRow("gp-start", "Start", sc ? sc[1].replace(" · ", ", ") : "Today") + (k === "run" && v ? edRow("gp-preview", "See the plan first", v + (v === 1 ? " week" : " weeks")) : '') + (wkSwapOn(st) ? edRow("gp-weeks", "Swap two weeks", "", {quiet: 1}) : '')) + (pl && pl.note ? edF(esc(uX(pl.note))) : '') +
     edH("About you") + edG(edRow("gp-text", "First name", p.name || "", {k: "name"}) + edNum("weight", "Weight", p.weight != null ? uW(p.weight) : "") + edNum("height", "Height", p.heightIn ? hText(p.heightIn) : "") + edNum("age", "Age", p.age != null ? String(p.age) : "") + edOptRow(p, "sex") + edOptRow(p, "daily") +
       '<label class="g-r ed-r wt-toggle"><span>Track my weight</span><input type="checkbox" role="switch" data-act="gp-track"' + (tracksWeight(p) ? ' checked' : '') + '></label>' + edRow("gp-units", "Units", uM() ? "Kilometers, kg" : "Miles, lb") + edRow("gp-city", "Where you train", st.city != null ? st.city : (wxLoc() || {}).place || "")) +
     edF("Your weight, height and age set your food targets. Your city sets the weather and heat-adjusted paces.");
+}
+/* Swap two weeks (Dec 23, 2026, Build 13; Boss: not crowded): one line here, one sheet with two wheels. Only weeks that haven't started,
+   aren't race or taper weeks and have nothing logged. It trades the weeks of the plan as it is, so unsaved edits on this page go first.
+   The rules and the trade are in plan.js (weekSwapCheck, swapWeeks); it's saved with the moved days, so the watch and reminders follow. */
+const wkSwapList = () => plan.weeks.filter(w => HP.weekOpen(w, TODAY) && w.days.every(d => untouched(d.date)));
+function wkSwapOn(st){ return !!(st.direct && feat && feat.weekswap && plan && !plan.profile.sample) && wkSwapList().some((w, i, l) => i && HP.daysBetween(l[i - 1].start, w.start) <= 7 * HP.WEEK_SWAP_MAX); }
+const wkSize = w => w.miles > 0 ? [+uDn(w.miles), uDU()] : w.hours > 0 ? [w.hours, "h"] : [w.days.reduce((n, d) => n + d.sessions.length, 0), "workouts"];
+function wkSwapSheet(){
+  if (setup.dirty){ toast("Tap Update my plan first, then swap weeks."); return; }
+  const l = wkSwapList(), v = l.map(w => [w.start, pv6Range(w.start)]), sz = w => wkSize(w)[0];
+  // it opens on the first week with an easier one after it, earlier week first, with no caution to read if there is one
+  const ps = l.flatMap((w, i) => l.map((x, j) => ({i, j, c: i < j && j - i <= HP.WEEK_SWAP_MAX && HP.weekSwapCheck(plan, w.start, x.start, TODAY)}))).filter(x => x.c && !x.c.no);
+  const best = ps.sort((x, y) => !!x.c.warn - !!y.c.warn || (sz(l[x.j]) >= sz(l[x.i])) - (sz(l[y.j]) >= sz(l[y.i])) || x.i - y.i || x.j - y.j)[0], a = best ? best.i : 0, b = best ? best.j : 1;
+  const memo = {}, after = (x, y) => memo[x + y] || (memo[x + y] = buildPlan(HP.swapWeeks(plan.profile, x, y)).weeks);   // the plan as it will be, not a guess
+  edSheet({t: "Swap two weeks", go: "Swap", cols: [{l: "First week", v, at: a}, {l: "Second week", v: v.slice(), at: b}],
+    note: (x, y) => { const c = HP.weekSwapCheck(plan, x, y, TODAY); if (c.no) return c.no;
+      const was = d => wkSize(plan.weeks[weekOf(d)]), one = (d, w) => { const [n, u] = wkSize(w), o = was(d); return pv6Range(d) + ": " + n + " " + u + (o[0] === n ? "" : o[1] === u ? " instead of " + o[0] : ""); };
+      const ws = after(x, y); return one(x, ws[weekOf(x)]) + ".\n" + one(y, ws[weekOf(y)]) + "." + (c.warn ? "\n" + c.warn : ""); },
+    done: (x, y) => HP.weekSwapCheck(plan, x, y, TODAY).no || (wkSwapDo(x, y), "")});
+}
+function wkSwapDo(a, b){
+  if (a > b) [a, b] = [b, a]; const prof = HP.swapWeeks(plan.profile, a, b);
+  if ((prof.swaps || []).length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
+  const prev = plan; edS = null; closeMenu(); plan = buildPlan(prof); fbCache = null; save();
+  nav("back", () => { setup = null; scr = null; tab = "plan"; wkSel = weekOf(a); planCal = false; render(); window.scrollTo(0, 0); });
+  haptic("light"); toast("Weeks swapped." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Put back.", true), 0, true);
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
 }
 function edRender(){ const y = window.scrollY; render(); window.scrollTo(0, y); ibarSync(); }
 /* ----- sheets: Cancel / title / Done, with a wheel or a short list ----- */
@@ -14096,7 +14171,7 @@ let edS = null;
 function edSheet(o){
   closeMenu(); edS = o;
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet hpk eds" role="dialog" aria-modal="true" aria-labelledby="eds-h"><div class="fa-hd"><button class="fa-tb" type="button" data-act="close">' + (o.done || o.pick ? "Cancel" : "Close") + '</button><h2 id="eds-h">' + o.t + '</h2>' + (o.done ? '<button class="fa-tb fa-add" type="button" data-act="gp-done">Done</button>' : '<span></span>') + '</div><div class="eds-b">' + (o.html || '') + (o.cols ? edWheels(o.cols) : '') +
+  b.innerHTML = '<div class="sheet hpk eds" role="dialog" aria-modal="true" aria-labelledby="eds-h"><div class="fa-hd"><button class="fa-tb" type="button" data-act="close">' + (o.done || o.pick ? "Cancel" : "Close") + '</button><h2 id="eds-h">' + o.t + '</h2>' + (o.done ? '<button class="fa-tb fa-add" type="button" data-act="gp-done">' + (o.go || 'Done') + '</button>' : '<span></span>') + '</div><div class="eds-b">' + (o.html || '') + (o.cols ? edWheels(o.cols) : '') +
     '<p class="eds-n" id="eds-n" aria-live="polite">' + (o.foot || '') + '</p><p class="err" id="eds-e" role="alert"></p>' + (o.more ? '<button class="linkbtn eds-rm" type="button" data-act="gp-more">' + o.more[0] + '</button>' : '') + (o.rm ? '<button class="linkbtn eds-rm" type="button" data-act="gp-rm">' + o.rm[0] + '</button>' : '') + '</div></div>';
   document.body.appendChild(b); if (o.cols) edWheelStart(b); edNote();
 }
@@ -14114,7 +14189,7 @@ function edWheelStart(b, cols = edS.cols, after = edNote){
 }
 const edVals = () => edS.cols ? edS.cols.map(c => c.v[c.at][0]) : [];
 function edNote(){ const n = document.getElementById("eds-n"), e = document.getElementById("eds-e"); if (e) e.textContent = ""; if (n && edS && edS.note) n.textContent = edS.note(...edVals()); }
-function edDone(){ const s = edS; if (!s) return; const err = s.done(...edVals()); if (err){ const e = document.getElementById("eds-e"); if (e) e.textContent = err; return; } if (edS === s) closeMenu(); edTouch(); edRender(); }
+function edDone(){ const s = edS; if (!s) return; const err = s.done(...edVals()); if (!setup) return; if (err){ const e = document.getElementById("eds-e"); if (e) e.textContent = err; return; } if (edS === s) closeMenu(); edTouch(); edRender(); }
 /* a short list: tapping a row picks it */
 const edList = (items, cur) => edG(items.map(x => '<button class="g-r ed-r" type="button" data-act="gp-pick" data-v="' + esc(x[0]) + '"' + (x[3] ? ' disabled' : '') + (String(cur) === String(x[0]) ? ' aria-current="true"' : '') + '><span>' + esc(x[1]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</span>' + (x[3] ? '<b>' + x[3] + '</b>' : x[4] ? D_NEXT : '') + '</button>').join(""));
 function edChoose(t, groups, cur, pick, foot){ edSheet({t, pick, foot, html: groups.map(([h, its]) => (h ? edH(h) : '') + edList(its, cur)).join("")}); const c = $(".eds [aria-current]"); if (c && c.scrollIntoView) c.scrollIntoView({block: "nearest"}); }
@@ -14306,6 +14381,7 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-easy"){ const e = p.easyPace ? HU.pace(p.easyPace, units()) : uM() ? 390 : 630, sec = (m, s) => HU.paceIn(m * 60 + s, units());
     edSheet({t: "Typical easy pace", cols: [edClock("Minutes", "min", uM() ? 3 : 5, uM() ? 12 : 20, 1, Math.floor(e / 60)), edClock("Seconds", "s", 0, 55, 5, e % 60)], foot: uM() ? "Per kilometer, when you can still talk." : "Per mile, when you can still talk.", rm: p.easyPace ? ["Not sure", () => { p.easyPace = null; p.paceUnknown = true; }] : null,
       done: (m, s) => { const t = sec(m, s); if (t < 300 || t > 1200) return "Pick a pace between " + uP(300) + " and " + uP(1200) + "."; Object.assign(p, {easyPace: t, paceUnknown: false, prSec: null, prDist: "none"}); } }); }
+  else if (act === "gp-weeks") wkSwapSheet();
   else if (act === "gp-start") edChoose("Start", [["", startChoices(p).map(c => [c[0], c[1].replace(" · ", ", ")])]], startPickOf(st), x => { st.startPick = x; edTouch(); }, "Days before your start stay empty.");
   else if (act === "gp-preview") edSheet({t: "Your plan", html: '<div class="eds-pv rsetup">' + renderRunPreview({...st, p: edFinal(st)}).split('<details class="pvw rpv-edit"')[0].replace(/^<h2[^>]*>[^<]*<\/h2>/, "") + '</div>'});
   else if (act === "gp-track"){ p.trackWeight = !!a.checked; edTouch(); haptic("light"); }
@@ -15769,11 +15845,11 @@ function cycAct(act, a){
   return false;
 }
 /* toast(msg, undo): with undo, the toast carries an Undo button for 6 seconds (Dec 5: undo instead of "Are you sure?") */
-function toast(msg, undo, ms){
+function toast(msg, undo, ms, high){   // high: always at the top, for a screen whose numbers it would cover (Boss, Dec 23: Weeks swapped)
   /* Dec 21 (feel): a confirmation (Saved, Added, Logged...) gives iPhone's success haptic, unless the code that saved already did */
   if (/^(Saved|Added|Logged|Updated|Moved|Done|Copied|Sent|Linked|Connected)\b/.test(String(msg)) && !(performance.now() - (hapSuccessAt || -1e9) < 400)) haptic("success");
   let t = $(".toast"); if (!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
-  t.textContent = ""; const m = document.createElement("span"); m.textContent = msg; t.appendChild(m); t.classList.toggle("has-undo", !!undo);
+  t.textContent = ""; const m = document.createElement("span"); m.textContent = msg; t.appendChild(m); t.classList.toggle("has-undo", !!undo); t.classList.toggle("high", !!high);
   if (undo){ const b = document.createElement("button"); b.type = "button"; b.className = "toast-undo"; b.textContent = "Undo"; b.addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(toastT); t.remove(); undo(); }); t.appendChild(b); }
   clearTimeout(toastT); toastT = setTimeout(() => t.remove(), undo ? 6000 : ms || 3200);
   toastPlace(); requestAnimationFrame(() => requestAnimationFrame(toastPlace)); setTimeout(toastPlace, 250);   // again once the screen under it has settled
@@ -15791,7 +15867,7 @@ function toastHit(t){
 }
 function toastPlace(){
   const t = $(".toast"); if (!t) return;
-  t.classList.remove("up"); t.style.bottom = "";
+  t.style.bottom = ""; if (t.classList.contains("high")){ t.classList.add("up"); return; } t.classList.remove("up");
   for (let i = 0; i < 6; i++){
     const top = toastHit(t); if (top == null) return;
     const nb = innerHeight - top + 8;
@@ -15801,8 +15877,8 @@ function toastPlace(){
   t.style.bottom = ""; t.classList.add("up");
 }
 /* put the plan back as it was before a change, here and on the server (and so on a linked watch's calendar) */
-function undoPlan(prev, msg){
-  if (!prev) return; plan = prev; fbCache = null; save(); render(); toast(msg || "Undone.");
+function undoPlan(prev, msg, high){
+  if (!prev) return; plan = prev; fbCache = null; save(); render(); toast(msg || "Undone.", null, 0, high);
   if (mode === "account") api("PUT", "/api/profile", {profile: prev.profile}).catch(e => toast(e.message));
 }
 function openMenu(){ go("settings"); }

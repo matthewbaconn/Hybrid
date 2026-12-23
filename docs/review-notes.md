@@ -39,6 +39,9 @@ A short card on Today, Sunday evening to Wednesday, after a full week on a plan.
 CLASSES
 Plan > Adjust plan > Classes: pick the sport, days and length of a class you go to every week, then Update my plan. The plan then counts that class and builds the week around it.
 
+MOVING WORKOUTS (NEW IN BUILD 13)
+Plan: hold a day and drag it onto another day of that week. Plan > Adjust plan > Swap two weeks. On for this demo account now, for every member when Build 13 is released.
+
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
 
