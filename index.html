@@ -4555,6 +4555,32 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .rpg-st b{font:700 var(--fs-20)/1.3 var(--f-num);font-variant-numeric:tabular-nums}
 .rpg .pblk-ch{height:96px}
 .rpg-st + .pblk-now,.rpg-n + .pblk-now{padding-top:0;border-top:0}
+/* the race day plan: the goal time, three paces, then every mile one tap away */
+.rdp{display:grid;gap:24px;min-width:0}
+.rdp-top p{margin:0;font-size:var(--fs-15);line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.rdp-top .rdp-goal{margin:8px 0 4px;font:700 var(--fs-56)/1 var(--f-num);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rdp-top .rdp-feel{font-size:var(--fs-34);line-height:1.1}
+.rdp-top .rdp-avg{font-size:var(--fs-17);color:var(--ink)}
+.rdp-top .rdp-reach{margin-top:10px}
+.rdp-sec{display:grid;gap:8px;min-width:0}
+.rdp-sec h2{margin:0;font:600 var(--fs-20)/1.25 var(--f-body);letter-spacing:-.01em;color:var(--ink)}
+.rdp-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;min-width:0}
+.rdp-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:14px 16px;border-top:1px solid var(--line)}
+.rdp-card > .rdp-r:first-child{border-top:0}
+.rdp-r > div{flex:1 1 9rem;min-width:0} .rdp-r b{display:block;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink)} .rdp-r span{display:block;margin-top:2px;font-size:var(--fs-15);line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.rdp-r em{flex:none;font:700 var(--fs-22)/1.2 var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)} .rdp-r em small{font:400 var(--fs-13) var(--f-body);color:var(--muted)}
+.rdp-all{border-top:1px solid var(--line)}
+.rdp-all summary,.rdp-go{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 16px;border:0;background:none;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink);text-align:left;cursor:pointer}
+.rdp-go{border-top:1px solid var(--line)} .rdp-in .rdp-go{border-top:0;padding:10px 16px} .rdp-go small{display:block;margin-top:2px;font-size:var(--fs-13);font-weight:400;color:var(--muted)}
+.rdp-all summary::-webkit-details-marker{display:none}
+.rdp-all summary svg,.rdp-go svg{flex:none;color:var(--muted);transition:transform .2s ease} .rdp-all[open] summary svg{transform:rotate(90deg)}
+.rdp-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rdp-t th{padding:4px 6px 8px;font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted);text-align:right}
+.rdp-t td{padding:9px 6px;border-top:1px solid var(--line);font-size:min(var(--fs-17),5.4vw);line-height:1.3;color:var(--ink);text-align:right;white-space:nowrap}
+.rdp-t :is(th,td):first-child{padding-left:16px;text-align:left} .rdp-t :is(th,td):last-child{padding-right:16px}
+.rdp-t .rdp-f{color:var(--muted);font-size:min(var(--fs-13),4.2vw);white-space:normal}
+.rdp-note{margin:0;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.rdp-all summary svg{transition:none}}
 .tdy.t6 .t6shape{margin:8px 0 4px;min-width:0}
 .tdy.t6 .t6shape .effort{display:flex;align-items:flex-end;gap:3px;height:44px;margin:0;padding:0;background:none}
 .tdy.t6 .t6shape .eg{display:flex;flex-direction:column;min-width:0}
@@ -7863,8 +7889,50 @@ function fuelTipHtml(s){
   return '<div class="fueltip">' + ic("fork") + '<div><span><b>Before:</b> ' + esc(t.before) + '</span>' + (t.during ? '<span><b>During:</b> ' + esc(t.during.replace(/^During: /, "")) + '</span>' : '') + (t.after ? '<span><b>After:</b> ' + esc(t.after.replace(/^After: /, "")) + '</span>' : '') + '</div>' +
     (t.gels ? '<em class="gels">' + t.gels + ' gel' + (t.gels === 1 ? '' : 's') + '</em>' : '') + '</div>';
 }
+/* ---------- Race day plan (Dec 23, 2026, Build 13) ----------
+   One page for race day: the goal time, three paces to remember (start, settle, finish), every mile or km one tap away with the clock
+   and the fuel on it, then fuel and the morning. HP.racePlan does the math; nothing here changes a plan. Running races only.
+   Held for Build 13 (api/build13.mjs): until it opens, only Apple's review account and Matthew's get features.raceplan.
+   With it off, the race page and race day look as they did. tests/race_plan.mjs, tests/race_plan_ui.mjs */
+let rpOpen = false;
+const rpNow = () => feat && feat.raceplan && plan && plan.raceDate && plan.raceDate >= TODAY ? HP.racePlan(plan, units(), feedActs(), TODAY) : null;
+/* race day's own steps while the page is on: one set of start paces (the page's), and a warm-up that fits the race and the runner */
+// rough (no goal, no race time, not enough runs): by feel everywhere, no guessed finish or pace (Matthew, Dec 23). own: the time comes from their own runs, not the plan's guess
+const rpAs = s => s.type === "race" && !s.multi ? (R => R && (R.rough || R.own) ? R : null)(rpNow()) : null;
+const rpSteps = s => { const R = s.type === "race" ? rpNow() : null; if (!R) return s.steps; const g = plan.profile.goal;
+  return s.steps.map(st => (R.rough || R.own) && st[2] === "G" ? [st[0] + (R.rough ? ", by feel" : " at about " + uP(R.pace)), st[1], null] : st).filter(st => !/^Start 5 s/.test(st[0])).map(st => /^Warm up 10/.test(st[0]) ? ["Warm up: " + (g === "marathon" || g === "50k" ? "walk or jog 5 min, and save your legs" : R.easy ? "walk 5 min, then jog 5 min" : "10 to 15 min easy, then 4 short pickups of 20 seconds"), st[1], st[2]] : st); };
+function racePlanHtml(){
+  const R = rpNow(); if (!R) return '<p class="sub">Set a running race and its date, and your race day plan shows here.</p>';
+  const p = plan.profile, g = p.goal, km = uM(), U = km ? "Km" : "Mile", rs = (dayOf(plan.raceDate) || {sessions: []}).sessions.find(x => x.type === "race");
+  const w0 = rs ? (rpSteps(rs).map(x => x[0]).find(x => /^Warm up: /.test(x)) || '').slice(9) : '';
+  const span = (a, b) => a === b ? U + ' ' + a : (km ? 'Km ' : 'Miles ') + a + ' to ' + b, long = g === "marathon" || g === "50k";
+  const cue = {start: g === "50k" ? "Hold back. Walk the steep climbs from the start." : long || g === "half" ? "Hold back. It should feel too easy." : "Quick but in control. Most people start too fast.",
+    steady: g === "50k" ? "Settle in and go by effort. Trails change your pace." : R.easy ? "Settle in. Walk breaks are fine: take them early." : "Settle in and hold this pace.",
+    finish: long ? "The hard part. Same pace, short quick steps." : R.easy ? "Hold on to the finish. You can do this." : "Pick it up with what you have left."};
+  if (R.rough) Object.assign(cue, {start: "Easy, slow enough to talk in full sentences." + (g === "50k" ? " Walk the climbs." : ""), steady: "Still easy. Short sentences are fine, gasping isn't. Take walk breaks early.", finish: long ? "Keep it easy and keep moving." : "If you feel good, go a little quicker."});
+  const F = R.rough ? null : R.fuel, at = F ? F.stops.map(x => x.n) : [], list = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(", ") + " and " + a[a.length - 1], w = km ? "km" : "mile";
+  const tag = n => !n ? '' : F.gels ? (n > 1 ? n + ' gels' : 'Gel') : 25 * n + ' g carbs';
+  const row = (b, t, e) => '<div class="rdp-r"><div><b>' + b + '</b><span>' + t + '</span></div>' + (e ? '<em>' + e + '</em>' : '') + '</div>';
+  return '<div class="rdp"><div class="rdp-top"><p>' + esc(HP.raceName(p)) + ' · ' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + '</p>' + (R.rough ? '<p class="rdp-goal rdp-feel">Run it by feel</p><p class="rdp-reach">Your times fill in here after a few runs, or when you add a recent race time or a goal.</p>' :
+    '<p class="rdp-goal">' + fmtTime(R.goal) + '</p><p class="rdp-avg">' + (R.set ? 'Your goal' : R.own ? 'From your recent runs' : 'Predicted') + ', ' + uP(R.pace) + ' average</p>') +
+    (R.reach ? '<p class="rdp-reach">Your training points to about ' + fmtTime(R.reach.time) + ' today. If the start feels hard, run ' + uP(R.reach.pace) + ' instead.</p>' : '') + '</div>' +
+    '<section class="rdp-sec"><h2>' + (R.rough ? 'How it should feel' : 'Pace') + '</h2><div class="rdp-card">' + R.segs.map(x => row(x.k === "finish" ? U + ' ' + x.from + ' to the finish' : span(x.from, x.to), cue[x.k], R.rough ? '' : uPn(x.pace) + '<small>' + uPU() + '</small>')).join("") +
+    (R.rough ? '' : '<details class="rdp-all"' + (rpOpen ? ' open' : '') + '><summary><span>Every ' + (km ? 'km' : 'mile') + '</span>' + D_CHEV + '</summary><table class="rdp-t"><thead><tr><th scope="col">' + U + '</th><th scope="col">Pace</th><th scope="col">Clock</th>' + (F ? '<th scope="col"><span class="sr">Fuel</span></th>' : '') + '</tr></thead><tbody>' +
+    R.rows.map(x => '<tr><td>' + x.n + '</td><td>' + uPn(x.pace) + '</td><td>' + fmtTime(x.time) + '</td>' + (F ? '<td class="rdp-f">' + tag(x.fuel) + '</td>' : '') + '</tr>').join("") + '</tbody></table></details>') + '</div>' +
+    '<p class="rdp-note">Hot or hilly? Keep the same effort and let the pace slow.</p></section>' +
+    '<section class="rdp-sec"><h2>Fuel</h2><div class="rdp-card">' +
+    (F ? F.gels ? row(F.n + (F.n > 1 ? ' gels' : ' gel'), 'Near ' + w + ' ' + list(at) + '. Take each one with water.')
+        : row(F.perHour + ' g of carbs an hour', 'About 25 g every ' + F.every + ' min from ' + w + ' ' + at[0] + ': a gel, chews or drink mix, with water.')
+      : R.rough && g !== "5k" ? row(g === "10k" ? 'Water, and maybe one gel' : 'A little every half hour', g === "10k" ? 'If you\'ll be out longer than 75 minutes, take a gel about halfway.' : 'Start 20 minutes in: a gel, chews or drink mix, with water. Try it on a long run first.')
+      : row('Water is enough', 'A race under 75 minutes doesn\'t need gels.')) +
+    '<button class="rdp-go" type="button" data-act="racefuel" data-hap="light"><span>Race fueling and hydration</span>' + D_CHEV + '</button></div></section>' +
+    '<section class="rdp-sec"><h2>Race morning</h2><div class="rdp-card">' + row('Eat 2 to 3 hours before', 'Easy carbs like a bagel, banana and honey, with water. Nothing new today.') +
+    (w0 ? row('Warm up', w0.charAt(0).toUpperCase() + w0.slice(1) + '.') : '') + '</div></section></div>';
+}
+document.addEventListener("toggle", e => { if (e.target && e.target.classList && e.target.classList.contains("rdp-all")) rpOpen = e.target.open; }, true);
 function raceCard(){
   const sp = HP.raceSplits(plan, units()); if (!sp) return '';
+  if (rpNow()) return '<div class="rdp-card rdp-in"><button class="rdp-go" type="button" data-act="raceplan" data-hap="light"><span>Race day plan<small>' + (rpNow().rough ? 'How it should feel' : uM() ? 'Every km' : 'Every mile') + ', your fuel and the morning</small></span>' + D_CHEV + '</button></div>';
   return '<div class="racecard"><b>Goal ' + fmtTime(sp.goal) + ' · ' + uP(sp.pace) + '</b><table class="splits"><thead><tr><th>' + (uM() ? 'Km' : 'Mile') + '</th><th>Time</th></tr></thead><tbody>' +
     sp.rows.map(r => '<tr><td>' + r.label + '</td><td>' + fmtTime(r.time) + '</td></tr>').join("") + '</tbody></table><span class="sub">Even pace. Start the first ' + (uM() ? 'kilometer 3' : 'mile 5') + ' s slower than this and settle in.</span></div>';
 }
@@ -9777,7 +9845,7 @@ function sessHtml(s, key, big){
   let offs = future ? F.offs : (F.assess[key] || {}).offsBefore;
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
   const heat = future ? heatFor(s, date) : null, hp = heat ? heat.pct : 0; if (future) offs = heatOffs(s, date, offs, P);
-  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs, P);
+  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, rpx = future ? rpAs(s) : null, t = rpx ? rpx.rough ? 0 : rpx.goal : estTime(s, offs, P);
   const ven = big && ["easy", "long", "workout"].includes(s.type) && !isDone, tm = s.venue === "treadmill" && s.type !== "lift";
   const play = big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !ownSess(s);
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && !isEased(s) && adjOf(r.level, s);
@@ -9785,10 +9853,10 @@ function sessHtml(s, key, big){
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + uSw(s.yd) + '</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
     : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
-      (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
+      (rpx ? '<div><b>' + (rpx.rough ? 'By feel' : uPn(rpx.pace) + '<small>' + uPU() + '</small>') + '</b><span>' + (rpx.rough ? 'Effort' : 'Pace') + '</span></div>' : HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       (tm ? '<div><b>' + headSpeed(s, offs, P) + '<small> ' + uSU() + '</small></b><span>Treadmill speed</span></div>' : '<div><b>' + headPace(s, offs, P) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>'));
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
-    '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
+    '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + rpSteps(s).map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for ' + weatherWhy(heat) + ' around ' + hr12(heat.hour) + '.' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' : '') +
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
@@ -10168,15 +10236,16 @@ function t6Line(rn, w){
    part of the plan is for, and race fueling. A number we don't have hides. */
 function racePage(){
   closeMenu(); if (!plan || !plan.raceDate || plan.raceDate < TODAY) return;
-  const p = plan.profile, rd = dayOf(plan.raceDate), rs = rd ? rd.sessions.find(x => x.type === "race") : null, n = daysBetween(TODAY, plan.raceDate), ws = plan.weeks, cw = weekOf(TODAY), sp = HP.raceSplits(plan, units());
+  const p = plan.profile, rd = dayOf(plan.raceDate), rs = rd ? rd.sessions.find(x => x.type === "race") : null, n = daysBetween(TODAY, plan.raceDate), ws = plan.weeks, cw = weekOf(TODAY), sp = HP.raceSplits(plan, units()), RP = rpNow();
   const now = cw >= 0 ? pv6Ph(ws[cw].phase) : "", end = cw >= 0 ? pv6Span(cw)[1] : 0, st = (l, v) => '<div><span>' + l + '</span><b>' + v + '</b></div>';
-  const stats = (cw >= 0 ? st('Week', ws[cw].n + ' of ' + ws.length) : '') + (sp && sp.goal > 0 ? st(p.goalSec ? 'Goal' : 'Predicted', fmtTime(sp.goal)) + st('Race pace', uP(sp.pace)) : '');
+  const stats = (cw >= 0 ? st('Week', ws[cw].n + ' of ' + ws.length) : '') + (sp && sp.goal > 0 && !(RP && RP.rough) ? st(p.goalSec ? 'Goal' : 'Predicted', fmtTime((RP || sp).goal)) + st('Race pace', uP((RP || sp).pace)) : '');
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet rings rpg" role="dialog" aria-modal="true" aria-labelledby="rpg-h"><div class="rghd"><h2 id="rpg-h">' + esc(HP.raceName(p)) + '</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
     '<p class="rpg-s">' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + (rs && rs.mi && !rs.multi ? ' · ' + uD(rs.mi) : '') + '</p>' +   /* a triathlon or HYROX only counts its run here, so no distance */
     '<div class="rpg-n">' + (n ? '<b>' + n + '</b><span>' + (n === 1 ? 'day' : 'days') + ' to go</span>' : '<b>Race day</b>') + '</div>' +
     (stats ? '<div class="rpg-st">' + stats + '</div>' : '') + (pv6HasBlock() && cw >= 0 ? pblkBars(cw) + pblkKey() : '') +
     (PV6_PH[now] ? '<div class="pblk-now"><b>Now: ' + esc(now) + (n ? ', through ' + fmtD(now === "Race week" ? plan.raceDate : wkEnd(ws[end])) : '') + '</b><p>' + esc(PV6_PH[now]) + '</p></div>' : '') +
+    (rpNow() ? '<button class="dr rgmore" type="button" data-act="raceplan" data-hap="light"><span class="dgrow">Race day plan</span>' + D_CHEV + '</button>' : '') +
     '<button class="dr rgmore" type="button" data-act="racefuel" data-hap="light"><span class="dgrow">Race fueling and hydration</span>' + D_CHEV + '</button></div>';
   document.body.appendChild(b); const x = b.querySelector(".rgx"); if (x) x.focus({preventScroll: true});
 }
@@ -17069,7 +17138,7 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 350); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
-const SCR_T = {friends: "Friends", person: "Profile", medals: "Medals", pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Log a workout", weather: "Weather", weight: "Weigh-in", session: "Today's session",
+const SCR_T = {raceplan: "Race day plan", friends: "Friends", person: "Profile", medals: "Medals", pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Log a workout", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
   "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Clubs", crew: "Club", invites: "Your invite link", recap: "Workout recap", notifs: "Notifications"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
@@ -17303,6 +17372,7 @@ function renderScreen(){
   else if (s === "faq") h = faqHtml();
   else if (s === "notifs") h = ntHtml();
   else if (s === "members") h = membersHtml();
+  else if (s === "raceplan") h = plan ? racePlanHtml() : '';
   else if (s === "fuelplan") h = plan ? fuelPlanHtml() : '';
   else if (s === "meals") h = plan ? mealsHtml() : '';
   else if (s === "friends") h = cmPeopleHtml();
@@ -18441,6 +18511,7 @@ document.addEventListener("click", ev => {
   if (act === "ringsopen"){ openRings(); return; }
   if (act === "t6rec"){ t6RecSheet(); return; }
   if (act === "racepage"){ racePage(); return; }
+  if (act === "raceplan"){ closeMenu(); rpOpen = false; go("raceplan"); return; }
   if (act === "racefuel"){ closeMenu(); go("fuelplan"); return; }
   if (act === "t6rectrend"){ closeMenu(); setTab("recovery", true); return; }
   if (act === "ringsgo"){ closeMenu(); go(a.dataset.scr); return; }
