@@ -18,13 +18,13 @@ function me({created = OLD, on = true, seen = false, trained = false, plan = tru
     settings: {tz: "America/New_York", notif_ask: "later", onb: {done: "2026-11-20"}, ...(seen ? {new_look: true} : {})}};
 }
 const b = await chromium.launch();
-async function open(j, {w = 393, h = 852, theme = "dark", ls = {}, native = false, at = "/", motion = "no-preference", px = 0, noPics = false} = {}){
+async function open(j, {w = 393, h = 852, theme = "dark", ls = {}, native = false, at = "/", motion = "no-preference", px = 0, noPics = false, newer = ""} = {}){
   const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: w < 700, hasTouch: true, colorScheme: theme, timezoneId: "America/New_York", serviceWorkers: "block", reducedMotion: motion});
   await ctx.clock.install({time: new Date(today + "T16:00:00Z")});
   await ctx.addInitScript(([ls, native, theme]) => { if (!sessionStorage.getItem("s")){ sessionStorage.setItem("s", "1"); for (const [k, v] of Object.entries({"hp-token": "test", "hy-new": "2026-12-22.13", "hy-nask": String(Date.now()), "hy-ftour": "1", "hy-theme": theme, ...ls})) if (v != null) localStorage.setItem(k, v); }
     if (native) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}}; }, [ls, native, theme]);
   const puts = [], errs = []; let cur = j;
-  await ctx.route("**/*", r => { const q = r.request(), u = new URL(q.url()); if (u.origin === URL0) return noPics && /new-look/.test(u.pathname) ? r.abort() : r.continue();
+  await ctx.route("**/*", r => { const q = r.request(), u = new URL(q.url()); if (newer && u.origin === URL0 && u.pathname === "/") return r.fulfill({contentType: "text/html", body: fs.readFileSync(path.join(root, "index.html"), "utf8").replace(/NEW_ID = "[^"]+"/, 'NEW_ID = "' + newer + '"').replace("const NEWS = [", 'const NEWS = [["star", "A later release", "Newer than the new look.", null, null, "' + newer + '"],')}); if (u.origin === URL0) return noPics && /new-look/.test(u.pathname) ? r.abort() : r.continue();
     if (!u.hostname.endsWith("workers.dev")) return r.abort(); if (u.pathname === "/api/me") return r.fulfill({json: cur});
     if (u.pathname === "/api/settings" && q.method() === "PUT"){ const d = q.postDataJSON(); puts.push(d); cur = {...cur, settings: {...cur.settings, ...d}}; return r.fulfill({json: {ok: true, settings: cur.settings}}); }
     return r.fulfill({json: {ok: true, items: [], list: []}}); });
@@ -63,6 +63,8 @@ for (const [nm, o] of [["phone dark", {}], ["phone light", {theme: "light"}], ["
 const sees = async (name, want, j, o) => { const x = await open(j, o); t((await x.up() === 1) === want, name, {up: await x.up()}); t(!x.errs.length, name + " (no errors)", x.errs); await x.ctx.close(); };
 await sees("switch off: nobody sees it (web)", false, me({on: false})); await sees("switch off: nobody sees it (iPhone)", false, me({on: false}), {native: true});
 await sees("trained member who already closed today's What's new", true, me({trained: true})); await sees("iPhone, joined before", true, me(), {native: true});
+{ const x = await open(me({trained: true}), {ls: {"hy-new": "2026-12-01"}, newer: "2026-12-30"}); t(await x.up() === 1 && !(await x.big()), "a later release too: the card still comes first");
+  await x.p.reload(); await x.p.waitForTimeout(3200); const s = await x.p.locator(".back:not(.out) .wnew").innerText().catch(() => ""); t(!(await x.up()) && /A later release/.test(s), "next open: the later release's news still shows", s.slice(0, 200)); await x.ctx.close(); }
 await sees("a phone with nothing saved on it yet", true, me(), {ls: {"hy-new": null}});
 await sees("joined after the new look: not shown", false, me({created: NEWER})); await sees("joined later on the old iPhone app, then updated", true, me({created: NEWER}), {native: true, ls: {"hy-new": "2026-12-14"}});
 await sees("joined later on the new iPhone app", false, me({created: NEWER}), {native: true, ls: {"hy-new": "2026-12-22.13"}}); await sees("seen on another device", false, me({seen: true}));

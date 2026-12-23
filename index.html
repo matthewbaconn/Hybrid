@@ -16251,7 +16251,7 @@ const NEWS = [
    device. The big What's new pop-up stands back while it is due and counts as seen after it; the list stays in Profile.
    Who: joined before the new look went live, or has used the old iPhone app on this phone. The pictures are the real screens, in
    brand/new-look-*.webp; take them again if those screens change. tests/new_look.mjs */
-const NL_LIVE = "2026-12-22T15:39", NL_S = [
+const NL_LIVE = "2026-12-22T15:39", NL_NEWS = "2026-12-22.13", NL_S = [
   ["Time for a new look", "Everything you use is still here. It just looks and feels better.", [["today", "The new Today screen"]]],
   ["Your plan and your food", "See your whole week in one place, and what's left to eat today.", [["plan", "The new Plan screen"], ["food", "The new Food screen"]]],
   ["Train with friends", "Open Activities, then tap Friends. You choose what to share.", [["friends", "Friends, inside Activities"]]]];
@@ -16275,7 +16275,7 @@ async function newLook(){
       '</div><div class="nlk-d" aria-hidden="true"><i class="on"></i><i></i><i></i></div><div class="nlk-b"><button class="btn primary block" type="button" data-act="nlnext">Next</button></div></div>';
     const car = b.querySelector(".nlk-car"); car.addEventListener("scroll", () => nlSync(b), {passive: true});
     document.body.appendChild(b); syncSheetLock();
-    try { localStorage.setItem("hy-nlook", me.id); localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
+    try { localStorage.setItem("hy-nlook", me.id); const v = localStorage.getItem("hy-new"); localStorage.setItem("hy-new", !v ? NEW_ID : v > NL_NEWS ? v : NL_NEWS); } catch(e){}   // shown once, however it's closed; it stands in for the new look's own news only, so anything newer still pops up next time
     uset = {...uset, new_look: true}; api("PUT", "/api/settings", {new_look: true}).then(j => { uset = j.settings || uset; }).catch(() => {});
   } catch(e){} finally { nlBusy = false; }
 }
