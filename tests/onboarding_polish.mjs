@@ -68,11 +68,12 @@ async function heightChecks(p, x){
   await p.waitForTimeout(450);
   t(await p.evaluate(() => !document.querySelector(".ob-psheet select") && document.querySelectorAll(".ob-psheet .wh").length) === x.n && (await mid()).join() === x.shown.join(), x.shown.join(" ") + ": the sheet shows the app's wheel, not a native select", (await mid()).join());
   t(await p.evaluate(() => document.activeElement === document.querySelector(".ob-psheet .wh")), "height: the wheel has the keyboard");
+  t(await p.evaluate(() => { const c = getComputedStyle(document.querySelector(".ob-psheet")).backgroundColor; return !/^rgba/.test(c); }), "height: the page behind doesn't show through the wheel");
   await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.untouched, "height: Done without turning it saves what it shows", await row());
   await reopen(); for (const [n, v] of x.turn) await wheel(p, n, v);
   await tap(p, ".ob-psheet-x"); t((await row()) === "Height " + x.untouched, "height: Cancel puts the old value back", await row());
   await reopen(); for (const [n, v] of x.turn) await wheel(p, n, v);
-  await p.evaluate(() => render()); await p.waitForTimeout(100);   // the founding count or another answer redraws the page behind the sheet
+  await p.evaluate(() => { const b = document.createElement("button"); b.dataset.act = "gpick"; b.dataset.k = "sex"; b.dataset.v = "x"; document.querySelector(".ob-about").append(b); b.click(); }); await p.waitForTimeout(150);   // another answer redraws the page behind the sheet
   t((await mid()).join(" ") === x.turned, "height: a redraw behind the sheet keeps the wheel where it was", (await mid()).join(" "));
   await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.turned && (await saved()) === x.inches, "height: Done saves the turned wheel", (await row()) + " " + (await saved()));
   await reopen(); await p.locator(".ob-psheet .wh").nth(x.row).focus(); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
