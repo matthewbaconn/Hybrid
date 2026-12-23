@@ -19,7 +19,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Calorie and macro calculator for runners", "url": "https://milesetapp.com/calorie-calculator-for-runners", "applicationCategory": "HealthApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many calories should a runner eat a day?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on your body and the day's training. As an example, a 30-year-old, 175 lb, 5'10\" man who is on his feet some of the day needs about 2,380 calories on a rest day and about 3,360 on a day with a 6-mile run and 45 minutes of lifting. A 30-year-old, 140 lb, 5'5\" woman needs about 1,830 and 2,660."}}, {"@type": "Question", "name": "How many calories does running burn?", "acceptedAnswer": {"@type": "Answer", "text": "About 0.72 calories per pound of body weight per mile, almost the same at any pace. A 175 lb runner burns about 125 calories per mile."}}, {"@type": "Question", "name": "Should I eat back the calories from my run?", "acceptedAnswer": {"@type": "Answer", "text": "On maintenance, yes. Eat back what the run burns. When cutting, eat back most but not all of it. The calculator counts 75% of your training while you are losing weight, because watch and formula estimates tend to run high."}}, {"@type": "Question", "name": "How much protein do runners who lift need?", "acceptedAnswer": {"@type": "Answer", "text": "About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Losing a lot, with a goal more than 15% below your current weight? Use about 1 g per pound of goal weight instead. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days."}}, {"@type": "Question", "name": "Do I eat less on rest days?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, a little, and mostly from carbs. Protein stays the same. The calculator shows today and a rest day side by side so you can see the gap."}}]}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://milesetapp.com/calorie-calculator-for-runners#webpage","url":"https://milesetapp.com/calorie-calculator-for-runners","name":"Calorie Calculator for Runners Who Lift: Macros by Day","description":"Free calorie and macro calculator for runners, hybrid and HYROX athletes. Calories, protein, carbs and fat for the run and lift you are doing today.","inLanguage":"en","datePublished":"2026-12-02","dateModified":"2026-12-22","isPartOf":{"@type":"WebSite","@id":"https://milesetapp.com/#website","name":"Mileset","url":"https://milesetapp.com/"},"author":{"@id":"https://milesetapp.com/#organization"},"publisher":{"@type":"Organization","@id":"https://milesetapp.com/#organization","name":"Mileset","url":"https://milesetapp.com/","logo":"https://milesetapp.com/icon.png","sameAs":["https://www.instagram.com/milesetapp/"]}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Mileset","item":"https://milesetapp.com/"},{"@type":"ListItem","position":2,"name":"Calorie calculator for runners","item":"https://milesetapp.com/calorie-calculator-for-runners"}]}]}</script>
 <style>
-:root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
+:root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#F04E53;
   --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -54,12 +54,12 @@ input,select{width:100%;min-height:46px;border-radius:8px;border:1px solid var(-
 h2{font:800 24px/1.2 var(--f-display);margin:30px 0 10px}
 /* Nov 27: one tagged sign-up button above the fold (site visit -> sign-up was the biggest leak) */
 .go{margin:-8px 0 26px}
-.btn.go-btn{min-height:54px;padding:0 28px;font-size:17px;background:#BE383E;box-shadow:0 8px 22px rgba(190,56,62,.35)}
+.btn.go-btn{min-height:54px;padding:0 28px;font-size:17px;background:#A81F23;box-shadow:0 8px 22px rgba(168,31,35,.35)}
 .btn.go-btn:hover{background:#cf434a}
 /* Nov 29: calculator -> plan handoff (tests/calc_handoff.mjs) */
 .handoff{margin:4px 0 0}.handoff .btn{width:100%}
 @media(max-width:560px){.btn.go-btn{width:100%}}
-.cta{background:linear-gradient(135deg,#800000,#BE383E);border:0}
+.cta{background:#A81F23;border:0}
 .cta p{margin:6px 0 16px;color:#ffe3e4}
 .cta .btn{background:#fff;color:#800000}
 .src{font-size:14px;color:var(--muted)}.src li{margin:6px 0}
@@ -72,7 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:13px}td small{color:var(--muted)}
 </style>
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#F6F2EB" media="(prefers-color-scheme: light)">
 <script src="/theme.js" defer></script>
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">

@@ -21,6 +21,7 @@ const SC = {
   "long name": {p: race(83, {raceName: "Rock and Roll Washington DC Half Marathon"}), line: "Half marathon · 83 days", full: "Rock and Roll Washington DC Half Marathon"},
   "html name": {p: race(83, {raceName: "<img src=x>"}), line: "<img src=x> · 83 days", full: "<img src=x>"},
   "no goal time": {p: race(83, {goalSec: undefined}), line: "River City Half · 83 days", stat: "Predicted"},
+  "50K": {p: race(83, {goal: "50k", raceName: "Pine Ridge 50K", goalSec: undefined}), line: "Pine Ridge 50K · 83 days", stat: "Predicted"},
   tomorrow: {p: race(1), line: "River City Half · 1 day"},
   "race day": {p: race(0), line: "River City Half · today"},
   triathlon: {p: race(83, {goal: "tri_oly", raceName: "Lake Tri", goalSec: undefined}), line: "Lake Tri · 83 days", noPace: true, raw: 1},

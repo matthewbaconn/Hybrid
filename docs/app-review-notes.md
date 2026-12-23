@@ -40,5 +40,5 @@ The first 100 early members who created Mileset accounts before Jan 1, 2027 rece
 - **Device family:** iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
 - **Export compliance:** `ITSAppUsesNonExemptEncryption = NO` (standard Apple HTTPS/TLS only).
 - **Analytics & Ad Attribution:** Meta Pixel and Meta server-side Conversions API are completely disabled inside the iOS app. Mileset never tracks users across third-party apps or websites and does not display an ATT prompt.
-- **Permission timing:** Camera, Photo Library, Apple Health, and Local Notifications permissions are requested only when the member explicitly taps the related feature.
+- **Permission timing:** Camera, Photo Library, Apple Health, and Notifications permissions are requested only when the member explicitly taps the related feature.
 - **Support URL:** `https://milesetapp.com/support` · **Privacy Policy:** `https://milesetapp.com/privacy` · **Terms of Use:** `https://milesetapp.com/terms`
