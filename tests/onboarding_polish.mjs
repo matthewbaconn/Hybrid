@@ -79,7 +79,8 @@ async function heightChecks(p, x){
   await reopen(); await p.locator(".ob-psheet .wh").nth(x.row).focus(); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
   await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.next, "height: the down arrow moves it one row", await row());
   await reopen(); const b = await p.locator(".ob-psheet .wh").nth(x.row).boundingBox(), cdp = await p.context().newCDPSession(p);
-  await cdp.send("Input.synthesizeScrollGesture", {x: b.x + b.width / 2, y: b.y + b.height / 2, yDistance: -90, gestureSourceType: "touch", speed: 400}); await p.waitForTimeout(600);
+  const at = dy => [{x: b.x + b.width / 2, y: b.y + b.height / 2 - dy}]; await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: at(0)});
+  for (let i = 1; i <= 9; i++){ await p.waitForTimeout(16); await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: at(i * 10)}); } await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await p.waitForTimeout(800);
   t(await has(p, ".ob-psheet") && !/off/.test((await mid()).join()), "height: a finger turns the wheel and it settles on a row", (await mid()).join());
   await tap(p, ".ob-psheet-ok"); t(x.swipe.test(await row()), "height: what the finger picked is saved", await row());
 }
@@ -126,7 +127,7 @@ async function heightChecks(p, x){
   t(!(await has(p, ".ob-psheet")) && /Apr 2, 1999/.test(await rowText(p, "bday")), "birthday: Done saves it", await rowText(p, "bday"));
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
-  t(!(await has(p, ".ob-psheet")), "height: Escape closes the sheet");
+  t(!(await has(p, ".ob-psheet")) && /Add/.test(await rowText(p, "height")), "height: Escape closes the sheet and sets nothing");   // the next check: it still opens on 5 ft 9 in, not on the first row
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
   await heightChecks(p, {n: 2, shown: ["5 ft", "9 in"], untouched: "5 ft 9 in", turn: [[0, "6 ft"], [1, "2 in"]], turned: "6 ft 2 in", inches: 74, row: 1, next: "6 ft 3 in", swipe: /^Height 6 ft ([4-9]|1[01]) in$/});
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet"); await wheel(p, 0, "5 ft"); await wheel(p, 1, "10 in"); await tap(p, ".ob-psheet-ok");

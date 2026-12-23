@@ -13658,7 +13658,7 @@ function edWheelStart(b, cols = edS.cols, after = edNote){
   b.querySelectorAll(".wh").forEach(w => {
     const c = cols[+w.dataset.n], items = [...w.children]; let raf = 0; w.scrollTop = c.at * WH;
     items.forEach((x, i) => { x.id = "whi-" + w.dataset.n + "-" + i; }); const say = () => w.setAttribute("aria-activedescendant", items[c.at].id); say();   // a screen reader hears the row in the middle
-    const mark = () => { raf = 0; const i = Math.max(0, Math.min(items.length - 1, Math.round(w.scrollTop / WH))); if (i !== c.at){ items[c.at].setAttribute("aria-selected", "false"); items[i].setAttribute("aria-selected", "true"); c.at = i; say(); haptic("selection"); after(); } };
+    const mark = () => { raf = 0; if (!w.isConnected) return;   /* the sheet just closed: a wheel off the page reads as row 0 */ const i = Math.max(0, Math.min(items.length - 1, Math.round(w.scrollTop / WH))); if (i !== c.at){ items[c.at].setAttribute("aria-selected", "false"); items[i].setAttribute("aria-selected", "true"); c.at = i; say(); haptic("selection"); after(); } };
     c.go = i => { w.scrollTop = Math.max(0, Math.min(items.length - 1, i)) * WH; mark(); };
     w.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(mark); }, {passive: true});
     w.addEventListener("click", e => { const it = e.target.closest(".wh-i"); if (it) w.scrollTo({top: items.indexOf(it) * WH, behavior: reduceMotion ? "auto" : "smooth"}); });
