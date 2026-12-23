@@ -56,6 +56,17 @@ jobs:
         run: |
           (cd api && npm ci --no-audit --no-fund)
           node tests/e2e_pathways.mjs
+      # Dec 23: three sign-up and tracking tests ran nowhere (Vesper's site check looked for a copy of this repo its server
+      # doesn't have). Local and mocked, no live data. Vesper reads this step's result by its name.
+      - name: Sign-up funnel tests (local, mocked)
+        if: always()
+        run: |
+          (cd api && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null)
+          bad=0
+          node tests/plan_first.mjs || bad=1
+          node tests/hq_loop.mjs || bad=1
+          (cd api && node ../tests/src_persist.mjs) || bad=1
+          exit $bad
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4
