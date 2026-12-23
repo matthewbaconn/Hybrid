@@ -142,6 +142,13 @@ for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! (2[5-9]|[3
   t(!errs.length, "triathlon plan: no page errors", errs.join(" | "));
   await ctx.close(); }
 
+// 3b every day's small icon is really drawn (Dec 23: swim days had an empty space), for each sport, dark and light
+for (const theme of ["dark", "light"]) for (const goal of ["tri_olympic", "swim", "hyrox"]){
+  const {ctx, p} = await open({theme, profile: {...HALF, goal, raceDate: add(today, 84), swimLevel: "ok", swimEvent: "1500", hours: 6, days: [0, 1, 3, 4, 5, 6], lifts: 1, liftDays: [2]}, acts: [], done: []});
+  const seen = await p.evaluate(() => [...document.querySelectorAll(".pv6-day .pv6-gl")].map(g => { const r = [...g.querySelectorAll("svg > *")].map(x => x.getBoundingClientRect()); return {k: g.className.replace("pv6-gl c-", ""), drawn: r.some(q => q.width > 4 && q.height > 1)}; }));
+  t(seen.length > 2 && seen.every(x => x.drawn) && (goal === "hyrox" || seen.some(x => x.k === "swim")), goal + " " + theme + ": every day's sport icon is drawn", JSON.stringify(seen));
+  await shot(p, "icons-" + goal + "-" + theme); await ctx.close(); }
+
 // 4 an empty first week
 { const NEWP = {...HALF, start: today, built: today};
   const {ctx, p, errs} = await open({profile: NEWP, acts: [], done: []});
