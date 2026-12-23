@@ -18039,7 +18039,7 @@ function paRecords(all){
   const ids = P.map(x => x[0] + ":" + x[1].id), fresh = seen.length && ids.some(i => !seen.includes(i));
   try { localStorage.setItem("hy-paprs", JSON.stringify(ids)); } catch(e){}
   if (fresh) setTimeout(() => haptic("success"), 300);
-  return '<section class="pa-card"><div class="pa-ch-h"><h3>Personal records</h3></div>' + P.map(([n, a, f], i) => '<button class="pa-pr" type="button" data-act="actgo" data-id="' + esc(a.id) + '"><i class="pa-star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></i><div><b>' + n + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + f(a) + '</em>' + (fresh && !seen.includes(ids[i]) ? paChip("good", "▲ New") : '') + '</button>').join("") + '</section>';
+  return '<section class="pa-card"><div class="pa-ch-h"><h3>' + (simple() ? 'Your bests' : 'Personal records') + '</h3></div>' + P.map(([n, a, f], i) => '<button class="pa-pr" type="button" data-act="actgo" data-id="' + esc(a.id) + '"><i class="pa-star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></i><div><b>' + n + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + f(a) + '</em>' + (fresh && !seen.includes(ids[i]) ? paChip("good", "▲ New") : '') + '</button>').join("") + '</section>';
 }
 /* Simpler Progress (Build 13): everything Progress used to stack up, one row each, whole on its own page */
 function moreDetail(all){
