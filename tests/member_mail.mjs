@@ -1,7 +1,7 @@
 // Every automatic member email shares one look (api/mail_look.mjs) and follows Matthew's word rules (Dec 23, 2026).
 // Pure: no server, no real mail.  node tests/member_mail.mjs   PREVIEW=<dir> also saves each email as a page.
 import fs from "node:fs"; import path from "node:path";
-import { firstWorkoutContent, nudgeContent, resetContent, updateContent, welcomeContent } from "../api/member_mail.mjs";
+import { comebackContent, firstWorkoutContent, nudgeContent, resetContent, smallerFirstContent, updateContent, welcomeContent } from "../api/member_mail.mjs";
 import { trialEndContent } from "../api/trial_mail.mjs";
 import { weeklyMail } from "../api/weekly_mail.mjs";
 import { shot } from "../api/mail_look.mjs";
@@ -13,6 +13,8 @@ const mails = {
   welcome: welcomeContent({name, fno: null, unsub: U, addr}),
   founding: welcomeContent({name, fno: 82, unsub: U, addr}),
   first: firstWorkoutContent({name, when: "Today", title: "Easy run · 3 mi", unsub: U, addr}),
+  first2: smallerFirstContent({name, unsub: U, addr}),
+  comeback: comebackContent({name, unsub: U, addr}),
   nudge: nudgeContent({name, unsub: U, addr}),
   trial: trialEndContent({name, endsIso: "2027-01-10T15:00:00Z", tz: "America/New_York", address: addr}),
   reset: resetContent({name, link: RESET}),
@@ -25,7 +27,7 @@ for (const [k, m] of Object.entries(mails)){
   t(/^<!doctype html>/.test(m.html) && m.html.includes("brand/mileset-mark-192.png") && />MILESET</.test(m.html), k + ": the shared look, with the Mileset mark");
   t(!/<svg|<button|display:flex|<style|<script|gradient/.test(m.html), k + ": nothing a mail app drops, no gradients");
   t(!/#BE383E|#B02A30/i.test(m.html) && (k === "trial" || (m.html.match(/bgcolor="#A81F23"/g) || []).length === 1), k + ": the app's red, one button (none on the billing notice)");
-  t(!/\b(I|I'm|I'll|I've|my)\b/.test(words.replace("Build my plan", "")) && !/\bMatthew\b|HYBRD|\u2014|\p{Extended_Pictographic}/u.test(words), k + ": written as we, no dashes or emoji");
+  t(!/\b(I|I'm|I'll|I've|my)\b/.test(words.replace(/(Build|Open) my plan/g, "")) && !/\bMatthew\b|HYBRD|\u2014|\p{Extended_Pictographic}/u.test(words), k + ": written as we, no dashes or emoji");
   t(k === "reset" || (/The Mileset Team/.test(m.text) && /The Mileset Team/.test(m.html)), k + ": signed The Mileset Team");
   t(account ? !/unsubscribe/i.test(m.html + m.text) : m.html.includes(U.replace("&", "&amp;")) && m.text.includes(U), k + ": " + (account ? "an account email, no unsubscribe" : "unsubscribe link in html and text"));
   t(!/Wahoo|COROS|Polar|Suunto/i.test(words), k + ": names no watch that can't connect directly");
