@@ -3045,9 +3045,58 @@ function applySkips(plan){
   plan.weeks.forEach(w => { let ch = false; w.days.forEach(d => d.sessions.forEach((s, i) => { if (ks.has(d.date + "-" + i) && s.type !== "race"){ s.skipped = 1; ch = true; } })); if (ch) weekTotals(w); });
   return plan;
 }
+/* ============ swapping two whole weeks (Dec 23, 2026, Build 13) ============
+   A busy week trades places with an easier one. Stored in the same list as moved days, in order, as [mondayA, mondayB, "w"]: every
+   weekday trades with the same weekday of the other week, and "lighter" goes with the workouts. A profile without such an entry
+   builds exactly the plan it had, and an app too old to know it leaves the entry alone.
+   weekSwapCheck says whether two weeks can trade: {no: why not} or {warn: a caution, or ""}. Race and taper weeks, weeks with a race
+   or time off, and weeks that have started stay put; so does any trade that makes a jump the plan didn't have. */
+const WEEK_SWAP_MAX = 2, isWeekSwap = x => Array.isArray(x) && x.length === 3 && x[2] === "w" && typeof x[0] === "string" && typeof x[1] === "string";
+const weekFixed = w => /^(Taper|Race)/.test(w.phase || "") || w.days.some(d => d.sessions.some(s => s.type === "race"));
+const LIGHTER = " · lighter";
+function tradeWeeks(plan, a, b){
+  const i = weekIdx(plan, a), j = weekIdx(plan, b), u = plan.weeks[i], v = plan.weeks[j];
+  if (!u || !v || i === j || Math.abs(i - j) > WEEK_SWAP_MAX || u.days[0].date !== a || v.days[0].date !== b || weekFixed(u) || weekFixed(v)) return false;
+  u.days.forEach((d, k) => { const t = d.sessions; d.sessions = v.days[k].sessions; v.days[k].sessions = t; });
+  const lu = (u.phase || "").endsWith(LIGHTER), lv = (v.phase || "").endsWith(LIGHTER), ph = (w, on) => { w.phase = (w.phase || "").replace(LIGHTER, "") + (on ? LIGHTER : ""); };
+  if (lu !== lv){ ph(u, lv); ph(v, lu); }
+  weekTotals(u); weekTotals(v); return true;
+}
+function weekOpen(w, today){ return !!w && w.days[0].date >= today && !weekFixed(w) && !w.days.some(d => d.pre || d.preJoin || d.paused || d.sessions.some(s => s.hurt || s.ezOff)); }
+function weekSwapCheck(plan, a, b, today){
+  const i = weekIdx(plan, a), j = weekIdx(plan, b), u = plan.weeks[i], v = plan.weeks[j];
+  if (!u || !v || i === j) return {no: "Pick two different weeks."};
+  if (Math.abs(i - j) > WEEK_SWAP_MAX) return {no: "Pick weeks next to each other, or with one week between."};
+  if (!weekOpen(u, today) || !weekOpen(v, today)) return {no: "One of these weeks has to stay where it is."};
+  const next = {...plan, weeks: plan.weeks.map(w => ({...w, days: w.days.map(d => ({...d}))}))};
+  if (!tradeWeeks(next, u.days[0].date, v.days[0].date)) return {no: "One of these weeks has to stay where it is."};
+  const look = pl => {
+    const m = pl.weeks.map(w => w.days.reduce((t, d) => t + d.sessions.reduce((n, s) => n + (s.type === "race" ? 0 : sessionMinutes(pl, s) || 0), 0), 0));
+    const l = pl.weeks.map(w => Math.max(0, ...w.days.flatMap(d => d.sessions.filter(s => s.type === "long").map(s => s.mi || 0)))), light = pl.weeks.map(w => /lighter/.test(w.phase || ""));
+    let jumps = 0, row = 0, top = 0;
+    pl.weeks.forEach((w, k) => { row = light[k] || weekFixed(w) ? 0 : row + 1; if (k >= Math.min(i, j) - 6 && k <= Math.max(i, j) + 6) top = Math.max(top, row);
+      if (!k || weekFixed(w)) return; const was = light[k - 1] && k > 1 ? Math.max(m[k - 1], m[k - 2]) : m[k - 1], lw = Math.max(...l.slice(Math.max(0, k - 4), k));
+      if (m[k] > Math.max(was * 1.3, was + 60) + 1) jumps++;                  // the same rule as planCheck
+      if (lw > 0 && l[k] > Math.max(lw * 1.25, lw + 2) + .01) jumps++; });
+    return {jumps, top}; };
+  const x = look(plan), y = look(next);
+  if (y.jumps > x.jumps) return {no: "That would jump your training up too fast. Try the week next to it."};
+  return {warn: y.top > x.top + 1 ? "That makes " + y.top + " weeks in a row without an easier one. Keep the easy days easy." : "", weeks: [next.weeks[i], next.weeks[j]]};
+}
+/* the new profile with the trade in it: added and skipped workouts go with their week. The same trade twice in a row takes it back. */
+function swapWeeks(p, a, b){
+  const sw = Array.isArray(p.swaps) ? p.swaps.slice() : [], l = sw[sw.length - 1], q = {...p}, off = daysBetween(a, b);
+  if (isWeekSwap(l) && ((l[0] === a && l[1] === b) || (l[0] === b && l[1] === a))) sw.pop(); else sw.push([a, b, "w"]);
+  const to = d => d >= a && d <= addDays(a, 6) ? addDays(d, off) : d >= b && d <= addDays(b, 6) ? addDays(d, -off) : d;
+  if (sw.length) q.swaps = sw; else delete q.swaps;
+  if (Array.isArray(p.adds)) q.adds = p.adds.map(x => x && typeof x.date === "string" ? {...x, date: to(x.date)} : x);
+  if (Array.isArray(p.skips)) q.skips = p.skips.map(k => typeof k === "string" ? to(k.slice(0, 10)) + k.slice(10) : k).sort();
+  return q;
+}
 function applySwaps(plan){
   const sw = Array.isArray(plan.profile.swaps) ? plan.profile.swaps : [], touched = new Set();
   sw.forEach(x => {
+    if (isWeekSwap(x)){ tradeWeeks(plan, x[0], x[1]); return; }
     if (!Array.isArray(x) || x.length !== 2) return;
     const [a, b] = x; if (typeof a !== "string" || typeof b !== "string" || a === b) return;
     const wa = weekIdx(plan, a), wb = weekIdx(plan, b), w = plan.weeks[wa], w2 = plan.weeks[wb];
@@ -4108,7 +4157,7 @@ function liftSteps(now, next, today){
    now: the plan as it stands. q: the new profile. Returns {swaps, adds, kept, lost}; the caller saves them on q. */
 const kindsOf = d => new Set((d ? d.sessions : []).filter(s => !s.added).map(s => s.type === "race" ? "race" : s.type === "long" || isLong(s) ? "long" : ["easy", "workout"].includes(s.type) ? "run" : s.type));
 function keepMoves(now, q, today){
-  const out = {swaps: [], adds: [], kept: 0, lost: 0}, p = now && now.profile, sw = p && Array.isArray(p.swaps) ? p.swaps.filter(x => Array.isArray(x) && x.length === 2) : [];
+  const out = {swaps: [], adds: [], kept: 0, lost: 0}, p = now && now.profile, sw = p && Array.isArray(p.swaps) ? p.swaps.filter(x => Array.isArray(x) && (x.length === 2 || isWeekSwap(x))) : [];
   if (!sw.length || !q) return out;
   const strip = x => { const y = {...x}; ["swaps", "adds", "skips", "autoMv"].forEach(k => delete y[k]); return y; };
   let old, neu; try { old = buildPlan(strip(p), today); neu = buildPlan(strip(q), today); } catch(e){ return out; }
@@ -4116,7 +4165,12 @@ function keepMoves(now, q, today){
   const trade = (pl, a, b) => { const x = dayOf(pl, a), y = dayOf(pl, b); if (x && y){ const t = x.sessions; x.sessions = y.sessions; y.sessions = t; } };
   const open = d => d && !d.pre && !d.paused && !busy.has(d.date) && !d.sessions.some(s => s.type === "race");
   const has = (m, l) => [...l].every(k => m.has(k)), free = pl => pl.weeks.filter(w => w.days.every(d => d.sessions.length)).length;
-  sw.forEach(([a, b]) => {
+  sw.forEach(([a, b, wk]) => {
+    if (wk){                                                      // two whole weeks: kept while one of them is still ahead and the new plan has both, neither fixed
+      const u = weekIdx(neu, a), v = weekIdx(neu, b), last = addDays(a > b ? a : b, 6); tradeWeeks(old, a, b);
+      if (last < today) return;
+      const nu = neu.weeks[u], nv = neu.weeks[v], ok = nu && nv && ![nu, nv].some(w => w.days.some(d => d.pre || d.paused)) && !weekSwapCheck(neu, a, b, "").no && tradeWeeks(neu, a, b);
+      if (ok){ out.swaps.push([a, b, "w"]); out.kept++; } else out.lost++; return; }
     if (typeof a !== "string" || typeof b !== "string" || a === b || Math.abs(daysBetween(a, b)) > 13) return;
     const oa = dayOf(old, a), ob = dayOf(old, b); if (!oa || !ob) return;
     const live = a >= today || b >= today, ka = kindsOf(oa), kb = kindsOf(ob), warned = live ? swapCheck(old, a, b) : [], from = a < b ? a : b, to = a < b ? b : a;
@@ -4298,6 +4352,6 @@ function urgentHelp(q){
   const air = !/swim|freestyle|stroke|bilateral|pool|breaststroke/.test(x) && /\b(cant|cannot|can not) (breathe|catch my breath)\b|\b(trouble|difficulty) breathing\b/.test(x);
   return chest || heart || air ? URGENT_SAY : null;
 }
-root.HP = {easyWeek, LONG_TOP, showName,urgentHelp,  coveredBy, insteadOf, optionalOn, askWhat, guessSaid, rememberSaid, kindOf, SAID, adaptLoad, tappedActs, isEased, easeOf, easeList, easeSet, easeUndo, autoEase, autoAdjOn, EASED, fuelFree, applySafe, planCheck, planOffer, keepMoves, withMoves, OFFER_DAYS, ownActs, trainLoad, LOAD_FROM, maxHrFor, cleanHurt, hurtOn, hurtHits, applyHurt, HURT_DAYS, remindAt, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince, tooHard, trackSplits, trackBest, trackClimb, zoneSecs};
+root.HP = {easyWeek, LONG_TOP, showName,urgentHelp,  coveredBy, insteadOf, optionalOn, askWhat, guessSaid, rememberSaid, kindOf, SAID, adaptLoad, tappedActs, isEased, easeOf, easeList, easeSet, easeUndo, autoEase, autoAdjOn, EASED, fuelFree, applySafe, planCheck, planOffer, keepMoves, withMoves, OFFER_DAYS, ownActs, trainLoad, LOAD_FROM, maxHrFor, cleanHurt, hurtOn, hurtHits, applyHurt, HURT_DAYS, remindAt, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, isWeekSwap, weekOpen, weekSwapCheck, swapWeeks, WEEK_SWAP_MAX, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince, tooHard, trackSplits, trackBest, trackClimb, zoneSecs};
 Object.assign(root.HP, {watchSteps, appleWorkout, appleWeek});
 })(typeof globalThis !== "undefined" ? globalThis : self);
