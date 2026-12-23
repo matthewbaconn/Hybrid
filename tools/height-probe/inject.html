@@ -1,0 +1,10 @@
+<script>/* probe only: straight to "A bit about you", in cm, with a line that shows what the page heard */
+try { localStorage.setItem("hy-units", "metric"); localStorage.setItem("hy-theme", "dark"); sessionStorage.setItem("hp-intro-seen", "1"); } catch(e){}
+addEventListener("load", () => { const ev = [], el = document.createElement("div"); el.id = "probe-ev"; el.setAttribute("role", "note"); el.style.cssText = "position:fixed;left:8px;right:8px;top:250px;z-index:9999;font:11px/1.3 monospace;color:#ff0;pointer-events:none;white-space:pre-wrap"; document.body.append(el);
+  const say = s => { ev.push(s); el.textContent = "ev: " + ev.slice(-14).join(" "); el.setAttribute("aria-label", el.textContent); };
+  const nm = t => t && t.tagName ? (t.tagName === "SELECT" ? "SELECT" : t.classList.contains("wh") ? "WHEEL" : t.classList.contains("wh-i") ? "row" : t.id || t.dataset.act || t.tagName) : "?";
+  for (const k of ["touchstart", "touchcancel", "click", "focusin", "focusout", "change"]) document.addEventListener(k, e => { if (e.target.closest && e.target.closest(".ob-psheet")) say(k + ":" + nm(e.target)); }, true);
+  const tap = s => { const n = document.querySelector(s); if (n) n.click(); return !!n; }; let i = 0;
+  const go = () => { if (document.querySelector(".ob-about")){ ev.length = 0; say("ready"); return; } if (i++ > 40) return say("stuck");
+    if (!tap('.welcome [data-act="d1"]')){ if (document.querySelector('.obg-foot [data-act="gnext"][disabled]')) tap('.ob-list [data-act="gpick"]'); tap('.obg-foot [data-act="gnext"]'); } setTimeout(go, 500); }; setTimeout(go, 2500); });
+</script>

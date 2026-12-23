@@ -4,16 +4,16 @@ name: tmp height picker probe
 on:
   push:
     branches: [claude/height-sim-probe]
-    paths: ['tools/height-probe/UITests/**']
+    paths: ['tools/height-probe/UITests/**', 'tools/height-probe/inject.html', '.github/workflows/tmp-height-probe.yml']
 permissions:
   contents: read
 jobs:
   sim:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: {which: [before, after], os: [macos-26, macos-15-intel]}
+      matrix: {which: [before, after], os: [macos-26, macos-15]}
     steps:
       - uses: actions/checkout@v4
         with: {path: probe}
@@ -26,15 +26,15 @@ jobs:
           cd app && npm run ios:sync > /dev/null
           P=ios/App/App/public/index.html; grep -c 'hybrid-api.hybridapp.workers.dev' $P
           sed -i '' 's#https://hybrid-api.hybridapp.workers.dev#https://offline-probe.invalid#g' $P
+          python3 -c "import sys;p=sys.argv[1];s=open(p,encoding='utf-8').read();i=s.index('</head>');open(p,'w',encoding='utf-8').write(s[:i]+open('../probe/tools/height-probe/inject.html',encoding='utf-8').read()+s[i:])" $P
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > log.txt 2>&1 || { grep -E "error:|BUILD" log.txt | sort -u | head -30; exit 1; }
       - name: Tap through it
         run: |
-          IOS=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['platform']=='iOS'][-1])")
-          PT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([t['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['identifier']=='$IOS' for t in r['supportedDeviceTypes'] if 'Pro' in t['name'] and 'Max' not in t['name'] and t['productFamily']=='iPhone'][-1])")
-          echo "phone $IOS $PT"; D=$(xcrun simctl create HeightProbe "$PT" "$IOS"); xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
-          xcrun simctl install $D "$(find app/dd/Build/Products -name App.app | head -1)"
+          set +e
+          D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];x=[(k,v['name'],v['udid']) for k in sorted(d) if 'iOS' in k for v in d[k] if v['name'] in ('iPhone 17 Pro','iPhone 16 Pro')];print(x[-1],file=sys.stderr);print(x[-1][2])")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null; xcrun simctl install $D "$(find app/dd/Build/Products -name App.app | head -1)"
           cd probe/tools/height-probe && xcodegen -q
-          TEST_RUNNER_WHICH=${{ matrix.which }} xcodebuild test -project HeightProbe.xcodeproj -scheme HeightProbe -destination "id=$D" -resultBundlePath r.xcresult -derivedDataPath dd > log.txt 2>&1; R=$?
-          grep -E "^RESULT|^TREE|error:|Test Case|TEST " log.txt | cut -c1-600
+          TEST_RUNNER_WHICH=${{ matrix.which }} xcodebuild test -project HeightProbe.xcodeproj -scheme HeightProbe -destination "id=$D" -resultBundlePath r.xcresult -derivedDataPath dd -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 > log.txt 2>&1
+          grep -E "^RESULT|error:|Test Case|TEST " log.txt | cut -c1-700; tail -5 log.txt
           xcrun xcresulttool export attachments --path r.xcresult --output-path shots
-          cd shots; for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done
+          cd shots; for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done; true
