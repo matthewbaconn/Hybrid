@@ -477,6 +477,13 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(/headPace\(s, offs(, P)?\)/.test(html) && /kp = headPace\(s, heatOffs\(s, TODAY, F\.offs(, P)?\)(, P)?\)/.test(html) && /HP\.workoutSecs\((plan\.)?P, s, offs\)/.test(html) && /function headPace[\s\S]{0,500}st\[3\]/.test(html), "the workout card and Today card take pace (extra s/mi included) and time from the steps");
   t(/mi \* plPace\(k, plus\)/.test(html) && /uPn\(st\.c != null/.test(html), "the phone voice coach shows and times each step at that step's own pace");
 }
+{ // every sport's small icon exists in the icon set (Dec 23: the Plan tab asked for "swim", the icon is "wave", so swim days had an empty space)
+  const { readFileSync } = await import("node:fs"), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const have = new Set([...html.match(/const IC = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s*(\w+):\s*'/gm)].map(x => x[1]));
+  for (const map of ["PV6_GL", "CHG_IC", "ACT_IC", "OB_GOAL_IC"]){
+    const m = new RegExp("const " + map + " = \\{(.*?)\\};").exec(html), names = m ? [...m[1].matchAll(/\w+: \[?"(\w+)"/g)].map(x => x[1]) : [], miss = names.filter(n => !have.has(n));
+    t(names.length > 4 && !miss.length, map + ": every sport has an icon that exists" + (miss.length ? " (missing: " + miss.join(", ") + ")" : "")); }
+}
 { // Drills for your sport (Dec 7): tests/sport_drills.mjs runs here too, so the pull-request checks cover it
   const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./sport_drills.mjs", import.meta.url))], {encoding: "utf8"});
   t(r.status === 0, "sport drills: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
