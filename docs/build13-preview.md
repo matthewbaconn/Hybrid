@@ -30,6 +30,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `raceplan` | Race day plan: a pace for every mile, fuel and race morning | Today > the race name at the top > Race day plan | Yes |
 | `nextmeal` | The next meal's size, from what was already eaten | Food, at the bottom of today's calories | Yes |
 | `effort` | VO2 max estimate, and effort out of 10 on every workout | Progress > Training time, and any workout in Activities | Yes |
+| `simple` | Simpler screens: Today, Progress, Log a workout, Plan, paces for new runners, "I'm not running yet" at sign-up | Every tab. The sign-up button shows only once the name is open to everyone (nobody is signed in there) | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
