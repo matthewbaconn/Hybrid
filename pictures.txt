@@ -1,0 +1,6 @@
+dark after running-and-strength-training-plan 3287.203125 sideways scroll: false
+dark after hyrox-pace-calculator 3708.328125 sideways scroll: false
+dark after 5k-plan-for-beginners 2371.296875 sideways scroll: false
+light after running-and-strength-training-plan 3287.203125 sideways scroll: false
+light after hyrox-pace-calculator 3708.328125 sideways scroll: false
+light after 5k-plan-for-beginners 2371.296875 sideways scroll: false
