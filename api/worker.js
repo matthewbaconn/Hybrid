@@ -2752,8 +2752,10 @@ function copyOf(env, m){
   const c = {from: env.MAIL_FROM_NEW || MAIL_NEW, to: [COPY_TO], subject: m.subject,
     headers: {"X-Mileset-Copy": "1", "X-Mileset-To": to.join(", "), "In-Reply-To": id, "References": id},
     tags: [{name: "category", value: "sent_copy"}]};
-  if (m.text != null) c.text = m.text;
-  if (m.html != null) c.html = m.html;
+  // Dec 22: a password link works like a key, so the copy keeps the words but never the working link
+  const noKey = x => String(x).replace(/#reset=[a-f0-9]+/gi, "#reset=removed");
+  if (m.text != null) c.text = noKey(m.text);
+  if (m.html != null) c.html = noKey(m.html);
   return c;
 }
 async function sendCopies(env, items){
