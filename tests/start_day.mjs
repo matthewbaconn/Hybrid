@@ -108,7 +108,7 @@ function runPage(now, pg, ref){
       t(ratio(th.muted, th.surface) >= 4.5 && ratio(th.ink, th.surface) >= 4.5, "the Jan 1 line is readable on the " + name + " Start free card (" + ratio(th.muted, th.surface).toFixed(1) + ":1)");
   }
   const fs = await import("node:fs"), dir = new URL("../home/", import.meta.url), seen = new Set();
-  const pages = ["5k-plan-for-beginners", "half-marathon-plan-for-lifters", "hyrox-training-plan", "marathon-plan-with-lifting", "marathon-plan-that-adapts-to-sleep", "running-and-strength-training-plan",
+  const pages = ["half-marathon-plan-for-lifters", "hyrox-training-plan", "marathon-plan-with-lifting", "marathon-plan-that-adapts-to-sleep", "running-and-strength-training-plan",
     "triathlon-training-plan", "calorie-calculator-for-runners", "carb-loading-calculator", "fueling-calculator", "hyrox-pace-calculator", "race-pace-calculator", "training-load-check"];
   for (const f of pages){
     const h = fs.readFileSync(new URL(f + ".html", dir), "utf8"), m = /<script src="\/jan\.js" data-jan="([a-z0-9-]+)"><\/script>/.exec(h);
