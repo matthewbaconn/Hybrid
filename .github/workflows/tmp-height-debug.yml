@@ -1,0 +1,28 @@
+name: tmp height debug
+# Temporary (Dec 22): never merged.
+on:
+  push:
+    branches: [claude/height-sim-probe]
+    paths: ['tools/height-probe/debug.mjs']
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        cmd: ["node ../probe/tools/height-probe/debug.mjs"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: probe}
+      - uses: actions/checkout@v4
+        with: {path: after, ref: claude/fix-signup-height-wheel}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          cd after && git log -1 --format=%H && npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
+      - run: "cd after; ${{ matrix.cmd }}"
