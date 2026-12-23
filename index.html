@@ -3777,6 +3777,8 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .ed-d{display:grid;place-items:center;width:100%;max-width:44px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font:600 min(var(--fs-15),5vw)/1 var(--f-body);cursor:pointer;transition:background-color .15s ease,color .15s ease}
 .ed-d.run[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .ed-d.lift[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.cls-h{margin:18px 0 9px;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--muted);letter-spacing:0;text-transform:none}.cls-h:first-child{margin-top:10px}
+.cls-c{margin-top:0}.cls-c button{min-height:44px;padding:0 16px;font-size:var(--fs-17)}.cls-c button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}.cls-n{margin-top:10px}
 .ed-d:active{transform:scale(.94)}.ed-d:disabled{opacity:.35}
 .ed-d:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
 .ed .wt-toggle input:checked{background:var(--ink)}.ed .wt-toggle input:checked:before{background:var(--on-ink)}
@@ -8469,7 +8471,7 @@ function liftPlanList(s){
     return '<li><b>' + esc(ex) + '</b><span>' + (x ? (x.weight != null ? esc(uW(x.weight)) + ' · ' : '') + esc(sc || (x.reps != null ? x.reps + repU(ex) : '')) : 'No weight yet: add it in Change') + '</span></li>'; }).join("") + '</ul>';
 }
 function liftDoneOpen(key){
-  const d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || s.type !== "lift") return;
+  const d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || !isLiftS(s)) return;
   closeMenu(); haptic("light");
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet ldone" role="dialog" aria-modal="true" aria-labelledby="ld-h"><h2 id="ld-h">How did the lift go?</h2><p>' + escU(s.title.split(" ·")[0]) + '. Did it as planned saves these weights and reps. Change lets you fix any that were different.</p>' + liftPlanList(s) +
@@ -8504,7 +8506,7 @@ function liftAskCard(){
     const d = dayOf(date); if (!d || !d.sessions.length) continue;
     let sk = null; try { sk = localStorage.getItem("hy-liftask-" + date); } catch(e){}
     if (sk) continue;
-    const m = dayMatches(date), i = d.sessions.findIndex((s, k) => s.type === "lift" && !s.skipped && m[k] && !m[k].sub && !liftLogged(s, date));
+    const m = dayMatches(date), i = d.sessions.findIndex((s, k) => isLiftS(s) && !s.skipped && m[k] && !m[k].sub && !liftLogged(s, date));
     if (i < 0) continue;
     const s = d.sessions[i], key = date + "-" + i, td = date === TODAY;
     return '<section class="card mcard liftask" style="--tone:var(--accent)"><div class="card-h">' + ic("dumbbell") + '<span class="lbl">Synced from your watch</span></div>' +
@@ -9693,7 +9695,8 @@ function stepHtml(st, offs, tm, P){
     : '<b class="pc">' + pc + '</b>' + (TALK[k] ? '<i class="talk">' + TALK[k] + '</i>' : '');
   return '<li><span>' + escU(text) + (main ? ' ' + main : '') + '</span></li>';
 }
-const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
+const minOnly = s => s.type === "race" ? !!s.multi : !s.mi || !!s.cls;   // a class is timed: its miles are a guess
+const isLiftS = s => s.type === "lift" && !s.cls;   // strength with exercises to log; a strength class has none
 // Dec 8: today's heat adjustment on top of the plan offsets, the same one the opened workout card applies
 /* Dec 8, Matthew: "pace adjusting based off of the weather, like Runna and Endorphin". Today's outdoor runs slow with temperature + dew point:
    quality paces by their own seconds, easy and long ranges (offs.E, offs.L) by the easy pace. Treadmill and other days are untouched. */
@@ -9725,8 +9728,8 @@ function venueHtml(s, key){
 }
 /* A session of the member's own sport (CrossFit, Orangetheory, Pilates…; HP.ownSport): the class is theirs, so the app doesn't call it a
    Circuit, doesn't promise it's easy and doesn't offer the voice coach (it has no steps to call). Dec 6 journey sweep. */
-const ownSess = s => !!(s && plan && s.type === "cardio" && plan.profile.cardio === "own" && String(s.title).indexOf((HP.ownSport(plan.profile) || "Your sport") + " ·") === 0);
-const typeName = s => ownSess(s) ? "Your sport" : TYPE[s.type];
+const ownSess = s => !!(s && s.cls) || !!(s && plan && s.type === "cardio" && plan.profile.cardio === "own" && String(s.title).indexOf((HP.ownSport(plan.profile) || "Your sport") + " ·") === 0);
+const typeName = s => ownSess(s) && !s.cls ? "Your sport" : TYPE[s.type];
 const VERDICT = {ok: ["On target", "good"], easy: ["Came in fast", "easy"], hard: ["Too hard", "warn"], unknown: ["Couldn't check", "muted"]};
 // Dec 21: rides and swims are graded by time and effort, not pace (pv 4 plans), so their words differ
 const verdictOf = (as, s) => (s.type === "bike" || s.type === "swim") && as.verdict === "easy" ? ["Felt easy", "easy"] : (s.type === "bike" || s.type === "swim") && as.verdict === "hard" ? ["Harder than planned", "warn"] : VERDICT[as.verdict] || VERDICT.ok;
@@ -9756,24 +9759,24 @@ function sessHtml(s, key, big){
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
   const heat = future ? heatFor(s, date) : null, hp = heat ? heat.pct : 0; if (future) offs = heatOffs(s, date, offs, P);
   const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs, P);
-  const ven = big && ["easy", "long", "workout"].includes(s.type) && !isDone, tm = s.venue === "treadmill" && s.type !== "lift";
+  const ven = big && !s.cls && ["easy", "long", "workout"].includes(s.type) && !isDone, tm = s.venue === "treadmill" && s.type !== "lift";
   const play = big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !ownSess(s);
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && !isEased(s) && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
-  const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
+  const stats = isLiftS(s) ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + uSw(s.yd) + '</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
     : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       (tm ? '<div><b>' + headSpeed(s, offs, P) + '<small> ' + uSU() + '</small></b><span>Treadmill speed</span></div>' : '<div><b>' + headPace(s, offs, P) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>'));
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
-    '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
+    '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => isLiftS(s) && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for ' + weatherWhy(heat) + ' around ' + hr12(heat.hour) + '.' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' : '') +
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling plan</button>' + (date >= TODAY ? cmRaceHtml() : '') : '') : '') +
     (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
-    (s.type === "lift" && date <= TODAY ? liftLogHtml(s, key) : '') +
+    (isLiftS(s) && date <= TODAY ? liftLogHtml(s, key) : '') +
     (!match && !isDone && date >= TODAY ? cmWithHtml(date, idx, s) : '') +
     (l => l ? '<div class="cm-links">' + l + '</div>' : '')((!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
       (!match && !isDone && date >= TODAY ? cmAddLink(key, s, date, idx) : '')) +
@@ -9916,7 +9919,7 @@ function heroSummary(day, sub){
   return day.sessions.map((s, i) => {
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), tt = estTime(s, heatOffs(s, TODAY, F.offs, P), P), adj = r && r.level && ADJ[r.level][s.type];
     const kp = headPace(s, heatOffs(s, TODAY, F.offs, P), P);
-    const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
+    const stats = isLiftS(s) ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", uSw(s.yd)]] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
       : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([s.venue === "treadmill" && s.type !== "race" ? ["Speed", headSpeed(s, heatOffs(s, TODAY, F.offs, P), P) + ' ' + uSU()] : [s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
     const inner = !isDone && s.type !== "race";   // the card holds its own "I did it" button: then the card isn't a button itself, "See the workout" is
@@ -9934,7 +9937,7 @@ function heroSummary(day, sub){
       (inner && d1 ? bigDone(s, key) : inner ? '' : D_CHEV) + '</div></article>';
   }).join("");
 }
-const bigDone = (s, key) => '<button class="hbtn pri hcheck hbig" type="button" data-act="' + (s.type === "lift" ? 'ldone' : 'done') + '" data-key="' + key + '" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>';
+const bigDone = (s, key) => '<button class="hbtn pri hcheck hbig" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>';
 /* Day-1 nudge (incident activation-none-trained, Nov 24, 2026: 4 of 15 plan holders have trained; 7 of 14 logged nothing
    in their first 48 h). Day 1 used to be a line of text, then the reminder sheet covered it, and starting the run took two
    taps. While a member has never checked off or synced a workout and today's first session isn't done, the Today card and
@@ -10128,7 +10131,7 @@ function t6Ring(o){   // {frac, cls, val, lab, sub, act, tab, scr, aria, empty}
 const t6Min = m => m >= 100 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, "0") : m + 'm';
 function t6SessMin(s){ if (!s) return 0; try { return HP.sessionMinutes(plan, s) || 0; } catch(e){ return s.min || 0; } }
 const t6Clock = hm => { const h = +hm.slice(0, 2), m = hm.slice(3, 5); return (h % 12 || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM'); };
-function t6Name(s){ const t = uX(String(s.title || "")), m = /^(.*?) · ([^·]+)$/.exec(t); return m ? {kind: m[1], main: m[2].charAt(0).toUpperCase() + m[2].slice(1)} : {kind: typeLab(s) || "", main: t}; }
+function t6Name(s){ if (s.cls) return {kind: "Your class", main: String(s.title).split(" · ")[0]}; const t = uX(String(s.title || "")), m = /^(.*?) · ([^·]+)$/.exec(t); return m ? {kind: m[1], main: m[2].charAt(0).toUpperCase() + m[2].slice(1)} : {kind: typeLab(s) || "", main: t}; }
 /* Recovery ring tap: today's readiness card as it was on Today (the watch's numbers against your normal, the coach's morning
    note, Edit or Add how you feel), then one tap to the Recovery trends in Progress */
 /* The line over the Today title (Dec 21, Boss picked C: "N days to race" did nothing when tapped). The date, then one tap
@@ -10209,7 +10212,7 @@ const insteadTxt = a => String(a.label || "another workout").toLowerCase().repla
    plan changed, or one made easier, says why it changed instead, on its own line below. A lift's block and loading tips stay in Details. */
 function whatFor(s){
   if (!s || s.type === "race" || s.back || s.adapt || s.adj || isEased(s) || !s.why) return "";
-  if (s.type !== "lift") return uX(s.why);
+  if (s.type !== "lift" || s.cls) return uX(s.why);
   const x = String(s.why).match(/[^.]+\./g) || [];
   return (x.map(y => y.trim()).find(y => !/block:|^Lighter week|^Leave |^Lift after|^Run first|^Easy days pair/.test(y))) || "Strength keeps you durable, so you can keep training week after week.";
 }
@@ -10230,14 +10233,14 @@ function t6Hero(day, d1o, sub, own1){
     if (s.skipped) return '';
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), offs = heatOffs(s, TODAY, F.offs, P), tt = estTime(s, offs, P);
     const nm = t6Name(s), adj = r && r.level && ADJ[r.level][s.type];
-    const det = s.type === "lift" ? [s.steps.length + ' exercises', (s.min || 50) + ' min']
+    const det = s.cls ? [clsMin(s.min)] : isLiftS(s) ? [s.steps.length + ' exercises', (s.min || 50) + ' min']
       : [].concat(s.yd ? [uSw(s.yd)] : s.mi > 0 && !minOnly(s) ? [uD(s.mi)] : s.bmi ? ['about ' + uD(s.bmi)] : [], tt ? [fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')] : s.min ? [s.min + ' min'] : [],
         s.mi > 0 && !minOnly(s) && s.type !== "bike" ? [(s.venue === "treadmill" && s.type !== "race" ? headSpeed(s, offs, P) + ' ' + uSU() : headPace(s, offs, P) + uPU())] : []);
     const main = String(nm.main).replace(/,/g, ""), more = det.filter(x => { const y = String(x).replace(/,/g, ""); return y !== main && !(/^\d+ h( \d+ min)?$/.test(main) && /^\d+:\d\d$/.test(y)); });   // never the title's own number again ("1200 yd", "1 h")
-    const shape = s.type === "lift" ? '<ul class="t6lifts">' + s.steps.slice(0, 3).map(st => '<li>' + esc(String(st[0])) + '</li>').join("") + (s.steps.length > 3 ? '<li class="t6more">+' + (s.steps.length - 3) + ' more</li>' : '') + '</ul>' : t6Shape(effortBar(s));
+    const shape = isLiftS(s) ? '<ul class="t6lifts">' + s.steps.slice(0, 3).map(st => '<li>' + esc(String(st[0])) + '</li>').join("") + (s.steps.length > 3 ? '<li class="t6more">+' + (s.steps.length - 3) + ' more</li>' : '') + '</ul>' : t6Shape(effortBar(s));
     const od = isDone ? null : other[i], swap = !!(od && od.enough), free = !isDone && !od && opt[i];   // od: what they did instead; swap: enough work that this one can wait
     const d1 = !i && x && x.key === key ? x : null, canStart = !isDone && s.type !== "race";
-    const start = !canStart || swap ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="medium">' + esc(d1.btn) + '</button>'
+    const start = !canStart || swap || s.cls ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="medium">' + esc(d1.btn) + '</button>'
       : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="medium" aria-label="Start ' + escU(s.title) + '">Start</button>';
     return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + '">' +
       '<div class="t6lab">' + (i !== lead ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (more.length ? '<p class="t6d">' + more.map(esc).join(' · ') + '</p>' : '') +
@@ -10254,7 +10257,7 @@ function t6Hero(day, d1o, sub, own1){
       (i === wuI ? '<div class="t6wur"><button class="t6wu" type="button" data-act="wuopen" data-key="' + key + '" data-hap="light">' + ic("timer") + '<span>Warm up first</span><small>5 min, optional</small></button></div>' : '') +
       '<div class="t6go2">' + start + '<button class="t6btn t6det' + (start ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
-      (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (s.type === "lift" ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>';
+      (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>';
   }).join("") + '</section>';
 }
 function t6Fuel(day){
@@ -10396,7 +10399,7 @@ const WU = {
   run: [["Brisk walk", 120, "Loose arms, easy breathing"], ["Leg swings", 40, "Hold a wall. Switch legs halfway"], ["Walking lunges", 40, "Short steps, stay tall"], ["Hip circles", 40, "Hands on hips. Switch direction halfway"], ["Easy skips", 60, "Light and low, land softly"]],
   lift: [["Brisk walk", 120, "Or an easy bike or row"], ["Arm circles", 40, "Small to big. Switch direction halfway"], ["Bodyweight squats", 40, "Slow, as deep as feels good"], ["Wall push-ups", 40, "Hands at chest height"], ["Glute bridges", 60, "Squeeze at the top"]]
 };
-const wuFor = s => s.type === "lift" ? "lift" : ["easy", "long", "workout"].includes(s.type) && s.mi > 0 ? "run" : null;
+const wuFor = s => s.cls ? null : s.type === "lift" ? "lift" : ["easy", "long", "workout"].includes(s.type) && s.mi > 0 ? "run" : null;
 function wuOpen(key){
   const day = dayOf(key.slice(0, 10)), s = day && day.sessions[+key.slice(11)], k = s && wuFor(s); if (!k) return;
   closeMenu(); const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
@@ -11009,9 +11012,9 @@ function swRender(){
    done miles come from this and last week's runs, planned miles from the plan. The colours follow the locked key v3. */
 const PV6_RUN = ["easy", "long", "workout", "race", "tempo"];
 const pv6Cat = s => PV6_RUN.includes(s.type) ? "run" : s.type === "lift" ? "str" : s.type === "hyrox" ? "hyx" : s.type === "walk" ? "walk" : s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : "oth";
-const PV6_GL = {run: "run", str: "dumbbell", hyx: "bolt", walk: "walk", bike: "bike", swim: "swim", oth: "heart"};   // the small glyph before a day's title (no coloured stripe)
+const PV6_GL = {run: "run", str: "dumbbell", hyx: "bolt", walk: "walk", bike: "bike", swim: "wave", oth: "heart"};   // the small glyph before a day's title (no coloured stripe)
 const PV6_TN = {run: "Run", str: "Strength", hyx: "HYROX", walk: "Walk", bike: "Ride", swim: "Swim", oth: "Cardio"};
-const pv6Amt = s => s.mi ? uD(s.mi) : s.yd ? uSw(s.yd) : s.min ? durTxt(s.min).replace(/m$/, " min") : s.type === "lift" && s.steps ? s.steps.length + " exercises" : "";
+const pv6Amt = s => s.mi && !s.cls ? uD(s.mi) : s.yd ? uSw(s.yd) : s.min ? durTxt(s.min).replace(/m$/, " min") : s.type === "lift" && s.steps ? s.steps.length + " exercises" : "";
 const pv6Live = d => d.sessions.map((s, i) => ({s, i})).filter(x => !x.s.skipped);
 function pv6DayDone(d, mm){ const lv = pv6Live(d); return lv.length > 0 && lv.every(x => sessDone(d.date, x.i, mm || dayMatches(d.date))); }
 function pv6Week(wi){
@@ -11217,7 +11220,7 @@ function openChange(key){
   b.innerHTML = '<div class="sheet mvs chg" role="dialog" aria-modal="true" aria-labelledby="chg-h"></div>';
   document.body.appendChild(b); chgRender();
 }
-const sessLine = x => x.type === "lift" ? x.steps.length + " exercises" : x.mi ? uD(x.mi) + (x.min ? " · " + x.min + " min" : "") : x.min ? x.min + " min" : "";
+const sessLine = x => x.cls ? durTxt(x.min) : x.type === "lift" ? x.steps.length + " exercises" : x.mi ? uD(x.mi) + (x.min ? " · " + x.min + " min" : "") : x.min ? x.min + " min" : "";
 const CHG_IC = {easy: "run", long: "run", workout: "run", race: "flag", lift: "dumbbell", bike: "bike", swim: "wave", walk: "walk", cardio: "timer", hyrox: "bolt", rest: "moon"};
 const chgIc = t => '<i class="cw-ic">' + ic(CHG_IC[t] || "run") + '</i>';
 const chgItem = (x, i, src, sub) => '<button type="button" class="mvo t-' + x.type + '" data-act="chgpick" data-src="' + src + '" data-i="' + i + '">' + chgIc(x.type) + '<div><span class="ty">' + esc(TYPE[x.type] || x.type) + '</span><b>' + escU(x.title) + '</b><span>' + escU(x.steps.map(z => z[0]).slice(0, 3).join(" · ")) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
@@ -11236,7 +11239,7 @@ function chgResults(){
 }
 function chgRender(){
   const el = $(".sheet.chg"), s = chgSess(); if (!el) return; if (!s){ closeMenu(); return; }
-  const lift = s.type === "lift", tabs = [["similar", "Pick one"]].concat(lift ? [["ex", "Exercises"]] : []).concat([["own", "Your own"]]);
+  const lift = isLiftS(s), tabs = [["similar", "Pick one"]].concat(lift ? [["ex", "Exercises"]] : []).concat([["own", "Your own"]]);
   let body = '';
   if (chg.tab === "similar" || chg.tab === "search"){
     // similar options first; the search box on top searches everything (Matthew, Nov 14)
@@ -12238,6 +12241,7 @@ function loadGauge(st){
 // the Today card's one line on a level-1 day (Dec 21, Build 11 test: the card said "trimmed for how you feel" but the sets and minutes were the plan's own)
 function easierTip(s){ const t = String(adjOf(1, s) || "").replace(/^Easier today: /, ""); return "Go easier today: " + t.charAt(0).toLowerCase() + t.slice(1); }
 function adjOf(level, s){
+  if (s.cls) return level === 1 ? "Easier today: take it easy in class, or leave early if you feel flat." : "Recovery day: skip class today, or take an easy walk instead.";
   const own = plan && plan.profile.cardio === "own" && s.type === "cardio" && !/^Circuit/.test(s.title) ? s.title.split(" ·")[0] : "";
   const nm = own === "Your sport" ? "your sport" : own;
   if (own) return level === 1 ? "Easier today: go easy at " + nm + ", or keep it shorter than usual." : "Recovery day: skip " + nm + " today, or an easy walk instead.";
@@ -13240,7 +13244,7 @@ function seedWeek(st, p){   // first visit: tick what the plan would do today, s
   if (st.pre && st.seedVals === vals()) for (const k of ["liftDays", "cardioDays", "days"]){ if (st.pre[k] === undefined) delete p[k]; else p[k] = st.pre[k]; }   // goal changed: undo the last suggestion first
   st.pre = {liftDays: p.liftDays, cardioDays: p.cardioDays, days: p.days}; st.seed = null;   // what the plan had before the grid, kept for an untouched grid
   try {
-    const fit = p.goal === "everyday", pl = buildPlan({...p}), w = pl.weeks.find((x, i) => i >= 1 && !/lighter|Taper|Race/.test(x.phase)) || pl.weeks[0];
+    const fit = p.goal === "everyday", pl = buildPlan({...p, classes: null}), w = pl.weeks.find((x, i) => i >= 1 && !/lighter|Taper|Race/.test(x.phase)) || pl.weeks[0];
     const on = f => w.days.map((d, i) => d.sessions.some(f) ? i : -1).filter(i => i > -1);
     if (!p.liftDays && (fit || p.lifts > 0 || (st.ed && !p.noLift && !HP.isRun3(p)))){ const l = on(s => s.type === "lift"); if (l.length) p.liftDays = l; }
     if (fit && !p.cardioDays){ const c = on(s => s.type !== "lift"); if (c.length) p.cardioDays = c; }
@@ -13638,8 +13642,38 @@ function edTips(st, w, pl){
   if (both.length) out.push((both.length > 3 ? both.length + " days have" : edAnd(both.map(d => DAYF[d])) + (both.length === 1 ? " has" : " have")) + " both. " + word + " first, or split morning and evening.");
   if (w.runs.includes(p.longDay) && w.lifts.includes((p.longDay + 6) % 7)) out.push("You lift the day before your " + (w.k === "run" ? "long run" : "longer session") + ". That day gets upper body when your week has one.");
   if (new Set(w.runs.concat(w.lifts)).size === 7) out.push("No rest day. One day off a week helps your body absorb the training.");
+  const cl = HP.cleanClasses(p.classes), cd = [...new Set(cl.flatMap(c => c.days))], busy = new Set(w.runs.concat(w.lifts)), big = !pl || !cl.length ? [] : [0, 1, 2, 3, 4, 5, 6].filter(d => pl.weeks.filter(x => x.days[d].sessions.some(s => s.cls) && x.days[d].sessions.length > 2).length * 3 > pl.weeks.length);
+  if (cl.length && busy.size < 7 && new Set([...busy, ...cd]).size === 7) out.push("With your classes there's no rest day. One day off a week helps your body absorb the training.");
+  if (big.length) out.push(edAnd(big.map(d => DAYF[d])) + (big.length === 1 ? " has" : " have") + " three workouts with your class. Spread them out, or untick one.");
   const ln = edLiftNote(st, w, pl); if (ln) out.push(ln);
   return out;
+}
+/* ----- classes (Dec 23, 2026; Boss picked version A: one row, one sheet) -----
+   A class or practice on set days every week (HP.cleanClasses, HP.applyClasses): the plan counts it and builds the week around it.
+   No class: the row opens the sheet. One: the same sheet, filled in. More: a short list first. tests/classes.mjs */
+const CLS_SP = [["swim", "Swim"], ["bike", "Ride"], ["run", "Run"], ["lift", "Strength"], ["hyrox", "HYROX"], ["other", "Other"]];
+const clsNm = c => c.sport === "other" ? c.name || "Class" : (CLS_SP.find(x => x[0] === c.sport) || [, "Class"])[1];
+const clsMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : "");
+const clsLine = p => { const a = HP.cleanClasses(p.classes); return a.length > 2 ? a.length + " classes" : a.length === 1 ? clsNm(a[0]) + ", " + edDays(a[0].days) : edAnd(a.map(clsNm)); };
+function edClsOpen(){
+  const l = HP.cleanClasses(setup.p.classes); if (l.length < 2) return edClsSheet(l.length ? 0 : -1);
+  edChoose("Classes", [["", l.map((c, i) => [i, HP.classTitle(c), edDays(c.days) + ", " + clsMin(c.min), "", 1]).concat(l.length < HP.CLASSES_MAX ? [["add", "Add another class", "", "", 1]] : [])]], "", v => setTimeout(() => edClsSheet(v === "add" ? -1 : +v), 0));
+}
+function edClsSheet(i){
+  const st = setup, p = st.p, all = HP.cleanClasses(p.classes), old = all[i] || null, rest = all.filter(c => c !== old), d = {sport: old ? old.sport : "", days: old ? old.days.slice() : []};
+  const base = edBuild({...st, p: {...p, classes: rest}}), nW = base ? base.weeks.length : 0, name = () => ($("#eds-t") || {value: ""}).value.replace(/\s+/g, " ").trim();
+  const own = () => !!base && base.weeks.filter(w => w.days.some(x => x.sessions.some(s => HP.classFits(p, d, s)))).length * 2 > nW;   // does the plan have this sport itself
+  const h = t => '<h3 class="cls-h">' + t + '</h3>';
+  edSheet({t: "Classes", cls: d, html: h("Sport") + '<div class="eds-chips cls-c" role="group" aria-label="Sport">' + CLS_SP.map(([k, l]) => '<button type="button" data-act="gp-csport" data-v="' + k + '" aria-pressed="' + (d.sport === k) + '">' + l + '</button>').join("") + '</div>' +
+      '<input class="eds-in cls-n" id="eds-t" maxlength="30" aria-label="What class is it?" autocomplete="off" placeholder="CrossFit, yoga, soccer" value="' + esc(old && old.name || "") + '"' + (d.sport === "other" ? '' : ' hidden') + '>' +
+      h("Every week on") + '<div class="ed-ds" role="group" aria-label="Class days">' + DAYS.map((x, n) => '<button type="button" class="ed-d run" data-act="gp-cday" data-v="' + n + '" aria-pressed="' + d.days.includes(n) + '" aria-label="' + DAYF[n] + '">' + x.slice(0, 1) + '</button>').join("") + '</div>' + h("About how long"),
+    cols: [edCol(["Length", clsMin], [30, 45, 60, 75, 90, 105, 120, 150, 180].map(n => [n, clsMin(n)]), old ? old.min : 60)],
+    note: () => !d.sport ? "Go to a class or practice every week? Tap the sport, then your days." : !d.days.length ? "Tap the days you have class." : own() ? "Your plan counts " + (d.days.length === 1 ? "this class" : "these " + d.days.length + " classes") + " and builds the rest of your week around " + (d.days.length === 1 ? "it." : "them.")
+      : "Your plan has no " + ({swim: "swims", bike: "rides", run: "easy runs", lift: "lifting", hyrox: "HYROX sessions"}[d.sport] || "sessions like this") + " of its own, so " + (d.days.length === 1 ? "this is an extra workout" : "these are extra workouts") + ". Your week is built around " + (d.days.length === 1 ? "it." : "them."),
+    rm: old ? ["Remove this class", () => { if (rest.length) p.classes = rest; else delete p.classes; }] : null, more: old && all.length === 1 ? ["Add another class", () => edClsSheet(-1)] : null,
+    done: min => { const n = name(); if (!d.sport) return "Tap the sport of your class."; if (d.sport === "other" && !n) return "Type what your class is, like yoga or CrossFit."; if (!d.days.length) return "Tap at least one day.";
+      const c = {sport: d.sport, days: d.days.slice().sort((a, b) => a - b), min, ...(d.sport === "other" ? {name: n} : {}), from: old && old.sport === d.sport && old.from ? old.from : TODAY};
+      p.classes = HP.cleanClasses(old ? all.map(x => x === old ? c : x) : all.concat(c)); } });
 }
 /* ----- the main goal ----- */
 function edSetGoal(st, v){
@@ -13711,7 +13745,7 @@ const edShortLine = p => { const s = p.shortDays || []; if (!s.length) return "N
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
   const wk = edG(edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Lift", w.lifts) +
-    (from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : ''));
+    (from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : '') + edRow("gp-cls", "Classes", clsLine(p)));
   let now = "";
   if (k === "fit") now = edH("Where you are now") + edG(edOptRow(p, "fitLevel") + edOptRow(p, "cardio") + (p.cardio === "own" ? edRow("gp-text", "Your sport", p.otherSport || "", {k: "otherSport"}) : '') + (p.cardio === "run" ? edNum("keepMi", "Keep my running " + uDW(), p.keepMi ? uD(keepMiDefault(p), 0) + " a week" : "Off") : '')) +
     edF(p.cardio === "run" ? "Turn on Keep my running " + uDW() + " to hold the same weekly total while lifting stays the main focus." : "");
@@ -13734,7 +13768,7 @@ function edSheet(o){
   closeMenu(); edS = o;
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet hpk eds" role="dialog" aria-modal="true" aria-labelledby="eds-h"><div class="fa-hd"><button class="fa-tb" type="button" data-act="close">' + (o.done || o.pick ? "Cancel" : "Close") + '</button><h2 id="eds-h">' + o.t + '</h2>' + (o.done ? '<button class="fa-tb fa-add" type="button" data-act="gp-done">Done</button>' : '<span></span>') + '</div><div class="eds-b">' + (o.html || '') + (o.cols ? edWheels(o.cols) : '') +
-    '<p class="eds-n" id="eds-n" aria-live="polite">' + (o.foot || '') + '</p><p class="err" id="eds-e" role="alert"></p>' + (o.rm ? '<button class="linkbtn eds-rm" type="button" data-act="gp-rm">' + o.rm[0] + '</button>' : '') + '</div></div>';
+    '<p class="eds-n" id="eds-n" aria-live="polite">' + (o.foot || '') + '</p><p class="err" id="eds-e" role="alert"></p>' + (o.more ? '<button class="linkbtn eds-rm" type="button" data-act="gp-more">' + o.more[0] + '</button>' : '') + (o.rm ? '<button class="linkbtn eds-rm" type="button" data-act="gp-rm">' + o.rm[0] + '</button>' : '') + '</div></div>';
   document.body.appendChild(b); if (o.cols) edWheelStart(b); edNote();
 }
 const edWheels = cols => '<div class="wheels"><i class="wh-band" aria-hidden="true"></i>' + cols.map((c, n) => '<div class="wh" data-n="' + n + '" role="listbox" tabindex="0" aria-label="' + esc(c.l) + '">' + c.v.map((x, i) => '<div class="wh-i" role="option" aria-selected="' + (i === c.at) + '">' + esc(x[1]) + '</div>').join("") + '</div>').join("") + '</div>';
@@ -13931,6 +13965,10 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-words") edWordsSheet(); else if (act === "gp-day") edTog(k, +v);
   else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", longOpts(edLongFrom(st), st.longWas).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); const off = longPick(p, +x); st.longKeep = true; edTouch(); if (off != null){ st.longWas = (st.longWas || []).concat(off); toast(longSaid(off, +x, p.days.length)); } });
   else if (act === "gp-short") edShortSheet();
+  else if (act === "gp-cls") edClsOpen();
+  else if (act === "gp-csport"){ const d = edS.cls, t = $("#eds-t"); d.sport = v; a.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === a)); t.hidden = v !== "other"; if (v === "other" && !t.value) t.focus(); haptic("light"); edNote(); }
+  else if (act === "gp-cday"){ const d = edS.cls; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); a.setAttribute("aria-pressed", d.days.includes(+v)); haptic("light"); edNote(); }
+  else if (act === "gp-more"){ const m = edS && edS.more; edDone(); if (m && !$(".back:not(.out) .eds")) m[1](); }
   else if (act === "gp-sday"){ const d = edS.short.d; edS.short.d.v = edVals()[0]; d.days = d.days.includes(+v) ? d.days.filter(x => x !== +v) : d.days.concat(+v); haptic("light"); edS.short.open(); }
   else if (act === "gp-sunit"){ const d = edS.short.d; if (d.u !== v){ d.u = v; d.v = null; edS.short.open(); } }
   else if (act === "gp-num") edNumSheet(k); else if (act === "gp-opt") edOptSheet(k); else if (act === "gp-text") edTextSheet(k);
@@ -15215,7 +15253,7 @@ function gtRounds(steps){
   return {tl, notes, rounds};
 }
 function gtCan(s){
-  if (!s || !s.steps || !s.steps.length) return false;
+  if (!s || s.cls || !s.steps || !s.steps.length) return false;
   if (s.type === "lift") return s.steps.some(st => exTarget(st[0]).sets);
   return !GT_RUNS.includes(s.type) && gtRounds(s.steps.map(st => st[0])).rounds;
 }
@@ -15833,7 +15871,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "409";
+const APP_VERSION = "411";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16256,9 +16294,10 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-23";
+const NEW_ID = "2026-12-23.2";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "2026-12-23.2"],
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
   ["moon", "Make this week easy", "Tired? Tap Make this week easy at the bottom of Plan. It keeps up to 3 short, easy runs for the next 7 days, then brings your full plan back.", "plan", null, "2026-12-23"],
   ["run", "Choose your longest run", "Running plans let you pick how far your long runs build. Tap Adjust plan, then Build long runs to. If it's further than is safe, your plan stops short and says why.", "plan", null, "2026-12-23"],
@@ -16820,7 +16859,7 @@ function onbFirstHtml(){
   let card = '', cta = '', note = '';
   if (f){
     const s = f.s, m = onbMin(s), mi = s.mi ? uDn(s.mi, 1) : null, play = f.now && onbPlay(s);
-    const st = (mi && s.type !== "lift" ? '<div><b>' + mi + '<small>' + uDU() + '</small></b><span>Distance</span></div>' : s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div>' : '') + (m ? '<div><b>' + m + '<small>min</small></b><span>About</span></div>' : '');
+    const st = (mi && s.type !== "lift" && !s.cls ? '<div><b>' + mi + '<small>' + uDU() + '</small></b><span>Distance</span></div>' : isLiftS(s) ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div>' : '') + (m ? '<div><b>' + m + '<small>min</small></b><span>About</span></div>' : '');
     note = f.done ? 'Done. Nice work.' : !f.now ? 'Add it to your calendar and your phone reminds you 30 minutes before.' : play ? 'Your phone talks you through it. No watch needed.' : 'Do it, then tap Mark done.';
     card = '<article class="onb-card"><span class="when">' + esc(when) + (onb.timed && !f.done ? ' at ' + t6Clock(onbTime()) : '') + '</span><h3>' + esc(s.title.split(" ·")[0]) + '</h3>' + (st ? '<div class="st">' + st + '</div>' : '') + '<p>' + note + '</p>' +
       (f.now && !f.swap && !f.done ? '<button class="onb-see" type="button" data-act="onbsee">See the full workout</button>' : '') + '</article>';
