@@ -479,7 +479,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     [].forEach.call(document.querySelectorAll("[data-compact]"), function(e){ e.textContent = (window.innerWidth <= 620 ? d + "d " + pad(h) + "h " + pad(m) + "m" : d + "d " + pad(h) + ":" + pad(m) + ":" + pad(s)); }); }
   cdTick(); setInterval(cdTick, 1000);
   function setLeft(n, m){ [].forEach.call(document.querySelectorAll("[data-left]"), function(e){ e.textContent = n; }); if (m) [].forEach.call(document.querySelectorAll("[data-members]"), function(e){ e.textContent = m; var l = e.closest(".proof"); if (l) l.hidden = false; }); }
-  setLeft(21);
+  setLeft(19);
   try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ if (j && typeof j.left === "number") setLeft(j.left, j.members); }).catch(function(){}); } catch(e){}
   (function(){ var cards = [].slice.call(document.querySelectorAll(".wnc")); if (!cards.length) return;
     if (!("IntersectionObserver" in window) || reduce){ cards.forEach(function(c){ c.classList.add("in"); }); return; }
