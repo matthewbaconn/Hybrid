@@ -12,7 +12,7 @@ const RUNS = {3: [1, 3, 6], 4: [1, 2, 4, 6], 5: [0, 1, 2, 4, 6]};
 const ATHLETE = {"5k": {weekly: 15, longest: 5}, "10k": {weekly: 18, longest: 6}, "half": {weekly: 22, longest: 8}, "marathon": {weekly: 25, longest: 10}};
 function weeksFor(goal, runs, lifts, longDay){
   const shift = longDay - 6, days = RUNS[runs].map(d => (d + shift + 7) % 7);
-  const p = {goal, raceDate: RACE, start: START, ...ATHLETE[goal], easyPace: 600, days, longDay, lifts, liftExp: "Some", weight: 175, pv: 2};
+  const p = {goal, raceDate: RACE, start: START, ...ATHLETE[goal], easyPace: 600, days, longDay, lifts, liftExp: "Some", weight: 175, pv: HP.PLAN_V, rwFit: 1};
   return HP.buildPlan(p, START).weeks;
 }
 // first full (not lighter) week of each phase. Packed: T = strings, W[key] = [miles, phase, days[[type, title, mi, min, [steps], why]]]
