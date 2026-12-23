@@ -126,6 +126,8 @@ try {
   ok(biggestSent < 40000, "the largest thing ever sent to the AI was " + biggestSent + " bytes (under 40,000)");
 
   // ---- 3. bursts and the daily cap -------------------------------------------------------------------------------
+  // the daily count starts again at midnight UTC: if that is minutes away, wait it out, so the count checks see one day
+  const left = 864e5 - Date.now() % 864e5; if (left < 5 * 60e3){ console.log("waiting for midnight UTC to pass"); await sleep(left + 2000); sql("DELETE FROM ai_usage WHERE day LIKE 'ask:%'"); await ownerRested(); await call(owner, "POST", "/api/ask", {q: "first of the new day"}); lastOwnerAsk = Date.now(); }
   await ownerRested(); inRound = 0;
   const before = sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0].count;
   const burst = await Promise.all(Array.from({length: 25}, () => call(owner, "POST", "/api/ask", {q: "burst"}).then(r => r.status))); lastOwnerAsk = Date.now();

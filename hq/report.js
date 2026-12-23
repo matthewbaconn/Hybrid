@@ -77,7 +77,7 @@ const CONTEXT = {
   what: "Mileset (renamed from HYBRD Running on Nov 13, 2026) makes training plans and AI nutrition and coaching for runners, triathletes, HYROX and hybrid athletes. Plans adapt to sleep, HRV and workouts from Garmin, Strava and Apple Health.",
   focus: "Mainly hybrid training and nutrition/food tracking (founder decision, Dec 7, 2026).",
   audience: "Runners, triathletes, HYROX and hybrid (running + lifting) athletes. Problems it speaks to: fueling long runs, balancing lifting with mileage, training through bad sleep, hitting a race goal.",
-  model: "Free while building: the Founding 100 (the first 100 members before Jan 1, 2027) are free for life. No paid plan yet and the price after the Founding 100 is not set, so revenue is $0.",
+  model: "Free while building: the Founding 100 (the first 100 members before Jan 1, 2027) are free for life. From Jan 1, 2027 Mileset Pro is $12.99 a month or $79.99 a year with a 7-day free trial.",
   positioning: "Competitors the team tracks: Runna, Fuelin, Endorphins, TrainingPeaks. Mileset's angle: one plan for running and lifting together, with food and recovery built in, adapting to wearable data.",
   founder: "Solo founder (Matthew): a full-time nursing student and marathoner who builds Mileset between school and work, often from his phone.",
   channels: "Web app (app.milesetapp.com, installable to the Home Screen), website (milesetapp.com), Instagram @milesetapp, member email from hello@milesetapp.com via Resend. No native App Store app yet.",
@@ -187,6 +187,7 @@ function build(inp){
     instagram_reach_and_clicks: missing("not connected", "Vesper's feed carries the follower count only; reach, saves and link clicks aren't pulled yet."),
     meta_ads: M(ads ? {connected: !!ads.ready, live: ads.live ? scrubObj(ads.live) : null, card: ads.card ? scrubObj(ads.card) : null} : null, "verified", "Meta Ads read via Vesper (read-only)"),
     meta_pixel: M(hs && hs.meta_pixel ? scrubObj(hs.meta_pixel) : null, "verified", DB),
+    problem_reports_waiting: M(hs && hs.problems ? num(hs.problems.waiting) : null, "verified", DB),
     ambassador_applications: M(hs ? {new_unreviewed: num(hs.amb_apps_new), last_7d: num(hs.amb_apps_7d)} : null, "verified", DB),
     outreach: M(x.outreach ? scrubObj(x.outreach, 0, scrubP) : null, "verified", VS, null, "Counts of the outreach queue by status (no names or messages)."),
     growth_workers_scorecard: M(sc && sc.cards ? sc.cards.map(c => ({worker: scrub(c.name || c.key, 60), kpi: scrub(c.kpi, 80), number: num(c.number != null ? c.number : c.value), of: num(c.of),
@@ -217,9 +218,12 @@ function build(inp){
 
   // ---- finance ----
   const ts = (T && T.spend) || null, mo = (P && P.money) || {}, osp = o.spend || {};
+  const rev = (hs && hs.revenue) || null;
   const finance = {
-    revenue_mrr: M(h2.mrr != null ? +h2.mrr : null, "verified", VS, "monthly", "No paid plan exists yet (all members are in the free Founding 100), so $0 is a real figure, not a missing feed."),
-    paying_customers: M(h2.mrr != null ? 0 : null, "verified", VS, null, "No paid plan yet."),
+    // Dec 21: Mileset's own payment records (api/revenue.mjs). Test purchases, Founding and comped members are left out.
+    revenue_mrr: M(rev ? rev.mrr_cents / 100 : null, "verified", "Mileset API (payment records)", "monthly", rev && !rev.any ? "Nobody has paid yet, so $0 is a real figure, not a missing feed." : "Before store fees; a yearly plan counts as a twelfth per month."),
+    paying_customers: M(rev ? rev.paying : null, "verified", "Mileset API (payment records)", null, rev && !rev.any ? "Nobody has paid yet." : "Founding and comped members are free and not counted."),
+    revenue_detail: M(rev && rev.any ? {new_this_month: rev.new_month, cancelled_this_month: rev.cancelled_month, trials: rev.trials, after_fees_this_month_usd: rev.this_month.net_cents / 100, mrr_apple_usd: rev.mrr_apple_cents / 100, mrr_web_usd: rev.mrr_web_cents / 100} : null, "verified", "Mileset API (payment records)", "this month", "Store fees are estimates: Apple's cut and Stripe's standard card fee."),
     ai_spend_workers: M(ts || mo.today != null ? {today_usd: num(ts ? ts.today : mo.today), daily_cap_usd: num(ts ? ts.cap : (h2.spend && h2.spend.daily_cap)), month_usd: num(ts ? ts.month : mo.month),
       month_cap_usd: num(ts ? ts.month_cap : mo.month_cap), paused: ts ? !!ts.paused : null, pause_reason: ts ? scrub(ts.reason || "", 40) : null} : null, "verified", ts ? "Vesper heartbeat (spend log)" : VS, "today and month to date"),
     ai_spend_by_model_today: M(osp.by_model || null, "verified", VS, "today"),

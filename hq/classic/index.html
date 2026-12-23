@@ -441,7 +441,7 @@ function apply(){
   const sk = f.sk || [0, 7];
   document.getElementById("streakText").textContent = `No silent failures: ${sk[0]} of ${sk[1]} days`;
   document.getElementById("pips").innerHTML = Array.from({length: sk[1]}, (_, i) => `<div class="pip${i < sk[0] ? " on" : ""}"></div>`).join("");
-  document.getElementById("roster").innerHTML = agents.map(a => { const s = STATE[a.code], r = rows[a.id];
+  document.getElementById("roster").innerHTML = agents.map(a => { const s = STATE[a.code] || STATE.n, r = rows[a.id];
     const sub = a.id === "vesper" ? s[0] : a.code === "w" ? "Working since " + fmtT(r[2]) : a.code === "n" ? s[0] : s[0].split(" ·")[0] + (r && r[2] ? " · " + fmtT(r[2]) : "");
     const d = PRIV && (PRIV.d || []).find(x => x.id === a.id), mdl = d && d.model ? (/opus/.test(d.model) ? "Opus" : /sonnet/.test(d.model) ? "Sonnet" : /haiku/.test(d.model) ? "Haiku" : "") : "";
     return `<div class="p" data-id="${a.id}"><span class="sw" style="background:${s[1]};box-shadow:0 0 8px ${s[1]}"></span><div><b>${esc(a.t.n)}</b><small>${esc(sub)}</small></div>${mdl ? `<span class="m">${mdl}</span>` : ""}</div>`; }).join("");
@@ -451,7 +451,7 @@ function apply(){
     : `<div class="empty">${feed ? "Quiet so far today." : "–"}</div>`;
 }
 const sheet = document.getElementById("sheet"), panel = document.getElementById("panel");
-function openSheet(id){ const a = byId[id]; if (!a) return; selected = id; const s = STATE[a.code], r = rows[id];
+function openSheet(id){ const a = byId[id]; if (!a) return; selected = id; const s = STATE[a.code] || STATE.n, r = rows[id];
   const where = a.handing ? "Handing a finished run to Vesper" : a.code === "w" ? "At the desk, working: " + nowText(a) : a.id === "vesper" ? "Always on" : "At the desk, between runs";
   panel.innerHTML = `<h3>${esc(a.t.n)}</h3><div class="rl">${esc(a.t.t)}</div><div class="kv">
     <span>Status</span><b style="color:${s[1]}">${esc(s[0])}</b>
@@ -628,7 +628,7 @@ function renderBrief(){
   // 1. healthy?
   if (!f) Q.push(["a", "Is the company healthy?", "Waiting for the live feed.", "", "hq"]);
   else if (f.ok === false) Q.push(["r", "Is the company healthy?", "The site or app needs attention.", "Vesper is on it and will message you.", "hq"]);
-  else if (bad.length) Q.push(["r", "Is the company healthy?", `${bad.length} employee${bad.length === 1 ? " needs" : "s need"} a look.`, bad.map(a => `${a.t.n} (${STATE[a.code][0].toLowerCase()})`).join(", "), "team"]);
+  else if (bad.length) Q.push(["r", "Is the company healthy?", `${bad.length} employee${bad.length === 1 ? " needs" : "s need"} a look.`, bad.map(a => `${a.t.n} (${(STATE[a.code] || STATE.n)[0].toLowerCase()})`).join(", "), "team"]);
   else if (stale > 40) Q.push(["a", "Is the company healthy?", "Live feed is delayed.", `Last update ${ago(f.t)}. Vesper may be offline.`, "hq"]);
   else Q.push(["g", "Is the company healthy?", "Yes. Site is up and nothing is stuck.", `No silent failures: ${sk[0]} of ${sk[1]} days.`, "team"]);
   // 2. growing?

@@ -81,4 +81,28 @@ if (two){
   const p2 = mk({...base, skips: two.sessions.map((s, i) => two.date + "-" + i)}), d2 = HP.dayOf(p2, two.date);
   t(d2.sessions.every(s => s.skipped === 1) && d2.sessions.findIndex(s => s.skipped) === 0, "a two-session day skips both sessions; the first one carries the single Put it back");
 }
+// 6. Adding workouts (profile.adds): keeps existing sessions, updates week miles, fuel and Garmin push
+{
+  const sat = HP.addDays(fromDay, (5 - HP.dow(fromDay) + 7) % 7);
+  const addLift = {date: fromDay, ...HP.makeAddSession({kind: "lift", title: "Strength · full body", min: 45})};
+  const addRun = {date: sat, ...HP.makeAddSession({kind: "easy", title: "Easy run · 3 mi", mi: 3})};
+  const ap = mk({...base, adds: [addLift, addRun]});
+  const dA = HP.dayOf(ap, fromDay), dS = HP.dayOf(ap, sat), baseSat = HP.dayOf(pl, sat);
+  t(dA.sessions.length === HP.dayOf(pl, fromDay).sessions.length + 1 && dA.sessions.some(s => s.added === 1 && s.type === "lift" && s.min === 45 && s.steps.length >= 4), "added strength session appears on its day with exercises and 45 min");
+  t(dS.sessions.length === baseSat.sessions.length + 1 && dS.sessions.some(s => s.added === 1 && s.type === "easy" && s.mi === 3), "added 3 mile easy run appears on Saturday without removing planned sessions");
+  t(wkOf(ap, sat).miles === wkOf(pl, sat).miles + 3, "added run increases that week's miles by 3");
+  t(HP.fuel(ap, {}, [], sat).planned > HP.fuel(pl, {}, [], sat).planned, "food target reflects the added run's planned burn");
+  t(dS.sessions.some(s => s.added && HP.garminWorkout(ap, s, {}, false, sat)), "added run produces a Garmin workout");
+  // the short form the app saves (Dec 18): {id, date, kind, title, mi|min}; the steps are rebuilt, the id rides on the session
+  const short = [{id: "aL1", date: fromDay, kind: "lift", title: "Strength · full body", min: 45}, {id: "aE1", date: sat, kind: "easy", title: "Easy run · 3 mi", mi: 3}];
+  const sp = mk({...base, adds: short}), sL = HP.dayOf(sp, fromDay).sessions.find(s => s.added), sE = HP.dayOf(sp, sat).sessions.find(s => s.added);
+  t(sL && sL.aid === "aL1" && sL.min === 45 && sL.steps.length >= 4 && sE && sE.aid === "aE1" && sE.mi === 3, "short saved adds rebuild the same sessions and keep their id");
+  t(JSON.stringify(HP.makeAddSession({kind: sL.type, title: sL.title, min: sL.min}).steps) === JSON.stringify(HP.makeAddSession({kind: "lift", title: "Strength · full body", min: 45}).steps), "an add saved in short form rebuilds the same workout");
+  // Undo by id: taking out the first add keeps the later one, and keeps a move made after it
+  const later = mk({...base, adds: short.slice(1), swaps: [[HP.addDays(fromDay, 1), HP.addDays(fromDay, 2)]]}), both = mk({...base, adds: short, swaps: [[HP.addDays(fromDay, 1), HP.addDays(fromDay, 2)]]});
+  t(!HP.dayOf(later, fromDay).sessions.some(s => s.added) && HP.dayOf(later, sat).sessions.some(s => s.aid === "aE1")
+    && JSON.stringify(HP.dayOf(later, HP.addDays(fromDay, 1)).sessions.map(s => s.title)) === JSON.stringify(HP.dayOf(both, HP.addDays(fromDay, 1)).sessions.map(s => s.title)), "removing one add by id leaves the other add and a later move alone");
+  t(!HP.cleanAdds([{id: "x", date: "2026-02-30", kind: "lift"}, {date: sat, kind: "delete_account"}, null, "x"]).length, "bad saved adds (impossible date, unknown kind, junk) are dropped");
+  t(HP.dayOf(mk({...base, adds: Array.from({length: 6}, (_, i) => ({id: "m" + i, date: sat, kind: "walk", min: 20}))}), sat).sessions.length <= 4, "a day never gets more than 4 sessions from adds");
+}
 export default bad;

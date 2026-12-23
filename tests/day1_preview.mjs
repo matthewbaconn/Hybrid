@@ -65,7 +65,7 @@ try {
   t(true, "Back from sign-up returns to the Day 1 screen");
   await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
   await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
-  await p.waitForSelector(".hub-hero", {timeout: 15000});
+  await p.waitForSelector(".dhero", {timeout: 15000});
   t(signupBody && signupBody.src === "ig_bio", "sign-up carries src=ig_bio exactly as today (" + (signupBody && signupBody.src) + ")");
   t(savedProfile && savedProfile.goal === "half" && savedProfile.lifts === 3 && savedProfile.longDay === 5 && savedProfile.days.includes(5), "the saved plan is the one previewed: half, 3 lifts, long run on Saturday, without re-entering anything");
   t(calls.indexOf("POST /api/signup") < calls.findIndex(c => c.startsWith("PUT /api/profile")), "the plan is saved after the account is made");
@@ -105,7 +105,7 @@ try {
   await shot(p, "after-5-fit-day1-phone");
   await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
   await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
-  await p.waitForSelector(".hub-hero", {timeout: 15000});
+  await p.waitForSelector(".dhero", {timeout: 15000});
   t(savedProfile && savedProfile.goal === "everyday" && savedProfile.bodyGoal === "lose" && savedProfile.raceDate == null && savedProfile.fitLevel === "some" && savedProfile.cardio === "walk" && savedProfile.lifts === 2 && savedProfile.longDay === 6,
     "saving Get fitter + Lose weight saves goal everyday + bodyGoal lose, no race (" + JSON.stringify(savedProfile && {g: savedProfile.goal, b: savedProfile.bodyGoal}) + ")");
   await ctx.close();
@@ -162,7 +162,7 @@ try {
     if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1234567890abcdef", email: "m@t.test", name: "Mem", terms_at: "x"}, profile: prof, done: [], food: [], checkins: [], weights: [], activities: [], features: {}}});
     return r.fulfill({json: {}}); });
   await p.addInitScript(() => { try { localStorage.setItem("hp-token", "a".repeat(64)); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nonew", "1"); } catch(e){} });
-  await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForSelector(".hub-hero, #tabbar", {timeout: 15000});
+  await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForSelector(".dhero, #tabbar", {timeout: 15000});
   t(await p.locator('[data-act="d1"], [data-act="d1save"]').count() === 0, "a signed-in member never sees the Day 1 preview");
   await ctx.close();
 

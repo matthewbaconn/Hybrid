@@ -13,17 +13,19 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
-const today = iso(new Date()), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
+// a fixed Tuesday: this plan has a run with a Done button that day; on its rest days (Wednesday, Saturday) there is none
+const NOW = new Date("2026-12-22T10:00:00");
+const today = iso(NOW), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
 const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7, monday = add(today, -dw(today));
 const PROF = {name: "Casey", goal: "half", raceDate: add(today, 84), weekly: 20, longest: 8, prDist: "none", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 0, liftExp: "Some", weight: 170, start: monday, built: today, pv: 1};
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}});
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "a".repeat(64)); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hp-onb-v1-u1", "1"); } catch(e){} });
-const p = await ctx.newPage(); p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
+const p = await ctx.newPage(); await p.clock.setFixedTime(NOW); p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo|connect\.facebook\.net/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: new URL(r.request().url()).pathname === "/api/me" ? {user: {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z", created: "2026-10-01 10:00:00"}, profile: PROF, activities: [], done: [], features: {},
   strava: {available: false, connected: false}, push: {devices: 0}, settings: {tz: "America/New_York", onb: {done: today}}} : {ok: true}}));
 const covers = () => p.evaluate(() => { const t = document.querySelector(".toast"); if (!t) return null; const r = t.getBoundingClientRect();
-  const hits = [...document.querySelectorAll("button, a, [role=button]")].filter(x => !t.contains(x) && !x.closest(".tabbar")).map(x => x.getBoundingClientRect()).filter(q => q.height && q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top);
+  const hits = [...document.querySelectorAll("button, a, [role=button]")].filter(x => !t.contains(x) && !x.closest(".tabbar, .pane.off")).map(x => x.getBoundingClientRect()).filter(q => q.height && q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top);
   return {top: Math.round(r.top), up: t.classList.contains("up"), hits: hits.length}; });
 try {
   await p.goto("http://localhost:" + PORT + "/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1200);

@@ -33,6 +33,13 @@ function weekHtml(w){
       (s.steps || []).map(st => "<li>" + esc(st[0]) + "</li>").join("") + '</ul></details>' + (s.why ? '<span class="why">' + esc(s.why) + '</span>' : "")).join("")
       : '<span class="chip rest">Rest</span>') + '</div></div>').join("") + '</div>';
 }
+// the same week as one plain table (Dec 23): the tap-to-open cards hide the work from anyone, or any search engine, that only reads the page
+const strengthFocus = t => esc(t.replace(/^Strength · /, "")).replace(/^./, c => c.toUpperCase());
+function weekTable(w){
+  const mi = w.days.reduce((a, d) => a + d.sessions.reduce((x, s) => x + (s.type === "lift" ? 0 : s.mi || 0), 0), 0), title = s => esc(s.title);
+  return {mi, html: '<table><thead><tr><th>Day</th><th>Run</th><th>Lift</th></tr></thead><tbody>\n' + w.days.map((d, i) => { const r = d.sessions.filter(s => s.type !== "lift"), l = d.sessions.filter(s => s.type === "lift");
+    return "  <tr><td><b>" + DAYS[i] + "</b></td><td>" + (r.map(title).join(", ") || (l.length ? "No run" : "Rest")) + "</td><td>" + (l.map(s => strengthFocus(s.title)).join(", ") || (r.length ? "No lift" : "Rest")) + "</td></tr>"; }).join("\n") + "\n</tbody></table>"};
+}
 const longDate = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {timeZone: "UTC", year: "numeric", month: "long", day: "numeric"});
 // a day's food targets at maintenance, with the calorie calculator's math (home/calorie-calculator-for-runners.html targets(), same as plan.js fuel)
 function food(who, mi, lift){
@@ -129,7 +136,7 @@ const pages = [];
 {
   const src = "seo-hybrid-plan", app = appLink(src);
   const w = build(plan({goal: "half", raceDate: "2027-04-11", weekly: 22, longest: 8, days: [1, 2, 4, 6], longDay: 6, lifts: 3}));
-  pages.push({slug: "hybrid-training-plan", src, app, published: "2026-12-18", updated: "2026-12-22", crumb: "Hybrid training plan", og: "og-plan.jpg",
+  pages.push({slug: "hybrid-training-plan", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Hybrid training plan", og: "og-plan.jpg",
     title: "Hybrid Training Plan: Running and Lifting in One Week",
     desc: "A free hybrid training plan week: 4 runs and 3 strength sessions placed so they don't clash, with what each session is for. Built by the Mileset plan builder.",
     ogTitle: "Hybrid training plan: run and lift in one week", ogDesc: "4 runs, 3 lifts, no clashes. See the whole week.",
@@ -140,6 +147,10 @@ const pages = [];
   <p class="note" style="margin:0 0 14px">For a runner doing about 22 miles a week, longest run 8 miles, training for a half marathon on Sundays. Tap a session to see the work.</p>
   ${weekHtml(w)}
 </section>
+
+<h2>What does a hybrid training week look like?</h2>
+<p class="note">Four runs and three lifts in five training days, with two full rest days. The two hard runs share a day with a lift, run first, and the long run gets a day to itself. This is the week above in one table, about ${Math.round(weekTable(w).mi)} miles of running.</p>
+${weekTable(w).html}
 
 <h2>How the week fits together</h2>
 <ul class="note">
@@ -155,7 +166,7 @@ const pages = [];
 
 <h2>Choose your own mix</h2>
 <p class="note">3 to 5 runs and 1 to 4 lifts, any race from 5K to marathon: the <a href="/running-and-strength-training-plan">running and strength training plan builder</a> shows a week for each mix. Training for a full marathon? See the <a href="/marathon-plan-with-lifting">marathon plan with lifting</a>. For HYROX, which is a hybrid race on its own, see the <a href="/hyrox-training-plan">HYROX training plan</a>.</p>`,
-    ctaTitle: "Get your own hybrid plan", ctaText: "Mileset builds runs and lifts into one week around your race and the days you have, sets calorie and macro targets that move with your training, and eases a session off when your sleep and recovery say you're run down.",
+    ctaTitle: "Get your own hybrid plan", ctaText: "Mileset builds runs and lifts into one week around your race and the days you have, sets calorie and macro targets that move with your training, and suggests an easier session when your sleep and recovery say you're run down.",
     faq: [
       ["What is a hybrid training plan?", "A plan that trains endurance and strength together, usually running plus lifting weights, in the same weeks. The goal is to get fitter at both without one getting in the way of the other."],
       ["How many days a week should a hybrid athlete lift?", "Mileset plans take 1 to 4 lifts a week alongside 3 to 5 runs. The sample week here has 3. More lifting days fit when they share days with hard runs, so easy days stay easy."],
@@ -219,7 +230,7 @@ ${lifts.map(s => `<section class="card">
 // 3. Run or lift first: the same-day order
 {
   const src = "seo-run-or-lift", app = appLink(src);
-  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-22", crumb: "Run or lift first", og: "og-plan.jpg",
+  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Run or lift first", og: "og-plan.jpg",
     title: "Run or Lift First? How to Order a Same-Day Workout",
     desc: "Should you run or lift first? It depends on which matters more to you. What the research says, and how Mileset orders runs and lifts on the same day.",
     ogTitle: "Run or lift first?", ogDesc: "It depends on which one matters more. Here's how to decide.",
@@ -234,23 +245,24 @@ ${lifts.map(s => `<section class="card">
   </ul>
 </section>
 
-<h2>What the research says</h2>
-<p class="note">A systematic review and meta-analysis of studies comparing the two orders found that lifting before endurance work led to bigger gains in lower-body strength, while the order made no clear difference to aerobic fitness (Murlasits et al., 2018). So if strength is your priority, lift first. If your race is the priority, running first protects the session that matters more for it, and costs you little aerobic fitness either way.</p>
+<h2>Does it matter if you run or lift first?</h2>
+<p class="note">For leg strength, yes. For aerobic fitness, not clearly. A systematic review and meta-analysis of studies comparing the two orders found that lifting before endurance work led to bigger gains in lower-body strength, while the order made no clear difference to aerobic fitness (Murlasits et al., 2018). So if strength is your priority, lift first. If your race is the priority, running first protects the session that matters more for it, and costs you little aerobic fitness either way.</p>
 <p class="note">A separate meta-analysis of concurrent training found that interference with strength and muscle gains was linked to how often and how long people did endurance work, and was larger for running than for cycling (Wilson et al., 2012). How much you run, and where, matters as much as the order.</p>
 
-<h2>How Mileset orders a same-day session</h2>
-<ul class="note">
-  <li><b>Hard run days:</b> the lift goes after the run, the same day: "Lift after the run, same day, so your easy days stay easy."</li>
-  <li><b>Easy run days:</b> "Run first, then lift. Easy days pair best with strength."</li>
-  <li><b>The day after a heavy leg lift is never a hard run.</b> Leg sessions go on a hard-run day or with an easy day after them.</li>
-  <li><b>No lifting on long-run day</b>, race day or the day before the race.</li>
-</ul>
+<h2>Which goes first on each kind of day?</h2>
+<p class="note">This is the order the Mileset plan builder uses for someone training for a race.</p>
+<table><thead><tr><th>Day</th><th>What goes first</th><th>Why</th></tr></thead><tbody>
+  <tr><td><b>Hard run + lift</b></td><td>Run, then lift the same day</td><td>Your easy days stay easy</td></tr>
+  <tr><td><b>Easy run + lift</b></td><td>Run, then lift</td><td>Easy days pair best with strength</td></tr>
+  <tr><td><b>Day after heavy legs</b></td><td>Easy run or rest, never a hard run</td><td>Your legs are still tired</td></tr>
+  <tr><td><b>Long run, race day, day before a race</b></td><td>No lifting</td><td>The run gets everything</td></tr>
+</tbody></table>
 <p class="note">See it in a full week: the <a href="/hybrid-training-plan">hybrid training plan</a> and the <a href="/running-and-strength-training-plan">running and strength plan builder</a>.</p>`,
     ctaTitle: "Let the plan do the ordering", ctaText: "Mileset places runs and lifts in your week, puts them in the right order on shared days, and moves them when your week changes.",
     faq: [
       ["Is it OK to run and lift on the same day?", "Yes. Pairing a lift with a hard run keeps your easy days easy and gives you real rest days. Mileset plans do this on purpose."],
       ["How long should I wait between running and lifting?", "Any gap helps you start the second session fresher, but a run followed straight by a lift is a normal, workable day. If you can split them morning and evening, do."],
-      ["Should I run before or after leg day?", "Before, on the same day, if it's a hard run. Avoid a hard run the day after heavy legs. Mileset never schedules one there."],
+      ["Should I run before or after leg day?", "Before, on the same day, if it's a hard run. Avoid a hard run the day after heavy legs. Mileset keeps them apart wherever your days allow."],
       ["What if strength is my main goal?", "Lift first. Studies comparing the two orders found more lower-body strength gain when lifting came first, with no clear difference in aerobic fitness (Murlasits et al., 2018)."],
     ],
     sources: [SRC.murlasits, SRC.wilson],
@@ -264,7 +276,7 @@ ${lifts.map(s => `<section class="card">
   const base = {goal: "hyrox", weekly: 15, longest: 5, days: [1, 3, 5, 6], longDay: 6, lifts: 2, hours: 5};
   const lens = [8, 12, 16].map(n => { const ws = plan({...base, raceDate: race(n)}); return [n, ws]; });
   const w = build(lens[1][1]);
-  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-22", crumb: "How long to train for HYROX", og: "og-plan.jpg",
+  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-23", crumb: "How long to train for HYROX", og: "og-plan.jpg",
     title: "How Long to Train for HYROX: 8, 12 and 16 Week Plans",
     desc: "How long to train for HYROX: what an 8, 12 or 16 week HYROX plan looks like, phase by phase, and a real build week. Built by the Mileset plan builder.",
     ogTitle: "How long to train for HYROX", ogDesc: "8, 12 or 16 weeks, phase by phase, with a real week.",
@@ -292,9 +304,9 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
   ${weekHtml(w)}
 </section>
 
-<h2>So how long do you need?</h2>
-<p class="note">Longer gives the plan more base and build weeks before it sharpens up, so more time helps most if running is your weak spot, because the running is half the race. With less time, the plan still builds toward race day: it shortens the early phases rather than skipping the race-specific work. Whatever the date, the 1 km runs after each station are the skill to train. The <a href="/hyrox-training-plan">HYROX training plan</a> page shows a week for each number of training days, and the <a href="/hyrox-pace-calculator">HYROX pace calculator</a> turns a goal time into run and station splits.</p>`,
-    ctaTitle: "Get a HYROX plan to your race date", ctaText: "Mileset builds the weeks from today to your HYROX race around the days you have, with run, station and strength sessions, food targets that move with training, and lighter days when your recovery is low.",
+<h2>How many weeks do you need for HYROX?</h2>
+<p class="note">8 weeks is enough for a plan with every phase if you already run and lift a bit. 12 to 16 weeks gives you more base and build weeks before the plan sharpens up. That helps most if running is your weak spot, because running is about half the race. With less time, the plan still builds toward race day: it shortens the early phases rather than skipping the race-specific work. Whatever the date, the 1 km runs after each station are the skill to train. The <a href="/hyrox-training-plan">HYROX training plan</a> page shows a week for each number of training days, and the <a href="/hyrox-pace-calculator">HYROX pace calculator</a> turns a goal time into run and station splits.</p>`,
+    ctaTitle: "Get a HYROX plan to your race date", ctaText: "Mileset builds the weeks from today to your HYROX race around the days you have, with run, station and strength sessions, food targets that move with training, and an easier version to pick when your recovery is low.",
     faq: [
       ["Is 8 weeks enough to train for HYROX?", "It's enough for a plan with every phase, if you already run and lift a bit: the 8-week plan above still has base, build and peak weeks before race week. More weeks give you more base, which helps most if running is your weak spot."],
       ["What does a 16-week HYROX plan add?", "More base and build weeks before the race-specific peak, so the running volume and the HYROX intervals grow more gradually."],

@@ -1,9 +1,8 @@
 // Extra workouts on the Plan week row (Dec 21, 2026, member report: an Apple Health strength session on a rest day showed
 // in Activities but the Plan day still read "rest", so it looked like the app ignored it).
 // Mocks the API in the browser (no live data). Checks:
-//   - a strength workout on a rest day puts a done strength block on that day (no rest dot), labelled "extra strength done"
-//   - a walk on a rest day puts a done cardio block there
-//   - a planned day's matched workout is not counted twice; a rest day with nothing logged keeps its rest dot
+//   - a strength workout or a walk on a rest day is said on that day's card ("Done: strength · 1h 7 min") and in its sheet
+//   - a rest day with nothing logged still reads as rest
 // Run: node tests/plan_extra_workouts.mjs  (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -36,15 +35,15 @@ try {
   await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1200);
   // open Plan and step back to the week that holds d1, then read the 7-day row
   await p.click('#tabbar [data-tab="plan"]'); await p.waitForTimeout(600);
-  for (let i = 0; i < 3 && !(await p.$('.strip [data-date="' + d1 + '"]')); i++){ await p.click('[data-act="wk"][data-dir="-1"]'); await p.waitForTimeout(400); }
-  const res = await p.evaluate(([d1, d2]) => { const at = d => document.querySelector('.strip [data-date="' + d + '"]'), blocks = d => [...at(d).querySelectorAll("em.wb")].map(e => e.className);
-    const other = [...document.querySelectorAll('.strip [data-date]')].map(e => e.dataset.date).filter(d => d !== d1 && d !== d2 && d < d2 && /rest$/.test(at(d).getAttribute("aria-label") || ""));
-    return {b1: blocks(d1), l1: at(d1).getAttribute("aria-label"), b2: blocks(d2), l2: at(d2).getAttribute("aria-label"), rest: other.length ? blocks(other[0]) : null}; }, [d1, d2]);
-  console.log(JSON.stringify(res));
-  t(res.b1.some(c => /c-strength/.test(c) && /s-done/.test(c)) && !res.b1.some(c => /c-rest/.test(c)), "strength on a rest day shows a done strength block, no rest dot");
-  t(/extra strength done/.test(res.l1), "its label says extra strength done");
-  t(res.b2.some(c => /c-cross/.test(c) && /s-done/.test(c)), "a walk on a rest day shows a done cardio block");
-  t(!res.rest || res.rest.some(c => /c-rest/.test(c)), "a rest day with nothing logged keeps its rest dot");
+  for (let i = 0; i < 3 && !(await p.$('#d-' + d1)); i++){ await p.click('[data-act="wk"][data-dir="-1"]'); await p.waitForTimeout(400); }
+  // Build 11: the day cards say it (the week row has no blocks any more)
+  await p.waitForSelector("#d-" + d1, {timeout: 5000}); const card = d => p.$eval("#d-" + d, e => ({t: e.innerText.replace(/\s+/g, " "), l: e.getAttribute("aria-label")}));
+  const c1 = await card(d1), c2 = await card(d2), c0 = await card(base); console.log(JSON.stringify([c1, c2, c0]));
+  t(/Done: strength · 1h 7 min/.test(c1.t) && !/Walk, stretch/.test(c1.t), "strength on a rest day: the day says Done: strength, with the time");
+  t(/done: strength/i.test(c1.l), "a screen reader hears it too");
+  t(/Done: walk · 46 min/.test(c2.t), "a walk on a rest day: the day says Done: walk");
+  t(/Walk, stretch, sleep/.test(c0.t), "a rest day with nothing logged still reads as rest");
+  await p.click("#d-" + d1); await p.waitForSelector(".sheet.pds"); t(/Done: strength/.test(await p.$eval(".sheet.pds", e => e.innerText)), "the day's sheet says it too");
 } catch(e){ console.log("FAIL " + e.message); bad++; }
 await b.close(); srv.close();
 console.log(bad ? bad + " FAILED" : "all passed"); process.exit(bad ? 1 : 0);

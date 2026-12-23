@@ -57,7 +57,7 @@ async function texts(k, screens, extra){
   const out = {};
   for (const s of screens){
     if (s.startsWith("act:")) await p.evaluate(x => { const e = document.querySelector('[data-act="' + x + '"]'); if (e) e.click(); }, s.slice(4));
-    else if (["today", "plan", "training", "activities", "more"].includes(s)) await TAB(p, s); else await GO(p, s);
+    else if (["today", "plan", "training", "activities"].includes(s)) await TAB(p, s); else await GO(p, s);
     await p.waitForTimeout(350);
     out[s] = await p.evaluate(() => (document.querySelector(".sheet.asks") && document.querySelector(".sheet.asks").offsetParent ? document.querySelector(".sheet.asks").innerText + " " : "") + document.querySelector("#app").innerText.replace(/\s+/g, " "));
   }

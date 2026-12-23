@@ -63,7 +63,7 @@ for (const theme of ["light", "dark"]) for (const [name, js] of Object.entries(S
       const par = e.parentElement, ps = par && cs(par), grouped = ps && ps.overflow !== "visible" && parseFloat(ps.borderTopLeftRadius) >= 12;
       if (rad < 10 && !(grouped && rad === 0)) flagged.push({tag: e.tagName.toLowerCase(), cls: (e.className && e.className.baseVal === undefined ? e.className : "").slice(0, 40), id: e.id, txt: (e.textContent || e.placeholder || "").trim().slice(0, 30), rad, w: Math.round(rc.width), h: Math.round(rc.height), fill, line});
     }
-    const s0 = cs(sh); return {sheetTop: parseFloat(s0.borderTopLeftRadius), flagged};
+    const s0 = cs(sh); return {sheetTop: parseFloat(s0.borderTopLeftRadius), full: sh.classList.contains("svb"), flagged};   // the Run complete screen (Save run B) is full screen: no sheet corners
   });
   if (SHOTS && r) await p.screenshot({path: path.join(SHOTS, theme + "-" + name + ".png")}); if (SHOTS && r) await p.locator(".sheet").last().screenshot({path: path.join(SHOTS, "s-" + theme + "-" + name + ".png")}).catch(() => {});
   out[theme + "/" + name] = {r, errs: errs.slice(0, 2)};
@@ -73,7 +73,7 @@ await b.close(); srv.close();
 let bad = 0;
 for (const [k, v] of Object.entries(out)) {
   if (!v.r) { bad++; console.log("FAIL " + k + ": sheet did not open " + (v.errs.join(" | ") || "")); continue; }
-  if (v.r.sheetTop < 16) { bad++; console.log("FAIL " + k + ": sheet top corners " + v.r.sheetTop + "px"); }
+  if (v.r.sheetTop < 16 && !v.r.full) { bad++; console.log("FAIL " + k + ": sheet top corners " + v.r.sheetTop + "px"); }
   for (const f of v.r.flagged) { bad++; console.log("FAIL " + k + ": " + (f.loose ? "field with no fill or outline" : "square corners " + f.rad + "px") + " on <" + f.tag + (f.cls ? " ." + String(f.cls).trim().split(/\s+/).join(".") : "") + "> " + JSON.stringify(f.txt)); }
   if (v.errs.length) { bad++; console.log("FAIL " + k + ": page error " + v.errs.join(" | ")); }
 }

@@ -83,7 +83,7 @@ t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app"
   "brand check: flags old names, keeps the handle, the domain and 'hybrid athlete'");
 
 // 4. partner logos (Dec 5, 2026): only live integrations, official unmodified files, every file's source written down
-const README = read("brand/README.txt"), appJs = read("index.html"), LIVE = ["strava", "garmin", "oura", "whoop", "wahoo"];
+const README = read("brand/README.txt"), appJs = read("index.html"), LIVE = ["strava", "garmin", "oura", "whoop", "wahoo", "apple-health"];
 const logoFiles = [...new Set([...appJs.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g), ...read("home/index.html").matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g)].map(m => "brand/" + m[1]))]
   .filter(f => /strava|garmin|oura|whoop|polar|suunto|wahoo|coros|zwift|apple/i.test(f));
 t(logoFiles.length >= 5, "the app and homepage use partner logo files (" + logoFiles.length + ")");
@@ -95,7 +95,7 @@ const bl = (appJs.match(/const BRAND_LOGOS = \{([^}]*)\}/) || [])[1] || "";
 const blIds = [...bl.matchAll(/(["']?)([a-z-]+)\1\s*:/g)].map(m => m[2]);
 t(blIds.length > 0 && blIds.every(i => LIVE.includes(i)), "BRAND_LOGOS only lists live integrations (" + blIds.join(", ") + ")");
 for (const m of bl.matchAll(/"(brand\/[^"]+)"/g)) t(existsSync(join(ROOT, m[1])), "BRAND_LOGOS file exists: " + m[1]);
-t(!/polar|suunto|coros|zwift|apple/i.test(logoFiles.filter(f => f !== "brand/works-with-apple-health.svg").join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, COROS, Zwift; Apple only its own badge)");
+t(!/polar|suunto|coros|zwift|apple/i.test(logoFiles.filter(f => !["brand/works-with-apple-health.svg", "brand/apple-health-icon.png"].includes(f)).join(" ")), "no logo file for brands that haven't said yes (Polar, Suunto, COROS, Zwift; Apple only its own badge and icon)");
 // Dec 15: Apple's Works with Apple Health badge (Matthew accepted Apple's artwork license): Apple's file byte for byte, 30px+ high, a quarter clear space, its own line
 { const AHB = "brand/works-with-apple-health.svg";
   t(existsSync(join(ROOT, AHB)) && createHash("sha256").update(read(AHB).replaceAll("\r\n", "\n")).digest("hex") === "31782111fb788796a204688ac9eaba0a0b5d33c9711c14f4f9f60fd03b81bb13", "the Apple Health badge is Apple's own file, unchanged");
@@ -104,16 +104,32 @@ t(!/polar|suunto|coros|zwift|apple/i.test(logoFiles.filter(f => f !== "brand/wor
   t(/<\/span>' \+[\s\S]{0,1200}<img class="ww-ahb" src="brand\/works-with-apple-health\.svg" alt="Works with Apple Health"/.test(wf0()), "the Apple Health badge sits on its own line under the logo row"); }
 t(!/wahoo/i.test(read("home/index.html")) || !/brand\/wahoo/.test(read("home/index.html")), "no Wahoo logo on the website (Wahoo's API Agreement: no Wahoo Marks in advertising without written consent)");
 t(!/brand\/wahoo/.test(wf0()), "the Wahoo logo is only on its card tile, not in the Connects-to row");
-t(/const SOON = \["polar", "suunto", "wahoo"\]/.test(appJs) && !/"coros"|"whoop"/.test((appJs.match(/const SOON = [^;]*;/) || [""])[0]), "Polar, Suunto and Wahoo get a Coming soon label; WHOOP (live) and COROS do not");
+// Dec 21 (Matthew: "make sure everything i mean everything has a logo"): Zwift, COROS, Polar and Suunto have a first letter in our own font until they say yes
+t(!/const SOON/.test(appJs) && /class="mono" aria-hidden="true"/.test(appJs) && !/coros|polar|suunto|zwift/i.test(bl), "brands without permission get a plain letter tile, not a logo file");
 // Dec 7: each brand's minimum size. WHOOP wordmark 200x32, min 100px wide => 16px high. Oura wordmark 2215x697, min 50px wide => 16px high.
 const hts = cls => [...appJs.matchAll(new RegExp("\\." + cls + "\\{height:(\\d+)px", "g"))].map(m => +m[1]);
 t(hts("ww-w").length >= 2 && Math.min(...hts("ww-w")) >= 16 && !/img\.ww-w\{height:1[0-5]px/.test(appJs), "the WHOOP wordmark is never under WHOOP's 100px minimum width (" + hts("ww-w").join(",") + "px high)");
 t(hts("ww-o").length >= 2 && Math.min(...hts("ww-o")) >= 16, "the Oura wordmark is never under Oura's 50px minimum width (" + hts("ww-o").join(",") + "px high)");
-t(/oura: "brand\/oura-logomark-white\.png"/.test(bl) && /\.atile img\.brt-oura\{padding:[^}]*background:#151619\}/.test(appJs), "Oura's tile is its white logomark on Oura Black with clear space");
+t(/oura: "brand\/oura-logomark-white\.png"/.test(bl) && /\.atile img\.brt-oura\{padding:2\d%\}/.test(appJs), "Oura's tile is its white logomark on black with clear space");
 t(/<img class="ww-o" src="brand\/oura-white\.svg" alt="Oura"/.test(appJs) && !/<b>Oura<\/b>/.test(wf0()), "the Connects-to row shows Oura's own wordmark, not text");
 t(!/brand\/garmin-(white|black)\.png/.test(appJs + read("home/index.html") + read("sw.js")), "the old unsourced Garmin pictures are gone");
 t(/const FILES = [^;]*garmin-tag-on-black\.png/.test(read("sw.js")), "the service worker caches the logo files");
 function wf0(){ return (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0]; }
+// Dec 21 (Matthew: "make sure we are using the actual brands logos"): a brand shows its own official file or a plain tile, never a look-alike
+t(!/APP_LOOK|ob-ahtile/.test(appJs) && !/#FC5200|#C8102E|#F0631E/i.test((appJs.match(/function appTile[^\n]*/) || [""])[0]), "no tile imitates a brand's icon or colours");
+t(/strava: "brand\/compatible-strava-stack-white\.svg"/.test(bl) && createHash("sha256").update(read("brand/compatible-strava-stack-white.svg")).digest("hex") === "981be3e598ffebee714c6c951e4ab9ef5cc80518223139056812a00b59565e2c", "the Strava tile is Strava's own whole stacked logo, unchanged");
+t(/"apple-health": "brand\/apple-health-icon\.png"/.test(bl) && /\.atile:has\(\.brt-garmin\),\.atile:has\(\.brt-apple-health\)\{[^}]*overflow:visible/.test(appJs), "Apple's Health icon and Garmin's tile are shown whole, not masked");
+t(!/\.onb-row\.off\{opacity/.test(appJs), "a brand's logo is never faded (brands ask for their files unaltered)");
+// Dec 21 (Matthew: "for the onboarding make sure the actual logos are showing like the do for the device settings page"): every list of watches and apps
+// draws its tile with appTile(), which reads BRAND_LOGOS, so no screen can drift. tests/onboarding_guided.mjs compares what is on screen.
+{ const code = appJs.replace(/const BRAND_LOGOS = \{[^}]*\};/, "").replace(/\/\*[\s\S]*?\*\//g, ""), tileFiles = [...bl.matchAll(/"(brand\/[^"]+)"/g)].map(m => m[1]);
+  t(tileFiles.length >= 6 && tileFiles.every(f => !code.includes(f)), "a tile's logo file is named once, in BRAND_LOGOS (" + tileFiles.filter(f => code.includes(f)).join(", ") + ")");
+  const spans = [...code.matchAll(/<span class="atile[^\n]{0,40}/g)].map(m => m[0]);
+  t(spans.length === 2 && spans.some(x => /ic\("moon"\)/.test(x)), "only appTile() draws a brand tile (the other one is the moon for \"whichever has the night\"): " + spans.length);
+  for (const [cls, what] of [["ob-wrow", "sign-up's Connect your wearable"], ["onb-row", "Connect your gear"], ["srow arow icard", "Devices and apps"], ["dvh", "a device's sheet"]]){
+    const rows = [...code.matchAll(new RegExp('<div class="' + cls + "[^\\n]{0,160}", "g"))].map(m => m[0]).filter(x => !/^[^>]*">' \+ ic\(/.test(x) && !/'">' \+ ic\(/.test(x));   // a row that draws an app icon (the first-week reminder row) is not a brand row
+    t(/const head = \(x, line\) => [^\n]*appTile\(x\)/.test(code) && rows.length > 0 && rows.every(x => /appTile\(|head\(x,/.test(x)), what + " uses appTile() for every row (" + rows.length + ")"); } }
+t(/\.dvs \.atile\{width:88px;height:88px/.test(appJs), "a brand's sheet shows its tile at 88px, Garmin's stated minimum");
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
 for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
 // Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.
@@ -125,13 +141,13 @@ t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "").replace('alt="Works wit
 t(!/brand\/(strava|garmin|oura|whoop|wahoo|polar|suunto|coros)/i.test(read("home/index.html")) && /<ul class="apps"/.test(read("home/index.html")), "the homepage names its apps in plain text and carries no partner logo files");
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
 // Dec 8: the Devices and apps redesign builds its rows with row(...) instead of card(...); the sentence itself must stay word for word.
-t(/(?:card|row)\(A\("garmin"\), "[^"]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");
+t(/add\(A\("garmin"\), \{[^\n]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");
 t(/return '<div class="fbwrap"><div class="fbanner">/.test(appJs) && !/\.view > \.fbanner/.test(appJs), "the Founding 100 banner is never a direct child of a screen, so side-padding rules inset its wrapper, not its text");
 t(/mix-blend-mode:screen/.test(appJs), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app; the new homepage shows no Garmin picture)");
 t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|png)[^\n]*(?:a\.source|t\.source)/.test(appJs), "workout sources are plain text, with no logo image next to an activity");
 t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");
 t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");
-t(/class="abtn"[^>]*gmconnect|gmconnect[^>]*class="abtn"|class="abtn" type="button" data-act="gmconnect"/.test(appJs), "Garmin uses the one compact Connect button");
+t(/small\("dvopen", "Connect", "Connect Garmin"/.test(appJs) && /big\("gmconnect", "Connect Garmin"\)/.test(appJs), "Garmin's Connect opens its sheet (the AI sentence comes first), then connects");
 // Dec 21 (Strava's review): every tap that opens Strava's sign-in is Strava's own "Connect with Strava" button, their file byte for byte,
 // 48px high, unmodified; joining the waitlist opens no sign-in and keeps Mileset's small button.
 t(existsSync(join(ROOT, "brand/strava-connect.svg")) && createHash("sha256").update(read("brand/strava-connect.svg").replaceAll("\r\n", "\n")).digest("hex") === "cc5b78798ae02919cfde7c2d9f66a9298e51d2c0bb3e9523c9d9b1aec8a63857", "the Connect with Strava button is Strava's own file, unchanged");
@@ -146,7 +162,7 @@ const wel = (appJs.match(/if \(st\.step === -1\)\{[\s\S]*?<\/section>';/) || [""
 // Dec 19 (Build 11, Option A as Matthew approved it): the welcome is calm, the icon, one line and two paths; the watches and apps are
 // named once, on "Connect your wearable" (GUIDED_WEARABLES), never as loose text on the welcome
 t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0, "the welcome screen names no brands (they're on Connect your wearable)");
-t(/const GUIDED_WEARABLES = \[[\s\S]*?"Apple Health"[\s\S]*?"Garmin"[\s\S]*?"Oura"[\s\S]*?"WHOOP"[\s\S]*?"COROS"[\s\S]*?"Strava"/.test(appJs), "Connect your wearable lists Apple Health, Garmin, Oura, WHOOP, COROS and Strava");
+t(/const GUIDED_WEARABLES = \[[\s\S]*?"Apple Health"[\s\S]*?"Garmin Connect"[\s\S]*?"Oura"[\s\S]*?"WHOOP"[\s\S]*?"COROS"[\s\S]*?"Strava"/.test(appJs), "Connect your wearable lists Apple Health, Garmin, Oura, WHOOP, COROS and Strava");
 // Dec 15 (Matthew: "only two different paths, make an account or login"): Create my plan (d1, the one primary, which ends in the
 // account form) and Log in; the separate sign-up button is gone. The sample link stays for test browsers only.
 t(["d1", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go(?: [^"]*)?"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps Create my plan (the one primary) and Log in");

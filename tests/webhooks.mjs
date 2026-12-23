@@ -111,8 +111,17 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
   // Sign in with Google (Dec 7): Google ID token checks and accounts on its own local API, then the log-in / sign-up
   // screens (password-manager fields, the Google button, both themes).
+  // Community (Dec 21): nobody sees a workout, photo, medal or club post that wasn't shared with them
+  ["community.mjs", "community privacy test failed", true, [8894, 9994], 95],
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
+  ["late_reply.mjs", "late reply after log out test failed", false, [8127], 20],
+  ["two_phones.mjs", "same account on two phones test failed", false, [8149], 20],
+  ["coach_emergency.mjs", "coach emergency words test failed", false, [8157], 20],
+  ["start_words.mjs", "start words test failed", false, [], 40],
+  ["plan_extra_workouts.mjs", "workouts on a rest day test failed", false, [8131], 20],
+  ["ready_load.mjs", "recent training in the readiness score test failed", false, [], 10],
+  ["toast_place.mjs", "messages cover a button test failed", false, [8101], 15],
   // Build 11 Option A onboarding (Dec 19): every screen A01-A12 in order, the sign-up sheet, the password rules, the primers before iOS asks
   ["onboarding_guided.mjs", "Option A onboarding test failed", false, [8246], 45, {SHOTS: "/tmp/ob-shots"}],
   // Clock-sensitive tests run under a fake clock set to 11 PM America/New_York (where UTC is already tomorrow).

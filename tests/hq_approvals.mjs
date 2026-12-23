@@ -128,7 +128,7 @@ async function run(){
 
   // 1. unlock; an older Vesper (no approvals in its heartbeat) never gets the new read
   await page.goto(BASE + "#k=" + KEY); await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]");
-  check(await page.locator("#tabs [role=tab]").count() === 5, "five tabs, Approvals among them");
+  check(await page.locator("#tabs [role=tab]").count() === 7, "seven tabs, Approvals among them");
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(1500);
   check(/turns on once the Vesper upgrade/.test(await txt("#t-approvals")) && apReads() === 0, "older Vesper: the tab says what it waits for and sends Vesper nothing new");
 
@@ -390,7 +390,8 @@ async function run(){
   await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Passcode set/.test((document.querySelector("#pcstate") || {}).textContent || ""));
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Approvals: no sideways scroll on a phone");
-  check(await page.evaluate(() => { const b = document.querySelector("#apv .bulk"); return !!b && getComputedStyle(b).position === "sticky"; }), "on a phone, Approve all stays at the bottom of the screen while the list scrolls");
+  check(await page.evaluate(() => { const b = document.querySelector("#apv .bulk"), g = document.querySelector("#apv .gate"); if (!b || !g) return false; const clear = () => { const r = b.getBoundingClientRect(); return [...g.querySelectorAll(".item")].every(i => { const q = i.getBoundingClientRect(); return q.top >= r.bottom - 1 || q.bottom <= r.top + 1; }); };
+    const y = scrollY, a = clear(); scrollTo(0, 300); const c = clear(); scrollTo(0, y); return a && c; }), "on a phone, Approve all sits above the list and never covers an item, scrolled or not");
   check(!urls.some(u => u.includes(PASS) || u.includes(BAD) || u.includes(KEYVAL)) && !bodies.some(b => b.includes(PASS) || b.includes(BAD) || b.includes(KEYVAL)), "the passcode and the key value never appear in a URL or a request body in the clear (only sealed)");
   const html = fs.readFileSync(here("../hq/core.js"), "utf8") + fs.readFileSync(here("../hq/v2.js"), "utf8");
   check(!/navigator\.credentials|PublicKeyCredential|webauthn/i.test(html) && !/Face ID|passkey/i.test(fs.readFileSync(here("../hq/index.html"), "utf8")), "HQ has no WebAuthn code and no Face ID / passkey wording left");

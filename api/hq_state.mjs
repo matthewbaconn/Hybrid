@@ -14,6 +14,7 @@ import { publicEventsSQL } from "./events_safe.mjs";
 import { metaBlock, metaStats } from "./meta_pixel.mjs";
 import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
 import { trainedIn, trainedEver, trainedCounts } from "./trained.mjs";
+import { revenueState } from "./revenue.mjs";
 
 export const HQ_STATE_VERSION = 2;
 // a real person's visit: one of the REAL_KINDS on one of the site's pages (fixed strings from api/visits.mjs, never input)
@@ -25,11 +26,22 @@ const GH_REPO = "matthewbaconn/Hybrid";
 export const NOT_CONNECTED = [
   ["claude_usage", "Claude plan usage and the Monday reset", "Anthropic doesn't offer a usage feed for the Claude plan yet."],
   ["actions_minutes", "GitHub Actions minutes for Vesper's private repo", "Needs a GitHub billing read token on Vesper's server. Mileset's own repo is public, so its runs don't use minutes."],
-  ["mrr", "MRR and revenue", "No paid plan yet: the price after the Founding 100 isn't set."],
   ["meta_ads", "Meta Ads spend, reach and clicks", "Vesper's server has no Meta Ads access yet."],
   ["tiktok", "TikTok reach, clicks and followers", "No TikTok data feed is connected."],
   ["ig_reach", "Instagram reach and link clicks", "Vesper's feed carries the follower count only; reach and clicks aren't pulled yet."],
 ];
+
+/** Dec 22: the tables that hold nothing but an account's id, dates and labels. Deleting an account now clears them too (api/worker.js).
+    leftAfterDelete counts the rows still here from accounts deleted before that. It only counts; clearing them is a separate yes. */
+export const ID_ONLY = ["lifecycle_mail", "member_trained", "not_members", "admin_log", "ai_inflight", "done_auto", "push_ios"];
+const GONE = "NOT IN (SELECT id FROM users)";
+async function leftAfterDelete(DB){
+  const out = {}, safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
+  for (const t of ID_ONLY) out[t] = await safe(async () => +(await DB.prepare("SELECT COUNT(*) AS n FROM " + t + " WHERE user_id " + GONE +
+    (t === "admin_log" ? " AND kind = 'welcome'" : "")).first()).n, null);   // the other admin_log rows are approval links, not members
+  out.ai_spend = await safe(async () => +(await DB.prepare("SELECT COUNT(*) AS n FROM ai_spend WHERE k GLOB 'u:*' AND substr(k, 14) " + GONE).first()).n, null);   // "u:2026-12-22:<id>"
+  return out;
+}
 
 const iso = ms => new Date(ms).toISOString();
 
@@ -87,7 +99,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
   const c72 = iso(nowMs - 3 * 864e5), c14 = iso(nowMs - 14 * 864e5), c7 = iso(nowMs - 7 * 864e5), c1 = iso(nowMs - 864e5);
   const safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
 
-  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc] = await Promise.all([
+  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc, prob] = await Promise.all([
     safe(() => d.funnelCounts(env), null),
     safe(() => d.sourceCounts(env), {}),
     safe(() => d.foundingLeft(env), null),
@@ -123,7 +135,9 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     safe(async () => (await DB.prepare("SELECT MAX(ts) AS at FROM events WHERE kind = 'meta_capi' AND ok = 1").first()).at, null),
     safe(() => metaStats(env), null),
     // Dec 7: the one true workout count, live (same function the app's daily row and Vesper's ceo_state use)
-    safe(() => trainedCounts(env, REAL), null)]);
+    safe(() => trainedCounts(env, REAL), null),
+    // Dec 22: problem reports not marked done yet (Settings, Report a problem), counts only: the words open for the owner alone
+    safe(() => DB.prepare("SELECT COUNT(*) AS n, MAX(created) AS at FROM reports WHERE text NOT LIKE 'Nightly test report.%'").first(), null)]);
 
   // Dec 10: Garmin, both directions kept apart. garmin_links.last_push and events kind garmin_push are Garmin's INBOUND
   // health pushes (dailies, sleeps): they never showed that our OUTBOUND workout send ran. Outbound = garmin_workouts rows
@@ -156,6 +170,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
              // Dec 6 (Matthew: "Count unique visitors per day, not page loads. Keep page views as a second number"):
              // site_7d / app_7d above stay the page views; these are people, one per browser per day (api/visits.mjs)
              ...visitorsBlock(uniq, day(nowMs - 6 * 864e5))},
+    problems: prob ? {waiting: n(prob.n), last_at: prob.at || null} : null,
     amb_apps_new: amb ? n(amb.n_new) : 0, amb_apps_7d: amb ? n(amb.d7) : 0,
     guest_steps_7d: Object.fromEntries(guest.map(r => [r.step, n(r.n)])),
     history: hist.slice().reverse().map(r => [r.day, n(r.signed_up), n(r.plan), n(r.trained), n(r.stuck)]),
@@ -165,7 +180,9 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     vesper: {relay_last_seen: tel ? tel.at : null, office_at: state ? state.at : null, tel: sealed(tel), state: sealed(state)},
     github: gh,
     meta_pixel: metaBlock(env, mx24, mx7, mxFail, mxOk, mxStats),
+    left_after_delete: await leftAfterDelete(DB),   // Dec 22: ID-only rows from accounts deleted before the delete cleared them (counts only)
     creators: await safe(() => d.creatorStats ? d.creatorStats(env) : [], []),   // Dec 9: per-creator visits, sign-ups and started (counts only)
+    revenue: await safe(() => revenueState(env, d, nowMs), null),   // Dec 21: MRR, paying members, trials (api/revenue.mjs); counts and totals only
     not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
   };
 }
