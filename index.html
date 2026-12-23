@@ -4996,6 +4996,14 @@ if (isNativeIOS){ try {
   document.documentElement.classList.add("native-ios");
   const vp = $('meta[name="viewport"]'); if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";
 } catch(e){} }
+/* Apple's pop-ups one at a time (Dec 23): the notifications question asks itself a moment after a sheet closes, so it could land on a
+   share sheet the member had just opened. Each one waits for the one before to close (a minute at most, so nothing is ever stuck). */
+let iosUp = null;
+async function iosTurn(open){
+  for (const till = Date.now() + 60000; iosUp && Date.now() < till;) await Promise.race([iosUp, new Promise(r => setTimeout(r, till - Date.now()))]);
+  const p = open(), mine = iosUp = Promise.resolve(p).then(() => {}, () => {}).then(() => { if (iosUp === mine) iosUp = null; });
+  return p;
+}
 const capPlugin = name => {
   try { return isNativeIOS && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name] || null; } catch(e){ return null; }
 };
@@ -6682,7 +6690,7 @@ function stLaps(a){
 async function shareText(text, title){
   const Share = capPlugin("Share");
   if (Share && typeof Share.share === "function"){
-    try { await Share.share({title: title || "Mileset", text, dialogTitle: title || "Share Mileset"}); return "sent"; }
+    try { await iosTurn(() => Share.share({title: title || "Mileset", text, dialogTitle: title || "Share Mileset"})); return "sent"; }
     catch(e){ if (/cancel/i.test(String((e && e.message) || e))) return "cancel"; }
   }
   if (navigator.share){ try { await navigator.share({title: title || "Mileset", text}); return "sent"; } catch(e){ return "cancel"; } }
@@ -6696,7 +6704,7 @@ async function nativeShareFile(name, text, title){
   const Share = capPlugin("Share"), Filesystem = capPlugin("Filesystem");
   if (!Share || typeof Share.share !== "function" || !Filesystem || typeof Filesystem.writeFile !== "function") return null;
   let wr; try { wr = await Filesystem.writeFile({path: name, data: text, directory: "CACHE", encoding: "utf8"}); } catch(e){ return null; }
-  try { const r = await Share.share({title, files: [wr.uri], dialogTitle: title}); return r && r.activityType === "" ? "cancel" : "sent"; }
+  try { const r = await iosTurn(() => Share.share({title, files: [wr.uri], dialogTitle: title})); return r && r.activityType === "" ? "cancel" : "sent"; }
   catch(e){ if (/cancel/i.test(String((e && e.message) || e))) return "cancel"; throw e; }
 }
 // a picture through the share sheet: the iPhone app's own, else the browser's, else a download
@@ -6708,7 +6716,7 @@ async function shareBlob(blob, name, title, dialog){
       try {
         const b64 = await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result || "").split(",")[1] || ""); rd.onerror = rej; rd.readAsDataURL(blob); });
         const wr = await Filesystem.writeFile({path: name, data: b64, directory: "CACHE"});
-        await Share.share({title, files: [wr.uri], dialogTitle: dialog || title});
+        await iosTurn(() => Share.share({title, files: [wr.uri], dialogTitle: dialog || title}));
         return;
       } catch(e){ if (e && /cancel/i.test(String(e.message || e))) return; }
     }
@@ -13442,15 +13450,15 @@ function obPostFinish(){
 function obAskHealth(){
   const hk = isNativeIOS && capPlugin("MilesetHealthKit");
   if (!hk || typeof hk.requestAuthorization !== "function") return Promise.resolve("allowed");
-  return hk.requestAuthorization().then(r => { if (r && r.granted){ hkState.connected = true; hkSaveLocal(); return "allowed"; } return "skipped"; }).catch(() => "skipped");
+  return iosTurn(() => hk.requestAuthorization()).then(r => { if (r && r.granted){ hkState.connected = true; hkSaveLocal(); return "allowed"; } return "skipped"; }).catch(() => "skipped");
 }
 function obAskNotif(){
   if (!isNativeIOS) return Promise.resolve("allowed");
   const PN = iosPushListen(), LN = capPlugin("LocalNotifications");
   const req = PN && typeof PN.requestPermissions === "function"
-    ? PN.requestPermissions().then(p => { if (p && p.receive === "granted"){ try { PN.register(); } catch(e){} return true; } return false; })
+    ? iosTurn(() => PN.requestPermissions()).then(p => { if (p && p.receive === "granted"){ try { PN.register(); } catch(e){} return true; } return false; })
     : LN && typeof LN.requestPermissions === "function"
-    ? LN.requestPermissions().then(p => !!(p && p.display === "granted"))
+    ? iosTurn(() => LN.requestPermissions()).then(p => !!(p && p.display === "granted"))
     : Promise.resolve(false);
   return req.then(ok => ok ? "allowed" : "skipped").catch(() => "skipped");
 }
@@ -15002,7 +15010,7 @@ async function pwTrialReminder(days, priceLine){
   const LN = capPlugin("LocalNotifications"); if (!LN){ tell(false); return; }
   try {
     let pm = await LN.checkPermissions();
-    if (!pm || pm.display !== "granted") pm = await LN.requestPermissions();
+    if (!pm || pm.display !== "granted") pm = await iosTurn(() => LN.requestPermissions());
     if (!pm || pm.display !== "granted"){ tell(false); toast("Notifications are off, so we'll email your trial reminder instead."); return; }
     const at = new Date(Date.now() + (days - 2) * 864e5);
     await LN.cancel({notifications: [{id: 103}]}).catch(() => {});
@@ -15090,7 +15098,7 @@ async function hkConnect(){
   if (!hk || typeof hk.requestAuthorization !== "function"){ toast("Apple Health is only available on iPhone."); return; }
   if (hkConnecting) return; hkConnecting = true;   // a second tap asked iPhone twice and ran two syncs (Dec 15, build 9 audit)
   try {
-    const auth = await hk.requestAuthorization();
+    const auth = await iosTurn(() => hk.requestAuthorization());
     if (!auth || !auth.granted){ toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset."); return; }
     hkState.connected = true; hkSaveLocal(); hkRouteAsked(true);
     await hk.enableBackgroundDelivery().catch(() => {});
@@ -15106,7 +15114,7 @@ async function hkAskRoutes(){
   const hk = capPlugin("MilesetHealthKit");
   if (!isNativeIOS || !hkState.connected || hkRouteAsked() || !hk || typeof hk.requestAuthorization !== "function") return false;
   hkRouteAsked(true);
-  try { await hk.requestAuthorization(); return true; } catch(e){ return false; }
+  try { await iosTurn(() => hk.requestAuthorization()); return true; } catch(e){ return false; }
 }
 async function hkSyncNow(quiet){
   const hk = capPlugin("MilesetHealthKit");
@@ -16963,7 +16971,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden || !is
 async function iosPushStart(o = {}){
   const PN = iosPushListen(); if (!PN) return false;
   let p = await PN.checkPermissions();
-  if (!p || p.receive !== "granted") p = await PN.requestPermissions();
+  if (!p || p.receive !== "granted") p = await iosTurn(() => PN.requestPermissions());
   if (!p || p.receive !== "granted"){ iosPerm = (p && p.receive) || iosPerm; if (!o.quiet) toast("Notifications are off in iPhone Settings → Mileset."); return false; }
   const got = new Promise(r => { apnsWait = r; setTimeout(() => { if (apnsWait === r){ apnsWait = null; r(false); } }, 20000); });
   await PN.register();

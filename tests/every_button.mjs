@@ -59,9 +59,9 @@ const NO = /^(logout|signout|delacct|acctdel\w*|gtstart|tcp)$/;   // leaves the 
 const btns = p => p.evaluate(() => { const r0 = document.querySelector(".back:not(.out)") || document.querySelector("#onb:not([hidden]):not(.onb-out) .onb-p:not(.gone)") || document.querySelector("#app");
   const all = [...r0.querySelectorAll("button,[data-act]")].filter(e => !e.disabled && !e.closest(".pane.off") && e.getClientRects().length && e.tagName !== "INPUT" && e.tagName !== "SELECT");
   return all.map((e, i) => ({i, act: e.dataset.act || "", txt: (e.getAttribute("aria-label") || e.innerText || "").trim().replace(/\s+/g, " ").slice(0, 46)})); });
-const tap = (p, x) => p.evaluate(x => { const r0 = document.querySelector(".back:not(.out)") || document.querySelector("#onb:not([hidden]):not(.onb-out) .onb-p:not(.gone)") || document.querySelector("#app");
+const tap = (p, x) => p.waitForFunction(() => window.__pop && !window.__pop.open.length, null, {timeout: 9000}).catch(() => {}).then(() => p.evaluate(x => { if (window.__pop.open.length) return false; const r0 = document.querySelector(".back:not(.out)") || document.querySelector("#onb:not([hidden]):not(.onb-out) .onb-p:not(.gone)") || document.querySelector("#app");
   const all = [...r0.querySelectorAll("button,[data-act]")].filter(e => !e.disabled && !e.closest(".pane.off") && e.getClientRects().length && e.tagName !== "INPUT" && e.tagName !== "SELECT");
-  const e = all.find(e => (e.dataset.act || "") === x.act && (e.getAttribute("aria-label") || e.innerText || "").trim().replace(/\s+/g, " ").slice(0, 46) === x.txt); if (!e) return false; e.click(); return true; }, x);
+  const e = all.find(e => (e.dataset.act || "") === x.act && (e.getAttribute("aria-label") || e.innerText || "").trim().replace(/\s+/g, " ").slice(0, 46) === x.txt); if (!e) return false; e.click(); return true; }, x));
 const told = new Set(); let sheets = new Set();
 async function look(p, where, errs, e0){
   const once = (k, name, x) => { if (told.has(k + x)) return; told.add(k + x); t(false, name, x); };
