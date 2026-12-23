@@ -23,3 +23,4 @@ for (const [name, h] of Object.entries(V)){ html = h;
     console.log("OPEN", name, "cpu/" + rate, key, "wrong start:", bad, "of", N); }
   await c.close(); }
 await b.close(); srv.close();
+// run 3

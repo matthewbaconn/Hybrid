@@ -14,3 +14,4 @@ for (const [n, w, h, theme, units, scale, key] of [["dark-ft", 393, 852, "dark",
   for (let i = 0; i < 10 && !(await has(p, ".ob-about")); i++){ if (await has(p, '.obg-foot [data-act="gnext"][disabled]')) await tap(p, '.ob-list [data-act="gpick"]'); await tap(p, '.obg-foot [data-act="gnext"]'); await p.waitForTimeout(250); }
   await tap(p, '[data-act="gsheet"][data-v="' + key + '"]'); await p.waitForTimeout(900); await p.screenshot({path: path.join(out, tag + "-" + n + ".jpg"), type: "jpeg", quality: 60, scale: w > 600 ? "css" : "device"}); await c.close(); }
 await b.close(); srv.close();
+// run 3: 19cdf2a
