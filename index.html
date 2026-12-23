@@ -8142,6 +8142,7 @@ function foodCard(inner){
    Fuel screen (fuelFor, eaten, addFood, the delete path, the photo / describe / barcode flows); nothing new is stored or sent.
    fdate is the day being looked at, shared with the Fuel screen. The add choices live in a sheet (openFoodAdd). */
 let fsh = null, foodFrom = false, foodNew = null;   // foodNew: ids just added from the sheet, lit up for a moment in the diary   // fsh: the add sheet {view, n}; foodFrom: the screen opened straight from a tab (any tab, not only Food), so its Back returns to that tab
+const unlit = () => { const mine = foodNew; setTimeout(() => { if (foodNew === mine) foodNew = null; }, 2400); };   // stops lighting up only the food it was set for, never one added since
 /* Dec 22 (fit and feel; Matthew: Back and swipe-back go back to the screen you actually came from): each forward step is kept as
    {to, from}, so Progress > Training paces > Set your own paces goes Back to Training paces, not to Coaching and training. A screen
    opened any other way (a saved tab, a link) still falls back to its place in Settings. */
@@ -8265,7 +8266,7 @@ function fzCopy(m){
   fzCopying.add(k); fdate = sel; const n = (food[sel] || []).length;
   addFood(m, xs.map(x => ({name: x.name, cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}))).then(() => {
     foodNew = new Set((food[sel] || []).slice(n).map(x => x.id)); toast("Copied to " + foodDayWord(sel).toLowerCase() + "."); render();
-    setTimeout(() => { foodNew = null; }, 2400);
+    unlit();
   }).catch(e => toast(e.message)).finally(() => fzCopying.delete(k));
 }
 /* Weekly average (Build 11, Dec 21): the 7 full days before the shown day, one bar each (calories against that day's target tick),
@@ -8338,7 +8339,7 @@ function openFoodAdd(quick){
 function foodSheetRender(){
   const el = $(".sheet.fadd"); if (!el || !fsh) return;
   if ((food[fdate] || []).length > fsh.n){ foodNew = new Set((food[fdate] || []).slice(fsh.n).map(x => x.id)); if (onb && onb.meal) onb.meal = "saved"; closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + ".");
-    setTimeout(() => { if (tab !== "food" || scr) return; render(); const r = $(".fd-r.fd-new"); if (r) r.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); setTimeout(() => { foodNew = null; }, 2400); }, 0); return; }
+    setTimeout(() => { if (tab !== "food" || scr) return; render(); const r = $(".fd-r.fd-new"); if (r) r.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); unlit(); }, 0); return; }
   const ai = aiOn(), meal = fs.meal || mealNow();   // F-07: a food read sends only that photo or text, after the member's OK; the coach switch doesn't hide it
   if (bc && fsh.view !== "barcode") fsh.view = "barcode"; else if (!bc && fsh.view === "barcode") fsh.view = "menu";
   if (fsh.view === "menu" && fs.est && isNativeIOS) fsh.view = "estimate";
@@ -15930,7 +15931,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "411";
+const APP_VERSION = "412";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
