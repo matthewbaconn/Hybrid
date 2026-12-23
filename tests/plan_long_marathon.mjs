@@ -31,7 +31,22 @@ for (const weekly of [35, 40, 45, 50, 55, 60, 70, 80]) for (const longest of [14
   if (who === "2:15 half") t(L.every((x, i) => x * pace <= 195 * 60 + 60 || x <= L0[i]), "a slower runner goes past the time limit, " + tag);
 }
 // everyone else is unchanged by this rule: the same long runs as a plan without it
-for (const [why, p] of [["under 35 a week", mk(34, 16, 5, 16)], ["longest under 14", mk(45, 13, 5, 16)], ["3 days", mk(40, 16, 3, 16)], ["a half", mk(45, 16, 5, 16, {goal: "half"})], ["50K", mk(45, 16, 5, 16, {goal: "50k"})], ["10K", mk(45, 16, 5, 16, {goal: "10k"})]])
+for (const [why, p] of [["longest under 14", mk(45, 13, 5, 16)], ["3 days", mk(40, 16, 3, 16)], ["a half", mk(45, 16, 5, 16, {goal: "half"})], ["50K", mk(45, 16, 5, 16, {goal: "50k"})], ["10K", mk(45, 16, 5, 16, {goal: "10k"})]])
   t(longs(HP.buildPlan(p, T)).join() === longs(plain(p)).join(), why + " changed: " + longs(HP.buildPlan(p, T)).join(" ") + " was " + longs(plain(p)).join(" "));
 { const c = mk(45, 16, 5, 16, {shortDays: [{d: 5, mi: 15}]}); t(Math.max(...longs(HP.buildPlan(c, T))) <= 15, "a day limit they set is kept"); }
+// newer marathoners, under 35 mi a week on 4+ days (Boss, Dec 22: a first marathon topped out at 14.5 mi): up to 18 mi, half the
+// week or 3.5 hours at the easy pace, the long ones every other week, and nothing shorter than before
+for (const weekly of [10, 15, 20, 25, 30, 34]) for (const longest of [3, 6, 10, 16]) for (const nd of [4, 5, 6]) for (const wk of [10, 12, 16, 18, 24]) for (const o of [{prSec: 8100}, {}, {prDist: "none", prSec: null}, {age: 58}]){
+  if (longest > weekly * .6) continue;
+  const p = mk(weekly, longest, nd, wk, o), A = plain(p), B = HP.buildPlan(p, T);
+  const a = longs(A), b = longs(B), tag = [weekly + " mi", "longest " + longest, nd + " days", wk + " weeks", JSON.stringify(o)].join(", ") + ": " + b.join(" ") + " was " + a.join(" "), pace = (B.P.L[0] + B.P.L[1]) / 2, top = Math.max(...b), far = Math.max(...a);
+  t(top >= far && top <= Math.max(far, 18), "newer marathoner, longest run, " + tag); let best = Math.max(longest, b[0]);
+  b.forEach((x, i) => { if (x > a[i]) t(x <= best + 2 && x <= B.weeks[i].target * .5 + .01 && x * pace <= 210 * 60 + 1, "newer marathoner, week " + (i + 1) + " too long, " + tag); best = Math.max(best, x); });
+  if (top > far && top > 15) t(b.at(-2) <= top * .7 && b.at(-3) <= top * .8, "newer marathoner, no taper, " + tag);
+  B.weeks.forEach((w, i) => { if (!/Race/.test(w.phase)) t(w.miles <= Math.max(A.weeks[i].miles, w.target) + 1.5, "newer marathoner, more miles in week " + (i + 1) + ": " + w.miles + " was " + A.weeks[i].miles + ", " + tag); });
+}
+// the suggested biggest week for a marathoner already on 40+ (55 used to climb to 83); a number the member picks still counts
+t(HP.peakDefault("marathon", 55, 16, 32, 1) === 70 && HP.peakDefault("marathon", 40, 0, 32, 1) === 60 && HP.peakDefault("marathon", 55) === 83, "suggested top for 55 a week is 70 on new plans");
+for (let c = 41; c < 120; c++) t(HP.peakDefault("marathon", c, 0, 32, 1) >= HP.peakDefault("marathon", c - 1, 0, 32, 1), "the suggested top never drops as miles go up, at " + c);
+{ const p = mk(55, 18, 6, 16), a = HP.buildPlan(p, T).v3.top, b = HP.buildPlan({...p, peak: 85}, T).v3.top; t(a === 70 && b >= 82, "someone who picks 85 still builds to it, as far as the weeks allow: " + a + ", " + b); }
 bad.slice(0, 10).forEach(x => console.log("FAIL " + x)); console.log(bad.length ? bad.length + " of " + n + " FAILED" : "ALL PASS (" + n + " checks)"); process.exit(bad.length ? 1 : 0);

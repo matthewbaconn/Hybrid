@@ -7,6 +7,8 @@
 //   Higdon Half Novice 1   4 days, 12 to 23, longest 10, no speed, race week 9
 //   Higdon Half Intermediate 1  5 days, 17 to 34, longest 12, 1 to 2 pace days, race week 10
 //   Higdon Marathon Intermediate 1  5 days, 24 to 44, longest 20 (twice), race week 9
+//   Higdon Marathon Novice 1  4 days, 15 to 40, long run 6 to 20, race week 9
+//   Pfitzinger 18/70       54 to 70, longest 21
 //   Pfitzinger 18/55       4 to 5 days, about 33 to 55, 20 miles three times, 3 week taper
 // The other limits (10% a week, long run size, 5K at 40 miles a week, the sub 3 runner) are common coaching rules.
 // node tests/plan_real_runners.mjs   (PRINT=1 shows every plan)
@@ -22,9 +24,9 @@ const R = [
   ["First half", "half", 12, 4, [1,3,5,6], 14, null, {prDist: "5k", prSec: 1860}, [18, 28], [9, 12], 2, 10],
   ["1:45 half", "half", 25, 9, [0,1,3,5,6], 12, 6300, {prDist: "10k", prSec: 2880}, [30, 42], [10, 14], 2, 15],
   ["1:25 half", "half", 45, 13, [0,1,2,3,5,6], 12, 5100, {prDist: "10k", prSec: 2310}, [50, 68], [13, 17], 2, 22],
-  ["First marathon", "marathon", 15, 6, [1,3,5,6], 18, null, {prDist: "half", prSec: 8100}, [30, 45], [14, 20], 2, 12],
+  ["First marathon", "marathon", 15, 6, [1,3,5,6], 18, null, {prDist: "half", prSec: 8100}, [30, 45], [16, 20], 2, 12],
   ["40 miles a week, 3:15 marathon", "marathon", 40, 16, [0,1,3,4,5], 10, 11700, {prDist: "half", prSec: 5160, peak: 55, longDay: 5}, [44, 57], [20, 22], 2, 18],
-  ["Sub 3 marathon", "marathon", 55, 18, [0,1,2,3,5,6], 16, 10500, {prDist: "half", prSec: 4980}, [60, 85], [20, 22], 2, 25]];
+  ["Sub 3 marathon", "marathon", 55, 18, [0,1,2,3,5,6], 16, 10500, {prDist: "half", prSec: 4980}, [64, 75], [20, 22], 2, 25]];
 for (const [who, goal, weekly, longest, days, wk, goalSec, o, peak, lng, hard, rw] of R) for (const tier of [0, 1]){
   const p = {goal, raceDate: HP.addDays(T, wk * 7 - 1), goalSec, weekly, longest, prDist: "none", prSec: null, lifts: 2, liftExp: "Some",
     days, longDay: days.at(-1), age: 32, start: T, built: T, pv: HP.PLAN_V, rwFit: 1, pro: !!tier, ...o};

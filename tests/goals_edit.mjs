@@ -65,6 +65,17 @@ jobs.push(() => guard("longer marathon long runs", async () => {   // Build 12: 
   const was = long(prof); await s.next(); const x = await s.save(), now = long(x);
   t(Math.max(...was) < 20 && Math.max(...now) >= 20 && Math.max(...now) <= 22, "a 40 mile runner taps Update my plan: long runs go from " + Math.max(...was) + " to 20 to 22 miles", {was, now}); await s.ctx.close(); }));
 
+jobs.push(() => guard("build long runs to", async () => {   // Boss, Dec 22: the runner picks their own longest run on the Training plan page
+  await import(new URL("../plan.js", import.meta.url)); const HP = globalThis.HP, long = q => Math.max(...HP.buildPlan(q, iso(T0)).weeks.flatMap(w => w.days.flatMap(d => d.sessions).filter(x => x.type === "long").map(x => x.mi)));
+  const row = '[data-act="gp-num"][data-k="longPeak"]', base = {...RUN, raceDate: add(75), goalSec: 11700, weekly: 40, longest: 16, peak: 55, prSec: 5160, days: [0, 1, 3, 4, 5], longDay: 5, liftDays: [2], lifts: 1, start: iso(T0)};
+  let s = await open(base); await s.next(); t(/^Build long runs to\s*2[012](\.5)? mi$/.test((await s.p.innerText(row)).trim()), "the row shows the plan's own longest run", await s.p.innerText(row));
+  await s.tap(row); t(/Suggested for you: 2[012](\.5)? mi/.test(await s.sheet()), "the sheet says what is suggested", await s.sheet()); await s.done(); let x = await s.save(); t(x && x.longPeak == null, "Done without a change keeps the suggestion", x && x.longPeak); await s.ctx.close();
+  s = await open(base); await s.next(); await s.tap(row); await s.wheel(0, "18 mi"); await s.done(); t(/18 mi/.test(await s.p.innerText(row)), "the row shows the pick", await s.p.innerText(row)); t(!(await over(s.p)).length, "no sideways overflow with the row"); x = await s.save();
+  t(x && x.longPeak === 18 && x.longGoal === "marathon" && long(x) === 18, "a pick of 18 is saved and the plan stops at 18", x && {p: x.longPeak, g: x.longGoal, l: long(x)}); await s.ctx.close();
+  s = await open({...RUN, weekly: 15, longest: 5, peak: 25}); await s.next(); await s.tap(row); await s.wheel(0, "22 mi"); await s.done(); const m = (await s.text()).match(/Your longest run tops out at [\d.]+ mi instead of 22: [^\n]+/);
+  t(!!m, "a pick that isn't safe says where the plan stops and why", (await s.text()).slice(0, 700)); console.log("     " + (m || "")); x = await s.save(); t(x && x.longPeak === 22 && long(x) < 20, "and the saved plan stops there", x && long(x)); await s.ctx.close();
+  s = await open(P.hyrox); await s.next(); t(!await s.p.locator(row).count(), "no such row on a HYROX plan"); await s.ctx.close(); }));
+
 jobs.push(() => guard("several goals", async () => {
   const s = await open({...RUN, liftDays: undefined, ownWeek: undefined, lifts: 0, noLift: true}), {p} = s;
   t(/Main goal\s*Marathon\s*19 weeks to go/.test(await s.text()) && !/Strength/.test(await s.text()), "Goals leads with the main goal", await s.text());
@@ -120,6 +131,23 @@ jobs.push(() => guard("switching", async () => {
 jobs.push(() => guard("leaving", async () => {
   const s = await open(RUN); await s.next(); await s.tap('.ed-d.run[data-v="4"]'); await s.tap('[data-act="gp-back"]'); await s.tap('[data-act="gp-back"]'); t(!(await s.p.$(".ed")) && !s.saved && /weren't saved/.test(await s.p.innerText(".toast")), "leaving saves nothing and says so");
   await s.tap(".toast-undo"); await s.next(); t((await s.on("run")) === "0,1,3,4,5,6", "Undo brings the draft back"); s.fail = true; await s.p.click('[data-act="gp-save"]'); await s.p.waitForSelector(".ed #s-err:not(:empty)", {timeout: 8000}); t((await s.on("run")) === "0,1,3,4,5,6", "a failed save keeps the draft on screen with the reason"); await s.ctx.close(); }));
+
+// "Adjust plan" at the top of Plan (Dec 23; Boss: "Yes, add the button"): straight to the Training plan page, and Back is Plan
+jobs.push(() => guard("adjust plan", async () => {
+  const s = await open(RUN); await s.tap('[data-act="gp-back"]'); const B = '#app .pv6-top [data-act="adjust"]', on = k => s.p.$('.ed[data-ed="' + k + '"]'), back = () => s.p.getAttribute('.ed [data-act="gp-back"]', "aria-label");
+  const q = await s.p.evaluate(B => { const e = document.querySelector(B), r = e.getBoundingClientRect(); return {t: e.textContent, h: r.height, y: r.top, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === e}; }, B);
+  t(q.t === "Adjust plan" && q.h >= 44 && q.y < 200 && q.hit, "Adjust plan sits at the top of Plan, easy to tap", q);
+  t(!!(await s.p.$('#plan-tools [data-act="edit"]')), "the Change goal row is still at the bottom");
+  await s.tap(B); t(await on("plan") && !(await on("goals")), "it opens the Training plan page, no Goals page first"); t((await back()) === "Back to Plan", "and Back says Plan", await back());
+  await s.tap('[data-act="gp-back"]'); t(!(await s.p.$(".ed")) && await s.p.$(B) && !s.saved, "Back returns to Plan and saves nothing");
+  await s.tap(B); await s.tap('.ed-d.run[data-v="4"]'); await s.tap('[data-act="gp-back"]'); t(/weren't saved/.test(await s.p.innerText(".toast")), "a change left behind says so");
+  await s.tap(".toast-undo"); t(await on("plan") && (await s.on("run")) === "0,1,3,4,5,6" && (await back()) === "Back to Plan", "Undo brings it back, still one step from Plan");
+  let x = await s.save(); t(x && x.days.join() === "0,1,3,4,5,6" && x.goal === "marathon" && x.goalSec === RUN.goalSec && x.raceDate === RUN.raceDate, "Update saves the change and keeps the goal and race", x);
+  await s.edit(); await s.next(); t((await back()) === "Back to Goals", "the usual way in still goes back to Goals"); await s.ctx.close();
+  const e = await open({...RUN, raceDate: add(-3)}); await e.tap('[data-act="gp-back"]'); if (await e.p.$(B)){ await e.tap(B); t(!!(await e.p.$('.ed[data-ed="goals"]')), "a finished race opens Goals, to pick what's next"); } else t(false, "no button after the race"); await e.ctx.close(); }));
+for (const [w, f] of [[320, 1], [430, 1], [320, 1.4]]) jobs.push(() => guard("adjust fit " + w, async () => {
+  const s = await open(RUN, {w, fs: f}); await s.tap('[data-act="gp-back"]'); const o = await s.p.evaluate(() => { const r = s => document.querySelector("#app .pv6-top " + s).getBoundingClientRect(), a = r(".pv6-adj"), u = r(".pv6-sub"), c = r(".calbtn"), h = [...document.querySelectorAll("#app .pv6-btns .arrow")].pop().getBoundingClientRect(); return {adj: [a.left, a.right, a.top, a.bottom], sub: [u.left, u.right], w: innerWidth, over: a.bottom - c.top, edge: Math.abs(a.right - h.right)}; });
+  t(o.adj[1] <= o.w && o.sub[1] <= o.adj[0] + 1 && o.adj[2] >= 0 && o.over <= 1, w + " wide, " + f + "x text: Adjust plan fits beside the week line, clear of the arrows", o); await s.ctx.close(); }));
 
 jobs.push(() => guard("own words, units", async () => {
   const s = await open(RUN); await s.tap('[data-act="gp-words"]'); await s.p.fill("#eds-t", "hello"); await s.done(); t(/couldn't tell/.test(await s.sheet()), "own words: says when it can't tell"); await s.p.fill("#eds-t", "lift 3 days and run 15 miles a week and lose weight"); await s.done(); t(/what I understood/.test(await s.sheet()), "own words: reads back what it understood"); await s.done();
