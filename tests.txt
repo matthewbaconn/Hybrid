@@ -1,0 +1,89 @@
+== site_audit new exit 0
+== site_audit first4 exit 0
+== brand new exit 0
+== brand first4 exit 0
+== home_proof new exit 0
+== home_proof first4 exit 0
+== home_redesign new exit 0
+== home_redesign first4 exit 0
+== site_theme new exit 0
+== site_theme first4 exit 0
+== site_launch_check new exit 0
+== site_launch_check first4 exit 0
+== seo_pages new exit 0
+== seo_pages first4 exit 0
+== seo_guides new exit 0
+== seo_guides first4 exit 1
+FAIL hybrid-training-plan: matches tools/seo-guides.mjs (re-run it after a change to plan.js)
+FAIL strength-training-for-runners: matches tools/seo-guides.mjs (re-run it after a change to plan.js)
+FAIL run-or-lift-first: matches tools/seo-guides.mjs (re-run it after a change to plan.js)
+FAIL how-long-to-train-for-hyrox: matches tools/seo-guides.mjs (re-run it after a change to plan.js)
+FAIL lose-weight-marathon-training: matches tools/seo-guides.mjs (re-run it after a change to plan.js)
+FAIL running-and-lifting-app: matches tools/seo-guides.mjs (re-run it after a change to plan.js)
+all passed
+all passed
+6 failed
+== seo_answers new exit 0
+== seo_answers first4 exit 0
+== seo_overnight new exit 0
+== seo_overnight first4 exit 0
+== weekly_features new exit 0
+== weekly_features first4 exit 0
+== site_phone_frame new exit 0
+== site_phone_frame first4 exit 0
+== promises new exit 0
+== promises first4 exit 0
+== design_guard new exit 0
+== design_guard first4 exit 0
+== site_layout_check new exit 0
+== site_layout_check first4 exit 0
+== start_day new exit 0
+== start_day first4 exit 0
+== src_persist new exit 1
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: npx wrangler d1 migrations apply hybrid --local --persist-to /tmp/srcp-Njz5g1
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at file:///home/runner/work/Hybrid/Hybrid/tests/src_persist.mjs:30:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 13201,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v22.23.5
+== src_persist first4 exit 1
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: npx wrangler d1 migrations apply hybrid --local --persist-to /tmp/srcp-h1BBvM
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at file:///tmp/first4/tests/src_persist.mjs:30:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 13283,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v22.23.5
+== calc_handoff_goal new exit 0
+== calc_handoff_goal first4 exit 0
