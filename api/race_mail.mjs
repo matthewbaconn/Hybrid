@@ -3,7 +3,7 @@
 // app, and not for the race date setup fills in by itself (12 weeks out) when it was never changed.
 // It goes first: while one is due within a week, other one-person emails to that member wait (raceAhead). worker.js sends it (softMails).
 // Pure apart from raceAhead. tests/race_mail.mjs
-import { button, firstName, h1, mailPage, p, sign } from "./mail_look.mjs";
+import { button, firstName, withName, h1, mailPage, p, sign } from "./mail_look.mjs";
 export const RACE_FROM = "2027-01-26";
 const add = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -38,7 +38,7 @@ export async function raceAhead(env, id, {day, real, quiet}){
 }
 
 export function raceContent({name, race, unsub, addr}){
-  const first = firstName(name), subject = "It's race week, " + first, link = "https://app.milesetapp.com/?src=x-race-auto&m=1#plan";
+  const first = firstName(name), subject = withName("It's race week", name), link = "https://app.milesetapp.com/?src=x-race-auto&m=1#plan";
   const on = DAYS[wd(race.date)] + ", " + MONTHS[+race.date.slice(5, 7) - 1] + " " + +race.date.slice(8);
   const lead = "Your " + race.name + " is on " + on + ". This week is about getting to the start line fresh.";
   const parts = [["Your plan:", "it's lighter on purpose. Do what's there, and don't squeeze in anything you missed."],

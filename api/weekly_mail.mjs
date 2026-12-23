@@ -18,7 +18,7 @@ import { weeklySummary } from "./weekly_push.mjs";
 import { APP, BRAND, F, RED, box, button, esc, h1, mailPage, p, shot, sign } from "./mail_look.mjs";
 const HP = () => globalThis.HP;
 const HU = () => globalThis.HU;
-export const WEEKLY_FROM = "The Mileset Team <hello@milesetapp.com>";
+export const WEEKLY_FROM = "Mileset <hello@milesetapp.com>";
 const KEY = new Set(["workout", "long", "race"]);
 
 /** The member's week, or null when there is nothing true to show. U = loadUser(...), today = "YYYY-MM-DD". */

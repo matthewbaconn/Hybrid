@@ -13,6 +13,7 @@ import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
+import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
@@ -2778,7 +2779,7 @@ async function welcomeMail(env, id, name, email){
   if (!env.RESEND_API_KEY) return;
   const unsub = API_BASE(env) + "/api/unsubscribe?u=" + id + "&s=" + (await mailSig(env, id));
   const m = welcomeContent({name, fno: await foundingNo(env, id), unsub, addr: env.MAIL_ADDRESS || ""});
-  const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", ...m, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
+  const r = await sendMail(env, {to: [email], reply_to: REPLY_TO, ...m, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   await logEvent(env, "welcome_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net");
 }
 /* When an automatic one-person email may go out: 9 am-7 pm their time. Whether it may go at all: api/mail_rules.mjs (48 hours
@@ -2902,7 +2903,11 @@ async function softMails(env){
     const L = mailLocal(env, (await settingsOf(env, u.id)).tz, t);
     if (!(await softDue(env, k, u, t, L)) || !(await claimMail(env, u.id, k.key(L.date, u), t))) continue;
     const unsub = API_BASE(env) + "/api/unsubscribe?u=" + u.id + "&s=" + (await mailSig(env, u.id));
+<<<<<<< HEAD
     const r = await sendMail(env, {to: [u.email], reply_to: "milesetapp@gmail.com", ...k.content({name: u.name, race: u.race, unsub, addr: env.MAIL_ADDRESS || ""}), headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
+=======
+    const r = await sendMail(env, {to: [u.email], reply_to: REPLY_TO, ...k.content({name: u.name, unsub, addr: env.MAIL_ADDRESS || ""}), headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
+>>>>>>> claude/retention-emails
     const ok = !!(r && r.ok);
     await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = ?").bind(ok ? 1 : 0, u.id, k.key(L.date, u)).run();
     await logEvent(env, k.kind, ok, "mail");
@@ -2960,7 +2965,7 @@ async function mailToday(env, t){
 async function firstWorkoutMail(env, id, name, email, when, title){
   const unsub = API_BASE(env) + "/api/unsubscribe?u=" + id + "&s=" + (await mailSig(env, id));
   const m = firstWorkoutContent({name, when, title, unsub, addr: env.MAIL_ADDRESS || ""});
-  const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", ...m, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
+  const r = await sendMail(env, {to: [email], reply_to: REPLY_TO, ...m, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   return !!(r && r.ok);
 }
 // Trial ends in 2 days (paywall redesign, Dec 14, 2026; held until Apple approves): the paywall promises "We'll remind you
@@ -2990,13 +2995,13 @@ async function trialEndReminders(env){
 }
 async function trialEndMail(env, name, email, endsIso, tz){
   const m = trialEndContent({name, endsIso, tz, address: env.MAIL_ADDRESS});
-  const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: m.subject, html: m.html, text: m.text}).catch(() => null);
+  const r = await sendMail(env, {to: [email], reply_to: REPLY_TO, subject: m.subject, html: m.html, text: m.text}).catch(() => null);
   return !!(r && r.ok);
 }
 async function nudgeMail(env, id, name, email){
   const unsub = API_BASE(env) + "/api/unsubscribe?u=" + id + "&s=" + (await mailSig(env, id));
   const m = nudgeContent({name, unsub, addr: env.MAIL_ADDRESS || ""});
-  const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", ...m, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
+  const r = await sendMail(env, {to: [email], reply_to: REPLY_TO, ...m, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   await logEvent(env, "nudge_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net");
   return !!(r && r.ok);
 }
@@ -3034,6 +3039,7 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
       const first = String(u.name || "").trim().split(/\s+/)[0] || "there";
       const body = message.replace(/\{name\}/g, first), unsub = API_BASE(env) + "/api/unsubscribe?u=" + u.id + "&s=" + (await mailSig(env, u.id));
       if (weekly){
+<<<<<<< HEAD
         let card = null, units = null;
         try { const U = await loadUser(env, u.id, weekly); units = (await settingsOf(env, u.id)).units_pref; if (U) card = weekCard(U, weekly, units); } catch(e){ card = null; }   // no box beats no email
         const note = test ? body.split("\n\n")[0] : null;   // his copy opens with the cancel link
@@ -3041,11 +3047,17 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
         const opening = kind === "results" ? resultsOpening({mine: mine.get(u.id), count: special.count, joined: u.created}) : null;
         const w = own || weeklyMail({body, card, features, opening, story, unsub, addr});
         batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + (own ? own.subject : subject), html: w.html, text: w.text,
+=======
+        let card = null;
+        try { const U = await loadUser(env, u.id, weekly); if (U) card = weekCard(U, weekly, (await settingsOf(env, u.id)).units_pref); } catch(e){ card = null; }   // no box beats no email
+        const w = weeklyMail({body, card, features, unsub, addr: env.MAIL_ADDRESS || ""});
+        batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: REPLY_TO, subject: (test ? "[Test] " : "") + subject, html: w.html, text: w.text,
+>>>>>>> claude/retention-emails
           headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
         continue;
       }
       const up = updateContent({subject, body, unsub, addr});
-      batch.push({to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + subject, html: up.html, text: up.text,
+      batch.push({to: [u.email], reply_to: REPLY_TO, subject: (test ? "[Test] " : "") + subject, html: up.html, text: up.text,
         headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
     }
     const r = await sendMail(env, batch, true);
@@ -3907,7 +3919,7 @@ async function route(req, env, path, ctx){
     if (ok) await env.DB.prepare("UPDATE users SET no_mail = 1 WHERE id = ?").bind(uid).run();
     if (M === "POST") return new Response(null, {status: ok ? 200 : 400});   // one-click unsubscribe from the mail app
     return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mileset</title><body style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;background:#F6F2EB;color:#0B0B0D;display:grid;place-items:center;min-height:90vh;margin:0;text-align:center;padding:20px;line-height:1.5"><div style="max-width:360px"><div style="font-weight:800;font-size:15px;letter-spacing:.12em;color:#A81F23">MILESET</div><h1 style="font-size:26px;line-height:1.2;letter-spacing:-.02em;margin:14px 0 8px">' +
-      (ok ? "You're unsubscribed" : "That link didn't work") + '</h1><p style="color:#5B554C;margin:0">' + (ok ? "You won't get Mileset update emails anymore. Password resets still come through." : "Email milesetapp@gmail.com and we'll take you off the list.") + '</p></div>', {status: ok ? 200 : 400,
+      (ok ? "You're unsubscribed" : "That link didn't work") + '</h1><p style="color:#5B554C;margin:0">' + (ok ? "You won't get Mileset update emails anymore. Password resets still come through." : "Email hello@milesetapp.com and we'll take you off the list.") + '</p></div>', {status: ok ? 200 : 400,
       headers: keyPageHeaders()});   // Dec 7: no framing, not cached, the signed address never sent on
   }
   // Signed admin action from Vesper (Matthew, Nov 20: "Resend welcome" in HQ, after his Telegram Approve). Only Vesper's
@@ -4012,7 +4024,7 @@ async function route(req, env, path, ctx){
     const b = await body(req), email = String(b.email || "").trim().toLowerCase().slice(0, 200);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Enter the email you signed up with.");
     await limit(env, await accountKey("forgot", email));   // Dec 1: no flood of reset emails at one inbox from many machines
-    if (!env.RESEND_API_KEY) throw new HttpError(503, "Password reset by email isn't set up yet. Email milesetapp@gmail.com and we'll help.");
+    if (!env.RESEND_API_KEY) throw new HttpError(503, "Password reset by email isn't set up yet. Email hello@milesetapp.com and we'll help.");
     const u = (await emailFind(env, "id, name, email", email)).user;
     if (u){
       const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM pw_resets WHERE user_id = ? AND expires > ?").bind(u.id, new Date().toISOString()).first();
