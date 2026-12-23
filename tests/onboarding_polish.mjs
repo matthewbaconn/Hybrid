@@ -68,18 +68,19 @@ async function heightChecks(p, x){
   await p.waitForTimeout(450);
   t(await p.evaluate(() => !document.querySelector(".ob-psheet select") && document.querySelectorAll(".ob-psheet .wh").length) === x.n && (await mid()).join() === x.shown.join(), x.shown.join(" ") + ": the sheet shows the app's wheel, not a native select", (await mid()).join());
   t(await p.evaluate(() => document.activeElement === document.querySelector(".ob-psheet .wh")), "height: the wheel has the keyboard");
+  t(await p.evaluate(() => { const c = getComputedStyle(document.querySelector(".ob-psheet")).backgroundColor; return !/^rgba/.test(c); }), "height: the page behind doesn't show through the wheel");
   await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.untouched, "height: Done without turning it saves what it shows", await row());
   await reopen(); for (const [n, v] of x.turn) await wheel(p, n, v);
   await tap(p, ".ob-psheet-x"); t((await row()) === "Height " + x.untouched, "height: Cancel puts the old value back", await row());
   await reopen(); for (const [n, v] of x.turn) await wheel(p, n, v);
-  await p.evaluate(() => { const n = document.createElement("button"); Object.assign(n.dataset, {act: "gpick", k: "sex", v: "m"}); document.body.append(n); n.click(); n.remove(); }); await p.waitForTimeout(100);   // another answer redraws the page behind the sheet
+  await p.evaluate(() => { const b = document.createElement("button"); b.dataset.act = "gpick"; b.dataset.k = "sex"; b.dataset.v = "x"; document.querySelector(".ob-about").append(b); b.click(); }); await p.waitForTimeout(150);   // another answer redraws the page behind the sheet
   t((await mid()).join(" ") === x.turned, "height: a redraw behind the sheet keeps the wheel where it was", (await mid()).join(" "));
   await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.turned && (await saved()) === x.inches, "height: Done saves the turned wheel", (await row()) + " " + (await saved()));
   await reopen(); await p.locator(".ob-psheet .wh").nth(x.row).focus(); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
   await tap(p, ".ob-psheet-ok"); t((await row()) === "Height " + x.next, "height: the down arrow moves it one row", await row());
   await reopen(); const b = await p.locator(".ob-psheet .wh").nth(x.row).boundingBox(), cdp = await p.context().newCDPSession(p);
-  const fx = b.x + b.width / 2, fy = b.y + b.height / 2, touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: pts});   // real touch events: a synthesized gesture doesn't scroll in headless Chrome
-  await touch("touchStart", [{x: fx, y: fy}]); for (let i = 1; i <= 12; i++){ await touch("touchMove", [{x: fx, y: fy - i * 8}]); await p.waitForTimeout(16); } await touch("touchEnd", []); await p.waitForTimeout(800);
+  const at = dy => [{x: b.x + b.width / 2, y: b.y + b.height / 2 - dy}]; await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: at(0)});
+  for (let i = 1; i <= 9; i++){ await p.waitForTimeout(16); await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: at(i * 10)}); } await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); await p.waitForTimeout(800);
   t(await has(p, ".ob-psheet") && !/off/.test((await mid()).join()), "height: a finger turns the wheel and it settles on a row", (await mid()).join());
   await tap(p, ".ob-psheet-ok"); t(x.swipe.test(await row()), "height: what the finger picked is saved", await row());
 }
@@ -126,7 +127,7 @@ async function heightChecks(p, x){
   t(!(await has(p, ".ob-psheet")) && /Apr 2, 1999/.test(await rowText(p, "bday")), "birthday: Done saves it", await rowText(p, "bday"));
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
-  t(!(await has(p, ".ob-psheet")), "height: Escape closes the sheet");
+  t(!(await has(p, ".ob-psheet")) && /Add/.test(await rowText(p, "height")), "height: Escape closes the sheet and sets nothing");   // the next check: it still opens on 5 ft 9 in, not on the first row
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
   await heightChecks(p, {n: 2, shown: ["5 ft", "9 in"], untouched: "5 ft 9 in", turn: [[0, "6 ft"], [1, "2 in"]], turned: "6 ft 2 in", inches: 74, row: 1, next: "6 ft 3 in", swipe: /^Height 6 ft ([4-9]|1[01]) in$/});
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet"); await wheel(p, 0, "5 ft"); await wheel(p, 1, "10 in"); await tap(p, ".ob-psheet-ok");
