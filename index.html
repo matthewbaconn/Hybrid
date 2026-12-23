@@ -3038,7 +3038,7 @@ html.vt-hero .tdy .hero:not(.hero2){view-transition-name:hero}
    It can't be tapped while it leaves, and opening another sheet clears it at once. */
 .back.out:not(.askback){animation:sh-fade .24s ease both;pointer-events:none}
 .back.out:not(.askback) .sheet{animation:sh-down .26s cubic-bezier(.4,0,.9,.55) both}
-@keyframes sh-fade{from{opacity:1}to{opacity:0}} @keyframes sh-down{from{transform:none}to{transform:translateY(100%)}}
+@keyframes sh-fade{from{opacity:1}to{opacity:0}} @keyframes sh-down{from{transform:var(--t6-start,none)}to{transform:translateY(100%)}}
 .sheet,.ask-log,.apls{overscroll-behavior:contain}
 *{-webkit-tap-highlight-color:transparent}
 html{scroll-padding:84px 0 200px}
@@ -4537,6 +4537,17 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .tdy.t6 .t6note{margin:0;font-size:var(--fs-13);line-height:1.35;color:var(--ink)}
 .tdy.t6 .t6coach{color:var(--muted)}
 .sheet.t6recs .card{margin:8px 0}
+.sheet.t6recs > .tdy{display:block;padding:0} /* Keep the card full width even when Today uses two columns. */
+.sheet.t6recs .tdy .dfill{animation:none} /* The first-load ring fill stopped halfway when the sheet opened right after launch. */
+/* Let the swipe handler take over transform and dimming once the entrance finishes. */
+@media (prefers-reduced-motion:no-preference){
+  .back.t6detail:not(.out){animation:back-dim .28s ease}
+  .back.t6detail:not(.out):not(.await-keyboard) > .sheet{animation:ui-up .28s cubic-bezier(.2,.9,.25,1)}
+  .back.t6detail.askback:not(.out){animation:none}
+  .back.t6detail.out:not(.askback),.back.t6detail.out:not(.askback) > .sheet{animation-duration:.26s}
+}
+.back.t6detail .fa-hd .rgx{display:grid;place-items:center;width:44px;margin-left:-8px;color:var(--muted)}
+.back.t6detail .fa-hd .rgx svg{width:30px;height:30px;padding:8px;border-radius:50%;background:var(--sunk);box-sizing:border-box}
 /* the date line's tap target (44 tall, no added height) and the race page */
 .tdy.t6 .t6head .t6dl{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
 .t6dl > span{white-space:nowrap}
@@ -8324,10 +8335,11 @@ function foodFailHtml(){
   acts.push('<button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button>');
   return '<div class="fa-fail" role="alert"><b>' + title + '</b><p>' + esc(fs.err) + '</p><div class="fbtns">' + acts.join("") + '</div></div>';
 }
-function openFoodAdd(quick){
+function openFoodAdd(quick, fromRing = false){
   closeMenu(); bc = null; fsh = {view: fs.est && isNativeIOS && !quick ? "estimate" : fs.photo && !quick ? (isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe") : "menu", n: (food[fdate] || []).length, quick: !!quick};
   if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; fs.errKind = ""; fs.est = null; fs.note = ""; }
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  if (fromRing) b.classList.add("t6detail");
   b.innerHTML = '<div class="sheet fadd" role="dialog" aria-modal="true" aria-labelledby="fa-h"></div>';
   document.body.appendChild(b); foodSheetRender();
 }
@@ -8393,7 +8405,7 @@ function foodSheetRender(){
   // the header's Add does what the view's own main button did; it is greyed out where there is nothing to add yet
   const addAct = v === "manual" ? "fsave" : v === "describe" ? (fs.busy ? "" : "fadd") : v === "estimate" && fs.est ? (fs.saving ? "" : "festsave") : "";
   el.classList.toggle("fa-full", v !== "menu"); el.classList.toggle("fa-half", v === "menu");
-  el.innerHTML = '<div class="fa-hd"><button class="fa-tb" type="button" data-act="close">Cancel</button>' +
+  el.innerHTML = '<div class="fa-hd">' + (el.closest(".t6detail") ? t6CloseButton() : '<button class="fa-tb" type="button" data-act="close">Cancel</button>') +
     '<h2 id="fa-h">Add food<small>' + esc(foodDayWord(fdate)) + '</small></h2>' +
     '<button class="fa-tb fa-add" type="button"' + (addAct ? ' data-act="' + addAct + '"' : ' disabled') + '>Add</button></div>' +
     '<div class="fa-body"><input type="hidden" id="food-meal" value="' + esc(meal) + '"><div class="fa-seg" role="radiogroup" aria-label="Meal">' + MEALS.map(m => '<button type="button" role="radio" data-act="fmeal" data-m="' + m + '" aria-checked="' + (m === meal) + '">' + MEAL_H[m].replace("Snacks", "Snack") + '</button>').join("") + '</div>' + body + '</div>';
@@ -10180,12 +10192,16 @@ function racePage(){
     '<button class="dr rgmore" type="button" data-act="racefuel" data-hap="light"><span class="dgrow">Race fueling and hydration</span>' + D_CHEV + '</button></div>';
   document.body.appendChild(b); const x = b.querySelector(".rgx"); if (x) x.focus({preventScroll: true});
 }
+function t6CloseButton(){
+  return '<button class="fa-tb rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button>';
+}
 function t6RecSheet(){
   closeMenu();
   const card = watchFeeding() ? watchReadyCard() : checkins[TODAY] ? checkinCard() : '';
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet rings t6recs" role="dialog" aria-modal="true" aria-labelledby="t6r-h"><div class="rghd"><h2 id="t6r-h">Today\'s recovery</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
-    (card || '<p class="sub">No recovery score yet today.</p>') + '<button class="dr rgmore" type="button" data-act="t6rectrend"><span class="dgrow">Recovery trends</span>' + D_CHEV + '</button></div>';
+  b.classList.add("t6detail");
+  b.innerHTML = '<div class="sheet rings t6recs" role="dialog" aria-modal="true" aria-labelledby="t6r-h"><div class="rghd"><h2 id="t6r-h">Today\'s recovery</h2>' + t6CloseButton() + '</div>' +
+    (card ? '<div class="tdy">' + card + '</div>' : '<p class="sub">No recovery score yet today.</p>') + '<button class="dr rgmore" type="button" data-act="t6rectrend"><span class="dgrow">Recovery trends</span>' + D_CHEV + '</button></div>';
   document.body.appendChild(b); const sh = b.querySelector(".sheet"); sh.tabIndex = -1; sh.focus({preventScroll: true});
 }
 function t6Rings(day, w){
@@ -11542,9 +11558,12 @@ function askMsgHtml(m, mi){
     '<button type="button" class="ask-rep" data-act="askrep" data-m="' + mi + '"' + (m.reported ? ' disabled' : '') + '>' + (m.reported ? 'Reported' : 'Report answer') + '</button></div>';
   return h;
 }
-function askOpen(hint, kind, about){
-  closeMenu(); ask.hint = hint || ""; ask.kind = kind || ""; ask.about = about || ""; ask.err = "";
-  const b = document.createElement("div"); b.className = "back askback"; b.dataset.close = "1";
+function askOpen(hint, kind, about, recoveryBack){
+  // Keep the same dimmed layer and scroll lock. Focus still needs to happen in this tap on iOS.
+  if (!recoveryBack) closeMenu();
+  ask.hint = hint || ""; ask.kind = kind || ""; ask.about = about || ""; ask.err = "";
+  const b = recoveryBack || document.createElement("div");
+  b.classList.add("back", "askback"); b.dataset.close = "1";
   b.innerHTML = '<div class="sheet asks" role="dialog" aria-modal="true" aria-label="Message your coach">' +
     '<div class="ask-h"><span class="cav" aria-hidden="true">' + LOGO_MARK + '</span><div class="who"><b>Coach</b><span class="ask-caption"></span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
     '<div class="ask-log"><div class="ask-messages" aria-live="polite"></div><div class="ask-chips"></div></div><p class="err" role="alert"></p>' +
@@ -11559,7 +11578,7 @@ function askOpen(hint, kind, about){
     // Pointer taps on suggestions and Send should keep the focused composer and its keyboard.
     if (document.activeElement?.id === "ask-q" && e.target.closest('[data-act="askchip"],#askform button')) e.preventDefault();
   });
-  document.body.appendChild(b);
+  if (!recoveryBack) document.body.appendChild(b);
   document.body.classList.add("asking");
   syncSheetLock();
   askRender();
@@ -15855,7 +15874,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "411";
+const APP_VERSION = "413";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -17061,6 +17080,15 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
   syncSheetLock(); }).observe(document.body, {childList: true});
 const closeTop = b => { const d = b && b.dataset.pds; closeMenu(); if (d) pdsOpen(d); };   // Cancel in Change workout or Move goes back to the day sheet it was opened from
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
+  // An early X or chart tap can interrupt the rise. Start the exit at the visible position.
+  if (b && b.classList.contains("t6detail") && !reduceMotion && !b.dataset.gone){
+    const sh = b.querySelector(".sheet"), pos = getComputedStyle(sh).transform;
+    if (b.classList.contains("askback")) sh.style.transform = b.classList.contains("await-keyboard") ? "translateY(100%)" : pos;
+    else {
+      b.style.backgroundColor = getComputedStyle(b).backgroundColor;
+      sh.style.setProperty("--t6-start", pos);
+    }
+  }
   document.body.classList.remove("asking"); nlLater(); if (b && b.cmBack) cmAfterDoc(b);
   if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.remove("await-keyboard"); b.classList.add("out");
     const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
@@ -18437,12 +18465,12 @@ document.addEventListener("click", ev => {
   if (act === "paseg"){ try { localStorage.setItem("hy-progseg", a.dataset.tab2); } catch(e){} if (tab !== a.dataset.tab2) haptic("light"); setTab(a.dataset.tab2, true); return; }
   if (act === "pachart"){ paChartOpen(a.dataset.k); return; }
   if (act === "parange"){ if (paRange && paRange.n !== +a.dataset.n){ paRange.n = +a.dataset.n; haptic("light"); paChartRender(); } return; }
-  if (act === "gotab"){ setTab(a.dataset.tab, true); return; }
+  if (act === "gotab"){ if (a.matches(".t6ring")) nav("fade", () => setTab(a.dataset.tab, true)); else setTab(a.dataset.tab, true); return; }
   if (act === "ringsopen"){ openRings(); return; }
   if (act === "t6rec"){ t6RecSheet(); return; }
   if (act === "racepage"){ racePage(); return; }
   if (act === "racefuel"){ closeMenu(); go("fuelplan"); return; }
-  if (act === "t6rectrend"){ closeMenu(); setTab("recovery", true); return; }
+  if (act === "t6rectrend"){ closeMenu(); nav("fade", () => setTab("recovery", true)); return; }
   if (act === "ringsgo"){ closeMenu(); go(a.dataset.scr); return; }
   if (act === "ringsci"){ closeMenu(); ciForce = !watchFeeding(); render(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
   if (act === "ringsjump"){ closeMenu(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
@@ -18775,7 +18803,7 @@ document.addEventListener("click", ev => {
   if (act === "faddopen"){ openFoodAdd(); return; }
   if (act === "fztype"){ haptic("light"); openFoodAdd(true); fsh.view = "manual"; fs.manual = true; foodSheetRender(); return; }   /* Food: Type opens the numbers form */
   if (act === "frecent" && !document.querySelector(".sheet.fadd")){ haptic("light"); }
-  if (act === "todayfood"){ fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); openFoodAdd(true); return; }   // the diary is underneath, so the new food shows there
+  if (act === "todayfood"){ fdate = TODAY; if (tab !== "food" || scr) nav("fade", () => setTab("food", true)); openFoodAdd(true, a.matches(".t6ring")); return; }   // the diary is underneath, so the new food shows there
   if (act === "fmeal"){ fs.meal = a.dataset.m; const h = $("#food-meal"); if (h) h.value = fs.meal; qa('.fa-seg [data-act="fmeal"]').forEach(b => b.setAttribute("aria-checked", String(b === a))); haptic("selection"); return; }
   if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
   if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; fs.errKind = ""; if (a.dataset.v === "manual") fs.manual = true; if (a.dataset.v === "menu"){ fs.est = null; if (fs.photo && !hasFoodAiConsent()) fs.photo = null; } foodSheetRender(); return; }
@@ -18958,7 +18986,7 @@ document.addEventListener("click", ev => {
     api("POST", "/api/account/source", {answer: a.dataset.v}).then(() => { if (a.dataset.v !== "skip") toast("Thanks, that helps."); }).catch(() => {});
     return;
   }
-  if (act === "askfeel"){ if (a.closest(".t6recs")) closeMenu(); if (askOn()) askOpen("How do you feel this morning?", "feel"); return; }
+  if (act === "askfeel"){ if (askOn()) askOpen("How do you feel this morning?", "feel", "", a.closest(".back.t6detail")); return; }
   if (act === "askabout"){ if (askOn()) askOpen("Ask about this note", "", a.dataset.t || ""); return; }
   if (act === "askscreen"){ if (askOn()) askOpen("Ask about " + (a.dataset.t || "this screen").toLowerCase(), "screen", "The " + (a.dataset.t || "") + " screen of the app: explain what it shows for them and why, from their own plan and numbers, in depth"); return; }
   if (act === "askclose"){ closeMenu(); return; }
