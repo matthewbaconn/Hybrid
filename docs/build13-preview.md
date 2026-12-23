@@ -32,6 +32,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `weekreview` | The week in review: what went well, one thing to work on, the week ahead | Today, Sunday evening to Wednesday, after a full week on a plan (if a workout was missed yesterday, More for you) | Yes |
 | `effort` | VO2 max estimate, and effort out of 10 on every workout | Progress > More detail > Easy and hard time, and any workout in Activities | Yes |
 | `simple` | Simpler screens: Today, Progress, Log a workout, Plan, paces for new runners, "I'm not running yet" at sign-up | Every tab. The sign-up button shows only once the name is open to everyone (nobody is signed in there) | Yes |
+| `classes` | Classes: the plan counts a class you go to every week (#858) | Plan > Adjust plan > Classes | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in

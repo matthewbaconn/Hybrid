@@ -1904,7 +1904,7 @@ const ASK_HOW = "HOW MILESET WORKS (the app's real rules; explain them plainly w
 const ASK_FAMILY = p => HP.isRun3(p) ? "running" : p.goal === "everyday" ? "strength" : "multisport";
 function askWeek(plan, p, today){
   const lift = new Set(), names = a => a.slice().sort((x, y) => x - y).map(d => HP.DAYS[d]);
-  for (let k = 0; k < 14; k++){ const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (dy && dy.sessions.some(s => s.type === "lift" && !s.added)) lift.add(HP.dow(d)); }
+  for (let k = 0; k < 14; k++){ const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (dy && dy.sessions.some(s => s.type === "lift" && !s.added && !s.cls)) lift.add(HP.dow(d)); }
   const fam = ASK_FAMILY(p), runs = fam === "strength" ? (Array.isArray(p.cardioDays) && p.cardioDays.length ? p.cardioDays : (p.days || []).filter(d => !lift.has(d))) : (p.days || []);
   /* Dec 21 (a member, 60+, picked 4 run days, his plan had 2 short runs a week; the coach told him he runs 4 a week, and moving
      him to 5 days changed nothing): what the plan really holds this week and next, and why it can be fewer than the days picked */
@@ -1915,6 +1915,8 @@ function askWeek(plan, p, today){
   if (fam === "running" && runs.length && real.runs_planned_next_week < runs.length) real.why_fewer_runs = "The plan has fewer runs than run_days because at " + real.miles_planned_next_week + " mi a week each extra run would be under the shortest run (1.5 mi); the rest days fill in as the weekly miles grow. Adding run days does not add runs or miles. To run more days sooner they can raise weekly (the miles a week they run now) with the plan action.";
   return {plan_type: fam, ...real, [fam === "running" ? "run_days" : fam === "strength" ? "cardio_days" : "training_days"]: names(runs), lifting_days: names([...lift]),
     long_day: Number.isInteger(p.longDay) ? HP.DAYS[p.longDay] : null,
+    // set classes (Dec 23): the plan counts them; only the member changes them
+    ...(HP.cleanClasses(p.classes).length ? {fixed_classes: HP.cleanClasses(p.classes).map(c => ({class: HP.classTitle(c), days: names(c.days), minutes: c.min})), fixed_classes_note: "Classes they go to every week, already counted in the plan. You can't change these: they do it in Plan > Adjust plan > Classes."} : {}),
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};
 }
 function askContext(U, L){
