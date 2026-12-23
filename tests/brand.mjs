@@ -52,7 +52,7 @@ for (const tag of imgs){
 }
 const head = (look.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
 t(/>MILESET</.test(head), "the email header wordmark says MILESET, like the app header");
-t(/MAIL_HEAD \+ inner/.test(look) && (mails.match(/\bmailPage\(\{/g) || []).length === 7 && !/max-width:560px;margin:0 auto;padding:24px/.test(worker), "welcome, first workout, nudge, password reset, member update, trial and Friday emails all use the shared page and header");
+t(/MAIL_HEAD \+ inner/.test(look) && (mails.match(/\bmailPage\(\{/g) || []).length === 8 && !/max-width:560px;margin:0 auto;padding:24px/.test(worker), "welcome, first workout (and its smaller follow-up and the comeback, one page), nudge, password reset, member update, trial and Friday emails all use the shared page and header");
 // Dec 23: email buttons and links match the app's red (#A81F23)
 t(/export const RED = "#A81F23"/.test(look) && !/#BE383E|#B02A30/i.test(worker + look + mails), "every member email's button and links use the app's red, not the old one");
 
