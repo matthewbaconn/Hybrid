@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
 let bad = 0; const t = (ok, name, x) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || !x ? "" : " :: " + x)); if (!ok) bad++; };
 const today = new Date().toLocaleDateString("en-CA"), item = (id, name) => ({id, date: today, meal: "Lunch", name, cal: 400, protein: 20, carbs: 40, fat: 10});
-const DB = {food: [item("f1", "Rice bowl"), item("f2", "Apple pie")], weights: [], checkins: []}; const dels = [];
+const DB = {food: [item("f1", "Rice bowl"), item("f2", "Apple pie")], weights: [], checkins: []}; const dels = []; let reads = 0;
 const me = () => ({user: {id: "u1", name: "Avery Tester", email: "avery@t.test", terms_at: "2026-11-01T10:00:00Z", created: "2026-11-01T10:00:00Z"},
   profile: {name: "Avery", goal: "fitness", level: "intermediate", days: 4, longDay: 6, weight: 170, height: 70, age: 30, sex: "m", start: "2026-12-07", mpw: 15},
   activities: [], done: [], features: {}, settings: {onb: {done: "2026-11-02"}}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: {devices: 0}, ...JSON.parse(JSON.stringify(DB))});
@@ -23,7 +23,7 @@ await p.clock.install({time: new Date()});
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "a".repeat(64)); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo|accounts\.google/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => { const u = new URL(r.request().url()).pathname, m = r.request().method();
-  if (u === "/api/me") return r.fulfill({json: me()});
+  if (u === "/api/me") reads++; if (u === "/api/me") return r.fulfill({json: me()});
   if (m === "DELETE" && /^\/api\/food\//.test(u)){ dels.push(u.split("/").pop()); DB.food = DB.food.filter(x => x.id !== u.split("/").pop()); return r.fulfill({json: {ok: true}}); }
   return r.fulfill({json: u === "/api/founding" ? {left: 80, max: 100, members: 20} : {}}); });
 await p.goto("http://localhost:" + PORT + "/?test=1"); await p.waitForSelector("#tabbar", {state: "visible", timeout: 10000});
@@ -34,6 +34,8 @@ DB.food = [DB.food[0], item("f3", "Bean chili")]; await back();
 // a busy test machine can take longer than back() waits, so wait for the catch-up itself; the check after it still decides
 const settle = f => p.waitForFunction(f, null, {timeout: 10000}).catch(() => {});
 await settle(() => { const x = document.querySelector("#app").innerText; return /Bean chili/.test(x) && !/Apple pie/.test(x); });
+// Dec 23: failed once on GitHub and not in 50 runs here, busy machine or not. If it does again, say what the app was waiting on
+if (/Apple pie/.test(await text())) console.log("state " + await p.evaluate(() => JSON.stringify({sinceRead: Date.now() - lastMeAt, vis: document.visibilityState, mode, pendingRender, pressing, typing: typing(), wrote, food: Object.values(food).flat().map(f => f.name), undo: Object.keys(foodDelWait).length, queued: obMine().length})) + " reads " + reads);
 let x = await text(); t(/Bean chili/.test(x) && !/Apple pie/.test(x), "opened again a minute later: food added and removed on the other phone is caught up", x.slice(0, 300));
 DB.food.push(item("f4", "Oat bar")); await p.clock.fastForward(70e3);
 await p.locator('[data-act="fdel"][data-id="f1"]').first().click(); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.clock.runFor(1700); await p.waitForTimeout(500);
