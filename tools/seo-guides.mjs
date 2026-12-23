@@ -255,7 +255,7 @@ ${lifts.map(s => `<section class="card">
   <tr><td><b>Hard run + lift</b></td><td>Run, then lift the same day</td><td>Your easy days stay easy</td></tr>
   <tr><td><b>Easy run + lift</b></td><td>Run, then lift</td><td>Easy days pair best with strength</td></tr>
   <tr><td><b>Day after heavy legs</b></td><td>Easy run or rest, never a hard run</td><td>Your legs are still tired</td></tr>
-  <tr><td><b>Long run, race day, day before a race</b></td><td>No lifting</td><td>The run gets everything</td></tr>
+  <tr><td><b>Long run, race day, day before a race</b></td><td>No lifting</td><td>Fresh legs for the run</td></tr>
 </tbody></table>
 <p class="note">See it in a full week: the <a href="/hybrid-training-plan">hybrid training plan</a> and the <a href="/running-and-strength-training-plan">running and strength plan builder</a>.</p>`,
     ctaTitle: "Let the plan do the ordering", ctaText: "Mileset places runs and lifts in your week, puts them in the right order on shared days, and moves them when your week changes.",
