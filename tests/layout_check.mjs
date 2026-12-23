@@ -169,7 +169,9 @@ const measure = p => p.evaluate(() => {
 });
 
 // text zoom: iOS "larger text" simulated by making every font 15% bigger (px sizes don't follow Dynamic Type on their own)
-const enlarge = (p, z) => z === 1 ? null : p.evaluate(z => { document.documentElement.dataset.tz = z; const els = [...document.querySelectorAll("#app *")], fs = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { if (fs[i] > 0 && !e.closest("svg")) e.style.fontSize = (fs[i] * z) + "px"; }); }, z);
+// Dec 23: each piece of text is made bigger once. Since Dec 19 the app keeps each tab's box (.pane) on the page, and that box grew 15%
+// again on every screen, so new text inside it did too: letters ended up 9,000 px wide and the check listed hundreds of false problems.
+const enlarge = (p, z) => z === 1 ? null : p.evaluate(z => { document.documentElement.dataset.tz = z; const els = [...document.querySelectorAll("#app *")].filter(e => !e.dataset.tzBig && !e.classList.contains("pane")), fs = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { if (fs[i] > 0 && !e.closest("svg")){ e.dataset.tzBig = "1"; e.style.fontSize = (fs[i] * z) + "px"; } }); }, z);
 
 // Dec 6 sweep: boxes, centring, letters outside boxes, uneven spacing
 const measure2 = p => p.evaluate(() => {
