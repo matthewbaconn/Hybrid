@@ -78,7 +78,7 @@ await withApi({port: 8803, mailPort: 8804, live: true, verified: true}, async (A
   const welcome = mails.filter(m => m.list.some(x => /Welcome to Mileset/.test(x.subject || "")));
   ok(welcome.length === 1 && /^Mileset <hello@milesetapp\.com>$/.test(welcome[0].from), "verified: welcome goes out once, from hello@milesetapp.com");
   ok(welcome[0] && /https:\/\/app\.milesetapp\.com\//.test(html(welcome[0])) && !/https:\/\/app\.hybrdrunning\.com\//.test(html(welcome[0])), "on: every app link in the email points at app.milesetapp.com");
-  ok(welcome[0] && welcome[0].list[0].reply_to === "milesetapp@gmail.com", "replies still reach milesetapp@gmail.com");
+  ok(welcome[0] && welcome[0].list[0].reply_to === "hello@milesetapp.com", "replies go to hello@milesetapp.com, never a Gmail address");
   const n = mails.length;
   await fetch(API + "/api/password/forgot", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://app.milesetapp.com"}, body: JSON.stringify({email: "ben-" + t + "@dm.test"})});
   await sleep(1500);

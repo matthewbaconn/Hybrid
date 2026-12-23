@@ -43,5 +43,8 @@ t(/Sunday, January 10/.test(mails.trial.subject) && /in 2 days/.test(trialEndCon
 t(!/<b>x/.test(welcomeContent({name: "<b>x", fno: null, unsub: U}).html) && !/<i>/.test(firstWorkoutContent({name, when: "Today", title: "<i>", unsub: U}).html), "names and workout titles are escaped");
 t((mails.update.html.match(/font-weight:800;color:#A81F23">\d</g) || []).length === 2, "a one-off update shows its numbered lines as steps");
 t(["today", "plan", "food", "recovery", "friends"].every(k => shot(k) && fs.existsSync(path.join(root, "brand/email/app-" + k + ".jpg"))) && shot("nope") === "", "every app picture is there");
+for (const none of [null, "", "  "]) for (const m of [welcomeContent({name: none, fno: null, unsub: U}), firstWorkoutContent({name: none, when: "Today", title: "Run", unsub: U}), nudgeContent({name: none, unsub: U}), smallerFirstContent({name: none, unsub: U}), comebackContent({name: none, unsub: U})])
+  t(!/, ?there|, *[?]?$/.test(m.subject) && !/<h1[^>]*>[^<]*, there/.test(m.html), "no first name: the subject and heading leave it out (" + m.subject + ")");
+t(/^Welcome to Mileset, Sam$/.test(welcomeContent({name: "Sam Lee", fno: null, unsub: U}).subject), "with a first name, the subject uses it");
 if (process.env.PREVIEW){ fs.mkdirSync(process.env.PREVIEW, {recursive: true}); for (const [k, m] of Object.entries(mails)) fs.writeFileSync(path.join(process.env.PREVIEW, k + ".html"), m.html); }
 console.log(bad ? bad + " failed" : "all member mail checks passed"); process.exit(bad ? 1 : 0);
