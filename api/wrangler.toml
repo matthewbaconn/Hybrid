@@ -66,6 +66,9 @@ VESPER_ADMIN_PUB = "f3dxoMfc47NLascPsXRAnHtjR7W+FUMaEDOTtG74K94="
 # before personal data goes to a third-party AI. "1": a member who never answered has the AI coach off until they tap
 # "Turn on AI coach" (Today card or Settings, Coaching and training). Before this only Garmin members were asked first.
 AI_ASK_ALL = "1"
+# Share workouts automatically (Dec 23, 2026; autoShare in api/community.mjs). "0": only Apple's review account sees the switch.
+# "1": every member. Matthew: stays "0" until Apple approves Build 13, then "1" with its What's new entry in the same change.
+AUTO_SHARE = "0"
 # AI spend guard (Dec 4, 2026; api/ai_guard.mjs). Dollar caps confirmed by Matthew on Dec 4: $10 a day for Mileset, $2 per account.
 # AI_DAY_USD: all of Mileset per UTC day. AI_USER_DAY_USD: one account per UTC day. Both are reserved before each call.
 # AI_PAUSE: "" = everything on; "coach", "food", "mail" or "all" (comma-separated) stops those AI calls at once.

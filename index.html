@@ -500,6 +500,9 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 .cm-sw{-webkit-appearance:none;appearance:none;flex:none;width:51px;min-width:51px;height:31px;min-height:31px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:var(--mark);position:relative;cursor:pointer;transition:background-color .2s}
 .cm-sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:var(--white);transition:transform .2s var(--ease)}
 .cm-sw:checked{background:var(--ink)}.cm-sw:checked::after{transform:translateX(20px);background:var(--bg)}.cm-sw:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px;box-shadow:none}
+.cm-auto{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 4px}
+.cm-autol{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--muted);font:400 var(--fs-15)/1.25rem var(--f-body);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cm-auto .cm-sw{width:42px;min-width:42px;height:26px;min-height:26px}.cm-auto .cm-sw::after{width:22px;height:22px}.cm-auto .cm-sw:checked::after{transform:translateX(16px)}.cm-auto .cm-sw::before{content:"";position:absolute;inset:-9px -4px}
 .cm-pf{display:grid;justify-items:center;gap:4px;text-align:center;color:var(--ink)}.cm-pf h2{margin:10px 0 0;font:700 var(--fs-28)/2.125rem var(--f-body);letter-spacing:-.5px;overflow-wrap:anywhere}.cm-pf p{margin:0;font:400 var(--fs-15)/1.3125rem var(--f-body);color:var(--muted)}
 .cm-avb{border:0;background:none;padding:0;border-radius:50%}
 .cm-cnt{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:4px}.cm-cnt button{min-height:44px;padding:0 8px;border:0;background:none;color:var(--muted);font:400 var(--fs-15)/1.25rem var(--f-body)}.cm-cnt b{margin-right:5px;font:700 var(--fs-17)/1.25rem var(--f-num);color:var(--ink)}
@@ -8954,12 +8957,13 @@ function cmFriendsHtml(subl){
   return h + '<div class="a6-list">' + cm.feed.map(p => cmPost(p, p.mine)).join("") + '</div><p class="cm-fine cm-end">That\'s everything from the last 8 weeks.</p>';
 }
 const cmKindOf = s => !s ? "other" : ["easy", "long", "workout", "lift", "bike", "swim"].includes(s.type) ? s.type : s.type === "race" ? "run" : "other";
-/* Share workouts automatically (Dec 23, Matthew: "not too hidden"): one row, the same on Friends and on your profile. Switching it on
-   asks first (what friends will see); tapping the words opens the same sheet later. An older server sends no `auto`: no row. */
+/* Share workouts automatically (Dec 23, Matthew: "not too hidden", then "a smooth little thing ... in one spot or two spots"): one quiet
+   line, no card, only on Friends and on your profile. Never add it anywhere else. Switching it on
+   asks first (what friends will see); tapping the words opens the same sheet later. The server sends no `auto` while
+   it's off for this member (AUTO_SHARE in api/community.mjs): no line. */
 function cmAutoRow(){
   const u = cmOn() && cm.me.auto; if (!u) return '';
-  const w = u.map && u.lifts ? 'With the map and lifts' : u.map ? 'With the map' : u.lifts ? 'With lifts' : 'No map or lifts', words = '<b>Share workouts automatically</b><span>' + (u.on ? 'On for new workouts. ' + w + '.' : 'Friends see each new workout. Not Strava or Oura.') + '</span>';
-  return '<section class="cm-card cm-auto"><div class="cm-row"><button type="button" class="cm-t" data-act="cmauto">' + words + '</button>' + cmSw('data-cmauto="1"', u.on, "Share workouts automatically") + '</div></section>';
+  return '<div class="cm-auto"><button type="button" class="cm-autol" data-act="cmauto">Share workouts automatically</button>' + cmSw('data-cmauto="1"', u.on, "Share workouts automatically") + '</div>';
 }
 function cmAutoSet(on, el){
   if (on){ el.checked = false; cmSheet("auto"); return; }   // the switch moves once they've said yes in the sheet
@@ -9115,7 +9119,7 @@ const CMS = {
       '<p class="cm-fine">Your heart rate, the time of day and your notes are never shared.</p>' + cmBtn(s, sh ? "Save" : "Share", "cmsharego") + (sh ? '<button type="button" class="btn block" data-act="cmunshare">' + (cm.me.auto && cm.me.auto.on ? 'Keep this one private' : 'Stop sharing') + '</button>' : ''); },
   auto: (s, v) => { const u = cm.me.auto; return cmH("Share automatically", u.on ? "Friends see each new workout as it comes in." : "Friends see each new workout as it comes in, starting with your next one.") +
     '<div>' + cmRow('', 'Show the map', 'The area around your start and finish is hidden', cmSw('data-f="map"', v.map != null ? v.map : u.map, "Show the map")) + cmRow('', 'Show my lifts', 'Exercises, sets, reps and weight', cmSw('data-f="lifts"', v.lifts != null ? v.lifts : u.lifts, "Show my lifts")) + '</div>' +
-    '<p class="cm-fine">Strava and Oura workouts are left out. Clubs don\'t see these. Your heart rate, the time of day and your notes are never shared. To keep one workout private, tap Shared with friends under it.</p>' + cmBtn(s, u.on ? "Save" : "Turn on", "cmautogo") + cmClose(u.on ? "Close" : "Not now"); },
+    '<p class="cm-fine">Strava and Oura workouts are left out. Heart rate, time of day and notes are never shared. You can keep any single workout private.</p>' + cmBtn(s, u.on ? "Save" : "Turn on", "cmautogo") + cmClose(u.on ? "Close" : "Not now"); },
   menu: s => { const p = cm.person[cmWho] || {}, n = esc(cmFirst(p.name)); return cmH(esc(p.name || "Profile")) + '<div>' + (p.rel === "friends" ? cmRow('', 'Remove friend', "You stop seeing each other's workouts", CM_CH, 'data-act="cmunfriend"') : '') + cmRow('', 'Block', n + " can't find or add you", CM_CH, 'data-act="cmblock"') + cmRow('', 'Report', 'Tell Mileset about a name or a photo', CM_CH, 'data-act="cmreport"') + '</div>' + cmClose(); },
   post: s => cmH(esc(s.post.title), esc(s.post.who.name) + ' · ' + whenTxt(s.post)) + '<div>' + cmRow('', 'Report this workout', 'You stop seeing it right away', CM_CH, 'data-act="cmreport"') + cmRow('', 'Block ' + esc(cmFirst(s.post.who.name)), "You won't see each other anymore", CM_CH, 'data-act="cmblock"') + '</div>' + cmClose(),
   talk: s => cmH("Comments", s.j && s.j.title ? esc(s.j.title) : '') + '<div class="cm-talk" aria-live="polite">' + cmTalkList(s) + '</div>' + (s.j && s.j.on ? '<div class="cm-cwe">' + cmErr(s) + '</div><form class="ask-f cm-cw" id="cm-cf"><textarea id="cm-cq" rows="1" maxlength="200" enterkeyhint="send" placeholder="Add a comment" aria-label="Add a comment"></textarea><button class="btn primary" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form><p class="cm-fine cm-cwn">' + (s.j.mine ? 'Your friends can read this.' : esc(cmFirst(s.j.who)) + ' and their friends can read this.') + '</p>' : cmClose()),
@@ -16273,10 +16277,9 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-23.2";
+const NEW_ID = "2026-12-23";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
-  ["share", "Share workouts automatically", "In Activities, tap Friends and switch on Share workouts automatically. Friends then see each new workout, and you can still keep any one private. Strava and Oura workouts are left out.", "activities", null, "2026-12-23.2"],
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
   ["moon", "Make this week easy", "Tired? Tap Make this week easy at the bottom of Plan. It keeps up to 3 short, easy runs for the next 7 days, then brings your full plan back.", "plan", null, "2026-12-23"],
   ["run", "Choose your longest run", "Running plans let you pick how far your long runs build. Tap Adjust plan, then Build long runs to. If it's further than is safe, your plan stops short and says why.", "plan", null, "2026-12-23"],
@@ -17884,7 +17887,7 @@ const FAQ = [
   ["Which watches work?", "Garmin, Oura and WHOOP connect directly. Apple Watch comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, and Strava spots can be limited. No watch? Log workouts by hand."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
-  ["Who can see my data?", "Only you, unless you share it. Friends see just the workouts you share with them, one at a time or automatically if you switch that on, and your medals if you leave that on. Clubs see your nickname, a weekly total and what you share there, never a map or your lifts. Nobody sees your sleep, heart rate, recovery, weight, food or plan. Mileset never sells your data or shows ads."],
+  ["Who can see my data?", "Only you, unless you share it. Friends see just the workouts you share with them, and your medals if you leave that on. Clubs see your nickname, a weekly total and what you share there, never a map or your lifts. Nobody sees your sleep, heart rate, recovery, weight, food or plan. Mileset never sells your data or shows ads."],
   ["Is this medical or nutrition advice?", "No. Mileset gives general fitness and food guidance for healthy adults. If you have a health condition, are pregnant, or have a history of disordered eating, check with your doctor first."],
   ["How do I delete my account?", "Settings → Account and profile → Delete account. Everything is removed, and linked apps are disconnected."]
 ];

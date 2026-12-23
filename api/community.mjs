@@ -195,7 +195,13 @@ export function community(D){
   const TWIN = "a2.user_id = a.user_id AND a2.id != a.id AND a2.date = a.date AND ABS(COALESCE(a2.minutes, 0) - COALESCE(a.minutes, 0)) <= 5 AND a.start_local IS NOT NULL AND a2.start_local IS NOT NULL AND ABS(strftime('%s', a2.start_local) - strftime('%s', a.start_local)) <= 900";
   const FREE = "NOT EXISTS (SELECT 1 FROM community_shares x WHERE x.activity_id = a.id) AND NOT EXISTS (SELECT 1 FROM community_private x WHERE x.activity_id = a.id) AND NOT EXISTS (SELECT 1 FROM activities a2 WHERE " + TWIN + " AND (EXISTS (SELECT 1 FROM community_shares x WHERE x.activity_id = a2.id) OR EXISTS (SELECT 1 FROM community_private x WHERE x.activity_id = a2.id)))";
   const AUTO = " FROM community_profiles p JOIN activities a ON a.user_id = p.user_id WHERE p.status = 'on' AND p.auto_from IS NOT NULL AND a.created >= p.auto_from AND a.date >= p.auto_day AND a.date >= ?2 AND " + SOURCE_OK;
+  /* Off for members until Apple approves Build 13 (Matthew, Dec 23). AUTO_SHARE = "1" on the Worker switches it on for everyone; anything
+     else leaves it to Apple's review account alone (not_members, why = 'review'; tools/seed-app-review.mjs), so the reviewer can see it.
+     For everyone else the server sends no `auto`, /auto isn't there and nothing is shared by itself, even if it was on before. */
+  const autoAll = env => String(env.AUTO_SHARE || "") === "1", REVIEW = "(SELECT user_id FROM not_members WHERE why = 'review')";
+  const autoOk = async (env, id) => autoAll(env) || !!(await env.DB.prepare("SELECT 1 AS ok FROM not_members WHERE user_id = ? AND why = 'review'").bind(id).first("ok"));
   const autoShare = async (env, me, who) => { try {
+    if (!autoAll(env)) who = "p.user_id IN " + REVIEW + " AND " + who;
     const cut = async r => { const l = r.poly ? await cutRoute(decodePolyline(r.poly), r.salt) : null; return l ? JSON.stringify(l.map(encodePolyline)) : null; };
     const rows = await all(env.DB.prepare("SELECT a.id, a.user_id AS uid, a.title, COALESCE(a.type_set, a.type) AS type, CASE WHEN p.auto_map = 1 THEN a.poly END AS poly, p.salt, p.auto_lifts AS lifts, p.auto_from AS since" + AUTO + " AND " + who + " AND " + FREE + " ORDER BY a.date DESC, a.created DESC LIMIT 60").bind(me, dayAgo(DAYS)));
     for (const r of rows){
@@ -212,7 +218,7 @@ export function community(D){
     const p = await mine(env, id); if (!p) return {on: false};
     if (p.status === "suspended") return {on: false, suspended: true};
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_friends f JOIN community_profiles p ON p.user_id = f.from_id AND p.status = 'on' WHERE f.to_id = ? AND f.status = 'pending'").bind(id).first("n");
-    return {on: p.status === "on", name: p.name, handle: p.handle, focus: p.focus, focusName: FOCUS[p.focus] || "", medals: !!p.medals, race: !!p.race, comments: p.comments !== 0, auto: {on: !!p.auto_from, map: !!p.auto_map, lifts: !!p.auto_lifts}, friends: await friendCount(env, id), requests: n, photo: await photoOf(env, id, id)};
+    return {on: p.status === "on", name: p.name, handle: p.handle, focus: p.focus, focusName: FOCUS[p.focus] || "", medals: !!p.medals, race: !!p.race, comments: p.comments !== 0, ...(await autoOk(env, id) ? {auto: {on: !!p.auto_from, map: !!p.auto_map, lifts: !!p.auto_lifts}} : {}), friends: await friendCount(env, id), requests: n, photo: await photoOf(env, id, id)};
   };
   const people = async (env, me, where) => (await all(env.DB.prepare("SELECT p.name, p.handle, p.focus, " + PHOTO("?1", "p.user_id") + " AS photo FROM community_profiles p WHERE p.status = 'on' AND " + NOT_BLOCKED("?1", "p.user_id") + " AND " + where + " ORDER BY p.name COLLATE NOCASE LIMIT 500").bind(me))).map(p => ({name: clean(p.name, "Athlete"), handle: p.handle, focusName: FOCUS[p.focus] || "", photo: p.photo || null}));
 
@@ -380,6 +386,7 @@ export function community(D){
     const x = await X.route(env, ctx, M, at, b, me, p) || await K.route(env, ctx, M, at, b, me); if (x) return x;
     if (M === "POST" && at === "/medals"){ await env.DB.prepare("UPDATE community_profiles SET medals = ? WHERE user_id = ?").bind(b.friends === true ? 1 : 0, me).run(); return self(env, me); }
     if (M === "POST" && at === "/auto"){   // {on, map, lifts}. Already on: only the map and lifts change, for workouts from now on
+      if (!(await autoOk(env, me))) throw bad(404, "Not found.");
       if (typeof b.on !== "boolean") throw bad(400, "Bad request.");
       await limitBurst(env, "comm-s:" + me);
       if (p.auto_from) await autoShare(env, me, "p.user_id = ?1");   // what already came in goes out the way it was set when it did
