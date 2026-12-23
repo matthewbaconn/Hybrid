@@ -1,6 +1,6 @@
 // The Friday member email (Dec 11, 2026). Pure checks on api/weekly_mail.mjs with made-up members (no live data): each
 // member's week line comes only from their own plan and workouts, a member with no plan gets the email without it, the
-// biggest feature leads in a big box with a drawn screen, two smaller boxes follow, one red Open Mileset button, icons
+// biggest feature leads in a big box with a picture of its screen, two smaller boxes follow, one red Open Mileset button, icons
 // are pictures (Gmail shows no SVG), it keeps the unsubscribe link, and it goes from "The Mileset Team" at
 // hello@milesetapp.com.
 //   node tests/weekly_mail.mjs            (PREVIEW=dir also writes the two sample emails as .html files)
@@ -49,6 +49,7 @@ t(weekLine(cs) === "you got in all 24 miles and all 8 sessions this week. Next u
 t(weekLine(cj) === "you got in 5 of 6 sessions this week. Next up is your strength today (lower body, light).", "week line for a sessions plan (" + weekLine(cj) + ")");
 t(weekLine({last: "0 of 3 sessions", next: null}) === null && weekLine(null) === null, "nothing done and nothing next: no line");
 
+import { editionFor } from "../api/weekly_features.mjs";
 const body = "Hey Sam,\n\nThanks for training with Mileset.\n\nTraining tips on Instagram: https://www.instagram.com/milesetapp/\n\nThe Mileset Team";
 const APP = "https://app.milesetapp.com/?m=1";
 const feats = [
@@ -59,27 +60,33 @@ const feats = [
 const U = "https://api.example/api/unsubscribe?u=1&s=x";
 const m = weeklyMail({body, card: cs, features: feats, unsub: U, addr: "1 Test St"});
 const at = s => m.html.indexOf(s);
-t(at("THIS WEEK IN MILESET") > 0 && at("Two new things, and one worth a try") > at("THIS WEEK IN MILESET"), "overline and an honest headline (2 new, 1 older)");
-t(at("Hey Sam, you got in all 24 miles") > at("Two new things") && at("Hey Sam,") < at("Plans that build up"), "name and the week line sit at the top, before the boxes");
+t(at("Two new things, and one worth a try") > 0, "an honest headline (2 new, 1 older)");
+t(m.html.lastIndexOf("Hey Sam, you got in all 24 miles") > at("Two new things") && at("Hey Sam,") < at("Plans that build up"), "name and the week line sit at the top, before the boxes");
 t(at("Plans that build up") < at("Add food from Today") && at("Add food from Today") < at("Skip or move"), "the biggest feature leads, then the two smaller boxes");
 t(/font-size:22px[^>]*>Plans that build up/.test(m.html) && /font-size:16px[^>]*>Add food from Today/.test(m.html), "the first box is the big one");
-t(at("YOUR PLAN, WEEK BY WEEK") > at("Plans that build up") && at("YOUR PLAN, WEEK BY WEEK") < at("Add food from Today"), "the big box has a drawn picture of its screen");
-t((m.html.match(/>NEW</g) || []).length === 2 && (m.html.match(/>WORTH A TRY</g) || []).length === 1, "new and older features are labelled as such");
-t((m.html.match(/>Open Mileset</g) || []).length === 1 && /bgcolor="#BE383E"/.test(m.html), "one red Open Mileset button");
+t(at("email/app-plan.jpg") > at("Plans that build up") && at("email/app-plan.jpg") < at("Add food from Today") && (m.html.match(/email\/app-/g) || []).length === 1, "the big box has a real picture of its screen, and only that box");
+t((m.html.match(/>New</g) || []).length === 2 && (m.html.match(/>Worth a try</g) || []).length === 1, "new and older features are labelled as such");
+t((m.html.match(/>Open Mileset</g) || []).length === 1 && /bgcolor="#A81F23"/.test(m.html), "one red Open Mileset button");
 t((m.html.match(/>Open &rarr;</g) || []).length === 3 && m.html.includes('href="' + APP + '#plan"'), "a small Open link on each box, to its screen");
 t(!/<svg|display:flex|<button/.test(m.html), "no drawn icons, flex or form buttons (Gmail drops them)");
 t(/src="https:\/\/app\.milesetapp\.com\/brand\/email\/ic-run\.png"/.test(m.html) && /ic-fork\.png/.test(m.html) && /ic-swap\.png/.test(m.html), "each box's icon is a picture from the app's own icons");
-t(m.html.includes(U) && m.text.includes("Unsubscribe: " + U), "keeps the unsubscribe link (html and text)");
-t(at("Thanks for training") > at("Open Mileset") && /<b>The Mileset Team<\/b>/.test(m.html), "the week's closing words and the team's sign-off come last");
+t(m.html.includes(U.replace("&", "&amp;")) && m.text.includes("Unsubscribe: " + U), "keeps the unsubscribe link (html and text)");
+t(at("Thanks for training") > at("Open Mileset") && />The Mileset Team<\/p>/.test(m.html), "the week's closing words and the team's sign-off come last");
 t(m.text.startsWith("Hey Sam, you got in") && m.text.includes("New: Plans that build up to your peak") && m.text.includes("Worth a try: Skip or move any workout") && m.text.includes("Open Mileset: " + APP), "plain-text version carries the boxes too");
 const n = weeklyMail({body, card: null, features: feats, unsub: U});
 t(n.html.includes("Hey Sam, here's what's worth opening") && n.html.includes("Plans that build up"), "no plan: the email still goes, without the week line");
 const z = weeklyMail({body: "Hey Sam,\n\nNew in Mileset this week:\n\nA thing.\n\nThe Mileset Team", card: cs, features: [], unsub: U});
-t(!z.html.includes("THIS WEEK IN MILESET") && z.html.includes("A thing.") && z.html.includes(">Open Mileset<"), "no features (list couldn't be read): the words carry it, no boxes");
+t(!z.html.includes("for your training") && z.html.includes("A thing.") && z.html.includes(">Open Mileset<"), "no features (list couldn't be read): the words carry it, no boxes");
 const x = weeklyMail({body: "Hey <b>Sam</b>,\n\nHi", card: {last: "<script>", next: null, tip: null}, features: [{icon: "../x", title: "<i>t</i>", line: "<img>", link: APP, kind: "x", fresh: true}], unsub: U});
-t(!/<script>|<b>|<i>t|<img>/.test(x.html) && /ic-spark\.png/.test(x.html), "member text and box text are escaped, unknown icons fall back");
+t(!/<script>|<b>Sam|<i>t|<img>/.test(x.html) && /ic-spark\.png/.test(x.html), "member text and box text are escaped, unknown icons fall back");
 t(WEEKLY_FROM === "The Mileset Team <hello@milesetapp.com>", "sent from The Mileset Team, still hello@milesetapp.com");
 
+// Dec 25, 2026: Matthew chose the features (the new look, Friends, run clubs)
+const ed = editionFor("2026-12-25"), em = weeklyMail({body, card: cs, features: ed.cards, unsub: U}), ei = s => em.html.indexOf(s);
+t(editionFor("2027-01-01") === null && editionFor("constructor") === null && ed.subject === "Mileset has a new look", "only Dec 25 has chosen features; every other Friday is picked as before");
+t(ei("A new look, friends and run clubs") > 0 && ei(">Time for a new look") < ei(">Train with friends") && ei(">Train with friends") < ei(">Start a run club"), "Dec 25: new look, then Friends, then run clubs");
+t(ei("email/app-today.jpg") > ei(">Time for a new look") && ei("email/app-friends.jpg") > ei(">Train with friends") && (em.html.match(/email\/app-/g) || []).length === 2, "Dec 25: the new Today on top and the Friends screen in its box");
+t(ed.cards.every(c => /^https:\/\/app\.milesetapp\.com\/\?m=1#(today|activities)$/.test(c.link) && !/[\u2013\u2014]|\p{Extended_Pictographic}/u.test(c.title + c.line)) && /recovery/.test(ed.cards[0].line) && /food/.test(ed.cards[0].line), "Dec 25: links carry ?m=1, no dashes or emoji, food and recovery are named");
 if (process.env.PREVIEW){
   mkdirSync(process.env.PREVIEW, {recursive: true});
   const page = (who, mm) => '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + who + '</title><body style="margin:0;background:#fff">' + mm.html;
