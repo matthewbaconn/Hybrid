@@ -18,6 +18,7 @@ for (const f of ["runna-alternative-with-food-tracking.html", "strava-plus-nutri
   t(!/<b>Wahoo<\/b>|Wahoo links directly/.test(s), f + ": Wahoo is described as coming through Strava");
 }
 t(RUNWEEK[2].flat().filter(x => x[0] !== "lift").reduce((a, x) => a + x[2], 0) === RUNWEEK[0] && RUNWEEK[2].flat().filter(x => x[0] === "lift").length === 3 && RUNRACES.length === 4, "running plan table: the runs add up to the week's miles, with 3 lifts");
+t(Object.values(BLOCKS).flatMap(Object.values).every(h => ["small", "b", "td", "tr", "table", "p", "h2", "h3"].every(x => (h.match(new RegExp("<" + x + "[ >]", "g")) || []).length === (h.match(new RegExp("</" + x + ">", "g")) || []).length)), "every table and paragraph the generator writes is closed properly");
 t(!fs.readdirSync(path.join(root, "home")).some(f => /\.html$/.test(f) && /"operatingSystem": ?"[^"]*Android/.test(home(f))), "no page tells search engines there is an Android app");
 // Dec 23: the 5K table is the page's own plan, and every line of the pace chart adds back up to its goal time
 t(FIVEK.length === 8 && FIVEK.every(w => Math.abs(w.easy + w.fastMi + (w.long || w.total - w.easy - w.fastMi) - w.total) < .01) && FIVEK[7].long === null, "5K table: each week's runs add up to the plan's weekly miles, and week 8 ends in the race");

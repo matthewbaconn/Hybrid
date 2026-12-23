@@ -44,7 +44,7 @@ export const BLOCKS = {
 ${table(["Day", "Run", "Lift"], RUNWEEK[2].map((d, i) => { const r = d.filter(x => x[0] !== "lift").map(x => TR[x[1]]), l = d.filter(x => x[0] === "lift").map(x => cap(TR[x[1]].replace(/^Strength · /, ""))); return [DAY[i], r.join(", ") || (l.length ? "No run" : "Rest"), l.join(", ") || (r.length ? "No lift" : "Rest")]; }))}
 <h3>How many miles a week, by race?</h3>
 <p class="note">The same build week, 4 runs and 3 lifts, for each race. Your own miles start from what you run now.</p>
-${table(["Race", "Week", "Long run", "Faster run"], RUNRACES.map(r => [r.race, r.miles + "&nbsp;mi", r.long + "&nbsp;mi", r.hard.replace(" · ", "<br><small>").replace(" mi", "&nbsp;mi</small>")]))}`,
+${table(["Race", "Week", "Long run", "Faster run"], RUNRACES.map(r => [r.race, r.miles + "&nbsp;mi", r.long + "&nbsp;mi", r.hard.replace(/ · (\S+) mi$/, "<br><small>$1&nbsp;mi</small>")]))}`,
   },
   "5k-plan-for-beginners.html": {
     weeks: `<h2>The 8-week 5K running plan in one table</h2>
