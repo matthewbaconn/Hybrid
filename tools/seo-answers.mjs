@@ -35,7 +35,7 @@ export const perMile = (km, s) => Math.round(s / km * 1.609344), perKm = (km, s)
 const goalMi = (name, s) => hms(perMile(GOALS.find(g => g[0] === name)[1], s));
 // the running and strength page's own weeks (tools/seo-weeks.mjs): 4 runs, 3 lifts, Sunday long run, a build week
 const rs = fs.readFileSync(path.join(root, "home/running-and-strength-training-plan.html"), "utf8"), TR = JSON.parse(rs.match(/var T=(\[.*\]);/)[1]), WR = JSON.parse(rs.match(/var W=(\{.*\});/)[1]);
-const DAY = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], cap = x => x[0].toUpperCase() + x.slice(1);
+const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], cap = x => x[0].toUpperCase() + x.slice(1);
 export const RUNWEEK = WR["half-4-3-6"], RUNRACES = [["5K", "5k"], ["10K", "10k"], ["Half marathon", "half"], ["Marathon", "marathon"]].map(([l, k]) => { const w = WR[k + "-4-3-6"], long = w[2][6].find(x => x[0] === "long"), hard = w[2].flat().find(x => x[0] === "workout"); return {race: l, miles: w[0], long: long[2], hard: TR[hard[1]]}; });
 export const BLOCKS = {
   "running-and-strength-training-plan.html": {
@@ -44,7 +44,7 @@ export const BLOCKS = {
 ${table(["Day", "Run", "Lift"], RUNWEEK[2].map((d, i) => { const r = d.filter(x => x[0] !== "lift").map(x => TR[x[1]]), l = d.filter(x => x[0] === "lift").map(x => cap(TR[x[1]].replace(/^Strength · /, ""))); return [DAY[i], r.join(", ") || (l.length ? "No run" : "Rest"), l.join(", ") || (r.length ? "No lift" : "Rest")]; }))}
 <h3>How many miles a week, by race?</h3>
 <p class="note">The same build week, 4 runs and 3 lifts, for each race. Your own miles start from what you run now.</p>
-${table(["Race", "Week", "Long run", "Faster run"], RUNRACES.map(r => [r.race, r.miles + "&nbsp;mi", r.long + "&nbsp;mi", r.hard]))}`,
+${table(["Race", "Week", "Long run", "Faster run"], RUNRACES.map(r => [r.race, r.miles + "&nbsp;mi", r.long + "&nbsp;mi", r.hard.replace(" · ", "<br><small>").replace(" mi", "&nbsp;mi</small>")]))}`,
   },
   "5k-plan-for-beginners.html": {
     weeks: `<h2>The 8-week 5K running plan in one table</h2>
