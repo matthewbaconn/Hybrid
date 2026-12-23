@@ -11031,7 +11031,7 @@ function swRender(){
    done miles come from this and last week's runs, planned miles from the plan. The colours follow the locked key v3. */
 const PV6_RUN = ["easy", "long", "workout", "race", "tempo"];
 const pv6Cat = s => PV6_RUN.includes(s.type) ? "run" : s.type === "lift" ? "str" : s.type === "hyrox" ? "hyx" : s.type === "walk" ? "walk" : s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : "oth";
-const PV6_GL = {run: "run", str: "dumbbell", hyx: "bolt", walk: "walk", bike: "bike", swim: "swim", oth: "heart"};   // the small glyph before a day's title (no coloured stripe)
+const PV6_GL = {run: "run", str: "dumbbell", hyx: "bolt", walk: "walk", bike: "bike", swim: "wave", oth: "heart"};   // the small glyph before a day's title (no coloured stripe)
 const PV6_TN = {run: "Run", str: "Strength", hyx: "HYROX", walk: "Walk", bike: "Ride", swim: "Swim", oth: "Cardio"};
 const pv6Amt = s => s.mi ? uD(s.mi) : s.yd ? uSw(s.yd) : s.min ? durTxt(s.min).replace(/m$/, " min") : s.type === "lift" && s.steps ? s.steps.length + " exercises" : "";
 const pv6Live = d => d.sessions.map((s, i) => ({s, i})).filter(x => !x.s.skipped);
