@@ -3,11 +3,12 @@ import {chromium} from "playwright"; import http from "node:http"; import fs fro
 const TY = {".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2"};
 const serve = (root, port) => http.createServer((q, r) => { let f = decodeURIComponent(q.url.split("?")[0]); if (!path.extname(f)) f += ".html"; fs.readFile(path.join(root, "home", f), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": TY[path.extname(f)] || "text/html"}); r.end(b); }); }).listen(port);
 const S = [serve("/tmp/before", 8101), serve(process.cwd(), 8102)], b = await chromium.launch();
-const P = [["running-and-strength-training-plan", "What does a good running workout"], ["hyrox-pace-calculator", "Where the time goes"], ["5k-plan-for-beginners", "8-week 5K running plan"]];
-const OLD = {"run-or-lift-first": "How Mileset orders", "how-long-to-train-for-hyrox": "So how long do you"};
+const P = [["5k-plan-for-beginners", "3 miles yet?", "8-week 5K running plan"], ["race-pace-calculator", "How to use your race pace", "Race pace chart"], ["hybrid-training-plan", "How the week fits together", "What does a hybrid training week"],
+  ["run-or-lift-first", "What the research says", "Does it matter if you run or lift first"], ["marathon-plan-that-adapts-to-sleep", "Does one bad night ruin", "Is there an app that adjusts workouts"],
+  ["training-app-with-food-tracking", "How does the food tracking work", "How big is the food database"], ["marathon-plan-with-lifting", "Your week", "Your week"], ["hyrox-training-plan", "How many days a week should I train for HYROX", "Is there an app that builds a HYROX"], ["triathlon-training-plan", "Most of it should feel easy", "Is there a triathlon training app"]];
 for (const theme of ["dark", "light"]){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme}), p = await ctx.newPage(); await p.route(/^https?:\/\/(?!localhost)/, r => r.abort());
-  for (const [slug, h] of P) for (const [port, who, find] of [[8101, "before", OLD[slug]], [8102, "after", h]]){
+  for (const [slug, was, h] of P) for (const [port, who, find] of [[8101, "before", was], [8102, "after", h]]){
     if (!find) continue;
     await p.goto("http://localhost:" + port + "/" + slug); await p.waitForTimeout(400);
     const y = await p.evaluate(x => { const d = [...document.querySelectorAll("summary")].find(e => e.textContent.includes(x)); if (d) d.parentElement.open = true; const e = d || [...document.querySelectorAll("h2")].find(e => e.textContent.includes(x)); return e ? e.getBoundingClientRect().top + scrollY - 90 : -1; }, find);
