@@ -62,6 +62,12 @@ jobs:
       - name: Apple Health on the website opens the iPhone app box
         if: always()
         run: SHOTS=e2e-shots/iphone-matrix/apple-health-web node tests/apple_health_web.mjs
+      # Dec 23: Apple's notifications question on top of the calendar pop-up, and swim days with no icon, both got past every check. This
+      # one taps every button as a triathlete, and every way through setup, on a pretend iPhone whose pop-ups stay open (about 3 minutes;
+      # the other members: node tests/every_button.mjs).
+      - name: Every button on every screen (one pop-up at a time, every icon drawn)
+        if: always()
+        run: WHO=setup,triathlete node tests/every_button.mjs
       # Dec 12 (Matthew: fix iPhone layouts before build 6): every screen at 10 iPhone sizes, 320 to 440 wide, plus larger text.
       # Nothing off the edge, cut off, under the notch or home bar, or smaller than a 44-point tap.
       - name: iPhone sizes (every screen at 10 widths and larger text)
