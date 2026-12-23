@@ -17,6 +17,7 @@ function me({created = OLD, on = true, seen = false, trained = false, plan = tru
     features: {friends: false, ask: true, newlook: on}, coach: true, ai: {on: true, asked: true, needs: false, available: true}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: {key: null, devices: 0},
     settings: {tz: "America/New_York", notif_ask: "later", onb: {done: "2026-11-20"}, ...(seen ? {new_look: true} : {})}};
 }
+const OLDNEWS = [...fs.readFileSync(path.join(root, "index.html"), "utf8").matchAll(/^  \["\w+", "([^"]+)",.*"(2026-12-\d\d(?:\.\d+)?)"\],?$/gm)].filter(m => m[2] <= "2026-12-22.13").map(m => m[1]);   // What's new titles the card stands in for
 const b = await chromium.launch();
 async function open(j, {w = 393, h = 852, theme = "dark", ls = {}, native = false, at = "/", motion = "no-preference", px = 0, noPics = false, newer = ""} = {}){
   const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: w < 700, hasTouch: true, colorScheme: theme, timezoneId: "America/New_York", serviceWorkers: "block", reducedMotion: motion});
@@ -58,7 +59,8 @@ for (const [nm, o] of [["phone dark", {}], ["phone light", {theme: "light"}], ["
   await x.drag(60, 450, 330, 450); r = await x.read(); t(r.i === 0 && r.dot === 0 && r.btn === "Next", "swiping right goes back", r);
   await x.drag(200, 400, 205, 760); t(await x.up() === 0, "pulling down closes it");
   await x.p.waitForTimeout(1800); t(!(await x.up()) && !(await x.big()), "nothing opens after it");
-  await x.p.reload(); await x.p.waitForTimeout(3200); t(!(await x.up()) && !(await x.big()), "next open: not again"); await x.ctx.close(); }
+  await x.p.reload(); await x.p.waitForTimeout(3200); const l = await x.p.locator(".back:not(.out) .wnew").innerText().catch(() => "");
+  t(!(await x.up()) && !OLDNEWS.some(n => l.includes(n)), "next open: not again, and none of the new look's own news (newer news may show)", l.slice(0, 200)); await x.ctx.close(); }
 // 3. who sees it
 const sees = async (name, want, j, o) => { const x = await open(j, o); t((await x.up() === 1) === want, name, {up: await x.up()}); t(!x.errs.length, name + " (no errors)", x.errs); await x.ctx.close(); };
 await sees("switch off: nobody sees it (web)", false, me({on: false})); await sees("switch off: nobody sees it (iPhone)", false, me({on: false}), {native: true});
