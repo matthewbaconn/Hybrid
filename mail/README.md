@@ -7,3 +7,9 @@ Optional fields:
   (`app_config`, key `ios_beta_url`, must look like `https://testflight.apple.com/join/XXXXXXXX`). Then it sends once
   with every `{ios_beta_url}` replaced by that link. An email that uses `{ios_beta_url}` without `requires` never sends.
 - `"skip_domains": ["t.test"]` leaves out addresses at those domains (test accounts).
+
+## Where the member emails live (Dec 23, 2026)
+- Look: `api/mail_look.mjs` (cream page, white card, one red button, app pictures from `brand/email/`).
+- Words: `api/member_mail.mjs` (welcome, first workout, no plan after a week, password reset, one-off update), `api/trial_mail.mjs`, `api/weekly_mail.mjs`.
+- When each one sends: `api/worker.js`. Checks: `node tests/member_mail.mjs` (`PREVIEW=<dir>` saves each email as a page).
+- In a one-off update, the subject is also the headline, and paragraphs that start `1. `, `2. ` show as numbered steps.
