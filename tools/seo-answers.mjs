@@ -36,7 +36,7 @@ const goalMi = (name, s) => hms(perMile(GOALS.find(g => g[0] === name)[1], s));
 export const BLOCKS = {
   "5k-plan-for-beginners.html": {
     weeks: `<h2>The 8-week 5K running plan in one table</h2>
-<p class="note">If you can run 3 miles now, 8 weeks and three runs a week is enough to train for a 5K: one easy run, one faster session and one long run. A 5K is 5 km, or 3.1 miles. The week starts at about ${FIVEK[0].total} miles and peaks at about ${Math.max(...FIVEK.map(w => w.total))}. This is the plan above with 3 run days and no lifting, in miles and km.</p>
+<p class="note">If you can run 3 miles now, 8 weeks and three runs a week is enough to train for a 5K: one easy run, one faster session and one long run. A 5K is 5 km, or 3.1 miles. Weekly miles go from about ${FIVEK[0].total} to about ${Math.max(...FIVEK.map(w => w.total))}. This is the plan above with 3 run days and no lifting, in miles and km.</p>
 ${table(["Week", "Easy run", "Faster session", "Long run"], FIVEK.map(w => [String(w.week), mk(w.easy), w.fast + "<br><small>" + w.fastMi + "&nbsp;mi with warm-up</small>", w.long ? mk(w.long) : "Race day: 5K"]))}`,
   },
   "race-pace-calculator.html": {
