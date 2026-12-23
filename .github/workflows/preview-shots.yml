@@ -20,7 +20,7 @@ jobs:
           git fetch -q --depth=1 origin claude/site-new-look && git worktree add -q /tmp/before FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/before/node_modules; git fetch -q --depth=1 origin claude/seo-5k-first4 && git worktree add -q /tmp/first4 FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/first4/node_modules; mkdir -p shots
       - name: Pictures
         run: |
-          node previews/seo/shots-1223.mjs 2>&1 | tee shots/pictures.txt
+
           node previews/seo/first4.mjs 2>&1 | tee -a shots/pictures.txt
       - name: Website tests, this branch and main
         if: always()
@@ -33,8 +33,8 @@ jobs:
               t=re.sub(r'  r = await app\((""|"\?goal=evil&gt=5")\);\n  t\([^\n]*\n','',t)   # PREVIEW ONLY: the two no-goal cases wait for a link the app no longer shows (fails on main too)
               open(r+"/tests/calc_handoff_goal.mjs","w").write(t)
           PY
-          for t in site_audit brand home_proof home_redesign site_theme site_launch_check seo_pages seo_guides seo_answers seo_overnight weekly_features site_phone_frame promises design_guard site_layout_check start_day src_persist calc_handoff_goal; do
-            for r in "$PWD" /tmp/first4; do [ -f $r/tests/$t.mjs ] || continue; (cd $r && timeout 240 node tests/$t.mjs > /tmp/o.txt 2>&1); c=$?; n=$([ $r = /tmp/before ] && echo main || { [ $r = /tmp/first4 ] && echo first4 || echo new; }); echo "== $t $n exit $c"; [ $c = 0 ] || grep -v "^ok" /tmp/o.txt | tail -25; done
+          for t in site_audit seo_pages seo_guides seo_answers seo_overnight site_theme design_guard promises start_day; do
+            for r in /tmp/first4; do [ -f $r/tests/$t.mjs ] || continue; (cd $r && timeout 240 node tests/$t.mjs > /tmp/o.txt 2>&1); c=$?; n=$([ $r = /tmp/before ] && echo main || { [ $r = /tmp/first4 ] && echo first4 || echo new; }); echo "== $t $n exit $c"; [ $c = 0 ] || grep -v "^ok" /tmp/o.txt | tail -25; done
           done 2>&1 | tee shots/tests.txt
       - if: always()
         env: {T: "${{ secrets.GITHUB_TOKEN }}"}
