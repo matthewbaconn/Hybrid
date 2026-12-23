@@ -1676,6 +1676,7 @@ async function garminSend(env, userId, opts, R){
   const st = await settingsOf(env, userId), L = localNow(st.tz), today = L.date;
   const U = await loadUser(env, userId, today); if (!U || !U.plan) return {ok: false, why: "no_plan"};
   U.plan.hrZones = HP.zonesFrom(st, U.plan.profile && U.plan.profile.age);   // runs by heart rate get bpm targets on the watch
+  U.plan.byFeel = await B13.ok(env, userId, "simple") && !HP.paceKnown(U.plan, U.acts, today).known;   // Build 13: no guessed pace on a new runner's watch
   const tok = await garminToken(env, link);
   let perms = null; try { perms = JSON.parse(link.permissions || "null"); } catch(e){}
   if (!Array.isArray(perms) || (opts && opts.recheck)) perms = await garminPerms(env, link, tok) || (opts && opts.recheck ? null : perms);
@@ -3702,7 +3703,7 @@ async function route(req, env, path, ctx){
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
-  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env),   // charging on or off: sign-up puts a "Pro" label on what only Pro has
+  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
