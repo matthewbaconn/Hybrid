@@ -24,6 +24,9 @@ PAID PLANS
 RACE DAY PLAN (NEW IN BUILD 13)
 Today > tap the race name at the top > Race day plan. This demo account has it now; every member gets it when Build 13 is released.
 
+VO2 MAX AND EFFORT (NEW IN BUILD 13)
+Progress > Training time shows a VO2 max estimate from the member's own runs, labelled as an estimate and not a lab test. Any workout in Activities shows its effort out of 10. This demo account has both now; every member gets them when Build 13 is released.
+
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
 
