@@ -187,6 +187,7 @@ function build(inp){
     instagram_reach_and_clicks: missing("not connected", "Vesper's feed carries the follower count only; reach, saves and link clicks aren't pulled yet."),
     meta_ads: M(ads ? {connected: !!ads.ready, live: ads.live ? scrubObj(ads.live) : null, card: ads.card ? scrubObj(ads.card) : null} : null, "verified", "Meta Ads read via Vesper (read-only)"),
     meta_pixel: M(hs && hs.meta_pixel ? scrubObj(hs.meta_pixel) : null, "verified", DB),
+    problem_reports_waiting: M(hs && hs.problems ? num(hs.problems.waiting) : null, "verified", DB),
     ambassador_applications: M(hs ? {new_unreviewed: num(hs.amb_apps_new), last_7d: num(hs.amb_apps_7d)} : null, "verified", DB),
     outreach: M(x.outreach ? scrubObj(x.outreach, 0, scrubP) : null, "verified", VS, null, "Counts of the outreach queue by status (no names or messages)."),
     growth_workers_scorecard: M(sc && sc.cards ? sc.cards.map(c => ({worker: scrub(c.name || c.key, 60), kpi: scrub(c.kpi, 80), number: num(c.number != null ? c.number : c.value), of: num(c.of),

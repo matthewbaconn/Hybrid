@@ -3876,7 +3876,7 @@ async function route(req, env, path, ctx){
     // the hourly smoke test files its own report: log it apart so member reports stand out (tools/signals.py, Nov 17)
     await logEvent(env, text.startsWith("Nightly test report.") ? "report_test" : "report", true, who ? "signed in" : "not signed in");
     const own = await ownerId(env);
-    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Problem reported", body: clip(text, 120), tag: ownTag("report")}).catch(() => {}));
+    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Problem reported", body: clip(text, 120), tag: ownTag("report"), url: "./#go=set-help"}).catch(() => {}));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/apply"){
@@ -4951,6 +4951,12 @@ async function route(req, env, path, ctx){
     let q7 = {}; try { q7 = await q7Counts(env); } catch(e){}
     let guest = {}; try { guest = await guestStepCounts(env); } catch(e){}
     return {funnel: await funnelCounts(env), q7, guest_steps_7d: guest};
+  }
+  if (M === "GET" && path === "/api/admin/reports"){
+    // Dec 22 (Boss: problem reports "should go to the hq too"): the same list the app shows only him, for HQ > Members > Problems
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const rows = (await env.DB.prepare("SELECT r.id, r.email, r.text, r.info, r.created, u.name FROM reports r LEFT JOIN users u ON u.id = r.user_id WHERE r.text NOT LIKE 'Nightly test report.%' ORDER BY r.created DESC LIMIT 200").all()).results || [];
+    return {reports: rows};
   }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");

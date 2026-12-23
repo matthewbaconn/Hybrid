@@ -69,7 +69,7 @@ const DEC = HQ.ls.get("hq2-dec", {}); for (const k of Object.keys(DEC)) if (Date
 const SECTIONS = {
   overview: {title: "Home", subs: [["overview", "Overview"], ["incidents", "What's broken"]]},
   approvals: {title: "Approvals", subs: [["queue", "Waiting"], ["approved", "Going live"]]},
-  members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"]]},
+  members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"], ["problems", "Problems"]]},
   app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
   growth: {title: "Growth", subs: [["revenue", "Revenue"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["emails", "Emails"], ["ads", "Ads"]]},
   office: {title: "Team", subs: [["agents", "Agents"], ["live", "Live office"], ["workers", "Growth workers"], ["usage", "Usage"]]},
@@ -77,7 +77,7 @@ const SECTIONS = {
 };
 // Where each card lives, so a link to a card ("growth#search", a tapped heartbeat, "#socials") opens the right sub-tab.
 const WHERE = {incidents: ["overview", "incidents"], apv: ["approvals", "queue"], passcode: ["approvals", "queue"], addkey: ["approvals", "queue"], "ap-approved": ["approvals", "approved"],
-  people: ["members", "people"], "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
+  people: ["members", "people"], problems: ["members", "problems"], "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
   "app-builds": ["app", "builds"], "app-shipped": ["app", "shipped"], server: ["app", "checks"], appstore: ["app", "store"],
   revenue: ["growth", "revenue"], pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
   search: ["growth", "search"], "growth-emails": ["growth", "emails"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
@@ -648,7 +648,7 @@ const kpis = L => HQ.home ? HQ.home.kpis(L) : "";
 const share = (a, b) => b > 0 && a != null ? Math.round(100 * a / b) : null;
 function vMembers(){
   const sub = activeSub("members"), hs = M.hs;
-  if (sub === "people") return HQ.members ? HQ.members.view() : "";   // hq/members.js (Dec 22)
+  if (sub === "people" || sub === "problems") return HQ.members ? (sub === "people" ? HQ.members.view() : HQ.members.problems()) : "";   // hq/members.js (Dec 22)
   if (!hs) return `<section class="card" id="members-empty">${empty(HQ.keyStr() ? "Waiting for the live numbers from the app." : "Unlock HQ to see member numbers.")}</section>`;
   const a = hs.activation || {}, su = hs.signups || {}, tr = hs.training || null, r = hs.retention || {}, st = hs.stalled_72h || null, w = a.within_72h || {}, mem = +a.signed_up || 0;
   if (sub === "training"){

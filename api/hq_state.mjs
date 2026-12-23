@@ -99,7 +99,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
   const c72 = iso(nowMs - 3 * 864e5), c14 = iso(nowMs - 14 * 864e5), c7 = iso(nowMs - 7 * 864e5), c1 = iso(nowMs - 864e5);
   const safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
 
-  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc] = await Promise.all([
+  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc, prob] = await Promise.all([
     safe(() => d.funnelCounts(env), null),
     safe(() => d.sourceCounts(env), {}),
     safe(() => d.foundingLeft(env), null),
@@ -135,7 +135,9 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     safe(async () => (await DB.prepare("SELECT MAX(ts) AS at FROM events WHERE kind = 'meta_capi' AND ok = 1").first()).at, null),
     safe(() => metaStats(env), null),
     // Dec 7: the one true workout count, live (same function the app's daily row and Vesper's ceo_state use)
-    safe(() => trainedCounts(env, REAL), null)]);
+    safe(() => trainedCounts(env, REAL), null),
+    // Dec 22: problem reports not marked done yet (Settings, Report a problem), counts only: the words open for the owner alone
+    safe(() => DB.prepare("SELECT COUNT(*) AS n, MAX(created) AS at FROM reports WHERE text NOT LIKE 'Nightly test report.%'").first(), null)]);
 
   // Dec 10: Garmin, both directions kept apart. garmin_links.last_push and events kind garmin_push are Garmin's INBOUND
   // health pushes (dailies, sleeps): they never showed that our OUTBOUND workout send ran. Outbound = garmin_workouts rows
@@ -168,6 +170,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
              // Dec 6 (Matthew: "Count unique visitors per day, not page loads. Keep page views as a second number"):
              // site_7d / app_7d above stay the page views; these are people, one per browser per day (api/visits.mjs)
              ...visitorsBlock(uniq, day(nowMs - 6 * 864e5))},
+    problems: prob ? {waiting: n(prob.n), last_at: prob.at || null} : null,
     amb_apps_new: amb ? n(amb.n_new) : 0, amb_apps_7d: amb ? n(amb.d7) : 0,
     guest_steps_7d: Object.fromEntries(guest.map(r => [r.step, n(r.n)])),
     history: hist.slice().reverse().map(r => [r.day, n(r.signed_up), n(r.plan), n(r.trained), n(r.stuck)]),
