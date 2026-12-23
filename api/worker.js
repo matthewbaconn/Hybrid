@@ -81,7 +81,7 @@ async function aiAlert(env, a){
 
 // Community (api/community.mjs): the only place one member's workouts are read for another
 const B13 = build13({ownerId: e => ownerId(e)});   // the Build 13 preview list: docs/build13-preview.md
-const COMMUNITY = community({HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
+const COMMUNITY = community({b13: B13, HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
   ownerId: e => ownerId(e), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d), encodePolyline: q => encodePolyline(q),
   // a new profile photo is looked at once, before anyone can see it: "ok", "no", or null when it couldn't be checked (then it isn't saved)
   checkPhoto: async (e, user, data) => {
