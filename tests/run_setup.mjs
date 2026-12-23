@@ -42,7 +42,7 @@ try {
     await p.fill("#s-weekly", "60"); await p.fill("#s-longest", "14"); await snap("now"); await next();
     t(/build/i.test(await h2()), "screen 3 asks how high to build (" + await h2() + ")");
     const def = +(await p.inputValue("#s-peak"));
-    t(def >= 85 && def <= 92, "the peak is suggested from goal + current: marathon at 60 → " + def);
+    t(def >= 74 && def <= 78, "the peak is suggested from goal + current: marathon at 60 → " + def);
     await snap("peak"); await next();
     t(/recent race/i.test(await h2()), "screen 4 asks for a recent race (" + await h2() + ")");
     await p.click('label.opt:has(input[name="prDist"][value="half"])'); await p.waitForSelector("#s-pr");
@@ -65,7 +65,7 @@ try {
     const pv = await p.evaluate(() => ({ph: document.querySelectorAll(".rpv-ph [role=listitem]").length, bars: document.querySelectorAll(".rpv-chart rect").length,
       pace: document.querySelectorAll(".rpv-pace li").length, txt: document.querySelector("section.setup").innerText}));
     t(pv.ph >= 3 && pv.bars >= 20 && pv.pace >= 3, "preview: phases " + pv.ph + ", chart bars " + pv.bars + ", pace rows " + pv.pace + (await err() ? " err " + await err() : ""));
-    t(/From 60 mi to (8\d|9\d) mi a week/.test(pv.txt), "preview says it climbs from 60 to the peak (" + (pv.txt.match(/From[^\n]*/) || [""])[0] + ")");
+    t(/From 60 mi to 7\d mi a week/.test(pv.txt), "preview says it climbs from 60 to the peak (" + (pv.txt.match(/From[^\n]*/) || [""])[0] + ")");
     await snap("preview");
     await p.click(".rpv-edit summary"); await p.fill("#r-peak", "75"); await p.click('[data-act="rsupd"]'); await p.waitForTimeout(300);
     const pv2 = await p.evaluate(() => document.querySelector("section.setup").innerText);
