@@ -1,0 +1,43 @@
+== seo_answers new exit 0
+== seo_answers main exit 0
+== seo_guides new exit 0
+== seo_guides main exit 0
+== seo_pages new exit 0
+== seo_pages main exit 0
+== seo_overnight new exit 0
+== seo_overnight main exit 0
+== site_audit new exit 0
+== site_audit main exit 0
+== site_theme new exit 0
+== site_theme main exit 0
+== site_layout_check new exit 0
+== site_layout_check main exit 0
+== site_launch_check new exit 0
+== site_launch_check main exit 0
+== home_proof new exit 0
+== home_proof main exit 0
+== design_guard new exit 0
+== design_guard main exit 0
+== brand new exit 0
+== brand main exit 0
+== domains new exit 0
+== domains main exit 0
+== visits new exit 0
+== visits main exit 0
+== calc_handoff_goal new exit 1
+FAIL crashed: page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.d1 [data-act="d1full"]')
+
+    at app (/home/runner/work/Hybrid/Hybrid/tests/calc_handoff_goal.mjs:23:99)
+    at async file:///home/runner/work/Hybrid/Hybrid/tests/calc_handoff_goal.mjs:35:11
+1 FAILED
+== calc_handoff_goal main exit 0
+== embed_calc new exit 1
+FAIL Copy code puts the exact snippet on the clipboard and says Copied
+
+1 FAILED
+== embed_calc main exit 1
+FAIL Copy code puts the exact snippet on the clipboard and says Copied
+
+1 FAILED

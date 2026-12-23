@@ -1,0 +1,16 @@
+dark after 5k-plan-for-beginners -1 sideways scroll: false
+dark after race-pace-calculator -1 sideways scroll: false
+dark after hybrid-training-plan -1 sideways scroll: false
+dark before run-or-lift-first 1218.421875 sideways scroll: false
+dark after run-or-lift-first -1 sideways scroll: false
+dark before how-long-to-train-for-hyrox 2256.9375 sideways scroll: false
+dark after how-long-to-train-for-hyrox -1 sideways scroll: false
+dark after training-app-with-food-tracking -1 sideways scroll: false
+light after 5k-plan-for-beginners -1 sideways scroll: false
+light after race-pace-calculator -1 sideways scroll: false
+light after hybrid-training-plan -1 sideways scroll: false
+light before run-or-lift-first 1218.421875 sideways scroll: false
+light after run-or-lift-first -1 sideways scroll: false
+light before how-long-to-train-for-hyrox 2256.9375 sideways scroll: false
+light after how-long-to-train-for-hyrox -1 sideways scroll: false
+light after training-app-with-food-tracking -1 sideways scroll: false
