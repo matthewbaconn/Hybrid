@@ -4672,6 +4672,8 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .fls .fll button:focus-visible{outline:2px solid var(--accent-2);outline-offset:-2px;border-radius:var(--r-sm)}
 .fls .fine{margin:0;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 .fls .btn + .btn{margin-top:0}
+.wrs h3{margin:6px 0 -6px;font:600 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}.wrs p{margin:0;font:400 var(--fs-17)/1.4 var(--f-body);color:var(--ink)}.wrs .sub{margin-top:-8px;font-size:var(--fs-15);color:var(--muted)}.wrs h2:focus{outline:none}
+.wrc h3{margin:0 0 6px;font:600 var(--fs-17)/1.3 var(--f-body);color:var(--ink)}.wrc p{margin:0 0 12px;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--ink)}
 @media (min-width:1024px){.tdy.t6{max-width:640px;margin:0 auto}}
 /* Dec 21 (simulator, second pass, Light): onboarding keeps its red (finished steps, Running / HYROX / Lose weight tiles, finished
    build steps), a chosen answer gets a solid near-black check like the switches, the Add food meal you picked is the white
@@ -10772,10 +10774,10 @@ function weighAsk(){
   const aw = avgWeight(TODAY); let no = null; try { no = localStorage.getItem("hy-wskip"); } catch(e){}
   return weights[TODAY] || no === TODAY || !wAsk() ? '' : '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw ? uWn(aw).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>';
 }
-const TD_NAME = {fuel: "fuel", nums: "your numbers", shift: "your week", friends: "friends", cyc: "your cycle", up: "your plan", missed: "a missed workout", lift: "your lift", week: "your first week", first: "your first week", ck: "check-in", weigh: "weigh-in", food: "fuel", paces: "your paces", pro: "Pro", sleep: "sleep", link: "your watch", nudge: "reminders", blocked: "reminders", tm: "treadmill", apple: "Apple Health", src: "a quick question", q7: "a quick question", city: "weather", ios: "the iPhone app", ai: "your coach"};
+const TD_NAME = {rev: "your week in review", fuel: "fuel", nums: "your numbers", shift: "your week", friends: "friends", cyc: "your cycle", up: "your plan", missed: "a missed workout", lift: "your lift", week: "your first week", first: "your first week", ck: "check-in", weigh: "weigh-in", food: "fuel", paces: "your paces", pro: "Pro", sleep: "sleep", link: "your watch", nudge: "reminders", blocked: "reminders", tm: "treadmill", apple: "Apple Health", src: "a quick question", q7: "a quick question", city: "weather", ios: "the iPhone app", ai: "your coach"};
 function todayCards(day, d1o){   // {top: the card on its turn, more: [[key, html]] the rest}
   const open = ci || ciForce, src = sourceCard(), all = !d1o, Q = [
-    ["ai", () => aiCard()], ["missed", () => missedCard()], ["lift", () => liftAskCard()], ["week", () => firstWeekCard(day)], ["first", () => firstCard(day)], ["up", () => upRow()], ["shift", () => shiftCard()],
+    ["ai", () => aiCard()], ["missed", () => missedCard()], ["lift", () => liftAskCard()], ["rev", () => all ? weekRevCard() : ''], ["week", () => firstWeekCard(day)], ["first", () => firstCard(day)], ["up", () => upRow()], ["shift", () => shiftCard()],
     ["ck", () => all && !open && !checkins[TODAY] && !watchLinked() && !HP.pauseOn(plan, TODAY) ? checkinCard() : ''], ["weigh", () => all ? weighAsk() : ''], ["paces", () => all ? autoCard() : ''], ["pro", () => all ? proRecapCard() || pmCard("today") : ''],
     ["sleep", () => all ? sleepAskCard() : ''], ["apple", () => all ? appleNudge() : ''], ["link", () => all && fwStep() !== "watch" ? linkCard() : ''], ["nudge", () => nudgeCard()], ["blocked", () => blockedCard()], ["tm", () => all ? tmAskCard() : ''],
     ["src", () => src], ["q7", () => src ? '' : q7Card()], ["cyc", () => all && !cyc.on ? cycleCard(day) : ''], ["city", () => all ? cityCard() : ''], ["ios", () => iosBetaCard()], ["food", () => all ? foodWorkoutCard() : '']];
@@ -10805,6 +10807,37 @@ function openTd(k){
   b.innerHTML = '<div class="sheet fls tds" role="dialog" aria-modal="true" aria-labelledby="tds-h"><h2 id="tds-h">' + (k === "log" ? "Log something" : "Change today") + '</h2><div class="fll">' + R.map(r => '<button type="button" ' + r[0] + ' data-hap="light"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' + D_CHEV + '</button>').join("") + '</div><button class="btn block" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b); const f = b.querySelector(".fll button"); if (f) f.focus({preventScroll: true});
 }
+/* The week in review (Dec 23, Build 13, features.weekreview; HP.weekReview): one card in Today's single card spot from Sunday evening (once
+   Sunday's workout is done) or Monday to Wednesday, until Got it. The whole review is a sheet, so Today stays short. No AI, nothing sent.
+   tests/week_review.mjs, tests/week_review_ui.mjs */
+let wrMemo = null;
+function weekRev(){
+  if (mode !== "account" || !(feat && feat.weekreview) || !plan) return null;
+  const k = dow(TODAY), sun = k === 6; if (!sun && k > 2) return null;
+  const mon = addDays(mondayOf(TODAY), sun ? 0 : -7); try { if (localStorage.getItem("hy-wkrev") >= mon) return null; } catch(e){}
+  if (sun){ const d = dayOf(TODAY), m = dayMatches(TODAY); if (new Date().getHours() < 17 || d && d.sessions.some((s, i) => !s.skipped && !sessDone(TODAY, i, m))) return null; }
+  const key = [mon, acts.length, Object.keys(done).length, Object.keys(dev || {}).length, Object.keys(food).map(d => food[d].length).join()].join("|"); if (wrMemo && wrMemo.plan === plan && wrMemo.key === key) return wrMemo.r;
+  const days = Array.from({length: 7}, (_, i) => addDays(mon, i));
+  const r = HP.weekReview(plan, planActs(), mon, (d, i) => !!done[d + "-" + i], {today: TODAY, paceKnown: paceSay().known, assess: (fb() || {}).assess, sleep: days.map(d => (dev && dev[d] && dev[d].sleep_h) || (checkins[d] && checkins[d].sleep_h) || 0),
+    food: days.filter(d => (food[d] || []).length >= 2).map(d => ({p: eaten(d).protein, t: fuelFor(plan.profile, dayOf(d), d).pro}))});
+  wrMemo = {plan, key, r}; return r;
+}
+const wrSpan = r => fmtD(r.mon) + " to " + (r.mon.slice(5, 7) === r.end.slice(5, 7) ? +r.end.slice(8) : fmtD(r.end));
+function weekRevCard(){
+  const r = weekRev(); if (!r) return '';
+  return '<section class="card wrc"><h3>Your week in review</h3><p><b>' + esc(r.head) + '.</b> ' + escU(r.good[0] || "A new week is a fresh start.") + '</p><div class="row"><button class="btn" type="button" data-act="wropen">See it</button><button class="linkbtn" type="button" data-act="wrdone">Got it</button></div></section>';
+}
+function openWeekRev(){
+  const r = weekRev(); if (!r) return; closeMenu(); const nx = r.next, now = dow(TODAY) === 6 ? "Next week" : "This week";
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet fls wrs" role="dialog" aria-modal="true" aria-labelledby="wr-h"><h2 id="wr-h" tabindex="-1">' + esc(r.head) + '</h2><p class="sub">Your week, ' + wrSpan(r) + '</p>' +
+    (r.good.length ? '<h3>What went well</h3>' + r.good.map(g => '<p>' + escU(g) + '</p>').join("") : '') + '<h3>What to work on</h3><p>' + escU(r.work) + '</p>' +
+    (nx ? '<h3>' + now + '</h3><p>' + nx.n + (nx.n === 1 ? ' workout.' : ' workouts.') + (nx.title ? ' ' + (nx.race ? 'Race day is ' : 'The big one is ') + DAYF[dow(nx.date)] + ': ' + escU(nx.title.replace(" · ", ", ")) + '.' : '') + '</p>' : '') +
+    '<button class="btn primary block" type="button" data-act="wrdone">Got it</button><button class="btn block" type="button" data-act="wrplan">See my plan</button></div>';
+  document.body.appendChild(b); const h = b.querySelector("h2"); if (h) h.focus({preventScroll: true});
+}
+function weekRevDone(){ const r = weekRev(); if (r) try { localStorage.setItem("hy-wkrev", r.mon); } catch(e){} closeMenu(); render(); }
+
 function simpleToday(hd, day, d1o, w){
   const g = drillGreet(greeting(plan.profile, w)), C = todayCards(day, d1o), ch = changeRows(day, d1o), lg = logRows(d1o);
   const ck = (ci || ciForce) && !HP.pauseOn(plan, TODAY) ? checkinCard() : '';   // opened from the Recovery ring: right there, not waiting its turn
@@ -10849,7 +10882,7 @@ function renderToday(){
   if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
   const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
-  return col(head + wxl, asks + rings + hurtCard() + proS + hero + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles() + extra + t6Chips(day));
+  return col(head + wxl, asks + rings + hurtCard() + proS + hero + S(weekRevCard()) + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles() + extra + t6Chips(day));
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
    Monday or, in December, Jan 1, so a visitor waiting for the new year can claim a Founding spot now. ?start=jan1 (the
@@ -18891,6 +18924,9 @@ document.addEventListener("click", ev => {
   if (act === "t6start"){ startSess(a.dataset.key); return; }   // Today v6 Start
   if (act === "wuopen"){ wuOpen(a.dataset.key); return; }
   if (act === "wustart"){ wuStart(a.dataset.key); return; }
+  if (act === "wropen"){ openWeekRev(); return; }
+  if (act === "wrdone"){ weekRevDone(); return; }
+  if (act === "wrplan"){ weekRevDone(); setTab("plan"); return; }
   if (act === "tdopen"){ openTd(a.dataset.v); return; }
   if (act === "cityno"){ try { localStorage.setItem("hy-cityno", "1"); } catch(e){} render(); return; }
   if (act === "feelopen"){ openFeel(); return; }

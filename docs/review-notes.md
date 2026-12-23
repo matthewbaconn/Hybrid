@@ -21,14 +21,20 @@ PAID PLANS
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
 - Members who joined before Jan 1, 2027 as Founding 100 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
 
-RACE DAY PLAN (NEW IN BUILD 13)
-Today > tap the race name at the top > Race day plan. This demo account has it now; every member gets it when Build 13 is released.
+NEW IN BUILD 13
+This demo account has the next four now; every member gets them when Build 13 is released.
 
-VO2 MAX AND EFFORT (NEW IN BUILD 13)
-Progress > Training time shows a VO2 max estimate from the member's own runs, labelled as an estimate and not a lab test. Any workout in Activities shows its effort out of 10. This demo account has both now; every member gets them when Build 13 is released.
+RACE DAY PLAN
+Today > tap the race name at the top > Race day plan.
 
-NEXT MEAL (NEW IN BUILD 13)
-Food shows a suggested size for the next meal under today's calories, from what was already logged. Simple arithmetic on the phone, no AI. This demo account has it now; every member gets it when Build 13 is released.
+VO2 MAX AND EFFORT
+Progress > More detail > Easy and hard time shows a VO2 max estimate from the member's own runs, labelled as an estimate and not a lab test. Any workout in Activities shows its effort out of 10.
+
+NEXT MEAL
+Food shows a suggested size for the next meal under today's calories, from what was already logged. Simple arithmetic on the phone, no AI.
+
+WEEK IN REVIEW
+A short card on Today, Sunday evening to Wednesday, after a full week on a plan. Worked out on the phone, no AI. It won't show on other days.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.

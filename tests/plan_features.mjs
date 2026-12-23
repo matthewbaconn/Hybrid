@@ -15,6 +15,7 @@ import b9Bad from "./build9_audit.mjs";   // Dec 15: the build 9 audit fixes
 import auditBad from "./build_audit_check.mjs";   // Dec 18: build 11 audit check (static part: spellings, Optional style; the browser part runs in Design checks)
 import addFbBad from "./ask_add_fallback.mjs";   // Dec 18: an add request always carries its Add card (build 11)
 import fuelBad from "./fuel_days.mjs";   // Dec 21: food targets follow the training day on every plan, carb load, one in-race carb number
+import weekRevBad from "./week_review.mjs";   // Dec 23: the week in review
 import nextMealBad from "./next_meal.mjs";   // Dec 23: the next meal from what was already eaten
 import vo2Bad from "./effort_vo2.mjs";   // Dec 23: VO2 max estimate, never a guess
 import racePlanBad from "./race_plan.mjs";   // Dec 23: race day plan, every pace adds up to the goal
@@ -492,4 +493,4 @@ for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
 }
 const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
 t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].repeatValue === 4 && lw.segments[0].steps[0].steps[0].description === "Back squat 4 × 5" && lw.segments[0].steps[0].steps[0].durationValue === 5, "a strength day goes to the watch set by set (Dec 21)");
-bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + insteadBad + racePlanBad + vo2Bad + nextMealBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + insteadBad + racePlanBad + vo2Bad + nextMealBad + weekRevBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
