@@ -291,6 +291,7 @@ try {
     await page.waitForSelector("#authform", { timeout: 8000 });
     await page.fill("#a-email", "taylor@e2e.test");
     await page.fill("#a-pass", "StrongPass123!");
+    await page.fill("#a-name", "Taylor");
     await page.check("#a-agree");
     await page.click('#authform [type="submit"]');
     // Build 11: after the account, the rest of OB_ORDER (watches, the ring, "Your plan is ready"), then Today

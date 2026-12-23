@@ -116,7 +116,7 @@ try {
     // today" really has none (Dec 2: a seeded lift on today made this check fail on Wednesdays)
     const body = {body: {ft: 5, in: 9, age: 27, w: 160}};   // Dec 10: one running question per screen (tests/run_walk.mjs)
     await runDays(p, pick, body); await runTo(p, "build", body);
-    await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(2600);
+    await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(6000);
   }
   { const {p, ctx} = await open(me(null), {asked: false, wait: false});
     await buildFirstPlan(p, true);

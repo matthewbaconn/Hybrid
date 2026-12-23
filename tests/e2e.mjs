@@ -216,7 +216,9 @@ await check("Skip a run (Skip next to Move on a run card, stays as skipped, put 
     await page.evaluate(t => localStorage.setItem("hy-theme", t), th); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await tab("plan"); await page.waitForSelector("#d-" + d);
     await page.locator("#d-" + d).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await page.locator("#d-" + d).screenshot({path: SHOTS + "/run-card-move-skip-" + th + ".png"});
   }
-  await openDay(d); await page.locator(PDS + " .skb").click(); await page.waitForTimeout(500); await openDay(d);
+  await openDay(d); await page.locator(PDS + " .skb").click(); await page.waitForTimeout(500);
+  const both = page.locator('.back:not(.out) .skp [data-act="skipall"]'); if (await both.count()){ await both.click(); await page.waitForTimeout(500); }   // a day with a run and strength asks which one (Dec 23)
+  await openDay(d);
   if (!(await page.locator(PDS + " .sess.skipped").count())) throw new Error("the run isn't shown as skipped");
   if (await page.locator(PDS + " .mvb").count()) throw new Error("a skipped day still offers Move");
   if ((await page.locator(PDS + " [data-act=unskip]").count()) !== 1) throw new Error("a skipped day should show one Put it back");
