@@ -331,7 +331,7 @@ function blockers(){ const parts = [], f = M.fails;
   if (heldFail) parts.push(heldFail + " change" + (heldFail > 1 ? "s" : "") + " waiting for you " + (heldFail > 1 ? "have" : "has") + " failing checks");
   if (M.ps.paused) parts.push("paid work is paused by the spend cap");
   if (M.late.length) parts.push(M.late.length + " worker" + (M.late.length > 1 ? "s are" : " is") + " late");
-  const inc = (M.m.incidents || []).length; if (inc) parts.push(inc + " incident" + (inc > 1 ? "s are" : " is") + " open");
+  const inc = (M.m.incidents || []).filter(r => !/verifying|closed/.test(r[2] || "")).length; if (inc) parts.push(inc + " incident" + (inc > 1 ? "s are" : " is") + " open");
   if (!parts.length) return needs ? "Nothing is broken. " + needs + " app change" + (needs > 1 ? "s wait" : " waits") + " only for your OK." : "Nothing is blocked and the latest checks on the live app passed.";
   const s = parts.join(", "); return s.charAt(0).toUpperCase() + s.slice(1) + "."; }
 function vMissing(){ const hs = M.hs, AR = M.h2.ads && M.h2.ads.ready,
@@ -470,10 +470,10 @@ const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.tes
 function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: vInbox(), M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apCan: apCan(L), apvN: A ? +A.waiting || 0 : 0,
   apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [], incidents: M.m.incidents || [], runs: S.runs || [],
   social: social(), tasks: S.tel && Array.isArray(S.tel.tasks) ? S.tel.tasks : [], fails: M.fails, usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew, srcName, srcGroups, evKind, ago, isOpen: k => UI.open.has(k)}; }
-function vIncidents(){ const B = HQ.home ? HQ.home.broken(homeCtx()) : [];
+function vIncidents(){ const X = homeCtx(), B = HQ.home ? HQ.home.broken(X) : [];
   return `<section class="card" id="incidents"><p class="sub">Open incidents, workers that stopped or failed, and failed checks on the live app and server. ${can("retry") ? "Retry runs one of them again, once an hour at most." : "Retry buttons turn on with Vesper's next upgrade."}</p>`
     + (B.length ? `<div class="table-wrap"><table><thead><tr><th>What</th><th>State</th><th>When</th><th>Action</th></tr></thead><tbody>${B.map(x =>
-      `<tr><td><div class="tt"><b>${esc(x.title)}</b>${x.note ? `<span class="sm mut">${esc(cut(x.note, 200))}</span>` : ""}</div></td><td data-lbl="State"><span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span></td><td class="mut" data-lbl="When">${esc(x.when || "–")}</td><td data-lbl="Action"><div class="row-acts">${openBtn(x)}${x.retry ? retryBtn(x.kind, x.id, x.title) : ""}</div></td></tr>`).join("")}</tbody></table></div>` : empty("Nothing is broken right now.")) + `</section>`; }
+      `<tr><td><div class="tt"><b>${esc(x.title)}</b>${x.note ? `<span class="sm mut">${esc(cut(x.note, 200))}</span>` : ""}</div></td><td data-lbl="State"><span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span></td><td class="mut" data-lbl="When">${esc(x.when || "–")}</td><td data-lbl="Action"><div class="row-acts">${openBtn(x)}${x.retry ? retryBtn(x.kind, x.id, x.title) : ""}</div></td></tr>`).join("")}</tbody></table></div>` : empty("Nothing is broken right now.")) + (HQ.home && HQ.home.watchLine ? HQ.home.watchLine(X) : "") + `</section>`; }
 const openBtn = x => /^https:\/\//.test(x.url || "") ? `<a class="row-btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a>` : x.go ? `<button type="button" class="row-btn" data-go="${esc(x.go)}">Open</button>` : "";
 function vOverview(){ if (activeSub("overview") === "incidents") return vIncidents();
   return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }

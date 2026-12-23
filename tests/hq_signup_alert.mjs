@@ -1,6 +1,7 @@
 // HQ's daily sign-up test alert (hq/signup-test.js, Dec 1, 2026). No browser, no network: GitHub's API is faked.
 //   node tests/hq_signup_alert.mjs
 import fs from "node:fs"; import vm from "node:vm";
+import "./hq_broken.mjs";   // Dec 23: What's broken lists only what is broken now (no browser either)
 const src = fs.readFileSync(new URL("../hq/signup-test.js", import.meta.url), "utf8");
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const H = 36e5, now = Date.parse("2026-12-02T12:00:00Z"), at = h => new Date(now - h * H).toISOString();
