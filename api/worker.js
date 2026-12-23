@@ -3,6 +3,7 @@ import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
+import { watched, watchSlow } from "./slow_answers.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
@@ -5098,7 +5099,9 @@ export default {
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});
     try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
-      const out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go();
+      let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
+        ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
+      let out; try { out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go(); } finally { if (said) said(); }
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
