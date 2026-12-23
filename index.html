@@ -4538,6 +4538,7 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .rdp{display:grid;gap:24px;min-width:0}
 .rdp-top p{margin:0;font-size:var(--fs-15);line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
 .rdp-top .rdp-goal{margin:8px 0 4px;font:700 var(--fs-56)/1 var(--f-num);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rdp-top .rdp-feel{font-size:var(--fs-34);line-height:1.1}
 .rdp-top .rdp-avg{font-size:var(--fs-17);color:var(--ink)}
 .rdp-top .rdp-reach{margin-top:10px}
 .rdp-sec{display:grid;gap:8px;min-width:0}
@@ -7873,10 +7874,12 @@ function fuelTipHtml(s){
    Held for Build 13 (api/build13.mjs): until it opens, only Apple's review account and Matthew's get features.raceplan.
    With it off, the race page and race day look as they did. tests/race_plan.mjs, tests/race_plan_ui.mjs */
 let rpOpen = false;
-const rpNow = () => feat && feat.raceplan && plan && plan.raceDate && plan.raceDate >= TODAY ? HP.racePlan(plan, units()) : null;
+const rpNow = () => feat && feat.raceplan && plan && plan.raceDate && plan.raceDate >= TODAY ? HP.racePlan(plan, units(), feedActs(), TODAY) : null;
 /* race day's own steps while the page is on: one set of start paces (the page's), and a warm-up that fits the race and the runner */
+// rough (no goal, no race time, not enough runs): by feel everywhere, no guessed finish or pace (Matthew, Dec 23). own: the time comes from their own runs, not the plan's guess
+const rpAs = s => s.type === "race" && !s.multi ? (R => R && (R.rough || R.own) ? R : null)(rpNow()) : null;
 const rpSteps = s => { const R = s.type === "race" ? rpNow() : null; if (!R) return s.steps; const g = plan.profile.goal;
-  return s.steps.filter(st => !/^Start 5 s/.test(st[0])).map(st => /^Warm up 10/.test(st[0]) ? ["Warm up: " + (g === "marathon" || g === "50k" ? "walk or jog 5 min, and save your legs" : R.easy ? "walk 5 min, then jog 5 min" : "10 to 15 min easy, then 4 short pickups of 20 seconds"), st[1], st[2]] : st); };
+  return s.steps.map(st => (R.rough || R.own) && st[2] === "G" ? [st[0] + (R.rough ? ", by feel" : " at about " + uP(R.pace)), st[1], null] : st).filter(st => !/^Start 5 s/.test(st[0])).map(st => /^Warm up 10/.test(st[0]) ? ["Warm up: " + (g === "marathon" || g === "50k" ? "walk or jog 5 min, and save your legs" : R.easy ? "walk 5 min, then jog 5 min" : "10 to 15 min easy, then 4 short pickups of 20 seconds"), st[1], st[2]] : st); };
 function racePlanHtml(){
   const R = rpNow(); if (!R) return '<p class="sub">Set a running race and its date, and your race day plan shows here.</p>';
   const p = plan.profile, g = p.goal, km = uM(), U = km ? "Km" : "Mile", rs = (dayOf(plan.raceDate) || {sessions: []}).sessions.find(x => x.type === "race");
@@ -7885,20 +7888,21 @@ function racePlanHtml(){
   const cue = {start: g === "50k" ? "Hold back. Walk the steep climbs from the start." : long || g === "half" ? "Hold back. It should feel too easy." : "Quick but in control. Most people start too fast.",
     steady: g === "50k" ? "Settle in and go by effort. Trails change your pace." : R.easy ? "Settle in. Walk breaks are fine: take them early." : "Settle in and hold this pace.",
     finish: long ? "The hard part. Same pace, short quick steps." : R.easy ? "Hold on to the finish. You can do this." : "Pick it up with what you have left."};
-  const F = R.fuel, at = F ? F.stops.map(x => x.n) : [], list = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(", ") + " and " + a[a.length - 1], w = km ? "km" : "mile";
+  if (R.rough) Object.assign(cue, {start: "Easy, slow enough to talk in full sentences." + (g === "50k" ? " Walk the climbs." : ""), steady: "Still easy. Short sentences are fine, gasping isn't. Take walk breaks early.", finish: long ? "Keep it easy and keep moving." : "If you feel good, go a little quicker."});
+  const F = R.rough ? null : R.fuel, at = F ? F.stops.map(x => x.n) : [], list = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(", ") + " and " + a[a.length - 1], w = km ? "km" : "mile";
   const tag = n => !n ? '' : F.gels ? (n > 1 ? n + ' gels' : 'Gel') : 25 * n + ' g carbs';
   const row = (b, t, e) => '<div class="rdp-r"><div><b>' + b + '</b><span>' + t + '</span></div>' + (e ? '<em>' + e + '</em>' : '') + '</div>';
-  return '<div class="rdp"><div class="rdp-top"><p>' + esc(HP.raceName(p)) + ' · ' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + '</p><p class="rdp-goal">' + fmtTime(R.goal) + '</p>' +
-    '<p class="rdp-avg">' + (R.set ? 'Your goal' : R.rough ? 'A first guess' : 'Predicted') + ', ' + uP(R.pace) + ' average</p>' +
-    (R.rough ? '<p class="rdp-reach">Log a few runs or add a goal time, and it gets closer to you.</p>' : '') +
+  return '<div class="rdp"><div class="rdp-top"><p>' + esc(HP.raceName(p)) + ' · ' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + '</p>' + (R.rough ? '<p class="rdp-goal rdp-feel">Run it by feel</p><p class="rdp-reach">Your times fill in here after a few runs, or when you add a recent race time or a goal.</p>' :
+    '<p class="rdp-goal">' + fmtTime(R.goal) + '</p><p class="rdp-avg">' + (R.set ? 'Your goal' : R.own ? 'From your recent runs' : 'Predicted') + ', ' + uP(R.pace) + ' average</p>') +
     (R.reach ? '<p class="rdp-reach">Your training points to about ' + fmtTime(R.reach.time) + ' today. If the start feels hard, run ' + uP(R.reach.pace) + ' instead.</p>' : '') + '</div>' +
-    '<section class="rdp-sec"><h2>Pace</h2><div class="rdp-card">' + R.segs.map(x => row(x.k === "finish" ? U + ' ' + x.from + ' to the finish' : span(x.from, x.to), cue[x.k], uPn(x.pace) + '<small>' + uPU() + '</small>')).join("") +
-    '<details class="rdp-all"' + (rpOpen ? ' open' : '') + '><summary><span>Every ' + (km ? 'km' : 'mile') + '</span>' + D_CHEV + '</summary><table class="rdp-t"><thead><tr><th scope="col">' + U + '</th><th scope="col">Pace</th><th scope="col">Clock</th>' + (F ? '<th scope="col"><span class="sr">Fuel</span></th>' : '') + '</tr></thead><tbody>' +
-    R.rows.map(x => '<tr><td>' + x.n + '</td><td>' + uPn(x.pace) + '</td><td>' + fmtTime(x.time) + '</td>' + (F ? '<td class="rdp-f">' + tag(x.fuel) + '</td>' : '') + '</tr>').join("") + '</tbody></table></details></div>' +
+    '<section class="rdp-sec"><h2>' + (R.rough ? 'How it should feel' : 'Pace') + '</h2><div class="rdp-card">' + R.segs.map(x => row(x.k === "finish" ? U + ' ' + x.from + ' to the finish' : span(x.from, x.to), cue[x.k], R.rough ? '' : uPn(x.pace) + '<small>' + uPU() + '</small>')).join("") +
+    (R.rough ? '' : '<details class="rdp-all"' + (rpOpen ? ' open' : '') + '><summary><span>Every ' + (km ? 'km' : 'mile') + '</span>' + D_CHEV + '</summary><table class="rdp-t"><thead><tr><th scope="col">' + U + '</th><th scope="col">Pace</th><th scope="col">Clock</th>' + (F ? '<th scope="col"><span class="sr">Fuel</span></th>' : '') + '</tr></thead><tbody>' +
+    R.rows.map(x => '<tr><td>' + x.n + '</td><td>' + uPn(x.pace) + '</td><td>' + fmtTime(x.time) + '</td>' + (F ? '<td class="rdp-f">' + tag(x.fuel) + '</td>' : '') + '</tr>').join("") + '</tbody></table></details>') + '</div>' +
     '<p class="rdp-note">Hot or hilly? Keep the same effort and let the pace slow.</p></section>' +
     '<section class="rdp-sec"><h2>Fuel</h2><div class="rdp-card">' +
     (F ? F.gels ? row(F.n + (F.n > 1 ? ' gels' : ' gel'), 'Near ' + w + ' ' + list(at) + '. Take each one with water.')
         : row(F.perHour + ' g of carbs an hour', 'About 25 g every ' + F.every + ' min from ' + w + ' ' + at[0] + ': a gel, chews or drink mix, with water.')
+      : R.rough && g !== "5k" ? row(g === "10k" ? 'Water, and maybe one gel' : 'A little every half hour', g === "10k" ? 'If you\'ll be out longer than 75 minutes, take a gel about halfway.' : 'Start 20 minutes in: a gel, chews or drink mix, with water. Try it on a long run first.')
       : row('Water is enough', 'A race under 75 minutes doesn\'t need gels.')) +
     '<button class="rdp-go" type="button" data-act="racefuel" data-hap="light"><span>Race fueling and hydration</span>' + D_CHEV + '</button></div></section>' +
     '<section class="rdp-sec"><h2>Race morning</h2><div class="rdp-card">' + row('Eat 2 to 3 hours before', 'Easy carbs like a bagel, banana and honey, with water. Nothing new today.') +
@@ -7907,7 +7911,7 @@ function racePlanHtml(){
 document.addEventListener("toggle", e => { if (e.target && e.target.classList && e.target.classList.contains("rdp-all")) rpOpen = e.target.open; }, true);
 function raceCard(){
   const sp = HP.raceSplits(plan, units()); if (!sp) return '';
-  if (rpNow()) return '<div class="rdp-card rdp-in"><button class="rdp-go" type="button" data-act="raceplan" data-hap="light"><span>Race day plan<small>' + (uM() ? 'Every km' : 'Every mile') + ', your fuel and the morning</small></span>' + D_CHEV + '</button></div>';
+  if (rpNow()) return '<div class="rdp-card rdp-in"><button class="rdp-go" type="button" data-act="raceplan" data-hap="light"><span>Race day plan<small>' + (rpNow().rough ? 'How it should feel' : uM() ? 'Every km' : 'Every mile') + ', your fuel and the morning</small></span>' + D_CHEV + '</button></div>';
   return '<div class="racecard"><b>Goal ' + fmtTime(sp.goal) + ' · ' + uP(sp.pace) + '</b><table class="splits"><thead><tr><th>' + (uM() ? 'Km' : 'Mile') + '</th><th>Time</th></tr></thead><tbody>' +
     sp.rows.map(r => '<tr><td>' + r.label + '</td><td>' + fmtTime(r.time) + '</td></tr>').join("") + '</tbody></table><span class="sub">Even pace. Start the first ' + (uM() ? 'kilometer 3' : 'mile 5') + ' s slower than this and settle in.</span></div>';
 }
@@ -9819,7 +9823,7 @@ function sessHtml(s, key, big){
   let offs = future ? F.offs : (F.assess[key] || {}).offsBefore;
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
   const heat = future ? heatFor(s, date) : null, hp = heat ? heat.pct : 0; if (future) offs = heatOffs(s, date, offs, P);
-  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs, P);
+  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, rpx = future ? rpAs(s) : null, t = rpx ? rpx.rough ? 0 : rpx.goal : estTime(s, offs, P);
   const ven = big && ["easy", "long", "workout"].includes(s.type) && !isDone, tm = s.venue === "treadmill" && s.type !== "lift";
   const play = big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !ownSess(s);
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && !isEased(s) && adjOf(r.level, s);
@@ -9827,7 +9831,7 @@ function sessHtml(s, key, big){
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + uSw(s.yd) + '</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
     : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
-      (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
+      (rpx ? '<div><b>' + (rpx.rough ? 'By feel' : uPn(rpx.pace) + '<small>' + uPU() + '</small>') + '</b><span>' + (rpx.rough ? 'Effort' : 'Pace') + '</span></div>' : HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       (tm ? '<div><b>' + headSpeed(s, offs, P) + '<small> ' + uSU() + '</small></b><span>Treadmill speed</span></div>' : '<div><b>' + headPace(s, offs, P) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>'));
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + rpSteps(s).map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
@@ -10210,9 +10214,9 @@ function t6Line(rn, w){
    part of the plan is for, and race fueling. A number we don't have hides. */
 function racePage(){
   closeMenu(); if (!plan || !plan.raceDate || plan.raceDate < TODAY) return;
-  const p = plan.profile, rd = dayOf(plan.raceDate), rs = rd ? rd.sessions.find(x => x.type === "race") : null, n = daysBetween(TODAY, plan.raceDate), ws = plan.weeks, cw = weekOf(TODAY), sp = HP.raceSplits(plan, units());
+  const p = plan.profile, rd = dayOf(plan.raceDate), rs = rd ? rd.sessions.find(x => x.type === "race") : null, n = daysBetween(TODAY, plan.raceDate), ws = plan.weeks, cw = weekOf(TODAY), sp = HP.raceSplits(plan, units()), RP = rpNow();
   const now = cw >= 0 ? pv6Ph(ws[cw].phase) : "", end = cw >= 0 ? pv6Span(cw)[1] : 0, st = (l, v) => '<div><span>' + l + '</span><b>' + v + '</b></div>';
-  const stats = (cw >= 0 ? st('Week', ws[cw].n + ' of ' + ws.length) : '') + (sp && sp.goal > 0 ? st(p.goalSec ? 'Goal' : 'Predicted', fmtTime(sp.goal)) + st('Race pace', uP(sp.pace)) : '');
+  const stats = (cw >= 0 ? st('Week', ws[cw].n + ' of ' + ws.length) : '') + (sp && sp.goal > 0 && !(RP && RP.rough) ? st(p.goalSec ? 'Goal' : 'Predicted', fmtTime((RP || sp).goal)) + st('Race pace', uP((RP || sp).pace)) : '');
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet rings rpg" role="dialog" aria-modal="true" aria-labelledby="rpg-h"><div class="rghd"><h2 id="rpg-h">' + esc(HP.raceName(p)) + '</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
     '<p class="rpg-s">' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + (rs && rs.mi && !rs.multi ? ' · ' + uD(rs.mi) : '') + '</p>' +   /* a triathlon or HYROX only counts its run here, so no distance */

@@ -31,6 +31,12 @@ for (const g of Object.keys(MI)) for (const [who, sec, weekly] of WHO) for (cons
 for (const g of ["hyrox", "tri_olympic", "tri_full", "swim", "bike", "fitness", "everyday"]) t(HP.racePlan(HP.buildPlan(base({goal: g})), "us") === null, g + ": no made-up run paces");
 const amb = HP.racePlan(HP.buildPlan(base({goal: "half", goalSec: 5400})), "us"), fair = HP.racePlan(HP.buildPlan(base({goal: "half", goalSec: 6600})), "us");
 t(amb.reach && amb.reach.time > 5400 && !fair.reach, "a goal well past today's fitness says so, a fair one doesn't");
+// no goal, race time or pace: by feel until three of their own runs say how fast they are (Dec 23)
+{ const T = "2026-12-21", NEW = {goal: "5k", weekly: 6, longest: 2, prDist: undefined, prSec: undefined, paceUnknown: 1, age: 65}, day = k => new Date(Date.UTC(2026, 11, 21 - k)).toISOString().slice(0, 10);
+  const runs = (n, pc, o) => Array.from({length: n}, (_, i) => ({id: "r" + i, date: day(2 + 2 * i), type: "run", name: "Run", mi: 2, minutes: 2 * pc / 60, source: "garmin", ...o})), R = (o, acts) => { const pl = HP.buildPlan(base({...NEW, ...o})), was = JSON.stringify(pl), x = HP.racePlan(pl, "us", acts, T); t(JSON.stringify(pl) === was, "their runs change the page, never the plan"); return x; };
+  t(R({}).rough && R({}, runs(2, 800)).rough, "two runs: still by feel"); for (const g of ["5k", "10k", "half", "marathon", "50k"]){ const s = R({goal: g}, runs(3, 800)), f = R({goal: g}, runs(3, 600)); t(!s.rough && s.own && s.goal > f.goal && s.goal / 60 / MI[g] > 9 && s.goal / 60 / MI[g] < 13.4, g + ": three runs at 13:20 give their own time (" + Math.round(s.goal / 60) + " min)"); t(Math.abs(s.rows[s.rows.length - 1].time - s.goal) < .01, g + ": and the miles add up to it"); }
+  t(R({}, runs(5, 800, {work_pace: 500})).rough && R({}, runs(5, 1500)).rough && R({}, runs(5, 800, {name: "Trail run"})).rough, "reps, walks and trails don't set it");
+  for (const o of [{goalSec: 2100}, {prDist: "5k", prSec: 2000}, {easyPace: 780}]){ const x = R(o); t(!x.rough && !x.own, "a goal, a race time or a typed pace is used as it is"); } }
 console.log(bad ? bad + " of " + n + " race plan checks failed" : "all " + n + " race plan checks passed");
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(bad ? 1 : 0);
 export default bad;

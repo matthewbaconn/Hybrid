@@ -2585,9 +2585,19 @@ function raceSplits(plan, units){
 const RP_SHAPE = {   // first: [miles, km] held back at `slow`; last: the finish starts after this many [miles, km], `quick` is its share of the steady pace
   "5k": {first: [1, 1], slow: 1.01, last: [2, 4], quick: .985}, "10k": {first: [1, 2], slow: 1.015, last: [5, 8], quick: .985},
   half: {first: [2, 3], slow: 1.02, last: [10, 16], quick: .99}, marathon: {first: [3, 5], slow: 1.02, last: [20, 32], quick: 1}, "50k": {first: [5, 8], slow: 1.03, last: [25, 40], quick: 1}};
-function racePlan(plan, units){
-  const p = plan && plan.profile, sp = p ? raceSplits(plan, units) : null, S = sp && RP_SHAPE[p.goal]; if (!S) return null;
-  const r = RACES[p.goal], m = units === "metric" ? 1 : 0, per = m ? 1.609344 : 1, D = r.mi * per, a = S.first[m], z = S.last[m], easy = (p.fitLevel === "new") || (+p.weekly || 0) < 15, quick = easy ? 1 : S.quick;
+/* With no goal time, race time or easy pace typed, the plan's finish time is a guess from weekly miles (a 65 year old's first 5K read
+   28:07 however slowly they ran). Matthew, Dec 23: don't show it. So: three or more of their own steady runs in the last 8 weeks set the
+   time (`own`), through the same sum as an easy pace typed at sign-up, and until then `rough` is true and the page goes by feel. */
+function rpOwnTime(plan, acts, today){
+  const p = plan.profile, from = addDays(today, -56);
+  const xs = dedupeRuns((acts || []).filter(a => a.date >= from && a.date <= today)).filter(a => a.mi >= 1 && a.minutes >= 12 && flatOk(a) && !(a.work_pace > 0) && a.tag !== "race").sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8).map(a => runSecs(a) / a.mi).filter(x => x >= 300 && x <= 1200);
+  return xs.length >= 3 ? Math.round(predOf(fitnessFrom({easyPace: median(xs)}).pred, p.goal)) : null;
+}
+function racePlan(plan, units, acts, today){
+  const p = plan && plan.profile, S = p && RP_SHAPE[p.goal]; let sp = S ? raceSplits(plan, units) : null; if (!sp) return null;
+  const r = RACES[p.goal], guess = !p.goalSec && !p.prSec && !p.easyPace && !(plan.auto && plan.auto.used && plan.auto.used.race > 0), own = guess ? rpOwnTime(plan, acts, today || isoLocal(new Date())) : null, rough = guess && !own;
+  if (own) sp = {...sp, goal: own, pace: own / r.mi};
+  const m = units === "metric" ? 1 : 0, per = m ? 1.609344 : 1, D = r.mi * per, a = S.first[m], z = S.last[m], easy = (p.fitLevel === "new") || (+p.weekly || 0) < 15, quick = easy ? 1 : S.quick;
   const steady = sp.goal / (a * S.slow + (z - a) + (D - z) * quick), u = d => d <= a ? steady * S.slow : d <= z ? steady : steady * quick;   // seconds per mile or km; `pace` below is always seconds per mile, as everywhere else
   const rows = []; let t = 0;
   for (let k = 1; k <= Math.floor(D + .02); k++){ t += u(k); rows.push({n: k, pace: u(k) * per, time: t}); }
@@ -2600,7 +2610,7 @@ function racePlan(plan, units){
       const near = at - prev.time < (row.time - prev.time) / 2 && prev.n ? prev : row; near.fuel = (near.fuel || 0) + 1; stops.push({n: near.n, min: Math.round(at / 60)}); }
     rf.gap = every ? Math.round(every) : 0; }
   const pred = predOf(plan.pred || {}, p.goal), gap = p.goalSec && pred > 0 ? p.goalSec / pred : 1;
-  return {goal: sp.goal, pace: sp.pace, set: !!p.goalSec, rough: !p.goalSec && !p.prSec && !p.easyPace && !(plan.auto && plan.auto.last), easy, segs, rows, min: Math.round(min), fuel: n ? {perHour: rf.perHour, n, every: rf.gap, stops, gels: min < 240} : null,
+  return {goal: sp.goal, pace: sp.pace, set: !!p.goalSec, rough, own: !!own, easy, segs, rows, min: Math.round(min), fuel: n ? {perHour: rf.perHour, n, every: rf.gap, stops, gels: min < 240} : null,
     reach: gap < .95 ? {time: pred, pace: pred / r.mi} : null};
 }
 
