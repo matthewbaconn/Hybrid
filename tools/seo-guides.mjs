@@ -24,7 +24,7 @@ const strip = s => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CL = {easy: "easy", long: "long", workout: "q", lift: "lift", hyrox: "hyrox", race: "race"};
 
-function plan(p){ return HP.buildPlan({start: START, easyPace: 600, liftExp: "Some", weight: 175, pv: 2, ...p}, START).weeks; }
+function plan(p){ return HP.buildPlan({start: START, easyPace: 600, liftExp: "Some", weight: 175, pv: HP.PLAN_V, rwFit: 1, ...p}, START).weeks; }
 const build = ws => ws.find(w => w.phase === "Build");
 function weekHtml(w){
   return '<div class="week" id="week">' + w.days.map((d, i) => '<div class="day"><b>' + DAYS[i] + '</b><div class="chips">' +
@@ -186,7 +186,7 @@ ${weekTable(w).html}
   for (const wk of [w, ...ws]) for (const d of wk.days) for (const s of d.sessions)
     if (s.type === "lift" && !/light/i.test(s.title) && !seen.has(s.title)){ seen.add(s.title); lifts.push(s); }
   if (lifts.length < 2) throw new Error("strength page: expected at least two lift sessions");
-  pages.push({slug: "strength-training-for-runners", src, app, published: "2026-12-18", updated: "2026-12-22", crumb: "Strength training for runners", og: "og-plan.jpg",
+  pages.push({slug: "strength-training-for-runners", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Strength training for runners", og: "og-plan.jpg",
     title: "Strength Training for Runners: The Lifts and Where They Go",
     desc: "Strength training for runners: the lifts in a Mileset plan, how many sessions a week, and which days they go on so your runs don't suffer. Free sample week.",
     ogTitle: "Strength training for runners", ogDesc: "The lifts, how often, and which days, so your runs don't suffer.",
