@@ -179,7 +179,7 @@ async function run(name, ctxOpt, phone){
   // 3. station inspector
   await page.evaluate(() => document.querySelector('.stn[data-id="dev"]').click()); await page.waitForSelector("#drawer.on"); await page.waitForTimeout(700);
   const dr = await page.innerText("#drawer"); check(/Current task/i.test(dr) && /Recently finished/i.test(dr) && /Reliability and speed/i.test(dr) && /90%/.test(dr) && /Activity/i.test(dr) && /Technical log/.test(dr), T("station inspector: task, progress, recent work, reliability, activity, raw log on demand"));
-  await page.waitForFunction(() => /scale\((0\.9|1\.1)/.test(document.querySelector("#world").style.transform), null, {timeout: 4000}).catch(() => {});   // let the camera settle
+  await page.waitForFunction(() => /scale\((0\.9|1\.1)/.test(document.querySelector("#world").style.transform), null, {timeout: 20000}).catch(() => {});   // let the camera settle: its spring moves once per drawn frame, and a busy runner draws only a few a second
   const tf = await page.evaluate(() => document.querySelector("#world").style.transform); check(/scale\((0\.9|1\.1)/.test(tf), T("tapping a station zooms the floor to it (" + tf.slice(-14) + ")"));
   await shot("3-inspector"); await page.keyboard.press("Escape"); await page.waitForTimeout(500);
   // pan + zoom
