@@ -3,6 +3,7 @@ import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
+import { watched, watchSlow } from "./slow_answers.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
@@ -241,6 +242,21 @@ async function afterSignup(env, ctx, id, name, email, b){
     if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
   }
   return src;   // sent with the Meta Conversions API event (metaSignup below)
+}
+
+/* Dec 23: a slow database could make the account and still leave the phone without an answer, and the next try then said "already
+   has an account". The same email with the same password within 15 minutes of the account being made is that same sign-up asked
+   again: it gets the account it already made, never a second one, and none of afterSignup runs twice. Null: the email is free.
+   Anything else is the plain 409. A wrong password counts against the same limit as a wrong log-in, so this can't be used to guess.
+   tests/signup_again.mjs */
+const SIGNUP_AGAIN_MS = 15 * 60e3;
+async function sameSignup(env, ip, email, password){
+  const u = await env.DB.prepare("SELECT id, email, name, pass_hash, salt, created, terms_at, totp_enabled FROM users WHERE email = ?").bind(email).first();
+  if (!u) return null;
+  const taken = new HttpError(409, "That email already has an account. Log in instead.");
+  if (u.totp_enabled || !(Date.now() - Date.parse(u.created) < SIGNUP_AGAIN_MS)) throw taken;
+  if (!safeEqual(await hashPassword(password, u.salt), u.pass_hash)){ await limit(env, "auth:" + ip); throw taken; }
+  return {token: await newSession(env, u.id), user: {id: u.id, email: u.email, name: u.name, terms_at: u.terms_at}};
 }
 
 /* Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no personal
@@ -3376,17 +3392,22 @@ async function route(req, env, path, ctx){
     const pwErr = checkNewPassword(password, email);
     if (pwErr) throw new HttpError(400, pwErr);
     if (b.agree !== true) throw new HttpError(400, "Please confirm you're 18 or older and agree to the terms.");
-    if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "That email already has an account. Log in instead.");
+    const again = await sameSignup(env, ip, email, password); if (again) return again;
     const id = rand(12), salt = rand(16), t = now();
-    try {
-      await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
-    } catch (e){
-      if (/UNIQUE constraint/i.test(String(e && e.message))) throw new HttpError(409, "That email already has an account. Log in instead.");
-      throw e;
-    }
-    const src = await afterSignup(env, ctx, id, name, email, b);
-    metaSignup(env, ctx, req, email, b, src);
-    return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
+    // Dec 23: once started, the account is finished (source, welcome email, notice) even if the phone stops waiting for the answer
+    const make = (async () => {
+      try {
+        await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
+      } catch (e){
+        if (/UNIQUE constraint/i.test(String(e && e.message))){ const again = await sameSignup(env, ip, email, password); if (again) return again; }
+        throw e;
+      }
+      const src = await afterSignup(env, ctx, id, name, email, b);
+      metaSignup(env, ctx, req, email, b, src);
+      return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
+    })();
+    if (ctx) ctx.waitUntil(make.catch(() => {}));
+    return await make;
   }
   /* Dec 7 (Matthew: "can we also add signing in Apple and google?"; Apple skipped, it needs a paid developer account):
      Sign in with Google. The app gets a signed ID token from Google (Google Identity Services) and sends it here; it is
@@ -5262,7 +5283,9 @@ export default {
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});
     try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
-      const out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go();
+      let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
+        ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
+      let out; try { out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go(); } finally { if (said) said(); }
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset

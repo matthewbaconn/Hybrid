@@ -85,6 +85,17 @@ async function github(env){
  * Build the whole state. `d` brings the Worker's own helpers so every count uses exactly the rules the rest of the
  * app uses: REAL (real members only), funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END.
  */
+// Dec 23: does this kind of job work again since its newest failure? One or two failures: it worked once after them. Three
+// or more: none for 3 hours and it worked 3 times since (the same rule Vesper's incidents use). Member emails that must
+// arrive always stay on the list for the whole day. null = nothing failed, or it can't be told. Pure (tests/hq_broken.mjs).
+const MUST_ARRIVE = new Set(["welcome_mail", "pw_reset_mail", "bulk_mail"]);
+export function worksAgain(kind, failed, s, nowMs){
+  if (!(failed > 0) || !s || !s.last_fail) return null;
+  if (MUST_ARRIVE.has(kind)) return false;
+  const ok = +s.ok_since || 0;
+  return failed < 3 ? ok >= 1 : ok >= 3 && nowMs - Date.parse(s.last_fail) >= 3 * 3600e3;
+}
+
 export async function hqState(env, box, d, nowMs = Date.now()){
   const DB = env.DB;
   const [tel, state] = await Promise.all([
@@ -99,7 +110,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
   const c72 = iso(nowMs - 3 * 864e5), c14 = iso(nowMs - 14 * 864e5), c7 = iso(nowMs - 7 * 864e5), c1 = iso(nowMs - 864e5);
   const safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
 
-  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc, prob] = await Promise.all([
+  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc, prob, since] = await Promise.all([
     safe(() => d.funnelCounts(env), null),
     safe(() => d.sourceCounts(env), {}),
     safe(() => d.foundingLeft(env), null),
@@ -137,7 +148,10 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     // Dec 7: the one true workout count, live (same function the app's daily row and Vesper's ceo_state use)
     safe(() => trainedCounts(env, REAL), null),
     // Dec 22: problem reports not marked done yet (Settings, Report a problem), counts only: the words open for the owner alone
-    safe(() => DB.prepare("SELECT COUNT(*) AS n, MAX(created) AS at FROM reports WHERE text NOT LIKE 'Nightly test report.%'").first(), null)]);
+    safe(() => DB.prepare("SELECT COUNT(*) AS n, MAX(created) AS at FROM reports WHERE text NOT LIKE 'Nightly test report.%'").first(), null),
+    // Dec 23 (Matthew: "Fix the list"): per kind, the newest failure and how many times it worked after that
+    safe(async () => (await DB.prepare("WITH f AS (SELECT kind, MAX(ts) AS last_fail FROM events WHERE ok = 0 AND ts > ? GROUP BY kind) " +
+      "SELECT f.kind, f.last_fail, (SELECT COUNT(*) FROM events e WHERE e.kind = f.kind AND e.ok = 1 AND e.ts > f.last_fail) AS ok_since FROM f").bind(c1).all()).results, [])]);
 
   // Dec 10: Garmin, both directions kept apart. garmin_links.last_push and events kind garmin_push are Garmin's INBOUND
   // health pushes (dailies, sleeps): they never showed that our OUTBOUND workout send ran. Outbound = garmin_workouts rows
@@ -176,7 +190,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     history: hist.slice().reverse().map(r => [r.day, n(r.signed_up), n(r.plan), n(r.trained), n(r.stuck)]),
     garmin: gl ? {links: n(gl.links), data_in_24h: n(gl.data_in_24h),
                   workouts_out: {on_watch: n(gl.on_watch), never_sent: n(gl.never_sent), runs_24h: n(gs && gs.sent_ok), nothing_planned_24h: n(gs && gs.nothing_planned), failed_24h: n(gs && gs.failed)}} : null,
-    server: {cron_last_ok: cron, events_24h: events.map(r => ({kind: r.kind, ok: r.ok_24h, failed: n(r.failed_24h)}))},
+    server: {cron_last_ok: cron, events_24h: events.map(r => ({kind: r.kind, ok: r.ok_24h, failed: n(r.failed_24h), working: worksAgain(r.kind, n(r.failed_24h), since.find(x => x.kind === r.kind), nowMs)}))},
     vesper: {relay_last_seen: tel ? tel.at : null, office_at: state ? state.at : null, tel: sealed(tel), state: sealed(state)},
     github: gh,
     meta_pixel: metaBlock(env, mx24, mx7, mxFail, mxOk, mxStats),
