@@ -5,6 +5,7 @@
 //                                             home/today|plan|fuel|recovery.(webp|jpg) and the OG images home/og-*.jpg (+ feature graphics).
 //   node tools/site_graphics.mjs           -> both. ONLY=home/new-x.webp,... composes just those files (a "New in Mileset" refresh).
 // Composing is HTML/CSS rendered with Playwright at deviceScaleFactor 2, then exported as webp and jpg.
+import {mockWx} from "../tests/wx_mock.mjs";
 import {chromium} from "playwright";
 import {listFor} from "../api/devices.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -51,8 +52,8 @@ async function capture(){
     // a made-up mild forecast, so Today shows the weather line instead of "Add your city"
     const hrs = Array.from({length: 72}, (_, i) => add(today, Math.floor(i / 24)) + "T" + String(i % 24).padStart(2, "0") + ":00"), all = v => hrs.map((_, i) => typeof v === "function" ? v(i % 24) : v);
     const warm = h => 38 + Math.round(12 * Math.max(0, Math.sin((h - 6) / 24 * 2 * Math.PI)));
-    await p.route(/api\.open-meteo\.com/, r => r.fulfill({json: {current: {temperature_2m: 46, apparent_temperature: 44, dew_point_2m: 34, weather_code: 1}, hourly: {time: hrs, temperature_2m: all(warm), apparent_temperature: all(warm), dew_point_2m: all(34), precipitation_probability: all(5), weather_code: all(1), wind_speed_10m: all(5)}, daily: {time: [0, 1, 2].map(n => add(today, n)), temperature_2m_min: [38, 37, 39], temperature_2m_max: [50, 49, 51]}}}));
     await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/me" ? j : {ok: true}}); });
+    await mockWx(p, {current: {temperature_2m: 46, apparent_temperature: 44, dew_point_2m: 34, weather_code: 1}, hourly: {time: hrs, temperature_2m: all(warm), apparent_temperature: all(warm), dew_point_2m: all(34), precipitation_probability: all(5), weather_code: all(1), wind_speed_10m: all(5)}, daily: {time: [0, 1, 2].map(n => add(today, n)), temperature_2m_min: [38, 37, 39], temperature_2m_max: [50, 49, 51]}});
     await p.goto("http://localhost:" + PORT + "/"); await p.waitForTimeout(2600); return {p, ctx};
   }
   const click = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);

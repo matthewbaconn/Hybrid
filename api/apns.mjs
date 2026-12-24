@@ -14,8 +14,8 @@
 // raw r||s signature JWT wants), cached in module memory for 50 minutes (Apple accepts 20-60 minutes, refuses faster
 // refreshes). Tokens Apple says are dead (410, or 400 BadDeviceToken / Unregistered / DeviceTokenNotForTopic) are removed.
 const enc = new TextEncoder();
-const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const b64urlStr = s => b64url(enc.encode(s));
+export const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const b64urlStr = s => b64url(enc.encode(s));
 export const APNS_TEAM = "64M99NJFKH", APNS_TOPIC = "com.milesetapp.app", JWT_TTL_MS = 50 * 60e3;
 export const TOKEN_RE = /^[0-9a-fA-F]{64,200}$/;
 export const DEAD_REASONS = new Set(["BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"]);
@@ -23,7 +23,7 @@ export const DEAD_REASONS = new Set(["BadDeviceToken", "Unregistered", "DeviceTo
 export const apnsReady = env => !!(env && env.APNS_KEY && env.APNS_KEY_ID);
 export const apnsCfg = env => ({team: String(env.APNS_TEAM_ID || APNS_TEAM).trim(), kid: String(env.APNS_KEY_ID || "").trim(), topic: String(env.APNS_TOPIC || APNS_TOPIC).trim()});
 
-function pemToDer(pem){
+export function pemToDer(pem){
   const b = String(pem || "").replace(/\\n/g, "\n").replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "");
   const bin = atob(b), out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
