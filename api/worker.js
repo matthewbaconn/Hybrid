@@ -1879,12 +1879,17 @@ const clip = (t, n) => { if (t.length <= n) return t; const c = t.slice(0, n), i
 async function askCoach(env, system, data, meta){
   if (!env.ANTHROPIC_API_KEY) return null;
   // a refusal from the spend guard (paused, over a cap, store down) means no AI note: callers fall back to the fixed-rule one
-  let r; try { r = await AI.paidFetch(env, meta, {model: env.COACH_MODEL || "claude-haiku-5-5", max_tokens: 1500, system, messages: [{role: "user", content: JSON.stringify(data)}]}, 30000); }
+  const ask = room => AI.paidFetch(env, meta, {model: env.COACH_MODEL || "claude-haiku-5-5", max_tokens: room, system, messages: [{role: "user", content: JSON.stringify(data)}]}, 30000);
+  let r; try { r = await ask(1500); }
   catch(e){ if (e instanceof HttpError){ lastCoachError = "guard " + (e.aiGuard || e.status); return null; } throw e; }
   if (!r){ lastCoachError = "net"; await logEvent(env, "ai_coach", false, "net"); return null; }
   if (!r.ok){ const t = (await r.text()).slice(0, 300); console.log("coach error", r.status, t); lastCoachError = "api " + r.status + " " + apiErrType(t); await logEvent(env, "ai_coach", false, lastCoachError); return null; }
   // Dec 11: a garbled reply body falls back to the fixed-rule note like any other failure, never a server error
-  const out = await r.json().catch(() => ({})), raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+  let out = await r.json().catch(() => ({}));
+  // Dec 23: thinking counts toward max_tokens, so about 1 note in 200 was cut off and the member got no note. A cut-off
+  // reply gets one more try with more room, as food reads do; anything else is not asked twice. tests/coach_cut_off.mjs
+  if (out.stop_reason === "max_tokens"){ const more = await ask(4000).catch(() => null); if (more && more.ok) out = await more.json().catch(() => out); }
+  const raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
   try { const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); await logEvent(env, "ai_coach", true); return j; } catch(e){ lastCoachError = "unreadable reply (" + out.stop_reason + ", " + raw.length + " chars)"; await logEvent(env, "ai_coach", false, lastCoachError); return null; }
 }
 /* ---------- Ask bar: any question about your training, and plan changes the member confirms with a tap ----------
