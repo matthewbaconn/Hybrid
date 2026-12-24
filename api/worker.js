@@ -11,6 +11,7 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
+import {withDb, withoutDb, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
@@ -24,7 +25,7 @@ import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
   entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
-  verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
+  verifyStripeSignature, stripePost, stripeSubEnd, stripeInvoiceLine, stripeRunning, stripeRefundPart, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
@@ -3089,27 +3090,45 @@ async function iosBetaCardUrl(env){
   return iosBetaUrl(env);
 }
 /* ---------- weekly member update: mail/outbox.json in the repo (served by GitHub Pages) is sent once, after send_after ---------- */
-async function outboxFile(env){   // the file, checked: {id, subject, message, after, garmin, skip, waits}, or null
+/* Is Mileset really in the App Store? (Matthew, Dec 21, 2026: the Jan 1 App Store email waits until it is.) Asks Apple's public
+   lookup for our own bundle id. A pre-order (a release date still ahead), another app, an error or no answer all count as no. */
+async function inAppStore(env){
+  const id = env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID;
+  try {
+    const r = await fetch((env.APP_LOOKUP_URL || "https://itunes.apple.com/lookup") + "?country=us&bundleId=" + encodeURIComponent(id) + "&t=" + Math.floor(Date.now() / 600e3), {cf: {cacheTtl: 0}, signal: AbortSignal.timeout(10000)});
+    if (!r.ok) return false;
+    return ((await r.json()).results || []).some(a => a && a.bundleId === id && Date.parse(a.releaseDate) <= Date.now() && /^https:\/\/apps\.apple\.com\//.test(a.trackViewUrl || ""));
+  } catch(e){ return false; }
+}
+// an email that waits for Apple can come free at any hour: the first time from t that is 9:00am to 7:59pm Eastern
+const daytime = t => { while (!/^(09|1\d):/.test(etParts(t).hm)) t += 9e5; return t; };
+async function outboxFile(env){   // the file, checked: {id, subject, message, after, garmin, skip, waits, store}, or null
   const r = await fetch((env.OUTBOX_URL || PAGES + "/mail/outbox.json") + "?t=" + Math.floor(Date.now() / 600e3), {cf: {cacheTtl: 0}}).catch(() => null);
   if (!r || !r.ok) return null;
   let m; try { m = await r.json(); } catch(e){ return null; }
-  const id = String(m.id || ""), subject = String(m.subject || "").trim().slice(0, 120), after = Date.parse(m.send_after || "");
+  const id = String(m.id || ""), subject = String(m.subject || "").trim().slice(0, 120), store = m.requires === "app_store";
+  let after = Date.parse((store ? m.send_after_live : m.send_after) || "");   // send_after_live: a Worker that doesn't know "app_store" yet finds no send_after, so it can't send early
   let message = String(m.message || "").trim().slice(0, 8000), waits = null;
   if (!/^[a-z0-9-]{4,60}$/.test(id) || !subject || message.length < 20 || !Number.isFinite(after) || after < Date.now() - (m.requires ? 30 : 7) * 864e5) return null;   // an email waiting on a link (below) keeps 30 days, since Apple's review can run long
+  if (m.requires && !store && m.requires !== "ios_beta_url") return null;   // a condition this code doesn't know: hold it
   // Dec 11: an email that needs the iPhone beta link waits (unsent, unclaimed) until the link is saved, then carries it.
   if (m.requires === "ios_beta_url"){ const b = await iosBetaUrl(env); if (b) message = message.replace(/\{ios_beta_url\}/g, b); else waits = "the iPhone beta link"; }
   else if (/\{ios_beta_url\}/.test(message)) return null;
   // The weekly email belongs to weeklyAuto (below) unless WEEKLY_AUTO="0": a "<date>-weekly" outbox file would go out
   // first under the same id, a version Matthew never saw, and his cancel link couldn't stop it. One-off ids still send.
   if (/-weekly$/.test(id) && env.WEEKLY_AUTO !== "0") return null;
+  if (store && after <= weeklyNow(env)){   // its time has come: is the app there yet? Asked again every run, never once it's sent
+    if (!(await env.DB.prepare("SELECT 1 FROM mail_sent WHERE id = ?").bind(id).first()) && !await inAppStore(env)) waits = "Mileset to be in the App Store";
+    after = daytime(weeklyNow(env));
+  }
   // skip_domains (Dec 11): domains that are only ever test accounts (e.g. "t.test") are left out of this send.
   const skip = Array.isArray(m.skip_domains) ? m.skip_domains.map(d => String(d).toLowerCase().trim()).filter(d => /^[a-z0-9.-]{3,60}$/.test(d)) : [];
-  return {id, subject, message, after, garmin: m.audience === "garmin", skip, waits};
+  return {id, subject, message, after, garmin: m.audience === "garmin", skip, waits, store};
 }
 async function outbox(env){
   if (!env.RESEND_API_KEY) return;
   const m = await outboxFile(env);
-  if (!m || m.waits || m.after > Date.now()) return;
+  if (!m || m.waits || m.after > (m.store ? weeklyNow(env) : Date.now())) return;
   const {id, subject, message, skip} = m;
   // Dec 23: never two emails to everyone on one day. This one waits, unclaimed, until a day after the last, and lets a Friday
   // email that's already in its 2-hour hold go first.
@@ -3548,7 +3567,7 @@ async function route(req, env, path, ctx){
         } else if (type === "customer.subscription.created" || type === "customer.subscription.updated"){
           const st = String(obj.status || "");
           const active = st === "active" || st === "trialing";
-          const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
+          const expIso = stripeSubEnd(obj);
           await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
             .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
           const off = obj.cancel_at_period_end || obj.cancel_at || st === "canceled" || st === "unpaid" || st === "incomplete_expired";
@@ -3558,10 +3577,8 @@ async function route(req, env, path, ctx){
           await noteSubscription(env, {subId: custId, userId: u.id, source: "stripe", test, cancelledAt: iso(obj.canceled_at) || evAt});
         } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
           const gross = Number(obj.amount_paid || 0);
-          const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
-          const pEnd = line0 && line0.period && line0.period.end ? new Date(line0.period.end * 1000).toISOString() : null;
-          const pId = line0 && line0.price ? String(line0.price.id || "") : "stripe";
-          if (pEnd){
+          const {end: pEnd, price: pId} = stripeInvoiceLine(obj);
+          if (pEnd && gross > 0){   // the free trial's own $0 invoice says nothing new: it used to clear the trial mark
             await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
               .bind(pEnd, u.id).run();
           }
@@ -3575,10 +3592,11 @@ async function route(req, env, path, ctx){
           const isRefundObj = type.startsWith("refund.") || type === "charge.refund.updated";
           const refundAmt = isRefundObj ? Number(obj.amount || 0) : Number(obj.amount_refunded || obj.amount || 0);
           const validRefund = refundAmt > 0 && (!isRefundObj || !obj.status || obj.status === "succeeded" || obj.status === "pending");
-          if (validRefund){
+          const part = validRefund && !isRefundObj ? await stripeRefundPart(env, u.id, obj) : {cents: refundAmt, txId: obj.id, originalTxId: null};
+          if (validRefund && part.cents > 0){
             await recordSubscriptionRefund(env, {
-              id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
-              source: "stripe", productId: null, refundCents: refundAmt,
+              id: rand(12), user: u, txId: String(part.txId || ev.id), originalTxId: part.originalTxId || invId,
+              source: "stripe", productId: null, refundCents: part.cents,
               currency: String(obj.currency || "usd").toUpperCase(), test,
               paidAt: isRefundObj && obj.created ? new Date(obj.created * 1000).toISOString() : evAt   // a charge's own date is the day it was paid, not refunded
             });
@@ -3954,6 +3972,24 @@ async function route(req, env, path, ctx){
     await welcomeMail(env, u.id, u.name, u.email);
     await logEvent(env, "welcome_resend", true, "admin");
     return {ok: true, sent: true};
+  }
+  // Dec 24 (Matthew: "get notified when someone emails us"): Vesper reads the inbox and tells his phone here, the way a
+  // sign-up does. Signed like the welcome above. It can only reach his own devices, with a name and a subject line; an
+  // address is refused, not shown. `key` names the email, so a repeat of the same one replaces the first. 40 a day.
+  if (M === "POST" && path === "/api/admin/owner-mail"){
+    await limit(env, "admin:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), who = String(b.who || ""), subject = String(b.subject || ""), key = String(b.key || ""), ts = String(b.ts || ""), nonce = String(b.nonce || ""), sig = String(b.sig || "");
+    if (!env.VESPER_ADMIN_PUB) throw new HttpError(503, "Admin actions aren't set up.");
+    if (!who.trim() || who.length > 300 || !subject.trim() || subject.length > 300 || /[^\s@]@[^\s@]/.test(who + " " + subject) || !/^[a-f0-9]{16}$/.test(key) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
+    if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new HttpError(401, "Expired.");
+    if (!(await vesperSigned(env, ["mileset-admin-v1", "owner-mail", key, await sha256(who + "\n" + subject), ts, nonce].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
+    const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_log WHERE kind = 'owner_mail' AND at > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
+    if (day.n >= 40) throw new HttpError(429, "Daily limit reached.");
+    try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'owner_mail', '-', ?)").bind(await sha256(sig), now()).run(); }
+    catch(e){ throw new HttpError(409, "That request was already used."); }
+    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key}).catch(() => 0) : 0;
+    await logEvent(env, "mail_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
+    return {ok: true, sent: n};
   }
   // Dec 23: Vesper asks here before it emails members, so the app's emails and Vesper's follow one set of limits and one record
   // (api/mail_rules.mjs). Signed like the welcome above. It sends nothing: it answers which of these members may be emailed now
@@ -4447,6 +4483,9 @@ async function route(req, env, path, ctx){
     const curEnt = entitlementOf(env, user, founding);
     if (curEnt.tier === "founding") throw new HttpError(400, "Founding members have Mileset Pro free for life.");
     if (curEnt.tier === "comp") throw new HttpError(400, "Your account already has complimentary Mileset Pro access.");
+    if (curEnt.tier === "paid" && curEnt.source !== "stripe") throw new HttpError(400, "You already have Mileset Pro through the App Store. Change or cancel it in your iPhone's Settings.");
+    // Dec 23: a running trial, plan or card retry opens Stripe's own page for it; a second checkout would start a second subscription
+    if (await stripeRunning(env, user.stripe_customer_id)) return {url: (await stripePost(env, "/v1/billing_portal/sessions", {customer: user.stripe_customer_id, return_url: appHome(env) + "#set-acct"})).url};
     const b = await body(req);
     const priceId = b.plan === "yearly" ? env.STRIPE_PRICE_YEARLY : env.STRIPE_PRICE_MONTHLY;
     if (!priceId) throw new HttpError(503, "Subscription price is not configured yet.");
@@ -5248,6 +5287,12 @@ async function route(req, env, path, ctx){
     if (+(req.headers.get("Content-Length") || 0) > 0 || req.headers.get("Transfer-Encoding")){
       try { leaving = leavingNote((await body(req) || {}).reason); } catch(e){ leaving = null; } }
     const memberDays = user.created ? Math.max(0, Math.floor((Date.now() - Date.parse(user.created)) / 864e5)) : null;
+    /* Dec 23: a website subscription stops with the account. Deleting the customer in Stripe ends its subscriptions; if Stripe can't be
+       reached nothing is deleted, so nobody is ever charged for an account that is gone. */
+    if (user.stripe_customer_id && env.STRIPE_SECRET_KEY){
+      try { await stripePost(env, "/v1/customers/" + encodeURIComponent(user.stripe_customer_id), {}, "DELETE"); }
+      catch(e){ if (e.code !== "resource_missing") throw new HttpError(502, "We couldn't stop your subscription just now, so nothing was deleted. Try again in a minute."); }
+    }
     const uDel = await env.DB.prepare("SELECT apple_refresh_token FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
     if (uDel && uDel.apple_refresh_token){
       try { await revokeAppleToken(env, await unseal(env, uDel.apple_refresh_token)); } catch(e){}
@@ -5271,15 +5316,18 @@ async function route(req, env, path, ctx){
 
 export default {
   // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
-  async scheduled(event, env, ctx){ ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
+  async scheduled(event, env, ctx){ try { env = await withDb(env); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
+    ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
+    let moving = false; try { env = await withDb(env); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
     if (SITE_HOSTS.has(host)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});
+    if (moving) return reply({...h, "Retry-After": String(PAUSE_RETRY)}, {error: new Moving().message, busy: true}, 503);
     try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
         ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
