@@ -31,7 +31,7 @@ try {
     t(await p.locator('.hero .asb img[alt="Download on the App Store"]').isVisible() && await tx(p, ".hero .ctas .btn") === "Try it in your browser", "App Store badge and Try it in your browser");
     const w = new URL(await p.getAttribute(".hero .ctas .btn", "href")); t(w.host === "app.milesetapp.com" && /^home-calm/.test(w.searchParams.get("src")), "the browser button keeps its tracking tag");
     const all = (await p.innerText("main")).replace(/\s+/g, " "); t(/Mileset is one app for your training plan, strength work and food tracking\./.test(all), "one-sentence definition");
-    t(/\$12\.99 a month/.test(all) && /\$79\.99 a year \(save 48%\)\. 7 days free\./.test(all) && /1 daily meal photo estimate and 3 coach questions a week/.test(all) && !/founding|for life/i.test(all), "pricing");
+    t(/\$12\.99 a month/.test(all) && /\$79\.99 a year \(save 48%\)\. 7 days free\./.test(all) && /food targets that rise on training days/.test(all) && /1 daily meal photo estimate and 3 coach questions a week/.test(all) && !/founding|for life/i.test(all), "pricing");
     t(!/TestFlight|iPhone beta|spots left|App Store launch|Join free/.test(all + await tx(p, "#stk")), "no beta, spots or Join free wording left");
     const a = await app(p); t(a.operatingSystem === "iOS, Web" && /apps\.apple\.com/.test(a.downloadUrl) && a.offers.map(o => o.price).join() === "0,12.99,79.99", "structured data: iOS and web, App Store address, prices"); t(!p.errs.length, "no script errors " + p.errs); }
   { const p = await open("/get-the-app?launch=1&sim=live", DEC); t(await p.innerText(".gwrap") === "Get the app", "/get-the-app header: Get the app"); const all = await tx(p, "main");
