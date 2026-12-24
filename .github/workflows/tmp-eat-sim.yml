@@ -21,7 +21,7 @@ jobs:
           for t in dark light; do xcrun simctl ui $P appearance $t; for w in runner free century; do
             n=$w-$t; node tools/tmp-eat/inject.mjs $H $w $t; xcrun simctl terminate $P com.milesetapp.app || true; xcrun simctl install $P $A
             xcrun simctl launch --console-pty --terminate-running-process $P com.milesetapp.app > $n.log 2>&1 &
-            for s in ready plan days; do for i in $(seq 90); do grep -aq "EATSTEP $s" $n.log && break; sleep 1; done; sleep 2
+            for s in ready plan days; do for i in $(seq 150); do grep -aq "EATSTEP $s" $n.log && break; sleep 1; done; sleep 4
               xcrun simctl io $P screenshot $n-$s.png > /dev/null 2>&1; sips -Z 1200 -s format jpeg -s formatOptions 70 $n-$s.png --out $n-$s.jpg > /dev/null; echo "SHOT $n-$s $(base64 -i $n-$s.jpg | tr -d '\n')"; done
             echo "== $n"; grep -aE "EAT(STEP|ERR|TAP)" $n.log | cut -c1-500
           done; done
