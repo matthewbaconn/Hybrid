@@ -40,7 +40,7 @@ function makeMe(stravaWait = null){
     weights: [{ date: today, lb: 170 }],
     activities: [{
       id: "abcdef1234567890abcd", source: "garmin", ext_id: "g1", date: today, type: "run", name: "Morning Tempo Run",
-      mi: 6.2, minutes: 48, cal: 680, avg_hr: 158, max_hr: 174, elev_ft: 245, cadence: 176, sport: "run",
+      mi: 6.2, minutes: 48, cal: 680, avg_hr: 158, max_hr: 174, elev_ft: 245, st: 1, sport: "run",
       laps: [[1609.34, 475], [1609.34, 455], [1609.34, 450]],
       poly: "_{~iF~hbvO`@oB|@{@jA{@rAeAzAkA~AcAvAeAlAeA",
       start_local: today + "T07:00:00", rpe: 7, tag: "workout", note: "Felt strong on the last 2 miles."
@@ -70,6 +70,7 @@ function makeMe(stravaWait = null){
 
 async function checkNoOverflow(p, label){
   await p.waitForTimeout(340);
+  await p.waitForFunction(() => !document.querySelector(".nav-old"), null, { timeout: 5000 });   // the page before slides away under this one
   const res = await p.evaluate(() => {
     const docOver = document.documentElement.scrollWidth > window.innerWidth + 1;
     const bad = [];
@@ -113,6 +114,7 @@ try {
       }
       if (u === "/api/auth/google/config") return r.fulfill({ json: { client_id: "mock-web.apps.googleusercontent.com", ios_client_id: "mock-ios.apps.googleusercontent.com" } });
       if (u === "/api/strava/start"){ waited = true; return r.fulfill({ json: { waitlist: { position: 1, open: false } } }); }
+      if (/^\/api\/activity\/[^/]+\/track$/.test(u)) return r.fulfill({ json: { stats: { cad: 176, cadx: 188 } } });   // what else the watch sent
       if (u === "/api/founding") return r.fulfill({ json: { left: 42, max: 100 } });
       if (u === "/api/ask") return r.fulfill({ json: { answer: "Keep today's tempo steady.", actions: [] } });
       return r.fulfill({ json: { ok: true } });
@@ -186,17 +188,23 @@ try {
     }
     await p.waitForSelector(".apls");
     await checkNoOverflow(p, `${sz.name} post-workout sheet`);
-    const postMetrics = await p.evaluate(() => ({
-      topShare: !!document.querySelector('.apl-top [data-act="aplshare"]'),
-      hasCadence: /Cadence/i.test(document.body.innerText),
-      hasElev: /Elevation/i.test(document.body.innerText),
-      hasSplits: /Splits/i.test(document.body.innerText)
-    }));
-    ok(postMetrics.topShare && postMetrics.hasCadence && postMetrics.hasElev && postMetrics.hasSplits,
-      `${sz.name} post-workout sheet: top Share button + full stats (Cadence/Elev/Splits) present`);
+    // Dec 22: the sheet keeps Share and the main numbers; cadence, elevation and splits are on the workout's own page
+    const sheetTxt = await p.innerText(".apls");
+    ok(await p.locator('.apls [data-act="aplshare"]').count() >= 1 && /6\.2/.test(sheetTxt) && /48/.test(sheetTxt), `${sz.name} post-workout sheet: Share button, distance and time present`);
     if (sz.name === "promax") await p.screenshot({ path: path.join(out, "post-workout-after.png") });
     await p.click('[data-act="close"]');
     await p.waitForTimeout(220);
+
+    // the workout's own page: every number the watch sent
+    await p.click('[data-tab="activities"]');
+    await p.click('[data-act="actopen"]');
+    await p.waitForSelector('[data-act="aedit"]');
+    await checkNoOverflow(p, `${sz.name} workout page`);
+    const page = await p.innerText("#app");
+    ok(/Elevation/i.test(page) && /Splits/i.test(page), `${sz.name} workout page: elevation and splits present`);
+    await p.click('text=More details');
+    ok(await p.waitForFunction(() => /176 spm/.test(document.querySelector("#app").innerText), null, { timeout: 5000 }).then(() => true, () => false), `${sz.name} workout page: More details shows the cadence the watch sent`);
+    await p.click('[data-act="actback"]');
 
     // Today screenshot (after closing post-workout sheet)
     await p.click('[data-tab="today"]');
@@ -231,8 +239,8 @@ try {
       await checkNoOverflow(p, `${sz.name} tab=${tb}`);
     }
     await p.click('[data-tab="training"]');
-    await p.waitForSelector('[data-act="tab"][data-tab2="recovery"]');
-    await p.click('[data-act="tab"][data-tab2="recovery"]');
+    await p.waitForSelector('[data-act="paseg"][data-tab2="recovery"]');
+    await p.click('[data-act="paseg"][data-tab2="recovery"]');
     await p.waitForTimeout(200);
     await checkNoOverflow(p, `${sz.name} tab=recovery`);
 
