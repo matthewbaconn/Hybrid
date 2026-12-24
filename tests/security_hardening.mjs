@@ -93,7 +93,10 @@ try {
   ok(slow.status === 400 && Date.now() - t0 < 3000, "a 60k-character email is refused at once (" + (Date.now() - t0) + " ms), the pattern never runs on it");
   ok((await call("POST", "/api/signup", null, {email: "ownеr" + stamp + "@mileset-test.dev", password: PW, agree: true})).status === 400, "a Cyrillic look-alike of a member's email can't sign up");
   const fw = emailA.replace(/[a-z]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0));
-  ok((await call("POST", "/api/signup", null, {email: fw, password: PW, agree: true})).status === 409, "a full-width copy of a member's email is the same address (409, not a second account)");
+  ok((await call("POST", "/api/signup", null, {email: fw, password: PW + "x", agree: true})).status === 409, "a full-width copy of a member's email is the same address (409, not a second account)");
+  // Dec 23: the member's own sign-up asked again (same email, same password, minutes later) gets their own account, never a second one
+  const own = await call("POST", "/api/signup", null, {email: fw, password: PW, agree: true}), meA = await call("GET", "/api/me", tokA);
+  ok(own.status === 200 && !!own.j.user.id && own.j.user.id === meA.j.user.id && own.j.user.email === emailA, "with that member's own password too, minutes after joining, it is that same account");
   ok((await call("POST", "/api/account/email", tokB, {email: "а" + emailB, password: PW})).status === 400, "changing to a non-ASCII look-alike address is refused");
   ok((await call("POST", "/api/login", null, {email: emailA, password: "p".repeat(5000)})).status === 401, "an overlong password is just a wrong password");
   ok((await call("POST", "/api/push/subscribe", tokA, {subscription: {endpoint: "https://push.example/" + "a".repeat(5000), keys: {p256dh: "k", auth: "a"}}})).status === 400, "an overlong push subscription is refused");
