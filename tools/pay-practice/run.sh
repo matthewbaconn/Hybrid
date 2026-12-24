@@ -3,14 +3,18 @@
 # Needs a Mac with Xcode, Node 22 and the xcodeproj gem. Run it from a throwaway clone: it edits the Xcode project. Pictures land in shots/.
 cd "$(dirname "$0")/../.." || exit 1
 [ -n "$THROWAWAY" ] || { echo "Run it in a throwaway clone: THROWAWAY=1 $0"; exit 1; }
+(cd api && npm install --no-audit --no-fund > /dev/null) || exit 1
 npm run ios:sync > /dev/null || exit 1
 P=ios/App/App/public/index.html; sed -i '' 's#https://hybrid-api.hybridapp.workers.dev#http://localhost:8791#g' $P; grep -c 'localhost:8791' $P
 /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
 ruby tools/pay-practice/add_target.rb || exit 1
 node tools/pay-practice/server.mjs > server.log 2>&1 & trap 'kill %1; [ -n "$D" ] && xcrun simctl delete $D' EXIT
+sleep 3; curl -sf "localhost:8791/practice/join" > /dev/null || { echo "The local server did not start"; cat server.log; exit 1; }
+XB="-project ios/App/App.xcodeproj -scheme PayPractice -derivedDataPath dd CODE_SIGNING_ALLOWED=NO"
+xcodebuild build-for-testing $XB -destination "generic/platform=iOS Simulator" > build.log 2>&1 || { grep -E "error:" build.log | sort -u | cut -c1-500; exit 1; }
 IOS=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['platform']=='iOS'][-1])")
 PT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([t['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['identifier']=='$IOS' for t in r['supportedDeviceTypes'] if 'Pro' in t['name'] and 'Max' not in t['name'] and t['productFamily']=='iPhone'][-1])")
 echo "phone $IOS $PT"; D=$(xcrun simctl create PayPractice "$PT" "$IOS"); xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
-xcodebuild test -project ios/App/App.xcodeproj -scheme PayPractice -destination "id=$D" -resultBundlePath r.xcresult -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > log.txt 2>&1; R=$?
+xcodebuild test-without-building $XB -destination "id=$D" -resultBundlePath r.xcresult > log.txt 2>&1; R=$?
 grep -E "^RESULT|error:|Test Case|TEST |BUILD" log.txt | sort -u -k1,20 | cut -c1-500; echo "--- server"; tail -30 server.log
 xcrun xcresulttool export attachments --path r.xcresult --output-path shots > /dev/null 2>&1; exit $R
