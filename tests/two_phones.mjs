@@ -4,6 +4,7 @@
 //   - a food this phone just deleted (still inside its 5-second Undo) never comes back from that read
 //   cd api && node ../tests/two_phones.mjs   (serves this folder itself)
 import {chromium} from "playwright";
+import {jumpClock} from "./clock_jump.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {fileURLToPath} from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,7 +30,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => { const u = new 
   return r.fulfill({json: u === "/api/founding" ? {left: 80, max: 100, members: 20} : {}}); });
 await p.goto("http://localhost:" + PORT + "/?test=1"); await p.waitForSelector("#tabbar", {state: "visible", timeout: 10000});
 await p.click('#tabbar [data-tab="food"]'); await p.waitForTimeout(400);
-const text = () => p.innerText("#app"), back = async () => { await p.clock.fastForward(70e3); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.clock.runFor(1700); await p.waitForTimeout(700); };
+const text = () => p.innerText("#app"), back = async () => { await jumpClock(p, 70e3); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.clock.runFor(1700); await p.waitForTimeout(700); };
 t(/Rice bowl/.test(await text()) && /Apple pie/.test(await text()), "this phone shows its food");
 DB.food = [DB.food[0], item("f3", "Bean chili")]; await back();
 // a busy test machine can take longer than back() waits, so wait for the catch-up itself; the check after it still decides
@@ -39,7 +40,7 @@ await settle(() => { const x = document.querySelector("#app").innerText; return 
 // says whether the app never asked again or asked and didn't draw it
 const inside = () => p.evaluate(() => [document.visibilityState, document.activeElement && document.activeElement.tagName]).catch(e => String(e));
 let x = await text(); t(/Bean chili/.test(x) && !/Apple pie/.test(x), "opened again a minute later: food added and removed on the other phone is caught up", x.slice(0, 300) + "\n" + JSON.stringify([asks, await inside()]));
-DB.food.push(item("f4", "Oat bar")); await p.clock.fastForward(70e3);
+DB.food.push(item("f4", "Oat bar")); await jumpClock(p, 70e3);
 await p.locator('[data-act="fdel"][data-id="f1"]').first().click(); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.clock.runFor(1700); await p.waitForTimeout(500);
 const rows = () => p.locator('[data-act="fdel"]').evaluateAll(e => e.map(y => y.dataset.id));
 t(!(await rows()).includes("f1") && !dels.length, "a food deleted here a second ago stays gone while Undo is up", JSON.stringify(await rows()));
