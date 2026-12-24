@@ -1,6 +1,6 @@
 // tools/db_stall_report.mjs prints into a PUBLIC log: nothing private may get out, and an export must stand out.
 //   node tests/db_stall_report.mjs
-import {ourTables, shape, slowLines, auditLines} from "../tools/db_stall_report.mjs";
+import {ourTables, shape, slowLines, auditLines, waitLines, workLines, reason} from "../tools/db_stall_report.mjs";
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "::error::") + "db stall report: " + m); if (!c) failed++; };
 const T = ourTables(new URL("../api/migrations", import.meta.url).pathname);
 ok(T.has("users") && T.has("events") && T.has("hq_box"), "knows our tables from the migrations");
@@ -19,4 +19,10 @@ const lines = auditLines([item(at("20", "10"), "/accounts/x/d1/database/y/export
 ok(lines.length === 2 && lines[0] === "EXPORT (a full copy), by user through api_token: 2 times, 2 of them in the first minute of a ten-minute mark, 2026-12-23T20:10 to 2026-12-23T20:20 UTC", "an export stands out: " + lines[0]);
 ok(!leaks(lines.join("\n")).length, "no name, email, address or key name in the account lines");
 ok(slowLines(null, T).length === 0 && auditLines(undefined).length === 0, "no data: no lines, no crash");
+const wl = waitLines("2026-12-24", [["2026-12-24T02:10:00Z", 20400], ["2026-12-24T03:07:00Z", 6100], ["2026-12-24T03:08:00Z", 90]].map(([datetimeMinute, queryBatchTimeMsP99]) => ({dimensions: {datetimeMinute}, quantiles: {queryBatchTimeMsP99}})));
+ok(wl === "2026-12-24: 2 minutes with a wait over 5 s, 1 of them ten-minute marks; worst 12-24 02:10 20 s, 12-24 03:07 6 s", "a frozen minute stands out: " + wl);
+const kl = workLines([{count: 3, sum: {queryDurationMs: 18000, rowsWritten: 7}, dimensions: {datetimeMinute: "2026-12-24T02:10:00Z", query: sql}}], T).join("\n");
+ok(/^12-24 02:10  18\.00 s of work, 3 runs, 7 rows written: SELECT users #[0-9a-f]{6}$/.test(kl) && !leaks(kl).length, "the query behind a minute, nothing private: " + kl);
+const why = reason('unknown field "jane" for jane@gmail.com in 0123456789abcdef0123456789abcdef'); ok(!leaks(why).length && !why.includes("0123456789"), "a refusal shows no id or quoted word: " + why);
+ok(waitLines("jane", null).startsWith("?: 0 minutes") && workLines(null, T).length === 0, "no minutes: no crash");
 process.exit(failed ? 1 : 0);
