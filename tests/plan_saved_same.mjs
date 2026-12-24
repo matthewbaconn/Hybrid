@@ -26,7 +26,8 @@ const stamp = {none: {}, nov: {built: "2026-11-28"}, v2: {built: "2026-12-05", p
 const did = {plain: {}, moved: {swaps: [[add(start, 8), add(start, 10)], [add(start, 27), add(start, 28)]], skips: [add(start, 9) + "-0", add(start, 24) + "-0"], autoMv: [add(start, 22)]},
   added: {adds: [{id: "x1", date: add(start, 26), kind: "walk", title: "Walk", min: 30}], events: [{date: add(start, 33), name: "Town 5K", mi: 3.1}], busy: [add(start, 25)]},
   off: {pauses: [{from: add(start, 14), to: add(start, 20), why: "sick"}]}, hurt: {hurt: {kind: "easy", from: add(start, 21), to: add(start, 27)}}, sore: {hurt: {part: "knee", kind: "sore", from: add(start, 23)}}};
-let n = 0, bad = 0, at = 0, both = 0; const seen = {};
+const sizeOf = f => (fs.readFileSync(f, "utf8").match(/const SIZE_FROM = "([\d-]+)"/) || [])[1], SIZED = sizeOf(path.resolve(old)) ? null : sizeOf(root + "plan.js");   // null once both copies have it
+let sized = 0, n = 0, bad = 0, at = 0, both = 0; const seen = {};
 const run = f => { try { return J(f()); } catch(e){ return "threw " + e.message; } };
 const same = (what, f, tag) => { n++; const a = run(() => f(A)), b = run(() => f(B)); if (a === b){ if (a && a.startsWith("threw")){ if (!both++) console.log("both refuse: " + what + " " + tag + " " + a.slice(0, 120)); } return; } bad++; if ((seen[what] = (seen[what] || 0) + 1) < 4) console.log("FAIL " + what + ": " + tag + (/threw/.test(a + "" + b) ? " " + String(a).slice(0, 80) + " / " + String(b).slice(0, 80) : "")); };
 for (const goal of goals) for (const [w, L] of Object.entries(who)) for (const [s, S] of Object.entries(stamp)) for (const [d, D] of Object.entries(did)) for (const wk of [6, 14, 22]){
@@ -35,7 +36,11 @@ for (const goal of goals) for (const [w, L] of Object.entries(who)) for (const [
   if (!race && wk > 6) continue;
   for (const today of ["2026-12-14", "2026-12-23", "2027-01-05"]){ const tag = [goal, w, s, d, wk, today].join(" ");
     same("plan", H => H.buildPlan(structuredClone(p), today), tag);
-    same("food", H => { const pl = H.buildPlan(structuredClone(p), today); return [0, 3, 6].map(k => H.fuel(pl, {}, [], add(today, k))); }, tag);
+    const food = when => H => { const pl = H.buildPlan(structuredClone(p), today); return [0, 3, 6].map(k => add(today, k)).filter(when).map(x => H.fuel(pl, {}, [], x)); };
+    same("food", food(x => !SIZED || x < SIZED), tag);
+    // from SIZED on, short workouts add less food on purpose (#890): the target may only go down, protein stays, nothing goes missing
+    if (SIZED){ const [x, y] = [A, B].map(H => food(z => z >= SIZED)(H)); n++; x.forEach((o, i) => { const v = y[i], ok = J(o) === J(v) || (v.cal < o.cal && v.cal >= 1200 && v.pro === o.pro && v.carb <= o.carb && v.carb >= 100 && v.fat >= 45);
+      if (J(o) !== J(v)) sized++; if (!ok){ bad++; if ((seen.sized = (seen.sized || 0) + 1) < 4) console.log("FAIL food after " + SIZED + ": " + tag + " " + J([o.cal, o.pro, o.carb, o.fat]) + " / " + J([v.cal, v.pro, v.carb, v.fat])); } }); }
     if (d === "plain" || d === "moved") same("watch", H => { const pl = H.buildPlan(structuredClone(p), today); return pl.weeks.slice(2, 5).flatMap(x => x.days.flatMap(y => y.sessions.map(z => [H.garminWorkout(pl, z), H.appleWorkout(pl, z)]))); }, tag);
   } }
-console.log(n + " comparisons" + (both ? ", " + both + " where both copies refuse" : "") + ": " + (bad ? bad + " differ" : "all the same")); process.exit(bad || both > n / 20 ? 1 : 0);   // a check that only ever refuses proves nothing
+console.log(n + " comparisons" + (both ? ", " + both + " where both copies refuse" : "") + (sized ? ", " + sized + " food days smaller on purpose" : "") + ": " + (bad ? bad + " differ" : "all the same")); process.exit(bad || both > n / 20 ? 1 : 0);   // a check that only ever refuses proves nothing

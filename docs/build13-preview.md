@@ -41,6 +41,10 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
 the same pull request. Missing or empty means held. Later, take the names and checks out.
 
+**Before the iPhone build:** `SIZE_FROM` in `plan.js` (#890, food for short workouts) is not on the held list. It is a date, 2027-01-04,
+and it switches by itself on that day for everyone. Set it to the day Build 13 reaches members. If the new date is later than 2027-01-04,
+move `START` in `tests/fuel_size.mjs` too.
+
 ### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
 ```js
 ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
@@ -56,7 +60,7 @@ the same pull request. Missing or empty means held. Later, take the names and ch
 Check each line against the screen before release: this is a draft, written while the features were held.
 
 ## All of Build 13 on one branch (Dec 23)
-`claude/project-thread-9ws1tj` holds #852, #857, #858, #859, #860, #861, #863, #866, #868 and #869 on top of main (#826, the new
+`claude/project-thread-9ws1tj` holds #852, #857, #858, #859, #860, #861, #863, #866, #868, #869, #885 and #890 on top of main (#826, the new
 look card, was already there with its own switch, `NEW_LOOK`). `api/worker.js` must import `build13.mjs` once only.
 
 Before it merges, and again after taking main:
