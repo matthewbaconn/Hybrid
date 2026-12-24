@@ -41,7 +41,7 @@ async function run(units){
     await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(600);
     out.today = await txt(); await shot((units || "imperial") + "-today");
     // open today's run (the workout card)
-    const opened = await p.evaluate(() => { const el = document.querySelector('article[data-scr="session"]'); if (el){ el.click(); return true; } return false; });
+    const opened = await p.evaluate(() => { const el = document.querySelector('.view [data-act="go"][data-scr="session"]'); if (el){ el.click(); return true; } return false; });
     await p.waitForTimeout(700); out.session = opened ? await txt() : ""; await shot((units || "imperial") + "-workout");
     await tab("plan"); out.plan = await txt(); await shot((units || "imperial") + "-plan");
     await tab("training"); out.progress = await txt();
