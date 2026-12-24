@@ -39,8 +39,8 @@ async function texts(who, screens){
   await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-actpop", JSON.stringify(["a1", "a2"])); });
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2000);
   const out = {};
-  for (const s of screens){ if (["today", "training", "more"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350);
-    out[s] = await p.evaluate(() => document.querySelector("#app").innerText.replace(/\s+/g, " ")); }
+  for (const s of screens){ if (["today", "training"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350);
+    out[s] = await p.evaluate(() => { const bk = [...document.querySelectorAll("#app .ibar-back")]; bk.forEach(e => e.style.setProperty("display", "none", "important")); const t = document.querySelector("#app").innerText.replace(/\s+/g, " "); bk.forEach(e => e.style.removeProperty("display")); return t; }); }   // build 11: the bar's Back label names the screen before; the title comes first after it
   t(!errs.length, who + ": no page errors", errs.join(" | "));
   await ctx.close(); return out;
 }
@@ -56,7 +56,7 @@ t(has(w.weather, "best time to train outside"), "walker: Weather screen says tra
 t(has(w["set-train"], "Workout time") && !has(w["set-train"], "By pace"), "walker: Coaching and training shows Workout time, not run settings", w["set-train"]);
 t(has(w["set-run"], "Usual workout time") && !has(w["set-run"], "Where you usually run"), "walker: Workout time screen has only the time", w["set-run"]);
 t(/^Weekly hours/.test(w["t-miles"].trim()), "walker: the weekly chart screen is titled Weekly hours", w["t-miles"].slice(0, 60));
-t(has(w.settings, "workout time") && !has(w.settings, "run time"), "walker: Settings says workout time");
+t(has(w.settings, "Coaching and training Get fitter") && !has(w.settings, "run time") && !has(w["set-run"], "run time"), "walker: Settings names the goal, and nothing asks for a run time", w.settings);
 // a 5K swim: a race date, no running
 const s = await texts("swimmer", SCR.concat("t-races"));
 t(has(s.training, "Race day") && has(s.training, "5K swim") && !has(s.training, "Training paces"), "swimmer: Progress shows race day, no run paces");
@@ -67,11 +67,11 @@ t(!has(s["t-setup"], "Running now"), "swimmer: no Running now in Your setup");
 const m = await texts("marathon", SCR.concat("t-races"));
 t(has(m.training, "Race prediction") && has(m.training, "Training paces"), "marathon: Progress keeps the race prediction and paces");
 t(has(m.today, "best time to run"), "marathon: Today still says best time to run");
-t(has(m["set-train"], "Running") && has(m["set-train"], "By pace"), "marathon: run settings unchanged");
+t(has(m["set-train"], "Training paces Running") && has(m["set-run"], "Run by Pace Heart rate Feel") && has(m["set-run"], "Usual run time"), "marathon: keeps every run setting", m["set-run"]);
 t(/^Weekly miles/.test(m["t-miles"].trim()) && /^Race predictions/.test(m["t-races"].trim()), "marathon: Weekly miles and Race predictions titles");
 t(has(m["t-setup"], "Running now 30 mi/week") && !has(m["t-setup"], "Cardio"), "marathon: Your setup keeps Running now");
 // day 1 of a brand-new walker: the Day 1 card doesn't say only runs check off
 const n = await texts("newWalker", ["today"]);
-t(has(n.today, "Day 1") && has(n.today, "Workouts from Strava or Garmin check off on their own") && !has(n.today, "Runs from Strava"), "new walker: Day 1 card says workouts check off", n.today.slice(0, 600));
+t(has(n.today, "Day 1") && has(n.today, "check off on their own") && !has(n.today, "Runs from Strava"), "new walker: Day 1 card says workouts check off", n.today.slice(0, 600));
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all journey persona checks passed"); process.exit(bad ? 1 : 0);

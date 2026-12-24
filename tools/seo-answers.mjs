@@ -22,7 +22,28 @@ const table = (head, rows) => "<table><thead><tr>" + head.map(h => "<th>" + h + 
 const dayTable = table(["Day", "Man, 175&nbsp;lb", "Woman, 140&nbsp;lb"], DAYS.map(([l, mi, li]) => [l, cell(targets(MAN, mi, li)), cell(targets(WOMAN, mi, li))]));
 const m0 = targets(MAN, 0, 0), m1 = targets(MAN, 6, 45), w0 = targets(WOMAN, 0, 0), w1 = targets(WOMAN, 6, 45);
 const who = "Both are 30, on their feet some of the day and holding their weight. He's 5'10\", she's 5'5\".";
+const hms = s => (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0");
+export const PACES = [240, 270, 300, 330, 360, 390, 420], OTHER = [35, 40, 45, 50];
+// the 5K page's own 8 weeks (built by tools/seo-weeks.mjs): 3 run days, Sunday long run, about 8 miles a week to start, no lifting
+const five = fs.readFileSync(path.join(root, "home/5k-plan-for-beginners.html"), "utf8"), T5 = JSON.parse(five.match(/var T=(\[.*\]);/)[1]), W5 = JSON.parse(five.match(/var W=(\{.*\});/)[1]);
+const mk = mi => mi + "&nbsp;mi<br><small>" + Math.round(mi * 1.609344 * 2) / 2 + "&nbsp;km</small>";
+export const FIVEK = [1, 2, 3, 4, 5, 6, 7, 8].map(i => { const w = W5["3-6-a-0-" + i], ss = w[2].flat(), of = k => ss.find(x => x[0] === k), mi = x => parseFloat(T5[x[1]].split(" · ")[1]);
+  return {week: i, total: w[0], easy: mi(ss.filter(x => x[0] === "easy").pop()), fast: T5[of("workout") ? of("workout")[1] : ss[0][1]].split(" · ")[0], fastMi: mi(of("workout") || ss[0]), quick: !!of("workout"), long: of("long") ? mi(of("long")) : null}; });
+// goal times people ask for, with the calculator's own distances
+export const GOALS = [["5K", 5, [1200, 1500, 1800, 2100]], ["10K", 10, [2400, 3000, 3600, 4200]], ["Half marathon", 21.0975, [5400, 6300, 7200, 8100]], ["Marathon", 42.195, [10800, 12600, 14400, 16200, 18000]]];
+export const perMile = (km, s) => Math.round(s / km * 1.609344), perKm = (km, s) => Math.round(s / km);
+const goalMi = (name, s) => hms(perMile(GOALS.find(g => g[0] === name)[1], s));
 export const BLOCKS = {
+  "5k-plan-for-beginners.html": {
+    weeks: `<h2>The 8-week 5K running plan in one table</h2>
+<p class="note">If you can run 3 miles now, 8 weeks and three runs a week is enough to train for a 5K. The first two weeks are all easy running. From week 3 there's one easy run, one faster run and one long run. A 5K is 5 km, or 3.1 miles. Weekly miles go from about ${FIVEK[0].total} to about ${Math.max(...FIVEK.map(w => w.total))}. This is the plan above with 3 run days and no lifting, in miles and km.</p>
+${table(["Week", "Easy run", "Second run", "Long run"], FIVEK.map(w => [String(w.week), mk(w.easy), w.fast + "<br><small>" + w.fastMi + "&nbsp;mi" + (w.quick && w.fast !== "Fartlek" ? " with warm-up" : "") + "</small>", w.long ? mk(w.long) : "Race day: 5K"]))}`,
+  },
+  "race-pace-calculator.html": {
+    goals: `<h2>Race pace chart: what pace do you need for each goal time?</h2>
+<p class="note">A 25-minute 5K is ${goalMi("5K", 1500)} per mile. A 2-hour half marathon and a 4-hour marathon are both ${goalMi("Marathon", 14400)} per mile. These are even paces for the exact race distance, rounded to the second.</p>
+${table(["Race and goal", "Per mile", "Per km"], GOALS.flatMap(([l, km, ts]) => ts.map(s => [l + " in " + hms(s), hms(perMile(km, s)), hms(perKm(km, s))])))}`,
+  },
   "calorie-calculator-for-runners.html": {
     days: `<h2>How many calories runners need, by day</h2>
 <p class="note">A 175 lb man needs about ${n(m0.cal)} calories on a rest day and about ${n(m1.cal)} on a day with a 6-mile run and 45 minutes of lifting. A 140 lb woman needs about ${n(w0.cal)} and ${n(w1.cal)}. ${who} Protein stays the same every day: about ${m0.pro} g for him and ${w0.pro} g for her.</p>
@@ -30,6 +51,12 @@ ${dayTable}`,
     burn: `<h2>Calories burned running, by weight and distance</h2>
 <p class="note">About 0.72 calories per pound of body weight per mile. Pace barely changes it: running a mile faster burns it sooner, not more of it.</p>
 ${table(["Weight"].concat(MILES.map(m => m === 13.1 ? "Half" : m + " mi")), WEIGHTS.map(w => [w + " lb"].concat(MILES.map(m => n(burn(w, m))))))}`,
+  },
+  // finish time = eight 1 km runs + everything that isn't running (Dec 22): plain addition, checked against home/hyrox-math.js in the test
+  "hyrox-pace-calculator.html": {
+    pace: `<h2>HYROX pace chart: what finish time does your run pace give you?</h2>
+<p class="note">Eight times your 1 km pace, plus your time at the stations and in the Roxzone. The columns show that second part in minutes. At 5:30 per km with 45 minutes for everything else, that's ${hms(8 * 330 + 45 * 60)}. Being 30 seconds per km faster is worth 4 minutes.</p>
+${table(["1 km pace"].concat(OTHER.map(m => m + " min")), PACES.map(p => [hms(p) + "<br><small>" + hms(Math.round(p * 1.609344)) + " per mile</small>"].concat(OTHER.map(m => hms(8 * p + m * 60)))))}`,
   },
   "training-app-with-food-tracking.html": {
     days: `<section class="blk"><span class="kicker">How it works</span><h2>Food targets that follow your training.</h2><p class="sub">Most food logs give you the same number every day. In Mileset, each run and lift adds what it burns, so a long-run day gets more food than a rest day.</p>

@@ -223,6 +223,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   ok(await p.isVisible('[data-act="appleauth"]'), "iOS signup: Continue with Apple shown");
   await p.fill("#a-email", "ios-test@example.com");
   await p.fill("#a-pass", "SuperSecret1!");
+  await p.fill("#a-name", "Casey");
   await p.check("#a-agree");
   await p.click('#authform [type="submit"]');
   await p.waitForTimeout(500);
@@ -236,7 +237,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   ok(!(await p.locator('[data-act="getapp"]').count()), "iOS signed-in: no Get app button");
   ok(!(await p.locator(".sheet.nask, .sheet.inst").count()), "iOS signed-in: no PWA install or home-screen notification prompt");
 
-  // Settings > Notifications (Native Local Notifications, permission asked ONLY on toggle)
+  // Settings > Notifications (one switch, sent by the server)
   ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 0, "HealthKit permission NOT requested on launch");
   ok((await p.evaluate(() => window.__cap.notifPermCount)) === 0, "Notifications permission NOT requested on launch");
   await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]');
@@ -244,10 +245,8 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.click('[data-scr="set-notif"]');
   await p.waitForSelector(".nset");
   const nText = await p.innerText(".nset");
-  ok(/Daily workout reminder/i.test(nText) && /Meal log reminder/i.test(nText) && !/Add Mileset to your home screen|tap Get app/i.test(nText), "iOS Settings > Notifications shows native local reminders without Home Screen prompt", nText);
-  await p.check('input[data-iosn="workoutOn"]');
-  await p.waitForTimeout(300);
-  ok((await p.evaluate(() => window.__cap.notifPermCount)) === 1 && (await p.evaluate(() => window.__cap.scheduledNotifs.length)) === 1, "Toggling local notification asks permission & schedules daily reminder");
+  ok(!/Daily workout reminder|Meal log reminder|Add Mileset to your home screen|tap Get app/i.test(nText) && !(await p.locator('.nset input[type="time"]').count()), "iOS Settings > Notifications: no reminders of the phone's own, no times, no Home Screen prompt (Dec 22, the server sends everything: tests/one_switch_notif.mjs)", nText);
+  ok((await p.evaluate(() => window.__cap.notifPermCount)) === 0 && (await p.evaluate(() => (window.__cap.scheduledNotifs || []).length)) === 0, "nothing is scheduled on the phone");
   await p.click('[data-act="back"]');
 
   // Garmin + Strava OAuth via Browser plugin + Apple HealthKit Connect/Sync
@@ -255,16 +254,20 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.waitForSelector('[data-act="hkconnect"]');
   await p.click('[data-act="hkconnect"]');
   await p.waitForTimeout(400);
-  ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 1 && state.hkSyncs >= 1 && await p.isVisible('[data-act="hksyncnow"]'), "iOS Apple Health Connect requests permission on tap & syncs HealthKit data");
-  await p.waitForSelector('[data-act="gmconnect"]');
+  ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 1 && state.hkSyncs >= 1 && /Apple Health\s*Connected/.test(await p.innerText(".apps")), "iOS Apple Health Connect requests permission on tap & syncs HealthKit data");
+  // Dec 21 (look A): a card opens the brand's sheet, where Sync now and Disconnect live
+  const sheet = async id => { await p.click('[data-act="dvopen"][data-id="' + id + '"]'); await p.waitForSelector(".dvs"); const t = await p.innerText(".dvs"); return t; }, shut = async () => { await p.click(".dvx"); await p.waitForTimeout(500); };
+  ok(/Sync now/.test(await sheet("apple-health")) && /Disconnect Apple Health/.test(await p.innerText(".dvs")), "iOS Apple Health's sheet has Sync now and Disconnect"); await shut();
+  ok(/you choose whether the AI coach may read them/.test(await sheet("garmin")), "Garmin's sheet says AI use is the member's choice before connecting");
   state.garmin = true;
-  await p.click('[data-act="gmconnect"]');
+  await p.click('.dvs [data-act="gmconnect"]');
   await p.waitForTimeout(300);
   ok((await p.evaluate(() => window.__cap.openedUrls)).some(u => /garmin\.com/.test(u)), "iOS Garmin connect opens in Capacitor Browser");
   await p.evaluate(() => (window.__cap.listeners.browserFinished || []).forEach(fn => fn()));
   await p.waitForTimeout(500);
-  ok(/Linked/i.test(await p.innerText("#app")), "iOS Garmin status refreshes to Linked after Browser closes");
+  ok(/Linked/.test(await p.innerText(".dvs")) && /Garmin Connect\s*Connected/.test(await p.innerText(".apps")), "iOS Garmin status refreshes to Linked after Browser closes");
 
+  await shut();
   state.strava = true;
   await p.click('[data-act="stvask"]');   // Dec 21: the row's Connect opens the sheet with Strava's own button
   await p.waitForSelector('.sheet.stvask .stbtn img');
@@ -273,7 +276,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   ok((await p.evaluate(() => window.__cap.openedUrls)).some(u => /strava\.com/.test(u)), "iOS Strava connect opens in Capacitor Browser");
   await p.evaluate(() => (window.__cap.listeners.browserFinished || []).forEach(fn => fn()));
   await p.waitForTimeout(500);
-  ok(/Disconnect Strava/i.test(await p.innerText("#app")), "iOS Strava status refreshes to Linked after Browser closes");
+  ok(/Strava\s*Connected/.test(await p.innerText(".apps")) && /Disconnect Strava/.test(await sheet("strava")), "iOS Strava status refreshes to Connected after Browser closes, Disconnect in its sheet"); await shut();
 
   // Password reset (forgot + #reset= deep link)
   await p.click('[data-act="back"]');
@@ -355,7 +358,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   const pwText = await p.innerText('.sheet.paywall');
   ok(/Mileset/i.test(pwText) && /7-day free trial/i.test(pwText) && !/Stripe/i.test(pwText), "402 photo limit opens StoreKit paywall without Stripe links");
   await p.click('.sheet.paywall [data-act="skbuy"]');
-  await p.waitForTimeout(400);
+  await p.waitForSelector('.sheet.paywall', {state: "detached", timeout: 8000}).catch(() => {});   // a slow test machine needs more than a fixed 400 ms
   ok(state.verifyCalls === 1 && !(await p.locator('.sheet.paywall').count()), "StoreKit purchase verifies receipt with backend and dismisses paywall");
 
   // Delete account confirmation sheet

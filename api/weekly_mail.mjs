@@ -1,10 +1,10 @@
 // The Friday member email (Matthew, Dec 11, 2026: "I want people to be like damn this is personalized to me from Mileset",
 // "I want the email to have style and like list the new things, aesthetically like their own box", then he picked the
 // light design: "Make sure we are always using the biggest changes/features so people will wanna use them").
-// Light page, small Mileset mark, "THIS WEEK IN MILESET" and a headline, then "Hey <name>," with one short line about the
-// member's own week. Under it, one big box for the week's biggest feature (with a drawn picture of that screen), two
+// Since Dec 23, 2026 it shares one look with every member email (mail_look.mjs): the Mileset mark
+// and a headline, then "Hey <name>," with one short line about the member's own week. Under it, one big box for the week's biggest feature (with a picture of that screen), two
 // smaller boxes (one is always food), one red Open Mileset button, the week's closing words, and the unsubscribe footer.
-// The boxes are picked in api/weekly_features.mjs. It goes from "Matthew at Mileset", still from hello@milesetapp.com.
+// The boxes are picked in api/weekly_features.mjs. It goes from "The Mileset Team", still from hello@milesetapp.com.
 // Gmail doesn't show drawn (SVG) icons, so each box's icon is a small picture: brand/email/ic-<icon>.png, made from
 // the app's own icons (IC in index.html) as a red rounded tile.
 // The week line comes from the member's own plan and workouts (no AI, nothing made up):
@@ -15,11 +15,10 @@
 // A member with no plan yet (or whose plan hasn't started) gets the email without the week line.
 // plan.js (HP) and units.js (HU) must be loaded first, as api/worker.js does. tests/weekly_mail.mjs
 import { weeklySummary } from "./weekly_push.mjs";
+import { APP, BRAND, F, RED, button, esc, h1, mailPage, p, shot, sign } from "./mail_look.mjs";
 const HP = () => globalThis.HP;
 const HU = () => globalThis.HU;
-const RED = "#BE383E";
-export const WEEKLY_FROM = "The Mileset Team <hello@milesetapp.com>";
-const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const WEEKLY_FROM = "Mileset <hello@milesetapp.com>";
 const KEY = new Set(["workout", "long", "race"]);
 
 /** The member's week, or null when there is nothing true to show. U = loadUser(...), today = "YYYY-MM-DD". */
@@ -48,8 +47,6 @@ export function weekCard(U, today, units){
   return {last: lastLine, next, tip};
 }
 
-const F = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-const ICONS = "https://app.milesetapp.com/brand/email/";
 const ICON_KEYS = new Set(["run", "swap", "fork", "heart", "sun", "watch", "gauge", "timer", "spark", "check", "bars", "bolt", "bike", "gear", "cal", "moon", "share", "help", "dumbbell", "pencil", "flag"]);
 const NUM = ["", "One", "Two", "Three"];
 
@@ -69,72 +66,44 @@ export function weekLine(card){
   return (a + " " + b).trim() || null;
 }
 
-// A drawn picture of the hero feature's screen, in the app's look (tables only, so every mail app shows it).
-const cell = (h, bg, label, hi) => '<td valign="bottom" align="center" style="padding:0 3px;' + F + '"><div style="height:' + h + 'px;background:' + bg + ';border-radius:5px 5px 2px 2px"></div>' +
-  '<div style="font-size:10px;line-height:1.2;color:' + (hi ? RED : "#999") + ';font-weight:' + (hi ? 700 : 500) + ';padding-top:5px;height:12px">' + label + '</div></td>';
-const panel = (title, inner) => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff;border:1px solid #EEE6E6;border-radius:14px;margin-top:16px"><tr><td style="padding:14px 14px 12px;' + F + '">' +
-  '<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#999;margin-bottom:10px">' + title + '</div>' + inner + '</td></tr></table>';
-const bar = (label, pct) => '<tr><td style="' + F + 'font-size:12px;color:#555;padding:4px 10px 4px 0;white-space:nowrap" width="56">' + label + '</td><td style="padding:4px 0"><div style="background:#F1ECEC;border-radius:4px;height:8px"><div style="width:' + pct + '%;background:' + RED + ';border-radius:4px;height:8px"></div></div></td></tr>';
-const pill = (t, on) => '<td style="padding-right:6px"><div style="' + F + 'font-size:12px;font-weight:700;border-radius:999px;padding:6px 12px;' + (on ? "background:" + RED + ";color:#fff" : "background:#F1ECEC;color:#333") + '">' + t + '</div></td>';
-const row = (name, state) => '<tr><td style="' + F + 'font-size:13px;font-weight:600;color:#111;padding:7px 0;border-bottom:1px solid #F3EEEE">' + name + '</td><td align="right" style="' + F + 'font-size:12px;color:#2E8B57;font-weight:600;padding:7px 0;border-bottom:1px solid #F3EEEE">' + state + '</td></tr>';
-const MOCKS = {
-  plan: () => panel("YOUR PLAN, WEEK BY WEEK", '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed"><tr>' +
-    [[26, "1"], [32, "2"], [38, "3"], [30, "4"], [44, "5"], [52, "6"], [62, "Peak"], [34, "Race"]].map(([h, l], i) => cell(h, i === 6 ? RED : i === 7 ? "#E8B4B6" : "#EAD9DA", l, i === 6)).join("") + '</tr></table>'),
-  move: () => panel("TODAY", '<div style="font-size:16px;font-weight:700;color:#111">Tempo run</div><div style="font-size:12px;color:#777;margin:2px 0 12px">Warm up, 20 min steady, cool down</div>' +
-    '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' + pill("Start", true) + pill("Move") + pill("Skip") + '</tr></table>'),
-  food: () => panel("TODAY'S FOOD", '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + bar("Protein", 72) + bar("Carbs", 58) + bar("Fat", 46) + '</table>' +
-    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr>' + pill("+ Add food", true) + pill("Scan") + pill("Photo") + '</tr></table>'),
-  timer: () => panel("GUIDED", '<div style="font-size:34px;line-height:1;font-weight:800;color:#111;letter-spacing:-.02em">1:30</div><div style="font-size:12px;color:#777;margin:4px 0 10px">Rest, then set 2 of 4</div>' +
-    '<div style="background:#F1ECEC;border-radius:4px;height:8px"><div style="width:40%;background:' + RED + ';border-radius:4px;height:8px"></div></div>'),
-  device: () => panel("DEVICES AND APPS", '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + row("Your watch", "Synced") + row("Strava", "Synced") + '</table>'),
-  progress: () => panel("WEEKLY HOURS", '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed"><tr>' +
-    [[22, "M"], [34, "T"], [16, "W"], [40, "T"], [12, "F"], [50, "S"], [28, "S"]].map(([h, l], i) => cell(h, i === 5 ? RED : "#EAD9DA", l, i === 5)).join("") + '</tr></table>'),
-  coach: () => panel("YOUR COACH", '<div style="background:#F7F4F4;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:13px;color:#333;display:inline-block">Message your coach</div>'),
-};
-const mockFor = f => f.icon === "swap" || f.icon === "cal" ? MOCKS.move() : f.icon === "timer" || f.icon === "dumbbell" ? MOCKS.timer() : MOCKS[f.kind] ? MOCKS[f.kind]() : "";
+// The big box carries a real screen of the app (Dec 23: the drawn ones showed the old look), picked by the feature's icon or
+// kind. Oura, WHOOP and the like show Recovery, the screen they feed. No match: Today.
+const SHOT = {plan: "plan", food: "food", progress: "recovery", device: "recovery", share: "friends"};
+const shotFor = f => f.shot ? f.shot : f.icon === "swap" || f.icon === "cal" ? "plan" : SHOT[f.kind] || "today";
 
 /**
  * The email for one member. body: this week's words with {name} already filled in; card: weekCard(...) or null;
  * features: pickFeatures(...) (the hero first) or none; assets: where the box icons live (previews use local copies).
  */
 export function weeklyMail({body, card, features, unsub, addr, app, assets}){
-  const link = app || "https://app.milesetapp.com/?m=1", icons = assets || ICONS, feats = (features || []).slice(0, 3);
+  const link = app || APP, icons = assets || BRAND + "email/", feats = (features || []).slice(0, 3);
   const paras = String(body).trim().split(/\n{2,}/);
   const hey = paras.findIndex(x => /^Hey\b/.test(x)), at = hey < 0 ? -1 : hey;
   const pre = at > 0 ? paras.slice(0, at) : [], rest = paras.slice(at + 1);
-  const sign = rest.length && /^(?:The Mileset Team|Matthew\nMileset)$/.test(rest[rest.length - 1].trim()) ? rest.pop() : null;
+  const signed = rest.length && /^(?:The Mileset Team|Matthew\nMileset)$/.test(rest[rest.length - 1].trim()) ? rest.pop() : null;
   const line = weekLine(card), name = at >= 0 ? paras[at].replace(/,\s*$/, "") : null;
   const greet = name ? name + ", " + (line || (feats.length ? "here's what's worth opening in Mileset this week." : "")) : "";
-  const linkify = t => t.replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" style="color:' + RED + '">' + u + '</a>');
-  const p = (t, css) => '<p style="' + F + 'margin:0 0 14px;' + (css || "font-size:15px;line-height:1.55;color:#333") + '">' + linkify(esc(t)).replace(/\n/g, "<br>") + '</p>';
   const tile = (f, size) => '<img src="' + icons + "ic-" + (ICON_KEYS.has(f.icon) ? f.icon : "spark") + '.png" width="' + size + '" height="' + size + '" alt="" style="display:block;border:0;border-radius:' + Math.round(size / 4) + 'px">';
-  const tag = f => '<div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:' + RED + ';margin-bottom:4px">' + (f.fresh ? "NEW" : "WORTH A TRY") + '</div>';
-  const open = (f, big) => '<a href="' + esc(f.link || link) + '" style="display:inline-block;margin-top:' + (big ? 14 : 8) + 'px;font-size:' + (big ? 14 : 13) + 'px;font-weight:700;color:' + RED + ';text-decoration:none">Open &rarr;</a>';
-  const hero = f => '<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F4F4;border-radius:18px"><tr><td style="padding:20px;' + F + '">' +
-    '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle">' + tile(f, 44) + '</td><td valign="middle" style="padding-left:12px;' + F + '">' + tag(f).replace("margin-bottom:4px", "margin:0") + '</td></tr></table>' +
-    '<div style="font-size:22px;line-height:1.2;font-weight:800;color:#111;letter-spacing:-.01em;margin:14px 0 6px">' + esc(f.title) + '</div>' +
-    '<div style="font-size:15px;line-height:1.55;color:#555">' + esc(f.line) + '</div>' + mockFor(f) + open(f, true) + '</td></tr></table></td></tr>';
-  const small = f => '<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F4F4;border-radius:16px"><tr>' +
+  const tag = f => '<div style="font-size:13px;line-height:1.4;font-weight:600;color:' + RED + ';margin-bottom:2px">' + (f.fresh ? "New" : "Worth a try") + '</div>';
+  const open = (f, big) => '<a href="' + esc(f.link || link) + '" style="display:inline-block;margin-top:' + (big ? 12 : 8) + 'px;font-size:' + (big ? 15 : 14) + 'px;font-weight:700;color:' + RED + ';text-decoration:none">Open &rarr;</a>';
+  const hero = f => '<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F2EB;border-radius:16px"><tr><td style="padding:18px;' + F + '">' +
+    '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle">' + tile(f, 44) + '</td><td valign="middle" style="padding-left:12px;' + F + '">' + tag(f).replace("margin-bottom:2px", "margin:0") + '</td></tr></table>' +
+    '<div style="font-size:22px;line-height:1.2;font-weight:800;color:#0B0B0D;letter-spacing:-.01em;margin:14px 0 6px">' + esc(f.title) + '</div>' +
+    '<div style="font-size:15px;line-height:1.55;color:#3A3733;margin-bottom:16px">' + esc(f.line) + '</div>' + shot(shotFor(f), assets).replace("margin:0 0 20px", "margin:0") + open(f, true) + '</td></tr></table></td></tr>';
+  const small = f => '<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F2EB;border-radius:16px"><tr>' +
     '<td width="40" valign="top" style="padding:18px 0 18px 18px">' + tile(f, 40) + '</td>' +
-    '<td valign="top" style="padding:16px 18px 16px 14px;' + F + '">' + tag(f) + '<div style="font-size:16px;font-weight:700;color:#111;margin-bottom:3px">' + esc(f.title) + '</div>' +
-    '<div style="font-size:14px;line-height:1.5;color:#555">' + esc(f.line) + '</div>' + open(f) + '</td></tr></table></td></tr>';
+    '<td valign="top" style="padding:16px 18px 16px 14px;' + F + '">' + tag(f) + '<div style="font-size:16px;line-height:1.35;font-weight:700;color:#0B0B0D;margin-bottom:3px">' + esc(f.title) + '</div>' +
+    '<div style="font-size:14px;line-height:1.5;color:#3A3733">' + esc(f.line) + '</div>' + (f.shot ? "" : open(f)) + '</td></tr>' +
+    (f.shot ? '<tr><td colspan="2" style="padding:0 18px 18px;' + F + '">' + shot(f.shot, assets).replace("margin:0 0 20px", "margin:0") + open(f, true) + '</td></tr>' : "") + '</table></td></tr>';
   const fresh = feats.filter(f => f.fresh).length;
-  const headline = !feats.length ? "" : fresh === feats.length ? NUM[fresh] + " new thing" + (fresh > 1 ? "s" : "") + " for your training"
+  const headline = !feats.length ? "" : feats[0].headline ? feats[0].headline : fresh === feats.length ? NUM[fresh] + " new thing" + (fresh > 1 ? "s" : "") + " for your training"
     : !fresh ? "Worth a try this week" : NUM[fresh] + " new thing" + (fresh > 1 ? "s" : "") + ", and " + NUM[feats.length - fresh].toLowerCase() + " worth a try";
-  const button = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 22px"><tr><td align="center" bgcolor="' + RED + '" style="border-radius:12px">' +
-    '<a href="' + link + '" style="' + F + 'display:block;padding:15px 20px;font-size:16px;font-weight:700;color:#fff;text-decoration:none;border-radius:12px">Open Mileset</a></td></tr></table>';
-  const html = '<div style="background:#fff;max-width:560px;margin:0 auto;padding:28px 20px;color:#111">' +
-    pre.map(t => p(t, "font-size:13px;line-height:1.5;color:#555;background:#F4F4F4;border-radius:10px;padding:10px 12px")).join("") +
-    '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td><img src="https://app.milesetapp.com/brand/mileset-mark-192.png" width="30" height="30" alt="Mileset" style="display:block;border-radius:8px;border:0"></td>' +
-    '<td style="padding-left:10px;' + F + 'font-weight:800;font-size:13px;letter-spacing:.12em;color:' + RED + '">MILESET</td></tr></table>' +
-    (feats.length ? '<div style="' + F + 'margin:26px 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;color:' + RED + '">THIS WEEK IN MILESET</div>' +
-      '<div style="' + F + 'font-size:28px;line-height:1.15;font-weight:800;color:#111;letter-spacing:-.02em;margin-bottom:12px">' + headline + '</div>' : '<div style="height:22px"></div>') +
-    (greet ? p(greet, "font-size:15px;line-height:1.55;color:#444;margin-bottom:20px") : "") +
-    (feats.length ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + hero(feats[0]) + feats.slice(1).map(small).join("") + '</table>' : "") +
-    button + rest.map(t => p(t)).join("") +
-    (sign ? '<p style="' + F + 'font-size:15px;line-height:1.55;color:#333;margin:6px 0 0"><b>The Mileset Team</b></p>' : "") +
-    '<p style="' + F + 'font-size:12px;line-height:1.5;color:#999;margin:28px 0 0;text-align:center">You\'re getting this because you have a Mileset account.' + (addr ? '<br>' + esc(addr) + '.' : '') + '<br><a href="' + unsub + '" style="color:#999">Unsubscribe</a></p></div>';
+  const inner = pre.map(t => p(t, "font-size:13px;line-height:1.5;background:#F6F2EB;border-radius:12px;padding:10px 12px")).join("") +
+    (feats.length ? h1(headline) : "") + (greet ? p(greet) : "") +
+    (feats.length ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:4px">' + hero(feats[0]) + feats.slice(1).map(small).join("") + '</table>' : "") +
+    button("Open Mileset", link) + rest.map(t => p(t)).join("") + (signed ? sign : "");
+  const html = mailPage({subject: "This week in Mileset", pre: greet, inner, foot: "You're getting this because you have a Mileset account.", addr, unsub, unsubLabel: "Unsubscribe"});
   const fText = feats.map(f => (f.fresh ? "New: " : "Worth a try: ") + f.title + "\n" + f.line + "\nOpen: " + (f.link || link));
-  const text = pre.concat(greet ? [greet] : [], fText, ["Open Mileset: " + link], rest, sign ? [sign] : []).join("\n\n") + "\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub;
+  const text = pre.concat(greet ? [greet] : [], fText, ["Open Mileset: " + link], rest, signed ? [signed] : []).join("\n\n") + "\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub;
   return {html, text};
 }

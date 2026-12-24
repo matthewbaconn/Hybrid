@@ -32,6 +32,7 @@ for (const f of fs.readdirSync(path.join(root, "api")).filter(f => /\.(m?js)$/.t
 fs.writeFileSync(path.join(tmp, "api", "_push_stub.mjs"), "export async function buildPushPayload(){ throw new Error('push not in tests'); }\n");
 fs.copyFileSync(path.join(root, "plan.js"), path.join(tmp, "plan.js"));
 fs.copyFileSync(path.join(root, "units.js"), path.join(tmp, "units.js"));   // the Worker imports ../units.js too (Dec 7)
+fs.mkdirSync(path.join(tmp, "hq")); fs.copyFileSync(path.join(root, "hq", "srcname.js"), path.join(tmp, "hq", "srcname.js"));   // and ../hq/srcname.js (Dec 22)
 const worker = (await import(path.join(tmp, "api", "worker.js"))).default;
 const db = new DatabaseSync(":memory:");
 for (const m of fs.readdirSync(path.join(root, "api", "migrations")).filter(f => f.endsWith(".sql")).sort()) db.exec(fs.readFileSync(path.join(root, "api", "migrations", m), "utf8"));
@@ -102,7 +103,7 @@ if (!process.env.NO_BROWSER){
   const submit = async p => { await p.click('#authform button[type="submit"]'); await p.waitForTimeout(400); };
   let {p, sent} = await page("?src=ig_bio");
   t(await p.isVisible("#a-heard"), "the sign-up form shows the question");
-  t((await p.$$eval("#a-heard [data-act=heardpick]", x => x.map(e => e.textContent))).join("|") === "An Instagram or Facebook ad|Instagram post or Reel|TikTok|A friend|Matthew told me|Google search|A coach or gym|A run club|A creator or ambassador|Other", "it lists the 10 answers");
+  t((await p.$$eval("#a-heard [data-act=heardpick]", x => x.map(e => e.textContent))).join("|") === "An Instagram or Facebook ad|Instagram post or Reel|TikTok|A friend|Mileset's founder|Google search|A coach or gym|A run club|A creator or ambassador|Other", "it lists the 10 answers");
   t(!(await p.isVisible("#a-heard-note")), "the Other box is hidden until Other is picked");
   t(/optional/i.test(await p.textContent("#a-heard-l")), "the question says it's optional");
   await submit(p);

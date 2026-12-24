@@ -11,7 +11,7 @@
 //   - food targets on a training day and a rest day: calories at least 1,200, protein 0.6-1.2 g per lb, carbs higher or equal on a hard day
 // Run: node tests/plan_safe_build.mjs [YYYY-MM-DD]
 import "../plan.js";
-const HP = globalThis.HP; let bad = 0, n = 0; const fails = []; const kinds = {}; const fail = m => { bad++; const k = m.replace(/age \d+ [mf] /, "").replace(/race in \d+ wk/, "").replace(/week \d+/, "week N").replace(/[\d.]+ -> [\d.]+/, "x->y").replace(/\d[\d.]*/g, "#"); kinds[k] = (kinds[k] || 0) + 1; if (!kinds[k + "!"]) { kinds[k + "!"] = m; } };
+const HP = globalThis.HP, PV = +process.env.PV || HP.PLAN_V; /* the plan version new plans get; PV=3 checks plans built before Build 11 */ let bad = 0, n = 0; const fails = []; const kinds = {}; const fail = m => { bad++; const k = m.replace(/age \d+ [mf] /, "").replace(/race in \d+ wk/, "").replace(/week \d+/, "week N").replace(/[\d.]+ -> [\d.]+/, "x->y").replace(/\d[\d.]*/g, "#"); kinds[k] = (kinds[k] || 0) + 1; if (!kinds[k + "!"]) { kinds[k + "!"] = m; } };
 const today = process.argv[2] && /^\d{4}-\d{2}-\d{2}$/.test(process.argv[2]) ? process.argv[2] : "2026-12-21";
 const mon = HP.mondayOf(today);
 const goals = ["5k", "10k", "half", "marathon", "50k", "fitness", "everyday", "hyrox", "tri_sprint", "tri_olympic", "tri_half", "tri_full", "swim", "bike"];
@@ -23,7 +23,7 @@ const levels = {
 const minsOf = (pl, w) => w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.type === "race" ? 0 : HP.sessionMinutes(pl, s) || 0), 0), 0);
 for (const goal of goals) for (const [lv, L] of Object.entries(levels)) for (const age of [18, 40, 68]) for (const sex of ["m", "f"]) for (const wk of [8, 16, 24, 36]){
   const raceDate = RUN.has(goal) && goal === "fitness" || goal === "everyday" ? null : HP.addDays(mon, wk * 7 - 2);
-  const p = {name: "T", goal, raceDate, ...L, age, sex, weight: sex === "m" ? 180 : 140, height: sex === "m" ? 70 : 64, start: mon, built: today, pv: 3};
+  const p = {name: "T", goal, raceDate, ...L, age, sex, weight: sex === "m" ? 180 : 140, height: sex === "m" ? 70 : 64, start: mon, built: today, pv: PV};
   const tag = goal + " " + lv + " age " + age + " " + sex + (raceDate ? " race in " + wk + " wk" : "");
   let pl; try { pl = HP.buildPlan(p, today); } catch(e){ fail(tag + ": build threw " + e.message); continue; }
   n++;

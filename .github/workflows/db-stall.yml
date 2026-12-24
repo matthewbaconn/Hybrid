@@ -1,0 +1,30 @@
+name: What holds the database up
+# Manual (Dec 23, 2026). Right after some ten-minute marks the live database makes everyone wait up to 20 seconds, log-ins
+# and sign-ups too. This reads two of Cloudflare's own lists, once, and changes nothing: the slowest queries of the last
+# day, and what was done to a database in the account. This repo and this log are PUBLIC: tools/db_stall_report.mjs prints
+# counts, seconds and our own table names only, never a query's text, a member, an address or a key's name.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: cd api && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
+      - name: Slowest queries and database actions, last day (read-only)
+        working-directory: api
+        run: |
+          id=$(npx wrangler d1 list --json 2> /dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s).find(d=>d.name==="hybrid");process.stdout.write(x?x.uuid:"")})')
+          test -n "$id"
+          sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/$id/" wrangler.toml
+          npx wrangler d1 insights hybrid --time-period 1d --sort-type avg --sort-by time --limit 15 --json > "$RUNNER_TEMP/slow.json" 2> /dev/null || true
+          node ../tools/db_stall_report.mjs "$RUNNER_TEMP/slow.json" "$id"
+          rm -f "$RUNNER_TEMP/slow.json"

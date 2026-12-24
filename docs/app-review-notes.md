@@ -1,5 +1,7 @@
 # App Review Notes — Mileset (iOS)
 
+> Older copy. For Build 11 paste from `docs/review-notes.md`, which has the friends and clubs part.
+
 ## What Mileset Does
 Mileset is a hybrid athlete training and nutrition app for people who combine running and strength training. It builds an adaptive weekly plan, tracks workouts and recovery, and adjusts daily calorie and macro targets based on actual training volume.
 
@@ -23,7 +25,7 @@ The demo account already includes an active half-marathon hybrid plan, 5 logged 
   - `mileset_monthly` — \$12.99 / month (7-day free trial)
   - `mileset_yearly` — \$79.99 / year (7-day free trial)
 - **What stays free:** Fixed training plan, manual & device-synced workout logging, Strava, 1 more active connected device (Garmin/Apple Health/WHOOP/Oura/Polar/Wahoo), manual nutrition logging, barcode scanning, 1 AI meal photo estimate per day, 3 AI coach questions per week, and last 30 days of history.
-- **What requires Mileset:** Auto-adjusting plan, dynamic training-day nutrition targets, all connected devices, up to 30 AI meal photo reads per day, unlimited AI coach conversations, Garmin watch workout push, race search & taper planning, weekly meal prep + grocery list, and full history.
+- **What requires Mileset:** Auto-adjusting plan, dynamic training-day nutrition targets, all connected devices, up to 30 AI meal photo reads per day, up to 40 AI coach questions a day, Garmin watch workout push, race search & taper planning, weekly meal prep + grocery list, and full history.
 - The paywall can be opened from **Settings -> Upgrade to Mileset**, after using the daily free meal photo estimate, on locked features, or after 3 weekly coach questions.
 - No external web checkout or Stripe links are shown inside the iOS app.
 
@@ -38,5 +40,5 @@ The first 100 early members who created Mileset accounts before Jan 1, 2027 rece
 - **Device family:** iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
 - **Export compliance:** `ITSAppUsesNonExemptEncryption = NO` (standard Apple HTTPS/TLS only).
 - **Analytics & Ad Attribution:** Meta Pixel and Meta server-side Conversions API are completely disabled inside the iOS app. Mileset never tracks users across third-party apps or websites and does not display an ATT prompt.
-- **Permission timing:** Camera, Photo Library, Apple Health, and Local Notifications permissions are requested only when the member explicitly taps the related feature.
+- **Permission timing:** Camera, Photo Library, Apple Health, and Notifications permissions are requested only when the member explicitly taps the related feature.
 - **Support URL:** `https://milesetapp.com/support` · **Privacy Policy:** `https://milesetapp.com/privacy` · **Terms of Use:** `https://milesetapp.com/terms`

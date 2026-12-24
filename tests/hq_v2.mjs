@@ -117,7 +117,7 @@ async function run(name, ctxOpt, phone){
   const tel = () => ({can: ["reply", "retry"], pc_kdf: KDF, ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
   const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed, active_d7: 7},
     activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
-    stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
+    problems: {waiting: 2, last_at: iso(40)}, stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
     visits: {site_7d: 415, app_7d: 120, days: Array.from({length: 14}, (_, i) => [day(i - 13), 30 + i, 8])}, history: Array.from({length: 10}, (_, i) => [day(i - 9), 10 + i, 8 + i, 4 + (i >> 1), 2]),
     server: {cron_last_ok: iso(30), events_24h: [{kind: "push", ok: 12, failed: 0}, {kind: "weekly_email", ok: 1, failed: 0}]},
     vesper: {relay_last_seen: iso(telAge / 60), office_at: iso(1), tel: {id: 9, at: iso(telAge / 60), ...seal(tel(), "mileset-hq-tel-v1")}, state: {id: 8, at: iso(1), ...seal(PRIV, "mileset-hq-v1")}},
@@ -182,7 +182,7 @@ async function run(name, ctxOpt, phone){
   check(await page.locator(vis + " .vcol").count() === 14 && /Last 14 days: 511 website visits · 112 app visits/.test(await ro(vis)), T("graph: visits per day, website and app stacked (" + await ro(vis) + ")"));
   check(await page.locator("#t-growth #pulse .fgrid i").count() === 100 && await page.locator("#t-growth #pulse .fgrid i.on").count() === 18, T("graph: Founding 100 as 100 squares, 18 filled"));
   const pu = await txt("#t-growth #pulse");
-  check(!/From joining to training/.test(pu) && /Where members come from/.test(pu) && /Instagram bio link/.test(pu), T("graph: where members come from, in plain words (the funnel lives in the course above)"));
+  check(!/From joining to training/.test(pu) && /Where members come from/.test(pu) && /Instagram/.test(pu) && !/_/.test(pu), T("graph: where members come from, in plain words (the funnel lives in the course above)"));
   await page.locator(mem + " .vcol").nth(8).click(); await page.waitForTimeout(100);
   const r1 = await ro(mem);
   check(/^[A-Z][a-z]{2} \d{1,2}: 1 joined · \d+ first workouts?$/.test(r1.trim()) && await page.locator(mem + " .vcol.on").count() === 1, T("tapping a bar shows that day's exact numbers (" + r1.trim() + ")"));
@@ -201,9 +201,10 @@ async function run(name, ctxOpt, phone){
   check(order.join(",") === "hkpi,hneeds,hbroken,hgrowth,hretention,hexp,hsys,hlog", T("home: eight sections in order (" + order.join(",") + ")"));
   check(await page.$$eval("#home > section", L => L.every(e => e.querySelectorAll("h2").length <= 1)), T("home: one heading per section"));
   check(/needs? (you|Matthew)|Nothing needs/i.test(await txt("#hneeds")), T("home: Needs you says what waits, or that nothing does"));
+  check(/2 problems reported/.test(await txt("#hneeds")) && await page.locator('#hneeds [data-go="members#problems"]').count() === 1, T("home: Needs you says members reported problems, and Open goes to them"));
   const kp = await txt("#hkpi"), gr = await txt("#hgrowth");
   check(/Members\s*18/.test(kp) && /Active this week/.test(kp) && /Founding 100\s*18\s*of 100 spots taken, 82 left/.test(kp) && /First workout rate\s*50%/.test(kp) && /Ads spend/.test(gr) && /Google search clicks/.test(gr), T("home: members, active, Founding and first workout rate on top; ads and Google clicks in Growth (" + (kp + gr).replace(/\s+/g, " ").slice(0, 160) + ")"));
-  check(/Sign-ups by source/i.test(gr) && /Instagram bio link/.test(gr) && await page.locator("#hgrowth .hbars li").count() >= 1, T("home Growth: sign-ups by source, in plain words"));
+  check(/Sign-ups by source/i.test(gr) && /Instagram/.test(gr) && !/_/.test(gr) && await page.locator("#hgrowth .hbars li").count() >= 1, T("home Growth: sign-ups by source, in plain words"));
   const rt = await txt("#hretention");
   check(/Stalled members\s*7/.test(rt) && /First workout in 3 days/.test(rt) && /First meal logged/.test(rt) && /week 2\s*30%/i.test(rt), T("home Retention: stalled 7, first workout in 3 days, first meal, week 2 at 30% (" + rt.replace(/\s+/g, " ").slice(0, 160) + ")"));
   check(/Not measured yet/.test(rt), T("home Retention: first meal says not measured yet, never a made-up 0"));
@@ -333,7 +334,7 @@ async function run(name, ctxOpt, phone){
   check((await page.$$eval('#socials [data-soc=instagram] .sposts .row', L => L.length)) === 2 && /Reel/.test(soc) && /38 reached · 90 views · 4 likes · 0 comments · 1 save(?!s)/.test(soc) && (await page.$$eval('#socials a.so', L => L.map(a => a.target + " " + a.rel + " " + a.href))).every(x => /^_blank noopener noreferrer https:\/\/www\.(instagram|facebook)\.com\//.test(x)), T("Social media: recent posts with their numbers and an Open link to each"));
   check(/TikTok/.test(await txt('#socials [data-soc=tiktok]')) && /Not connected yet/.test(await txt('#socials [data-soc=tiktok]')) && await page.locator("#socials .bars").count() === 2 && /Read only/.test(soc), T("Social media: TikTok says not connected yet, followers and reach charts, read only"));
   if (SHOTS) await pic(page, "#socials", {path: `${SHOTS}/${name}-4a-social.png`, style: "#bar, #toast { visibility: hidden !important; }"});
-  check(/Instagram bio link/.test(await txt("#sources")) && /Invite from member Chloe/.test(await txt("#sources")) && /Not tagged/.test(await txt("#sources")) && /Instagram/.test(await txt("#sources")) && /415 website/.test(await txt("#history")) && await page.locator("#history .bars").count() === 2, T("sign-up sources in plain words, daily spend history and visits"));
+  check(/Friend's invite/.test(await txt("#sources")) && /Direct visit/.test(await txt("#sources")) && /Instagram/.test(await txt("#sources")) && !/_/.test(await txt("#sources")) && /415 website/.test(await txt("#history")) && await page.locator("#history .bars").count() === 2, T("sign-up sources in plain words, daily spend history and visits"));
   check(await page.locator("#history .bars .val").count() === 44 && (await page.$$eval("#history .bars:not(.money) .val", L => L.map(e => e.textContent)))[13] === "51", T("every bar in Day by day shows its number (30 spend + 14 visits)"));
   // 6a. Duet usage (Matthew, Dec 1: "make sure that we're tracking the duet usage on my headquarters")
   const us = await txt("#usage"), uro = await txt("#usage [data-chart=use] .ro");

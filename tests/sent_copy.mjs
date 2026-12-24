@@ -27,6 +27,7 @@ for (const f of fs.readdirSync(path.join(root, "api")).filter(f => /\.(m?js)$/.t
 fs.writeFileSync(path.join(tmp, "api", "_push_stub.mjs"), "export async function buildPushPayload(){ throw new Error('push not in tests'); }\n");
 fs.copyFileSync(path.join(root, "plan.js"), path.join(tmp, "plan.js"));
 fs.copyFileSync(path.join(root, "units.js"), path.join(tmp, "units.js"));
+fs.mkdirSync(path.join(tmp, "hq")); fs.copyFileSync(path.join(root, "hq", "srcname.js"), path.join(tmp, "hq", "srcname.js"));   // and ../hq/srcname.js (Dec 22)
 const worker = (await import(path.join(tmp, "api", "worker.js"))).default;
 
 // fake Resend: every POST is recorded; mode.copy decides how it answers a request carrying copies, mode.real a real send
@@ -96,6 +97,14 @@ const reset = () => { posts.length = 0; mode.copy = 200; mode.real = 200; };
   t(posts.findIndex(p => p.list.some(isCopy)) > posts.findIndex(p => p.list.some(m => /^Welcome/.test(m.subject || ""))), "the copy is sent after the real email");
   t(events(db, "copy_failed").length === 0, "no copy_failed event when the copy goes through");
 }
+
+// 1b. (Dec 22) a password email: the member gets the working link, the copy in our inbox doesn't
+{ const db = freshDb(); reset(); const wait = [];
+  await worker.fetch(new Request("https://api.test/api/password/forgot", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://app.milesetapp.com", "CF-Connecting-IP": "10.0.1.9"},
+    body: JSON.stringify({email: "gina@mileset.test"})}), envOf(db), {waitUntil: p => wait.push(p)}); await Promise.allSettled(wait);
+  const m = real()[0] || {}, c = copies()[0] || {}, key = /#reset=[a-f0-9]{64}/;
+  t(key.test(m.html || "") && key.test(m.text || ""), "password email: the member's own email has the working link");
+  t(!!c.html && c.subject === m.subject && !key.test(c.html + c.text), "password email: the copy has the words but not the working link"); }
 
 // 2. a batch (the member outbox): one copy per email, in one batch call
 { const db = freshDb(); reset();

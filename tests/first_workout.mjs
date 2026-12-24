@@ -21,7 +21,7 @@ const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b
 const dir = mkdtempSync(join(tmpdir(), "fw-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
+const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--var", "MAIL_DAY:Wed", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
   "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + MOCK + "/emails", "--var", "OUTBOX_URL:http://127.0.0.1:" + MOCK + "/none"], {stdio: process.env.FW_DEBUG ? "inherit" : "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 
@@ -57,8 +57,8 @@ try {
   const to = e => mails.filter(m => (m.to || []).some(x => x.startsWith(e + "-")) && /first workout/i.test(m.subject || ""));
   ok(to("due").length === 1, "member with a 5-day-old plan and no workout got one reminder (" + to("due").length + ")");
   const m = to("due")[0] || {};
-  ok(/Your first workout, Due/.test(m.subject || ""), "subject: " + m.subject);
-  ok(/tap Done on Today/.test(m.text || "") && /Matthew/.test(m.text || "") && /Unsubscribe/.test(m.text || ""), "body names the one tap, is signed Matthew, has unsubscribe");
+  ok(/Your first workout is ready, Due/.test(m.subject || ""), "subject: " + m.subject);
+  ok(/tap Done on Today/.test(m.text || "") && /The Mileset Team/.test(m.text || "") && /Unsubscribe/.test(m.text || ""), "body names the one tap, is signed The Mileset Team, has unsubscribe");
   // Nov 28: from about 12 h after sign-up and 2 h after the last plan edit; link on the new domain, tagged
   ok(/Your Mileset plan is ready/.test(m.text || "") && !/few days/.test(m.text || ""), "copy says the plan is ready, not ready for a few days");
   ok((m.text || "").includes("https://app.milesetapp.com/?src=x-nudge-auto&m=1#today") && (m.html || "").includes("https://app.milesetapp.com/?src=x-nudge-auto&amp;m=1#today"), "button and text link go to app.milesetapp.com with ?src=x-nudge-auto");

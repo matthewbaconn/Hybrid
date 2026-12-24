@@ -195,12 +195,12 @@ async function member(view, theme){
   // each step is a tab, the menu, or a screen link; a screen is reached again by replaying its steps from the Today tab
   const step = (p, st) => p.evaluate(st => {
     const pick = sel => [...document.querySelectorAll(sel)].find(x => x.offsetParent) || document.querySelector(sel);
-    const pf = () => { const x = pick('[data-act="profile"]'); if (x) x.click(); };   // Settings and More sit in the Profile sheet (option C, Dec 19)
-    if ((st[0] === "tab" && st[1] === "more") || st[0] === "menu") pf();
-    const e = st[0] === "tab" ? pick((st[1] === "more" ? '.pfs ' : '') + '[data-tab="' + st[1] + '"]') : st[0] === "menu" ? pick('.pfs [data-act="menu"]') : pick('[data-scr="' + st[1] + '"]');
+    const pf = () => { const x = pick('[data-act="profile"]'); if (x) x.click(); };   // Settings sits in the Profile sheet (option C, Dec 19)
+    if (st[0] === "menu") pf();
+    const e = st[0] === "tab" ? pick('[data-tab="' + st[1] + '"]') : st[0] === "menu" ? pick('.pfs [data-act="menu"]') : pick('[data-scr="' + st[1] + '"]');
     if (!e) return false; e.click(); return true; }, st);
   const links = () => p.evaluate(() => [...new Set([...document.querySelectorAll("[data-scr]")].filter(e => e.offsetParent || e.getClientRects().length).map(e => e.dataset.scr))]);
-  const tabs = await p.evaluate(() => [...new Set([...document.querySelectorAll("[data-tab]")].map(e => e.dataset.tab).concat("more"))]);
+  const tabs = await p.evaluate(() => [...new Set([...document.querySelectorAll("[data-tab]")].map(e => e.dataset.tab))]);
   const starts = tabs.map(t => [["tab", t]]).concat([[["tab", tabs[0] || "today"], ["menu"]]]);
   const seen = new Set(), queue = [];
   for (const st of starts){

@@ -43,6 +43,7 @@
       t = say(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
     [].forEach.call(d.querySelectorAll("meta[content]"), function(m){ t = say(m.content); if (t !== m.content) m.content = t; });
     var sp = $(".hero > .spots"); if (sp && $("[data-left]", sp)) sp.textContent = "Free to start.";   // homepage: the spots count and "App Store launch Jan 1"
+    var cd = $(".hero .cd1"); if (cd) cd.remove();   // homepage: the countdown to Jan 1 is over
     var fs = $("#fspots"); if (fs){ fs.removeAttribute("id"); fs.textContent = "Free to start"; $("b", fs.parentNode).textContent = "Your plan"; }   // comparison pages: the live count would say "All spots taken"
     [].forEach.call(d.querySelectorAll("h2"), function(h){ if (h.textContent === "Founding 100") h.textContent = "Start together"; });              // /train-together
   }

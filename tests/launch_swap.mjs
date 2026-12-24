@@ -20,7 +20,7 @@ const armed = SRC.replace("var ON = false;", "var ON = true;"), full = armed.rep
 try {
   for (const u of ["/", "/get-the-app"]){
     let p = await open(u, DEC); t(!await on(p) && !p.reqs.some(r => /launch\.js/.test(r)), u + " today: no swap, launch.js not even requested"); await p.context().close();
-    p = await open(u, JAN1); t(!await on(p) && p.reqs.some(r => /launch\.js/.test(r)), u + " after Jan 1, switch off: no App Store swap"); if (u === "/") t(await tx(p, ".hero h1") === "Start anywhere.Train for anything." && (await app(p)).operatingSystem === "Web", "  headline and structured data are today's"), t(await tx(p, ".hero .spots") === "Free to start.", "  no spots count or App Store date left"); await p.context().close();
+    p = await open(u, JAN1); t(!await on(p) && p.reqs.some(r => /launch\.js/.test(r)), u + " after Jan 1, switch off: no App Store swap"); if (u === "/") t(await tx(p, ".hero h1") === "Start anywhere.Train for anything." && (await app(p)).operatingSystem === "Web", "  headline and structured data are today's"), t(await tx(p, ".hero .spots") === "Free to start.", "  no spots count or App Store date left"); if (u === "/") t(await p.locator(".cd1").count() === 0, "  the countdown is gone"); await p.context().close();
     serve = armed; p = await open(u, JAN1); t(!await on(p), u + ": ON without a real App Store address does nothing"); await p.context().close();
     serve = full; p = await open(u, DEC); t(!await on(p), u + ": ON and the address, before Jan 1, does nothing"); await p.context().close();
     p = await open(u + "?launch=1", DEC, "127.0.0.1"); t(!await on(p), u + ": ?launch=1 does nothing off localhost"); await p.context().close();

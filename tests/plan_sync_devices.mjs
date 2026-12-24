@@ -5,6 +5,7 @@
 // started before this phone's own change never undoes it; a change waiting for signal on this phone is never overwritten.
 //   node tests/plan_sync_devices.mjs
 import {chromium} from "playwright";
+import {jumpClock} from "./clock_jump.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -31,15 +32,18 @@ const T0 = day(0);
 server.profile = base = {name: "Casey", goal: "half", start: day(-9), raceDate: day(70), weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, lifts: 0, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
 await p.goto("http://localhost:8151/index.html"); await p.waitForTimeout(2200);
 const today = await p.evaluate(() => HP.dow(HP.isoLocal ? HP.isoLocal(new Date()) : ""));
-// three run days (tomorrow, and 3 and 5 days on), so tomorrow surely has a run and today is a rest day
-const d1 = (today + 1) % 7, d3 = (today + 3) % 7, d5 = (today + 5) % 7;
+// three run days (tomorrow, and 2 and 3 days on), so tomorrow surely has a run and today is a rest day. None falls on
+// yesterday or the day before: Build 11's self-adjusting week (#759) moves a run missed there onto today.
+const d1 = (today + 1) % 7, d3 = (today + 2) % 7, d5 = (today + 3) % 7;
 // a plan starts on a Monday, as every plan the app builds does (moves only work inside Monday-to-Sunday weeks)
-base = {...base, start: day(-today - 14), weekly: 15, days: [d1, d3, d5].sort((x, y) => x - y), longDay: d5};
+// the last two days count as already looked at by the self-adjusting week (profile.autoMv), so a missed run there doesn't
+// move onto today on its own: this test is about another phone's changes, not automatic moves (tests/plan_autoshift_app.mjs)
+base = {...base, start: day(-today - 14), weekly: 15, days: [d1, d3, d5].sort((x, y) => x - y), longDay: d5, autoMv: [[day(-2), day(-2)], [day(-1), day(-1)]]};
 server.profile = base;
 await p.reload(); await p.waitForTimeout(2200);
 // today's workout on the Today screen: "done" (its card shows Done), "open" (its Done button), or "none" (a rest day)
-const btn = () => p.evaluate(d => document.querySelector(".hub-hero.hdn") ? "done" : document.querySelector('[data-act="done"][data-key^="' + d + '-"], [data-act="ldone"][data-key^="' + d + '-"]') ? "open" : "none", T0);
-const comeBack = async () => { await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
+const btn = () => p.evaluate(d => document.querySelector(".t6hero.t6dn, .hub-hero.hdn") ? "done" : document.querySelector('[data-act="done"][data-key^="' + d + '-"], [data-act="ldone"][data-key^="' + d + '-"]') ? "open" : "none", T0);
+const comeBack = async () => { await jumpClock(p, 61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
 t(await btn() === "none", "the app opens with today as a rest day, from the account");
 console.log("  days " + JSON.stringify(base.days) + ", today " + today + ", screen: " + await p.evaluate(() => ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 300)));
 
@@ -64,7 +68,7 @@ t(await btn() === "open", "a workout un-checked on another phone shows open here
 
 // this phone checks it off while a slow read (which started before the tap, with the old copy) is on its way
 meDelay = 1500; doneDelay = 300;
-await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+await jumpClock(p, 61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 await p.waitForTimeout(1700);   // the read has started (1.5s after coming back) and is waiting
 await p.click('[data-act="done"][data-key^="' + T0 + '-"]');
 await p.waitForTimeout(2500); meDelay = 0; doneDelay = 0;

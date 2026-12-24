@@ -104,3 +104,37 @@
 @media (prefers-reduced-motion:reduce){ .hchev{transition:none} }
 /* Revenue: name on the left, amount on the right, one line on every screen */
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)} .mrow:last-child{border-bottom:0;padding-bottom:0} .mrow > .num{white-space:nowrap;font-size:15px}
+
+/* Members > Everyone (Dec 22): one row per person on a desktop, a short card on a phone; a sheet for one member */
+.mb-tools{display:flex;gap:10px;align-items:center;margin-bottom:12px} .mb-tools input{flex:1;min-width:0}
+.mb-sel{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);flex:none} .mb-sel select{font:inherit;font-size:16px;min-height:44px;max-width:230px;color:var(--ink);background:#0C0D10;border:1px solid var(--line2);border-radius:10px;padding:0 10px}
+.mb-f{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;padding-bottom:4px} .mb-f::-webkit-scrollbar{display:none}
+.mb-f button{flex:none;min-height:40px;padding:0 13px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--ink2);font-size:13.5px;font-weight:600} .mb-f .num{color:var(--mut);font-weight:500}
+.mb-f button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#0C0D10} .mb-f button[aria-pressed=true] .num{color:#4a505c}
+.mb-h,.mb-l button{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) 84px 104px 76px 150px;gap:14px;align-items:center;width:100%}
+.mb-h{padding:10px 0 8px;font-size:12.5px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line)}
+.mb-l{list-style:none;margin:0;padding:0} .mb-l li + li{border-top:1px solid var(--line)}
+.mb-l button{padding:11px 0;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;min-height:58px} .mb-l button:hover .mb-n b{text-decoration:underline;text-underline-offset:3px}
+.mb-l b,.mb-l i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mb-l b{font-weight:650} .mb-s b{font-weight:550} .mb-l i{font-style:normal;font-size:12.5px;color:var(--mut)} .mb-l em{display:none;font-style:normal}
+.mb-a::first-letter,.mb-c::first-letter{text-transform:uppercase} .mb-c{display:inline-block} .mb-j,.mb-a,.mb-w{color:var(--ink2)} .mb-more{width:100%;margin-top:12px}
+.mb-login{display:grid;gap:10px;max-width:420px} .mb-err{margin:10px 0 0;font-size:14px;color:#fca5a5}
+@media (max-width:900px){
+  .mb-tools{flex-direction:column;align-items:stretch} .mb-sel select{flex:1;max-width:none} .mb-h{display:none} .mb-tools input{flex:none}
+  .mb-l button{display:flex;flex-wrap:wrap;gap:3px 0;padding:13px 0} .mb-l em{display:inline}
+  .mb-n{order:1;flex:1 1 0;min-width:0;padding-right:10px} .mb-x{order:2;flex:none;align-self:flex-start} .mb-s{order:3;flex:1 0 100%;display:flex;gap:6px;align-items:baseline;margin-top:3px;min-width:0} .mb-s i{font-size:13px}
+  .mb-j,.mb-a,.mb-w{font-size:13px;color:var(--mut)} .mb-j{order:4} .mb-a{order:5} .mb-w{order:6} .mb-a::before,.mb-w::before{content:"·";margin:0 6px}
+}
+#mb-sheet{position:fixed;inset:0;z-index:60} #mb-sheet[hidden]{display:none} .mb-bg{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.mb-p{position:absolute;right:0;top:0;bottom:0;width:min(460px,100%);overflow:auto;overscroll-behavior:contain;background:var(--card);border-left:1px solid var(--line2);padding:20px 22px calc(28px + var(--sb,0px))}
+.mb-p header{display:flex;gap:12px;align-items:flex-start} .mb-p header > div{flex:1;min-width:0} .mb-p h2{margin:0;font-size:20px;font-weight:750;letter-spacing:-.01em;overflow-wrap:anywhere;outline:none} .mb-p header p{margin:2px 0 0;color:var(--mut);font-size:14px;overflow-wrap:anywhere} .mb-p .lbs-x{width:44px;height:44px}
+.mb-p h3{margin:24px 0 8px;font-size:14px;font-weight:650;color:var(--ink2)} .mb-now,.mb-ask{margin:0 0 12px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.mb-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px} .mb-acts .btn{flex:1 1 auto}
+.mb-p dl{margin:0} .mb-p dl > div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line);font-size:14px} .mb-p dl > div:first-child{border-top:0}
+.mb-p dt{color:var(--mut);flex:none} .mb-p dd{margin:0;text-align:right;min-width:0;overflow-wrap:anywhere} .mb-p dd i{display:block;font-style:normal;font-size:12.5px;color:var(--mut)}
+.mb-seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:11px;background:#0C0D10;border:1px solid var(--line2);margin-bottom:12px} .mb-seg button{min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--ink2);font:inherit;font-size:14px;font-weight:600} .mb-seg button[aria-pressed=true]{background:var(--surface-3);color:var(--ink)}
+.mb-fld{display:grid;gap:5px;margin-top:10px;font-size:13px;color:var(--mut)} .mb-fld input[type=date]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0C0D10;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;min-height:46px}
+@media (max-width:700px){ .mb-p{top:auto;width:100%;max-height:90vh;border-left:0;border-top:1px solid var(--line2);border-radius:16px 16px 0 0;padding:18px 18px calc(28px + var(--sb,0px))} }
+
+/* Members > Problems (Dec 22): what members sent from Report a problem */
+.pr-l{list-style:none;margin:0;padding:0} .pr-l li{padding:16px 0;border-top:1px solid var(--line)} .pr-l li:first-child{border-top:0;padding-top:8px} .pr-l li:last-child{padding-bottom:0}
+.pr-l p{margin:0;overflow-wrap:anywhere} .pr-t{font-size:15px;line-height:1.45;white-space:pre-line} .pr-l .pr-w{margin-top:8px;font-size:14px} .pr-w b{font-weight:600} .pr-w span,.pr-m{color:var(--mut);font-size:13px} .pr-l .pr-m{margin-top:2px} .pr-l .pr-ask{margin-top:12px;font-size:14px} .pr-l .row-acts{margin-top:10px;justify-content:flex-start}

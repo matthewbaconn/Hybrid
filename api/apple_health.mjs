@@ -1,3 +1,4 @@
+import { originOf } from "./community.mjs";   // which app wrote a workout: Strava and Oura ones are never shown to a friend
 /* Apple Health v2 (Dec 7, 2026; Matthew: "the fastest, most reliable free path"). Pure helpers for the iPhone Shortcut's
    daily post to /api/apple/sync. The Shortcut sends the last 7 days of sleep, HRV, resting heart rate and workouts on every
    run, so a missed day fills itself in. Every sample gets a stable id (Apple's own UUID when the Shortcut has one, otherwise
@@ -11,6 +12,7 @@
    the phone itself. Without an offset the member's time zone is used. "Dec 5, 2026 at 11:41 PM" (the iPhone's default
    US format) is read too. Anything unreadable is skipped and counted, never guessed. Nothing here touches the database. */
 
+import { appleStats } from "./act_stats.mjs";
 export const SYNC_DAYS = 7;
 export const MAX_AGE_DAYS = 400;     // history (Matthew, Dec 7: "as much data history as we can get"): the first run sends 90 days in
                                      // 30-day posts; anything up to about a year back is taken, older is skipped
@@ -40,8 +42,12 @@ export function parseWhen(raw, tz){
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
   if (m){
     const [, y, mo, d, h, mi, se, z] = m;
+    /* Dec 22: "...Z" is a moment in UTC, not a member who lives there: the iPhone app writes every time that way. Read as an offset
+       of 0 it saved a 10:09 AM ride as 3:09 PM and put evening workouts on the next day, so the same ride from the ring was a second
+       workout. The day and clock time come from the member's time zone at that moment (daylight saving included). */
+    if (/^z$/i.test(z || "")){ const ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +(se || 0)); return isFinite(ms) ? {ms, off: tzOffset(tz, ms)} : null; }
     if (z){
-      const off = /z/i.test(z) ? 0 : (z[0] === "-" ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(-2));
+      const off = (z[0] === "-" ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(-2));
       const ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +(se || 0)) - off * 60000;
       return isFinite(ms) ? {ms, off} : null;
     }
@@ -134,20 +140,23 @@ export async function normalize(b, tz){
     const type = pick(r, "type", "Type", "activity", "name");
     const mi = milesOf(pick(r, "distance", "Distance")), cal = num(pick(r, "energy", "calories", "Energy", "active_energy")), hr = num(pick(r, "hr", "avg_hr", "heart_rate"));
     const mhr = num(pick(r, "max_hr", "maxHr", "hr_max"));
-    workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), type: wType(type), name: wName(type),
+    workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), utc: new Date(a.ms).toISOString().slice(0, 16), type: wType(type), name: wName(type),
       mi: mi > 0 && mi < 400 ? Math.round(mi * 100) / 100 : 0, minutes: Math.round(min), cal: cal > 0 && cal < 20000 ? Math.round(/kj/i.test(pick(r, "energy", "calories")) ? cal / 4.184 : cal) : 0,
-      avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, max_hr: mhr >= 30 && mhr <= 230 ? Math.round(mhr) : 0, sport: type.slice(0, 30)});
+      avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, max_hr: mhr >= 30 && mhr <= 230 ? Math.round(mhr) : 0, sport: type.slice(0, 30), origin: originOf([pick(r, "source_id"), pick(r, "source", "Source")].join(" ")), via_strava: /strava/i.test(String(pick(r, "source") || "")),
+      elev_ft: Number(r.up) > 0 && Number(r.up) < 9000 ? Math.round(Number(r.up) * 3.281) : 0, stats: appleStats(r, min),   // Dec 22: climb, pool length, heart rate over time (api/act_stats.mjs)
+      route: Array.isArray(r.route) ? r.route : null});   // Dec 21: the workout's own points, checked by api/track.mjs before anything is stored
   }
   return {samples, workouts, skipped};
 }
-export const wType = t => /run|jog/i.test(t) ? "run" : /cycl|bik|ride|spin/i.test(t) ? "bike" : /swim/i.test(t) ? "swim" : /strength|weight|functional|hiit|cross|core|high intensity/i.test(t) ? "lift" : "other";
+export const wType = t => /run|jog/i.test(t) ? "run" : /cycl|bik|ride|spin/i.test(t) ? "bike" : /swim/i.test(t) ? "swim" : /strength|weight|lift|functional|hiit|cross[ _]?(train|fit)|gym|core|bootcamp|high[ _]?intensity/i.test(t) ? "lift" : "other";
 const wName = t => { const s = String(t || "").replace(/^HKWorkoutActivityType/i, "").replace(/([a-z])([A-Z])/g, "$1 $2").trim(); return (s ? s.charAt(0).toUpperCase() + s.slice(1) : "Workout").slice(0, 60); };
 
 // De-duplicate native Apple HealthKit workouts against existing Garmin / Strava / tracker entries:
 // same start time within 5 minutes and similar duration = same workout.
 export function sameHealthKitWorkout(a, b){
   if (a.date !== b.date) return false;
-  const typeCompat = a.type === b.type || (a.type === "walk" && b.type === "other") || (a.type === "other" && b.type === "walk");
+  // Dec 22: "other" from a ring next to a named kind from the watch, same start time: one workout (see sameWorkout, devices.mjs)
+  const typeCompat = a.type === b.type || ((a.type === "other" || b.type === "other") && a.start_local && b.start_local && a.source !== "strava" && b.source !== "strava") || (a.type === "walk" && b.type === "other") || (a.type === "other" && b.type === "walk");
   if (!typeCompat) return false;
   if (a.mi > 0 && b.mi > 0 && Math.abs(a.mi - b.mi) > Math.max(0.2, 0.10 * Math.max(a.mi, b.mi))) return false;
   const ma = a.minutes || 0, mb = b.minutes || 0;
@@ -156,6 +165,44 @@ export function sameHealthKitWorkout(a, b){
     if (isFinite(d)) return d <= 5 * 60e3 && Math.abs(ma - mb) <= Math.max(5, 0.25 * Math.max(ma, mb));
   }
   return Math.abs(ma - mb) <= 3;
+}
+
+/* An Apple Health workout already saved under another id: the Shortcut and the iPhone app name the same workout differently, and two
+   apps can each write a copy to Apple Health. Same start to the minute and same length (1 min). Rows saved before Dec 22 can carry the
+   UTC clock, so a new copy is checked against that too. Nothing already saved is changed. */
+export const sameAppleCopy = (a, w) => a.source === "apple" && a.ext_id !== w.uid && !!a.start_local && [w.start_local, w.utc].includes(String(a.start_local).slice(0, 16)) &&
+  Math.abs((a.minutes || 0) - (w.minutes || 0)) <= 1 && (a.type === w.type || a.type === "other" || w.type === "other");
+
+/* Copies of one Apple Health workout saved before the Dec 22 fix (Dec 23, 2026; Matthew: "Yes, hide the repeats"). They count and show
+   once: this picks which rows a member sees and touches nothing stored. One workout = both from Apple Health, the same start (a minute
+   apart at most, and only when longer than 5 minutes), one kind (or one of them just "other"), and the same length to the minute or the
+   same distance (a watch's moving time beside an app's full time). Anything less sure stays: two workouts on one day are both real.
+   Shown: the copy the member wrote on, then one with a distance, a named kind, a heart rate, a coach note, then the first saved. */
+const startMin = a => Date.parse(String(a.start_local || "").slice(0, 16) + "Z") / 60e3;
+const kindOf = a => a.src_type || a.type;   // the kind it came with: a member changing it on one copy doesn't bring the others back
+const oneAppleWorkout = (a, b) => {
+  const d = Math.abs(startMin(a) - startMin(b)), m = a.minutes || 0, n = b.minutes || 0, x = kindOf(a), y = kindOf(b);
+  return (d === 0 || (d === 1 && Math.min(m, n) > 5)) && (x === y || x === "other" || y === "other") &&
+    (Math.abs(m - n) <= 1 || (a.mi > 0 && b.mi > 0 && Math.abs(a.mi - b.mi) <= 0.05));
+};
+const written = a => !!(a.src_name || a.src_type || a.rpe || a.descr || a.tag || a.note || a.gear_id || (a.said && !a.said_auto));
+export function hideCopies(rows){
+  const near = new Map(), groups = new Set(), hidden = new Set();   // near: start minute -> the rows that began then
+  rows.forEach((a, i) => {
+    const t = startMin(a); if (a.source !== "apple" || !Number.isFinite(t)) return;
+    const g = {ids: [i]}; groups.add(g);
+    for (const o of [t - 1, t, t + 1].flatMap(m => near.get(m) || [])) if (o.g !== g && oneAppleWorkout(rows[o.i], a)){
+      const old = o.g; groups.delete(old); g.ids.push(...old.ids);   // a row can join up two groups
+      [t - 2, t - 1, t, t + 1, t + 2].forEach(m => (near.get(m) || []).forEach(x => { if (x.g === old) x.g = g; }));
+    }
+    near.set(t, [...(near.get(t) || []), {i, g}]);
+  });
+  const rank = a => [written(a), a.mi > 0, kindOf(a) !== "other", a.avg_hr > 0, !!a.noted].reduce((v, x) => v * 2 + (x ? 1 : 0), 0);
+  for (const {ids: g} of groups) if (g.length > 1){
+    const keep = g.sort((x, y) => x - y).reduce((k, j) => rank(rows[j]) > rank(rows[k]) ? j : k);
+    g.forEach(j => { if (j !== keep) hidden.add(j); });
+  }
+  return rows.filter((a, i) => !hidden.has(i)).map(({noted, ...a}) => a);
 }
 
 /* one day's numbers from every sample stored for it. Sleep: the asleep stretches joined, so a watch and a phone that both
