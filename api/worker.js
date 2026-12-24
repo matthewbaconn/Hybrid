@@ -4471,7 +4471,8 @@ async function route(req, env, path, ctx){
   }
   /* Web subscriptions with Stripe (gated behind PAYWALL_ENABLED) */
   if (M === "POST" && path === "/api/billing/stripe/checkout"){
-    if (!paywallOn(env) || !env.STRIPE_SECRET_KEY) throw new HttpError(404, "Web billing is not enabled yet.");
+    const soon = "Paying on the website opens soon. You can keep using Free for now.";   // Dec 24: what a member reads when they tap Upgrade before Stripe is set up
+    if (!paywallOn(env) || !env.STRIPE_SECRET_KEY) throw new HttpError(404, soon);
     const founding = await foundingNo(env, user.id);
     const curEnt = entitlementOf(env, user, founding);
     if (curEnt.tier === "founding") throw new HttpError(400, "Founding members have Mileset Pro free for life.");
@@ -4481,7 +4482,7 @@ async function route(req, env, path, ctx){
     if (await stripeRunning(env, user.stripe_customer_id)) return {url: (await stripePost(env, "/v1/billing_portal/sessions", {customer: user.stripe_customer_id, return_url: appHome(env) + "#set-acct"})).url};
     const b = await body(req);
     const priceId = b.plan === "yearly" ? env.STRIPE_PRICE_YEARLY : env.STRIPE_PRICE_MONTHLY;
-    if (!priceId) throw new HttpError(503, "Subscription price is not configured yet.");
+    if (!priceId) throw new HttpError(503, soon);
     const home = appHome(env);
     const refEndMs = user.referral_free_until ? Date.parse(user.referral_free_until) : 0;
     const form = {

@@ -130,6 +130,12 @@ const uA = store.users.find(x => x.email === "web@mileset-test.dev");
 // Checkout OFF when PAYWALL_ENABLED=off
 const chkOff = await call(envOff, "POST", "/api/billing/stripe/checkout", suA.j.token, {plan: "monthly"});
 ok(chkOff.status === 404, "Stripe checkout 404 when PAYWALL_ENABLED is off");
+// Dec 24: charging is on but Stripe isn't set up yet (no key, or no price): a kind line, never "not enabled" or "not configured"
+const stripeBefore = stripeBodies.length;
+for (const [why, off] of [["no key", {STRIPE_SECRET_KEY: undefined}], ["no price", {STRIPE_PRICE_MONTHLY: undefined}]]){
+  const soon = await call({...envOn, ...off}, "POST", "/api/billing/stripe/checkout", suA.j.token, {plan: "monthly"});
+  ok(soon.status >= 400 && soon.j.error === "Paying on the website opens soon. You can keep using Free for now." && stripeBodies.length === stripeBefore, "Upgrade before Stripe is set up (" + why + ") says paying opens soon: " + JSON.stringify(soon));
+}
 
 // Checkout ON uses trial_end after referral_free_until!
 const chkRef = await call(envOn, "POST", "/api/billing/stripe/checkout", suA.j.token, {plan: "yearly"});
