@@ -36,7 +36,9 @@ import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // 
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
-import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
+import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
+import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
+import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
@@ -2815,7 +2817,9 @@ async function welcomeMail(env, id, name, email){
 const mailHours = L => L.hm >= "09:00" && L.hm < "19:00";
 const mailNow = env => { const t = env.MAIL_NOW ? Date.parse(env.MAIL_NOW) : NaN; return isNaN(t) ? Date.now() : t; };
 const mailLocal = (env, tz, t) => { const L = localNow(tz, t); return env.MAIL_DAY ? {...L, weekday: env.MAIL_DAY} : L; };
-const mayMail = async (env, u, t, L, trained = false) => !u.no_mail && !heldBack({...(await mailsOf(env, u.id, u.created)), trained, weekday: L.weekday, seen: [u.created, u.last_seen || ""].sort().pop()}, t);
+const raceQuiet = t => new Date(t - 14 * 864e5).toISOString();
+const raceSoon = (env, id, t, day) => raceAhead(env, id, {day, real: REAL("u."), quiet: raceQuiet(t)});   // race week goes first: other one-person emails wait
+const mayMail = async (env, u, t, L, trained = false) => !u.no_mail && !heldBack({...(await mailsOf(env, u.id, u.created)), trained, weekday: L.weekday, seen: [u.created, u.last_seen || ""].sort().pop()}, t) && !(await raceSoon(env, u.id, t, L.date));
 /* day-7 nudge (member contact policy, approved Nov 13): once per member ever, only to members who signed up
    7-14 days ago and never built a plan, logged a workout, food or a check-in. Never to unsubscribed or test
    accounts, and only Wed or Thu 9 am-7 pm their time. */
@@ -2911,20 +2915,26 @@ async function planReady(env, id, date){
   for (let k = 0; k < 7; k++){ const d = HP.dayOf(U.plan, HP.addDays(date, k)); if (d && d.sessions.length) return true; }
   return false;
 }
+/* race week (api/race_mail.mjs): its own day, any weekday but Friday; only "never two in a day" and "two a week" hold it back */
+async function raceDue(env, k, u, t, L){
+  if (L.date < k.from || u.race.send !== L.date || !SOFT_HOURS(L) || u.no_mail || heldBack({...(await mailsOf(env, u.id, u.created)), trained: true, weekday: L.weekday, seen: null}, t, GAP_DAY)) return false;
+  const U = await loadUser(env, u.id, L.date); return !!(U && U.plan && !HP.pauseOn(U.plan, L.date) && !HP.pauseOn(U.plan, u.race.date));
+}
 const SOFT = [
+  {kind: "race", key: (date, u) => "race_" + u.race.date, from: RACE_FROM, rows: (env, t, n = 200) => raceRows(env, {day: new Date(t - 864e5).toISOString().slice(0, 10), real: REAL("u."), quiet: raceQuiet(t)}, n), content: raceContent, due: raceDue},
   {kind: "first_workout2", key: () => "first_workout2", from: FIRST2_FROM, rows: firstWorkout2Rows, content: smallerFirstContent, trained: false},
   {kind: "comeback", key: date => "comeback_" + date, from: COMEBACK_FROM, rows: comebackRows, content: comebackContent, trained: true}];
-const softDue = async (env, k, u, t, L) => L.date >= k.from && SOFT_DAYS.includes(L.weekday) && SOFT_HOURS(L) && await mayMail(env, u, t, L, k.trained) && await planReady(env, u.id, L.date);
+const softDue = async (env, k, u, t, L) => k.due ? k.due(env, k, u, t, L) : L.date >= k.from && SOFT_DAYS.includes(L.weekday) && SOFT_HOURS(L) && await mayMail(env, u, t, L, k.trained) && await planReady(env, u.id, L.date);
 async function softMails(env){
   if (!env.RESEND_API_KEY) return;
   const t = mailNow(env);
   for (const k of SOFT) for (const u of await k.rows(env, t)){
     const L = mailLocal(env, (await settingsOf(env, u.id)).tz, t);
-    if (!(await softDue(env, k, u, t, L)) || !(await claimMail(env, u.id, k.key(L.date), t))) continue;
+    if (!(await softDue(env, k, u, t, L)) || !(await claimMail(env, u.id, k.key(L.date, u), t))) continue;
     const unsub = API_BASE(env) + "/api/unsubscribe?u=" + u.id + "&s=" + (await mailSig(env, u.id));
-    const r = await sendMail(env, {to: [u.email], reply_to: REPLY_TO, ...k.content({name: u.name, unsub, addr: env.MAIL_ADDRESS || ""}), headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
+    const r = await sendMail(env, {to: [u.email], reply_to: REPLY_TO, ...k.content({name: u.name, race: u.race, unsub, addr: env.MAIL_ADDRESS || ""}), headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
     const ok = !!(r && r.ok);
-    await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = ?").bind(ok ? 1 : 0, u.id, k.key(L.date)).run();
+    await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = ?").bind(ok ? 1 : 0, u.id, k.key(L.date, u)).run();
     await logEvent(env, k.kind, ok, "mail");
   }
 }
@@ -2948,7 +2958,7 @@ async function mailToday(env, t){
       if (x && !(await hasDevice(env, u.id)) && await mayMail(env, u, x, mailLocal(env, st.tz, x)) && await nextWorkout(env, u.id, st, localNow(st.tz, x).date)){ hits1.push(x); if (x <= noon) early.add(u.id); }
     }
     for (const k of SOFT){ const hits = [];
-      for (const u of await k.rows(env, end, 60)){ const tz = (await settingsOf(env, u.id)).tz, x = slot(tz, u.first_at ? Date.parse(u.first_at) + 7 * MAIL_DAY : 0, SOFT_HOURS);
+      for (const u of await k.rows(env, end, k.due ? 200 : 60)){ const tz = (await settingsOf(env, u.id)).tz, x = slot(tz, u.first_at ? Date.parse(u.first_at) + 7 * MAIL_DAY : 0, SOFT_HOURS);
         if (x && await softDue(env, k, u, x, mailLocal(env, tz, x))) hits.push(x); }
       add(k.kind, hits); }
     for (const u of paywallOn(env) ? await trialEndRows(env, t, 24 + (end - t) / MAIL_HOUR) : []){
@@ -2965,10 +2975,10 @@ async function mailToday(env, t){
     }
     // the Friday email
     if (et.weekday === WEEKLY_DAY && et.date >= WEEKLY_FIRST && env.WEEKLY_AUTO !== "0"){
-      const id = et.date + "-weekly", d = await env.DB.prepare("SELECT subject, status, send_after FROM weekly_drafts WHERE id = ?").bind(id).first(), ed = editionFor(et.date);
+      const id = et.date + "-weekly", d = await env.DB.prepare("SELECT subject, status, send_after FROM weekly_drafts WHERE id = ?").bind(id).first(), ed = editionFor(et.date), sp = specialFor(et.date);
       if (!(await env.DB.prepare("SELECT 1 FROM mail_sent WHERE id = ?").bind(id).first())){
-        const at = d ? Date.parse(d.send_after) : Math.max(noon, t + WEEKLY_HOLD), skip = await fridaySkips(env, at); for (const x of early) skip.add(x);
-        const row = {email: "Friday email", subject: d ? d.subject : ed ? ed.subject : null, members: await everyone(skip), at: new Date(at).toISOString(), status: d && d.status !== "ready" ? d.status : "due"};
+        const at = d ? Date.parse(d.send_after) : Math.max(noon, t + WEEKLY_HOLD), skip = await fridaySkips(env, at, sp === "challenge"); for (const x of early) skip.add(x);
+        const row = {email: "Friday email", subject: d ? d.subject : ed ? ed.subject : sp === "challenge" ? CHALLENGE_SUBJECT : null, ...(sp ? {special: SPECIAL_NAMES[sp]} : {}), members: await everyone(skip), at: new Date(at).toISOString(), status: d && d.status !== "ready" ? d.status : "due"};
         if (row.status === "due" && ((one && one.status === "due" && Date.parse(one.at) <= at) || await bulkToday(env, at, id))) Object.assign(row, {status: "held", why: "another email goes to everyone today", members: 0});
         out.push(row);
       }
@@ -3029,20 +3039,24 @@ const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev
 // weekly (Dec 11): the Friday email's date. Each member then gets the weekly design (api/weekly_mail.mjs): a line about
 // their own week, the feature boxes (features: api/weekly_features.mjs, hero first), from "Matthew at Mileset". Every other
 // member email is unchanged.
-async function sendUpdate(env, owner, subject, message, test, audience, skipDomains, weekly, features){
+// special (Dec 23): {kind, count} on a Friday that isn't the usual one (api/friday_specials.mjs).
+async function sendUpdate(env, owner, subject, message, test, audience, skipDomains, weekly, features, special){
   const garmin = audience === "garmin", own0 = garmin && !test ? await ownerId(env) : null;
   const skipped = u => (skipDomains || []).includes(String(u.email || "").toLowerCase().split("@").pop());
-  const tooMany = weekly && !test ? await fridaySkips(env, weeklyNow(env)) : new Set();   // Dec 23: not to someone emailed today, or twice this week (api/mail_rules.mjs)
+  const tooMany = weekly && !test ? await fridaySkips(env, weeklyNow(env), !!special && special.kind === "challenge") : new Set();   // Dec 23: not to someone emailed today, or twice this week (api/mail_rules.mjs)
   const list = test ? [owner] : (garmin
     ? (await env.DB.prepare("SELECT u.id, u.email, u.name FROM users u JOIN garmin_links g ON g.user_id = u.id WHERE u.email NOT LIKE '%@example.com' AND u.no_mail = 0 ORDER BY u.created").all()).results.filter(u => u.id !== own0)
-    : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results).filter(u => !skipped(u) && !tooMany.has(u.id));
+    : (await env.DB.prepare("SELECT id, email, name, created FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results).filter(u => !skipped(u) && !tooMany.has(u.id));
   // Matthew always gets his own copy of every member email, exactly as members get it (Dec 4, 2026: "always send me
   // one too, just so i can see it"), even if his own account is unsubscribed. Never twice. Not for the Garmin-only send.
   if (!test && !garmin){
     const own = await ownerId(env);
     if (own && !list.some(u => u.id === own)){ const o = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first(); if (o) list.push(o); }
   }
-  const addr = env.MAIL_ADDRESS || "";
+  const addr = env.MAIL_ADDRESS || "", kind = weekly && special ? special.kind : null;
+  const mine = kind === "results" ? await logged(env, CHALLENGE.from, CHALLENGE.to) : kind === "month" ? await logged(env, weekly.slice(0, 8) + "01", weekly) : null;
+  const linked = kind === "month" ? new Set((await env.DB.prepare("SELECT user_id FROM strava_links").all()).results.map(x => x.user_id)) : null;
+  const story = weekly && special && special.story ? await storyFor(env, special.story) : null;   // read again at noon: a yes taken back takes the story out
   let sent = 0, failed = 0;
   for (let i = 0; i < list.length; i += 100){
     const batch = [];
@@ -3050,10 +3064,13 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
       const first = String(u.name || "").trim().split(/\s+/)[0] || "there";
       const body = message.replace(/\{name\}/g, first), unsub = API_BASE(env) + "/api/unsubscribe?u=" + u.id + "&s=" + (await mailSig(env, u.id));
       if (weekly){
-        let card = null;
-        try { const U = await loadUser(env, u.id, weekly); if (U) card = weekCard(U, weekly, (await settingsOf(env, u.id)).units_pref); } catch(e){ card = null; }   // no box beats no email
-        const w = weeklyMail({body, card, features, unsub, addr: env.MAIL_ADDRESS || ""});
-        batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: REPLY_TO, subject: (test ? "[Test] " : "") + subject, html: w.html, text: w.text,
+        let card = null, units = null;
+        try { const U = await loadUser(env, u.id, weekly); units = (await settingsOf(env, u.id)).units_pref; if (U) card = weekCard(U, weekly, units); } catch(e){ card = null; }   // no box beats no email
+        const note = test ? body.split("\n\n")[0] : null;   // his copy opens with the cancel link
+        const own = kind === "challenge" ? challengeMail({name: u.name, unsub, addr, note}) : kind === "month" ? monthMail({name: u.name, mine: mine.get(u.id), date: weekly, card, strava: linked.has(u.id), dist: mi => { const n = HU.dist(mi, units, mi < 10 ? 1 : 0); return n + (units === "metric" ? " km" : n === 1 ? " mile" : " miles"); }, unsub, addr, note}) : null;
+        const opening = kind === "results" ? resultsOpening({mine: mine.get(u.id), count: special.count, joined: u.created}) : null;
+        const w = own || weeklyMail({body, card, features, opening, story, unsub, addr});
+        batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: REPLY_TO, subject: (test ? "[Test] " : "") + (own ? own.subject : subject), html: w.html, text: w.text,
           headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
         continue;
       }
@@ -3144,6 +3161,7 @@ async function outbox(env){
    2 hours later unless he cancels, and he gets the members' copy too (sendUpdate). Same id as mail/outbox.json ("<date>-weekly") and the same mail_sent claim, so a
    week can never be sent twice. WEEKLY_AUTO="0" switches it off. WEEKLY_NOW and NEWS_URL are for tests only. */
 const IG_URL = "https://www.instagram.com/milesetapp/", WEEKLY_HOLD = 2 * 3600e3;
+const SPECIAL_NAMES = {challenge: "the Quitter's Day challenge", results: "the challenge results, then what's new", month: "each member's own month, or the usual email if they didn't train"};
 const WEEKLY_DAY = "Fri", WEEKLY_FIRST = "2026-12-11";
 // Oura and WHOOP were announced to every member in their own email on Dec 4, 2026, so the first Friday email
 // doesn't repeat them even if a What's new entry about them lands that week.
@@ -3248,19 +3266,24 @@ async function weeklyAuto(env){
       const recent = (await env.DB.prepare("SELECT cards FROM weekly_drafts WHERE cards IS NOT NULL ORDER BY created DESC LIMIT 4").all()).results;
       const shown = recent.flatMap(r => { try { return JSON.parse(r.cards).flatMap(c => c.news ? [c.title, c.news] : [c.title]); } catch(e){ return []; } });
       const picked = editionFor(et.date);   // Dec 23: a Friday whose features Matthew chose himself
-      const cards = picked ? picked.cards : pickFeatures(await newsEntries(env), et.date, {shown, skip: weeklySkip});
+      const sp = specialFor(et.date), count = sp === "results" ? await challengeCount(env, REAL("u.")) : null;
+      const kind = sp === "results" && count == null ? null : sp, story = sp !== "challenge" && !!(await storyFor(env, et.date));
+      const special = kind || story ? {kind, ...(kind === "results" ? {count} : {}), ...(story ? {story: et.date} : {})} : null;   // no challenge email last week: the usual Friday
+      const cards = picked ? picked.cards : sp === "challenge" ? [] : pickFeatures(await newsEntries(env), et.date, {shown, skip: weeklySkip});
       const lastRow = await env.DB.prepare("SELECT subject, message FROM weekly_drafts ORDER BY created DESC LIMIT 1").first();
-      const ai = picked ? null : await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
+      const ai = picked || kind ? null : await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
       if (picked) d.subject = picked.subject;
+      if (sp === "challenge") Object.assign(d, {subject: CHALLENGE_SUBJECT, message: challengeWords()});
+      if (kind === "results") d.subject = resultsSubject(count) || d.subject;
       const token = rand(16), after = new Date(t + WEEKLY_HOLD).toISOString();
-      const ins = await env.DB.prepare("INSERT OR IGNORE INTO weekly_drafts (id, subject, message, source, created, send_after, status, token, cards) VALUES (?, ?, ?, ?, ?, ?, 'ready', ?, ?)")
-        .bind(id, d.subject, d.message, ai ? "ai" : "template", iso, after, token, cards.length ? JSON.stringify(cards) : null).run();
+      const ins = await env.DB.prepare("INSERT OR IGNORE INTO weekly_drafts (id, subject, message, source, created, send_after, status, token, cards, special) VALUES (?, ?, ?, ?, ?, ?, 'ready', ?, ?, ?)")
+        .bind(id, d.subject, d.message, ai ? "ai" : "template", iso, after, token, cards.length ? JSON.stringify(cards) : null, special ? JSON.stringify(special) : null).run();
       if (ins.meta.changes){
         await logEvent(env, "weekly_auto", true, ai ? "draft ai" : "draft template");
         const own = await ownerId(env), link = API_BASE(env) + "/api/weekly/" + token, when = etClock(t + WEEKLY_HOLD) + " ET";
         const owner = own ? await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first() : null;
         if (owner){
-          await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true, null, null, et.date, cards);
+          await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true, null, null, et.date, cards, special);
           // Dec 11: the notification opens the email's preview page (read it or cancel it there). Without a link of its own it
           // only opened Today, which shows nothing about the email. tests/notif_links.mjs
           await pushTo(env, own, {title: "Weekly email goes out at " + when, body: "\"" + d.subject + "\". Tap to read it or cancel.", tag: "weekly-" + et.date, url: link});
@@ -3276,7 +3299,8 @@ async function weeklyAuto(env){
     if (!claim.meta.changes){ await env.DB.prepare("UPDATE weekly_drafts SET status = 'skipped' WHERE id = ?").bind(d.id).run(); continue; }
     await env.DB.prepare("UPDATE weekly_drafts SET status = 'sent' WHERE id = ?").bind(d.id).run();
     let cards = null; try { cards = d.cards ? JSON.parse(d.cards) : null; } catch(e){ cards = null; }   // no boxes beats no email
-    const res = await sendUpdate(env, null, d.subject, d.message, false, null, null, etParts(t).date, cards);
+    let special = null; try { special = d.special ? JSON.parse(d.special) : null; } catch(e){ special = null; }
+    const res = await sendUpdate(env, null, d.subject, d.message, false, null, null, d.id.slice(0, 10), cards, special);
     await env.DB.prepare("UPDATE mail_sent SET sent = ? WHERE id = ?").bind(res.sent, d.id).run();
     const own = await ownerId(env);
     if (own) await pushTo(env, own, {title: "Weekly email sent", body: "\"" + d.subject + "\" went to " + res.sent + " member" + (res.sent === 1 ? "" : "s") + (res.failed ? " (" + res.failed + " failed)" : "") + ".", tag: "weekly-sent-" + d.id.slice(0, 10)});
@@ -3297,7 +3321,7 @@ async function weeklyPage(req, env, token){
   return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weekly email</title>' +
     '<body style="font-family:-apple-system,sans-serif;background:#0A0B0F;color:#fff;margin:0;padding:20px 16px;line-height:1.5"><div style="max-width:560px;margin:0 auto">' +
     '<div style="background:#A81F23;display:inline-block;font-weight:800;padding:8px 14px;border-radius:6px">Mileset</div><h1 style="font-size:20px;margin:18px 0 6px">Weekly member email</h1>' +
-    '<p style="color:#9aa;margin:0 0 16px">' + e(state) + '</p>' +
+    '<p style="color:#9aa;margin:0 0 16px">' + e(state) + '</p>' + (d && /"month"/.test(d.special || "") ? '<p style="margin:0 0 16px">Members who trained this month get their own month instead, with their own numbers. The words below go to everyone else.</p>' : "") +
     (d ? '<div style="background:#16181f;border-radius:8px;padding:16px"><p style="margin:0 0 12px;font-weight:700">' + e(d.subject) + '</p>' + d.message.split(/\n{2,}/).map(p => '<p style="margin:0 0 12px">' + e(p).replace(/\n/g, "<br>") + '</p>').join("") + '</div>' +
       (() => { let c = []; try { c = JSON.parse(d.cards || "[]"); } catch(x){} return c.length ? '<p style="color:#9aa;margin:14px 0 6px">Feature boxes, biggest first:</p>' + c.map((x, i) => '<p style="margin:0 0 6px">' + (i ? "" : "<b>Big box:</b> ") + e(x.title) + (x.fresh ? "" : " (worth a try)") + '</p>').join("") : ""; })() +
       '<p style="color:#9aa;font-size:13px">Written by ' + (d.source === "ai" ? "the AI from this week's What's new list" : "the fixed template") + '. {name} becomes each member\'s first name.</p>' +
@@ -3998,7 +4022,7 @@ async function route(req, env, path, ctx){
     if (!(await vesperSigned(env, ["mileset-admin-v1", "mail-claim", tag, until, await sha256(uids.join(",")), ts, nonce].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'mail_claim', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const res = await claimForVesper(env, {uids, tag, untilTrained: until === "trained", weekday: env.MAIL_DAY || etParts(Date.now()).weekday}, trainedEver("u"), REAL("u."), Date.now());
+    const res = await claimForVesper(env, {uids, tag, untilTrained: until === "trained", weekday: env.MAIL_DAY || etParts(Date.now()).weekday}, trainedEver("u"), REAL("u."), Date.now(), id => raceSoon(env, id, Date.now(), etParts(Date.now()).date));
     await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed");
     return res;
   }
