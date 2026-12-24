@@ -16,7 +16,13 @@ XB="-project ios/App/App.xcodeproj -scheme PayPractice -derivedDataPath dd CODE_
 xcodebuild build-for-testing $XB -destination "generic/platform=iOS Simulator" > build.log 2>&1 || { grep -E "error:" build.log | sort -u | cut -c1-500; exit 1; }
 IOS=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['platform']=='iOS'][-1])")
 PT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([t['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['identifier']=='$IOS' for t in r['supportedDeviceTypes'] if 'Pro' in t['name'] and 'Max' not in t['name'] and t['productFamily']=='iPhone'][-1])")
-echo "phone $IOS $PT"; D=$(xcrun simctl create PayPractice "$PT" "$IOS"); xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
-xcodebuild test-without-building $XB -destination "id=$D" -resultBundlePath r.xcresult > log.txt 2>&1; R=$?
+echo "phone $IOS $PT"; D=$(xcrun simctl create PayPractice "$PT" "$IOS")
+# A freshly wiped phone for every test: Apple's test store remembers a used free trial between tests
+R=0; : > log.txt; mkdir -p shots
+for T in ${TESTS:-test1_trialThenCancel test2_paymentAndRefund test3_yearlyRestoreAndProblems test4_founding test5_yearlyTrial}; do
+  xcrun simctl shutdown $D 2> /dev/null; xcrun simctl erase $D; xcrun simctl boot $D; xcrun simctl bootstatus $D > /dev/null
+  xcodebuild test-without-building $XB -destination "id=$D" -only-testing:PayTests/PayTests/$T -resultBundlePath $T.xcresult >> log.txt 2>&1 || R=1
+  xcrun xcresulttool export attachments --path $T.xcresult --output-path shots/$T > /dev/null 2>&1
+done
 grep -E "^RESULT|error:|Test Case|TEST |BUILD" log.txt | sort -u -k1,20 | cut -c1-500; echo "--- server"; tail -30 server.log
-xcrun xcresulttool export attachments --path r.xcresult --output-path shots > /dev/null 2>&1; exit $R
+exit $R
