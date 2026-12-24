@@ -5296,7 +5296,7 @@ addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && tok
 let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
 let proUsed = null;   // photo meals, coach answers and workouts sent to Garmin by day (paying members, once charging starts)
 let photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false};
-let planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}};
+let planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}};
 /* A Pro feature a free member can see but not use (Dec 14, Matthew: show Pro features with a lock, not hidden; "make sure this pops
    up whenever somebody tries to use something that is pro"): a small lock, the feature's name and what it does, and the whole card
    opens the paywall on the iPhone (the web upgrade sheet on the web). */
@@ -5306,7 +5306,6 @@ const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
    that stays free gets one, least of all the safety rules (tests/pro_labels.mjs). */
 let signPay = false;   // signed out: the server's "charging is on", read with the Founding count
 const proTagOn = () => mode === "account" ? !!me && !isOwner && !!planLimits.limited && ent.tier === "free" && !!ent.paywall : signPay;
-const freeRise = () => { try { return !!plan && HP.fuelFree(plan, weights, TODAY).rises; } catch(e){ return false; } };   // losing weight: food targets that rise on training days are free, so no Pro label (Boss, Dec 22)
 const proTag = () => proTagOn() ? '<i class="ptag">Pro</i>' : '';
 function proAct(feature){ return (isNativeIOS ? 'openpaywall' : 'webupgrade') + '" data-f="' + esc(feature) + '"'; }
 function milesetLock(feature, title, desc){
@@ -5320,7 +5319,7 @@ function upgradeFeature(feature){ if (isNativeIOS) openPaywall(feature); else op
    a race time or a food target moved, never the paces, calories or carbs Pro sells. */
 const PW_YES = '<svg viewBox="0 0 24 24" role="img" aria-label="Yes"><path d="M5 13l4 4L19 7"/></svg>', PW_NO = '<svg viewBox="0 0 24 24" role="img" aria-label="No"><path d="M7 12h10"/></svg>';
 function pwTable(){
-  const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food follows training", "Weight loss", "All goals"], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Eases low recovery days", 0, 1]]
+  const rows = [["Plan, food log, readiness", 1, 1], ["Paces follow your runs", 0, 1], ["Missed days move", 0, 1], ["Strength that builds", 0, 1], ["Food follows training", 1, 1], plan && plan.profile.goal === "hyrox" ? ["Race simulations", 0, 1] : ["Race-week carbs", 0, 1], ["Eases low recovery days", 0, 1]]
     .concat([["Coach questions", "3 a week", "40 a day"], ["Food photos", "1 a day", "30 a day"]]);
   const c = v => v === 1 ? PW_YES : v === 0 ? PW_NO : esc(v);
   return '<div class="pw-tb" role="table" aria-label="Free and Pro side by side"><div role="row"><span role="columnheader"><span class="vh">What you get</span></span><span role="columnheader">Free</span><span role="columnheader">Pro</span></div>' +
@@ -5338,7 +5337,6 @@ const PW_TOP = {
   paces: ["Paces that keep up with you", "Pro moves your training paces when your runs get faster or slower.", pwPaces],
   food_photo: ["That was today's free photo", "Pro reads up to 30 meal photos a day.", pwPhoto],
   coach: ["You used this week's free questions", "Free includes 3 a week. Pro answers up to 40 a day.", pwCoach],
-  fuel: ["Food that follows your training", "Pro raises your calories and carbs on the days you train.", pwFuel],
   carbload: ["Carbs set for race week", "Pro sets your carbs for each of the 3 days before your race.", pwCarbs],
   mealplan: ["Your week of meals, shopping list included", "Weekly meal prep is part of Mileset Pro.", pwMeals],
   devices: ["Sync every watch", "Free includes 1 device, and Strava is always free. Pro syncs all your watches.", pwDevices],
@@ -5356,8 +5354,7 @@ function pwGets(feature){
   const k = pwKey(feature), g = plan ? plan.profile.goal : "", runs = !plan || planRuns(), carb = ["marathon", "50k", "tri_half", "tri_full"].includes(g);
   return [["ease", "Low recovery days get easier by themselves"],
     runs ? ["paces", "Paces follow your runs, faster or slower"] : ["", "Missed days move to a day that fits"],
-    freeRise() ? carb && k !== "carbload" ? ["carbload", "Carbs set for the 3 days before your race"] : ["mealplan", "A week of meals with the shopping list"]
-      : ["fuel", carb && k !== "carbload" ? "Food follows your training, race week too" : "Food follows your training"],
+    carb && k !== "carbload" ? ["carbload", "Carbs set for the 3 days before your race"] : ["mealplan", "A week of meals with the shopping list"],
     [["coach", "food_photo"].includes(k) ? k : "", "40 coach questions and 30 food photos a day"]].filter(x => x[0] !== k).slice(0, 3).map(x => x[1]);
 }
 /* The recovery top. Their own next workout that a low score would change, and what Pro makes of it: HP.easeList, the same rules that
@@ -5438,12 +5435,6 @@ function pwCoach(){
     '<p class="px-a">' + (me_ ? "Pro answers this now, from your own plan and recovery." : "Yes, but keep it easy. Run at a pace where you can talk, and move the hard one to later this week.") + '</p></div>' + (me_ ? '' : '<p class="px-say">' + pwEx + '</p>');
 }
 function pwBars(list, label){ return '<div class="px-bars" role="img" aria-label="' + esc(label) + '">' + list.map(x => '<div' + (x[2] ? ' class="' + x[2] + '"' : '') + '><i style="height:' + Math.round(x[1]) + '%"></i><span>' + esc(x[0]) + '</span></div>').join("") + '</div>'; }
-function pwFuel(){   // their own week: a taller day is a longer training day. No calories, those are what Pro sells
-  const w0 = mondayOf(TODAY), min = d => { const x = plan ? dayOf(d) : null; return !x || x.paused ? 0 : x.sessions.filter(s => !s.skipped).reduce((t, s) => t + (HP.sessionMinutes(plan, s) || 0), 0); };
-  let m = Array.from({length: 7}, (_, i) => min(addDays(w0, i))); if (!m.some(Boolean)) m = Array.from({length: 7}, (_, i) => min(addDays(w0, i + 7)));
-  const own = m.some(Boolean); if (!own) m = [0, 45, 30, 50, 0, 90, 40]; const top = Math.max(...m);
-  return pwBars(m.map((x, i) => [DAYS[i].slice(0, 1), 46 + 54 * x / top, x ? "full" : ""]), "Pro raises your food target on the days you train") + '<p class="px-say">' + (own ? "Your week: more food on the days you train." : "More food on the days you train. " + pwEx) + '</p>';
-}
 function pwCarbs(){
   return pwBars([["Usual", 46, ""], ["3 days", 78, "full"], ["2 days", 88, "full"], ["1 day", 100, "full"], ["Race", 60, "race"]], "Carbs go up for the 3 days before your race") + '<p class="px-say">More carbs on each of the last 3 days, then race.</p>';
 }
@@ -5484,7 +5475,10 @@ function pwToggle(a){   // Free and Pro side by side, inside the same sheet
   const sh = a.closest(".sheet"); if (!sh) return; const on = !sh.classList.contains("pw-seeall");
   if (on){ sh.dataset.top = sh.scrollTop; if (!sh.classList.contains("pw-inline")) sh.style.minHeight = sh.offsetHeight + "px"; }
   sh.classList.toggle("pw-seeall", on); sh.scrollTop = on ? 0 : +sh.dataset.top || 0; haptic("light");
-  const f = sh.querySelector(on ? ".pw-bar button" : ".pw-see"); if (f) f.focus({preventScroll: true});
+  const f = sh.querySelector(on ? ".pw-bar button" : ".pw-see"), e = window.event; if (!f) return;
+  // opened by a finger or a mouse: no focus box around the button (iPhone can draw one); a keyboard or a screen reader still gets it (Dec 24)
+  if (e && e.detail > 0){ f.style.outline = "none"; f.addEventListener("blur", () => { f.style.outline = ""; }, {once: true}); }
+  f.focus({preventScroll: true});
 }
 /* a tap that the server answered with "that's Pro" (402): open the paywall on that feature instead of a line of text that leads nowhere.
    Only for something the member just tapped, never for a sync that runs by itself. */
@@ -5631,7 +5625,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -5754,7 +5748,7 @@ const optionalOn = (date, m) => plan ? HP.optionalOn(plan, planActs(), date, m) 
 const insteadOn = (date, m) => plan ? HP.insteadOf(plan, planActs(), date, m) : {};   // another workout done where the plan had one (Dec 22): never "missed"
 const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
 const fuelFor = (p, day, date) => {
-  if (planLimits && planLimits.dynamic_fuel === false) { const f = HP.fuelFree(plan, weights, date || TODAY, acts); return {...f, dynamicLocked: !f.rises}; }   // one flat target, except while losing weight: then it rises on training days, free (Boss, Dec 22). The safety rules always run
+  if (planLimits && planLimits.fuel_extras === false) return HP.fuelFree(plan, weights, date || TODAY, acts);   // rises on training days for everyone, free (Boss, Dec 24), with the safety rules; only the race-week carb load and a bigger cut on a stall stay Pro
   return HP.fuel(plan, weights, acts, date || TODAY);
 };
 let fbCache = null, fbKey = "";
@@ -7289,7 +7283,7 @@ function waitForReview(id){
 // who this member is (Free, Pro, Founding...) and what that opens, from /api/me. The plan is built after this: see plan.js setFree
 function takeTier(j){
   ent = j.entitlement || {tier: founding ? "founding" : "free", active: !!founding, paid: !!founding, source: founding ? "founding" : null, expires_at: null, trial: false, founding_no: founding, referral_code: null, referral_free_until: null, paywall: false};
-  planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
+  planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: true, fuel_extras: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
   HP.setFree(HP.freeSince(ent, TODAY));   // before the plan is built below
   proUsed = j.pro_used || null;
   photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
@@ -7768,7 +7762,7 @@ function bodyCards(){
       '<div class="figs"><div><span>This week</span><b>' + (wk != null ? sg(uWn(wk, 2)) + ' ' + uWU() : '–') + '</b><small>7-day average</small></div>' +
       '<div><span>' + (nA > 7 ? 'Since ' + fmtD(days[i0]) : 'Weigh-ins') + '</span><b>' + (nA > 7 ? sg(uWn(tot, 2)) + ' ' + uWU() : nW) + '</b><small>' + (nA > 7 ? nW + ' weigh-ins' : 'so far') + '</small></div>' +
       (g ? '<div><span>Goal</span><b>' + uW(g) + '</b><small>' + (a ? (Math.abs(a - g) < .05 ? 'reached' : uW(Math.abs(a - g)) + ' to go') : '') + '</small></div>' : '<div><span>7-day average</span><b>' + (a ? uW(a) : '–') + '</b><small>today</small></div>') + '</div>' +
-      (wk != null && p.goalWeight && p.goalWeight < a ? '<p class="sub">' + (-wk > 1.5 ? uX('Losing over 1.5 lb a week can cost muscle. Eating a bit more on training days helps.') : -wk >= .4 ? 'Losing at a muscle-safe pace. Keep going.' : 'Weight is holding steady.' + (planLimits.dynamic_fuel === false ? '' : ' Your calorie target adjusts from your weekly average, so keep weighing in.')) + '</p>' : '');
+      (wk != null && p.goalWeight && p.goalWeight < a ? '<p class="sub">' + (-wk > 1.5 ? uX('Losing over 1.5 lb a week can cost muscle. Eating a bit more on training days helps.') : -wk >= .4 ? 'Losing at a muscle-safe pace. Keep going.' : 'Weight is holding steady.' + (planLimits.fuel_extras === false ? '' : ' Your calorie target adjusts from your weekly average, so keep weighing in.')) + '</p>' : '');
   } else h += '</div><p class="sub">Weigh in on a few mornings and your trend shows here. The 7-day average smooths out water-weight swings.</p>';
   h += '</section>';
   // calories, last 7 days
@@ -7895,7 +7889,7 @@ function calCheckCard(){
   if (c.need) return h + '<p class="sub">Needs about ' + c.need + ' more day' + (c.need === 1 ? '' : 's') + ' of food logged' + (c.weighed ? '' : ', and weigh-ins at the start and end of the two weeks,') + ' to compare what you really burn with what the plan assumes.</p></section>';
   const gap = c.real - c.plan;
   return h + '<div class="wkstats"><div><span>Eaten</span><b>' + comma(c.intake) + '</b></div><div><span>Real burn</span><b>' + comma(c.real) + '</b></div><div><span>Plan thinks</span><b>' + comma(c.plan) + '</b></div></div>' +
-    '<p class="sub">' + (Math.abs(gap) < 150 ? 'The plan matches your real burn.' : gap > 0 ? 'You burn about ' + comma(gap) + ' more a day than the plan assumes. Eat a little more on training days.' : 'You burn about ' + comma(-gap) + ' less a day than the plan assumes.' + (planLimits.dynamic_fuel === false ? '' : ' If your weight stalls, the weekly rule lowers your target a little.')) +
+    '<p class="sub">' + (Math.abs(gap) < 150 ? 'The plan matches your real burn.' : gap > 0 ? 'You burn about ' + comma(gap) + ' more a day than the plan assumes. Eat a little more on training days.' : 'You burn about ' + comma(-gap) + ' less a day than the plan assumes.' + (planLimits.fuel_extras === false ? '' : ' If your weight stalls, the weekly rule lowers your target a little.')) +
     ' Weight is ' + (c.lbWk >= 0 ? 'down ' : 'up ') + uW(Math.abs(c.lbWk)) + ' a week.</p></section>';
 }
 /* planned workouts sent to the athlete's Garmin calendar (Training API) */
@@ -8109,7 +8103,7 @@ function fuelCard(f, extra){
     '<p class="sub">' + (sum ? 'Base ' + comma(f.base) + (f.logged ? ' + training ' + comma(f.train) : '') + ' + ' + comma(inn) + (load ? ' to carb load' : f.logged || !f.planned ? ' in carbs for the day' : ' for today\'s training') + ' = ' + comma(f.cal) + '.' + (!f.logged && more > 10 ? ' Logging it adds about +' + comma(more) + ' more.' : '') + (load ? ' ' + escU(f.loadWhy) : '') : f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. ' + esc(String(f.daily || "").replace(/^./, c => c.toUpperCase())) + ', you burn about ' + comma(f.maint) + ' calories a day before workouts.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
-      (f.dynamicLocked ? milesetLock("fuel", "Dynamic food targets", "Targets scale up on long runs & lift days and ease on rest days.") : '') + (extra || '') +
+      (extra || '') +
       '<p class="fine">Estimates for healthy adults, not medical or nutrition advice. Check with your doctor before changing how you eat. <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety</button></p></section>';
 }
 function foodCard(inner){
@@ -10446,8 +10440,7 @@ function startSess(key){
   if (sx.type !== "lift" && gtCan(sx)) gtOpen(sx, key); else if (sx.type !== "lift" && sx.type !== "race" && !ownSess(sx) && sx.steps && sx.steps.length) playerOpen(sx, key); else go("session");
 }
 /* ---------- Pro moments on Today and Food (Dec 21, Boss's pick A, the big number) ----------
-   One card for a member on Free, when something real happened: their runs point to a faster race, today's session needs more food
-   than the flat target, or a long race is up to 3 days out. It never shows the paces, calories or carbs Pro sells. At most one a
+   One card for a member on Free, when something real happened: their runs point to a faster race, or a long race is up to 3 days out. It never shows the paces, calories or carbs Pro sells. At most one a
    week across both screens; X hides them for 14 days. A carb-load card may come sooner than a week, never within an X. */
 const PM_KEY = () => "hy-pm-pro-" + (me ? me.id : "");
 function pmSeen(){ try { return JSON.parse(localStorage.getItem(PM_KEY()) || "{}") || {}; } catch(e){ return {}; } }
@@ -10478,25 +10471,16 @@ function pmLoad(){   // a marathon, ultra, 70.3, 140.6 or century in 1 to 3 days
   for (let n = 1; n <= 3; n++){ const d = dayOf(addDays(TODAY, n)), s = d && d.sessions.find(x => x.type === "race" && !x.skipped && ((x.mi || 0) >= 26 || (x.multi && x.min >= 210))); if (s) return {n}; }
   return null;
 }
-function pmTrain(){   // today's session raises the Pro target well past the flat one
-  const d = dayOf(TODAY); if (!d || d.paused) return null;
-  const s = d.sessions.filter(x => !x.skipped && x.type !== "lift" && x.type !== "walk" && x.type !== "race").sort((a, b) => HP.sessionMinutes(plan, b) - HP.sessionMinutes(plan, a))[0]; if (!s) return null;
-  if (freeRise()) return null;   // theirs already rises
-  let more = 0; try { more = HP.fuel(plan, weights, acts, TODAY).cal - fuelFor(plan.profile, d, TODAY).cal; } catch(e){}
-  if (!(more >= 150)) return null;
-  const w = s.type === "long" || s.long ? (s.type === "bike" ? "long ride" : s.type === "swim" ? "long swim" : "long run") : s.type === "bike" ? "ride" : s.type === "swim" ? "swim" : s.type === "easy" ? "run" : "workout";
-  return {w, big: s.mi > 0 && !minOnly(s) && s.type !== "bike" ? uD(s.mi) : Math.round(HP.sessionMinutes(plan, s)) + " min"};
-}
 function proMoment(where){
   if (!onFree() || !trainedYet() || HP.pauseOn(plan, TODAY)) return null;
   const o = pmSeen(); if (o.x && daysBetween(o.x, TODAY) < 14) return null;
   const load = pmLoad();
-  const c = load ? {k: "load", f: "carbload", h: "Time to load carbs", big: load.n + (load.n === 1 ? " day" : " days"), p: "until your race. Your food target is still set for a rest day. Pro sets your carbs each day.", go: "Plan my carb load"} : null;
+  const c = load ? {k: "load", f: "carbload", h: "Time to load carbs", big: load.n + (load.n === 1 ? " day" : " days"), p: "until your race. Your food target isn't set for a carb load. Pro sets your carbs each day.", go: "Plan my carb load"} : null;
   if (!c && o.at && o.at !== TODAY && daysBetween(o.at, TODAY) < 7) return null;   // one a week
   if (c) return c;
   if (o.at === TODAY && o.k && o.k !== "load" && (o.k === "pace") !== (where === "today")) return null;   // today's one card is on the other screen
   if (where === "today"){ const f = pmFaster(); return f ? {k: "pace", f: "paces", h: "You're faster than your plan", big: fmtTime(f.to), p: "is the " + f.race + " your runs point to. Your paces are still set for " + fmtTime(f.from) + ".", go: "Update my paces"} : null; }
-  const t = pmTrain(); return t ? {k: "food", f: "fuel", h: t.w.charAt(0).toUpperCase() + t.w.slice(1) + " today", big: t.big, p: "Your calories and carbs are still set for a rest day. Pro raises them when you train.", go: "Fuel my " + t.w} : null;
+  return null;
 }
 /* the price under the button comes from the App Store (and the trial only when this Apple ID can have it); on the web, our own prices */
 function pmPrice(){
@@ -10525,11 +10509,6 @@ function proScope(){
 function proDid(sc){
   const rows = [], inW = d => d >= sc.from && d <= sc.to, sum = x => Object.keys(x || {}).filter(inW).reduce((t, d) => t + x[d], 0);
   if (plan.P0 && plan.auto && plan.auto.on && !HP.hasZones(plan.paces) && !["bike", "swim"].includes(plan.profile.goal) && plan.P0.T - plan.P.T >= 2) rows.push(["Tempo pace", uPn(plan.P0.T) + uPU(), uPn(plan.P.T) + uPU(), 1]);
-  // the day training raised the food target the most
-  let best = null; const flat = HP.fuelFree(plan, weights, sc.to).cal;
-  if (!freeRise()) for (let d = sc.from; d <= sc.to; d = addDays(d, 1)){ const day = dayOf(d); if (!day || day.paused || !day.sessions.length) continue;
-    let c = 0; try { c = HP.fuel(plan, weights, acts, d).cal; } catch(e){} if (c - flat >= 100 && (!best || c > best.c)) best = {c, long: day.sessions.some(s => s.type === "long" || s.long)}; }
-  if (best) rows.push([best.long ? "Long day calories" : "Hard day calories", comma(flat), comma(best.c), 1]);
   const mv = (Array.isArray(plan.profile.autoMv) ? plan.profile.autoMv : []).filter(x => Array.isArray(x) && inW(x[0]) && (plan.profile.swaps || []).some(y => (y[0] === x[0] && y[1] === x[1]) || (y[0] === x[1] && y[1] === x[0]))).length;
   if (mv) rows.push([mv === 1 ? "Workout moved" : "Workouts moved", "0", String(mv), 1]);
   const u = proUsed || {}, ph = sum(u.photos), co = sum(u.coach), wa = sum(u.watch);
@@ -15595,7 +15574,7 @@ function settingsScreen(k){
       : 'your goal race, your recent race time and how much you run now. It builds up for a few weeks, then eases off before race day.') + '</p>' +
     '<p><b>Readiness</b> comes from your morning check-in (and your watch, if connected). On low days, today\'s ' + (runs ? 'run' : 'session') + ' ' + (autoOn() ? 'gets shorter or easier by itself, and you can undo it' : 'comes with a shorter or easier version to pick') + (fit && !runs ? '' : ', and you can move hard workouts to a better day') + '.</p>' +
     (runs ? '<p><b>Run paces</b> ' + (onFree() ? 'slow down when it\'s hot out. They also adjust from how your last workouts went' + proTag() : 'adjust from how your last workouts went, and from the heat when it\'s hot out.') + '</p>' : '') +
-    '<p><b>Calories</b> are a base for your body weight' + (onFree() && !freeRise() ? ' and how active you are, the same every day, ' : ', plus what you burn in workouts, ') + (ap.bodyGoal === "gain" ? 'plus a small surplus while you\'re working toward a higher weight' : 'minus a small deficit if you\'re working toward a lower weight') + '.' + (onFree() && !freeRise() ? ' Targets that rise on training days' + proTag() : '') + '</p>' +
+    '<p><b>Calories</b> are a base for your body weight' + ', plus what you burn in workouts, ' + (ap.bodyGoal === "gain" ? 'plus a small surplus while you\'re working toward a higher weight' : 'minus a small deficit if you\'re working toward a lower weight') + '.' + '</p>' +
     '<p><b>Your data</b> is saved to your Mileset account so it\'s on every phone you log in on. Delete your account any time in Settings and it\'s all removed.</p></section><p class="sub" style="text-align:center">Mileset · version ' + APP_VERSION + '</p>'; }
   if (mode !== "account" && k !== "set-report") return '';
   if (k === "set-email") return acctForm("email");
@@ -16311,7 +16290,7 @@ async function pushOn(set){
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-24";
-const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
+const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
   ["moon", "Make this week easy", "Tired? Tap Make this week easy at the bottom of Plan. It keeps up to 3 short, easy runs for the next 7 days, then brings your full plan back.", "plan", null, "2026-12-23"],
@@ -16442,7 +16421,7 @@ function whatsNew(force){
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet wnew" role="dialog" aria-modal="true" aria-labelledby="wn-h"><p class="kick">New in Mileset</p><h2 id="wn-h">Here\'s what changed</h2>' +
-    list.map(x => '<div class="wn">' + ic(x[0]) + '<div><b>' + uX(x[1]) + (NEWS_PRO.includes(x[1]) && !(/^Food targets/.test(x[1]) && freeRise()) ? proTag() : '') + '</b><p>' + uX(x[2]) + '</p>' + (x[3] ? '<button class="linkbtn" type="button" data-act="wngo" data-to="' + x[3] + '">Show me</button>' : '') + '</div></div>').join("") +
+    list.map(x => '<div class="wn">' + ic(x[0]) + '<div><b>' + uX(x[1]) + (NEWS_PRO.includes(x[1]) ? proTag() : '') + '</b><p>' + uX(x[2]) + '</p>' + (x[3] ? '<button class="linkbtn" type="button" data-act="wngo" data-to="' + x[3] + '">Show me</button>' : '') + '</div></div>').join("") +
     '<button class="btn primary block" type="button" data-act="wndone">Got it</button></div>';
   document.body.appendChild(b);
 }
