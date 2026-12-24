@@ -1247,7 +1247,7 @@ async function garminPing(env, data){
     // GARMIN_PUSH_SECRET (see above) turns this off: then only a post carrying ?k=<secret> is stored.
     // Kept tight because a leaked id is enough to post: only records that look like Garmin's (an activity with a summaryId
     // and a start time, a day summary with a real date), dated within the last 30 days, at most 50 per member and type per
-    // post, and the same 10-a-minute limit per member and type as a pull (applied below)
+    // post, and 120 posts a minute per member and type (applied below)
     if (x.callbackURL == null){
       if (!garminInlineOk(k, x)) continue;
       if (!inl.has(id)) inl.set(id, new Map());
@@ -1256,12 +1256,14 @@ async function garminPing(env, data){
     if (!want.get(id).get(k)) want.get(id).set(k, garminCallback(env, x.callbackURL, k) || "");
   }
   // Dec 6: what the per-member limit turns away is counted and logged once per post as a failure (counts only), so dropped
-  // Garmin data shows in the event log instead of vanishing. The limit itself stays 10 a minute per member and type.
+  // Garmin data shows in the event log instead of vanishing. Dec 24: a pull stays at 10 a minute per member and type (it costs
+  // a Garmin call); data Garmin sends us costs none and comes one day per post, so two weeks of days at once (a watch that
+  // hadn't synced, or a new member's history) went over 10 and the rest was lost. Those now use the 120-a-minute limit.
   let dropped = 0;
   for (const [id, types] of inl){
     const l = byId.get(id); if (!l) continue;
     for (const [type, list] of types){
-      try { await limit(env, "ginline:" + l.user_id + ":" + type); } catch(e){ dropped += Math.min(list.length, 50); continue; }
+      try { await limitBurst(env, "ginline:" + l.user_id + ":" + type); } catch(e){ dropped += Math.min(list.length, 50); continue; }
       for (const x of list.slice(0, 50)) keep(type, x);
     }
   }
@@ -1631,9 +1633,15 @@ async function garminBackfill(env, userId, tok){
   // only trust a permission list that looks like Garmin's; otherwise ask for everything and let Garmin decide
   const known = Array.isArray(perms) && perms.some(p => p === "HEALTH_EXPORT" || p === "ACTIVITY_EXPORT");
   const end = Math.floor(Date.now() / 1000), start = end - 14 * 86400;
+  // Dec 24: Garmin refuses a brand-new link's first calls for about two seconds (10 of 36 connects, Dec 4 to 22), and the
+  // history request was never made again. A refused type is asked again after a pause; the pauses are shared by all five
+  // types, so a real refusal costs 12 seconds in all (this runs after the member's page has already answered).
+  const waits = [3000, 9000];
   for (const [k, need] of Object.entries(GARMIN_BACKFILL)){
     if (known && !perms.includes(need)){ await logEvent(env, "garmin_backfill", true, k + " not shared, skipped"); continue; }
-    const br = await fetch((env.GARMIN_API || GARMIN_API) + "/wellness-api/rest/backfill/" + k + "?summaryStartTimeInSeconds=" + start + "&summaryEndTimeInSeconds=" + end, {headers: {Authorization: "Bearer " + tok}}).catch(() => null);
+    const ask = () => fetch((env.GARMIN_API || GARMIN_API) + "/wellness-api/rest/backfill/" + k + "?summaryStartTimeInSeconds=" + start + "&summaryEndTimeInSeconds=" + end, {headers: {Authorization: "Bearer " + tok}}).catch(() => null);
+    let br = await ask();
+    while (waits.length && (!br || !(br.ok || br.status === 409 || br.status === 412))){ await new Promise(done => setTimeout(done, waits.shift())); br = await ask(); }
     if (br && br.status === 412){ await logEvent(env, "garmin_backfill", true, k + " 412 history not shared, stopped"); return; }
     // a 403 is Garmin saying no (this app isn't approved for history, or the member didn't allow it): its own kind, so it
     // isn't counted as the app failing (Nov 23: five of these were texted as "something is failing"). Vesper watches
