@@ -30,7 +30,8 @@ for (const kind of ["hours", "miles"]) for (const theme of ["dark", "light"]){
   const L = kind + " " + theme + ": ";
   try {
     await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(600);
-    await p.evaluate(() => document.querySelector('[data-scr="t-miles"]').click()); await p.waitForSelector(".wmiles .wm-c"); await p.waitForTimeout(300);
+    await p.evaluate(() => { const g = document.createElement("button"); g.dataset.act = "go"; g.dataset.scr = "t-miles"; document.querySelector(".view").appendChild(g); g.click(); });   // the screen's own button is on Progress
+    await p.waitForSelector(".wmiles .wm-c"); await p.waitForTimeout(300);
     const r = await p.evaluate(() => { const c = document.querySelector(".wmiles"), svg = c.querySelector(".wm-c");
       const box = e => e.getBoundingClientRect(), texts = [...svg.querySelectorAll("text")].filter(e => e.textContent.trim()).map(e => [e.textContent, box(e)]);
       const hit = []; for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++){ const [a, A] = texts[i], [bb, B] = texts[j];
