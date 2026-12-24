@@ -14,7 +14,7 @@ final class PayTests: XCTestCase {
     func find(_ v: UIView) -> WKWebView? { if let w = v as? WKWebView { return w }; for s in v.subviews { if let w = find(s) { return w } }; return nil }
     func window() -> UIWindow? { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.rootViewController != nil } }
     @discardableResult func js(_ s: String) async -> String {
-        do { return String(describing: try await web.callAsyncJavaScript(s, arguments: [:], in: nil, contentWorld: .page) ?? "nil") } catch { return "JS error: \(error)" }
+        do { return String(describing: try await web.callAsyncJavaScript("return await window.__x('(async () => {' + s + '})()')", arguments: ["s": s], in: nil, contentWorld: .page) ?? "nil") } catch { return "JS error: \(error)" }
     }
     func wait(_ s: String, _ secs: Double = 20) async -> Bool {
         let end = Date().addingTimeInterval(secs)

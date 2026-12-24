@@ -6,6 +6,8 @@ cd "$(dirname "$0")/../.." || exit 1
 (cd api && npm install --no-audit --no-fund > /dev/null) || exit 1
 npm run ios:sync > /dev/null || exit 1
 P=ios/App/App/public/index.html; sed -i '' 's#https://hybrid-api.hybridapp.workers.dev#http://localhost:8791#g' $P; grep -c 'localhost:8791' $P
+# The app keeps its own names private, so this throwaway copy gets a way in for the test
+perl -pi -e 's/^function upgradeFeature\(/window.__x = s => eval(s);\nfunction upgradeFeature(/' $P; grep -q '__x = s' $P || { echo "No way into the app: upgradeFeature moved"; exit 1; }
 /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
 ruby tools/pay-practice/add_target.rb || exit 1
 node tools/pay-practice/server.mjs > server.log 2>&1 & trap 'kill %1; [ -n "$D" ] && xcrun simctl delete $D' EXIT
