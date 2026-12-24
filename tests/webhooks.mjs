@@ -63,6 +63,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["report_kind.mjs", "report kind test failed", false, [8798], 45],
   // The visitor-kind diagnostic test (Nov 17).
   ["visits.mjs", "visitor-kind test failed", false, [], 0],
+  // Dec 23: the database stall report prints into a public log
+  ["db_stall_report.mjs", "database stall report test failed", false, [], 0],
   // Dec 11: what members see when an AI call fails (busy, out of credit, timed out)
   ["ai_failures.mjs", "AI failure message test failed", false, [], 0],
   // The Clarity tag test (Dec 1): website only, off without an ID, never our own browsers.
