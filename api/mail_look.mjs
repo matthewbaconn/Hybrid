@@ -8,6 +8,10 @@ export const F = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto
 export const BRAND = "https://app.milesetapp.com/brand/", APP = "https://app.milesetapp.com/?m=1";
 export const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export const firstName = name => String(name || "").trim().split(/\s+/)[0] || "there";
+/* a subject or heading with their first name, or without one: never "Welcome to Mileset, there" */
+export const withName = (words, name, end = "") => words + (String(name || "").trim() ? ", " + firstName(name) : "") + end;
+/* where a member's reply goes. hello@ is forwarded to the same Gmail inbox we read, so members never see that address */
+export const REPLY_TO = "hello@milesetapp.com";
 const linkify = t => t.replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" style="color:' + RED + '">' + u + '</a>');
 
 /* every member email opens with the current Mileset mark (stroked bolt, Nov 14 brand) and the MILESET wordmark, like the app
