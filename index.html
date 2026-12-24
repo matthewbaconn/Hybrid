@@ -10292,7 +10292,7 @@ function t6Fuel(day){
   const ss = day.paused ? [] : day.sessions.filter(s => !s.skipped && s.type !== "walk"); if (!ss.length) return '';
   const m = dayMatches(TODAY), other = coveredOn(TODAY, m), open = ss.find(s => { const k = day.sessions.indexOf(s); return !sessDone(TODAY, k, m) && !other[k]; }); if (!open) return '';
   let f = null; try { f = fuelFor(plan.profile, day, TODAY); } catch(e){}
-  const t = HP.fuelTip(plan, open), word = open.type === "lift" || open.type === "hyrox" ? 'session' : open.type === "swim" ? 'swim' : open.type === "bike" ? 'ride' : 'run';
+  const t = HP.fuelTip(plan, open), word = {lift: 'session', hyrox: 'session', swim: 'swim', bike: 'ride', cardio: 'workout', race: 'race'}[open.type] || 'run';   // only a run is called a run
   const clean = x => String(x || "").replace(/^(During|After): /, "");
   const row = (l, v) => v ? '<div class="t6fr"><span>' + l + '</span><b>' + esc(clean(v)) + '</b></div>' : '';
   const rows = row('Before', t.before) + row('During', t.during) + row('After the ' + word, t.after);
@@ -12659,7 +12659,7 @@ function guidedSync(st){
     d.trackWeight = true;
     if (!g.wSkip && d.weight == null){ d.weight = 180; d.goalWeight = 165; }
   } else if (d.sport !== "fit") d.bodyGoal = null;
-  if (!d.liftChosen) d.lifts = k.lifts != null ? k.lifts : (d.lifts != null ? d.lifts : 2);
+  if (!d.liftChosen) d.lifts = d1NeedsLift(d) ? k.lifts || 2 : k.lifts != null ? k.lifts : (d.lifts != null ? d.lifts : 2);   // CrossFit, boxing and the like start on 2 (Dec 8)
   if (!Array.isArray(d.days) || d.days.length < 3) d.days = [0, 2, 4, 6];
   if (d.longDay == null || !d.days.includes(d.longDay)) d.longDay = d.days.includes(6) ? 6 : d.days[d.days.length - 1];
   if (!d.date) d.date = addDays(TODAY, 84);
@@ -15887,7 +15887,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "415";
+const APP_VERSION = "416";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -17638,7 +17638,8 @@ function paRecords(all){
   const runs = all.filter(a => a.type === "run" && a.mi > 0 && a.minutes > 0), best = (arr, f) => arr.reduce((b, a) => !b || f(a) < f(b) ? a : b, null);
   const P = [["Longest run", runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)], ["Fastest 5K+ run", best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), a => uPn(a.minutes * 60 / a.mi) + uPU()],
     ["Fastest 10K+ run", best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi), a => uPn(a.minutes * 60 / a.mi) + uPU()],
-    ["Longest ride", all.filter(a => a.type === "bike" && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)]].filter(x => x[1]);
+    ["Longest ride", all.filter(a => a.type === "bike" && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)],
+    ["Longest swim", all.filter(a => a.type === "swim" && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uSw(a.mi * 1760)]].filter(x => x[1]);
   if (!P.length) return '';
   let seen = []; try { seen = JSON.parse(localStorage.getItem("hy-paprs") || "[]"); } catch(e){}
   const ids = P.map(x => x[0] + ":" + x[1].id), fresh = seen.length && ids.some(i => !seen.includes(i));
