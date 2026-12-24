@@ -55,12 +55,16 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["signup_again.mjs", "sign-up asked again test failed", false, [8818], 65],
   // The food-read retry test (Nov 17).
   ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
+  // The coach's note when the AI's reply is cut off (Dec 23): one more try with more room.
+  ["coach_cut_off.mjs", "coach note cut-off test failed", false, [8809, 9929], 45],
   // The AI spend guard test (Dec 4): mocked AI, no money spent.
   ["ai_guard.mjs", "AI spend guard test failed", true, [8801, 8802, 9921], 135],
   // The report-kind test (Nov 17).
   ["report_kind.mjs", "report kind test failed", false, [8798], 45],
   // The visitor-kind diagnostic test (Nov 17).
   ["visits.mjs", "visitor-kind test failed", false, [], 0],
+  // Dec 23: the database stall report prints into a public log
+  ["db_stall_report.mjs", "database stall report test failed", false, [], 0],
   // Dec 11: what members see when an AI call fails (busy, out of credit, timed out)
   ["ai_failures.mjs", "AI failure message test failed", false, [], 0],
   // The Clarity tag test (Dec 1): website only, off without an ID, never our own browsers.
