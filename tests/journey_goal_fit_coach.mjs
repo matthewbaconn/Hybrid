@@ -67,7 +67,7 @@ const want = {soccer: "How do I fit lifting around Soccer?", crossfit: "How do I
   hyrox: "Am I on track for my HYROX?", ultra: "Am I on track for my 50K trail / ultra?", beg5k: "Am I on track for my 5K?", marathon: "Am I on track for my marathon?"};
 for (const k of Object.keys(want)){
   const x = (await texts(k, ["today", "act:askopen"], {features: {ask: true}}))["act:askopen"];
-  t(x.includes(want[k]) && x.includes("Knows your plan, workouts and recovery"), k + ": coach suggests " + want[k], x.slice(0, 300));
+  t(x.includes(want[k]) && x.includes("knows your plan, workouts and recovery"), k + ": coach suggests " + want[k], x.slice(0, 300));
   if (!["tri", "hyrox", "ultra", "beg5k", "marathon", "cyclist", "swimmer"].includes(k)) t(!/race/i.test(x.slice(0, 400)), k + ": no race talk in the coach bar");
 }
 await b.close(); srv.close();

@@ -74,10 +74,10 @@ for (const k of ["lifter", "lose", "maintain"]) for (const n of [2, 3, 4, 5, 6])
 t(checked > 200, "checked " + checked + " walks and rides: none called Long when short");
 const lone = HP.buildPlan({...P.lifter, start: mon(0), built: day(0)}, day(0)).weeks.flatMap(w => w.days.flatMap(d => d.sessions)).filter(s => s.type === "walk");
 t(lone.some(s => /^Long walk/.test(s.title) && s.min >= 60) && lone.some(s => /^Brisk walk/.test(s.title)), "lifter: a 1 h+ walk is still a Long walk, a shorter one a Brisk walk");
-const plan = {cyclist: "Long ride \\d+h( \\d+m)?", swimmer: "Swim yd [\\d,]+", tri: "Run miles [\\d.]+", lifter: "Strength \\d", marathon: "Miles [\\d.]+ Runs \\d+ Lifts \\d"};
+const plan = {cyclist: "Sessions done this week \\d of \\d.* \\d rides? .*long ride \\d+h", swimmer: "Sessions done this week \\d of \\d.* \\d swims? .*[\\d,]{5,} yd swim", tri: "Miles done this week [\\d.]+ of [\\d.]+ mi .*\\d runs? .*\\d rides? \\d swims?", lifter: "Sessions done this week \\d of \\d \\d strength", marathon: "Miles done this week [\\d.]+ of [\\d.]+ mi .*\\d runs? \\d strength"};
 for (const k of Object.keys(plan)){
-  const x = (await texts(k, ["plan"])).plan.slice(0, 400);
-  t(new RegExp(plan[k]).test(x) && (k === "tri" || k === "marathon" || !x.includes("Run miles")), k + ": Plan week numbers fit the plan", x);
+  const x = (await texts(k, ["plan"])).plan.slice(0, 700);   // Dec 24: the Build 11 This week card
+  t(new RegExp(plan[k]).test(x) && (k === "tri" || k === "marathon" || !x.includes("Miles done this week")), k + ": Plan week numbers fit the plan", x);
 }
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all goal-fit plan checks passed"); process.exit(bad ? 1 : 0);
