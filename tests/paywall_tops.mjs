@@ -150,6 +150,16 @@ try {
     await goes("a 3 month weight chart", "history", () => hit(p, {act: "wtperiod", n: "90"}));
     await goes("a 4 month weight chart", "history", () => hit(p, {act: "wrange", n: "120"}));
     ok(!p.errs.length, n + "no errors" + p.errs.join()); await p.context().close(); }
+  // Dec 24: a message sits in front of an open sheet (it used to be behind it, so nobody could read it)
+  const msg = p => p.evaluate(() => { const t = document.querySelector(".toast"); if (!t) return null; const r = t.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), sh = document.querySelector(".back .sheet");
+    return {txt: t.textContent, front: t.contains(e), sheet: !!sh, onScreen: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth}; });
+  { const SOON = "Paying on the website opens soon. You can keep using Free for now.", p = await open({native: false, api: u => u === "/api/billing/stripe/checkout" ? {status: 404, json: {error: SOON}} : null}); await hit(p, {act: "webupgrade", f: ""}); await p.waitForTimeout(450);
+    await p.click('.sheet.pw-web [data-act="stripecheckout-yr"]'); await p.waitForTimeout(700); await shot(p, "pay-soon");
+    const m = await msg(p); ok(m && m.txt === SOON && m.front && m.sheet, "website: the message after tapping a price can be read, in front of the sheet " + JSON.stringify(m)); await p.context().close(); }
+  for (const o of [{}, {theme: "light"}, {w: 320, h: 568}]){ const p = await open(o), tag = "iPhone " + (o.w || 393) + " " + (o.theme || "dark"); await p.evaluate(() => { window.Capacitor.Plugins.MilesetStoreKit.purchase = async () => { throw new Error(""); }; });
+    await hit(p, {act: "openpaywall", f: ""}); await p.waitForTimeout(450); await p.locator(".sheet.paywall .pw-dock .btn.primary").tap(); await p.waitForTimeout(700); await shot(p, "pay-failed-" + (o.w || 393) + "-" + (o.theme || "dark"));
+    const m = await msg(p), buy = await p.evaluate(() => { const b = document.querySelector(".sheet.paywall .pw-dock .btn.primary"), t = document.querySelector(".toast"); if (!b || !t) return null; const x = b.getBoundingClientRect(), y = t.getBoundingClientRect(); return !(y.bottom > x.top && y.top < x.bottom) && !b.disabled; });
+    ok(m && m.txt === "Purchase didn't go through." && m.front && m.sheet && m.onScreen, tag + ": a failed purchase says so, in front of the sheet " + JSON.stringify(m)); ok(buy, tag + ": and the buy button is free to tap again"); await p.context().close(); }
   // and the people who must never see it
   for (const [n, ent, limits] of [["a founding member", {tier: "founding", active: true, paywall: true}, {limited: false}], ["a paying member", {tier: "paid", active: true, paid: true, source: "apple", paywall: true}, {limited: false}], ["everyone before charging starts", {tier: "free", active: true, paywall: false}, {limited: false, paywall_enabled: false}]]){
     const me = meOf(); me.entitlement = {...me.entitlement, ...ent}; me.limits = {limited: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: null, unlimited: true}, ...limits};
