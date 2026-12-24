@@ -55,9 +55,9 @@ function makeFixtures(){
   const visDays = [];
   for (let i = 13; i >= 0; i--) visDays.push([dayAgo(i), 25 + (i % 7) * 5, 8 + (i % 3) * 2]);
   // made-up revenue for the pictures and layout only; REV=0 shows HQ before anyone has paid
-  const REV0 = {any: false, charging: false, charging_from: "2027-01-01T05:00:00.000Z", month: "2026-12", mrr_cents: 0, paying: 0, trials: {running: 0, finished: 0, became_paid: 0}, founding_charged: 0, other_currency: 0, test_left_out: 0};
+  const REV0 = {any: false, charging: false, charging_from: "2027-01-01T05:00:00.000Z", month: "2026-12", mrr_cents: 0, paying: 0, trials: {running: 0, finished: 0, became_paid: 0}, founding_charged: 0, other_currency: 0, test_left_out: 0, pro_check: {stripe_checked: new Date(Date.now() - 6e5).toISOString(), missing: 0, extra: 0}};
   const REV1 = {any: true, charging: true, charging_from: "2027-01-01T05:00:00.000Z", month: "2027-02", mrr_cents: 22117, mrr_apple_cents: 17554, mrr_web_cents: 4563, paying: 19, paying_apple: 15, paying_web: 4, paying_yearly: 2, new_month: 8, cancelled_month: 2, leaving: 1,
-    trials: {running: 6, finished: 21, became_paid: 12}, this_month: {gross_cents: 30082, refunds_cents: 1299, fees_cents: 2998, net_cents: 25785, apple_net_cents: 14354, web_net_cents: 11431}, all_time: {net_cents: 46312}, apple_fee_pct: 15, other_currency: 1, founding_charged: 0, test_left_out: 3};
+    trials: {running: 6, finished: 21, became_paid: 12}, this_month: {gross_cents: 30082, refunds_cents: 1299, fees_cents: 2998, net_cents: 25785, apple_net_cents: 14354, web_net_cents: 11431}, all_time: {net_cents: 46312}, apple_fee_pct: 15, other_currency: 1, founding_charged: 0, test_left_out: 3, pro_check: {stripe_checked: new Date(Date.now() - 6e5).toISOString(), missing: 1, extra: 2}};
   const HS = {
     revenue: process.env.REV === "0" ? REV0 : REV1,
     founding: {claimed: 24, max: 100, left: 76, ends: "2027-01-01"},
@@ -192,7 +192,7 @@ async function runViewport(name, ctxOpt, prefix){
       if (prefix && shot && (process.env.REV !== "0" || sub === "revenue")) await page.screenshot({path: path.join(prefix === "light" ? os.tmpdir() : SHOT_DIR, `${prefix}-${shot}${process.env.REV === "0" ? "-before-anyone-pays" : ""}.png`)});
       if (sub === "revenue") await page.setViewportSize(size);
       if (sub === "revenue"){ const t = await page.innerText("#t-growth");
-        check(process.env.REV === "0" ? /No revenue yet/.test(t) && /start January 1/.test(t) && !/\$/.test(t) : /\$221\.17/.test(t) && /12 of 21/.test(t) && /\$257\.85/.test(t) && !/NaN|undefined|null/.test(t), T("Revenue: " + (process.env.REV === "0" ? "says there is no revenue yet, with no dollar figure" : "MRR, trials and money after fees show"))); }
+        check(process.env.REV === "0" ? /No revenue yet/.test(t) && /last compared with Stripe/.test(t) && !/have Pro/.test(t) && /start January 1/.test(t) && !/\$/.test(t) : /\$221\.17/.test(t) && /1 person paid or started a trial and doesn't have Pro/.test(t) && /2 people still have Pro/.test(t) && /12 of 21/.test(t) && /\$257\.85/.test(t) && !/NaN|undefined|null/.test(t), T("Revenue: " + (process.env.REV === "0" ? "says there is no revenue yet, with no dollar figure" : "MRR, trials and money after fees show"))); }
       const layout = await page.evaluate(ph => {
         const docSw = document.documentElement.scrollWidth, iw = window.innerWidth;
         const mainClips = [...document.querySelectorAll("main section:not([hidden]) .card, main section:not([hidden]) .hsec, main section:not([hidden]) .kpi-strip")]

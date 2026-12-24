@@ -412,7 +412,7 @@ export async function stripePost(env, apiPath, formObj, method = "POST"){
     signal: AbortSignal.timeout(15000)
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || ("stripe_http_" + r.status)), {code: (j.error && j.error.code) || null});
+  if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || ("stripe_http_" + r.status)), {code: (j.error && j.error.code) || null, http: r.status});
   return j;
 }
 
