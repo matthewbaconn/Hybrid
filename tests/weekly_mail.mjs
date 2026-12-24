@@ -79,7 +79,7 @@ const z = weeklyMail({body: "Hey Sam,\n\nNew in Mileset this week:\n\nA thing.\n
 t(!z.html.includes("for your training") && z.html.includes("A thing.") && z.html.includes(">Open Mileset<"), "no features (list couldn't be read): the words carry it, no boxes");
 const x = weeklyMail({body: "Hey <b>Sam</b>,\n\nHi", card: {last: "<script>", next: null, tip: null}, features: [{icon: "../x", title: "<i>t</i>", line: "<img>", link: APP, kind: "x", fresh: true}], unsub: U});
 t(!/<script>|<b>Sam|<i>t|<img>/.test(x.html) && /ic-spark\.png/.test(x.html), "member text and box text are escaped, unknown icons fall back");
-t(WEEKLY_FROM === "The Mileset Team <hello@milesetapp.com>", "sent from The Mileset Team, still hello@milesetapp.com");
+t(WEEKLY_FROM === "Mileset <hello@milesetapp.com>", "sent from Mileset, like every other email, still hello@milesetapp.com");
 
 // Dec 25, 2026: Matthew chose the features (the new look, Friends, run clubs)
 const ed = editionFor("2026-12-25"), em = weeklyMail({body, card: cs, features: ed.cards, unsub: U}), ei = s => em.html.indexOf(s);
