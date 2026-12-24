@@ -10,7 +10,7 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
-import {withDb, withoutDb, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
+import {withDb, withoutDb, hold, release, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
@@ -2570,6 +2570,7 @@ async function loggedPushes(env, marked){
 }
 async function cron(env, ctx){
   await logEvent(env, "cron", true);
+  await release(env, (data, trusted) => garminPush(env, data, ctx, trusted)).then(n => n ? logEvent(env, "garmin_push", true, n + " kept during the move") : null).catch(e => logEvent(env, "garmin_push", false, "kept " + errName(e)));
   if (new Date().getUTCHours() >= (+env.SYNC_WATCH_HOUR >= 0 && env.SYNC_WATCH_HOUR !== undefined ? +env.SYNC_WATCH_HOUR : 20) && await once(env, "_sys", "syncwatch", new Date().toISOString().slice(0, 10))) await syncWatch(env).catch(e => logEvent(env, "sync_watch", false, "cron " + errName(e)));
   await AI.sweep(env);   // expired AI call leases (api/ai_guard.mjs)
   await outbox(env).catch(e => logEvent(env, "bulk_mail", false, "outbox " + errName(e)));
@@ -5276,6 +5277,12 @@ export default {
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});
+    if (moving && path === "/api/garmin/push" && req.method === "POST"){   // Dec 24: a watch's delivery is kept and handled right after the move (api/db_move.mjs)
+      const n = +(req.headers.get("Content-Length") || 0), sec = garminSecret(env), trusted = !!sec && safeEqual(new URL(req.url).searchParams.get("k") || "", sec);
+      if (sec && !trusted) return reply(h, {ok: true});
+      if (n > 0 && n <= GARMIN_PUSH_MAX){ const raw = await req.text(); let good = true; try { JSON.parse(raw); } catch(e){ good = false; }
+        if (good && await hold(env, raw, trusted)) return reply(h, {ok: true}); }
+    }
     if (moving) return reply({...h, "Retry-After": String(PAUSE_RETRY)}, {error: new Moving().message, busy: true}, 503);
     try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
