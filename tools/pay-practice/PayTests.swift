@@ -41,7 +41,7 @@ final class PayTests: XCTestCase {
         XCTAssertNotNil(web); _ = await wait("typeof refreshMe === 'function'", 40)
     }
     func join(founding: Bool = false) async throws {
-        let j = try await get("/practice/join" + (founding ? "?founding=1" : "")); id = j["id"] as? String ?? ""
+        _ = try? await get("/practice/newphone"); let j = try await get("/practice/join" + (founding ? "?founding=1" : "")); id = j["id"] as? String ?? ""
         await js("localStorage.clear(); localStorage.setItem('hp-token', '\(j["token"] as? String ?? "")'); setTimeout(() => location.reload(), 50); return 1")
         try await Task.sleep(nanoseconds: 1_500_000_000)
         let ok = await wait("me && me.id === '\(id)' && ent.paywall === true", 40); say(ok, "a \(founding ? "founding" : "new") practice member is signed in: \(await state())")
@@ -76,11 +76,15 @@ final class PayTests: XCTestCase {
         store.askToBuyEnabled = true; await js("closeMenu(); return 1"); await openAndBuy("mileset_yearly"); try await Task.sleep(nanoseconds: 3_000_000_000)
         say(await wait("ent.tier === 'free' && !skBusy"), "a purchase waiting for a parent's OK opens nothing yet"); await shot("7-pending")
         if let t = store.allTransactions().last { try store.approveAskToBuyTransaction(identifier: t.identifier) }
-        say(await wait("ent.tier === 'paid'", 30), "once approved, Pro opens by itself: \(await state())"); store.askToBuyEnabled = false
+        say(await wait("ent.tier === 'paid'", 30), "once approved, Pro opens by itself: \(await state())"); print("RESULT note approved purchase recorded as \(try await paid()) cents"); store.askToBuyEnabled = false
         try await get2("/practice/forget"); await js("ent.tier = 'free'; ent.active = false; restoreSubscriptions(); return 1")
         say(await wait("ent.tier === 'paid'", 30), "Restore purchases finds it again: \(await state())"); await shot("8-restored")
     }
     func get2(_ p: String) async throws { _ = try? await get(p + "?id=\(id)") }
+    func test5_yearlyTrial() async throws {
+        try await join(); await openAndBuy("mileset_yearly")
+        say(await wait("ent.tier === 'paid' && ent.trial === true", 30), "the yearly plan starts with its trial too: \(await state())"); say(try await paid() == 0, "and costs $0 on day one")
+    }
     func test4_founding() async throws {
         try await join(founding: true); let s = await state(); say(s.contains("\"founding\""), "a founding member with charging on: \(s)")
         await js("openPaywall('upgrade'); return 1"); say(await js("return document.querySelector('.sheet.paywall') ? 'open' : 'closed'") == "closed", "a founding member can't open the paywall"); await shot("9-founding")

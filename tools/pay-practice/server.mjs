@@ -18,6 +18,7 @@ http.createServer(async (q, r) => {
     if (u.searchParams.get("founding") !== "1") raw.prepare("UPDATE users SET created = '2027-01-02T00:00:00.000Z' WHERE id = ?").run(j.user.id);
     return send(res.status, {token: j.token, id: j.user.id});
   }
+  if (u.pathname === "/practice/newphone"){ raw.exec("UPDATE users SET apple_orig_tx_id = NULL; DELETE FROM subscription_payments; DELETE FROM subscription_status"); return send(200, {}); }   // the test store reuses its purchase numbers, so an earlier made-up member must let go of them
   if (u.pathname === "/practice/forget"){ raw.prepare("UPDATE users SET plan = 'free', expires_at = NULL, trial = 0 WHERE id = ?").run(u.searchParams.get("id")); return send(200, {}); }   // as if the purchase never reached the server
   if (u.pathname === "/practice/ledger") return send(200, {user: raw.prepare("SELECT plan, source, trial, expires_at FROM users WHERE id = ?").get(u.searchParams.get("id")), pays: raw.prepare("SELECT amount_cents, product_id, test FROM subscription_payments WHERE user_id = ?").all(u.searchParams.get("id"))});
   const h = new Headers(q.headers); h.delete("host"); h.delete("content-length");
