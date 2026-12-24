@@ -2,7 +2,7 @@ import "../units.js";
 import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
 import { buildPushPayload } from "@block65/webcrypto-web-push";
-import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
+import { safeDetail, errName, whyOf, refusalWhy, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { watched, watchSlow } from "./slow_answers.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
@@ -1658,7 +1658,8 @@ async function garminWorkouts(env, userId, opts){
   await due(10, tries);   // ours for 10 minutes: the cron leaves it alone, and picks it up if this run dies halfway
   let out;
   try { out = await garminSend(env, userId, opts, R); }
-  catch(e){ const again = tries < 3 && (!(e instanceof HttpError) || e.status === 502); await due(again ? 14 : null, again ? tries + 1 : 0); throw e; }
+  catch(e){ if (e && typeof e === "object" && !e.step) e.step = R.step;   // Dec 24: which step broke (events_safe.mjs whyOf)
+    const again = tries < 3 && (!(e instanceof HttpError) || e.status === 502); await due(again ? 14 : null, again ? tries + 1 : 0); throw e; }
   if (R.wait){
     await logEvent(env, "garmin_wait", true, "rate limited");
     if (tries === 4) await logEvent(env, "garmin_workout", false, "rate limited");   // five in a row: worth a look
@@ -1674,7 +1675,7 @@ async function garminDue(env){
   for (const {user_id} of (await env.DB.prepare("SELECT user_id FROM garmin_links WHERE wk_due <= ? ORDER BY wk_due").bind(now()).all()).results){
     if (used >= GARMIN_PER_TICK) break;
     try { const r = await garminWorkouts(env, user_id, {max: Math.min(40, GARMIN_PER_TICK - used), tidy: true}); used += r.calls || 0; if (r.wait) break; }
-    catch(e){ await logEvent(env, "garmin_workout", false, "cron " + errName(e)); }
+    catch(e){ await logEvent(env, "garmin_workout", false, "cron " + whyOf(e)); }
   }
 }
 async function garminSend(env, userId, opts, R){
@@ -1688,11 +1689,14 @@ async function garminSend(env, userId, opts, R){
       return {ok: false, why: "paywall"};
     }
   }
+  R.step = "load";
   const st = await settingsOf(env, userId), L = localNow(st.tz), today = L.date;
   const U = await loadUser(env, userId, today); if (!U || !U.plan) return {ok: false, why: "no_plan"};
   U.plan.hrZones = HP.zonesFrom(st, U.plan.profile && U.plan.profile.age);   // runs by heart rate get bpm targets on the watch
+  R.step = "token";
   const tok = await garminToken(env, link);
   let perms = null; try { perms = JSON.parse(link.permissions || "null"); } catch(e){}
+  R.step = "permissions";
   if (!Array.isArray(perms) || (opts && opts.recheck)) perms = await garminPerms(env, link, tok) || (opts && opts.recheck ? null : perms);
   // still unknown: send anyway and let Garmin decide (a refused create below returns needs_permission)
   if (Array.isArray(perms) && !perms.includes("WORKOUT_IMPORT")) return {ok: false, why: "needs_permission"};
@@ -1709,7 +1713,8 @@ async function garminSend(env, userId, opts, R){
   const hit = async (path, method, data) => {
     if (R.wait) return null;
     R.calls++;
-    const r = await fetch(base + path, {method, headers: H, ...(data ? {body: JSON.stringify(data)} : {})}).catch(() => null);
+    R.step = method === "DELETE" ? "takeoff" : path.startsWith("/training-api/schedule") ? "schedule" : "create";
+    const r = await fetch(base + path, {method, headers: H, ...(data ? {body: JSON.stringify(data)} : {})}).catch(e => { R.net = errName(e); return null; });
     if (r && r.status === 429){ R.wait = true; R.after = +r.headers.get("Retry-After") || 0; }
     return r;
   };
@@ -1752,12 +1757,12 @@ async function garminSend(env, userId, opts, R){
       }
     }
     if (R.wait) break;   // the old copy is still on the watch
-    if (!cr || !cr.ok){ failed++; await logEvent(env, "garmin_workout", false, "create " + (cr ? cr.status : "net")); if (cr && (cr.status === 412 || cr.status === 403)) return {ok: false, why: "needs_permission"}; continue; }
+    if (!cr || !cr.ok){ failed++; await logEvent(env, "garmin_workout", false, "create " + (cr ? cr.status : "net " + (R.net || "error"))); if (cr && (cr.status === 412 || cr.status === 403)) return {ok: false, why: "needs_permission"}; continue; }
     const cw = await cr.json().catch(() => ({}));
     const sr = await hit("/training-api/schedule/", "POST", {workoutId: cw.workoutId, date});
     const sid = sr && sr.ok ? await sr.text().then(t => { try { const j = JSON.parse(t); return String(j.scheduleId || j); } catch(e){ return t.trim(); } }) : null;
     if (!sid){   // not on the calendar: the old copy stays, the new one is taken back
-      if (!R.wait){ failed++; await logEvent(env, "garmin_workout", false, "schedule " + (sr ? sr.status : "net")); }
+      if (!R.wait){ failed++; await logEvent(env, "garmin_workout", false, "schedule " + (sr ? sr.status : "net " + (R.net || "error"))); }
       const rest = await takeOff([[null, cw.workoutId]]);
       await save(at, was ? was.hash : "retry", was && was.workout_id, was ? was.schedule_id : null, [...oldOf(was), ...rest]);
       continue;
@@ -1851,7 +1856,7 @@ async function easeDay(env, userId, U, L){
   if (!x) return null; const s = JSON.stringify(x.profile); if (s.length > 60000) return null;
   const w = await env.DB.prepare("UPDATE profiles SET data = ?, updated = ? WHERE user_id = ? AND data = ?").bind(s, now(), userId, U.raw).run(); if (!w.meta.changes) return null;
   await logEvent(env, "auto_ease", true, x.kind + " " + x.level);
-  await garminWorkouts(env, userId).catch(e => logEvent(env, "garmin_workout", false, "ease " + errName(e)));
+  await garminWorkouts(env, userId).catch(e => logEvent(env, "garmin_workout", false, "ease " + whyOf(e)));
   return await loadUser(env, userId, L.date);
 }
 const easedOn = (U, date) => ((HP.dayOf(U.plan, date) || {}).sessions || []).filter(HP.isEased);
@@ -2569,20 +2574,20 @@ async function loggedPushes(env, marked){
 }
 async function cron(env, ctx){
   await logEvent(env, "cron", true);
-  if (new Date().getUTCHours() >= (+env.SYNC_WATCH_HOUR >= 0 && env.SYNC_WATCH_HOUR !== undefined ? +env.SYNC_WATCH_HOUR : 20) && await once(env, "_sys", "syncwatch", new Date().toISOString().slice(0, 10))) await syncWatch(env).catch(e => logEvent(env, "sync_watch", false, "cron " + errName(e)));
+  if (new Date().getUTCHours() >= (+env.SYNC_WATCH_HOUR >= 0 && env.SYNC_WATCH_HOUR !== undefined ? +env.SYNC_WATCH_HOUR : 20) && await once(env, "_sys", "syncwatch", new Date().toISOString().slice(0, 10))) await syncWatch(env).catch(e => logEvent(env, "sync_watch", false, "cron " + whyOf(e)));
   await AI.sweep(env);   // expired AI call leases (api/ai_guard.mjs)
   await outbox(env).catch(e => logEvent(env, "bulk_mail", false, "outbox " + errName(e)));
-  await weeklyAuto(env).catch(e => logEvent(env, "weekly_auto", false, "cron " + errName(e)));
-  await day7Nudges(env).catch(e => logEvent(env, "nudge_mail", false, "cron " + errName(e)));
-  await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + errName(e)));
-  await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + errName(e)));
-  await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + errName(e)));
+  await weeklyAuto(env).catch(e => logEvent(env, "weekly_auto", false, "cron " + whyOf(e)));
+  await day7Nudges(env).catch(e => logEvent(env, "nudge_mail", false, "cron " + whyOf(e)));
+  await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + whyOf(e)));
+  await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + whyOf(e)));
+  await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + whyOf(e)));
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
     .catch(e => logEvent(env, "strava_cache", false, "first " + errName(e)));   // once, after migration 0070
   await expireStrava(env).then(r => r.rows || r.notes || r.links ? logEvent(env, "strava_cache", true, r.rows + " activities removed, " + r.links + " link removed") : null)   // Dec 21: copies under 7 days only
-    .catch(e => logEvent(env, "strava_cache", false, "cron " + errName(e)));
-  await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + errName(e)));
-  await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + errName(e)));
+    .catch(e => logEvent(env, "strava_cache", false, "cron " + whyOf(e)));
+  await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + whyOf(e)));
+  await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + whyOf(e)));
   await saveMemberTrained(env).catch(e => logEvent(env, "funnel_daily", false, "member_trained " + errName(e)));
   // HQ mailbox housekeeping: commands and confirmations are kept six hours (the latest "state" row stays). Dec 4: two days
   // was too long. Normal use is about 100 rows an hour per kind, so the box hit its 2,000 ceiling within a day and every
@@ -2597,9 +2602,9 @@ async function cron(env, ctx){
   // stores the answer, so a link that turns out not to allow WORKOUT_IMPORT is skipped quietly from the next day on.
   for (const {user_id} of (await env.DB.prepare("SELECT user_id FROM garmin_links WHERE permissions IS NULL OR permissions LIKE '%WORKOUT_IMPORT%'").all()).results){
     try { const L = localNow((await settingsOf(env, user_id)).tz); if (L.hm >= "04:00" && await once(env, user_id, "gwork", L.date)) await env.DB.prepare("UPDATE garmin_links SET wk_due = ?, wk_tries = 0 WHERE user_id = ?").bind(now(), user_id).run(); }
-    catch(e){ await logEvent(env, "garmin_workout", false, "cron " + errName(e)); }
+    catch(e){ await logEvent(env, "garmin_workout", false, "cron " + whyOf(e)); }
   }
-  await garminDue(env).catch(e => logEvent(env, "garmin_workout", false, "cron " + errName(e)));   // Dec 23: a share of them per run, and whoever is still waiting
+  await garminDue(env).catch(e => logEvent(env, "garmin_workout", false, "cron " + whyOf(e)));   // Dec 23: a share of them per run, and whoever is still waiting
   // more devices (api/devices.mjs): the last 3 days every 2 hours, 5 am to 11 pm local, at most 40 links a run
   const live = DEVICE_IDS.filter(id => deviceAvailable(env, id));
   const devLinks = live.length ? (await env.DB.prepare("SELECT user_id, provider FROM device_links WHERE status != 'reconnect' AND provider IN (" + live.map(() => "?").join(",") + ") AND (last_try IS NULL OR last_try < ?) ORDER BY last_try LIMIT 40")
@@ -2617,7 +2622,7 @@ async function cron(env, ctx){
     const ad = await autoDone(env, {loadUser, settingsOf, localNow, REAL});
     if (ad.marked.length) await logEvent(env, "device_autodone", true, ad.marked.length + " done");
     await loggedPushes(env, ad.marked);
-  } catch(e){ if (!/no such table/.test(String(e && e.message))) await logEvent(env, "device_autodone", false, "cron " + errName(e)); }
+  } catch(e){ if (!/no such table/.test(String(e && e.message))) await logEvent(env, "device_autodone", false, "cron " + whyOf(e)); }
   await COMMUNITY.tidy(env).catch(() => {});   // shares whose workout was deleted (already invisible)
   await env.DB.prepare("DELETE FROM events WHERE ts < ?").bind(new Date(Date.now() - 21 * 864e5).toISOString()).run();
   await env.DB.prepare("DELETE FROM guest_steps WHERE day < ?").bind(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // guest step counts: 90 days
@@ -3635,7 +3640,7 @@ async function route(req, env, path, ctx){
         "ON CONFLICT (user_id) DO UPDATE SET garmin_user_id = excluded.garmin_user_id, access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at")
         .bind(row.user_id, gid, await seal(env, j.access_token), await seal(env, j.refresh_token || ""), Math.floor(Date.now() / 1000) + (j.expires_in || 86400), now())]);
     await logEvent(env, "garmin_connect", true, "");
-    ctx.waitUntil(garminWorkouts(env, row.user_id, {recheck: true}).catch(e => logEvent(env, "garmin_workout", false, "connect " + errName(e))));
+    ctx.waitUntil(garminWorkouts(env, row.user_id, {recheck: true}).catch(e => logEvent(env, "garmin_workout", false, "connect " + whyOf(e))));
     ctx.waitUntil(garminBackfill(env, row.user_id, j.access_token).catch(e => logEvent(env, "garmin_backfill", false, errName(e))));
     return go("connected");
   }
@@ -4368,7 +4373,7 @@ async function route(req, env, path, ctx){
     // Dec 11: a fresh plan starts its own record of watch check-offs (done_auto, migration 0065), so a synced workout can
     // check off the new plan's sessions. Before the migration there's nothing to clear.
     if (isDate(b.resetFrom)) await env.DB.prepare("DELETE FROM done_auto WHERE user_id = ? AND key >= ?").bind(user.id, b.resetFrom).run().catch(() => {});
-    if (ctx) ctx.waitUntil(garminWorkouts(env, user.id).catch(e => logEvent(env, "garmin_workout", false, "profile " + errName(e))));
+    if (ctx) ctx.waitUntil(garminWorkouts(env, user.id).catch(e => logEvent(env, "garmin_workout", false, "profile " + whyOf(e))));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/garmin/workouts"){
@@ -4749,7 +4754,7 @@ async function route(req, env, path, ctx){
     if (typeof b.ai === "boolean" && b.ai !== cur.ai){ next.ai = b.ai; next.ai_at = now(); await logEvent(env, "ai_consent", true, b.ai ? "on" : "off"); }
     await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify(next)).run();
     // the watch's next 7 days carry the step names in the member's units, so a change sends them again
-    if (unitsChanged && ctx) ctx.waitUntil(garminWorkouts(env, user.id).catch(e => logEvent(env, "garmin_workout", false, "units " + errName(e))));
+    if (unitsChanged && ctx) ctx.waitUntil(garminWorkouts(env, user.id).catch(e => logEvent(env, "garmin_workout", false, "units " + whyOf(e))));
     return {settings: next, ai: await aiState(env, user.id, next)};
   }
   if (M === "POST" && path === "/api/onboarding"){
@@ -5282,8 +5287,13 @@ export default {
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
          can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.
          Each refusal is now one failed health event with its status only. Bad-key refusals on /api/apple/sync log themselves. */
-      if (e instanceof HttpError && HEALTH_REFUSALS[path] && !(path === "/api/apple/sync" && e.status === 401))
-        ctx.waitUntil((new URL(req.url).searchParams.get("key") === SMOKE_LINK ? logEvent(env, "health_import_test", true, "HTTP " + e.status) : logEvent(env, HEALTH_REFUSALS[path], false, "HTTP " + e.status)).catch(() => {}));
+      /* Dec 24 (incident fail-health_import, open again after two fixes): the detail was only "HTTP <status>", and a crash inside the
+         import (a database error, say) logged as server_error, never as a failed import. Now each says the reason word, and a crash
+         logs here too with its error name. Codes only (events_safe.mjs refusalWhy). */
+      if (HEALTH_REFUSALS[path] && !(e instanceof HttpError && path === "/api/apple/sync" && e.status === 401)){
+        const smoke = e instanceof HttpError && new URL(req.url).searchParams.get("key") === SMOKE_LINK;
+        ctx.waitUntil((smoke ? logEvent(env, "health_import_test", true, "HTTP " + e.status) : logEvent(env, HEALTH_REFUSALS[path], false, refusalWhy(e))).catch(() => {}));
+      }
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
