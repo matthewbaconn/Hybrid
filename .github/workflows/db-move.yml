@@ -3,7 +3,7 @@ name: Move the members' database
 # fresh one beside it doesn't. This copies everything into the fresh one, proves the copy is exact and switches the app over
 # (tools/db_move.py, api/db_move.mjs). The first database is only read, never changed or deleted. This log is PUBLIC: table
 # names, counts and seconds only.
-#   rehearse  made-up members only, between two test databases; the app isn't touched
+#   rehearse  the whole move and the way back with made-up members, between two test databases; the app isn't touched
 #   move      the real thing: the app says "back in a minute" while it runs. Any trouble: back on the first database
 #   undo      the app uses the first database again
 #   state     which one is in use
@@ -36,7 +36,7 @@ jobs:
         run: |
           case "$WHAT" in
             state) python3 tools/db_move.py state --dst hybrid-2 ;;
-            rehearse) python3 tests/db_move.py seed hybrid-freeze-test && python3 tools/db_move.py copy --src hybrid-freeze-test --dst hybrid-rehearsal ;;
+            rehearse) python3 tests/db_move.py seed hybrid-freeze-test && python3 tools/db_move.py move --src hybrid-freeze-test --dst hybrid-rehearsal && python3 tools/db_move.py undo --dst hybrid-rehearsal && python3 tools/db_move.py state --dst hybrid-rehearsal ;;
             move|undo) [ "$SURE" = members ] || { echo "::error::type members to be sure"; exit 1; }
               if [ "$WHAT" = move ]; then python3 tools/db_move.py move --src hybrid --dst hybrid-2; else python3 tools/db_move.py undo --dst hybrid-2; fi ;;
           esac
