@@ -1,0 +1,42 @@
+name: Move the members' database
+# Manual (Dec 24, 2026). The database the app started with stops answering for up to 20 seconds at every ten-minute mark; a
+# fresh one beside it doesn't. This copies everything into the fresh one, proves the copy is exact and switches the app over
+# (tools/db_move.py, api/db_move.mjs). The first database is only read, never changed or deleted. This log is PUBLIC: table
+# names, counts and seconds only.
+#   rehearse  the whole move and the way back with made-up members, between two test databases; the app isn't touched
+#   move      the real thing: the app says "back in a minute" while it runs. Any trouble: back on the first database
+#   undo      the app uses the first database again
+#   state     which one is in use
+on:
+  workflow_dispatch:
+    inputs:
+      what: {description: "What to do", type: choice, options: [state, rehearse, move, undo], default: state, required: true}
+      sure: {description: "For move and undo, type: members", type: string, default: "", required: false}
+permissions:
+  contents: read
+concurrency: {group: d1-backup, cancel-in-progress: false}   # never beside a backup: its export holds the database up
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WHAT: ${{ inputs.what }}
+      SURE: ${{ inputs.sure }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Get wrangler ready before anything is paused
+        run: |
+          mkdir -p "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w" && npm init -y > /dev/null && npm install --no-audit --no-fund wrangler@4 > /dev/null
+          echo "WRANGLER=node $RUNNER_TEMP/w/node_modules/wrangler/bin/wrangler.js" >> "$GITHUB_ENV"
+      - name: Go
+        run: |
+          case "$WHAT" in
+            state) python3 tools/db_move.py state --dst hybrid-2 ;;
+            rehearse) python3 tests/db_move.py seed hybrid-freeze-test && python3 tools/db_move.py move --src hybrid-freeze-test --dst hybrid-rehearsal && python3 tools/db_move.py undo --dst hybrid-rehearsal && python3 tools/db_move.py state --dst hybrid-rehearsal ;;
+            move|undo) [ "$SURE" = members ] || { echo "::error::type members to be sure"; exit 1; }
+              if [ "$WHAT" = move ]; then python3 tools/db_move.py move --src hybrid --dst hybrid-2; else python3 tools/db_move.py undo --dst hybrid-2; fi ;;
+          esac
