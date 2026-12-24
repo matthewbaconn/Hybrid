@@ -61,7 +61,7 @@ const LOWVOL_FROM = "2026-11-16";   // first week with the low-mileage run-day c
 // Plan version, stamped on a profile when its plan is built (p.pv). 2 (Nov 18): runners under 8 mi/week start at about
 // what they run now (week 1 at most +20% or +2 mi), with shorter runs and walk breaks, instead of a flat 8-9 mi week.
 // Plans built before keep their shape (members' check-offs are keyed to their sessions) until they rebuild.
-const PLAN_V = 4;   // 3 (Dec 10): running plans use plan engine v3 (run3 below). 4 (Dec 21, Build 11): the plan grid fixes (NEW22 below)
+const PLAN_V = 5;   // 3: run3. 4: NEW22 grid fixes. 5 (Build 13): shorter easy runs on 3- and 4-day plans.
 // Shorter base for seasoned runners (Dec 8, 2026). A runner who gave a race time and already runs 20+ mi a week spends the
 // first 15% of the build in base weeks (at least one) instead of 40%, so real workouts start in week 2 or 3, not week 4 or 5.
 // Only weeks starting on or after SHORT_BASE_FROM follow it, so no week that has already started changes for anyone.
@@ -390,7 +390,7 @@ let NEW21 = true;
 /* The plan grid fixes (Dec 21, Build 11; launch/plan-grid-dec21.md): elite weekly mileage on 5K/10K/half/run fitter (medium-long runs
    and doubles), an easy day after an added race and the race's miles counted, one full rest day kept when runs and lifts would fill
    the week, no heavy leg lift the day before a hard run in multisport plans, and a note when a low weekly setting keeps a long race's
-   long run short. Gated on the plan version stamped when a plan is built (p.pv 4 = PLAN_V from Build 11 on), not on a date, so a plan
+   long run short. Gated on the plan version stamped when a plan is built (p.pv >= 4 from Build 11 on), not on a date, so a plan
    built before this code reached the member never changes shape on its own: they get these on their next "Edit goals and rebuild". */
 let NEW22 = false;
 const LONG_OK = {half: [20, 10], marathon: [30, 16], "50k": [35, 18]};   // [weekly miles a safe finish wants, longest run it gives]
@@ -638,7 +638,13 @@ function run3(o){
       open.forEach((d, k) => { const e = Math.min(eMax, Math.max(minE, half(left / (open.length - k)))); alloc[d] = e; left -= e; });
       if (left > 1.5 && capped.length) capped.forEach(d => { if (left <= 0) return; const room = capOf(d) - alloc[d]; if (room > 0){ const x = Math.min(room, half(left)); alloc[d] += x; left -= x; } });
       let strides = ph === "Base" ? 2 : ph === "Build" || ph === "Peak" ? 1 : 0;
-      easy.forEach(d => { const e = half(alloc[d]); if (!(e > 0)) return;
+      // Apply after busy-day redistribution so those runs respect the same limit.
+      // Leave any surplus for the workout top-up below.
+      const easyLimit = +p.pv >= 5 && (runDays.length === 3 || runDays.length === 4) && longMi > 0
+        ? Math.max(minE, half(longMi * .7)) : Infinity;
+      let trimmed = 0;
+      easy.forEach(d => { const planned = half(alloc[d]), e = Math.min(easyLimit, planned); if (!(e > 0)) return;
+        trimmed += planned - e;
         const st = strides > 0 && !short[d] && e >= 3 ? (strides--, true) : false;
         const LmW = ((days[longDay] || {}).sessions || []).reduce((a, x) => x.type === "long" ? x.mi : a, 0), ml = !short[d] && e >= 11 && LmW && e >= .7 * LmW;   // a second long-ish day, like high-mileage plans have
         days[d].sessions.push({type: "easy", title: (ml ? "Medium-long run · " : "Easy run · ") + e + " mi", mi: e, k: "E",
@@ -655,9 +661,10 @@ function run3(o){
       // NEW22: still short in a big week: a second short easy run on the easy days, 3-7 mi each, at most 5
       if (NEW22 && target >= 45 && target - used > 1.5){
         const dbl = easy.filter(d => !short[d] && !hard.has((d + 1) % 7)).concat(easy.filter(d => !short[d] && hard.has((d + 1) % 7))).slice(0, 5);
-        let need = target - used;
+        // Only schedule doubles for mileage that was already missing before the cap.
+        let need = target - used - trimmed;
         if (p.rwFit) need = Math.min(need, 1.15 * weeks.reduce((m, w) => Math.max(m, w.days.reduce((a, d) => a + d.sessions.reduce((b, x) => b + (x.mi || 0), 0), 0)), +p.weekly || 0) - used);   // second runs come in gradually, never a big jump over the biggest week so far
-        dbl.forEach((d, k) => { if (need < 1.5) return; const e = half(Math.max(3, Math.min(7, need / (dbl.length - k)))); if (e > need + .5) return;
+        dbl.forEach((d, k) => { if (need < 1.5 || easyLimit < 3) return; const e = half(Math.max(3, Math.min(7, easyLimit, need / (dbl.length - k)))); if (e > need + .5) return;
           days[d].sessions.push({type: "easy", title: "Second run · " + e + " mi", mi: e, k: "E", dbl: 1, steps: [["Easy, later in the day: at least 4 hours after the first run", e, "E"]],
             why: "A short second run adds easy miles without making any one run long. This is how high-mileage runners fit their weeks."}); used += e; need -= e; });
       }
@@ -4164,7 +4171,8 @@ const OFFER_DAYS = 56;
 function planOffer(p, today, longest){
   today = today || isoLocal(new Date());
   const built = /^\d{4}-\d{2}-\d{2}$/.test((p && p.built) || "") ? p.built : "";
-  if (!p || p.sample || (built >= SAFE21 && (+p.pv || 1) >= PLAN_V) || p.keepPv === PLAN_V) return null;
+  // The easy-run cap is for new plans only. Don't reopen the Build 11 upgrade offer.
+  if (!p || p.sample || (built >= SAFE21 && (+p.pv || 1) >= 4) || +p.keepPv >= 4) return null;
   if (p.raceDate && daysBetween(today, p.raceDate) < OFFER_DAYS) return null;
   const so = p.startOn && p.startOn > today ? p.startOn : null, q = {...p, built: today, pv: PLAN_V, rwFit: 1, upAt: today, start: mondayOf(so || today), fitAt: p.fitAt || p.built || p.start || today};
   if (!so) delete q.startOn; delete q.keepPv;
