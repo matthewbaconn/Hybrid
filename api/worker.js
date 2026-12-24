@@ -2569,8 +2569,8 @@ async function loggedPushes(env, marked){
   }
 }
 async function cron(env, ctx){
-  await logEvent(env, "cron", true);
   await release(env, (data, trusted) => garminPush(env, data, ctx, trusted)).then(n => n ? logEvent(env, "garmin_push", true, n + " kept during the move") : null).catch(e => logEvent(env, "garmin_push", false, "kept " + errName(e)));
+  await logEvent(env, "cron", true);
   if (new Date().getUTCHours() >= (+env.SYNC_WATCH_HOUR >= 0 && env.SYNC_WATCH_HOUR !== undefined ? +env.SYNC_WATCH_HOUR : 20) && await once(env, "_sys", "syncwatch", new Date().toISOString().slice(0, 10))) await syncWatch(env).catch(e => logEvent(env, "sync_watch", false, "cron " + errName(e)));
   await AI.sweep(env);   // expired AI call leases (api/ai_guard.mjs)
   await outbox(env).catch(e => logEvent(env, "bulk_mail", false, "outbox " + errName(e)));
