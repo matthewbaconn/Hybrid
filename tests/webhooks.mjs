@@ -53,6 +53,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["setup_step.mjs", "setup step test failed", false, [8799], 60],
   // The same sign-up asked twice, or five times at once, makes one account and logs in (Dec 23), on its own local API.
   ["signup_again.mjs", "sign-up asked again test failed", false, [8818], 65],
+  // Opening the app asks the database for everything at once: few trips in a row (Dec 24), on its own local API.
+  ["open_app_trips.mjs", "open the app in few trips test failed", false, [8820], 65],
   // The food-read retry test (Nov 17).
   ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
   // The AI spend guard test (Dec 4): mocked AI, no money spent.
