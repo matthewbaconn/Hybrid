@@ -84,14 +84,18 @@ try {
     ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && !/Save \d+%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices and $6.67/mo shown, no Save sticker (Dec 21 design review)");
     // Dec 22 (Boss picked 1, Recovery): the slider on top, and Free and Pro side by side one tap away, on a flat card in the page's own ink
     ok(await p.locator('.sheet.paywall .px-sl[role="slider"]').isVisible(), tag + ": the recovery slider is on top");
-    await p.evaluate(() => document.querySelector('.sheet.paywall .pw-see').click()); await p.waitForTimeout(150);
+    // no box around Back when a finger opened the table; a keyboard still gets one (Dec 24)
+    const ring = () => p.evaluate(() => { const e = document.activeElement; return e.closest(".pw-bar, .pw-see") ? [e.textContent.trim().slice(0, 4), getComputedStyle(e).outlineStyle, e.style.outline] : null; });
+    await p.locator(".sheet.paywall .pw-see").tap(); await p.waitForTimeout(150); const rT = await ring();
+    await p.keyboard.press("Enter"); await p.waitForTimeout(150); await p.keyboard.press("Enter"); await p.waitForTimeout(150); const rK = await ring();
+    ok(rT && rT[0] === "Back" && rT[1] === "none" && /none/.test(rT[2]) && rK && rK[0] === "Back" && rK[1] === "solid", tag + ": Back has no focus box after a tap, and has one from the keyboard " + JSON.stringify([rT, rK]));
     const tb = await p.evaluate(() => { const v = document.querySelector(".sheet.paywall .pw-tb"), h = document.querySelector(".sheet.paywall h2"), cs = getComputedStyle(v);
       const rows = [...v.querySelectorAll('[role="row"]')].slice(1).map(r => ({name: r.querySelector('[role="rowheader"]').textContent.trim(), cells: [...r.querySelectorAll('[role="cell"]')].map(c => c.textContent.trim() || c.querySelector("svg").getAttribute("aria-label")), h: r.getBoundingClientRect().height}));
       return {bg: cs.backgroundColor, img: cs.backgroundImage, h2: getComputedStyle(h).color, rows}; });
     const reddish = c => { const m = c.match(/\d+/g) || []; return +m[0] > 200 && +m[1] < 120; };
     ok(!reddish(tb.bg) && tb.img === "none" && tb.h2 !== tb.bg, tag + ": flat table, readable heading");
     ok(/Free/.test(st.txt) && /Pro/.test(st.txt) && tb.rows.length === 9 && tb.rows.every(r => r.cells.length === 2 && r.cells[0] && r.cells[1] && r.name.length <= 26 && r.h < 48), tag + ": Free and Pro side by side, 9 one-line rows");
-    ok(tb.rows.filter(r => r.cells[0] === "Yes").length === 1 && !tb.rows.some(r => r.cells[1] === "No"), tag + ": what stays free is shown as free");
+    ok(tb.rows.filter(r => r.cells[0] === "Yes").length === 2 && !tb.rows.some(r => r.cells[1] === "No"), tag + ": what stays free is shown as free");
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
     await p.evaluate(() => document.querySelector('.sheet.paywall .pw-bar [data-act="pwall"]').click()); await p.waitForTimeout(150);
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
@@ -128,7 +132,7 @@ try {
     }, {theme: founding ? "dark" : theme, products: PRODUCTS(true)});
     // Founding 100 (and any paid member) have no limits, so nothing shows a lock for them
     const ME2 = founding ? {...ME, user: {...ME.user, plan: "founding"}, entitlement: {tier: "founding", active: true, paid: true, source: "founding", expires_at: null, trial: false, founding_no: 12, paywall: true},
-      limits: {limited: false, paywall_enabled: true, dynamic_fuel: true, auto_adjust: true, watch_workouts: true, meal_prep: true, race_search: true, history_days: null, max_devices: null, coach_week: {used: 0, limit: 3, remaining: null, unlimited: true}}} : {...ME, limits: {limited: true, paywall_enabled: true, dynamic_fuel: false, auto_adjust: false, watch_workouts: false, meal_prep: false, race_search: false, history_days: 30, max_devices: 1, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: false}}};
+      limits: {limited: false, paywall_enabled: true, dynamic_fuel: true, auto_adjust: true, watch_workouts: true, meal_prep: true, race_search: true, history_days: null, max_devices: null, coach_week: {used: 0, limit: 3, remaining: null, unlimited: true}}} : {...ME, limits: {limited: true, paywall_enabled: true, dynamic_fuel: true, fuel_extras: false, auto_adjust: false, watch_workouts: false, meal_prep: false, race_search: false, history_days: 30, max_devices: 1, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: false}}};
     await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === ORIGIN) return r.continue();
       if (u.hostname === "fonts.googleapis.com") return r.fulfill({contentType: "text/css", body: FONT_CSS});
       if (u.pathname === "/api/me") return r.fulfill({json: ME2});
@@ -140,7 +144,7 @@ try {
     await p.goto(ORIGIN + "/"); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(() => document.fonts.ready);
     await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });
     await p.evaluate(() => { const s = document.getElementById("splash"); if (s) s.remove(); });   // the fixed test clock keeps the opening logo up
-    await p.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "go"; e.dataset.scr = "fuel"; e.hidden = true; document.body.append(e); e.click(); e.remove(); });
+    await p.evaluate(scr => { const e = document.createElement("button"); e.dataset.act = "go"; e.dataset.scr = scr; e.hidden = true; document.body.append(e); e.click(); e.remove(); }, founding ? "fuel" : "meals");
     if (founding){
       await p.waitForTimeout(1500);
       const st = await p.evaluate(() => ({locks: document.querySelectorAll(".rec.pro-lock, .abtn.pro-btn").length, title: /Food targets/.test(document.body.innerText) ? "Food targets" : ""}));
@@ -151,7 +155,7 @@ try {
     await p.waitForSelector(".rec.pro-lock", {timeout: 8000}).catch(() => {});
     const lk = await p.evaluate(() => { const l = document.querySelector(".rec.pro-lock"); if (!l) return null; l.scrollIntoView({block: "center"});
       return {tag: l.tagName, act: l.dataset.act, f: l.dataset.f, svg: !!l.querySelector(".pl-ic svg"), pro: (l.querySelector(".pl-pro") || {}).textContent, txt: l.textContent, h: l.getBoundingClientRect().height}; });
-    ok(lk && lk.tag === "BUTTON" && lk.act === "openpaywall" && lk.f === "fuel" && lk.svg && lk.pro === "Pro" && lk.h >= 44, tag + ": Dynamic food targets shows with a lock and Pro, as one tap target " + JSON.stringify(lk && {f: lk.f, h: Math.round(lk.h)}));
+    ok(lk && lk.tag === "BUTTON" && lk.act === "openpaywall" && lk.f === "mealplan" && lk.svg && lk.pro === "Pro" && lk.h >= 44, tag + ": Meal prep shows with a lock and Pro, as one tap target " + JSON.stringify(lk && {f: lk.f, h: Math.round(lk.h)}));
     await p.waitForTimeout(200);
     await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + ".png")});
     if (lk){
@@ -163,7 +167,7 @@ try {
       await p.waitForSelector('.sheet.paywall [data-act="skbuy"]:not([disabled])', {timeout: 8000}).catch(() => {});
       await p.waitForTimeout(1300);
       const why = await p.evaluate(() => { const e = [...document.querySelectorAll(".sheet.paywall h2")].pop(); return e ? {t: e.textContent, c: getComputedStyle(e).color} : null; });
-      ok(why && /Food that follows your training/.test(why.t), tag + ": the tap opens the paywall with a line about that feature");
+      ok(why && /Your week of meals/.test(why.t), tag + ": the tap opens the paywall with a line about that feature");
       await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + "-open.png")});
     }
     ok(!errs.length, tag + ": no page errors " + errs.join("; "));

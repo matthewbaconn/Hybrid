@@ -1,5 +1,5 @@
 // Food numbers in sign-up and Plan (Build 13, held as "eatplan"; Boss picked look A on Dec 24). Off: nothing changes. On: each Plan day says what to
-// eat, and "Your plan is ready" shows a rest day and the hardest day. Free sees one steady number in Plan; losing weight keeps the day numbers.
+// eat, and "Your plan is ready" shows a rest day and the hardest day. Free sees exactly what Pro sees (Boss, Dec 24: "Free for everyone").
 // Made-up members, mocked API.   node tests/eat_plan.mjs     SHOTS=<dir> saves 2x pictures
 process.env.ENGINE = process.env.ENGINE || "chromium"; process.env.SWEEP = "0";
 import fs from "node:fs"; import {chromium} from "playwright";
@@ -13,9 +13,9 @@ const WHO = {
   lifter: {...RUN, goal: "everyday", cardio: "walk", raceDate: null, lifts: 4, liftDays: [0, 1, 3, 4], bodyGoal: "gain", weekly: 0, longest: 0}, losing: {...RUN, bodyGoal: "lose", goalWeight: 150}, sitter: {...RUN, sex: "f", heightIn: 67, daily: "sit"}, swimmer: {...RUN, goal: "swim", swimEvent: "1500", swimLevel: "ok", weekly: 0, longest: 0}
 };
 const FREE = {entitlement: {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, paywall: true},
-  limits: {limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, primary_device: null, paused_devices: []}};
+  limits: {limited: true, paywall_enabled: true, auto_adjust: true /* Pro moves Monday's missed run to Saturday; same plan here, so only the food rule differs */, dynamic_fuel: true, fuel_extras: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, primary_device: null, paused_devices: []}};
 async function see(who, o = {}){
-  const me = member({profile: WHO[who]}); me.profile = {...me.profile, prSec: null}; me.features = {simple: o.simple !== false, eatplan: o.on !== false}; me.weights = []; me.done = o.done || []; me.activities = []; if (o.free) Object.assign(me, FREE); if (o.me) o.me(me);
+  const me = member({profile: WHO[who]}); me.profile = {...me.profile, prSec: null}; me.features = {simple: o.simple !== false, eatplan: o.on !== false}; me.weights = []; me.done = o.done || []; me.activities = []; if (o.free) Object.assign(me, structuredClone(FREE)); if (o.me) o.me(me);
   const {ctx, p, errs} = await openApp(b, {theme: o.theme || "dark", me, now: NOW, dsf: SH ? 2 : 1, w: o.w || 393, h: o.h || 852}), E = x => p.evaluate(x => __t.ev(x), x), id = who + (o.free ? "-free" : "") + (o.simple === false ? "-old" : "") + "-" + (o.theme || "dark") + (o.w ? "-" + o.w : "") + (o.me ? "-noweight" : "") + (o.done ? "-done" : "");
   const shot = async k => { if (SH && o.on !== false) await p.screenshot({path: SH + "/" + id + "-" + k + ".png", fullPage: true}); return (await p.evaluate(pageChecks, undefined).catch(() => [])).filter(x => ["sideways", "offscreen", "clipped"].includes(x.k)); };
   await E('setTab("plan")'); await p.waitForTimeout(450);
@@ -42,9 +42,10 @@ t(lifter.want.some(w => w.date >= D && w.full > w.cal), "a lift day counts its l
 const lab = r => r.ready.eat;
 t(/rest day .*long run day/.test(lab(run)) && /long ride day/.test(lab(century)) && /rest day .*(HYROX|long run) day/.test(lab(hyrox)) && /lift day/.test(lab(lifter)), "the label fits the sport", [run, century, hyrox, lifter].map(lab));
 t([run, century, hyrox, lifter, losing].every(r => num(r.ready.nums[1]) > num(r.ready.nums[0])) && !run.ready.tag && !/calories a day/.test(run.ready.all), "two numbers, the hard day higher, in place of the single one");
-t([free, freeL].every(r => !r.days.some(d => d.n) && /^Food [\d,]+ cal, every day Pro\|fuel$/.test(r.food) && r.ready.tag && r.ready.nums.length === 2), "Free: one steady number in Plan, both at sign-up, with the Pro label", [free.food, free.ready]);
-t(losing.days.every(d => d.n) && !losing.food && !losing.ready.tag, "Free and losing weight: the day numbers stay free, no Pro label", [losing.food, losing.ready]);
-t([sitF, sitFL].every(r => { const n = num((/^Food ([\d,]+) cal/.exec(r.food) || [])[1]); return n && n === num(r.ready.nums[0]) && /every day on Free/.test(r.ready.eat) && r.ready.tag && num(r.ready.nums[1]) > n; }) && /rest day/.test(sit.ready.eat), "Free: sign-up starts from the same steady number Plan shows", [sitF.food, sitF.ready.eat, sit.ready.eat]);
+const same = (a, b) => JSON.stringify([a.days.map(d => d.n), a.ready.eat]) === JSON.stringify([b.days.map(d => d.n), b.ready.eat]);
+t([free, freeL].every(r => r.days.every(d => d.n) && !r.food && !r.ready.tag && same(r, run)), "Free: the same numbers as Pro in Plan and at sign-up, no Pro label", [free.days.map(d => d.n), run.days.map(d => d.n), free.ready.eat]);
+t(losing.days.every(d => d.n) && !losing.food && !losing.ready.tag, "Free and losing weight: day numbers, no Pro label", [losing.food, losing.ready]);
+t([sitF, sitFL].every(r => same(r, sit)) && /rest day/.test(sit.ready.eat) && !all.some(r => /on Free|every day/.test(r.ready.eat + r.food)), "Free and sitting most of the day: the same numbers as Pro too", [sitF.ready.eat, sit.ready.eat]);
 const WORDS = ["Rest", "Easy", "Lift", "Upper", "Lower", "Long", "Hills", "Tempo", "Speed", "Race", "Ride", "Swim", "HYROX", "Walk", "Cardio", "Light", "Bike"];
 t(all.every(r => r.ready.week.length === 7 && r.ready.week.every(x => WORDS.includes(x.t) && x.fits)), "the sign-up week never cuts a word off", all.flatMap(r => r.ready.week).filter(x => !WORDS.includes(x.t) || !x.fits).slice(0, 4));
 t(!noW.days.some(d => d.n) && !noW.ready.eat, "no weight given: no made-up number");
