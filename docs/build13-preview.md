@@ -35,6 +35,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `classes` | Classes: the plan counts a class you go to every week (#858) | Plan > Adjust plan > Classes | Yes |
 | `weekswap` | Swap two weeks of a plan | Plan > Adjust plan > Swap two weeks | Yes |
 | `dragday` | Drag a day to another day of the week | Plan: press and hold a day, then move your finger | Yes |
+| `eatplan` | Food numbers in sign-up and Plan: each day's calories to eat | Plan: under each day. The sign-up box shows once the name is open to everyone (or right after the account is made) | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -49,6 +50,7 @@ the same pull request. Missing or empty means held. Later, take the names and ch
 ["fork", "How big should your next meal be?", "Food shows it under today's calories, from what you've eaten so far.", "food", null, "<id>"],
 ["trend", "VO2 max and effort", "On Progress, tap Easy and hard time for your VO2 max estimate. Every workout now shows its effort out of 10.", "training", null, "<id>"],
 ["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
+["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
 ```
 Check each line against the screen before release: this is a draft, written while the features were held.
