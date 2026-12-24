@@ -1980,7 +1980,7 @@ html[data-theme="light"] .lgA-card > .lgA-row + .lgA-row::before{background:var(
 .ob-logo{width:28px;height:28px;border-radius:var(--r-sm);display:block;flex:none}
 .ob-brand{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:4px 0 0}
 .ob-brand b{font:700 var(--fs-15)/1 var(--f-body);letter-spacing:.08em;color:var(--ink)}
-@media (max-width:370px){.obg-h h2{font-size:var(--fs-28)}.ob-wbig b{font-size:min(var(--fs-44),13vw)}.ob-week li{min-height:100px}.ob-week i{height:44px}}
+@media (max-width:370px){.obg-h h2{font-size:var(--fs-28)}.ob-wbig b{font-size:min(var(--fs-44),13vw)}.ob-week li{min-height:100px;padding-inline:0}.ob-week ol{gap:3px}.ob-week span{font-size:min(var(--fs-11),3vw);white-space:nowrap;overflow-wrap:normal}.ob-week i{height:44px}}
 @media (max-height:700px){.obg{gap:14px}.ob-row{min-height:44px;padding-block:8px}.ob-wh{height:170px;padding-block:64px}.ob-ring{width:150px;height:150px}.ob-ring svg.ring{width:150px;height:150px}}
 html[data-theme="light"] .ob-list,html[data-theme="light"] .ob-stats > div,html[data-theme="light"] .ob-week li{border-color:var(--line)}
 html[data-theme="light"] .ob-row + .ob-row,html[data-theme="light"] .ob-list > * + *{border-color:var(--line)}
@@ -5427,7 +5427,10 @@ function obEatCard(pl, prof){
   const free = proTagOn(), ff = x => HP.fuelFree(pl, {}, x, []), rises = free && ff(TODAY).rises, W = prof.weight;
   const L = pl.weeks.flatMap(w => w.days).filter(d => d.date >= TODAY && !d.pre && !d.preJoin && !d.paused).slice(0, 14).map((d, i) => { const f = rises ? ff(d.date) : HP.fuel(pl, {}, [], d.date); return {d, f, c: eatOf(f, d.date), n: eatName(d, W), i}; }).filter(x => (x.i < 7 || x.n === "rest day") && x.f.load !== "load").sort((a, b) => a.c - b.c);
   if (!L.length) return "";
-  const lo = L.find(x => x.n === "rest day") || L[0], hi = L[L.length - 1], one = hi.c <= lo.c, side = x => '<div><b>' + comma(x.c) + '</b><span>' + (one ? "calories a day" : x.n) + '</span></div>';
+  const lo = L.find(x => x.n === "rest day") || L[0], hi = L[L.length - 1];
+  // Free: when the steady number Plan and Food will show isn't the Pro rest day, the box starts from that steady number, so the two screens agree (Dec 24)
+  if (free && !rises && hi.c > lo.c){ const c = ff(TODAY).cal; if (Math.abs(c - lo.c) > 10){ lo.c = c; lo.n = "every day on Free"; } }
+  const one = hi.c <= lo.c, side = x => '<div><b>' + comma(x.c) + '</b><span>' + (one ? "calories a day" : x.n) + '</span></div>';
   return '<section class="ob-eat"><h3>Calories to eat' + (rises || one ? '' : proTag()) + '</h3><div class="ob-eat-r">' + side(lo) + (one ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>' + side(hi)) + '</div></section>';
 }
 const freeRise = () => { try { return !!plan && HP.fuelFree(plan, weights, TODAY).rises; } catch(e){ return false; } };   // losing weight: food targets that rise on training days are free, so no Pro label (Boss, Dec 22)
@@ -13444,7 +13447,7 @@ function obReadyParts(prof){
     let first = null;
     for (const wk of pl.weeks){ const d = (wk.days || []).find(x => x.date >= TODAY && (x.sessions || []).length); if (d){ first = {d, s: d.sessions[0]}; break; } }
     const ht = s => s.type === "long" || s.long || s.type === "race" ? 100 : s.type === "workout" || s.type === "hyrox" ? 80 : s.type === "lift" ? 56 : 64;
-    const tag = s => { const t = String(s.title || "").split(" · ")[0]; return s.type === "lift" ? (/upper/i.test(t) ? "Upper" : /lower|leg/i.test(t) ? "Lower" : "Lift") : s.type === "long" || s.long ? "Long" : s.type === "workout" ? (/hill/i.test(t) ? "Hills" : /tempo/i.test(t) ? "Tempo" : "Speed") : s.type === "easy" ? "Easy" : s.type === "race" ? "Race" : t.split(" ")[0].slice(0, 6); };
+    const tag = s => { const t = String(s.title || "").split(" · ")[0]; return s.type === "lift" ? (/upper/i.test(t) ? "Upper" : /lower|leg/i.test(t) ? "Lower" : "Lift") : s.type === "long" || s.long ? "Long" : s.type === "workout" ? (/hill/i.test(t) ? "Hills" : /tempo/i.test(t) ? "Tempo" : "Speed") : s.type === "easy" ? "Easy" : s.type === "race" ? "Race" : (w => w.length <= 6 ? w : {bike: "Ride", swim: "Swim", hyx: "HYROX", walk: "Walk"}[pv6Cat(s)] || "Cardio")(t.split(" ")[0]); };   // a word that doesn't fit gives way to its sport, never a cut-off "Cadenc"
     out.strip = '<div class="ob-week"><span class="ob-week-l">Week ' + (w.n || 1) + '</span><ol>' + days.map((d, i) => { const s = (d.sessions || [])[0], isF = first && first.d.date === d.date;
       return '<li class="' + (s ? '' : 'rest') + (isF ? ' first' : '') + (d.date < TODAY ? ' past' : '') + '"><b>' + DAYS[i].slice(0, 1) + '</b><i style="--h:' + (s ? ht(s) : 0) + '%"></i><span>' + esc(s ? tag(s) : "Rest") + '</span></li>'; }).join("") + '</ol></div>';
     if (first){ const st = (first.s.steps || [])[0];
