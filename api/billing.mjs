@@ -394,25 +394,54 @@ export async function verifyStripeSignature(rawBody, sigHeader, secret, nowSec =
   return v1Parts.some(v => safeHexEq(v, mac));
 }
 
-export async function stripePost(env, apiPath, formObj){
+export async function stripePost(env, apiPath, formObj, method = "POST"){
   if (!env.STRIPE_SECRET_KEY) throw new Error("stripe_not_configured");
   const base = String(env.STRIPE_API_BASE || "https://api.stripe.com").replace(/\/+$/, "");
   const body = new URLSearchParams();
   for (const [k, v] of Object.entries(formObj || {})){
     if (v !== undefined && v !== null) body.set(k, String(v));
   }
-  const r = await fetch(base + apiPath, {
-    method: "POST",
+  const get = method === "GET", q = body.toString();
+  const r = await fetch(base + apiPath + (get && q ? "?" + q : ""), {
+    method,
     headers: {
       Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
       "Content-Type": "application/x-www-form-urlencoded"
     },
-    body: body.toString(),
+    ...(get ? {} : {body: q}),
     signal: AbortSignal.timeout(15000)
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((j.error && j.error.message) || ("stripe_http_" + r.status));
+  if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || ("stripe_http_" + r.status)), {code: (j.error && j.error.code) || null});
   return j;
+}
+
+/* Stripe moved these fields in its March 2025 version ("basil"), and an account sends events in its own version, so both places are
+   read: a subscription's end date sits on its items, an invoice line's price under pricing.price_details. (Dec 23, tests/pay_practice.mjs) */
+const isoSec = s => s ? new Date(s * 1000).toISOString() : null;
+export function stripeSubEnd(sub){
+  const items = (sub && sub.items && sub.items.data) || [];
+  return isoSec((sub && sub.current_period_end) || Math.max(0, ...items.map(x => +x.current_period_end || 0)));
+}
+export function stripeInvoiceLine(inv){
+  const lines = (inv && inv.lines && Array.isArray(inv.lines.data) && inv.lines.data) || [], end = l => +(l.period && l.period.end) || 0;
+  const l = lines.reduce((a, b) => a && end(a) >= end(b) ? a : b, null);   // a plan change adds a line for the old plan: the one that runs longest is the new one
+  const pd = l && l.pricing && l.pricing.price_details;
+  return {end: l ? isoSec(end(l)) : null, price: String((l && l.price && l.price.id) || (pd && pd.price) || "stripe")};
+}
+/* a subscription Stripe still runs (a trial, a paid plan, or a card it is still trying), so nobody can end up paying twice */
+export async function stripeRunning(env, customerId){
+  if (!customerId) return false;
+  const j = await stripePost(env, "/v1/subscriptions", {customer: customerId, status: "all", limit: 20}, "GET").catch(e => { if (e.code === "resource_missing") return {data: []}; throw e; });
+  return (j.data || []).some(s => ["trialing", "active", "past_due", "unpaid", "paused"].includes(s.status));
+}
+/* Stripe's charge.refunded carries the total given back so far on that charge, so a second part refund counts only what is new */
+export async function stripeRefundPart(env, userId, charge){
+  const id = String(charge.id || ""), total = Number(charge.amount_refunded || charge.amount || 0);
+  const had = id ? await env.DB.prepare("SELECT COALESCE(SUM(-amount_cents), 0) AS n FROM subscription_payments WHERE tx_id = ? OR substr(tx_id, 1, ?) = ?").bind("refund:" + id, id.length + 8, "refund:" + id + ":").first().catch(() => null) : null;
+  const before = Number(had && had.n) || 0;
+  const paid = charge.invoice ? null : await env.DB.prepare("SELECT tx_id FROM subscription_payments WHERE user_id = ? AND source = 'stripe' AND amount_cents = ? ORDER BY paid_at DESC LIMIT 1").bind(userId, Number(charge.amount || 0)).first().catch(() => null);
+  return {cents: Math.max(0, total - before), txId: before ? id + ":" + total : id, originalTxId: paid && paid.tx_id || null};
 }
 
 /* ---------- Sign in with Apple Client Secret, Code Exchange & Token Revocation (App Store 5.1.1(v)) ---------- */
