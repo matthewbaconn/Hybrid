@@ -28,6 +28,7 @@ const WORDS = new Set(`
   Error TypeError RangeError SyntaxError ReferenceError AbortError TimeoutError
   invalid_request_error authentication_error permission_error not_found_error request_too_large rate_limit_error
   api_error overloaded_error billing_error timeout_error
+  invalid paused large load takeoff bad_method
 `.split(/\s+/).filter(Boolean));
 const TAG = /^(morning|bed|weekly|run|mail|report|signup|first|nudge|creator)-[a-z0-9-]{1,40}$/;
 const SRC = /^src-[a-z0-9_-]{1,48}$/;   // an ad/link tag our app checked to [a-z0-9_-] (beta_click, Dec 14): a campaign code, never a person
@@ -49,6 +50,13 @@ export function safeDetail(d){
 // helpers so callers never hand over free text
 const ERR_NAMES = new Set(["Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "AbortError", "TimeoutError"]);
 export const errName = e => (e && ERR_NAMES.has(e.name)) ? e.name : "error";
+// Dec 24 (incidents fail-health_import, fail-garmin_workout): a failure logged only "HTTP 401" or "cron error", so nobody could
+// tell which step broke or why. whyOf(e) = error name, then the HTTP status and the step if the error carries one. Codes only.
+const STEPS = new Set(["load", "token", "permissions", "create", "schedule", "takeoff"]);
+export const whyOf = e => [errName(e), e && Number.isInteger(e.status) ? "HTTP " + e.status : "", e && STEPS.has(e.step) ? e.step : ""].filter(Boolean).join(" ");
+// a refused Apple Health post -> its status and a fixed reason word, never the message
+const REFUSAL_WHY = {400: "unreadable", 401: "invalid link", 402: "paused", 405: "bad_method", 413: "too large", 429: "rate limited"};
+export const refusalWhy = e => e && Number.isInteger(e.status) ? "HTTP " + e.status + (REFUSAL_WHY[e.status] ? " " + REFUSAL_WHY[e.status] : "") : "error " + errName(e);
 // an AI/API error body -> its error type code only (e.g. "invalid_request_error"), never its message
 export const apiErrType = text => { try { const t = JSON.parse(text).error.type; return WORDS.has(t) ? t : "error"; } catch(e){ return "error"; } };
 // a request path -> its route only: /api/<first word>, then ":id" if there is more
