@@ -2545,6 +2545,15 @@ function fuelFree(plan, weights, date, acts){
   return {...(rises ? fuel(plan, {}, acts || [], date, {...o, noLoad: true}) : fuel(plan, {}, [], "1970-01-01", o)), rises};
 }
 const FUEL_FROM = "2026-12-22";   // days before this keep the targets members already saw
+/* Dec 24: the extra food follows the size of the session. A beginner's 1.5 mile "long run" got the whole long-day target, 1,100 cal for a
+   run that burns 180. Under 45 min the day's extra carbs (and the smaller cut on hard days) stop at what the training burns; from 75 min,
+   where raceFuel starts too, nothing changes; in between it grows evenly. Never under the rest-day target. tests/fuel_size.mjs.
+   Days before SIZE_FROM keep the targets members already saw: set it to the day Build 13 reaches members. */
+const SIZE_FROM = "2027-01-04";
+function daySize(plan, day){
+  const min = day.sessions.reduce((t, s) => t + (s.skipped || s.type === "lift" ? 0 : Math.max(sessionMinutes(plan, s) || 0, s.min || (s.mi || 0) * 10) * (s.type === "walk" ? .5 : 1)), 0);
+  return Math.max(0, Math.min(1, (min - 45) / 30));
+}
 function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut and surplus, without the race-week carb load
   const p = plan.profile, W = o ? o.W : avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
   const df = o ? o.df : deficitFor(plan, weights, date), sf = o ? o.sf : surplusFor(plan, weights, date), hard = day && day.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
@@ -2559,7 +2568,10 @@ function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut 
   }
   const paused = load === "load" && df.d > 0;   // the one exception to "keep the cut every day": a load can't fit inside a cut (Dec 21)
   const big = load === "hard" || load === "long" || load === "huge" || load === "load";
-  const def = paused ? 0 : hard || (now21 && big) ? Math.min(df.d, 250) : df.d, cutting = df.d > 0 && !paused, sur = sf.s, gaining = sur > 0;
+  const cutting = df.d > 0 && !paused, sur = sf.s, gaining = sur > 0;
+  const sized = !!day && date >= SIZE_FROM && load !== "load", size = sized ? daySize(plan, day) : 1, burn = plannedBurn(day, W) * (cutting ? .75 : 1);
+  const upTo = x => x <= burn ? x : burn + (x - burn) * size;   // extra calories the day may add
+  const def = paused ? 0 : hard || (now21 && big) ? df.d - upTo(df.d - Math.min(df.d, 250)) : df.d;
   // maintenance: resting burn x daily activity when height and age are known, otherwise ~13 cal per lb
   const bmr = bmrOf(p, W), maint = bmr ? bmr * (DAILY[p.daily] || DAILY.some)[0] : W * 13;
   // safety floor: never under resting burn (or ~10.5 cal/lb), and a cutting target never under 1,500 (or maintenance, if that's lower)
@@ -2573,12 +2585,14 @@ function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut 
   // Build 11 (Dec 18, Matthew: "keep the cut every day"): a cutting target stays a cut on easy and long days too. The day's carb
   // minimum then comes out of fat (down to 0.25 g per lb, at least 45 g) and stops where the calories run out, instead of
   // adding the deficit back. Not cutting, carbs still rise to the minimum and the calories with them.
-  if (load){ const fl = r5(Math.min(W * loadLb, loadCap)); if (carb < fl){
+  if (load){ let fl = r5(Math.min(W * loadLb, loadCap));
+    if (sized){ const rest = Math.max(r5(W * CARB_LOAD.rest), r5(Math.max(100, (Math.round(base / 10) * 10 - pro * 4 - fat * 9) / 4))); if (fl > rest) fl = r5(rest + upTo((fl - rest) * 4) / 4); }
+    if (carb < fl){
     if (cutting){ fat = r5(Math.max(45, W * .25, Math.min(fat, (cal - pro * 4 - fl * 4) / 9))); carb = r5(Math.max(100, Math.min(fl, (cal - pro * 4 - fat * 9) / 4))); }
     else { carb = fl; cal = Math.round((pro * 4 + fat * 9 + carb * 4) / 10) * 10; } } }
   return {load, loadWhy, cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: paused ? "" : gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
     bmr: bmr ? Math.round(bmr / 10) * 10 : null, maint: Math.round(maint / 10) * 10, daily: bmr ? (DAILY[p.daily] || DAILY.some)[1] : null,
-    planned: Math.round(plannedBurn(day, W) * (cutting ? .75 : 1) / 10) * 10, logged: dayActs.length > 0};
+    planned: Math.round(burn / 10) * 10, logged: dayActs.length > 0};
 }
 
 /* ---------- heat (same table as Strong at 180): temp + dew point -> slowdown ---------- */
