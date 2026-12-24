@@ -49,6 +49,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["sleep_week.mjs", "bedtime sleep average test failed", false, [], 0],
   // The setup-step test (Nov 17).
   ["setup_step.mjs", "setup step test failed", false, [8799], 60],
+  // The same sign-up asked twice, or five times at once, makes one account and logs in (Dec 23), on its own local API.
+  ["signup_again.mjs", "sign-up asked again test failed", false, [8818], 65],
   // The food-read retry test (Nov 17).
   ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
   // The AI spend guard test (Dec 4): mocked AI, no money spent.
@@ -118,6 +120,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["community.mjs", "community privacy test failed", true, [8894, 9994], 95],
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
+  // A slow or lost answer never loses a sign-up (Dec 23): it says it's still working and finishes with one account.
+  ["slow_signup.mjs", "slow sign-up test failed", false, [8819], 65],
   ["late_reply.mjs", "late reply after log out test failed", false, [8127], 20],
   ["two_phones.mjs", "same account on two phones test failed", false, [8149], 20],
   ["coach_emergency.mjs", "coach emergency words test failed", false, [8157], 20],
