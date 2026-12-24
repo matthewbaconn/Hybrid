@@ -1,10 +1,12 @@
 // Every screen works toward what the member signed up for (Dec 7, 2026; Matthew: "fix anything else like this, make it personalized
 // to each person. everything should be working towards what they signed up for"). Part 2, Progress: made-up members, API mocked,
 // no live data. Checks that:
-//   - members who don't run (lifter, lose weight, maintain, soccer, CrossFit, cyclist, swimmer) see no Run miles switch, no Running
+//   - members who don't run (lifter, lose weight, maintain, soccer, CrossFit, cyclist, swimmer) see no Easy vs hard, no Running
 //     focus and no "Log or sync runs"; they see Your mix (their own sport by name) and bests from their own sport
 //   - a lose-weight or build-muscle member sees their weight against their goal weight
-//   - every runner keeps the Run miles switch, Running focus and run records
+//   - every runner keeps Running focus, pace vs heart rate and run records
+//   - Today's Fuel ahead calls the workout what it is: only a run is "the run" (Dec 24: a soccer player ate "for the run")
+// Dec 24: updated for the Build 11 Progress page (Personal records, Body weight with To goal and Weekly pace).
 // Run: node tests/journey_goal_fit_progress.mjs  (serves this folder itself)
 const PORT = 8162;
 import {chromium} from "playwright";
@@ -67,16 +69,23 @@ async function texts(k, screens, extra){
 const runners = ["tri", "hyrox", "ultra", "beg5k", "marathon"];
 const W = n => Array.from({length: n}, (_, i) => ({date: day(-i), lb: 190 - (n - i) * .1}));   // a slow drop over n days
 for (const k of Object.keys(P)){
-  const x = (await texts(k, ["training"], k === "lose" ? {weights: W(35)} : null)).training.replace(/Plan details.*/, "");
-  if (runners.includes(k)){ t(x.includes("Run miles") && x.includes("Running focus") && x.includes("Longest run"), k + ": runner keeps Run miles, Running focus and run records", x.slice(0, 300)); continue; }
-  t(!x.includes("Run miles") && !x.includes("Running focus") && !x.includes("No runs in") && !x.includes("sync runs") && x.includes("Your mix"), k + ": no running stats, Your mix instead", x.slice(0, 400));
+  const x = (await texts(k, ["training"], k === "lose" ? {weights: W(35)} : k === "lifter" ? {weights: W(35)} : null)).training.replace(/Plan details.*/, "");
+  if (runners.includes(k)){ t(x.includes("Running focus") && x.includes("Pace vs heart rate") && /Personal records Longest run /.test(x), k + ": runner keeps Running focus, pace vs heart rate and run records", x.slice(0, 300)); continue; }
+  t(!x.includes("Run miles") && !x.includes("Easy vs hard") && !x.includes("Pace vs heart rate") && !x.includes("Longest run") && !x.includes("Running focus") && !x.includes("No runs in") && !x.includes("sync runs") && x.includes("Your mix"), k + ": no running stats, Your mix instead", x.slice(0, 400));
   if (k === "soccer") t(/Your mix .*Soccer 45m/.test(x), "soccer: Your mix names Soccer");
   if (k === "crossfit") t(/Your mix .*CrossFit 1h 30m/.test(x), "crossfit: Your mix names CrossFit");
   if (k === "cyclist") t(x.includes("Longest ride") && x.includes("30 mi"), "cyclist: longest ride in Your bests", x.slice(-500));
   if (k === "swimmer") t(x.includes("Longest swim") && x.includes("2,112 yd"), "swimmer: longest swim in yards", x.slice(-500));
-  if (k === "lose") t(/Body weight 18\d\.\d ?lb, 7-day average .*Goal 165 lb [\d.]+ lb to go/.test(x) && /Down [\d.]+ lb in 4 weeks/.test(x), "lose: weight against the 165 lb goal", x.slice(0, 600));
-  if (k === "lifter") t(x.includes("Body weight") && x.includes("195 lb"), "lifter (gain): Body weight card toward the goal");
+  if (k === "lose") t(/Body weight 18\d\.\d ?lb, 7-day average Goal 165 lb/.test(x) && /2\d\.\d lb To goal/.test(x) && /-0\.\d lb Weekly pace/.test(x), "lose: weight against the 165 lb goal", x.slice(0, 600));
+  if (k === "lifter") t(/Body weight 18\d\.\d ?lb, 7-day average Goal 195 lb/.test(x) && /\d\.\d lb To goal/.test(x), "lifter (gain): Body weight card toward the goal", x.slice(600, 1300));
   if (k === "maintain" || k === "soccer") t(!x.includes("Body weight"), k + ": no weight goal card without a weight goal");
+}
+// Fuel ahead on Today: the word for the workout. Today's own workout is put there by picking today as a training day.
+const td = (new Date().getDay() + 6) % 7, only = {days: [td, (td + 2) % 7, (td + 4) % 7], cardioDays: [td, (td + 2) % 7], longDay: (td + 2) % 7, lifts: 0, liftDays: []};
+for (const [k, word, not] of [["soccer", "workout", /for the run|After the run/], ["cyclist", "ride", /for the run|After the run/], ["swimmer", "swim", /for the run|After the run/], ["marathon", "run", /for the (ride|swim|workout)/]]){
+  const keep = P[k]; P[k] = {...keep, ...only};
+  const x = (await texts(k, ["today"])).today, f = (x.match(/Fuel ahead.*/) || [""])[0].slice(0, 500); P[k] = keep;
+  t(new RegExp("(for|After) the " + word + "\\b").test(f) && !not.test(f), k + ": Fuel ahead says the " + word, f || x.slice(0, 500));
 }
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all goal-fit progress checks passed"); process.exit(bad ? 1 : 0);
