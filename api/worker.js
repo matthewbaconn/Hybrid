@@ -23,7 +23,7 @@ import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
   entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
-  verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
+  verifyStripeSignature, stripePost, stripeSubEnd, stripeInvoiceLine, stripeRunning, stripeRefundPart, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
@@ -3542,7 +3542,7 @@ async function route(req, env, path, ctx){
         } else if (type === "customer.subscription.created" || type === "customer.subscription.updated"){
           const st = String(obj.status || "");
           const active = st === "active" || st === "trialing";
-          const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
+          const expIso = stripeSubEnd(obj);
           await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
             .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
           const off = obj.cancel_at_period_end || obj.cancel_at || st === "canceled" || st === "unpaid" || st === "incomplete_expired";
@@ -3552,10 +3552,8 @@ async function route(req, env, path, ctx){
           await noteSubscription(env, {subId: custId, userId: u.id, source: "stripe", test, cancelledAt: iso(obj.canceled_at) || evAt});
         } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
           const gross = Number(obj.amount_paid || 0);
-          const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
-          const pEnd = line0 && line0.period && line0.period.end ? new Date(line0.period.end * 1000).toISOString() : null;
-          const pId = line0 && line0.price ? String(line0.price.id || "") : "stripe";
-          if (pEnd){
+          const {end: pEnd, price: pId} = stripeInvoiceLine(obj);
+          if (pEnd && gross > 0){   // the free trial's own $0 invoice says nothing new: it used to clear the trial mark
             await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
               .bind(pEnd, u.id).run();
           }
@@ -3569,10 +3567,11 @@ async function route(req, env, path, ctx){
           const isRefundObj = type.startsWith("refund.") || type === "charge.refund.updated";
           const refundAmt = isRefundObj ? Number(obj.amount || 0) : Number(obj.amount_refunded || obj.amount || 0);
           const validRefund = refundAmt > 0 && (!isRefundObj || !obj.status || obj.status === "succeeded" || obj.status === "pending");
-          if (validRefund){
+          const part = validRefund && !isRefundObj ? await stripeRefundPart(env, u.id, obj) : {cents: refundAmt, txId: obj.id, originalTxId: null};
+          if (validRefund && part.cents > 0){
             await recordSubscriptionRefund(env, {
-              id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
-              source: "stripe", productId: null, refundCents: refundAmt,
+              id: rand(12), user: u, txId: String(part.txId || ev.id), originalTxId: part.originalTxId || invId,
+              source: "stripe", productId: null, refundCents: part.cents,
               currency: String(obj.currency || "usd").toUpperCase(), test,
               paidAt: isRefundObj && obj.created ? new Date(obj.created * 1000).toISOString() : evAt   // a charge's own date is the day it was paid, not refunded
             });
@@ -4458,6 +4457,9 @@ async function route(req, env, path, ctx){
     const curEnt = entitlementOf(env, user, founding);
     if (curEnt.tier === "founding") throw new HttpError(400, "Founding members have Mileset Pro free for life.");
     if (curEnt.tier === "comp") throw new HttpError(400, "Your account already has complimentary Mileset Pro access.");
+    if (curEnt.tier === "paid" && curEnt.source !== "stripe") throw new HttpError(400, "You already have Mileset Pro through the App Store. Change or cancel it in your iPhone's Settings.");
+    // Dec 23: a running trial, plan or card retry opens Stripe's own page for it; a second checkout would start a second subscription
+    if (await stripeRunning(env, user.stripe_customer_id)) return {url: (await stripePost(env, "/v1/billing_portal/sessions", {customer: user.stripe_customer_id, return_url: appHome(env) + "#set-acct"})).url};
     const b = await body(req);
     const priceId = b.plan === "yearly" ? env.STRIPE_PRICE_YEARLY : env.STRIPE_PRICE_MONTHLY;
     if (!priceId) throw new HttpError(503, "Subscription price is not configured yet.");
@@ -5259,6 +5261,12 @@ async function route(req, env, path, ctx){
     if (+(req.headers.get("Content-Length") || 0) > 0 || req.headers.get("Transfer-Encoding")){
       try { leaving = leavingNote((await body(req) || {}).reason); } catch(e){ leaving = null; } }
     const memberDays = user.created ? Math.max(0, Math.floor((Date.now() - Date.parse(user.created)) / 864e5)) : null;
+    /* Dec 23: a website subscription stops with the account. Deleting the customer in Stripe ends its subscriptions; if Stripe can't be
+       reached nothing is deleted, so nobody is ever charged for an account that is gone. */
+    if (user.stripe_customer_id && env.STRIPE_SECRET_KEY){
+      try { await stripePost(env, "/v1/customers/" + encodeURIComponent(user.stripe_customer_id), {}, "DELETE"); }
+      catch(e){ if (e.code !== "resource_missing") throw new HttpError(502, "We couldn't stop your subscription just now, so nothing was deleted. Try again in a minute."); }
+    }
     const uDel = await env.DB.prepare("SELECT apple_refresh_token FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
     if (uDel && uDel.apple_refresh_token){
       try { await revokeAppleToken(env, await unseal(env, uDel.apple_refresh_token)); } catch(e){}
