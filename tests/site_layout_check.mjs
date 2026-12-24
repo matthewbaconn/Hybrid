@@ -108,6 +108,9 @@ for (const pg of pages) for (const [vn, vw] of Object.entries(VIEWS)) for (const
   await p.waitForTimeout(400);
   const m = await p.evaluate(measure), tag = pg + " " + vn + " " + scheme + ": ";
   t(!errs.length, tag + "no script errors", errs[0]);
+  // Dec 23, 2026: the Strava logo's 150px width in site.css also hit the HYROX calculator's station rows (same class name)
+  if (pg === "hyrox-pace-calculator"){ const w = await p.evaluate(() => [...document.querySelectorAll("div.st")].map(e => e.getBoundingClientRect().width / e.parentElement.clientWidth));
+    t(w.length === 9 && w.every(x => x > .85), tag + "all nine station rows use the full width of their card", w.map(x => Math.round(x * 100) + "%").join(" ")); }
   t(m.scrollW <= m.W + 1, tag + "no sideways scroll (" + m.scrollW + " wide on " + m.W + ")");
   t(!m.side.length, tag + "nothing sticks out past the screen", m.side.slice(0, 4).join("; "));
   t(!m.clip.length, tag + "no text cut off", m.clip.slice(0, 4).join("; "));

@@ -6,6 +6,9 @@ Optional fields:
 - `"requires": "ios_beta_url"` holds the email, unsent and unclaimed, until the TestFlight public link is saved in D1
   (`app_config`, key `ios_beta_url`, must look like `https://testflight.apple.com/join/XXXXXXXX`). Then it sends once
   with every `{ios_beta_url}` replaced by that link. An email that uses `{ios_beta_url}` without `requires` never sends.
+- `"requires": "app_store"` holds the email, unsent and unclaimed, until Apple's public lookup lists Mileset as released in the
+  App Store. It then sends once, between 9:00am and 7:59pm Eastern, on the next 15-minute check. Its time goes in
+  `send_after_live`, not `send_after`, and it stops waiting 30 days after that. Any other `requires` value never sends.
 - `"skip_domains": ["t.test"]` leaves out addresses at those domains (test accounts).
 
 ## Where the member emails live (Dec 23, 2026)

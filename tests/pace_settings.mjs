@@ -37,7 +37,8 @@ for (const theme of ["dark", "light"]){
   try {
     await p.goto("http://localhost:8097/"); await p.waitForTimeout(2000);
     await goScr(p, "set-train"); await p.waitForTimeout(300);
-    t(/Training paces/.test(await p.innerText("body")) && /Auto, from your runs/.test(await p.innerText("body")), theme + ": Coaching and training lists Training paces, on auto");
+    puts = 0;   // the app may move a missed day on its own when it opens (Dec 21): count only what this screen saves
+    t(/Training paces/.test(await p.innerText("body")) && !/Yours/.test(await p.innerText('[data-scr="set-paces"]')), theme + ": Coaching and training lists Training paces, on auto");
     await press(p, '[data-scr="set-paces"]'); await p.waitForTimeout(300);
     let body = await p.innerText("body");
     const ph = await p.$$eval(".pzi input", els => els.map(e => [e.placeholder, e.value]));

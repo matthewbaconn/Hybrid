@@ -53,14 +53,22 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["setup_step.mjs", "setup step test failed", false, [8799], 60],
   // The same sign-up asked twice, or five times at once, makes one account and logs in (Dec 23), on its own local API.
   ["signup_again.mjs", "sign-up asked again test failed", false, [8818], 65],
+  // Moving the members' database: the app's switch on its own local API with two databases, and an exact copy (Dec 24).
+  ["db_move.mjs", "database move test failed", false, [8822], 75],
+  // Opening the app asks the database for everything at once: few trips in a row (Dec 24), on its own local API.
+  ["open_app_trips.mjs", "open the app in few trips test failed", false, [8820], 65],
   // The food-read retry test (Nov 17).
   ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
+  // The coach's note when the AI's reply is cut off (Dec 23): one more try with more room.
+  ["coach_cut_off.mjs", "coach note cut-off test failed", false, [8809, 9929], 45],
   // The AI spend guard test (Dec 4): mocked AI, no money spent.
   ["ai_guard.mjs", "AI spend guard test failed", true, [8801, 8802, 9921], 135],
   // The report-kind test (Nov 17).
   ["report_kind.mjs", "report kind test failed", false, [8798], 45],
   // The visitor-kind diagnostic test (Nov 17).
   ["visits.mjs", "visitor-kind test failed", false, [], 0],
+  // Dec 23: the database stall report prints into a public log
+  ["db_stall_report.mjs", "database stall report test failed", false, [], 0],
   // Dec 11: what members see when an AI call fails (busy, out of credit, timed out)
   ["ai_failures.mjs", "AI failure message test failed", false, [], 0],
   // The Clarity tag test (Dec 1): website only, off without an ID, never our own browsers.
