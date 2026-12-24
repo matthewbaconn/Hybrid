@@ -1460,6 +1460,7 @@ html[data-theme="light"] .welcome .btn.primary:disabled,html[data-theme="light"]
 .ww .ww-lt{display:none} html[data-theme="light"] .ww .ww-lt{display:block} html[data-theme="light"] .ww .ww-dk{display:none}
 #authform > .ww{margin:6px 0 0;gap:8px;font-size:var(--fs-12);width:100%;min-width:0} #authform > .ww .ww-row{gap:8px 14px;width:100%} #authform > .ww .ww-row>*{opacity:1}
 #authform > .ww img{height:10px} #authform > .ww .ww-g{height:30px;margin:-10px} #authform > .ww b{font-size:var(--fs-12)}
+.a-wait{margin:0;text-align:center;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 .oldicon{margin:4px 0 0;text-align:center;white-space:nowrap;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 .oldicon a{color:var(--ink);font-weight:500;text-decoration:none}
 .ww img.ww-ahb,.welcome .ww img.ww-ahb,#authform > .ww img.ww-ahb{display:block;height:30px;width:auto;margin:8px;flex:none;opacity:1;filter:none;mix-blend-mode:normal}   /* Apple badge: 30px minimum, 8px (a quarter) clear space, Apple's artwork untouched */ .ww .ww-ot{display:none} html[data-theme="light"] .ww .ww-ot{display:inline} html[data-theme="light"] .ww img.ww-o{display:none}   /* Oura ships only a white wordmark: light mode names it in text */
@@ -5578,16 +5579,24 @@ function dropLate(){ syncing = shiftBusy = csvBusy = icsBusy = gwBusy = skBusy =
 async function apiCall(method, path, data){
   try { return await apiSend(method, path, data); } catch(e){ if (method !== "GET" || e.net || e.status >= 500) rateErr = Date.now() + RATE.ERR; throw e; }   // no rating popup soon after something went wrong
 }
+/* Dec 23: now and then an answer never comes, and logging in then sat on "One moment…" for good (the live phone test, 5:50 PM ET).
+   These three are safe to ask twice: after 8 seconds they are asked once more, then "Couldn't reach the server". tests/slow_answer.mjs
+   Making an account (email or Google) gets 25 seconds before it is asked again: the server's long waits end by themselves in about 20,
+   and one ask that lands beats two. Asking twice never makes two accounts (POST /api/signup in api/worker.js). tests/slow_signup.mjs */
+const sayAgain = (m, p) => (m === "GET" && p === "/api/me") || (m === "PUT" && p === "/api/settings") || (m === "POST" && p === "/api/login") ? 8000 : m === "POST" && (p === "/api/signup" || p === "/api/auth/google") ? 25000 : 0;
 async function apiSend(method, path, data){
   let r; const asked = token, wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (token !== asked) return LATE; if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
-  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : aiWait ? {signal: AbortSignal.timeout(aiWait)} : {})}); }
+  const again = !wait && sayAgain(method, path); let j, twice = false;
+  const send = async ms => { const x = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(ms ? {signal: AbortSignal.timeout(ms)} : {})});
+    if (again) j = await x.json().catch(e => { if (e && e.name === "TimeoutError") throw e; return {}; }); return x; };
+  try { r = await send(wait ? obWait(path) : aiWait || again).catch(e => { if (!again || !e || e.name !== "TimeoutError" || token !== asked) throw e; twice = true; return send(30000); }); }
   catch(e){ if (asked && token !== asked) return LATE; if (aiWait && e && (e.name === "TimeoutError" || e.name === "AbortError")){ const er = new Error("That took too long. Try again in a minute."); er.timeout = true; throw er; }
-    if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
-  const j = await r.json().catch(() => ({}));
+    if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; er.late = twice; throw er; }
+  if (!again) j = await r.json().catch(() => ({}));
   if (asked && token !== asked) return LATE;
   if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "You were logged out. Log in to keep your unsaved log." : (j.error || "Please log in again.")); }
-  if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; if (j.feature) er.feature = String(j.feature); throw er; }
+  if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; er.twice = twice; if (j.feature) er.feature = String(j.feature); throw er; }
   if (method === "GET" && path === "/api/me"){ meCacheSet(j); lastMeAt = Date.now(); }
   return j;
 }
@@ -14383,9 +14392,9 @@ async function submitAuth(){
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms."; rr(); return; }
   if (up) a.heardNote = v("a-heard-note").trim().slice(0, 60);
   if (up && !a.pxEid) a.pxEid = px.eid();   // one random event ID per sign-up form, kept across retries
-  a.busy = true; a.err = ""; rr();
+  a.busy = true; a.err = ""; rr(); waitLine(a);
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), referral_code: CR.code() || (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
+    const j = up ? await signUp(a, {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), referral_code: CR.code() || (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)}) : await api("POST", "/api/login", {email: a.email, password: pw});
     if (!up && j && j.two_factor_required){
       authv = {view: "2fa", challenge: j.challenge_id, email: a.email}; render(); window.scrollTo(0, 0); return;
     }
@@ -14403,6 +14412,29 @@ function oldIconNote(){
   if (isNativeIOS || !isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
   // Dec 21 polish (version A): one quiet line under the form, not a card
   return '<p class="oldicon">Old app icon? Open <a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">app.milesetapp.com</a></p>';
+}
+/* Dec 23 (Matthew: "I just don't wanna lose sign ups"): when the server is slow, the form says after 4 seconds that it's still
+   working, so nobody takes it for broken and leaves. Gone as soon as the answer is in (the form is drawn again). */
+function waitLine(a){
+  setTimeout(() => { const f = document.getElementById("authform"), at = f && (f.querySelector('[type="submit"]') || f.querySelector(".gsi"));
+    if (!a.busy || authv !== a || !at || document.getElementById("a-wait")) return;
+    at.insertAdjacentHTML("afterend", '<p class="a-wait" id="a-wait" role="status">' + (a.view === "signup" ? "Still making your account. Keep this open." : "Still logging you in. Keep this open.") + '</p>'); }, 4000);
+}
+/* Making an account when an answer can go missing: the account may be made even though this phone never heard so. If an earlier
+   try from this same form got no answer and the server now says the email is taken, the same email and password log in, and it goes
+   on as the new account it is. Anyone else's email, or an older account with another password, still gets "already has an account". */
+async function signUp(a, b){
+  const me1 = b.email + "\n" + b.password;
+  try { return await api("POST", "/api/signup", b); }
+  catch(e){
+    if (e.status === 409 && (e.twice || a.unsure === me1)){
+      const j = await api("POST", "/api/login", {email: b.email, password: b.password}).catch(x => { throw x.status === 401 ? e : x; });
+      if (j && j.token) return j;
+    }
+    if (e.net || e.status >= 500) a.unsure = me1;   // in memory only, for the next tap on this form
+    if (e.late) e.message = "This is taking too long. Tap Create account again. You won't get two accounts.";
+    throw e;
+  }
 }
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
 async function authFinish(j, up){
@@ -14787,7 +14819,7 @@ async function gsiDone(cred){
   if (up){ a.name = v("a-name").trim(); a.email = v("a-email").trim(); a.agree = !!a.sheet || !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Google."; render(); return; }
   if (up && !a.pxEid) a.pxEid = px.eid();   // Dec 9 fix: Google sign-ups get the same Meta sign-up event as email ones
-  a.busy = true; a.err = ""; render();
+  a.busy = true; a.err = ""; render(); waitLine(a);
   try {
     const j = await api("POST", "/api/auth/google", up ? {credential: cred, agree: true, name: a.name || undefined, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), referral_code: CR.code() || undefined, src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {credential: cred});
     if (up && j && j.created) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only for an account the server just made
@@ -15855,7 +15887,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "411";
+const APP_VERSION = "415";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

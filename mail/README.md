@@ -13,3 +13,6 @@ Optional fields:
 - Words: `api/member_mail.mjs` (welcome, first workout, no plan after a week, password reset, one-off update), `api/trial_mail.mjs`, `api/weekly_mail.mjs`.
 - When each one sends: `api/worker.js`. Checks: `node tests/member_mail.mjs` (`PREVIEW=<dir>` saves each email as a page).
 - In a one-off update, the subject is also the headline, and paragraphs that start `1. `, `2. ` show as numbered steps.
+- How often anyone may be emailed: `api/mail_rules.mjs` (never two in a day, at most two in 7 days with Friday's, only the Friday
+  email on Fridays). An update here waits a day if another email to everyone just went out, and the Friday email is dropped on a day
+  an update went out, so January 1 sends one email, not two. Checks: `cd api && node ../tests/mail_rules.mjs`, `node ../tests/soft_mail.mjs`.
