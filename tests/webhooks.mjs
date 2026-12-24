@@ -47,8 +47,12 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["events_privacy.mjs", "event-log privacy test failed", false, [8796, 9916], 50],
   // Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
   ["sleep_week.mjs", "bedtime sleep average test failed", false, [], 0],
+  // A sign-up or log-in left waiting is logged, with codes and seconds only (Dec 23)
+  ["slow_answers.mjs", "slow answer log test failed", false, [], 0],
   // The setup-step test (Nov 17).
   ["setup_step.mjs", "setup step test failed", false, [8799], 60],
+  // The same sign-up asked twice, or five times at once, makes one account and logs in (Dec 23), on its own local API.
+  ["signup_again.mjs", "sign-up asked again test failed", false, [8818], 65],
   // The food-read retry test (Nov 17).
   ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
   // The coach's note when the AI's reply is cut off (Dec 23): one more try with more room.
@@ -74,6 +78,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   // The Garmin-only member email (Dec 6): only Garmin members, never Matthew, every member when no audience is set.
   ["garmin_mail.mjs", "garmin member email test failed", true, [], 5],
   ["src_persist.mjs", "visit source and invite credit test failed", true, [8795, 8098], 70],
+  // An answer that never comes (Dec 23): logging in and loading the account are asked once more, never a screen that hangs.
+  ["slow_answer.mjs", "slow answer test failed", false, [8817], 65],
   // The iPhone beta invite (Dec 11): waits for the TestFlight link in app_config, sends once with it, card off in the iPhone app.
   ["ios_beta.mjs", "iPhone beta invite test failed", true, [], 5],
   // The Garmin backfill test (Nov 23, incident fail-other), on its own local API.
@@ -118,6 +124,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["community.mjs", "community privacy test failed", true, [8894, 9994], 95],
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
+  // A slow or lost answer never loses a sign-up (Dec 23): it says it's still working and finishes with one account.
+  ["slow_signup.mjs", "slow sign-up test failed", false, [8819], 65],
   ["late_reply.mjs", "late reply after log out test failed", false, [8127], 20],
   ["two_phones.mjs", "same account on two phones test failed", false, [8149], 20],
   ["coach_emergency.mjs", "coach emergency words test failed", false, [8157], 20],
