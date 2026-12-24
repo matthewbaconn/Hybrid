@@ -5592,7 +5592,10 @@ function pwToggle(a){   // Free and Pro side by side, inside the same sheet
   const sh = a.closest(".sheet"); if (!sh) return; const on = !sh.classList.contains("pw-seeall");
   if (on){ sh.dataset.top = sh.scrollTop; if (!sh.classList.contains("pw-inline")) sh.style.minHeight = sh.offsetHeight + "px"; }
   sh.classList.toggle("pw-seeall", on); sh.scrollTop = on ? 0 : +sh.dataset.top || 0; haptic("light");
-  const f = sh.querySelector(on ? ".pw-bar button" : ".pw-see"); if (f) f.focus({preventScroll: true});
+  const f = sh.querySelector(on ? ".pw-bar button" : ".pw-see"), e = window.event; if (!f) return;
+  // opened by a finger or a mouse: no focus box around the button (iPhone can draw one); a keyboard or a screen reader still gets it (Dec 24)
+  if (e && e.detail > 0){ f.style.outline = "none"; f.addEventListener("blur", () => { f.style.outline = ""; }, {once: true}); }
+  f.focus({preventScroll: true});
 }
 /* a tap that the server answered with "that's Pro" (402): open the paywall on that feature instead of a line of text that leads nowhere.
    Only for something the member just tapped, never for a sync that runs by itself. */

@@ -84,7 +84,11 @@ try {
     ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && !/Save \d+%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices and $6.67/mo shown, no Save sticker (Dec 21 design review)");
     // Dec 22 (Boss picked 1, Recovery): the slider on top, and Free and Pro side by side one tap away, on a flat card in the page's own ink
     ok(await p.locator('.sheet.paywall .px-sl[role="slider"]').isVisible(), tag + ": the recovery slider is on top");
-    await p.evaluate(() => document.querySelector('.sheet.paywall .pw-see').click()); await p.waitForTimeout(150);
+    // no box around Back when a finger opened the table; a keyboard still gets one (Dec 24)
+    const ring = () => p.evaluate(() => { const e = document.activeElement; return e.closest(".pw-bar, .pw-see") ? [e.textContent.trim().slice(0, 4), getComputedStyle(e).outlineStyle, e.style.outline] : null; });
+    await p.locator(".sheet.paywall .pw-see").tap(); await p.waitForTimeout(150); const rT = await ring();
+    await p.keyboard.press("Enter"); await p.waitForTimeout(150); await p.keyboard.press("Enter"); await p.waitForTimeout(150); const rK = await ring();
+    ok(rT && rT[0] === "Back" && rT[1] === "none" && /none/.test(rT[2]) && rK && rK[0] === "Back" && rK[1] === "solid", tag + ": Back has no focus box after a tap, and has one from the keyboard " + JSON.stringify([rT, rK]));
     const tb = await p.evaluate(() => { const v = document.querySelector(".sheet.paywall .pw-tb"), h = document.querySelector(".sheet.paywall h2"), cs = getComputedStyle(v);
       const rows = [...v.querySelectorAll('[role="row"]')].slice(1).map(r => ({name: r.querySelector('[role="rowheader"]').textContent.trim(), cells: [...r.querySelectorAll('[role="cell"]')].map(c => c.textContent.trim() || c.querySelector("svg").getAttribute("aria-label")), h: r.getBoundingClientRect().height}));
       return {bg: cs.backgroundColor, img: cs.backgroundImage, h2: getComputedStyle(h).color, rows}; });
