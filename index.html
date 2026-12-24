@@ -12659,7 +12659,7 @@ function guidedSync(st){
     d.trackWeight = true;
     if (!g.wSkip && d.weight == null){ d.weight = 180; d.goalWeight = 165; }
   } else if (d.sport !== "fit") d.bodyGoal = null;
-  if (!d.liftChosen) d.lifts = k.lifts != null ? k.lifts : (d.lifts != null ? d.lifts : 2);
+  if (!d.liftChosen) d.lifts = d1NeedsLift(d) ? k.lifts || 2 : k.lifts != null ? k.lifts : (d.lifts != null ? d.lifts : 2);   // CrossFit, boxing and the like start on 2 (Dec 8)
   if (!Array.isArray(d.days) || d.days.length < 3) d.days = [0, 2, 4, 6];
   if (d.longDay == null || !d.days.includes(d.longDay)) d.longDay = d.days.includes(6) ? 6 : d.days[d.days.length - 1];
   if (!d.date) d.date = addDays(TODAY, 84);
