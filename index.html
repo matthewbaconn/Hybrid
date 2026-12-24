@@ -1140,7 +1140,7 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .btn.strava{background:#FC4C02;color:#fff}
 .stv{display:grid;gap:8px}
 /* Strava's "Connect with Strava" button: their file at 48px, never recolored or stretched (developers.strava.com/guidelines 1.1) */
-.stbtn{border:0;padding:0;background:none;display:block;justify-self:center;line-height:0;border-radius:var(--r-sm);transition:opacity .12s}.stbtn img{display:block;height:48px;width:auto;margin:0 auto}.stbtn:active{opacity:.85}.stbtn:disabled{opacity:.55}
+.stbtn{border:0;padding:0;background:none;display:block;justify-self:center;line-height:0;border-radius:var(--r-sm);transition:opacity .12s}.stbtn{max-width:100%}.stbtn img{display:block;height:auto;max-height:48px;width:auto;max-width:100%;margin:0 auto}.stbtn:active{opacity:.85}.stbtn:disabled{opacity:.55}
 html body a.linkbtn.stview.stview.stview{justify-self:center;color:var(--strava)!important;font-weight:700;text-decoration:underline}
 .stbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wrow{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
@@ -2320,10 +2320,11 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .rc-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px} .rc-chips:empty{display:none}
 .rc-chips span{font:600 var(--fs-13)/1 var(--f-body);padding:7px 12px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
 .rc-chips .hot{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 35%,transparent);color:var(--accent-2)}
-.rc-nums{justify-self:stretch;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:10px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
-.rc-nums > div{display:grid;justify-items:center;gap:4px;min-width:0;padding:0 6px}
+.rc-nums{justify-self:stretch;display:grid;grid-template-columns:repeat(var(--n),minmax(min-content,1fr));margin-top:10px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.rc-nums > div{display:grid;justify-items:center;gap:4px;padding:0 4px}
 .rc-nums > div + div{border-left:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
-.rc-nums b{order:-1;display:block;font:700 clamp(var(--fs-17),5.4vw,var(--fs-22))/1.1 var(--f-body);letter-spacing:-.02em;color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rc-nums b{order:-1;display:block;font:700 clamp(var(--fs-17),5.4vw,var(--fs-22))/1.1 var(--f-body);letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.rc-nums b small{font-size:var(--fs-13);font-weight:600;letter-spacing:0}
 .rc-nums span{display:block;font:600 var(--fs-12)/1.2 var(--f-body);color:var(--muted)}
 .rc-week{justify-items:center;text-align:center}
 .rc-week .rc-wl{font:700 var(--fs-12)/1.4 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
@@ -3697,6 +3698,7 @@ html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;displa
 .ibar .ibar-t{position:absolute;left:max(96px,calc(36px + 4.25em));right:max(96px,calc(36px + 4.25em));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 min(var(--fs-17),5vw)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .18s ease;pointer-events:none}
 .ibar.on .ibar-t{opacity:1}
+.ibar.tight .ibar-t{left:52px;right:52px}.ibar.tight .ibar-back{min-width:44px}.ibar.tight .ibar-back span{display:none}
 .ibar .ibar-back{display:flex!important;align-items:center;gap:0;width:auto!important;max-width:44vw;height:44px!important;margin:0!important;padding:0 8px 0 0!important;background:none!important;
   color:var(--accent-2)!important;font:400 var(--fs-17) var(--f-body)!important;letter-spacing:-.2px}
 .ibar .ibar-back svg{flex:none;width:30px;height:30px;margin-right:-2px}
@@ -4745,7 +4747,7 @@ html .tdy.t6 .ds > .dh{padding:14px 14px 0;margin:0;background:var(--surface);bo
 html .tdy.t6 .ds > .dh + .dg{background:var(--surface);border-radius:0 0 var(--r-card) var(--r-card);box-shadow:none;border:0}
 html .tdy.t6 .ds > .dh .dact{margin-right:-14px;color:var(--muted)!important;font-size:var(--fs-15);font-weight:500}
 html .tdy.t6 .dw{padding:12px 14px 14px}
-html .tdy.t6 .dw .wform input{background:var(--sunk);color:var(--ink);border-radius:var(--r-in)}
+html .tdy.t6 .dw .wform input{min-height:44px;background:var(--sunk);color:var(--ink);border-radius:var(--r-in)}
 html .tdy.t6 .dw .wform .btn{background:var(--ink);color:var(--surface);border-radius:var(--r-pill);height:44px;min-height:44px}
 html .tdy.t6 .ds > .card{background:var(--surface)!important;border:0!important;border-radius:var(--r-card)!important;box-shadow:none!important;padding:14px!important;color:var(--ink)}
 html .tdy.t6 .ds > .card::before{display:none}
@@ -6840,7 +6842,7 @@ function recapHtml(){
     '<div class="rc-chips">' + (R.streak >= 3 ? '<span class="hot">' + R.streak + ' planned sessions in a row</span>' : '') +
       (R.w ? '<span>Week ' + R.w.n + ' of ' + R.weeks + ' · ' + esc(phT(R.w.phase)) + '</span>' : '') +
       (R.race ? '<span>' + (R.race.days === 0 ? 'Race day' : R.race.days + ' day' + (R.race.days === 1 ? '' : 's') + ' to ' + esc(R.race.name)) + '</span>' : '') + '</div>' +
-    (stats.length ? '<div class="rc-nums" style="--n:' + stats.length + '">' + stats.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' : '') + '</section>';
+    (stats.length ? '<div class="rc-nums" style="--n:' + stats.length + '">' + stats.map(([k, v]) => '<div><span>' + k + '</span><b>' + v.replace(/(\d)(\/| (?=yd|mi|km|lb|kg|cal|bpm|m\b))(.*)$/, "$1<small>$2$3</small>") + '</b></div>').join("") + '</div>' : '') + '</section>';
   // the week against the plan, said once: one segment per planned session, done ones filled red, this one ringed
   if (R.slots.length) h += '<section class="card rc-week"><p class="rc-wl">This week</p>' +
     '<div class="rc-wk" role="img" aria-label="' + R.doneN + ' of ' + R.slots.length + ' planned sessions done this week">' + R.slots.map(x => '<i class="' + (x.me ? 'me' : x.done ? 'd' : x.miss ? 'x' : '') + '" title="' + escU(x.title) + '"></i>').join("") + '</div>' +
@@ -16350,7 +16352,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "422";
+const APP_VERSION = "423";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -17792,7 +17794,10 @@ function ibarSync(){
   if (b.classList.contains("ibar-tab")){ const v = b.parentElement && b.parentElement.querySelector(":scope > .view"); t = v && v.querySelector(".sec-t, .tdy .dhead h1"); }
   else { const n = b.nextElementSibling; t = n && (n.classList.contains("ibar-lt") ? n : n.classList.contains("adet-h") ? n.querySelector("h1, .an-form") : null); }
   const on = t ? t.getBoundingClientRect().bottom < b.getBoundingClientRect().bottom + 2 : window.scrollY > 24;
-  if (b.classList.contains("on") !== on) b.classList.toggle("on", on);
+  if (b.classList.contains("on") === on) return;
+  b.classList.remove("tight"); b.classList.toggle("on", on);
+  /* a small title too long for the middle of the bar takes the back button's words' room, like an iPhone does; the arrow stays */
+  const n = on && b.querySelector(".ibar-back") && b.querySelector(".ibar-t"); if (n && n.scrollWidth > n.clientWidth) b.classList.add("tight");
 }
 { let raf = 0; addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; ibarSync(); }); }, {passive: true}); }
 function renderScreen(){
