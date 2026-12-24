@@ -150,6 +150,11 @@ try {
     await goes("a 3 month weight chart", "history", () => hit(p, {act: "wtperiod", n: "90"}));
     await goes("a 4 month weight chart", "history", () => hit(p, {act: "wrange", n: "120"}));
     ok(!p.errs.length, n + "no errors" + p.errs.join()); await p.context().close(); }
+  // Dec 24: a message about paying sits in front of the sheet (it used to be behind it, so nobody could read it)
+  { const SOON = "Paying on the website opens soon. You can keep using Free for now.", p = await open({native: false, api: u => u === "/api/billing/stripe/checkout" ? {status: 404, json: {error: SOON}} : null}); await hit(p, {act: "webupgrade", f: ""}); await p.waitForTimeout(450);
+    await p.click('.sheet.pw-web [data-act="stripecheckout-yr"]'); await p.waitForTimeout(700); await shot(p, "pay-soon");
+    const m = await p.evaluate(() => { const t = document.querySelector(".toast"); if (!t) return null; const r = t.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return {txt: t.textContent, front: t.contains(e)}; });
+    ok(m && m.txt === SOON && m.front, "website: the message after tapping a price can be read, in front of the sheet " + JSON.stringify(m)); await p.context().close(); }
   // and the people who must never see it
   for (const [n, ent, limits] of [["a founding member", {tier: "founding", active: true, paywall: true}, {limited: false}], ["a paying member", {tier: "paid", active: true, paid: true, source: "apple", paywall: true}, {limited: false}], ["everyone before charging starts", {tier: "free", active: true, paywall: false}, {limited: false, paywall_enabled: false}]]){
     const me = meOf(); me.entitlement = {...me.entitlement, ...ent}; me.limits = {limited: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: null, unlimited: true}, ...limits};
