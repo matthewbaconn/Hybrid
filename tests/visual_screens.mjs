@@ -62,7 +62,7 @@ function makeMe(stravaWait = null){
     founding: null,
     entitlement: { tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, paywall: true },
     food_photos: { used: 0, limit: 1, remaining: 1, unlimited: false, limited: true, day: today },
-    limits: { limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: false, watch_workouts: false, meal_prep: false, race_search: false, coach_week: { used: 0, limit: 3, remaining: 3, unlimited: false } },
+    limits: { limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: true, fuel_extras: false, watch_workouts: false, meal_prep: false, race_search: false, coach_week: { used: 0, limit: 3, remaining: 3, unlimited: false } },
     two_factor: { enabled: false, backup_remaining: 0 },
     healthkit: { last_sync: null }, health: [], sleep: { pref: null, sources: [] }, lifts: [], mealplan: null, crews: [], health_link: { on: false }
   };

@@ -27,7 +27,7 @@ const none = [...used].filter(([f]) => !KEYS.includes(f) && !GENERAL.includes(f)
 ok(!none.length, "every Pro feature has its own top on the paywall" + (none.length ? ". Missing: " + none.join("; ") + ". Add it to PW_TOP in index.html" : ""));
 ok(TOPS.every(t => t.h && html.includes("function " + t.fn + "(")) && new Set(TOPS.map(t => t.fn)).size === TOPS.length, "every top has a headline and a picture of its own");
 // every limit the server sends for the Free plan points at a feature (a new limit must be added here, with its top)
-const LIMIT = {auto_adjust: "ease", dynamic_fuel: "fuel", watch_workouts: "watch_workouts", meal_prep: "mealplan", race_search: "race_search", max_devices: "devices", primary_device: "devices", paused_devices: "devices", history_days: "history", coach_week: "coach", limited: "upgrade", paywall_enabled: "upgrade"};
+const LIMIT = {auto_adjust: "ease", dynamic_fuel: "upgrade", fuel_extras: "carbload", watch_workouts: "watch_workouts", meal_prep: "mealplan", race_search: "race_search", max_devices: "devices", primary_device: "devices", paused_devices: "devices", history_days: "history", coach_week: "coach", limited: "upgrade", paywall_enabled: "upgrade"};
 const lim = [...(/\n      limits: \{\n([\s\S]*?)\n      \},/.exec(api) || ["", ""])[1].matchAll(/^        (\w+)[:,]/gm)].map(m => m[1]);
 ok(lim.length >= 10 && lim.every(k => LIMIT[k] && (KEYS.includes(LIMIT[k]) || GENERAL.includes(LIMIT[k]))), "every Free limit from the server has a top" + (lim.some(k => !LIMIT[k]) ? ". New: " + lim.filter(k => !LIMIT[k]).join(", ") : ""));
 ok(!KEYS.some(k => /safe|injur|pain|sick|health/i.test(k)), "no safety rule is sold");
@@ -53,7 +53,7 @@ const meOf = o => { o = o || {}; return {
   weights: [40, 33, 26, 19, 12, 5, 1].map(n => ({date: add(TODAY, -n), lb: 168 + n / 20})),
   settings: {tz: "America/New_York", run_time: "07:00"},
   entitlement: {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, paywall: true},
-  limits: {limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, primary_device: "garmin", paused_devices: o.paused ? ["oura"] : [], history_days: 30, coach_week: {used: 3, limit: 3, remaining: 0, unlimited: false}},
+  limits: {limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: true, fuel_extras: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, primary_device: "garmin", paused_devices: o.paused ? ["oura"] : [], history_days: 30, coach_week: {used: 3, limit: 3, remaining: 0, unlimited: false}},
   ...(o.me || {})}; };
 const PRODUCTS = [{id: "mileset_monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7, introEligible: true}, {id: "mileset_yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7, introEligible: true}];
 const b = await chromium.launch(); if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
