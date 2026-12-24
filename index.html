@@ -10680,7 +10680,7 @@ function renderToday(){
   const g = drillGreet(greeting(p, w)), rings = t6Rings(day, w), hero = t6Hero(day, d1o, g.sub, g.own1);
   if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
-  const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(keepGoingCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head + wxl, asks + rings + hurtCard() + proS + hero + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles() + extra + t6Chips(day));
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -16326,7 +16326,7 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-23";
+const NEW_ID = "2026-12-24";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"];   // the Pro ones get the Pro label
 const NEWS = [
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
@@ -16376,6 +16376,7 @@ const NEWS = [
   ["plus", "Add workouts by asking the coach", "Tell the coach something like add an extra strength session today, or a 3 mile easy run Saturday. Check the card and tap Confirm; Undo takes it back.", null, null, "2026-12-21"],
   ["camera", "Food photos with the coach off", "Your AI coach can stay off: Add food still offers a photo or a few words, and asks before it sends that photo to be read.", "food", null, "2026-12-21"],
   ["user", "Your profile, one tap from Today", "Tap your initials next to Today for your race, your linked watch, settings and your workouts. My workouts and Log a workout are right there.", null, null, "2026-12-19.2"],
+  ["bolt", "Keep it going", "In your first two weeks, if you trained once and today's session is still open, Today shows one card that opens it. Tap Not now to hide it for the day.", null, null, "2026-12-24"],
   ["bolt", "Fuel, then train", "Once you have logged food and today's session is still open, Today shows one card that opens the workout. Tap Not now to hide it for the day.", null, null, "2026-12-19"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
   ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-16.2"],
@@ -16641,6 +16642,25 @@ function foodWorkoutCard(){
   return '<section class="card mcard ftw" style="--tone:var(--accent)"><div class="card-h">' + ic("bolt") + '<span class="lbl">Fuel, then train</span></div>' +
     '<h3 class="sec-t" style="font-size:var(--fs-20);margin:2px 0 4px">Your food is logged. Today\'s session is next.</h3><p><b>' + escU(s.title) + '</b>. Food does half the work; the session does the rest. Tap Done when you\'ve finished it.</p>' +
     '<div class="row"><button class="btn primary" type="button" data-act="go" data-scr="session">See the workout</button><button class="linkbtn" type="button" data-act="ftwno">Not now</button></div></section>';
+}
+/* Keep-it-going card (Dec 22, 2026, retention objective: day-7 retention 16 of 42, 38%). The food card above only reaches members who log
+   food. A member in their first 14 days who has trained but has nothing checked off or synced for 2 days, with today's session still open
+   and no food card showing, gets one quiet card that opens it: a second workout is what keeps people. "Not now" hides it for the day.
+   Plain in-app card: no email, no push, no AI. tests/keep_going.mjs */
+function keepGoingCard(){
+  if (mode !== "account" || !plan || plan.profile.sample || !trainedYet() || foodWorkoutCard()) return '';
+  let sk = null; try { sk = localStorage.getItem("hy-kg"); } catch(e){}
+  if (sk === TODAY) return '';
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : "";
+  if (!j0 || daysBetween(j0, TODAY) < 2 || daysBetween(j0, TODAY) > 14) return '';
+  const day = dayOf(TODAY); if (!day) return '';
+  const m = dayMatches(TODAY), i = day.sessions.findIndex((s, k) => !s.skipped && s.type !== "race" && !sessDone(TODAY, k, m));
+  if (i < 0 || !untouched(TODAY)) return '';
+  if ([-1, -2].some(k => { const d = addDays(TODAY, k); return (dayOf(d) && !untouched(d)) || acts.some(a => a.date === d); })) return '';
+  const s = day.sessions[i];
+  return '<section class="card mcard kg" style="--tone:var(--accent)"><div class="card-h">' + ic("bolt") + '<span class="lbl">Keep it going</span></div>' +
+    '<h3 class="sec-t" style="font-size:var(--fs-20);margin:2px 0 4px">Your next session is ready.</h3><p><b>' + escU(s.title) + '</b>. The second workout is the one that makes it a habit. Tap Done when you\'ve finished it.</p>' +
+    '<div class="row"><button class="btn primary" type="button" data-act="go" data-scr="session">See the workout</button><button class="linkbtn" type="button" data-act="kgno">Not now</button></div></section>';
 }
 function nudgeCard(){
   if (mode !== "account" || !plan || plan.profile.sample || pushAnyOn() || !nudgeCan()) return '';
@@ -18843,6 +18863,7 @@ document.addEventListener("click", ev => {
   if (act === "nasknot"){ closeMenu(); nudgeLater(); return; }
   if (act === "nhelpdone"){ closeMenu(); if (pushOK() && Notification.permission === "granted") pushOn().then(render).catch(() => render()); else render(); return; }   // Not now: saved, so the sheet doesn't come back; the Today card asks again in 7 days
   if (act === "nudgeno"){ nudgeLater(); render(); return; }
+  if (act === "kgno"){ try { localStorage.setItem("hy-kg", TODAY); } catch(e){} render(); return; }
   if (act === "ftwno"){ try { localStorage.setItem("hy-ftw", TODAY); } catch(e){} render(); return; }
   if (act === "waskno"){ try { localStorage.setItem("hy-wask", TODAY); } catch(e){} render(); return; }
   if ((act === "nudgeon" || act === "naskyes") && isNativeIOS){ closeMenu(); iosPushStart().then(ok => { iosPermCheck().then(safeRender); if (ok) toast("Notifications are on."); }); return; }   // Dec 18: Apple's prompt itself

@@ -6,6 +6,9 @@ Optional fields:
 - `"requires": "ios_beta_url"` holds the email, unsent and unclaimed, until the TestFlight public link is saved in D1
   (`app_config`, key `ios_beta_url`, must look like `https://testflight.apple.com/join/XXXXXXXX`). Then it sends once
   with every `{ios_beta_url}` replaced by that link. An email that uses `{ios_beta_url}` without `requires` never sends.
+- `"requires": "app_store"` holds the email, unsent and unclaimed, until Apple's public lookup lists Mileset as released in the
+  App Store. It then sends once, between 9:00am and 7:59pm Eastern, on the next 15-minute check. Its time goes in
+  `send_after_live`, not `send_after`, and it stops waiting 30 days after that. Any other `requires` value never sends.
 - `"skip_domains": ["t.test"]` leaves out addresses at those domains (test accounts).
 
 ## Where the member emails live (Dec 23, 2026)
@@ -16,3 +19,7 @@ Optional fields:
 - How often anyone may be emailed: `api/mail_rules.mjs` (never two in a day, at most two in 7 days with Friday's, only the Friday
   email on Fridays). An update here waits a day if another email to everyone just went out, and the Friday email is dropped on a day
   an update went out, so January 1 sends one email, not two. Checks: `cd api && node ../tests/mail_rules.mjs`, `node ../tests/soft_mail.mjs`.
+- Fridays that aren't the usual email (Quitter's Day challenge Jan 8, results Jan 15, each member's own month on the last Friday):
+  `api/friday_specials.mjs`. Check: `cd api && node ../tests/friday_specials.mjs`.
+- Race week: `api/race_mail.mjs`, `cd api && node ../tests/race_mail.mjs`. Member story: one row in `member_stories` for that Friday, with
+  `said_yes` filled in only after the member's own yes. Never put a member's story or photo in this repo.

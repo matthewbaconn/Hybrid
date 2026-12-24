@@ -5,6 +5,7 @@
 //   - a member who has never trained gets at most two automatic emails, then nothing but Friday's
 //   - Fridays belong to the Friday email: no one-person email that day, and someone who joined that morning waits for the next one
 //   - 60 days without opening the app: nothing but the monthly surprise
+//   - race week goes first (api/race_mail.mjs): with that email due within a week, other one-person emails to that member wait
 //   - nobody who turned emails off, ever
 // The record: lifecycle_mail has one row per member per email (kind; Vesper's are "v:<tag>"; via 'push' = a notification, which
 // doesn't count) and mail_sent has one row per email to everyone, counted only for members who had joined by then.
@@ -57,7 +58,7 @@ export async function claimMail(env, id, kind, at, via = "mail"){
    uids: member ids. tag: Vesper's name for the email. untilTrained: leave out anyone who has trained since. trainedSQL: api/trained.mjs.
    Returns {allow: [ids], skip: {reason: count}}; every allowed member is written in the record in the same step, so an email
    Vesper sends and one the app sends can never land on top of each other, and the same tag never reaches someone twice. */
-export async function claimForVesper(env, {uids, tag, untilTrained, weekday}, trainedSQL, real, at){
+export async function claimForVesper(env, {uids, tag, untilTrained, weekday}, trainedSQL, real, at, race = async () => false){
   const allow = [], skip = {}, no = why => { skip[why] = (skip[why] || 0) + 1; };
   for (const id of uids){
     const u = await env.DB.prepare("SELECT u.id, u.created, u.no_mail, max(u.created, COALESCE(u.last_seen, '')) AS seen, " + trainedSQL + " AS trained, (" + real + ") AS real FROM users u WHERE u.id = ?").bind(id).first();
@@ -66,6 +67,7 @@ export async function claimForVesper(env, {uids, tag, untilTrained, weekday}, tr
     if (untilTrained && u.trained){ no("trained"); continue; }
     const why = heldBack({...(await mailsOf(env, id, u.created)), trained: !!u.trained, seen: u.seen, weekday}, at);
     if (why){ no(why); continue; }
+    if (await race(id)){ no("race_week"); continue; }
     if (!(await claimMail(env, id, "v:" + tag, at))){ no("already_sent"); continue; }
     allow.push(id);
   }
@@ -74,8 +76,8 @@ export async function claimForVesper(env, {uids, tag, untilTrained, weekday}, tr
 
 /* ---------- what goes out today ----------
    Names, times and counts only: never a member's name, address or id. */
-export const MAIL_NAMES = {nudge7: "No plan yet, a week after joining", first_workout: "First workout reminder", first_workout2: "A smaller first workout", comeback: "Comeback", trial_end: "Trial ending notice"};
-export const mailName = kind => MAIL_NAMES[kind.replace(/^comeback_.*/, "comeback")] || (/^v:/.test(kind) ? "Vesper: " + kind.slice(2) : kind);
+export const MAIL_NAMES = {nudge7: "No plan yet, a week after joining", first_workout: "First workout reminder", first_workout2: "A smaller first workout", comeback: "Comeback", race: "Race week", trial_end: "Trial ending notice"};
+export const mailName = kind => MAIL_NAMES[kind.replace(/^(comeback|race)_.*/, "$1")] || (/^v:/.test(kind) ? "Vesper: " + kind.slice(2) : kind);
 /** Already sent on this day (from..to in ms), from the record. */
 export async function sentToday(env, from, to){
   const a = (await env.DB.prepare("SELECT kind, COUNT(*) AS n, MIN(sent_at) AS first FROM lifecycle_mail WHERE via = 'mail' AND kind <> 'welcome' AND (ok = 1 OR kind LIKE 'v:%') AND sent_at >= ? AND sent_at < ? GROUP BY kind").bind(iso(from), iso(to)).all()).results || [];
