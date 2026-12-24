@@ -239,6 +239,21 @@ async function afterSignup(env, ctx, id, name, email, b){
   return src;   // sent with the Meta Conversions API event (metaSignup below)
 }
 
+/* Dec 23: a slow database could make the account and still leave the phone without an answer, and the next try then said "already
+   has an account". The same email with the same password within 15 minutes of the account being made is that same sign-up asked
+   again: it gets the account it already made, never a second one, and none of afterSignup runs twice. Null: the email is free.
+   Anything else is the plain 409. A wrong password counts against the same limit as a wrong log-in, so this can't be used to guess.
+   tests/signup_again.mjs */
+const SIGNUP_AGAIN_MS = 15 * 60e3;
+async function sameSignup(env, ip, email, password){
+  const u = await env.DB.prepare("SELECT id, email, name, pass_hash, salt, created, terms_at, totp_enabled FROM users WHERE email = ?").bind(email).first();
+  if (!u) return null;
+  const taken = new HttpError(409, "That email already has an account. Log in instead.");
+  if (u.totp_enabled || !(Date.now() - Date.parse(u.created) < SIGNUP_AGAIN_MS)) throw taken;
+  if (!safeEqual(await hashPassword(password, u.salt), u.pass_hash)){ await limit(env, "auth:" + ip); throw taken; }
+  return {token: await newSession(env, u.id), user: {id: u.id, email: u.email, name: u.name, terms_at: u.terms_at}};
+}
+
 /* Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no personal
    data; only when the app says the pixel was allowed (b.px) and the visitor isn't in the EU/EEA/UK, never for @example.com
    test accounts (api/meta_pixel.mjs). Dec 9 fix: Google sign-ups sent Meta nothing; both sign-up routes now call this. */
@@ -3236,17 +3251,22 @@ async function route(req, env, path, ctx){
     const pwErr = checkNewPassword(password, email);
     if (pwErr) throw new HttpError(400, pwErr);
     if (b.agree !== true) throw new HttpError(400, "Please confirm you're 18 or older and agree to the terms.");
-    if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "That email already has an account. Log in instead.");
+    const again = await sameSignup(env, ip, email, password); if (again) return again;
     const id = rand(12), salt = rand(16), t = now();
-    try {
-      await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
-    } catch (e){
-      if (/UNIQUE constraint/i.test(String(e && e.message))) throw new HttpError(409, "That email already has an account. Log in instead.");
-      throw e;
-    }
-    const src = await afterSignup(env, ctx, id, name, email, b);
-    metaSignup(env, ctx, req, email, b, src);
-    return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
+    // Dec 23: once started, the account is finished (source, welcome email, notice) even if the phone stops waiting for the answer
+    const make = (async () => {
+      try {
+        await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
+      } catch (e){
+        if (/UNIQUE constraint/i.test(String(e && e.message))){ const again = await sameSignup(env, ip, email, password); if (again) return again; }
+        throw e;
+      }
+      const src = await afterSignup(env, ctx, id, name, email, b);
+      metaSignup(env, ctx, req, email, b, src);
+      return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
+    })();
+    if (ctx) ctx.waitUntil(make.catch(() => {}));
+    return await make;
   }
   /* Dec 7 (Matthew: "can we also add signing in Apple and google?"; Apple skipped, it needs a paid developer account):
      Sign in with Google. The app gets a signed ID token from Google (Google Identity Services) and sends it here; it is
