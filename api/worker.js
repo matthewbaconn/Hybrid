@@ -23,7 +23,7 @@ import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
-  entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
+  entitlementOf, compNow, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, stripeSubEnd, stripeInvoiceLine, stripeRunning, stripeRefundPart, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
@@ -3539,7 +3539,7 @@ async function route(req, env, path, ctx){
       const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
       const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
       const isTrial = tx.offerType === 1;
-      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+      if (u.plan !== "founding" && !compNow(u)){
         if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
           await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
             .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
@@ -3591,7 +3591,7 @@ async function route(req, env, path, ctx){
       if (custId && u.stripe_customer_id !== custId){
         await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
       }
-      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+      if (u.plan !== "founding" && !compNow(u)){
         if (type === "checkout.session.completed"){
           await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
             .bind(custId, u.id).run();
@@ -4493,7 +4493,7 @@ async function route(req, env, path, ctx){
       const other = await env.DB.prepare("SELECT id FROM users WHERE apple_orig_tx_id = ? AND id != ?").bind(origId, user.id).first();
       if (other) throw new HttpError(409, "This App Store subscription is already linked to another Mileset account.");
     }
-    if (user.plan !== "founding" && founding == null && user.plan !== "comp" && user.source !== "comp"){
+    if (user.plan !== "founding" && founding == null && !compNow(user)){
       await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
         .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
     }

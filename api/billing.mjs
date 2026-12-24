@@ -204,6 +204,10 @@ export async function connectedDevicesFor(env, userId){
   return {list, primary: list[0] ? list[0].id : null};
 }
 
+/* free access that is running now. Once its end date has passed, a payment has to be able to turn Pro on (Dec 24: it was ignored,
+   because the account still said "comp"). */
+export const compNow = (user, nowMs = Date.now()) => !!user && (user.plan === "comp" || user.source === "comp") && (!user.expires_at || Date.parse(user.expires_at) > nowMs);
+
 export function entitlementOf(env, user, foundingNo = null){
   const on = paywallOn(env);
   if (!user) return {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, paywall: on};
@@ -216,8 +220,7 @@ export function entitlementOf(env, user, foundingNo = null){
     };
   }
   const nowMs = Date.now();
-  const compExp = user.expires_at ? Date.parse(user.expires_at) : null;
-  if ((user.plan === "comp" || user.source === "comp") && (!compExp || compExp > nowMs)){
+  if (compNow(user, nowMs)){
     return {
       tier: "comp", active: true, paid: true, source: "comp",
       expires_at: user.expires_at || null, trial: false, founding_no: null,
