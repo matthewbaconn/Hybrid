@@ -1,5 +1,6 @@
 #!/bin/bash
 # iPhone payment practice run: the real app in a simulator, Apple's StoreKit test store, a local server. No real money, no Apple ID.
+# Use an iOS 26.2 simulator (Xcode 26.3): buying hangs in Apple's iOS 26.5 simulator (developer.apple.com/forums/thread/826364).
 # Needs a Mac with Xcode, Node 22 and the xcodeproj gem. Run it from a throwaway clone: it edits the Xcode project. Pictures land in shots/.
 cd "$(dirname "$0")/../.." || exit 1
 [ -n "$THROWAWAY" ] || { echo "Run it in a throwaway clone: THROWAWAY=1 $0"; exit 1; }
