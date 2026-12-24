@@ -5,6 +5,7 @@
 // started before this phone's own change never undoes it; a change waiting for signal on this phone is never overwritten.
 //   node tests/plan_sync_devices.mjs
 import {chromium} from "playwright";
+import {jumpClock} from "./clock_jump.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -42,7 +43,7 @@ server.profile = base;
 await p.reload(); await p.waitForTimeout(2200);
 // today's workout on the Today screen: "done" (its card shows Done), "open" (its Done button), or "none" (a rest day)
 const btn = () => p.evaluate(d => document.querySelector(".t6hero.t6dn, .hub-hero.hdn") ? "done" : document.querySelector('[data-act="done"][data-key^="' + d + '-"], [data-act="ldone"][data-key^="' + d + '-"]') ? "open" : "none", T0);
-const comeBack = async () => { await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
+const comeBack = async () => { await jumpClock(p, 61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
 t(await btn() === "none", "the app opens with today as a rest day, from the account");
 console.log("  days " + JSON.stringify(base.days) + ", today " + today + ", screen: " + await p.evaluate(() => ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 300)));
 
@@ -67,7 +68,7 @@ t(await btn() === "open", "a workout un-checked on another phone shows open here
 
 // this phone checks it off while a slow read (which started before the tap, with the old copy) is on its way
 meDelay = 1500; doneDelay = 300;
-await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+await jumpClock(p, 61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 await p.waitForTimeout(1700);   // the read has started (1.5s after coming back) and is waiting
 await p.click('[data-act="done"][data-key^="' + T0 + '-"]');
 await p.waitForTimeout(2500); meDelay = 0; doneDelay = 0;
