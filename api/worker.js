@@ -3944,6 +3944,24 @@ async function route(req, env, path, ctx){
     await logEvent(env, "welcome_resend", true, "admin");
     return {ok: true, sent: true};
   }
+  // Dec 24 (Matthew: "get notified when someone emails us"): Vesper reads the inbox and tells his phone here, the way a
+  // sign-up does. Signed like the welcome above. It can only reach his own devices, with a name and a subject line; an
+  // address is refused, not shown. `key` names the email, so a repeat of the same one replaces the first. 40 a day.
+  if (M === "POST" && path === "/api/admin/owner-mail"){
+    await limit(env, "admin:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), who = String(b.who || ""), subject = String(b.subject || ""), key = String(b.key || ""), ts = String(b.ts || ""), nonce = String(b.nonce || ""), sig = String(b.sig || "");
+    if (!env.VESPER_ADMIN_PUB) throw new HttpError(503, "Admin actions aren't set up.");
+    if (!who.trim() || who.length > 300 || !subject.trim() || subject.length > 300 || /[^\s@]@[^\s@]/.test(who + " " + subject) || !/^[a-f0-9]{16}$/.test(key) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
+    if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new HttpError(401, "Expired.");
+    if (!(await vesperSigned(env, ["mileset-admin-v1", "owner-mail", key, await sha256(who + "\n" + subject), ts, nonce].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
+    const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_log WHERE kind = 'owner_mail' AND at > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
+    if (day.n >= 40) throw new HttpError(429, "Daily limit reached.");
+    try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'owner_mail', '-', ?)").bind(await sha256(sig), now()).run(); }
+    catch(e){ throw new HttpError(409, "That request was already used."); }
+    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key}).catch(() => 0) : 0;
+    await logEvent(env, "mail_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
+    return {ok: true, sent: n};
+  }
   // Dec 23: Vesper asks here before it emails members, so the app's emails and Vesper's follow one set of limits and one record
   // (api/mail_rules.mjs). Signed like the welcome above. It sends nothing: it answers which of these members may be emailed now
   // and writes those down as emailed. Vesper then sends only to them. Body: uids (1 to 100), tag, until ("trained" or "").
