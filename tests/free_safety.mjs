@@ -2,7 +2,7 @@
 //   food: the cut stops at the goal weight, every 8th week is maintenance, losing too fast makes the cut smaller, never under resting
 //   burn or 1,500 while cutting. Training: the plan builds back after missed weeks, trims after too many miles, shortens the next ride or
 //   swim after a bad one, keeps its lighter weeks, and time off still eases back in.
-//   Food that rises on long and hard days is free while losing weight (Dec 22, Boss: "Yes, free for them"), Pro for everyone else.
+//   Food that rises on long and hard days is free for everyone (Dec 24, Boss: "Free for everyone").
 //   And what Pro sells stays Pro: a bigger cut on a stall, race-week carb loads, faster paces, longer rides.
 //   node tests/free_safety.mjs   (the server half is in tests/pro_free_leak.mjs)
 import assert from "node:assert/strict"; import fs from "node:fs";
@@ -14,16 +14,19 @@ const line = (a, b, days) => Object.fromEntries(Array.from({length: days + 7}, (
 const P = build(base), F = (w, d, pl = P, a = []) => HP.fuelFree(pl, w, D(d), a);
 
 const start = F({}, 2); ok(start.deficit === 400 && start.cut, "Free starts with the same 400 a day cut");
-{ // losing weight: the same as Pro on every day, until race week; holding, building or at the goal: one flat number
+{ // the same as Pro on every day, until race week, whatever the goal
   const days = pl => pl.weeks.flatMap(w => w.days).filter(d => d.date >= st), idx = d => HP.daysBetween ? HP.daysBetween(st, d.date) : Math.round((Date.parse(d.date) - Date.parse(st)) / 864e5);
   const wk3 = P.weeks[2].days, rest = wk3.find(d => !d.sessions.length), lng = wk3.find(d => d.sessions.some(s => s.type === "long" || s.long));
-  const fr = F({}, idx(rest)), fl = F({}, idx(lng)); ok(fr.rises && fl.rises && fl.cal >= fr.cal + 100 && fl.carb > fr.carb && fr.deficit === 400 && fl.deficit === 250, "losing weight: the long day asks for more (" + fr.cal + " to " + fl.cal + " cal, " + fr.carb + " to " + fl.carb + " g carbs)");
+  const fr = F({}, idx(rest)), fl = F({}, idx(lng)); ok(fl.cal >= fr.cal + 100 && fl.carb > fr.carb && fr.deficit === 400 && fl.deficit === 250, "losing weight: the long day asks for more (" + fr.cal + " to " + fl.cal + " cal, " + fr.carb + " to " + fl.carb + " g carbs)");
   const run = [{id: "r", source: "manual", date: lng.date, type: "run", mi: 9, minutes: 90}], lg = F({}, idx(lng), P, run); ok(lg.cal > fl.cal + 300 && lg.logged, "and logging the run adds to it (" + lg.cal + ")");
   const key = f => [f.cal, f.pro, f.carb, f.fat].join(); ok(days(P).every(d => key(F({}, idx(d))) === key(HP.fuel(P, {}, [], d.date))), "with no weigh-ins it is Pro's target on every day of a half marathon plan");
   const mar = build({...base, goal: "marathon", weekly: 35, longest: 14, raceDate: D(7 * 18 - 1)}), before = HP.addDays(mar.raceDate, -1), i = Math.round((Date.parse(before) - Date.parse(st)) / 864e5);
   ok(HP.fuel(mar, {}, [], before).load === "load" && F({}, i, mar).load !== "load" && F({}, i, mar).deficit > 0, "the race-week carb load stays Pro");
-  for (const [n, x] of [["holding", {bodyGoal: "maintain"}], ["no goal weight", {goalWeight: null}], ["building", {bodyGoal: "gain", goalWeight: 215}]]){ const pl = build({...base, ...x}); ok(new Set([...Array(21).keys()].map(d => key(F({}, d, pl, run)))).size === 1 && !F({}, 3, pl).rises, n + ": one flat number on rest, easy and long days"); }
-  const at = line(200, 179, 100); ok(!F(at, 99).rises && F(at, 96).cal === F(at, 99).cal, "and flat again once the goal weight is reached"); }
+  for (const [n, x] of [["holding", {bodyGoal: "maintain"}], ["no goal weight", {goalWeight: null}], ["building", {bodyGoal: "gain", goalWeight: 215}], ["a century ride", {goal: "bike", bikeEvent: "100", goalWeight: null, longRide: 40, hours: 7}], ["HYROX", {goal: "hyrox", goalWeight: null}]]){
+    const pl = build({...base, ...x}), all = days(pl).filter(d => HP.fuel(pl, {}, [], d.date).load !== "load"), r = all.find(d => !d.sessions.length), l = all.find(d => d.sessions.some(s => s.type === "long" || s.long || s.min >= 90)), f = d => F({}, idx(d), pl);
+    ok(all.length > 60 && all.every(d => key(f(d)) === key(HP.fuel(pl, {}, [], d.date))) && f(l).cal > f(r).cal && f(l).carb > f(r).carb, n + ": Free gets Pro's number every day, " + f(r).cal + " on a rest day and " + f(l).cal + " on a long one");
+    const a = [{id: "r", source: "manual", date: l.date, type: "run", mi: 9, minutes: 90}]; ok(key(F({}, idx(l), pl, a)) === key(HP.fuel(pl, {}, a, l.date)) && F({}, idx(l), pl, a).cal > f(r).cal + 300, n + ": and logged training counts"); }
+  const at = line(200, 179, 100), L9 = P.weeks[12].days.find(d => d.sessions.some(s => s.type === "long")), R9 = P.weeks[12].days.find(d => !d.sessions.length), at9 = line(200, 179, 88); ok(!F(at, 99).cut && F(at9, idx(L9)).cal > F(at9, idx(R9)).cal, "and it still rises once the goal weight is reached"); }
 const done = F(line(200, 179, 100), 99); ok(done.deficit === 0 && !done.cut && /goal weight/.test(done.why) && done.cal > start.cal - 400, "at the goal weight the cut stops (" + done.cal + " cal, maintenance " + done.maint + ")");
 ok(F({}, 7 * 7 + 2).brk && F({}, 7 * 7 + 2).deficit === 0, "every 8th week is a maintenance week");
 const fast = F(line(200, 191, 21), 23); ok(fast.deficit === 250 && /faster than is safe/.test(fast.why), "losing 3 lb a week: the cut shrinks to " + fast.deficit);

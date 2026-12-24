@@ -70,8 +70,8 @@ Seeded demo data included on first sign-in:
 
 ## How to Test Key Flows
 1. **Free vs. Paid Features:**
-   - **Free:** Fixed training plan, manual workout logging, manual food logging & daily totals, morning check-in note, **1 active device connection**, **1 AI meal photo read per day**, **3 AI coach questions per week**, and last **30 days of history**.
-   - **Mileset (Paid / Trial / Founding 100 / Comped):** Auto-adjusting plan, dynamic training-day calorie/macro targets, all devices connected, **up to 30 AI meal photo reads/day**, weekly meal prep + grocery list, race search & taper planning, Garmin workout push to watch, up to 40 coach questions a day, and full history.
+   - **Free:** Fixed training plan, calorie and macro targets that rise on training days, manual workout logging, manual food logging & daily totals, morning check-in note, **1 active device connection**, **1 AI meal photo read per day**, **3 AI coach questions per week**, and last **30 days of history**.
+   - **Mileset (Paid / Trial / Founding 100 / Comped):** Auto-adjusting plan, race-week carb targets, all devices connected, **up to 30 AI meal photo reads/day**, weekly meal prep + grocery list, race search & taper planning, Garmin workout push to watch, up to 40 coach questions a day, and full history.
    - To view the paywall immediately while free (`PAYWALL_ENABLED=1`), tap **Upgrade** in Settings > Account, try a 2nd meal photo in **Food**, or tap **Weekly meal prep**.
 2. **Apple Health:** Open **Settings -> Devices and apps -> Apple Health -> Connect** (never prompted at launch), approve categories, tap **Sync now**. To test nutrition write-back, enable **Save logged meals to Apple Health**.
 3. **Subscriptions & Sandbox IAP:** Open **Settings -> Account and profile -> Upgrade** (or hit a paywall trigger) to test `$12.99/mo` or `$79.99/yr` with 7-day free trial, or tap **Restore purchases**. **Founding 100** members (signed up prior to Jan 1, 2027) and owner-granted **Comp** accounts are unlocked server-side without an IAP prompt.
