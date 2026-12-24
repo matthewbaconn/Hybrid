@@ -1,9 +1,10 @@
 {
  "id": "2027-01-01-app-store",
  "subject": "Mileset is on the App Store",
- "send_after": "2027-01-01T14:00:00Z",
+ "requires": "app_store",
+ "send_after_live": "2027-01-01T14:00:00Z",
  "skip_domains": [
   "t.test"
  ],
- "message": "Hi {name},\n\nMileset is now on the App Store, and everything you've built comes with you. Your plan, workouts, lifts, food and nutrition logs, weight, settings and connected apps (Strava, Garmin, Oura, WHOOP and Wahoo) are all saved to your account, not your phone.\n\nTo switch:\n\n1. Search \"Mileset\" in the App Store and download it.\n\n2. Log in the same way you do now: the same email and password, or the same Google or Apple button. If you use the Apple button, share your real email when it asks, so it finds your account instead of making a new one.\n\n3. If you track with Apple Health, tap Connect Apple Health once and allow it. If you set up the Apple Health Shortcut, it keeps working too.\n\n4. Allow notifications when the app asks, so your workout and meal reminders keep coming.\n\nThat's it. You don't need to reconnect Strava, Garmin, Oura, WHOOP or Wahoo. Once you're in, you can delete the old Mileset icon from your Home Screen. If you were testing the beta, the App Store version simply replaces it.\n\nIf you joined before Jan 1, you're a Founding member and Mileset stays free for you for life. It's tied to your account, so it's there the moment you log in, and you won't be asked to pay.\n\nQuestions, or something missing? Reply to this email and we'll sort it out.\n\nThe Mileset Team"
+ "message": "Hey {name},\n\nMileset is now on the App Store. Your plan, workouts, food, weight and connected devices are saved to your account, so everything comes with you.\n\n1. Search \"Mileset\" in the App Store and download it.\n\n2. Log in the same way you do now. If you use the Apple button, share your real email when it asks, so it finds your account instead of making a new one.\n\n3. Use Apple Health? Tap Connect Apple Health once and allow it. Your other devices stay connected.\n\n4. Allow notifications if you want workout reminders.\n\nThen you can delete the old Mileset icon from your Home Screen. If you tested the beta, the App Store version replaces it.\n\nIf you're a Founding Member, one of the first 100 who joined before Jan 1, Mileset stays free for you for life. It's tied to your account, so just log in.\n\nSomething missing? Reply and we'll sort it out.\n\nThe Mileset Team"
 }

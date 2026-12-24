@@ -24,6 +24,12 @@ database_name = "hybrid"
 database_id = "REPLACED_BY_DEPLOY_WORKFLOW"
 migrations_dir = "migrations"
 
+# Dec 24: the fresh database the members' data moves to (api/db_move.mjs, tools/db_move.py). Empty and unused until the move.
+[[d1_databases]]
+binding = "DB_NEW"
+database_name = "hybrid-2"
+database_id = "c9bc6de7-942d-4f58-b2e5-fe398aca9a31"
+
 # Login/sign-up tries and food reads: 10 per minute per person (approximate, per Cloudflare location)
 [[ratelimits]]
 name = "LIMITER"
