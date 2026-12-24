@@ -1875,6 +1875,12 @@ html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28p
 .ob-stats > div{padding:12px;border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line)}
 .ob-stats b{display:block;font:700 var(--fs-22)/1 var(--f-body);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ob-stats span{display:block;margin-top:6px;font-size:var(--fs-12);line-height:1.25;color:var(--muted)}
+.ob-eat{margin-top:-16px;padding:14px 16px;border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line)}
+.ob-eat h3{display:flex;align-items:center;margin:0;font:500 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
+.ob-eat-r{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:12px;align-items:center;margin-top:8px}
+.ob-eat-r b{display:block;font:700 var(--fs-28)/1.1 var(--f-body);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ob-eat-r span{display:block;margin-top:4px;font-size:var(--fs-13);line-height:1.3;color:var(--muted)}
+.ob-eat-r svg{width:24px;height:24px;fill:none;stroke:var(--accent-2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ob-week-l{display:block;margin:0 0 8px;font:600 var(--fs-11)/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .ob-week ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .ob-week li{display:grid;justify-items:center;align-content:start;gap:6px;padding:8px 2px 8px;border-radius:var(--r-in);background:var(--surface);border:1px solid var(--line);min-height:112px}
@@ -1974,7 +1980,7 @@ html[data-theme="light"] .lgA-card > .lgA-row + .lgA-row::before{background:var(
 .ob-logo{width:28px;height:28px;border-radius:var(--r-sm);display:block;flex:none}
 .ob-brand{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:4px 0 0}
 .ob-brand b{font:700 var(--fs-15)/1 var(--f-body);letter-spacing:.08em;color:var(--ink)}
-@media (max-width:370px){.obg-h h2{font-size:var(--fs-28)}.ob-wbig b{font-size:min(var(--fs-44),13vw)}.ob-week li{min-height:100px}.ob-week i{height:44px}}
+@media (max-width:370px){.obg-h h2{font-size:var(--fs-28)}.ob-wbig b{font-size:min(var(--fs-44),13vw)}.ob-week li{min-height:100px;padding-inline:0}.ob-week ol{gap:3px}.ob-week span{font-size:min(var(--fs-11),3vw);white-space:nowrap;overflow-wrap:normal}.ob-week i{height:44px}}
 @media (max-height:700px){.obg{gap:14px}.ob-row{min-height:44px;padding-block:8px}.ob-wh{height:170px;padding-block:64px}.ob-ring{width:150px;height:150px}.ob-ring svg.ring{width:150px;height:150px}}
 html[data-theme="light"] .ob-list,html[data-theme="light"] .ob-stats > div,html[data-theme="light"] .ob-week li{border-color:var(--line)}
 html[data-theme="light"] .ob-row + .ob-row,html[data-theme="light"] .ob-list > * + *{border-color:var(--line)}
@@ -2731,7 +2737,7 @@ html:has(:is(#pf-name,[data-sid="pf-name"])){scroll-padding-bottom:calc(120px + 
 .wrap{padding-inline:0;padding-top:8px;gap:6px}
 .wrap > .view{gap:24px}
 .view > :not(.tdy):not(.scrbar):not(.adet-h){margin-inline:16px}
-.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.cm-card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.fcard):not(.me-card):not(.ob-first):not(.wt-choice){padding-inline:0!important}
+.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.cm-card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.fcard):not(.me-card):not(.ob-first):not(.ob-eat):not(.wt-choice){padding-inline:0!important}
 /* Dec 6 (Matthew: "my gf signed up and her founders 100 box was uncentered"): the reset above stripped the Founding Member card's
    side padding, so its icon sat on the card's left edge. It keeps its own 16px 18px. */
 /* Dec 6 (Matthew: "the founding member box should have the mileset logo not the lightning bolt"): the app icon itself as the tile. */
@@ -3907,6 +3913,8 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .pv6-dot.c-run{background:var(--ink)}.pv6-dot.c-str{background:var(--muted)}.pv6-dot.c-bike,.pv6-dot.c-swim,.pv6-dot.c-oth{background:var(--hint)}
 .pv6-blk{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:-4px -4px -6px;padding:0 4px;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1 var(--f-body);cursor:pointer;border-top:1px solid var(--line)}
+.pv6-food{margin-block:0;gap:8px;text-align:left}.pv6-food > span{flex:1;min-width:0;font-weight:500;color:var(--muted);line-height:1.3}.pv6-food b{font-weight:600;color:var(--ink)}
+.pv6-day .eat{white-space:nowrap;color:var(--muted)}.pv6-day .eat b{font-weight:600;color:var(--ink)}
 .pv6-blk .rchev svg,.pv6-blk svg{width:16px;height:16px;stroke:var(--muted)}
 .days.pv6-days{display:grid;gap:10px}
 .pv6-day{display:flex!important;align-items:center;gap:12px!important;cursor:pointer;min-height:64px;transition:transform .12s ease;-webkit-tap-highlight-color:transparent}
@@ -5391,6 +5399,40 @@ const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
    that stays free gets one, least of all the safety rules (tests/pro_labels.mjs). */
 let signPay = false;   // signed out: the server's "charging is on", read with the Founding count
 const proTagOn = () => mode === "account" ? !!me && !isOwner && !!planLimits.limited && ent.tier === "free" && !!ent.paywall : signPay;
+/* Food numbers in sign-up and Plan (Dec 24, Boss picked look A; Build 13, held as features.eatplan). The number is the whole day's target:
+   rest plus the planned workout, so a lift day already counts its lift (Food shows the same number once the workout is logged). Past days
+   show the target they ended on, or the whole planned day when it was only ticked off. Free, once charging is on: Plan shows the one steady number, and sign-up shows both with a Pro label;
+   while losing weight the target rises on training days for free, so those members get the day numbers and no label. tests/eat_plan.mjs */
+let obEat = false;   // open to everyone (there's no account to ask at sign-up)
+const eatOn = () => mode === "account" ? !!(feat && feat.eatplan) : obEat;
+const eatOf = (f, date, dn) => (date < TODAY && (f.logged || !dn)) || (f.logged && !f.dynamicLocked && f.cal >= f.base + f.planned) ? f.cal : Math.max(f.cal, f.base + f.planned);
+const eatKnown = () => !!plan && !!(plan.profile.weight || Object.keys(weights || {}).length);
+function eatDay(date, dn){ if (!eatOn() || !eatKnown()) return 0; try { const f = fuelFor(plan.profile, null, date); return f.dynamicLocked ? 0 : eatOf(f, date, dn); } catch(e){ return 0; } }
+const eatTxt = c => '<span class="eat">eat <b>' + comma(c) + ' cal</b></span>';
+function eatRow(w){   // Free: one steady number, once, in the This week card
+  if (!eatOn() || !eatKnown()) return "";
+  try { const f = fuelFor(plan.profile, null, w.start <= TODAY && addDays(w.start, 6) >= TODAY ? TODAY : w.start); if (!f.dynamicLocked) return "";
+    const t = '<span><b>Food</b> ' + comma(f.cal) + ' cal, every day</span>';
+    return proTagOn() ? '<button class="pv6-blk pv6-food" type="button" data-act="' + proAct("fuel") + '>' + t + proTag() + D_CHEV + '</button>' : '<p class="pv6-blk pv6-food">' + t + '</p>';
+  } catch(e){ return ""; }
+}
+// the name of a training day, from its biggest session: "long run day", "lift day"
+function eatName(d, W){
+  const l = d.sessions.filter(x => !x.skipped), s = l.find(x => x.type === "race") || l.find(x => x.type === "long" || x.long) || l.slice().sort((a, b) => HP.plannedBurn({sessions: [b]}, W) - HP.plannedBurn({sessions: [a]}, W))[0];
+  const c = s && pv6Cat(s), big = s && (s.type === "long" || s.long) ? "long " : "";
+  return !s ? "rest day" : s.type === "race" ? "race day" : c === "hyx" ? "HYROX day" : c === "str" ? "lift day" : c === "run" ? big + "run day" : c === "bike" ? big + "ride day" : c === "swim" ? big + "swim day" : c === "walk" ? "walk day" : "workout day";
+}
+// sign-up: the hardest day of the first 7 days beside a rest day (from the week after, when the first one has none)
+function obEatCard(pl, prof){
+  const free = proTagOn(), ff = x => HP.fuelFree(pl, {}, x, []), rises = free && ff(TODAY).rises, W = prof.weight;
+  const L = pl.weeks.flatMap(w => w.days).filter(d => d.date >= TODAY && !d.pre && !d.preJoin && !d.paused).slice(0, 14).map((d, i) => { const f = rises ? ff(d.date) : HP.fuel(pl, {}, [], d.date); return {d, f, c: eatOf(f, d.date), n: eatName(d, W), i}; }).filter(x => (x.i < 7 || x.n === "rest day") && x.f.load !== "load").sort((a, b) => a.c - b.c);
+  if (!L.length) return "";
+  const lo = L.find(x => x.n === "rest day") || L[0], hi = L[L.length - 1];
+  // Free: when the steady number Plan and Food will show isn't the Pro rest day, the box starts from that steady number, so the two screens agree (Dec 24)
+  if (free && !rises && hi.c > lo.c){ const c = ff(TODAY).cal; if (Math.abs(c - lo.c) > 10){ lo.c = c; lo.n = "every day on Free"; } }
+  const one = hi.c <= lo.c, side = x => '<div><b>' + comma(x.c) + '</b><span>' + (one ? "calories a day" : x.n) + '</span></div>';
+  return '<section class="ob-eat"><h3>Calories to eat' + (rises || one ? '' : proTag()) + '</h3><div class="ob-eat-r">' + side(lo) + (one ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>' + side(hi)) + '</div></section>';
+}
 const freeRise = () => { try { return !!plan && HP.fuelFree(plan, weights, TODAY).rises; } catch(e){ return false; } };   // losing weight: food targets that rise on training days are free, so no Pro label (Boss, Dec 22)
 const proTag = () => proTagOn() ? '<i class="ptag">Pro</i>' : '';
 function proAct(feature){ return (isNativeIOS ? 'openpaywall' : 'webupgrade') + '" data-f="' + esc(feature) + '"'; }
@@ -11391,7 +11433,7 @@ function pv6WeekCard(wi){
   }
   const C = W.cnt, cl = [["run", C.run, C.run === 1 ? "run" : "runs"], ["str", C.str, "strength"], ["bike", C.bike, C.bike === 1 ? "ride" : "rides"], ["swim", C.swim, C.swim === 1 ? "swim" : "swims"], ["oth", C.oth, "other"]].filter(x => x[1] > 0);
   return '<section class="card pv6-wk" aria-label="This week"><div class="pv6-wkh"><h3>This week</h3>' + chip + '</div>' + big + bars +
-    (cl.length || W.w.hours ? '<p class="pv6-cnt">' + cl.map(([k, n, l]) => '<span><i class="pv6-dot c-' + k + '"></i>' + n + ' ' + l + '</span>').join("") + pv6Extra(W.w) + '</p>' : '') +
+    (cl.length || W.w.hours ? '<p class="pv6-cnt">' + cl.map(([k, n, l]) => '<span><i class="pv6-dot c-' + k + '"></i>' + n + ' ' + l + '</span>').join("") + pv6Extra(W.w) + '</p>' : '') + eatRow(W.w) +
     (pv6HasBlock() ? '<button class="pv6-blk" type="button" data-act="go" data-scr="pblock" aria-label="Your block: every week of your plan"><span>Your block</span>' + D_CHEV + '</button>' : '') + '</section>';
 }
 function pv6Strip(w){
@@ -11418,10 +11460,12 @@ function pv6Day(d, k){
   else { raw = uX(lv.map((s, i) => { const t = s.title.split(" · ")[0]; return i ? t.toLowerCase() : t; }).join(" + ")); title = esc(raw);
     const am = lv.map((s, i) => { const a = pv6Amt(s); return a ? (i ? 'then ' : '') + a : ''; }).filter(Boolean);
     det = lv.map(s => '<b class="c-' + pv6Cat(s) + '">' + PV6_TN[pv6Cat(s)] + '</b>').filter((x, i, a) => a.indexOf(x) === i).join(' + ') + (am.length ? '<span> · ' + esc(am.join(" · ")) + '</span>' : ''); }
+  const eat = off ? 0 : eatDay(d.date, dn), eatR = eat && simple() && rest && title === "Rest" && !did && !mn && !dn;   // eatR: the short rest row has one line, so the number goes in it
+  if (eat && !eatR) det = rest && title === "Rest" && !did && d.sessions.length === 0 ? eatTxt(eat).replace("eat <", "Eat <") : det + '<span> · </span>' + eatTxt(eat);
   const gl = rest || off ? '' : lv.slice(0, 2).map(s => pv6Cat(s)).filter((c, i, a) => a.indexOf(c) === i).map(c => '<i class="pv6-gl c-' + c + '" aria-hidden="true">' + ic(PV6_GL[c]) + '</i>').join("");
   const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (lv.length > 1 && nd ? nd + ' of ' + lv.length + ' done' : od ? 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
-  return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' + (simple() && (did || d.paused || title !== "Rest" || mn || dn) ? ' did' : '') : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '') + (did ? ', ' + did : '')) + '. Press and hold to move or skip.">' +
-    '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + '</span></b><p class="pv6-dd">' + det + '</p>' + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
+  return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' + (simple() && (did || d.paused || title !== "Rest" || mn || dn) ? ' did' : '') : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '') + (did ? ', ' + did : '') + (eat ? ', eat ' + comma(eat) + ' calories' : '')) + '. Press and hold to move or skip.">' +
+    '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + (eatR ? ' · ' + eatTxt(eat) : '') + '</span></b><p class="pv6-dd">' + det + '</p>' + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
 }
 /* One calendar on Plan (Matthew, Dec 21: "this screen repeats the calendar"). The week row opens into the month in the same place, as in
    the iPhone's Calendar: tap the calendar button or pull the row down; tap again or push the handle up for the week. The month keeps
@@ -13076,7 +13120,7 @@ function foundPrefetch(){
   fmembers = -1;
   api("GET", "/api/founding").then(j => {
     if (j && typeof j.left === "number") fspots = j.left;
-    obSimple = !!(j && j.simple === true);
+    obSimple = !!(j && j.simple === true); obEat = !!(j && j.eatplan === true);
     signPay = !!(j && j.paywall === true);
     fmembers = j && typeof j.members === "number" ? j.members : 0;
   }).catch(() => { fmembers = 0; });
@@ -13397,12 +13441,13 @@ function obReadyParts(prof){
     const other = days.flatMap(d => d.sessions || []).filter(x => x.type !== "lift").length;
     let cal = null; if (prof.weight) try { cal = HP.fuel(pl, [], [], TODAY).cal; } catch(e){}
     const tiles = [w.miles ? [String(Math.round(uM() ? w.miles * 1.609 : w.miles)), (uM() ? "km" : "miles") + " this week"] : other ? [String(other), other === 1 ? "session" : "sessions"] : null,
-      [String(lifts), lifts === 1 ? "lift" : "lifts"], cal ? [comma(cal), "calories a day"] : null].filter(Boolean);
+      [String(lifts), lifts === 1 ? "lift" : "lifts"], cal && !eatOn() ? [comma(cal), "calories a day"] : null].filter(Boolean);
     out.stats = '<div class="ob-stats">' + tiles.map(([b, l]) => '<div><b>' + b + '</b><span>' + l + '</span></div>').join("") + '</div>';
+    if (eatOn() && prof.weight) try { out.stats += obEatCard(pl, prof); } catch(e){}
     let first = null;
     for (const wk of pl.weeks){ const d = (wk.days || []).find(x => x.date >= TODAY && (x.sessions || []).length); if (d){ first = {d, s: d.sessions[0]}; break; } }
     const ht = s => s.type === "long" || s.long || s.type === "race" ? 100 : s.type === "workout" || s.type === "hyrox" ? 80 : s.type === "lift" ? 56 : 64;
-    const tag = s => { const t = String(s.title || "").split(" · ")[0]; return s.type === "lift" ? (/upper/i.test(t) ? "Upper" : /lower|leg/i.test(t) ? "Lower" : "Lift") : s.type === "long" || s.long ? "Long" : s.type === "workout" ? (/hill/i.test(t) ? "Hills" : /tempo/i.test(t) ? "Tempo" : "Speed") : s.type === "easy" ? "Easy" : s.type === "race" ? "Race" : t.split(" ")[0].slice(0, 6); };
+    const tag = s => { const t = String(s.title || "").split(" · ")[0]; return s.type === "lift" ? (/upper/i.test(t) ? "Upper" : /lower|leg/i.test(t) ? "Lower" : "Lift") : s.type === "long" || s.long ? "Long" : s.type === "workout" ? (/hill/i.test(t) ? "Hills" : /tempo/i.test(t) ? "Tempo" : "Speed") : s.type === "easy" ? "Easy" : s.type === "race" ? "Race" : (w => w.length <= 6 ? w : {bike: "Ride", swim: "Swim", hyx: "HYROX", walk: "Walk"}[pv6Cat(s)] || "Cardio")(t.split(" ")[0]); };   // a word that doesn't fit gives way to its sport, never a cut-off "Cadenc"
     out.strip = '<div class="ob-week"><span class="ob-week-l">Week ' + (w.n || 1) + '</span><ol>' + days.map((d, i) => { const s = (d.sessions || [])[0], isF = first && first.d.date === d.date;
       return '<li class="' + (s ? '' : 'rest') + (isF ? ' first' : '') + (d.date < TODAY ? ' past' : '') + '"><b>' + DAYS[i].slice(0, 1) + '</b><i style="--h:' + (s ? ht(s) : 0) + '%"></i><span>' + esc(s ? tag(s) : "Rest") + '</span></li>'; }).join("") + '</ol></div>';
     if (first){ const st = (first.s.steps || [])[0];
@@ -16335,7 +16380,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "418";
+const APP_VERSION = "419";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
