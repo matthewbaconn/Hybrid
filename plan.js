@@ -2425,15 +2425,15 @@ function raceFuel(p, min){
   const perHour = !(min >= 75) ? 0 : min < 150 ? 45 : min < 240 ? [60, 65, 75][lv] : [60, 80, 90][lv], g = perHour * Math.max(0, min / 60 - .25), d = [3.6, 4.1, 4.5][lv];
   return {perHour, grams: r5(g), gels: Math.ceil(g / 25), every: perHour ? Math.round(1500 / perHour) : 0, load: [d, d, 3.2], cap: [600, 680, 760][lv]};
 }
-/* Free, once charging starts (Dec 22, Boss: "keep any rules like that free"): one flat target from the weight in the profile, as
-   before, but every rule that protects a member still runs on the weights they log:
+/* Free, once charging starts (Dec 22, Boss: "keep any rules like that free"): the target starts from the weight in the
+   profile, and every rule that protects a member still runs on the weights they log:
    - at the goal weight the cut (or the surplus) stops, and the target is maintenance at that goal weight
    - every 8th week is a maintenance week
    - a week that lost faster than is safe for muscle makes the cut 150 smaller (never under 250); gained too fast, 100 less surplus
    - never under resting burn at today's weight, never under 1,500 while cutting (fuel() itself)
-   While they're losing weight the target also rises on long and hard days and with logged training, free (Boss, Dec 22: "Yes, free for
-   them"); `rises` says so. Everyone else on Free has one flat number.
-   What stays Pro: a bigger cut when weight stalls, training days when not losing weight, race-week carb loads. Only the last two full weeks are judged, because a
+   The target rises on long and hard days and with logged training for everyone (Boss, Dec 24: "Free for everyone"; from Dec 22 only
+   while losing weight).
+   What stays Pro: a bigger cut when weight stalls, race-week carb loads. Only the last two full weeks are judged, because a
    Free account's app holds 30 days of weights and the server must reach the same number. tests/free_safety.mjs */
 function fuelFree(plan, weights, date, acts){
   const p = plan.profile, W = p.weight || 170, now = avgW(weights, date) || W, g = +p.goalWeight || 0, gain = p.bodyGoal === "gain", none = {d: 0, why: ""}, wi = Math.max(0, weekIdx(plan, date));
@@ -2448,8 +2448,7 @@ function fuelFree(plan, weights, date, acts){
     else { const got = a - b; o.sf.why = "";
       if (got > Math.max(.75, W * .005)) o.sf = {s: Math.max(150, o.sf.s - 100), why: "You gained " + got.toFixed(1) + " lb last week, faster than muscle can grow, so the surplus is smaller."}; }
   }
-  const rises = cut && now > g + .3;
-  return {...(rises ? fuel(plan, {}, acts || [], date, {...o, noLoad: true}) : fuel(plan, {}, [], "1970-01-01", o)), rises};
+  return fuel(plan, {}, acts || [], date, {...o, noLoad: true});
 }
 const FUEL_FROM = "2026-12-22";   // days before this keep the targets members already saw
 function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut and surplus, without the race-week carb load

@@ -28,5 +28,33 @@ export async function withDb(env, now = Date.now()){
 }
 /** env for what still answers during the copy (the website and the app's own pages): any use of the database fails at once */
 export const withoutDb = env => { const no = () => { throw new Moving(); }; return {...env, DB: {prepare: no, batch: async () => no(), exec: async () => no()}}; };
+// A watch's delivery that arrives during the pause waits in the new database, next to the switch, and is handled as soon as the
+// app is open again: Garmin says it tries again, but not for how long. tools/db_move.py leaves this table out of the copy.
+const PART = 400000, MOST = 300;      // letters per row (a row holds 2 MB at most), rows
+const HELD = "CREATE TABLE IF NOT EXISTS _db_move_held (post TEXT NOT NULL, part INTEGER NOT NULL, trusted INTEGER NOT NULL, body TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (post, part))";
+/** Keep one delivery. false = it couldn't be kept, so the sender must hear "try again". */
+export async function hold(env, body, trusted, now = Date.now()){
+  try {
+    const db = env.DB_NEW, post = crypto.randomUUID(), at = new Date(now).toISOString(), rows = [];
+    for (let i = 0; i < body.length; i += PART) rows.push(body.slice(i, i + PART));
+    await db.prepare(HELD).run();
+    if (!rows.length || ((await db.prepare("SELECT COUNT(*) AS n FROM _db_move_held").first()).n || 0) + rows.length > MOST) return false;
+    await db.batch(rows.map((x, i) => db.prepare("INSERT INTO _db_move_held (post, part, trusted, body, at) VALUES (?, ?, ?, ?, ?)").bind(post, i, trusted ? 1 : 0, x, at)));
+    return true;
+  } catch(e){ console.log("db move: a delivery couldn't be kept", e && e.message); return false; }
+}
+/** The app is open again: hand each kept delivery to handle(data, trusted), oldest first. One that fails is tried again next time. */
+export async function release(env, handle){
+  if (!env.DB_NEW) return 0;
+  const db = env.DB_NEW; let posts, n = 0;
+  try { posts = (await db.prepare("SELECT post, MIN(at) AS at, MAX(trusted) AS trusted FROM _db_move_held GROUP BY post ORDER BY at LIMIT 20").all()).results; }
+  catch(e){ if (/no such table/i.test(String(e && e.message || e))) return 0; throw e; }
+  for (const p of posts) try {
+    const parts = (await db.prepare("SELECT body FROM _db_move_held WHERE post = ? ORDER BY part").bind(p.post).all()).results;
+    await handle(JSON.parse(parts.map(x => x.body).join("")), !!p.trusted);
+    await db.prepare("DELETE FROM _db_move_held WHERE post = ?").bind(p.post).run(); n++;
+  } catch(e){ console.log("db move: a kept delivery wasn't handled", e && e.message); }
+  return n;
+}
 /** for tests */
 export const forget = () => { seen = null; asking = null; };
