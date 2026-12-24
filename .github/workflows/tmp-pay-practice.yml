@@ -1,0 +1,24 @@
+name: tmp pay practice
+# Temporary (Dec 23): the iPhone payment practice run. Removed before merging. No secrets; the app's server address is replaced by a local one.
+on:
+  push:
+    branches: [claude/project-thread-b659h1]
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: gem list -i xcodeproj || sudo gem install xcodeproj --no-document
+      - name: Practice run
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          THROWAWAY=1 tools/pay-practice/run.sh
+      - name: Pictures
+        if: always()
+        run: |
+          cd shots; for f in *.png *.jpg *.jpeg; do [ -f "$f" ] || continue; n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 2000 | sed 's/^/B64 /'; done
