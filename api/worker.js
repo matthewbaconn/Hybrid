@@ -4176,20 +4176,16 @@ async function route(req, env, path, ctx){
     const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
     const histDays = limited ? FREE_HISTORY_DAYS : 60, actDays = limited ? FREE_HISTORY_DAYS : 120;
     const since = new Date(Date.now() - histDays * 864e5).toISOString().slice(0, 10);
-    const asked1 = soon(env.DB.batch([
-      env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(user.id),
-      env.DB.prepare("SELECT key FROM done WHERE user_id = ?").bind(user.id),
-      env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since)
-    ]));
     const since120 = new Date(Date.now() - actDays * 864e5).toISOString().slice(0, 10);
     const strava60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), sinceStrava = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);   // Strava (policy 5.8): the same for every member, never cut by the Free plan
-    const asked2 = soon(env.DB.batch([
+    const askedAll = soon(env.DB.batch([   // one trip for all sixteen lists
+      env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("SELECT key FROM done WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since),
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
       env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN stats IS NOT NULL THEN 1 END AS st, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since120, strava60, sinceStrava),
-      env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id)
-    ]));
-    const asked3 = soon(env.DB.batch([
+      env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT activity_id, data FROM reviews WHERE user_id = ? AND date >= ?").bind(user.id, since),
       env.DB.prepare("SELECT date, kind, data FROM coach_notes WHERE user_id = ? AND date >= ?").bind(user.id, new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)),
       env.DB.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?").bind(user.id),
@@ -4201,7 +4197,7 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT provider, last_sync, status FROM device_links WHERE user_id = ?").bind(user.id)
     ]));
     const askedGear = soon(gearOf(env, user.id)), askedCrews = soon(crewsFor(env, user.id));
-    const [[p, d, f], [c, w, a, s], [rv, cn, ps, ik, hd, ll, mp, gl, dl]] = await Promise.all([asked1, asked2, asked3]);
+    const [p, d, f, c, w, a, s, rv, cn, ps, ik, hd, ll, mp, gl, dl] = await askedAll;
     const prof = p.results[0] ? JSON.parse(p.results[0].data) : null;
     const sWait = await askedWait, sFull = !s.results[0] && !sWait ? await stravaLinked(env).then(n => n >= stravaCap(env)).catch(() => false) : false;
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
