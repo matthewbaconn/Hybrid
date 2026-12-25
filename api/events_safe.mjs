@@ -30,6 +30,8 @@ const WORDS = new Set(`
   api_error overloaded_error billing_error timeout_error
   invalid paused large load takeoff bad_method
 `.split(/\s+/).filter(Boolean));
+// Cloudflare's own words for a database that didn't answer (dbErr below), kept apart from the codes above
+const DB_WORDS = new Set("no such table column answer network connection lost internal storage operation exceeded timeout caused object reset starting up its was updated cannot resolve due to transient issue on remote node client disconnected overloaded requests queued for too long many memory limit cpu time isolate maximum size export currently processing running perform i/o behalf of different request handler replica primary region unavailable unknown worked kept refused ago".split(" "));
 const TAG = /^(morning|bed|weekly|run|mail|report|signup|first|nudge|creator)-[a-z0-9-]{1,40}$/;
 const SRC = /^src-[a-z0-9_-]{1,48}$/;   // an ad/link tag our app checked to [a-z0-9_-] (beta_click, Dec 14): a campaign code, never a person
 const ROUTE = /^\/api(\/[a-z_-]{1,24})?(\/:id)?$/;
@@ -43,7 +45,7 @@ export function safeDetail(d){
   if (s.length > 120 || !/^[A-Za-z0-9_:,() \/.-]+$/.test(s)) return REMOVED;
   const words = s.split(/[\s,()]+|(?<!\/):/).filter(Boolean);   // "/api/:id" stays one word
   if (words.length > 16) return REMOVED;
-  for (const w of words) if (!(NUM.test(w) || WORDS.has(w) || TAG.test(w) || SRC.test(w) || ROUTE.test(w))) return REMOVED;
+  for (const w of words) if (!(NUM.test(w) || WORDS.has(w) || DB_WORDS.has(w) || TAG.test(w) || SRC.test(w) || ROUTE.test(w))) return REMOVED;
   return s;
 }
 
@@ -59,6 +61,8 @@ const REFUSAL_WHY = {400: "unreadable", 401: "invalid link", 402: "paused", 405:
 export const refusalWhy = e => e && Number.isInteger(e.status) ? "HTTP " + e.status + (REFUSAL_WHY[e.status] ? " " + REFUSAL_WHY[e.status] : "") : "error " + errName(e);
 // an AI/API error body -> its error type code only (e.g. "invalid_request_error"), never its message
 export const apiErrType = text => { try { const t = JSON.parse(text).error.type; return WORDS.has(t) ? t : "error"; } catch(e){ return "error"; } };
+// a database error -> only the words of it that Cloudflare itself uses, nine at most; everything else in it is left out
+export const dbErr = e => { const w = (String(e && e.message || e).toLowerCase().match(/i\/o|[a-z]+/g) || []).filter(x => DB_WORDS.has(x)).slice(0, 9); return w.length ? w.join(" ") : "unknown"; };
 // a request path -> its route only: /api/<first word>, then ":id" if there is more
 export const routeOf = path => { const p = String(path || "").split("/").filter(Boolean); if (p[0] !== "api") return "other";
   return "/api" + (p[1] ? (/^[a-z_-]{1,24}$/.test(p[1]) ? "/" + p[1] : "/:id") : "") + (p.length > 2 ? "/:id" : ""); };

@@ -4875,32 +4875,28 @@ html .scards > .scard > span:not(.sval){margin:0;min-width:min-content;max-width
 html .card > .wform-ios,html[data-theme="light"] .card > .wform-ios{border:0;border-radius:0;background:none;box-shadow:none;margin-inline:-16px}html .card > .wform-ios:focus-within{box-shadow:none}
 @media (pointer:coarse){html input[type="date"]::-webkit-calendar-picker-indicator{display:none}}
 /* Dec 22: Meal prep and Race fueling forms as inset lists; values and menus sit on the right like iPhone Settings */
-html .ios-form .lgA-row > span:first-child{width:auto;flex:1 0 auto;margin-right:8px}
-html .ios-form .lgA-row > input{flex:1 1 6rem;text-align:right;background:none!important;border:0;min-height:44px;padding:0;color:var(--ink)}
-html .ios-form .lgA-row > em{font-style:normal;color:var(--muted);margin-left:6px}
-html .ios-form .selw{position:relative;display:flex;align-items:center;gap:4px;min-width:0;color:var(--muted)}
+/* Dec 25: name and value stay on one line on small phones; with large text a long name wraps, the value never drops under it */
+html .card.form .ios-form .lgA-row{flex-wrap:nowrap;padding-block:4px}
+html .ios-form .lgA-row > span:first-child{width:auto;flex:0 1 auto;min-width:min-content;margin-right:8px}
+html .ios-form .lgA-row > input{flex:1 1 0;min-width:3rem;text-align:right;background:none!important;border:0;min-height:44px;padding:0;color:var(--ink)}
+html .ios-form .lgA-row > em{flex:none;font-style:normal;color:var(--muted);margin-left:6px}
+html .ios-form .selw{position:relative;display:flex;flex:1 0 auto;max-width:75%;justify-content:flex-end;align-items:center;gap:4px;min-width:0;color:var(--muted)}
 html .ios-form select{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:44px;padding:0;border:0;background:none!important;color:var(--muted);font:400 var(--fs-17)/1.2 var(--f-body);text-align:right;text-align-last:right;cursor:pointer}
+html .card-h.mp-h{justify-content:space-between}html .card-h.mp-h > .r{margin-left:0;text-align:left}
 html .ios-form .updown{flex:none;width:10px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 html .card.form .ios-form label.lgA-row{display:flex;gap:12px;font-weight:400;font-size:var(--fs-17)}
 html .card.form .ios-form input,html .card.form .ios-form select{width:auto;border-radius:0}
 /* the quick guide the first time each tab is opened (GUIDE) */
 .tg{position:fixed;inset:0;z-index:117;touch-action:none}
-.tg.b{pointer-events:none;touch-action:auto}
 .tg-hole{position:absolute;border-radius:var(--r-card);box-shadow:0 0 0 200vmax var(--scrim);pointer-events:none;transition:top .26s var(--ease),left .26s var(--ease),width .26s var(--ease),height .26s var(--ease)}
-:root:not([data-theme="light"]) .tg.a .tg-hole{outline:2px solid var(--ink)}
-.tg.b .tg-hole{box-shadow:none;outline:3px solid var(--accent)}
-.tg-c{position:absolute;box-sizing:border-box;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:16px 16px 8px;border-radius:var(--r-card);background:var(--surface);color:var(--ink);pointer-events:auto;animation:ui-fade .2s var(--ease)}
-.tg.a .tg-c{border:1px solid var(--line)}
-.tg.b .tg-c{background:var(--ink);color:var(--bg);overflow:visible}
+:root:not([data-theme="light"]) .tg-hole{outline:2px solid var(--ink)}
+.tg-c{position:absolute;box-sizing:border-box;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:16px 16px 8px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);color:var(--ink);animation:ui-fade .2s var(--ease)}
 .tg-c p{margin:0;font-size:var(--fs-17);line-height:1.35;outline:0}
 .tg-f{display:flex;align-items:center;gap:8px;margin-top:8px}
 .tg-f span{flex:1;font-size:var(--fs-13);color:var(--muted);text-align:center}
 .tg-f button{min-width:44px;min-height:44px;padding:0 16px;border:0;border-radius:var(--r-pill);font:inherit;font-size:var(--fs-15);font-weight:600;cursor:pointer;background:none;color:inherit}
 .tg-f [data-tg="skip"]{margin-left:-16px}
 .tg-f [data-tg="next"]{background:var(--accent);color:var(--on-accent)}
-.tg.b .tg-f span{color:inherit}
-.tg.b .tg-f [data-tg="next"]{margin-right:-8px}
-.tg-a{position:absolute;width:16px;height:16px;margin-left:-8px;background:var(--ink);transform:rotate(45deg)}
 @media (prefers-reduced-motion:reduce){.tg-hole{transition:none}.tg-c{animation:none}}
 html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 </style>
@@ -9075,11 +9071,11 @@ function mealsHtml(){
       mealplan.grocery.map((g, gi) => '<div class="groc"><h3>' + esc(g.section) + '</h3>' + (g.items || []).map((it, ii) => { const k = gi + "-" + ii; return '<label class="gi' + (gd[k] ? ' done' : '') + '"><input type="checkbox" data-groc="' + k + '"' + (gd[k] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; }).join("") + '</div>').join("") + '</section>';
     if (mealplan.tips && mealplan.tips.length) h += '<section class="card"><div class="card-h"><span class="lbl">Prep tips</span></div><ul class="tips">' + mealplan.tips.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></section>';
   }
-  h += '<section class="card form"><div class="card-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
+  h += '<section class="card form"><div class="card-h mp-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
     /* Dec 22 (fit and feel): one inset list like iPhone Settings; the choices are iOS menus (value on the right with up-down chevrons) */
     '<div class="lgA-card wform-ios ios-form"><label class="lgA-row" for="mp-diet"><span>Eating style</span><span class="selw"><select id="mp-diet">' + [["any","No preference"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["dairy-free","Dairy-free"],["gluten-free","Gluten-free"]].map(([k, l]) => '<option value="' + k + '"' + (v.diet === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select>' + UPDOWN + '</span></label>' +
     '<label class="lgA-row" for="mp-avoid"><span>Leave out</span><input id="mp-avoid" type="text" maxlength="120" value="' + esc(v.avoid || "") + '" placeholder="e.g. shrimp" aria-describedby="mp-avoid-n"></label>' +
-    '<label class="lgA-row" for="mp-time"><span>Cooking time</span><span class="selw"><select id="mp-time"><option value="normal"' + (v.time === "normal" ? ' selected' : '') + '>Normal</option><option value="quick"' + (v.time === "quick" ? ' selected' : '') + '>Quick (20 min a prep)</option></select>' + UPDOWN + '</span></label></div>' +
+    '<label class="lgA-row" for="mp-time"><span>Cooking time</span><span class="selw"><select id="mp-time"><option value="normal"' + (v.time === "normal" ? ' selected' : '') + '>Normal</option><option value="quick"' + (v.time === "quick" ? ' selected' : '') + '>Quick (20 min)</option></select>' + UPDOWN + '</span></label></div>' +
     '<p class="ios-note" id="mp-avoid-n">Leave out: foods you don\'t eat, separated by commas.</p>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
     '<button class="btn primary block" type="button" data-act="mpgo"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Making your plan… (up to a minute)' : 'Make my plan') + '</button>' +
@@ -9932,7 +9928,6 @@ const GUIDE = {
   activities: [[".a6-add", "Workouts from a connected watch or app show up here. Tap + to log one yourself."]]};
 const calm = () => mode === "account" && !!(feat && feat.calmstart);
 let tipHold = false, tg = null, tgT = 0, tgSkips = 0;   // tipHold: setup ended on Today just now; tg: the guide that is up {k, i, st, n, el}
-const tgLook = () => { try { return localStorage.getItem("hy-guide") === "b" ? "b" : "a"; } catch(e){ return "a"; } };   // two looks until one is picked (a: the page dims around it, b: a bubble, nothing dims)
 const tipLocal = () => { try { const v = JSON.parse(localStorage.getItem("hy-tips") || "{}"); return me && v.id === me.id && Array.isArray(v.t) ? v.t : []; } catch(e){ return []; } };
 const tipSeen = k => (uset.tips || []).includes(k) || tipLocal().includes(k);
 const tgTab = () => tab === "recovery" ? "training" : tab;
@@ -9944,9 +9939,9 @@ function tgOpen(k){
   if (tg || !tgOn(tgTab()) || tipSeen(tgTab())) return;
   if (tgTab() !== k || tgBusy()) return tgSoon(1200);
   const st = GUIDE[k].filter(tgEl); if (!st.length) return;
-  const el = document.createElement("div"); el.className = "tg " + tgLook(); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Quick guide"); if (tgLook() === "a") el.setAttribute("aria-modal", "true");
+  const el = document.createElement("div"); el.className = "tg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Quick guide"); el.setAttribute("aria-modal", "true");
   tg = {k, st, i: 0, n: 0, el, y: scrollY, back: document.activeElement}; document.body.appendChild(el);
-  if (tgLook() === "a"){ app.inert = true; bar.inert = true; const q = $("#askbar"); if (q) q.inert = true; }
+  app.inert = true; bar.inert = true; const q = $("#askbar"); if (q) q.inert = true;
   el.addEventListener("click", e => { const b = e.target.closest("[data-tg]"); if (b){ haptic("light"); b.dataset.tg === "skip" ? tgSkip() : tgNext(); return; }
     if (e.target.closest(".tg-c")) return;
     const q = el.querySelector(".tg-hole").getBoundingClientRect(), x = e.clientX, y = e.clientY;   // a tap on the lit part does what that part does; anywhere else moves on
@@ -9955,7 +9950,7 @@ function tgOpen(k){
 }
 function tgStep(){
   const {st, i, el} = tg, last = i === st.length - 1;
-  el.innerHTML = '<div class="tg-hole"></div>' + (el.classList.contains("b") ? '<i class="tg-a" aria-hidden="true"></i>' : '') + '<div class="tg-c"><p tabindex="-1">' + st[i][1] + '</p><div class="tg-f"><button type="button" data-tg="skip">Skip</button><span>' + (st.length > 1 ? (i + 1) + ' of ' + st.length : '') + '</span><button type="button" data-tg="next">' + (last ? 'Got it' : 'Next') + '</button></div></div>';
+  el.innerHTML = '<div class="tg-hole"></div><div class="tg-c"><p tabindex="-1">' + st[i][1] + '</p><div class="tg-f"><button type="button" data-tg="skip">Skip</button><span>' + (st.length > 1 ? (i + 1) + ' of ' + st.length : '') + '</span><button type="button" data-tg="next">' + (last ? 'Got it' : 'Next') + '</button></div></div>';
   const t = tgEl(st[i]); if (t){ const q = t.getBoundingClientRect(), lo = tgLow(), hi = 64; if (q.bottom > lo - 8 || q.top < hi) window.scrollBy(0, q.top - Math.max(hi, Math.min(q.top, lo - q.height - 16)));
     const z = t.getBoundingClientRect(), need = el.querySelector(".tg-c").offsetHeight + 36; if (z.top < need && innerHeight - z.bottom < need) window.scrollBy(0, z.top - hi); }   // small screen, large text: make room under it
   tgPlace(); const p = el.querySelector("p"); p.focus({preventScroll: true});
@@ -9963,10 +9958,10 @@ function tgStep(){
 const tgLow = () => Math.min(innerHeight, ...[bar, $("#askbar")].filter(e => e && !e.hidden && e.getClientRects().length).map(e => e.getBoundingClientRect().top));   // the bars sit over the page
 function tgPlace(){
   if (!tg) return; const t = tgEl(tg.st[tg.i]); if (!t) return tgDone();
-  const q = t.getBoundingClientRect(), W = innerWidth, H = innerHeight, h = tg.el.querySelector(".tg-hole"), c = tg.el.querySelector(".tg-c"), a = tg.el.querySelector(".tg-a"), d = q.height <= 48 ? 2 : 6, l = Math.max(4, q.left - d), r = Math.min(W - 4, q.right + d), top = q.top - d, bot = q.bottom + d, g = 14;
+  const q = t.getBoundingClientRect(), W = innerWidth, H = innerHeight, h = tg.el.querySelector(".tg-hole"), c = tg.el.querySelector(".tg-c"), d = q.height <= 48 ? 2 : 6, l = Math.max(4, q.left - d), r = Math.min(W - 4, q.right + d), top = q.top - d, bot = q.bottom + d, g = 14;
   Object.assign(h.style, {left: l + "px", top: top + "px", width: r - l + "px", height: bot - top + "px"});
   const cw = c.offsetWidth, ch = c.offsetHeight, under = bot + g + ch <= H - 16, x = Math.max(16, Math.min(W - 16 - cw, (l + r) / 2 - cw / 2)), y = under ? bot + g : Math.max(16, top - g - ch);
-  c.style.left = x + "px"; c.style.top = y + "px"; if (a){ a.style.left = Math.max(x + 24, Math.min(x + cw - 24, (l + r) / 2)) + "px"; a.style.top = (under ? y - 7 : y + ch - 9) + "px"; }
+  c.style.left = x + "px"; c.style.top = y + "px";
 }
 function tgTick(){   // it goes at once if something opens over it or the screen changes, and comes back another time if it was hardly seen
   if (!tg) return; if (tgTab() !== tg.k || tgBusy()) return tgEnd();
@@ -9981,7 +9976,6 @@ function tgEnd(){
 }
 addEventListener("scroll", () => { if (tg) tgPlace(); }, {passive: true}); addEventListener("resize", () => { if (tg) tgPlace(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && tg) tgSkip(); });
-document.addEventListener("pointerdown", e => { if (tg && tg.el.classList.contains("b") && !tg.el.contains(e.target)){ tipSave(tg.k); tgEnd(); } }, true);   // the bubble never holds the page up: using the page puts it away
 function tipSave(...ks){
   if (ks.every(tipSeen)) return;
   const t = [...new Set([...(uset.tips || []), ...tipLocal(), ...ks])]; try { localStorage.setItem("hy-tips", JSON.stringify({id: me.id, t})); } catch(e){}
@@ -16521,7 +16515,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "431";
+const APP_VERSION = "432";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

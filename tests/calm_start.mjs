@@ -19,7 +19,6 @@ export async function phone(kind, theme, o = {}){
   const ctx = await b.newContext({viewport: {width: o.w || W, height: o.h || H}, deviceScaleFactor: SH ? 2 : 1, isMobile: true, hasTouch: true, colorScheme: theme, timezoneId: "America/New_York", locale: "en-US", serviceWorkers: "block", ...(kind === "ios" ? {userAgent: UA} : {})}), p = await ctx.newPage(), st = o.st || {prof: null, set: {}, food: [], me: 0, puts: [], created: NOW};
   st.errs = []; p.on("pageerror", e => st.errs.push(e.message)); p.setDefaultTimeout(8000); await ctx.clock.install({time: new Date(o.now || NOW)});
   await ctx.addInitScript(([th, tok]) => { try { Object.defineProperty(Navigator.prototype, "webdriver", {get: () => false, configurable: true}); localStorage.setItem("hy-theme", th); localStorage.setItem("hp-intro-seen", "1"); sessionStorage.setItem("hp-intro-seen", "1"); if (tok) localStorage.setItem("hp-token", "tok"); } catch(e){} }, [theme, !!o.token]);
-  if (process.env.LOOK) await ctx.addInitScript(l => { try { localStorage.setItem("hy-guide", l); } catch(e){} }, process.env.LOOK);
   if (kind === "ios") await ctx.addInitScript(NATIVE); else await ctx.addInitScript(() => { window.__s = {push: 0, health: 0}; Object.defineProperty(Notification, "permission", {get: () => window.__s.push ? "granted" : "default"}); Notification.requestPermission = async () => { window.__s.push++; return "granted"; }; });
   const on = process.env.B13 !== "0" && !o.held, F = Object.fromEntries(["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart"].map(k => [k, on]));
   await p.route(/^https?:\/\/(?!localhost)/, r => { const q = r.request(), u = new URL(q.url()), m = q.method(); let d = {}; try { d = JSON.parse(q.postData() || "{}"); } catch(e){}
@@ -92,10 +91,6 @@ async function later(){
   await p.click('[data-act="profile"]'); await p.waitForTimeout(700); await p.click('.pfs [data-act="menu"]'); await p.waitForTimeout(700); await p.click('[data-act="onbopen"]'); await p.waitForTimeout(900);
   s = await see(p); t(/meal/i.test(s.name), "Settings > Setup guide still has every page", s.name); t(!st.errs.length && !S2.errs.length, "no page errors", st.errs); await X.ctx.close();
 }
-async function bubble(){   // look b: nothing dims, and using the page puts the bubble away
-  const A = await start("ios", "light"), st = A.st; await A.ctx.close(); process.env.LOOK = "b"; const {ctx, p} = await phone("ios", "light", {st, token: true}); delete process.env.LOOK; let s = await tipUp(p); t(s.tip.length === 1, "bubble: it's up", s);
-  await p.click('#tabbar [data-tab="plan"]'); await p.waitForTimeout(400); s = await see(p); t(s.name === "Plan" && !s.tip.length && st.set.tips.includes("today"), "bubble: the tab bar still works under it, and it's gone", s); t(!st.errs.length, "no page errors", st.errs); await ctx.close();
-}
 async function tomorrow(){   // starting tomorrow: the meal still waits on Today
   const A = await start("web", "light"); A.st.set = {}; await A.ctx.close(); const Y = await phone("web", "light", {st: A.st, token: true}); await Y.p.waitForSelector("#onb"); await Y.p.click('[data-act="onbstart"][data-v="tomorrow"]'); await Y.p.waitForTimeout(400); await Y.p.click('[data-act="onbstartgo"]'); await Y.p.waitForTimeout(3000);
   const x = await Y.p.innerText("#app"); t(/starts tomorrow/.test(x) && /Log one meal/.test(x), "starting tomorrow: Today says so and offers the first meal"); if (SH) await Y.p.screenshot({path: SH + "/tomorrow.png"}); t(!A.st.errs.length, "no page errors", A.st.errs); await Y.ctx.close();
@@ -104,6 +99,6 @@ async function held(){   // everyone else, until Build 13 is released: the four 
   const A = await start("ios", "dark"); const st = {...A.st, set: {}, created: NOW}; await A.ctx.close(); const X = await phone("ios", "dark", {st, token: true, held: true}), {p} = X; await p.waitForSelector("#onb"); let s = await see(p);
   t(/meal/i.test(s.name), "held: setup still starts with the meal page", s.name); await p.click('[data-act="onbx"]'); await p.waitForTimeout(600); for (const k of TABS){ s = await tabTo(p, k); if (s.tip.length) break; } t(!s.tip.length, "held: no tips"); t(/Export workouts/.test(await (await tabTo(p, "activities"), p.innerText("#app"))), "held: Activities is as it was"); await X.ctx.close();
 }
-const ALL = {ios: () => newMember("ios", "dark"), web: () => newMember("web", "light"), later, bubble, tomorrow, held}, run = (process.env.ONLY ? process.env.ONLY.split(",") : Object.keys(ALL)).map(k => ALL[k]);
+const ALL = {ios: () => newMember("ios", "dark"), web: () => newMember("web", "light"), later, tomorrow, held}, run = (process.env.ONLY ? process.env.ONLY.split(",") : Object.keys(ALL)).map(k => ALL[k]);
 for (const r of await Promise.allSettled(run.map(f => f()))) if (r.status === "rejected") t(false, "ran to the end: " + r.reason.message.split("\n").slice(0, 4).join(" "));
 await b.close(); srv.close(); console.log(bad ? bad + " failed" : "all ok"); process.exit(bad ? 1 : 0);
