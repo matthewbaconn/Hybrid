@@ -26,5 +26,5 @@ pics(){ for M in light dark; do xcrun simctl ui "$D" appearance $M; sleep 5; xcr
 xcrun simctl status_bar "$D" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 > /dev/null 2>&1
 t test1_place; pics work; G=$(xcrun simctl get_app_container "$D" com.milesetapp.app group.com.milesetapp.app) && plutil -p "$G/Library/Preferences/group.com.milesetapp.app.plist" | cut -c1-500
 t test2_nextState; pics "done"; t test2_nextState; pics rest; t test2_nextState; pics out; t test4_tap
-if [ -n "$LOOKS" ]; then for L in $LOOKS; do t test5_look $L; pics look-$L; done; t test6_lock; fi
+if [ -n "$LOOKS" ]; then for L in $LOOKS; do t test5_look $L; pics look-$L; done; xcrun simctl status_bar "$D" clear; t test6_lock; fi
 ls out/shots; exit $R

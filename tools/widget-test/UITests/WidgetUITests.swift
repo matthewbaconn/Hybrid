@@ -18,7 +18,7 @@ final class WidgetUITests: XCTestCase {
         for _ in 0..<3 {   // Apple's own pop-ups
             let b = board.alerts.buttons.element(boundBy: 0); if b.exists { b.tap(); sleep(1) } else { break }
         }
-        shot("app-" + why); home(); sleep(4)
+        shot("app-" + why); home(); home(); sleep(3)
     }
 
     @discardableResult func addWidget(_ swipes: Int) -> Bool {
@@ -49,7 +49,6 @@ final class WidgetUITests: XCTestCase {
         say("texts on the Home Screen: " + w.allElementsBoundByIndex.prefix(8).map { $0.label }.joined(separator: " | "))
     }
     func test2_nextState() { openApp("next") }
-    func test3_nextPage() { home(); board.swipeLeft(); sleep(2) }
 
     /// A tap on the calories opens Food, with the app closed and with it open.
     func test4_tap() {
@@ -85,10 +84,11 @@ final class WidgetUITests: XCTestCase {
         cu.tap(); sleep(3); shot("lock-2"); let ls = board.descendants(matching: .any).matching(NSPredicate(format: "label == 'Lock Screen' OR label CONTAINS 'Customize Lock Screen'")).firstMatch; if ls.exists { ls.tap(); sleep(3) }
         shot("lock-3"); board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.79)).tap(); sleep(3); shot("lock-4")
         for _ in 0..<4 { let m = board.descendants(matching: .any).matching(NSPredicate(format: "label == 'Mileset'")).firstMatch; if m.exists && m.isHittable { m.tap(); break }; board.swipeUp(); sleep(1) }
-        sleep(2); shot("lock-5"); print("TREE\n" + board.debugDescription.prefix(12000))
-        let picks = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'cal' OR label CONTAINS 'Hill' OR label BEGINSWITH 'Today'"))
-        for e in picks.allElementsBoundByIndex.prefix(6) where e.isHittable { e.tap(); sleep(1) }
-        shot("lock-6"); let x = board.buttons["Close"]; if x.exists { x.tap(); sleep(1) }
-        let d = board.buttons["Done"]; if d.exists { d.tap(); sleep(2) }; shot("lock-7")
+        sleep(2); shot("lock-5")
+        for x in [0.61, 0.28] { board.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.74)).tap(); sleep(2) }   // the workout, then the calories
+        shot("lock-6"); board.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.483)).tap(); sleep(2); board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); sleep(1)
+        let d = board.buttons["Done"]; if d.exists { d.tap(); sleep(3) }; shot("lock-7")
+        board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); sleep(3); XCUIDevice.shared.press(.home); sleep(2); shot("lock-8")
     }
 }

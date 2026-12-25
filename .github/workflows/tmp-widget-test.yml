@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {include: [{os: macos-26, phone: 'iPhone 17 Pro', looks: 'Tinted Clear'}, {os: macos-26, phone: archive, looks: ''}]}
+      matrix: {include: [{os: macos-26, phone: 'iPhone 17 Pro', looks: 'Default'}]}
     steps:
       - uses: actions/checkout@v4
       - run: |
