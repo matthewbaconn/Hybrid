@@ -105,7 +105,7 @@ try {
   { // carb loading: 175 lb marathon at 10 g/kg for 2 days
     const {p, ctx} = await open("carb-loading-calculator");
     t(/795/.test(await text(p, "#day")) && /2/.test(await text(p, "#days")) && /160/.test(await text(p, "#bf")), "carb loading: 175 lb marathon = 795 g a day for 2 days, 160 g breakfast");
-    await p.selectOption("#r", "5K"); await p.waitForTimeout(50);
+    await p.click("#other"); await p.selectOption("#r", "5K"); await p.waitForTimeout(50);
     t(/0/.test(await text(p, "#days")), "carb loading: a 5K needs no loading days");
     await p.fill("#w", ""); await p.waitForTimeout(50);
     t(!/NaN/.test(await p.$eval("main", m => m.textContent)), "carb loading: bad weight never shows NaN");
