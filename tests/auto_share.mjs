@@ -46,7 +46,8 @@ try {
   for (const [k, x] of [["str", {source: "strava"}], ["our", {source: "oura"}], ["cor", {source: "coros"}], ["aps", {source: "apple", origin: "strava"}], ["apo", {source: "apple", origin: "oura"}], ["apn", {source: "apple", origin: null}], ["bad", {title: "fuck this"}]]) add("ann", k, x);
   todo.push("INSERT INTO lift_logs (user_id, date, ex, weight, reps, sets, hit, updated) VALUES ('" + id.ann + "', '" + day(0) + "', 'Bench press', 135, 5, 3, 1, 'x')");
   let f = await feed("ben"); ok(f.length === 4 && await mine("ann") === "annapp,anngar,annlif,annwho", "new ones from Garmin, WHOOP, Apple Health and by hand are shared. Strava, Oura, COROS, unknown apps and a bad name aren't", f.map(x => x.source + " " + x.title));
-  ok(f.every(x => !x.route && !x.lifts) && !JSON.stringify(f).match(/SECRET|147|:10/), "no map, no lifts, no heart rate, time or watch name", f);
+  // a share's id is random letters and numbers, so it can hold "147" by chance (Dec 25): it's left out of the search
+  const leak = JSON.stringify(f.map(({sid, ...x}) => x)).match(/.{0,40}(SECRET|147|:10)/); ok(f.every(x => !x.route && !x.lifts), "no map and no lifts", f.map(x => [x.source, x.route, x.lifts])); ok(!leak, "no heart rate, time or watch name", leak && leak[0]);
   ok(pings() === p0, "friends get no notification for it");
   ok(!(await feed("cat")).length && !(await C("cat", "/person", {handle: "ann_runs"})).posts.length, "someone who isn't a friend sees nothing");
   ok(!(await C("ben", "/club", {club: club.id})).posts.length, "it never goes to a club");

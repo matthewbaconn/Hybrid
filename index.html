@@ -2133,7 +2133,10 @@ html[data-theme="light"] .ob-glow{opacity:.55}
 .pw-tb.prc::before{width:6rem}.pw-tb.prc>div{grid-template-columns:minmax(0,1fr) 5.25rem 6rem}.pw-tb.prc>div:not(:first-child)>span{min-height:3.125rem}
 .pw-tb.prc>div:not(:first-child)>span:nth-child(2){font-size:var(--fs-15)}.pw-tb.prc>div:not(:first-child)>span:nth-child(3){font:700 var(--fs-20)/1.2 var(--f-num);font-variant-numeric:tabular-nums}
 html[data-theme="light"] .pw-tb::before{background:var(--sunk)}
-.pw-web .pw-dock .btn{width:100%;flex-direction:column;gap:2px}.pw-web .pw-dock .btn + .btn{margin-top:8px}.pw-web .pw-dock small{display:block;font:500 var(--fs-13)/1.125rem var(--f-body)}.sheet .linkbtn.pw-keep{display:block;margin:4px auto 0;min-height:44px;color:var(--ink)!important;font-weight:600}
+.sheet.paywall.pw-web .pw-plans{margin-top:10px}.pw-web .pw-plan{min-height:52px;padding-block:6px}.pw-web .pw-dock .pw-sum b{color:var(--ink);font-weight:600}
+/* very large text on a narrow phone: the price goes under the plan's name instead of running into it */
+.pw-web .pw-plans{container-type:inline-size}@container (max-width:15rem){.pw-web .pw-plan .pw-rad{grid-row:1/4}.pw-web .pw-plan strong{grid-column:2;grid-row:3;text-align:left}}
+.sheet .linkbtn.pw-keep{display:block;margin:4px auto 0;min-height:44px;color:var(--ink)!important;font-weight:600}
 .pw-links .linkbtn.pw-no,.pw-inline .pw-links .linkbtn.pw-no{color:var(--ink)!important;font-weight:600}
 .pw-foot{font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);text-align:center;margin:14px 8px 0}
 .sheet.paywall .pw-foot{font-size:var(--fs-12);line-height:1rem;margin:14px 6px 0}
@@ -5605,14 +5608,27 @@ function pwToggle(a){   // Free and Pro side by side, inside the same sheet
 /* a tap that the server answered with "that's Pro" (402): open the paywall on that feature instead of a line of text that leads nowhere.
    Only for something the member just tapped, never for a sync that runs by itself. */
 function proStop(e, feature){ if (!e || e.status !== 402) return false; upgradeFeature(e.feature || feature); return true; }
+/* the website's plans (Boss's pick A, Dec 24): two price rows and one button, like the iPhone
+   app, instead of two stacked buttons. A row only changes which plan the button starts and the line under it. */
+const PW_WEB = {yearly: ["Yearly", "About $6.67 a month", "$79.99", "/yr", "a year", "stripecheckout-yr"], monthly: ["Monthly", "Billed every month", "$12.99", "/mo", "a month", "stripecheckout"]};
+function pwWebPlan(k){ const x = PW_WEB[k];
+  return '<button class="pw-plan" type="button" role="radio" aria-checked="' + (k === "yearly") + '" data-act="pwwebpick" data-id="' + k + '"><span class="pw-rad" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>' +
+    '<span class="pw-n">' + x[0] + '</span><strong>' + x[2] + '<small>' + x[3] + '</small></strong><span class="pw-s">' + x[1] + '</span></button>'; }
+function pwWebSum(k){ return '7 days free, then <b>' + PW_WEB[k][2] + ' ' + PW_WEB[k][4] + '</b>. Cancel anytime.'; }
+function pwWebPick(a){
+  const sh = a.closest(".sheet"), go = sh && sh.querySelector(".pw-go"), k = a.dataset.id; if (!go || go.disabled || !PW_WEB[k]) return;   // checkout is already opening for the plan they chose
+  sh.classList.add("pw-picked"); sh.querySelectorAll(".pw-plan").forEach(x => x.setAttribute("aria-checked", x === a));
+  go.dataset.act = PW_WEB[k][5]; sh.querySelector(".pw-dock .pw-sum").innerHTML = pwWebSum(k);
+}
 function openWebUpgrade(feature){
   if (isNativeIOS || ent.tier === "founding" || ent.tier === "comp") return;
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1"; b.dataset.feature = feature || "";
   b.innerHTML = '<div class="sheet paywall pw-web" role="dialog" aria-modal="true" aria-labelledby="pw-h">' + pwTop(feature) + pwList(feature) + pwAll() +
+    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' + pwWebPlan("yearly") + pwWebPlan("monthly") + '</div>' +
     '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
-    '<div class="pw-dock"><button class="btn primary block" type="button" data-act="stripecheckout-yr">Yearly · $79.99<small>7-day free trial · about $6.67 a month</small></button>' +
-      '<button class="btn block" type="button" data-act="stripecheckout">Monthly · $12.99<small>7-day free trial</small></button>' +
+    '<div class="pw-dock"><button class="btn primary block pw-go" type="button" data-act="stripecheckout-yr">Start 7-day free trial</button>' +
+      '<p class="pw-sum" aria-live="polite">' + pwWebSum("yearly") + '</p>' +
       '<button class="linkbtn pw-keep" type="button" data-act="close">Keep Free</button></div></div>';
   document.body.appendChild(b); pwTry(b.querySelector(".sheet"));
 }
@@ -16381,7 +16397,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "426";
+const APP_VERSION = "427";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19166,6 +19182,7 @@ document.addEventListener("click", ev => {
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
   if (act === "skpick"){ const sh = a.closest(".sheet"); if (sh) sh.classList.add("pw-picked"); if (skSel !== a.dataset.id) haptic("light"); skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
   if (act === "pwall"){ pwToggle(a); return; }
+  if (act === "pwwebpick"){ pwWebPick(a); return; }
   if (act === "skbuy"){ buySubscription(); return; }
   if (act === "skretry"){ const bk = a.closest(".back"); skLoad = "idle"; loadSkProducts(bk && bk.dataset.feature || undefined); return; }
   if (act === "skrestore"){ restoreSubscriptions(); return; }

@@ -88,6 +88,7 @@ for (const simple of [true, false]) for (const d1 of [false, true]){
 }
 { const x = await open({f: {simple: true}, d1: true, fc: [58, 44]}); t(await cnt(x.p) === 0, "simpler Today, day one, mild: no weather shown, no credit"); await x.ctx.close(); }
 { const x = await open({f: {simple: true}, fc: [58, 44]}), c = await credit(x.p, ".tdy.t6"); t(good(c) && !/Changed/.test(c.txt), "a mild day changes no paces, so the credit doesn't say so"); await x.ctx.close(); }
+{ const x = await open({fc: [58, 44]}); await tap(x.p, '.t6hero [data-act="t6start"]'); await x.p.waitForTimeout(1200); t(!!await x.p.$("#player") && !await x.p.$("#player .wxcr"), "the phone coach on a mild day has no credit"); await x.ctx.close(); }
 { const x = await open({w: 320}); t(good(await credit(x.p, ".tdy.t6")) && await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "smallest iPhone: the credit fits"); await x.ctx.close(); }
 { const x = await open({off: true}), txt = await x.p.innerText(".tdy.t6"); t(!/weather/i.test(txt) && !await x.p.$(".wxcr"), "no key yet: Today shows no weather, no error and no credit"); await x.snap("off");
   await x.p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await x.p.waitForTimeout(1200); t(!/paces include/.test(await x.p.innerText("body")), "no key yet: paces are the plan's own"); await x.ctx.close(); }
