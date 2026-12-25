@@ -3,8 +3,11 @@
    what you want one them". Loaded before index.html's own script; everything here runs only once the share screen opens, and uses
    the app's helpers (units, routes, lifts, haptics). Drawn on the phone: nothing is uploaded.
    - Two sets: see-through (first) and full pictures (Story or Square). Each kind of workout gets only the ones it has data for.
-   - Garmin's API brand guidelines (v 6.30.2025): "The Garmin attribution must be visible in every image." So a picture made from a
-     Garmin workout always carries the word Garmin and it has no switch. Any other source is off until the member turns it on.
+   - Garmin's API brand guidelines (v 6.30.2025): "The Garmin attribution must be visible in every image." So a picture that shows
+     anything Garmin recorded always carries the word Garmin and it has no switch. A see-through picture that shows none of it (the
+     member's own logged lifts, or only the plan's workout and week) goes without. Any other source is off until the member turns it on.
+   - Dec 25: six small overlays (mark, fine, split, tag, miles, plan). SH_GARMIN_SEE below is the one line that takes the word off
+     every see-through picture. It stays true until Garmin says in writing that these may go without it.
    - The map is drawn from OpenFreeMap street data with its credit; the first and last 200 m of a route never show.
    Tests: tests/share_image.mjs */
 window.MSShare = function(app){
@@ -13,6 +16,8 @@ window.MSShare = function(app){
 const {ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, uSw, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME} = app;
 const shC = {red: "#FF4D5E", bone: "#F6F2EB", night: "#090A0D", stone: "#B9B3AA", ash: "#6F6A64", rose: "#FF9AA5", good: "#30D158", goodInk: "#1E9E47", watch: "#FFD60A", route: "#FF2D2D", grey: "#5E5952", white: "#FFFFFF"};
 const shT = {dark: {bg: shC.night, ink: shC.bone, sub: shC.stone, good: shC.good}, light: {bg: shC.bone, ink: shC.night, sub: shC.grey, good: shC.goodInk}, red: {bg: shC.red, ink: shC.night, sub: shC.night, good: shC.night}};
+const SH_GARMIN_SEE = true;   // see the note at the top
+const shLite = "#F04E53", shIcon = "#A81F23";   // the icon red, and its lighter shade for a thin line beside white text (--accent-2, --accent)
 const SH_W = 1080, SH_HIDE = 200, shMI = 1609.344;
 const shFont = (f, px) => (f === "num" ? "700 " : "600 ") + px + "px MsShare-" + f + ", Archivo, system-ui, sans-serif";
 let shFontsP = null;
@@ -77,7 +82,7 @@ function shLifts(a){
 const SH_SRC = {garmin: "Garmin", strava: "Strava", apple: "Apple Health"};
 // everything that can go on a picture: k key, l label, v value, u unit, w the word under a huge number
 function shFacts(a){
-  const kind = shKind(a), F = [], add = (k, l, v, u, w) => { if (v != null && v !== "") F.push({k, l, v: String(v), u: u || "", w: w || l.toLowerCase()}); };
+  const kind = shKind(a), F = [], add = (k, l, v, u, w, own) => { if (v != null && v !== "") F.push({k, l, v: String(v), u: u || "", w: w || l.toLowerCase(), own: !!own}); };   // own: typed into Mileset by the member, not from a watch
   const pts = shPts(a), sec = kind === "run" && a.mi > 0 ? HP.runSecs(a) : (a.minutes || 0) * 60, bars = shBars(a, kind), lifts = kind === "lift" ? shLifts(a) : [];
   if (kind === "hyrox"){
     if (sec) add("time", "Time", bars ? a6hms(bars.rows.reduce((t, r) => t + r.s, 0)) : a6hms(sec), "", "finish time");
@@ -85,10 +90,10 @@ function shFacts(a){
     if (a.mi > 0) add("dist", "Distance", (+uDn(a.mi, 1)).toFixed(1), uDU(), uDW());
   } else if (kind === "lift"){
     const rows = a6lifts(a, feedActs()), vol = rows.reduce((t, r) => t + (r.weight > 0 ? r.weight * (r.reps || 0) * (r.sets || 1) : 0), 0), sets = rows.reduce((t, r) => t + (r.sets || 0), 0);
-    if (vol > 0) add("vol", "Lifted", comma(Math.round(uWn(vol))), uWU(), uWU() + " lifted");
-    if (sets > 0) add("sets", "Sets", sets, "", "sets");
+    if (vol > 0) add("vol", "Lifted", comma(Math.round(uWn(vol))), uWU(), uWU() + " lifted", true);
+    if (sets > 0) add("sets", "Sets", sets, "", "sets", true);
     if (a.minutes > 0) add("time", "Time", Math.round(a.minutes), "min", "minutes");
-    const n = lifts.filter(x => x.up).length; if (n) add("best", n > 1 ? "New bests" : "New best", n, "", n > 1 ? "new bests" : "new best");
+    const n = lifts.filter(x => x.up).length; if (n) add("best", n > 1 ? "New bests" : "New best", n, "", n > 1 ? "new bests" : "new best", true);
   } else {
     const pool = kind === "swim" && !pts;
     if (a.mi > 0){
@@ -107,12 +112,19 @@ function shFacts(a){
   if (a.cal) add("cal", "Calories", comma(a.cal), "", "calories");
   const md = app.medal ? app.medal(a) : null; if (md) add("medal", md.t, md.n, md.u);   // off until switched on
   const src = SH_SRC[a.source] || DEV_NAME[a.source] || "";
-  return {kind, F, pts, bars, lifts, elev: shElev(a), best: lifts.find(x => x.up) || null, name: a.name || "Workout", src, garmin: a.source === "garmin"};
+  return {kind, F, pts, bars, lifts, elev: shElev(a), best: lifts.find(x => x.up) || null, name: a.name || "Workout", plan: app.plan ? app.plan(a) : null, src, garmin: a.source === "garmin"};
 }
 // the pictures this workout gets: [key, name]
 function shStyles(D, see){
   const L = [];
   if (see){
+    const n = D.F.filter(f => SH_BASE.includes(f.k)).length;
+    if (n || D.lifts.length) L.push(["mark", "Beside the logo"]);
+    if (D.pts) L.push(["fine", "Thin route"]);
+    if (n > 1) L.push(["split", "Two numbers"]);
+    if (n || D.lifts.length) L.push(["tag", "Red tag"]);
+    if (D.bars && D.kind !== "hyrox") L.push(["miles", "Thin bars"]);
+    if (D.plan) L.push(["plan", "From your plan"]);
     if (D.pts) L.push(["route", "Route"]);
     if (D.best) L.push(["best", "New best"]);
     if (D.lifts.length) L.push(["lifts", "Top lifts"]);
@@ -133,18 +145,22 @@ function shStyles(D, see){
 }
 /* ---- what shows: each style has its own quiet start; a switch the member has touched wins on every style, for that kind of workout ---- */
 const SH_BASE = ["dist", "vol", "time", "pace", "sets", "runs", "stations", "climb", "best"];
-const SH_ON = {"s.route": ["dist"], "s.number": ["head"], "s.climb": ["climb"], "s.best": [], "s.lifts": [], "s.bars": [], "s.stack": ["dist", "vol", "pace", "time", "sets", "runs", "stations"], "s.line": ["dist", "vol", "pace", "time", "sets", "runs", "stations"],
+const SH_ON = {"s.mark": ["head"], "s.fine": ["dist"], "s.split": ["two"], "s.tag": ["head"], "s.miles": [], "s.plan": [], "s.route": ["dist"], "s.number": ["head"], "s.climb": ["climb"], "s.best": [], "s.lifts": [], "s.bars": [], "s.stack": ["dist", "vol", "pace", "time", "sets", "runs", "stations"], "s.line": ["dist", "vol", "pace", "time", "sets", "runs", "stations"],
   "f.bars": ["dist", "time"], "f.bar": ["name", "time", "sets"], "f.best": [], "f.climb": ["name", "climb", "dist", "time"], "f.number": ["name", ...SH_BASE], "f.photo": ["route", ...SH_BASE], "f.map": ["tint", ...SH_BASE]};
 let shSt = null;   // the open share screen: {a, D, see, i, size, ink, photo, opts}
 function shSaved(){ try { const j = JSON.parse(localStorage.getItem("hy-share") || "{}"); return j && typeof j === "object" ? j : {}; } catch(e){ return {}; } }
 function shSave(fn){ const j = shSaved(); fn(j); try { localStorage.setItem("hy-share", JSON.stringify(j)); } catch(e){} }
+const shTwo = D => { const B = D.F.filter(f => SH_BASE.includes(f.k)).map(f => f.k); return B.includes("dist") && B.includes("pace") ? ["dist", "pace"] : B.slice(0, 2); };
 function shOn(D, key, k){
   const c = (shSaved().on || {})[D.kind] || {}; if (typeof c[k] === "boolean") return c[k];
   if (D.kind === "hyrox" && k === "dist") return false;
-  const def = SH_ON[key] || []; return def.includes(k) || (def.includes("head") && D.F[0] && D.F[0].k === k);
+  const def = SH_ON[key] || []; if (def.includes("two")) return shTwo(D).includes(k);
+  if (key !== "s.number" && D.kind === "lift" && D.lifts.length && def.includes("head")) return false;   // the top lift is the number
+  return def.includes(k) || (def.includes("head") && D.F[0] && D.F[0].k === k);
 }
 // the switches for one style, in order
 function shSwitches(D, key){
+  if (key === "s.plan") return [];   // the plan's own words, nothing from the workout
   const L = D.F.map(f => [f.k, f.l, f.v + (f.u ? (/^\//.test(f.u) ? "" : " ") + f.u : "")]);
   if (key === "f.photo" && D.pts) L.push(["route", "Route", ""]);
   if (key === "f.map" && D.kind === "run" && shSt && shTrack(shSt.a)) L.push(["tint", "Pace colors", ""]);
@@ -213,12 +229,45 @@ function shPut(c, fl, x, y, mid){ fl.B.forEach((b, i) => { if (i) y += b.gap != 
 const shGap = (b, gap) => { if (b) b.gap = gap; return b; };
 
 /* ---- see-through pictures: cropped tight, nothing behind them ---- */
+const shLiftHead = D => D.kind === "lift" && D.lifts[0] ? {v: comma(uWn(D.lifts[0].w)), u: uWU() + " x " + D.lifts[0].reps, ex: D.lifts[0].ex} : null;
+// true when a see-through picture shows anything the watch recorded
+function shWatch(D, st, F, named){
+  if (st === "plan") return false;
+  if (D.kind !== "lift") return true;
+  return named || F.some(f => !f.own) || !["mark", "tag", "split", "best", "lifts", "stack", "line", "number"].includes(st);
+}
+// the sign-off: the logo, then Garmin (its rules) or the source the member switched on, on the same line in the same size
+function shSign(h, ink, red, src, bare){
+  const l = bare ? shText("MILESET", "text", h * .78, ink) : shLogo(h, ink, red), t = src ? shText(src, "text", h * .78, ink) : null, g = h * .42;
+  return {w: l.w + (t ? g * 2 + 3 + t.w : 0), h: l.h, d(c, x, y){ l.d(c, x, y); if (t){ shBox(c, x + l.w + g, y + l.h / 2 - h * .38, 3, h * .76, 1, ink); t.d(c, x + l.w + g * 2 + 3, y + (l.h - t.h) / 2); } }};
+}
+const shMark = (h, col) => ({w: h * 86 / 340, h, d(c, x, y){ const k = h / 340; c.save(); c.translate(x, y); c.scale(k, k); c.translate(14, 24); c.lineWidth = 25; c.lineCap = c.lineJoin = "round"; c.strokeStyle = col; SH_MARK.forEach(p => c.stroke(new Path2D(p))); c.restore(); }});
+const shSide = (L, gap) => ({w: L.reduce((t, b) => t + b.w, 0) + gap * (L.length - 1), h: Math.max(...L.map(b => b.h)), d(c, x, y){ L.forEach(b => { b.d(c, x, y + (this.h - b.h) / 2); x += b.w + gap; }); }});
+const shStack = (B, gap, mid) => { const f = shFlow(B, gap); return {w: f.w, h: f.h, d(c, x, y){ shPut(c, f, x, y, mid); }}; };
+const shTag = (b, px, py) => ({w: b.w + 2 * px, h: b.h + 2 * py, d(c, x, y){ shBox(c, x, y, this.w, this.h, 44, shIcon); b.d(c, x + px, y + py); }});
 function shSee(D, st, ink, S){
   const key = "s." + st, on = k => shOn(D, key, k), F = D.F.filter(f => on(f.k)), red = shC.red, M = 820;
   let mid = true, B = [];
   const title = on("name") ? shText(D.name, "text", 54, ink, M) : null;
   const row = L => L.length ? shGap(shRow(L, 60, ink, ink, M, mid), 46) : null;
-  if (st === "route"){ const [h, ...r] = F; B = [shRoute(D.pts, 620, 620, 20, red), title, h && shNum(h.v, h.u, 190, ink, M, .32), row(r)]; }
+  const src = D.garmin ? (SH_GARMIN_SEE && shWatch(D, st, F, !!title) ? "Garmin" : "") : D.src && on("src") && st !== "plan" ? D.src : "";
+  const acc = ink === shC.night ? shIcon : shLite, sign = (bare, h) => shSign(h || 68, ink, ink, src, bare); let done = false;
+  if (["mark", "fine", "split", "tag", "miles", "plan"].includes(st)){   // the six small ones: one idea each, everything else off until it is switched on
+    done = true; const L = shLiftHead(D), more = L => L.length ? shRow(L, 52, ink, ink, M, mid) : null, small = on("name") ? shText(D.name, "text", 46, ink, M) : null;
+    if (st === "mark" || st === "tag"){
+      const h = L || F[0], r = L ? F : F.slice(1), ex = L ? shText(L.ex, "text", 48, ink, 640) : null;
+      if (st === "mark"){ mid = false; const col = shStack([small, h && shNum(h.v, h.u, 264, ink, 640, .46), ex, more(r), sign(true)], 40); B = [shSide([shMark(Math.max(200, Math.min(col.h, 420)), ink), col], 48)]; }
+      else B = [small, shTag(shSide([shMark(158, shC.bone), h ? shNum(h.v, h.u, 172, shC.bone, 640, .46) : shText("MILESET", "text", 90, shC.bone)], 40), 58, 46), ex, more(r), sign(true)];
+    } else if (st === "fine") B = [small, shRoute(D.pts, 620, 620, 13, acc), F[0] && shNum(F[0].v, F[0].u, 150, ink, M, .46), more(F.slice(1)), sign()];
+    else if (st === "split"){ const lab = F.slice(0, 2).some(f => !f.u), n = (f, w) => { const v = shNum(f.v, f.u, 190, ink, w, .46); return lab ? shStack([v, shText(f.l, "text", 50, ink, w)], F.slice(0, 2).some(f => /,/.test(f.v)) ? 53 : 32, true) : v; }, m = shMark(286, acc); B = [small, F.length > 1 ? shSide([n(F[0], 420), m, n(F[1], 420)], 56) : F[0] ? shSide([m, n(F[0], 500)], 56) : m, more(F.slice(2)), sign(true, 84)]; }
+    else if (st === "miles"){
+      mid = false; const R = D.bars.rows, V = R.map(r => r.s), hi = Math.max(...V), lo = Math.min(...V), n = R.length, step = Math.min(92, 760 / n), bw = Math.max(8, step * .22), w = Math.max(460, step * (n - 1) + bw), q = (w - bw) / (n - 1), best = V.indexOf(lo);
+      const a = shText(R[0].v, "mid", 84, ink), z = shText(R[n - 1].v, "mid", 84, ink);
+      B = [small, {w, h: 330, d(c, x, y){ R.forEach((r, i) => { const h = 90 + 240 * (hi > lo ? (hi - r.s) / (hi - lo) : 1); shBox(c, x + i * q, y + 330 - h, bw, h, bw / 2, i === best ? acc : ink); }); }}, {w, h: a.h, d(c, x, y){ a.d(c, x, y); z.d(c, x + w - z.w, y); }}, more(F), sign()];
+    } else { mid = false; const t = shText(D.plan.t, "text", 150, ink, 900), wk = shText(D.plan.w, "text", 48, ink), l = sign(), w = Math.max(t.w, wk.w + l.w + 90);
+      B = [t, {w, h: 6, d(c, x, y){ shBox(c, x, y, w, 6, 3, acc); }}, {w, h: l.h, d(c, x, y){ wk.d(c, x, y + (l.h - wk.h) / 2); l.d(c, x + w - l.w, y); }}]; }
+  }
+  else if (st === "route"){ const [h, ...r] = F; B = [shRoute(D.pts, 620, 620, 20, red), title, h && shNum(h.v, h.u, 190, ink, M, .32), row(r)]; }
   else if (st === "number"){
     const [h, ...r] = F.length ? F : [null]; B = [title, h && shNum(h.v, "", h.v.length > 5 ? 380 : 520, ink, M), h && shGap(shText(h.w, "text", 78, ink, M), 40), row(r)];
   } else if (st === "line") B = [title, shGap(shRow(F, 78, ink, ink, 980, true), 40)];
@@ -231,10 +280,11 @@ function shSee(D, st, ink, S){
     B = [shText(D.bars.t, "text", 56, ink, M), title, {w: 760, h: n * (h + 8) - 8, d(c, x, y){ R.forEach((r, i) => { const w = 760 * (time ? .12 + .5 * r.s / hi : .4 + .4 * (hi > lo ? (hi - r.s) / (hi - lo) : 1)), yy = y + i * (h + 8);
       shBox(c, x, yy, w, h, [0, 10, 10, 0], time && r.alt ? ink : D.bars.rose ? shC.rose : red); const v = shText(r.v, "mid", h * .86, ink); v.d(c, x + w + 18, yy + (h - v.h) / 2); if (time){ const l = shText(r.l, "text", h * .7, ink); l.d(c, x + w + 18 + h * 2.5, yy + (h - l.h) / 2); } }); }}, row(F)];
   }
-  // the small sign-off: the mark, then Garmin on a Garmin workout (its rules) or the source the member switched on
-  B.push(shGap(shLogo(50, ink, red), 44)); const src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : ""; if (src) B.push(shGap(shText(src, "text", 30, ink), 18));
-  const fl = shFlow(B, 40), pad = 28, W = Math.ceil(fl.w + 2 * pad), H = Math.ceil(fl.h + 2 * pad), c = document.createElement("canvas"); c.width = Math.round(W * S); c.height = Math.round(H * S);
-  const g = c.getContext("2d"); g.scale(S, S); shPut(g, fl, pad, pad, mid); return c;   // never filled: see-through
+  if (!done) B.push(shGap(shSign(50, ink, red, src), 44));
+  const fl = shFlow(B, done ? 48 : 40), pad = 40, W = Math.ceil(fl.w + 2 * pad), H = Math.ceil(fl.h + 2 * pad), mk = () => { const c = document.createElement("canvas"); c.width = Math.round(W * S); c.height = Math.round(H * S); return c; };
+  const c = mk(), g = c.getContext("2d"); g.scale(S, S); shPut(g, fl, pad, pad, mid); if (ink === shC.night) return c;   // never filled: see-through
+  // white text gets a thin dark edge and a soft shade under it, so it reads on a bright sky
+  const o = mk(), k = o.getContext("2d"); for (const [a, blur, n] of [[.45, 34, 1], [.6, 12, 2], [.8, 4, 2]]){ k.shadowColor = "rgba(9,10,13," + a + ")"; k.shadowBlur = blur * S; for (let i = 0; i < n; i++) k.drawImage(c, 0, 0); } return o;
 }
 
 /* ---- full pictures ---- */
@@ -349,8 +399,10 @@ async function shareSheet(a){
   shPaint(); app.trackLoad(a);
   if (!shTrack(a)) (async () => { const me = shSt; for (let i = 0; i < 20 && me === shSt && me.b.isConnected; i++){ await new Promise(r => setTimeout(r, 400)); if (shTrack(a)){ const st = me.L[me.i][0]; me.D = shFacts(a); me.L = shStyles(me.D, me.see); me.i = Math.max(0, me.L.findIndex(x => x[0] === st)); shPaint(); return; } } })();   // pace colours and hills arrive a moment later
 }
+const shNote = (D, key) => key === "s.plan" ? '<p>This one shows your plan\'s workout and week, nothing from your watch.</p>'
+  : !D.garmin || key[0] === "s" && !SH_GARMIN_SEE ? '' : key[0] === "s" && D.kind === "lift" ? '<p>Garmin\'s name shows when the picture has something your watch recorded. Garmin requires it.</p>' : '<p>Garmin\'s name always shows on its workouts. Garmin requires it.</p>';
 const shList = (D, key) => shSwitches(D, key).map(([k, l, v]) => '<label><b>' + esc(l) + '</b><small>' + esc(v) + '</small><span class="np-sw"><input type="checkbox" role="switch" data-shk="' + k + '"' + (shOn(D, key, k) ? ' checked' : '') + ' aria-label="' + esc(l) + '"><i></i></span></label>').join("") +
-      (D.garmin ? '<p>Garmin\'s name always shows on its workouts. Garmin requires it.</p>' : '');
+      shNote(D, key);
 function shPaint(){
   const s = shSt, sh = s.b.querySelector(".shs"), key = shKey(), D = s.D, on = shSwitches(D, key).filter(x => shOn(D, key, x[0])).map(x => x[1]);
   sh.classList.toggle("opts", s.opts); sh.classList.toggle("see", s.see); sh.classList.toggle("sq", s.size === "sq");

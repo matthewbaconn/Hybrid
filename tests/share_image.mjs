@@ -7,8 +7,8 @@ import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2"};
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
-  fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8099);
+let OFF = false; const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+  fs.readFile(path.join(root, p), (e, b) => { if (OFF && p === "/share.js") b = Buffer.from(String(b).replace("SH_GARMIN_SEE = true", "SH_GARMIN_SEE = false")); if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8099);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), d = day(1), J = JSON.stringify;
 const enc = pts => { let o = "", a = 0, b = 0; const f = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 32){ s += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); }; for (const [y, x] of pts){ const Y = Math.round(y * 1e5), X = Math.round(x * 1e5); o += f(Y - a) + f(X - b); a = Y; b = X; } return o; };
@@ -22,7 +22,7 @@ const ACTS = [
   {id: "walk", date: d, type: "other", sport: "Walking", name: "Evening walk", mi: 2.2, minutes: 41.5, source: "apple", poly},
   {id: "yoga", date: d, type: "other", sport: "Yoga", name: "Yoga", mi: 0, minutes: 45, avg_hr: 96, source: "manual"}];
 const LIFTS = [{date: day(10), ex: "Back squat", weight: 215, reps: 5, sets: 4}, {date: d, ex: "Back squat", weight: 225, reps: 5, sets: 5}, {date: d, ex: "Bench press", weight: 155, reps: 6, sets: 4}];
-const PROF = {name: "Casey", goal: "half", raceDate: day(-84), weekly: 20, longest: 8, prDist: "none", days: [0, 2, 4, 6], longDay: 6, lifts: 2, liftExp: "Some", weight: 170, start: day(3), built: day(3), pv: 1};
+const PROF = {name: "Casey", goal: "half", raceDate: day(-84), weekly: 20, longest: 8, prDist: "none", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 2, liftExp: "Some", weight: 170, start: day(3), built: day(3), pv: 1};
 let units = "imperial"; const b = await chromium.launch();
 async function open(theme, extra){
   const ctx = await b.newContext({viewport: {width: 393, height: 852}, hasTouch: true, isMobile: true, permissions: ["clipboard-read", "clipboard-write"]}), p = await ctx.newPage();
@@ -42,7 +42,7 @@ const pix = p => p.evaluate(() => document.querySelector(".shs-p canvas").toData
 const shot = async (p, n) => { if (process.env.SHOT) await p.screenshot({path: path.join(process.env.SHOT, n + ".png")}); };
 
 let p = await open("dark");
-const want = {run: [["route", "bars", "stack", "line", "number"], ["photo", "map", "bars", "number"]], ride: [["route", "stack", "line", "number"], ["photo", "map", "number"]], swim: [["bars", "stack", "line", "number"], ["photo", "bars", "number"]], lift: [["best", "lifts", "stack", "line", "number"], ["photo", "bar", "best", "number"]], hyrox: [["bars", "stack", "line", "number"], ["photo", "bars", "number"]], walk: [["route", "stack", "line", "number"], ["photo", "map", "number"]], yoga: [["number"], ["photo", "number"]]};
+const want = {run: [["mark", "fine", "split", "tag", "miles", "plan", "route", "bars", "stack", "line", "number"], ["photo", "map", "bars", "number"]], ride: [["mark", "fine", "split", "tag", "route", "stack", "line", "number"], ["photo", "map", "number"]], swim: [["mark", "split", "tag", "miles", "bars", "stack", "line", "number"], ["photo", "bars", "number"]], lift: [["mark", "split", "tag", "best", "lifts", "stack", "line", "number"], ["photo", "bar", "best", "number"]], hyrox: [["mark", "split", "tag", "bars", "stack", "line", "number"], ["photo", "bars", "number"]], walk: [["mark", "fine", "split", "tag", "route", "stack", "line", "number"], ["photo", "map", "number"]], yoga: [["mark", "tag", "number"], ["photo", "number"]]};
 for (const id of Object.keys(want)){
   await sheet(p, id); const see = await keys(p);
   await p.click('[data-sh="tab"][data-v=""]'); await drawn(p); const full = await keys(p);
@@ -70,7 +70,14 @@ const drew = await p.evaluate(async acts => { const M = window.MSShare.on, out =
   for (const a of acts){ const D = M.open(a); for (const [see, st] of [...M.styles(D, true).map(x => [true, x[0]]), ...M.styles(D, false).map(x => [false, x[0]])]) for (const size of see ? ["-"] : ["story", "sq"]){ seen = []; if (see) await M.see(D, st, "#fff", 1); else await M.full(D, st, size, 1, null); out[[a.id, see ? "see" : size, st].join(" ")] = [seen.includes("Garmin"), seen.some(s => /MILESET/i.test(s)), seen.some(s => /bpm/.test(s))]; } }
   CanvasRenderingContext2D.prototype.fillText = F; return out; }, ACTS);
 const D = Object.entries(drew), src = k => ACTS.find(a => a.id === k.split(" ")[0]).source;
-t(D.length > 40 && D.every(([k, v]) => v[0] === (src(k) === "garmin")), "Garmin's name is on all " + D.filter(([k]) => src(k) === "garmin").length + " pictures of Garmin workouts and on no others" + D.filter(([k, v]) => v[0] !== (src(k) === "garmin")).map(x => " " + x[0]).join());
+// the only pictures of a Garmin workout without the word: the plan's own words, and lifts the member logged in Mileset
+const FREE = ["run see plan", ...["mark", "split", "tag", "best", "lifts", "number"].map(x => "lift see " + x)], due = k => src(k) === "garmin" && !FREE.includes(k);
+t(D.length > 40 && FREE.every(k => k in drew) && D.every(([k, v]) => v[0] === due(k)), "Garmin's name is on all " + D.filter(([k]) => due(k)).length + " pictures that show something Garmin recorded and on no others" + D.filter(([k, v]) => v[0] !== due(k)).map(x => " " + x[0]).join());
+const wd = await p.evaluate(a => { const M = window.MSShare.on, F = CanvasRenderingContext2D.prototype.fillText, out = []; for (const k of ["time", "hr", "name"]){ const old = localStorage.getItem("hy-share"); localStorage.setItem("hy-share", JSON.stringify({on: {lift: {[k]: true}}})); let seen = []; CanvasRenderingContext2D.prototype.fillText = function(s){ seen.push(String(s)); return F.apply(this, arguments); }; const D = M.open({...a, avg_hr: 112}); for (const st of ["mark", "split", "tag", "best", "lifts", "stack", "line", "number"]){ seen = []; M.see(D, st, "#fff", 1); out.push(seen.includes("Garmin")); } CanvasRenderingContext2D.prototype.fillText = F; old == null ? localStorage.removeItem("hy-share") : localStorage.setItem("hy-share", old); } return out; }, ACTS.find(a => a.id === "lift"));
+t(wd.length === 24 && wd.every(Boolean), "switch on the watch's time, heart rate or name on a lift and Garmin's name comes back");
+// white text on a white photo: there has to be something dark right around it
+const edge = await p.evaluate(a => { const M = window.MSShare.on, D = M.open(a); return M.styles(D, true).map(([st]) => { const c = M.see(D, st, "#fff", 1), o = document.createElement("canvas"); o.width = c.width; o.height = c.height; const g = o.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0); const q = g.getImageData(0, o.height - 110, o.width, 80).data; let lo = 255; for (let i = 0; i < q.length; i += 4) lo = Math.min(lo, q[i + 1]); return [st, lo]; }); }, ACTS[0]);
+t(edge.every(x => x[1] < 110), "white text has a dark edge that reads on a bright photo (" + edge.map(x => x.join(" ")).join(", ") + ")");
 t(D.every(([, v]) => v[1]), "the Mileset name is on every picture" + D.filter(([, v]) => !v[1]).map(x => " " + x[0]).join());
 t(D.filter(([k]) => !k.startsWith("run")).every(([, v]) => !v[2]), "no picture shows heart rate by default");
 const gap = await p.evaluate(a => { const P = window.MSShare.on.points(a), R = 6371000, r = Math.PI / 180, m = (x, y) => Math.hypot((x[0] - y[0]) * r * R, (x[1] - y[1]) * r * R * Math.cos(x[0] * r)); return [m(P[0], [40, -99.98]), m(P[P.length - 1], [40, -99.98])]; }, ACTS[0]);
@@ -97,4 +104,9 @@ await p.context().close();
 p = await open("dark", () => { window.__nat = []; const P = {MilesetClipboard: {image: async o => { window.__nat.push(["copy", o.data.slice(0, 8)]); return {}; }}, Share: {share: async o => { window.__nat.push(["share", o.files[0]]); }}, Filesystem: {writeFile: async o => ({uri: "file:///cache/" + o.path})}}; window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: P}; });
 await sheet(p, "walk"); await p.click('[data-sh="copy"]'); await p.waitForSelector('[data-sh="copy"].ok', {timeout: 8000}); await p.click('[data-sh="share"]'); await p.waitForFunction(() => window.__nat.length > 1, null, {timeout: 8000}).catch(() => {});
 const nat = await p.evaluate(() => window.__nat); t(nat.length === 2 && nat[0][1] === "iVBORw0K" && /\.png$/.test(nat[1][1]), "in the iPhone app, Copy and Share hand the picture to the phone");
+await p.context().close();
+// our own one-line switch: with it off, no see-through picture says Garmin and full pictures still do
+OFF = true; p = await open("dark"); await sheet(p, "run");
+const offd = await p.evaluate(async acts => { const M = window.MSShare.on, F = CanvasRenderingContext2D.prototype.fillText, out = []; let seen = []; CanvasRenderingContext2D.prototype.fillText = function(s){ seen.push(String(s)); return F.apply(this, arguments); }; for (const a of acts){ const D = M.open(a); for (const see of [true, false]) for (const [st] of M.styles(D, see)){ seen = []; see ? M.see(D, st, "#fff", 1) : await M.full(D, st, "story", 1, null); out.push([see, seen.includes("Garmin")]); } } return out; }, ACTS.filter(a => a.source === "garmin"));
+t(offd.every(([see, g]) => g === !see), "with SH_GARMIN_SEE off, the word leaves every see-through picture and stays on full ones");
 await b.close(); srv.close(); process.exit(bad ? 1 : 0);
