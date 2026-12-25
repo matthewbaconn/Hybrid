@@ -9,21 +9,34 @@
 export const FRESH_MS = 10000;      // each running copy of the server looks again after this long; the move waits longer than that
 export const PAUSE_RETRY = 20;
 export class Moving extends Error { constructor(){ super("Mileset is moving to a faster home. Try again in a minute."); this.name = "Moving"; } }
-let seen = null, asking = null;
-const read = async (db, now) => {
-  let row; try { row = await db.prepare("SELECT state, until FROM _db_move WHERE id = 1").first(); }
+// Dec 24, 9:11 to 9:31 PM ET: a look at the switch that failed told members "moving" while nothing moved. So a failed look is tried
+// again, each request looks for itself (another request's look may never come back), and if the switch still can't be read, "old"
+// seen under KEEP_MS ago still counts. The move waits 45 s after "pause" before it copies (SETTLE in tools/db_move.py), so that
+// answer has ended, with time to spare for open work, long before the copy starts. "pause" and "new" are never carried over so.
+export const KEEP_MS = 20000, TRY_MS = 4000;
+const WAITS = [0, 100, 250, 500, 1000];   // five looks: up to one in four failed that night
+const later = ms => new Promise(r => setTimeout(r, ms));
+let seen = null;
+const read = async (db, at) => {
+  let row, clock; const slow = new Promise((_, no) => { clock = setTimeout(() => no(new Error("no answer in " + TRY_MS / 1000 + " s")), TRY_MS); });
+  try { row = await Promise.race([db.prepare("SELECT state, until FROM _db_move WHERE id = 1").first(), slow]); }
   catch(e){ if (/no such table/i.test(String(e && e.message || e))) row = null; else throw e; }
-  return {at: now, state: row && ["pause", "new"].includes(row.state) ? row.state : "old", until: row && Date.parse(row.until) || 0};
+  finally { clearTimeout(clock); }
+  return {at, state: row && ["pause", "new"].includes(row.state) ? row.state : "old", until: row && Date.parse(row.until) || 0};
 };
 /** env as the app should use it now: env.DB is the database in use. Throws Moving while the copy runs, or when the switch can't
  *  be read: guessing could save something in the wrong database. */
 export async function withDb(env, now = Date.now()){
   if (!env || !env.DB_NEW) return env;
-  if (!seen || now - seen.at >= FRESH_MS || now < seen.at){
-    asking = asking || read(env.DB_NEW, now).then(s => { seen = s; }).finally(() => { asking = null; });
-    try { await asking; } catch(e){ console.log("db move: the switch can't be read", e && e.message); throw new Moving(); }
+  const t0 = Date.now(), clock = () => now + Date.now() - t0, age = () => seen ? clock() - seen.at : Infinity;
+  if (seen && now < seen.at) seen = null;
+  for (let i = 0; age() >= FRESH_MS; i++){
+    if (i === WAITS.length){ if (seen && seen.state === "old" && age() < KEEP_MS) break; throw new Moving(); }
+    if (WAITS[i]) await later(WAITS[i]);
+    try { const s = await read(env.DB_NEW, clock()); if (!seen || s.at >= seen.at) seen = s; break; }   // a slow, older answer never replaces a newer one
+    catch(e){ console.log("db move: the switch can't be read, try " + (i + 1), e && e.message); }
   }
-  if (seen.state === "pause" && now < seen.until) throw new Moving();
+  if (seen.state === "pause" && clock() < seen.until) throw new Moving();
   return seen.state === "new" ? {...env, DB: env.DB_NEW} : env;
 }
 /** env for what still answers during the copy (the website and the app's own pages): any use of the database fails at once */
@@ -57,4 +70,4 @@ export async function release(env, handle){
   return n;
 }
 /** for tests */
-export const forget = () => { seen = null; asking = null; };
+export const forget = () => { seen = null; };
