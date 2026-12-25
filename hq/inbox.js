@@ -11,6 +11,9 @@
    - Reply (Dec 21): his words go to Vesper, which puts them on Approvals; the email leaves from hello@milesetapp.com
      (Resend) only after his owner passcode there. The box shows only when the installed Vesper can do that.
 
+   - #open=mail:<key> (Dec 25) is where a phone alert for a new email leads: straight to that email, also when it's from
+     somebody we never wrote to. Vesper knows which email the key stands for; the link carries no name or address.
+
    Data: one sealed Tier 1 read (q "mail", vesper/hqmail.py on the server, $0) over HQ's own mailbox, so it stays
    behind HQ's key. Mail text lives in memory only and is never logged or stored on this device; this device keeps only
    which threads you've opened (thread ids and times, under hq-mail-seen). Tested in tests/hq_v2.mjs (6e). */
@@ -33,6 +36,8 @@ const isNew = r => real(r) && r.lp > 0 && r.lp > (seen[r.id] || 0);
 const ago = s => { const d = Math.max(0, Date.now() / 1000 - s); return d < 90 ? "just now" : d < 3600 ? Math.round(d / 60) + "m ago" : d < 86400 ? Math.round(d / 3600) + "h ago" : d < 7 * 86400 ? Math.round(d / 86400) + "d ago"
   : new Date(s * 1000).toLocaleDateString([], {month: "short", day: "numeric"}); };
 const stamp = s => new Date(s * 1000).toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+const isLink = id => /^k[a-f0-9]{16}$/.test(id), GMAIL = "https://mail.google.com/";
+const gmailBtn = u => `<a class="mi-b" href="${esc(safe(u, GMAIL) || GMAIL)}" target="_blank" rel="noopener noreferrer">Open Gmail</a>`;
 const safe = (u, pre) => typeof u === "string" && u.startsWith(pre) ? u : "";
 
 // ---------- the read ----------
@@ -42,13 +47,15 @@ function wait(rec, done, anyAck){ const t0 = Date.now(); const iv = setInterval(
 function load(fresh){ if (M.busy) return; M.busy = true; M.err = ""; M.tried = Date.now(); draw();
   Promise.resolve(HQ.ask({t: "read", q: "mail"}, fresh)).then(rec => {
     if (!rec){ M.busy = false; M.err = "locked"; draw(); return; }
-    wait(rec, r => { M.busy = false; if (r.st === "completed" && r.result && Array.isArray(r.result.rows)){ M.rec = r; M.at = Date.now(); for (const k in M.th) if (fresh || M.th[k].st !== "ok") delete M.th[k]; firstSeen();
+    wait(rec, r => { M.busy = false; if (r.st === "completed" && r.result && Array.isArray(r.result.rows)){ M.rec = r; M.at = Date.now(); const own = !rows().some(x => x.id === M.open); for (const k in M.th) if (!(own && k === M.open) && (fresh || M.th[k].st !== "ok")) delete M.th[k]; firstSeen();
         const o = M.open && rows().find(x => x.id === M.open); if (o && !o.msgs) setTimeout(() => loadThread(o.id), 0); }
       else M.err = r.st === "completed" ? (r.result && r.result.lines && r.result.lines[0]) || "No mail came back." : "slow"; draw(); tellOffice(); }); },
     () => { M.busy = false; M.err = "slow"; draw(); }); }
-function loadThread(id){ if (M.th[id] && M.th[id].st !== "failed") return; M.th[id] = {st: "sending"}; draw();
-  Promise.resolve(HQ.ask({t: "read", q: "mail", tid: id})).then(rec => { if (!rec){ M.th[id] = {st: "failed"}; draw(); return; }
-    wait(rec, r => { M.th[id] = r.st === "completed" && r.result && r.result.thread ? {st: "ok", t: r.result.thread} : {st: "failed"}; draw(); }); }, () => { M.th[id] = {st: "failed"}; draw(); }); }
+function loadThread(id, fresh){ if (M.th[id] && M.th[id].st !== "failed") return; M.th[id] = {st: "sending"}; draw();
+  Promise.resolve(HQ.ask({t: "read", q: "mail", tid: id}, fresh)).then(rec => { if (!rec){ M.th[id] = {st: "failed"}; draw(); return; }
+    wait(rec, r => { const t = r.st === "completed" && r.result && r.result.thread; M.th[id] = t ? {st: "ok", t} : {st: "failed", none: r.st === "completed"};
+      if (t && isLink(id) && t.id){ t.more = Array.isArray(r.result.more) ? r.result.more : []; M.th[t.id] = {st: "ok", t}; if (M.open === id) M.open = t.id; }   // from here on it's that conversation
+      draw(); }); }, () => { M.th[id] = {st: "failed"}; draw(); }); }
 function tellOffice(){ try { if (HQ.office && HQ.office.mail) HQ.office.mail(); } catch(e){} try { if (HQ.v2 && HQ.v2.redraw) HQ.v2.redraw(); } catch(e){} }
 function warm(){ if (document.visibilityState === "hidden" || M.busy || Date.now() - M.at < 90e3) return; if (M.err && Date.now() - (M.tried || 0) < 60e3) return; load(M.at > 0); }
 
@@ -153,10 +160,10 @@ function draw(){ const el = $("#mi-sheet"); if (!el || el.hidden) return; const 
   $(".mi-f", el).innerHTML = R ? FILTERS.map(([k, t]) => `<button type="button" data-mi-f="${k}" aria-pressed="${M.f === k}">${esc(t)}<i>${count(k)}</i></button>`).join("")
     + (tags.length ? `<select data-mi-tag aria-label="Outreach batch"><option value="">All batches</option>${tags.map(t => `<option value="${esc(t)}"${M.tag === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>` : "") : "";
   const list = $(".mi-l", el), m = $(".mi-m", el);
-  if (!R){ list.innerHTML = M.err === "locked" ? `<div class="mi-empty"><b>HQ is locked on this device</b>Open HQ from your private link to read mail.</div>`
+  if (!R){ list.innerHTML = M.err === "locked" ? `<div class="mi-empty"><b>HQ is locked in this browser</b>Open HQ from your home screen icon or your private link to read mail here.<p>${gmailBtn("")}</p></div>`
       : M.err && M.err !== "slow" ? `<div class="mi-empty"><b>No mail yet</b>${esc(M.err)}</div>`
       : M.err ? `<div class="mi-empty"><b>Vesper didn't answer in time</b>Try Refresh in a minute.</div>` : `<div class="mi-empty">Checking the inbox…</div>`;
-    $(".mi-v", el).innerHTML = ""; m.classList.remove("th"); return; }
+    const one = !!M.open && M.err !== "locked"; m.classList.toggle("th", one); $(".mi-v", el).innerHTML = one ? thread(M.open) : ""; return; }   // an alert's email doesn't wait for the list
   const items = shown();
   const sel = M.open;
   list.innerHTML = items.length ? `<ul>${items.map(r => `<li><button type="button" data-mi-open="${esc(r.id)}"${r.id === sel ? ' aria-current="true"' : ""}>${av(r.who)}
@@ -170,6 +177,8 @@ function draw(){ const el = $("#mi-sheet"); if (!el || el.hidden) return; const 
 
 function thread(id){ const r = rows().find(x => x.id === id), th = M.th[id];
   const t = r && r.msgs ? r : th && th.st === "ok" ? th.t : null;
+  if (!r && !t && th && th.st === "failed" && isLink(id)) return `<div class="mi-pick">${th.none ? "This email isn't in HQ yet. It can take a few minutes to arrive." : "Couldn't load this email."}<p><button type="button" class="mi-b" data-mi-retry="${esc(id)}">Try again</button> ${gmailBtn("")}</p></div>`;
+  if (!r && !t && th) return `<div class="mi-pick">${th.st === "failed" ? `Couldn't load this thread. <button type="button" class="mi-b" data-mi-retry="${esc(id)}">Try again</button>` : "Loading the email…"}</div>`;
   if (!r && !t) return `<div class="mi-pick">That conversation isn't in the list any more.</div>`;
   const head = r || t;
   const msgs = t ? t.msgs.map(m => m.k === "us" || m.k === "them" ? `<div class="mi-g ${m.k}"><header><b>${esc(m.k === "us" ? "We wrote" : m.by)}</b> · ${esc(stamp(m.ts))}</header><div class="bub">${esc(m.t)}</div></div>`
@@ -178,8 +187,8 @@ function thread(id){ const r = rows().find(x => x.id === id), th = M.th[id];
   const draft = M.drafts[id] || "", busy = !!M.sending[id], rm = M.replyMsg[id] || null;
   return `<div class="mi-vh"><button type="button" class="mi-b mi-back" data-mi-back aria-label="Back to the list">‹</button><div><h3>${esc(head.s)}</h3>
       <p>${esc(head.who)}${head.dom ? " · " + esc(head.dom) : ""} ${head.turn ? '<b class="mi-pill turn">Your turn</b>' : `<b class="mi-pill" data-st="${esc(head.st)}">${esc(ST[head.st] || head.st)}</b>`}${head.tag ? ` <b class="mi-pill">${esc(head.tag)}</b>` : ""}</p></div></div>
-    <div class="mi-msgs">${msgs}</div>
-    ${canReply() ? `<div class="mi-foot">
+    <div class="mi-msgs">${msgs}${t && t.more && t.more.length ? `<div class="mi-sys">Also new</div>${t.more.map(x => `<button type="button" class="mi-b" data-mi-open="${esc(x.id)}">${esc(x.who)}: ${esc(x.s)}</button>`).join("")}` : ""}</div>
+    ${t && t.ro ? `<div class="mi-foot"><p>This came from a help desk, so answer it from Gmail.</p><p>${gmailBtn(t.gm)}</p></div>` : canReply() ? `<div class="mi-foot">
       <textarea data-mi-reply-input rows="3" maxlength="1000" placeholder="Write your reply" aria-label="Your reply"${busy ? " disabled" : ""}>${esc(draft)}</textarea>
       <div class="mi-foot-bar">
         <span class="mi-reply-st${rm ? " " + esc(rm.tone) : ""}" role="status" aria-live="polite">${esc(rm ? rm.text : "Goes to Approvals first. It sends from hello@milesetapp.com after your passcode.")}</span>
@@ -221,14 +230,15 @@ async function sendReply(id){
   }, true);
 }
 
-function openThread(id){ const r = rows().find(x => x.id === id); M.open = id; if (r){ delete seen[id]; seen[id] = Math.max(r.lp || 0, r.ts || 0); saveSeen(); if (!r.msgs) loadThread(id); }
+function openThread(id){ const r = rows().find(x => x.id === id); M.open = id; if (r){ delete seen[id]; seen[id] = Math.max(r.lp || 0, r.ts || 0); saveSeen(); }
+  if (!r || !r.msgs) loadThread(id);
   draw(); tellOffice(); const v = $("#mi-sheet .mi-v"); if (v) v.scrollTop = 0; const b = $("#mi-sheet [data-mi-back]"); if (b && b.offsetParent) b.focus({preventScroll: true}); }
 function onClick(e){ const t = e.target, el = $("#mi-sheet");
   if (t === el || t.closest("[data-mi-close]")){ close(); return; }
   if (t.closest("[data-mi-refresh]")){ load(true); return; }
   const f = t.closest("[data-mi-f]"); if (f){ M.f = f.dataset.miF; M.open = ""; draw(); return; }
   const o = t.closest("[data-mi-open]"); if (o){ openThread(o.dataset.miOpen); return; }
-  const rt = t.closest("[data-mi-retry]"); if (rt){ delete M.th[rt.dataset.miRetry]; loadThread(rt.dataset.miRetry); return; }
+  const rt = t.closest("[data-mi-retry]"); if (rt){ delete M.th[rt.dataset.miRetry]; loadThread(rt.dataset.miRetry, true); return; }
   const sn = t.closest("[data-mi-send]"); if (sn){ sendReply(sn.dataset.miSend); return; }
   if (t.closest("[data-mi-back]")){ const id = M.open; M.open = ""; draw(); const b = id && $(`#mi-sheet [data-mi-open="${CSS.escape(id)}"]`); if (b) b.focus({preventScroll: true}); } }
 function onKey(e){ if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); if (M.open && innerWidth < 900){ M.open = ""; draw(); } else close(); return; }
@@ -241,8 +251,13 @@ function open(from){ const el = sheet(); M.ret = from || document.activeElement;
 function close(){ const el = $("#mi-sheet"); if (!el || el.hidden) return; el.hidden = true; document.documentElement.classList.remove("mi-lock");
   const b = M.ret; if (b && b.isConnected && b.focus) b.focus({preventScroll: true}); }
 
+// ---------- a phone alert's link ----------
+function fromAlert(o){ const m = /^mail:([a-f0-9]{16})$/.exec(o || ""); if (!m) return; const id = "k" + m[1]; delete M.th[id]; M.open = id; open(); loadThread(id); }
+addEventListener("hashchange", () => fromAlert((location.hash.match(/(?:^#|&)open=([A-Za-z0-9:_-]{1,60})/) || [])[1]));
+
 HQ.inbox = {open, close, isOpen: () => { const el = $("#mi-sheet"); return !!el && !el.hidden; }, warm, load,
   badge: () => ({n: rows().filter(isNew).length, turn: (res() || {}).turn || 0, ready: !!res(), replies: rows().filter(real).length}),
   filter: f => { M.f = f; M.open = ""; draw(); }, thread: id => openThread(id), all: () => rows().map(brief), rows: () => shown().map(brief)};
+fromAlert(HQ.OPEN);
 function brief(r){ return {id: r.id, who: r.who, dom: r.dom, s: r.s, ts: r.ts, st: r.st, turn: r.turn, tag: r.tag, isNew: isNew(r)}; }
 })();
