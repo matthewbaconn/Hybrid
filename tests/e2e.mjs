@@ -54,16 +54,16 @@ async function recover(name){
 async function check(name, fn, opts){
   if (SMOKE && !SMOKE_ONLY.test(name)){ smokeSkipped++; return; }      // not part of the post-deploy smoke test
   if (ONLY && !ONLY.test(name) && !/^(Site loads|Get app guide|Sample runner|Sign-up needs|Sign up|Build a plan)/.test(name)) return;   // E2E_ONLY="Weigh-in|Today overview": just those, after signing up
-  step = name;
+  step = name; slowApi = [];
   const dead = opts && opts.needs && [].concat(opts.needs).find(n => failedChecks.has(n));
   const allDead = opts && opts.needsOne && opts.needsOne.every(n => failedChecks.has(n)) && opts.needsOne[0];
   if (dead || allDead){ failedChecks.add(name); return skip(name, "not run: it continues from \"" + (dead || allDead) + "\", which failed"); }
   try {
     if (process.env.E2E_BREAK === name){ await page.click('[data-scr="weather"]').catch(() => {}); throw new Error("induced failure (E2E_BREAK), page left on another screen"); }   // test of the test: see tests/README
-    const d = await fn(); ok(name, d);
+    const d = await fn(); ok(name, d); if (slowApi.length) console.log("     slow:" + slowNote());
   } catch(e){ if (e && e.outside){ notRun.push(name); results.push("⏭ " + name + " — " + e.message); console.log("skip " + name + " — " + e.message); return; }
     if (process.env.E2E_STACK) console.log(String(e && e.stack || e).split("\n").slice(0, 6).join("\n"));
-    fail(name, String(e && e.message || e).split("\n")[0].slice(0, 300)); failedChecks.add(name); await recover(name); }
+    fail(name, String(e && e.message || e).split("\n")[0].slice(0, 300) + slowNote()); failedChecks.add(name); await recover(name); }
 }
 const ensure = async (sel, sc) => { if (!(await page.$(sel))) await open(sc); };   // open a screen only if the check isn't already on it
 
@@ -82,6 +82,17 @@ const outsideTrouble = [];
 // checks the real button wiring with its own fake.
 await page.route(/accounts\.google\.com\/gsi\//, r => r.fulfill({contentType: "text/javascript", body: "window.google={accounts:{id:{initialize(){},renderButton(){},prompt(){},cancel(){},disableAutoSelect(){}}}};"}));
 if (process.env.E2E_BLOCK_OUTSIDE) await page.route(OUTSIDE, r => process.env.E2E_BLOCK_OUTSIDE === "503" ? r.fulfill({status: 503, body: "down"}) : r.abort("timedout"));   // test of the test: weather service "down" (timeout, or E2E_BLOCK_OUTSIDE=503) must give a not-run, never a failure
+// Our own server's slow or missing answers (Dec 25: at 23:20 UTC two answers in a row took over 8 s and the nightly could only say "timeout").
+// A failed check names every request that took 5 s or more, so an alarm says whether the server was slow or the app is broken.
+// E2E_STALL="Heart rate zones|PUT|/api/settings" (test of the test): in that check the first such request is never answered and the next one takes 3 s.
+const askedAt = new Map(); let slowApi = [];
+const ours = r => /^\/api\//.test(new URL(r.url()).pathname) && r.method() !== "OPTIONS", nameOf = r => r.method() + " " + new URL(r.url()).pathname, secs = t => ((Date.now() - t) / 1000).toFixed(1) + " s";
+const answered = how => r => { const t = askedAt.get(r); askedAt.delete(r); if (t && Date.now() - t >= 5000) slowApi.push(nameOf(r) + " " + how + " after " + secs(t)); };
+page.on("request", r => { if (ours(r)) askedAt.set(r, Date.now()); });
+page.on("requestfinished", answered("answered")); page.on("requestfailed", answered("not answered, given up"));
+const slowNote = () => { const l = slowApi.concat([...askedAt].filter(([, t]) => Date.now() - t >= 1000).map(([r, t]) => nameOf(r) + " still waiting after " + secs(t))); return l.length ? " [our server was slow: " + l.join("; ").slice(0, 400) + "]" : ""; };
+if (process.env.E2E_STALL){ const [at, m, path] = process.env.E2E_STALL.split("|"); let n = 0;
+  await page.route(u => u.pathname === path, async r => { if (step !== at || r.request().method() !== m || ++n > 2) return r.fallback(); if (n === 2){ await new Promise(x => setTimeout(x, 3000)); await r.fallback(); } }); }
 const outsideInFlight = new Set();
 page.on("request", r => { if (OUTSIDE.test(r.url())) outsideInFlight.add(r.url()); });
 page.on("requestfinished", r => outsideInFlight.delete(r.url()));
@@ -816,7 +827,8 @@ await check("Edit profile", async () => {
 });
 await check("Heart rate zones", async () => {
   await settings(); await open("set-train"); await open("set-hr"); await page.click('[data-act="hrm"][data-m="lthr"]'); await page.fill("#hr-base", "172"); await page.click('[data-act="hrsave"]');
-  await page.waitForSelector(".scrbar >> text=Coaching and training", {timeout: 10000}); const t = await page.innerText('[data-scr="set-hr"]'); await back(); await back();
+  // when an answer never comes, the app asks once more after 8 s (sayAgain in index.html): give that second ask time to land
+  await page.waitForSelector(".scrbar >> text=Coaching and training", {timeout: 25000}); const t = await page.innerText('[data-scr="set-hr"]'); await back(); await back();
   if (!/172/.test(t)) throw new Error(t); return t.replace(/\n/g, " ");
 });
 await check("Report a problem", async () => {
