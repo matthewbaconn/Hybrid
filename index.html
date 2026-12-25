@@ -17164,8 +17164,8 @@ function iosLocalListen(){
 /* Dec 25 (Matthew tapped "Email from ..." and nothing opened): two of the owner's own notifications lead to a page outside the
    app: HQ at that email, and the weekly email's preview. iOS opens them in Safari, where HQ may be unlocked, and only while the
    app is in front, so a tap that starts the app waits for that. No other address is ever opened from a notification. */
-function ownerPage(u){ try { const x = new URL(u); return x.origin === "https://app.milesetapp.com" && x.pathname === "/hq/" && /^#open=mail:[a-f0-9]{16}$/.test(x.hash) ||
-  !!API && x.origin === new URL(API).origin && /^\/api\/weekly\/[a-f0-9]{32}$/.test(x.pathname); } catch(e){ return false; } }
+function ownerPage(u){ try { const x = new URL(u, "https://app.milesetapp.com/"); return (x.origin === "https://app.milesetapp.com" && x.pathname === "/hq/" && /^#open=mail:[a-f0-9]{16}$/.test(x.hash) ||
+  !!API && x.origin === new URL(API).origin && /^\/api\/weekly\/[a-f0-9]{32}$/.test(x.pathname)) ? x.href : ""; } catch(e){ return ""; } }
 function openOwnerPage(u){
   const App = capPlugin("App"); let done = false, h = null;
   const go_ = () => { if (done) return; done = true; if (h && h.remove) h.remove(); setTimeout(() => { location.href = u; }, 400); };
@@ -17184,7 +17184,7 @@ function iosPushListen(){
     PN.addListener("registrationError", () => { fin(false); toast("Couldn't turn on notifications. Try again in a minute."); });
     // tapping a notification opens the screen it's about: the server sends url "./#today" or "./#training"
     PN.addListener("pushNotificationActionPerformed", e => { const u = String((e && e.notification && e.notification.data && e.notification.data.url) || ""), h = u.slice(u.indexOf("#"));
-      if (ownerPage(u)){ openOwnerPage(u); return; }
+      const own = ownerPage(u); if (own){ openOwnerPage(own); return; }
       if (u.indexOf("#") < 0 || !/^#[a-z0-9=_-]{1,40}$/i.test(h)) return;
       if (location.hash !== h) location.hash = h; else hashRoute(true); });
   } catch(e){}
