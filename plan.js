@@ -386,6 +386,11 @@ const RUN3_MAXW = 40;
    plan keeps every week exactly as it was (logged days stay matched) until the member changes their plan, which saves built:
    today and picks these up. NEW21 is set for the length of one buildPlan call. */
 const SAFE21 = "2026-12-21";
+/* Dec 25: someone who trains 12 h a week started a 70.3 at 8.7 h, someone who trains 10 h at 9.2 h: the rule for hours near the top of a
+   race's range (NEW22 in buildMulti) jumped from "start where you are" to three quarters of the peak. The start now stops climbing at the
+   peak divided by 1.15 instead, so more hours never means a smaller first week. Only plans made from this date on: set it to the day the
+   iPhone app with this code reaches members, never earlier, or the phone and the web show different weeks. tests/plan_start_hours.mjs */
+const STEP_FROM = "2027-02-01", stepFixed = p => /^\d{4}-\d{2}-\d{2}$/.test((p && p.built) || "") && p.built >= STEP_FROM;
 let NEW21 = true;
 /* The plan grid fixes (Dec 21, Build 11; launch/plan-grid-dec21.md): elite weekly mileage on 5K/10K/half/run fitter (medium-long runs
    and doubles), an easy day after an added race and the race's miles counted, one full rest day kept when runs and lifts would fill
@@ -1118,7 +1123,7 @@ function buildMulti(p, today){
   const swimEv = goal === "swim" ? (p.swimEvent || "1500") : null;
   const fitH = kind === "fit" ? ({new: 1.5, some: 2.5, regular: 4})[p.fitLevel] || 2.5 : null;
   let [hLo, hHi] = swimEv ? ({"1500": [2, 4], "5000": [3, 6], "10000": [4, 8]}[swimEv] || R.hours) : R.hours, h0 = Math.max(hLo * .7, Math.min(hHi, fitH || p.hours || (p.weekly ? p.weekly * easyPace / 3600 + 1 : hLo)));
-  let hPeak = Math.min(hHi, Math.max(hLo, h0 * 1.5)); hPeak = Math.max(h0, Math.min(hPeak, h0 * Math.pow(1.1, Math.max(1, B - 1)))); if (short) hPeak = h0;
+  let hPeak = Math.min(hHi, Math.max(hLo, h0 * 1.5)); hPeak = Math.max(h0, Math.min(hPeak, h0 * Math.pow(1.1, Math.max(1, B - 1)))); if (short) hPeak = h0; if (stepFixed(p) && kind !== "fit" && !short && B >= 6 && hPeak <= h0 * 1.15) h0 = hPeak / 1.151;   // Dec 25: STEP_FROM
   // NEW22 (Dec 21): a member whose hours are already at the top of the event's range got the same week from week 1 to race week
   // (a 1500 m swim plan: 3.8 h every week for 24 weeks). Their plan now starts at three quarters of the peak and builds to it.
   if (NEW22 && kind !== "fit" && !short && B >= 6 && hPeak <= h0 * 1.15) h0 = Math.max(hLo * .7, hPeak * .75);
