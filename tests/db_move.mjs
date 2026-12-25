@@ -9,7 +9,8 @@ import {tmpdir} from "node:os";
 import {join, dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {freshDb} from "./d1_template.mjs";
-import {withDb, withoutDb, forget, Moving, FRESH_MS} from "../api/db_move.mjs";
+import * as MOVE from "../api/db_move.mjs";
+const {withDb, withoutDb, forget, Moving, FRESH_MS} = MOVE, KEEP_MS = MOVE.KEEP_MS || 20000;
 const HERE = dirname(fileURLToPath(import.meta.url)), APIDIR = join(HERE, "..", "api");
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "::error::") + "db move: " + m); if (!c) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -24,7 +25,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await at(59000); err = new Error("lost"); ok(await at(60001) === "old", "a pause ends by itself, back on the first database");
   ok(await at(90000) === "wait", "a switch that can't be read is never guessed"); err = null; row = {state: "new", until: ""}; const e = (forget(), await withDb(env, T));
   ok(e.DB === DB_NEW && e.X === 1 && env.DB === DB, "switched: the new database, everything else as it was");
-  forget(); reads = 0; await Promise.all([withDb(env, T), withDb(env, T), withDb(env, T)]); ok(reads === 1, "many at once look once");
+  // Dec 24, 9:11 PM ET: members were told "moving" while nothing moved, because one look at the switch failed
+  const lose = n => ({DB, DB_NEW: {prepare: () => ({first: async () => { reads++; if (n-- > 0) throw new Error("D1_ERROR: Network connection lost."); return row; }})}}), with_ = async (e, t) => { try { return (await withDb(e, T + t)).DB === DB ? "old" : "new"; } catch(x){ return x instanceof Moving ? "wait" : "?"; } };
+  forget(); reads = 0; row = null; ok(await with_(lose(1), 0) === "old" && reads === 2, "one failed look at the switch is tried again, and nobody is turned away");
+  forget(); reads = 0; ok(await with_(lose(99), 0) === "wait" && reads === 5, "never seen and not readable after five tries: still not guessed");
+  forget(); await with_(env, 0); ok(await with_(lose(99), KEEP_MS - 3000) === "old", "not readable now, but the first database a moment ago: that one");
+  ok(await with_(lose(99), KEEP_MS) === "wait", "that answer ends after " + KEEP_MS / 1000 + " seconds");
+  const settle = +/MOVE_SETTLE", "(\d+)"/.exec(readFileSync(join(HERE, "..", "tools", "db_move.py"), "utf8"))[1] * 1000; ok(KEEP_MS + (MOVE.TRY_MS || 1e9) <= settle - 20000, "and leaves the move at least 20 of its " + settle / 1000 + " seconds for open work to finish");
+  forget(); row = {state: "pause", until: new Date(T + 600000).toISOString()}; await with_(env, 0); ok(await with_(lose(99), KEEP_MS - 3000) === "wait", "a pause is never read as the first database");
+  forget(); row = {state: "new", until: ""}; await with_(env, 0); ok(await with_(lose(99), KEEP_MS - 3000) === "wait", "nor is the new one guessed");
+  // two at once: the first visitor hangs up, so its look never comes back
+  forget(); row = null; let first = true; const gone = {DB, DB_NEW: {prepare: () => ({first: () => { if (!first) return Promise.resolve(null); first = false; return new Promise(() => {}); }})}};
+  const one = with_(gone, 0), two = await Promise.race([with_(gone, 0), sleep(3000).then(() => "stuck")]); ok(two === "old", "two at once: one that never hears back doesn't hold up the other (" + two + ")");
+  ok(await Promise.race([one, sleep(9000).then(() => "stuck")]) === "old", "and it asks again itself");
+  // a slow look that started before the pause must not hide the pause a later look saw
+  forget(); let late; const slow = {DB, DB_NEW: {prepare: () => ({first: () => new Promise(r => { late = r; })})}}, before = with_(slow, 0); row = {state: "pause", until: new Date(T + 600000).toISOString()};
+  const saw = await with_(env, 1000); late(null); ok(saw === "wait" && await before === "wait" && await with_(env, 2000) === "wait", "an older answer never replaces a newer one"); row = {state: "new", until: ""};
   let no = 0; try { withoutDb(env).DB.prepare("x"); } catch(x){ no += x instanceof Moving; } try { await withoutDb(env).DB.batch([]); } catch(x){ no += x instanceof Moving; } ok(no === 2, "no database during the pause: every use of it fails at once"); }
 
 // 2. the real server
