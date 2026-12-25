@@ -12585,6 +12585,7 @@ function renderTraining(part){
     (p.goal === "everyday" ? '<dt>Cardio</dt><dd>' + esc(HP.ownSport(p) || ({walk: "Walking", bike: "Cycling", run: "Running", mix: "A mix"})[p.cardio] || "Walking") + '</dd>' : '') +
     (plan.multi && (p.goal !== "everyday" || p.hours) ? '<dt>Training now</dt><dd>' + (p.hours || '–') + ' h/week' + (p.swimLevel ? ' · swim: ' + {new: "learning", ok: "comfortable", strong: "strong"}[p.swimLevel] : '') + (p.longRide ? ' · longest ride ' + uD(p.longRide) : '') + '</dd>' : '') +
     '<dt>' + (plan.multi ? 'Training days' : 'Run days') + '</dt><dd>' + p.days.map(d => DAYS[d]).join(", ") + '</dd><dt>' + (ldOn(p) ? 'Long ride' : plan.multi ? 'Long session' : 'Long run') + '</dt><dd>' + DAYF[p.longDay] + '</dd>' + (ldOn(p) ? '<dt>Long run</dt><dd>' + DAYF[HP.longRunDayOf(p)] + '</dd>' : '') +
+    (mixOn(p) && p.weekMix ? '<dt>Each week</dt><dd>' + mixLine(HP.weekMixOf(p)) + '</dd>' : '') +
     (p.ownWeek ? '<dt>Your week</dt><dd>' + DAYS.map((d, i) => { const r = (p.goal === "everyday" ? (p.cardioDays || []) : p.days).includes(i), l = (p.liftDays || []).includes(i); return r || l ? d + ' ' + (r && l ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') + ' + lift' : r ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') : 'lift') : ''; }).filter(Boolean).join(" · ") + '</dd>' : '') +
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
     (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + uD(HP.keepMiOf(p)) + ' a week</dd>' : '') +
@@ -14064,7 +14065,8 @@ function edTog(row, d){
       if (lifts.length >= cap) return toast((w.k === "run" ? "Running plans fit" : p.goal === "hyrox" ? "HYROX plans fit" : "This plan fits") + " up to " + cap + " lifting days. Untick one first.");
       if (w.k === "multi" && !runs.includes(d)){ if (runs.length >= 6) return toast("Pick one of your training days."); runs = runs.concat(d); } }
     lifts = flip(lifts); }
-  edSetWeek(st, runs, lifts); st.longWas = null; edTouch(); haptic("light"); edRender();
+  const mx = HP.weekMixOf(p); edSetWeek(st, runs, lifts); st.longWas = null; edTouch(); haptic("light"); edRender();
+  const mn = HP.weekMixOf(p); if (mx && mn && HP.mixSum(mn) < HP.mixSum(mx)){ const r = HP.mixRoom(p); toast(r.days + " days fit up to " + r.all + " workouts, so each week is now " + mixLine(mn) + "."); }   // their numbers come back with the day
 }
 /* What a normal week in this plan really holds, so a lift that doesn't fit is said out loud. */
 function edBuild(st){ try { return buildPlan(runProf({...st, p: edFinal(st)})); } catch(e){ return null; } }
@@ -14142,6 +14144,31 @@ function ldSheet(){
       return !c ? "The rest of your week is planned around them." : HP.classTitle(c.c) + " is on " + DAYF[c.d] + " too. " + (c.two ? "That makes two " + (c.c.sport === "bike" ? "rides" : "runs") + " that day." : "Your plan keeps both."); },
     done: (a, b) => same(a, b) || (ldSet(st, a, b), "")});
 }
+/* ----- each week (Dec 24, 2026; Boss picked version A: its own row) -----
+   How many swims, rides and runs a triathlon plan has each week: one row, one sheet, a wheel for each. p.weekMix = {swim, bike, run},
+   saved only once the member picks here, so a plan nobody changes stays as it is. What fits is HP.mixRoom in plan.js.
+   Held for Build 13 (api/build13.mjs) as features.weekmix. tests/week_mix.mjs */
+const mixOn = p => HP.hasLongRun2(p) && (!!(feat && feat.weekmix) || !!p.weekMix);
+const mixNow = (st, pl) => HP.weekMixOf(st.p) || HP.usualMix(pl || edBuild(st));
+const mixLine = m => m ? m.swim + " swim, " + m.bike + " ride, " + m.run + " run" : "";
+const MIX_RACE = {tri_sprint: "a sprint triathlon", tri_olympic: "an Olympic triathlon", tri_half: "a 70.3", tri_full: "a full-distance triathlon"};
+const mixHours = pl => { const w = pl ? pl.weeks.filter(x => !/lighter|Taper|Race/.test(x.phase)) : []; return w.length ? w.reduce((a, x) => a + x.hours, 0) / w.length : 0; };
+function mixSheet(){
+  const st = setup, p = st.p, pl = edBuild(st), o = mixNow(st, pl), r = HP.mixRoom(p), h0 = mixHours(pl), K = ["swim", "bike", "run"], nm = {swim: "swim", bike: "ride", run: "run"}; if (!o) return;
+  const cols = K.map(k => { const v = []; for (let n = Math.min(r.min[k], o[k]); n <= Math.max(r.max[k], o[k]); n++) v.push([n, String(n)]); return {l: {swim: "Swims", bike: "Rides", run: "Runs"}[k] + " each week", v, at: v.findIndex(x => x[0] === o[k])}; });
+  const mk = (a, b, c) => ({swim: a, bike: b, run: c}), same = m => K.every(k => m[k] === o[k]), lifts = r.other > 0 && !HP.cleanClasses(p.classes).some(c => /lift|other|hyrox/.test(c.sport)), num = n => ["", "one", "two", "three", "four", "five", "six"][n] || n;
+  const over = (a, b, c) => { const m = mk(a, b, c), t = HP.mixSum(m) + r.other, off = t - r.all; if (same(m) && !p.weekMix) return "";
+    if (off > 0) return "That's " + t + " workouts" + (r.other ? lifts ? " with strength" : " with your classes" : "") + ". " + r.days + " days fit up to " + r.all + ". Take " + num(off) + " off" + (r.days < 6 ? ", or add a training day." : ".");
+    const k = K.find(x => m[x] > r.max[x]); return k ? r.days + " days fit up to " + r.max[k] + " " + nm[k] + "s." : ""; };
+  edSheet({t: "Each week", html: '<div class="eds-cap" aria-hidden="true"><span>Swims</span><span>Rides</span><span>Runs</span></div>', cols, warn: over,
+    note: (a, b, c) => { const m = mk(a, b, c); if (over(a, b, c)) return "";
+      if (same(m) && !p.weekMix) return "This is a usual week in your plan. Pick your own numbers to keep them the same each week.";
+      const low = K.filter(k => m[k] === 1); if (low.length) return "One " + edAnd(low.map(k => nm[k])).replace(" and ", " and one ").replace(", ", ", one ") + " a week is light for " + MIX_RACE[p.goal] + ". You can still pick it.";
+      const t = HP.mixSum(m) + r.other + " workouts on " + r.days + " days. "; if (same(m)) return t + "The rest of your plan is built around them.";
+      const d = Math.round((mixHours(edBuild({...st, p: {...p, weekMix: m}})) - h0) * 4) * 15;
+      return t + (Math.abs(d) < 30 ? "Your hours stay about the same" + (m.swim > o.swim ? ", so each swim is shorter." : ".") : "Your week gets about " + HP.hm(Math.abs(d)) + (d > 0 ? " longer." : " shorter.")); },
+    done: (a, b, c) => { const m = mk(a, b, c), e = over(a, b, c); if (e) return e; if (!same(m)){ edUnseed(st); p.weekMix = m; } return ""; }});
+}
 /* ----- the main goal ----- */
 function edSetGoal(st, v){
   const p = st.p, old = p.goal, [g, ev] = v.split(":"), ng = /^fit-/.test(g) ? "everyday" : g; edTouch(); edUnseed(st);
@@ -14149,7 +14176,7 @@ function edSetGoal(st, v){
   if (ng === "everyday"){ const bg = g.slice(4); if (!oldFit || p.bodyGoal !== bg){ if (bg === "maintain" || (p.goalWeight != null && p.weight != null && (bg === "lose") !== (p.goalWeight < p.weight))) p.goalWeight = null; } p.bodyGoal = bg; if (bg !== "maintain") p.trackWeight = true; }
   if (ev){ if (ng === "swim") p.swimEvent = ev; else p.bikeEvent = ev; }
   if (ng === old) return;
-  p.goal = ng; if (!HP.hasLongRun2(p)) delete p.longRunDay; Object.assign(p, {raceName: null, raceCity: null, raceUrl: null, goalSec: null}); delete p.peak; delete p.longPeak; delete p.longGoal; st.peakTouched = false; st.longKeep = null;
+  p.goal = ng; if (!HP.hasLongRun2(p)){ delete p.longRunDay; delete p.weekMix; } Object.assign(p, {raceName: null, raceCity: null, raceUrl: null, goalSec: null}); delete p.peak; delete p.longPeak; delete p.longGoal; st.peakTouched = false; st.longKeep = null;
   if (edNoRace(p)) p.raceDate = null;
   const k = edKind(p);
   if (k === "fit"){ p.hours = null; p.prDist = "none"; p.prSec = null; p.fitLevel = p.fitLevel || "some"; p.cardio = p.cardio || (HP.isRun3({goal: old}) ? "run" : "walk"); delete p.shortDays; if (p.ownWeek) p.cardioDays = (hadRuns || []).slice(); }
@@ -14212,7 +14239,7 @@ const edShortLine = p => { const s = p.shortDays || []; if (!s.length) return "N
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
   const wk = edG(edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Lift", w.lifts) +
-    (from.length && ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : '') + (clsOn(p) ? edRow("gp-cls", "Classes", clsLine(p)) : ''));
+    (from.length && mixOn(p) ? edRow("gp-mix", "Each week", mixLine(mixNow(st, pl))) : '') + (from.length && ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : '') + (clsOn(p) ? edRow("gp-cls", "Classes", clsLine(p)) : ''));
   let now = "";
   if (k === "fit") now = edH("Where you are now") + edG(edOptRow(p, "fitLevel") + edOptRow(p, "cardio") + (p.cardio === "own" ? edRow("gp-text", "Your sport", p.otherSport || "", {k: "otherSport"}) : '') + (p.cardio === "run" ? edNum("keepMi", "Keep my running " + uDW(), p.keepMi ? uD(keepMiDefault(p), 0) + " a week" : "Off") : '')) +
     edF(p.cardio === "run" ? "Turn on Keep my running " + uDW() + " to hold the same weekly total while lifting stays the main focus." : "");
@@ -14458,7 +14485,7 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-evn"){ $("#eds-t").value = v; edNote(); haptic("light"); }
   else if (act === "gp-words") edWordsSheet(); else if (act === "gp-day") edTog(k, +v);
   else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", longOpts(edLongFrom(st), st.longWas).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); const off = longPick(p, +x); st.longKeep = true; edTouch(); if (off != null){ st.longWas = (st.longWas || []).concat(off); toast(longSaid(off, +x, p.days.length)); } });
-  else if (act === "gp-lds") ldSheet();
+  else if (act === "gp-lds") ldSheet(); else if (act === "gp-mix") mixSheet();
   else if (act === "gp-short") edShortSheet();
   else if (act === "gp-cls") edClsOpen();
   else if (act === "gp-csport"){ const d = edS.cls, t = $("#eds-t"); d.sport = v; a.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === a)); t.hidden = v !== "other"; if (v === "other" && !t.value) t.focus(); haptic("light"); edNote(); }
@@ -16397,7 +16424,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "427";
+const APP_VERSION = "428";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

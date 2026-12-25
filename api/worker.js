@@ -1957,6 +1957,8 @@ function askWeek(plan, p, today){
     long_day: Number.isInteger(p.longDay) ? HP.DAYS[p.longDay] : null,
     // a triathlete who picked the long run's own day (Dec 24): long_day is the ride's; only the member changes the run's
     ...(HP.hasLongRun2(p) && Number.isInteger(p.longRunDay) ? {long_run_day: HP.DAYS[HP.longRunDayOf(p)], long_days_note: "long_day is the long ride's day. You can't change long_run_day: they do it in Plan > Adjust plan > Long days."} : {}),
+    // their own number of swims, rides and runs (Dec 24): only the member changes them
+    ...(HP.weekMixOf(p) ? {each_week: HP.weekMixOf(p), each_week_note: "Swims, bike rides and runs a week, picked by them; a short run right after the long ride isn't counted. You can't change these: they do it in Plan > Adjust plan > Each week."} : {}),
     // set classes (Dec 23): the plan counts them; only the member changes them
     ...(HP.cleanClasses(p.classes).length ? {fixed_classes: HP.cleanClasses(p.classes).map(c => ({class: HP.classTitle(c), days: names(c.days), minutes: c.min})), fixed_classes_note: "Classes they go to every week, already counted in the plan. You can't change these: they do it in Plan > Adjust plan > Classes."} : {}),
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};

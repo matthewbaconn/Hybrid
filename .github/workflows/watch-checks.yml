@@ -24,11 +24,12 @@ jobs:
           node ../tests/watch_autodone.mjs
       - name: Every notification is two short lines and opens the screen it talks about (Dec 21)
         run: node tests/notif_copy.mjs
-      - name: Long ride day and long run day on a triathlon plan (Dec 24), dark and light, with pictures in the log (made-up member)
+      - name: Long days and each week's swims, rides and runs on a triathlon plan (Dec 24), dark and light, with pictures in the log (made-up member)
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npx playwright install --with-deps chromium >/dev/null
           bad=0; SHOTS=e2e-shots/long-days node tests/long_days.mjs || bad=1
-          for f in e2e-shots/long-days/*.jpg; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
+          SHOTS=e2e-shots/week-mix node tests/week_mix.mjs || bad=1
+          for f in e2e-shots/week-mix/*.jpg; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
           exit $bad
