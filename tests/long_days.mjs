@@ -72,7 +72,7 @@ for (const [theme, w] of [["dark", 0], ["light", 0], ["light", 320]]) await guar
   await s.tap('[data-act="gp-lds"]', 600); await s.wheel(0, "Sunday"); await s.wheel(1, "Monday"); await s.done(); t(await s.row() === "Long days Ride Sun, run Mon" && await s.train() === "0,1,2,3,6", n + ": and going back to Monday puts the week back", [await s.row(), await s.train()]);
   await s.tap('[data-act="gp-lds"]', 600); await s.wheel(1, "Saturday"); await s.done(); await s.tap('[data-act="gp-save"]', 2500);
   t(s.saved && s.saved.longDay === 6 && s.saved.longRunDay === 5 && s.saved.days.join() === "1,2,3,5,6" && J(s.saved.classes) === J(plan0.classes), n + ": saved with the plan", s.saved && {long: s.saved.longDay, run: s.saved.longRunDay, days: s.saved.days});
-  await s.p.goto("http://localhost:8434/?r=1#plan"); await s.p.waitForSelector("#d-" + at(5)); const sat = await s.tx("#d-" + at(5)), sun = await s.tx("#d-" + at(6));
+  await s.p.goto("http://localhost:8434/?r=1#plan"); await s.p.waitForSelector("#d-" + at(5)); await s.p.waitForFunction(() => !document.getElementById("splash"), null, {timeout: 15000}); await s.p.waitForTimeout(900); const sat = await s.tx("#d-" + at(5)), sun = await s.tx("#d-" + at(6));
   t(/Long run/.test(sat) && /Long ride/.test(sun), n + ": Plan has the long run on Saturday and the long ride on Sunday", [sat, sun]); await s.shot("6-plan-" + f);
   if (!w){ await s.p.evaluate(d => document.getElementById("d-" + d).scrollIntoView({block: "end"}), at(6)); await s.p.evaluate(() => window.scrollBy(0, 140)); await s.shot("7-weekend-" + f); }
   await s.ctx.close(); });
@@ -98,5 +98,6 @@ for (const theme of ["dark", "light"]) await guard("sign-up", async () => {
   const days = ds.map(d => D.indexOf(d)), ride = D.indexOf((/Long ride day (\w{3})/.exec(all) || [])[1]), want = HP.longRunDayOf({goal: "tri_half", days, longDay: ride}), said = (/Your long run goes on (\w{3})/.exec(all) || [])[1];
   t(ride >= 0 && said === D[want], "sign-up, " + theme + ": asks the long ride day and says where the long run goes", all);
   const w = HP.buildPlan({...base, days, longDay: ride}, MON).weeks[1]; t(D[runDay(w)] === said, "sign-up, " + theme + ": and the plan has it there", wk(w));
+  if (SHOTS) await p.evaluate(() => [document.scrollingElement, ...document.querySelectorAll("*")].forEach(e => { if (e.scrollTop) e.scrollTop = 0; }));
   if (SHOTS) await p.screenshot({path: SHOTS + "/8-signup-" + theme + ".jpg", type: "jpeg", quality: 92}); await ctx.close(); });
 await br.close(); srv.close(); console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);
