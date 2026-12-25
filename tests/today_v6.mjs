@@ -52,7 +52,7 @@ const SC = [
 // every session on the days before today checked off (from three weeks back), so the week ring and "trained" are real
 const pastDone = prof => { const pl = HP.buildPlan(prof), out = []; for (let k = 1; k <= 21; k++){ const d = add(today, -k), x = HP.dayOf(pl, d); if (x) x.sessions.forEach((s, i) => out.push(d + "-" + i)); } return out; };
 const me = (prof, o) => ({user: {id: "u1", name: prof.name + " Test", email: "u1@t.test", created: o.dayOne ? today + "T06:00:00Z" : prof.start + "T06:00:00Z", terms_at: "2026-11-01T10:00:00Z"}, profile: prof,
-  activities: [], done: o.dayOne ? [] : pastDone(prof), lifts: [], features: {ask: true, rough: true}, coach: true, ai: {on: true, asked: true, needs: false, available: true},
+  activities: [], done: o.dayOne ? [] : pastDone(prof), lifts: [], features: {ask: true, rough: true, ready2: true}, coach: true, ai: {on: true, asked: true, needs: false, available: true},
   strava: {available: true, connected: false}, garmin: o.watch ? {available: true, connected: true, workouts: null} : {available: true, connected: false}, health: o.watch ? health() : [], food: [], devices: [],
   push: {key: "", devices: 0}, settings: {tz: "America/New_York", morning: "07:00", bedtime: "22:30", run_time: "17:00", ...(o.city ? {lat: 40.7, lon: -74, place: "Test City"} : {})}});
 const b = await chromium.launch();
@@ -132,8 +132,19 @@ try {
     const h = await p.evaluate(() => document.documentElement.scrollHeight); await p.setViewportSize({width: 393, height: h}); await p.waitForTimeout(500);
     fs.mkdirSync(process.env.FULL, {recursive: true}); await p.screenshot({path: path.join(process.env.FULL, "today-full-" + theme + ".png")}); await ctx.close(); }
   // taps: Recovery ring > Progress > Recovery; no-watch ring > the check-in opens on Today; Start opens the phone coach or the timer
-  { const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, "dark");
+  for (const theme of ["dark", "light"]) for (const w of [320, 393, 430]){
+    const {p, ctx} = await open(profile("run"), {watch: true, city: true}, w, theme);
     await p.click(".tdy.t6 .t6ring >> nth=0"); await p.waitForTimeout(600);
+    t(await p.evaluate(() => {
+      const sheet = document.querySelector(".sheet.t6recs");
+      const styled = el => el && getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)" && getComputedStyle(el).borderTopWidth === "0px";
+      const feel = sheet?.querySelector('[data-act="askfeel"]');
+      return styled(feel) && getComputedStyle(feel).display === "flex" && ["sleep", "hrv", "rhr"].every(key => {
+        const stat = sheet.querySelector('[data-act="rstat"][data-k="' + key + '"]');
+        return styled(stat) && stat.querySelector(".l").getBoundingClientRect().top >= stat.querySelector(".v").getBoundingClientRect().bottom;
+      });
+    }), theme + " " + w + ": styled recovery buttons with labels below values");
+    if (SHOTS) await p.screenshot({path: path.join(SHOTS, "recovery-" + theme + "-" + w + ".png")});
     t(await p.evaluate(() => { const s = document.querySelector(".back:not(.out) .sheet.t6recs"); return !!s && /\d/.test(s.innerText) && !!s.querySelector('[data-act="t6rectrend"]'); }), "Recovery ring opens today's recovery card (watch numbers and the coach's note), with Recovery trends");
     await p.click('.sheet.t6recs [data-act="t6rectrend"]'); await p.waitForTimeout(700);
     t(await p.evaluate(() => /Resting heart rate|HRV/.test(document.querySelector("#app").innerText)), "Recovery trends opens Progress > Recovery");
