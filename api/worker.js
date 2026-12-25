@@ -637,9 +637,12 @@ async function creatorLanding(req, env, ctx, u, raw){
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
 // Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
 // first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+// the first-time tab tips (Dec 25): while the name is held, the early accounts have them; once it's open, only members in their first 30 days do
+const TIP_TABS = ["today", "plan", "food", "training", "activities"];
+const tipsFor = (env, user, f) => ({...f, tabtips: !!f.tabtips && (!B13.open(env, "tabtips") || Date.now() - Date.parse(user.created || 0) < 30 * 864e5)});
 const ONB_SCREENS = ["meal", "gear", "start", "first"];
 const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
-  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
+  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close", "done"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
 const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite", "meta"];   // invite-<surface> (Dec 5): member invite links
@@ -4339,7 +4342,7 @@ async function route(req, env, path, ctx){
       devices: devItems, ios_beta_url: iosBeta,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...(await askedB13)}, founding,
+      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...tipsFor(env, user, await askedB13)}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {
@@ -4830,6 +4833,7 @@ async function route(req, env, path, ctx){
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
+    if (Array.isArray(b.tips)) next.tips = TIP_TABS.filter(k => b.tips.includes(k) || (cur.tips || []).includes(k));   // tab tips already seen: only ever added to
     if (b.new_look === true) next.new_look = true;   // the "Time for a new look" card was shown (Dec 22): once per account
     if (b.notif_ask === null) delete next.notif_ask; else if (/^\d{4}-\d{2}-\d{2}$/.test(b.notif_ask || "")) next.notif_ask = b.notif_ask;
     // heart rate zones: % of max HR or of lactate threshold HR
@@ -4865,7 +4869,7 @@ async function route(req, env, path, ctx){
     if (ONB_SCREENS.includes(st)) o.s = st;
     if (!o.v) o.v = via;
     if (st === "first" && act !== "seen") o.done = now().slice(0, 10);   // screen 3 answered: finished, never shown on its own again
-    if (st === "flow" && act === "close" && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
+    if (st === "flow" && (act === "close" || act === "done") && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
     if (st === "day1") o.d1 = 1;
     await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify({...cur, onb: o})).run();
     if (!/@example\.com$/.test(user.email || "")){

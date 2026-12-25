@@ -5,13 +5,13 @@ Apple's Notes box holds about 4,000 characters, and the sections further down ar
 
 ```
 WHAT MILESET DOES
-Mileset is a training and food tracking app for people who run and lift. It makes one weekly running and strength plan, with daily calorie and macro targets that follow the training. It works with Apple Health, Garmin, WHOOP, Oura and Strava. No watch is needed for this review.
+Mileset is a training and food tracking app for people who run and lift. It makes one weekly plan, with daily calorie and macro targets that follow the training. It works with Apple Health, Garmin, WHOOP, Oura and Strava. No watch is needed for this review.
 
 SIGN IN
-Use the demo account in the Sign-In Information above. It has a half marathon and lifting plan, sample workouts, check-ins, food logs, two friends, one friend request and a run club. The other people in it are made up.
+Use the demo account in the Sign-In Information above. It has a half marathon and lifting plan, sample workouts, check-ins, food logs, two friends, one friend request and a run club. Other people in it are made up.
 
 SETTINGS
-Tap the profile photo at the top, then All settings.
+Profile photo at the top, then All settings.
 
 PAID PLANS
 - Paid plans open to everyone on Jan 1, 2027. Until then only this demo account has the free limits on, so you can see the paywall now.
@@ -19,24 +19,25 @@ PAID PLANS
 - Monthly $12.99 and Yearly $79.99, each with a 7-day free trial. Restore purchases is in All settings.
 - Free: training plan, manual food log, 1 connected device, 1 meal photo a day, 3 coach questions a week.
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
-- Members who joined before Jan 1, 2027 as Founding 100 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
+- Founding 100 members (joined before Jan 1, 2027) are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
 
 NEW IN BUILD 13
-On for this demo account now, for every member when Build 13 is released.
+On for this demo account now, for all members at release.
 - Race day plan: Today > the race name at the top > Race day plan.
-- VO2 max and effort: Progress > More detail > Easy and hard time shows a VO2 max estimate, labelled as not a lab test. Any workout in Activities shows its effort out of 10.
+- VO2 max and effort: Progress > More detail > Easy and hard time shows a VO2 max estimate, labelled not a lab test. Any workout in Activities shows its effort out of 10.
 - Next meal: Food, under today's calories. No AI.
 - Week in review: a card on Today, Sunday evening to Wednesday only, after a full week on a plan. No AI.
 - Classes: Plan > Adjust plan > Classes. Triathlon plans have Each week and Long days too.
 - Moving workouts: Plan, hold a day and drag it to another day. Plan > Adjust plan > Swap two weeks.
 - Automatic sharing with friends: Activities > Friends, off by default.
 - Simpler screens: extras moved one tap away.
+- Tab tips: one line the first time each tab opens. Shorter setup for new accounts.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
 
 NOTIFICATIONS
-Sent by our server, with one switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial. The only reminder the iPhone sets itself is "Your free trial ends in 2 days".
+Sent by our server, with one switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial. The iPhone itself sets only "Your free trial ends in 2 days".
 
 AI
 Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Every coach answer has a Report answer button. Health advice is general, not medical.
@@ -50,10 +51,10 @@ Activities > Friends. Optional and off until turned on. No public feed, no searc
 - Contact: hello@milesetapp.com
 
 ACCOUNT DELETION
-All settings > Account and profile > Delete account. It deletes the member's data, revokes Sign in with Apple, and links to Apple subscription settings if there is a subscription.
+All settings > Account and profile > Delete account. It deletes the member's data, revokes Sign in with Apple, and links to Apple subscription settings if there is one.
 
 STRAVA
-Strava limits how many athletes a new app can connect, so it may say Strava is at capacity. Every flow above works without it.
+Strava limits how many athletes a new app can connect, so it may say it is at capacity. Every flow above works without it.
 ```
 
 ## What Mileset Does

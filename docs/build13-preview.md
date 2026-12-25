@@ -38,6 +38,8 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `eatplan` | Food numbers in sign-up and Plan: each day's calories to eat | Plan: under each day. The sign-up box shows once the name is open to everyone (or right after the account is made) | Yes |
 | `longdays` | Long ride day and long run day, picked apart (triathlon plans only) | Plan > Adjust plan > Long days, on a triathlon plan (Adjust plan > Goals changes the race). The sign-up wording shows once the name is open to everyone | Yes |
 | `weekmix` | How many swims, rides and runs each week (triathlon plans only) | Plan > Adjust plan > Each week, on a triathlon plan | Yes |
+| `tabtips` | One short tip the first time each tab is opened | Today, Plan, Food, Progress and Activities, at the top, once each. When the name is open, only members in their first 30 days get them | Yes |
+| `calmstart` | A calmer start: after "Your plan is ready", one question (when do you start?) instead of four pages, less text on day one, one card on an empty Activities tab | A new account, once the name is open to everyone (or the setup of an early account) | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -61,6 +63,8 @@ move `START` in `tests/fuel_size.mjs` too.
 ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
 ```
+`tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.
+
 Check each line against the screen before release: this is a draft, written while the features were held.
 
 ## All of Build 13 on one branch (Dec 23)
