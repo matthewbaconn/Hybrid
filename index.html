@@ -15882,7 +15882,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "417";
+const APP_VERSION = "418";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16526,6 +16526,18 @@ function iosLocalListen(){
     if (u.indexOf("#") < 0 || !/^#[a-z0-9=_-]{1,40}$/i.test(h)) return;
     if (location.hash !== h) location.hash = h; else hashRoute(true); }); } catch(e){}
 }
+/* Dec 25 (Matthew tapped "Email from ..." and nothing opened): two of the owner's own notifications lead to a page outside the
+   app: HQ at that email, and the weekly email's preview. iOS opens them in Safari, where HQ may be unlocked, and only while the
+   app is in front, so a tap that starts the app waits for that. No other address is ever opened from a notification. */
+function ownerPage(u){ try { const x = new URL(u); return x.origin === "https://app.milesetapp.com" && x.pathname === "/hq/" && /^#open=mail:[a-f0-9]{16}$/.test(x.hash) ||
+  !!API && x.origin === new URL(API).origin && /^\/api\/weekly\/[a-f0-9]{32}$/.test(x.pathname); } catch(e){ return false; } }
+function openOwnerPage(u){
+  const App = capPlugin("App"); let done = false, h = null;
+  const go_ = () => { if (done) return; done = true; if (h && h.remove) h.remove(); setTimeout(() => { location.href = u; }, 400); };
+  if (!App || typeof App.getState !== "function"){ go_(); return; }
+  if (typeof App.addListener === "function") Promise.resolve(App.addListener("appStateChange", st => { if (st && st.isActive) go_(); })).then(x => { h = x; if (done && h && h.remove) h.remove(); }).catch(() => {});
+  App.getState().then(st => { if (st && st.isActive) go_(); }).catch(go_);
+}
 function iosPushListen(){
   const PN = capPlugin("PushNotifications"); if (!PN || apnsBound) return PN; apnsBound = true;
   const fin = v => { const f = apnsWait; apnsWait = null; if (f) f(v); };
@@ -16537,6 +16549,7 @@ function iosPushListen(){
     PN.addListener("registrationError", () => { fin(false); toast("Couldn't turn on notifications. Try again in a minute."); });
     // tapping a notification opens the screen it's about: the server sends url "./#today" or "./#training"
     PN.addListener("pushNotificationActionPerformed", e => { const u = String((e && e.notification && e.notification.data && e.notification.data.url) || ""), h = u.slice(u.indexOf("#"));
+      if (ownerPage(u)){ openOwnerPage(u); return; }
       if (u.indexOf("#") < 0 || !/^#[a-z0-9=_-]{1,40}$/i.test(h)) return;
       if (location.hash !== h) location.hash = h; else hashRoute(true); });
   } catch(e){}
