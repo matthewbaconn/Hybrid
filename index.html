@@ -14150,7 +14150,7 @@ function ldSheet(){
    Held for Build 13 (api/build13.mjs) as features.weekmix. tests/week_mix.mjs */
 const mixOn = p => HP.hasLongRun2(p) && (!!(feat && feat.weekmix) || !!p.weekMix);
 const mixNow = (st, pl) => HP.weekMixOf(st.p) || HP.usualMix(pl || edBuild(st));
-const mixLine = m => m ? m.swim + " swim, " + m.bike + " ride, " + m.run + " run" : "";
+const mixLine = m => m ? m.swim + "\u00a0swim, " + m.bike + "\u00a0ride, " + m.run + "\u00a0run" : "";
 const MIX_RACE = {tri_sprint: "a sprint triathlon", tri_olympic: "an Olympic triathlon", tri_half: "a 70.3", tri_full: "a full-distance triathlon"};
 const mixHours = pl => { const w = pl ? pl.weeks.filter(x => !/lighter|Taper|Race/.test(x.phase)) : []; return w.length ? w.reduce((a, x) => a + x.hours, 0) / w.length : 0; };
 function mixSheet(){
