@@ -155,6 +155,7 @@ first workout (below).
 - Change workout: pick from the library, swap exercises or make your own; syncs to Garmin.
 - Edit workout: name, how it went, sport, tag, feel, private notes, shoes.
 - Run complete screen (Save run B, build 11, Dec 21; `aplDraw`, tests/save_b.mjs): full screen after a workout syncs and from Edit. Close with the time and source, "Run complete" (or Strength, Ride, Swim, HYROX, sentence case) and the big number (distance; volume lifted or time for strength), the stats it has (time, pace, avg and max HR, climb, calories), the route, a quiet Personal record card only for a real record (longest or fastest run against 3+ earlier runs, or a heavier lift than before; a success haptic, no confetti), four tiles (Share card, Rename, Notes, More; More holds Shoes, Compare and Full run; no Photos tile, there is no photo-on-workout yet), then cards that each hide without data: plan vs done, splits with HR (fastest in green), HR zones from the splits, aerobic efficiency (pace at the same HR vs 3-5 weeks before), what it did to you (readiness before and after, the week's training, run vs lift share, time since leg work), fuel from the food log, same route or distance (last 3), effort 1-10, shoes with miles, notes. Strength: sets with PRs and reps hit from logged lifts, volume vs the last 6 sessions, a line for the next run. Share and Save stay pinned at the bottom; Edit details keeps description, type, tag, notes and shoes. No AI calls.
+- Home and lock screen widget (iPhone app only, Dec 25, held for Build 13 as `widget`; `wgData` in index.html, `ios/App/MilesetWidget`, tests/widget.mjs, tools/widget-test): today's workout and the calories left, in a small and a medium Home Screen size and two Lock Screen sizes. The app hands it 14 days of text, so it turns to the next day at midnight; it changes when the app does (a workout logged on the web or synced from a watch shows after the iPhone app is next opened). A tap opens Today; the calories open Food. Logging out empties it.
 - App Store rating (iPhone app only, build 11, Dec 22; `rateTry`, `MilesetReviewPlugin`, tests/rating_prompt.mjs): Apple's own star popup after a finished week (every planned session done) or a new medal, today or yesterday, once Today or Plan has been quiet for 4 seconds. At most every 122 days, after a week with Mileset and workouts on 6 different days. Never in setup, on the web, right as the app opens, over a sheet, within a day of a payment screen, 10 minutes of an error or 3 days of a missed workout. No screen, button or question of its own. iOS decides whether it shows (three times a year at most, never in TestFlight).
 - Workout recap after each workout: centred hero with the session's numbers, streak, the week as one segment per planned session, coach's note, what's next, effort, ask your coach, share, then Done and Back to my week (Plan tab).
 
@@ -285,7 +286,7 @@ first workout (below).
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
 ## Not built yet (often asked for elsewhere)
-Workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, a home-screen widget, native
+Workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, native
 Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts straight from the
 Shortcut (built on the server, waiting for the v2 Shortcut link), training load that counts lifting, HYROX station workouts with distance
 targets. The daily feature scout ranks these against what people ask for.
@@ -316,5 +317,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces, peak_build, short_days, plan_preview, watch_autocomplete, push_budget, ios_push, cardiac_drift, warmup, first_week_card, training_time, sore_or_hurt
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces, peak_build, short_days, plan_preview, watch_autocomplete, push_budget, ios_push, cardiac_drift, warmup, first_week_card, training_time, sore_or_hurt, home_widget
 <!-- scout-have:end -->

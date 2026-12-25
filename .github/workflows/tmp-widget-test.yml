@@ -13,12 +13,13 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {os: [macos-15, macos-26]}
+      matrix: {include: [{os: macos-26, phone: 'iPhone 17 Pro', looks: 'Dark Clear Tinted'}, {os: macos-26, phone: 'iPhone SE (3rd generation)', looks: ''}]}
     steps:
       - uses: actions/checkout@v4
       - run: |
           set +e; which xcodegen || brew install -q xcodegen > /dev/null 2>&1
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          export PHONE='${{ matrix.phone }}' LOOKS='${{ matrix.looks }}'
           VERBOSE=1 THROWAWAY=1 tools/widget-test/run.sh; R=$?
-          cd tools/widget-test/out/shots && for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'].split('_')[0] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -s format jpeg -s formatOptions 70 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 4000 | sed 's/^/B64 /'; done
+          cd tools/widget-test/out/shots && for f in *.png; do sips -Z 1700 -s format jpeg -s formatOptions 75 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG ${f%.png}"; base64 -i /tmp/x.jpg | fold -w 4000 | sed 's/^/B64 /'; done
           exit $R

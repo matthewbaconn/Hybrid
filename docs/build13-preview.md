@@ -40,6 +40,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `weekmix` | How many swims, rides and runs each week (triathlon plans only) | Plan > Adjust plan > Each week, on a triathlon plan | Yes |
 | `tabtips` | A short guide the first time each tab is opened: one or two steps pointing at the real thing, with Skip | Today, Plan, Food, Progress and Activities, once each. When the name is open, only members in their first 30 days get them | Yes |
 | `calmstart` | A calmer start: after "Your plan is ready", one question (when do you start?) instead of four pages, less text on day one, one card on an empty Activities tab | A new account, once the name is open to everyone (or the setup of an early account) | Yes |
+| `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -59,6 +60,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ["star2", "Your week in review", "From Sunday evening, Today shows what went well, one thing to work on and the week ahead.", "today", null, "<id>"],
 ["fork", "How big should your next meal be?", "Food shows it under today's calories, from what you've eaten so far.", "food", null, "<id>"],
 ["trend", "VO2 max and effort", "On Progress, tap Easy and hard time for your VO2 max estimate. Every workout now shows its effort out of 10.", "training", null, "<id>"],
+["phone", "Mileset on your Home Screen", "See today's workout and your calories left without opening the app. Hold your iPhone's Home Screen, tap Edit, then Add Widget, and pick Mileset.", null, null, "<id>"],
 ["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
 ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],

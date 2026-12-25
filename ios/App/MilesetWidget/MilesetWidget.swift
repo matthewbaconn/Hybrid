@@ -179,7 +179,7 @@ struct MilesetWidgetView: View {
                 Text(day.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(c.ink).lineLimit(day.cal == nil ? 2 : 1).minimumScaleFactor(0.75)
                 if let line = day.line, !line.isEmpty { muted(line) }
                 if let left = day.left {
-                    Rectangle().fill(c.rule).frame(height: 1).padding(.vertical, 8)
+                    Rectangle().fill(c.rule).frame(height: 1).padding(.vertical, 7)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(grouped(abs(left))).font(number(22)).foregroundStyle(c.ink).lineLimit(1).privacySensitive()
                         muted(foodLabel)

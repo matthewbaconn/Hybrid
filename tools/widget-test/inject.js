@@ -1,6 +1,6 @@
 /* A made-up member for the widget test: the real app, with the server's answers written here. Every launch is the next state in ORDER. */
 (function(){
-  var ORDER = ["work", "done", "rest", "out"], n = +(localStorage.getItem("wt-n") || 0), st = window.WT_STATE || ORDER[Math.min(n, ORDER.length - 1)];
+  var ORDER = ["work", "done", "rest", "out", "work"], n = +(localStorage.getItem("wt-n") || 0), st = window.WT_STATE || ORDER[Math.min(n, ORDER.length - 1)];
   localStorage.setItem("wt-n", n + 1);
   var iso = function(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   var now = new Date(), add = function(d, k){ var x = new Date(d); x.setHours(12); x.setDate(x.getDate() + k); return x; }, dw = (now.getDay() + 6) % 7, today = iso(now);   // Monday is 0

@@ -39,25 +39,54 @@ final class WidgetUITests: XCTestCase {
         put.tap(); sleep(2); home(); home(); return true
     }
 
-    func both(_ name: String) {
-        XCUIDevice.shared.appearance = .light; sleep(3); shot(name + "-light")
-        XCUIDevice.shared.appearance = .dark; sleep(3); shot(name + "-dark")
-    }
-
-    func testWidget() {
-        XCUIDevice.shared.appearance = .dark
-        openApp("work")
-        let ok = addWidget(0) && addWidget(1); say("placed \(ok)"); XCTAssertTrue(ok)
-        both("work")
+    // run.sh runs these one at a time and takes the light and dark pictures of the Home Screen in between
+    func test1_place() {
+        openApp("work"); let ok = addWidget(1) && addWidget(0); say("placed \(ok)"); XCTAssertTrue(ok)
         let w = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'calories left'"))
         say("texts on the Home Screen: " + w.allElementsBoundByIndex.prefix(8).map { $0.label }.joined(separator: " | "))
-        // a tap on the calories opens Food, with the app closed and with it open
+    }
+    func test2_nextState() { openApp("next") }
+    func test3_nextPage() { home(); board.swipeLeft(); sleep(2) }
+
+    /// A tap on the calories opens Food, with the app closed and with it open.
+    func test4_tap() {
+        openApp("tap")
         for closed in [true, false] {
             if closed { mileset.terminate() }
             home(); let food = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'calories left of'")).firstMatch
-            if food.exists { food.tap(); sleep(closed ? 9 : 4); shot("tap-food-" + (closed ? "closed" : "open")); say("tap food: app in front \(mileset.state == .runningForeground)") } else { say("no food half to tap") }
+            if food.exists { food.tap(); sleep(closed ? 9 : 4); shot("tap-food-" + (closed ? "closed" : "open")) }
+            let title = mileset.webViews.staticTexts["What you've eaten, and what's next"].firstMatch.waitForExistence(timeout: 5)
+            say("tap on the calories, app \(closed ? "closed" : "open"): Food opened \(title)"); XCTAssertTrue(title)
         }
         home()
-        for s in ["next1", "next2", "next3"] { openApp(s); both(s) }
+    }
+
+    /// Home Screen looks an iPhone owner can pick (Edit > Customize): LOOK is Dark, Clear or Tinted.
+    func test5_look() {
+        let look = ProcessInfo.processInfo.environment["LOOK"] ?? "Dark"
+        home(); board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 2.5); sleep(1)
+        if board.buttons["Edit"].waitForExistence(timeout: 4) { board.buttons["Edit"].tap(); sleep(1) }
+        let cu = board.buttons["Customize"]; guard cu.waitForExistence(timeout: 5) else { say("no Customize"); print(board.debugDescription.prefix(6000)); return }
+        cu.tap(); sleep(2)
+        let b = board.descendants(matching: .any).matching(NSPredicate(format: "label == %@", look)).firstMatch
+        if b.waitForExistence(timeout: 4) { b.tap(); sleep(3); shot("look-" + look) } else { say("no look " + look); print(board.debugDescription.prefix(9000)) }
+        home(); home()
+    }
+
+    /// The Lock Screen's own editor. Best effort: not every simulator has it.
+    func test6_lock() {
+        home(); XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); sleep(2); XCUIDevice.shared.press(.home); sleep(2); shot("lock-0")
+        board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 2.5); sleep(3); shot("lock-1")
+        let cu = board.buttons["Customize"]; guard cu.waitForExistence(timeout: 5) else { say("no lock editor"); print(board.debugDescription.prefix(7000)); return }
+        cu.tap(); sleep(3); shot("lock-2"); let ls = board.descendants(matching: .any).matching(NSPredicate(format: "label == 'Lock Screen' OR label CONTAINS 'Customize Lock Screen'")).firstMatch; if ls.exists { ls.tap(); sleep(3) }
+        shot("lock-3"); let aw = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'add widgets' OR label CONTAINS[c] 'complication'")).firstMatch
+        guard aw.waitForExistence(timeout: 5) else { say("no Lock Screen widget area"); print(board.debugDescription.prefix(9000)); return }
+        aw.tap(); sleep(3); shot("lock-4")
+        for _ in 0..<4 { let m = board.descendants(matching: .any).matching(NSPredicate(format: "label == 'Mileset'")).firstMatch; if m.exists && m.isHittable { m.tap(); break }; board.swipeUp(); sleep(1) }
+        sleep(2); shot("lock-5"); print("TREE\n" + board.debugDescription.prefix(12000))
+        let picks = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'cal' OR label CONTAINS 'Hill' OR label BEGINSWITH 'Today'"))
+        for e in picks.allElementsBoundByIndex.prefix(6) where e.isHittable { e.tap(); sleep(1) }
+        shot("lock-6"); let x = board.buttons["Close"]; if x.exists { x.tap(); sleep(1) }
+        let d = board.buttons["Done"]; if d.exists { d.tap(); sleep(2) }; shot("lock-7")
     }
 }
