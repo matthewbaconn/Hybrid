@@ -597,6 +597,23 @@ async function run(name, ctxOpt, phone){
   // 9. layout
   for (const [t, u] of PAGES){ await page.evaluate(([a, b]) => HQ.v2.setTab(a, b), [t, u]); await page.waitForTimeout(100);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T(t + "/" + u + ": no sideways scroll")); }
+  // 9b. Dec 25 (Matthew: "the hq won't let me see the top and is blurred"): on the Home Screen the page starts at the very top
+  // of the glass, under the clock. With an iPhone's real top inset, every page starts below the clock, and what scrolls up
+  // goes under a solid strip, never through the clock.
+  if (phone) await page.addStyleTag({content: "body{min-height:3000px}"});
+  { const cdp = await ctx.newCDPSession(page), TOP = phone ? 59 : 24;
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: TOP, topMax: TOP, bottom: phone ? 34 : 20, bottomMax: phone ? 34 : 20}}); await page.waitForTimeout(150);
+    check(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#tabs").closest(".sidebar")).paddingBottom)) > 20, T("the test's iPhone insets reach the page"));
+    const plainStrip = async () => { const b64 = (await page.screenshot({clip: {x: 0, y: 0, width: page.viewportSize().width, height: TOP - 1}})).toString("base64");
+      return page.evaluate(async b => { const i = new Image(); i.src = "data:image/png;base64," + b; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data; for (let k = 4; k < d.length; k += 4) if (Math.abs(d[k] - d[0]) + Math.abs(d[k + 1] - d[1]) + Math.abs(d[k + 2] - d[2]) > 6) return false; return true; }, b64); };
+    for (const [t, u] of PAGES){ await page.evaluate(([a, b]) => HQ.v2.setTab(a, b), [t, u]); await page.waitForTimeout(80);
+      const r = await page.evaluate(() => { scrollTo(0, 0); const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : 999; };
+        return {title: y("#pageTitle"), beats: y("#beats"), report: y("#bar .top button"), y: scrollY}; });
+      check(r.y === 0 && Math.min(r.title, r.beats, r.report) >= TOP, T(t + "/" + u + ": the title, Updated and AI report start below the iPhone's clock (" + r.title + ", " + r.report + " of " + TOP + "px)"));
+      if (phone){ await page.evaluate(() => scrollTo(0, 38)); check(await plainStrip(), T(t + "/" + u + ": scrolled, nothing shows through behind the clock")); } }
+    await page.evaluate(() => { scrollTo(0, 0); HQ.v2.setTab("overview", "overview"); });
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {}}); }
   const tw = await page.evaluate(() => { const n = document.querySelector("#tabs"), r = n.getBoundingClientRect(); return {ok: n.scrollWidth <= n.clientWidth + 1 && r.right <= innerWidth + 1 && [...n.children].every(b => b.getBoundingClientRect().right <= r.right + 1), say: innerWidth + "px wide, row " + n.clientWidth + "/" + n.scrollWidth + ": " + [...n.children].map(b => b.innerText.replace(/\s+/g, " ") + " " + Math.round(b.getBoundingClientRect().width)).join(", ")}; });
   check(tw.ok, T("the tab row fits, Approvals count included (" + tw.say + ")"));
   check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
