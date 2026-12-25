@@ -1,3 +1,4 @@
+import {wxShape} from "./wx_mock.mjs";
 import {answerTracking} from "./run_walk.mjs";
 // Real-browser test of every screen of Hybrid. Runs against the live site and live API by default.
 //   SITE=https://app.milesetapp.com/ node tests/e2e.mjs
@@ -73,9 +74,9 @@ await ctx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Dat
 const page = await ctx.newPage();
 const consoleErrors = [];
 page.on("pageerror", e => consoleErrors.push("[" + step + "] " + e.message));
-// Outside services we don't run (open-meteo weather/geocoding). A slow or unreachable one is the sandbox's/network's
+// Outside services we don't run (Apple Weather, behind our own /api/weather). A slow or unreachable one is the sandbox's/network's
 // problem, not the app's (Nov 15 nightly: open-meteo timed out -> 2 false failures on a commit that passed an hour before).
-const OUTSIDE = /open-meteo\.com/;
+const OUTSIDE = /\/api\/weather\?/;
 const outsideTrouble = [];
 // Google's sign-in script (Dec 8): the test server carries the real GOOGLE_CLIENT_ID, and Google refuses its button on a localhost
 // origin (403 + "origin is not allowed"), which stalled the log-in screens. Stand in a do-nothing Google here; tests/signin_ui.mjs
@@ -407,12 +408,14 @@ if (!FAST) await check("Weather + best time to run", async () => {
   try {
     const before = outsideTrouble.length;
     await page.fill("#wx-city", "Vero Beach"); await page.click('[data-act="wxcity"]');
-    try { await page.waitForSelector(".wx-t", {timeout: 20000}); }
+    try { await page.waitForSelector(".wx-t, .card:has-text('taking a short break')", {timeout: 20000}); }
     catch(e){   // excused only when the outside weather service itself failed or is still hanging; a broken screen still fails
       const why = outsideTrouble.slice(before).concat([...outsideInFlight].map(u => new URL(u).host + " still waiting after 20s"));
       if (why.length) throw Object.assign(new Error("not run: weather service didn't answer (" + why.join(", ") + ")"), {outside: true});
       throw e;
     }
+    if (!(await page.$(".wx-t"))) throw Object.assign(new Error("not run: this server has no Apple Weather key, so the weather is hidden"), {outside: true});
+    if (!(await page.$('.wxcr a[href*="data-source-attribution"]'))) throw new Error("the forecast shows without Apple's credit");
     const best = await page.$(".wx-best"); return (await page.innerText(".wx-t")) + " in " + (await page.innerText(".wx-c span")) + (best ? " · " + (await best.innerText()).replace(/\n/g, " ") : "");
   } finally { if (await page.$('[data-act="back"]')) await back(); }   // the weather service being slow mustn't fail every check after this one
 });
@@ -421,10 +424,10 @@ await check("Today shows the weather and the best time to run", async () => {
   const today = await page.evaluate(() => HP.isoLocal(new Date())), tomorrow = await page.evaluate(d => HP.addDays(d, 1), today);
   const time = [], temp = [];
   for (const d of [today, tomorrow]) for (let h = 0; h < 24; h++){ time.push(d + "T" + String(h).padStart(2, "0") + ":00"); temp.push(d === tomorrow && h >= 6 && h <= 8 ? 55 : 75); }
-  const geo = route => route.fulfill({json: {results: [{latitude: 27.64, longitude: -80.4, name: "Testville", admin1: "Florida"}]}});
-  const fc = route => route.fulfill({json: {current: {temperature_2m: 64, apparent_temperature: 64, dew_point_2m: 50, weather_code: 0}, daily: {temperature_2m_min: [55], temperature_2m_max: [75]},
-    hourly: {time, temperature_2m: temp, apparent_temperature: temp, dew_point_2m: time.map(() => 50), precipitation_probability: time.map(() => 0), weather_code: time.map(() => 0)}}});
-  await page.route("**/geocoding-api.open-meteo.com/**", geo); await page.route("**/api.open-meteo.com/**", fc);
+  const geo = route => route.fulfill({json: {place: {lat: 27.64, lon: -80.4, place: "Testville, Florida"}}});
+  const fc = route => route.fulfill({json: wxShape({current: {temperature_2m: 64, apparent_temperature: 64, dew_point_2m: 50, weather_code: 0}, daily: {temperature_2m_min: [55], temperature_2m_max: [75]},
+    hourly: {time, temperature_2m: temp, apparent_temperature: temp, dew_point_2m: time.map(() => 50), precipitation_probability: time.map(() => 0), weather_code: time.map(() => 0)}})});
+  await page.route("**/api/places?**", geo); await page.route("**/api/weather?**", fc);
   try {
     await tab("today"); await page.waitForSelector(".t6wx");
     if (await page.locator('.tl[data-scr="weather"]').count()) throw new Error("the old Weather tile is still on Today too");
@@ -437,7 +440,7 @@ await check("Today shows the weather and the best time to run", async () => {
     await noOverflow(); await shot("03-today-weather");
     await page.reload({waitUntil: "networkidle"}); await page.waitForSelector(".t6wx:not(.t6wxa)", {timeout: 8000});   // a saved forecast shows straight away after reopening
     return t;
-  } finally { await page.unroute("**/geocoding-api.open-meteo.com/**", geo); await page.unroute("**/api.open-meteo.com/**", fc); if (await page.$('[data-act="back"]')) await back(); }
+  } finally { await page.unroute("**/api/places?**", geo); await page.unroute("**/api/weather?**", fc); if (await page.$('[data-act="back"]')) await back(); }
 }, {needs: "Build a plan (4 steps)"});
 await check("Ask bar: shows only when the server says so; ask, confirm a move, put it back", async () => {
   await tab("today"); await page.waitForSelector(".dhero");
