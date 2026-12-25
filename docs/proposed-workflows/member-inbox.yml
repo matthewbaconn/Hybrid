@@ -1,0 +1,46 @@
+﻿name: Member sweep agents
+on:
+  workflow_run:
+    workflows: ["Member sweep"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      build72:
+        description: Run the task 72 build brief
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency: member-sweep-agents
+jobs:
+  route:
+    # Use only a restricted runner group with the Mileset agent commands installed.
+    # Never execute a PR checkout or download its artifacts here.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.build72) ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.event == 'schedule' ||
+        github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: [self-hosted, mileset-agents]
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: tests/member_inbox.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run sweep and route confirmed failures
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id || github.run_id }}
+          BUILD_72: ${{ inputs.build72 }}
+          FAILED: ${{ github.event.workflow_run.conclusion != 'success' }}
+          VESPER_URL: ${{ secrets.VESPER_AGENT_INBOX_URL }}
+          QUEUE_TOKEN: ${{ secrets.VESPER_QUEUE_TOKEN }}
+          AGENT_STATE: ${{ vars.MEMBER_SWEEP_AGENT_STATE }}
+        run: node tests/member_inbox.mjs
