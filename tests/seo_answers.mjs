@@ -4,7 +4,7 @@
 //   node tests/seo_answers.mjs        (CHROME=/path/to/chrome if Playwright's browser isn't installed)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import {execFileSync} from "node:child_process"; import {fileURLToPath} from "node:url";
-import {BLOCKS, render, targets, MAN, WOMAN, DAYS, FIVEK, GOALS, perMile, perKm} from "../tools/seo-answers.mjs";
+import {BLOCKS, render, targets, MAN, WOMAN, DAYS, FIVEK, GOALS, perMile, perKm, RUNWEEK, RUNRACES} from "../tools/seo-answers.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), home = f => fs.readFileSync(path.join(root, "home", f), "utf8").replace(/\r\n/g, "\n");
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 for (const [f, b] of Object.entries(BLOCKS)) t(render(home(f), b) === home(f), f + ": tables match tools/seo-answers.mjs (re-run it after a change to plan.js)");
@@ -17,6 +17,9 @@ for (const f of ["runna-alternative-with-food-tracking.html", "strava-plus-nutri
   t(!!fp && vis.length === fp.mainEntity.length && fp.mainEntity.every((q, i) => q.name === strip(vis[i][1]) && q.acceptedAnswer.text === strip(vis[i][2])), f + ": FAQ data matches the " + vis.length + " questions on the page");
   t(!/<b>Wahoo<\/b>|Wahoo links directly/.test(s), f + ": Wahoo is described as coming through Strava");
 }
+t(RUNWEEK[2].flat().filter(x => x[0] !== "lift").reduce((a, x) => a + x[2], 0) === RUNWEEK[0] && RUNWEEK[2].flat().filter(x => x[0] === "lift").length === 3 && RUNRACES.length === 4, "running plan table: the runs add up to the week's miles, with 3 lifts");
+t(Object.values(BLOCKS).flatMap(Object.values).every(h => ["small", "b", "td", "tr", "table", "p", "h2", "h3"].every(x => (h.match(new RegExp("<" + x + "[ >]", "g")) || []).length === (h.match(new RegExp("</" + x + ">", "g")) || []).length)), "every table and paragraph the generator writes is closed properly");
+t(!fs.readdirSync(path.join(root, "home")).some(f => /\.html$/.test(f) && /"operatingSystem": ?"[^"]*Android/.test(home(f))), "no page tells search engines there is an Android app");
 // Dec 23: the 5K table is the page's own plan, and every line of the pace chart adds back up to its goal time
 t(FIVEK.length === 8 && FIVEK.every(w => Math.abs(w.easy + w.fastMi + (w.long || w.total - w.easy - w.fastMi) - w.total) < .01) && FIVEK[7].long === null, "5K table: each week's runs add up to the plan's weekly miles, and week 8 ends in the race");
 t(FIVEK.every((w, i) => !i || !w.long || !FIVEK[i - 1].long || w.long - FIVEK[i - 1].long <= 2), "5K table: the long run never grows by more than 2 miles, as the page says");
@@ -26,7 +29,7 @@ t(GOALS.every(([, km, ts]) => ts.every(s => Math.abs(perKm(km, s) * km - s) <= k
   for (const d of ["tools", "home"]) fs.mkdirSync(path.join(tmp, d));
   for (const f of ["plan.js", "tools/seo-weeks.mjs", ...pages.map(x => "home/" + x + ".html")]) fs.copyFileSync(path.join(root, f), path.join(tmp, f));
   execFileSync(process.execPath, [path.join(tmp, "tools/seo-weeks.mjs")]);
-  for (const x of pages.slice(0, 2)) t(fs.readFileSync(path.join(tmp, "home", x + ".html"), "utf8").replace(/\r\n/g, "\n") === home(x + ".html"), x + ": the sample weeks match the plan builder (re-run tools/seo-weeks.mjs after a change to plan.js)");
+  for (const x of pages) t(fs.readFileSync(path.join(tmp, "home", x + ".html"), "utf8").replace(/\r\n/g, "\n") === home(x + ".html"), x + ": the sample weeks match the plan builder (re-run tools/seo-weeks.mjs after a change to plan.js)");
 }
 const srv = http.createServer((q, r) => { fs.readFile(path.join(root, "home", decodeURIComponent(q.url.split("?")[0])), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": /css/.test(q.url) ? "text/css" : "text/html"}); r.end(b); }); }).listen(8097);
 const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
@@ -49,7 +52,7 @@ try {
       const got = await p.evaluate(() => ["omi", "okm"].map(i => document.getElementById(i).textContent.replace(/[^0-9:]/g, "")));
       t(got[0] === mmss(perMile(km, s)) && got[1] === mmss(perKm(km, s)), name + " in " + s + " s: the calculator shows the chart's paces (" + got.join(", ") + ")"); }
   }
-  for (const f of ["5k-plan-for-beginners", "race-pace-calculator", "hybrid-training-plan", "run-or-lift-first", "how-long-to-train-for-hyrox", "hyrox-pace-calculator", "calorie-calculator-for-runners", "training-app-with-food-tracking", "index"]){
+  for (const f of ["running-and-strength-training-plan", "5k-plan-for-beginners", "race-pace-calculator", "hybrid-training-plan", "run-or-lift-first", "how-long-to-train-for-hyrox", "hyrox-pace-calculator", "calorie-calculator-for-runners", "training-app-with-food-tracking", "index"]){
     await p.goto("http://localhost:8097/" + f + ".html"); await p.waitForTimeout(200);
     t(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), f + ": no sideways scroll at phone width");
   }
