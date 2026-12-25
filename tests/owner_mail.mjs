@@ -57,7 +57,7 @@ try {
   ok(r.s === 200 && r.j.sent === 1 && hits.length === 1 && hits[0].to === "/3/device/" + T.Owner, "Vesper's signed request reaches the owner's device only, never a member's");
   const m = hits.length ? hits[0].body.aps.alert : {};
   ok(m.title === "Email from Sajid K" && m.body === "Re: Mileset question" && hits[0].h["apns-collapse-id"] === "mail-" + good.key, "the phone shows who wrote and the subject: " + JSON.stringify(m));
-  ok(hits.length && hits[0].body.url === "https://app.milesetapp.com/hq/#open=mail:" + good.key, "a tap leads to HQ at that email (Dec 25): " + (hits[0] && hits[0].body.url));
+  ok(hits.length && hits[0].body.url === "./hq/#open=mail:" + good.key, "a tap leads to HQ at that email (Dec 25): " + (hits[0] && hits[0].body.url));
   ok((await post(good)).s === 409 && hits.length === 1, "the same signed request can't be replayed");
   sql(Array.from({length: 39}, (_, i) => `INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES ('t${i}', 'owner_mail', '-', '${new Date().toISOString()}')`).join(";"));
   ok((await post(signed("Sajid K", "One more"))).s === 429 && hits.length === 1, "at most 40 a day");

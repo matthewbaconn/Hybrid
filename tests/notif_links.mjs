@@ -111,7 +111,7 @@ for (const [how, first] of [["app open", true], ["app started by the tap", false
     const P = {PushNotifications: plug({checkPermissions: async () => ({receive: "granted"})}), App: plug({getState: async () => ({isActive: W.active})})};
     window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: P, isPluginAvailable: n => n in P}; }, first);
   await p3.goto(`http://localhost:${PORT}/index.html`); await p3.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await p3.waitForFunction(() => window.__n.bound(), null, {timeout: 8000}).catch(() => {});
-  await p3.evaluate(u => window.__n.tap(u), HQL); await p3.waitForTimeout(900);
+  await p3.evaluate(u => window.__n.tap(u), "./" + HQL.split(".com/")[1]); await p3.waitForTimeout(900);
   if (!first){ ok(!went.length, "iPhone, " + how + ": waits until the app is in front", went); await p3.evaluate(() => window.__n.front()); await p3.waitForTimeout(900); }
   ok(went.length === 1 && went[0].startsWith("https://app.milesetapp.com/hq/") && await p3.isVisible("#tabbar"), "iPhone, " + how + ": the email alert opens HQ once, and the app stays as it was", went);
   await p3.evaluate(() => window.__n.front()); await p3.waitForTimeout(700); ok(went.length === 1, "iPhone, " + how + ": coming back to the app doesn't open it again", went);
