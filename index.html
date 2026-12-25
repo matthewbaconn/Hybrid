@@ -5782,7 +5782,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ wgClear(); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -10355,6 +10355,63 @@ if (isNativeIOS){
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ rateOpened = Date.now(); rateLater(); } });
   for (const ev of ["error", "unhandledrejection"]) window.addEventListener(ev, e => { if (ev !== "error" || e.error) rateErr = Date.now() + RATE.ERR; });   // a harmless ResizeObserver notice has no error
 }
+/* ---------- Home and lock screen widget (Boss, Dec 25, 2026, picked look B: workout and food; Build 13, held as features.widget) ----------
+   iPhone app only. The widget can't reach the server or work out a plan: the app hands it two weeks of finished text (WG.DAYS), so it
+   turns the page at midnight on its own, and every change in the app sends it again. Today's calories are the Fuel ring's own numbers.
+   Nothing but these few words and numbers leaves the app, and logging out clears them. ios/App/MilesetWidget, tests/widget.mjs */
+const WG = {DAYS: 14, WAIT: 1200};
+let wgT = 0, wgSent = "";
+const wgWord = s => s.cls ? "class" : ({lift: "lift", hyrox: "HYROX", swim: "swim", bike: "ride", walk: "walk", race: "race", cardio: "cardio"}[s.type] || "run");
+function wgName(s){ if (s.type === "race") return HP.raceName(plan.profile); const x = uX(String(s.title || "")).split(" · "), n = isLiftS(s) && x[1] ? x[1] : x[0]; return n.charAt(0).toUpperCase() + n.slice(1); }
+function wgWork(s, date, isDone){   // the same distance and time as the workout card on Today
+  const P = HP.paceOn(plan, date, isDone), dist = s.cls || isLiftS(s) ? "" : t6Dist(s).replace(/^about /, "");
+  let min = s.cls || isLiftS(s) ? s.min || (s.cls ? 0 : 50) : 0; if (!min){ const tt = byFeel(s) ? feelTime(s) : estTime(s, heatOffs(s, date, fb().offs, P), P); min = tt ? Math.floor(tt / 60) : s.min || 0; }
+  return {dist, time: min > 0 ? clsMin(min) : ""};
+}
+function wgDay(date){
+  const o = {d: date, k: "rest", top: "Today", name: "Rest day", line: ""}, day = dayOf(date);
+  try { const f = fuelFor(plan.profile, day, date); if (f && f.cal > 0){ o.cal = Math.round(f.cal); o.eat = date === TODAY ? Math.round(eaten(TODAY).cal) : 0; } } catch(e){}
+  if (HP.preStart(plan, date)) return {...o, k: "msg", name: "Plan starts " + fmtD(HP.startOnOf(plan.profile)), line: "You're all set"};
+  if (!day) return {...o, k: "msg", name: "No workout", line: "Your plan is finished"};
+  if (day.paused) return {...o, k: "msg", name: "Time off", line: "Your plan is paused"};
+  const m = date <= TODAY ? dayMatches(date) : {}, live = day.sessions.map((s, i) => ({s, i})).filter(x => !x.s.skipped);
+  if (!live.length){ const own = day.sessions.some(s => !s.ezOff);   // skipped, or an easy week's rest day
+    if (own) Object.assign(o, day.sessions.some(s => s.hurt) ? {k: "msg", name: "Runs are paused"} : {k: "msg", name: "Workout skipped"});
+    return {...o, next: 1}; }
+  const other = date <= TODAY ? insteadOn(date, m) : {}, ok = x => sessDone(date, x.i, m) || !!(other[x.i] && other[x.i].enough), open = live.filter(x => !ok(x)), x = open[0] || live[0], s = x.s;
+  const od = !open.length && !sessDone(date, x.i, m) && other[x.i];   // another workout covered it: say that one
+  if (od){ const l = String(od.label || "another workout"); return {...o, k: "done", top: "Done", name: l.charAt(0).toUpperCase() + l.slice(1), line: od.minutes ? clsMin(Math.round(od.minutes)) : ""}; }
+  const w = wgWork(s, date, !open.length), after = open[1] ? "then " + wgWord(open[1].s) : "", num = /^([\d.,]+) (.+)$/.exec(w.dist || w.time);
+  return {...o, k: open.length ? "work" : "done", top: !open.length ? "Done" : s.type === "race" ? "Race day" : "Today", name: wgName(s),
+    line: [w.dist, after || w.time].filter(Boolean).join(", "), full: [w.dist, w.time].filter(Boolean).join(", "), after,
+    ...(num && !/\d/.test(num[2]) ? {big: num[1], unit: num[2]} : {}), sub: [w.dist ? w.time : "", after].filter(Boolean).join(", "),
+    ...(open.length && x.i === live[0].i && /^\d\d:\d\d$/.test(uset.run_time || "") ? {time: t6Clock(uset.run_time)} : {})};
+}
+function wgData(){
+  if (mode !== "account" || !me) return null;
+  if (!(feat && feat.widget)) return {v: 1, days: [], msg: "The widget isn't on for your account yet."};
+  if (!plan) return {v: 1, days: [], msg: "Set up your plan in Mileset to see today's workout."};
+  const days = []; for (let i = 0; i < WG.DAYS; i++) days.push(wgDay(addDays(TODAY, i)));
+  for (const o of days) if (o.next){ delete o.next;   // the next day with a workout
+    for (let i = 1; i <= 7; i++){ const d = addDays(o.d, i), day = dayOf(d), s = day && !day.paused && !day.pre && day.sessions.find(y => !y.skipped); if (!s) continue;
+      const n = wgName(s); o.line = "Next: " + (n.length > 12 ? wgWord(s) : n) + ", " + DAYS[dow(d)]; break; } }
+  return {v: 1, days, msg: ""};
+}
+function wgSend(){
+  clearTimeout(wgT); wgT = 0; const pl = capPlugin("MilesetWidget"); if (!pl || loading) return;
+  if (mode !== "account" && !token){ if (wgSent !== "-"){ wgClear(); wgSent = "-"; } return; }   // nobody is logged in: nothing stays on the home screen
+  if (setup || isoLocal(new Date()) !== TODAY) return;   // a new day reloads the app first
+  try { const o = wgData(); if (!o) return; const j = JSON.stringify(o); if (j === wgSent) return; wgSent = j; Promise.resolve(pl.set({json: j})).catch(() => { wgSent = ""; }); } catch(e){}
+}
+function wgSoon(){ if (isNativeIOS && !wgT) wgT = setTimeout(wgSend, WG.WAIT); }
+function wgClear(){ clearTimeout(wgT); wgT = 0; wgSent = ""; const pl = capPlugin("MilesetWidget"); if (pl) try { Promise.resolve(pl.clear()).catch(() => {}); } catch(e){} }
+function wgOpen(raw, n = 0){   // a tap on the widget: mileset://today or mileset://food
+  const x = /^mileset:\/\/(today|food)\/?$/.exec(String(raw || "")); if (!x) return false;
+  if (loading) { if (n < 60) setTimeout(() => wgOpen(raw, n + 1), 250); return true; }
+  if (mode === "account" && plan && !setup && !authv){ const h = "#" + x[1]; if (location.hash !== h) location.hash = h; else hashRoute(true); }
+  return true;
+}
+if (isNativeIOS) document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && wgT) wgSend(); });
 function trainedYet(){
   // the sign-up day on the member's own calendar (Dec 15, build 9 audit): created is a UTC time, so an evening sign-up in the US read as
   // the next day and a run synced that same evening didn't count, leaving the first-workout tips up
@@ -10590,6 +10647,7 @@ function howWent(a){
   const pm = planMatch(a), t = pm ? pm.line : [a.mi > 0 && a.type !== "lift" ? uD(a.mi, 1) : "", a.minutes > 0 ? durTxt(a.minutes) : ""].filter(Boolean).join(" · ") || "See how it went.";
   return '<button class="t6link t6how" type="button" data-act="t6recap" data-id="' + esc(a.id) + '" data-hap="light"><span>' + esc(t) + '</span>' + D_CHEV + '</button>';
 }
+const t6Dist = s => s.yd ? uSw(s.yd) : s.mi > 0 && !minOnly(s) ? uD(s.mi) : s.bmi ? 'about ' + uD(s.bmi) : '';   // a workout's distance, on Today and on the widget
 function t6Hero(day, d1o, sub, own1){
   if (HP.pauseOn(plan, TODAY) && day.paused) return '<section class="ds dhero">' + heroSummary(day, '') + '</section>';
   if (!day.sessions.length || day.sessions.every(s => s.ezOff)) return '<section class="ds dhero"><article class="t6hero t6rest"><div class="t6lab">Rest day</div><h3 class="t6t">Recover</h3><p class="t6d">An easy walk or mobility is plenty. Sleep and food do the work today.</p>' +
@@ -10603,7 +10661,7 @@ function t6Hero(day, d1o, sub, own1){
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), offs = heatOffs(s, TODAY, F.offs, P), feel = byFeel(s), tt = feel ? feelTime(s) : estTime(s, offs, P);
     const nm = t6Name(s), adj = r && r.level && ADJ[r.level][s.type];
     const det = s.cls ? [clsMin(s.min)] : isLiftS(s) ? [s.steps.length + ' exercises', (s.min || 50) + ' min']
-      : [].concat(s.yd ? [uSw(s.yd)] : s.mi > 0 && !minOnly(s) ? [uD(s.mi)] : s.bmi ? ['about ' + uD(s.bmi)] : [], tt ? [fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')] : s.min ? [s.min + ' min'] : [],
+      : [].concat(t6Dist(s) || [], tt ? [fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')] : s.min ? [s.min + ' min'] : [],
         feel ? [feelShort(s)] : s.mi > 0 && !minOnly(s) && s.type !== "bike" ? [(s.venue === "treadmill" && s.type !== "race" ? headSpeed(s, offs, P) + ' ' + uSU() : headPace(s, offs, P) + uPU())] : []);
     const main = String(nm.main).replace(/,/g, ""), more = det.filter(x => { const y = String(x).replace(/,/g, ""); return y !== main && !(/^\d+ h( \d+ min)?$/.test(main) && /^\d+:\d\d$/.test(y)); });   // never the title's own number again ("1200 yd", "1 h")
     const shape = isLiftS(s) ? '<ul class="t6lifts">' + s.steps.slice(0, 3).map(st => '<li>' + esc(String(st[0])) + '</li>').join("") + (s.steps.length > 3 ? '<li class="t6more">+' + (s.steps.length - 3) + ' more</li>' : '') + '</ul>' : t6Shape(effortBar(s));
@@ -15488,7 +15546,7 @@ function paneShow0(key, html){
   if (p._html !== html){ p.innerHTML = html; p._html = html; }
 }
 function render(){
-  rateLater(); tgSoon();
+  rateLater(); tgSoon(); wgSoon();
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
@@ -16517,7 +16575,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "432";
+const APP_VERSION = "433";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19948,10 +20006,10 @@ if (isNativeIOS){
   // first source still wins, signed-out visitors only. Its sign-up then sends it like the web app does.
   const keepSrc = raw => { try { if (token) return; const sv = String(new URL(raw).searchParams.get("src") || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-");
     if (/^[a-z0-9_-]{1,48}$/.test(sv) && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", sv); } catch(e){} };
-  if (App && typeof App.getLaunchUrl === "function") App.getLaunchUrl().then(r => { if (r && r.url){ keepSrc(r.url); if (cmJoinFrom(r.url)) cmJoinCheck(); } }).catch(() => {});
+  if (App && typeof App.getLaunchUrl === "function") App.getLaunchUrl().then(r => { if (r && r.url){ if (wgOpen(r.url)) return; keepSrc(r.url); if (cmJoinFrom(r.url)) cmJoinCheck(); } }).catch(() => {});
   if (App && typeof App.addListener === "function"){
     App.addListener("appUrlOpen", ev => {
-      const raw = ev && ev.url; if (!raw) return;
+      const raw = ev && ev.url; if (!raw || wgOpen(raw)) return;
       keepSrc(raw); if (cmJoinFrom(raw)){ cmJoinCheck(); return; }
       try {
         const u = new URL(raw), rm = (u.hash || "").match(/^#reset=([a-f0-9]{64})$/);

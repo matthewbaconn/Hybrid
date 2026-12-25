@@ -1,0 +1,24 @@
+name: tmp widget test
+# Temporary (Dec 25): builds the app with its new widget and takes pictures of it in an iPhone simulator. Never merged. No secrets; the app talks to no server.
+on:
+  push:
+    branches: [claude/project-thread-rpdqw4]
+    paths: ['ios/**', 'tools/widget-test/**', '.github/workflows/tmp-widget-test.yml']
+permissions:
+  contents: read
+concurrency: {group: widget-test, cancel-in-progress: true}
+jobs:
+  sim:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: {os: [macos-15, macos-26]}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e; which xcodegen || brew install -q xcodegen > /dev/null 2>&1
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          VERBOSE=1 THROWAWAY=1 tools/widget-test/run.sh; R=$?
+          cd tools/widget-test/out/shots && for f in *.png; do n=$(python3 -c "import json;m=json.load(open('manifest.json'));print(next((a['suggestedHumanReadableName'].split('_')[0] for t in m for a in t['attachments'] if a['exportedFileName']=='$f'),'$f'))"); sips -s format jpeg -s formatOptions 70 "$f" --out /tmp/x.jpg >/dev/null; echo "IMG $n"; base64 -i /tmp/x.jpg | fold -w 4000 | sed 's/^/B64 /'; done
+          exit $R

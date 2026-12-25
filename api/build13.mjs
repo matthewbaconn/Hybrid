@@ -3,7 +3,7 @@
    This only reads not_members, it never writes to it, so no member count changes. How to use it: docs/build13-preview.md.
    - Add a feature: put its name in BUILD13, ask B13.ok(env, userId, "name") on the server, read me.features.name in the app.
    - Release: BUILD13_OPEN in wrangler.toml. "all" opens every feature, "autoshare" just that one. Missing or empty: all stay off. */
-export const BUILD13 = ["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart"];
+export const BUILD13 = ["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart", "widget"];
 export const build13 = ({ownerId}) => {
   const open = (env, k) => { if (!BUILD13.includes(k)) throw new Error("Not on the Build 13 list: " + k);   // a typo must not switch a feature on
     const o = String(env.BUILD13_OPEN || "").split(",").map(x => x.trim()); return o.includes("all") || o.includes(k); };
