@@ -71,3 +71,8 @@ Before it merges, and again after taking main:
 - `node tests/plan_saved_same.mjs`: every member's saved plan comes out the same as on main (needs `origin/main` fetched).
 - `node tests/every_button.mjs`, then again with `B13=0`, `THEME=light` and `W=320 H=568`.
 - The usual tests twice: as is, and with `BUILD13_OPEN = "all"`. A test of the held side fails on the second run by design.
+
+## With the iPhone update after Build 13
+`STEP_FROM` in `plan.js` (someone who trains 12 h a week no longer starts a plan below someone who trains 10): a date, 2027-02-01, and it
+switches by itself for plans made from that day on. Set it to the day that update reaches members, never earlier than the phones have it.
+If it moves, move `NEW` and `OLD` in `tests/plan_start_hours.mjs` too.
