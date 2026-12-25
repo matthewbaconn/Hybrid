@@ -4051,7 +4051,7 @@ async function route(req, env, path, ctx){
     if (day.n >= 40) throw new HttpError(429, "Daily limit reached.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'owner_mail', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key}).catch(() => 0) : 0;
+    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key, url: (env.APP_URL || "https://app.milesetapp.com/") + "hq/#open=mail:" + key}).catch(() => 0) : 0;
     await logEvent(env, "mail_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
     return {ok: true, sent: n};
   }

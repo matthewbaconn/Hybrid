@@ -52,6 +52,9 @@ ok(sent.length === 0, "navigate worked: nothing extra sent", sent);
 const preview = "https://api.test/api/weekly/" + "a".repeat(32); let moved = 0; opened.length = 0;
 sent = await click(mk(() => { moved++; return Promise.resolve({}); }), preview);
 ok(opened.length === 1 && opened[0] === preview && !moved && !sent.length, "a page outside the app (weekly email preview) opens on its own; the open app stays as it is", {opened, moved, sent});
+const hq = "https://app.test/hq/#open=mail:" + "a1".repeat(8); opened.length = 0;   // Dec 25: HQ lives on the app's own address, but the app can't show it
+sent = await click(mk(() => { moved++; return Promise.resolve({}); }), hq);
+ok(opened.length === 1 && opened[0] === hq && !moved && !sent.length, "the alert for a new email opens HQ on its own; the open app stays as it is", {opened, moved, sent});
 opened.length = 0; sent = await click(mk(null));
 ok(!opened.length && sent.length === 1, "an app link still goes to the open app, not a new window", {opened, sent});
 
@@ -93,6 +96,31 @@ await ctx.close();
 ({p, ctx} = await open("#checkin")); at = await where(p);
 ok(at.tab === "today" && at.ciInView && at.hash === "#today", "cold open #checkin: Today, check-in on screen, address back to #today", at);
 await ctx.close();
+// Dec 25 (Matthew tapped "Email from ..." and nothing opened): the iPhone app opens HQ at that email in Safari, with the app
+// open, in the background, and started by the tap; never any other address
+const HQL = "https://app.milesetapp.com/hq/#open=mail:" + "a1".repeat(8);
+for (const [how, first] of [["app open", true], ["app started by the tap", false]]){
+  const c3 = await b.newContext({viewport: {width: 393, height: 852}}), p3 = await c3.newPage(), went = []; p3.on("pageerror", e => errs.push(String(e)));
+  await p3.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+  await p3.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()); if (r.request().isNavigationRequest()){ went.push(u.href); return r.fulfill({status: 204}); }
+    return r.fulfill({headers: {"Access-Control-Allow-Origin": "*"}, json: u.pathname === "/api/me" ? {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], health: [], push: {ios_ready: true, ios_push: true}, ai: {on: true, asked: true, needs: false, available: true}, strava: {available: true, connected: false}} : {}}); });
+  await p3.route(/^https:\/\/(app\.)?milesetapp\.com|evil\.example/, r => { if (r.request().isNavigationRequest()) { went.push(r.request().url()); return r.fulfill({status: 204}); } return r.abort(); });   // the app hands such a page to Safari and stays put
+  await c3.addInitScript(active => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1");
+    const on = {}, W = window.__n = {active, tap: url => (on.pushNotificationActionPerformed || []).forEach(f => f({notification: {data: {url}}})), front: () => { W.active = true; (on.appStateChange || []).forEach(f => f({isActive: true})); }, bound: () => !!on.pushNotificationActionPerformed};
+    const plug = o => new Proxy(o, {get: (t, k) => k in t ? t[k] : k === "then" ? undefined : k === "addListener" ? async (n, f) => { (on[n] = on[n] || []).push(f); return {remove: async () => { on[n] = on[n].filter(x => x !== f); }}; } : async () => ({})});
+    const P = {PushNotifications: plug({checkPermissions: async () => ({receive: "granted"})}), App: plug({getState: async () => ({isActive: W.active})})};
+    window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: P, isPluginAvailable: n => n in P}; }, first);
+  await p3.goto(`http://localhost:${PORT}/index.html`); await p3.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await p3.waitForFunction(() => window.__n.bound(), null, {timeout: 8000}).catch(() => {});
+  await p3.evaluate(u => window.__n.tap(u), HQL); await p3.waitForTimeout(900);
+  if (!first){ ok(!went.length, "iPhone, " + how + ": waits until the app is in front", went); await p3.evaluate(() => window.__n.front()); await p3.waitForTimeout(900); }
+  ok(went.length === 1 && went[0].startsWith("https://app.milesetapp.com/hq/") && await p3.isVisible("#tabbar"), "iPhone, " + how + ": the email alert opens HQ once, and the app stays as it was", went);
+  await p3.evaluate(() => window.__n.front()); await p3.waitForTimeout(700); ok(went.length === 1, "iPhone, " + how + ": coming back to the app doesn't open it again", went);
+  if (first){ went.length = 0;
+    for (const u of ["https://evil.example/hq/#open=mail:" + "a1".repeat(8), "https://app.milesetapp.com/hq/#k=x", "https://app.milesetapp.com/other#open=mail:" + "a1".repeat(8), "javascript:alert(1)", preview]) await p3.evaluate(u => window.__n.tap(u), u);
+    await p3.waitForTimeout(900); ok(!went.length, "iPhone: no other address is opened from a notification", went);
+    await p3.evaluate(u => window.__n.tap(u), "https://hybrid-api.hybridapp.workers.dev/api/weekly/" + "a".repeat(32)); await p3.waitForTimeout(900); ok(went.length === 1 && /\/api\/weekly\//.test(went[0]), "iPhone: the weekly email's preview opens too", went);
+    await p3.evaluate(() => window.__n.tap("./#go=set-notif")); await p3.waitForTimeout(900); ok((await where(p3)).screen === "Notifications", "iPhone: a member's notification still opens its screen"); }
+  await c3.close(); }
 ok(!errs.length, "no page errors", errs);
 await b.close(); srv.close();
 console.log(fails ? fails + " notification-link check(s) failed" : "notification links: all checks pass"); process.exit(fails ? 1 : 0);
