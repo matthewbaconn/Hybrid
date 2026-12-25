@@ -20,7 +20,11 @@ const armed = SRC.replace("var ON = false;", "var ON = true;"), full = armed.rep
 try {
   for (const u of ["/", "/get-the-app"]){
     let p = await open(u, DEC); t(!await on(p) && !p.reqs.some(r => /launch\.js/.test(r)), u + " today: no swap, launch.js not even requested"); await p.context().close();
-    p = await open(u, JAN1); t(!await on(p) && p.reqs.some(r => /launch\.js/.test(r)), u + " after Jan 1, switch off: no App Store swap"); if (u === "/") t(await tx(p, ".hero h1") === "Start anywhere.Train for anything." && (await app(p)).operatingSystem === "Web", "  headline and structured data are today's"), t(await tx(p, ".hero .spots") === "Free to start.", "  no spots count or App Store date left"); if (u === "/") t(await p.locator(".cd1").count() === 0, "  the countdown is gone"); await p.context().close();
+    p = await open(u, JAN1); t(!await on(p) && p.reqs.some(r => /launch\.js/.test(r)), u + " after Jan 1, switch off: no App Store swap"); if (u === "/") t(await tx(p, ".hero h1") === "Start anywhere.Train for anything." && (await app(p)).operatingSystem === "Web", "  headline and structured data are today's"), t(await tx(p, ".hero .spots") === "Free to start.", "  no spots count or App Store date left"); if (u === "/"){
+      // Boss, Dec 24 ("switch it anyway"): the prices and the one-sentence line show on Jan 1 with or without Apple, and no link goes to the App Store
+      const all = (await p.innerText("main")).replace(/\s+/g, " "); t(/Mileset is one app for your training plan, strength work and food tracking\./.test(all) && /\$12\.99 a month/.test(all) && /\$79\.99 a year/.test(all) && /food targets that rise on training days/.test(all) && await p.locator("#pricing").count() === 1, "  Free and Pro prices show without the App Store");
+      t((await app(p)).offers.map(o => o.price).join() === "0,12.99,79.99" && !(await app(p)).downloadUrl, "  structured data: prices, no App Store address"); }
+    t(!/App Store/i.test(await p.innerText("body")) && await p.locator('a[href*="apps.apple.com"], .asb').count() === 0 && await p.locator('a[href*="app.milesetapp.com"]').count() > 0, "  no App Store words or links; the web app is linked"); if (u === "/") t(await p.locator(".cd1").count() === 0, "  the countdown is gone"); await p.context().close();
     serve = armed; p = await open(u, JAN1); t(!await on(p), u + ": ON without a real App Store address does nothing"); await p.context().close();
     serve = full; p = await open(u, DEC); t(!await on(p), u + ": ON and the address, before Jan 1, does nothing"); await p.context().close();
     p = await open(u + "?launch=1", DEC, "127.0.0.1"); t(!await on(p), u + ": ?launch=1 does nothing off localhost"); await p.context().close();
@@ -53,5 +57,14 @@ try {
       const w = (await words(p)).replace(/https?:\S+/g, ""); t(at === DEC31 ? OLD.test(w) : !OLD.test(w), "a partner page " + (at === DEC31 ? "keeps the offer through Dec 31" : "drops it on Jan 1" + (w.match(OLD) || ""))); await p.context().close(); } }
   { const p = await open("/train-together", JAN1); await p.fill("#when", "tonight"); t(/tonight\. Want to do it with me\?.*and it's free to start:/.test(await tx(p, "#msg")), "/train-together: the invite text is right after typing"); }
   for (const u of ["/?launch=1", "/get-the-app?launch=1"]) for (const w of [320, 393, 768, 1440]){ const p = await open(u, DEC, "localhost", w); t(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), u + " fits at " + w); await p.context().close(); }
+  // Dec 22 (Boss: "Yes, add the labels"): the small Pro label, from the same moment and not before, only on what only Pro has
+  const labs = p => p.$$eval(".ptag", l => l.map(e => e.closest("p,li,h2,h3,span:not([style])").textContent.replace(/\s+/g, " ").trim()));
+  for (const [u, want] of [["/", []], ["/how-it-works", []], ["/get-the-app", []], ["/lose-weight-marathon-training", []],
+    ["/strava-plus-nutrition", ["grocery list Pro, and race fueling", "go to your watch. Pro"]], ["/run-clubs", []]]){
+    if (!fs.existsSync(path.join(root, (u === "/" ? "/index" : u) + ".html"))) continue;
+    let p = await open(u, DEC31); t(!(await labs(p)).length, u + ": no Pro label before Jan 1"); await p.context().close();
+    p = await open(u, JAN1); const got = await labs(p); t(!/never pay|try the beta/i.test(await p.evaluate(() => document.body.textContent)), u + ": no \"never pay\" or \"Try the beta\" from Jan 1"); t(got.length === want.length && want.every((x, i) => got[i].includes(x)), u + ": " + want.length + " Pro label(s) from Jan 1" + (got.length !== want.length ? " GOT " + got.join(" | ") : ""));
+    t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".ptag")].every(e => !/readiness|goal weight|barcode|fueling Pro/i.test(e.textContent))) && !p.errs.length, u + ": labels fit the phone"); t(await p.$$eval(".ptag", l => l.every(e => { const r = document.createRange(); r.selectNodeContents(e.parentElement); const a = r.getClientRects()[0], b = e.getBoundingClientRect(); return b.top < a.bottom && b.bottom > a.top; })), u + ": each label sits on the same line as its last word"); await p.context().close();
+  }
 } catch(e){ console.log("FAIL " + e.message); bad++; }
 await b.close(); srv.close(); console.log(bad ? bad + " failed" : "all passed"); process.exit(bad ? 1 : 0);
