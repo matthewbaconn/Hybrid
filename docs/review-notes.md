@@ -31,7 +31,7 @@ On for this demo account now, for all members at release.
 - Moving workouts: Plan, hold a day and drag it to another day. Plan > Adjust plan > Swap two weeks.
 - Automatic sharing with friends: Activities > Friends, off by default.
 - Simpler screens: extras moved one tap away.
-- Tab tips: one line the first time each tab opens. Shorter setup for new accounts.
+- Tab guide: 1 or 2 tips with Skip, once per tab. Shorter setup for new accounts.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.

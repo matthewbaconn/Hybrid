@@ -4883,11 +4883,25 @@ html .ios-form select{-webkit-appearance:none;appearance:none;min-width:0;max-wi
 html .ios-form .updown{flex:none;width:10px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 html .card.form .ios-form label.lgA-row{display:flex;gap:12px;font-weight:400;font-size:var(--fs-17)}
 html .card.form .ios-form input,html .card.form .ios-form select{width:auto;border-radius:0}
-/* one short line the first time each tab is opened (tabTip) */
-.tabtip{display:flex;align-items:center;gap:4px;margin:0;background:var(--surface);border-radius:var(--r-card);color:var(--ink)}
-html .tabtip{padding-block:6px}.tdy.t6 > .tabtip{margin:4px 16px 12px}
-.tabtip p{flex:1;min-width:0;margin:0 0 0 14px;font-size:var(--fs-15);line-height:1.35}
-.tabtip button{flex:none;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--muted);cursor:pointer}
+/* the quick guide the first time each tab is opened (GUIDE) */
+.tg{position:fixed;inset:0;z-index:117;touch-action:none}
+.tg.b{pointer-events:none;touch-action:auto}
+.tg-hole{position:absolute;border-radius:var(--r-card);box-shadow:0 0 0 200vmax var(--scrim);pointer-events:none;transition:top .26s var(--ease),left .26s var(--ease),width .26s var(--ease),height .26s var(--ease)}
+:root:not([data-theme="light"]) .tg.a .tg-hole{outline:2px solid var(--ink)}
+.tg.b .tg-hole{box-shadow:none;outline:3px solid var(--accent)}
+.tg-c{position:absolute;box-sizing:border-box;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:16px 16px 8px;border-radius:var(--r-card);background:var(--surface);color:var(--ink);pointer-events:auto;animation:ui-fade .2s var(--ease)}
+.tg.a .tg-c{border:1px solid var(--line)}
+.tg.b .tg-c{background:var(--ink);color:var(--bg);overflow:visible}
+.tg-c p{margin:0;font-size:var(--fs-17);line-height:1.35;outline:0}
+.tg-f{display:flex;align-items:center;gap:8px;margin-top:8px}
+.tg-f span{flex:1;font-size:var(--fs-13);color:var(--muted);text-align:center}
+.tg-f button{min-width:44px;min-height:44px;padding:0 16px;border:0;border-radius:var(--r-pill);font:inherit;font-size:var(--fs-15);font-weight:600;cursor:pointer;background:none;color:inherit}
+.tg-f [data-tg="skip"]{margin-left:-16px}
+.tg-f [data-tg="next"]{background:var(--accent);color:var(--on-accent)}
+.tg.b .tg-f span{color:inherit}
+.tg.b .tg-f [data-tg="next"]{margin-right:-8px}
+.tg-a{position:absolute;width:16px;height:16px;margin-left:-8px;background:var(--ink);transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){.tg-hole{transition:none}.tg-c{animation:none}}
 html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 </style>
 </head>
@@ -5770,7 +5784,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ tipNow = null; tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -6296,7 +6310,7 @@ function renderActivities(){
   // the small grey line above the big title: this week's run distance (of the plan's, when there is one), total time and how many workouts (the old This week box, in one line)
   const subl = 'This week' + (wmi > 0 ? ' · ' + (runner && pmi > 0 ? uDn(wmi, 1) + ' of ' + uD(pmi, 1) : uD(wmi, 1)) : '') + (wmin > 0 ? ' · ' + durTxt(wmin) : '') + ' · ' + nW + ' workout' + (nW === 1 ? '' : 's');
   if (cm.av && cmSeg === "friends") return cmFriendsHtml(subl);
-  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + subl + '</p><h2 class="sec-t">Activities</h2>' + a6Add() + '</div>' + (cm.av ? cmSegHtml() : '') + tabTip("activities");
+  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + subl + '</p><h2 class="sec-t">Activities</h2>' + a6Add() + '</div>' + (cm.av ? cmSegHtml() : '');
   const F = [["all", "All"]].concat(main ? [[main, {run: "Runs", bike: "Rides", swim: "Swims"}[main]]] : [], [["lift", "Strength"], ["other", "Other"]]);
   if (!F.some(([k]) => k === actFilter)) actFilter = "all";
   const inF = (a, k) => k === "all" || (k === "other" ? ![main, "lift"].includes(a.type) : a.type === k);
@@ -8453,7 +8467,7 @@ function renderFood(){
     (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid, sodium and a sweat test", "bolt") : "") +
     card("fuel", "Food targets", "How your calories and macros are set", "scale");
   const pmc = sel === TODAY && ready ? pmCard("food") : '';
-  return '<div class="fz"><div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' + tabTip("food") +
+  return '<div class="fz"><div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
     '<section class="fd-s">' + strip + '</section>' +
     (pmc ? '<section class="fd-s">' + pmc + '</section>' : '') +
     '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + hero + '</section>' +
@@ -9178,7 +9192,7 @@ const a6Add = () => '<button type="button" class="a6-add" data-act="alog" aria-l
 function cmFriendsHtml(subl){
   cmFeed();
   const ws = mondayOf(TODAY), n = new Set((cm.feed || []).filter(p => p.date >= ws && !p.mine).map(p => p.who.handle)).size, req = (cm.fr && cm.fr.requests) || [], inv = cm.trains.filter(t => !t.mine && t.status === "pending");
-  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + (cmOn() && cm.me.friends ? n ? cmCount(n, "friend") + ' trained this week' : cmCount(cm.me.friends, "friend") : subl) + '</p><h2 class="sec-t">Activities</h2>' + a6Add() + '</div>' + cmSegHtml() + tabTip("activities");
+  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + (cmOn() && cm.me.friends ? n ? cmCount(n, "friend") + ' trained this week' : cmCount(cm.me.friends, "friend") : subl) + '</p><h2 class="sec-t">Activities</h2>' + a6Add() + '</div>' + cmSegHtml();
   const some = cmOn() || crews.length;
   if (some) h += '<div class="afilt a6-f cm-pills" role="group" aria-label="Friends and clubs">' + (cmOn() ? '<button type="button" class="cm-meb" data-act="cmperson" data-h="' + esc(cm.me.handle) + '" aria-label="Your profile">' + cmAv(cm.me, "s") + '<span>Profile</span></button>' : '') +
     crews.map(c => '<button type="button" data-act="crewopen" data-id="' + c.id + '">' + esc(c.name) + '</button>').join("") + '<button type="button" class="cm-plus" data-act="cmadd" aria-label="Add a friend or a club"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
@@ -9903,33 +9917,74 @@ function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks
 /* ---------- The first look (Dec 25, 2026; Build 13) ----------
    Boss: "the acclimating to the app should happen gradually as you go through it, not all at one time", and "make sure what we have right now
    in the beginning isn't overwhelming". Two held names:
-   tabtips    one short line under a tab's title the first time that tab is opened. It is part of the page, so it can never sit on a pop-up. It
-              counts as seen once it has been in view for a moment with nothing over it, stays for that visit, and never comes back (settings.tips
-              on the account, hy-tips on this phone). Today's waits until they come back to Today, because setup has just ended there. Once it's
-              open to everyone, only members in their first 30 days get tips (the server decides, api/worker.js).
+   tabtips    a short guide the first time each tab is opened (Matthew, Dec 25: "overlays when entering each tab to kind of guide someone ... always
+              make there a skip button"): one or two steps, each pointing at the real thing. Skip closes that tab's; skipping on two tabs closes
+              the rest. Never over a pop-up, never right after setup, never again (settings.tips on the account, hy-tips on this phone). Once
+              it's open to everyone, only members in their first 30 days get it (the server decides, api/worker.js).
    calmstart  setup asks each thing once: after "Your plan is ready" only the start day and time (onbCalm). The first meal and the watch wait
               on Today's first-week card, one at a time. Settings > Setup guide still has all four pages.
    tests/calm_start.mjs */
-const TIPS = {today: "Start here each day: what to do, how rested you are and what's left to eat.", plan: "Your whole plan, one week at a time. Tap any day to see what's in it.",
-  food: "Log what you eat and see what's left for today. Bigger training days give you more.", training: "See how rested you are, and how your training is adding up.", activities: "Every workout you do or log shows up here. Tap one to see the details."};
+const GUIDE = {
+  today: [[".t6rings", "Start here each day: how rested you are, your week so far and what's left to eat."], [".t6go2", "This is today's workout. Start it here when you're ready."]],
+  plan: [[".pv6-day", "Your whole plan is here, one week at a time. Tap a day to see what's in it.", ".pv6-day.today"], [".pv6-adj", "Plans change. Move your days, miles or goal here."]],
+  food: [[".fz-big", "This is what's left to eat today. Bigger training days give you more."], [".fz-ways", "Add food with a photo, a barcode or by typing it in."]],
+  training: [[".pa-seg", "Recovery is how rested you are. Progress is how your training adds up."]],
+  activities: [[".a6-add", "Workouts from a connected watch or app show up here. Tap + to log one yourself."]]};
 const calm = () => mode === "account" && !!(feat && feat.calmstart);
-let tipNow = null, tipHold = false, tipT = 0;   // tipNow: the tab whose tip is up for this visit; tipHold: setup ended on Today just now
+let tipHold = false, tg = null, tgT = 0, tgSkips = 0;   // tipHold: setup ended on Today just now; tg: the guide that is up {k, i, st, n, el}
+const tgLook = () => { try { return localStorage.getItem("hy-guide") === "b" ? "b" : "a"; } catch(e){ return "a"; } };   // two looks until one is picked (a: the page dims around it, b: a bubble, nothing dims)
 const tipLocal = () => { try { const v = JSON.parse(localStorage.getItem("hy-tips") || "{}"); return me && v.id === me.id && Array.isArray(v.t) ? v.t : []; } catch(e){ return []; } };
 const tipSeen = k => (uset.tips || []).includes(k) || tipLocal().includes(k);
-function tabTip(k){
-  if (mode !== "account" || !(feat && feat.tabtips) || !plan || plan.profile.sample || onb || k === "today" && tipHold) return '';
-  if (tipNow !== k){ if (tipSeen(k)) return ''; tipNow = k; }
-  if (!tipSeen(k)){ clearTimeout(tipT); tipT = setTimeout(tipCheck, 1500); }
-  return '<div class="tabtip" role="note"><p>' + TIPS[k] + '</p><button type="button" data-act="tipx" aria-label="Close this tip">' + D_X + '</button></div>';
+const tgTab = () => tab === "recovery" ? "training" : tab;
+const tgOn = k => mode === "account" && !!(feat && feat.tabtips) && !!plan && !plan.profile.sample && !(k === "today" && tipHold);
+const tgBusy = () => !!(loading || authv || setup || obPost || onb || scr || actSel || PL || GT || document.visibilityState !== "visible" || $(".back:not(.out)") || $("#onb") || $(".ob-sheet") || $(".nav-old"));
+const tgEl = st => [...(st[2] ? qa(st[2], app) : []), ...qa(st[0], app)].find(e => { const q = e.getBoundingClientRect(); return q.width && q.height; });
+function tgSoon(ms){ const k = tgTab(); if (tg || tgT || !tgOn(k) || tipSeen(k)) return; tgT = setTimeout(() => { tgT = 0; tgOpen(k); }, ms || 800); }
+function tgOpen(k){
+  if (tg || !tgOn(tgTab()) || tipSeen(tgTab())) return;
+  if (tgTab() !== k || tgBusy()) return tgSoon(1200);
+  const st = GUIDE[k].filter(tgEl); if (!st.length) return;
+  const el = document.createElement("div"); el.className = "tg " + tgLook(); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Quick guide"); if (tgLook() === "a") el.setAttribute("aria-modal", "true");
+  tg = {k, st, i: 0, n: 0, el, y: scrollY, back: document.activeElement}; document.body.appendChild(el);
+  if (tgLook() === "a"){ app.inert = true; bar.inert = true; const q = $("#askbar"); if (q) q.inert = true; }
+  el.addEventListener("click", e => { const b = e.target.closest("[data-tg]"); if (b){ haptic("light"); b.dataset.tg === "skip" ? tgSkip() : tgNext(); return; }
+    if (e.target.closest(".tg-c")) return;
+    const q = el.querySelector(".tg-hole").getBoundingClientRect(), x = e.clientX, y = e.clientY;   // a tap on the lit part does what that part does; anywhere else moves on
+    if (x >= q.left && x <= q.right && y >= q.top && y <= q.bottom){ tipSave(tg.k); tgEnd(); const t = document.elementFromPoint(x, y); if (t) t.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, view: window, clientX: x, clientY: y})); } else tgNext(); });
+  tg.t = setInterval(tgTick, 200); tgStep();
 }
-function tipCheck(){
-  const k = tipNow, e = qa(".tabtip")[0]; if (!k || !e || tipSeen(k)) return;
-  const q = e.getBoundingClientRect(); if ($(".back:not(.out)") || $("#onb") || PL || GT || document.visibilityState !== "visible" || q.bottom < 0 || q.top > innerHeight){ clearTimeout(tipT); tipT = setTimeout(tipCheck, 1500); return; }
-  tipSave(k);
+function tgStep(){
+  const {st, i, el} = tg, last = i === st.length - 1;
+  el.innerHTML = '<div class="tg-hole"></div>' + (el.classList.contains("b") ? '<i class="tg-a" aria-hidden="true"></i>' : '') + '<div class="tg-c"><p tabindex="-1">' + st[i][1] + '</p><div class="tg-f"><button type="button" data-tg="skip">Skip</button><span>' + (st.length > 1 ? (i + 1) + ' of ' + st.length : '') + '</span><button type="button" data-tg="next">' + (last ? 'Got it' : 'Next') + '</button></div></div>';
+  const t = tgEl(st[i]); if (t){ const q = t.getBoundingClientRect(), lo = tgLow(), hi = 64; if (q.bottom > lo - 8 || q.top < hi) window.scrollBy(0, q.top - Math.max(hi, Math.min(q.top, lo - q.height - 16)));
+    const z = t.getBoundingClientRect(), need = el.querySelector(".tg-c").offsetHeight + 36; if (z.top < need && innerHeight - z.bottom < need) window.scrollBy(0, z.top - hi); }   // small screen, large text: make room under it
+  tgPlace(); const p = el.querySelector("p"); p.focus({preventScroll: true});
 }
-function tipSave(k){
-  if (tipSeen(k)) return;
-  const t = [...new Set([...(uset.tips || []), ...tipLocal(), k])]; try { localStorage.setItem("hy-tips", JSON.stringify({id: me.id, t})); } catch(e){}
+const tgLow = () => Math.min(innerHeight, ...[bar, $("#askbar")].filter(e => e && !e.hidden && e.getClientRects().length).map(e => e.getBoundingClientRect().top));   // the bars sit over the page
+function tgPlace(){
+  if (!tg) return; const t = tgEl(tg.st[tg.i]); if (!t) return tgDone();
+  const q = t.getBoundingClientRect(), W = innerWidth, H = innerHeight, h = tg.el.querySelector(".tg-hole"), c = tg.el.querySelector(".tg-c"), a = tg.el.querySelector(".tg-a"), d = q.height <= 48 ? 2 : 6, l = Math.max(4, q.left - d), r = Math.min(W - 4, q.right + d), top = q.top - d, bot = q.bottom + d, g = 14;
+  Object.assign(h.style, {left: l + "px", top: top + "px", width: r - l + "px", height: bot - top + "px"});
+  const cw = c.offsetWidth, ch = c.offsetHeight, under = bot + g + ch <= H - 16, x = Math.max(16, Math.min(W - 16 - cw, (l + r) / 2 - cw / 2)), y = under ? bot + g : Math.max(16, top - g - ch);
+  c.style.left = x + "px"; c.style.top = y + "px"; if (a){ a.style.left = Math.max(x + 24, Math.min(x + cw - 24, (l + r) / 2)) + "px"; a.style.top = (under ? y - 7 : y + ch - 9) + "px"; }
+}
+function tgTick(){   // it goes at once if something opens over it or the screen changes, and comes back another time if it was hardly seen
+  if (!tg) return; if (tgTab() !== tg.k || tgBusy()) return tgEnd();
+  if (++tg.n === 8) tipSave(tg.k); tgPlace();
+}
+function tgNext(){ if (tg.i < tg.st.length - 1){ tg.i++; tgStep(); } else tgDone(); }
+function tgDone(){ const y = tg.y, k = tg.k; tipSave(k); tgEnd(); if (scrollY !== y) window.scrollTo({top: y, behavior: reduceMotion ? "auto" : "smooth"}); }
+function tgSkip(){ tgDone(); if (++tgSkips > 1) tipSave(...Object.keys(GUIDE)); }   // skipped on two tabs: they don't want the rest either
+function tgEnd(){
+  clearTimeout(tgT); tgT = 0; if (!tg) return; const t = tg; tg = null; clearInterval(t.t); t.el.remove();
+  app.inert = false; bar.inert = false; const q = $("#askbar"); if (q) q.inert = false; if (t.back && t.back.isConnected && t.back !== document.body) t.back.focus({preventScroll: true});
+}
+addEventListener("scroll", () => { if (tg) tgPlace(); }, {passive: true}); addEventListener("resize", () => { if (tg) tgPlace(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && tg) tgSkip(); });
+document.addEventListener("pointerdown", e => { if (tg && tg.el.classList.contains("b") && !tg.el.contains(e.target)){ tipSave(tg.k); tgEnd(); } }, true);   // the bubble never holds the page up: using the page puts it away
+function tipSave(...ks){
+  if (ks.every(tipSeen)) return;
+  const t = [...new Set([...(uset.tips || []), ...tipLocal(), ...ks])]; try { localStorage.setItem("hy-tips", JSON.stringify({id: me.id, t})); } catch(e){}
   uset = {...uset, tips: t}; api("PUT", "/api/settings", {tips: t}).then(j => { uset = j.settings || uset; }).catch(() => {});
 }
 const simple = () => mode === "account" && !!(feat && feat.simple);
@@ -11013,7 +11068,7 @@ function renderToday(){
   const ib = iosBetaCard();
   const col = (hd, l) => '<div class="tdy t6">' + hd + '<div class="dcol">' + ib + l + '</div></div>';
   const d1o = mode !== "sample" && !trainedYet();
-  const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div></section>' + tabTip("today");   // the race line (#778); the profile button is in the bar, as on every tab (#755)
+  const head = '<section class="hello dhead pfc t6head"><div class="dtxt">' + t6Line(rn, w) + '<h1><span class="ttl">Today</span></h1></div></section>';   // the race line (#778); the profile button is in the bar, as on every tab (#755)
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   const upr = upRow(), wxl = upr + (d1o ? '' : t6Wx());   // the improved plan sits right under the title
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head + wxl, startsCard(first) + (calm() && fwStep() !== "train" ? firstWeekCard({sessions: []}) : ''));
@@ -11548,7 +11603,7 @@ function renderPlan(){
     '<div class="pv6-btns"><button class="calbtn" type="button" data-act="pcal" aria-label="Month calendar" aria-expanded="' + planCal + '">' + ic("cal") + '</button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="-1" aria-label="Previous ' + (planCal ? 'month' : 'week') + '"' + (off(-1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="1" aria-label="Next ' + (planCal ? 'month' : 'week') + '"' + (off(1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
-    '<div class="pv6-cw">' + (planCal ? mo : pv6Track(wi)) + '</div><div class="pv6-grab" data-act="pcal" aria-hidden="true"><i></i></div></section>' + tabTip("plan") + (wi === weekOf(TODAY) ? shiftCard() : '') + pv6WeekCard(wi) + (simple() && !hasWatch() ? '' : sendWatchBtn()) + '<div class="days pv6-days' + (simple() ? ' sx-days' : '') + '">';
+    '<div class="pv6-cw">' + (planCal ? mo : pv6Track(wi)) + '</div><div class="pv6-grab" data-act="pcal" aria-hidden="true"><i></i></div></section>' + (wi === weekOf(TODAY) ? shiftCard() : '') + pv6WeekCard(wi) + (simple() && !hasWatch() ? '' : sendWatchBtn()) + '<div class="days pv6-days' + (simple() ? ' sx-days' : '') + '">';
   w.days.forEach((d, k) => { if (simple() && (d.preJoin || d.pre) && !d.paused) return; h += pv6Day(d, k); });   // Build 13: days before they joined aren't theirs to read
   return h + '</div>' + planTools();
 }
@@ -15437,7 +15492,7 @@ function paneShow0(key, html){
   if (p._html !== html){ p.innerHTML = html; p._html = html; }
 }
 function render(){
-  rateLater();
+  rateLater(); tgSoon();
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
@@ -16466,7 +16521,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "430";
+const APP_VERSION = "431";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18003,7 +18058,7 @@ function paSeg(){ let s = "training"; try { s = localStorage.getItem("hy-progseg
 function paHead(cur){
   return '<div class="pa-head"><h2 class="sec-t pa-h">Progress</h2>' +
     '<div class="pa-seg" role="tablist" aria-label="Recovery or progress">' + [["recovery", "Recovery"], ["training", "Progress"]].map(([k, l]) =>
-      '<button type="button" role="tab" data-act="paseg" data-tab2="' + k + '" aria-selected="' + (cur === k) + '">' + l + '</button>').join("") + '</div></div>' + tabTip("training");
+      '<button type="button" role="tab" data-act="paseg" data-tab2="' + k + '" aria-selected="' + (cur === k) + '">' + l + '</button>').join("") + '</div></div>';
 }
 // the load word: one reading for Recovery's "Recent load" row and Progress's Load tile (last 7 days against your 4-week average)
 function paLoad(acts_){
@@ -18624,7 +18679,7 @@ function setTab_(t, scroll, bar){
   scr = null; foodFrom = false; scrTrail = []; ntFrom = null;
   const more = t === "more";   // More is gone (Dec 21): an old link, bookmark or saved tab opens Today with the Profile sheet up
   if (!["today","plan","activities","recovery","training","food"].includes(t)) t = "today";
-  { const g = x => x === "recovery" ? "training" : x; if (g(t) !== g(from)){ tipNow = null; tipHold = false; } }   // a tip lasts for one visit; Today's after setup waits for the next one
+  { const g = x => x === "recovery" ? "training" : x; if (g(t) !== g(from)){ tgEnd(); tipHold = false; } }   // Today's guide waits for the next visit after setup
   tab = t; if (t !== "plan") wkSel = null; if (t !== "activities"){ actSel = null; actName = null; }
   try { if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t); } catch(e){}
   if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined){ scr = keep.scr; foodFrom = keep.top || false; ntFrom = keep.nt || null; scrTrail = keep.trail || []; } if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
@@ -19102,7 +19157,6 @@ document.addEventListener("click", ev => {
   if (act === "theme"){ themeSet(a.dataset.v); render(); return; }
   if (act === "units"){ unitsSet(a.dataset.v); render(); return; }   // Dec 7: every screen redraws in the new units, no reload
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
-  if (act === "tipx"){ const k = tipNow; if (k) tipSave(k); tipNow = null; haptic("light"); render(); return; }
   if (act === "paseg"){ try { localStorage.setItem("hy-progseg", a.dataset.tab2); } catch(e){} if (tab !== a.dataset.tab2) haptic("light"); setTab(a.dataset.tab2, true); return; }
   if (act === "pachart"){ paChartOpen(a.dataset.k); return; }
   if (act === "parange"){ if (paRange && paRange.n !== +a.dataset.n){ paRange.n = +a.dataset.n; haptic("light"); paChartRender(); } return; }

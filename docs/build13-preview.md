@@ -38,7 +38,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `eatplan` | Food numbers in sign-up and Plan: each day's calories to eat | Plan: under each day. The sign-up box shows once the name is open to everyone (or right after the account is made) | Yes |
 | `longdays` | Long ride day and long run day, picked apart (triathlon plans only) | Plan > Adjust plan > Long days, on a triathlon plan (Adjust plan > Goals changes the race). The sign-up wording shows once the name is open to everyone | Yes |
 | `weekmix` | How many swims, rides and runs each week (triathlon plans only) | Plan > Adjust plan > Each week, on a triathlon plan | Yes |
-| `tabtips` | One short tip the first time each tab is opened | Today, Plan, Food, Progress and Activities, at the top, once each. When the name is open, only members in their first 30 days get them | Yes |
+| `tabtips` | A short guide the first time each tab is opened: one or two steps pointing at the real thing, with Skip | Today, Plan, Food, Progress and Activities, once each. When the name is open, only members in their first 30 days get them | Yes |
 | `calmstart` | A calmer start: after "Your plan is ready", one question (when do you start?) instead of four pages, less text on day one, one card on an empty Activities tab | A new account, once the name is open to everyone (or the setup of an early account) | Yes |
 
 ## Release, once Apple approves Build 13
