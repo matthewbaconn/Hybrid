@@ -39,6 +39,15 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `longdays` | Long ride day and long run day, picked apart (triathlon plans only) | Plan > Adjust plan > Long days, on a triathlon plan (Adjust plan > Goals changes the race). The sign-up wording shows once the name is open to everyone | Yes |
 | `weekmix` | How many swims, rides and runs each week (triathlon plans only) | Plan > Adjust plan > Each week, on a triathlon plan | Yes |
 
+## Held for the update after Build 13
+`ride3` (Dec 25; Boss: "Yes, build it", for after the next update): a new 70.3 or full-distance plan starts at three rides a week for a
+member who trains 12 or more hours on six days. It is in `LATER` in `api/build13.mjs`, so `BUILD13_OPEN = "all"` does **not** open it: add
+`ride3` by name (`"all,ride3"`), and only once the iPhone app with this `plan.js` is in members' hands. Before that, the phone and the web
+would show different weeks for the same plan. Apple's review notes for that update must name it. What's new, ready to paste:
+```js
+["bike", "Three rides a week for long triathlons", "New 70.3 and full-distance plans now start with three rides a week when you train 12 hours or more on six days. Tap Adjust plan, then Each week, to pick your own numbers.", "plan", null, "<id>"],
+```
+
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
 the same pull request. Missing or empty means held. Later, take the names and checks out.

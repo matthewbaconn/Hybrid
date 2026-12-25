@@ -13107,7 +13107,7 @@ function foundPrefetch(){
   fmembers = -1;
   api("GET", "/api/founding").then(j => {
     if (j && typeof j.left === "number") fspots = j.left;
-    obSimple = !!(j && j.simple === true); obEat = !!(j && j.eatplan === true); obLd = !!(j && j.longdays === true);
+    obSimple = !!(j && j.simple === true); obEat = !!(j && j.eatplan === true); obLd = !!(j && j.longdays === true); obR3 = !!(j && j.ride3 === true);
     signPay = !!(j && j.paywall === true);
     fmembers = j && typeof j.members === "number" ? j.members : 0;
   }).catch(() => { fmembers = 0; });
@@ -13829,7 +13829,7 @@ function readShort(p, pre){
 }
 function runProf(st){
   const so = startDateOf(st), prof = {...st.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;
-  return prof;
+  return ride3Stamp(prof);
 }
 function renderRunStep(st){
   const p = st.p, i = rsOf(st), k = RUN_FLOW[i], R = RACES[p.goal] || {};
@@ -13983,6 +13983,7 @@ function readPreviewEdit(st){
 function setupBuild(){
   const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
   const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
+  ride3Stamp(prof);
   { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
     prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
   // a day made easier for low recovery belonged to the old plan: the new one is looked at fresh
@@ -14548,6 +14549,11 @@ const longHint = (from, cur) => from.length && !(from.includes(5) && from.includ
    obLd: open to everyone, for a visitor with no account to ask features about yet. */
 let obLd = false;
 const ldSign = () => mode === "account" ? !!(feat && feat.longdays) : obLd;
+/* Three rides a week from the start (Dec 25, 2026; Boss: "Yes, build it"): a new 70.3 or full-distance plan at 12+ hours and six days.
+   Stamped when a plan starts, never on one a member already follows (HP.startRide3 in plan.js). Held on its own name, ride3, for the
+   update after Build 13 (api/build13.mjs). tests/tri_third_ride.mjs */
+let obR3 = false;
+const ride3Stamp = prof => HP.startRide3(prof, plan ? plan.profile : null, mode === "account" ? !!(feat && feat.ride3) : obR3, TODAY);
 const ldRunDay = p => { try { return ldSign() && HP.hasLongRun2(p) ? HP.longRunDayOf(p) : null; } catch(e){ return null; } };
 const ldLine = (p, cls) => { const d = ldRunDay(p); return d == null ? '' : '<p class="' + cls + '">Your long run goes on ' + DAYF[d] + '. You can change it later.</p>'; };
 const longDayLabel = sp => sp === "tri" && ldSign() ? "Long ride day" : sp === "fit" || sp === "other" || sp === "lift" ? "Longer session day" : sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
@@ -14578,7 +14584,7 @@ function d1Profile(d){
   if (p.goal === "everyday") Object.assign(p, {fitLevel: "some", cardio: "walk", raceDate: null, goalSec: null});   // question 2's defaults
   else if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
   if (d.sport === "run") Object.assign(p, obRunSave(d));   // what they run now; skipped, the blank profile's 15 and 6 stay
-  return Object.assign(p, extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}, d.lifts === 0 ? {noLift: true} : {});   // no lifting days picked: no lift sessions at all (plan.js)
+  return Object.assign(ride3Stamp(p), extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}, d.lifts === 0 ? {noLift: true} : {});   // no lifting days picked: no lift sessions at all (plan.js)
 }
 const d1NeedsBody = st => !!(st && !st.fr && (pickInfo(st).lose || (st.d1 && st.d1.goal === "fit-lose")));
 function renderD1Body(st){
@@ -16426,7 +16432,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "429";
+const APP_VERSION = "430";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
