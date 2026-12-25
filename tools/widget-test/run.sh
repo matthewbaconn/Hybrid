@@ -21,7 +21,7 @@ R=0; N=0
 t(){ N=$((N+1)); LOG=out/$N-$1.log; TEST_RUNNER_LOOK=$2 xcodebuild test-without-building -project WidgetTest.xcodeproj -scheme WidgetTest -destination "id=$D" -derivedDataPath ddt -parallel-testing-enabled NO -only-testing:WidgetUITests/WidgetUITests/$1 -resultBundlePath out/$N.xcresult > $LOG 2>&1 || R=1
   grep -E "^RESULT|error:|Test Case.*(passed|failed)" $LOG | cut -c1-600; [ -n "$VERBOSE" ] && grep -A110 -E "^RESULT no|^TREE" $LOG | cut -c1-200 | head -130
   xcrun xcresulttool export attachments --path out/$N.xcresult --output-path out/x$N > /dev/null 2>&1
-  python3 -c "import json,shutil;[shutil.copy('out/x$N/'+a['exportedFileName'],'out/shots/$N-'+a['suggestedHumanReadableName'].split('_')[0]+'.png') for x in json.load(open('out/x$N/manifest.json')) for a in x['attachments']]" 2> /dev/null; }
+  python3 -c "import json,shutil;[shutil.copy('out/x$N/'+a['exportedFileName'],'out/shots/$N-'+a['suggestedHumanReadableName'].split('_')[0]+'.png') for x in json.load(open('out/x$N/manifest.json')) for a in x['attachments'] if a['exportedFileName'].endswith(('png','jpg','heic')) and a['suggestedHumanReadableName'][0].islower()]" 2> /dev/null; }
 pics(){ for M in light dark; do xcrun simctl ui "$D" appearance $M; sleep 5; xcrun simctl io "$D" screenshot "out/shots/$1-$M.png" > /dev/null 2>&1; done; }
 xcrun simctl status_bar "$D" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 > /dev/null 2>&1
 t test1_place; pics work; G=$(xcrun simctl get_app_container "$D" com.milesetapp.app group.com.milesetapp.app) && plutil -p "$G/Library/Preferences/group.com.milesetapp.app.plist" | cut -c1-500

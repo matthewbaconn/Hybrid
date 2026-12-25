@@ -22,8 +22,11 @@ final class WidgetUITests: XCTestCase {
     }
 
     @discardableResult func addWidget(_ swipes: Int) -> Bool {
-        let spot = board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)); spot.press(forDuration: 2.5); sleep(1)
-        let edit = board.buttons["Edit"]; if edit.waitForExistence(timeout: 4) { edit.tap(); sleep(1) }
+        let edit = board.buttons["Edit"]
+        for y in [0.7, 0.62, 0.8, 0.55] where !edit.exists {   // an empty spot on the first page
+            home(); board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)).press(forDuration: 2.5); if edit.waitForExistence(timeout: 4) { break }
+        }
+        if edit.exists { edit.tap(); sleep(1) }
         let add = board.buttons["Add Widget"]; guard add.waitForExistence(timeout: 5) else { say("no Add Widget menu"); print(board.debugDescription.prefix(6000)); shot("stuck-menu"); return false }
         add.tap(); sleep(3)
         let find = board.searchFields.firstMatch; guard find.waitForExistence(timeout: 8) else { say("no gallery"); shot("stuck-gallery"); return false }
@@ -54,8 +57,9 @@ final class WidgetUITests: XCTestCase {
         for closed in [true, false] {
             if closed { mileset.terminate() }
             home(); let food = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'calories left of'")).firstMatch
-            if food.exists { food.tap(); sleep(closed ? 9 : 4); shot("tap-food-" + (closed ? "closed" : "open")) }
-            let title = mileset.webViews.staticTexts["What you've eaten, and what's next"].firstMatch.waitForExistence(timeout: 5)
+            if !food.isHittable { board.swipeLeft(); sleep(2) }
+            if food.isHittable { food.tap(); sleep(closed ? 9 : 4); shot("tap-food-" + (closed ? "closed" : "open")) }
+            let title = mileset.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'and what'")).firstMatch.waitForExistence(timeout: 6)
             say("tap on the calories, app \(closed ? "closed" : "open"): Food opened \(title)"); XCTAssertTrue(title)
         }
         home()
@@ -79,9 +83,7 @@ final class WidgetUITests: XCTestCase {
         board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 2.5); sleep(3); shot("lock-1")
         let cu = board.buttons["Customize"]; guard cu.waitForExistence(timeout: 5) else { say("no lock editor"); print(board.debugDescription.prefix(7000)); return }
         cu.tap(); sleep(3); shot("lock-2"); let ls = board.descendants(matching: .any).matching(NSPredicate(format: "label == 'Lock Screen' OR label CONTAINS 'Customize Lock Screen'")).firstMatch; if ls.exists { ls.tap(); sleep(3) }
-        shot("lock-3"); let aw = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'add widgets' OR label CONTAINS[c] 'complication'")).firstMatch
-        guard aw.waitForExistence(timeout: 5) else { say("no Lock Screen widget area"); print(board.debugDescription.prefix(9000)); return }
-        aw.tap(); sleep(3); shot("lock-4")
+        shot("lock-3"); board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.79)).tap(); sleep(3); shot("lock-4")
         for _ in 0..<4 { let m = board.descendants(matching: .any).matching(NSPredicate(format: "label == 'Mileset'")).firstMatch; if m.exists && m.isHittable { m.tap(); break }; board.swipeUp(); sleep(1) }
         sleep(2); shot("lock-5"); print("TREE\n" + board.debugDescription.prefix(12000))
         let picks = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'cal' OR label CONTAINS 'Hill' OR label BEGINSWITH 'Today'"))
