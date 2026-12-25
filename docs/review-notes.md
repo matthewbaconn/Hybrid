@@ -27,7 +27,7 @@ On for this demo account now, for every member when Build 13 is released.
 - VO2 max and effort: Progress > More detail > Easy and hard time shows a VO2 max estimate, labelled as not a lab test. Any workout in Activities shows its effort out of 10.
 - Next meal: Food, under today's calories. No AI.
 - Week in review: a card on Today, Sunday evening to Wednesday only, after a full week on a plan. No AI.
-- Classes: Plan > Adjust plan > Classes.
+- Classes: Plan > Adjust plan > Classes. Triathlon plans have Long days there too.
 - Moving workouts: Plan, hold a day and drag it to another day. Plan > Adjust plan > Swap two weeks.
 - Automatic sharing with friends: Activities > Friends, off by default.
 - Simpler screens: extras moved one tap away.

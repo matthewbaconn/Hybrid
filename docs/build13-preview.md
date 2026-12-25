@@ -36,6 +36,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `weekswap` | Swap two weeks of a plan | Plan > Adjust plan > Swap two weeks | Yes |
 | `dragday` | Drag a day to another day of the week | Plan: press and hold a day, then move your finger | Yes |
 | `eatplan` | Food numbers in sign-up and Plan: each day's calories to eat | Plan: under each day. The sign-up box shows once the name is open to everyone (or right after the account is made) | Yes |
+| `longdays` | Long ride day and long run day, picked apart (triathlon plans only) | Plan > Adjust plan > Long days, on a triathlon plan (Adjust plan > Goals changes the race). The sign-up wording shows once the name is open to everyone | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -48,6 +49,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
 ```js
 ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
+["bike", "Pick your long ride and long run days", "Training for a triathlon? Tap Adjust plan, then Long days. Your plan puts each one on the day you pick.", "plan", null, "<id>"],
 ["swap", "Move workouts by dragging", "Hold a day on Plan and drag it to another day. To trade two whole weeks, tap Adjust plan, then Swap two weeks.", "plan", null, "<id>"],
 ["flag", "A plan for race day", "Tap your race at the top of Today, then Race day plan: a pace for every mile, when to take your fuel, and your race morning.", "today", null, "<id>"],
 ["star2", "Your week in review", "From Sunday evening, Today shows what went well, one thing to work on and the week ahead.", "today", null, "<id>"],

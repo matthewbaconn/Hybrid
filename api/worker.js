@@ -1954,6 +1954,8 @@ function askWeek(plan, p, today){
   if (fam === "running" && runs.length && real.runs_planned_next_week < runs.length) real.why_fewer_runs = "The plan has fewer runs than run_days because at " + real.miles_planned_next_week + " mi a week each extra run would be under the shortest run (1.5 mi); the rest days fill in as the weekly miles grow. Adding run days does not add runs or miles. To run more days sooner they can raise weekly (the miles a week they run now) with the plan action.";
   return {plan_type: fam, ...real, [fam === "running" ? "run_days" : fam === "strength" ? "cardio_days" : "training_days"]: names(runs), lifting_days: names([...lift]),
     long_day: Number.isInteger(p.longDay) ? HP.DAYS[p.longDay] : null,
+    // a triathlete who picked the long run's own day (Dec 24): long_day is the ride's; only the member changes the run's
+    ...(HP.hasLongRun2(p) && Number.isInteger(p.longRunDay) ? {long_run_day: HP.DAYS[HP.longRunDayOf(p)], long_days_note: "long_day is the long ride's day. You can't change long_run_day: they do it in Plan > Adjust plan > Long days."} : {}),
     // set classes (Dec 23): the plan counts them; only the member changes them
     ...(HP.cleanClasses(p.classes).length ? {fixed_classes: HP.cleanClasses(p.classes).map(c => ({class: HP.classTitle(c), days: names(c.days), minutes: c.min})), fixed_classes_note: "Classes they go to every week, already counted in the plan. You can't change these: they do it in Plan > Adjust plan > Classes."} : {}),
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};
@@ -3903,7 +3905,7 @@ async function route(req, env, path, ctx){
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
-  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
+  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"), longdays: B13.open(env, "longdays"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker

@@ -11808,12 +11808,13 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
     if (HP.keepMiOf(p) && !runs.length) return bad("Keeping your running miles needs at least one run day.");
   } else {
     p.days = runs; p.lifts = lifts.length; if (lifts.length) p.liftDays = lifts; else delete p.liftDays;
+    if (p.longRunDay != null && !runs.includes(p.longRunDay)) delete p.longRunDay;
   }
   const longFrom = fam === "run" ? (p.days || []).filter(d => !(p.shortDays || []).some(x => +x.d === d)) : fam === "fit" && p.cardioDays ? p.cardioDays : p.days;
   if (Number.isInteger(a.long_day)){
     if (!longFrom.includes(a.long_day) && (a.days || a.long_day < 5)) return bad("Your " + (fam === "run" ? "long run" : "longer session") + " has to be on one of your " + (fam === "run" ? "run" : fam === "fit" && p.cardioDays ? "cardio" : "training") + " days.");
     longPick(p, a.long_day);
-  } else if (longFrom.length && !longFrom.includes(p.longDay)) p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1];
+  } else if (longFrom.length && !longFrom.includes(p.longDay)){ const f = longFrom.filter(d => d !== p.longRunDay); p.longDay = f.includes(6) ? 6 : f.includes(5) ? 5 : f[f.length - 1]; }
   if (a.race_date){
     if (!o.raceDate || p.goal === "fitness" || p.goal === "everyday") return bad("Your plan doesn't have a race date.");
     p.raceDate = a.race_date;
@@ -11832,7 +11833,8 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
   if (fam === "multi" && a.lift_days && lifts.some(d => !nl.includes(d))) return bad(askDl(lifts.filter(d => !nl.includes(d))) + " already " + (lifts.filter(d => !nl.includes(d)).length > 1 ? "have" : "has") + " two sessions, so lifting doesn't fit there. Try other training days.");
   if (!same(nr, runs0)) say.push(nr.length ? rl + " " + askDl(nr) : "no cardio days");
   if (!same(nl, ol)) say.push(nl.length ? "lift on " + askDl(nl) : "no lifting");
-  if (Number.isInteger(p.longDay) && p.longDay !== o.longDay) say.push((fam === "run" ? "long run on " : "longer session on ") + DAYF[p.longDay]);
+  if (Number.isInteger(p.longDay) && p.longDay !== o.longDay) say.push((fam === "run" ? "long run on " : ldOn(p) ? "long ride on " : "longer session on ") + DAYF[p.longDay]);
+  if (ldOn(p) && HP.longRunDayOf(p) !== HP.longRunDayOf(o)) say.push("long run on " + DAYF[HP.longRunDayOf(p)]);
   if (p.raceDate !== o.raceDate) say.push("race day " + fmtD(p.raceDate) + " " + p.raceDate.slice(0, 4));
   if ((+p.weekly || 0) !== (+o.weekly || 0)) say.push("start from " + uD(p.weekly) + " a week");
   if (!say.length) return bad("Your week already looks like that.");
@@ -12572,7 +12574,7 @@ function renderTraining(part){
     (p.goal !== "swim" && p.goal !== "bike" && (planRuns() || p.weekly) ? '<dt>Running now</dt><dd>' + uDn(p.weekly || 0) + ' ' + uDU() + '/week · long ' + uD(p.longest || 0) + '</dd>' : '') +
     (p.goal === "everyday" ? '<dt>Cardio</dt><dd>' + esc(HP.ownSport(p) || ({walk: "Walking", bike: "Cycling", run: "Running", mix: "A mix"})[p.cardio] || "Walking") + '</dd>' : '') +
     (plan.multi && (p.goal !== "everyday" || p.hours) ? '<dt>Training now</dt><dd>' + (p.hours || '–') + ' h/week' + (p.swimLevel ? ' · swim: ' + {new: "learning", ok: "comfortable", strong: "strong"}[p.swimLevel] : '') + (p.longRide ? ' · longest ride ' + uD(p.longRide) : '') + '</dd>' : '') +
-    '<dt>' + (plan.multi ? 'Training days' : 'Run days') + '</dt><dd>' + p.days.map(d => DAYS[d]).join(", ") + '</dd><dt>' + (plan.multi ? 'Long session' : 'Long run') + '</dt><dd>' + DAYF[p.longDay] + '</dd>' +
+    '<dt>' + (plan.multi ? 'Training days' : 'Run days') + '</dt><dd>' + p.days.map(d => DAYS[d]).join(", ") + '</dd><dt>' + (ldOn(p) ? 'Long ride' : plan.multi ? 'Long session' : 'Long run') + '</dt><dd>' + DAYF[p.longDay] + '</dd>' + (ldOn(p) ? '<dt>Long run</dt><dd>' + DAYF[HP.longRunDayOf(p)] + '</dd>' : '') +
     (p.ownWeek ? '<dt>Your week</dt><dd>' + DAYS.map((d, i) => { const r = (p.goal === "everyday" ? (p.cardioDays || []) : p.days).includes(i), l = (p.liftDays || []).includes(i); return r || l ? d + ' ' + (r && l ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') + ' + lift' : r ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') : 'lift') : ''; }).filter(Boolean).join(" · ") + '</dd>' : '') +
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
     (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + uD(HP.keepMiOf(p)) + ' a week</dd>' : '') +
@@ -13092,7 +13094,7 @@ function foundPrefetch(){
   fmembers = -1;
   api("GET", "/api/founding").then(j => {
     if (j && typeof j.left === "number") fspots = j.left;
-    obSimple = !!(j && j.simple === true); obEat = !!(j && j.eatplan === true);
+    obSimple = !!(j && j.simple === true); obEat = !!(j && j.eatplan === true); obLd = !!(j && j.longdays === true);
     signPay = !!(j && j.paywall === true);
     fmembers = j && typeof j.members === "number" ? j.members : 0;
   }).catch(() => { fmembers = 0; });
@@ -13299,7 +13301,7 @@ function renderObScreen(c){
       obAboutRow(c, "sex", "Sex", sexL, obSeg("sex", [["m", "Male"], ["f", "Female"], ["x", "Prefer not to say"]], d.sex || "")) +
       obAboutRow(c, "days", "Training days", ds.length ? ds.map(i => DAYS[i]).join(", ") : "", '<div class="ob-days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => '<button type="button" data-act="gpick" data-k="days" data-v="' + i + '" aria-pressed="' + ds.includes(i) + '" aria-label="' + DAYF[i] + '">' + x.slice(0, 1) + '</button>').join("") + '</div><p class="ob-note">Pick 3 to 6.</p>') +
       obAboutRow(c, "lifts", "Lifting days", d.lifts ? d.lifts + ' a week' : 'None', obSeg("lifts", OB_LIFTS, d.lifts)) +
-      obAboutRow(c, "long", longDayLabel(d.sport === "hyrox" ? "run" : d.sport), DAYF[d.longDay], obSeg("longDay", longOpts(ds, g.longWas).map(i => [i, DAYS[i]]), d.longDay) + (g.longSaid ? '<p class="ob-note" role="status">' + g.longSaid + '</p>' : '')) +
+      obAboutRow(c, "long", longDayLabel(d.sport === "hyrox" ? "run" : d.sport), DAYF[d.longDay], obSeg("longDay", longOpts(ds, g.longWas).map(i => [i, DAYS[i]]), d.longDay) + (g.longSaid ? '<p class="ob-note" role="status">' + g.longSaid + '</p>' : '') + ldLine(d1Profile(d), "ob-note")) +
       '</div><p class="ob-note">All optional except your days. Change any of it later in Settings.</p>';
     skip = true; foot = obFoot("Continue", ds.length >= 3 && ds.length <= 6);
   } else if (scr === "wearables"){
@@ -13370,7 +13372,7 @@ function obBuildSteps(c){
   const d = c.d1, sp = d.sport, out = [];
   if (c.g.healthAsk === "allowed" && hkState && hkState.connected) out.push("Read your Apple Health data");
   out.push("Set your heart rate zones");
-  if (d1Long(sp)) out.push("Placed " + longDayLabel(sp === "hyrox" ? "run" : sp).replace(/ day$/, "s").toLowerCase() + " on " + DAYF[d.longDay != null ? d.longDay : 6] + "s");
+  if (d1Long(sp)) out.push("Placed " + longDayLabel(sp === "hyrox" ? "run" : sp).replace(/ day$/, "s").toLowerCase() + " on " + DAYF[d.longDay != null ? d.longDay : 6] + "s" + (ldRunDay(d1Profile(d)) != null ? ", long runs on " + DAYF[ldRunDay(d1Profile(d))] + "s" : ""));
   else if (d.lifts) out.push("Fit " + d.lifts + " lifting day" + (d.lifts === 1 ? "" : "s") + " into your week");
   out.push("Sizing your calories and protein");
   return out.slice(0, 4);
@@ -13622,7 +13624,7 @@ function renderSetup(){
         ((fit ? runs.length : longFrom.length) ? '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : 'Long run day') + '</label><select id="s-long">' + longOpts(longFrom).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select>' + longHint(longFrom, p.longDay) + '</div>' : '');
     } else body = '<h2 class="sec-t">' + (fit ? 'When can you work out?' : mk ? 'When can you train?' : 'When can you run?') + '</h2>' +
       '<div class="q"><span class="ql">' + (mk ? 'Training days' : 'Run days') + ' (pick 3–6)</span>' + optList("days", DAYS.map((d, i) => [i, d]), p.days, "checkbox") + '</div>' +
-      '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : mk ? 'Long session day' : 'Long run day') + '</label><select id="s-long">' + longOpts(p.days).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select>' + longHint(p.days, p.longDay) + '</div>' +
+      '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : ldSign() && HP.hasLongRun2(p) ? 'Long ride day' : mk ? 'Long session day' : 'Long run day') + '</label><select id="s-long">' + longOpts(p.days).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select>' + longHint(p.days, p.longDay) + (ldSign() && HP.hasLongRun2(p) ? '<p class="hint">Your long run goes on another training day. You can pick it later in Adjust plan.</p>' : '') + '</div>' +
       (feat.liftdays && p.lifts > 0 ? '<div class="q" id="s-liftdays"><span class="ql">Lifting days <small>Optional</small></span><p class="hint" style="margin-top:0">Gym on set days? Pick up to ' + p.lifts + (mk ? ' from your training days' : '') + ' and the plan keeps your lifts there and builds the running around them. Leave blank and we pick.</p>' + optList("liftDays", DAYS.map((d, i) => [i, d]), p.liftDays || [], "checkbox") + '</div>' : '') +
       (fit ? '<div class="q" id="s-cardiodays"><span class="ql">Cardio days <small>Optional</small></span><p class="hint" style="margin-top:0">Pick which training days are for cardio and the plan puts one cardio session on each, with your lifting on the other days. Your longer session is cardio, so it goes on one of these. Leave blank and we pick.</p>' + optList("cardioDays", DAYS.map((d, i) => [i, d]), p.cardioDays || [], "checkbox") + '</div>' : '');
     body += '<div class="q" id="s-start"><span class="ql">When do you want to start?</span><p class="hint" style="margin-top:0">Claim your spot now and start when it suits you. Days before your start stay empty.</p>' + optList("startPick", startChoices(p).map(c => [c[0], c[1]]), startPickOf(st)) + '</div>';
@@ -14032,12 +14034,13 @@ function edRunOpen(p){ return (p.days || []).filter(d => !(p.shortDays || []).so
 function edLongFrom(st){   // days the long session can sit on; it follows the week until the member picks one
   const p = st.p, w = edWeek(st), from = w.k === "run" ? edRunOpen(p) : w.k === "fit" && w.runs.length ? w.runs.sort((a, b) => a - b) : p.days.slice().sort((a, b) => a - b);
   if (st.longKeep == null) st.longKeep = from.includes(p.longDay);
-  if (from.length && (!st.longKeep || !from.includes(p.longDay))){ p.longDay = from.includes(6) ? 6 : from.includes(5) ? 5 : from[from.length - 1]; st.longKeep = false; }
+  if (from.length && (!st.longKeep || !from.includes(p.longDay))){ const f = from.filter(d => d !== p.longRunDay); p.longDay = f.includes(6) ? 6 : f.includes(5) ? 5 : f[f.length - 1]; st.longKeep = false; }
   return from;
 }
 const edLiftCap = p => edKind(p) === "run" ? 5 : edKind(p) === "fit" ? 7 : p.goal === "hyrox" ? 3 : 2;
 function edSetWeek(st, runs, lifts){
   const p = st.p, k = edKind(p); runs.sort((a, b) => a - b); lifts.sort((a, b) => a - b);
+  if (p.longRunDay != null && !runs.includes(p.longRunDay)) delete p.longRunDay;
   p.lifts = lifts.length; if (lifts.length){ p.liftDays = lifts; delete p.noLift; } else { delete p.liftDays; if (k !== "fit") p.noLift = true; }
   if (k === "fit"){ p.ownWeek = 1; if (runs.length) p.cardioDays = runs; else delete p.cardioDays; p.days = [...new Set(runs.concat(lifts))].sort((a, b) => a - b); }
   else { p.days = runs; delete p.cardioDays; if (k === "run" && lifts.length) p.ownWeek = 1; else delete p.ownWeek;
@@ -14068,7 +14071,7 @@ function edTips(st, w, pl){
   if (have < need) out.push("Pick at least " + need + (w.k === "run" ? " run" : w.k === "fit" ? "" : " training") + " days.");
   if (w.k === "fit" && !w.runs.length && have >= need) out.push("Only lifting, so there's no longer session to place. Add a cardio day to get one.");
   if (both.length) out.push((both.length > 3 ? both.length + " days have" : edAnd(both.map(d => DAYF[d])) + (both.length === 1 ? " has" : " have")) + " both. " + word + " first, or split morning and evening.");
-  if (w.runs.includes(p.longDay) && w.lifts.includes((p.longDay + 6) % 7)) out.push("You lift the day before your " + (w.k === "run" ? "long run" : "longer session") + ". That day gets upper body when your week has one.");
+  if (w.runs.includes(p.longDay) && w.lifts.includes((p.longDay + 6) % 7)) out.push("You lift the day before your " + (w.k === "run" ? "long run" : ldOn(p) ? "long ride" : "longer session") + ". That day gets upper body when your week has one.");
   if (new Set(w.runs.concat(w.lifts)).size === 7) out.push("No rest day. One day off a week helps your body absorb the training.");
   const cl = HP.cleanClasses(p.classes), cd = [...new Set(cl.flatMap(c => c.days))], busy = new Set(w.runs.concat(w.lifts)), big = !pl || !cl.length ? [] : [0, 1, 2, 3, 4, 5, 6].filter(d => pl.weeks.filter(x => x.days[d].sessions.some(s => s.cls) && x.days[d].sessions.length > 2).length * 3 > pl.weeks.length);
   if (cl.length && busy.size < 7 && new Set([...busy, ...cd]).size === 7) out.push("With your classes there's no rest day. One day off a week helps your body absorb the training.");
@@ -14105,6 +14108,31 @@ function edClsSheet(i){
       const c = {sport: d.sport, days: d.days.slice().sort((a, b) => a - b), min, ...(d.sport === "other" ? {name: n} : {}), from: old && old.sport === d.sport && old.from ? old.from : TODAY};
       p.classes = HP.cleanClasses(old ? all.map(x => x === old ? c : x) : all.concat(c)); } });
 }
+/* ----- long days (Dec 24, 2026; Boss picked version B: one row, one sheet) -----
+   A triathlon plan has a long ride and a long run. The one "Longer session day" row only ever moved the ride; now one "Long days" row
+   says both and opens one sheet with a wheel for each. p.longDay is the ride's day, as always; p.longRunDay is the run's own day, saved
+   only once the member picks here, so a plan nobody changes stays as it is. The rule itself is HP.longRunDayOf in plan.js.
+   Held for Build 13 (api/build13.mjs) as features.longdays. tests/long_days.mjs */
+const ldOn = p => HP.hasLongRun2(p) && (!!(feat && feat.longdays) || Number.isInteger(p.longRunDay));
+const ldNow = st => { const from = edLongFrom(st); return {from, ride: st.p.longDay, run: HP.longRunDayOf(st.p, from)}; };
+/* Saturday and Sunday are always on the wheels. A day they don't train takes the place of the day that long workout leaves, lifts and
+   all, so the number of training days stays: [[from, to]] */
+function ldMoves(o, ride, run){ const free = [o.ride, o.run].filter(d => d !== ride && d !== run), out = []; [ride, run].forEach(to => { if (!o.from.includes(to) && free.length) out.push([free.shift(), to]); }); return out; }
+function ldSet(st, ride, run){
+  const p = st.p, o = ldNow(st), mv = ldMoves(o, ride, run); if (ride === o.ride && run === o.run) return; edUnseed(st);
+  for (const k of ["days", "liftDays"]) if (Array.isArray(p[k])) p[k] = p[k].map(d => (mv.find(m => m[0] === d) || [0, d])[1]).sort((a, b) => a - b);
+  p.longDay = ride; p.longRunDay = run; st.longKeep = true; st.longWas = (st.longWas || []).concat(mv.map(m => m[0]));
+}
+function ldSheet(){
+  const st = setup, p = st.p, o = ldNow(st), v = longOpts(o.from, st.longWas).map(d => [d, DAYF[d]]), at = d => Math.max(0, v.findIndex(x => x[0] === d)), cl = HP.cleanClasses(p.classes);
+  const same = (a, b) => a === b ? "Pick two different days." : "";
+  edSheet({t: "Long days", html: '<div class="eds-cap" aria-hidden="true"><span>Long ride</span><span>Long run</span></div>', cols: [{l: "Long ride day", v, at: at(o.ride)}, {l: "Long run day", v: v.slice(), at: at(o.run)}], warn: same,
+    note: (a, b) => { if (a === b) return ""; const mv = ldMoves(o, a, b), many = mv.length > 1;
+      if (mv.length) return edAnd(mv.map(m => DAYF[m[1]])) + (many ? " aren't training days yet. " : " isn't a training day yet. ") + edAnd(mv.map(m => DAYF[m[0]])) + (many ? " move" : " moves") + " there, so you still train " + p.days.length + " days.";
+      const c = [[a, "bike"], [b, "run"]].flatMap(([d, sp]) => cl.filter(c => c.days.includes(d)).map(c => ({d, c, two: c.sport === sp}))).sort((x, y) => y.two - x.two)[0];
+      return !c ? "The rest of your week is planned around them." : HP.classTitle(c.c) + " is on " + DAYF[c.d] + " too. " + (c.two ? "That makes two " + (c.c.sport === "bike" ? "rides" : "runs") + " that day." : "Your plan keeps both."); },
+    done: (a, b) => same(a, b) || (ldSet(st, a, b), "")});
+}
 /* ----- the main goal ----- */
 function edSetGoal(st, v){
   const p = st.p, old = p.goal, [g, ev] = v.split(":"), ng = /^fit-/.test(g) ? "everyday" : g; edTouch(); edUnseed(st);
@@ -14112,7 +14140,7 @@ function edSetGoal(st, v){
   if (ng === "everyday"){ const bg = g.slice(4); if (!oldFit || p.bodyGoal !== bg){ if (bg === "maintain" || (p.goalWeight != null && p.weight != null && (bg === "lose") !== (p.goalWeight < p.weight))) p.goalWeight = null; } p.bodyGoal = bg; if (bg !== "maintain") p.trackWeight = true; }
   if (ev){ if (ng === "swim") p.swimEvent = ev; else p.bikeEvent = ev; }
   if (ng === old) return;
-  p.goal = ng; Object.assign(p, {raceName: null, raceCity: null, raceUrl: null, goalSec: null}); delete p.peak; delete p.longPeak; delete p.longGoal; st.peakTouched = false; st.longKeep = null;
+  p.goal = ng; if (!HP.hasLongRun2(p)) delete p.longRunDay; Object.assign(p, {raceName: null, raceCity: null, raceUrl: null, goalSec: null}); delete p.peak; delete p.longPeak; delete p.longGoal; st.peakTouched = false; st.longKeep = null;
   if (edNoRace(p)) p.raceDate = null;
   const k = edKind(p);
   if (k === "fit"){ p.hours = null; p.prDist = "none"; p.prSec = null; p.fitLevel = p.fitLevel || "some"; p.cardio = p.cardio || (HP.isRun3({goal: old}) ? "run" : "walk"); delete p.shortDays; if (p.ownWeek) p.cardioDays = (hadRuns || []).slice(); }
@@ -14175,7 +14203,7 @@ const edShortLine = p => { const s = p.shortDays || []; if (!s.length) return "N
 function edPlanPage(st){
   const p = st.p, from = edLongFrom(st), w = edWeek(st), pl = edBuild(st), k = w.k, kind = (RACES[p.goal] || {}).kind, runs = k === "run" || kind === "hyrox" || kind === "tri";
   const wk = edG(edCircles("run", k === "run" || (k === "fit" && p.cardio === "run") ? "Run" : k === "fit" ? "Cardio" : "Train", w.runs) + edCircles("lift", "Lift", w.lifts) +
-    (from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : '') + (clsOn(p) ? edRow("gp-cls", "Classes", clsLine(p)) : ''));
+    (from.length && ldOn(p) ? edRow("gp-lds", "Long days", "Ride " + DAYS[p.longDay] + ", run " + DAYS[HP.longRunDayOf(p, from)]) : from.length && !(k === "fit" && !w.runs.length) ? edRow("gp-long", k === "run" ? "Long run day" : "Longer session day", DAYF[p.longDay]) : '') + (k === "run" ? edRow("gp-short", "Short days", edShortLine(p)) : '') + (clsOn(p) ? edRow("gp-cls", "Classes", clsLine(p)) : ''));
   let now = "";
   if (k === "fit") now = edH("Where you are now") + edG(edOptRow(p, "fitLevel") + edOptRow(p, "cardio") + (p.cardio === "own" ? edRow("gp-text", "Your sport", p.otherSport || "", {k: "otherSport"}) : '') + (p.cardio === "run" ? edNum("keepMi", "Keep my running " + uDW(), p.keepMi ? uD(keepMiDefault(p), 0) + " a week" : "Off") : '')) +
     edF(p.cardio === "run" ? "Turn on Keep my running " + uDW() + " to hold the same weekly total while lifting stays the main focus." : "");
@@ -14241,7 +14269,7 @@ function edWheelStart(b, cols = edS.cols, after = edNote){
   });
 }
 const edVals = () => edS.cols ? edS.cols.map(c => c.v[c.at][0]) : [];
-function edNote(){ const n = document.getElementById("eds-n"), e = document.getElementById("eds-e"); if (e) e.textContent = ""; if (n && edS && edS.note) n.textContent = edS.note(...edVals()); }
+function edNote(){ const n = document.getElementById("eds-n"), e = document.getElementById("eds-e"); if (e) e.textContent = edS && edS.warn ? edS.warn(...edVals()) : ""; if (n && edS && edS.note) n.textContent = edS.note(...edVals()); }
 function edDone(){ const s = edS; if (!s) return; const err = s.done(...edVals()); if (!setup) return; if (err){ const e = document.getElementById("eds-e"); if (e) e.textContent = err; return; } if (edS === s) closeMenu(); edTouch(); edRender(); }
 /* a short list: tapping a row picks it */
 const edList = (items, cur) => edG(items.map(x => '<button class="g-r ed-r" type="button" data-act="gp-pick" data-v="' + esc(x[0]) + '"' + (x[3] ? ' disabled' : '') + (String(cur) === String(x[0]) ? ' aria-current="true"' : '') + '><span>' + esc(x[1]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</span>' + (x[3] ? '<b>' + x[3] + '</b>' : x[4] ? D_NEXT : '') + '</button>').join(""));
@@ -14421,6 +14449,7 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-evn"){ $("#eds-t").value = v; edNote(); haptic("light"); }
   else if (act === "gp-words") edWordsSheet(); else if (act === "gp-day") edTog(k, +v);
   else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", longOpts(edLongFrom(st), st.longWas).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); const off = longPick(p, +x); st.longKeep = true; edTouch(); if (off != null){ st.longWas = (st.longWas || []).concat(off); toast(longSaid(off, +x, p.days.length)); } });
+  else if (act === "gp-lds") ldSheet();
   else if (act === "gp-short") edShortSheet();
   else if (act === "gp-cls") edClsOpen();
   else if (act === "gp-csport"){ const d = edS.cls, t = $("#eds-t"); d.sport = v; a.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === a)); t.hidden = v !== "other"; if (v === "other" && !t.value) t.focus(); haptic("light"); edNote(); }
@@ -14470,13 +14499,20 @@ const longOpts = (from, was) => from.length ? [...new Set(from.concat(5, 6, was 
 function longPick(p, to){
   const key = p.goal === "everyday" && (p.cardioDays || []).length ? "cardioDays" : "days", from = (p[key] || []).slice().sort((a, b) => a - b), cur = from.includes(p.longDay) ? p.longDay : from[from.length - 1];
   if (p.shortDays){ p.shortDays = p.shortDays.filter(x => +x.d !== to); if (!p.shortDays.length) delete p.shortDays; }   // the long day can't also be a short day
+  if (p.longRunDay === to){ if (cur != null && cur !== to) p.longRunDay = cur; else delete p.longRunDay; }   // a triathlon plan's long run (Dec 24): they trade days
   p.longDay = to; if (cur == null || from.includes(to)) return null;
   for (const k of ["days", "cardioDays", "liftDays"]) if (Array.isArray(p[k])) p[k] = p[k].map(d => d === cur ? to : d === to ? cur : d).sort((a, b) => a - b);
   return cur;
 }
 const longSaid = (off, to, n) => DAYF[off] + " moved to " + DAYF[to] + ". You still train " + n + " days a week.";
 const longHint = (from, cur) => from.length && !(from.includes(5) && from.includes(6)) ? '<p class="hint">Pick Saturday or Sunday even if you don\'t train then: ' + DAYF[cur] + ' moves there.</p>' : '';
-const longDayLabel = sp => sp === "fit" || sp === "other" || sp === "lift" ? "Longer session day" : sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
+/* Sign-up asks a triathlete one day, the long ride's, and says where the long run goes (Dec 24; both can change in Adjust plan > Long days).
+   obLd: open to everyone, for a visitor with no account to ask features about yet. */
+let obLd = false;
+const ldSign = () => mode === "account" ? !!(feat && feat.longdays) : obLd;
+const ldRunDay = p => { try { return ldSign() && HP.hasLongRun2(p) ? HP.longRunDayOf(p) : null; } catch(e){ return null; } };
+const ldLine = (p, cls) => { const d = ldRunDay(p); return d == null ? '' : '<p class="' + cls + '">Your long run goes on ' + DAYF[d] + '. You can change it later.</p>'; };
+const longDayLabel = sp => sp === "tri" && ldSign() ? "Long ride day" : sp === "fit" || sp === "other" || sp === "lift" ? "Longer session day" : sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
 const D1_GOALS = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["fitness", "Run fitter, no race"]];
 /* Get fitter on the Day 1 screen (Dec 6, 2026; Matthew: "it only gives you activities for your goal options, want if someone wants just to
    maintain or lose weight"): the everyday plan question 1 has (goal "everyday" + bodyGoal), no race, no distance. */
@@ -14576,7 +14612,7 @@ function renderD1Ask(st){
     (race ? '<div class="q d1date"><label for="d1-date">Race date</label><input id="d1-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') + '</div>' +
     (showLift ? '<div class="q"><span class="ql">Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>'
       : '<button class="linkbtn oblink d1addlift" type="button" data-act="d1lift">Add strength days</button>') +
-    (!d1Long(sp) ? '' : '<div class="q"><span class="ql">' + ldl + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>') +
+    (!d1Long(sp) ? '' : '<div class="q"><span class="ql">' + ldl + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div>' + ldLine(d1Profile(d), "hint") + '</div>') +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
     '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>' + (multi ? 'Create my plan' : 'Show my week') + '</button></div>' +
     (multi ? '' : '<button class="linkbtn oblink" type="button" data-act="d1full">Answer the full questions instead</button>') + '</section>';   // signed out: no side paths (his brother, Dec 15)
@@ -14702,7 +14738,7 @@ function renderFrWeek(st){
     const goal = f.kind === "other" ? (prof.otherSport || "Your sport") + " + strength" : race ? HP.raceName(prof) + " · " + fmtD(prof.raceDate) : "Lifting: " + (FR_BODY.find(x => x[0] === prof.bodyGoal) || ["", ""])[1].toLowerCase();
     body = (w.first ? '<p class="lead" style="text-align:center;margin-top:-12px">Your first workout: <b style="color:var(--ink)">' + DAYF[dow(w.first.dt)] + ', ' + escU(w.first.t) + '</b>.</p>' : '') +
       '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + uD(w.mi) : '') + '</p><ol>' + w.rows + '</ol></section>' +
-      '<div class="q frlong"><span class="ql">' + longDayLabel(f.sport) + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="' + longDayLabel(f.sport) + '">' + longOpts(f.days).map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div>' + (f.longSaid ? '<p class="hint" role="status">' + f.longSaid + '</p>' : '') + '</div>';
+      '<div class="q frlong"><span class="ql">' + longDayLabel(f.sport) + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="' + longDayLabel(f.sport) + '">' + longOpts(f.days).map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div>' + (f.longSaid ? '<p class="hint" role="status">' + f.longSaid + '</p>' : '') + ldLine(prof, "hint") + '</div>';
   } catch(e){ body = '<p class="lead">Your week is ready. Save it to see it.</p>'; }
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
   return header() + '<section class="setup view d1 fr ob"><div class="obh"><h2 class="sec-t">Your first week</h2></div>' + body +
@@ -16352,7 +16388,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "424";
+const APP_VERSION = "425";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
