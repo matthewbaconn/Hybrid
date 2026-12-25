@@ -80,7 +80,7 @@ function page(o){
 <script type="application/ld+json">${JSON.stringify({"@context": "https://schema.org", "@graph": [article, faqLd, crumbs]})}</script>
 ${headAssets}
 <body>
-${header.replace("?src=5k", "?src=" + o.src)}
+${header.replace(/\?src=5k[a-z0-9-]*/, "?src=" + o.src)}
 <main class="wrap">
 <span class="tag">${o.tag}</span>
 <h1>${o.h1}</h1>
