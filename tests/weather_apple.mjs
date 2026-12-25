@@ -3,6 +3,7 @@
 // A made-up key and a stand-in Apple; nothing leaves this computer.   node tests/weather_apple.mjs   (SHOTS=dir saves pictures)
 import {chromium} from "playwright"; import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {webcrypto as wc} from "node:crypto";
 import {getWeather, weatherToken, resetWeather, weatherAsk, shapeWeather, condWords, localHour, dayStart, findPlace} from "../api/weather.mjs"; import {wxShape} from "./wx_mock.mjs";
+process.env.TZ = "America/New_York";   // the pretend phone is there: from 7 PM New York time a computer on UTC is already on the next day
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const root = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), "..");
 
@@ -48,7 +49,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 await new Promise(r => srv.once("listening", r)); const O = "http://localhost:" + srv.address().port, SHOTS = process.env.SHOTS;
 await import(path.join(root, "plan.js")); const HP = globalThis.HP, today = HP.isoLocal(new Date()), dw = (new Date(today + "T12:00:00").getDay() + 6) % 7, start = HP.addDays(HP.mondayOf(today), -21);
 const prof = {name: "Casey", goal: "half", raceDate: HP.addDays(today, 84), days: [dw, (dw + 2) % 7, (dw + 4) % 7, (dw + 5) % 7], longDay: (dw + 5) % 7, weekly: 22, longest: 8, prDist: "10k", prSec: 3000, lifts: 0, liftExp: "Some", weight: 160, start, built: start, pv: 2, age: 30};
-const me = o => ({user: {id: "u1", name: "Casey Runner", email: "casey@example.com", terms_at: "2026-11-01T10:00:00Z", created: start}, profile: prof, activities: [{id: "a1", date: HP.addDays(today, -2), type: "run", name: "Run", mi: 4, minutes: 40, source: "manual"}], done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, health_link: {on: false}, push: {key: "", devices: 0}, health: [{date: today, steps: 6200, sleep_h: 7.4, rhr: 52, hrv: 61, source: "garmin"}], food: [], devices: [],
+const me = o => ({user: {id: "u1", name: "Casey Runner", email: "casey@example.com", terms_at: "2026-11-01T10:00:00Z", created: start}, profile: prof, activities: o.d1 ? [] : [{id: "a1", date: HP.addDays(today, -2), type: "run", name: "Run", mi: 4, minutes: 40, source: "manual"}], done: [], features: o.f || {}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, health_link: {on: false}, push: {key: "", devices: 0}, health: [{date: today, steps: 6200, sleep_h: 7.4, rhr: 52, hrv: 61, source: "garmin"}], food: [], devices: [],
   settings: {tz: NY, run_time: "07:00", morning: "07:00", ai: false, ...(o.city === false ? {} : {lat: 40.7, lon: -74, place: "Test City"})}, founding: null});
 const fc = (tf, df) => { const time = [], T = []; for (let d = 0; d < 3; d++) for (let h = 0; h < 24; h++){ time.push(HP.addDays(today, d) + "T" + String(h).padStart(2, "0") + ":00"); T.push(tf + (h > 12 && h < 18 ? 5 : 0)); } const z = x => T.map(() => x);
   return wxShape({current: {temperature_2m: tf, apparent_temperature: tf + 5, dew_point_2m: df, weather_code: 1}, daily: {temperature_2m_min: [tf - 8], temperature_2m_max: [tf + 6]}, hourly: {time, temperature_2m: T, apparent_temperature: T, dew_point_2m: z(df), precipitation_probability: z(10), weather_code: z(1), wind_speed_10m: z(4)}}); };
@@ -76,6 +77,16 @@ for (const th of ["dark", "light"]){
   const c3 = await credit(p, ".sess"); t(good(c3) && /Changed by Mileset/.test(c3.txt), th + ": a workout with weather-adjusted paces says Mileset changed Apple's numbers"); await p.evaluate(() => { const e = document.querySelector(".sess .wxcr"); if (e) e.scrollIntoView({block: "center"}); }); await x.snap("workout");
   await x.ctx.close();
 }
+// Today on a hot day (day one has no weather line there, but the workout's paces are ours) and the phone coach
+const chg = c => good(c) && /Changed by Mileset/.test(c.txt), tap = (p, q) => p.evaluate(q => { const e = document.querySelector(q); if (!e) throw new Error("no " + q); e.click(); }, q), cnt = p => p.evaluate(() => [...document.querySelectorAll(".tdy.t6 .wxcr")].filter(x => x.getClientRects().length).length);
+for (const d1 of [false, true]){
+  const x = await open({d1}), p = x.p, nm = "Today" + (d1 ? ", day one" : "");
+  t(chg(await credit(p, ".tdy.t6")) && await cnt(p) === 1, nm + ": one credit, saying the paces are changed"); await x.snap("hot" + (d1 ? "-day1" : ""));
+  if (!d1){ await tap(p, '.t6hero [data-act="t6start"]'); await p.waitForTimeout(1200); t(!!await p.$("#player") && chg(await credit(p, "#player")), "the phone coach on a hot day has it"); await x.snap("coach"); }
+  await x.ctx.close();
+}
+{ const x = await open({fc: [58, 44]}), c = await credit(x.p, ".tdy.t6"); t(good(c) && !/Changed/.test(c.txt), "a mild day changes no paces, so the credit doesn't say so");
+  await tap(x.p, '.t6hero [data-act="t6start"]'); await x.p.waitForTimeout(1200); t(!!await x.p.$("#player") && !await x.p.$("#player .wxcr"), "the phone coach on a mild day has no credit"); await x.ctx.close(); }
 { const x = await open({w: 320}); t(good(await credit(x.p, ".tdy.t6")) && await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "smallest iPhone: the credit fits"); await x.ctx.close(); }
 { const x = await open({off: true}), txt = await x.p.innerText(".tdy.t6"); t(!/weather/i.test(txt) && !await x.p.$(".wxcr"), "no key yet: Today shows no weather, no error and no credit"); await x.snap("off");
   await x.p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await x.p.waitForTimeout(1200); t(!/paces include/.test(await x.p.innerText("body")), "no key yet: paces are the plan's own"); await x.ctx.close(); }
