@@ -39,6 +39,7 @@ import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
+import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
@@ -5268,6 +5269,16 @@ async function route(req, env, path, ctx){
     const rows = (await env.DB.prepare("SELECT r.id, r.email, r.text, r.info, r.created, u.name FROM reports r LEFT JOIN users u ON u.id = r.user_id WHERE r.text NOT LIKE 'Nightly test report.%' ORDER BY r.created DESC LIMIT 200").all()).results || [];
     return {reports: rows};
   }
+  // Dec 25 (Boss: "see all the emails in one spot that go/are going out"): HQ > Growth > Emails. Owner only, read-only (api/hq_emails.mjs)
+  if (M === "GET" && /^\/api\/admin\/emails(\/tags|\/read)?$/.test(path)){
+    const own = await ownerId(env); if (user.id !== own) throw new HttpError(403, "Not allowed.");
+    await limitBurst(env, "hqemails:" + user.id);
+    const q = new URL(req.url).searchParams, t = weeklyNow(env), day = x => etParts(x).date, deps = {etParts, outboxFile, bulkToday, first: WEEKLY_FIRST, from: {first_workout2: FIRST2_FROM, comeback: COMEBACK_FROM, trial_end: day(Date.parse(env.PAYWALL_FROM || "") || t)}};
+    if (path.endsWith("/tags")) return {tags: await tagsOf(env, String(q.get("ids") || "").split(",").filter(x => /^[A-Za-z0-9-]{8,64}$/.test(x)))};
+    if (path.endsWith("/read")){ const e = await readOne(env, String(q.get("ref") || ""), t, deps); if (!e) throw new HttpError(404, "That email couldn't be read."); return e; }
+    const after = String(q.get("after") || ""); if (after && !/^[A-Za-z0-9-]{8,64}$/.test(after)) throw new HttpError(400, "Bad request.");
+    const mail = resendSent(env, after, own, day);
+    return after ? {mail: await mail} : {now: new Date(t).toISOString(), ...(await goingOut(env, t, deps)), sent: await appSent(env, t, day), mail: await mail}; }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(

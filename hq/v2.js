@@ -71,7 +71,7 @@ const SECTIONS = {
   approvals: {title: "Approvals", subs: [["queue", "Waiting"], ["approved", "Going live"]]},
   members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"], ["problems", "Problems"]]},
   app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
-  growth: {title: "Growth", subs: [["revenue", "Revenue"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["emails", "Emails"], ["ads", "Ads"]]},
+  growth: {title: "Growth", subs: [["revenue", "Revenue"], ["emails", "Emails"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["ads", "Ads"]]},
   office: {title: "Team", subs: [["agents", "Agents"], ["live", "Live office"], ["workers", "Growth workers"], ["usage", "Usage"]]},
   system: {title: "Settings", subs: [["budgets", "Budgets"], ["devices", "Devices"], ["keys", "Keys"], ["logs", "Logs"]]}
 };
@@ -731,7 +731,7 @@ function vGrowth(){
   if (sub === "social") return vSocialSec() + vChannels();
   if (sub === "outreach") return vPartners() + vCreators() + vSources();
   if (sub === "search") return HQ.search ? HQ.search.html() : empty("Waiting for the search worker's first run.");
-  if (sub === "emails") return vEmails();
+  if (sub === "emails") return (HQ.emails ? HQ.emails.view() : "") + vEmails();   // hq/emails.js (Dec 25): going out and sent, then the conversations
   if (sub === "ads") return vAdsCard() + vPixel();
   return vPulse(); }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------

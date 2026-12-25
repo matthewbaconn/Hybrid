@@ -44,7 +44,7 @@ const TABS = [
   {tab: "approvals", file: "02-approvals", subs: ["queue", "approved"]},
   {tab: "members", file: "03-members", subs: ["people", "all", "training", "quiet", "problems"]},
   {tab: "app", file: "04-app", subs: ["builds", "shipped", "checks", "store"]},
-  {tab: "growth", file: "05-growth", subs: ["revenue", "founding", "social", "outreach", "search", "emails", "ads"]},
+  {tab: "growth", file: "05-growth", subs: ["revenue", "emails", "founding", "social", "outreach", "search", "ads"]},
   {tab: "office", file: "06-team", subs: ["agents", "live", "workers", "usage"]},
   {tab: "system", file: "07-settings", subs: ["budgets", "devices", "keys", "logs"]}
 ];
