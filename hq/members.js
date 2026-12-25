@@ -173,5 +173,5 @@ document.addEventListener("click", e => { const c = s => e.target.closest && e.t
   if ((b = c("[data-pr-yes]"))) return prDone(b.dataset.prYes);
   if ((b = c("[data-mb-mode]"))){ keep(); T.mode = b.dataset.mbMode; T.err = ""; drawSheet(); const x = $(`[data-mb-mode="${T.mode}"]`); if (x) x.focus(); return; }
   if ((b = c("[data-mb-do]"))) return act(b.dataset.mbDo); });
-HQ.members = {view, load, problems};
+HQ.members = {view, load, problems, signIn, token, api, refuse: e => { L.err = e.status === 403 ? "That Mileset account isn't the owner's. Sign in with yours." : ""; }};   // the last four: hq/emails.js (Dec 25)
 })();

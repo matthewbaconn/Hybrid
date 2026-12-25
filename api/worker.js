@@ -9,8 +9,9 @@ import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
+import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
-import {withDb, withoutDb, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
+import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
@@ -39,6 +40,7 @@ import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
+import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
@@ -1816,12 +1818,12 @@ async function garminTidy(env, userId, today, hit, takeOff, stop){
   await env.DB.prepare("UPDATE garmin_links SET wk_tidy = 1 WHERE user_id = ?").bind(userId).run();
   await logEvent(env, "garmin_tidy", Array.isArray(list), Array.isArray(list) ? list.length + " seen, " + gone + " removed, " + other + " skipped" : "HTTP " + r.status);
 }
-/* Dec 21 (Pro launch): what a member on Free is given, on the server as in the app (planLimits): setup paces and one flat food
-   target (except while losing weight: then it rises on training days, free; Boss, Dec 22). Before, the coach bar and the morning note were sent the updated paces and the training-day calories for everyone, so
+/* Dec 21 (Pro launch): what a member on Free is given, on the server as in the app (planLimits): setup paces, and food
+   targets that rise on training days (free for everyone; Boss, Dec 24) without the race-week carb load or the bigger cut on a stall. Before, the coach bar and the morning note were sent the updated paces and the training-day calories for everyone, so
    asking the coach got around the lock. U.free is false for everyone until charging starts (paywallOn). */
 const fuelOf = (U, date) => U.free ? HP.fuelFree(U.plan, U.weights, date, U.acts) : HP.fuel(U.plan, U.weights, U.acts, date);
 const feedbackOf = (U, plan, acts, date) => { const x = HP.feedback(plan, acts, date); return U.free ? {...x, offs: {}, extra: {}, notes: {}, assess: Object.fromEntries(Object.entries(x.assess).map(([k, a]) => [k, a.why ? {...a, why: a.why.replace(/ Your next (ride|swim) is a little longer\.$/, "")} : a]))} : x; };   // the check of the workout itself stays
-const freeCoachNote = rises => "THIS MEMBER IS ON THE FREE PLAN: their paces stay as they were set" + (rises ? ". They are losing weight, so their food targets rise on long and hard days and when they log training, free; the numbers in the context are today's. The cut does not get bigger when their weight stalls. The" : " and their calorie, protein and carb targets stay the same on training days and rest days. The") + " safety rules still run for them, free: maintenance at their goal weight and every 8th week, a smaller cut after losing too fast, and lighter weeks after missed or extra training. Those numbers are in the context. Do NOT work out, estimate or hint at updated paces, a new race prediction, " + (rises ? "" : "a higher target for a training day ") + "or a race-week carb-load amount for them, even when they ask directly or give you their runs: say in one plain sentence that Mileset Pro updates that for them, then help with everything else as usual. General advice (eat more carbs before a long run) is fine, without a number of theirs. Never bring up Pro when they didn't ask about one of those. ";
+const freeCoachNote = () => "THIS MEMBER IS ON THE FREE PLAN: their paces stay as they were set. Their food targets rise on long and hard days and when they log training, free; the numbers in the context are today's. When they are losing weight, the cut does not get bigger if their weight stalls. The safety rules still run for them, free: maintenance at their goal weight and every 8th week, a smaller cut after losing too fast, and lighter weeks after missed or extra training. Those numbers are in the context. Do NOT work out, estimate or hint at updated paces, a new race prediction, or a race-week carb-load amount for them, even when they ask directly or give you their runs: say in one plain sentence that Mileset Pro updates that for them, then help with everything else as usual. General advice (eat more carbs before a long run) is fine, without a number of theirs. Never bring up Pro when they didn't ask about one of those. ";
 async function loadUser(env, userId, today){
   const since = HP.addDays(today, -70);
   const [p, a, w, c, f, u, hd] = await env.DB.batch([
@@ -1889,6 +1891,8 @@ let lastCoachError = "";
 async function logEvent(env, kind, ok, detail){
   try { await env.DB.prepare("INSERT INTO events (ts, kind, ok, detail) VALUES (?, ?, ?, ?)").bind(now(), kind, ok ? 1 : 0, safeDetail(detail)).run(); } catch(e){}
 }
+// failed looks at the database switch, since the last time one could be written down (api/db_move.mjs)
+const logMissed = (env, ctx) => { for (const m of takeMissed()) ctx.waitUntil(logEvent(env, "db_look", m.ok, m.detail)); };
 // events.detail: only codes and counts, see events_safe.mjs (the repo and its workflow logs are public)
 // trim to the last full sentence that fits
 const clip = (t, n) => { if (t.length <= n) return t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(". "), c.lastIndexOf("! "), c.lastIndexOf("? ")); return i > 40 ? c.slice(0, i + 1) : c.replace(/\s+\S*$/, "") + "…"; };
@@ -2082,7 +2086,7 @@ async function askAnything(env, user, b){
   const about = (typeof b.about === "string" ? b.about : "").replace(/\s+/g, " ").trim().slice(0, 500);
   const system = COACH_STYLE + " You are the coach inside the Mileset training app, talking with one member. They can ask you anything: their training and plan, racing, fueling, recovery, gear, how the app works, or how you reached something you said. Answer every question as well as you can; the only things you turn down are the ones the safety rules above forbid. " +
     "For their own numbers use the context JSON (calendar, readiness and its points, paces, fuel target and how it was built); for everything else use general knowledge and say when you are giving a general answer. Never invent a number about them. " +
-    "When they ask why or how you decided something, show your working: name the rule and the exact numbers of theirs that went into it, so they can check you and disagree. If they tell you the rule doesn't fit them, say honestly what they can change (a setting, a move, a different workout) and what is fixed. " + ASK_HOW + (U0.free ? freeCoachNote(HP.fuelFree(U0.plan, U0.weights, L.date).rises) : "") +
+    "When they ask why or how you decided something, show your working: name the rule and the exact numbers of theirs that went into it, so they can check you and disagree. If they tell you the rule doesn't fit them, say honestly what they can change (a setting, a move, a different workout) and what is fixed. " + ASK_HOW + (U0.free ? freeCoachNote() : "") +
     "Answer ONLY what they asked, in plain sentences, no lists, no markdown. Length: 60 words at most for a simple question; never more than 110 words, even when they ask you to explain or show the math (give the numbers, cut the padding). " +
     "Bring up their readiness score, sleep or watch numbers ONLY when the question is about today's training, how they feel, or why the app decided something. For a question about another day, moving, adding or changing a workout, settings, food, gear or general knowledge, leave them out: a caution about an added or moved workout is one short sentence with no readiness score, sleep, HRV or heart rate numbers, and an answer about food, eating, weight or body image never mentions readiness, sleep or today's training. Never comment on the time of day. Answer in the language they wrote in. " +
     "Name a screen the way the member sees it (Settings, Devices and apps), never by its id in the action list, and never use the words context or JSON. Mention only the screens and options listed under WHERE THINGS ARE; do not invent buttons, menus or help options. When you attach an open button, say the button below opens it, never that you opened it. " +
@@ -2584,6 +2588,7 @@ async function loggedPushes(env, marked){
   }
 }
 async function cron(env, ctx){
+  await release(env, (data, trusted) => garminPush(env, data, ctx, trusted)).then(n => n ? logEvent(env, "garmin_push", true, n + " kept during the move") : null).catch(e => logEvent(env, "garmin_push", false, "kept " + errName(e)));
   await logEvent(env, "cron", true);
   if (new Date().getUTCHours() >= (+env.SYNC_WATCH_HOUR >= 0 && env.SYNC_WATCH_HOUR !== undefined ? +env.SYNC_WATCH_HOUR : 20) && await once(env, "_sys", "syncwatch", new Date().toISOString().slice(0, 10))) await syncWatch(env).catch(e => logEvent(env, "sync_watch", false, "cron " + whyOf(e)));
   await AI.sweep(env);   // expired AI call leases (api/ai_guard.mjs)
@@ -2593,6 +2598,7 @@ async function cron(env, ctx){
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + whyOf(e)));
   await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + whyOf(e)));
   await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + whyOf(e)));
+  await paidCheck(env, {ownerId, pushTo, ownTag, foundingNo, logEvent, paywallOn}).catch(e => logEvent(env, "paid_check", false, "cron " + whyOf(e)));   // Dec 24: tells the owner if someone paid and has no Pro
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
     .catch(e => logEvent(env, "strava_cache", false, "first " + errName(e)));   // once, after migration 0070
   await expireStrava(env).then(r => r.rows || r.notes || r.links ? logEvent(env, "strava_cache", true, r.rows + " activities removed, " + r.links + " link removed") : null)   // Dec 21: copies under 7 days only
@@ -3534,7 +3540,7 @@ async function route(req, env, path, ctx){
       const origId = String(tx.originalTransactionId || tx.transactionId || "");
       const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
         : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
-      if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
+      if (!u){ await noteApplePurchase(env, String(outer.notificationType || ""), tx, isTestTx(tx)); await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
       const kind = String(outer.notificationType || "");
       const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
       const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
@@ -4321,7 +4327,8 @@ async function route(req, env, path, ctx){
         limited,
         paywall_enabled: paywallOn(env),
         auto_adjust: !limited,
-        dynamic_fuel: !limited,
+        dynamic_fuel: true,   // food targets that rise on training days are free for everyone (Boss, Dec 24). Build 12 and older read only this one
+        fuel_extras: !limited,   // race-week carb load and a bigger cut when weight stalls: Pro
         watch_workouts: !limited,
         meal_prep: !limited,
         race_search: !limited,
@@ -5264,6 +5271,16 @@ async function route(req, env, path, ctx){
     const rows = (await env.DB.prepare("SELECT r.id, r.email, r.text, r.info, r.created, u.name FROM reports r LEFT JOIN users u ON u.id = r.user_id WHERE r.text NOT LIKE 'Nightly test report.%' ORDER BY r.created DESC LIMIT 200").all()).results || [];
     return {reports: rows};
   }
+  // Dec 25 (Boss: "see all the emails in one spot that go/are going out"): HQ > Growth > Emails. Owner only, read-only (api/hq_emails.mjs)
+  if (M === "GET" && /^\/api\/admin\/emails(\/tags|\/read)?$/.test(path)){
+    const own = await ownerId(env); if (user.id !== own) throw new HttpError(403, "Not allowed.");
+    await limitBurst(env, "hqemails:" + user.id);
+    const q = new URL(req.url).searchParams, t = weeklyNow(env), day = x => etParts(x).date, deps = {etParts, outboxFile, bulkToday, first: WEEKLY_FIRST, from: {first_workout2: FIRST2_FROM, comeback: COMEBACK_FROM, trial_end: day(Date.parse(env.PAYWALL_FROM || "") || t)}};
+    if (path.endsWith("/tags")) return {tags: await tagsOf(env, String(q.get("ids") || "").split(",").filter(x => /^[A-Za-z0-9-]{8,64}$/.test(x)))};
+    if (path.endsWith("/read")){ const e = await readOne(env, String(q.get("ref") || ""), t, deps); if (!e) throw new HttpError(404, "That email couldn't be read."); return e; }
+    const after = String(q.get("after") || ""); if (after && !/^[A-Za-z0-9-]{8,64}$/.test(after)) throw new HttpError(400, "Bad request.");
+    const mail = resendSent(env, after, own, day);
+    return after ? {mail: await mail} : {now: new Date(t).toISOString(), ...(await goingOut(env, t, deps)), sent: await appSent(env, t, day), mail: await mail}; }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(
@@ -5346,17 +5363,24 @@ async function route(req, env, path, ctx){
 
 export default {
   // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
-  async scheduled(event, env, ctx){ try { env = await withDb(env); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
+  async scheduled(event, env, ctx){ try { env = await withDb(env, Date.now(), "cron"); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
+    logMissed(env, ctx);
     ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
-    let moving = false; try { env = await withDb(env); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
+    let moving = false; try { env = await withDb(env, Date.now(), req.method + " " + routeOf(new URL(req.url).pathname)); logMissed(env, ctx); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
     if (SITE_HOSTS.has(host)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});
+    if (moving && path === "/api/garmin/push" && req.method === "POST"){   // Dec 24: a watch's delivery is kept and handled right after the move (api/db_move.mjs)
+      const n = +(req.headers.get("Content-Length") || 0), sec = garminSecret(env), trusted = !!sec && safeEqual(new URL(req.url).searchParams.get("k") || "", sec);
+      if (sec && !trusted) return reply(h, {ok: true});
+      if (n > 0 && n <= GARMIN_PUSH_MAX){ const raw = await req.text(); let good = true; try { JSON.parse(raw); } catch(e){ good = false; }
+        if (good && await hold(env, raw, trusted)) return reply(h, {ok: true}); }
+    }
     if (moving) return reply({...h, "Retry-After": String(PAUSE_RETRY)}, {error: new Moving().message, busy: true}, 503);
     try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)

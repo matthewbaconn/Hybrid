@@ -85,6 +85,19 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
 .st span{font-weight:600;font-size:15px}.st span small{display:block;color:var(--muted);font-weight:400;font-size:13px}
 .ms{display:flex;gap:6px}.ms input{text-align:center;min-height:42px;padding:0 6px}
 .good{color:var(--ink)}.bad{color:var(--accent-2)}
+/* Dec 21: division, example splits, km/miles, pace from a 5K, station weights (tests/launch_calcs.mjs) */
+.seg button{min-height:44px;padding:0 16px}
+.lab{display:block;font-weight:600;font-size:14.5px;margin:0 0 6px}.lab small{display:block;color:var(--muted);font-weight:400}
+.part{padding:0 0 18px;margin:0 0 18px;border-bottom:1px solid var(--line)}.part .seg{margin:0 0 10px}.part .note{margin:0}
+.lrow{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:6px}.lrow label{margin:0}
+.seg.unit{margin:0;gap:4px;flex-wrap:nowrap}.seg.unit button{min-height:44px;padding:0 12px}
+#presets button{flex:0 1 auto}@media(max-width:560px){#presets{display:grid;grid-template-columns:repeat(4,1fr)}#presets button{padding:0;font-size:14px}}@media(max-width:350px){#presets{grid-template-columns:1fr 1fr}}
+.txtbtn{background:none;border:0;padding:12px 0;min-height:44px;color:var(--ink);font:600 15px/1.2 var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.k5{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.k5 .hms{max-width:220px}.k5 .btn{margin-top:12px}
+.leadin{margin:14px 0 12px}
+.wt td{vertical-align:top}.wt td:not(:first-child){white-space:nowrap;padding-left:10px}.wt th:not(:first-child),.wt td:not(:first-child){text-align:right}
+@media(max-width:560px){.wt{font-size:13.5px}.wt th{font-size:12px;padding-right:0}}
+@media print{.part,.k5,.leadin,.handoff{display:none}}
 .embedbox textarea{width:100%;min-height:96px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:10px;resize:vertical}
 @media print{.embedbox,.nav,.cta,.go,footer,.seg,.noprint{display:none}body{background:#fff;color:#000}.card{border-color:#ccc;background:#fff}}
 </style>
@@ -105,13 +118,29 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
 <script src="/offer.js" data-offer="hyrox"></script>
 
 <section class="card">
+  <div class="part">
+    <span class="lab" id="pl">Start from a goal<small>Fills every split below with example times. Change any of them.</small></span>
+    <div class="seg" id="presets" role="group" aria-labelledby="pl"><button type="button" data-goal="4500" aria-pressed="false">Sub-1:15</button><button type="button" data-goal="5400" aria-pressed="false">Sub-1:30</button><button type="button" data-goal="6300" aria-pressed="false">Sub-1:45</button><button type="button" data-goal="7200" aria-pressed="false">Sub-2:00</button></div>
+    <p class="note" id="pnote" aria-live="polite" hidden></p>
+    <button type="button" class="txtbtn" id="undo" hidden>Put my times back</button>
+  </div>
+  <div class="part">
+    <label for="div">Division<small>Sets the station weights shown below</small></label>
+    <select id="div"></select>
+  </div>
   <div class="row">
     <div><label>Goal finish time<small>Optional. Hours, minutes, seconds</small></label>
       <div class="hms"><input id="gh" type="number" inputmode="numeric" min="0" max="9" value="1" aria-label="Goal hours"><input id="gm" type="number" inputmode="numeric" min="0" max="59" value="30" aria-label="Goal minutes"><input id="gs" type="number" inputmode="numeric" min="0" max="59" value="0" aria-label="Goal seconds"></div></div>
-    <div><label>Average 1 km run<small>Minutes and seconds per km, at race effort</small></label>
+    <div><div class="lrow"><label>Average run pace<small id="runsub">Per km, at race effort</small></label><div class="seg unit" id="unit" role="group" aria-label="Pace unit"><button type="button" data-u="km" aria-pressed="true">km</button><button type="button" data-u="mi" aria-pressed="false">mile</button></div></div>
       <div class="hms"><input id="rm" type="number" inputmode="numeric" min="2" max="20" value="5" aria-label="Run minutes"><input id="rs" type="number" inputmode="numeric" min="0" max="59" value="30" aria-label="Run seconds"></div></div>
   </div>
-  <p class="note" style="margin:14px 0 4px">Your station times (minutes : seconds). <b>The starting numbers are only an example, not averages.</b> Replace them with your own from training or a past race.</p>
+  <div class="k5">
+    <span class="lab">Not sure of your pace? Start from your 5K<small>Your recent 5K time. Minutes, seconds</small></span>
+    <div class="hms"><input id="km" type="number" inputmode="numeric" min="12" max="60" placeholder="25" aria-label="5K minutes"><input id="ks" type="number" inputmode="numeric" min="0" max="59" placeholder="00" aria-label="5K seconds"></div>
+    <p class="note" id="k5out" aria-live="polite" style="margin:10px 0 0">It gives an estimate of the average you can hold across all eight runs.</p>
+    <button type="button" class="btn sm ghost" id="k5use" hidden>Use this pace</button>
+  </div>
+  <p class="note" style="margin:22px 0 4px">Your station times (minutes : seconds). <b>The starting numbers are only an example, not averages.</b> Replace them with your own from training or a past race.</p>
   <div id="stations"></div>
   <div class="st"><span>Roxzone total<small>All transitions: walking in and out of stations, chalk, water</small></span><div class="ms"><input id="zm" type="number" inputmode="numeric" min="0" max="59" value="5" aria-label="Roxzone minutes"><input id="zs" type="number" inputmode="numeric" min="0" max="59" value="0" aria-label="Roxzone seconds"></div></div>
 </section>
@@ -124,6 +153,7 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
   </div>
   <p class="note" id="mix"></p>
   <p class="note" id="need"></p>
+  <p class="note leadin">Mileset turns this into a full plan and tracks your food against it.</p>
   <p class="handoff"><a class="btn" href="https://app.milesetapp.com/?src=calc-hyrox&amp;goal=hyrox">Build a HYROX plan around this</a></p>
 </section>
 
@@ -140,8 +170,13 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
 </section>
 
 <h2>The race format</h2>
-<p class="note">A HYROX race is eight 1 km runs, each followed by a station: SkiErg 1,000 m, Sled Push 50 m, Sled Pull 50 m, Burpee Broad Jumps 80 m, Rowing 1,000 m, Farmers Carry 200 m, Sandbag Lunges 100 m, then Wall Balls. Weights and wall ball reps depend on your division, so check your division's official rules before you set station targets.</p>
-<table class="fmt"><thead><tr><th>#</th><th>Run</th><th>Station</th><th>Distance</th></tr></thead><tbody><tr><td>1</td><td>1 km</td><td>SkiErg</td><td>1,000 m</td></tr><tr><td>2</td><td>1 km</td><td>Sled Push</td><td>50 m</td></tr><tr><td>3</td><td>1 km</td><td>Sled Pull</td><td>50 m</td></tr><tr><td>4</td><td>1 km</td><td>Burpee Broad Jumps</td><td>80 m</td></tr><tr><td>5</td><td>1 km</td><td>Rowing</td><td>1,000 m</td></tr><tr><td>6</td><td>1 km</td><td>Farmers Carry</td><td>200 m</td></tr><tr><td>7</td><td>1 km</td><td>Sandbag Lunges</td><td>100 m</td></tr><tr><td>8</td><td>1 km</td><td>Wall Balls</td><td>Reps by division</td></tr></tbody></table>
+<p class="note">A HYROX race is eight 1 km runs, each followed by a station: SkiErg 1,000 m, Sled Push 50 m, Sled Pull 50 m, Burpee Broad Jumps 80 m, Rowing 1,000 m, Farmers Carry 200 m, Sandbag Lunges 100 m, then 100 Wall Balls. The distances and reps are the same for everyone. The weights depend on your division.</p>
+<table class="fmt"><thead><tr><th>#</th><th>Run</th><th>Station</th><th>Distance</th></tr></thead><tbody><tr><td>1</td><td>1 km</td><td>SkiErg</td><td>1,000 m</td></tr><tr><td>2</td><td>1 km</td><td>Sled Push</td><td>50 m</td></tr><tr><td>3</td><td>1 km</td><td>Sled Pull</td><td>50 m</td></tr><tr><td>4</td><td>1 km</td><td>Burpee Broad Jumps</td><td>80 m</td></tr><tr><td>5</td><td>1 km</td><td>Rowing</td><td>1,000 m</td></tr><tr><td>6</td><td>1 km</td><td>Farmers Carry</td><td>200 m</td></tr><tr><td>7</td><td>1 km</td><td>Sandbag Lunges</td><td>100 m</td></tr><tr><td>8</td><td>1 km</td><td>Wall Balls</td><td>100 reps</td></tr></tbody></table>
+<h2>Station weights by division</h2>
+<table class="fmt wt"><thead><tr><th>Station</th><th>Women's Open</th><th>Men's Open, Women's Pro</th><th>Men's Pro</th></tr></thead><tbody><tr><td>Sled Push</td><td>102 kg<br>225 lb</td><td>152 kg<br>335 lb</td><td>202 kg<br>445 lb</td></tr><tr><td>Sled Pull</td><td>78 kg<br>172 lb</td><td>103 kg<br>227 lb</td><td>153 kg<br>337 lb</td></tr><tr><td>Farmers Carry</td><td>2 × 16 kg<br>2 × 35 lb</td><td>2 × 24 kg<br>2 × 53 lb</td><td>2 × 32 kg<br>2 × 71 lb</td></tr><tr><td>Sandbag Lunges</td><td>10 kg<br>22 lb</td><td>20 kg<br>44 lb</td><td>30 kg<br>66 lb</td></tr><tr><td>Wall Ball</td><td>4 kg<br>9 lb</td><td>6 kg<br>13 lb</td><td>9 kg<br>20 lb</td></tr></tbody></table>
+<p class="note">Sled weights include the sled. Women's Doubles use the Women's Open weights. Men's, Mixed and Women's Pro Doubles use the Men's Open weights, and Men's Pro Doubles use the Men's Pro weights. From the HYROX 2026/27 rulebooks. Check the rules for your race before you go.</p>
+<h2>Predict your HYROX time from your 5K</h2>
+<p class="note">Put your 5K time in the calculator and it estimates the pace you can average over the eight runs. We take your 5K to a half marathon pace with Riegel's race time formula, because that's a sensible place to start run 1. Then we add 7.5%, since most people slow down as the stations pile up. For a 25:00 5K that comes out at 5:52 per km. It's an estimate, not a promise: if you've raced before, use your real splits.</p>
 <h2>Where the time goes</h2>
 <p class="note">Running is about half the race, so your run pace moves your finish the most. An analysis of over 460,000 individual results found that in the Open divisions, running made up about 47% of the time gap between the top 15% and the middle of the field, and the eight stations about 42%. The stations with the biggest proportional gaps were Burpee Broad Jumps, Wall Balls, Sled Pull and Sandbag Lunges.</p>
 <p class="note">Consistency matters too. In a small look at London 2022 Pro results, podium athletes had a median gap of 17 seconds between their fastest and slowest of runs 2 to 7; the comparison group's gap was about twice that, and they spent more time in the Roxzone. The lesson: pick a run pace you can hold after the sleds, and walk into stations with a plan instead of standing around.</p>
@@ -169,6 +204,13 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
 <h3>Which HYROX stations cost the most time?</h3>
 <p class="note">Running is about half the race. Among the stations, an analysis of Open and Pro results found the biggest proportional gaps at Burpee Broad Jumps, Wall Balls, Sled Pull and Sandbag Lunges.</p>
 
+<h3>What's a good HYROX time?</h3>
+<p class="note">Under 90 minutes is a solid target for most people racing on their own, and 60 to 75 minutes is competitive. RoxLyfe puts the average at about 1:28 in Men's Open and 1:36 in Women's Open. If it's your first one, finishing with even run splits is a good race.</p>
+<h3>How long should the Roxzone take?</h3>
+<p class="note">Plan on 3 to 7 minutes in total across all the transitions, which is the range The Progrm coaches use. In one RoxLyfe study, Pro athletes on the podium spent about as long in the Roxzone as on one 1 km run. The calculator starts you at 5:00. Jog in, know where your station is, and keep moving on the way out.</p>
+<h3>How should I pace the 8 runs?</h3>
+<p class="note">Start run 1 no faster than your half marathon pace and try to keep all eight close together. Expect the runs after the sleds, the burpees and the lunges to feel hardest. In a small lab study of a simulated race, runs 5, 6 and 8 were the slowest. If you're slowing by more than a few seconds each time, you went out too fast.</p>
+
 <section class="card embedbox noprint" id="embed">
   <h2 style="margin:0 0 6px">Add this calculator to your site</h2>
   <p class="note" style="margin-top:0">Running a gym, coaching site or HYROX blog? Paste this one line where you want the calculator. It's free, works on phones, and needs no sign-up.</p>
@@ -181,6 +223,11 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
 <ul class="src">
   <li>HYRanking. How a HYROX race works: the full race format explained step by step. hyranking.com</li>
   <li>HYRanking. Which HYROX stations create the biggest time gaps (Open and Pro individual results, seasons 18/19 to 25/26). hyranking.com</li>
+  <li>HYROX. Singles and Doubles rulebooks, season 2026/27, and the race page. hyrox.com</li>
+  <li>RoxLyfe. What is a good HYROX time? and 7 ways to improve your Roxzone time. roxlyfe.com</li>
+  <li>The Progrm. What is a good HYROX time? theprogrm.com</li>
+  <li>Brandt et al. Acute physiological responses and performance determinants in HYROX. <i>Front Physiol</i> 2025;16:1519240 (11 athletes, simulated race).</li>
+  <li>Riegel PS. Athletic records and human endurance. <i>Am Sci</i> 1981;69(3):285–290.</li>
   <li>RoxLyfe. 5 interesting data results to improve your HYROX performance (London 2022 Pro results). roxlyfe.com</li>
 </ul>
 <p class="note">Want the training week behind it? Build one with the <a href="/hyrox-training-plan">HYROX training plan</a> week builder. Not sure when to start? See <a href="/how-long-to-train-for-hyrox">how long to train for HYROX</a>.</p>
@@ -195,17 +242,23 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
   const HM = window.HyroxMath, ST = HM.ST, fmt = HM.fmt;
   const wrap = $("stations");
   ST.forEach((s, i) => { const d = document.createElement("div"); d.className = "st";
-    d.innerHTML = '<span>' + (i + 1) + '. ' + s[0] + '<small>' + s[1] + '</small></span><div class="ms"><input id="sm' + i + '" type="number" inputmode="numeric" min="0" max="59" value="' + s[2] + '" aria-label="' + s[0] + ' minutes"><input id="ss' + i + '" type="number" inputmode="numeric" min="0" max="59" value="' + s[3] + '" aria-label="' + s[0] + ' seconds"></div>';
+    d.innerHTML = '<span>' + (i + 1) + '. ' + s[0] + '<small id="sp' + i + '">' + s[1] + '</small></span><div class="ms"><input id="sm' + i + '" type="number" inputmode="numeric" min="0" max="59" value="' + s[2] + '" aria-label="' + s[0] + ' minutes"><input id="ss' + i + '" type="number" inputmode="numeric" min="0" max="59" value="' + s[3] + '" aria-label="' + s[0] + ' seconds"></div>';
     wrap.appendChild(d); });
-  const v = id => Math.max(0, +$(id).value || 0);
+  const v = id => Math.max(0, +$(id).value || 0), sec = id => v(id + "m") * 60 + v(id + "s");
+  const put = (m, x, t) => { $(m).value = Math.floor(t / 60); $(x).value = t % 60; };
+  let unit = "km", run = v("rm") * 60 + v("rs"), before = null;   // run: seconds per km, whatever the box shows
+  const U = () => unit === "mi" ? HM.MILE : 1;
+  const showRun = () => put("rm", "rs", Math.round(run * U()));
+  HM.DIVISIONS.forEach(d => { const o = document.createElement("option"); o.value = d[0]; o.textContent = d[1]; $("div").appendChild(o); });
+  const loads = () => ST.forEach((_, i) => { $("sp" + i).textContent = HM.spec(i, $("div").value); });
   function calc(){
-    const R = HM.compute({run: v("rm") * 60 + v("rs"), st: ST.map((_, i) => v("sm" + i) * 60 + v("ss" + i)), zone: v("zm") * 60 + v("zs"), goal: v("gh") * 3600 + v("gm") * 60 + v("gs")});
+    const R = HM.compute({run: run, unit: unit, st: ST.map((_, i) => v("sm" + i) * 60 + v("ss" + i)), zone: v("zm") * 60 + v("zs"), goal: v("gh") * 3600 + v("gm") * 60 + v("gs")});
     $("ofin").textContent = R.total > 0 ? fmt(R.total) : "–";
     $("mix").textContent = R.mix;
     const g = $("ogap"), n = $("oneed");
     if (R.gap !== null){
       g.textContent = (R.gap > 0 ? "+" : "") + fmt(R.gap); g.className = R.gap > 0 ? "bad" : "good";
-      if (R.need !== null){ n.textContent = fmt(R.need); n.innerHTML += "<small> /km</small>"; }
+      if (R.need !== null){ n.textContent = fmt(R.need * U()); n.innerHTML += "<small> /" + unit + "</small>"; }
       else n.textContent = "–";
       $("need").textContent = R.needText;
     } else { g.textContent = "–"; g.className = ""; n.textContent = "–"; $("need").textContent = ""; }
@@ -214,7 +267,44 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
       const tr = document.createElement("tr"); [String(c.n), c.name, fmt(c.target), fmt(c.clock)].forEach(x => { const td = document.createElement("td"); td.textContent = x; tr.appendChild(td); });
       if (c.station) tr.style.color = "var(--muted)"; tb.appendChild(tr); });
   }
-  document.querySelector("main").addEventListener("input", calc);
+  // which example is on: none once a split is edited
+  const mark = g => document.querySelectorAll("#presets button").forEach(b => b.setAttribute("aria-pressed", b.dataset.goal === g ? "true" : "false"));
+  const fields = () => ["gh", "gm", "gs", "zm", "zs"].concat(...ST.map((_, i) => ["sm" + i, "ss" + i]));
+  function fill(goal){
+    if (!before) before = {run: run, f: fields().map(id => [id, $(id).value])};
+    const P = HM.preset(goal);
+    run = P.run; showRun(); P.st.forEach((t, i) => put("sm" + i, "ss" + i, t)); put("zm", "zs", P.zone);
+    $("gh").value = Math.floor(goal / 3600); $("gm").value = goal % 3600 / 60; $("gs").value = 0;
+    mark(String(goal)); calc();
+    const sum = P.st.reduce((a, b) => a + b, 0);
+    $("pnote").textContent = "Example splits: " + fmt(P.run * U()) + " per " + (unit === "mi" ? "mile" : "km") + ", " + fmt(sum) + " at the stations, " + fmt(P.zone) + " in the Roxzone. Finish " + fmt(P.run * 8 + sum + P.zone) + ".";
+    $("pnote").hidden = false; $("undo").hidden = false;
+  }
+  function clearPreset(){ mark(""); $("pnote").hidden = true; $("undo").hidden = true; before = null; }
+  function five(){
+    const t = sec("k"), p = HM.runFrom5k(t);
+    $("k5use").hidden = !p;
+    $("k5out").textContent = p ? "About " + fmt(p * U()) + " per " + (unit === "mi" ? "mile" : "km") + " as an average across all eight runs. An estimate: go easier on run 1." : t && v("km") ? "Enter a 5K time between 12 and 60 minutes." : "It gives an estimate of the average you can hold across all eight runs.";
+    return p;
+  }
+  document.querySelector("main").addEventListener("input", e => {
+    const id = e.target.id;
+    if (id === "km" || id === "ks"){ five(); return; }
+    if (id === "div"){ loads(); return; }
+    if (id === "embedcode") return;
+    if (id === "rm" || id === "rs") run = (v("rm") * 60 + v("rs")) / U();
+    clearPreset(); calc();
+  });
+  $("presets").addEventListener("click", e => { const b = e.target.closest("button"); if (b) fill(+b.dataset.goal); });
+  $("undo").addEventListener("click", () => { if (!before) return; const b = before; run = b.run; showRun(); b.f.forEach(x => { $(x[0]).value = x[1]; }); clearPreset(); calc(); });
+  $("unit").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || b.dataset.u === unit) return;
+    unit = b.dataset.u; document.querySelectorAll("#unit button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    $("runsub").textContent = "Per " + (unit === "mi" ? "mile" : "km") + ", at race effort";
+    showRun(); five(); const on = document.querySelector('#presets [aria-pressed="true"]'); if (on) fill(+on.dataset.goal); else calc();
+  });
+  $("k5use").addEventListener("click", () => { const p = five(); if (!p) return; run = p; showRun(); clearPreset(); calc(); $("k5use").textContent = "Pace set"; setTimeout(() => { $("k5use").textContent = "Use this pace"; }, 1800); });
+  loads();
   $("print").addEventListener("click", e => { e.preventDefault(); window.print(); });
   calc();
 })();
@@ -249,5 +339,7 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
   }
 } catch(e){} })();</script>
 <script src="/jan.js" data-jan="hyrox-pace"></script><!-- Starting in January? line until Jan 1 (Dec 10) -->
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

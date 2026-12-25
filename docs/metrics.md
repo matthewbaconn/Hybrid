@@ -120,4 +120,12 @@ renewal was turned off). `tests/revenue.mjs` checks every number against test Ap
   `net_cents`: it is only filled in for members who came through a creator code.
 - **Cancelled**: renewal turned off, refunded, or the paid time ran out, on the day it happened.
 - Left out: Founding and comped members, the owner, robots, Apple sandbox and Stripe test-mode purchases (`test = 1`).
+
+## Does everyone who pays have Pro?
+
+`api/paid_check.mjs` (Dec 24, 2026) runs in the 15-minute job. It reads Stripe's running subscriptions directly, so a payment is
+caught even when Stripe's messages never reach us, and our own Apple records plus any Apple notice no account has claimed. Someone
+who paid or started a trial and has no Pro after 30 minutes becomes one alert on the owner's phone; if Stripe can't be read for 3
+hours, that is an alert too. Pro left on after a full refund or an ended plan is only a count in HQ > Revenue. It never changes a
+member. What it can't see: an iPhone purchase that neither Apple's notice nor the app told us about. `tests/paid_check.mjs`.
 - Totals only. No member id, name or email leaves the code that counts them.
