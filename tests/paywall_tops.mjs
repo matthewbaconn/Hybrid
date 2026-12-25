@@ -109,11 +109,13 @@ try {
     await p.click(S + ".pw-keep"); ok(await p.locator(S).count() === 0 && !p.errs.length, t + "Keep Free closes it " + p.errs.join()); await p.context().close();
   }
 
-  for (const o of [{}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.35}, {w: 320, h: 568, big: 1.75}, {w: 1280, h: 800}]){   // the price never runs into the plan's name, at any size
-    const p = await open({...o, native: false}); await hit(p, {act: "webupgrade", f: "upgrade"});
-    const bad = await p.evaluate(() => { const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
-      return [...document.querySelectorAll(".pw-web .pw-plan")].filter(x => { const m = box(x.querySelector("strong")), w = x.getBoundingClientRect(); return m.right > w.right || [".pw-n", ".pw-s"].some(q => { const t = box(x.querySelector(q)); return t.right > w.right || (t.right > m.left && t.left < m.right && t.bottom > m.top + 1 && t.top < m.bottom - 1); }); }).map(x => x.innerText); });
-    ok(!bad.length, "website prices, " + (o.w || 393) + " wide" + (o.big ? ", text " + o.big + "x" : "") + ": name and price stay apart " + bad.join()); await shot(p, "web-prices-" + (o.w || 393) + "-" + (o.big || 1)); await p.context().close();
+  const W = [{}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.35}, {w: 320, h: 568, big: 1.75}, {w: 375, h: 667, big: 1.75}, {big: 1.75}];
+  for (const o of [...W.map(o => ({...o, native: true})), ...W.map(o => ({...o, native: false})), {w: 1280, h: 800, native: false}]){   // no two pieces of a price row touch, at any size (1.75 is the iPhone app's largest text)
+    const p = await open(o), who = o.native ? "iPhone" : "website"; await hit(p, {act: o.native ? "openpaywall" : "webupgrade", f: "upgrade"}); await p.waitForTimeout(80);
+    const bad = await p.evaluate(() => { const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, rows = [...document.querySelectorAll(".paywall .pw-plan")]; if (rows.length !== 2) return ["rows: " + rows.length];
+      return rows.filter(x => { const w = x.getBoundingClientRect(), q = [...x.querySelectorAll(".pw-n, .pw-s, strong, .pw-t")].map(box); return q.some((a, i) => a.right > w.right || a.bottom > w.bottom + 1 || q.slice(i + 1).some(c => a.right > c.left - 4 && a.left < c.right + 4 && a.bottom > c.top + 1 && a.top < c.bottom - 1)); }).map(x => x.innerText); });
+    if (SHOTS) await p.evaluate(() => document.querySelector(".paywall .pw-plans").scrollIntoView({block: "center"}));
+    ok(!bad.length, who + " prices, " + (o.w || 393) + " wide" + (o.big ? ", text " + o.big + "x" : "") + ": name and price stay apart " + bad.join()); await shot(p, (o.native ? "app" : "web") + "-prices-" + (o.w || 393) + "-" + (o.big || 1)); await p.context().close();
   }
 
   /* 2. every top */
