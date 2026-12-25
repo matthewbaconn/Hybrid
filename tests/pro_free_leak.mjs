@@ -141,10 +141,10 @@ try {
   const live = off.ctx;
   const f = await ask(envOn, free);
   ok(f.ctx.training_paces.tempo === setup, "Free: the coach is sent the setup paces");
-  ok(f.ctx.fuel_target_today.calories === flat && !f.ctx.fuel_target_today.how.training_logged_today, "Free: the coach is sent the flat calorie target");
+  ok(f.ctx.fuel_target_today.calories === live.fuel_target_today.calories && f.ctx.fuel_target_today.how.training_logged_today > 0, "Free: the coach has the same food target as Pro, today's run counted (" + f.ctx.fuel_target_today.calories + ", flat was " + flat + ")");
   ok(!f.ctx.plan_feedback, "Free: no pace changes or plan notes");
   ok(JSON.stringify(f.ctx.predicted_race_times) !== JSON.stringify(live.predicted_race_times), "Free: the race prediction is the setup one");
-  ok(!f.raw.includes(live.training_paces.tempo + '"') && !f.raw.includes(String(live.fuel_target_today.calories)), "Free: the live numbers appear nowhere in what the coach is sent");
+  ok(!f.raw.includes(live.training_paces.tempo + '"'), "Free: the live paces appear nowhere in what the coach is sent");
   ok(/FREE PLAN/.test(f.sys) && /Mileset Pro updates that/.test(f.sys), "Free: the coach is told not to work them out itself");
   for (const [name, u] of [["paid", paid], ["trial", trial], ["comp", comp], ["gift", gift]]){ const x = await ask(envOn, u);
     ok(x.ctx.training_paces.tempo === live.training_paces.tempo && x.ctx.fuel_target_today.calories === live.fuel_target_today.calories && !/FREE PLAN/.test(x.sys), name + ": the coach still has the live numbers"); }
@@ -152,12 +152,12 @@ try {
   // Dec 22 (Boss: "keep any rules like that free"): the safety rules run for Free on the server too
   const safe = await mk("safe@lim.test"); assert.equal((await call(envOn, "PUT", "/api/profile", safe.tok, {profile: {...profile, goalWeight: 160}})).s, 200);
   const before = await ask(envOn, safe); ok(before.ctx.fuel_target_today.how.training_logged_today > 0 && before.ctx.fuel_target_today.how.deficit_today > 0, "Free, losing weight: the coach's target has the cut and today's training (" + before.ctx.fuel_target_today.calories + ")");
-  ok(/They are losing weight, so their food targets rise/.test(before.sys) && !/stay the same on training days/.test(before.sys) && /Mileset Pro updates that/.test(before.sys) && /stay the same on training days/.test(f.sys), "and is told theirs rise, free, while other Free members' stay the same");
+  ok([before, f].every(x => /Their food targets rise on long and hard days/.test(x.sys) && !/stay the same on training days/.test(x.sys) && /Mileset Pro updates that/.test(x.sys)), "and is told every Free member's targets rise, free");
   for (let k = 0; k < 7; k++) await db.prepare("INSERT INTO weights (user_id, date, lb) VALUES (?, ?, 159)").bind(safe.uid, HP.addDays(today, -k)).run();
-  const at = await ask(envOn, safe); ok(at.ctx.fuel_target_today.how.deficit_today === 0 && !at.ctx.fuel_target_today.how.training_logged_today && at.ctx.fuel_target_today.calories > 1500 && /stay the same on training days/.test(at.sys) && /goal weight/.test(at.ctx.fuel_target_today.how.note), "Free, at the goal weight: the server's target is maintenance too (" + at.ctx.fuel_target_today.calories + ")");
+  const at = await ask(envOn, safe); ok(at.ctx.fuel_target_today.how.deficit_today === 0 && at.ctx.fuel_target_today.how.training_logged_today > 0 && at.ctx.fuel_target_today.calories > 1500 && /goal weight/.test(at.ctx.fuel_target_today.how.note), "Free, at the goal weight: the server's target is maintenance plus the run (" + at.ctx.fuel_target_today.calories + ")");
   // the morning note, written after the check-in
   const note = async (env, u) => { seen.length = 0; await db.prepare("DELETE FROM coach_notes").run(); const r = await call(env, "PUT", "/api/checkin", u.tok, {date: today, sleep_h: 8, sleep_q: 4, soreness: 2, energy: 4, stress: 2}); assert.equal(r.s, 200, JSON.stringify(r.j)); assert.ok(seen.length, "a note was written"); return seen.join(""); };
-  ok((await note(envOn, free)).includes('calories_today_target\\":' + flat), "Free: the morning note is sent the flat target");
+  ok((await note(envOn, free)).includes('calories_today_target\\":' + live.fuel_target_today.calories), "Free: the morning note has today's real target");
   ok((await note(envOn, paid)).includes('calories_today_target\\":' + live.fuel_target_today.calories), "paid: the morning note has today's real target");
 
   // the counts behind "What Pro did for you"

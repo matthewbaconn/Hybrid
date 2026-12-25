@@ -9,6 +9,7 @@
 //   cd api && node ../tests/watch_autodone.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
+import {d1exec} from "./d1_local.mjs";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -145,7 +146,7 @@ const localHm = () => new Intl.DateTimeFormat("en-GB", {timeZone: tz, hour: "2-d
 const localDay = n => new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date(Date.now() + n * 864e5));
 const hm0 = localHm();
 const dir = mkdtempSync(join(tmpdir(), "wa-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;   // tries again when the dev server has the database locked (d1_local.mjs)
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
   "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "APNS_KEY:" + der, "--var", "APNS_KEY_ID:TESTKEY123", "--var", "APNS_HOST:http://127.0.0.1:" + MOCK,

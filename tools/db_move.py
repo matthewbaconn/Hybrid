@@ -19,6 +19,7 @@ PAUSE = float(os.environ.get("MOVE_PAUSE", "600"))       # the app opens again b
 SAFE = 60                                                # never switch over with less than this left of the pause
 BIG = 60000                                              # longer values travel on their own (one statement may hold 100 KB)
 OURS = "_db_move"
+HELD = "_db_move_held"                                   # watch deliveries kept during the pause (api/db_move.mjs): not part of the copy
 q = lambda name: '"' + name.replace('"', '""') + '"'
 
 
@@ -92,7 +93,7 @@ def export(name, folder, tag):
 
 def tables(db):
     return [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' "
-                                     "AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name <> ? ORDER BY name", (OURS,))]
+                                     "AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT IN (?, ?) ORDER BY name", (OURS, HELD))]
 
 
 def in_order(db):
@@ -183,7 +184,7 @@ def differences(a, b):
     out = []
     norm = lambda s: re.sub(r"\s+", " ", re.sub(r"(?i)^(create (table|view|(unique )?index|trigger)) if not exists", r"\1", s or "")).strip()
     parts = lambda db: sorted((t, n, norm(s)) for t, n, s in db.execute("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' "
-                                                                       "AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND tbl_name <> ?", (OURS,)))
+                                                                       "AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND tbl_name NOT IN (?, ?)", (OURS, HELD)))
     if parts(a) != parts(b):
         out.append("the tables or indexes themselves: " + ", ".join(sorted({x[1] for x in set(parts(a)) ^ set(parts(b))})))
     seq = lambda db: sorted(db.execute("SELECT name, seq FROM sqlite_sequence WHERE name <> ?", (OURS,))) if db.execute("SELECT 1 FROM sqlite_master WHERE name='sqlite_sequence'").fetchone() else []
@@ -209,7 +210,7 @@ def copy(src, dst, folder):
     """Copy src into the empty dst. Returns src as it was read, already compared with what dst holds."""
     t0 = time.time()
     dst_id = find(dst)
-    there = [r["name"] for r in ask(dst_id, "SELECT name FROM sqlite_master WHERE type='table' AND substr(name,1,4) <> '_cf_' AND substr(name,1,7) <> 'sqlite_' AND name <> '" + OURS + "'")]
+    there = [r["name"] for r in ask(dst_id, "SELECT name FROM sqlite_master WHERE type='table' AND substr(name,1,4) <> '_cf_' AND substr(name,1,7) <> 'sqlite_' AND name NOT IN ('" + OURS + "', '" + HELD + "')")]
     if there:
         raise Stop(f"{dst} isn't empty ({len(there)} tables), so nothing was copied")
     a = export(src, folder, "first")

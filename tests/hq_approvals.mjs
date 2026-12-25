@@ -84,7 +84,10 @@ async function run(){
     if (!GATED_FREE.includes(c.t)){ const why = checkPw(c); if (why) return say(c, "rejected", {say: why + ". Nothing ran."}); return say(c, "completed", {say: "Done."}); }
     say(c, "completed", {say: "Done."}); };
   const tel = () => ({at: Math.round(now()) - 20, spend: {today: 0.5, cap: 5, limit: 5, paused: false, reason: "", month: 3, month_cap: 17}, ...(apv && PC.set ? {pc_kdf: KDF} : {}), ...(apv ? {apv: {v: 1, waiting: listing().filter(i => i.st === "waiting").length, passcode: PC.set,
-    w: listing().filter(i => i.st === "waiting").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: i.own_tap, sign: i.sign, url: i.kind === "card" ? "" : "https://github.com/x/y/pull/" + i.n}))}} : {})});
+    w: listing().filter(i => i.st === "waiting").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: i.own_tap, sign: i.sign, url: i.kind === "card" || i.n === 392 ? "" : "https://github.com/x/y/pull/" + i.n}))}} : {}),
+    // the heartbeat's own list of changes (vesper/hqfloor.py pipe_compact), which HQ takes a card's name from
+    pipe: [{n: 392, r: "vesper", t: "TEST later upgrade", st: "Awaiting Telegram Tap"}, {n: 386, r: "app", t: "TEST another repo's 386", st: "Open"},
+      {n: 227, r: "app", t: "NEEDS MATTHEW: TEST HQ half of a pair", st: "Awaiting Telegram Tap"}]});
   const PRIV = {v: 1, t: iso(1), d: [], f: [], a: [], money: {today: 0.5, today_cap: 5}, inc: {rows: []}, x: {}, hq2: {mode: "normal", holds: [], approved: []}};
   const PULLS = [{number: 192, title: "TEST gate change", html_url: "https://github.com/matthewbaconn/Hybrid/pull/192", head: {ref: "claude/gate", sha: "eee192"}, draft: false, state: "open",
     created_at: iso(300), merged_at: null, body: "NEEDS MATTHEW: changes how approvals work.\n\nMore."}];
@@ -326,7 +329,13 @@ async function run(){
   await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]"); await page.click("#tabs [data-tab=approvals]");
   await wait(() => /short list/i.test(document.querySelector("#t-approvals").textContent), null, 30000);
   { const tl = await txt("#t-approvals");
-    check(/short list/i.test(tl) && /Vesper upgrade #391/i.test(tl) && !/TEST secret title|TEST card words/.test(tl) && /Passcode set/.test(tl), "full list missing: the short list names installs by number, no titles, and still shows the passcode status");
+    check(/short list/i.test(tl) && /Vesper upgrade #391/i.test(tl) && !/TEST secret title|TEST card words/.test(tl) && /Passcode set/.test(tl), "full list missing: an upgrade HQ has no name for shows by number, a card's words never show, and it still shows the passcode status");
+    // Dec 24 (Matthew's phone showed only numbers): a card shows its name when HQ already holds it, and always its link
+    const card = id => page.evaluate(i => { const e = document.querySelector("[data-apid='" + i + "']"), a = e && e.querySelector("a"); return e ? {t: e.querySelector(".t").textContent.trim(), url: a ? a.href : ""} : {}; }, id);
+    const c392 = await card("install:392"), c386 = await card("install:386"), c227 = await card("ship:227");
+    check(c392.t === "TEST later upgrade" && c227.t === "TEST HQ half of a pair", "short list: cards show their plain names (" + c392.t + " | " + c227.t + ")");
+    check(c386.t === "Vesper upgrade #386", "short list: an app change with the same number never lends its name to a Vesper upgrade (" + c386.t + ")");
+    check(c392.url === "https://github.com/matthewbaconn/vesper-relay/pull/392", "short list: a card without a link in the heartbeat still gets its Details link (" + c392.url + ")");
     check(!(await page.isDisabled("[data-apyes='install:391']")) && await page.isDisabled("[data-apyes='card:ef56']") && await page.isDisabled("[data-apno='card:ef56']")
       && await page.locator("[data-ap=sel]").count() === 0, "short list: installs and app changes can be approved; Vesper's asks wait for the full list");
     check(await page.isVisible("[data-ap=all]") && !(await page.isDisabled("[data-ap=all]")) && /Approve all 4 with passcode/.test(await txt("[data-ap=all]")), "short list: Approve all is there, for the 4 installs and app changes");
