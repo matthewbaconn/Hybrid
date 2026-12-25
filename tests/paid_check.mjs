@@ -96,7 +96,7 @@ go(31); a = await run(); t(a.length === 1 && a[0].title === "Paying with no acco
 
 /* free access that ran out, then they subscribe */
 const cx = await join("Cass"); raw.prepare("UPDATE users SET plan = 'comp', source = 'comp', expires_at = '2027-01-02T00:00:00.000Z' WHERE id = ?").run(cx.id); const sC = await subscribe(cx); go(31); a = await run();
-console.log("note " + (a.length ? "someone whose free access ran out and then pays does NOT get Pro today (existing fault, now caught)" : "someone whose free access ran out and then pays gets Pro")); sC.status = "canceled";
+console.log("note " + (a.length ? "someone whose free access ran out and then pays does NOT get Pro today (existing fault, now caught)" : "someone whose free access ran out and then pays gets Pro")); sC.status = "canceled"; await hook("customer.subscription.deleted", sC);   // Stripe tells us it ended, so their Pro ends too (#909)
 
 /* the phone can't be reached; many at once; more than one page */
 phoneOn = false; await subscribe(await join("Nora"), {heard: false}); go(31); await run(); phoneOn = true; a = await run(); t(a.length === 1 && /Nora/.test(a[0].title), "if the phone couldn't be reached, it tries again next time");
