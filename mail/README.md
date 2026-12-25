@@ -19,3 +19,7 @@ Optional fields:
 - How often anyone may be emailed: `api/mail_rules.mjs` (never two in a day, at most two in 7 days with Friday's, only the Friday
   email on Fridays). An update here waits a day if another email to everyone just went out, and the Friday email is dropped on a day
   an update went out, so January 1 sends one email, not two. Checks: `cd api && node ../tests/mail_rules.mjs`, `node ../tests/soft_mail.mjs`.
+- Fridays that aren't the usual email (Quitter's Day challenge Jan 8, results Jan 15, each member's own month on the last Friday):
+  `api/friday_specials.mjs`. Check: `cd api && node ../tests/friday_specials.mjs`.
+- Race week: `api/race_mail.mjs`, `cd api && node ../tests/race_mail.mjs`. Member story: one row in `member_stories` for that Friday, with
+  `said_yes` filled in only after the member's own yes. Never put a member's story or photo in this repo.

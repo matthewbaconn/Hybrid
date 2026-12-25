@@ -28,7 +28,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let no = 0; try { withoutDb(env).DB.prepare("x"); } catch(x){ no += x instanceof Moving; } try { await withoutDb(env).DB.batch([]); } catch(x){ no += x instanceof Moving; } ok(no === 2, "no database during the pause: every use of it fails at once"); }
 
 // 2. the real server
-const PORT = 8822, API = "http://127.0.0.1:" + PORT, dir = mkdtempSync(join(tmpdir(), "dbm-")), cfg = join(APIDIR, ".db-move-test-" + process.pid + ".toml"); let dev;
+const KEY = "made-up-push-key-1234", PORT = 8822, API = "http://127.0.0.1:" + PORT, dir = mkdtempSync(join(tmpdir(), "dbm-")), cfg = join(APIDIR, ".db-move-test-" + process.pid + ".toml"); let dev;
 const T0 = Date.now(), lap = m => { if (process.env.LAP) console.log("  " + ((Date.now() - T0) / 1000).toFixed(0) + " s " + m); };
 const wr = (...a) => execFileSync("npx", ["wrangler", "d1", "execute", ...a, "--local", "--persist-to", dir, "--config", cfg, "--json"], {cwd: APIDIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
 try {
@@ -37,7 +37,7 @@ try {
   writeFileSync(cfg, toml + '\n[[d1_databases]]\nbinding = "DB_NEW"\ndatabase_name = "second"\ndatabase_id = "second-for-the-test"\n');
   const all = join(dir, "all.sql"); writeFileSync(all, readdirSync(join(APIDIR, "migrations")).filter(f => f.endsWith(".sql")).sort().map(f => readFileSync(join(APIDIR, "migrations", f), "utf8")).join("\n;\n")); wr("second", "--file", all);
   lap("tables made"); const env = {...process.env}; delete env.HYBRID_D1_TEMPLATE;
-  dev = spawn("npx", ["wrangler", "dev", "--config", cfg, "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true, env});
+  dev = spawn("npx", ["wrangler", "dev", "--config", cfg, "--var", "AI_ASK_ALL:0", "--var", "GARMIN_PUSH_SECRET:" + KEY, "--test-scheduled", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true, env});
   const H = {"Content-Type": "application/json", Origin: "http://localhost:8000"}, up = async n => { const r = await fetch(API + "/api/signup", {method: "POST", headers: H, body: JSON.stringify({email: n + "@example.com", password: "Db-move-test-1!", name: "Move", agree: true, src: "t"})}); return {s: r.status, wait: r.headers.get("retry-after"), j: await r.json()}; };
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
   lap("server up"); const who = db => JSON.parse(wr(db, "--command", "SELECT email FROM users WHERE email LIKE '%-dbm@example.com' ORDER BY email"))[0].results.map(x => x.email.split("-")[0]).join();
@@ -46,8 +46,15 @@ try {
   set("pause", 600); await sleep(FRESH_MS + 1000);
   const b = await up("b-dbm"), me = await fetch(API + "/api/me", {headers: {...H, Authorization: "Bearer " + a.j.token}});
   ok(b.s === 503 && b.wait === "20" && b.j.busy === true && /minute/.test(b.j.error) && me.status === 503, "paused: asked to try again in a minute, and nobody is logged out (" + b.s + ", " + me.status + ")");
+  const start = Math.floor(Date.now() / 1000) - 7200, run = JSON.stringify({activities: [{userId: "g-dbm", summaryId: "sum-dbm", activityId: 77, activityName: "Morning run – " + "é".repeat(450000), activityType: "RUNNING", startTimeInSeconds: start, startTimeOffsetInSeconds: 0, durationInSeconds: 1800, distanceInMeters: 5000}]});
+  const push = async (k, body) => (await fetch(API + "/api/garmin/push?k=" + k, {method: "POST", headers: {"Content-Type": "application/json"}, body})).status, held = () => +JSON.parse(wr("second", "--command", "SELECT COUNT(DISTINCT post) AS n, COUNT(*) AS parts FROM _db_move_held"))[0].results[0].n;
+  const kept = await push(KEY, run), other = await push("wrong-key-wrong-key", run), junk = await push(KEY, "{not json"), waiting = held();
+  ok(kept === 200 && other === 200 && junk === 503 && waiting === 1, "paused: a watch's delivery is kept, one without our key isn't (" + [kept, other, junk, waiting] + ")");
   set("new", 0); await sleep(FRESH_MS + 1000);
   const c = await up("c-dbm"); ok(c.s < 300 && c.j.token, "after: a sign-up works again (" + c.s + ")");
+  wr("second", "--command", "INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) SELECT id, 'g-dbm', 'x', 'x', 9999999999, '2026-01-01' FROM users WHERE email = 'c-dbm@example.com'");
+  await fetch(API + "/__scheduled?cron=*%2F15+*+*+*+*"); let got = 0; for (let i = 0; i < 20 && !got; i++){ await sleep(1000); got = +JSON.parse(wr("second", "--command", "SELECT COUNT(*) AS n FROM activities WHERE source = 'garmin'"))[0].results[0].n; }
+  await sleep(1000); ok(got === 1 && held() === 0, "after: the kept delivery became the member's run, and the holding spot is empty (" + got + ", " + held() + ")");
   process.kill(-dev.pid); dev = null; await sleep(500);
   ok(who("hybrid") === "a" && who("second") === "c", "each landed in the right database, and the one during the pause in neither (" + who("hybrid") + " / " + who("second") + ")");
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
