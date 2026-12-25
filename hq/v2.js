@@ -71,7 +71,7 @@ const SECTIONS = {
   approvals: {title: "Approvals", subs: [["queue", "Waiting"], ["approved", "Going live"]]},
   members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"], ["problems", "Problems"]]},
   app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
-  growth: {title: "Growth", subs: [["revenue", "Revenue"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["emails", "Emails"], ["ads", "Ads"]]},
+  growth: {title: "Growth", subs: [["revenue", "Revenue"], ["emails", "Emails"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["ads", "Ads"]]},
   office: {title: "Team", subs: [["agents", "Agents"], ["live", "Live office"], ["workers", "Growth workers"], ["usage", "Usage"]]},
   system: {title: "Settings", subs: [["budgets", "Budgets"], ["devices", "Devices"], ["keys", "Keys"], ["logs", "Logs"]]}
 };
@@ -712,6 +712,12 @@ function vRevenue(){ const hs = M.hs, R = hs && hs.revenue;
     +R.founding_charged ? plural(R.founding_charged, "Founding member was", "Founding members were") + " charged even though Mileset is free for them. Worth a refund; not counted here." : "",
     +R.other_currency ? plural(R.other_currency, "paying member pays", "paying members pay") + " in another currency. They count as paying, but their money isn't in the dollar totals." : "",
     +R.test_left_out ? plural(R.test_left_out, "test purchase") + " left out." : ""].filter(Boolean);
+  const C = R.pro_check;   // Dec 24 (api/paid_check.mjs): the phone gets the first one, the second is only shown here
+  if (C){
+    if (+C.missing) notes.unshift(plural(C.missing, "person", "people") + " paid or started a trial and " + (+C.missing === 1 ? "doesn't" : "don't") + " have Pro. Ask Duet to look.");
+    if (+C.extra) notes.push(plural(C.extra, "person", "people") + " still " + (+C.extra === 1 ? "has" : "have") + " Pro after a full refund or after their plan ended.");
+    if (C.stripe_checked) notes.push("Payments last compared with Stripe " + ago(C.stripe_checked) + ".");
+  }
   const say = notes.map(n => `<p class="sm mut">${esc(n)}</p>`).join("");
   if (!R.any) return `<section class="card" id="revenue"><h2>No revenue yet</h2><p class="sub">Nobody has paid for Mileset yet.${R.charging ? " Paid plans are on, and the first payment shows here within a few minutes." : day ? " Paid plans start " + esc(day) + "." : ""} Founding members stay free and never count as revenue.</p>${+T.running || +T.finished ? trialRow : ""}${say}</section>`;
   const strip = kpis([
@@ -731,7 +737,7 @@ function vGrowth(){
   if (sub === "social") return vSocialSec() + vChannels();
   if (sub === "outreach") return vPartners() + vCreators() + vSources();
   if (sub === "search") return HQ.search ? HQ.search.html() : empty("Waiting for the search worker's first run.");
-  if (sub === "emails") return vEmails();
+  if (sub === "emails") return (HQ.emails ? HQ.emails.view() : "") + vEmails();   // hq/emails.js (Dec 25): going out and sent, then the conversations
   if (sub === "ads") return vAdsCard() + vPixel();
   return vPulse(); }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------

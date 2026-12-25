@@ -33,8 +33,9 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || "./#today", self.location.href).href;
   // a page outside the app (Matthew's weekly email preview, Dec 11) opens on its own and leaves the app as it is: the open
-  // app can't show it, and on iOS it would only be told a link with no screen in it and do nothing
-  if (new URL(url).origin !== self.location.origin){ e.waitUntil(self.clients.openWindow(url)); return; }
+  // app can't show it, and on iOS it would only be told a link with no screen in it and do nothing. HQ is such a page too
+  // (Dec 25: Matthew's alert for a new email leads there), though it lives on the app's own address
+  if (new URL(url).origin !== self.location.origin || new URL(url).pathname.startsWith("/hq/")){ e.waitUntil(self.clients.openWindow(url)); return; }
   e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(list => {
     // the open app moves to the link; where the phone can't do that (iOS), the app is told the link and opens it itself
     for (const c of list){ if ("focus" in c){ const tell = () => c.postMessage({hy: "open", url}); if (c.navigate) c.navigate(url).then(w => { if (!w) tell(); }, tell); else tell(); return c.focus(); } }
