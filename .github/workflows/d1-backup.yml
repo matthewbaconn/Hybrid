@@ -50,7 +50,18 @@ jobs:
         working-directory: api
         run: |
           umask 077
-          npx wrangler d1 export hybrid --remote --output "$RUNNER_TEMP/d1.sql" > /dev/null
+          # Cloudflare's export now and then fails on its side ("completeMultipartUpload: internal error (10001)",
+          # Dec 15 15:20 UTC; a rerun a minute later passed). Try up to 3 times, waiting a little longer each time,
+          # so one hiccup doesn't fail the backup. The before/after counts still bracket whichever try succeeds.
+          for try in 1 2 3; do
+            rm -f "$RUNNER_TEMP/d1.sql"
+            if npx wrangler d1 export hybrid --remote --output "$RUNNER_TEMP/d1.sql" > /dev/null && test -s "$RUNNER_TEMP/d1.sql"; then
+              break
+            fi
+            if [ "$try" = 3 ]; then echo "::error::export failed 3 times"; exit 1; fi
+            echo "::warning::export try $try failed; retrying in $((try * 30))s"
+            sleep $((try * 30))
+          done
           test -s "$RUNNER_TEMP/d1.sql"
           echo "dump bytes: $(wc -c < "$RUNNER_TEMP/d1.sql")"
       - name: Restore into a throwaway local database and compare every table
