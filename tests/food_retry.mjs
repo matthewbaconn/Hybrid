@@ -2,6 +2,7 @@
 // from a script. Checks: a busy/overloaded API or a reply without JSON gets exactly one more try; a bad request does
 // not; a read that fails on our side gives the member's daily read back (an unreadable photo still counts);
 // a good read counts once. Dec 6: a normal food save and delete still work through the export-busy retry.
+// Dec 26: each read is written down once as photo or text with how many milliseconds it took, and nothing else.
 // Runs in PR checks from tests/webhooks.mjs (pr-checks.yml is a protected file).  cd api && node ../tests/food_retry.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
@@ -22,10 +23,10 @@ const BUSY = {status: 529, body: JSON.stringify({type: "error", error: {type: "o
 const BAD = {status: 400, body: JSON.stringify({type: "error", error: {type: "invalid_request_error", message: "bad image"}})};
 
 const PORT = 8797, MOCK = 9917, API = "http://127.0.0.1:" + PORT;
-let script = [], calls = 0, systems = [], bodies = [];
+let script = [], calls = 0, delay = 0, systems = [], bodies = [];
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", d => b += d); req.on("end", () => {
   calls++; try { const j = JSON.parse(b); systems.push(j.system || ""); bodies.push(j); } catch(e){ systems.push(""); }
-  const a = script.shift() || GOOD; res.writeHead(a.status, {"Content-Type": "application/json"}); res.end(a.body); }); }).listen(MOCK, "127.0.0.1");
+  const a = script.shift() || GOOD; setTimeout(() => { res.writeHead(a.status, {"Content-Type": "application/json"}); res.end(a.body); }, delay); }); }).listen(MOCK, "127.0.0.1");
 const dir = mkdtempSync(join(tmpdir(), "food-"));
 const wr = args => execFileSync("npx", ["wrangler", "d1", ...args], {cwd: APIDIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
 const sql = cmd => JSON.parse(wr(["execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", cmd]))[0].results;
@@ -79,9 +80,27 @@ try {
 
   await sleep(500);
   const ev = sql("SELECT ok, detail FROM events WHERE kind = 'ai_food' ORDER BY rowid");
-  const fails = ev.filter(e => !e.ok).map(e => e.detail), wins = ev.filter(e => e.ok).length;
+  // "text 812 ms, 529 overloaded_error": the kind and the time first (Dec 26), then the same safe code as before
+  const TIMED = /^(photo|text) \d{1,6} ms(, (.+))?$/, code = d => (TIMED.exec(d) || [])[3];
+  const fails = ev.filter(e => !e.ok).map(e => code(e.detail)), wins = ev.filter(e => e.ok).length;
   ok(wins === 5 && fails.length === 3, "one event per read, not per try (" + wins + " ok, " + fails.length + " failed)");
   ok(fails.includes("400 invalid_request_error") && fails.includes("529 overloaded_error") && fails.some(d => /^unreadable reply \d+ chars$/.test(d)), "failures keep their safe codes: " + JSON.stringify(fails));
+
+  // Dec 26: photo or typed, how long the member waited, and whether any food was found
+  ok(ev.every(e => TIMED.test(e.detail) && e.detail.startsWith("text ")), "every typed read says text and its time: " + JSON.stringify(ev.map(e => e.detail)));
+  // a second member: one account may ask the AI 10 times a minute, and the reads above are most of that
+  const token2 = (await (await call(null, "POST", "/api/signup", {email: "food2-" + Date.now() + "@example.com", password: "Food-retry-test-123!", name: "Food Test Two", agree: true, adult: true})).json()).token;
+  const last = async (data, steps, wait = 0) => { script = [...steps]; delay = wait; const r2 = await call(token2, "POST", "/api/food/analyze", data); await r2.text(); ok(r2.status === 200, "the photo read answers (" + r2.status + ")"); delay = 0; await sleep(300);
+    return sql("SELECT * FROM events WHERE kind = 'ai_food' ORDER BY rowid"); };
+  const NONE = {status: 200, body: JSON.stringify({stop_reason: "end_turn", content: [{type: "text", text: '{"items":[],"note":"No food here"}'}]})};
+  let all = await last({image: "aGVsbG8=", text: "pancakes at Lake Park"}, [GOOD], 700), e1 = all[all.length - 1], ms = Number(e1.detail.split(" ")[1]);
+  ok(all.length === ev.length + 1 && e1.ok === 1 && /^photo \d+ ms$/.test(e1.detail) && ms >= 700 && ms < 15000, "a photo read is written down once, as a photo, with its real time (" + e1.detail + ")");
+  all = await last({image: "aGVsbG8="}, [BUSY, GOOD], 400); e1 = all[all.length - 1]; ms = Number(e1.detail.split(" ")[1]);
+  ok(all.length === ev.length + 2 && ms >= 800, "a read that needed a second try is one line, with both tries in the time (" + e1.detail + ")");
+  all = await last({image: "aGVsbG8="}, [NONE]); e1 = all[all.length - 1];
+  ok(e1.ok === 1 && /^photo \d+ ms, 0 found$/.test(e1.detail), "a photo with no food says so (" + e1.detail + ")");
+  const kept = JSON.stringify(all), uids = sql("SELECT id FROM users").map(u => u.id);
+  ok(!/pancake|Lake Park|eggs|aGVsbG8|No food here|example\.com/i.test(kept) && uids.length === 2 && !uids.some(u => kept.includes(u)), "no food, words, photo or member is written down");
 
   // Dec 6: the food save and delete run through the busy retry with a fresh copy of the request each try (api/d1_busy.mjs);
   // a normal save still reads its body, saves once and deletes once

@@ -483,6 +483,9 @@ async function analyze(env, user, b){
   const ask = (nudge, tokens, noEffort) => AI.paidFetch(env, {feature: "food", user: user.id},
     {model: env.MODEL || "claude-sonnet-5-5", max_tokens: tokens, ...(noEffort ? {} : {output_config: {effort: "low"}}), system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
   const refund = async () => { await AI.giveBack(env, user.id, day); await refundPhoto(); };
+  // Dec 26: what kind of read it was and how long the member waited for the AI (both tries together). Codes and numbers
+  // only: no food, no words, no photo, no member (tests/food_retry.mjs)
+  const askedAt = Date.now(), took = () => (image ? "photo" : "text") + " " + (Date.now() - askedAt) + " ms";
   let parsed = null, fail = null;
   let noEffort = false, cutOff = false;
   for (let tries = 0; tries < 2 && !parsed; tries++){
@@ -504,10 +507,10 @@ async function analyze(env, user, b){
     // give the read back only when the failure was on our side (provider busy, network, a bad request we built);
     // an unreadable reply can come from the photo itself, so it still counts: junk photos can't skip the daily cap
     if (fail && fail.kind !== "unreadable") await refund();
-    await logEvent(env, "ai_food", false, fail ? fail.why : "no reply");
+    await logEvent(env, "ai_food", false, took() + ", " + (fail ? fail.why : "no reply"));
     throw new HttpError(502, fail && fail.kind === "unreadable" ? "Couldn't read that. Try a clearer photo or add a few words." : "Couldn't read that right now. Try again in a minute.");
   }
-  await logEvent(env, "ai_food", true);
+  await logEvent(env, "ai_food", true, took() + (Array.isArray(parsed.items) && parsed.items.some(x => x && x.name) ? "" : ", 0 found"));
   const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 12)
     .map(x => ({name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
   return {items, note: typeof parsed.note === "string" ? parsed.note.slice(0, 200) : ""};
