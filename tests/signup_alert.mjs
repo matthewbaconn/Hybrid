@@ -25,7 +25,10 @@ ok(!/email/i.test(fn) && !/sendMail/.test(fn), "no email alert, and the alert co
 ok(/pushTo\(env, own, \{[^}]*tag: ownTag\("signup"\)/.test(fn), "pushes to Matthew's own account with its own tag");
 ok(/"push sent to " \+ n/.test(fn), "the event log says how many of his devices it reached");
 const pt = w.slice(w.indexOf("async function pushTo"), w.indexOf("async function once("));
-ok(/urgency: "high"/.test(pt) && !/urgency: "normal"/.test(pt), "pushes go out as high urgency, so Apple doesn't hold them for later");
+const payload = fs.readFileSync(path.join(ROOT, "api/push_payload.mjs"), "utf8");
+const send = payload.slice(payload.indexOf("async function postWebPush"));
+ok(/await postWebPush\(msg, topic,/.test(pt) && /urgency: "high"/.test(send) &&
+  !/urgency: "normal"/.test(pt + send), "pushes go out as high urgency, so Apple doesn't hold them for later");
 ok(/tellOwnerSignup\(env, name, src, heard\)/.test(w), "the sign-up passes the source, not the email");
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const cp = html.slice(html.indexOf("async function checkPush"), html.indexOf("function notifHtml"));
