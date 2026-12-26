@@ -180,3 +180,5 @@
   #ld-pane{border-left:1px solid var(--line);padding:20px 22px 28px;min-width:0;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;scrollbar-width:thin}
 }
 @media (max-width:1199px){ .ld-p.mb-p{padding-top:18px} }
+/* eight tabs along the bottom: on the very smallest phones only the open one shows its name (screen readers still hear them all) */
+@media (max-width:350px){ nav#tabs button{flex:1 1 0} nav#tabs button[aria-selected=false] .nl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} }
