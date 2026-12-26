@@ -10,7 +10,7 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
-import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
+import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
@@ -1889,6 +1889,10 @@ async function coachUsage(env, userId, tz){
 }
 let lastCoachError = "";
 /* health log for the nightly check: cron runs, Strava notices and syncs, notifications, AI calls */
+function retryExports(env, ctx){
+  // Log through the original binding so the counter cannot count itself.
+  return withExportRetry(env, () => ctx.waitUntil(logEvent(env, "db_rescued", true, "")));
+}
 async function logEvent(env, kind, ok, detail){
   try { await env.DB.prepare("INSERT INTO events (ts, kind, ok, detail) VALUES (?, ?, ?, ?)").bind(now(), kind, ok ? 1 : 0, safeDetail(detail)).run(); } catch(e){}
 }
@@ -5378,11 +5382,12 @@ async function route(req, env, path, ctx){
 export default {
   // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
   async scheduled(event, env, ctx){ try { env = await withDb(env, Date.now(), "cron"); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
+    env = retryExports(env, ctx);
     logMissed(env, ctx);
     ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
-    let moving = false; try { env = await withDb(env, Date.now(), req.method + " " + routeOf(new URL(req.url).pathname)); logMissed(env, ctx); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
+    let moving = false; try { env = await withDb(env, Date.now(), req.method + " " + routeOf(new URL(req.url).pathname)); env = retryExports(env, ctx); logMissed(env, ctx); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
     if (SITE_HOSTS.has(host)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
@@ -5396,10 +5401,10 @@ export default {
         if (good && await hold(env, raw, trusted)) return reply(h, {ok: true}); }
     }
     if (moving) return reply({...h, "Retry-After": String(PAUSE_RETRY)}, {error: new Moving().message, busy: true}, 503);
-    try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
+    try {
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
         ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
-      let out; try { out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go(); } finally { if (said) said(); }
+      let out; try { out = await route(req, env, path, ctx); } finally { if (said) said(); }
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
@@ -5414,7 +5419,7 @@ export default {
       }
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
-      // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
+      // Other routes keep their existing error response and report once after exhaustion.
       if (isD1Busy(e) && answersBusy(req.method, path)){ console.log("db busy (export running)", req.method, routeOf(path));
         ctx.waitUntil(logEvent(env, "db_busy", false, req.method + " " + routeOf(path)));   // may not land while the export runs; the console line does
         return reply({...h, "Retry-After": String(BUSY_RETRY_AFTER)}, {error: "Busy for a moment. Try again shortly.", busy: true}, 503); }

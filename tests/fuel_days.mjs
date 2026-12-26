@@ -2,8 +2,9 @@
 //   node tests/fuel_days.mjs            checks
 //   node tests/fuel_days.mjs --table    also prints the target tables used in the pull request
 import fs from "node:fs"; import path from "node:path";
+import { fileURLToPath } from "node:url";
 import "../plan.js";
-const HP = globalThis.HP, root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const HP = globalThis.HP, root = fileURLToPath(new URL("../", import.meta.url));
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const START = "2027-01-04", W = 165, KG = W / 2.2046;
 const base = {name: "T", age: 35, sex: "m", weight: W, weekly: 20, longest: 8, days: [0, 1, 2, 4, 5, 6], longDay: 5, lifts: 2, liftExp: "Some", hours: 8, fitLevel: "some",
