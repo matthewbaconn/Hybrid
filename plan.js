@@ -2425,15 +2425,15 @@ function raceFuel(p, min){
   const perHour = !(min >= 75) ? 0 : min < 150 ? 45 : min < 240 ? [60, 65, 75][lv] : [60, 80, 90][lv], g = perHour * Math.max(0, min / 60 - .25), d = [3.6, 4.1, 4.5][lv];
   return {perHour, grams: r5(g), gels: Math.ceil(g / 25), every: perHour ? Math.round(1500 / perHour) : 0, load: [d, d, 3.2], cap: [600, 680, 760][lv]};
 }
-/* Free, once charging starts (Dec 22, Boss: "keep any rules like that free"): one flat target from the weight in the profile, as
-   before, but every rule that protects a member still runs on the weights they log:
+/* Free, once charging starts (Dec 22, Boss: "keep any rules like that free"): the target starts from the weight in the
+   profile, and every rule that protects a member still runs on the weights they log:
    - at the goal weight the cut (or the surplus) stops, and the target is maintenance at that goal weight
    - every 8th week is a maintenance week
    - a week that lost faster than is safe for muscle makes the cut 150 smaller (never under 250); gained too fast, 100 less surplus
    - never under resting burn at today's weight, never under 1,500 while cutting (fuel() itself)
-   While they're losing weight the target also rises on long and hard days and with logged training, free (Boss, Dec 22: "Yes, free for
-   them"); `rises` says so. Everyone else on Free has one flat number.
-   What stays Pro: a bigger cut when weight stalls, training days when not losing weight, race-week carb loads. Only the last two full weeks are judged, because a
+   The target rises on long and hard days and with logged training for everyone (Boss, Dec 24: "Free for everyone"; from Dec 22 only
+   while losing weight).
+   What stays Pro: a bigger cut when weight stalls, race-week carb loads. Only the last two full weeks are judged, because a
    Free account's app holds 30 days of weights and the server must reach the same number. tests/free_safety.mjs */
 function fuelFree(plan, weights, date, acts){
   const p = plan.profile, W = p.weight || 170, now = avgW(weights, date) || W, g = +p.goalWeight || 0, gain = p.bodyGoal === "gain", none = {d: 0, why: ""}, wi = Math.max(0, weekIdx(plan, date));
@@ -2448,8 +2448,7 @@ function fuelFree(plan, weights, date, acts){
     else { const got = a - b; o.sf.why = "";
       if (got > Math.max(.75, W * .005)) o.sf = {s: Math.max(150, o.sf.s - 100), why: "You gained " + got.toFixed(1) + " lb last week, faster than muscle can grow, so the surplus is smaller."}; }
   }
-  const rises = cut && now > g + .3;
-  return {...(rises ? fuel(plan, {}, acts || [], date, {...o, noLoad: true}) : fuel(plan, {}, [], "1970-01-01", o)), rises};
+  return fuel(plan, {}, acts || [], date, {...o, noLoad: true});
 }
 const FUEL_FROM = "2026-12-22";   // days before this keep the targets members already saw
 function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut and surplus, without the race-week carb load
@@ -4273,6 +4272,21 @@ function trackBest(t, metres){
   return best > 0 && best < Infinity ? best : null;
 }
 function trackClimb(t){ if (!trkOk(t) || !t.e) return null; const e = trkFill(t.e); if (e[0] == null) return null; return {...climbOf(e), lo: Math.min(...e), hi: Math.max(...e)}; }
+// Keep elapsed seconds by bpm so changes to the member's boundaries apply immediately.
+function heartSummary(track, stats){
+  const bins = new Map();
+  function add(hr, seconds){
+    if (Number.isFinite(hr) && hr > 0 && Number.isFinite(seconds) && seconds > 0)
+      bins.set(hr, (bins.get(hr) || 0) + seconds);
+  }
+  if (Array.isArray(track?.h) && Array.isArray(track.t))
+    track.h.forEach((hr, i) => { if (i) add(hr, track.t[i] - track.t[i - 1]); });
+  if (!bins.size && Array.isArray(stats?.h)) stats.h.forEach(hr => add(hr, stats.hs));
+  if (bins.size) return {bpm: [...bins]};
+  if (Array.isArray(stats?.z) && stats.z.length === 6)
+    return {whoop: stats.z.slice(1).map(v => Number.isFinite(v) && v > 0 ? v : 0)};
+  return null;
+}
 function zoneSecs(hr, secs, z){ const out = [0, 0, 0, 0, 0]; hr.forEach((x, i) => { if (x == null || !(secs[i] > 0)) return; let k = 4; while (k > 0 && x < z[k][0]) k--; out[k] += secs[i]; }); return out; }
 // workouts with no route (pool, treadmill, trainer): the same three colours for each lap. laps: [[metres, seconds, bpm], ...]
 function lapView(laps, kind, o){
@@ -4298,6 +4312,6 @@ function urgentHelp(q){
   const air = !/swim|freestyle|stroke|bilateral|pool|breaststroke/.test(x) && /\b(cant|cannot|can not) (breathe|catch my breath)\b|\b(trouble|difficulty) breathing\b/.test(x);
   return chest || heart || air ? URGENT_SAY : null;
 }
-root.HP = {easyWeek, LONG_TOP, showName,urgentHelp,  coveredBy, insteadOf, optionalOn, askWhat, guessSaid, rememberSaid, kindOf, SAID, adaptLoad, tappedActs, isEased, easeOf, easeList, easeSet, easeUndo, autoEase, autoAdjOn, EASED, fuelFree, applySafe, planCheck, planOffer, keepMoves, withMoves, OFFER_DAYS, ownActs, trainLoad, LOAD_FROM, maxHrFor, cleanHurt, hurtOn, hurtHits, applyHurt, HURT_DAYS, remindAt, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince, tooHard, trackSplits, trackBest, trackClimb, zoneSecs};
+root.HP = {easyWeek, LONG_TOP, showName,urgentHelp,  coveredBy, insteadOf, optionalOn, askWhat, guessSaid, rememberSaid, kindOf, SAID, adaptLoad, tappedActs, isEased, easeOf, easeList, easeSet, easeUndo, autoEase, autoAdjOn, EASED, fuelFree, applySafe, planCheck, planOffer, keepMoves, withMoves, OFFER_DAYS, ownActs, trainLoad, LOAD_FROM, maxHrFor, cleanHurt, hurtOn, hurtHits, applyHurt, HURT_DAYS, remindAt, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince, tooHard, trackSplits, trackBest, trackClimb, heartSummary, zoneSecs};
 Object.assign(root.HP, {watchSteps, appleWorkout, appleWeek});
 })(typeof globalThis !== "undefined" ? globalThis : self);

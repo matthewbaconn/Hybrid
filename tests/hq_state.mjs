@@ -64,6 +64,9 @@ try {
          ('${day(-1)}', '/', 'bot', 40), ('${day(-1)}', '/', 'cloud', 6), ('${day(-1)}', '/', 'own', 4), ('${day(-1)}', '(scan)', 'scan', 3), ('${day(-1)}', '/wp-json', 'desktop', 5),
          ('${day(-1)}', '/', 'other', 2), ('${day(-30)}', '/', 'mobile', 99);
        INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', '${IV}', '${CT}', '${new Date().toISOString()}');`);
+  // Dec 23: one job failed and then worked, one failed last; What's broken lists only the second
+  sql(`INSERT INTO events (ts, kind, ok, detail) VALUES ('${new Date(Date.now() - 72e5).toISOString()}', 'hqs_back', 0, 'x'), ('${new Date(Date.now() - 36e5).toISOString()}', 'hqs_back', 1, 'x'),
+         ('${new Date(Date.now() - 72e5).toISOString()}', 'hqs_down', 1, 'x'), ('${new Date(Date.now() - 36e5).toISOString()}', 'hqs_down', 0, 'x');`);
   const before = JSON.stringify(sql("SELECT id, email, name, created FROM users ORDER BY id"));
 
   const {status, j} = await get("?box=" + BOX);
@@ -83,6 +86,8 @@ try {
   ok(j.github && j.github.ok === false, "GitHub off in this test: reported as not ok, nothing invented");
   ok(Array.isArray(j.not_connected) && ["claude_usage", "actions_minutes", "meta_ads", "tiktok"].every(k => j.not_connected.some(x => x.key === k)), "the not-connected list names every missing feed");
   ok(j.revenue && j.revenue.any === false && j.revenue.mrr_cents === 0 && j.revenue.paying === 0, "revenue: nobody has paid, so any is false and MRR is 0 (tests/revenue.mjs checks real test payments)");
+  const ek = k => (j.server.events_24h.find(e => e.kind === k) || {});
+  ok(ek("hqs_back").failed === 1 && ek("hqs_back").working === true && ek("hqs_down").failed === 1 && ek("hqs_down").working === false, "server jobs: a job that worked after its last failure says so: " + JSON.stringify([ek("hqs_back"), ek("hqs_down")]));
   const text = JSON.stringify(j);
   ok(!Object.values(id).some(x => text.includes(x)) && !/@hqs\.test|@example\.com|"Early"|"Stalled"/.test(text), "no member id, email or name anywhere in the answer");
   ok((await get("?box=" + OTHER)).status === 404, "another made-up mailbox still gets nothing");

@@ -12,7 +12,7 @@ import {join} from "node:path";
 import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8793, MOCK = 9913, API = "http://127.0.0.1:" + PORT;
-const state = {perms: [], backfill: {}};
+const state = {perms: [], backfill: {}, early: 0};   // early: how many of the next history calls are refused first
 const asked = [];
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
@@ -25,7 +25,7 @@ const mock = http.createServer((req, res) => {
   if (u === "/wellness-api/rest/user/id") return send(200, {userId: "g-bf"});
   if (u === "/wellness-api/rest/user/permissions") return send(200, state.perms);
   const m = u.match(/^\/wellness-api\/rest\/backfill\/(\w+)$/);
-  if (m){ asked.push(m[1]); return send(state.backfill[m[1]] || 202, {}); }
+  if (m){ asked.push(m[1]); if (state.early > 0){ state.early--; return send(403, {}); } return send(state.backfill[m[1]] || 202, {}); }
   send(404, {});
 }).listen(MOCK, "127.0.0.1");
 
@@ -47,12 +47,14 @@ const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", 
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 
 // one connect: a fresh oauth state, the callback, then the backfill events it logged
-async function connect(uid, n){
+async function connect(uid, n, settle = 0){   // settle: seconds to wait for a refused type to be asked again
+
   asked.length = 0;
   const st = "bfstate" + n;
   sql(`DELETE FROM events WHERE kind = 'garmin_backfill'; INSERT INTO oauth_states (state, user_id, created, verifier) VALUES ('${st}', '${uid}', '${new Date().toISOString()}', 'v')`);
   const r = await fetch(API + "/api/garmin/callback?state=" + st + "&code=c", {redirect: "manual"});
   ok(r.status === 302 && /garmin=connected/.test(r.headers.get("location") || ""), "connect " + n + " redirects back connected");
+  await sleep(settle * 1000);
   // one read per poll: each read starts a wrangler process (a few seconds on CI), and a second COUNT(*) read of
   // the same rows only doubled that time for no extra check
   for (let i = 0; i < 20; i++){ await sleep(500); if (i <= 3) continue; const e = sql("SELECT ok, detail FROM events WHERE kind = 'garmin_backfill' ORDER BY rowid"); if (e.length) return e; }
@@ -86,17 +88,24 @@ try {
 
   // 4. a real refusal still counts as a failure, with Garmin's status
   state.backfill = {hrv: 500};
-  ev = await connect(uid, 4);
+  ev = await connect(uid, 4, 14);
   const bad = ev.filter(e => e.ok === 0);
+  ok(asked.filter(k => k === "hrv").length === 3, "real refusal: asked again twice, then given up (" + asked.join(",") + ")");
   ok(bad.length === 1 && bad[0].detail === "hrv 500", "real refusal: still logged as a failure with its status (" + JSON.stringify(bad) + ")");
 
   // 4b. Garmin refusing history (403): its own kind, never a garmin_backfill failure
   state.perms = ["ACTIVITY_EXPORT", "HEALTH_EXPORT"]; state.backfill = {sleeps: 403, dailies: 403, hrv: 403, activities: 403, activityDetails: 403};
   sql("DELETE FROM events WHERE kind = 'garmin_backfill_refused'");
-  ev = await connect(uid, 6);
+  ev = await connect(uid, 6, 14);
   const ref = sql("SELECT ok, detail FROM events WHERE kind = 'garmin_backfill_refused' ORDER BY rowid");
   ok(ev.length === 0, "403: no garmin_backfill failures (" + JSON.stringify(ev) + ")");
   ok(ref.length === 5 && ref[0].detail === "sleeps 403", "403: 5 garmin_backfill_refused events with Garmin's code (" + JSON.stringify(ref) + ")");
+
+  // 4c. Dec 24: Garmin refuses a brand-new link's first call, then answers: asked again, so the new member's history comes
+  state.backfill = {}; state.early = 1; sql("DELETE FROM events WHERE kind = 'garmin_backfill_refused'");
+  ev = await connect(uid, 7, 6);
+  ok(ev.length === 5 && ev.every(e => e.ok === 1 && /202/.test(e.detail || "")), "refused only right after connecting: all 5 types still asked for and accepted (" + JSON.stringify(ev) + ")");
+  ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_backfill_refused'")[0].n === 0, "…and nothing logged as refused");
 
   // 5. Garmin's permission list unreadable: ask for everything, as before
   state.perms = {nope: 1}; state.backfill = {};

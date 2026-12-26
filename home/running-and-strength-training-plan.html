@@ -268,5 +268,7 @@ var W={"5k-3-1-5":[20,"Build",[[["workout",0,6,0,[1,2,3],4],["lift",5,0,0,[6,7,8
   }
 } catch(e){} })();</script>
 <script src="/jan.js" data-jan="run-strength"></script><!-- Starting in January? line until Jan 1 (Dec 10) -->
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

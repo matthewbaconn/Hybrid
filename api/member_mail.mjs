@@ -3,13 +3,13 @@
 // everyday words, running and lifting first, and only features that are live. Each returns {subject, html, text}.
 // Nothing here depends on the date: the founding line shows only when worker.js passes the member's own number, and no email
 // says Mileset is free, so nothing goes stale when paid plans start on Jan 1. tests/member_mail.mjs
-import { APP, box, button, esc, firstName, h1, mailPage, p, shot, sign, steps } from "./mail_look.mjs";
+import { APP, box, button, esc, firstName, withName, h1, mailPage, p, shot, sign, steps } from "./mail_look.mjs";
 const IG = "https://www.instagram.com/milesetapp/";
 const REPLY = "Questions or ideas? Just reply. We read every one.";
 
 /* right after sign-up. fno: their founding number, or null */
 export function welcomeContent({name, fno, unsub, addr, assets}){
-  const first = firstName(name), subject = "Welcome to Mileset, " + first;
+  const first = firstName(name), subject = withName("Welcome to Mileset", name);
   const intro = "Your running, lifting, food and recovery are now in one place.", start = "Three steps to get set up:";
   const list = [
     ["Build your plan", "Pick a race or a goal and the days you can train. Running and lifting fit into one week. Riding, swimming, triathlon and HYROX work too."],
@@ -26,7 +26,7 @@ export function welcomeContent({name, fno, unsub, addr, assets}){
 
 /* once: they have a plan and no workout yet. when: "Today", "Tomorrow" or a weekday; title: the plan's own session name */
 export function firstWorkoutContent({name, when, title, unsub, addr}){
-  const first = firstName(name), subject = "Your first workout is ready, " + first, link = "https://app.milesetapp.com/?src=x-nudge-auto&m=1#today";
+  const first = firstName(name), subject = withName("Your first workout is ready", name), link = "https://app.milesetapp.com/?src=x-nudge-auto&m=1#today";
   const cta = when === "Today" ? "Open today's workout" : "Open Mileset";
   const paras = ["Your Mileset plan is ready. The first workout is the one that gets it moving, and it doesn't have to be perfect.",
     "Open it for the steps. Can't do it that day? Tap Move it and pick a day that works.",
@@ -39,9 +39,36 @@ export function firstWorkoutContent({name, when, title, unsub, addr}){
   return {subject, html, text};
 }
 
+/* the two gentle ones: a paragraph list, one button to the plan, a closing line. Words agreed Dec 23 (the member email plan) */
+function planMail({name, unsub, addr, subject, head, pre, foot, src, before, after}){
+  const first = firstName(name), link = "https://app.milesetapp.com/?src=" + src + "&m=1#plan";
+  const html = mailPage({subject, pre, foot, addr, unsub, inner: h1(head) + p("Hey " + first + ",\n" + before[0]) + before.slice(1).map(x => p(x)).join("") + button("Open my plan", link) + after.map(x => p(x)).join("") + sign});
+  const text = "Hey " + first + ",\n\n" + before.join("\n\n") + "\n\nOpen my plan: " + link + "\n\n" + after.join("\n\n") + "\n\nThe Mileset Team\n\nUnsubscribe from updates: " + unsub;
+  return {subject, html, text};
+}
+/* once: about a week after the first-workout email, still no workout */
+export const smallerFirstContent = ({name, unsub, addr}) => planMail({name, unsub, addr, src: "x-nudge2-auto",
+  subject: withName("Want a smaller first workout", name, "?"), head: "Want a smaller first workout?", pre: "Twenty easy minutes counts.",
+  foot: "You're getting this once, because you built a Mileset plan.",
+  before: ["Your plan is still here, and there's nothing to catch up on.",
+    "If the first workout looks like a lot, pick the shortest one this week. Twenty easy minutes of running, lifting, riding or swimming counts. Tap Done when you finish."],
+  after: ["Not ready to train yet? Start with food. Snap a photo of your next meal and see your calories, protein, carbs and fat.",
+    "Wear a watch or a ring? Connect Garmin, WHOOP, Oura or Apple Health, and your workouts and recovery come in on their own.",
+    "Was something confusing or missing? Reply with one line. We read every reply.",
+    "This is the last reminder we'll send about your first workout."]});
+/* trained before, then quiet: at most once in 60 days */
+export const comebackContent = ({name, unsub, addr}) => planMail({name, unsub, addr, src: "x-comeback-auto",
+  subject: withName("Ready when you are", name), head: "Ready when you are", pre: "Everything you logged is still here.",
+  foot: "You're getting this because you've trained with Mileset before.",
+  before: ["It's been a little while since your last workout. Everything you logged is still here.",
+    "Don't try to make up what you missed. Open Plan, pick the shortest workout this week and start there."],
+  after: ["Were you sick, hurt or away? Press and hold a day on Plan to mark time off, and nothing counts as missed.",
+    "Logging one meal is a good way back in too. If you've connected Garmin, WHOOP, Oura or Apple Health, check your recovery first and take it easy if it's low.",
+    "Training for something new? Reply and tell us, and we'll help you set it up."]});
+
 /* once: a week after sign-up with no plan and nothing logged */
 export function nudgeContent({name, unsub, addr, assets}){
-  const first = firstName(name), subject = "Need a hand with your plan, " + first + "?";
+  const first = firstName(name), subject = withName("Need a hand with your plan", name, "?");
   const paras = ["You joined Mileset last week and haven't built a plan yet. No pressure. We just want to be sure nothing got in the way.",
     "It takes about two minutes. Pick a race or a goal, choose the days you can train, and your running and lifting are laid out for the week. Riding, swimming, triathlon and HYROX work too.",
     "Was something confusing or not working? Reply and tell us what you're training for, and we'll help. We read every reply."];

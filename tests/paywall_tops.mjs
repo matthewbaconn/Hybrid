@@ -27,7 +27,7 @@ const none = [...used].filter(([f]) => !KEYS.includes(f) && !GENERAL.includes(f)
 ok(!none.length, "every Pro feature has its own top on the paywall" + (none.length ? ". Missing: " + none.join("; ") + ". Add it to PW_TOP in index.html" : ""));
 ok(TOPS.every(t => t.h && html.includes("function " + t.fn + "(")) && new Set(TOPS.map(t => t.fn)).size === TOPS.length, "every top has a headline and a picture of its own");
 // every limit the server sends for the Free plan points at a feature (a new limit must be added here, with its top)
-const LIMIT = {auto_adjust: "ease", dynamic_fuel: "fuel", watch_workouts: "watch_workouts", meal_prep: "mealplan", race_search: "race_search", max_devices: "devices", primary_device: "devices", paused_devices: "devices", history_days: "history", coach_week: "coach", limited: "upgrade", paywall_enabled: "upgrade"};
+const LIMIT = {auto_adjust: "ease", dynamic_fuel: "upgrade", fuel_extras: "carbload", watch_workouts: "watch_workouts", meal_prep: "mealplan", race_search: "race_search", max_devices: "devices", primary_device: "devices", paused_devices: "devices", history_days: "history", coach_week: "coach", limited: "upgrade", paywall_enabled: "upgrade"};
 const lim = [...(/\n      limits: \{\n([\s\S]*?)\n      \},/.exec(api) || ["", ""])[1].matchAll(/^        (\w+)[:,]/gm)].map(m => m[1]);
 ok(lim.length >= 10 && lim.every(k => LIMIT[k] && (KEYS.includes(LIMIT[k]) || GENERAL.includes(LIMIT[k]))), "every Free limit from the server has a top" + (lim.some(k => !LIMIT[k]) ? ". New: " + lim.filter(k => !LIMIT[k]).join(", ") : ""));
 ok(!KEYS.some(k => /safe|injur|pain|sick|health/i.test(k)), "no safety rule is sold");
@@ -53,7 +53,7 @@ const meOf = o => { o = o || {}; return {
   weights: [40, 33, 26, 19, 12, 5, 1].map(n => ({date: add(TODAY, -n), lb: 168 + n / 20})),
   settings: {tz: "America/New_York", run_time: "07:00"},
   entitlement: {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, paywall: true},
-  limits: {limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, primary_device: "garmin", paused_devices: o.paused ? ["oura"] : [], history_days: 30, coach_week: {used: 3, limit: 3, remaining: 0, unlimited: false}},
+  limits: {limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: true, fuel_extras: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, primary_device: "garmin", paused_devices: o.paused ? ["oura"] : [], history_days: 30, coach_week: {used: 3, limit: 3, remaining: 0, unlimited: false}},
   ...(o.me || {})}; };
 const PRODUCTS = [{id: "mileset_monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7, introEligible: true}, {id: "mileset_yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7, introEligible: true}];
 const b = await chromium.launch(); if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
@@ -91,6 +91,31 @@ const look = p => p.evaluate(() => { const s = [...document.querySelectorAll(".s
 const SELLS = /\/mi\b|\/km\b|min\/|pace \d|\d+ g carbs|cal target/i;   // the numbers Pro sells
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({path: path.join(SHOTS, n + ".png")}); };
 try {
+  /* the website's prices: two rows, one button, and the button starts exactly the plan that is picked (Dec 24, Boss's pick A) */
+  for (const theme of ["dark", "light"]){
+    let hold = null; const sent = [], p = await open({native: false, theme}), S = ".sheet.pw-web ", t = "website prices, " + theme + ": ";
+    await p.route("**/api/billing/stripe/checkout", async r => { if (r.request().method() === "OPTIONS") return r.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}});
+      sent.push(r.request().postDataJSON().plan); if (hold) await hold; return r.fulfill({status: 503, headers: {"access-control-allow-origin": "*"}, json: {error: "Try again in a minute."}}); });
+    const now = () => p.evaluate(S => { const q = x => [...document.querySelectorAll(S + x)]; return {rows: q(".pw-plan").map(x => x.innerText.replace(/\s+/g, " ").trim()), on: q('.pw-plan[aria-checked="true"]').map(x => x.dataset.id).join(), btns: q(".pw-dock .btn").map(x => x.innerText.trim()), sum: q(".pw-dock .pw-sum")[0].innerText, act: q(".pw-go")[0].dataset.act, h: Math.min(...q(".pw-plan").map(x => x.getBoundingClientRect().height))}; }, S);
+    await hit(p, {act: "webupgrade", f: "upgrade"}); let x = await now();
+    ok(x.rows.length === 2 && /Yearly.*\$79\.99/.test(x.rows[0]) && /Monthly.*\$12\.99/.test(x.rows[1]) && x.on === "yearly" && x.btns.join() === "Start 7-day free trial" && x.h >= 44, t + "two rows with Yearly picked, one button " + JSON.stringify(x));
+    ok(x.sum === "7 days free, then $79.99 a year. Cancel anytime.", t + "the line under the button says what comes after the trial");
+    await p.click(S + ".pw-go"); await p.waitForFunction(S => !document.querySelector(S + ".pw-go").disabled, S); ok(sent.join() === "yearly", t + "the button starts Yearly, and works again after an error (" + sent + ")");
+    await p.click(S + '.pw-plan[data-id="monthly"]'); x = await now(); ok(x.on === "monthly" && x.sum === "7 days free, then $12.99 a month. Cancel anytime.", t + "tapping Monthly changes the line, and starts nothing (" + sent + ")");
+    let free; hold = new Promise(r => { free = r; }); await p.click(S + ".pw-go"); await p.waitForTimeout(150); await p.click(S + '.pw-plan[data-id="yearly"]'); x = await now();
+    ok(sent.join() === "yearly,monthly" && x.on === "monthly", t + "the button starts Monthly, and the plan can't change while checkout opens (" + sent + ")"); free(); hold = null;
+    await p.waitForFunction(S => !document.querySelector(S + ".pw-go").disabled, S); await p.click(S + '.pw-plan[data-id="yearly"]'); x = await now(); ok(x.on === "yearly" && x.act === "stripecheckout-yr" && /79\.99 a year/.test(x.sum), t + "and back to Yearly");
+    await p.click(S + ".pw-see"); ok(await p.locator(S + ".pw-go").isVisible() && /79\.99 a year/.test((await now()).sum), t + "the Free and Pro table keeps the price by the button"); await p.click(S + ".pw-bar button");
+    await p.click(S + ".pw-keep"); ok(await p.locator(S).count() === 0 && !p.errs.length, t + "Keep Free closes it " + p.errs.join()); await p.context().close();
+  }
+
+  for (const o of [{}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.35}, {w: 320, h: 568, big: 1.75}, {w: 1280, h: 800}]){   // the price never runs into the plan's name, at any size
+    const p = await open({...o, native: false}); await hit(p, {act: "webupgrade", f: "upgrade"});
+    const bad = await p.evaluate(() => { const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      return [...document.querySelectorAll(".pw-web .pw-plan")].filter(x => { const m = box(x.querySelector("strong")), w = x.getBoundingClientRect(); return m.right > w.right || [".pw-n", ".pw-s"].some(q => { const t = box(x.querySelector(q)); return t.right > w.right || (t.right > m.left && t.left < m.right && t.bottom > m.top + 1 && t.top < m.bottom - 1); }); }).map(x => x.innerText); });
+    ok(!bad.length, "website prices, " + (o.w || 393) + " wide" + (o.big ? ", text " + o.big + "x" : "") + ": name and price stay apart " + bad.join()); await shot(p, "web-prices-" + (o.w || 393) + "-" + (o.big || 1)); await p.context().close();
+  }
+
   /* 2. every top */
   for (const o of [{}, {theme: "light"}, {w: 320, h: 568}, {big: 1.35}, {w: 320, h: 568, big: 1.75}, {native: false}, {native: false, theme: "light"}]){
     const p = await open(o), tag = (o.native === false ? "website" : "iPhone") + " " + (o.w || 393) + " " + (o.theme || "dark") + (o.big ? " text " + o.big + "x" : ""), fails = [];

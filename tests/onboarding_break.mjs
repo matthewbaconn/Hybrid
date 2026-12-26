@@ -62,7 +62,8 @@ async function finishGuidedToSheet(p){
 async function toSignup(p){ await finishGuidedToSheet(p); await tap(p, '[data-act="authemail"]'); return wait(p, "#authform #a-email"); }
 // after the account: watches (and the iOS primers in the app), the ring, "Your plan is ready", then Today
 async function finishPost(p){
-  for (let i = 0; i < 16; i++){
+  // by the clock, not a number of tries: on a slow runner 16 tries ran out with a screen still to tap (Dec 23)
+  for (const end = Date.now() + 30000; Date.now() < end;){
     if (await tabsShown(p)) return true;
     for (const sel of ['[data-act="gnotifskip"]', '[data-act="gahskip"]', '.obg-foot [data-act="gnext"]:not([disabled])']) if (await has(p, sel)){ await tap(p, sel).catch(() => {}); break; }
     await p.waitForTimeout(250);

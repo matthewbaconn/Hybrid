@@ -4,6 +4,7 @@
 //  2. the app, with a mocked API: the row, the sheet, the week list, Use the new plan + Undo, Keep my plan, in dark and light, at
 //     normal and largest text; nothing is saved before a tap; the coach's and Edit goals' rebuilds keep moved workouts too (rebuild_keeps.mjs).
 // Run: node tests/improved_plan.mjs   (SHOTS=<dir> saves pictures)
+import {wxShape} from "./wx_mock.mjs";
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), SHOTS = process.env.SHOTS || "";
@@ -84,11 +85,12 @@ async function open(prof, o = {}){
   const g = await ctx.newPage(), st = {puts: [], prof, fail: false}, f = o.fresh ? {done: [], acts: []} : fresh(prof);
   g.on("pageerror", e => t(false, "page error: " + e.message));
   await g.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === O) return r.continue();
+    if (u.pathname === "/api/weather") return r.fulfill({json: wxShape(wx())});
     if (/workers\.dev/.test(u.host)){
       if (u.pathname === "/api/profile" && r.request().method() === "PUT"){ const b = JSON.parse(r.request().postData()); st.puts.push(b); if (st.fail) return r.fulfill({status: 500, json: {error: "Couldn't save."}}); st.prof = b.profile; return r.fulfill({json: {ok: true}}); }
       return r.fulfill({json: u.pathname === "/api/me" ? {user: {id: "u1", name: "Alex Test", email: "u1@t.test", created: prof.start + "T06:00:00Z", terms_at: "2026-11-01T10:00:00Z"}, profile: st.prof, activities: f.acts, done: f.done, lifts: [], features: {ask: true}, coach: true, ai: {on: true, asked: true, needs: false, available: true},
         strava: {available: true, connected: false}, garmin: {available: true, connected: !o.fresh}, health: o.fresh ? [] : health(), food: [], devices: [], push: {key: "", devices: 0}, settings: {tz: "America/New_York", morning: "07:00", bedtime: "22:30", run_time: "17:00", lat: 40.7, lon: -74, place: "Test City", ...(o.settings || {})}} : u.pathname === "/api/founding" ? {left: 48, max: 100, members: 52} : {}}); }
-    return /open-meteo/.test(u.host) ? r.fulfill({json: wx()}) : r.abort(); });
+    return r.abort(); });
   await g.goto(O + "/"); await g.waitForSelector(".tdy.t6", {timeout: 15000}); await g.waitForTimeout(1800);
   for (let i = 0; i < 3 && await g.evaluate(() => { const b = document.querySelector(".back:not(.out)"); if (!b) return false; (b.querySelector('[data-act="close"]') || b).click(); return true; }); i++) await g.waitForTimeout(500);
   return {ctx, g, st};

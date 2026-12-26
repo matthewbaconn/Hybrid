@@ -1,6 +1,7 @@
 // Weather-adjusted paces (Dec 8, 2026; Matthew: "pace adjusting based off of the weather, like Runna and Endorphin").
 // Today's outdoor easy, long and workout runs slow with temperature + dew point; a mild day changes nothing; a treadmill run is left alone.
 // The forecast and the member are made up in the browser; nothing touches the live site.   node tests/weather_pace.mjs
+import {mockWx} from "./wx_mock.mjs";
 import {chromium} from "playwright"; import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
@@ -22,8 +23,8 @@ async function todayCard(tf, df, venue, wind){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}), p = await ctx.newPage(); p.on("pageerror", e => console.log("page error: " + e.message));
   await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "preview"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-theme", "dark"); } catch(e){} });
   await p.route(/fonts\.g|tile\.openstreetmap|geocoding/, r => r.abort());
-  await p.route(/api\.open-meteo\.com/, r => r.fulfill({json: forecast(tf, df, wind)}));
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/me" ? me : {ok: true}}); });
+  await mockWx(p, forecast(tf, df, wind));
   await p.goto("http://localhost:8148/"); await p.waitForTimeout(2800);
   if (venue) await p.evaluate(v => { const e = document.querySelector('[data-act="venue"][data-v="' + v + '"]'); if (e) e.click(); }, venue), await p.waitForTimeout(500);
   const hs = await p.evaluate(() => { const h = document.querySelector(".t6hero .t6d") || document.querySelector(".hero .hs"); return h ? h.innerText.replace(/\s+/g, " ") : null; });   // the Today card

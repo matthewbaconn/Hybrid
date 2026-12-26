@@ -54,7 +54,9 @@ try {
   await p.waitForTimeout(1000);
   const s = state.saved;
   t(!!s, "stepping through Edit plan builds and saves a new plan");
-  t(!!s && JSON.stringify(s.swaps) === JSON.stringify([move]), "the run they moved is still moved, and the old, finished move is gone (" + JSON.stringify(s && s.swaps) + ")");
+  // a missed day the app moved itself (Dec 21, listed in autoMv) may stand beside it; nothing else may
+  const auto = JSON.stringify((s && s.autoMv) || []), own = ((s && s.swaps) || []).filter(x => !auto.includes(JSON.stringify(x)));
+  t(!!s && JSON.stringify(own) === JSON.stringify([move]), "the run they moved is still moved, and the old, finished move is gone (" + JSON.stringify(s && s.swaps) + ")");
   { const x = s && HP.dayOf(HP.buildPlan(s, today), move[1]); t(!!x && x.sessions.some(q => q.mi > 0), "so the new plan has a run on the day they picked"); }
   t(!!s && Array.isArray(s.myWorkouts) && s.myWorkouts.length === 1 && s.myWorkouts[0].name === "Leg day A", "the member's own workout survives the rebuild");
   t(!!s && s.built === today, "the new plan's built date is today (" + (s && s.built) + ")");
