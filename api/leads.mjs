@@ -5,7 +5,8 @@
 // tests/hq_leads.mjs
 export const STATUSES = ["new", "messaged", "talking", "joined", "promoting", "no"], PLATFORMS = ["instagram", "tiktok", "youtube", "email", "other"];
 export const PER_DAY = 10, MOST_NEW = 20, LOW = 20;   // up to 10 new people a day, never more than 20 he hasn't dealt with; under 20 waiting = find more
-export const SWITCH = "2027-01-01T05:00:00.000Z";      // midnight Jan 1 Eastern: "free for life" ends, so msg_2027 takes over
+export const SWITCH = "2027-01-01T05:00:00.000Z";      // midnight Jan 1 Eastern: "free for life" ends, so msg_2027 takes over; sooner if the free spots run out first
+const isLate = (t, gone) => !!gone || t >= Date.parse(SWITCH);   // gone: the Founding 100 are full (the Worker's live count)
 const MAX = {name: 80, niche: 80, why: 400, offer: 60, comment: 600, msg: 4000, msg_2027: 4000, note: 1000};
 const WORDS = Object.keys(MAX), bad = m => Object.assign(new Error(m), {status: 400});
 const ADDRESS = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i, phone = s => (s.replace(/20\d\d-\d\d-\d\d/g, " ").match(/\+?\d[\d ().-]{8,}\d/g) || []).some(m => m.replace(/\D/g, "").length >= 10);
@@ -44,7 +45,7 @@ const waiting = async env => +((await env.DB.prepare("SELECT COUNT(*) AS n FROM 
 const newId = () => [...crypto.getRandomValues(new Uint8Array(10))].map(x => x.toString(16).padStart(2, "0")).join("");
 
 /** Bring up today's new people: the oldest waiting first, PER_DAY a day, and none while MOST_NEW are still untouched. One statement, so two screens opening at once can't bring up twice as many. */
-export const bringUp = (env, day) => env.DB.prepare("UPDATE creator_leads SET up_on = ?1 WHERE id IN (SELECT id FROM creator_leads WHERE status = 'new' AND up_on IS NULL ORDER BY created, id LIMIT max(0, min(" +
+export const bringUp = (env, day) => env.DB.prepare("UPDATE creator_leads SET up_on = ?1 WHERE id IN (SELECT id FROM creator_leads WHERE status = 'new' AND up_on IS NULL ORDER BY created, rowid LIMIT max(0, min(" +
   PER_DAY + " - (SELECT COUNT(*) FROM creator_leads WHERE up_on = ?1), " + MOST_NEW + " - (SELECT COUNT(*) FROM creator_leads WHERE status = 'new' AND up_on IS NOT NULL))))").bind(day).run();
 
 /** Add people. Someone already on the list is never added twice: only blanks are filled in, and his bucket, note and dates stay. */
@@ -64,7 +65,7 @@ export async function addLeads(env, list, by, t, day){
   return {...out, waiting: await waiting(env)}; }
 
 /** Change one person: bucket, note, offer, reminder. Moving to a new bucket is kept with its day. */
-export async function changeLead(env, id, b, by, t, day){
+export async function changeLead(env, id, b, by, t, day, gone){
   const h = await env.DB.prepare("SELECT * FROM creator_leads WHERE id = ?").bind(id).first(); if (!h) throw Object.assign(new Error("That person isn't on the list."), {status: 404});
   const set = {}, at = new Date(t).toISOString();
   for (const k of ["note", "offer", "comment", "msg", "msg_2027", "why", "niche"]) if (b[k] !== undefined) set[k] = text(b[k], k);
@@ -73,32 +74,32 @@ export async function changeLead(env, id, b, by, t, day){
   if (st !== h.status){ set.status = st; if (!h.up_on) set.up_on = day;
     if (st === "new"){ const was = await env.DB.prepare("SELECT 1 FROM creator_lead_log WHERE lead_id = ? AND at < ?").bind(id, day).first(); if (!was) set.first_at = set.last_at = null; }   // he took back a tap made today
     else if (st !== "no"){ set.last_at = day; if (!h.first_at) set.first_at = day; }
-    if (h.status === "new" && st === "messaged" && t >= Date.parse(SWITCH) && h.msg_2027) set.msg = h.msg_2027; }   // the words that really went out
-  const ks = Object.keys(set); if (!ks.length) return one(env, id, t);
+    if (h.status === "new" && st === "messaged" && isLate(t, gone) && h.msg_2027) set.msg = h.msg_2027; }   // the words that really went out
+  const ks = Object.keys(set); if (!ks.length) return one(env, id, t, gone);
   await env.DB.batch([env.DB.prepare("UPDATE creator_leads SET " + ks.map(k => k + " = ?").join(", ") + ", updated = ? WHERE id = ?").bind(...ks.map(k => set[k]), at, id),
     ...(set.status ? [env.DB.prepare("INSERT INTO creator_lead_log (lead_id, at, status, by_who) VALUES (?, ?, ?, ?)").bind(id, at, st, by)] : [])]);
-  return one(env, id, t); }
+  return one(env, id, t, gone); }
 
-const show = (r, t, log) => { const {who, msg, msg_2027, created, updated, ...o} = r, late = t >= Date.parse(SWITCH);
+const show = (r, t, log, gone) => { const {who, msg, msg_2027, created, updated, ...o} = r, late = isLate(t, gone);
   return {...o, msg: r.status === "new" ? (late ? msg_2027 : msg) || null : msg || msg_2027 || null, ...(r.status === "new" && late && !msg_2027 && msg ? {old_msg: true} : {}), log: log || []}; };
-async function one(env, id, t){ const L = (await env.DB.prepare("SELECT at, status, by_who FROM creator_lead_log WHERE lead_id = ? ORDER BY id").bind(id).all()).results || [];
-  return show(await env.DB.prepare("SELECT * FROM creator_leads WHERE id = ?").bind(id).first(), t, L.map(l => [l.at, l.status])); }
+async function one(env, id, t, gone){ const L = (await env.DB.prepare("SELECT at, status, by_who FROM creator_lead_log WHERE lead_id = ? ORDER BY id").bind(id).all()).results || [];
+  return show(await env.DB.prepare("SELECT * FROM creator_leads WHERE id = ?").bind(id).first(), t, L.map(l => [l.at, l.status]), gone); }
 
 /** The whole list for HQ, today's new people brought up first, with sign-ups per link tag. REAL: the Worker's "real members only" rule. */
-export async function readLeads(env, t, day, REAL){
+export async function readLeads(env, t, day, REAL, gone){
   await bringUp(env, day);
-  const [L, G, S] = await Promise.all([env.DB.prepare("SELECT * FROM creator_leads WHERE status != 'new' OR up_on IS NOT NULL ORDER BY COALESCE(last_at, up_on) DESC, created DESC LIMIT 3000").all(),
+  const [L, G, S] = await Promise.all([env.DB.prepare("SELECT * FROM creator_leads WHERE status != 'new' OR up_on IS NOT NULL ORDER BY COALESCE(last_at, up_on) DESC, created DESC, rowid LIMIT 3000").all(),
     env.DB.prepare("SELECT lead_id, at, status FROM creator_lead_log ORDER BY id").all(),
     env.DB.prepare("SELECT LOWER(u.src) AS tag, COUNT(*) AS n FROM users u WHERE u.src IS NOT NULL AND LOWER(u.src) IN (SELECT tag FROM creator_leads WHERE tag IS NOT NULL) AND " + REAL("u.") + " GROUP BY LOWER(u.src)").all()]);
   const by = new Map(); for (const g of G.results || []){ if (!by.has(g.lead_id)) by.set(g.lead_id, []); by.get(g.lead_id).push([g.at, g.status]); }
-  return {day, leads: (L.results || []).map(r => show(r, t, by.get(r.id))), joined: Object.fromEntries((S.results || []).map(s => [s.tag, s.n])), waiting: await waiting(env)}; }
+  return {day, leads: (L.results || []).map(r => show(r, t, by.get(r.id), gone)), joined: Object.fromEntries((S.results || []).map(s => [s.tag, s.n])), waiting: await waiting(env)}; }
 
 /** Vesper's side of it (the add_creator_leads, update_creator_lead and read_creator_leads tools). p: {op, ...}. */
-export async function vesperLeads(env, p, t, day){
+export async function vesperLeads(env, p, t, day, gone){
   if (p.op === "add") return addLeads(env, p.leads, "vesper", t, day);
   if (p.op === "change"){ const w = whoIs(p.handle, p.platform), h = await env.DB.prepare("SELECT id FROM creator_leads WHERE platform = ? AND who = ?").bind(w.platform, w.handle || String(p.handle).trim().toLowerCase()).first();
     if (!h) throw Object.assign(new Error("That person isn't on the list."), {status: 404});
-    const {op, handle, platform, ...rest} = p, r = await changeLead(env, h.id, rest, "vesper", t, day); return {ok: true, status: r.status, last_at: r.last_at}; }
+    const {op, handle, platform, ...rest} = p, r = await changeLead(env, h.id, rest, "vesper", t, day, gone); return {ok: true, status: r.status, last_at: r.last_at}; }
   if (p.op === "read"){ const st = p.status ? String(p.status) : "", n = Math.min(500, Math.max(1, +p.limit || 200)); if (st && !STATUSES.includes(st)) throw bad("Unknown bucket.");
     const R = (await env.DB.prepare("SELECT platform, handle, name, niche, followers, offer, tag, status, up_on, first_at, last_at, next_on, note FROM creator_leads" + (st ? " WHERE status = ?1" : "") + " ORDER BY updated DESC, id LIMIT " + n).bind(...(st ? [st] : [])).all()).results || [];
     const C = (await env.DB.prepare("SELECT status, COUNT(*) AS n FROM creator_leads GROUP BY status").all()).results || [];
