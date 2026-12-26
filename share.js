@@ -385,20 +385,24 @@ const shB64 = blob => new Promise((res, rej) => { const rd = new FileReader(); r
 const shNeedPhoto = () => !shSt.see && shSt.L[shSt.i][0] === "photo" && !shSt.photo;
 /* One tap: the picture itself goes on the clipboard, see-through parts and all. The iPhone app uses its own small plugin (a PNG on
    the pasteboard). On the web the write has to start inside the tap, with the picture as a promise: Safari refuses it after a wait. */
-async function shCopy(btn){
-  let job; const make = shMake(); make.catch(() => {});
+async function shClip(mk){   // true once it's on the clipboard, false where pictures can't be copied
+  let job; const make = mk(); make.catch(() => {});
   try {
     const P = capPlugin("MilesetClipboard");
     if (P && typeof P.image === "function") job = make.then(shB64).then(data => P.image({data}));
     else if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) job = navigator.clipboard.write([new ClipboardItem({"image/png": make})]);
     else throw new Error("no clipboard");
     await job;
-  } catch(e){ toast("This browser can't copy pictures. Tap Share instead."); return; }
+    return true;
+  } catch(e){ return false; }
+}
+async function shCopy(btn){
+  if (!(await shClip(shMake))){ toast("This browser can't copy pictures. Tap Share instead."); return; }
   haptic("success"); const sp = btn.querySelector("span"), sv = btn.querySelector("svg"); if (!sp) return; sp.textContent = "Copied"; sv.innerHTML = shIco.check; btn.classList.add("ok"); sp.setAttribute("role", "status");
   setTimeout(() => { if (btn.isConnected){ sp.textContent = "Copy"; sv.innerHTML = shIco.copy; btn.classList.remove("ok"); } }, 2200);
 }
-async function shSend(){
-  const a = shSt.a, name = "mileset-" + (a.date || "workout") + "-" + shSt.L[shSt.i][0] + ".png"; let blob; try { blob = await shMake(); } catch(e){ return toast("Couldn't make the picture. Try again."); }
+async function shSend(a = shSt.a, make = shMake, key = shSt.L[shSt.i][0]){
+  const name = "mileset-" + (a.date || "workout") + "-" + key + ".png"; let blob; try { blob = await make(); } catch(e){ return toast("Couldn't make the picture. Try again."); }
   if (isNativeIOS){
     const Share = capPlugin("Share"), Filesystem = capPlugin("Filesystem");
     if (Share && typeof Share.share === "function" && Filesystem && typeof Filesystem.writeFile === "function"){
@@ -429,5 +433,5 @@ async function shChange(ev){
     catch(e){ toast("Couldn't open that photo. Try another one."); } finally { URL.revokeObjectURL(u); }
   }
 }
-return {shareSheet, facts: shFacts, styles: shStyles, see: shSee, full: shFull, fonts: shFonts, points: shPts, open: a => { shSt = {a, D: shFacts(a), b: document.body}; return shSt.D; }};   // the rest is for the tests
+return {shareSheet, facts: shFacts, styles: shStyles, see: shSee, full: shFull, fonts: shFonts, points: shPts, saved: shSaved, save: shSave, blob: shBlob, copy: shClip, send: shSend, mark: SH_MARK, open: a => { shSt = {a, D: shFacts(a), b: document.body}; return shSt.D; }};   // the rest is for the tests
 };
