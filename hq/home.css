@@ -125,7 +125,7 @@
   .mb-j,.mb-a,.mb-w{font-size:13px;color:var(--mut)} .mb-j{order:4} .mb-a{order:5} .mb-w{order:6} .mb-a::before,.mb-w::before{content:"·";margin:0 6px}
 }
 #mb-sheet{position:fixed;inset:0;z-index:60} #mb-sheet[hidden]{display:none} .mb-bg{position:absolute;inset:0;background:rgba(0,0,0,.62)}
-.mb-p{position:absolute;right:0;top:0;bottom:0;width:min(460px,100%);overflow:auto;overscroll-behavior:contain;background:var(--card);border-left:1px solid var(--line2);padding:20px 22px calc(28px + var(--sb,0px))}
+.mb-p{position:absolute;right:0;top:0;bottom:0;width:min(460px,100%);overflow:auto;overscroll-behavior:contain;background:var(--card);border-left:1px solid var(--line2);padding:calc(var(--st,0px) + 20px) 22px calc(28px + var(--sb,0px))}
 .mb-p header{display:flex;gap:12px;align-items:flex-start} .mb-p header > div{flex:1;min-width:0} .mb-p h2{margin:0;font-size:20px;font-weight:750;letter-spacing:-.01em;overflow-wrap:anywhere;outline:none} .mb-p header p{margin:2px 0 0;color:var(--mut);font-size:14px;overflow-wrap:anywhere} .mb-p .lbs-x{width:44px;height:44px}
 .mb-p h3{margin:24px 0 8px;font-size:14px;font-weight:650;color:var(--ink2)} .mb-now,.mb-ask{margin:0 0 12px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .mb-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px} .mb-acts .btn{flex:1 1 auto}
