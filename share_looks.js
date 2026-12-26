@@ -11,7 +11,7 @@
 window.MSLooks = function(app, S){
 "use strict";
 const {esc, haptic, closeMenu, niceSport} = app;
-const INK = {white: "#F8F7F4", black: "#1C1C1E"}, RED = {white: "#E5383F", black: "#A81F23"}, SHADOW = "rgba(0,0,0,.32)", W = 300, BIG = 4, SRC = 6;
+const INK = {white: "#F8F7F4", black: "#1C1C1E"}, RED = {white: "#E5383F", black: "#A81F23"}, SHADOW = "rgba(0,0,0,.32)", W = 300, BIG = 4, SRC = 5;
 const FONT = {num: "700", text: "550", name: "700"};
 let fontsP = null;
 const fonts = () => fontsP || (fontsP = Promise.all(Object.entries(FONT).map(([n, w]) => new FontFace("MsLook-" + n, "url(vendor/share/look-" + n + ".woff2)", {weight: w}).load().then(f => document.fonts.add(f)))).catch(() => { fontsP = null; }));
@@ -27,7 +27,8 @@ const FULL = {fenix: "fēnix", vivoactive: "vívoactive", vivosmart: "vívosmart
 const devOf = a => { const m = app.more(a); return m && typeof m.dev === "string" ? m.dev.trim() : ""; };   // the device, read with the workout's route
 // "forerunner265" or "Garmin fenix 8 - 47mm" becomes "Garmin Forerunner 265", "Garmin fēnix 8". No model known: just "Garmin", as its rules say
 function garminName(dev){
-  let m = String(dev || "").replace(/^garmin\b\s*/i, "").replace(/\s*[-,(]\s*\d+\s?mm\)?.*$/i, "").trim();
+  let m = String(dev || "").replace(/^garmin\b\s*/i, "").replace(/\s*[-,(]\s*\d+\s?mm\)?.*$/i, "").replace(/(\d.*?)\s+(sapphire|titanium|microled|amoled)\b.*$/i, "$1").trim();   // the model, without its glass and metal
+ 
   if (!m || /^(unknown|device|connect|null)\b/i.test(m)) return "Garmin";
   m = m.replace(/^([a-zA-Zēí]{4,})(\d)/, "$1 $2").split(/\s+/).map((w, i) => FULL[w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")] || (i === 0 || /^(solar|pro|music|plus|sport|trail)$/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(" ");
   return "Garmin " + m;
@@ -83,11 +84,11 @@ function sheet(ink){
     // 225 x 5, the x in red
     set(x, y, px, l, align = "left"){ const g = px * .26, a = width(l.v, "num", px), b = width("x", "num", px), w = a + b + width(l.r, "num", px) + 2 * g, q = align === "center" ? x - w / 2 : align === "right" ? x - w : x; P.text(q, y, px, l.v, "num"); P.text(q + a + g, y, px, "x", "num", "left", 1); P.text(q + a + b + 2 * g, y, px, l.r, "num"); return w; },
     bar(x, y, w, h){ box(x, y, x + w, y + h); ops.push(c => { c.fillStyle = RED[ink]; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, 2); else c.rect(x, y, w, h); c.fill(); }); },
-    // the sign-off: the mark, the name, and where the workout came from. x: its left edge, or its middle
+    // the sign-off: the mark, the name, and where the workout came from, centered under the name and never wider than it. x: its left edge, or its middle
     sign(x, y, from, align = "left", h = 22){
       const k = h / 342, nw = width("MILESET", "name", h * .6), gap = h * .4, w = 90 * k + gap + nw, l = align === "center" ? x - w / 2 : x; box(l, y, l + 90 * k, y + h);
       ops.push(c => { c.save(); c.translate(l, y); c.scale(k, k); c.translate(12, 26); c.strokeStyle = RED[ink]; c.lineWidth = 32; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(S.mark[0])); c.stroke(new Path2D(S.mark[1])); c.restore(); });
-      P.text(l + 90 * k + gap, y + h * .72, h * .6, "MILESET", "name"); if (from) wrap(from, "text", SRC, 150).forEach((s, i) => P.text(x, y + h + 8 + i * 8, SRC, s, "text", align)); },
+      const m = l + 90 * k + gap, b = y + h * .72; P.text(m, b, h * .6, "MILESET", "name"); if (from) wrap(from, "text", SRC, nw - h * .06).forEach((s, i) => P.text(m + nw / 2, b + 9 + i * 6.5, SRC, s, "text", "center")); },
     // the route as one line inside w by h, small GPS wobbles taken out; returns its height
     path(pts, w, h, x = 0){
       const k = Math.cos(pts[0][0] * Math.PI / 180), q = pts.map(([y, x]) => [x * k, -y]), X = q.map(a => a[0]), Y = q.map(a => a[1]), x0 = Math.min(...X), y0 = Math.min(...Y), s = Math.min(w / Math.max(Math.max(...X) - x0, 1e-9), h / Math.max(Math.max(...Y) - y0, 1e-9));
@@ -201,7 +202,7 @@ function stage(){
 }
 // the overlay stays whole inside the photo, and never so small that its smallest line is lost
 function place(){
-  const s = st, P = s.ph, d = s.b.querySelector(".slk-d"); if (!P || !d || !P.o) return; const u = Math.min(P.w, P.h * .75) / 393, W0 = P.o.w * u, H0 = P.o.h * u, most = Math.min(P.w / W0, P.h / H0); P.z = Math.min(most, 2.6, Math.max(Math.min(.8, most), P.z));
+  const s = st, P = s.ph, d = s.b.querySelector(".slk-d"); if (!P || !d || !P.o) return; const u = Math.min(P.w, P.h * .75) / 393, W0 = P.o.w * u, H0 = P.o.h * u, most = Math.min(P.w / W0, P.h / H0); P.z = Math.min(most, 2.6, Math.max(Math.min(s.D.garmin ? 1 : .8, most), P.z));
   const a = W0 * P.z / 2 / P.w, b = H0 * P.z / 2 / P.h; P.x = Math.min(1 - a, Math.max(a, P.x)); P.y = Math.min(1 - b, Math.max(b, P.y)); d.style.width = W0 * P.z + "px"; d.style.height = H0 * P.z + "px"; d.style.transform = "translate(" + (P.x * P.w - W0 * P.z / 2) + "px," + (P.y * P.h - H0 * P.z / 2) + "px)";
 }
 function paintPhoto(s){
