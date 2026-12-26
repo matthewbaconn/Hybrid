@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <script>try{var m=/^\/c\/([a-z0-9_-]{1,40})\/?$/i.exec(location.pathname);if(m){localStorage.setItem("hp-ref-code",m[1].toLowerCase());history.replaceState(null,"","/"+location.search+location.hash);}m=/^\/j\/([a-z0-9]{6,8})\/?$/i.exec(location.pathname);if(m)history.replaceState(null,"","/?join="+m[1].toUpperCase()+location.search.replace(/^\?/,"&")+location.hash);}catch(e){}</script>
-<style>html,body{background:#090A0D}
+<style>html,body{background:#090A0D}</style>
+<style>
 /* --sat: the space the clock needs at the top; use it, never the raw safe-area value. .edge-old (set below): a Home Screen icon added before Dec 26,
    2026 keeps the see-through status bar for good, so on iOS 27+ the top row sits 20px lower there, out of the blur. min() keeps it 0 for new icons. */
 :root{--sat:env(safe-area-inset-top,0px)}html.edge-old{--sat:calc(env(safe-area-inset-top,0px) + min(20px,env(safe-area-inset-top,0px)))}</style>
