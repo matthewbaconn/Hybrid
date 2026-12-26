@@ -1,4 +1,4 @@
-import { pushJSON } from "./push_payload.mjs";
+import { pushJSON } from "./push_json.mjs";
 
 // iPhone notifications through Apple Push Notification service (APNs), Dec 11, 2026.
 // The iPhone app (Capacitor) registers for remote notifications and posts its hex device token to POST /api/push/ios

@@ -1,27 +1,9 @@
 import * as webPush from "@block65/webcrypto-web-push";
+import { pushJSON } from "./push_json.mjs";
 
 const encoder = new TextEncoder();
 // aes128gcm header, record delimiter and authentication tag.
 const WEB_LIMIT = 4096 - 86 - 1 - 16;
-
-// Measure the actual JSON, including escaped quotes, control characters and platform fields.
-// alert belongs to the freshly built payload, never the caller's message.
-export function pushJSON(payload, alert, limit){
-  const json = JSON.stringify(payload);
-  if (encoder.encode(json).length <= limit) return json;
-  const payloadBody = String(alert.body || "");
-  let prefix = "";
-  alert.body = "…";
-  let remaining = limit - encoder.encode(JSON.stringify(payload)).length;
-  if (remaining < 0) throw new RangeError("Push metadata exceeds payload limit");
-  for (const char of payloadBody){
-    remaining -= encoder.encode(JSON.stringify(char)).length - 2; // exclude surrounding quotes
-    if (remaining < 0) break;
-    prefix += char;
-  }
-  alert.body = prefix.trimEnd() + "…";
-  return JSON.stringify(payload);
-}
 
 export function webPushData(msg){
   const payload = {url: "./#today", ...msg};
