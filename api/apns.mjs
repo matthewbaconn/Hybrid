@@ -1,3 +1,5 @@
+import { pushJSON } from "./push_payload.mjs";
+
 // iPhone notifications through Apple Push Notification service (APNs), Dec 11, 2026.
 // The iPhone app (Capacitor) registers for remote notifications and posts its hex device token to POST /api/push/ios
 // (table push_ios, migration 0065). pushTo() in api/worker.js sends web push first, then calls sendApns() for the
@@ -51,7 +53,7 @@ export function apnsRequest(env, row, msg, jwt){
   const {topic} = apnsCfg(env);
   const host = env.APNS_HOST || (row.env === "dev" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com");
   const payload = {aps: {alert: {title: String(msg.title || ""), body: String(msg.body || "")}, sound: "default", "thread-id": String(msg.tag || "mileset")}, url: msg.url || "./#today"};
-  return {url: host + "/3/device/" + row.token, init: {method: "POST", headers: {authorization: "bearer " + jwt, "apns-topic": topic, "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json", ...(msg.collapse || msg.tag ? {"apns-collapse-id": String(msg.collapse || msg.tag).slice(0, 64)} : {})}, body: JSON.stringify(payload)}};
+  return {url: host + "/3/device/" + row.token, init: {method: "POST", headers: {authorization: "bearer " + jwt, "apns-topic": topic, "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json", ...(msg.collapse || msg.tag ? {"apns-collapse-id": String(msg.collapse || msg.tag).slice(0, 64)} : {})}, body: pushJSON(payload, payload.aps.alert, 4096)}};
 }
 
 /** true when Apple says this token will never work again, so the row should go. */
