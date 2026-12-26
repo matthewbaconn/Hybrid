@@ -22,6 +22,7 @@ const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 
 const ACTS = [1, 2, 4, 6].map((n, i) => ({id: "a" + n, date: add(today, -n), type: i === 2 ? "WeightTraining" : "Run", name: i === 2 ? "Upper body strength" : "Morning run",
   distance_mi: i === 2 ? 0 : 4 + i, moving_sec: 2400 + i * 300, avg_hr: 148, source: "garmin"}));
 const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true},
+  entitlement: {tier: "free", active: false, paid: false, paywall: true},
   push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
 
 
@@ -91,6 +92,13 @@ const runConfig=async(b,width,height,large)=>{
     if(width===320||width===440||issues.length){const dir=path.join(SHOTS,config);fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,screen.replace(/[^a-z0-9-]/gi,"_")+".png")});}
     console.log((issues.length?"FAIL ":"ok ")+config+" "+screen+" "+issues.join("; "));
   };
+  const visit=async(screen,buttons,target)=>{
+    try{
+      for(const selector of buttons) await p.locator(selector).first().tap({timeout:5000});
+      await p.locator(target).waitFor({state:"visible",timeout:5000});
+      await capture(screen);
+    }catch(e){report.push({config,screen,issues:[String(e)]});}
+  };
   const open=async(me)=>{
     await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/me")return me?r.fulfill({json:me}):r.fulfill({status:401,json:{error:"auth"}});if(u.hostname.endsWith("workers.dev")||u.hostname.startsWith("api."))return r.fulfill({json:{ok:true,items:[],list:[]}});return r.abort();});
     p=await ctx.newPage();
@@ -108,10 +116,14 @@ const runConfig=async(b,width,height,large)=>{
    if(tabs.length<4)throw new Error("Missing tabs");
    for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
    for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(150);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
-   // sheets and popups: adding food, the paywall, notifications, deleting the account
-   const sheets=[["food-add",'#tabbar [data-tab="food"]','[data-act="faddopen"]']];
-   for(const [nm,tabSel,btn] of sheets){await home();await p.locator(tabSel).first().evaluate(e=>e.click());await p.waitForTimeout(100);const x=p.locator(btn).first();if(!await x.count()){report.push({config,screen:"sheet-"+nm,issues:["button not found with fixture"]});continue;}await x.evaluate(e=>e.click());await capture("sheet-"+nm);}
-   for(const [nm,fn] of [["paywall","openPaywall('plan')"],["notifications","iosNotifSheet()"],["delete-account","openDeleteSheet()"]]){await home();const ok=await p.evaluate(f=>{try{(0,eval)(f);return !!document.querySelector(".back:not(.out)");}catch(e){return String(e);}},fn);if(ok!==true){report.push({config,screen:"sheet-"+nm,issues:["sheet did not open with fixture: "+ok]});continue;}await capture("sheet-"+nm);}
+   // Notifications settings and inbox are already measured above (set-notif and notifs).
+   await home();
+   await visit("sheet-food-add",['#tabbar [data-tab="food"]','#app [data-act="faddopen"]'],'.back:not(.out) .sheet.fadd');
+   const settings=['#tabbar [data-tab="today"]','[data-act="profile"]:visible','.pfs [data-act="menu"]'];
+   await home();
+   await visit("sheet-paywall",[...settings,'#app [data-act="openpaywall"]'],'.back:not(.out) .sheet.paywall');
+   await home();
+   await visit("sheet-delete-account",[...settings,'#app [data-scr="set-acct"]','#app [data-scr="set-account"]','#app [data-act="delacct"]'],'.back:not(.out) .sheet.del-sheet');
    await ctx.close();
    // signed out: log in, sign up, and the first setup steps of a brand-new member
    const ctx2=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,timezoneId:"America/New_York",locale:"en-US",serviceWorkers:"block"});
@@ -123,7 +135,8 @@ const runConfig=async(b,width,height,large)=>{
    p.on("pageerror",e=>report.push({config,screen:"pageerror",issues:[e.message]}));
    await p.goto(ORIGIN+"/"); await p.waitForTimeout(600); await p.evaluate(()=>document.fonts.ready);
    await capture("signed-out-start");
-   for(const v of ["login","signup"]){const ok=await p.evaluate(v=>{try{authv.view=v;render();return true;}catch(e){return String(e);}},v);if(ok!==true){report.push({config,screen:"auth-"+v,issues:["view not reached: "+ok]});continue;}await capture("auth-"+v);}
+   await visit("auth-login",['#app [data-act="authlogin"]'],'#authform #a-remember');
+   await visit("auth-signup",['#authform [data-act="authsignup"]'],'#authform #a-name');
    await ctx2.close();
   }catch(e){report.push({config,screen:"setup",issues:[String(e)]});await ctx.close().catch(()=>{});}
 };
@@ -134,11 +147,9 @@ try{
  const lanes=Array.from({length:4},async()=>{while(jobs.length){const [w,h,l]=jobs.shift();await runConfig(b,w,h,l);}});
  await Promise.all(lanes);
 }finally{
- // a screen or popup the pretend member can't reach is listed, not failed: nothing was measured there
- const skip=r=>r.issues.every(x=>/^(screen not reached|sheet did not open|button not found|view not reached)/.test(x));
- for(const r of report)if(r.issues.length&&!r.printed)console.log((skip(r)?"SKIP ":"FAIL ")+r.config+" "+r.screen+" "+r.issues.join("; "));
- for(const r of report)if(skip(r))r.skipped=true;await b.close();await new Promise(r=>srv.close(r));fs.mkdirSync(SHOTS,{recursive:true});fs.writeFileSync(path.join(SHOTS,"report.json"),JSON.stringify(report,null,2));}
-if(report.some(r=>r.issues.length&&!r.skipped))process.exitCode=1;
+ for(const r of report)if(r.issues.length&&!r.printed)console.log("FAIL "+r.config+" "+r.screen+" "+r.issues.join("; "));
+ await b.close();await new Promise(r=>srv.close(r));fs.mkdirSync(SHOTS,{recursive:true});fs.writeFileSync(path.join(SHOTS,"report.json"),JSON.stringify(report,null,2));}
+if(report.some(r=>r.issues.length))process.exitCode=1;
 // Dec 18 (build 11 audit): the build audit check runs here too, so Design checks catch a repeated title, a button twice in a sheet,
 // cut-off text and a bottom bar over a box being typed in (tests/build_audit_check.mjs; runs on its own as well)
 { const {browserCheck} = await import("./build_audit_check.mjs"); if (await browserCheck()) process.exitCode = 1; }
