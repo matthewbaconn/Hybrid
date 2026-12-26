@@ -169,3 +169,27 @@ export async function reportError(env, err, where, fetchImpl){
     return !!(res && res.ok);
   } catch(e){ return false; }
 }
+
+/* ---------- Errors in the app itself (Dec 26, 2026, Matthew: Sentry for the web app and the iPhone app) ----------
+   The app holds no Sentry code and never talks to Sentry. It posts the kind of error, the code lines and the tab to our own
+   server (/api/app-error), and only what passes here goes on: never who it was, an IP, an email, or anything typed or synced. */
+const APP_ERRS = new Set(["Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError"]);
+const APP_TABS = new Set(["today", "plan", "food", "progress", "activities"]);
+/* The browser's own sentences only, and of those only the names of things in our code. Any other message (one of ours, or a
+   SyntaxError, which quotes what it couldn't read) is left out. */
+const APP_SAYS = [/^Cannot (?:read|set) properties of (?:undefined|null) \((?:reading|setting) '[\w$]{1,40}'\)$/, /^[\w$.]{1,60} is not (?:a function|defined|iterable|a constructor)$/,
+  /^(?:undefined|null) is not an object \(evaluating '[\w$.]{1,60}'\)$/, /^Can't find variable: [\w$]{1,40}$/, /^Cannot access '[\w$]{1,40}' before initialization$/,
+  /^Maximum call stack size exceeded\.?$/, /^Assignment to constant variable\.?$/];
+export const APP_ERRORS_DAY = 100;   // a day, all members together: 3,100 a month at most, on a free plan of 5,000 that the server shares
+
+/** What may be kept of one app error: {err, where, detail}, or null. Pure. */
+export function appError(b){
+  const o = b && typeof b === "object" ? b : {}, name = APP_ERRS.has(o.name) ? o.name : "Error", from = o.from === "iphone" ? "iphone" : "web";
+  const tab = APP_TABS.has(o.tab) ? o.tab : "other", v = /^\d{1,5}$/.test(String(o.v || "")) ? String(o.v) : "0";
+  const lines = (Array.isArray(o.at) ? o.at : []).slice(0, 8).map(x => { x = x || {};
+    return Number.isInteger(x.l) && x.l > 0 && x.l < 1e5 && Number.isInteger(x.c) && x.c >= 0 && x.c < 1e5
+      ? "at " + (/^[\w$.]{1,15}$/.test(String(x.f || "")) ? x.f : "?") + " (" + (["index.html", "plan.js", "share.js", "units.js"].includes(x.file) ? x.file : "app") + " v" + v + ":" + x.l + ":" + x.c + ")" : ""; }).filter(Boolean);
+  if (!lines.length) return null;   // nothing to look up
+  const says = String(o.says || "").slice(0, 160);
+  return {err: {name, message: APP_SAYS.some(r => r.test(says)) ? says : "", stack: lines.join("\n")}, where: "app/" + from + "/" + tab, detail: from + " " + name + " " + tab};
+}

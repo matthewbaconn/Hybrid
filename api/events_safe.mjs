@@ -29,6 +29,7 @@ const WORDS = new Set(`
   invalid_request_error authentication_error permission_error not_found_error request_too_large rate_limit_error
   api_error overloaded_error billing_error timeout_error
   invalid paused large load takeoff bad_method
+  web iphone plan food progress
 `.split(/\s+/).filter(Boolean));
 // Cloudflare's own words for a database that didn't answer (dbErr below), kept apart from the codes above
 const DB_WORDS = new Set("no such table column answer network connection lost internal storage operation exceeded timeout caused object reset starting up its was updated cannot resolve due to transient issue on remote node client disconnected overloaded requests queued for too long many memory limit cpu time isolate maximum size export currently processing running perform i/o behalf of different request handler replica primary region unavailable unknown worked kept refused ago".split(" "));
