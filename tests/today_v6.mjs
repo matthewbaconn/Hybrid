@@ -9,11 +9,13 @@
 //   - the removed repeats are gone (countdown bar, quick tiles, readiness card, weather card); the Recovery ring opens
 //     Progress > Recovery, or the check-in when there's no score; Start and Details are on the session card
 // Run: node tests/today_v6.mjs   (ROOT=<dir> serves another copy, SHOTS=<dir> saves pictures)
+import {mockWx} from "./wx_mock.mjs";
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const here = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+import {fileURLToPath, pathToFileURL} from "node:url";
+const here = fileURLToPath(new URL("../", import.meta.url));
 const root = process.env.ROOT ? path.resolve(process.env.ROOT) : here, SHOTS = process.env.SHOTS || "";
-await import(path.join(root, "plan.js")); const HP = globalThis.HP;
+await import(pathToFileURL(path.join(root, "plan.js"))); const HP = globalThis.HP;
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
@@ -52,7 +54,7 @@ const SC = [
 // every session on the days before today checked off (from three weeks back), so the week ring and "trained" are real
 const pastDone = prof => { const pl = HP.buildPlan(prof), out = []; for (let k = 1; k <= 21; k++){ const d = add(today, -k), x = HP.dayOf(pl, d); if (x) x.sessions.forEach((s, i) => out.push(d + "-" + i)); } return out; };
 const me = (prof, o) => ({user: {id: "u1", name: prof.name + " Test", email: "u1@t.test", created: o.dayOne ? today + "T06:00:00Z" : prof.start + "T06:00:00Z", terms_at: "2026-11-01T10:00:00Z"}, profile: prof,
-  activities: [], done: o.dayOne ? [] : pastDone(prof), lifts: [], features: {ask: true, rough: true}, coach: true, ai: {on: true, asked: true, needs: false, available: true},
+  activities: [], done: o.dayOne ? [] : pastDone(prof), lifts: [], features: {ask: true, rough: true, ready2: true}, coach: true, ai: {on: true, asked: true, needs: false, available: true},
   strava: {available: true, connected: false}, garmin: o.watch ? {available: true, connected: true, workouts: null} : {available: true, connected: false}, health: o.watch ? health() : [], food: [], devices: [],
   push: {key: "", devices: 0}, settings: {tz: "America/New_York", morning: "07:00", bedtime: "22:30", run_time: "17:00", ...(o.city ? {lat: 40.7, lon: -74, place: "Test City"} : {})}});
 const b = await chromium.launch();
@@ -63,8 +65,8 @@ async function open(prof, o, w, theme){
     try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){}
     if (css) document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s); }); }, [theme, FONT_CSS]);
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|geocoding/, r => r.abort());
-  await p.route(/api\.open-meteo\.com/, r => r.fulfill({json: forecast()}));
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()).pathname; return r.fulfill({json: u === "/api/me" ? me(prof, o) : u === "/api/founding" ? {left: 48, max: 100, members: 52} : {}}); });
+  await mockWx(p, forecast());
   await p.goto(ORIGIN + "/");
   await p.waitForSelector("#tabbar", {timeout: 15000});
   await p.waitForFunction(() => !document.querySelector("#splash:not(.out)"), null, {timeout: 8000}).catch(() => {});
@@ -113,7 +115,7 @@ try {
         t(v.rings === (o.noFuel ? 2 : 3), tag + ": three rings");
         t(v.wx === !o.dayOne, tag + ": weather line " + (!o.dayOne ? "shows" : "is hidden") + " " + JSON.stringify(v.wxTxt));
         if (!o.city && !o.dayOne) t(/Add your city/.test(v.wxTxt), tag + ": no city: the weather line asks for a city " + JSON.stringify(v.wxTxt));
-        if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /window|tomorrow/.test(v.wxTxt), tag + ": weather reads like 42° clear · best run window " + JSON.stringify(v.wxTxt));
+        if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /best (today|tomorrow)/.test(v.wxTxt), tag + ": weather reads like 42° clear · best today 8–11 AM " + JSON.stringify(v.wxTxt));
         if (kind === "rest") t(v.rest && !v.start && !v.fuel, tag + ": a rest card, no Start, no Fuel ahead");
         else t(v.hero && v.start && v.det, tag + ": session card with Start and Details");
         if (kind === "lift") t(v.lifts && !v.shape, tag + ": strength shows the main lifts");
@@ -132,9 +134,45 @@ try {
     const h = await p.evaluate(() => document.documentElement.scrollHeight); await p.setViewportSize({width: 393, height: h}); await p.waitForTimeout(500);
     fs.mkdirSync(process.env.FULL, {recursive: true}); await p.screenshot({path: path.join(process.env.FULL, "today-full-" + theme + ".png")}); await ctx.close(); }
   // taps: Recovery ring > Progress > Recovery; no-watch ring > the check-in opens on Today; Start opens the phone coach or the timer
-  { const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, "dark");
+  for (const theme of ["dark", "light"]) for (const w of [320, 393, 430]){
+    const {p, ctx} = await open(profile("run"), {watch: true, city: true}, w, theme);
     await p.click(".tdy.t6 .t6ring >> nth=0"); await p.waitForTimeout(600);
+    t(await p.evaluate(() => {
+      const sheet = document.querySelector(".sheet.t6recs");
+      const styled = el => el && getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)" && getComputedStyle(el).borderTopWidth === "0px";
+      const feel = sheet?.querySelector('[data-act="askfeel"]');
+      return styled(feel) && getComputedStyle(feel).display === "flex" && ["sleep", "hrv", "rhr"].every(key => {
+        const stat = sheet.querySelector('[data-act="rstat"][data-k="' + key + '"]');
+        return styled(stat) && stat.querySelector(".l").getBoundingClientRect().top >= stat.querySelector(".v").getBoundingClientRect().bottom;
+      });
+    }), theme + " " + w + ": styled recovery buttons with labels below values");
+    if (SHOTS) await p.screenshot({path: path.join(SHOTS, "recovery-" + theme + "-" + w + ".png")});
     t(await p.evaluate(() => { const s = document.querySelector(".back:not(.out) .sheet.t6recs"); return !!s && /\d/.test(s.innerText) && !!s.querySelector('[data-act="t6rectrend"]'); }), "Recovery ring opens today's recovery card (watch numbers and the coach's note), with Recovery trends");
+    t(await p.evaluate(() => {
+      const sheet = document.querySelector(".sheet.t6recs");
+      const entrance = getComputedStyle(sheet).animationName;
+      sheet.querySelector('[aria-label="Close"]').click();
+      return entrance === "ui-up" && getComputedStyle(sheet).animationName === "sh-down";
+    }), theme + " " + w + ": one slide in and one slide out");
+    await p.waitForSelector(".back.t6detail", {state: "detached"});
+    if (w === 393){
+      await p.emulateMedia({reducedMotion: "reduce"});
+      await p.click(".tdy.t6 .t6ring >> nth=0");
+      t(await p.evaluate(() => {
+        const sheet = document.querySelector(".sheet.t6recs");
+        const still = [sheet, sheet.parentElement].every(el => getComputedStyle(el).animationName === "none");
+        sheet.querySelector('[aria-label="Close"]').click();
+        return still && !sheet.isConnected;
+      }), theme + ": reduced motion opens and closes recovery immediately");
+      await p.emulateMedia({reducedMotion: "no-preference"});
+    }
+    await p.click(".tdy.t6 .t6ring >> nth=0");
+    await p.click('.sheet.t6recs [data-act="askfeel"]');
+    await p.waitForSelector(".back.t6detail .sheet.asks");
+    t(await p.locator(".back .sheet").count() === 1, theme + " " + w + ": coach replaces recovery");
+    await p.click(".sheet.asks .ask-x");
+    await p.waitForSelector(".back.t6detail", {state: "detached"});
+    await p.click(".tdy.t6 .t6ring >> nth=0");
     await p.click('.sheet.t6recs [data-act="t6rectrend"]'); await p.waitForTimeout(700);
     t(await p.evaluate(() => /Resting heart rate|HRV/.test(document.querySelector("#app").innerText)), "Recovery trends opens Progress > Recovery");
     await ctx.close(); }
@@ -151,6 +189,8 @@ try {
   { const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, "dark");
     await p.click('.tdy.t6 .t6ring >> nth=2'); await p.waitForTimeout(700);
     t(await p.evaluate(() => !!document.querySelector(".back:not(.out) .sheet")), "the Fuel ring opens the add-food sheet");
+    await p.click('.back.t6detail .fa-hd [aria-label="Close"]');
+    await p.waitForSelector(".back.t6detail", {state: "detached"});
     await ctx.close(); }
   { const {p, ctx} = await open(profile("run"), {watch: true, city: true}, 393, "light");
     await p.click('.tdy.t6 [data-act="t6start"]'); await p.waitForTimeout(600);

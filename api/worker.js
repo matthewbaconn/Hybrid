@@ -1,15 +1,18 @@
 import "../units.js";
+import { build13 } from "./build13.mjs";
 import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
-import { buildPushPayload } from "@block65/webcrypto-web-push";
+import { postWebPush } from "./push_payload.mjs";
 import { safeDetail, errName, whyOf, refusalWhy, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { watched, watchSlow } from "./slow_answers.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
+import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
-import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
+import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
+import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
@@ -23,7 +26,7 @@ import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
-  entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
+  entitlementOf, compNow, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, stripeSubEnd, stripeInvoiceLine, stripeRunning, stripeRefundPart, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
@@ -34,11 +37,13 @@ import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch wor
 import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
+import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
+import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
@@ -85,7 +90,8 @@ async function aiAlert(env, a){
 }
 
 // Community (api/community.mjs): the only place one member's workouts are read for another
-const COMMUNITY = community({HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
+const B13 = build13({ownerId: e => ownerId(e)});   // the Build 13 preview list: docs/build13-preview.md
+const COMMUNITY = community({b13: B13, HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
   ownerId: e => ownerId(e), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d), encodePolyline: q => encodePolyline(q),
   // a new profile photo is looked at once, before anyone can see it: "ok", "no", or null when it couldn't be checked (then it isn't saved)
   checkPhoto: async (e, user, data) => {
@@ -370,6 +376,7 @@ async function ownerIdRaw(env){
    "ask" (the coach bar) was released Nov 17 after its stress test passed, so the list is empty for now.
    PREVIEW_ADD is for tests only (tests/ask.mjs sets it to "ask" so the owner-only switch stays tested); it can only
    narrow who sees a feature, never widen it. */
+/* Held for Build 13 (Apple's review account and the owner have them early): a separate list, api/build13.mjs. */
 const PREVIEW = new Set([]);   // Nov 18 6:13am, Matthew: "Everything should be live for all clients": liftdays, rough, refreward and source released; ready2, rename and ask released Nov 17
 const REWARD_NEED = 2;   // referral reward: training partners who joined through your link and built a plan
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
@@ -633,9 +640,12 @@ async function creatorLanding(req, env, ctx, u, raw){
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
 // Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
 // first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+// the first-time tab tips (Dec 25): while the name is held, the early accounts have them; once it's open, only members in their first 30 days do
+const TIP_TABS = ["today", "plan", "food", "training", "activities"];
+const tipsFor = (env, user, f) => ({...f, tabtips: !!f.tabtips && (!B13.open(env, "tabtips") || Date.now() - Date.parse(user.created || 0) < 30 * 864e5)});
 const ONB_SCREENS = ["meal", "gear", "start", "first"];
 const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
-  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
+  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close", "done"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
 const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite", "meta"];   // invite-<surface> (Dec 5): member invite links
@@ -1704,6 +1714,7 @@ async function garminSend(env, userId, opts, R){
   const st = await settingsOf(env, userId), L = localNow(st.tz), today = L.date;
   const U = await loadUser(env, userId, today); if (!U || !U.plan) return {ok: false, why: "no_plan"};
   U.plan.hrZones = HP.zonesFrom(st, U.plan.profile && U.plan.profile.age);   // runs by heart rate get bpm targets on the watch
+  U.plan.byFeel = await B13.ok(env, userId, "simple") && !HP.paceKnown(U.plan, U.acts, today).known;   // Build 13: no guessed pace on a new runner's watch
   R.step = "token";
   const tok = await garminToken(env, link);
   let perms = null; try { perms = JSON.parse(link.permissions || "null"); } catch(e){}
@@ -1886,6 +1897,10 @@ async function coachUsage(env, userId, tz){
 }
 let lastCoachError = "";
 /* health log for the nightly check: cron runs, Strava notices and syncs, notifications, AI calls */
+function retryExports(env, ctx){
+  // Log through the original binding so the counter cannot count itself.
+  return withExportRetry(env, () => ctx.waitUntil(logEvent(env, "db_rescued", true, "")));
+}
 async function logEvent(env, kind, ok, detail){
   try { await env.DB.prepare("INSERT INTO events (ts, kind, ok, detail) VALUES (?, ?, ?, ?)").bind(now(), kind, ok ? 1 : 0, safeDetail(detail)).run(); } catch(e){}
 }
@@ -1941,7 +1956,7 @@ const ASK_HOW = "HOW MILESET WORKS (the app's real rules; explain them plainly w
 const ASK_FAMILY = p => HP.isRun3(p) ? "running" : p.goal === "everyday" ? "strength" : "multisport";
 function askWeek(plan, p, today){
   const lift = new Set(), names = a => a.slice().sort((x, y) => x - y).map(d => HP.DAYS[d]);
-  for (let k = 0; k < 14; k++){ const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (dy && dy.sessions.some(s => s.type === "lift" && !s.added)) lift.add(HP.dow(d)); }
+  for (let k = 0; k < 14; k++){ const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (dy && dy.sessions.some(s => s.type === "lift" && !s.added && !s.cls)) lift.add(HP.dow(d)); }
   const fam = ASK_FAMILY(p), runs = fam === "strength" ? (Array.isArray(p.cardioDays) && p.cardioDays.length ? p.cardioDays : (p.days || []).filter(d => !lift.has(d))) : (p.days || []);
   /* Dec 21 (a member, 60+, picked 4 run days, his plan had 2 short runs a week; the coach told him he runs 4 a week, and moving
      him to 5 days changed nothing): what the plan really holds this week and next, and why it can be fewer than the days picked */
@@ -1952,6 +1967,12 @@ function askWeek(plan, p, today){
   if (fam === "running" && runs.length && real.runs_planned_next_week < runs.length) real.why_fewer_runs = "The plan has fewer runs than run_days because at " + real.miles_planned_next_week + " mi a week each extra run would be under the shortest run (1.5 mi); the rest days fill in as the weekly miles grow. Adding run days does not add runs or miles. To run more days sooner they can raise weekly (the miles a week they run now) with the plan action.";
   return {plan_type: fam, ...real, [fam === "running" ? "run_days" : fam === "strength" ? "cardio_days" : "training_days"]: names(runs), lifting_days: names([...lift]),
     long_day: Number.isInteger(p.longDay) ? HP.DAYS[p.longDay] : null,
+    // a triathlete who picked the long run's own day (Dec 24): long_day is the ride's; only the member changes the run's
+    ...(HP.hasLongRun2(p) && Number.isInteger(p.longRunDay) ? {long_run_day: HP.DAYS[HP.longRunDayOf(p)], long_days_note: "long_day is the long ride's day. You can't change long_run_day: they do it in Plan > Adjust plan > Long days."} : {}),
+    // their own number of swims, rides and runs (Dec 24): only the member changes them
+    ...(HP.weekMixOf(p) ? {each_week: HP.weekMixOf(p), each_week_note: "Swims, bike rides and runs a week, picked by them; a short run right after the long ride isn't counted. You can't change these: they do it in Plan > Adjust plan > Each week."} : {}),
+    // set classes (Dec 23): the plan counts them; only the member changes them
+    ...(HP.cleanClasses(p.classes).length ? {fixed_classes: HP.cleanClasses(p.classes).map(c => ({class: HP.classTitle(c), days: names(c.days), minutes: c.min})), fixed_classes_note: "Classes they go to every week, already counted in the plan. You can't change these: they do it in Plan > Adjust plan > Classes."} : {}),
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};
 }
 function askContext(U, L){
@@ -2329,9 +2350,9 @@ async function pushTo(env, userId, msg){
   const topic = (await sha256(msg.collapse || msg.tag || "hybrid")).slice(0, 24);   // msg.collapse: one id for every copy of a run (Dec 15)
   for (const s of subs){
     try {
-      const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "high", topic}},
-        {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid);
-      const r = await fetch(s.endpoint, payload);
+      const r = await postWebPush(msg, topic,
+        {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid,
+        () => logEvent(env, "push", false, "HTTP 413"));
       if (r.status === 404 || r.status === 410){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", false, "expired subscription removed (" + r.status + ")"); }
       else if (r.ok){ sent++; await logEvent(env, "push", true, msg.tag || ""); }
       else { const t = (await r.text()).slice(0, 200); console.log("push failed", r.status, t); await logEvent(env, "push", false, "HTTP " + r.status); }
@@ -2596,6 +2617,7 @@ async function cron(env, ctx){
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + whyOf(e)));
   await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + whyOf(e)));
   await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + whyOf(e)));
+  await paidCheck(env, {ownerId, pushTo, ownTag, foundingNo, logEvent, paywallOn}).catch(e => logEvent(env, "paid_check", false, "cron " + whyOf(e)));   // Dec 24: tells the owner if someone paid and has no Pro
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
     .catch(e => logEvent(env, "strava_cache", false, "first " + errName(e)));   // once, after migration 0070
   await expireStrava(env).then(r => r.rows || r.notes || r.links ? logEvent(env, "strava_cache", true, r.rows + " activities removed, " + r.links + " link removed") : null)   // Dec 21: copies under 7 days only
@@ -3414,11 +3436,24 @@ async function calFeed(env, token){
     : HP.calIcs({weeks: []}, {from: today, days: 0, name: "Mileset", refresh: true});
   return new Response(c.text, {headers: {"Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="mileset.ics"', "Cache-Control": "private, max-age=1800", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"}});
 }
+let wxFailAt = 0;
 async function route(req, env, path, ctx){
   const M = req.method;
   if (M === "GET" && path === "/api/health") return {ok: true};
   // what a club or friend link shows before you join or sign in: name, description, size and meeting time, never a member or the place
   if (M === "GET" && path.startsWith("/api/join/")){ await limitBurst(env, "join-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); return COMMUNITY.peek(env, path.slice(10)); }
+  // Dec 24: the forecast (Apple Weather, api/weather.mjs) and the city list, for members and for someone still setting up. No database.
+  if (M === "GET" && path === "/api/weather"){
+    await limitBurst(env, "wx-ip:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const q = new URL(req.url).searchParams, w = await getWeather(env, {lat: q.get("lat"), lon: q.get("lon"), tz: q.get("tz")}, {wait: ctx && ctx.waitUntil ? p => ctx.waitUntil(p) : null});
+    if (w.bad) throw new HttpError(400, "That place isn't right. Pick your city again.");
+    if (w.fail){
+      if (Date.now() - wxFailAt > 10 * 60e3){ wxFailAt = Date.now(); await logEvent(env, "weather", false, w.fail); }   // at most one line every 10 minutes, never a place
+      throw new HttpError(502, "Couldn't load the forecast. Try again in a minute.");
+    }
+    return w;
+  }
+  if (M === "GET" && path === "/api/places"){ await limitBurst(env, "wx-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); return {place: findPlace(new URL(req.url).searchParams.get("q"))}; }
   // Nov 21: where the app and site live now. A browser tab on an older app address moves (with its login) only when
   // live is true, i.e. once Matthew turns MILESET_DOMAIN on after DNS and Resend are verified. Free: no database.
   if (M === "GET" && path === "/api/home") return {live: isLive(env), app: appHome(env), site: siteHome(env)};
@@ -3537,12 +3572,12 @@ async function route(req, env, path, ctx){
       const origId = String(tx.originalTransactionId || tx.transactionId || "");
       const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
         : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
-      if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
+      if (!u){ await noteApplePurchase(env, String(outer.notificationType || ""), tx, isTestTx(tx)); await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
       const kind = String(outer.notificationType || "");
       const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
       const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
       const isTrial = tx.offerType === 1;
-      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+      if (u.plan !== "founding" && !compNow(u)){
         if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
           await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
             .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
@@ -3594,7 +3629,7 @@ async function route(req, env, path, ctx){
       if (custId && u.stripe_customer_id !== custId){
         await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
       }
-      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+      if (u.plan !== "founding" && !compNow(u)){
         if (type === "checkout.session.completed"){
           await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
             .bind(custId, u.id).run();
@@ -3899,7 +3934,7 @@ async function route(req, env, path, ctx){
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
-  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env),   // charging on or off: sign-up puts a "Pro" label on what only Pro has
+  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"), longdays: B13.open(env, "longdays"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
@@ -4021,7 +4056,7 @@ async function route(req, env, path, ctx){
     if (day.n >= 40) throw new HttpError(429, "Daily limit reached.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'owner_mail', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key}).catch(() => 0) : 0;
+    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key, url: "./hq/#open=mail:" + key}).catch(() => 0) : 0;
     await logEvent(env, "mail_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
     return {ok: true, sent: n};
   }
@@ -4158,6 +4193,18 @@ async function route(req, env, path, ctx){
     if (ctx) ctx.waitUntil(trackFirstRun(env, b.id, st, v, guestSrc(b.src)));
     return {ok: true};
   }
+  if (M === "POST" && path === "/api/app-error"){
+    // Dec 26: something broke in the app itself. Signed in or not, and never who: the kind of error, the code lines and the tab
+    // (api/growth_tools.mjs appError). The iPhone app's wait for APP_ERRORS_IOS, because Apple's privacy answers must say so first.
+    await limit(env, "apperr:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const e = appError(await body(req).catch(() => ({})));
+    if (!e || (e.where.startsWith("app/iphone/") && env.APP_ERRORS_IOS !== "on")) return {ok: true};
+    const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'app_error' AND ts > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
+    if (day.n >= APP_ERRORS_DAY) return {ok: true};
+    await logEvent(env, "app_error", false, e.detail);
+    if (ctx) ctx.waitUntil(reportError(env, e.err, e.where));   // Sentry, off until SENTRY_DSN is set
+    return {ok: true};
+  }
   if (M === "POST" && path === "/api/report"){
     // works signed in or not (sample runner too)
     await limit(env, "report:" + (req.headers.get("CF-Connecting-IP") || "x"));
@@ -4251,7 +4298,7 @@ async function route(req, env, path, ctx){
     const askedHk = soon(env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null));
     const askedIos = soon(env.DB.prepare("SELECT COUNT(*) AS n FROM push_ios WHERE user_id = ?").bind(user.id).first().catch(() => null)), askedBeta = soon(iosBetaCardUrl(env));
     const askedRf = soon(env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null));   // creator gift pages (Dec 9)
-    const askedSource = soon(askSource(env, user)), askedSleep = soon(sleepSources(env, user.id));
+    const askedSource = soon(askSource(env, user)), askedSleep = soon(sleepSources(env, user.id)), askedB13 = soon(B13.features(env, user.id));
     const [ownId, founding] = await Promise.all([ownerId(env), foundingNo(env, user.id), stravaReload(env, user.id, ctx).catch(e => console.log("strava reload", e && e.message))]);   // a workout Strava just gave us is in what is read below
     const owner = ownId === user.id;
     const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
@@ -4317,7 +4364,7 @@ async function route(req, env, path, ctx){
       devices: devItems, ios_beta_url: iosBeta,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2")}, founding,
+      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", apperr: env.APP_ERRORS_IOS === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...tipsFor(env, user, await askedB13)}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {
@@ -4497,7 +4544,7 @@ async function route(req, env, path, ctx){
       const other = await env.DB.prepare("SELECT id FROM users WHERE apple_orig_tx_id = ? AND id != ?").bind(origId, user.id).first();
       if (other) throw new HttpError(409, "This App Store subscription is already linked to another Mileset account.");
     }
-    if (user.plan !== "founding" && founding == null && user.plan !== "comp" && user.source !== "comp"){
+    if (user.plan !== "founding" && founding == null && !compNow(user)){
       await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
         .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
     }
@@ -4714,6 +4761,20 @@ async function route(req, env, path, ctx){
   }
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})$/);
   if (M === "DELETE" && m){ await env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).run(); return {ok: true}; }
+  // Progress only needs time by heart rate. Keep the route and individual samples on the server.
+  if (M === "GET" && path === "/api/activity/heart-summary"){
+    await limit(env, "track:" + user.id);
+    const today = localNow((await settingsOf(env, user.id)).tz).date;
+    const {results} = await env.DB.prepare("SELECT id, track, stats FROM activities WHERE user_id = ? AND date BETWEEN ? AND ? AND source != 'strava' AND (track IS NOT NULL OR stats IS NOT NULL)")
+      .bind(user.id, HP.addDays(today, -29), today).all();
+    const read = x => { try { return JSON.parse(x); } catch { return null; } };
+    const summaries = {};
+    for (const row of results){
+      const summary = HP.heartSummary(read(row.track), read(row.stats));
+      if (summary) summaries[row.id] = summary;
+    }
+    return {summaries};
+  }
   // Colored route maps (Dec 21): one workout's point-by-point data, for its owner only. Garmin's is stored with the workout;
   // Strava's is read from Strava now and never kept (its API policy). {track: null} means "show the plain route". stats: what else the
   // source sent (api/act_stats.mjs), laps: Strava's, for the workouts whose laps aren't here.
@@ -4808,6 +4869,7 @@ async function route(req, env, path, ctx){
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
+    if (Array.isArray(b.tips)) next.tips = TIP_TABS.filter(k => b.tips.includes(k) || (cur.tips || []).includes(k));   // tab tips already seen: only ever added to
     if (b.new_look === true) next.new_look = true;   // the "Time for a new look" card was shown (Dec 22): once per account
     if (b.notif_ask === null) delete next.notif_ask; else if (/^\d{4}-\d{2}-\d{2}$/.test(b.notif_ask || "")) next.notif_ask = b.notif_ask;
     // heart rate zones: % of max HR or of lactate threshold HR
@@ -4843,7 +4905,7 @@ async function route(req, env, path, ctx){
     if (ONB_SCREENS.includes(st)) o.s = st;
     if (!o.v) o.v = via;
     if (st === "first" && act !== "seen") o.done = now().slice(0, 10);   // screen 3 answered: finished, never shown on its own again
-    if (st === "flow" && act === "close" && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
+    if (st === "flow" && (act === "close" || act === "done") && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
     if (st === "day1") o.d1 = 1;
     await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify({...cur, onb: o})).run();
     if (!/@example\.com$/.test(user.email || "")){
@@ -5268,6 +5330,16 @@ async function route(req, env, path, ctx){
     const rows = (await env.DB.prepare("SELECT r.id, r.email, r.text, r.info, r.created, u.name FROM reports r LEFT JOIN users u ON u.id = r.user_id WHERE r.text NOT LIKE 'Nightly test report.%' ORDER BY r.created DESC LIMIT 200").all()).results || [];
     return {reports: rows};
   }
+  // Dec 25 (Boss: "see all the emails in one spot that go/are going out"): HQ > Growth > Emails. Owner only, read-only (api/hq_emails.mjs)
+  if (M === "GET" && /^\/api\/admin\/emails(\/tags|\/read)?$/.test(path)){
+    const own = await ownerId(env); if (user.id !== own) throw new HttpError(403, "Not allowed.");
+    await limitBurst(env, "hqemails:" + user.id);
+    const q = new URL(req.url).searchParams, t = weeklyNow(env), day = x => etParts(x).date, deps = {etParts, outboxFile, bulkToday, first: WEEKLY_FIRST, from: {first_workout2: FIRST2_FROM, comeback: COMEBACK_FROM, trial_end: day(Date.parse(env.PAYWALL_FROM || "") || t)}};
+    if (path.endsWith("/tags")) return {tags: await tagsOf(env, String(q.get("ids") || "").split(",").filter(x => /^[A-Za-z0-9-]{8,64}$/.test(x)))};
+    if (path.endsWith("/read")){ const e = await readOne(env, String(q.get("ref") || ""), t, deps); if (!e) throw new HttpError(404, "That email couldn't be read."); return e; }
+    const after = String(q.get("after") || ""); if (after && !/^[A-Za-z0-9-]{8,64}$/.test(after)) throw new HttpError(400, "Bad request.");
+    const mail = resendSent(env, after, own, day);
+    return after ? {mail: await mail} : {now: new Date(t).toISOString(), ...(await goingOut(env, t, deps)), sent: await appSent(env, t, day), mail: await mail}; }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(
@@ -5351,11 +5423,12 @@ async function route(req, env, path, ctx){
 export default {
   // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
   async scheduled(event, env, ctx){ try { env = await withDb(env, Date.now(), "cron"); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
+    env = retryExports(env, ctx);
     logMissed(env, ctx);
     ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
-    let moving = false; try { env = await withDb(env, Date.now(), req.method + " " + routeOf(new URL(req.url).pathname)); logMissed(env, ctx); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
+    let moving = false; try { env = await withDb(env, Date.now(), req.method + " " + routeOf(new URL(req.url).pathname)); env = retryExports(env, ctx); logMissed(env, ctx); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
     if (SITE_HOSTS.has(host)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
@@ -5369,10 +5442,10 @@ export default {
         if (good && await hold(env, raw, trusted)) return reply(h, {ok: true}); }
     }
     if (moving) return reply({...h, "Retry-After": String(PAUSE_RETRY)}, {error: new Moving().message, busy: true}, 503);
-    try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
+    try {
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
         ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
-      let out; try { out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go(); } finally { if (said) said(); }
+      let out; try { out = await route(req, env, path, ctx); } finally { if (said) said(); }
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
@@ -5387,7 +5460,7 @@ export default {
       }
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
-      // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
+      // Other routes keep their existing error response and report once after exhaustion.
       if (isD1Busy(e) && answersBusy(req.method, path)){ console.log("db busy (export running)", req.method, routeOf(path));
         ctx.waitUntil(logEvent(env, "db_busy", false, req.method + " " + routeOf(path)));   // may not land while the export runs; the console line does
         return reply({...h, "Retry-After": String(BUSY_RETRY_AFTER)}, {error: "Busy for a moment. Try again shortly.", busy: true}, 503); }

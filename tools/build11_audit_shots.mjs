@@ -76,14 +76,15 @@ export async function mockApi(p, me, log){
     return r.fulfill({json: {ok: true, items: []}}); });
 }
 
-export async function openApp(browser, {theme = "dark", native = false, me, w = W, h = H, dsf = DSF, hash = "", out = false, keepSheet = false} = {}){
+export async function openApp(browser, {theme = "dark", native = false, me, w = W, h = H, dsf = DSF, hash = "", out = false, keepSheet = false, now = NOW, init, initArg} = {}){   // init: extra page setup, run after the defaults (tests/every_button.mjs)
   const ctx = await browser.newContext({viewport: {width: w, height: h}, deviceScaleFactor: dsf, isMobile: true, hasTouch: true,
     timezoneId: "America/New_York", locale: "en-US", colorScheme: theme, serviceWorkers: "block"});
-  await ctx.clock.setFixedTime(new Date(NOW));
+  await ctx.clock.setFixedTime(new Date(now));
   await ctx.addInitScript(([th, nat, out, rfs]) => { try { if (!out) localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now()));
     localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-theme", th); localStorage.setItem("hp-intro-seen", "1"); sessionStorage.setItem("hp-intro-seen", "1"); } catch(e){}
     if (nat) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}};
     if (rfs) document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = rfs; window.__milesetTextScale = parseFloat(rfs) / 16; }); }, [theme, native, out, process.env.ROOTFS || ""]);
+  if (init) await ctx.addInitScript(init, initArg);
   const p = await ctx.newPage(), errs = [], reqs = [];
   p.on("pageerror", e => errs.push("pageerror: " + e.message));
   p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|ERR_FAILED|blocked/i.test(m.text())) errs.push("console: " + m.text().slice(0, 200)); });

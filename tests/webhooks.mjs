@@ -47,6 +47,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["events_privacy.mjs", "event-log privacy test failed", false, [8796, 9916], 50],
   // Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
   ["sleep_week.mjs", "bedtime sleep average test failed", false, [], 0],
+  // Dec 23: no guessed pace on a new runner's watch (Build 13, held), against a fake Garmin
+  ["watch_by_feel.mjs", "watch by feel test failed", false, [8872, 9972], 40],
   // A sign-up or log-in left waiting is logged, with codes and seconds only (Dec 23)
   ["slow_answers.mjs", "slow answer log test failed", false, [], 0],
   // The setup-step test (Nov 17).
@@ -76,6 +78,7 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["meta_pixel.mjs", "meta pixel test failed", false, [], 0],
   // The PostHog/Sentry test (Dec 1): off without keys, never Strava/Garmin, scrubbed errors.
   ["growth_tools.mjs", "growth tools test failed", false, [], 0],
+  ["app_errors.mjs", "app errors test failed", false, [], 0],
   // The milesetapp.com move tests (Nov 21): which address serves what, and the Worker side
   // (mail fallback, the switch, CORS for both domains, reset links, /api/home) on its own local API.
   ["domains.mjs", "domain move test failed", false, [], 0],
@@ -128,6 +131,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   // screens (password-manager fields, the Google button, both themes).
   // Community (Dec 21): nobody sees a workout, photo, medal or club post that wasn't shared with them
   ["community.mjs", "community privacy test failed", true, [8894, 9994], 95],
+  // Share workouts automatically (Dec 23): new workouts only, friends only, never Strava or Oura, one kept private stays private
+  ["auto_share.mjs", "automatic sharing test failed", true, [8893], 60],
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
   // A slow or lost answer never loses a sign-up (Dec 23): it says it's still working and finishes with one account.

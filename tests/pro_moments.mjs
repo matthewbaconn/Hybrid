@@ -1,6 +1,7 @@
 // Pro moments (Dec 21): the first-moment card, the Free/Pro upgrade sheet, "Keep Pro?" and the monthly recap, "What's next" after a
 // plan, and Ease today. A made-up member, a fixed clock and a mocked API; charging is on in the mock only.
 //   node tests/pro_moments.mjs
+import {mockWx} from "./wx_mock.mjs";
 import fs from "node:fs";import http from "node:http";import path from "node:path";import {fileURLToPath} from "node:url";import {chromium} from "playwright";
 
 const T={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".json":"application/json",".woff2":"font/woff2",".webmanifest":"application/json"};
@@ -21,8 +22,9 @@ async function open(b,root,{theme="dark",now="2027-01-28T09:41:00-05:00",hash=""
  p.on("pageerror",e=>console.log("pageerror",e.message));
  const fc=()=>{const time=[],t=[];for(let d=0;d<3;d++)for(let h=0;h<24;h++){time.push(HP.addDays(today,d)+"T"+String(h).padStart(2,"0")+":00");t.push(40+(h>12&&h<18?6:0))}return {current:{temperature_2m:42,apparent_temperature:42,dew_point_2m:30,weather_code:0},daily:{temperature_2m_min:[34],temperature_2m_max:[48]},hourly:{time,temperature_2m:t,apparent_temperature:t,dew_point_2m:t.map(()=>30),precipitation_probability:t.map(()=>0),weather_code:t.map(()=>0),wind_speed_10m:t.map(()=>4)}}};
  await ctx.addInitScript(([th,css,ls])=>{try{for(const [k,v] of [["hp-token","test"],["hy-nask",String(Date.now())],["hy-ftour","1"],["hy-nonew","1"],["hy-theme",th],...ls])localStorage.setItem(k,v)}catch(e){}document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=css;document.head.appendChild(s)})},[theme,css,Object.entries(ls)]);
- await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|geocoding/,r=>r.abort());await p.route(/api\.open-meteo\.com/,r=>r.fulfill({json:fc()}));
+ await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|geocoding/,r=>r.abort());
  await p.route(/hybrid-api\.hybridapp\.workers\.dev/,r=>{const u=new URL(r.request().url()).pathname;return r.fulfill({json:u==="/api/me"?me:u==="/api/food"?{food}:u==="/api/founding"?{left:0,max:100,members:100}:{}})});
+ await mockWx(p, fc());
  if(native)await ctx.addInitScript(()=>{window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{MilesetStoreKit:{getProducts:async()=>({products:[{id:"mileset_monthly",displayPrice:"$12.99",price:12.99,introTrialDays:7,introEligible:true},{id:"mileset_yearly",displayPrice:"$79.99",price:79.99,introTrialDays:7,introEligible:true}]}),restorePurchases:async()=>({transactions:[]})}}}});await p.goto(o+"/index.html"+hash);await p.waitForSelector("#tabbar:not([hidden])",{timeout:15000});await p.waitForTimeout(1800);
  return {p,ctx,s,HP,plan,acts}}
 
