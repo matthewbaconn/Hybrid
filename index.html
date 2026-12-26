@@ -4860,6 +4860,22 @@ const API = "https://hybrid-api.hybridapp.workers.dev";
    unticks it. Ticked: stays logged in and Welcome back fills in the email next time. Unticked: the log-in lasts until the app or tab
    is closed (kept in sessionStorage, which the iPhone app and the browser both clear on close) and the email isn't kept. */
 const REMEMBER = "hp-remember";
+/* Errors in the app (Dec 26): the kind of error, our own code lines and the tab go to our server, which checks them again and passes
+   them to Sentry (api/growth_tools.mjs). Never who, and nothing typed or synced. Errors from other scripts or a lost signal are left
+   out, each kind goes once, three at most per opening. The iPhone app sends none until the server says so (features.apperr). */
+const oops = {sent: new Set(), ios: false};
+function oopsSend(e){ try {
+  const phone = !!(window.Capacitor && (typeof window.Capacitor.isNativePlatform === "function" ? window.Capacitor.isNativePlatform() : window.Capacitor.isNative));
+  if (!e || !e.stack || oops.sent.size >= 3 || (phone ? !oops.ios : !["app.milesetapp.com", "app.hybrdrunning.com"].includes(location.hostname))) return;
+  const says = String(e.message || "").slice(0, 160); if (/fetch|load failed|network|abort/i.test(says + e.name)) return;
+  const at = String(e.stack).split("\n").map(x => { const m = x.match(/(?:at (?:async )?([\w$.]+) \(|at |([\w$.]*)@)((?:https?|capacitor):\/\/[^\s/]+)(\/[^\s?#:]*)?(?:[?#][^\s]*?)?:(\d+):(\d+)\)?$/);
+    return m && m[3] === location.origin ? {f: m[1] || m[2] || "", file: (m[4] || "/").slice(1) || "index.html", l: +m[5], c: +m[6]} : null; });
+  const mine = at.filter(Boolean).slice(0, 8), first = at.find((x, i) => x || /https?:|-extension:/.test(String(e.stack).split("\n")[i])); if (!mine.length || !first) return;
+  const key = e.name + mine[0].l + ":" + mine[0].c; if (oops.sent.has(key)) return; oops.sent.add(key);
+  fetch(API + "/api/app-error", {method: "POST", headers: {"Content-Type": "application/json"}, keepalive: true, credentials: "omit",
+    body: JSON.stringify({name: e.name, says, at: mine, tab: typeof tab === "string" ? tab : "", v: APP_VERSION, from: phone ? "iphone" : "web"})}).catch(() => {});
+} catch(x){} }
+addEventListener("error", e => oopsSend(e.error)); addEventListener("unhandledrejection", e => oopsSend(e.reason));
 const remembered = () => { try { return localStorage.getItem(REMEMBER) !== "0"; } catch(e){ return true; } };
 const tokenStore = { get(){ try { const t = localStorage.getItem("hp-token"); if (t) return t; } catch(e){} try { return sessionStorage.getItem("hp-token"); } catch(e){ return null; } },
   set(t){ try { localStorage.removeItem("hp-token"); } catch(e){} try { sessionStorage.removeItem("hp-token"); } catch(e){}
@@ -5617,7 +5633,7 @@ function loadAccount(j){
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
-  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; setTimeout(ntLoad, 0); founding = j.founding || null; reports = j.reports || [];
+  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; oops.ios = !!(j.features && j.features.apperr); setTimeout(ntLoad, 0); founding = j.founding || null; reports = j.reports || [];
   takeTier(j);
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
   setTimeout(shiftTick, 0);   // self-adjusting week: after this account's fresh data is in
@@ -15882,7 +15898,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "417";
+const APP_VERSION = "418";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

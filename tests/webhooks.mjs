@@ -76,6 +76,7 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["meta_pixel.mjs", "meta pixel test failed", false, [], 0],
   // The PostHog/Sentry test (Dec 1): off without keys, never Strava/Garmin, scrubbed errors.
   ["growth_tools.mjs", "growth tools test failed", false, [], 0],
+  ["app_errors.mjs", "app errors test failed", false, [], 0],
   // The milesetapp.com move tests (Nov 21): which address serves what, and the Worker side
   // (mail fallback, the switch, CORS for both domains, reset links, /api/home) on its own local API.
   ["domains.mjs", "domain move test failed", false, [], 0],
