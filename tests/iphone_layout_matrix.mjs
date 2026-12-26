@@ -82,6 +82,25 @@ function inspect(insets){
   }
   return [...issues];
 }
+// Dec 26: words can be on the page, take up room and still not be seen, when a card's own panel (its ::before) is painted over them.
+// A finger at the middle of a word then lands on the card around it instead of on the word.
+function covered(rootSel){
+  const out=new Set(), y0=scrollY; let seen=0;
+  for(const root of document.querySelectorAll(rootSel)){
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n;
+    while(n=w.nextNode()){
+      const e=n.parentElement; if(!n.data.trim()||e.closest('[hidden],[aria-hidden="true"],.pane.off,.sr,.sr-only,.vh,svg')||getComputedStyle(e).pointerEvents==="none")continue;
+      const g=document.createRange(); g.selectNodeContents(n); let r=g.getClientRects()[0]; if(!r||r.width<2||r.height<2)continue;
+      scrollBy({top:r.top-innerHeight/2,behavior:"instant"}); r=g.getClientRects()[0];
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      if(hit===e){seen++;continue;} if(!hit||!hit.contains(e))continue;
+      const panel=["::before","::after"].map(k=>getComputedStyle(hit,k)).some(c=>c.content!=="none"&&c.position==="absolute"&&!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor));
+      if(panel)out.add("hidden behind its card: "+n.data.trim().slice(0,40));
+    }
+  }
+  scrollTo({top:y0,behavior:"instant"});
+  return {seen,issues:[...out]};
+}
 const runConfig=async(b,width,height,large)=>{
   const config=width+"x"+height+(large?"-large-proxy":"-default");
   const insets=height<700?{top:20,bottom:0}:{top:height>=852?59:47,bottom:34};
@@ -95,6 +114,7 @@ const runConfig=async(b,width,height,large)=>{
     // larger text: work out every size first, then apply, so nested text is scaled once, not again and again
     if(large) await p.evaluate(()=>{const xs=[...document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")].filter(e=>e instanceof HTMLElement&&!e.dataset.matrixScaled).map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);for(const [e,f] of xs){e.dataset.matrixScaled="1";e.style.fontSize=(f*1.35)+"px";}});
     const issues=await p.evaluate(inspect,safe?insets:null);
+    if(/^(tab|screen)-/.test(screen)) issues.push(...(await p.evaluate(covered,"#app .card, #app .pc")).issues);
     report.push({config,screen,issues,printed:true});
     if(width===320||width===440||issues.length){const dir=path.join(SHOTS,config);fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,screen.replace(/[^a-z0-9-]/gi,"_")+".png")});}
     console.log((issues.length?"FAIL ":"ok ")+config+" "+screen+" "+issues.join("; "));
@@ -107,7 +127,7 @@ const runConfig=async(b,width,height,large)=>{
     }catch(e){report.push({config,screen,issues:[String(e)]});}
   };
   const open=async(me)=>{
-    await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/me")return me?r.fulfill({json:me}):r.fulfill({status:401,json:{error:"auth"}});if(u.hostname.endsWith("workers.dev")||u.hostname.startsWith("api."))return r.fulfill({json:{ok:true,items:[],list:[]}});return r.abort();});
+    await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/activity/heart-summary")return r.fulfill({json:{summaries:{a1:{bpm:[[118,600],[150,1200],[165,900]]}}}});if(u.pathname==="/api/me")return me?r.fulfill({json:me}):r.fulfill({status:401,json:{error:"auth"}});if(u.hostname.endsWith("workers.dev")||u.hostname.startsWith("api."))return r.fulfill({json:{ok:true,items:[],list:[]}});return r.abort();});
     p=await ctx.newPage();
     try{const cdp=await ctx.newCDPSession(p);await cdp.send("Emulation.setSafeAreaInsetsOverride",{insets});safe=true;}catch{}
     p.on("pageerror",e=>report.push({config,screen:"pageerror",issues:[e.message]}));
@@ -116,7 +136,7 @@ const runConfig=async(b,width,height,large)=>{
   try{
    await ctx.clock.setFixedTime(new Date(NOW));
    await ctx.addInitScript(()=>{localStorage.setItem("hp-token","test");localStorage.setItem("hy-new","9999");localStorage.setItem("hy-nask",String(Date.now()));localStorage.setItem("hy-nonew","1");localStorage.setItem("hy-ftour","1");window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{}};});
-   await open(ME); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
+   const my=structuredClone(ME); await open(my); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
    const closeSheets=async()=>{await p.evaluate(()=>{document.querySelectorAll(".back").forEach(b=>b.remove());try{closeMenu()}catch{}});};
    const home=async()=>{await closeSheets();await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(80);}await closeSheets();};   // going back from settings can open the Profile sheet again
    const tabs=await p.locator("#tabbar [data-tab]").evaluateAll(xs=>xs.map(x=>x.dataset.tab));
@@ -131,6 +151,16 @@ const runConfig=async(b,width,height,large)=>{
    await visit("sheet-paywall",[...settings,'#app [data-act="openpaywall"]'],'.back:not(.out) .sheet.paywall');
    await home();
    await visit("sheet-delete-account",[...settings,'#app [data-scr="set-acct"]','#app [data-scr="set-account"]','#app [data-act="delacct"]'],'.back:not(.out) .sheet.del-sheet');
+   // heart rate zones with real numbers: on Progress and on their own screen, once the server's answer has been put in
+   my.settings.hr_max=190; my.settings.hr_method="max"; await p.reload(); await p.waitForSelector("#tabbar:not([hidden])"); await p.waitForFunction(()=>!document.getElementById("splash")); await p.evaluate(()=>document.fonts.ready);
+   for(const [nm,sel] of [["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
+     if(nm==="card"){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
+     await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
+     const box='#app .pane:not(.off) [data-heart-rows="'+nm+'"]';
+     const z=await p.evaluate(covered,box), txt=await p.locator(box).innerText().catch(()=>"");
+     if(z.seen<5||!/\d+m/.test(txt)) z.issues.push("no zone minutes shown: "+txt.slice(0,80));
+     report.push({config,screen:"zones-"+nm,issues:z.issues,printed:true}); console.log((z.issues.length?"FAIL ":"ok ")+config+" zones-"+nm+" "+z.issues.join("; "));
+   }
    await ctx.close();
    // signed out: log in, sign up, and the first setup steps of a brand-new member
    const ctx2=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,timezoneId:"America/New_York",locale:"en-US",serviceWorkers:"block"});
