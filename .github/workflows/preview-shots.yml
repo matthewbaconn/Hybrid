@@ -23,6 +23,6 @@ jobs:
           node --check tests/iphone_layout_matrix.mjs && grep -n 'LIVE\|ORIGIN = ' tests/iphone_layout_matrix.mjs | cut -c1-260
       - run: |
           set +e
-          SIZES=390x844 timeout 600 node tests/iphone_layout_matrix.mjs > /tmp/out.txt 2>&1; echo "exit $?"
+          SIZES=390x844,320x568 timeout 600 node tests/iphone_layout_matrix.mjs > /tmp/out.txt 2>&1; echo "exit $?"
           grep -E '^LIVE|zones-|p-focus|FAIL' /tmp/out.txt; true
       - run: for f in /tmp/shots/*.png; do echo "SHOT $(basename $f) $(base64 -w0 $f)"; done
