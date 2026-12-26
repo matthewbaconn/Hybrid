@@ -15,7 +15,7 @@ const WORDS = new Set(`
   Strava Garmin apple garmin activity athlete update delete
   dailies sleeps hrv activities activityDetails deregistrations userPermissionsChange epochs stressDetails bodyComps
   userMetrics pulseox respiration skinTemp healthSnapshot moveiq allDayRespiration manuallyUpdatedActivities activityFiles
-  move open change photo text history shared skipped pull secret too short
+  move open change photo text ms history shared skipped pull secret too short
   strava gear start first day1 flow seen skip next connected today tomorrow jan1 monday keep done cal close resume auto settings meta_day1
   RUNNING CYCLING LAP_SWIMMING STRENGTH_TRAINING CARDIO_TRAINING
   oura whoop coros polar suunto wahoo workouts days auth busy http register

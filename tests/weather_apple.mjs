@@ -49,7 +49,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 await new Promise(r => srv.once("listening", r)); const O = "http://localhost:" + srv.address().port, SHOTS = process.env.SHOTS;
 await import(path.join(root, "plan.js")); const HP = globalThis.HP, today = HP.isoLocal(new Date()), dw = (new Date(today + "T12:00:00").getDay() + 6) % 7, start = HP.addDays(HP.mondayOf(today), -21);
 const prof = {name: "Casey", goal: "half", raceDate: HP.addDays(today, 84), days: [dw, (dw + 2) % 7, (dw + 4) % 7, (dw + 5) % 7], longDay: (dw + 5) % 7, weekly: 22, longest: 8, prDist: "10k", prSec: 3000, lifts: 0, liftExp: "Some", weight: 160, start, built: start, pv: 2, age: 30};
-const me = o => ({user: {id: "u1", name: "Casey Runner", email: "casey@example.com", terms_at: "2026-11-01T10:00:00Z", created: start}, profile: prof, activities: o.d1 ? [] : [{id: "a1", date: HP.addDays(today, -2), type: "run", name: "Run", mi: 4, minutes: 40, source: "manual"}], done: [], features: o.f || {}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, health_link: {on: false}, push: {key: "", devices: 0}, health: [{date: today, steps: 6200, sleep_h: 7.4, rhr: 52, hrv: 61, source: "garmin"}], food: [], devices: [],
+const me = o => ({user: {id: "u1", name: "Casey Runner", email: "casey@example.com", terms_at: "2026-11-01T10:00:00Z", created: start}, profile: prof, activities: o.d1 ? [] : [{id: "a1", date: HP.addDays(today, -2), type: "run", name: "Run", mi: 4, minutes: 40, source: "manual"}], done: [], features: o.f || {}, strava: {available: true, connected: false}, garmin: {available: true, connected: !!o.sync, last_push: o.sync ? new Date(Date.now() - 36 * 6e4).toISOString() : null}, health_link: {on: false}, push: {key: "", devices: 0}, health: [{date: today, steps: 6200, sleep_h: 7.4, rhr: 52, hrv: 61, source: "garmin"}], food: [], devices: [],
   settings: {tz: NY, run_time: "07:00", morning: "07:00", ai: false, ...(o.city === false ? {} : {lat: 40.7, lon: -74, place: "Test City"})}, founding: null});
 const fc = (tf, df) => { const time = [], T = []; for (let d = 0; d < 3; d++) for (let h = 0; h < 24; h++){ time.push(HP.addDays(today, d) + "T" + String(h).padStart(2, "0") + ":00"); T.push(tf + (h > 12 && h < 18 ? 5 : 0)); } const z = x => T.map(() => x);
   return wxShape({current: {temperature_2m: tf, apparent_temperature: tf + 5, dew_point_2m: df, weather_code: 1}, daily: {temperature_2m_min: [tf - 8], temperature_2m_max: [tf + 6]}, hourly: {time, temperature_2m: T, apparent_temperature: T, dew_point_2m: z(df), precipitation_probability: z(10), weather_code: z(1), wind_speed_10m: z(4)}}); };
@@ -67,9 +67,14 @@ async function open(o = {}){
 }
 const credit = (p, sel) => p.evaluate(sel => { const e = [...document.querySelectorAll(sel + " .wxcr")].find(x => x.getClientRects().length); if (!e) return null; const a = e.querySelector("a"), r = e.getBoundingClientRect(), m = e.querySelector(".wxcr-m svg").getBoundingClientRect(); return {txt: e.innerText.replace(/\s+/g, " "), href: a.href, off: r.right > innerWidth || r.left < 0, mark: m.width > 6 && m.height > 6, size: parseFloat(getComputedStyle(e).fontSize)}; }, sel);
 const LINK = "https://developer.apple.com/weatherkit/data-source-attribution/", good = c => !!c && /Weather/.test(c.txt) && /Data sources/.test(c.txt) && c.href === LINK && !c.off && c.mark && c.size >= 11;
+// Today's quiet form (Boss, Dec 26): Apple's mark, no link. The link is on the Weather screen that line opens, and on the workout page.
+const quiet = p => p.evaluate(() => { const e = [...document.querySelectorAll(".tdy.t6 .t6wxm, .tdy.t6 .wxcr")].filter(x => x.getClientRects().length); if (!e.length) return null; const x = e[0], r = x.getBoundingClientRect(), m = x.querySelector(".wxcr-m svg").getBoundingClientRect(), b = x.closest(".t6wx"), t = b && b.querySelector("b").getBoundingClientRect();
+  return {n: e.length, txt: x.innerText.replace(/\s+/g, " "), links: document.querySelectorAll('.tdy.t6 a[href*="weatherkit"]').length, fits: r.right <= innerWidth && r.left >= 0 && m.width > 6 && m.height > 6 && x.scrollWidth <= x.clientWidth + 1, inLine: !!b && Math.abs((t.top + t.bottom) / 2 - (r.top + r.bottom) / 2) < 3, px: parseFloat(getComputedStyle(x).fontSize)}; });
+const okQ = c => !!c && c.n === 1 && !c.links && c.fits && c.px >= 12 && /Weather/.test(c.txt);
 for (const th of ["dark", "light"]){
-  const x = await open({th}), p = x.p, c1 = await credit(p, ".tdy.t6");
-  t(good(c1) && /88°/.test(await p.innerText(".t6wx")), th + ": Today shows the forecast with Apple's credit under it " + JSON.stringify(c1)); await x.snap("today");
+  { const x = await open({th, sync: true, fc: [58, 44]}), p = x.p, c = await quiet(p); t(okQ(c) && c.inLine && /58°/.test(await p.innerText(".t6wx")), th + ": Today shows the forecast with Apple's mark at the end of its line and no link " + JSON.stringify(c)); await x.snap("mild");
+    t(await p.evaluate(() => { const l = q => { const r = document.createRange(); r.selectNodeContents(document.querySelector(q)); return r.getBoundingClientRect().left; }; return Math.abs(l(".t6rcard .syncline") - l(".t6rcard .gattr")) < 1; }), th + ": 'Updated 36 min ago' lines up with the text above it"); await x.ctx.close(); }
+  const x = await open({th, sync: true}), p = x.p, c1 = await quiet(p); t(okQ(c1) && /88°/.test(await p.innerText(".t6wx")), th + ": and on a hot day " + JSON.stringify(c1)); await x.snap("today");
   await p.click(".t6wx"); await p.waitForSelector(".wx-t"); await p.waitForTimeout(700); const c2 = await credit(p, ".card:has(.wx-t) ~"); t(good(c2), th + ": the Weather screen has it too " + JSON.stringify(c2)); await x.snap("weather");
   t(x.asked.length === 1 && /lat=40\.7&lon=-74&tz=America%2FNew_York/.test(x.asked[0]) && !x.out.length, th + ": the phone asks only our server, once (" + x.asked + ")");
   await p.evaluate(() => document.querySelector('[data-act="back"]').click()); await p.waitForTimeout(700); await p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await p.waitForTimeout(1500);
@@ -78,16 +83,16 @@ for (const th of ["dark", "light"]){
   await x.ctx.close();
 }
 // Today on a hot day (day one has no weather line there, but the workout's paces are ours) and the phone coach
-const chg = c => good(c) && /Changed by Mileset/.test(c.txt), tap = (p, q) => p.evaluate(q => { const e = document.querySelector(q); if (!e) throw new Error("no " + q); e.click(); }, q), cnt = p => p.evaluate(() => [...document.querySelectorAll(".tdy.t6 .wxcr")].filter(x => x.getClientRects().length).length);
+const chg = c => good(c) && /Changed by Mileset/.test(c.txt), tap = (p, q) => p.evaluate(q => { const e = document.querySelector(q); if (!e) throw new Error("no " + q); e.click(); }, q);
 for (const d1 of [false, true]){
   const x = await open({d1}), p = x.p, nm = "Today" + (d1 ? ", day one" : "");
-  t(chg(await credit(p, ".tdy.t6")) && await cnt(p) === 1, nm + ": one credit, saying the paces are changed"); await x.snap("hot" + (d1 ? "-day1" : ""));
+  const c = await quiet(p); t(okQ(c) && /Changed by Mileset/.test(c.txt), nm + ": one quiet credit, saying the paces are changed " + JSON.stringify(c)); await x.snap("hot" + (d1 ? "-day1" : ""));
   if (!d1){ await tap(p, '.t6hero [data-act="t6start"]'); await p.waitForTimeout(1200); t(!!await p.$("#player") && chg(await credit(p, "#player")), "the phone coach on a hot day has it"); await x.snap("coach"); }
   await x.ctx.close();
 }
-{ const x = await open({fc: [58, 44]}), c = await credit(x.p, ".tdy.t6"); t(good(c) && !/Changed/.test(c.txt), "a mild day changes no paces, so the credit doesn't say so");
+{ const x = await open({fc: [58, 44]}), c = await quiet(x.p); t(okQ(c) && !/Changed/.test(c.txt), "a mild day changes no paces, so the credit doesn't say so");
   await tap(x.p, '.t6hero [data-act="t6start"]'); await x.p.waitForTimeout(1200); t(!!await x.p.$("#player") && !await x.p.$("#player .wxcr"), "the phone coach on a mild day has no credit"); await x.ctx.close(); }
-{ const x = await open({w: 320}); t(good(await credit(x.p, ".tdy.t6")) && await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "smallest iPhone: the credit fits"); await x.ctx.close(); }
+{ const x = await open({w: 320}); t(okQ(await quiet(x.p)) && await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "smallest iPhone: the credit fits"); await x.ctx.close(); }
 { const x = await open({off: true}), txt = await x.p.innerText(".tdy.t6"); t(!/weather/i.test(txt) && !await x.p.$(".wxcr"), "no key yet: Today shows no weather, no error and no credit"); await x.snap("off");
   await x.p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await x.p.waitForTimeout(1200); t(!/paces include/.test(await x.p.innerText("body")), "no key yet: paces are the plan's own"); await x.ctx.close(); }
 { const x = await open({fail: true}); t(/didn't load/.test(await x.p.innerText(".t6wx")) && !await x.p.$(".wxcr"), "Apple down: one line to try again"); await x.ctx.close(); }
