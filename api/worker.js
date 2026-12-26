@@ -4735,6 +4735,20 @@ async function route(req, env, path, ctx){
   }
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})$/);
   if (M === "DELETE" && m){ await env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).run(); return {ok: true}; }
+  // Progress only needs time by heart rate. Keep the route and individual samples on the server.
+  if (M === "GET" && path === "/api/activity/heart-summary"){
+    await limit(env, "track:" + user.id);
+    const today = localNow((await settingsOf(env, user.id)).tz).date;
+    const {results} = await env.DB.prepare("SELECT id, track, stats FROM activities WHERE user_id = ? AND date BETWEEN ? AND ? AND source != 'strava' AND (track IS NOT NULL OR stats IS NOT NULL)")
+      .bind(user.id, HP.addDays(today, -29), today).all();
+    const read = x => { try { return JSON.parse(x); } catch { return null; } };
+    const summaries = {};
+    for (const row of results){
+      const summary = HP.heartSummary(read(row.track), read(row.stats));
+      if (summary) summaries[row.id] = summary;
+    }
+    return {summaries};
+  }
   // Colored route maps (Dec 21): one workout's point-by-point data, for its owner only. Garmin's is stored with the workout;
   // Strava's is read from Strava now and never kept (its API policy). {track: null} means "show the plain route". stats: what else the
   // source sent (api/act_stats.mjs), laps: Strava's, for the workouts whose laps aren't here.
