@@ -1183,7 +1183,7 @@ html body a.linkbtn.stview.stview.stview{justify-self:center;color:var(--strava)
 .tm input{width:auto;min-width:0;max-width:100%;flex:0 1 auto;min-height:38px}
 .syncline{margin-top:10px;font-size:var(--fs-13);color:var(--muted)} .syncline .ok{color:var(--good-t)}
 .wxcr{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:0;font-size:var(--fs-12);line-height:1.4;color:var(--muted)}.wxcr-m{display:inline-flex;align-items:center;gap:2px;font-weight:600;color:var(--ink)}.wxcr-m svg{width:10px;height:12px;fill:currentColor;margin-top:-2px}
-.wxcr > * + *::before{content:"·";display:inline-block;margin-right:6px;color:var(--muted)}.wxcr a{color:var(--muted);padding:10px 0;text-decoration:underline;text-underline-offset:2px}.card + .wxcr{margin-top:-14px;padding:0 16px}.tdy.t6 .wxcr{margin:-10px 16px 0}.tdy.t6 .t6tiles + .wxcr{margin:0 16px}.tdy.t6 .dhero + .wxcr{margin:0 16px}#player .wxcr{justify-content:center}
+.wxcr > * + *::before{content:"·";display:inline-block;margin-right:6px;color:var(--muted)}.wxcr a{color:var(--muted);padding:10px 0;text-decoration:underline;text-underline-offset:2px}.card + .wxcr{margin-top:-14px;padding:0 16px}.tdy.t6 .t6tiles + .wxcr{margin:0 16px}.tdy.t6 .dhero + .wxcr{margin:0 16px}#player .wxcr{justify-content:center}
 .wx-top{display:flex;align-items:center;gap:14px} .wx-t{font:700 var(--fs-44)/1 var(--f-body);letter-spacing:-.04em}
 .wx-c{display:grid} .wx-c b{font-size:var(--fs-17)} .wx-c span{font-size:var(--fs-13);color:var(--muted)}
 .wx-bits{display:flex;flex-wrap:wrap;gap:8px} .wx-bits span{font-size:var(--fs-13);color:var(--muted);background:var(--sunk);border-radius:var(--r-sm);padding:5px 11px}
@@ -4511,6 +4511,7 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .tdy.t6 .t6wx{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:2px;width:calc(100% - 32px);min-height:44px;margin:0 16px 4px;padding:0;background:none;border:0;color:var(--muted);font-size:var(--fs-13);line-height:1.3;text-align:left;cursor:pointer}
 .tdy.t6 .t6wxa{flex-wrap:nowrap}.tdy.t6 .t6wxa span{flex:1;min-width:0}.tdy.t6 .t6wxa .dc{flex:none;width:7px;height:12px}
 .tdy.t6 .t6wx b{color:var(--ink);font-weight:600}
+.tdy.t6 .t6wx b + span:not(.t6wxm){flex-grow:1}.tdy.t6 .t6wxm{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-12)}.tdy.t6 .t6wxm .wxcr-m{color:inherit;font-weight:500}
 .tdy.t6 .t6wi{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--ink)}
 .tdy.t6 .t6rcard{padding:14px 8px 6px}
 .tdy.t6 .t6rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -4520,7 +4521,7 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .tdy.t6 .t6wl{display:flex;align-items:center;gap:6px;min-height:44px;background:none;border:0;font:inherit;font-size:var(--fs-12);color:var(--muted);cursor:pointer}
 .tdy.t6 .t6add{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;background:none;border:0;color:var(--accent-2);font:inherit;font-size:var(--fs-13);font-weight:600;cursor:pointer;margin-left:auto}
 .tdy.t6 .t6add .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
-.tdy.t6 .t6rcard .syncline{margin:0 6px 6px;font-size:var(--fs-11);color:var(--hint-t)}
+.tdy.t6 .t6rcard .syncline{margin:0 6px 6px;padding:0;font-size:var(--fs-11);color:var(--hint-t)}
 .tdy.t6 .t6ring{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:44px;padding:2px 0;background:none;border:0;color:var(--ink);cursor:pointer;font:inherit;text-align:center;transition:transform .12s}
 .tdy.t6 .t6rg{position:relative;display:block;width:min(70px,100%);aspect-ratio:1;margin-bottom:6px}
 .tdy.t6 .t6rg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -7807,7 +7808,7 @@ function bodyCards(){
    the notice Apple asks for where the numbers are our own, worked out from its forecast (paces). tests/weather_apple.mjs */
 const WX_SRC = "https://developer.apple.com/weatherkit/data-source-attribution/";
 const WX_MARK = '<span class="wxcr-m" role="img" aria-label="Apple Weather"><svg viewBox="0 0 17 20" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg>Weather</span>';
-const wxCredit = changed => '<p class="wxcr">' + WX_MARK + (changed ? '<span>Changed by Mileset</span>' : '') + '<a href="' + WX_SRC + '" target="_blank" rel="noopener">Data sources</a></p>';
+const wxCredit = (changed, quiet) => '<p class="wxcr">' + WX_MARK + (changed ? '<span>Changed by Mileset</span>' : '') + (quiet ? '' : '<a href="' + WX_SRC + '" target="_blank" rel="noopener">Data sources</a>') + '</p>';   // quiet (Today, Boss, Dec 26): the mark without the link, which is one tap away on the Weather screen and the workout page
 let wx = null, wxState = "idle", wxErr = "";   // wxState "off": the server has no forecast to give, so the app shows no weather at all
 const wxLoc = () => { if (uset.lat != null) return {lat: uset.lat, lon: uset.lon, place: uset.place || "Your area"}; try { return JSON.parse(localStorage.getItem("hp-wxloc") || "null"); } catch(e){ return null; } };
 async function loadWeather(force){
@@ -10234,8 +10235,9 @@ function t6Wx(){
   const cond = n.cond && n.cond !== "—" ? ' ' + String(n.cond).toLowerCase() : '';
   const cloudy = /cloud|overcast|rain|drizzle|fog|snow|storm|shower/i.test(n.cond || "");
   const icon = cloudy ? '<svg class="t6wi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 11.1 3.5 3.5 0 0 0 7 18z"/></svg>' : '<svg class="t6wi" viewBox="0 0 24 24" aria-hidden="true">' + IC.sun + '</svg>';
-  const best = b ? (b.day === TODAY ? 'best ' + runWord() + ' window ' : 'best tomorrow ') + span(b.h0, b.h0 + 3) : '';
-  return '<button class="t6wx" type="button" data-act="go" data-scr="weather" aria-label="' + esc('Weather: ' + uTn(n.temp_f) + ' degrees' + cond + (best ? '. ' + best : '') + '. Open the weather') + '">' + icon + '<b>' + uTn(n.temp_f) + '°' + esc(cond) + '</b>' + (best ? '<span>· ' + esc(best) + '</span>' : '') + '</button>' + wxCredit(wxPaced(dayOf(TODAY)));
+  const best = b ? (b.day === TODAY ? 'best today ' : 'best tomorrow ') + span(b.h0, b.h0 + 3) : '';
+  const chg = wxPaced(dayOf(TODAY));   // Apple's credit sits quietly at the end of this line; its link is on the Weather screen the line opens
+  return '<button class="t6wx" type="button" data-act="go" data-scr="weather" aria-label="' + esc('Weather: ' + uTn(n.temp_f) + ' degrees' + cond + (best ? '. ' + best : '') + '. From Apple Weather' + (chg ? ', paces changed by Mileset' : '') + '. Open the weather') + '">' + icon + '<b>' + uTn(n.temp_f) + '°' + esc(cond) + '</b>' + (best ? '<span>· ' + esc(best) + '</span>' : '') + '<span class="t6wxm">' + WX_MARK + (chg ? '<span>· Changed by Mileset</span>' : '') + '</span></button>';
 }
 // sessions nobody needs to chase: another workout covered them, or a class made the lift optional. {index: true}
 function coveredOn(date, m){ return plan ? HP.coveredBy(plan, planActs(), date, m) : {}; }
@@ -10290,7 +10292,7 @@ function t6Hero(day, d1o, sub, own1){
       '<div class="t6go2">' + start + '<button class="t6btn t6det' + (start ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
       (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (s.type === "lift" ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>';
-  }).join("") + '</section>' + (d1o && wxPaced(day) ? wxCredit(true) : '');   // day one has no weather line, which carries the credit on other days
+  }).join("") + '</section>' + (d1o && wxPaced(day) ? wxCredit(true, true) : '');   // day one has no weather line, which carries the credit on other days
 }
 function t6Fuel(day){
   const ss = day.paused ? [] : day.sessions.filter(s => !s.skipped && s.type !== "walk"); if (!ss.length) return '';
@@ -10332,7 +10334,7 @@ function t6Tiles(cr){
   if ((runG || planRuns()) && pred > 0){ const nm = gk === "half" ? "Half" : RACES[gk].name;
     const foot = p.goalSec && runG ? (pred <= p.goalSec ? chip('good', '', 'on goal pace') : '<span class="t6tf">goal ' + fmtTime(p.goalSec) + '</span>') : '<span class="t6tf">' + (plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span>';
     out.push(tile(nm + ' prediction', fmtTime(pred), foot, 'data-act="go" data-scr="t-races"', nm + ' prediction ' + fmtTime(pred), 'pred')); }
-  return out.length >= 2 ? '<section class="ds t6s"><div class="t6tiles">' + out.join("") + '</div>' + (cr && wxLoc() && wxState === "ok" ? wxCredit() : '') + '</section>' : '';   // cr: day one has no weather line above to carry Apple's credit
+  return out.length >= 2 ? '<section class="ds t6s"><div class="t6tiles">' + out.join("") + '</div>' + (cr && wxLoc() && wxState === "ok" ? wxCredit(false, true) : '') + '</section>' : '';   // cr: day one has no weather line above to carry Apple's credit
 }
 function t6Chips(day){
   const d1o = mode !== "sample" && !trainedYet();
@@ -15875,7 +15877,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "418";
+const APP_VERSION = "419";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
