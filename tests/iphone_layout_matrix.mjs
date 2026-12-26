@@ -136,23 +136,13 @@ const runConfig=async(b,width,height,large)=>{
   try{
    await ctx.clock.setFixedTime(new Date(NOW));
    await ctx.addInitScript(()=>{localStorage.setItem("hp-token","test");localStorage.setItem("hy-new","9999");localStorage.setItem("hy-nask",String(Date.now()));localStorage.setItem("hy-nonew","1");localStorage.setItem("hy-ftour","1");window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{}};});
-   await open(ME); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
+   const my=structuredClone(ME); await open(my); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
    const closeSheets=async()=>{await p.evaluate(()=>{document.querySelectorAll(".back").forEach(b=>b.remove());try{closeMenu()}catch{}});};
    const home=async()=>{await closeSheets();await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(80);}await closeSheets();};   // going back from settings can open the Profile sheet again
    const tabs=await p.locator("#tabbar [data-tab]").evaluateAll(xs=>xs.map(x=>x.dataset.tab));
    if(tabs.length<4)throw new Error("Missing tabs");
    for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
    for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(150);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
-   // heart rate zones with real numbers: on Progress and on their own screen, once the server's answer has been put in
-   await p.evaluate(()=>(0,eval)('uset.hr_max=190;uset.hr_method="max"'));
-   for(const [nm,sel] of [["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
-     if(nm==="card"){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
-     await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
-     const box='#app .pane:not(.off) [data-heart-rows="'+nm+'"]';
-     const z=await p.evaluate(covered,box), txt=await p.locator(box).innerText().catch(()=>"");
-     if(z.seen<5||!/\d+m/.test(txt)) z.issues.push("no zone minutes shown: "+txt.slice(0,80));
-     report.push({config,screen:"zones-"+nm,issues:z.issues,printed:true}); console.log((z.issues.length?"FAIL ":"ok ")+config+" zones-"+nm+" "+z.issues.join("; "));
-   }
    // Notifications settings and inbox are already measured above (set-notif and notifs).
    await home();
    await visit("sheet-food-add",['#tabbar [data-tab="food"]','#app [data-act="faddopen"]'],'.back:not(.out) .sheet.fadd');
@@ -161,6 +151,16 @@ const runConfig=async(b,width,height,large)=>{
    await visit("sheet-paywall",[...settings,'#app [data-act="openpaywall"]'],'.back:not(.out) .sheet.paywall');
    await home();
    await visit("sheet-delete-account",[...settings,'#app [data-scr="set-acct"]','#app [data-scr="set-account"]','#app [data-act="delacct"]'],'.back:not(.out) .sheet.del-sheet');
+   // heart rate zones with real numbers: on Progress and on their own screen, once the server's answer has been put in
+   my.settings.hr_max=190; my.settings.hr_method="max"; await p.reload(); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
+   for(const [nm,sel] of [["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
+     if(nm==="card"){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
+     await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
+     const box='#app .pane:not(.off) [data-heart-rows="'+nm+'"]';
+     const z=await p.evaluate(covered,box), txt=await p.locator(box).innerText().catch(()=>"");
+     if(z.seen<5||!/\d+m/.test(txt)) z.issues.push("no zone minutes shown: "+txt.slice(0,80));
+     report.push({config,screen:"zones-"+nm,issues:z.issues,printed:true}); console.log((z.issues.length?"FAIL ":"ok ")+config+" zones-"+nm+" "+z.issues.join("; "));
+   }
    await ctx.close();
    // signed out: log in, sign up, and the first setup steps of a brand-new member
    const ctx2=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,timezoneId:"America/New_York",locale:"en-US",serviceWorkers:"block"});
