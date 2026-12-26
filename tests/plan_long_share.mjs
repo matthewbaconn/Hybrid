@@ -4,9 +4,8 @@
 //   - from 45 mi a week: the long run reaches 20 mi (it stopped at 13.5 with the flat 30% share)
 //   - never more than +2 mi or 10% a week (whichever is more) outside cut-back weeks; long run never over 45% of its week
 // Run: node tests/plan_long_share.mjs
-import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-globalThis.self = globalThis; new Function(fs.readFileSync(path.join(root, "plan.js"), "utf8"))();
+import fs from "node:fs";
+globalThis.self = globalThis; new Function(fs.readFileSync(new URL("../plan.js", import.meta.url), "utf8"))();
 const HP = globalThis.HP, PV = +process.env.PV || HP.PLAN_V;   // the plan version new plans get (PV=3 checks plans built before Build 11)
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const start = "2026-12-21", raceIn = w => new Date(Date.parse(start) + w * 7 * 864e5).toISOString().slice(0, 10);
