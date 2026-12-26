@@ -1,7 +1,7 @@
 import "../units.js";
 import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
-import { postWebPush } from "./push_payload.mjs";
+import { postWebPush, pushOutcome } from "./push_payload.mjs";
 import { safeDetail, errName, whyOf, refusalWhy, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { watched, watchSlow } from "./slow_answers.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
@@ -2345,8 +2345,8 @@ async function pushTo(env, userId, msg){
     try {
       const r = await postWebPush(msg, topic,
         {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid,
-        () => logEvent(env, "push", false, "HTTP 413"));
-      if (r.status === 404 || r.status === 410){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", false, "expired subscription removed (" + r.status + ")"); }
+        () => logEvent(env, "push", true, "413 retried without padding"));   // the retry's own answer is logged below; only a refused retry is a failure
+      if (pushOutcome(r.status, r.ok).remove){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", true, pushOutcome(r.status, r.ok).detail); }   // Dec 26: an expired subscription is housekeeping, not a failed push
       else if (r.ok){ sent++; await logEvent(env, "push", true, msg.tag || ""); }
       else { const t = (await r.text()).slice(0, 200); console.log("push failed", r.status, t); await logEvent(env, "push", false, "HTTP " + r.status); }
     } catch(e){ console.log("push error", e && e.message); await logEvent(env, "push", false, "error " + errName(e)); }

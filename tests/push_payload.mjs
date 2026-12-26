@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {createRequire} from "node:module";
-import {webPushData, postWebPush} from "../api/push_payload.mjs";
+import {readFileSync} from "node:fs";
+import {webPushData, postWebPush, pushOutcome} from "../api/push_payload.mjs";
 import {apnsRequest} from "../api/apns.mjs";
 
 const {encryptNotification} = createRequire(new URL("../api/package.json", import.meta.url))("@block65/webcrypto-web-push");
@@ -62,4 +63,14 @@ test("APNs includes its wrapper in the byte budget", () => {
   check(parsed.aps.alert);
   assert.equal(parsed.url, msg.url);
   assert.equal(parsed.aps["thread-id"], msg.tag);
+});
+
+test("an expired subscription is housekeeping, not a failed push", () => {
+  for (const st of [404, 410]) assert.deepEqual(pushOutcome(st, false), {remove: true, ok: true, detail: "expired subscription removed (" + st + ")"});
+  assert.deepEqual(pushOutcome(201, true), {remove: false, ok: true, detail: null});
+  for (const st of [400, 403, 413, 429, 500]) assert.deepEqual(pushOutcome(st, false), {remove: false, ok: false, detail: "HTTP " + st});
+  // the worker must log through it: no push event is ever logged failed for a removal or for a recovered 413
+  const w = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
+  assert.ok(!/logEvent\(env, "push", false, "expired subscription/.test(w));
+  assert.ok(!/logEvent\(env, "push", false, "HTTP 413"\)/.test(w));
 });
