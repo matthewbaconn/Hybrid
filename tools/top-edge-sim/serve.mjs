@@ -8,7 +8,7 @@ const T = {".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xm
 let st = {theme: "dark", tab: "today", y: 0, n: 1, out: 0}, swapped = false;
 function mock(ME, NOW){
   const S = Date.parse(NOW) - Date.now(), D = Date; window.Date = class extends D { constructor(...a){ a.length ? super(...a) : super(D.now() + S); } static now(){ return D.now() + S; } };
-  let st = {}; try { const x = new XMLHttpRequest(); x.open("GET", "/__state", false); x.send(); st = JSON.parse(x.responseText); } catch(e){}
+  let st = {theme: "dark", tab: "today", y: window.__y || 0, n: 1}; try { const x = new XMLHttpRequest(); x.open("GET", "/__state", false); x.send(); st = JSON.parse(x.responseText); } catch(e){}
   const L = localStorage; for (const [k, v] of [["hy-new", "9999"], ["hy-nask", String(Date.now())], ["hy-nonew", "1"], ["hy-ftour", "1"], ["hy-theme", st.theme]]) L.setItem(k, v);
   st.out ? L.removeItem("hp-token") : L.setItem("hp-token", "test");
   const f = window.fetch.bind(window); window.fetch = (u, o) => { const x = new URL(u && u.url || u, location.href); if (x.origin === location.origin) return f(u, o);
@@ -20,6 +20,8 @@ function mock(ME, NOW){
     f("/__log?" + encodeURIComponent(JSON.stringify({port: location.port, alone: navigator.standalone, inset: i.offsetHeight, inner: innerHeight, w: innerWidth, y: scrollY, sh: document.documentElement.scrollHeight, bar: h && h.getBoundingClientRect().toJSON(), ua: navigator.userAgent.match(/Version\/\S+/)}))); i.remove(); };
   addEventListener("load", () => { setTimeout(show, 3500); setInterval(() => f("/__state").then(r => r.json()).then(s => { if (s.n === st.n) return; if (s.theme !== st.theme || s.out !== st.out) return location.reload(); st = s; show(); }).catch(() => {}), 700); });
 }
+// INJECT=<index.html> Y=<scroll>: write the made-up member into the iPhone app's own page instead (native.sh)
+if (process.env.INJECT){ const f = process.env.INJECT; fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("<head>", "<head><script>window.__y=" + (+process.env.Y || 0) + ";(" + mock + ")(" + JSON.stringify(ME) + "," + JSON.stringify(NOW) + ")</script>")); process.exit(); }
 const go = (port, name) => http.createServer((q, r) => { const u = new URL(q.url, "http://x"), p = decodeURIComponent(u.pathname);
   if (p === "/__state"){ r.setHeader("cache-control", "no-store"); return r.end(JSON.stringify(st)); }
   if (p === "/__set"){ st = {theme: st.theme, tab: "today", y: 0, out: 0, ...Object.fromEntries(u.searchParams), n: st.n + 1}; return r.end("ok"); }

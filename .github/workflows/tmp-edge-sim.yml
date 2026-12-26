@@ -2,8 +2,14 @@ name: tmp top edge in the simulator
 on: {push: {branches: [claude/project-thread-7itbna]}}
 permissions: {contents: read}
 jobs:
+  native:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: PRINT=1 tools/top-edge-sim/native.sh
   sim:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
