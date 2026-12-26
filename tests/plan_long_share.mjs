@@ -5,7 +5,8 @@
 //   - never more than +2 mi or 10% a week (whichever is more) outside cut-back weeks; long run never over 45% of its week
 // Run: node tests/plan_long_share.mjs
 import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+import { fileURLToPath } from "node:url";
+const root = fileURLToPath(new URL("../", import.meta.url));
 globalThis.self = globalThis; new Function(fs.readFileSync(path.join(root, "plan.js"), "utf8"))();
 const HP = globalThis.HP, PV = +process.env.PV || HP.PLAN_V;   // the plan version new plans get (PV=3 checks plans built before Build 11)
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
