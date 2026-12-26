@@ -1182,6 +1182,8 @@ html body a.linkbtn.stview.stview.stview{justify-self:center;color:var(--strava)
 .tm{display:flex;align-items:center;gap:10px;font-size:var(--fs-13);color:var(--muted);margin:-4px 0 4px 32px}
 .tm input{width:auto;min-width:0;max-width:100%;flex:0 1 auto;min-height:38px}
 .syncline{margin-top:10px;font-size:var(--fs-13);color:var(--muted)} .syncline .ok{color:var(--good-t)}
+.wxcr{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:0;font-size:var(--fs-12);line-height:1.4;color:var(--muted)}.wxcr-m{display:inline-flex;align-items:center;gap:2px;font-weight:600;color:var(--ink)}.wxcr-m svg{width:10px;height:12px;fill:currentColor;margin-top:-2px}
+.wxcr > * + *::before{content:"·";display:inline-block;margin-right:6px;color:var(--muted)}.wxcr a{color:var(--muted);padding:10px 0;text-decoration:underline;text-underline-offset:2px}.card + .wxcr{margin-top:-14px;padding:0 16px}.tdy.t6 .wxcr{margin:-10px 16px 0}.tdy.t6 .t6tiles + .wxcr{margin:0 16px}.tdy.t6 .dhero + .wxcr{margin:0 16px}#player .wxcr{justify-content:center}
 .wx-top{display:flex;align-items:center;gap:14px} .wx-t{font:700 var(--fs-44)/1 var(--f-body);letter-spacing:-.04em}
 .wx-c{display:grid} .wx-c b{font-size:var(--fs-17)} .wx-c span{font-size:var(--fs-13);color:var(--muted)}
 .wx-bits{display:flex;flex-wrap:wrap;gap:8px} .wx-bits span{font-size:var(--fs-13);color:var(--muted);background:var(--sunk);border-radius:var(--r-sm);padding:5px 11px}
@@ -7816,24 +7818,26 @@ function bodyCards(){
 
 
 /* ============ weather + heat, fuel tips, race card, calorie check, sync line ============ */
-const WMO = {0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Light drizzle", 53: "Drizzle", 55: "Drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain",
-  71: "Light snow", 73: "Snow", 75: "Heavy snow", 80: "Showers", 81: "Showers", 82: "Heavy showers", 95: "Thunderstorms", 96: "Thunderstorms", 99: "Thunderstorms"};
-let wx = null, wxState = "idle", wxErr = "";
+/* Dec 24: the forecast is Apple's, through our own server (api/weather.mjs). Apple's rule: every screen that shows any of it carries
+   the Apple Weather mark and the link to its data sources, so a new place that shows weather must call wxCredit() too. "changed" adds
+   the notice Apple asks for where the numbers are our own, worked out from its forecast (paces). tests/weather_apple.mjs */
+const WX_SRC = "https://developer.apple.com/weatherkit/data-source-attribution/";
+const WX_MARK = '<span class="wxcr-m" role="img" aria-label="Apple Weather"><svg viewBox="0 0 17 20" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg>Weather</span>';
+const wxCredit = changed => '<p class="wxcr">' + WX_MARK + (changed ? '<span>Changed by Mileset</span>' : '') + '<a href="' + WX_SRC + '" target="_blank" rel="noopener">Data sources</a></p>';
+let wx = null, wxState = "idle", wxErr = "";   // wxState "off": the server has no forecast to give, so the app shows no weather at all
 const wxLoc = () => { if (uset.lat != null) return {lat: uset.lat, lon: uset.lon, place: uset.place || "Your area"}; try { return JSON.parse(localStorage.getItem("hp-wxloc") || "null"); } catch(e){ return null; } };
 async function loadWeather(force){
   const L = wxLoc(); if (!L || wxState === "loading") return;
-  const key = "hp-wx-" + L.lat + "," + L.lon;
+  const key = "hp-wxa-" + L.lat + "," + L.lon;
   if (!force){ try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && Date.now() - c.at < 45 * 60e3){ wx = c.data; wxState = "ok"; safeRender(); return; }   /* a saved forecast still has to be drawn: Today used to stay on "Loading…" */ } catch(e){} }
   wxState = "loading";
   try {
-    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + L.lat + "&longitude=" + L.lon + "&hourly=temperature_2m,apparent_temperature,dew_point_2m,precipitation_probability,weather_code,wind_speed_10m&wind_speed_unit=mph&current=temperature_2m,apparent_temperature,dew_point_2m,weather_code&daily=temperature_2m_min,temperature_2m_max&temperature_unit=fahrenheit&timezone=auto&forecast_days=3";
-    const r = await fetch(u); if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json(), h = j.hourly;
-    wx = {place: L.place, now: {temp_f: Math.round(j.current.temperature_2m), feels_f: Math.round(j.current.apparent_temperature), dew_f: Math.round(j.current.dew_point_2m), cond: WMO[j.current.weather_code] || "—"},
-      today: {lo_f: Math.round(j.daily.temperature_2m_min[0]), hi_f: Math.round(j.daily.temperature_2m_max[0])},
-      hours: h.time.map((t, i) => ({t: t.slice(0, 13) + ":00", temp_f: h.temperature_2m[i], feels_f: h.apparent_temperature[i], dew_f: h.dew_point_2m[i], precip_pct: h.precipitation_probability[i], wind_mph: h.wind_speed_10m ? h.wind_speed_10m[i] : null, cond: WMO[h.weather_code[i]] || ""}))};
-    wx.now.precip_pct = (wx.hours.find(x => x.t.slice(0, 13) === new Date().toISOString().slice(0, 13)) || wx.hours[0] || {}).precip_pct;
-    try { localStorage.setItem(key, JSON.stringify({at: Date.now(), data: wx})); } catch(e){}
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const j = await api("GET", "/api/weather?lat=" + L.lat + "&lon=" + L.lon + "&tz=" + encodeURIComponent(tz));
+    if (j.off){ wx = null; wxState = "off"; wxErr = ""; safeRender(); return; }
+    if (!j.now || !Array.isArray(j.hours) || !j.today) throw new Error("no forecast");
+    wx = {place: L.place, now: j.now, today: j.today, hours: j.hours};
+    try { for (const k of Object.keys(localStorage)) if (/^hp-wxa?-/.test(k)) localStorage.removeItem(k); localStorage.setItem(key, JSON.stringify({at: Date.now(), data: wx})); } catch(e){}   // one saved forecast, for this place only
     wxState = "ok"; wxErr = "";
   } catch(e){ wxState = "error"; wxErr = "Couldn't load the forecast. Check your signal."; }
   safeRender();
@@ -7869,6 +7873,7 @@ function weatherCard(){
     '<div class="lgA-card"><label class="lgA-row" for="wx-city"><span>City</span><input id="wx-city" type="text" maxlength="80" placeholder="e.g. Vero Beach" aria-label="City" enterkeyhint="go" autocomplete="address-level2"><button class="wx-set" type="button" data-act="wxcity">Set</button></label>' +
     '<button class="lgA-row wx-geo" type="button" data-act="wxgeo">' + ic("pin") + '<span>Use my location</span></button></div>' +
     '<p class="wx-foot">' + (planRuns() ? 'See the best time to run, and get workout paces adjusted for heat like your watch would.' : 'See the weather and the best time to train outside.') + '</p><p class="err" role="alert">' + esc(wxErr) + '</p></section>';
+  if (wxState === "off") return h + '<p class="sub">The forecast is taking a short break. Your plan works as usual.</p></section>';
   if (wxState !== "ok" || !wx){ if (wxState === "idle") setTimeout(() => loadWeather(), 0); return h + (wxState === "error" ? '<p class="sub">' + esc(wxErr) + ' <button class="linkbtn" type="button" data-act="wxretry">Try again</button></p>' : skBox("Loading the forecast", 2, true)) + '</section>'; }
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1)), ht = heatToday();
   h += '<div class="wx-top"><div class="wx-t">' + uTn(n.temp_f) + '°</div><div class="wx-c"><b>' + esc(n.cond) + '</b><span>' + esc(wx.place) + '</span></div></div>' +
@@ -7876,23 +7881,10 @@ function weatherCard(){
   if (b) h += '<div class="wx-best"><b>Best time to ' + runWord() + '</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? uTn(b.lo) + '°' : uTn(b.lo) + '–' + uTn(b.hi) + '°') + '</span></div>';
   h += '<label class="tm" style="margin:0">I usually ' + runWord() + ' at<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label>';
   if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point' + (ht.wind >= .005 ? ' and ' + uS(ht.mph) + ' wind' : '') + (ht.cold >= .005 ? ' (down to ' + uT(ht.low) + ')' : '') + ', so today\'s outdoor run paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
-  return h + '</section>';
+  return h + '</section>' + wxCredit();
 }
 /* placeholder lines while something loads; the label is read out to screen readers */
 const skBox = (label, n, blk) => '<div class="skc" role="status" aria-busy="true"><span class="sr">' + esc(label) + '…</span>' + Array.from({length: n}, (_, i) => '<div class="sk ' + (i % 2 ? 'w60' : 'w85') + '"></div>').join("") + (blk ? '<div class="sk blk"></div>' : '') + '</div>';
-/* Today: one slim line under the greeting with the weather now and the best 3 hours to run (today or tomorrow). Opens the Weather screen. */
-function wxStrip(){
-  const L = wxLoc(), open = (label, big, top, sub) => '<button class="wxs" type="button" data-act="go" data-scr="weather" aria-label="' + esc(label) + '">' + ic("sun") + (big ? '<span class="wxs-t">' + big + '</span>' : '') +
-    '<span class="wxs-c"><b>' + top + '</b><span>' + sub + '</span></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
-  if (!L) return open("Add your city for the weather", "", "Weather and best time to " + runWord(), "Add your city");
-  if (wxState === "error") return open("Weather didn't load. Open to try again", "", "Weather didn't load", "Tap to try again");
-  if (wxState !== "ok" || !wx) return open("Weather is loading", "", "Weather", '<i class="sk sk-in" aria-hidden="true"></i>');
-  const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1));
-  const now = esc(n.cond) + (n.feels_f != null && Math.abs(n.feels_f - n.temp_f) >= 3 ? ' · feels ' + uTn(n.feels_f) + '°' : '');
-  const span = (a, z) => (a < 12) === (z < 12) ? (a % 12 || 12) + '–' + hr12(z) : hr12(a) + '–' + hr12(z);   // 6–9 AM, 11 AM–2 PM
-  const best = b ? 'Best time to ' + runWord() + ': ' + (b.day === TODAY ? 'today ' : 'tomorrow ') + span(b.h0, b.h0 + 3) : 'High ' + uTn(wx.today.hi_f) + '° · low ' + uTn(wx.today.lo_f) + '°';
-  return open("Weather: " + uTn(n.temp_f) + " degrees, " + n.cond + ". " + best, uTn(n.temp_f) + '°', now, best);
-}
 function fuelTipHtml(s){
   const t = HP.fuelTip(plan, s);
   return '<div class="fueltip">' + ic("fork") + '<div><span><b>Before:</b> ' + esc(t.before) + '</span>' + (t.during ? '<span><b>During:</b> ' + esc(t.during.replace(/^During: /, "")) + '</span>' : '') + (t.after ? '<span><b>After:</b> ' + esc(t.after.replace(/^After: /, "")) + '</span>' : '') + '</div>' +
@@ -9755,6 +9747,7 @@ const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
 /* Dec 8, Matthew: "pace adjusting based off of the weather, like Runna and Endorphin". Today's outdoor runs slow with temperature + dew point:
    quality paces by their own seconds, easy and long ranges (offs.E, offs.L) by the easy pace. Treadmill and other days are untouched. */
 function heatFor(s, date){ if (date !== TODAY || !s || !["workout", "easy", "long"].includes(s.type) || s.venue === "treadmill") return null; const h = heatToday(); return h && h.pct >= .01 ? h : null; }
+const wxPaced = day => !!day && !day.paused && day.sessions.some(s => !s.skipped && heatFor(s, TODAY));   // Today's workout card shows paces we changed for the weather: its credit has to say so
 function heatOffs(s, date, offs, P){ P = P || plan.P; const heat = heatFor(s, date); if (!heat) return offs; const hp = heat.pct, o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (P[k] && !Array.isArray(P[k])) o[k] = (o[k] || 0) + P[k] * hp; for (const k of ["E", "L"]) if (Array.isArray(P[k])) o[k] = (o[k] || 0) + (P[k][0] + P[k][1]) / 2 * hp; return o; }
 // Headline pace (Dec 7): from the workout's main step, its extra s/mi included, as the steps and Garmin have it. A progression
 // run (easy, then a steady finish) shows easy → finish, not the finish pace as if the whole run were at it.
@@ -9825,7 +9818,7 @@ function sessHtml(s, key, big){
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
-    (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for ' + weatherWhy(heat) + ' around ' + hr12(heat.hour) + '.' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' : '') +
+    (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for ' + weatherWhy(heat) + ' around ' + hr12(heat.hour) + '.' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' + wxCredit(true) : '') +
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling plan</button>' + (date >= TODAY ? cmRaceHtml() : '') : '') : '') +
@@ -10247,6 +10240,7 @@ function t6Rings(day, w){
 }
 function t6Wx(){
   const L = wxLoc(), ask = (aria, t) => '<button class="t6wx t6wxa" type="button" data-act="go" data-scr="weather" aria-label="' + esc(aria) + '"><svg class="t6wi" viewBox="0 0 24 24" aria-hidden="true">' + IC.sun + '</svg><span>' + esc(t) + '</span>' + D_CHEV + '</button>';
+  if (wxState === "off") return '';
   // kept from the old Today: a member without a city can add one here, and a failed forecast can be retried
   if (!L) return ask("Add your city for the weather", "Add your city for the weather and best time to " + runWord());
   if (wxState === "error") return ask("Weather didn't load. Open to try again", "Weather didn't load · tap to try again");
@@ -10257,7 +10251,7 @@ function t6Wx(){
   const cloudy = /cloud|overcast|rain|drizzle|fog|snow|storm|shower/i.test(n.cond || "");
   const icon = cloudy ? '<svg class="t6wi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 11.1 3.5 3.5 0 0 0 7 18z"/></svg>' : '<svg class="t6wi" viewBox="0 0 24 24" aria-hidden="true">' + IC.sun + '</svg>';
   const best = b ? (b.day === TODAY ? 'best ' + runWord() + ' window ' : 'best tomorrow ') + span(b.h0, b.h0 + 3) : '';
-  return '<button class="t6wx" type="button" data-act="go" data-scr="weather" aria-label="' + esc('Weather: ' + uTn(n.temp_f) + ' degrees' + cond + (best ? '. ' + best : '') + '. Open the weather') + '">' + icon + '<b>' + uTn(n.temp_f) + '°' + esc(cond) + '</b>' + (best ? '<span>· ' + esc(best) + '</span>' : '') + '</button>';
+  return '<button class="t6wx" type="button" data-act="go" data-scr="weather" aria-label="' + esc('Weather: ' + uTn(n.temp_f) + ' degrees' + cond + (best ? '. ' + best : '') + '. Open the weather') + '">' + icon + '<b>' + uTn(n.temp_f) + '°' + esc(cond) + '</b>' + (best ? '<span>· ' + esc(best) + '</span>' : '') + '</button>' + wxCredit(wxPaced(dayOf(TODAY)));
 }
 // sessions nobody needs to chase: another workout covered them, or a class made the lift optional. {index: true}
 function coveredOn(date, m){ return plan ? HP.coveredBy(plan, planActs(), date, m) : {}; }
@@ -10312,7 +10306,7 @@ function t6Hero(day, d1o, sub, own1){
       '<div class="t6go2">' + start + '<button class="t6btn t6det' + (start ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
       (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (s.type === "lift" ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>';
-  }).join("") + '</section>';
+  }).join("") + '</section>' + (d1o && wxPaced(day) ? wxCredit(true) : '');   // day one has no weather line, which carries the credit on other days
 }
 function t6Fuel(day){
   const ss = day.paused ? [] : day.sessions.filter(s => !s.skipped && s.type !== "walk"); if (!ss.length) return '';
@@ -10325,7 +10319,7 @@ function t6Fuel(day){
   if (!rows) return '';
   return '<section class="ds t6s"><div class="t6card t6fuel"><div class="t6fh"><h3>Fuel ahead</h3>' + (f && Math.max(0, f.base + f.planned - f.cal) > 0 ? '<span>+' + comma(Math.max(0, f.base + f.planned - f.cal)) + ' cal for the ' + word + '</span>' : '') + '</div>' + rows + '</div></section>';
 }
-function t6Tiles(){
+function t6Tiles(cr){
   const sig = sigOn(TODAY), out = [], n1 = x => Math.round(x * 10) / 10;
   const T6I = {wx: IC.sun, steps: '<path d="M8 4c1.7 0 2.5 1.6 2.5 3.6S9.6 11 8.6 11.5L7 12.2c-1.2.4-2.4-.5-2.5-1.8C4.3 7.5 5.6 4 8 4zM16 9c-1.7 0-2.5 1.6-2.5 3.6s.9 3.4 1.9 3.9l1.6.7c1.2.4 2.4-.5 2.5-1.8.2-2.9-1.1-6.4-3.5-6.4zM5.5 15.5l2.6.8M18.5 20.5l-2.6-.8"/>', bb: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M7 10v4M10.5 10v4"/>', sleep: IC.moon, pred: IC.flag, hrv: IC.heart};
   const tile = (lab, val, foot, act, aria, k) => '<div class="t6tile"' + (act ? ' role="button" tabindex="0" ' + act : '') + ' aria-label="' + esc(aria) + '"><span class="t6tl">' + (k ? '<svg class="t6ti" viewBox="0 0 24 24" aria-hidden="true">' + T6I[k] + '</svg>' : '') + lab + '</span><b class="t6tv">' + val + '</b>' + foot + '</div>';
@@ -10354,7 +10348,7 @@ function t6Tiles(){
   if ((runG || planRuns()) && pred > 0){ const nm = gk === "half" ? "Half" : RACES[gk].name;
     const foot = p.goalSec && runG ? (pred <= p.goalSec ? chip('good', '', 'on goal pace') : '<span class="t6tf">goal ' + fmtTime(p.goalSec) + '</span>') : '<span class="t6tf">' + (plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span>';
     out.push(tile(nm + ' prediction', fmtTime(pred), foot, 'data-act="go" data-scr="t-races"', nm + ' prediction ' + fmtTime(pred), 'pred')); }
-  return out.length >= 2 ? '<section class="ds t6s"><div class="t6tiles">' + out.join("") + '</div></section>' : '';
+  return out.length >= 2 ? '<section class="ds t6s"><div class="t6tiles">' + out.join("") + '</div>' + (cr && wxLoc() && wxState === "ok" ? wxCredit() : '') + '</section>' : '';   // cr: day one has no weather line above to carry Apple's credit
 }
 function t6Chips(day){
   const d1o = mode !== "sample" && !trainedYet();
@@ -10661,7 +10655,7 @@ function renderToday(){
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   const upr = upRow(), wxl = upr + (d1o ? '' : t6Wx());   // the improved plan sits right under the title
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head + wxl, startsCard(first));
-  if (TODAY > last) return col(head + wxl, nextUpHtml(first, last) + t6Tiles() + '<section class="ds t6s t6chips" aria-label="Log a workout"><button class="t6pill" type="button" data-act="go" data-scr="workouts" data-hap="light">Log a workout</button></section>');
+  if (TODAY > last) return col(head + wxl, nextUpHtml(first, last) + t6Tiles(d1o) + '<section class="ds t6s t6chips" aria-label="Log a workout"><button class="t6pill" type="button" data-act="go" data-scr="workouts" data-hap="light">Log a workout</button></section>');
   const day = dayOf(TODAY);
   // the morning check-in opens from the Recovery ring (or Edit); it shows here while it's open
   const ck = (ci || ciForce || (!checkins[TODAY] && !watchLinked() && !d1o)) && !HP.pauseOn(plan, TODAY) ? checkinCard() : '';   // no watch: the morning survey still shows itself before noon, as before
@@ -10676,7 +10670,7 @@ function renderToday(){
   if (d1o) return col(head + upr, asks + rings + hurtCard() + hero + firstWeekCard(day) + ckS + S(liftAskCard()) + S(firstCard(day)) + S(shiftCard()) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())) + t6Chips(day));
   const pmHtml = partnerCard();
   const extra = S(liftAskCard()) + S(firstCard(day)) + S(sleepAskCard()) + S(cycleCard(day)) + weighS + S(shiftCard()) + S(missedCard()) + S(foodWorkoutCard()) + S(keepGoingCard()) + (fwStep() === "watch" ? '' : S(linkCard())) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
-  return col(head + wxl, asks + rings + hurtCard() + proS + hero + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles() + extra + t6Chips(day));
+  return col(head + wxl, asks + rings + hurtCard() + proS + hero + firstWeekCard(day) + ckS + t6Fuel(day) + t6Tiles(d1o && !wxPaced(day)) + extra + t6Chips(day));
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
    Monday or, in December, Jan 1, so a visitor waiting for the new year can claim a Founding spot now. ?start=jan1 (the
@@ -13589,9 +13583,8 @@ function setupBuild(){
   const cur = (wxLoc() || {}).place || "", city = setup.city || "";
   const geo = setup.geo;
   if (geo) setTimeout(() => setWxLoc(geo.lat, geo.lon, "Your location"), 1200);
-  else if (city && city !== cur) fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + encodeURIComponent(city.split(",")[0].trim())).then(r => r.json()).then(j => {
-    const want = (city.split(",")[1] || "").trim().toLowerCase(), list = j.results || [], g = list.find(x => want && ((x.admin1 || "").toLowerCase().startsWith(want) || (x.admin1_code || "").toLowerCase() === want || (x.country_code || "").toLowerCase() === want)) || list[0];
-    if (g) setTimeout(() => setWxLoc(g.latitude, g.longitude, g.name + (g.admin1 ? ", " + g.admin1 : "")), 1200);
+  else if (city && city !== cur) api("GET", "/api/places?q=" + encodeURIComponent(city)).then(j => {
+    const g = j.place; if (g) setTimeout(() => setWxLoc(g.lat, g.lon, g.place), 1200);
   }).catch(() => {});
   // Plan first (Nov 27, Matthew: 559 site visits, ~0 sign-ups): a visitor builds the plan BEFORE making an account;
   // the finished plan waits here and is saved to the account the moment they sign up or log in (applyPending).
@@ -15051,7 +15044,7 @@ function plFmt(sec){ sec = Math.max(0, Math.round(sec)); const h = Math.floor(se
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
   const steps = playerSteps(s, key && key.slice(0, 10) === TODAY ? heatOffs(s, TODAY, fb().offs) : fb().offs); if (!steps.length) return toast("This session has no steps to play.");
-  PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: voiceOn(), gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0, prev: null, pts: [], gap: 5};
+  PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: voiceOn(), gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0, prev: null, pts: [], gap: 5, wx: !!(key && key.slice(0, 10) === TODAY && heatFor(s, TODAY))};
   plMount(); plSave();
   plSay("Starting " + uX(s.title) + ". " + plCue(steps[0])); plDraw();
 }
@@ -15067,13 +15060,13 @@ const PLKEY = "hy-run";
 function plWake(){ try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { if (PL) PL.wake = w; else w.release(); }).catch(() => {}); } catch(e){} }
 function plSave(){
   if (!PL) return; PL.saved = Date.now();
-  try { localStorage.setItem(PLKEY, JSON.stringify({u: me ? me.id : null, s: PL.s, key: PL.key, steps: PL.steps, i: PL.i, left: PL.left, start: PL.start, run: PL.run, mi: PL.mi, split: PL.split, splitAt: PL.splitAt, paused: PL.paused, voice: PL.voice, gps: PL.gps != null, prev: PL.prev, pts: PL.pts, gap: PL.gap, at: Date.now()})); } catch(e){}
+  try { localStorage.setItem(PLKEY, JSON.stringify({u: me ? me.id : null, s: PL.s, key: PL.key, steps: PL.steps, i: PL.i, left: PL.left, start: PL.start, run: PL.run, mi: PL.mi, split: PL.split, splitAt: PL.splitAt, paused: PL.paused, voice: PL.voice, gps: PL.gps != null, prev: PL.prev, pts: PL.pts, gap: PL.gap, wx: PL.wx, at: Date.now()})); } catch(e){}
 }
 const plStored = () => { try { const r = JSON.parse(localStorage.getItem(PLKEY) || "null"); return r && r.s && r.steps && r.steps.length && r.start && (!r.u || (me && r.u === me.id)) ? r : null; } catch(e){ return null; } };
 const plClear = () => { try { localStorage.removeItem(PLKEY); } catch(e){} };
 document.addEventListener("visibilitychange", () => { if (!PL) return; if (document.visibilityState === "visible") plWake(); else plSave(); });
 addEventListener("pagehide", () => plSave());
-function plBack(r, last){ return {s: r.s, key: r.key, steps: r.steps, i: Math.min(+r.i || 0, r.steps.length - 1), left: r.left, start: r.start, last, paused: !!r.paused, voice: r.voice !== false, gps: null, mi: +r.mi || 0, wake: null, run: +r.run || 0, split: +r.split || 0, splitAt: +r.splitAt || 0, prev: r.prev || null, pts: Array.isArray(r.pts) ? r.pts : [], gap: +r.gap || 5}; }
+function plBack(r, last){ return {s: r.s, key: r.key, steps: r.steps, i: Math.min(+r.i || 0, r.steps.length - 1), left: r.left, start: r.start, last, paused: !!r.paused, voice: r.voice !== false, gps: null, mi: +r.mi || 0, wake: null, run: +r.run || 0, split: +r.split || 0, splitAt: +r.splitAt || 0, prev: r.prev || null, pts: Array.isArray(r.pts) ? r.pts : [], gap: +r.gap || 5, wx: !!r.wx}; }
 function plResume(r){
   PL = plBack(r, r.paused ? Date.now() : r.at);   // time while Mileset was closed counts: the run kept going
   plMount(); if (r.gps) plGps();
@@ -15196,7 +15189,7 @@ function plDraw(light){
     (st.sec ? '' : '<p class="pl-pace">Open step: tap Next when you finish it.</p>') + '</div>' +
     (nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
     '<div class="pl-btns"><button type="button" data-pl="pause">' + (PL.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-pl="next">Next</button><button type="button" data-pl="end" class="pl-end">Finish</button></div>' +
-    '<div class="pl-opts"><button type="button" data-pl="voice" aria-pressed="' + PL.voice + '">Voice ' + (PL.voice ? 'on' : 'off') + '</button>' + (PL.s.venue === "treadmill" ? '' : '<button type="button" data-pl="gps" aria-pressed="' + (PL.gps != null) + '">GPS ' + (PL.gps != null ? 'on' : 'off') + '</button>') + '</div>';
+    '<div class="pl-opts"><button type="button" data-pl="voice" aria-pressed="' + PL.voice + '">Voice ' + (PL.voice ? 'on' : 'off') + '</button>' + (PL.s.venue === "treadmill" ? '' : '<button type="button" data-pl="gps" aria-pressed="' + (PL.gps != null) + '">GPS ' + (PL.gps != null ? 'on' : 'off') + '</button>') + '</div>' + (PL.wx ? wxCredit(true) : '');
 }
 /* ============ guided timer: lift and class days (Dec 7, Matthew: "A guided timer for lift and class days ... calls out sets,
    rest and rounds like the running voice coach does") ============
@@ -15898,7 +15891,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "418";
+const APP_VERSION = "419";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18918,9 +18911,9 @@ document.addEventListener("click", ev => {
   if (act === "wxcity"){
     const q = ((document.getElementById("wx-city") || {}).value || "").trim(); if (!q){ wxErr = "Type a city."; render(); return; }
     a.disabled = true;
-    fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" + encodeURIComponent(q)).then(r => r.json()).then(j => {
-      const g = (j.results || [])[0]; if (!g){ wxErr = "Couldn't find that city. Try adding the state."; wxState = "pick"; render(); return; }
-      setWxLoc(g.latitude, g.longitude, g.name + (g.admin1 ? ", " + g.admin1 : ""));
+    api("GET", "/api/places?q=" + encodeURIComponent(q)).then(j => {
+      const g = j.place; if (!g){ wxErr = "Couldn't find that city. Try adding the state."; wxState = "pick"; render(); return; }
+      setWxLoc(g.lat, g.lon, g.place);
     }).catch(() => { wxErr = "Couldn't look that up. Check your signal."; wxState = "pick"; render(); });
     return;
   }
