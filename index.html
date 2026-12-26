@@ -18562,7 +18562,8 @@ document.addEventListener("click", ev => {
       fs.est.srv = next;
       fs.est.items.forEach(it => {
         if (!it._b) it._b = {cal: n0(it.cal) / prev, protein: n0(it.protein) / prev, carbs: n0(it.carbs) / prev, fat: n0(it.fat) / prev};
-        ["cal", "protein", "carbs", "fat"].forEach(k => { it[k] = n0(it._b[k] * next); });
+        // Dec 26: a number the member typed is the new amount for this many servings; the ones nobody touched keep their exact base
+        ["cal", "protein", "carbs", "fat"].forEach(k => { if (it[k] !== n0(it._b[k] * prev)) it._b[k] = n0(it[k]) / prev; it[k] = n0(it._b[k] * next); });
       });
     }
     render(); return;

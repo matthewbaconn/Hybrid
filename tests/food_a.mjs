@@ -146,6 +146,16 @@ for (const theme of ["dark", "light"]){
   let s = await read(p);
   ok(seen.analyze === 1 && s.sheet && s.sheetItems.join() === "Two eggs,Toast", "What did you eat? reads the words and opens the review sheet with editable lines", {seen: seen.analyze, s: s.sheetItems});
   await p.fill("#est-name-1", "Sourdough toast"); await p.fill("#est-cal-1", "180");
+  // Dec 26: the Servings buttons work from what the member typed, not the AI's first numbers
+  const row = i => p.evaluate(n => ["cal", "protein", "carbs", "fat"].map(k => document.getElementById("est-" + k + "-" + n).value).join(), i);
+  const srvTap = async s => { await p.click('.sheet.fadd [data-act="festsrv"][data-s="' + s + '"]'); await p.waitForTimeout(80); return [await row(0), await row(1), await p.inputValue("#est-name-1")].join(" | "); };
+  let sv = await srvTap(2);
+  ok(sv === "280,24,2,20 | 360,10,56,4 | Sourdough toast", "2 servings doubles the typed calories, and the numbers nobody touched", sv);
+  await p.fill("#est-protein-1", "15"); sv = await srvTap(0.5);
+  ok(sv === "70,6,1,5 | 90,4,14,1 | Sourdough toast", "A number typed while on 2 servings counts too (15 g becomes 4 g at half)", sv);
+  sv = await srvTap(1.5); sv = await srvTap(1);
+  ok(sv === "140,12,1,10 | 180,8,28,2 | Sourdough toast", "Back to 1 serving: the typed numbers, with no rounding drift in the rest", sv);
+  await p.fill("#est-protein-1", "5");
   await p.click(".sheet.fadd .fa-add"); await p.waitForTimeout(900); s = await read(p);
   const post = seen.posts[0] || {items: []};
   ok(!s.sheet && post.items.length === 2 && post.items[1].name === "Sourdough toast" && post.items[1].cal === 180, "Add saves the edited lines", post);
