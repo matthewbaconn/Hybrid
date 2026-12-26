@@ -8,6 +8,7 @@ import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie,
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
+import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
@@ -4179,6 +4180,18 @@ async function route(req, env, path, ctx){
     if (ctx) ctx.waitUntil(trackFirstRun(env, b.id, st, v, guestSrc(b.src)));
     return {ok: true};
   }
+  if (M === "POST" && path === "/api/app-error"){
+    // Dec 26: something broke in the app itself. Signed in or not, and never who: the kind of error, the code lines and the tab
+    // (api/growth_tools.mjs appError). The iPhone app's wait for APP_ERRORS_IOS, because Apple's privacy answers must say so first.
+    await limit(env, "apperr:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const e = appError(await body(req).catch(() => ({})));
+    if (!e || (e.where.startsWith("app/iphone/") && env.APP_ERRORS_IOS !== "on")) return {ok: true};
+    const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'app_error' AND ts > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
+    if (day.n >= APP_ERRORS_DAY) return {ok: true};
+    await logEvent(env, "app_error", false, e.detail);
+    if (ctx) ctx.waitUntil(reportError(env, e.err, e.where));   // Sentry, off until SENTRY_DSN is set
+    return {ok: true};
+  }
   if (M === "POST" && path === "/api/report"){
     // works signed in or not (sample runner too)
     await limit(env, "report:" + (req.headers.get("CF-Connecting-IP") || "x"));
@@ -4338,7 +4351,7 @@ async function route(req, env, path, ctx){
       devices: devItems, ios_beta_url: iosBeta,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2")}, founding,
+      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", apperr: env.APP_ERRORS_IOS === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2")}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {
