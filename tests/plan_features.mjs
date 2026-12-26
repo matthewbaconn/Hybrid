@@ -118,7 +118,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   // member's level and builds safely (plan_safe_build), marathon/half long runs from a small base (plan_long_share), and
   // adapted weeks after time off, extra runs, double syncs (plan_adapt_safe). Also nightly (nightly.yml).
   const {spawnSync} = await import("node:child_process");
-  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_adapt_safe.mjs", "plan_multi_adapt.mjs", "plan_daily.mjs", "plan_steps_add_up.mjs", "plan_race_week.mjs", "plan_long_marathon.mjs", "plan_own_longest.mjs", "plan_easy_now.mjs", "plan_real_runners.mjs"]){
+  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_adapt_safe.mjs", "plan_multi_adapt.mjs", "plan_daily.mjs", "plan_steps_add_up.mjs", "plan_race_week.mjs", "plan_long_marathon.mjs", "plan_own_longest.mjs", "plan_easy_now.mjs", "plan_easy_length.mjs", "plan_real_runners.mjs"]){
     const r = spawnSync(process.execPath, [fileURLToPath(new URL("./" + f, import.meta.url))], {encoding: "utf8"});
     t(r.status === 0, f + ": " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).slice(0, 15).join("\n") + (r.stderr || ""));
   }
