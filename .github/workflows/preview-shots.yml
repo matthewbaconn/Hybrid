@@ -24,5 +24,4 @@ jobs:
           (cd /tmp/before && TAG=before SIZES=390x844 timeout 600 node tests/iphone_layout_matrix.mjs > /tmp/shots/before.txt 2>&1; echo "before exit $?") &
           (TAG=after SIZES=390x844 timeout 600 node tests/iphone_layout_matrix.mjs > /tmp/shots/after.txt 2>&1; echo "after exit $?") &
           wait; echo BEFORE; grep -E 'FAIL|zones-|Error' /tmp/shots/before.txt; echo AFTER; grep -E 'FAIL|zones-|Error' /tmp/shots/after.txt; true
-      - uses: actions/upload-artifact@v4
-        with: {name: zones, path: /tmp/shots}
+      - run: for f in /tmp/shots/*-default-*.png; do echo "SHOT $(basename $f) $(base64 -w0 $f)"; done
