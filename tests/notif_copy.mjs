@@ -10,7 +10,7 @@
 import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
 import "../units.js";
 import "../plan.js";
-import { workoutPush, nextLine, loggedCopy, eveningCopy, day1Copy, recapCopy, foodNudge, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
+import { workoutPush, nextLine, loggedCopy, eveningCopy, day1Copy, recapCopy, foodNudge, deviceOff, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
 import { weeklyPush } from "../api/weekly_push.mjs";
 import { socialPush } from "../api/community.mjs";
 import { commentPush } from "../api/community_comments.mjs";
@@ -127,6 +127,8 @@ const w = fs.readFileSync(path.join(ROOT, "api/worker.js"), "utf8");
 for (const m of w.matchAll(/\{title: "([^"]+)", body: "([^"]+)", tag: "([^"]+)", url: "([^"]+)"\}/g)) look("worker: " + m[3], {title: m[1], body: m[2], url: m[4]});
 ok(!/url: "\.\/#set-watch"/.test(w), "no link to #set-watch (not a tab: it opened Today); Devices is #go=set-watch");
 ok(/title: "Garmin stopped syncing", [^}]*url: "\.\/#go=set-watch"/.test(w) && /title: "Reconnect Strava", [^}]*url: "\.\/#go=set-watch"/.test(w), "Garmin and Strava sync problems open Devices");
+for (const id of ["oura", "whoop"]){ const m = deviceOff(id); look("device link off, " + id, m); ok(m.url === "./#go=set-watch", id + ": opens Devices, where it's linked again"); }
+ok(deviceOff("wahoo") === null, "no notice for a device that isn't Oura or WHOOP");
 ok(/workoutPush\(\{act: a0/.test(w) && !/title: rv\.title \+ ": " \+ rv\.headline/.test(w), "the post-workout push is the short one, not the AI review");
 // the iPhone's own reminders
 for (const m of html.matchAll(/\{id: 10[12], title: "([^"]+)", body: "([^"]+)", extra: \{url: "([^"]+)"\}/g)) look("iPhone reminder", {title: m[1], body: m[2], url: m[3]});

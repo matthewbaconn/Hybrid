@@ -32,7 +32,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
@@ -2573,6 +2573,17 @@ async function syncWatch(env){
     if (n === -1) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = 'gquiet' AND day = ?").bind(g.user_id, qd).run();   // held by the daily budget: tomorrow's check tries again
     else if (n > 0) told++;
   }
+  // Dec 26: the same for an Oura or WHOOP link the provider refuses (status 'reconnect'): one push per break, keyed on the day of its
+  // last sync. A device paused on Free is left alone.
+  for (const l of (await env.DB.prepare("SELECT user_id, provider, COALESCE(last_sync, connected) AS since FROM device_links WHERE status = 'reconnect'").all()).results){
+    const msg = deviceOff(l.provider), kind = "dquiet-" + l.provider, qd = String(l.since).slice(0, 10);
+    try {
+      const u = msg && await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(l.user_id).first();
+      if (!u || await isDevicePaused(env, u, l.provider) || !(await once(env, l.user_id, kind, qd))) continue;
+      const n = await memberPush(env, l.user_id, "dquiet", msg);
+      if (n === -1) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(l.user_id, kind, qd).run();   // held by the daily budget: tomorrow's check tries again
+    } catch(e){ await logEvent(env, "device_notice", false, l.provider + " " + whyOf(e)); }
+  }
   const gDown = (gm.n || 0) >= 3 && !(gm.fresh || 0);
   const bad = (st.stale || 0) + (dv.stale || 0) + (gDown ? 1 : 0);
   await logEvent(env, "sync_watch", bad === 0, "strava " + (st.n || 0) + " stale " + (st.stale || 0) + " reconnect " + (st.re || 0) + " garmin " + (gm.n || 0) + " quiet " + (gm.quiet || 0) +
@@ -2649,7 +2660,7 @@ async function cron(env, ctx){
   await env.DB.prepare("DELETE FROM events WHERE ts < ?").bind(new Date(Date.now() - 21 * 864e5).toISOString()).run();
   await env.DB.prepare("DELETE FROM guest_steps WHERE day < ?").bind(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // guest step counts: 90 days
   await env.DB.prepare("DELETE FROM page_view_kinds WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // diagnostic counts: 30 days
-  await env.DB.prepare("DELETE FROM notif_log WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
+  await env.DB.prepare("DELETE FROM notif_log WHERE day < ? AND kind != 'gquiet' AND kind NOT LIKE 'dquiet-%'").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
   // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
   const usersSql = ios => "SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN push_subs p ON p.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
     " WHERE p.user_id IS NOT NULL" + (ios ? " OR i.user_id IS NOT NULL" : "");

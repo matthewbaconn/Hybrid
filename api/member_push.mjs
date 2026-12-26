@@ -16,7 +16,7 @@ export const MAX_PER_DAY = 3, QUIET_FROM = "22:00", QUIET_TO = "07:00", EVENING_
 // Dec 18 (Matthew: "Smart automatic notifications, a few a day at most, never spammy"): the cap went from 2 to 3 a day, and
 // two new kinds: food (12:30, only when nothing is logged yet today) and stats (a real number from the member's own workouts,
 // at most once a week, sent at 18:00 only on a day the evening reminder has nothing to say).
-export const PUSH_RANK = {morning: 1, day1: 2, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, stats: 6};
+export const PUSH_RANK = {morning: 1, day1: 2, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, dquiet: 6, stats: 6};
 export const MEMBER_KINDS = Object.keys(PUSH_RANK);
 const rank = k => PUSH_RANK[k] || 6;
 const mins = hm => +String(hm).slice(0, 2) * 60 + +String(hm).slice(3, 5);
@@ -51,6 +51,9 @@ export function budgetCheck({kind, hm, st = {}, sent = [], pending = []}){
 }
 
 /* ---------- copy ---------- */
+/** Dec 26 (Boss's yes): an Oura or WHOOP link that needs a new sign-in, in the same words as the Strava and Garmin notices */
+export const DEVICE_NOTICES = {oura: "Oura", whoop: "WHOOP"};
+export const deviceOff = id => DEVICE_NOTICES[id] ? {title: "Reconnect " + DEVICE_NOTICES[id], body: "Your sleep and recovery stopped coming in. Sign in again to fix it.", tag: id + "-reconnect", url: "./#go=set-watch"} : null;
 const lowerFirst = t => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 /** "Easy run · 3 mi" -> "easy 3 mi run"; "Strength · upper body" -> "upper body strength session"; else "fartlek (4 mi)" */
 export function sessionPhrase(s, units){
