@@ -12,8 +12,11 @@ const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8099);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
-const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-const mon = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return day(Math.round((d - Date.now()) / 864e5)); })();
+// The test pins the page clock to a Wednesday (Dec 23, 2026, 12:00 New York) so it never depends on the day it runs. Before, it ran on the real date:
+// after 7pm New York the cloud's UTC clock is already the next day, and on a Saturday the plan has a rest day, so there was no Done button to tap.
+const NOW = Date.UTC(2026, 11, 23, 17, 0, 0);
+const day = n => { const d = new Date(NOW + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const mon = (() => { const d = new Date(NOW); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return day(Math.round((d - NOW) / 864e5)); })();
 const profile = {name: "T", goal: "half", start: mon, raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, autoAdj: false};   // the self-adjusting week (Build 11) would add its own moves on missed days; this test is about offline saves
 const puts = []; let offline = false, meDown = false, busy = false, who = "u1";
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}, hasTouch: true}), p = await ctx.newPage();
@@ -25,6 +28,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   if (m === "PUT" || m === "POST"){ if (offline) return r.abort("internetdisconnected"); if (busy && u.pathname !== "/api/logout") return r.fulfill({status: 429, json: {error: "Slow down."}}); puts.push({path: u.pathname, body: JSON.parse(r.request().postData() || "{}")}); return r.fulfill({json: {ok: true}}); }
   return r.fulfill({json: {}});
 });
+await ctx.addInitScript(off => { const R = Date; class D extends R { constructor(...a){ if (a.length) super(...a); else super(R.now() + off); } static now(){ return R.now() + off; } } window.Date = D; }, NOW - Date.now());
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); } catch(e){} });
 await p.goto("http://localhost:8099/index.html"); await p.waitForTimeout(2500);
 const pull = sel => p.evaluate(async sel => {
