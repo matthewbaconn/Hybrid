@@ -41,6 +41,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `tabtips` | A short guide the first time each tab is opened: one or two steps pointing at the real thing, with Skip | Today, Plan, Food, Progress and Activities, once each. When the name is open, only members in their first 30 days get them | Yes |
 | `calmstart` | A calmer start: after "Your plan is ready", one question (when do you start?) instead of four pages, less text on day one, one card on an empty Activities tab | A new account, once the name is open to everyone (or the setup of an early account) | Yes |
 | `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
+| `overlays` | Share overlays: three see-through pictures (Logo, Name, Side), tap to copy. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -52,6 +53,7 @@ move `START` in `tests/fuel_size.mjs` too.
 
 ### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
 ```js
+["share", "New share overlays", "Open any workout and tap Share. Tap a design to copy it, then paste it over your photo or Story. Stats picks what shows.", "activities", null, "<id>"],
 ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
 ["bike", "Pick your long ride and long run days", "Training for a triathlon? Tap Adjust plan, then Long days. Your plan puts each one on the day you pick.", "plan", null, "<id>"],
 ["swim", "Choose your swims, rides and runs", "Training for a triathlon? Tap Adjust plan, then Each week. Pick how many of each you want and your plan builds the week around them.", "plan", null, "<id>"],

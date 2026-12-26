@@ -31,8 +31,8 @@ On for this demo account now, for all members at release.
 - Moving workouts: Plan, hold a day and drag it. Adjust plan > Swap two weeks.
 - Automatic sharing (off by default): Friends.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
-- Simpler main screens.
-- Tab guide: tips with Skip, once per tab. Shorter setup for new accounts.
+- Simpler main screens. Share overlays: any workout > Share.
+- Tab guide with Skip. Shorter setup.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.

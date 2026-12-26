@@ -105,7 +105,7 @@ function draw(D, key, ink, scale, fit){
   const p = sheet(); LOOKS[key](p, pick(D)); const pad = ink === "white" ? 16 : 4, [x0, y0, x1, y1] = p.B, w = x1 - x0 + 2 * pad, h = y1 - y0 + 2 * pad;
   const css = fit ? Math.min(1, fit[0] / w, fit[1] / h) : 1, k = scale * css, c = document.createElement("canvas"), t = document.createElement("canvas"); c.width = t.width = Math.ceil(w * k); c.height = t.height = Math.ceil(h * k);
   const q = t.getContext("2d"); q.scale(k, k); q.translate(pad - x0, pad - y0); q.fillStyle = q.strokeStyle = INK[ink]; q.textBaseline = "alphabetic"; q.textAlign = "left"; p.ops.forEach(f => f(q));
-  const g = c.getContext("2d"); if (ink === "white"){ g.shadowColor = SHADOW; g.shadowBlur = 14 * k; } g.drawImage(t, 0, 0);   // drawn once as a whole, so the shadow never darkens a letter
+  const g = c.getContext("2d"); if (ink === "white" && !fit){ g.shadowColor = SHADOW; g.shadowBlur = 14 * k; } g.drawImage(t, 0, 0);   // drawn once as a whole, so the shadow never darkens a letter; the plain cards need none
   c.style.width = c.width / scale + "px"; c.style.height = c.height / scale + "px"; return c;
 }
 

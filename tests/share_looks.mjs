@@ -35,7 +35,7 @@ export async function phone({theme = "dark", units = "imperial", on = true, w = 
   await p.goto("http://localhost:8097/"); await p.waitForSelector("#tabbar"); await p.waitForTimeout(700); return p;
 }
 export async function share(p, id){
-  await p.evaluate(() => { const x = document.querySelector('.back [data-lk="close"], .back [data-sh="close"]'); if (x) x.click(); }); await p.waitForTimeout(450); await p.evaluate(() => document.querySelector('[data-tab="activities"]').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => { const x = document.querySelector('.back [data-lk="close"], .back [data-sh="close"]'); if (x) x.click(); }); await p.waitForTimeout(450); await p.evaluate(() => { const x = document.querySelector('.back.apl:not(.out) [data-act="aplclose"], .back.apl:not(.out) [data-act="close"], .back.apl:not(.out) button[aria-label^="Close"]'); if (x) x.click(); }); await p.waitForTimeout(450); await p.evaluate(() => document.querySelector('[data-tab="activities"]').click()); await p.waitForTimeout(300);
   await p.evaluate(i => { const e = document.querySelector('[data-act="actopen"][data-id="' + i + '"]'); if (e) e.click(); }, id); await p.waitForSelector('[data-act="ashare"][data-id="' + id + '"]'); await p.evaluate(i => document.querySelector('[data-act="ashare"][data-id="' + i + '"]').click(), id); await p.waitForSelector(".slk canvas, .shs canvas"); await p.waitForTimeout(450);
 }
 const shot = async (p, n) => { if (process.env.SHOT) await p.screenshot({path: path.join(process.env.SHOT, n + ".png")}); };
@@ -66,7 +66,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname){
   await p.waitForTimeout(800); const bx = await (await p.$('.slk-c[data-k="side"]')).boundingBox(); await p.mouse.move(bx.x + 90, bx.y + 60); await p.mouse.down(); await p.waitForTimeout(600); t(await p.$(".slk-c.held") && !(await p.evaluate(() => window.__sent.length)), "holding dips the card and waits"); await p.mouse.up(); await p.waitForFunction(() => window.__sent.length);
   const s = await p.evaluate(() => window.__sent); t(s.length === 1 && /^mileset-.*side\.png$/.test(s[0][0]) && s[0][2] && !(await p.$('.slk-c[data-k="side"].ok')), "letting go opens the share sheet once, and doesn't also copy");
   await p.click('.slk-i.white');
-  await p.click('[data-lk="close"]'); await p.waitForTimeout(600); t(await p.$(".back.apl") && !(await p.$(".slk")), "X closes Share and leaves the workout page open under it"); await share(p, "run");
+  await p.click('[data-lk="close"]'); await p.waitForTimeout(600); t(!(await p.$(".slk")) && await p.$('[data-act="ashare"]'), "X closes Share, back to the workout"); await share(p, "run");
   // stats
   await p.click(".slk-o"); await p.waitForSelector(".slk-l"); await p.waitForTimeout(150); await shot(p, "stats"); const pic = () => p.evaluate(() => document.querySelector(".slk-c canvas").toDataURL()), was = await pic();
   t(/Garmin requires it/.test(await p.textContent(".slk-l")) && !(await p.$('[data-lks="src"]')) && !(await p.isChecked('[data-lks="hr"]')), "Stats: no switch for Garmin and why; heart rate starts off");
