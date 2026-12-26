@@ -2,7 +2,7 @@
 //   node tests/fuel_days.mjs            checks
 //   node tests/fuel_days.mjs --table    also prints the target tables used in the pull request
 import fs from "node:fs"; import path from "node:path";
-import { fileURLToPath } from "node:url";
+import {fileURLToPath} from "node:url";
 import "../plan.js";
 const HP = globalThis.HP, root = fileURLToPath(new URL("../", import.meta.url));
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
