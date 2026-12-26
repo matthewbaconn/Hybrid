@@ -51,6 +51,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["watch_by_feel.mjs", "watch by feel test failed", false, [8872, 9972], 40],
   // A sign-up or log-in left waiting is logged, with codes and seconds only (Dec 23)
   ["slow_answers.mjs", "slow answer log test failed", false, [], 0],
+  // Slow answers grouped by route for the public events report (Dec 26, incident fail-other)
+  ["slow_by_route.mjs", "slow answers by route test failed", false, [], 0],
   // The setup-step test (Nov 17).
   ["setup_step.mjs", "setup step test failed", false, [8799], 60],
   // The same sign-up asked twice, or five times at once, makes one account and logs in (Dec 23), on its own local API.
