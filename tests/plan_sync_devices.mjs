@@ -17,7 +17,7 @@ let base = null;   // set once the page has HP (plan.js), which gives today's we
 const server = {profile: null, done: []}; let putCalls = 0, meCalls = 0, meDelay = 0, meSnapshot = null, doneDelay = 0;
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), errs = [];
 p.on("pageerror", e => errs.push(e.message));
-await p.clock.install();
+await p.clock.install({time: new Date(new Date().setHours(12, 0, 0, 0))});   // midday: the test jumps the phone's clock a few minutes ahead, which crossed midnight on a late run (Dec 23, 23:57)
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   const u = new URL(r.request().url()), m = r.request().method();

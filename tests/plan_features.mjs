@@ -15,6 +15,11 @@ import b9Bad from "./build9_audit.mjs";   // Dec 15: the build 9 audit fixes
 import auditBad from "./build_audit_check.mjs";   // Dec 18: build 11 audit check (static part: spellings, Optional style; the browser part runs in Design checks)
 import addFbBad from "./ask_add_fallback.mjs";   // Dec 18: an add request always carries its Add card (build 11)
 import fuelBad from "./fuel_days.mjs";   // Dec 21: food targets follow the training day on every plan, carb load, one in-race carb number
+import weekRevBad from "./week_review.mjs";   // Dec 23: the week in review
+import nextMealBad from "./next_meal.mjs";   // Dec 23: the next meal from what was already eaten
+import vo2Bad from "./effort_vo2.mjs";   // Dec 23: VO2 max estimate, never a guess
+import racePlanBad from "./race_plan.mjs";   // Dec 23: race day plan, every pace adds up to the goal
+import sizeBad from "./fuel_size.mjs";   // Dec 24: extra food follows the size of the session
 import driftBad from "./cardiac_drift.mjs";   // Dec 15: cardiac drift on every run
 import insteadBad from "./workout_instead.mjs";   // Dec 22: another workout than the planned one, Apple Health clocks, "What was this?"
 const HP = globalThis.HP; let bad = 0;
@@ -113,7 +118,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   // member's level and builds safely (plan_safe_build), marathon/half long runs from a small base (plan_long_share), and
   // adapted weeks after time off, extra runs, double syncs (plan_adapt_safe). Also nightly (nightly.yml).
   const {spawnSync} = await import("node:child_process");
-  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_adapt_safe.mjs", "plan_multi_adapt.mjs", "plan_daily.mjs", "plan_steps_add_up.mjs", "plan_race_week.mjs", "plan_long_marathon.mjs", "plan_own_longest.mjs", "plan_easy_now.mjs", "plan_real_runners.mjs"]){
+  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_adapt_safe.mjs", "plan_multi_adapt.mjs", "plan_daily.mjs", "plan_steps_add_up.mjs", "plan_race_week.mjs", "plan_long_marathon.mjs", "plan_own_longest.mjs", "plan_easy_now.mjs", "plan_easy_length.mjs", "plan_real_runners.mjs"]){
     const r = spawnSync(process.execPath, [fileURLToPath(new URL("./" + f, import.meta.url))], {encoding: "utf8"});
     t(r.status === 0, f + ": " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).slice(0, 15).join("\n") + (r.stderr || ""));
   }
@@ -477,6 +482,13 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(/headPace\(s, offs(, P)?\)/.test(html) && /kp = headPace\(s, heatOffs\(s, TODAY, F\.offs(, P)?\)(, P)?\)/.test(html) && /HP\.workoutSecs\((plan\.)?P, s, offs\)/.test(html) && /function headPace[\s\S]{0,500}st\[3\]/.test(html), "the workout card and Today card take pace (extra s/mi included) and time from the steps");
   t(/mi \* plPace\(k, plus\)/.test(html) && /uPn\(st\.c != null/.test(html), "the phone voice coach shows and times each step at that step's own pace");
 }
+{ // every sport's small icon exists in the icon set (Dec 23: the Plan tab asked for "swim", the icon is "wave", so swim days had an empty space)
+  const { readFileSync } = await import("node:fs"), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const have = new Set([...html.match(/const IC = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s*(\w+):\s*'/gm)].map(x => x[1]));
+  for (const map of ["PV6_GL", "CHG_IC", "ACT_IC", "OB_GOAL_IC"]){
+    const m = new RegExp("const " + map + " = \\{(.*?)\\};").exec(html), names = m ? [...m[1].matchAll(/\w+: \[?"(\w+)"/g)].map(x => x[1]) : [], miss = names.filter(n => !have.has(n));
+    t(names.length > 4 && !miss.length, map + ": every sport has an icon that exists" + (miss.length ? " (missing: " + miss.join(", ") + ")" : "")); }
+}
 { // Drills for your sport (Dec 7): tests/sport_drills.mjs runs here too, so the pull-request checks cover it
   const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./sport_drills.mjs", import.meta.url))], {encoding: "utf8"});
   t(r.status === 0, "sport drills: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
@@ -489,4 +501,4 @@ for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
 }
 const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
 t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].repeatValue === 4 && lw.segments[0].steps[0].steps[0].description === "Back squat 4 × 5" && lw.segments[0].steps[0].steps[0].durationValue === 5, "a strength day goes to the watch set by set (Dec 21)");
-bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + insteadBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + sizeBad + insteadBad + racePlanBad + vo2Bad + nextMealBad + weekRevBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

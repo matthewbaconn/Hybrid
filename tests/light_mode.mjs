@@ -108,6 +108,7 @@ const outlined = p => p.evaluate(() => {
       if (!(parseFloat(cs["border" + s + "Width"]) > 0) || cs["border" + s + "Style"] === "none") continue;
       // a faint divider between two rows of one list is what Dark draws too (More), not a box
       if (s === "Top" && el.matches(".scard + .scard") && (cs.borderTopColor.match(/[\d.]+/g) || []).slice(0, 3).map(Number).every(v => v >= 200)) continue;
+      if (s === "Top" && el.matches(".sx-days > .day + .day")) continue;   // Build 13: the week is one card, its days split by a thin line
       const c = (cs["border" + s + "Color"].match(/[\d.]+/g) || []).map(Number); if ((c.length > 3 ? c[3] : 1) > 0.06){ out.push(String(el.className).slice(0, 28) + " " + s.toLowerCase()); break; }
     }
   }

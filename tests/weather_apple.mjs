@@ -77,16 +77,18 @@ for (const th of ["dark", "light"]){
   const c3 = await credit(p, ".sess"); t(good(c3) && /Changed by Mileset/.test(c3.txt), th + ": a workout with weather-adjusted paces says Mileset changed Apple's numbers"); await p.evaluate(() => { const e = document.querySelector(".sess .wxcr"); if (e) e.scrollIntoView({block: "center"}); }); await x.snap("workout");
   await x.ctx.close();
 }
-// Today on a hot day (day one has no weather line there, but the workout's paces are ours) and the phone coach
+// Build 13's screens: the simpler Today, More for you, day one (no weather line there, but the workout's paces are ours) and the phone coach
 const chg = c => good(c) && /Changed by Mileset/.test(c.txt), tap = (p, q) => p.evaluate(q => { const e = document.querySelector(q); if (!e) throw new Error("no " + q); e.click(); }, q), cnt = p => p.evaluate(() => [...document.querySelectorAll(".tdy.t6 .wxcr")].filter(x => x.getClientRects().length).length);
-for (const d1 of [false, true]){
-  const x = await open({d1}), p = x.p, nm = "Today" + (d1 ? ", day one" : "");
-  t(chg(await credit(p, ".tdy.t6")) && await cnt(p) === 1, nm + ": one credit, saying the paces are changed"); await x.snap("hot" + (d1 ? "-day1" : ""));
-  if (!d1){ await tap(p, '.t6hero [data-act="t6start"]'); await p.waitForTimeout(1200); t(!!await p.$("#player") && chg(await credit(p, "#player")), "the phone coach on a hot day has it"); await x.snap("coach"); }
+for (const simple of [true, false]) for (const d1 of [false, true]){
+  const x = await open({f: {simple}, d1}), p = x.p, nm = (simple ? "simpler Today" : "Today") + (d1 ? ", day one" : "");
+  t(chg(await credit(p, ".tdy.t6")) && await cnt(p) === 1, nm + ": one credit, saying the paces are changed"); await x.snap("b13-" + (simple ? "simple" : "today") + (d1 ? "-day1" : ""));
+  if (simple && !d1){ await tap(p, '[data-scr="foryou"]'); await p.waitForTimeout(900); const w = await p.evaluate(() => /Weather/.test((document.querySelector(".t6tiles") || {}).innerText || "")); t(w && good(await credit(p, ".t6tiles ~")), "More for you: the weather number has its credit"); await x.snap("b13-foryou"); await tap(p, '[data-act="back"]'); await p.waitForTimeout(700); }
+  if (!d1 && !simple){ const pc = x => (/\d+:\d\d(–\d+:\d\d)?(?=\s*\/mi)/.exec(x) || [])[0], card = pc(await p.innerText(".t6hero .t6d")); await tap(p, '.t6hero [data-act="t6start"]'); await p.waitForTimeout(1200); const go = await p.$("#player"); t(!!go && chg(await credit(p, "#player")), "the phone coach on a hot day has it"); const got = pc(await p.innerText("#player")); t(!!card && got === card, "the phone coach shows the same hot-day pace as Today (" + card + ", " + got + ")"); await x.snap("b13-coach"); }
   await x.ctx.close();
 }
-{ const x = await open({fc: [58, 44]}), c = await credit(x.p, ".tdy.t6"); t(good(c) && !/Changed/.test(c.txt), "a mild day changes no paces, so the credit doesn't say so");
-  await tap(x.p, '.t6hero [data-act="t6start"]'); await x.p.waitForTimeout(1200); t(!!await x.p.$("#player") && !await x.p.$("#player .wxcr"), "the phone coach on a mild day has no credit"); await x.ctx.close(); }
+{ const x = await open({f: {simple: true}, d1: true, fc: [58, 44]}); t(await cnt(x.p) === 0, "simpler Today, day one, mild: no weather shown, no credit"); await x.ctx.close(); }
+{ const x = await open({f: {simple: true}, fc: [58, 44]}), c = await credit(x.p, ".tdy.t6"); t(good(c) && !/Changed/.test(c.txt), "a mild day changes no paces, so the credit doesn't say so"); await x.ctx.close(); }
+{ const x = await open({fc: [58, 44]}); await tap(x.p, '.t6hero [data-act="t6start"]'); await x.p.waitForTimeout(1200); t(!!await x.p.$("#player") && !await x.p.$("#player .wxcr"), "the phone coach on a mild day has no credit"); await x.ctx.close(); }
 { const x = await open({w: 320}); t(good(await credit(x.p, ".tdy.t6")) && await x.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "smallest iPhone: the credit fits"); await x.ctx.close(); }
 { const x = await open({off: true}), txt = await x.p.innerText(".tdy.t6"); t(!/weather/i.test(txt) && !await x.p.$(".wxcr"), "no key yet: Today shows no weather, no error and no credit"); await x.snap("off");
   await x.p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await x.p.waitForTimeout(1200); t(!/paces include/.test(await x.p.innerText("body")), "no key yet: paces are the plan's own"); await x.ctx.close(); }

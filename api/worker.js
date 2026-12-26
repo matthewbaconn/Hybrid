@@ -1,4 +1,5 @@
 import "../units.js";
+import { build13 } from "./build13.mjs";
 import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
 import { postWebPush } from "./push_payload.mjs";
@@ -88,7 +89,8 @@ async function aiAlert(env, a){
 }
 
 // Community (api/community.mjs): the only place one member's workouts are read for another
-const COMMUNITY = community({HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
+const B13 = build13({ownerId: e => ownerId(e)});   // the Build 13 preview list: docs/build13-preview.md
+const COMMUNITY = community({b13: B13, HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
   ownerId: e => ownerId(e), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d), encodePolyline: q => encodePolyline(q),
   // a new profile photo is looked at once, before anyone can see it: "ok", "no", or null when it couldn't be checked (then it isn't saved)
   checkPhoto: async (e, user, data) => {
@@ -373,6 +375,7 @@ async function ownerIdRaw(env){
    "ask" (the coach bar) was released Nov 17 after its stress test passed, so the list is empty for now.
    PREVIEW_ADD is for tests only (tests/ask.mjs sets it to "ask" so the owner-only switch stays tested); it can only
    narrow who sees a feature, never widen it. */
+/* Held for Build 13 (Apple's review account and the owner have them early): a separate list, api/build13.mjs. */
 const PREVIEW = new Set([]);   // Nov 18 6:13am, Matthew: "Everything should be live for all clients": liftdays, rough, refreward and source released; ready2, rename and ask released Nov 17
 const REWARD_NEED = 2;   // referral reward: training partners who joined through your link and built a plan
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
@@ -636,9 +639,12 @@ async function creatorLanding(req, env, ctx, u, raw){
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
 // Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
 // first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+// the first-time tab tips (Dec 25): while the name is held, the early accounts have them; once it's open, only members in their first 30 days do
+const TIP_TABS = ["today", "plan", "food", "training", "activities"];
+const tipsFor = (env, user, f) => ({...f, tabtips: !!f.tabtips && (!B13.open(env, "tabtips") || Date.now() - Date.parse(user.created || 0) < 30 * 864e5)});
 const ONB_SCREENS = ["meal", "gear", "start", "first"];
 const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
-  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
+  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close", "done"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
 const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite", "meta"];   // invite-<surface> (Dec 5): member invite links
@@ -1707,6 +1713,7 @@ async function garminSend(env, userId, opts, R){
   const st = await settingsOf(env, userId), L = localNow(st.tz), today = L.date;
   const U = await loadUser(env, userId, today); if (!U || !U.plan) return {ok: false, why: "no_plan"};
   U.plan.hrZones = HP.zonesFrom(st, U.plan.profile && U.plan.profile.age);   // runs by heart rate get bpm targets on the watch
+  U.plan.byFeel = await B13.ok(env, userId, "simple") && !HP.paceKnown(U.plan, U.acts, today).known;   // Build 13: no guessed pace on a new runner's watch
   R.step = "token";
   const tok = await garminToken(env, link);
   let perms = null; try { perms = JSON.parse(link.permissions || "null"); } catch(e){}
@@ -1948,7 +1955,7 @@ const ASK_HOW = "HOW MILESET WORKS (the app's real rules; explain them plainly w
 const ASK_FAMILY = p => HP.isRun3(p) ? "running" : p.goal === "everyday" ? "strength" : "multisport";
 function askWeek(plan, p, today){
   const lift = new Set(), names = a => a.slice().sort((x, y) => x - y).map(d => HP.DAYS[d]);
-  for (let k = 0; k < 14; k++){ const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (dy && dy.sessions.some(s => s.type === "lift" && !s.added)) lift.add(HP.dow(d)); }
+  for (let k = 0; k < 14; k++){ const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (dy && dy.sessions.some(s => s.type === "lift" && !s.added && !s.cls)) lift.add(HP.dow(d)); }
   const fam = ASK_FAMILY(p), runs = fam === "strength" ? (Array.isArray(p.cardioDays) && p.cardioDays.length ? p.cardioDays : (p.days || []).filter(d => !lift.has(d))) : (p.days || []);
   /* Dec 21 (a member, 60+, picked 4 run days, his plan had 2 short runs a week; the coach told him he runs 4 a week, and moving
      him to 5 days changed nothing): what the plan really holds this week and next, and why it can be fewer than the days picked */
@@ -1959,6 +1966,12 @@ function askWeek(plan, p, today){
   if (fam === "running" && runs.length && real.runs_planned_next_week < runs.length) real.why_fewer_runs = "The plan has fewer runs than run_days because at " + real.miles_planned_next_week + " mi a week each extra run would be under the shortest run (1.5 mi); the rest days fill in as the weekly miles grow. Adding run days does not add runs or miles. To run more days sooner they can raise weekly (the miles a week they run now) with the plan action.";
   return {plan_type: fam, ...real, [fam === "running" ? "run_days" : fam === "strength" ? "cardio_days" : "training_days"]: names(runs), lifting_days: names([...lift]),
     long_day: Number.isInteger(p.longDay) ? HP.DAYS[p.longDay] : null,
+    // a triathlete who picked the long run's own day (Dec 24): long_day is the ride's; only the member changes the run's
+    ...(HP.hasLongRun2(p) && Number.isInteger(p.longRunDay) ? {long_run_day: HP.DAYS[HP.longRunDayOf(p)], long_days_note: "long_day is the long ride's day. You can't change long_run_day: they do it in Plan > Adjust plan > Long days."} : {}),
+    // their own number of swims, rides and runs (Dec 24): only the member changes them
+    ...(HP.weekMixOf(p) ? {each_week: HP.weekMixOf(p), each_week_note: "Swims, bike rides and runs a week, picked by them; a short run right after the long ride isn't counted. You can't change these: they do it in Plan > Adjust plan > Each week."} : {}),
+    // set classes (Dec 23): the plan counts them; only the member changes them
+    ...(HP.cleanClasses(p.classes).length ? {fixed_classes: HP.cleanClasses(p.classes).map(c => ({class: HP.classTitle(c), days: names(c.days), minutes: c.min})), fixed_classes_note: "Classes they go to every week, already counted in the plan. You can't change these: they do it in Plan > Adjust plan > Classes."} : {}),
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};
 }
 function askContext(U, L){
@@ -3920,7 +3933,7 @@ async function route(req, env, path, ctx){
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
-  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env),   // charging on or off: sign-up puts a "Pro" label on what only Pro has
+  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"), longdays: B13.open(env, "longdays"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
@@ -4042,7 +4055,7 @@ async function route(req, env, path, ctx){
     if (day.n >= 40) throw new HttpError(429, "Daily limit reached.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'owner_mail', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key}).catch(() => 0) : 0;
+    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key, url: "./hq/#open=mail:" + key}).catch(() => 0) : 0;
     await logEvent(env, "mail_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
     return {ok: true, sent: n};
   }
@@ -4272,7 +4285,7 @@ async function route(req, env, path, ctx){
     const askedHk = soon(env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null));
     const askedIos = soon(env.DB.prepare("SELECT COUNT(*) AS n FROM push_ios WHERE user_id = ?").bind(user.id).first().catch(() => null)), askedBeta = soon(iosBetaCardUrl(env));
     const askedRf = soon(env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null));   // creator gift pages (Dec 9)
-    const askedSource = soon(askSource(env, user)), askedSleep = soon(sleepSources(env, user.id));
+    const askedSource = soon(askSource(env, user)), askedSleep = soon(sleepSources(env, user.id)), askedB13 = soon(B13.features(env, user.id));
     const [ownId, founding] = await Promise.all([ownerId(env), foundingNo(env, user.id), stravaReload(env, user.id, ctx).catch(e => console.log("strava reload", e && e.message))]);   // a workout Strava just gave us is in what is read below
     const owner = ownId === user.id;
     const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
@@ -4338,7 +4351,7 @@ async function route(req, env, path, ctx){
       devices: devItems, ios_beta_url: iosBeta,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2")}, founding,
+      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...tipsFor(env, user, await askedB13)}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {
@@ -4829,6 +4842,7 @@ async function route(req, env, path, ctx){
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
+    if (Array.isArray(b.tips)) next.tips = TIP_TABS.filter(k => b.tips.includes(k) || (cur.tips || []).includes(k));   // tab tips already seen: only ever added to
     if (b.new_look === true) next.new_look = true;   // the "Time for a new look" card was shown (Dec 22): once per account
     if (b.notif_ask === null) delete next.notif_ask; else if (/^\d{4}-\d{2}-\d{2}$/.test(b.notif_ask || "")) next.notif_ask = b.notif_ask;
     // heart rate zones: % of max HR or of lactate threshold HR
@@ -4864,7 +4878,7 @@ async function route(req, env, path, ctx){
     if (ONB_SCREENS.includes(st)) o.s = st;
     if (!o.v) o.v = via;
     if (st === "first" && act !== "seen") o.done = now().slice(0, 10);   // screen 3 answered: finished, never shown on its own again
-    if (st === "flow" && act === "close" && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
+    if (st === "flow" && (act === "close" || act === "done") && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
     if (st === "day1") o.d1 = 1;
     await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify({...cur, onb: o})).run();
     if (!/@example\.com$/.test(user.email || "")){

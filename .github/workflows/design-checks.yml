@@ -48,6 +48,7 @@ jobs:
           cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
           node ../tests/leaving_reasons.mjs
           node ../tests/account_delete.mjs
+          node ../tests/tab_tips_api.mjs
       # Dec 15 (Matthew, "Yes, add both"): the floating Message your coach bar never covers the end of a page on any tab.
       - name: Coach bar never covers the end of a page
         if: always()
@@ -63,6 +64,12 @@ jobs:
       - name: Apple Health on the website opens the iPhone app box
         if: always()
         run: SHOTS=e2e-shots/iphone-matrix/apple-health-web node tests/apple_health_web.mjs
+      # Dec 23: Apple's notifications question on top of the calendar pop-up, and swim days with no icon, both got past every check. This
+      # one taps every button as a triathlete, and every way through setup, on a pretend iPhone whose pop-ups stay open (about 3 minutes;
+      # the other members: node tests/every_button.mjs).
+      - name: Every button on every screen (one pop-up at a time, every icon drawn)
+        if: always()
+        run: WHO=setup,triathlete node tests/every_button.mjs
       # Dec 12 (Matthew: fix iPhone layouts before build 6): every screen at 10 iPhone sizes, 320 to 440 wide, plus larger text.
       # Nothing off the edge, cut off, under the notch or home bar, or smaller than a 44-point tap.
       - name: iPhone sizes (every screen at 10 widths and larger text)
@@ -81,7 +88,7 @@ jobs:
         run: SHOTS=e2e-shots/iphone-matrix/onboarding node tests/onboarding_one_button.mjs
       - name: Try to break sign-up and first run
         if: always()
-        run: node tests/onboarding_break.mjs
+        run: node tests/onboarding_break.mjs && node tests/calm_start.mjs   # Dec 25: a new member's first minutes and the one-time tab tips
       # Dec 21 (onboarding polish A): the brief's checks, then every onboarding, sign-up and log-in screen on the two smallest
       # iPhones (320 and 375 wide) at text 1x, 1.35x and 1.75x. The full run (430 wide too, every control tapped) is
       # node tests/onboarding_layout.mjs; it takes about 20 minutes, so it isn't run on every pull request.
@@ -97,6 +104,7 @@ jobs:
         run: |
           node tests/paywall_look.mjs
           node tests/pro_labels.mjs
+          node tests/small_phone_forms.mjs   # Dec 25: Meal prep and Race fueling rows on small phones
       - name: Save iPhone size screenshots
         if: always()
         uses: actions/upload-artifact@v4

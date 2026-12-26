@@ -1,0 +1,17 @@
+name: WidgetTest
+options: {bundleIdPrefix: com.milesetapp.widgettest, deploymentTarget: {iOS: "17.0"}}
+targets:
+  WidgetTest:
+    type: application
+    platform: iOS
+    sources: [App]
+    info: {path: build/Info.plist, properties: {UILaunchScreen: {}}}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: com.milesetapp.widgettest, SWIFT_VERSION: "5.0"}
+  WidgetUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: WidgetTest}]
+    settings: {GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0"}
+schemes:
+  WidgetTest: {build: {targets: {WidgetTest: all, WidgetUITests: [test]}}, test: {targets: [WidgetUITests]}}

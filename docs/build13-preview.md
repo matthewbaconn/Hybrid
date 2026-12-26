@@ -1,0 +1,79 @@
+# Build 13 preview list
+
+Matthew, Dec 23, 2026: new Build 13 features stay off for members, on the web and in the beta, until Apple approves Build 13.
+Bug fixes don't wait; they ship as usual.
+
+One list holds all of them: `api/build13.mjs`. While a feature is on it, two accounts have it: Apple's review account
+(`not_members` rows with `why = 'review'`) and Matthew's own (so he can try it on TestFlight). Everyone else has nothing.
+The list only reads `not_members`. **Never add an account to `not_members` to give it a feature**: that table decides who
+counts as a member.
+
+## Put a feature on the list
+1. Add its short name to `BUILD13` in `api/build13.mjs`.
+2. On the server, before anything it does: `if (!(await B13.ok(env, user.id, "name"))) throw new HttpError(404, "Not found.");`
+   Code outside `api/worker.js` gets `B13` passed in (see `b13` in `api/community.mjs`). A name that isn't on the list throws.
+3. In the app, draw it only when `me.features.name` is true (`/api/me` sends every name). A feature that lives only in the
+   app needs just this step and step 1.
+4. No What's new entry while it's held.
+5. If it does something in the background or for other people's screens, check there too, not only on its own button.
+6. Test both sides: `--var BUILD13_OPEN:name` for on, no variable for held (`tests/auto_share.mjs` does both).
+7. Add it to the table below and name it in Apple's review notes.
+
+## Apple's review notes for Build 13 must name every held feature
+Apple doesn't allow hidden features. `docs/review-notes.md` must say, for each row below: what it is, where to find it, that the
+review account has it now, and that every member gets it when Build 13 is released. The server half has to be live (merged,
+still held) before Build 13 is submitted, or the reviewer won't see it.
+
+| Name | Feature | Where the reviewer finds it | In the review notes |
+| --- | --- | --- | --- |
+| `autoshare` | Share workouts automatically (#852) | Activities > Friends, and your own profile | Yes |
+| `raceplan` | Race day plan: a pace for every mile, fuel and race morning | Today > the race name at the top > Race day plan | Yes |
+| `nextmeal` | The next meal's size, from what was already eaten | Food, at the bottom of today's calories | Yes |
+| `weekreview` | The week in review: what went well, one thing to work on, the week ahead | Today, Sunday evening to Wednesday, after a full week on a plan (if a workout was missed yesterday, More for you) | Yes |
+| `effort` | VO2 max estimate, and effort out of 10 on every workout | Progress > More detail > Easy and hard time, and any workout in Activities | Yes |
+| `simple` | Simpler screens: Today, Progress, Log a workout, Plan, paces for new runners, "I'm not running yet" at sign-up | Every tab. The sign-up button shows only once the name is open to everyone (nobody is signed in there) | Yes |
+| `classes` | Classes: the plan counts a class you go to every week (#858) | Plan > Adjust plan > Classes | Yes |
+| `weekswap` | Swap two weeks of a plan | Plan > Adjust plan > Swap two weeks | Yes |
+| `dragday` | Drag a day to another day of the week | Plan: press and hold a day, then move your finger | Yes |
+| `eatplan` | Food numbers in sign-up and Plan: each day's calories to eat | Plan: under each day. The sign-up box shows once the name is open to everyone (or right after the account is made) | Yes |
+| `longdays` | Long ride day and long run day, picked apart (triathlon plans only) | Plan > Adjust plan > Long days, on a triathlon plan (Adjust plan > Goals changes the race). The sign-up wording shows once the name is open to everyone | Yes |
+| `weekmix` | How many swims, rides and runs each week (triathlon plans only) | Plan > Adjust plan > Each week, on a triathlon plan | Yes |
+| `tabtips` | A short guide the first time each tab is opened: one or two steps pointing at the real thing, with Skip | Today, Plan, Food, Progress and Activities, once each. When the name is open, only members in their first 30 days get them | Yes |
+| `calmstart` | A calmer start: after "Your plan is ready", one question (when do you start?) instead of four pages, less text on day one, one card on an empty Activities tab | A new account, once the name is open to everyone (or the setup of an early account) | Yes |
+| `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
+
+## Release, once Apple approves Build 13
+Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
+the same pull request. Missing or empty means held. Later, take the names and checks out.
+
+**Before the iPhone build:** `SIZE_FROM` in `plan.js` (#890, food for short workouts) is not on the held list. It is a date, 2027-01-04,
+and it switches by itself on that day for everyone. Set it to the day Build 13 reaches members. If the new date is later than 2027-01-04,
+move `START` in `tests/fuel_size.mjs` too.
+
+### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
+```js
+["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
+["bike", "Pick your long ride and long run days", "Training for a triathlon? Tap Adjust plan, then Long days. Your plan puts each one on the day you pick.", "plan", null, "<id>"],
+["swim", "Choose your swims, rides and runs", "Training for a triathlon? Tap Adjust plan, then Each week. Pick how many of each you want and your plan builds the week around them.", "plan", null, "<id>"],
+["swap", "Move workouts by dragging", "Hold a day on Plan and drag it to another day. To trade two whole weeks, tap Adjust plan, then Swap two weeks.", "plan", null, "<id>"],
+["flag", "A plan for race day", "Tap your race at the top of Today, then Race day plan: a pace for every mile, when to take your fuel, and your race morning.", "today", null, "<id>"],
+["star2", "Your week in review", "From Sunday evening, Today shows what went well, one thing to work on and the week ahead.", "today", null, "<id>"],
+["fork", "How big should your next meal be?", "Food shows it under today's calories, from what you've eaten so far.", "food", null, "<id>"],
+["trend", "VO2 max and effort", "On Progress, tap Easy and hard time for your VO2 max estimate. Every workout now shows its effort out of 10.", "training", null, "<id>"],
+["phone", "Mileset on your Home Screen", "See today's workout and your calories left without opening the app. Hold your iPhone's Home Screen, tap Edit, then Add Widget, and pick Mileset.", null, null, "<id>"],
+["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
+["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
+["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
+```
+`tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.
+
+Check each line against the screen before release: this is a draft, written while the features were held.
+
+## All of Build 13 on one branch (Dec 23)
+`claude/project-thread-9ws1tj` holds #852, #857, #858, #859, #860, #861, #863, #866, #868, #869, #885 and #890 on top of main (#826, the new
+look card, was already there with its own switch, `NEW_LOOK`). `api/worker.js` must import `build13.mjs` once only.
+
+Before it merges, and again after taking main:
+- `node tests/plan_saved_same.mjs`: every member's saved plan comes out the same as on main (needs `origin/main` fetched).
+- `node tests/every_button.mjs`, then again with `B13=0`, `THEME=light` and `W=320 H=568`.
+- The usual tests twice: as is, and with `BUILD13_OPEN = "all"`. A test of the held side fails on the second run by design.

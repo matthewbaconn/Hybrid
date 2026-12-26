@@ -72,6 +72,9 @@ VESPER_ADMIN_PUB = "f3dxoMfc47NLascPsXRAnHtjR7W+FUMaEDOTtG74K94="
 # before personal data goes to a third-party AI. "1": a member who never answered has the AI coach off until they tap
 # "Turn on AI coach" (Today card or Settings, Coaching and training). Before this only Garmin members were asked first.
 AI_ASK_ALL = "1"
+# Build 13 preview list (Dec 23, 2026; api/build13.mjs, docs/build13-preview.md). "": new Build 13 features are on only for Apple's
+# review account and Matthew's. "all" (or names, comma-separated) opens them to every member. Matthew: not before Apple approves Build 13.
+BUILD13_OPEN = ""
 # AI spend guard (Dec 4, 2026; api/ai_guard.mjs). Dollar caps confirmed by Matthew on Dec 4: $10 a day for Mileset, $2 per account.
 # AI_DAY_USD: all of Mileset per UTC day. AI_USER_DAY_USD: one account per UTC day. Both are reserved before each call.
 # AI_PAUSE: "" = everything on; "coach", "food", "mail" or "all" (comma-separated) stops those AI calls at once.
