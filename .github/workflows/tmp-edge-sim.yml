@@ -1,0 +1,16 @@
+name: tmp top edge in the simulator
+on: {push: {branches: [claude/project-thread-7itbna]}}
+permissions: {contents: read}
+jobs:
+  sim:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: 143f6c1c02c8294c01b5d1ccca5397a07a014a03, path: old-app}
+      - run: which xcodegen || brew install -q xcodegen; xcodebuild -version
+      - run: OLD="$PWD/old-app" tools/top-edge-sim/run.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: out, path: tools/top-edge-sim/out}

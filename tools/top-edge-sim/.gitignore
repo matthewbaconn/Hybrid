@@ -1,0 +1,4 @@
+out/
+ddt/
+build/
+*.xcodeproj/
