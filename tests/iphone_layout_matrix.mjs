@@ -91,9 +91,9 @@ function covered(rootSel){
     while(n=w.nextNode()){
       const e=n.parentElement; if(!n.data.trim()||e.closest('[hidden],[aria-hidden="true"],.pane.off,.sr,.sr-only,.vh,svg')||getComputedStyle(e).pointerEvents==="none")continue;
       const g=document.createRange(); g.selectNodeContents(n); let r=g.getClientRects()[0]; if(!r||r.width<2||r.height<2)continue;
-      scrollBy({top:r.top-innerHeight/2,behavior:"instant"}); r=g.getClientRects()[0]; seen++;
+      scrollBy({top:r.top-innerHeight/2,behavior:"instant"}); r=g.getClientRects()[0];
       const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-      if(!hit||hit===e||!hit.contains(e))continue;
+      if(hit===e){seen++;continue;} if(!hit||!hit.contains(e))continue;
       const panel=["::before","::after"].map(k=>getComputedStyle(hit,k)).some(c=>c.content!=="none"&&c.position==="absolute"&&!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor));
       if(panel)out.add("hidden behind its card: "+n.data.trim().slice(0,40));
     }
@@ -152,7 +152,7 @@ const runConfig=async(b,width,height,large)=>{
    await home();
    await visit("sheet-delete-account",[...settings,'#app [data-scr="set-acct"]','#app [data-scr="set-account"]','#app [data-act="delacct"]'],'.back:not(.out) .sheet.del-sheet');
    // heart rate zones with real numbers: on Progress and on their own screen, once the server's answer has been put in
-   my.settings.hr_max=190; my.settings.hr_method="max"; await p.reload(); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
+   my.settings.hr_max=190; my.settings.hr_method="max"; await p.reload(); await p.waitForSelector("#tabbar:not([hidden])"); await p.waitForFunction(()=>!document.getElementById("splash")); await p.evaluate(()=>document.fonts.ready);
    for(const [nm,sel] of [["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
      if(nm==="card"){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
      await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
