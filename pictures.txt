@@ -1,0 +1,4 @@
+dark full sideways scroll: false
+dark first4 sideways scroll: false
+light full sideways scroll: false
+light first4 sideways scroll: false

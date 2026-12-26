@@ -1,0 +1,120 @@
+== seo_answers main exit 0
+== seo_answers first4 exit 0
+== seo_answers run846 exit 0
+== seo_overnight main exit 0
+== seo_overnight first4 exit 0
+== seo_overnight run846 exit 0
+== seo_guides main exit 0
+== seo_guides first4 exit 0
+== seo_guides run846 exit 0
+== seo_pages main exit 0
+== seo_pages first4 exit 0
+== seo_pages run846 exit 0
+== site_layout_check main exit 0
+== site_layout_check first4 exit 0
+== site_layout_check run846 exit 0
+== site_audit main exit 0
+== site_audit first4 exit 0
+== site_audit run846 exit 0
+== site_theme main exit 0
+== site_theme first4 exit 0
+== site_theme run846 exit 0
+== site_launch_check main exit 0
+== site_launch_check first4 exit 0
+== site_launch_check run846 exit 0
+== site_phone_frame main exit 0
+== site_phone_frame first4 exit 0
+== site_phone_frame run846 exit 0
+== new_look main exit 124
+== new_look first4 exit 124
+== new_look run846 exit 124
+== src_persist main exit 1
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: npx wrangler d1 migrations apply hybrid --local --persist-to /tmp/srcp-om6pxU
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at file:///tmp/before/tests/src_persist.mjs:30:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 20108,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v22.23.5
+== src_persist first4 exit 1
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: npx wrangler d1 migrations apply hybrid --local --persist-to /tmp/srcp-a2jMVL
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at file:///tmp/first4/tests/src_persist.mjs:30:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 20161,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v22.23.5
+== src_persist run846 exit 1
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: npx wrangler d1 migrations apply hybrid --local --persist-to /tmp/srcp-auNJ9Z
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at file:///tmp/run846/tests/src_persist.mjs:30:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 20215,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v22.23.5
+== start_day main exit 0
+== start_day first4 exit 0
+== start_day run846 exit 0
+== launch_swap main exit 0
+== launch_swap first4 exit 0
+== launch_swap run846 exit 0
+== launch_calcs main exit 0
+== launch_calcs first4 exit 0
+== launch_calcs run846 exit 0
+== brand main exit 0
+== brand first4 exit 0
+== brand run846 exit 0
+== home_redesign main exit 0
+== home_redesign first4 exit 0
+== home_redesign run846 exit 0
+== design_guard main exit 0
+== design_guard first4 exit 0
+== design_guard run846 exit 0
+== calc_handoff_goal main exit 0
+== calc_handoff_goal first4 exit 0
+== calc_handoff_goal run846 exit 0
