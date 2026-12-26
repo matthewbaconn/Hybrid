@@ -76,6 +76,11 @@ const MAIL = {title: "Mail desk", lines: ["2 replies to our emails, 1 waiting on
   {id: "g105", s: "TEST Quick idea for your gym", who: "Eli", dom: "example.com", st: "no_answer", turn: false, unread: 0, n: 1, lp: 0, ts: ts(300), tag: "gyms-dec1", snip: "Hi Eli, TEST", gm: ""},
   {id: "g106", s: "TEST Quick idea for your gym", who: "Fay", dom: "example.com", st: "bounced", turn: false, unread: 0, n: 2, lp: 0, ts: ts(70), tag: "gyms-dec1", snip: "Hi Fay, TEST", gm: ""}]};
 const MAILTH = {g106: {...MAIL.rows[5], msgs: [MSG("us", 72, "Hi Fay, TEST"), MSG("bounce", 70, "Delivery failed: this email never reached them.", "Mail Delivery")]}};
+// Dec 25: what a phone alert's link opens. A stranger's first email, a help desk's answer with a second new email beside it, and one not there yet
+const KEYS = {kay: "a1".repeat(8), desk: "b2".repeat(8), late: "c3".repeat(8)};
+MAILTH.g201 = {id: "g201", s: "TEST Half marathon question", who: "Kay Lin", dom: "example.com", st: "inbound", turn: true, unread: 1, n: 1, lp: ts(0.1), ts: ts(0.1), tag: "", snip: "", gm: "https://mail.google.com/mail/u/0/#all/18c0fff0", msgs: [MSG("them", 0.1, "Which week should I start?", "Kay Lin")]};
+MAILTH["k" + KEYS.kay] = MAILTH.g201;
+MAILTH["k" + KEYS.desk] = {...MAILTH.g201, id: "g202", s: "TEST Logo permission", who: "Partner helpdesk", turn: false, ro: true, msgs: [MSG("them", 0.1, "Yes, you may use the logo.", "Partner helpdesk")]};
 const pull = (n, t, ref, o) => ({n, t, url: "https://github.com/matthewbaconn/Hybrid/pull/" + n, ref, sha: "sha" + n, draft: false, open: true, c: iso(5000 - n), m: null, b: "Plain summary of change " + n + ".", ...(o || {})});
 const PULLS = [pull(2, "TEST feature change", "claude/feature"), pull(1, "TEST held change", "claude/smoke", {b: "NEEDS MATTHEW: adds a workflow.\n\nRuns a phone test."}),
   pull(5, "TEST shipped change", "claude/done", {open: false, m: iso(120)})];
@@ -108,7 +113,7 @@ async function run(name, ctxOpt, phone){
   let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
-  const vesper = c => { if (c.t === "read" && c.q === "mail"){ say(c, "running", {tier: 1}); setTimeout(() => say(c, "completed", {ok: true, result: c.tid ? {title: "Mail desk", lines: ["x"], thread: MAILTH[c.tid] || null} : MAIL}), 250); return; }
+  const vesper = c => { if (c.t === "read" && c.q === "mail"){ say(c, "running", {tier: 1}); setTimeout(() => say(c, "completed", {ok: true, result: c.tid ? {title: "Mail desk", lines: ["x"], thread: MAILTH[c.tid] || null, ...(c.tid === "k" + KEYS.desk ? {more: [{id: "g201", who: "Kay Lin", s: "TEST Half marathon question"}]} : {})} : MAIL}), 250); return; }
     if (c.t === "read"){ say(c, "completed", {ok: true, result: {title: "Finance", lines: ["burn"], fin: FIN}}); return; }
     say(c, "awaiting_telegram_approval", {say: "Waiting for your OK.", tier: 2}); };
   let evs = [[iso(4), "duet", "content", "Claude Code: wrote this week's Reel captions"], [iso(5), "stark", "browser", "Instagram post failed: upload didn't go through"],
@@ -542,6 +547,31 @@ async function run(name, ctxOpt, phone){
   check(await page.evaluate(() => HQ.inbox.isOpen()), T("mail desk: the mail button opens it too"));
   await page.click("#mi-sheet [data-mi-close]"); await wait(() => !HQ.inbox.isOpen());
 
+  // 6f. The phone alert for a new email opens that email here (Dec 25, Matthew: "I hit it and nothing popped up")
+  const view = () => txt("#mi-sheet .mi-v");
+  await page.evaluate(k => { location.hash = "open=mail:" + k; }, KEYS.kay); await wait(() => /Which week should I start/.test((document.querySelector("#mi-sheet .mi-v") || {}).innerText || ""));
+  check(/Kay Lin/.test(await view()) && /Which week should I start/.test(await view()) && await page.locator('#mi-sheet [data-mi-send="g201"]').count() === 1, T("mail alert, HQ open: the link opens that email, from somebody we never wrote to, ready to answer"));
+  if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-4j-mail-alert.png`}); await logShot(page, `${name}-4j-mail-alert`); }
+  await page.click("#mi-sheet [data-mi-refresh]"); await page.waitForTimeout(1500);
+  check(/Which week should I start/.test(await view()), T("mail alert: Refresh keeps the email on screen"));
+  await page.click("#mi-sheet [data-mi-close]"); await wait(() => !HQ.inbox.isOpen());
+  { const p2 = await ctx.newPage(); p2.on("pageerror", e => cErr.push(String(e)));   // HQ closed: the tap starts it on the link
+    await p2.goto(BASE + "#open=mail:" + KEYS.desk); await p2.waitForFunction(() => /you may use the logo/.test((document.querySelector("#mi-sheet .mi-v") || {}).innerText || ""), null, {timeout: 15000}).catch(() => {});
+    const v = await p2.innerText("#mi-sheet .mi-v").catch(() => "");
+    check(/you may use the logo/.test(v) && /answer it from Gmail/.test(v) && await p2.locator("#mi-sheet [data-mi-reply-input]").count() === 0 && /^https:\/\/mail\.google\.com\//.test(await p2.getAttribute("#mi-sheet .mi-foot a", "href").catch(() => "")), T("mail alert, HQ closed: opens on the email; a help desk's answer goes to Gmail"));
+    if (SHOTS) await p2.screenshot({path: `${SHOTS}/${name}-4k-mail-alert-partner.png`});
+    await p2.click('#mi-sheet .mi-msgs [data-mi-open="g201"]'); await p2.waitForFunction(() => /Which week should I start/.test(document.querySelector("#mi-sheet .mi-v").innerText), null, {timeout: 15000}).catch(() => {});
+    check(/Which week should I start/.test(await p2.innerText("#mi-sheet .mi-v")), T("mail alert: one alert for two emails leads to both"));
+    await p2.evaluate(k => { location.hash = "open=mail:" + k; }, KEYS.late); await p2.waitForFunction(() => /isn't in HQ yet/.test(document.querySelector("#mi-sheet .mi-v").innerText), null, {timeout: 15000}).catch(() => {});
+    const n0 = cmds.filter(c => c.tid === "k" + KEYS.late).length; await p2.click("#mi-sheet [data-mi-retry]"); await p2.waitForFunction(() => !/isn't in HQ yet/.test(document.querySelector("#mi-sheet .mi-v").innerText), null, {timeout: 5000}).catch(() => {});
+    await p2.waitForFunction(() => /isn't in HQ yet/.test(document.querySelector("#mi-sheet .mi-v").innerText), null, {timeout: 15000}).catch(() => {});
+    check(/isn't in HQ yet/.test(await p2.innerText("#mi-sheet .mi-v")) && await p2.locator("#mi-sheet .mi-v a").count() === 1 && cmds.filter(c => c.tid === "k" + KEYS.late).length === n0 + 1, T("mail alert: an email that isn't there yet says so, offers Gmail, and Try again asks again"));
+    await p2.close();
+    const c3 = await browser.newContext(ctxOpt), p3 = await c3.newPage(); await p3.goto(BASE + "#open=mail:" + KEYS.kay);
+    await p3.waitForFunction(() => /locked in this browser/.test((document.querySelector("#mi-sheet") || {}).innerText || ""), null, {timeout: 15000}).catch(() => {});
+    const l = await p3.innerText("#mi-sheet").catch(() => ""); if (SHOTS) await p3.screenshot({path: `${SHOTS}/${name}-4l-mail-alert-locked.png`});
+    check(/locked in this browser/.test(l) && /home screen icon/.test(l) && await p3.isVisible("#mi-sheet .mi-l a"), T("mail alert, a browser without HQ's key: says how to get in and offers Gmail, never a blank page")); await c3.close(); }
+
   // 7. System & Logs
   await at("tools"); await page.waitForSelector("#tools");
   check(await page.locator("#tools .row").count() === 22 && /Count members with no first workout/.test(await txt("#tools")) && /Stage the \$5\.00\/day Meta ad/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")) && !/_/.test(await txt("#tools")), T("System: every Vesper tool in plain words with a live status"));
@@ -597,6 +627,23 @@ async function run(name, ctxOpt, phone){
   // 9. layout
   for (const [t, u] of PAGES){ await page.evaluate(([a, b]) => HQ.v2.setTab(a, b), [t, u]); await page.waitForTimeout(100);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T(t + "/" + u + ": no sideways scroll")); }
+  // 9b. Dec 25 (Matthew: "the hq won't let me see the top and is blurred"): on the Home Screen the page starts at the very top
+  // of the glass, under the clock. With an iPhone's real top inset, every page starts below the clock, and what scrolls up
+  // goes under a solid strip, never through the clock.
+  if (phone) await page.addStyleTag({content: "body{min-height:3000px}"});
+  { const cdp = await ctx.newCDPSession(page), TOP = phone ? 59 : 24;
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: TOP, topMax: TOP, bottom: phone ? 34 : 20, bottomMax: phone ? 34 : 20}}); await page.waitForTimeout(150);
+    check(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#tabs").closest(".sidebar")).paddingBottom)) > 20, T("the test's iPhone insets reach the page"));
+    const plainStrip = async () => { const b64 = (await page.screenshot({clip: {x: 0, y: 0, width: page.viewportSize().width, height: TOP - 1}})).toString("base64");
+      return page.evaluate(async b => { const i = new Image(); i.src = "data:image/png;base64," + b; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data; for (let k = 4; k < d.length; k += 4) if (Math.abs(d[k] - d[0]) + Math.abs(d[k + 1] - d[1]) + Math.abs(d[k + 2] - d[2]) > 6) return false; return true; }, b64); };
+    for (const [t, u] of PAGES){ await page.evaluate(([a, b]) => HQ.v2.setTab(a, b), [t, u]); await page.waitForTimeout(80);
+      const r = await page.evaluate(() => { scrollTo(0, 0); const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : 999; };
+        return {title: y("#pageTitle"), beats: y("#beats"), report: y("#bar .top button"), y: scrollY}; });
+      check(r.y === 0 && Math.min(r.title, r.beats, r.report) >= TOP, T(t + "/" + u + ": the title, Updated and AI report start below the iPhone's clock (" + r.title + ", " + r.report + " of " + TOP + "px)"));
+      if (phone){ await page.evaluate(() => scrollTo(0, 38)); check(await plainStrip(), T(t + "/" + u + ": scrolled, nothing shows through behind the clock")); } }
+    await page.evaluate(() => { scrollTo(0, 0); HQ.v2.setTab("overview", "overview"); });
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {}}); }
   const tw = await page.evaluate(() => { const n = document.querySelector("#tabs"), r = n.getBoundingClientRect(); return {ok: n.scrollWidth <= n.clientWidth + 1 && r.right <= innerWidth + 1 && [...n.children].every(b => b.getBoundingClientRect().right <= r.right + 1), say: innerWidth + "px wide, row " + n.clientWidth + "/" + n.scrollWidth + ": " + [...n.children].map(b => b.innerText.replace(/\s+/g, " ") + " " + Math.round(b.getBoundingClientRect().width)).join(", ")}; });
   check(tw.ok, T("the tab row fits, Approvals count included (" + tw.say + ")"));
   check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
