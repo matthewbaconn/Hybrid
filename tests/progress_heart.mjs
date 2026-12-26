@@ -69,6 +69,9 @@ rcT.set("run",{s:"ok",t:track});
 assert.deepEqual(progress({id:"class",laps:[[200,60,155],[200,60,175]]}),[0,0,0,60,60]);
 const avg = {...run,id:"avg",type:"hyrox"};
 assert.deepEqual(progress(avg),[0,0,2700,0,0]);
+assert.equal(ui.workoutRows(avg),"");   // its own page has never listed zones from an average alone
+assert.deepEqual(progress({...avg,laps:[[8000,2700,160]]}),[0,0,2700,0,0]);   // one lap is the whole workout: still an average
+assert.equal(ui.zoneState([{...avg,laps:[[8000,2700,160]]}]).averages,1);
 assert.match(ui.heartRows(ui.zoneState([avg]),true),/1 workout only sent an average heart rate/);
 assert.doesNotMatch(ui.heartRows(ui.zoneState([avg]),false),/only sent/);
 zones[3][0]=160;

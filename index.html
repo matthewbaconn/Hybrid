@@ -6422,7 +6422,7 @@ function rcFullDraw(a){
 const adxS = a => { const r = rcT.get(a.id); return (r && r.m) || {}; }, adxT = a => { const r = rcT.get(a.id); return (r && r.s === "ok" && r.t) || null; };
 const adxHyrox = a => /hyrox/i.test([a.name, a.src_name, a.tag, a.sport].join(" "));
 const adxKind = a => a.type !== "run" && adxHyrox(a) ? "hyrox" : a.type;
-function adxRaw(a, single = false){ let l = null; try { l = typeof a.laps === "string" ? JSON.parse(a.laps) : a.laps; } catch(e){} const r = rcT.get(a.id); l = Array.isArray(l) && l.length > 1 ? l : (r && r.l) || (single && Array.isArray(l) ? l : []); return l.filter(x => Array.isArray(x) && x[1] > 0); }
+function adxRaw(a){ let l = null; try { l = typeof a.laps === "string" ? JSON.parse(a.laps) : a.laps; } catch(e){} const r = rcT.get(a.id); l = Array.isArray(l) && l.length > 1 ? l : (r && r.l) || []; return l.filter(x => Array.isArray(x) && x[1] > 0); }
 // a swim's metres: the pool's own count when it's known, else the laps or the route when they agree, else the stored miles (good to about 10 yards, so rounded to 10)
 function adxSwimM(a){
   const m = a.mi * 1609.344, s = adxS(a), t = adxT(a), L = lapsOf(a).reduce((x, l) => x + l[0], 0), near = x => x > 0 && Math.abs(x / m - 1) <= .03;
@@ -6517,7 +6517,7 @@ function adxMore(a){
   const put = (title, rows, chart, extra) => { rows = rows.filter(r => r && r[1]); if (chart || extra || rows.length > 1) G.push(svbCard("", title, (chart || '') + (rows.length ? '<div class="svb-rows">' + rows.map(kv).join("") + '</div>' : '') + (extra || ''))); else rest.push(...rows); };
   // heart rate: the line, average and highest, time in each zone
   const H = t && t.h ? t.h : s.h || null, z = hrZones(), result = workoutZones(a, z);
-  const Z = result.seconds, all = Z.reduce((x, y) => x + y, 0), LZ = result.from === "laps";
+  const Z = result.seconds, all = result.from === "average" ? 0 : Z.reduce((x, y) => x + y, 0), LZ = result.from === "laps";   // only an average: no time in zones here, as before
   const zs = all > 0 ? '<h4 class="adx-h">Time in zones</h4><div class="svb-zbar" aria-hidden="true">' + Z.map((v, i) => v ? '<i style="flex-grow:' + v + ';background:var(--z' + (i + 1) + ')"></i>' : '').join("") + '</div><div class="svb-rows">' + Z.map((v, i) => v ? '<div class="svb-tr"><span><i class="svb-dot" style="background:var(--z' + (i + 1) + ')"></i>Z' + (i + 1) + (result.from === "whoop" ? '' : ' ' + HR_NAMES[i]) + '</span><span>' + a6hms(v) + '</span><span>' + Math.round(v / all * 100) + '%</span></div>' : '').join("") + '</div>' +
     (LZ ? '<p class="svb-fine">From each lap\'s average heart rate and your zones.</p>' : result.from === "whoop" ? '<p class="svb-fine">Zones as WHOOP measured them.</p>' : z && zonesNow() && zonesNow().estimated ? '<p class="svb-fine">Zones estimated from your age.</p>' : '') : '';
   put("Heart rate", [a.avg_hr && !H && ["Average", adxHr(a.avg_hr)], a.max_hr && ["Highest", adxHr(a.max_hr)]], H && adxChart(a, "Heart rate", t && t.h ? t.d : H.map((_, i) => (i + .5) * s.hs), H, v => Math.round(v) + ' bpm', t && t.h ? atD : atT, {avg: a.avg_hr || null, min: 20}), zs);
@@ -12310,8 +12310,8 @@ function workoutZones(a, z){
   const points = cached?.bpm || local?.bpm || remote?.bpm;
   const count = pairs => HP.zoneSecs(pairs.map(p => p[0]), pairs.map(p => p[1]), z);
   if (z && points?.length) return {seconds: count(points), from: "points"};
-  const laps = z && adxRaw(a, true).filter(l => l[2] > 0);
-  if (laps && laps.length) return {seconds: count(laps.map(l => [l[2], l[1]])), from: "laps"};
+  const laps = z && adxRaw(a).filter(l => l[2] > 0);
+  if (laps && laps.length > 1) return {seconds: count(laps.map(l => [l[2], l[1]])), from: "laps"};
   const whoop = local?.whoop || remote?.whoop;
   if (whoop?.some(v => v > 0)) return {seconds: whoop, from: "whoop"};
   if (z && a.avg_hr > 0 && a.minutes > 0) return {seconds: count([[a.avg_hr, a.minutes * 60]]), from: "average"};
@@ -15926,7 +15926,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "418";
+const APP_VERSION = "419";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
