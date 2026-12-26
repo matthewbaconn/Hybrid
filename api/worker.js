@@ -35,6 +35,7 @@ import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch wor
 import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
+import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
@@ -3417,11 +3418,24 @@ async function calFeed(env, token){
     : HP.calIcs({weeks: []}, {from: today, days: 0, name: "Mileset", refresh: true});
   return new Response(c.text, {headers: {"Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="mileset.ics"', "Cache-Control": "private, max-age=1800", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"}});
 }
+let wxFailAt = 0;
 async function route(req, env, path, ctx){
   const M = req.method;
   if (M === "GET" && path === "/api/health") return {ok: true};
   // what a club or friend link shows before you join or sign in: name, description, size and meeting time, never a member or the place
   if (M === "GET" && path.startsWith("/api/join/")){ await limitBurst(env, "join-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); return COMMUNITY.peek(env, path.slice(10)); }
+  // Dec 24: the forecast (Apple Weather, api/weather.mjs) and the city list, for members and for someone still setting up. No database.
+  if (M === "GET" && path === "/api/weather"){
+    await limitBurst(env, "wx-ip:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const q = new URL(req.url).searchParams, w = await getWeather(env, {lat: q.get("lat"), lon: q.get("lon"), tz: q.get("tz")}, {wait: ctx && ctx.waitUntil ? p => ctx.waitUntil(p) : null});
+    if (w.bad) throw new HttpError(400, "That place isn't right. Pick your city again.");
+    if (w.fail){
+      if (Date.now() - wxFailAt > 10 * 60e3){ wxFailAt = Date.now(); await logEvent(env, "weather", false, w.fail); }   // at most one line every 10 minutes, never a place
+      throw new HttpError(502, "Couldn't load the forecast. Try again in a minute.");
+    }
+    return w;
+  }
+  if (M === "GET" && path === "/api/places"){ await limitBurst(env, "wx-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); return {place: findPlace(new URL(req.url).searchParams.get("q"))}; }
   // Nov 21: where the app and site live now. A browser tab on an older app address moves (with its login) only when
   // live is true, i.e. once Matthew turns MILESET_DOMAIN on after DNS and Resend are verified. Free: no database.
   if (M === "GET" && path === "/api/home") return {live: isLive(env), app: appHome(env), site: siteHome(env)};
