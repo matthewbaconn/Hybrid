@@ -70,7 +70,11 @@ function inspect(insets){
     // the floating tab bar sits a little lower on purpose (Dec 22, Matthew's smaller bars, --tbb in index.html), but its buttons must
     // still stay above the home bar's line itself (the bottom 13px) with room to spare: 21px, not the full 34px
     // inside a panel that scrolls, what counts is where the scrolling area ends, not rows waiting below the fold
-    if(insets&&tap&&pinned(e)){ let box=e; for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(/auto|scroll/.test(getComputedStyle(a).overflowY)&&a.scrollHeight>a.clientHeight+1){box=a;break;} }
+    // the paywall scrolls as one sheet under its own bottom bar: rows behind that bar aren't judged, the bar's own buttons are,
+    // where they stand. The bar sits lower on purpose (34px minus 14px in index.html), still clear of the home bar's line
+    const dock=e.closest(".sheet.paywall")?.querySelector(".pw-dock");
+    if(insets&&tap&&dock){ const q=e.getBoundingClientRect(); if(dock.contains(e)&&q.bottom>height-Math.min(insets.bottom,20)+1) issues.add("under the home bar: "+name(e)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+")"); }
+    else if(insets&&tap&&pinned(e)){ let box=e; for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(/auto|scroll/.test(getComputedStyle(a).overflowY)&&a.scrollHeight>a.clientHeight+1){box=a;break;} }
       const q=box.getBoundingClientRect(); const low=e.closest("#tabbar")?Math.min(insets.bottom,21):insets.bottom; if(q.top<insets.top-1||q.bottom>height-low+1) issues.add("under notch or home bar: "+name(box===e?e:box)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+") in "+(()=>{const c=[];for(let a=e.parentElement;a&&a!==document.body&&c.length<7;a=a.parentElement){const t=getComputedStyle(a),z=a.getBoundingClientRect();c.push(a.tagName.toLowerCase()+"."+[...a.classList].slice(0,2).join(".")+"["+t.position[0]+","+t.overflowY+","+a.scrollHeight+"/"+a.clientHeight+","+Math.round(z.top)+"-"+Math.round(z.bottom)+"]");}return c.join(" < ");})()); }
   }
   return [...issues];
@@ -111,7 +115,7 @@ const runConfig=async(b,width,height,large)=>{
    await ctx.addInitScript(()=>{localStorage.setItem("hp-token","test");localStorage.setItem("hy-new","9999");localStorage.setItem("hy-nask",String(Date.now()));localStorage.setItem("hy-nonew","1");localStorage.setItem("hy-ftour","1");window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{}};});
    await open(ME); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
    const closeSheets=async()=>{await p.evaluate(()=>{document.querySelectorAll(".back").forEach(b=>b.remove());try{closeMenu()}catch{}});};
-   const home=async()=>{await closeSheets();await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(80);}};
+   const home=async()=>{await closeSheets();await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(80);}await closeSheets();};   // going back from settings can open the Profile sheet again
    const tabs=await p.locator("#tabbar [data-tab]").evaluateAll(xs=>xs.map(x=>x.dataset.tab));
    if(tabs.length<4)throw new Error("Missing tabs");
    for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
