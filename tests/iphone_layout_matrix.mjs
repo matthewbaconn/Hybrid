@@ -82,6 +82,25 @@ function inspect(insets){
   }
   return [...issues];
 }
+// Dec 26: words can be on the page, take up room and still not be seen, when a card's own panel (its ::before) is painted over them.
+// A finger at the middle of a word then lands on the card around it instead of on the word.
+function covered(rootSel){
+  const out=new Set(), y0=scrollY; let seen=0;
+  for(const root of document.querySelectorAll(rootSel)){
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n;
+    while(n=w.nextNode()){
+      const e=n.parentElement; if(!n.data.trim()||e.closest('[hidden],[aria-hidden="true"],.pane.off,.sr,.sr-only,.vh,svg')||getComputedStyle(e).pointerEvents==="none")continue;
+      const g=document.createRange(); g.selectNodeContents(n); let r=g.getClientRects()[0]; if(!r||r.width<2||r.height<2)continue;
+      scrollBy({top:r.top-innerHeight/2,behavior:"instant"}); r=g.getClientRects()[0]; seen++;
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      if(!hit||hit===e||!hit.contains(e))continue;
+      const panel=["::before","::after"].map(k=>getComputedStyle(hit,k)).some(c=>c.content!=="none"&&c.position==="absolute"&&!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor));
+      if(panel)out.add("hidden behind its card: "+n.data.trim().slice(0,40));
+    }
+  }
+  scrollTo({top:y0,behavior:"instant"});
+  return {seen,issues:[...out]};
+}
 const runConfig=async(b,width,height,large)=>{
   const config=width+"x"+height+(large?"-large-proxy":"-default");
   const insets=height<700?{top:20,bottom:0}:{top:height>=852?59:47,bottom:34};
@@ -95,6 +114,7 @@ const runConfig=async(b,width,height,large)=>{
     // larger text: work out every size first, then apply, so nested text is scaled once, not again and again
     if(large) await p.evaluate(()=>{const xs=[...document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")].filter(e=>e instanceof HTMLElement&&!e.dataset.matrixScaled).map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);for(const [e,f] of xs){e.dataset.matrixScaled="1";e.style.fontSize=(f*1.35)+"px";}});
     const issues=await p.evaluate(inspect,safe?insets:null);
+    if(/^(tab|screen)-/.test(screen)) issues.push(...(await p.evaluate(covered,"#app .card, #app .pc")).issues);
     report.push({config,screen,issues,printed:true});
     if(width===320||width===440||issues.length){const dir=path.join(SHOTS,config);fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,screen.replace(/[^a-z0-9-]/gi,"_")+".png")});}
     console.log((issues.length?"FAIL ":"ok ")+config+" "+screen+" "+issues.join("; "));
@@ -107,7 +127,7 @@ const runConfig=async(b,width,height,large)=>{
     }catch(e){report.push({config,screen,issues:[String(e)]});}
   };
   const open=async(me)=>{
-    await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/me")return me?r.fulfill({json:me}):r.fulfill({status:401,json:{error:"auth"}});if(u.hostname.endsWith("workers.dev")||u.hostname.startsWith("api."))return r.fulfill({json:{ok:true,items:[],list:[]}});return r.abort();});
+    await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/activity/heart-summary")return r.fulfill({json:{summaries:{a1:{bpm:[[118,600],[150,1200],[165,900]]}}}});if(u.pathname==="/api/me")return me?r.fulfill({json:me}):r.fulfill({status:401,json:{error:"auth"}});if(u.hostname.endsWith("workers.dev")||u.hostname.startsWith("api."))return r.fulfill({json:{ok:true,items:[],list:[]}});return r.abort();});
     p=await ctx.newPage();
     try{const cdp=await ctx.newCDPSession(p);await cdp.send("Emulation.setSafeAreaInsetsOverride",{insets});safe=true;}catch{}
     p.on("pageerror",e=>report.push({config,screen:"pageerror",issues:[e.message]}));
@@ -123,6 +143,16 @@ const runConfig=async(b,width,height,large)=>{
    if(tabs.length<4)throw new Error("Missing tabs");
    for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
    for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(150);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
+   // heart rate zones with real numbers: on Progress and on their own screen, once the server's answer has been put in
+   await p.evaluate(()=>(0,eval)('uset.hr_max=190;uset.hr_method="max"'));
+   for(const [nm,sel] of [["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
+     if(nm==="card"){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
+     await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
+     const box='#app .pane:not(.off) [data-heart-rows="'+nm+'"]';
+     const z=await p.evaluate(covered,box), txt=await p.locator(box).innerText().catch(()=>"");
+     if(z.seen<5||!/\d+m/.test(txt)) z.issues.push("no zone minutes shown: "+txt.slice(0,80));
+     report.push({config,screen:"zones-"+nm,issues:z.issues,printed:true}); console.log((z.issues.length?"FAIL ":"ok ")+config+" zones-"+nm+" "+z.issues.join("; "));
+   }
    // Notifications settings and inbox are already measured above (set-notif and notifs).
    await home();
    await visit("sheet-food-add",['#tabbar [data-tab="food"]','#app [data-act="faddopen"]'],'.back:not(.out) .sheet.fadd');

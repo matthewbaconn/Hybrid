@@ -2905,6 +2905,9 @@ body .toast.up,body.has-ask .toast.up{top:calc(12px + env(safe-area-inset-top,0p
 .card:has(> .card-h:first-child),.pc:has(> .ph:first-child){background:none!important;box-shadow:none!important;border-radius:0!important;padding:0 16px 14px!important;gap:14px;position:relative}
 .card:has(> .card-h:first-child)::before,.pc:has(> .ph:first-child)::before{content:"";position:absolute;left:0;right:0;top:var(--ch-top,1.875rem);bottom:0;background:var(--surface);border-radius:var(--r-card);box-shadow:none;z-index:0}
 .card:has(> .card-h:first-child) > *,.pc:has(> .ph:first-child) > *{position:relative;z-index:1}
+/* the zones box redraws only its own rows, so they sit in a wrapper. It must be a real box: with display:contents the rows aren't the card's
+   children, the line above misses them, and the card's panel is painted over them (Dec 26: the box looked empty) */
+.hrows{display:grid;gap:inherit;min-width:0}
 /* the card pads its content 16px each side (so full-width buttons and rows fit), and the header sits on the grey band above */
 .card:has(> .card-h:first-child) > .card-h,.pc:has(> .ph:first-child) > .ph{margin-inline:-16px}
 .card-h,.pc .ph{min-height:1.875rem;height:auto;padding:0 16px 8px!important;box-sizing:border-box;align-items:center}
@@ -12381,7 +12384,7 @@ function focusDetail(){
   const all = feedActs(), F = focusState(all), Z = zoneState(all);
   return '<section class="card"><div class="card-h"><span class="lbl">Running · last 30 days</span><span class="r">' + hmin(F.ft) + '</span></div><div class="mrows">' + F.rows + '</div><p class="sub">' + F.say + '</p></section>' +
     '<section class="card"><div class="card-h"><span class="lbl">Heart rate zones · 30 days</span><button class="linkbtn r" type="button" data-act="go" data-scr="set-hr">' + (Z.z ? 'Edit' : 'Set up') + '</button></div>' +
-    '<div data-heart-rows="detail" style="display:contents">' + heartRows(Z, true) + '</div></section>';
+    '<div data-heart-rows="detail" class="hrows">' + heartRows(Z, true) + '</div></section>';
 }
 function heartRows(Z, detail){
   if (!detail) return !Z.z ? '<div class="pf"><span>Set your max or threshold heart rate to see time in each zone.</span><b>Set up</b></div>'
@@ -12531,7 +12534,7 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
       const own = HP.ownSport(p), K = [["lift", "Strength", "var(--lift)"], ["other", own || "Other sports", "var(--work)"], ["walk", "Walks", "var(--long)"], ["bike", "Rides", "var(--bike)"], ["swim", "Swims", "var(--swim)"]];
       const by = k => acts.filter(x => x.date > addDays(TODAY, -30) && (k === "other" ? !["lift", "walk", "bike", "swim", "run"].includes(x.type) : x.type === k)).reduce((t, x) => t + (x.minutes || 0), 0), rows = K.map(r => [...r, by(r[0])]).filter(r => r[3] > 0);
       return pc("activities", "gauge", "Your mix", rows.length ? '<div class="mrows">' + rows.map(r => mrow(r[1], '', hmin(r[3]), '', r[3] / Math.max(1, m30), r[2])).join("") + '</div>' : '<div class="pf"><span>Log or sync a workout and your mix shows up here.</span></div>', true); })()) +
-    pc("set-hr", "heart", "Heart rate zones", '<div data-heart-rows="card" style="display:contents">' + heartRows(Z, false) + '</div>');
+    pc("set-hr", "heart", "Heart rate zones", '<div data-heart-rows="card" class="hrows">' + heartRows(Z, false) + '</div>');
   // personal records (from what's synced: about the last 4 months)
   const runs = acts.filter(a => a.type === "run" && a.mi > 0 && a.minutes > 0), best = (arr, f) => arr.reduce((b, a) => !b || f(a) < f(b) ? a : b, null);
   const longest = runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), fmile = best(runs.filter(a => a.mi >= 1), a => a.minutes / a.mi), f5 = best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), f10 = best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi);
@@ -15944,7 +15947,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "419";
+const APP_VERSION = "420";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
