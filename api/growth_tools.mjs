@@ -188,7 +188,7 @@ export function appError(b){
   const tab = APP_TABS.has(o.tab) ? o.tab : "other", v = /^\d{1,5}$/.test(String(o.v || "")) ? String(o.v) : "0";
   const lines = (Array.isArray(o.at) ? o.at : []).slice(0, 8).map(x => { x = x || {};
     return Number.isInteger(x.l) && x.l > 0 && x.l < 1e5 && Number.isInteger(x.c) && x.c >= 0 && x.c < 1e5
-      ? "at " + (/^[\w$.]{1,15}$/.test(String(x.f || "")) ? x.f : "?") + " (" + (["index.html", "plan.js", "share.js", "units.js"].includes(x.file) ? x.file : "app") + " v" + v + ":" + x.l + ":" + x.c + ")" : ""; }).filter(Boolean);
+      ? "at " + (/^[\w$.]{1,15}$/.test(String(x.f || "")) ? x.f : "?") + " (" + (["index.html", "plan.js", "share.js", "share_looks.js", "units.js"].includes(x.file) ? x.file : "app") + " v" + v + ":" + x.l + ":" + x.c + ")" : ""; }).filter(Boolean);
   if (!lines.length) return null;   // nothing to look up
   const says = String(o.says || "").slice(0, 160);
   return {err: {name, message: APP_SAYS.some(r => r.test(says)) ? says : "", stack: lines.join("\n")}, where: "app/" + from + "/" + tab, detail: from + " " + name + " " + tab};
