@@ -344,6 +344,10 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.fill("#est-cal-0", "310");
   const totTxt = await p.innerText(".sheet.fadd .fa-tot");
   ok(/310 cal/.test(totTxt), "Editable estimate updates total live", totTxt);
+  // Dec 26: the Servings buttons work from what the member typed, not the AI's first numbers
+  const cals = async s => { await p.click('.sheet.fadd [data-act="festsrv"][data-s="' + s + '"]'); return p.inputValue("#est-cal-0"); };
+  const steps = [await cals(2), await cals(0.5), await cals(1)];
+  ok(steps.join() === "620,155,310" && (await p.inputValue("#est-name-0")) === "Grilled chicken breast", "Servings buttons keep the typed calories and name (2x, half, back to 1x)", steps);
   await p.click('.sheet.fadd [data-act="festsave"]');
   await p.waitForTimeout(500);
   const diaryTxt = await p.innerText("#app");
