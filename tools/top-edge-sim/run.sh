@@ -12,7 +12,7 @@ set_(){ curl -s "http://localhost:8001/__set?$1" > /dev/null; sleep "${2:-5}"; }
 looks(){ for M in dark light; do set_ "theme=$M" 14; pic $1-today-$M; for B in plan food training activities; do set_ "tab=$B"; pic $1-$B-$M; done; set_ "tab=today&y=260"; pic $1-scrolled-$M; set_ "scr=set-acct"; pic $1-back-$M; done; set_ "theme=dark&out=1" 14; pic $1-loggedout; set_ "theme=dark" 14; }
 add(){ xcrun simctl openurl $D "http://localhost:$1/"; sleep 12; pic safari-$2; t test1_add $2; pic added-$2; t test2_open $2; sleep 8; pic opened-$2; }
 add 8001 EdgeOld; looks old
-curl -s localhost:8001/__swap; xcrun simctl terminate $D com.apple.webapp; t test2_open EdgeOld; sleep 8; set_ "theme=dark"; pic oldicon-newcode-dark; set_ "theme=light" 14; pic oldicon-newcode-light
+curl -s localhost:8001/__swap; xcrun simctl terminate $D com.apple.webapp; t test2_open EdgeOld; sleep 8; set_ "theme=dark"; pic oldicon-newcode-dark; for B in plan food training activities; do set_ "tab=$B"; pic oldicon-$B-dark; done; set_ "tab=today&y=260"; pic oldicon-scrolled-dark; set_ "scr=set-acct"; pic oldicon-back-dark; set_ "theme=light" 14; pic oldicon-newcode-light; set_ "theme=dark&out=1" 14; pic oldicon-loggedout
 xcrun simctl terminate $D com.apple.webapp; set_ "theme=dark" 1; add 8002 EdgeNew; looks new
 for f in $(find ~/Library/Developer/CoreSimulator/Devices/$D/data -path "*WebClips*" -name Info.plist); do plutil -p "$f" | grep -viE "data|icon" | cut -c1-200; done
 sort -u out/page.log | grep -v "^$" | cut -c1-500

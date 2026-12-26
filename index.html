@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <script>try{var m=/^\/c\/([a-z0-9_-]{1,40})\/?$/i.exec(location.pathname);if(m){localStorage.setItem("hp-ref-code",m[1].toLowerCase());history.replaceState(null,"","/"+location.search+location.hash);}m=/^\/j\/([a-z0-9]{6,8})\/?$/i.exec(location.pathname);if(m)history.replaceState(null,"","/?join="+m[1].toUpperCase()+location.search.replace(/^\?/,"&")+location.hash);}catch(e){}</script>
-<style>html,body{background:#090A0D}</style>
+<style>html,body{background:#090A0D}
+/* --sat: the space the clock needs at the top; use it, never the raw safe-area value. .edge-old (set below): a Home Screen icon added before Dec 26,
+   2026 keeps the see-through status bar for good, so on iOS 27+ the top row sits 20px lower there, out of the blur. min() keeps it 0 for new icons. */
+:root{--sat:env(safe-area-inset-top,0px)}html.edge-old{--sat:calc(env(safe-area-inset-top,0px) + min(20px,env(safe-area-inset-top,0px)))}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090A0D">
 <meta name="color-scheme" content="dark">
@@ -11,12 +14,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- Dec 26 (Matthew, on his phone: "I don't like how it's blurry at the top"): never black-translucent. With it the page runs under the clock and
-     iOS 26+ lays its own blur over the top ~105px of a Home Screen app, header included, which no CSS can turn off. With default the page
+     iOS 27 lays its own blur over the top ~105px of a Home Screen app, header included, which no CSS can turn off. With default the page
      starts under the clock and iOS paints that strip in the colour of #edge below. tests/top_edge.mjs -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Mileset">
 <!-- Light, dark or system look (Matthew, Dec 4: "add a light, dark, or system theme"). Read before the first paint so the
      app never flashes the other look; dark stays the default. The choice lives on this device (Settings > Appearance). -->
+<script>try{if(navigator.standalone===true&&/iPhone/.test(navigator.userAgent)&&+(/Version\/(\d+)/.exec(navigator.userAgent)||[])[1]>=27)document.documentElement.classList.add("edge-old")}catch(e){}</script>
 <script>(function(){var t="dark",d=document.documentElement;try{t=localStorage.getItem("hy-theme")||"dark"}catch(e){}
 var l=t==="light"||t==="system"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);d.setAttribute("data-theme",l?"light":"dark");
 if(l){d.style.background="var(--bg)";var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light";
@@ -137,7 +141,7 @@ html.native-ios input,html.native-ios textarea,html.native-ios select,html.nativ
 html,body{overflow-x:clip;max-width:100%}
 body{margin:0;color:var(--ink);font:var(--fs-15)/1.55 var(--f-body);font-variant-numeric:tabular-nums;
   background:var(--bg);
-  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+  padding:var(--sat) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 h1,h2,h3{margin:0;text-wrap:balance;font-family:var(--f-body);letter-spacing:-.02em}
 p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -487,7 +491,7 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 /* comments (Dec 22): the count beside kudos, the newest one under them, and the sheet with all of them */
 .cm-post .cm-foot{justify-content:flex-start;gap:0 24px;flex-wrap:wrap}.cm-fr{display:flex;align-items:center;gap:0 18px}.cm-k.own{color:var(--muted)}
 .cm-last{display:block;width:100%;min-height:44px;margin-top:-4px;padding:2px 16px 14px;border:0;background:none;text-align:left;color:var(--ink);font:400 var(--fs-15)/1.3125rem var(--f-body);-webkit-tap-highlight-color:transparent}.cm-last span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.cm-last b{font-weight:600}.cm-last:active{opacity:.55}
-.sheet.cms:has(.cm-talk){display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}.back:has(.cm-talk) .sheet{--cm-h:calc(100% - 12px - env(safe-area-inset-top,0px));min-height:min(26rem,var(--cm-h));max-height:var(--cm-h)}.sheet.cms:has(.cm-talk)::before{align-self:center;flex:none}
+.sheet.cms:has(.cm-talk){display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}.back:has(.cm-talk) .sheet{--cm-h:calc(100% - 12px - var(--sat));min-height:min(26rem,var(--cm-h));max-height:var(--cm-h)}.sheet.cms:has(.cm-talk)::before{align-self:center;flex:none}
 .cm-talk{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px}
 .cm-c1{display:flex;gap:12px;padding:8px 0}.cm-c1 .cm-av{margin-top:2px}.cm-c1 > div{flex:1;min-width:0}.cm-c1 h3{margin:0;font:600 var(--fs-15)/1.25rem var(--f-body);color:var(--ink);overflow-wrap:anywhere}.cm-c1 h3 span{margin-left:8px;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted);white-space:nowrap}.cm-c1 p{margin:2px 0 0;font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--ink);overflow-wrap:anywhere}
 .cm-c1 .cm-dots{flex:none;margin:-8px -10px 0 0}
@@ -526,7 +530,7 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 .cm-pick{display:flex;gap:18px;overflow-x:auto;padding:4px 4px 2px;margin:0 -4px;scrollbar-width:none}.cm-pick button{flex:none;display:grid;justify-items:center;gap:8px;max-width:76px;padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-13)/1.125rem var(--f-body)}.cm-pick button > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px}.cm-pick [aria-checked="true"]{color:var(--ink)}.cm-pick [aria-checked="true"] .cm-av{outline:2.5px solid var(--accent-2);outline-offset:2px}
 .cm-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cm-wd button{aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font:600 var(--fs-15)/1 var(--f-body)}.cm-wd [aria-checked="true"]{background:var(--ink);color:var(--on-ink)}
 .cm-acts{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px}
-.cm-join{position:fixed;inset:0;z-index:118;overflow-y:auto;background:var(--bg);color:var(--ink);animation:ui-fade .22s var(--ease)}.cm-jw{display:grid;gap:14px;align-content:start;max-width:480px;min-height:100%;box-sizing:border-box;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px))}
+.cm-join{position:fixed;inset:0;z-index:118;overflow-y:auto;background:var(--bg);color:var(--ink);animation:ui-fade .22s var(--ease)}.cm-jw{display:grid;gap:14px;align-content:start;max-width:480px;min-height:100%;box-sizing:border-box;margin:0 auto;padding:calc(20px + var(--sat)) 20px calc(28px + env(safe-area-inset-bottom,0px))}
 .cm-jw header{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}.cm-brand{display:flex;align-items:center;gap:8px;font:700 var(--fs-17)/1.5rem var(--f-body)}.cm-brand img{border-radius:var(--r-sm)}.cm-about{margin:0 8px;text-align:center;font:400 var(--fs-17)/1.5625rem var(--f-body);overflow-wrap:anywhere}.cm-jw .cm-card{margin:6px 0 8px}.cm-jw .cm-pf .cm-av{background:var(--sunk)}.cm-jw .cm-pf .cm-av.club{background:var(--ink)}
 @media (prefers-reduced-motion:reduce){.cm-k.on svg,.cm-join{animation:none}.cm-sw,.cm-sw::after{transition:none}}
 /* ===== Colored route maps (Dec 21, 2026, option A): its own block, .rc-* on the workout's screen, .rcf on the full-screen map.
@@ -566,9 +570,9 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 html .back.rcf-back .sheet.rcf,html .back.apl .sheet.apls.svb{box-shadow:none}   /* full pages: the glass outline drew a thin line down both sides (Dec 22) */
 .rcf-m{flex:1 1 0;min-height:180px;position:relative;z-index:0}
 .rcf-m .leaflet-bottom{bottom:20px}
-.rcf .rc-x{left:calc(16px + env(safe-area-inset-left,0px));right:auto;top:calc(12px + env(safe-area-inset-top,0px))}
-.rcf-m::after{content:"";position:absolute;z-index:1000;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);pointer-events:none}   /* the iPhone's clock stays readable over a light map */
-.rcf .rc-ly{right:calc(16px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}
+.rcf .rc-x{left:calc(16px + env(safe-area-inset-left,0px));right:auto;top:calc(12px + var(--sat))}
+.rcf-m::after{content:"";position:absolute;z-index:1000;inset:0 0 auto;height:var(--sat);background:var(--lg-bg-strong);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);pointer-events:none}   /* the iPhone's clock stays readable over a light map */
+.rcf .rc-ly{right:calc(16px + env(safe-area-inset-right,0px));top:calc(12px + var(--sat))}
 .rcf-s{flex:0 1 auto;max-height:62%;overflow-y:auto;position:relative;z-index:1;margin-top:-20px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--bg);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;width:100%;max-width:640px;margin-inline:auto}
 .rcf-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;min-height:2.125rem}
 .rcf-v b{font:700 var(--fs-28)/2.125rem var(--f-num);color:var(--ink)}.rcf-v span{font:400 var(--fs-15)/1.25rem var(--f-body);color:var(--muted)}
@@ -587,7 +591,7 @@ html .back.rcf-back .sheet.rcf,html .back.apl .sheet.apls.svb{box-shadow:none}  
 .shs h2,.apls h2{margin:0;font:700 var(--fs-22)/1.2 var(--f-body)}
 /* the share screen (share.js): a tall sheet, the picture in the middle, one tap to copy */
 .back.shs-back{padding:0}
-.back > .sheet.shs{max-width:560px;height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)));max-height:820px;margin:0;padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));border-radius:var(--r-sheet) var(--r-sheet) 0 0;border-width:1px 0 0;background:var(--bg);display:flex;flex-direction:column;gap:12px;overflow:hidden;align-self:end}
+.back > .sheet.shs{max-width:560px;height:calc(100dvh - max(12px,var(--sat)));max-height:820px;margin:0;padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));border-radius:var(--r-sheet) var(--r-sheet) 0 0;border-width:1px 0 0;background:var(--bg);display:flex;flex-direction:column;gap:12px;overflow:hidden;align-self:end}
 .shs-nav{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;padding:0 16px;flex:none}
 .shs-nav h2{font:600 var(--fs-17)/1.2 var(--f-body);text-align:center}
 .shs-nav button{width:44px;height:44px;border:0;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);display:grid;place-items:center;padding:0}
@@ -603,7 +607,7 @@ html[data-theme="light"] .shs-seg button[aria-pressed="true"]{background:var(--s
 .shs-cw{flex:1 1 0;min-height:120px;container-type:size}
 /* "Time for a new look" (Dec 22, 2026, Matthew picked the pictures): one card, three swipes. Script: newLook() */
 .back.nlk-back{padding:0}
-.back > .sheet.nlk{display:flex;flex-direction:column;gap:0;max-width:560px;height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)));max-height:960px;margin:0;padding:0;border:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;overflow:hidden}
+.back > .sheet.nlk{display:flex;flex-direction:column;gap:0;max-width:560px;height:calc(100dvh - max(12px,var(--sat)));max-height:960px;margin:0;padding:0;border:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;overflow:hidden}
 .back > .sheet.nlk::before{content:"";align-self:center;flex:none;width:36px;height:5px;border-radius:var(--r-xs);background:var(--mark);margin:6px 0 0}
 .nlk-car{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:none}
 .nlk-car::-webkit-scrollbar{display:none}
@@ -764,7 +768,7 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .btn.sm{min-height:36px;padding:0 14px;flex:none}
 
 /* pull down to refresh */
-#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:30;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--surface);border:1px solid var(--line);
+#ptr{position:fixed;left:50%;top:calc(var(--sat) + 6px);z-index:30;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--surface);border:1px solid var(--line);
   display:grid;place-items:center;opacity:0;transform:translateY(-50px);will-change:transform,opacity;pointer-events:none}
 #ptr svg{width:20px;height:20px;fill:none;stroke:var(--accent-2);stroke-width:2.4;stroke-linecap:round}
 #ptr.go svg{animation:spin .7s linear infinite} #ptr .ptr-i{display:none}
@@ -892,7 +896,7 @@ body.has-ask .wrap{padding-bottom:calc(max(176px,11rem) + env(safe-area-inset-bo
 .back.askback{padding:0;align-items:end;background:var(--scrim);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation:ask-dim .2s ease both}
 .back.askback.out{animation:ask-dim .2s ease reverse both;pointer-events:none}
 .back.askback.await-keyboard .sheet{opacity:0;animation:none;pointer-events:none}
-.sheet.asks,.sheet.asks-out{min-height:0;max-height:calc(100% - max(12px,env(safe-area-inset-top,0px)));max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:var(--r-sheet) var(--r-sheet) 0 0;border:1px solid var(--line);border-bottom:0;background:var(--surface);padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px var(--shade);animation:ask-up .24s cubic-bezier(.2,.9,.25,1) both}
+.sheet.asks,.sheet.asks-out{min-height:0;max-height:calc(100% - max(12px,var(--sat)));max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:var(--r-sheet) var(--r-sheet) 0 0;border:1px solid var(--line);border-bottom:0;background:var(--surface);padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px var(--shade);animation:ask-up .24s cubic-bezier(.2,.9,.25,1) both}
 .back.askback.out .sheet{animation:ask-down .2s ease-in both}
 .back.askback.keyboard .sheet{padding-bottom:12px}
 .askback .ask-f textarea{scroll-margin:0}
@@ -1221,7 +1225,7 @@ html body a.linkbtn.stview.stview.stview{justify-self:center;color:var(--strava)
 
 /* sheet + toast */
 .back{position:fixed;inset:0;background:var(--scrim);z-index:120;display:grid;align-items:end;justify-items:center;padding:12px;touch-action:none}
-.sheet{grid-template-columns:minmax(0,1fr);width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:20px;display:grid;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.sheet{grid-template-columns:minmax(0,1fr);width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:20px;display:grid;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px);max-height:calc(100dvh - 24px - var(--sat) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 html.sheet-open,html.sheet-open body{overflow:hidden!important}
 html.sheet-open body{position:fixed;left:0;right:0;width:100%}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 16px;font-size:var(--fs-15);max-width:min(92vw,420px);box-shadow:0 12px 30px var(--shade)}
@@ -1506,7 +1510,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .scards > .scard .mi{width:34px;height:34px;border-radius:var(--r-sm);background:var(--sunk);color:var(--muted)} .scards > .scard .mi .ic{width:18px;height:18px}
 .scards > .scard.hi{background:none}
 .scards > .scard.hi .mi{background:color-mix(in srgb,var(--accent) 35%,var(--sunk));color:var(--ink)}
-#player{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+#player{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px)}
 .pl-top{display:flex;justify-content:space-between;font-size:var(--fs-13);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .pl-now{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
 .pl-now small{color:var(--pt);font-weight:700;letter-spacing:.12em;text-transform:uppercase}.pl-now h2{font-size:var(--fs-28);margin:8px 0 4px;line-height:1.2}
@@ -1515,7 +1519,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .pl-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.pl-btns button,.pl-opts button{min-height:56px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 var(--fs-17)/1 var(--f-body)}
 .pl-btns .pl-end{background:var(--pt);border-color:var(--pt);color:var(--ink)}.pl-opts{display:flex;gap:10px;justify-content:center;margin-top:10px}.pl-opts button{min-height:40px;padding:0 16px;font-size:var(--fs-13);color:var(--muted)}
 /* guided timer for lift and class days (Dec 7): the phone coach's full-screen look, with 44px controls and one big number */
-#gtimer{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto;overscroll-behavior:contain}
+#gtimer{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 12px) 20px calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto;overscroll-behavior:contain}
 .gt-top{display:flex;align-items:center;gap:8px;min-height:44px}.gt-top .gt-ttl{flex:1;min-width:0;font-size:var(--fs-13);font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gt-ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0}
 .gt-ic .ic{width:22px;height:22px}.gt-ic[aria-pressed="false"]{color:var(--muted);background:transparent}
@@ -1669,7 +1673,7 @@ html[data-theme="light"] #authform .googlebtn{background:var(--white);color:var(
 /* ===== Option A onboarding (Build 11), matched to Matthew's approved screens A01 to A12 (Dec 18/19). Calm like Oura: dark, one
    question per screen, a dashed red progress bar, iPhone inset lists with red checks, the main button low in the thumb zone, smooth
    slides between screens. Mileset red only; no green, orange or purple. ===== */
-.obg{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;gap:18px;padding-bottom:6px;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.obg{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;gap:18px;padding-bottom:6px;min-height:calc(100vh - 34px - var(--sat) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - var(--sat) - env(safe-area-inset-bottom,0px))}
 .obg-top{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:4px}
 .obg-back{width:44px;height:44px;margin-left:-12px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;padding:0}
 .obg-back:active{background:var(--sunk)}
@@ -1713,13 +1717,14 @@ html[data-theme="light"] .ob-list .ob-row:has(.ob-gic) + .ob-row::before{backgro
 /* a long list scrolls under the button: the button floats on Liquid Glass only while something is behind it */
 .obg-foot::before{content:"";position:absolute;inset:-10px -20px calc(-10px - env(safe-area-inset-bottom,0px));z-index:-1;background:linear-gradient(to bottom,transparent,var(--bg) 38%);pointer-events:none}
 /* Dec 21 (simulator): while typing (goal time, race day), Continue scrolls with the page instead of pinning over the field under the keyboard */
-body:has(#authform.view)::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:26;background:var(--bg);pointer-events:none}   /* with the keyboard up the form scrolls: it goes under a plain strip, not through the clock (Dec 22) */
+body:has(#authform.view)::before{content:"";position:fixed;inset:0 0 auto;height:var(--sat);z-index:26;background:var(--bg);pointer-events:none}   /* with the keyboard up the form scrolls: it goes under a plain strip, not through the clock (Dec 22) */
 body.kb-open .obg-foot{position:static}body.kb-open .obg-foot::before{display:none}
 .obg :is(input,select,textarea){scroll-margin:16px 0 24px}
 /* A01 welcome: one centre line, even spacing, safe-area aware, 320x568 to 430x932 */
-.welcome.wel-a{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.welcome.wel-a{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-height:calc(100vh - 34px - var(--sat) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - var(--sat) - env(safe-area-inset-bottom,0px))}
 .ob-glow{position:absolute;z-index:-1;pointer-events:none;left:-30%;top:-18%;width:130%;height:62%;background:radial-gradient(closest-side,var(--accent-soft),var(--accent-soft) 55%,transparent);filter:blur(8px)}
 .wel-a .wel-glow{left:-15%;width:130%;top:-6%;height:70%}
+@media (display-mode:standalone){.wel-a .wel-glow{-webkit-mask-image:linear-gradient(transparent 32px,#000 130px);mask-image:linear-gradient(transparent 32px,#000 130px)}}   /* Home Screen app: the glow fades in under the clock, never cut off in a line */
 .wel-a .wel-top{position:relative;align-self:stretch;justify-content:center;margin-top:clamp(10px,3vh,28px);min-height:44px}
 .wel-a .wel-top .getapp{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}
 .wel-a .wel-brand{display:inline-flex;align-items:center;gap:9px}
@@ -1923,7 +1928,7 @@ html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28p
 .ob-terms .linkbtn{font-size:inherit;color:var(--ink)}
 .ob-sheet-alt{justify-self:center;min-height:44px;border:0;background:none;color:var(--muted);font:500 var(--fs-15)/1 var(--f-body);cursor:pointer}
 /* Log in (Dec 21 polish, version A): iPhone grouped fields, a switch, the button low in the thumb zone */
-#authform.lgA{display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+#authform.lgA{display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - 34px - var(--sat) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - var(--sat) - env(safe-area-inset-bottom,0px))}
 .wrap:has(> #authform.lgA){padding-bottom:calc(4px + env(safe-area-inset-bottom,0px));gap:0;min-height:0}
 #authform.lgA .gsi{margin-inline:16px}
 #authform.lgA .gsi-or span{padding:0 2px}
@@ -2189,12 +2194,12 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .top .pill.demo{flex:none}
 @media (max-width:374px){.getapp span{display:none}.getapp{padding:0 11px}}
 /* back button stays reachable while you scroll a screen (Nov 20 mobile fixes) */
-.view > .scrbar{top:0;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 12px)}   /* breathing room under the status bar / Dynamic Island (Nov 20) */
+.view > .scrbar{top:0;margin-top:calc(-1 * var(--sat));padding-top:calc(var(--sat) + 12px)}   /* breathing room under the status bar / Dynamic Island (Nov 20) */
 .view > .adet-h{top:var(--toph,0px);padding-top:8px}   /* a workout opens under the sticky Mileset header, so its back row sticks just below it */
 .view > .scrbar,.view > .adet-h{position:sticky;z-index:24;padding-bottom:8px;
   background:color-mix(in srgb,var(--bg) 96%,transparent);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
 /* header: sticky, see-through */
-.wrap > .top{position:sticky;top:0;z-index:25;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px 10px;margin-top:calc(-1 * env(safe-area-inset-top,0px));
+.wrap > .top{position:sticky;top:0;z-index:25;padding:calc(var(--sat) + 14px) 20px 10px;margin-top:calc(-1 * var(--sat));
   background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
 .iconbtn{background:transparent;border-radius:50%;transition:background-color .2s var(--ease)} .iconbtn:active{background:var(--sunk)}
 /* tab bar: flush with the bottom edge */
@@ -2211,7 +2216,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 /* sheets rise from the bottom edge */
 .back{padding:0;animation:ui-fade .22s var(--ease)}
 .sheet{max-width:640px;border:0;border-top:1px solid var(--line);border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom,0px));margin-bottom:0;
-  max-height:calc(100dvh - 12px - env(safe-area-inset-top,0px));animation:ui-up .34s var(--ease)}
+  max-height:calc(100dvh - 12px - var(--sat));animation:ui-up .34s var(--ease)}
 .sheet::before{content:"";justify-self:center;width:38px;height:4px;border-radius:var(--r-xs);background:var(--mark);margin-bottom:4px}
 @keyframes ui-up{from{transform:translateY(100%)}} @keyframes ui-fade{from{opacity:0}}
 /* things answer a tap */
@@ -2799,7 +2804,7 @@ html:has(:is(#pf-name,[data-sid="pf-name"])){scroll-padding-bottom:calc(120px + 
 .sheet,.sheet.asks,.sheet.asks-out,.sheet.myws{background:var(--surface);border:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:inset 0 .5px 0 var(--line)}
 .sheet::before,.sheet.asks:before,.sheet.asks-out:before,.sheet.myws:before{background:var(--mark)}
 .toast{background:var(--sunk);border:0;border-radius:var(--r-card);box-shadow:none;color:var(--ink);width:max-content;line-height:1.35}
-body .toast.up,body.has-ask .toast.up{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;animation:none}
+body .toast.up,body.has-ask .toast.up{top:calc(12px + var(--sat));bottom:auto;animation:none}
 .toast.has-undo{display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;width:max-content} .toast-undo{flex:none;border:0;border-radius:var(--r-pill);background:var(--press);color:var(--ink);font:600 var(--fs-15) var(--f-body);padding:9px 14px;min-height:38px;cursor:pointer} .toast-undo:active{background:var(--mark)}
 .mvd{background:var(--sunk);border-radius:var(--r-in)}.mvd i{background:var(--mark)}.mvd.src{box-shadow:inset 0 0 0 1.5px var(--mark);background:var(--sunk)}
 .mvd.now:not(.src) small{color:var(--ink)}.mvd[aria-pressed="true"]{background:var(--accent)}
@@ -3028,7 +3033,7 @@ body,button,input,textarea,select{font-family:var(--f-body)}
 .rpe button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .sd.on b{background:var(--ink);color:var(--on-ink)}
 body.has-ob #app{padding-top:34px;transition:padding-top .2s ease}
-#obpill{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:var(--sunk);color:var(--ink);font:500 var(--fs-13)/1 var(--f-body);padding:8px 12px;border-radius:var(--r-pill);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 6px 18px var(--shade)}
+#obpill{position:fixed;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:60;background:var(--sunk);color:var(--ink);font:500 var(--fs-13)/1 var(--f-body);padding:8px 12px;border-radius:var(--r-pill);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 6px 18px var(--shade)}
 .skc{display:grid;gap:10px;padding:2px 0} .skc .sk{border-radius:var(--r-sm);height:14px} .skc .sk.w60{width:60%} .skc .sk.w85{width:85%} .skc .sk.blk{height:96px;border-radius:var(--r-in)} .sk.sk-in{display:block;height:11px;width:120px;border-radius:var(--r-xs);margin-top:4px}
 @keyframes sk-pulse{50%{opacity:.5}}
 @keyframes tab-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -3131,7 +3136,7 @@ button.nr-m:focus-visible{outline:2px solid var(--accent-2);outline-offset:-3px}
 .tdy .dhead.pfc .dqt .lab{font-size:var(--fs-15);line-height:1.25rem;min-width:0;white-space:nowrap;text-align:left}
 @media (max-width:360px){.tdy .dhead.pfc .dquick{gap:8px}.tdy .dhead.pfc .dqt{gap:6px;padding:10px 8px}.tdy .dhead.pfc .dqt .lab{font-size:var(--fs-15)}.tdy .dhead.pfc .qring,.tdy .dhead.pfc .qcirc{width:28px;height:28px}}
 @media (min-width:1024px){.tdy .dhead.pfc .dquick{padding-right:calc(50% + 12px)}}   /* its own row, under the countdown in the left half */
-.sheet.pfs{background:var(--bg);border:0;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px));gap:0;max-height:calc(100dvh - 10px - env(safe-area-inset-top,0px));
+.sheet.pfs{background:var(--bg);border:0;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px));gap:0;max-height:calc(100dvh - 10px - var(--sat));
   font-family:var(--f-body);font-size:var(--fs-17);line-height:1.375rem;letter-spacing:-.01em;color:var(--ink);-webkit-font-smoothing:antialiased}
 .sheet.pfs::before{margin:6px 0 0;width:36px;height:5px;border-radius:var(--r-xs)}
 .pfs button{font:inherit;letter-spacing:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
@@ -3383,9 +3388,9 @@ button.cam{border:0}
 .apl-full{justify-self:center;min-height:40px}
 @media (prefers-reduced-motion:reduce){.apl-badge.play,.apl-badge.play path{animation:none;stroke-dashoffset:0}.apls .apl-scale button,.apl-more summary svg{transition:none}}
 /* ===== Run complete (Save run B, Dec 21, 2026, Build 11): the after-workout screen is full screen. Its own block: .svb-* ===== */
-.back.apl.svb-back{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);align-items:stretch;justify-items:center;background:var(--bg)}   /* the screen scrolls between the notch and the home bar */
+.back.apl.svb-back{padding:var(--sat) 0 env(safe-area-inset-bottom,0px);align-items:stretch;justify-items:center;background:var(--bg)}   /* the screen scrolls between the notch and the home bar */
 .svb{}   /* the shared Mileset red (Build 11) */
-.back.apl .sheet.apls.svb{display:flex;flex-direction:column;width:100%;max-width:640px;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:none;margin:0;border:0;border-radius:0;padding:0 16px;background:var(--bg);overflow-x:hidden;overflow-y:auto}
+.back.apl .sheet.apls.svb{display:flex;flex-direction:column;width:100%;max-width:640px;height:calc(100dvh - var(--sat) - env(safe-area-inset-bottom,0px));max-height:none;margin:0;border:0;border-radius:0;padding:0 16px;background:var(--bg);overflow-x:hidden;overflow-y:auto}
 .svb-bar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;min-height:52px;margin:0 -16px;padding:0 16px;background:var(--bg)}
 .svb .svb-x{margin:0;color:var(--ink)}
 .svb-when{grid-column:2;margin:0;text-align:center;font:500 var(--fs-13)/1.3 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
@@ -3465,7 +3470,7 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 /* ===== Post-plan onboarding (Dec 7): three screens after a plan is built, then "Day 1 done". One focus per screen: a big
    headline, short copy, one red button in the thumb zone. Screens slide; nothing waits on the network. ===== */
 #onb{position:fixed;inset:0;z-index:48;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;
-  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overscroll-behavior:contain}
+  padding:var(--sat) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overscroll-behavior:contain}
 #onb.onb-in{animation:onbUp .34s cubic-bezier(.2,.8,.2,1) both}
 #onb.onb-out{animation:onbDown .24s ease-in both}
 @keyframes onbUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
@@ -3685,7 +3690,7 @@ html[data-theme="light"] :is(.scards > .scard,.slist > .srow):active{background:
 /* Dec 19 (build 11): the iOS bar under the clock (items 5 and 9). It sticks to the top of the page; clear at first, it turns
    into a blurred bar with a small centred title once the large title has scrolled under it. */
 html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;display:flex!important;align-items:center;justify-content:space-between;box-sizing:border-box;
-  height:calc(env(safe-area-inset-top,0px) + 44px);min-height:0!important;padding:env(safe-area-inset-top,0px) 8px 0!important;margin:calc(-1 * env(safe-area-inset-top,0px)) 0 0!important;
+  height:calc(var(--sat) + 44px);min-height:0!important;padding:var(--sat) 8px 0!important;margin:calc(-1 * var(--sat)) 0 0!important;
   background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:none;
   transition:background-color .2s ease}
 .ibar .ibar-t{position:absolute;left:max(96px,calc(36px + 4.25em));right:max(96px,calc(36px + 4.25em));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;bottom:0;height:44px;line-height:44px;margin:0!important;text-align:center;font:600 min(var(--fs-17),5vw)/44px var(--f-body)!important;letter-spacing:-.2px!important;color:var(--ink);
@@ -3713,8 +3718,8 @@ html body .ibar.ibar{position:sticky!important;top:0!important;z-index:24;displa
    full height, so the sheet doesn't jump as its content changes; only the middle scrolls. */
 .sheet.fadd{display:flex!important;flex-direction:column;gap:0!important;padding:8px 0 0!important;overflow:hidden!important;transition:height .32s cubic-bezier(.2,.9,.25,1)}
 .sheet.fadd::before{align-self:center;flex:none}.sheet.fadd .fa-body .slist{background:var(--sunk)!important;margin-inline:0!important}html[data-theme="light"] .sheet.fadd .fa-body .slist{background:var(--surface)!important}
-.sheet.fadd.fa-half{height:min(580px,calc(100dvh - 12px - env(safe-area-inset-top,0px)))}
-.sheet.fadd.fa-full{height:calc(100dvh - 12px - env(safe-area-inset-top,0px))}
+.sheet.fadd.fa-half{height:min(580px,calc(100dvh - 12px - var(--sat)))}
+.sheet.fadd.fa-full{height:calc(100dvh - 12px - var(--sat))}
 .sheet.fadd .fa-hd{flex:none;display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 16px 8px}
 .sheet.fadd .fa-hd h2{display:flex;flex-direction:column;align-items:center;text-align:center;font:600 var(--fs-17)/1.375rem var(--f-body)!important;letter-spacing:-.2px!important}
 .sheet.fadd .fa-hd h2 small{font:400 var(--fs-12)/1rem var(--f-body);color:var(--muted)}
@@ -4446,7 +4451,7 @@ html body:has(#authform.view)::before{display:block}
 /* Dec 22 (Matthew, on his phone: the title, bell and profile circle were blurry once the page scrolled): the top bars are solid, in the
    page colour, and one piece with the page: no line under them (Matthew: "there shouldn't be a separate bar"). No blur on a bar that holds text, so its title and icons are sharp at every scroll position. It is solid
    before you scroll too ("Activities" and "Edit" on his profile were fuzzy at the top of the page): scrolling only adds the small title. */
-/* Home Screen app on iOS 26+: iOS takes the colour behind the clock from a fixed, full-width box at the top of the page (over 10px tall) and then
+/* Home Screen app on iOS 27: iOS takes the colour behind the clock from a fixed, full-width box at the top of the page (over 10px tall) and then
    leaves its blur off. #edge is that box on every screen, headers or not; background-clip:text declares the colour and draws nothing. */
 #edge{position:fixed;top:0;left:0;right:0;height:12px;z-index:23;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}
 html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--bg)!important;box-shadow:none}
@@ -5059,7 +5064,7 @@ function creatorPage(){
     '#cr .cr-bg{position:fixed;inset:-10%;background:var(--sunk) center/cover no-repeat;filter:blur(22px) brightness(var(--dim)) saturate(1.05);transform:scale(1.18);will-change:transform;pointer-events:none}' +
     '#cr .cr-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s var(--ease)} #cr .cr-bg video.on{opacity:1}' +
     '#cr .cr-wash{position:fixed;inset:0;background:var(--wash);pointer-events:none}' +
-    '#cr .cr-main{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:max(28px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));max-width:460px;margin:0 auto;will-change:transform}' +
+    '#cr .cr-main{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:max(28px,var(--sat)) 24px max(28px,env(safe-area-inset-bottom));max-width:460px;margin:0 auto;will-change:transform}' +
     '#cr .cr-ph{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid var(--accent-2);background:var(--surface);display:grid;place-items:center;font:700 var(--fs-44)/1 var(--f-body);color:var(--ink);overflow:hidden}' +
     '#cr .cr-pill{display:inline-block;border-radius:var(--r-pill);padding:7px 14px;background:var(--accent);color:var(--on-accent);font:700 var(--fs-20)/1.2 var(--f-body);letter-spacing:.04em}' +
     '#cr h1{margin:0;font:700 clamp(var(--fs-28),8.6vw,var(--fs-34))/1.06 var(--f-body);letter-spacing:-.02em}' +
@@ -15880,7 +15885,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "418";
+const APP_VERSION = "419";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

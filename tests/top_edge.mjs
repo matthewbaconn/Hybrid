@@ -1,4 +1,4 @@
-// The top of the Home Screen web app stays sharp (Dec 26, Matthew: "I don't like how it's blurry at the top"). iOS 26+ lays its own blur over the
+// The top of the Home Screen web app stays sharp (Dec 26, Matthew: "I don't like how it's blurry at the top"). iOS 27 lays its own blur over the
 // top ~105px of an installed web app unless (1) the status bar style isn't black-translucent and (2) a fixed, full-width box over 10px tall sits at
 // the top with a solid colour. A browser can't draw that blur, so this checks both conditions on every tab, a back-arrow page and logged out, dark
 // and light. The real thing on a simulated iPhone: tools/top-edge-sim.   Run: node tests/top_edge.mjs
