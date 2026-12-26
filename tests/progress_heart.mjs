@@ -83,4 +83,9 @@ ui.open("today"); ui.open();
 await new Promise(setImmediate);
 assert.equal(calls,2);
 assert.match(ui.heartRows(ui.zoneState([run]),false),/45m/);
+// Dec 26: the wrapper was display:contents, so the card's own panel was painted over the rows and the box looked empty
+const wraps = [...html.matchAll(/<div data-heart-rows="(card|detail)"([^>]*)>/g)];
+assert.deepEqual(wraps.map(w=>w[1]).sort(),["card","detail"]);
+for (const w of wraps) assert.equal(w[2],' class="hrows"');
+assert.match(html,/\n\.hrows\{display:grid;/);
 console.log("Progress heart rate tests passed");

@@ -114,7 +114,7 @@ try {
         t(v.rings === (o.noFuel ? 2 : 3), tag + ": three rings");
         t(v.wx === !o.dayOne, tag + ": weather line " + (!o.dayOne ? "shows" : "is hidden") + " " + JSON.stringify(v.wxTxt));
         if (!o.city && !o.dayOne) t(/Add your city/.test(v.wxTxt), tag + ": no city: the weather line asks for a city " + JSON.stringify(v.wxTxt));
-        if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /window|tomorrow/.test(v.wxTxt), tag + ": weather reads like 42° clear · best run window " + JSON.stringify(v.wxTxt));
+        if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /best (today|tomorrow)/.test(v.wxTxt), tag + ": weather reads like 42° clear · best today 8–11 AM " + JSON.stringify(v.wxTxt));
         if (kind === "rest") t(v.rest && !v.start && !v.fuel, tag + ": a rest card, no Start, no Fuel ahead");
         else t(v.hero && v.start && v.det, tag + ": session card with Start and Details");
         if (kind === "lift") t(v.lifts && !v.shape, tag + ": strength shows the main lifts");
