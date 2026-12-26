@@ -24,3 +24,11 @@ export async function postWebPush(msg, topic, sub, vapid, record413, send = fetc
   const body = await webPush.encryptNotification(sub, bytes, {pad: false});
   return send(sub.endpoint, {...payload, body, headers: {...payload.headers, "content-length": String(body.byteLength)}});
 }
+
+/** How a web push answer is logged. An expired or unsubscribed endpoint (404/410) is routine housekeeping, not a failed push
+ *  (Dec 14 did the same for iPhone tokens); the 413 retry logs a failure only if the retry is refused as well. */
+export function pushOutcome(status, ok){
+  if (status === 404 || status === 410) return {remove: true, ok: true, detail: "expired subscription removed (" + status + ")"};
+  if (ok) return {remove: false, ok: true, detail: null};
+  return {remove: false, ok: false, detail: "HTTP " + status};
+}
