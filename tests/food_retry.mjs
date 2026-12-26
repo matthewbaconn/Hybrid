@@ -88,7 +88,9 @@ try {
 
   // Dec 26: photo or typed, how long the member waited, and whether any food was found
   ok(ev.every(e => TIMED.test(e.detail) && e.detail.startsWith("text ")), "every typed read says text and its time: " + JSON.stringify(ev.map(e => e.detail)));
-  const last = async (data, steps, wait = 0) => { script = [...steps]; delay = wait; const r2 = await call(token, "POST", "/api/food/analyze", data); await r2.text(); delay = 0; await sleep(300);
+  // a second member: one account may ask the AI 10 times a minute, and the reads above are most of that
+  const token2 = (await (await call(null, "POST", "/api/signup", {email: "food2-" + Date.now() + "@example.com", password: "Food-retry-test-123!", name: "Food Test Two", agree: true, adult: true})).json()).token;
+  const last = async (data, steps, wait = 0) => { script = [...steps]; delay = wait; const r2 = await call(token2, "POST", "/api/food/analyze", data); await r2.text(); ok(r2.status === 200, "the photo read answers (" + r2.status + ")"); delay = 0; await sleep(300);
     return sql("SELECT * FROM events WHERE kind = 'ai_food' ORDER BY rowid"); };
   const NONE = {status: 200, body: JSON.stringify({stop_reason: "end_turn", content: [{type: "text", text: '{"items":[],"note":"No food here"}'}]})};
   let all = await last({image: "aGVsbG8=", text: "pancakes at Lake Park"}, [GOOD], 700), e1 = all[all.length - 1], ms = Number(e1.detail.split(" ")[1]);
@@ -97,8 +99,8 @@ try {
   ok(all.length === ev.length + 2 && ms >= 800, "a read that needed a second try is one line, with both tries in the time (" + e1.detail + ")");
   all = await last({image: "aGVsbG8="}, [NONE]); e1 = all[all.length - 1];
   ok(e1.ok === 1 && /^photo \d+ ms, 0 found$/.test(e1.detail), "a photo with no food says so (" + e1.detail + ")");
-  const kept = JSON.stringify(all), uid = sql("SELECT id FROM users")[0].id;
-  ok(!/pancake|Lake Park|eggs|aGVsbG8|No food here|example\.com/i.test(kept) && !kept.includes(uid), "no food, words, photo or member is written down");
+  const kept = JSON.stringify(all), uids = sql("SELECT id FROM users").map(u => u.id);
+  ok(!/pancake|Lake Park|eggs|aGVsbG8|No food here|example\.com/i.test(kept) && uids.length === 2 && !uids.some(u => kept.includes(u)), "no food, words, photo or member is written down");
 
   // Dec 6: the food save and delete run through the busy retry with a fresh copy of the request each try (api/d1_busy.mjs);
   // a normal save still reads its body, saves once and deletes once
