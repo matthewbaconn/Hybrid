@@ -59,6 +59,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["open_app_trips.mjs", "open the app in few trips test failed", false, [8820], 65],
   // The food-read retry test (Nov 17).
   ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
+  // A photo with no food found gives the free photo of the day back (Dec 26): the real server code in memory, no API.
+  ["food_photo_quota.mjs", "free food photo test failed", true, [], 5],
   // The coach's note when the AI's reply is cut off (Dec 23): one more try with more room.
   ["coach_cut_off.mjs", "coach note cut-off test failed", false, [8809, 9929], 45],
   // The AI spend guard test (Dec 4): mocked AI, no money spent.
