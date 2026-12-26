@@ -1,37 +1,32 @@
-// Paid ad landing (Dec 7): a visitor from a paid ad (?src=<channel>_ad, e.g. the Intro Reel's ?src=ig_intro_ad) opens the
-// "See your Day 1" picker, the same screen the website's go=plan links open, and keeps the ad's tag for the sign-up.
-// Other tags (ig, ig_bio, none) still open the welcome screen. Mocks the API; no network, no member data.
+// Paid ad landing. Since Dec 15 (Matthew: "if you arent logged in, it should alwasy pull that page up") every signed-out visitor
+// lands on the start page, whatever link brought them. So for a paid ad (?src=<channel>_ad, e.g. the Intro Reel's
+// ?src=ig_intro_ad): the start page shows with Get started and log in, one tap opens the first question, Back returns, and the
+// ad's tag is kept and goes with the sign-up. Mocks the API; no network, no member data.
 //   node tests/ad_landing.mjs
 import {chromium} from "playwright";
-import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
-const PORT = +(process.env.PORT || 8097);
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
-  fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
+import {serve, visitor, onStart, screenOf, walk, signUp} from "./guided_walk.mjs";
+const PORT = +(process.env.PORT || 8097), srv = serve(PORT);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const b = await chromium.launch();
-async function open(query){
-  const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), errs = [];
-  p.on("pageerror", e => errs.push(e.message));
-  await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
-  await p.route(/workers\.dev|api\.milesetapp\.com|\/api\//, r => new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({json: {left: 76}}) : r.fallback());
-  await p.goto("http://localhost:" + PORT + "/index.html" + query); await p.waitForTimeout(900);
-  const out = {picker: !!(await p.$('[data-act="d1pick"]')), welcome: !!(await p.$('.welcome [data-act="d1"]')), src: await p.evaluate(() => localStorage.getItem("hp-src")),
-    text: (await p.innerText("body")).replace(/\s+/g, " "), errs};
-  if (out.picker){ await p.click('[data-act="prev"]'); await p.waitForTimeout(250); out.backToSignup = !!(await p.$('.welcome [data-act="authlogin"]')); }
-  await ctx.close(); return out;
-}
-const ad = await open("?src=ig_intro_ad&fbclid=IwTEST");
-t(ad.picker && /Set up your first week/.test(ad.text) && /Lifting days/.test(ad.text), "?src=ig_intro_ad opens the See your Day 1 picker (goal, lifting days, long run day)");
-t(ad.src === "ig_intro_ad", "the ad's tag is kept for the sign-up");
-t(ad.backToSignup, "Back from the picker reaches the welcome screen's sign-up");
-t(!ad.errs.length, "no page errors" + (ad.errs.length ? ": " + ad.errs[0] : ""));
-for (const [q, name] of [["?src=fb_leg_ad", "another channel's ad tag"], ["?src=ig_intro_ad&go=plan", "the ad tag with go=plan"]])
-  t((await open(q)).picker, name + " opens the picker too");
-for (const [q, name] of [["?src=ig", "?src=ig"], ["?src=ig_bio", "?src=ig_bio"], ["", "no tag"], ["?src=ad", "a bare ?src=ad"], ["?src=road", "?src=road (ends in ad, no underscore)"]]){
-  const o = await open(q); t(!o.picker && o.welcome, name + " still opens the welcome screen");
-}
+const tag = p => p.evaluate(() => localStorage.getItem("hp-src"));
+try {
+  {
+    const {ctx, p, st} = await visitor(b, PORT, "?src=ig_intro_ad&fbclid=IwTEST");
+    t(await onStart(p), "?src=ig_intro_ad opens the start page, with Get started and log in");
+    t(await tag(p) === "ig_intro_ad", "the ad's tag is kept");
+    await p.click('[data-act="d1"]'); await p.waitForSelector("#obg-h");
+    t(await screenOf(p) === "train", "one tap opens the first question");
+    await p.click('[data-act="gback"]'); await p.waitForSelector(".welcome h1");
+    t(await onStart(p), "Back from the first question returns to the start page and its log in");
+    await walk(p, {picks: ["run"], goal: "10k"}); const saved = await signUp(p, st);
+    t(st.signup && st.signup.src === "ig_intro_ad" && saved && saved.goal === "10k", "the sign-up carries the ad's tag, and the plan is saved (" + (st.signup && st.signup.src) + ", " + (saved && saved.goal) + ")");
+    t(!st.errs.length, "no page errors" + (st.errs.length ? ": " + st.errs[0] : "")); await ctx.close();
+  }
+  for (const [q, src] of [["?src=fb_leg_ad", "fb_leg_ad"], ["?src=ig_intro_ad&go=plan", "ig_intro_ad"], ["?src=ig", "ig"], ["?src=ig_bio", "ig_bio"], ["?src=ad", "ad"], ["?src=road", "road"], ["", null]]){
+    const {ctx, p, st} = await visitor(b, PORT, q);
+    t(await onStart(p) && await tag(p) === src && !st.errs.length, (q || "no tag") + " opens the start page and keeps " + (src ? "its tag" : "no tag") + " (" + await tag(p) + ")"); await ctx.close();
+  }
+} catch(e){ t(false, "test crashed: " + (e && e.stack || e)); }
 await b.close(); srv.close();
 console.log(bad ? bad + " ad landing check(s) failed" : "ad landing: all checks pass");
 process.exit(bad ? 1 : 0);

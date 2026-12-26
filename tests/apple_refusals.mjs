@@ -25,7 +25,7 @@ try {
   ok(await post("/api/apple/sync", "{not json") === 400, "/api/apple/sync: an unreadable body is refused (400)");
   await sleep(500);
   let ev = events("health_apple_sync");
-  ok(ev.some(e => e.ok === 0 && e.detail === "HTTP 400"), "the refusal is logged as a failed health_apple_sync, HTTP 400");
+  ok(ev.some(e => e.ok === 0 && e.detail === "HTTP 400 unreadable"), "the refusal is logged as a failed health_apple_sync, HTTP 400 with its reason");
   // a bad key still logs once, by its own line ("bad token"), not twice
   ok(await post("/api/apple/sync", JSON.stringify({key: "x".repeat(30)})) === 401, "/api/apple/sync: an unknown key is refused (401)");
   await sleep(500);
@@ -34,7 +34,7 @@ try {
   // the older Shortcut's link: a link that no longer works leaves a trace too
   ok(await post("/api/import", JSON.stringify({key: "y".repeat(30), sleep: "7 hr"})) === 401, "/api/import: a dead link is refused (401)");
   await sleep(500);
-  ok(events("health_import").some(e => e.ok === 0 && e.detail === "HTTP 401"), "the refusal is logged as a failed health_import, HTTP 401");
+  ok(events("health_import").some(e => e.ok === 0 && e.detail === "HTTP 401 invalid link"), "the refusal is logged as a failed health_import, HTTP 401 with its reason");
   // Dec 23: the smoke test's own made-up link is refused the same way, but isn't counted as a failed import
   const smoke = readFileSync(new URL("../.github/workflows/smoke-test.yml", import.meta.url), "utf8").match(/api\/import\?key=(hl_wrong\w*)/);
   ok(smoke && (await fetch(API + "/api/import?key=" + smoke[1] + "&weight=180")).status === 401, "the smoke test's made-up link is refused (401)");

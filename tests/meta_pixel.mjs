@@ -64,7 +64,7 @@ ok(/window\.fbq\.disableConfigLoading = true;/.test(blk), "the app never loads t
 ok((app.match(/px\.signedUp\(/g) || []).length === 2 && /if \(up && j && j\.token && j\.user\) px\.signedUp\(a\.pxEid\);/.test(app) && /if \(up && j && j\.created\) px\.signedUp\(a\.pxEid\);/.test(app) && (app.match(/px\.view\(/g) || []).length === 1, "the sign-up event fires from the email form and the Google button (new accounts only), one place the PageView");
 ok(/\nif \(API && !token\) px\.view\(\);/.test(app), "the PageView loads for signed-out visitors only");
 { const sub = (app.match(/async function submitAuth\(\)\{[\s\S]*?\n\}\n/) || [""])[0];
-  const call = sub.indexOf('await api("POST", up ? "/api/signup"'), fire = sub.indexOf("px.signedUp(");
+  const call = sub.indexOf("up ? await signUp(a, {"), fire = sub.indexOf("px.signedUp(");
   ok(call > 0 && fire > call && /if \(up && j && j\.token && j\.user\) px\.signedUp\(a\.pxEid\);/.test(sub), "CompleteRegistration fires only after the sign-up call returns a confirmed account");
   ok(/if \(up && !a\.pxEid\) a\.pxEid = px\.eid\(\);/.test(sub) && sub.indexOf("px.eid()") < call, "one random event ID per sign-up form, made before the call");
   const catchAt = sub.lastIndexOf("} catch(e){"); ok(catchAt > fire, "the error path never fires it"); }

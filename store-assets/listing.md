@@ -52,8 +52,8 @@ PRIVACY BY DEFAULT
 • Delete your account and disconnect integrations anytime in Settings.
 
 SUBSCRIPTIONS & TRIAL
-• Free tier includes your full hybrid training plan, one connected device, manual food logging, barcode scanning, 1 meal photo estimate per day and 3 coach questions per week.
-• Mileset Pro adds up to 30 meal photo estimates a day, up to 40 coach questions a day, a plan that adjusts itself, training-day calorie targets (free while you're losing weight) and every device connected.
+• Free tier includes your full hybrid training plan, calorie and macro targets that follow your training, one connected device, manual food logging, barcode scanning, 1 meal photo estimate per day and 3 coach questions per week.
+• Mileset Pro adds up to 30 meal photo estimates a day, up to 40 coach questions a day, a plan that adjusts itself and every device connected.
 • Monthly ($12.99/month) and Yearly ($79.99/year) auto-renewing plans include a 7-day free trial for eligible new subscribers. Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period in iOS Settings.
 
 Terms of Use: https://milesetapp.com/terms

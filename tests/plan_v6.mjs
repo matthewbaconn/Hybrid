@@ -70,7 +70,7 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   t(strip.find(x => x.d === "2026-12-07").dn && strip.find(x => x.d === "2026-12-08").dn && !strip.find(x => x.d === "2026-12-11").dn, "strip: done days are filled, future ones plain");
   t(strip.every(x => !x.dots), "strip: no dots under the dates");
   const wk = await txt(p, ".pv6-wk");
-  t(/This week/.test(wk) && /✓ 3 of 7 done/.test(wk), "This week: ✓ 3 of 7 done (two runs and a lift checked off)", wk);
+  t(/This week/.test(wk) && /3 of 7 done/.test(wk), "This week: 3 of 7 done (two runs and a lift checked off)", wk);
   t(/Miles done this week 12\.0 of 32\.5 mi/.test(wk), "This week: 12.0 of 32.5 mi", wk);
   t(/▲ 8% vs last week/.test(wk) && /Safe ramp, under 10%/.test(wk), "ramp chip: ▲ 8% vs last week, safe ramp (32.5 planned vs 30.1 done)", wk);
   t(/This week\s*32\.5/.test(wk) && /Last week\s*30\.1/.test(wk), "bars: This week 32.5, Last week 30.1", wk);
@@ -115,8 +115,9 @@ const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recur
   t(/sessions/.test(await txt(p, ".pv6-wk .pv6-chip") || "") && /Planned this week/.test(await txt(p, ".pv6-wk") || ""), "a future week shows what is planned", await txt(p, ".pv6-wk"));
   await ctx.close(); }
 
+// (a plan sizes itself to the miles really run, so a jump needs a nearly empty last week: 6 mi)
 // 2 the ramp chip's cases, as drawn (safe is case 1)
-for (const [acts, re, k, name] of [[LAST.slice(0, 4).concat(THIS), /! (2[5-9]|[3-9]\d)% vs last week/, "watch", "big jump drawn yellow"], [LAST.concat([run("l6", "2026-12-02", 10)], THIS), /▼ 19% vs last week/, "low", "easier week drawn grey"], [THIS, null, null, "no last week: no chip, no last-week bar"], [[run("e1", "2026-12-01", 29.55)].concat(THIS), /▲ 10% vs last week/, "good", "exactly +10% is still a safe ramp"]]){
+for (const [acts, re, k, name] of [[LAST.slice(0, 1).concat(THIS), /\b1[0-9]{2}% vs last week/, "watch", "big jump drawn yellow"], [LAST.concat([run("l6", "2026-12-02", 10)], THIS), /▼ 19% vs last week/, "low", "easier week drawn grey"], [THIS, null, null, "no last week: no chip, no last-week bar"], [[run("e1", "2026-12-01", 29.55)].concat(THIS), /▲ 10% vs last week/, "good", "exactly +10% is still a safe ramp"]]){
   const {ctx, p} = await open({acts});
   const wk = await txt(p, ".pv6-wk"), cls = await p.evaluate(() => { const c = document.querySelector(".pv6-ramp"); return c ? c.className : null; });
   if (re) t(re.test(wk) && cls.includes("k-" + k) && (k !== "watch" || /Big jump: keep easy days easy/.test(wk)) && (k !== "low" || /Easier week/.test(wk)), "ramp: " + name, wk + " / " + cls);

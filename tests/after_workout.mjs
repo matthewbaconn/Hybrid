@@ -65,9 +65,10 @@ t(details && details.descr === "Felt smooth, negative split the last 3." && deta
   "Save sends only what changed: description, tag, effort, private note, shoes " + JSON.stringify(details));
 // the workout's screen shows it and has an Edit button
 await p.evaluate(() => { const b = [...document.querySelectorAll("nav button, .tabbar button, [data-tab]")].find(x => /activit/i.test(x.textContent + (x.dataset.tab || ""))); b && b.click(); });
-await p.waitForTimeout(800); if (process.env.DBG){ await p.screenshot({path: '/tmp/dbg.png'}); console.log(await p.evaluate(() => [...document.querySelectorAll('nav button, .tabbar button, [data-tab]')].map(x => x.textContent.trim() + '/' + (x.dataset.tab||'')).join(' ; '))); } await p.waitForSelector('.actc .acd', {timeout: 5000}); t(/negative split/.test(await p.textContent(".actc .acd")), "the activity list shows the description");
+await p.waitForTimeout(800); if (process.env.DBG){ await p.screenshot({path: '/tmp/dbg.png'}); console.log(await p.evaluate(() => [...document.querySelectorAll('nav button, .tabbar button, [data-tab]')].map(x => x.textContent.trim() + '/' + (x.dataset.tab||'')).join(' ; '))); } await p.waitForSelector('[data-act="actopen"][data-id="a-today"]', {timeout: 5000});   // Dec 21 cards: the list keeps to name and numbers, the description is on the workout's screen
+t(/Tempo by the river/.test(await p.textContent("#app")), "the activity list shows the new name");
 await p.click('[data-act="actopen"][data-id="a-today"]'); await p.waitForSelector('[data-act="aedit"]');
-const det = await p.evaluate(() => document.querySelector(".adescr").textContent + " | " + [...document.querySelectorAll(".adet-chips span")].map(x => x.textContent).join(",") + " | " + document.querySelector(".anote").textContent);
+const det = await p.evaluate(() => document.querySelector(".adescr").textContent + " | " + [...document.querySelectorAll(".adet-chips span")].map(x => x.textContent).join(",") + " | " + document.querySelector(".apnote").textContent);
 t(/negative split/.test(det) && /Workout/.test(det) && /Pegasus 41/.test(det) && /Felt 7\/10/.test(det) && /calf/.test(det), "the workout's screen shows description, tag, shoes, effort and the private note");
 await p.click('[data-act="aedit"]'); await p.waitForSelector(".back.apl .apls");
 t(/Edit workout/.test(await p.textContent(".apls .apl-k")) && await p.inputValue("#apl-d") !== "", "Edit opens the same sheet with what was saved");
@@ -94,10 +95,11 @@ t(!(await p.$(".back.apl")) && details && details.rpe === 5, "closing with X sav
 await reopen(); details = null;
 await p.click('[data-act="aplrpe"][data-n="3"]');
 const pulled = await p.evaluate(async () => {
+  for (const e of [document.querySelector(".sheet.apls"), ...document.querySelectorAll(".sheet.apls *")]) if (e.scrollTop) e.scrollTop = 0;   // from the top, as a finger on the handle; further down the same pull scrolls
   const sh = document.querySelector(".sheet.apls"), el = sh.querySelector(".apl-k") || sh, r = el.getBoundingClientRect(), x = r.left + 20;
   const fire = (type, y) => { const tc = new Touch({identifier: 1, target: el, clientX: x, clientY: y}); el.dispatchEvent(new TouchEvent(type, {bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [tc], targetTouches: type === "touchend" ? [] : [tc], changedTouches: [tc]})); };
   const y = r.top + 5; fire("touchstart", y);
-  let mid = false; for (let i = 1; i <= 12; i++){ fire("touchmove", y + i * 25); await new Promise(z => setTimeout(z, 16)); if (i === 6) mid = /translateY\((\d+)/.test(sh.style.transform) && +RegExp.$1 > 0; }
+  let mid = false; for (let i = 1; i <= 12; i++){ fire("touchmove", y + i * 25); await new Promise(z => setTimeout(z, 16)); if (i === 6) mid = /translate3d\(0(?:px)?, ?(\d+)/.test(sh.style.transform) && +RegExp.$1 > 0; }
   fire("touchend", y + 300); return mid;
 });
 await p.waitForFunction(() => !document.querySelector(".back.apl"), null, {timeout: 3000}).catch(() => {});
