@@ -659,6 +659,7 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .slk-h button.t{width:auto;background:none;font:600 var(--fs-17)/1 var(--f-body);color:var(--accent-2);padding:0 4px}
 .slk-h svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .slk-g{flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(140px,1.25fr) minmax(112px,1fr) minmax(200px,1.9fr);gap:10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.slk.rt .slk-g{grid-template-columns:1fr 1fr}.slk.rt .slk-c:nth-child(-n+2){grid-column:1/-1}.slk.rt .slk-c:nth-child(n+3) > button:first-child{padding:16px 12px}
 .slk.opts .slk-g{grid-template-rows:1fr;flex:0 0 min(230px,34%)}
 .slk-c{position:relative;min-height:0;border-radius:var(--r-card);background:var(--over-d);color:var(--white);transition:transform .16s ease}
 .slk.blk .slk-c{background:var(--over-l);color:var(--black)}
@@ -6815,7 +6816,7 @@ let shMod = null, shLooks = null;   // shLooks: the overlays (share_looks.js), B
 function shareSheet(a){
   if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, uSw, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
     lifts: () => liftLog, medal: x => cm.av ? cmMedalOf(x) : null, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
-  if (!shLooks && window.MSLooks) shLooks = window.MSLooks({esc, haptic, closeMenu, comma, uWn, niceSport: HP.niceSport}, shMod);
+  if (!shLooks && window.MSLooks) shLooks = window.MSLooks({esc, haptic, closeMenu, comma, uWn, niceSport: HP.niceSport, trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }}, shMod);
   const go = () => feat && feat.overlays && shLooks ? shLooks.open(a) : shMod.shareSheet(a);
   window.MSShare.on = shMod; window.MSShare.looks = shLooks;
   if (cm.av && !cm.medalsAt){ Promise.race([cmMedals(), new Promise(x => setTimeout(x, 700))]).catch(() => {}).then(go); return; }   // a medal this workout earned is one of the Stats switches
