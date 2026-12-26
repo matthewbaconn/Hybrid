@@ -42,6 +42,7 @@ import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
+import { readLeads, addLeads, changeLead, vesperLeads } from "./leads.mjs";   // HQ > Creators (Dec 26)
 import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
@@ -103,6 +104,7 @@ const COMMUNITY = community({HttpError, body: q => body(q), limit: (e, k) => lim
   notifyOwner: async (e, title, text) => { const own = await ownerId(e).catch(() => null);
     if (own) await pushTo(e, own, {title, body: text, tag: ownTag("community")}).catch(() => {});
     if (e.RESEND_API_KEY) await sendMail(e, {to: [e.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: title, text}).catch(() => {}); }});
+const leadsErr = async f => { try { return await f(); } catch(e){ if (e && e.status) throw new HttpError(e.status, e.message); throw e; } };   // api/leads.mjs says why in plain words
 async function sha256(s){ return hex(await crypto.subtle.digest("SHA-256", enc.encode(s))); }
 // Dec 1: true when Vesper's server key signed msg (Ed25519, public half VESPER_ADMIN_PUB). False on anything odd.
 async function vesperSigned(env, msg, sig){
@@ -4081,6 +4083,21 @@ async function route(req, env, path, ctx){
     await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed");
     return res;
   }
+  // Dec 26 (Boss: "just add them to my hq automatically"): Claude puts creators on his HQ list through Vesper, and reads back where each
+  // one stands. Signed like the welcome above. It reaches only the two creator_leads tables: no member, no email, nothing is sent.
+  if (M === "POST" && path === "/api/admin/leads-sync"){
+    await limit(env, "admin:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), doc = String(b.doc || ""), ts = String(b.ts || ""), nonce = String(b.nonce || ""), sig = String(b.sig || "");
+    if (!env.VESPER_ADMIN_PUB) throw new HttpError(503, "Admin actions aren't set up.");
+    if (!doc || doc.length > 400000 || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
+    if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new HttpError(401, "Expired.");
+    if (!(await vesperSigned(env, ["mileset-admin-v1", "leads-sync", await sha256(doc), ts, nonce].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
+    let p; try { p = JSON.parse(doc); } catch(e){ throw new HttpError(400, "Bad request."); }
+    if (!p || typeof p !== "object" || Array.isArray(p)) throw new HttpError(400, "Bad request.");
+    try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'leads', '-', ?)").bind(await sha256(sig), now()).run(); }
+    catch(e){ throw new HttpError(409, "That request was already used."); }
+    return leadsErr(() => vesperLeads(env, p, Date.now(), etParts(Date.now()).date));
+  }
   // One-change approve links (Matthew, Dec 1, 2026, 3:01 PM: "I should just be able to say do this, and it gets done").
   // The chat sends a plain description, pictures and one link per change; the link opens hq/ok/, which shows that one
   // change and asks his Face ID for it. This Worker only carries the pieces and can't approve anything:
@@ -5343,6 +5360,14 @@ async function route(req, env, path, ctx){
     const after = String(q.get("after") || ""); if (after && !/^[A-Za-z0-9-]{8,64}$/.test(after)) throw new HttpError(400, "Bad request.");
     const mail = resendSent(env, after, own, day);
     return after ? {mail: await mail} : {now: new Date(t).toISOString(), ...(await goingOut(env, t, deps)), sent: await appSent(env, t, day), mail: await mail}; }
+  // Dec 26 (Boss: a creator list in HQ that "brings up new leads"): HQ > Creators. Owner only (api/leads.mjs). It sends nothing.
+  { const ld = path.match(/^\/api\/admin\/leads(?:\/([a-f0-9]{20}))?$/);
+    if (ld && (M === "POST" || M === "GET" && !ld[1])){
+      if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+      const t = Date.now(), day = etParts(t).date;
+      if (M === "GET") return readLeads(env, t, day, REAL);
+      const b = await body(req); if (!b || typeof b !== "object") throw new HttpError(400, "Bad request.");
+      return leadsErr(async () => ld[1] ? {lead: await changeLead(env, ld[1], b, "hq", t, day)} : addLeads(env, [{handle: b.handle, name: b.name, note: b.note, offer: b.offer}], "hq", t, day)); } }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(
