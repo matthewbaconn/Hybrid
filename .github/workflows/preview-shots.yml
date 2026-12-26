@@ -1,0 +1,28 @@
+name: Preview shots
+# PREVIEW ONLY (branch claude/preview-shots-zones, never merged): the zones box before and after the fix. Made-up data, no secrets.
+on:
+  push:
+    branches: ["claude/preview-shots-zones"]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
+          git fetch -q --depth=1 origin main && git worktree add -q /tmp/before FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/before/node_modules; cp tests/iphone_layout_matrix.mjs /tmp/before/tests/
+          sed -i 's|     const z=await p.evaluate(covered,box)|     await p.locator(box).first().scrollIntoViewIfNeeded();await p.screenshot({path:"/tmp/shots/"+(process.env.TAG)+"-"+config+"-"+nm+".png"});\n&|' tests/iphone_layout_matrix.mjs /tmp/before/tests/iphone_layout_matrix.mjs; mkdir -p /tmp/shots
+      - run: |
+          set +e
+          (cd /tmp/before && TAG=before SIZES=390x844 timeout 600 node tests/iphone_layout_matrix.mjs > /tmp/shots/before.txt 2>&1; echo "before exit $?") &
+          (TAG=after SIZES=390x844 timeout 600 node tests/iphone_layout_matrix.mjs > /tmp/shots/after.txt 2>&1; echo "after exit $?") &
+          wait; echo BEFORE; grep -E 'FAIL|zones-|Error' /tmp/shots/before.txt; echo AFTER; grep -E 'FAIL|zones-|Error' /tmp/shots/after.txt; true
+      - uses: actions/upload-artifact@v4
+        with: {name: zones, path: /tmp/shots}
