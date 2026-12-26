@@ -17,6 +17,8 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y fonts-inter >/dev/null
+          mkdir -p ~/.config/fontconfig && printf '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><match target="pattern"><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
           cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
       - run: cd api && SHOTS=/tmp/shots timeout 600 node --no-warnings ../tests/hq_leads.mjs
       - if: always()
@@ -32,6 +34,24 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y fonts-inter >/dev/null
+          mkdir -p ~/.config/fontconfig && printf '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><match target="pattern"><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
       - run: SHOTS=/tmp/shots node --no-warnings tests/leads_b_shots.mjs
       - if: always()
         run: for f in /tmp/shots/*.png; do echo "SHOT $(basename $f) $(base64 -w0 $f)"; done
+  c:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {t: [hq_v2, hq_approvals, hq_b_layout, hq_b_security]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          npx playwright install --with-deps chromium >/dev/null
+          cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
+      - run: node tests/${{ matrix.t }}.mjs
