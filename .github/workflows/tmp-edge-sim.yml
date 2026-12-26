@@ -10,7 +10,4 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: 143f6c1c02c8294c01b5d1ccca5397a07a014a03, path: old-app}
       - run: which xcodegen || brew install -q xcodegen; xcodebuild -version
-      - run: OLD="$PWD/old-app" tools/top-edge-sim/run.sh
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: out, path: tools/top-edge-sim/out}
+      - run: PRINT=1 OLD="$PWD/old-app" tools/top-edge-sim/run.sh

@@ -15,4 +15,6 @@ add 8001 EdgeOld; looks old
 curl -s localhost:8001/__swap; xcrun simctl terminate $D com.apple.webapp; t test2_open EdgeOld; sleep 8; set_ "theme=dark"; pic oldicon-newcode-dark; set_ "theme=light" 14; pic oldicon-newcode-light
 xcrun simctl terminate $D com.apple.webapp; set_ "theme=dark" 1; add 8002 EdgeNew; looks new
 for f in $(find ~/Library/Developer/CoreSimulator/Devices/$D/data -path "*WebClips*" -name Info.plist); do plutil -p "$f" | grep -viE "data|icon" | cut -c1-200; done
-sort -u out/page.log | grep -v "^$" | cut -c1-500; ls out
+sort -u out/page.log | grep -v "^$" | cut -c1-500
+# PRINT=1: the pictures go into the log as text too, for a workflow whose files can't be downloaded
+[ -n "$PRINT" ] && for f in out/*.png; do sips -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" > /dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i "${f%.png}.jpg" | tr -d '\n')"; done; true
