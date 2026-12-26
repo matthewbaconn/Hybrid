@@ -96,7 +96,7 @@ function view(){
     ${wide() ? `<div class="ld-p" id="ld-pane">${open ? person(open) : ""}</div>` : ""}</section>`; }
 
 // ---------- the sheet on a phone ----------
-function drawSheet(){ let el = $("#ld-sheet"); const l = !wide() && T.id && find(T.id), on = l && $("#leads") && !$("#leads").closest("[hidden]");
+function drawSheet(){ let el = $("#ld-sheet"); const l = (window.LAYOUT_B ? innerWidth > 700 : !wide()) && T.id && find(T.id), on = l && $("#leads") && !$("#leads").closest("[hidden]");
   if (!on){ if (el && !el.hidden){ el.hidden = true; el.innerHTML = ""; delete el.dataset.h; document.documentElement.classList.remove("lb-lock"); } return; }
   if (!el){ el = document.createElement("div"); el.id = "ld-sheet"; document.body.appendChild(el); }
   const h = `<div class="mb-bg" data-ld-close></div><div class="mb-p ld-p" role="dialog" aria-modal="true" aria-labelledby="ld-t"><button type="button" class="lbs-x" data-ld-close aria-label="Close">×</button>${person(l)}</div>`;
@@ -133,5 +133,5 @@ document.addEventListener("click", e => { const c = s => e.target.closest && e.t
   if ((b = c("[data-ld-to]")) && l) return move(l.id, b.dataset.ldTo);
   if (c("[data-ld-savenote]") && l) return save(l, {note: T.note}).then(ok => { if (ok){ T.note = null; HQ.toast("Note saved.", "ok"); redraw(); } }); });
 matchMedia(WIDE).addEventListener("change", redraw);
-HQ.leads = {view, load};
+HQ.leads = {view, load, x: {D, T, B, inB, find, person, card, moved, opt, esc, load, pick}};
 })();

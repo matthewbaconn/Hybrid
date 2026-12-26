@@ -1,0 +1,11 @@
+"use strict";
+/* PREVIEW ONLY, never merged: layout B (a board on a computer, one person at a time on a phone) */
+(() => { window.LAYOUT_B = true; const {D, T, B, inB, find, person, card, moved, opt, load} = HQ.leads.x, was = HQ.leads.view;
+HQ.leads.view = () => { if (!D.list) return was(); const phone = innerWidth <= 700, offers = [...new Set(D.list.map(l => l.offer).filter(Boolean))].sort();
+  const tools = `<div class="ld-tools"><input id="ap-ld-q" type="search" placeholder="Search everyone" aria-label="Search everyone"><select id="ld-offer">${opt("", "Every offer", true)}${offers.map(o => opt(o, o)).join("")}</select><button type="button" class="row-btn">Add</button></div>`;
+  if (!phone) return `<section class="card" id="leads" data-b><div class="ld-main">${tools}</div><div class="bcols">${B.filter(([k]) => !/due|no/.test(k)).map(([k, w]) => `<div class="bcol"><h3>${w}<b class="num">${inB(k).length}</b></h3><ul class="ld-l">${inB(k).map(card).join("")}</ul></div>`).join("")}</div></section>`;
+  const L = inB("new"), l = find(T.id) || L[0], i = L.indexOf(l); if (l && !T.id) T.id = l.id;
+  return `<section class="card" id="leads" data-b><div class="ld-bk">${B.filter(([k]) => k !== "due").map(([k, w]) => `<button type="button" aria-pressed="${k === "new"}"><span>${w}</span><b class="num">${inB(k).length}</b></button>`).join("")}</div><div class="ld-main ld-p"><div class="bnav"><span>${i + 1} of ${L.length} today</span><button type="button" class="row-btn">Skip for now</button></div>${person(l)}</div></section>`; };
+const st = document.createElement("style"); st.textContent = `#leads[data-b]{display:block;min-height:0} .bnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:13.5px;color:var(--mut)}
+[data-b] .bcols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:0 14px 16px;align-items:start} .bcol{background:#0C0D10;border:1px solid var(--line);border-radius:10px;padding:10px 10px 4px;min-width:0} .bcol h3{display:flex;justify-content:space-between;margin:0 0 6px;font-size:13.5px;font-weight:650} .bcol h3 b{color:var(--mut);font-weight:500} [data-b] .bcol .ld-r{padding:11px 0;border-top:1px solid var(--line)} .bcol .ld-r b{font-size:14px} .bcol .ld-r em{display:grid}
+#ld-sheet .mb-p{left:auto}`; document.head.appendChild(st); })();
