@@ -15,6 +15,12 @@ terms risk were left out. Workers read this before reaching for a new tool.
 PostHog and Sentry arrive with PR #233 and are off until their keys are Worker secrets (`POSTHOG_KEY`, `SENTRY_DSN`). The accounts are on
 milesetapp@gmail.com (made Dec 1). Keys never go in this repo, a PR, a log or a chat; refer to them by name only.
 
+### Errors in the app (Dec 26, 2026)
+The app posts its own errors to `/api/app-error`; `appError()` in `api/growth_tools.mjs` decides what is kept, then they go to the event log
+(`app_error`, for example "web TypeError plan") and to Sentry. At most 100 a day together, so the free plan holds. The iPhone app sends none
+while `APP_ERRORS_IOS` (wrangler.toml) is "off". Before turning it on, App Store Connect > App Privacy needs Diagnostics > Other Diagnostic
+Data (App Functionality, not linked to the user, not tracking), with the same entry in `ios/App/App/PrivacyInfo.xcprivacy` in the next build.
+
 ### Site audit, for workers
 - Weekly, or after a PR that changes `home/`: `node tools/site-audit.mjs --pages 40`. Read `site-audit/summary.md`.
 - Fix SEO checks that fail on many pages first (titles, meta descriptions, canonical, crawlable links), then the

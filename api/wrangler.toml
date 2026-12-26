@@ -58,6 +58,9 @@ MILESET_DOMAIN = "on"
 # Microsoft Clarity project ID for the public website (Dec 1, 2026; api/clarity.mjs). Empty = off, no tag on any page.
 # Paste the ID from clarity.microsoft.com > Settings > Overview (the short code, e.g. "abc123xyz"). Never on the app.
 CLARITY_ID = "zmaldr5xsv"
+# Errors in the iPhone app (Dec 26, 2026). "on" only after App Store Connect's privacy answers list Diagnostics; until then the
+# iPhone app sends none. The web app's errors don't wait for it.
+APP_ERRORS_IOS = "off"
 # Meta Pixel ID (Dec 7, 2026; api/meta_pixel.mjs). Base code on the public website; the app fires CompleteRegistration after
 # a confirmed sign-up (index.html PX_ID, keep the two the same). Empty = off on the website. No personal data is ever sent.
 META_PIXEL_ID = "2638138973279384"
