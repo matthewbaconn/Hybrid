@@ -501,6 +501,8 @@ async function analyze(env, user, b){
     catch { cutOff = out.stop_reason === "max_tokens"; fail = {kind: "unreadable", why: "unreadable reply " + raw.length + " chars"}; }
   }
   if (!parsed){
+    // Dec 26: no food list came back, so the member got nothing for their one free photo of the day; the read itself still counts
+    if (fail && fail.kind === "unreadable") await refundPhoto();
     // give the read back only when the failure was on our side (provider busy, network, a bad request we built);
     // an unreadable reply can come from the photo itself, so it still counts: junk photos can't skip the daily cap
     if (fail && fail.kind !== "unreadable") await refund();
@@ -510,6 +512,7 @@ async function analyze(env, user, b){
   await logEvent(env, "ai_food", true);
   const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 12)
     .map(x => ({name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+  if (!items.length) await refundPhoto();   // Dec 26: a photo with no food found isn't the free photo of the day (tests/food_photo_quota.mjs)
   return {items, note: typeof parsed.note === "string" ? parsed.note.slice(0, 200) : ""};
 }
 
