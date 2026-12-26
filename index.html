@@ -655,29 +655,34 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .slk-h{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 4px}
 .sheet.slk .slk-h h2{margin:0;font:700 var(--fs-28)/1.15 var(--f-body);letter-spacing:-.02em}
 .sheet.slk .slk-h p{margin:3px 0 0;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted)}
-.slk-h button{width:44px;height:44px;flex:none;border:0;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);display:grid;place-items:center;padding:0}
+.slk-h button{width:44px;height:44px;flex:none;border:0;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink);display:grid;place-items:center;padding:0}
 .slk-h button.t{width:auto;background:none;font:600 var(--fs-17)/1 var(--f-body);color:var(--accent-2);padding:0 4px}
 .slk-h svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.slk-g{flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(140px,1.25fr) minmax(112px,1fr) minmax(200px,1.9fr);gap:10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
-.slk.rt .slk-g{grid-template-columns:1fr 1fr}.slk.rt .slk-c:nth-child(-n+2){grid-column:1/-1}.slk.rt .slk-c:nth-child(n+3) > button:first-child{padding:16px 12px}
-.slk.opts .slk-g{grid-template-rows:1fr;flex:0 0 min(230px,34%)}
-.slk-c{position:relative;min-height:0;border-radius:var(--r-card);background:var(--over-d);color:var(--white);transition:transform .16s ease}
-.slk.blk .slk-c{background:var(--over-l);color:var(--black)}
+.slk-g{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;align-content:start;gap:12px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;margin:0 -16px;padding:0 16px 8px}
+.slk.slk-opts .slk-g{flex:none}
+.slk-c{position:relative;min-width:0;transition:transform .16s ease}.sheet.slk .slk-c p{margin:7px 0 0;text-align:center;font:500 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
+.slk-c > button:first-child{display:block;position:relative;width:100%;height:clamp(150px,25dvh,212px);border:0;padding:12px;border-radius:var(--r-card);background:var(--over-d);color:var(--white)}
+.slk.slk-blk .slk-c > button:first-child{background:var(--over-l);color:var(--black)}
 .slk-c.held{transform:scale(.97)}
-.slk-c > button:first-child{position:absolute;inset:0;width:100%;border:0;background:none;color:inherit;padding:14px 18px;border-radius:inherit}
 .slk-c button span{display:grid;place-items:center;width:100%;height:100%;transition:opacity .16s ease}.slk-c canvas{display:block}
 .slk-c em{position:absolute;inset:0;display:grid;place-items:center;font:600 var(--fs-17)/1 var(--f-body);opacity:0;transition:opacity .16s ease;pointer-events:none}
 .slk-c.ok em{opacity:1}.slk-c.ok button span{opacity:0}
-.slk-s{position:absolute;right:8px;bottom:8px;border:0;border-radius:var(--r-pill);min-height:36px;padding:0 14px;background:var(--surface);color:var(--ink);font:500 var(--fs-13)/1 var(--f-body);opacity:0;pointer-events:none}.slk-s:focus-visible{opacity:1;pointer-events:auto}
-.slk-f{display:flex;align-items:center;gap:8px;flex:none}.slk-f > div{display:flex;margin-left:-4px}.slk-f > span{font:400 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}
+.slk-s{position:absolute;right:8px;bottom:32px;border:0;border-radius:var(--r-pill);min-height:36px;padding:0 14px;background:var(--surface);color:var(--ink);font:500 var(--fs-13)/1 var(--f-body);opacity:0;pointer-events:none}.slk-s:focus-visible{opacity:1;pointer-events:auto}
+.slk-f{display:flex;align-items:center;gap:8px;flex:none}.slk-f > div{display:flex;margin:0 auto 0 -4px}
 .slk-i{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
 .slk-i i{width:26px;height:26px;border-radius:50%;background:var(--white);box-shadow:0 0 0 1px var(--hint)}.slk-i.black i{background:var(--black)}
 .slk-i[aria-checked="true"] i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
-.slk-o{margin-left:auto;min-height:44px;padding:0 20px;border:0;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);font:600 var(--fs-15)/1 var(--f-body)}
+.slk-o{min-height:44px;padding:0 18px;border:0;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink);font:600 var(--fs-15)/1 var(--f-body)}
 .slk-l{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border-radius:var(--r-card)}
 .slk-l label{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 16px}.slk-l label + label,.slk-l p{border-top:1px solid var(--line)}
 .slk-l b{flex:none;font:400 var(--fs-17)/1.2 var(--f-body)}.slk-l small{flex:1;min-width:0;text-align:right;font:400 var(--fs-15)/1.2 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet.slk .slk-l p{margin:0;padding:12px 16px 14px;font-size:var(--fs-13);line-height:1.35;color:var(--muted)}
+/* the overlay on the member's own photo */
+.slk.slk-ph .slk-h{justify-content:flex-start;gap:12px}
+.slk-st{flex:1 1 0;min-height:0;display:grid;place-items:center;touch-action:none;overflow:hidden}.slk-p{position:relative;overflow:hidden;border-radius:var(--r-card)}.slk-p > canvas{display:block;width:100%;height:100%}
+.slk-d{position:absolute;left:0;top:0;cursor:grab;border-radius:var(--r-xs);transform-origin:0 0}.slk-d.on{outline:1px dashed var(--white)}
+.slk-k{display:flex;gap:8px;flex:none;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.slk-k button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink);font:500 var(--fs-15)/1 var(--f-body)}.slk-k button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.slk-f .slk-go{min-height:48px;border-radius:var(--r-pill);padding:0 24px}
 @media (prefers-reduced-motion:reduce){.slk-c,.slk-c em,.slk-c button span{transition:none}}
 .apls .kick{margin:0} .apls .lbl{font:700 var(--fs-13)/1.2 var(--f-body);color:var(--muted)} .apl-map{height:150px} .apl-map > svg{width:100%;height:100%}
 .apl-b{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between} .apl-b .btn{flex:1;min-height:46px}
@@ -6816,7 +6821,7 @@ let shMod = null, shLooks = null;   // shLooks: the overlays (share_looks.js), B
 function shareSheet(a){
   if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, uSw, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
     lifts: () => liftLog, medal: x => cm.av ? cmMedalOf(x) : null, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
-  if (!shLooks && window.MSLooks) shLooks = window.MSLooks({esc, haptic, closeMenu, comma, uWn, niceSport: HP.niceSport, trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }}, shMod);
+  if (!shLooks && window.MSLooks) shLooks = window.MSLooks({esc, haptic, closeMenu, comma, uWn, niceSport: HP.niceSport, toast, more: x => { const r = rcT.get(x.id); return r && r.m || null; }, busy: x => { const r = rcT.get(x.id); return !!r && r.s === "load"; }, trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }}, shMod);
   const go = () => feat && feat.overlays && shLooks ? shLooks.open(a) : shMod.shareSheet(a);
   window.MSShare.on = shMod; window.MSShare.looks = shLooks;
   if (cm.av && !cm.medalsAt){ Promise.race([cmMedals(), new Promise(x => setTimeout(x, 700))]).catch(() => {}).then(go); return; }   // a medal this workout earned is one of the Stats switches
@@ -16680,7 +16685,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "438";
+const APP_VERSION = "439";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
