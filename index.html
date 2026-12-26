@@ -4785,11 +4785,16 @@ html .scards > .scard > span:not(.sval){margin:0;min-width:min-content;max-width
 html .card > .wform-ios,html[data-theme="light"] .card > .wform-ios{border:0;border-radius:0;background:none;box-shadow:none;margin-inline:-16px}html .card > .wform-ios:focus-within{box-shadow:none}
 @media (pointer:coarse){html input[type="date"]::-webkit-calendar-picker-indicator{display:none}}
 /* Dec 22: Meal prep and Race fueling forms as inset lists; values and menus sit on the right like iPhone Settings */
-html .ios-form .lgA-row > span:first-child{width:auto;flex:1 0 auto;margin-right:8px}
-html .ios-form .lgA-row > input{flex:1 1 6rem;text-align:right;background:none!important;border:0;min-height:44px;padding:0;color:var(--ink)}
-html .ios-form .lgA-row > em{font-style:normal;color:var(--muted);margin-left:6px}
-html .ios-form .selw{position:relative;display:flex;align-items:center;gap:4px;min-width:0;color:var(--muted)}
+/* Dec 25: name and value stay on one line on small phones; with large text a long name wraps, the value never drops under it */
+html .card.form .ios-form .lgA-row{flex-wrap:nowrap;padding-block:4px}
+html .ios-form .lgA-row > span:first-child{width:auto;flex:0 1 auto;min-width:min-content;margin-right:8px}
+html .ios-form .lgA-row > input{flex:1 1 0;min-width:3rem;text-align:right;background:none!important;border:0;min-height:44px;padding:0;color:var(--ink)}
+html .ios-form .lgA-row > em{flex:none;font-style:normal;color:var(--muted);margin-left:6px}
+.ios-form{container-type:inline-size}   /* larger text on a small phone: the name takes its own line, the value sits under it */
+@container (max-width:15.5rem){html .card.form .ios-form .lgA-row{flex-wrap:wrap}html .ios-form .lgA-row > span:first-child{flex:1 0 100%;margin-right:0}html .ios-form .lgA-row > .selw{margin-left:auto;max-width:100%}}
+html .ios-form .selw{position:relative;display:flex;flex:1 0 auto;max-width:75%;justify-content:flex-end;align-items:center;gap:4px;min-width:0;color:var(--muted)}
 html .ios-form select{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:44px;padding:0;border:0;background:none!important;color:var(--muted);font:400 var(--fs-17)/1.2 var(--f-body);text-align:right;text-align-last:right;cursor:pointer}
+html .card-h.mp-h{justify-content:space-between}html .card-h.mp-h > .r{margin-left:0;text-align:left}
 html .ios-form .updown{flex:none;width:10px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 html .card.form .ios-form label.lgA-row{display:flex;gap:12px;font-weight:400;font-size:var(--fs-17)}
 html .card.form .ios-form input,html .card.form .ios-form select{width:auto;border-radius:0}
@@ -8853,11 +8858,11 @@ function mealsHtml(){
       mealplan.grocery.map((g, gi) => '<div class="groc"><h3>' + esc(g.section) + '</h3>' + (g.items || []).map((it, ii) => { const k = gi + "-" + ii; return '<label class="gi' + (gd[k] ? ' done' : '') + '"><input type="checkbox" data-groc="' + k + '"' + (gd[k] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; }).join("") + '</div>').join("") + '</section>';
     if (mealplan.tips && mealplan.tips.length) h += '<section class="card"><div class="card-h"><span class="lbl">Prep tips</span></div><ul class="tips">' + mealplan.tips.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></section>';
   }
-  h += '<section class="card form"><div class="card-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
+  h += '<section class="card form"><div class="card-h mp-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
     /* Dec 22 (fit and feel): one inset list like iPhone Settings; the choices are iOS menus (value on the right with up-down chevrons) */
     '<div class="lgA-card wform-ios ios-form"><label class="lgA-row" for="mp-diet"><span>Eating style</span><span class="selw"><select id="mp-diet">' + [["any","No preference"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["dairy-free","Dairy-free"],["gluten-free","Gluten-free"]].map(([k, l]) => '<option value="' + k + '"' + (v.diet === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select>' + UPDOWN + '</span></label>' +
     '<label class="lgA-row" for="mp-avoid"><span>Leave out</span><input id="mp-avoid" type="text" maxlength="120" value="' + esc(v.avoid || "") + '" placeholder="e.g. shrimp" aria-describedby="mp-avoid-n"></label>' +
-    '<label class="lgA-row" for="mp-time"><span>Cooking time</span><span class="selw"><select id="mp-time"><option value="normal"' + (v.time === "normal" ? ' selected' : '') + '>Normal</option><option value="quick"' + (v.time === "quick" ? ' selected' : '') + '>Quick (20 min a prep)</option></select>' + UPDOWN + '</span></label></div>' +
+    '<label class="lgA-row" for="mp-time"><span>Cooking time</span><span class="selw"><select id="mp-time"><option value="normal"' + (v.time === "normal" ? ' selected' : '') + '>Normal</option><option value="quick"' + (v.time === "quick" ? ' selected' : '') + '>Quick (20 min)</option></select>' + UPDOWN + '</span></label></div>' +
     '<p class="ios-note" id="mp-avoid-n">Leave out: foods you don\'t eat, separated by commas.</p>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
     '<button class="btn primary block" type="button" data-act="mpgo"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Making your plan… (up to a minute)' : 'Make my plan') + '</button>' +
