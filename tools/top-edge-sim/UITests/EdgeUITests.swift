@@ -15,13 +15,16 @@ final class EdgeUITests: XCTestCase {
         sleep(3)
         if !tap(safari, ["Add to Home Screen"], 3) { if !tap(safari, ["View More", "More"], 3) { safari.swipeUp() }; sleep(2); if !tap(safari, ["Add to Home Screen"], 3) { safari.swipeUp(); sleep(1); XCTAssert(tap(safari, ["Add to Home Screen"])) } }
         sleep(3); print("TREE add sheet \(safari.debugDescription)")
-        if !tap(safari, ["Add"], 5) { XCTAssert(tap(springboard, ["Add"])) }
-        sleep(4)
+        _ = tap(safari, ["Continue"], 3)   // the keyboard's first-time tip swallows the first tap on Add
+        for _ in 0..<3 { if !tap(safari, ["Add"], 5) { _ = tap(springboard, ["Add"], 2) }; sleep(4); if !safari.navigationBars["Add to Home Screen"].exists && !safari.staticTexts["Open as Web App"].exists { return } }
+        XCTFail("the icon was not added")
     }
     func test2_open() {
-        XCUIDevice.shared.press(.home); sleep(1); XCUIDevice.shared.press(.home); sleep(2)
-        let i = springboard.icons[icon].firstMatch
-        for _ in 0..<4 where !(i.exists && i.isHittable) { springboard.swipeLeft(); sleep(1) }
+        let i = springboard.icons[icon].firstMatch   // a new icon can take a while to show, so each round starts again from the first page
+        for _ in 0..<4 where !(i.exists && i.isHittable) {
+            XCUIDevice.shared.press(.home); sleep(2); XCUIDevice.shared.press(.home); sleep(3)
+            for _ in 0..<2 where !(i.exists && i.isHittable) { springboard.swipeLeft(); sleep(2) }
+        }
         if !i.exists { print("RESULT no icon\nTREE \(springboard.debugDescription)") }
         XCTAssert(i.exists); i.tap(); sleep(5)
     }

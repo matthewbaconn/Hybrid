@@ -29,9 +29,9 @@ async function run(theme, out){
   await ctx.close();
 }
 await Promise.all([run("dark"), run("light"), run("dark", true), run("light", true)]);
-// an icon added before Dec 26 keeps the see-through bar and its blur, so its top row sits 20px lower; nobody else's moves
+// an icon added before Dec 26 keeps the see-through bar and its blur, so its top row sits 28px lower; nobody else's moves
 const UA = v => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/" + v + " Mobile/15E148 Safari/604.1";
-await Promise.all([["an old icon on iOS 27", "27.2", true, 62, 82], ["a new icon on iOS 27", "27.2", true, 0, 0], ["an old icon on iOS 26", "26.5", true, 62, 62], ["Safari on iOS 27", "27.2", false, 0, 0]].map(async ([who, v, alone, inset, want]) => {
+await Promise.all([["an old icon on iOS 27", "27.2", true, 62, 90], ["a new icon on iOS 27", "27.2", true, 0, 0], ["an old icon on iOS 26", "26.5", true, 62, 62], ["Safari on iOS 27", "27.2", false, 0, 0]].map(async ([who, v, alone, inset, want]) => {
   const ctx = await b.newContext({viewport: {width: 402, height: 874}, isMobile: true, hasTouch: true, userAgent: UA(v)}); await ctx.addInitScript(a => Object.defineProperty(Navigator.prototype, "standalone", {get: () => a}), alone); await ctx.route("**/*", r => r.request().url().startsWith(URL0) ? r.continue() : r.abort());
   const p = await ctx.newPage(); await (await ctx.newCDPSession(p)).send("Emulation.setSafeAreaInsetsOverride", {insets: {top: inset, bottom: 0, left: 0, right: 0}}); await p.goto(URL0 + "/"); await p.waitForTimeout(500);
   const got = await p.evaluate(() => parseFloat(getComputedStyle(document.body).paddingTop)); t(got === want, who + ": the page starts " + want + "px down", got); await ctx.close(); }));

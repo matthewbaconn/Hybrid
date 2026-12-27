@@ -4,6 +4,8 @@ import {chromium} from "playwright"; import http from "node:http"; import fs fro
 //   - a scrolled top bar is solid with no blur on it or on anything around it, its title is fully shown, and nothing covers the profile circle
 //   - the coach bar and the tabs float, solid (his pick, "A, the floating no haze"): nothing fades or blurs above them, no page text shows between
 //     them, the page shows beside them, and the last line of every page scrolls fully clear
+//   - what slides under a scrolled top bar fades into the page colour (Dec 26, "smooth and not so sharp"): a short strip, colour only, no blur, taps go
+//     through it, none of it before you scroll, and it stays while a sheet is open
 //   - your photo takes the place of your initials in the header and the Profile sheet, and the camera there opens the photo card
 // Made-up member, no live API.  Run: node tests/bars_photo.mjs
 const src = fs.readFileSync("tests/coach_bar_clear.mjs","utf8"); const cut = (a,b)=>src.slice(src.indexOf(a), src.indexOf(b));
@@ -37,6 +39,9 @@ async function run(w, h, theme, photo){
       return {on: bar.classList.contains("on"), solid: solid(bar), title: +getComputedStyle(bar.querySelector(".ibar-t")).opacity, blur, hit: !!(hit && hit.closest(".pfav")), img: !!pf.querySelector("img"),
         base: /^rgb\(/.test(af.backgroundColor) && af.backgroundImage === "none" && af.boxShadow === "none" && +af.opacity === 1, plate: [top, innerHeight - parseFloat(af.bottom), parseFloat(af.left), parseFloat(af.right)],
         flat: [document.getElementById("askbar"), document.getElementById("tabbar")].every(e => { const c = getComputedStyle(e); return solid(e) && /0px 0px 0px 6px/.test(c.boxShadow) && (c.backdropFilter || "none") === "none" && !/rgba?\([^)]*\) 0px \d*[1-9]\d*px(?!.*inset)/.test(c.boxShadow); }), top, ask: [ask.top, ask.bottom], tb: [tb.top, tb.bottom], w: [ask.left, innerWidth - ask.right, tb.left, innerWidth - tb.right]}; });
+    const soft = () => p.evaluate(() => { const e = document.querySelector("#app .pane:not(.off) .ibar"), c = getComputedStyle(e, "::after"), q = e.getBoundingClientRect(), hit = document.elementFromPoint(innerWidth / 2, q.bottom + 6); return {op: +c.opacity, h: parseFloat(c.height), grad: /^linear-gradient/.test(c.backgroundImage), blur: c.filter + (c.backdropFilter || "none"), tap: c.pointerEvents === "none" && !(hit && hit.closest(".ibar"))}; });
+    const f = await soft(); t(f.op === 1 && f.h > 12 && f.h <= 24 && f.grad && f.blur === "nonenone" && f.tap, tag + " " + tab + ": the page fades out under the scrolled bar, no blur, taps go through", f);
+    await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(350); t((await soft()).op === 0, tag + " " + tab + ": no fade before you scroll"); await p.evaluate(() => scrollTo(0, 260)); await p.waitForTimeout(350);
     if (r.on){ t(r.solid && !r.blur.length, tag + " " + tab + ": the scrolled top bar is solid, with no blur", r); t(r.title === 1 && r.hit, tag + " " + tab + ": its title is fully shown and nothing covers the profile circle", r); }
     t(r.base && r.flat && r.plate[0] <= (r.ask[0] + r.ask[1]) / 2 + .5 && r.plate[1] >= (r.tb[0] + r.tb[1]) / 2 - .5 && r.tb[0] - r.ask[1] >= 4 && r.tb[0] - r.ask[1] <= 6.5, tag + " " + tab + ": the coach bar and the tabs are solid, apart, with nothing showing between them", r);
     const under = await p.evaluate(() => { const s = getComputedStyle(document.body, "::before"), tb = document.getElementById("tabbar").getBoundingClientRect(), ys = [tb.bottom + 1, (tb.bottom + innerHeight) / 2, innerHeight - 1].filter(y => y < innerHeight); return {bg: s.backgroundColor, page: getComputedStyle(document.body).backgroundColor, top: innerHeight - parseFloat(s.height), mid: (tb.top + tb.bottom) / 2, z: +s.zIndex, hit: ys.flatMap(y => [4, innerWidth / 2, innerWidth - 4].map(x => document.elementFromPoint(x, y).tagName)).filter(x => x !== "BODY")}; });
@@ -48,6 +53,7 @@ async function run(w, h, theme, photo){
     t(r.img === photo, tag + " " + tab + ": the profile circle shows " + (photo ? "the photo" : "initials"));
   }
   await p.click("#app .pane:not(.off) .pfav"); await p.waitForTimeout(500);
+  t(await p.evaluate(() => +getComputedStyle(document.querySelector("#app .pane:not(.off) .ibar"), "::after").opacity) === 1, tag + ": the fade stays while a sheet is open");
   t(await p.locator(".pfs .pf-pic img").count() === (photo ? 1 : 0), tag + ": the Profile sheet shows the same"); await p.click(".pfs .pf-pic"); await p.waitForTimeout(600);
   t(/Profile photo/.test(await p.locator(".cms h2").innerText()), tag + ": its camera opens the photo card"); t(!errs.length, tag + ": no errors", errs); await ctx.close();
 }
