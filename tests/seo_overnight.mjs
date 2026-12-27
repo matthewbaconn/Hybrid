@@ -40,6 +40,12 @@ t(home("index.html").split('<meta name="p:domain_verify" content="36130afa2b419a
 { const lead = one(home("calorie-calculator-for-runners.html"), /<p class="lead">([\s\S]*?)<\/p>/g), n = x => x.toLocaleString("en-US");
   t(lead.includes(n(targets(MAN, 0, 0).cal) + " on a rest day") && lead.includes(n(targets(MAN, 12, 0).cal) + " on a 12-mile day"), "calorie calculator: the first lines use the table's numbers"); }
 
+// Dec 27: the lifting and running answer on /how-it-works, the two outside articles, and what llms.txt says about both
+{ const how = strip(home("how-it-works.html")), fo = home("founder.html"), ll = home("llms.txt"), art = ["https://sustainhealth.fit/lifestyle/mileset-app/", "https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/"];
+  t(/Lifting four days and running most of the week\?/.test(how) && /Mileset suggests an easier session/.test(how) && home("how-it-works.html").includes('<a href="/running-and-lifting-app">See a full week with the food</a>'), "/how-it-works: the lifting and running answer, with the free plan's wording and its link");
+  t(art.every(u => fo.includes('href="' + u + '" target="_blank" rel="noopener"') && ll.includes(u)) && /written by our founder/.test(fo) && /written by Mileset's founder/.test(ll), "/founder and llms.txt: both articles, and the one our founder wrote says so");
+  t(!/every week in one table/.test(ll) && /weeks 5 to 8 are in the app/.test(ll), "llms.txt: the 5K line matches the page"); }
+
 if (!process.env.STATIC){
   const {chromium} = await import("playwright");
   const T = {".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2"};
