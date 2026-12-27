@@ -38,10 +38,27 @@ for (const goal of [...RUN, ...MULTI, "swim"]) for (const N of [6, 8, 10, 12, 16
     t(v <= pk * .92 + .3 || gentle && w.mi <= mx(nb.slice(0, k).map(x => x.mi)) * .8, "the week before race week is lighter", who + ": " + v.toFixed(1) + " of " + pk.toFixed(1)); if (goal === "swim") t(w.yd <= mx(b.slice(0, k).map(x => x.yd)) * .85, "and its longest swim is shorter", who); }
   if (goal === "marathon") t(bestL >= bestLA - 1, "the marathon long run is no shorter than before", who + ": " + bestLA + " to " + bestL);
 }
+// Dec 27: no other run is longer than that week's long run, at any training time (3 to 12 hours a week), and what a shortened run says adds up
+{ const mi = s => sum(s.steps, x => x[1] || 0);
+  for (const goal of ["5k", "10k", "half", "marathon", "50k", ...MULTI]) for (const N of [6, 8, 10, 12, 16, 20, 24]) for (const nd of [3, 4, 5, 6]) for (const [weekly, longest] of starts) for (const hours of MULTI.includes(goal) ? [3, 5, 6, 8, 10, 12] : [5]) for (const lifts of [0, 2]){
+    if (goal === "marathon" && N < 10) continue;
+    const p = mk(goal, N, {weekly, longest, days: D[nd][0], hours, lifts, pv: 6}, 5), pl = HP.buildPlan(p, T), old = HP.buildPlan({...p, pv: 5}, T); plans += 2;
+    if (MULTI.includes(goal) && weekly >= 8){ const run = P => P.weeks.filter(w => !w.days.some(d => d.sessions.some(x => x.type === "race"))).map(w => sum(w.days.flatMap(d => d.sessions), x => x.mi || 0)), was = run(old), up = mx(was.slice(1).map((m, i) => m - mx(was.slice(0, i + 1)))), now = run(pl);
+      now.slice(1).forEach((m, i) => { const top = mx(now.slice(0, i + 1)); t(m - top <= Math.max(2.6, top * .15, up) + .01, "running never steps up more than it did before", [goal, N + "wk", nd + " days", weekly + "/" + longest, hours + " h", "week " + (i + 2)].join(", ") + ": " + top + " to " + m); }); }
+    pl.weeks.forEach((w, i) => { const s = w.days.flatMap(d => d.sessions), who = [goal, N + "wk", nd + " days", weekly + "/" + longest, hours + " h", "week " + (i + 1)].join(", "); if (s.some(x => x.type === "race")) return;
+      const L = mx(s.filter(x => x.type === "long").map(x => x.mi || 0)), run = s.filter(x => x.mi > 0 && x.type !== "long"); if (!L) return;
+      run.forEach(x => { t(x.mi <= L + .01, "no run is longer than the long run, at any hours", who + ": " + x.title + " vs " + L);
+        if (MULTI.includes(goal)) t(x.min > 0 && Math.abs(mi(x) - x.mi) <= .51, "the run's steps add up to its miles", who + ": " + x.title + " steps " + mi(x));
+        t(!/undefined|NaN/.test(JSON.stringify(x)), "the run reads right", who + ": " + x.title); });
+    }); } }
 // nothing else moves: the other goals, and every plan stamped 5 or lower, are the same plan
 const strip = pl => JSON.stringify(pl.weeks);
 for (const goal of ["half", "50k", "fitness", "everyday", "bike"]) for (const [weekly, longest] of starts) for (const nd of [3, 4, 6]){ const p = mk(goal, 16, {weekly, longest, days: D[nd][0]}, 5); if (goal === "fitness" || goal === "everyday") p.raceDate = null;
-  t(strip(HP.buildPlan({...p, pv: 5}, T)) === strip(HP.buildPlan({...p, pv: 6}, T)), goal + " plans are unchanged", weekly + " mi, " + nd + " days"); }
+  const a5 = HP.buildPlan({...p, pv: 5}, T), a6 = HP.buildPlan({...p, pv: 6}, T);
+  // one exception (Dec 27): a half or 50K hard run that was longer than its week's long run is cut to it, and only that run
+  if (goal === "half" || goal === "50k") a5.weeks.forEach((w, i) => { const L = mx(w.days.flatMap(d => d.sessions).filter(x => x.type === "long").map(x => x.mi)); w.days.forEach((d, k) => d.sessions.forEach((x, m) => { const y = a6.weeks[i].days[k].sessions[m];
+    if (L && x.type === "workout" && x.mi > L && y && y.type === "workout" && y.mi === L){ w.miles = a6.weeks[i].miles; d.sessions[m] = y; } })); });
+  t(strip(a5) === strip(a6), goal + " plans are unchanged", weekly + " mi, " + nd + " days"); }
 { const l = N => mx(weeks({...mk("marathon", N, {weekly: 9, longest: 4.5, days: D[3][0]}, 5), pv: 6}).map(w => w.long)); t(l(16) >= 12, "beginner marathon, 16 weeks: a 12 mi long run or more", l(16)); }
 // a marathon plan with a short longest run (under 16 mi) says so, the reason it gives is true, and kilometers read right
 { const b = (N, o) => HP.buildPlan({...mk("marathon", N, o, 5), pv: 6, ...o}, T).v3;
