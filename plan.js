@@ -1153,7 +1153,8 @@ function buildMulti(p, today){
   const haveRide = (p.longRide || 15) * 4, rideStep = r => NEW22 ? Math.max(15, Math.min(30, Math.round(r * .15 / 5) * 5)) : 30;
   const rideW1 = NEW22 ? Math.max(30, Math.min(haveRide * 1.25, haveRide + 20)) : Infinity;
   if (NEW22) prevRide = Math.max(30, haveRide);
-  const gentle = NEW24 && (kind === "hyrox" || kind === "tri") && (+p.weekly || 0) < 8 && !short, gRun = gentle ? (() => { let hi = Math.max(3, +p.weekly || 0), a = []; for (let i = 0; i < B; i++){ if (i % 4 === 3 && i < B - 1){ a.push(hi * (kind === "tri" ? .9 : .8)); continue; } if (i && !(kind === "tri" && i === 4)) hi = hi < 20 ? hi + 2 : hi * 1.1; a.push(hi); } return a; })() : null; let gBest = 0, gLong = Math.max(.5, (+p.longest || 0) - 1);
+  const gentle = NEW24 && (kind === "hyrox" || kind === "tri") && (+p.weekly || 0) < 8 && !short, gRun = gentle ? (() => { let hi = Math.max(3, +p.weekly || 0), a = []; for (let i = 0; i < B; i++){ if (i % 4 === 3 && i < B - 1){ a.push(hi * (kind === "tri" ? .9 : .8)); continue; } if (i && !(kind === "tri" && i === 4)) hi = hi < 20 ? hi + 2 : hi * 1.1; a.push(hi); } return a; })() : null; const longTri = goal === "tri_half" || goal === "tri_full";   // their run is a half or full marathon: from 9 mi a week the long run may be up to 60% of the running, the bike and swim carry the rest
+  let gBest = 0, gLong = Math.max(.5, (+p.longest || 0) - 1);
   let lastRide = 0;   // NEW22: the plan's own last full-week long ride, which the next week grows from (a member who already rides longer still builds gently)
   const S = (type, title, min, steps, why, extra) => ({type, title, min: Math.max(15, Math.round(min / 5) * 5), mi: 0, steps: steps.map(x => Array.isArray(x) ? x : [x, null, null]), why, ...(extra || {})});
   const hySim = {};
@@ -1201,7 +1202,7 @@ function buildMulti(p, today){
       const fl = x => Math.floor(x * 2) / 2, walk = cap < 9, L = list.find(x => x.s.type === "long"), hy = list.find(x => x.s.type === "hyrox" && /^HYROX intervals/.test(x.s.title)), sim = list.find(x => /race simulation/.test(x.s.title));
       if (!L) return;
       const easyS = mi => { const s = runEasy(mi); if (walk) s.steps = [["Run 1 min, walk 1 to 2 min, easy the whole way", mi, "E"]]; return s; };
-      const lm = Math.max(1.5, Math.min(L.s.mi, gLong + (light ? 0 : 1), fl(cap * .5))); const gLong0 = gLong; if (!light) gLong = Math.max(gLong, lm);
+      const lm = Math.max(1.5, Math.min(L.s.mi, gLong + (light ? 0 : 1), fl(cap * (longTri && !walk && !light ? .6 : .5)))); const gLong0 = gLong; if (!light) gLong = Math.max(gLong, lm);
       if (lm < L.s.mi){ L.s.mi = lm; L.s.title = "Long run · " + lm + " mi"; L.s.min = runMin(lm); L.s.steps = [[walk ? "Run 1 min, walk 1 to 2 min, easy the whole way" : "Easy, conversational the whole way. Walk breaks are fine", lm, "L"]]; }
       let left = cap - lm - (sim ? (/full/.test(sim.s.title) ? 5 : 2.5) : 0);
       if (hy){
