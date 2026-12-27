@@ -9,6 +9,8 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8");
 const ctx = {}; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
 vm.runInContext(read("plan.js"), ctx);
 const HP = ctx.HP;
+// the small script every page ends with: from Jan 1, 2027 it loads /launch.js, which takes the Founding 100 off the page
+const afterLaunch = read("home/fueling-calculator.html").match(/<script>\/\* From Jan 1, 2027 [\s\S]*?<\/script>/)[0];
 const START = "2027-01-04";   // a Monday, like tools/seo-weeks.mjs
 
 // ---- the shared look: head assets (styles, icons, theme) and header from the 5K plan page, the first-touch script from the
@@ -80,7 +82,7 @@ function page(o){
 <script type="application/ld+json">${JSON.stringify({"@context": "https://schema.org", "@graph": [article, faqLd, crumbs]})}</script>
 ${headAssets}
 <body>
-${header.replace("?src=5k", "?src=" + o.src)}
+${header.replace(/\?src=5k[a-z0-9-]*/, "?src=" + o.src)}
 <main class="wrap">
 <span class="tag">${o.tag}</span>
 <h1>${o.h1}</h1>
@@ -107,6 +109,7 @@ ${o.sources.map(s => "  <li>" + s + "</li>").join("\n")}
 </main>
 <footer class="wrap">© Mileset · <a href="/">Home</a> · ${FOOT.filter(([u]) => u !== o.slug).map(([u, l]) => `<a href="/${u}">${l}</a>`).join(" · ")} · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
 ${firstTouch}
+${afterLaunch}
 </body>
 </html>
 `;

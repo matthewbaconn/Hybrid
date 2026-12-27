@@ -104,7 +104,7 @@ try {
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 80}}));
   await p.goto(SITE + "/home/5k-plan-for-beginners.html"); await p.waitForTimeout(300);
   links = await ctas(p);
-  t(links.length > 0 && links.every(h => q(h).get("src") === "5k" && !q(h).get("ref")), "untagged visit keeps the page tag src=5k and adds no ref");
+  t(links.length > 0 && links.every(h => q(h).get("src") === "5k-first4" && !q(h).get("ref")), "untagged visit keeps the page tag src=5k-first4 and adds no ref");
   await ctx.close();
 
   // c) a member's invite link lands on the website: ?ref= is kept across pages, through the app, into the sign-up

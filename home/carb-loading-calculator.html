@@ -64,6 +64,24 @@ h2{font:800 24px/1.2 var(--f-display);margin:30px 0 10px}
 .cta p{margin:6px 0 16px;color:#ffe3e4}
 .cta .btn{background:#fff;color:#800000}
 .src{font-size:14px;color:var(--muted)}.src li{margin:6px 0}
+/* Dec 21: race buttons, lb/kg, a plan for each day before the race with example meals (tests/launch_calcs.mjs) */
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:600 14.5px var(--f-body);cursor:pointer}
+.lab{display:block;font-weight:600;font-size:14.5px;margin:0 0 8px}
+.part{padding:0 0 18px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.lrow{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:6px}.lrow label{margin:0}
+.seg.unit{gap:4px;flex-wrap:nowrap}.seg.unit button{padding:0 12px}
+.range{margin:18px 0 0}
+.dayp{margin:0;padding:18px 0 0}
+.dayp h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 4px}
+.dayp h3 b{font:500 18px/1.2 var(--f-num,var(--f-display));letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dayp p{margin:0}
+.dayp+.dayp{margin-top:18px;border-top:1px solid var(--line)}
+table.meals small{display:block;margin-top:2px;color:var(--muted);font:400 14.5px/1.45 var(--f-body);letter-spacing:0}
+table.meals td{vertical-align:top}table.meals tr:last-child td{border-bottom:0}.dayp td:first-child{padding-left:0}.dayp td:last-child{white-space:nowrap;padding:9px 0 9px 14px}
+.swap{margin:18px 0 0;padding-top:4px;border-top:1px solid var(--line)}
+.swap summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:600;font-size:16px}
+.leadin{margin:16px 0 12px}
 table.meals{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 4px}
 table.meals th,table.meals td{text-align:left;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15.5px}
 table.meals th{color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
@@ -90,15 +108,20 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
 <script src="/offer.js" data-offer="carbload"></script>
 
 <section class="card">
+  <div class="part">
+    <span class="lab" id="rl">Your race</span>
+    <div class="seg" id="races" role="group" aria-labelledby="rl"><button type="button" data-r="Half marathon" aria-pressed="false">Half marathon</button><button type="button" data-r="Marathon" aria-pressed="true">Marathon</button><button type="button" data-r="70.3" aria-pressed="false">70.3</button><button type="button" data-r="Ironman" aria-pressed="false">Ironman</button><button type="button" data-r="HYROX" aria-pressed="false">HYROX</button><button type="button" data-r="" id="other" aria-pressed="false">Other</button></div>
+    <div id="otherbox" hidden style="margin-top:14px"><label for="r">Which race?</label>
+      <select id="r"><option value="5K">5K</option><option value="10K">10K</option><option value="Olympic triathlon">Olympic triathlon</option><option value="Other long event" selected>Other long event</option></select></div>
+  </div>
   <div class="row">
-    <div><label for="w">Weight<small>Pounds</small></label><input id="w" type="number" inputmode="numeric" min="60" max="500" value="175"></div>
-    <div><label for="r">Race<small>Pre-fills a typical finish time</small></label>
-      <select id="r"><option value="5K">5K</option><option value="10K">10K</option><option value="HYROX">HYROX</option><option value="Half marathon">Half marathon</option><option value="Marathon" selected>Marathon</option><option value="Olympic triathlon">Olympic triathlon</option><option value="70.3 triathlon">70.3 triathlon</option><option value="140.6 triathlon">140.6 triathlon</option><option value="Other long event">Other long event</option></select></div>
-    <div><label>Expected finish time<small>Hours and minutes</small></label>
+    <div><div class="lrow"><label for="w">Weight<small id="wsub">Pounds</small></label><div class="seg unit" id="unit" role="group" aria-label="Weight unit"><button type="button" data-u="lb" aria-pressed="true">lb</button><button type="button" data-u="kg" aria-pressed="false">kg</button></div></div><input id="w" type="number" inputmode="decimal" min="25" max="500" value="175"></div>
+    <div><label>Expected finish time<small>Hours and minutes. We start you on a typical time</small></label>
       <div class="dur"><input id="h" type="number" inputmode="numeric" min="0" max="48" value="4" aria-label="Hours"><input id="m" type="number" inputmode="numeric" min="0" max="59" value="15" aria-label="Minutes"></div></div>
     <div><label for="lv">Loading level<small>Pick lower if big meals upset your stomach</small></label>
       <select id="lv"><option value="8">Moderate, 8 g/kg</option><option value="10" selected>Standard, 10 g/kg</option><option value="12">High, 12 g/kg</option></select></div>
   </div>
+  <p class="note range">The sports nutrition guideline for races over 90 minutes is 10 to 12 g of carbs per kg of body weight a day, for the 36 to 48 hours before (<a href="#sources">Thomas and colleagues, 2016</a>). 8 g/kg is our gentler option.</p>
 </section>
 
 <section class="card" aria-live="polite">
@@ -108,10 +131,8 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
     <div class="stat"><span>Race breakfast</span><b id="bf">–</b></div>
   </div>
   <p class="note" id="why"></p>
-  <div id="detail">
-    <table class="meals"><thead><tr><th>Meal</th><th id="per">Carbs</th></tr></thead><tbody id="meals"></tbody></table>
-    <h3>What that looks like</h3>
-    <p class="note" style="margin:0 0 6px">Each of these is about 50 g of carbs.</p>
+  <div id="plan"></div>
+  <details class="swap" id="swap"><summary>Swap list: about 50 g of carbs each</summary>
     <ul class="bul note">
       <li>1 large bagel</li>
       <li>1 heaping cup of cooked white rice (about 1.1 cup)</li>
@@ -123,9 +144,9 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
       <li>16 oz of orange juice</li>
       <li>4 slices of white bread</li>
     </ul>
-    <p class="note" id="bagels"></p>
-  </div>
-  <p class="note" id="bfnote"></p>
+  </details>
+  <p class="note" id="bagels"></p>
+  <p class="note leadin">Mileset turns this into a full plan and tracks your food against it.</p>
   <p class="handoff"><a class="btn" href="https://app.milesetapp.com/?src=calc-carbload">Plan race week in the app</a></p>
 </section>
 
@@ -164,7 +185,7 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
   <p>If you will be out for more than 90 minutes, a two-day load helps. If you finish in 60 to 90 minutes, one carb-rich day before is enough.</p>
 </div>
 
-<h2>Sources</h2>
+<h2 id="sources">Sources</h2>
 <ul class="src">
   <li>Thomas DT, Erdman KA, Burke LM. Nutrition and athletic performance (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada joint position). <i>Med Sci Sports Exerc</i> 2016;48(3):543–568.</li>
   <li>Burke LM, Hawley JA, Wong SHS, Jeukendrup AE. Carbohydrates for training and competition. <i>J Sports Sci</i> 2011;29(Suppl 1):S17–S27.</li>
@@ -173,42 +194,80 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
 <p class="note">Also see: <a href="/fueling-calculator">how many carbs to eat during the race</a>, <a href="/calorie-calculator-for-runners">daily calories and macros</a>, <a href="/race-pace-calculator">race pace calculator</a>, <a href="/marathon-plan-with-lifting">marathon plan with lifting</a>.</p>
 <p class="note upd">By the Mileset team · Updated <time datetime="2026-12-22">December 22, 2026</time></p>
 <p class="note">General information for healthy adults, not medical advice. If you have diabetes or another condition, talk to your doctor or a sports dietitian first.</p>
+<p class="note" style="font-size:13px">HYROX and IRONMAN are trademarks of their owners. Mileset is an independent training app and is not affiliated with or endorsed by either.</p>
 </main>
 <footer class="wrap">© Mileset · <a href="/">Home</a> · <a href="/fueling-calculator">Fueling calculator</a> · <a href="/calorie-calculator-for-runners">Calorie calculator</a> · <a href="/race-pace-calculator">Race pace calculator</a> · <a href="/hyrox-pace-calculator">HYROX pace calculator</a> · <a href="/marathon-plan-with-lifting">Marathon plan with lifting</a> · <a href="/running-and-strength-training-plan">Running and strength training plan</a> · <a href="/5k-plan-for-beginners">5K plan for beginners</a> · <a href="/half-marathon-plan-for-lifters">Half marathon plan for lifters</a> · <a href="/marathon-plan-that-adapts-to-sleep">Marathon plan that adapts to sleep</a> · <a href="/hyrox-training-plan">HYROX training plan</a> · <a href="/triathlon-training-plan">Triathlon training plan</a> · <a href="/training-load-check">Training load check</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  const TIMES = {"5K":[0,28],"10K":[0,58],"HYROX":[1,20],"Half marathon":[2,0],"Marathon":[4,15],"Olympic triathlon":[2,45],"70.3 triathlon":[6,0],"140.6 triathlon":[13,0],"Other long event":[3,0]};
+  const TIMES = {"5K":[0,28],"10K":[0,58],"HYROX":[1,20],"Half marathon":[2,0],"Marathon":[4,15],"Olympic triathlon":[2,45],"70.3":[6,0],"Ironman":[13,0],"Other long event":[3,0]};
   const SPLIT = [["Breakfast",.25],["Lunch",.25],["Afternoon snack",.15],["Dinner",.25],["Evening snack",.10]];
   const r5 = x => Math.round(x / 5) * 5;
+  /* Example foods, in 25 g steps of carbs, the same amounts as the swap list on the page (a large bagel or 2 bananas = 50 g).
+     Each food: [text for n steps, most steps in one meal]. */
+  const q = x => { const n = Math.round(x * 4), w = Math.floor(n / 4), f = ["", "\u00BC", "\u00BD", "\u00BE"][n % 4]; return (w || !f ? w : "") + f; };
+  const many = (n, one, more) => n + " " + (n === 1 ? one : more);
+  const F = {
+    bagel: [n => (n === 1 ? "half a large bagel" : q(n / 2) + " large bagel" + (n > 2 ? "s" : "")), 4],
+    toast: [n => many(n * 2, "slice", "slices") + " of white toast", 3],
+    honey: [n => q(n * 1.5) + " tbsp of honey", 2],
+    banana: [n => many(n, "banana", "bananas"), 2],
+    juice: [n => n * 8 + " oz of orange juice", 2],
+    drink: [n => n * 12 + " oz of sports drink", 3],
+    rice: [n => q(n * 25 / 45) + (n * 25 / 45 > 1.1 ? " cups" : " cup") + " of cooked white rice", 6],
+    pasta: [n => q(n * 25 / 42) + (n * 25 / 42 > 1.1 ? " cups" : " cup") + " of cooked pasta", 6],
+    pretzels: [n => n + " oz of pretzels", 2]
+  };
+  // the foods for each meal on the two loading days, main food first (the main one appears twice so it grows faster)
+  const MENU = [
+    [["bagel","honey","juice","bagel","banana"], ["rice","rice","drink","banana"], ["pretzels","drink","banana"], ["pasta","pasta","juice","toast"], ["toast","honey","juice"]],
+    [["toast","honey","banana","toast","juice"], ["pasta","pasta","juice","banana"], ["bagel","drink","bagel","banana"], ["rice","rice","drink","toast"], ["pretzels","drink","banana"]]
+  ];
+  function foods(grams, list){   // -> "2 large bagels, 1½ tbsp of honey, 8 oz of orange juice"
+    let left = Math.max(1, Math.round(grams / 25)); const n = {};
+    for (let more = true; left && more;){ more = false; for (const f of list){ if (!left) break; if ((n[f] || 0) < F[f][1]){ n[f] = (n[f] || 0) + 1; left--; more = true; } } }
+    const out = Object.keys(n).map(f => F[f][0](n[f])); if (left) out.push("and about " + left * 25 + " g more from drinks or snacks");
+    const t = out.join(", "); return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
+  function day(title, grams, text, rows){
+    const d = el("div", "dayp"), h = el("h3", "", title); h.appendChild(el("b", "", grams)); d.appendChild(h); d.appendChild(el("p", "note", text));
+    if (rows){ const t = el("table", "meals"), b = el("tbody"); t.appendChild(b);
+      rows.forEach(r => { const tr = el("tr"), a = el("td", "", r[0]); a.appendChild(el("small", "", r[2])); tr.appendChild(a); tr.appendChild(el("td", "", r[1] + " g")); b.appendChild(tr); }); d.appendChild(t); }
+    $("plan").appendChild(d);
+  }
+  let unit = "lb";
   function blank(msg){
-    $("day").textContent = "–"; $("days").textContent = "–"; $("bf").textContent = "–";
-    $("why").textContent = msg || ""; $("bfnote").textContent = ""; $("detail").hidden = true;
+    ["day", "days", "bf"].forEach(id => { $(id).textContent = "–"; }); $("why").textContent = msg || ""; $("bagels").textContent = ""; $("plan").textContent = ""; $("swap").hidden = true;
   }
   function calc(){
-    const lb = +$("w").value, mins = (+$("h").value || 0) * 60 + (+$("m").value || 0);
-    if (!isFinite(lb) || lb <= 0 || !isFinite(mins) || mins <= 0){ blank("Enter your weight and finish time."); return; }
-    const kg = lb / 2.2046, bf = r5(2 * kg), bf1 = r5(kg);
+    const wt = +$("w").value, mins = (+$("h").value || 0) * 60 + (+$("m").value || 0);
+    if (!isFinite(wt) || wt <= 0 || !isFinite(mins) || mins <= 0){ blank("Enter your weight and finish time."); return; }
+    const kg = unit === "kg" ? wt : wt / 2.2046, bf = r5(2 * kg), bf1 = r5(kg);
     let days = 0, gkg = 0, why = "";
     if (mins < 60){ why = "Under an hour, your normal stores cover it. Eat a normal, carb-rich dinner the night before and a light breakfast."; }
-    else if (mins < 90){ days = 1; gkg = 8; why = "60 to 90 minutes: one carb-rich day before, at 8 g/kg. The loading level above doesn't apply here."; }
+    else if (mins < 90){ days = 1; gkg = 8; why = "60 to 90 minutes: one carb-rich day before, at 8 g/kg. The guideline for races this long is 7 to 12 g/kg, so the loading level above doesn't apply."; }
     else { days = 2; gkg = +$("lv").value; why = "Over 90 minutes: load for the 2 days before, the usual 36 to 48 hours, at " + gkg + " g/kg."; }
     const perDay = days ? r5(gkg * kg) : 0;
     $("day").innerHTML = days ? perDay + " <small>g</small>" : "–";
     $("days").innerHTML = days + " <small>" + (days === 1 ? "day" : "days") + "</small>";
     $("bf").innerHTML = bf + " <small>g</small>";
     $("why").textContent = why;
-    $("bfnote").textContent = "Race morning: 2 g/kg (" + bf + " g) about 3 hours before the start, or 1 g/kg (" + bf1 + " g) if you only have an hour. The guideline range is 1 to 4 g/kg, 1 to 4 hours before.";
-    $("detail").hidden = !days;
-    if (days){
-      $("per").textContent = days === 2 ? "Carbs, each of the 2 days" : "Carbs, the day before";
-      const tb = $("meals"); tb.innerHTML = "";
-      SPLIT.forEach(s => { const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td"); a.textContent = s[0]; b.textContent = r5(perDay * s[1]) + " g"; tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr); });
-      const k = Math.round(perDay / 50 * 2) / 2;
-      $("bagels").textContent = "That's about " + k + " bagels' worth a day.";
-    }
+    $("plan").textContent = ""; $("swap").hidden = !days;
+    const meals = m => SPLIT.map((s, i) => { const g = r5(perDay * s[1]); return [s[0], g, foods(g, MENU[m][i])]; });
+    if (days) day((days + 1) + " days before", r5(5 * kg) + " to " + r5(7 * kg) + " g", "Eat normally, 5 to 7 g/kg. Start swapping whole grains and big salads for white rice, pasta and bagels.");
+    if (days === 2) day("2 days before", perDay + " g", "First loading day. Add a little lean protein to meals and keep fat and fiber low.", meals(0));
+    if (days) day("The day before", perDay + " g", days === 2 ? "Same total. Eat your biggest meals early so dinner sits easy." : "Your one loading day. Eat your biggest meals early so dinner sits easy.", meals(1));
+    day("Race morning", bf + " g", "2 g/kg about 3 hours before the start, or 1 g/kg (" + bf1 + " g) if you only have an hour. The guideline range is 1 to 4 g/kg, 1 to 4 hours before. For example: " + foods(bf, MENU[0][0]).replace(/^./, c => c.toLowerCase()) + ".");
+    $("bagels").textContent = days ? "Each loading day is about " + Math.round(perDay / 50 * 2) / 2 + " bagels' worth of carbs. The meals are examples: swap in foods you already know sit well." : "";
   }
-  $("r").addEventListener("change", () => { const t = TIMES[$("r").value]; if (t){ $("h").value = t[0]; $("m").value = t[1]; } calc(); });
+  function race(name){ const t = TIMES[name]; if (t){ $("h").value = t[0]; $("m").value = t[1]; } calc(); }
+  const press = (box, b) => document.querySelectorAll(box + " button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  $("races").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; press("#races", b); $("otherbox").hidden = b.id !== "other"; race(b.dataset.r || $("r").value); });
+  $("r").addEventListener("change", () => race($("r").value));
+  $("unit").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.u === unit) return;
+    const w = +$("w").value; unit = b.dataset.u; press("#unit", b); $("wsub").textContent = unit === "kg" ? "Kilograms" : "Pounds";
+    if (w > 0) $("w").value = unit === "kg" ? Math.round(w / 2.2046 * 10) / 10 : Math.round(w * 2.2046); calc(); });
   ["w","h","m","lv"].forEach(id => $(id).addEventListener("input", calc));
   calc();
 })();
@@ -233,5 +292,7 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
   }
 } catch(e){} })();</script>
 <script src="/jan.js" data-jan="carbload"></script><!-- Starting in January? line until Jan 1 (Dec 10) -->
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

@@ -89,6 +89,7 @@ export function featureLine(how, sentences){
  */
 export function pickFeatures(entries, today, {shown = [], skip = null, app} = {}){
   const from = back(today, 7), oldest = back(today, POOL_DAYS), seen = new Set(shown.map(s => String(s).toLowerCase())), byTitle = new Map();
+  if (today >= "2027-01-01") entries = entries.filter(f => !f || !/Founding 100|free for life/i.test(f.title + " " + f.how));   // the offer closed: the Friday email stops mentioning it that day too
   for (const f of entries){
     if (!f || f.date > today || f.date <= oldest || NEEDS_IPHONE.test(f.title + " " + f.how) || (skip && skip(f))) continue;
     const k = f.title.toLowerCase(); if (byTitle.has(k) && byTitle.get(k).date >= f.date) continue;   // the same entry twice: the newest

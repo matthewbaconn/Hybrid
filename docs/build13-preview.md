@@ -38,14 +38,18 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `eatplan` | Food numbers in sign-up and Plan: each day's calories to eat | Plan: under each day. The sign-up box shows once the name is open to everyone (or right after the account is made) | Yes |
 | `longdays` | Long ride day and long run day, picked apart (triathlon plans only) | Plan > Adjust plan > Long days, on a triathlon plan (Adjust plan > Goals changes the race). The sign-up wording shows once the name is open to everyone | Yes |
 | `weekmix` | How many swims, rides and runs each week (triathlon plans only) | Plan > Adjust plan > Each week, on a triathlon plan | Yes |
+| `tabtips` | A short guide the first time each tab is opened: one or two steps pointing at the real thing, with Skip | Today, Plan, Food, Progress and Activities, once each. When the name is open, only members in their first 30 days get them | Yes |
+| `calmstart` | A calmer start: after "Your plan is ready", one question (when do you start?) instead of four pages, less text on day one, one card on an empty Activities tab | A new account, once the name is open to everyone (or the setup of an early account) | Yes |
+| `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
+| `overlays` | Share overlays: a page of see-through pictures (up to six layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 
 ## Held for the update after Build 13
 `ride3` (Dec 25; Boss: "Yes, build it", for after the next update): a new 70.3 or full-distance plan starts at three rides a week for a
-member who trains 12 or more hours on six days. It is in `LATER` in `api/build13.mjs`, so `BUILD13_OPEN = "all"` does **not** open it: add
+member who trains 12 or more hours on six days and runs 8 or more miles a week (under that, the gentle start of plan version 6 stays as it is). It is in `LATER` in `api/build13.mjs`, so `BUILD13_OPEN = "all"` does **not** open it: add
 `ride3` by name (`"all,ride3"`), and only once the iPhone app with this `plan.js` is in members' hands. Before that, the phone and the web
 would show different weeks for the same plan. Apple's review notes for that update must name it. What's new, ready to paste:
 ```js
-["bike", "Three rides a week for long triathlons", "New 70.3 and full-distance plans now start with three rides a week when you train 12 hours or more on six days. Tap Adjust plan, then Each week, to pick your own numbers.", "plan", null, "<id>"],
+["bike", "Three rides a week for long triathlons", "Already running, and training 12 hours or more on six days? New 70.3 and full-distance plans now start with three rides a week. Tap Adjust plan, then Each week, to pick your own numbers.", "plan", null, "<id>"],
 ```
 
 ## Release, once Apple approves Build 13
@@ -58,6 +62,7 @@ move `START` in `tests/fuel_size.mjs` too.
 
 ### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
 ```js
+["share", "New share overlays", "Open any workout and tap Share. Tap a design to copy it, then paste it over your photo or Story. Stats picks what shows.", "activities", null, "<id>"],
 ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
 ["bike", "Pick your long ride and long run days", "Training for a triathlon? Tap Adjust plan, then Long days. Your plan puts each one on the day you pick.", "plan", null, "<id>"],
 ["swim", "Choose your swims, rides and runs", "Training for a triathlon? Tap Adjust plan, then Each week. Pick how many of each you want and your plan builds the week around them.", "plan", null, "<id>"],
@@ -66,10 +71,13 @@ move `START` in `tests/fuel_size.mjs` too.
 ["star2", "Your week in review", "From Sunday evening, Today shows what went well, one thing to work on and the week ahead.", "today", null, "<id>"],
 ["fork", "How big should your next meal be?", "Food shows it under today's calories, from what you've eaten so far.", "food", null, "<id>"],
 ["trend", "VO2 max and effort", "On Progress, tap Easy and hard time for your VO2 max estimate. Every workout now shows its effort out of 10.", "training", null, "<id>"],
+["phone", "Mileset on your Home Screen", "See today's workout and your calories left without opening the app. Hold your iPhone's Home Screen, tap Edit, then Add Widget, and pick Mileset.", null, null, "<id>"],
 ["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
 ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
 ```
+`tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.
+
 Check each line against the screen before release: this is a draft, written while the features were held.
 
 ## All of Build 13 on one branch (Dec 23)

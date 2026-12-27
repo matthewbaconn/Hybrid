@@ -9,7 +9,9 @@ const T = {".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xm
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8134);
 let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || !extra ? "" : "\n     " + extra)); if (!ok) bad++; };
-const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+// Clock pinned to Wednesday Dec 23, 2026 so the test never depends on the day it runs (on a Saturday the plan has a rest day and no Start button).
+const NOW = Date.UTC(2026, 11, 23, 17, 0, 0);
+const day = n => { const d = new Date(NOW + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const profile = {name: "T", goal: "half", start: day(-9), raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
 const health = [1, 2, 3, 4, 5, 0].map(i => ({date: day(-i), sleep_h: 7.6, sleep_score: 82, hrv: 58, rhr: 50, source: "garmin"}));
 const b = await chromium.launch();
@@ -21,6 +23,7 @@ async function open(theme, acts = []){
     if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, food: [{id: "f1", date: day(0), meal: "Lunch", name: "Chicken burrito bowl", cal: 640, protein: 42, carbs: 68, fat: 19}, {id: "f2", date: day(-1), meal: "Dinner", name: "Salmon, rice and broccoli", cal: 780, protein: 46, carbs: 74, fat: 30}], activities: acts, done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true, ask: true},
       ai: {on: true, asked: true, needs: false, available: true}, coach: true, garmin: {available: true, connected: true, last_push: new Date().toISOString()}, strava: {available: true, connected: true, name: "Tess"}}});
     return r.fulfill({json: {}}); });
+  await ctx.addInitScript(off => { const R = Date; class D extends R { constructor(...a){ if (a.length) super(...a); else super(R.now() + off); } static now(){ return R.now() + off; } } window.Date = D; }, NOW - Date.now());
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); if (th) localStorage.setItem("hy-theme", th); }, theme);
   await p.goto("http://localhost:8134/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};

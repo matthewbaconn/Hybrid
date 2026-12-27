@@ -61,7 +61,7 @@ async function capture(){
   const show = (p, sel, off = 90) => p.evaluate(([s, o]) => { const e = document.querySelector(s); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -o); } }, [sel, off]).then(() => p.waitForTimeout(350));
   const shot = (p, name) => p.screenshot({path: path.join(cache, name + ".png")});
   const goScr = (p, scr) => p.evaluate(s => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = s; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, scr).then(() => p.waitForTimeout(700));
-  for (const theme of ["dark", "light"]){
+  for (const theme of process.env.CARDS ? [] : ["dark", "light"]){
     const init = {"hy-theme": theme, "hy-actpop": JSON.stringify(acts.map(a => a.id))};
     const {p, ctx} = await open(theme, base, init);
     await top(p); await shot(p, "today-" + theme);
@@ -83,34 +83,19 @@ async function capture(){
     await goScr(p, "set-notif"); if (await p.$(".calsub")){ await p.waitForTimeout(600); await show(p, ".calsub", 130); await shot(p, "calendar-" + theme); }
     await ctx.close();
   }
-  // Dec 18 site refresh: the "New in Mileset" cards for weight trends, coach week changes, cardiac drift and one-tap lift Done.
-  // Same made-up member, plus a month of weigh-ins, a run with laps and last week's lifts. Dark only (the cards have no light twin).
+  // Dec 25 site refresh: the "New in Mileset" cards for low recovery days, Make this week easy and more than one goal (Friends comes from
+  // tools/site_community.mjs). Same made-up member. Dark only (the cards have no light twin). CARDS=1 captures just these.
   {
-    const wts = Array.from({length: 30}, (_, i) => ({date: add(today, -29 + i), lb: Math.round((162.4 - i * .09 + [0, .5, -.3, .2, -.4, .3, 0][i % 7]) * 10) / 10}));
-    const laps = [[1609, 560, 131], [1609, 552, 139], [1609, 548, 141], [1609, 550, 142], [1609, 549, 143], [1609, 551, 144]];
-    const run = {id: "drift1", source: "garmin", date: add(today, -1), type: "run", name: "Easy run", mi: 6, minutes: 55, avg_hr: 140, laps: JSON.stringify(laps)};
-    const nj = {...base, profile: {...prof, trackWeight: true, goalWeight: 155, weight: 160}, weights: wts, activities: [run, ...acts], features: {ask: true}, coach: true, ai: {on: true, asked: true, needs: false, available: true}};
-    const {p, ctx} = await open("dark", nj, {"hy-theme": "dark", "hy-actpop": JSON.stringify(nj.activities.map(a => a.id))});
-    await click(p, '#tabbar [data-tab="training"]'); await p.waitForTimeout(800);
-    await p.evaluate(() => { const e = document.querySelector(".wt-average"); const c = e && (e.closest(".pc") || e); if (c){ c.scrollIntoView({block: "start"}); window.scrollBy(0, -150); } }); await p.waitForTimeout(400); await shot(p, "weight-dark");
-    await click(p, '#tabbar [data-tab="activities"]').catch(() => goScr(p, "activities")); await p.waitForTimeout(700);
-    await click(p, '[data-act="actopen"][data-id="drift1"]'); await p.waitForTimeout(900); await show(p, ".adrift", 120); await shot(p, "drift-dark");
-    await ctx.close();
-    // Today on a lift day: Done opens "How did the lift go?" with last week's weights as the plan's (one-tap Did it as planned)
-    const lp = {...prof, liftDays: [dw(today), (dw(today) + 3) % 7]}, lplan = HP.buildPlan(lp, today), ld = HP.dayOf(lplan, today), ls = ld && ld.sessions.find(x => x.type === "lift");
-    const exN = st => String(st).replace(/\s+\d+\s*[×x].*$/, "").replace(/\s+\d+\s*(rounds?|min).*$/i, "").trim();   // index.html exName
-    const kg = n => /dead/i.test(n) ? 185 : /squat/i.test(n) ? 135 : /overhead/i.test(n) ? 55 : /bench|press/i.test(n) ? 95 : /row|pull/i.test(n) ? 70 : 35;
-    const lifts = ls ? ls.steps.map(st => exN(st[0])).map(ex => ({date: add(today, -7), ex, weight: kg(ex), reps: 8, sets: 3, hit: 1})) : [];
-    const o2 = await open("dark", {...base, profile: lp, lifts}, {"hy-theme": "dark", "hy-actpop": JSON.stringify(acts.map(a => a.id))});
-    await top(o2.p); if (await o2.p.$('[data-act="ldone"]')){ await click(o2.p, '[data-act="ldone"]'); await o2.p.waitForTimeout(800); await shot(o2.p, "liftdone-dark"); } else console.log("no lift Done on Today");
-    await o2.ctx.close();
-    // Coach week change: the coach's answer is mocked here (no AI call); the new week and Confirm are the app's own
-    const o3 = await open("dark", nj, {"hy-theme": "dark"});
-    await o3.p.route(/hybrid-api\.hybridapp\.workers\.dev\/api\/ask/, r => r.fulfill({json: {answer: "Sure. Here is your week with lifting on Monday, Wednesday and Friday.", actions: [{type: "plan", lift_days: [0, 2, 4]}]}}));
-    await click(o3.p, "#askbar"); await o3.p.waitForTimeout(700);
-    await o3.p.fill("#ask-q", "Can I lift Monday, Wednesday and Friday instead?"); await o3.p.evaluate(() => document.querySelector("#askform").requestSubmit()); await o3.p.waitForTimeout(1200);
-    if (await o3.p.$('[data-act="askdo"]')){ await click(o3.p, '[data-act="askdo"]'); await o3.p.waitForTimeout(800); } else console.log("no askdo button");
-    await shot(o3.p, "askweek-dark"); await o3.ctx.close();
+    const dark = {"hy-theme": "dark", "hy-actpop": JSON.stringify(acts.map(a => a.id))};
+    // a short night: Today's own code makes the session easier and says why
+    const o1 = await open("dark", {...base, health: [hd(0, {sleep_h: 4.6, rhr: 60, hrv: 38, sleep_score: 48, recovery: 28}), ...health.slice(1)]}, dark);
+    if (!/Easier today because/.test(await o1.p.evaluate(() => (document.querySelector(".t6hero") || {}).innerText || ""))) console.log("today was not made easier");
+    await show(o1.p, ".t6hero", 222); await shot(o1.p, "lowday-dark"); await o1.ctx.close();
+    const o2 = await open("dark", base, dark);
+    await click(o2.p, '#tabbar [data-tab="plan"]'); await o2.p.waitForTimeout(800); await click(o2.p, '[data-act="hurtpick"][data-v="easy"]'); await o2.p.waitForTimeout(8000);   // the note with Undo has gone
+    await o2.p.evaluate(() => { const e = document.querySelector('[data-act="feelopen"]'); window.scrollTo(0, e.getBoundingClientRect().bottom + scrollY - 700); }); await o2.p.waitForTimeout(400); await shot(o2.p, "easyweek-dark"); await o2.ctx.close();
+    const o3 = await open("dark", {...base, profile: {...prof, liftDays: [1, 5], bodyGoal: "lose", trackWeight: true, goalWeight: 152, raceName: "City Half", events: [{date: add(today, 43), name: "City 10K"}]}}, dark);
+    await click(o3.p, '#tabbar [data-tab="plan"]'); await o3.p.waitForTimeout(700); await click(o3.p, '[data-act="edit"]'); await o3.p.waitForTimeout(1200); await shot(o3.p, "goals-dark"); await o3.ctx.close();
   }
   await b.close(); srv.close();
   console.log(fs.readdirSync(cache).filter(f => f.endsWith(".png")).join(" "));
@@ -119,9 +104,9 @@ if (mode === "capture" || mode === "all") await capture();
 
 /* ---------- 2. compose ---------- */
 const FONT = "@font-face{font-family:'Instrument Sans';src:url(/home/fonts/instrument-sans.woff2) format('woff2');font-weight:400 700}@font-face{font-family:Archivo;src:url(/home/fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%}";
-const png = n => "data:image/png;base64," + fs.readFileSync(path.join(cache, n + ".png")).toString("base64");
+const png = n => { const f = path.join(cache, n + ".png"); if (process.env.ONLY && !fs.existsSync(f)){ missing.add(n); return "missing:" + n; } return "data:image/png;base64," + fs.readFileSync(f).toString("base64"); }, missing = new Set();   // ONLY: a screen another picture needs may be missing
 // a drawn phone: bezel, thin metal edge, island, soft depth. w = outer width in px (screen ratio 390:844).
-const INSET = {"devices-dark": .1, "weight-dark": .1, "drift-dark": .1};   // screens whose top bar would sit under the island: drawn a little lower
+const INSET = {"devices-dark": .1, "goals-dark": .1};   // screens whose top bar would sit under the island: drawn a little lower
 const phone = (n, w, extra = "") => { const pad = Math.round(w * .028), sw = w - pad * 2, sh = Math.round(sw * 844 / 390), r = Math.round(w * .15);
   return `<div class="ph" style="width:${w}px;height:${sh + pad * 2}px;border-radius:${r}px;padding:${pad}px;${extra}"><img src="${png(n)}" style="width:${sw}px;height:${sh - Math.round(sw * (INSET[n] || 0))}px;margin-top:${Math.round(sw * (INSET[n] || 0))}px;border-radius:${INSET[n] ? "0 0 " + (r - pad) + "px " + (r - pad) + "px" : (r - pad) + "px"}"><i style="width:${Math.round(sw * .26)}px;height:${Math.round(sw * .075)}px;top:${pad + Math.round(sw * .03)}px"></i></div>`; };
 const BASE_CSS = FONT + `*{box-sizing:border-box;margin:0}body{background:#090A0D;font-family:'Instrument Sans',system-ui,sans-serif;color:#F5F6FA;-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -136,6 +121,7 @@ async function compose(){
   const only = process.env.ONLY ? process.env.ONLY.split(",").map(x => x.trim()) : null;   // ONLY=home/new-a.webp,...: compose just these files
   const shoot = async (html, w, h, outs) => {
     if (only){ outs = outs.filter(o => only.includes(o.file)); if (!outs.length) return; }
+    const gone = [...missing].filter(n => html.includes('"missing:' + n + '"')); if (gone.length) throw new Error("no screen " + gone.join(", ") + ": run capture first");
     const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2}), p = await ctx.newPage();
     const doc = `<!doctype html><meta charset=utf-8><style>${BASE_CSS}</style><body style="width:${w}px;height:${h}px;position:relative;overflow:hidden">${html}</body>`;
     const sd = path.join(root, "tools", ".site-cache"); fs.mkdirSync(sd, {recursive: true}); fs.writeFileSync(path.join(sd, "_scene.html"), doc);   // pictures are inlined, so this works whatever CACHE is
@@ -178,11 +164,11 @@ async function compose(){
   await shoot(conn, 1200, 630, [{file: "home/og-devices.jpg", type: "jpg", w: 1200, h: 630, q: .84}, {file: "home/connects.webp", type: "webp", w: 1200, h: 630, q: .8}]);
   // feature art for the "New" cards on the homepage: 800x640, phone cropped at the bottom
   const art = (file, shots) => shoot(`<div class="glow" style="--gx:50%;--gy:100%"></div><div class="grain"></div>${shots.map(([n, x, y, w, rot]) => phone(n, w, `left:${x}px;top:${y}px;${rot ? `transform:rotate(${rot}deg);` : ""}`)).join("")}`, 800, 640, [{file, type: "webp", w: 800, h: 640, q: .8}])  ;
-  // Dec 18: weight trends, coach week changes, cardiac drift and one-tap lift Done
-  await art("home/new-weight.webp", [["weight-dark", 250, 70, 300]]);
-  await art("home/new-askweek.webp", [["askweek-dark", 250, 40, 300]]);
-  await art("home/new-drift.webp", [["drift-dark", 250, 70, 300]]);
-  await art("home/new-liftdone.webp", [["liftdone-dark", 250, 40, 300]]);
+  // Dec 25: friends and clubs, low recovery days, Make this week easy, more than one goal
+  await art("home/new-friends.webp", [["together-dark", 250, 40, 300]]);
+  await art("home/new-lowday.webp", [["lowday-dark", 250, 40, 300]]);
+  await art("home/new-easyweek.webp", [["easyweek-dark", 250, 40, 300]]);
+  await art("home/new-goals.webp", [["goals-dark", 250, 40, 300]]);
   await b.close(); srv.close(); console.log(report.join("\n"));
 }
 if (mode === "compose" || mode === "all") await compose();

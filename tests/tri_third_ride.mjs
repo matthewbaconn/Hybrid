@@ -11,7 +11,7 @@ import {build13, BUILD13, LATER} from "../api/build13.mjs";
 const HP = globalThis.HP, J = JSON.stringify, root = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), SHOTS = process.env.SHOTS;
 let bad = 0; const t = (ok, name, x) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || x == null ? "" : "\n     " + (typeof x === "string" ? x : J(x)))); if (!ok) bad++; };
 const MON = "2027-01-11", at = n => HP.addDays(MON, n), DN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], SIX = [0, 1, 2, 3, 5, 6];
-const base = {name: "Alex", weight: 165, heightIn: 70, age: 29, sex: "m", pv: 4, rwFit: 1, built: MON, start: MON, prDist: "10k", prSec: 3000, liftExp: "Some", goal: "tri_half", raceDate: at(118), hours: 14, weekly: 18, longest: 8, swimLevel: "ok", longRide: 35, noLift: true, days: SIX, longDay: 6};
+const base = {name: "Alex", weight: 165, heightIn: 70, age: 29, sex: "m", pv: HP.PLAN_V, rwFit: 1, built: MON, start: MON, prDist: "10k", prSec: 3000, liftExp: "Some", goal: "tri_half", raceDate: at(118), hours: 14, weekly: 18, longest: 8, swimLevel: "ok", longRide: 35, noLift: true, days: SIX, longDay: 6};
 const S = w => w.days.flatMap(d => d.sessions), brick = s => /^Brick/.test(s.title), sp = s => ["swim", "bike", "lift"].includes(s.type) ? s.type : s.type === "cardio" || s.type === "hyrox" ? "other" : "run";
 const count = (w, k) => S(w).filter(s => sp(s) === k && !brick(s)).length, mins = w => S(w).reduce((a, s) => a + (s.min || 0), 0), line = w => w.days.map((d, i) => DN[i] + " " + (d.sessions.map(s => s.title).join(" + ") || "-")).join(" | ");
 const weeks = p => HP.buildPlan(p, MON).weeks, inPlay = w => !/Race/.test(w.phase);
@@ -28,7 +28,7 @@ const report = (name, wrong) => t(!Object.keys(wrong).length, name, Object.entri
 { const wrong = {}, say = (k, x) => { (wrong[k] = wrong[k] || []).push(x); }; let n = 0, wn = 0, added = 0, shared = 0;
   for (let i = 0; i < 4000; i++){
     const goal = rnd(2) ? "tri_half" : "tri_full", hours = 12 + rnd(17) / 2, days = rnd(4) ? [0, 1, 2, 3, 4, 5, 6].filter((d, k, a) => d !== rnd(7) || a.length < 7).slice(0, 7) : SIX; if (days.length < 6) continue;
-    const longDay = days[rnd(days.length)], rest = days.filter(d => d !== longDay), lifts = rnd(3), p = {...base, goal, hours, days, longDay, weekly: 5 + rnd(35), longest: 3 + rnd(12), longRide: 10 + rnd(60), swimLevel: ["new", "ok", "strong"][rnd(3)], age: 18 + rnd(50), raceDate: at(7 * (6 + rnd(18)) + rnd(7)), ...(rnd(3) ? {} : {longRunDay: rest[rnd(rest.length)]}), ...(lifts ? {lifts, noLift: undefined, ...(rnd(2) ? {liftDays: rest.slice(0, lifts)} : {})} : {})};
+    const longDay = days[rnd(days.length)], rest = days.filter(d => d !== longDay), lifts = rnd(3), p = {...base, goal, hours, days, longDay, weekly: 8 + rnd(32), longest: 3 + rnd(12), longRide: 10 + rnd(60), swimLevel: ["new", "ok", "strong"][rnd(3)], age: 18 + rnd(50), raceDate: at(7 * (6 + rnd(18)) + rnd(7)), ...(rnd(3) ? {} : {longRunDay: rest[rnd(rest.length)]}), ...(lifts ? {lifts, noLift: undefined, ...(rnd(2) ? {liftDays: rest.slice(0, lifts)} : {})} : {})};
     const a = weeks(p), b = weeks({...p, ride3: 1}); n++;
     if (!HP.ride3On({...p, ride3: 1})){ say("should have three rides", J(p)); continue; }
     b.forEach((w, k) => { const o = a[k], id = goal + " " + hours + "h " + days + " long " + longDay + " lifts " + lifts + " wk " + w.n + " " + w.phase + ": " + line(w) + "\n         was " + line(o); if (!inPlay(w)){ if (J(w) !== J(o)) say("race week changed", id); return; } wn++;
@@ -48,6 +48,13 @@ const report = (name, wrong) => t(!Object.keys(wrong).length, name, Object.entri
       if (count(w, "bike") !== 3) say("not three rides", id); if (w.days.some(d => d.sessions.filter(s => !brick(s)).length > 2)) say("three workouts in a day", id); if (S(w).filter(s => s.cls).length !== c.reduce((a, x) => a + x.days.length, 0)) say("a class went missing", id);
       if (w.days.some(d => { const k = d.sessions.filter(s => !brick(s)).map(sp); return new Set(k).size < k.length; })) say("a sport twice in a day", id); }); }
   report(n + " plans with classes (" + on + " at three rides): a ride class counts as one of the three, and every class is there", wrong); }
+
+{ const wrong = [], tap = [], hi = []; let n = 0, tp = 0;   // the gentle start for someone who barely runs, and the lighter weeks before race day (plan version 6)
+  for (const goal of ["tri_half", "tri_full"]) for (const hours of [12, 14, 18]) for (const wk of [6, 8, 12, 17, 24]) for (const lifts of [0, 2]) for (const weekly of [undefined, 0, 3, 5, 7.5, 8, 12, 30]){
+    const p = {...base, goal, hours, weekly, longest: weekly ? weekly / 2.5 : 0, raceDate: at(wk * 7 - 1), ...(lifts ? {lifts, noLift: undefined} : {})}, a = weeks(p), b = weeks({...p, ride3: 1}), id = goal + " " + hours + "h " + weekly + " mi " + wk + " weeks"; n++;
+    if (!(weekly >= 8)){ if (J(a) !== J(b) || HP.ride3On({...p, ride3: 1})) wrong.push(id); } else if (!HP.ride3On({...p, ride3: 1})) hi.push(id);
+    b.forEach((w, k) => { if (/Taper|Race/.test(w.phase)){ tp++; if (mins(w) > mins(a[k])) tap.push(id + " week " + w.n + ": " + mins(a[k]) + " to " + mins(w)); } }); }
+  t(!wrong.length, n + " plans: under 8 miles a week the gentle start is exactly the plan it was, with no third ride", wrong.slice(0, 4)); t(!hi.length, "from 8 miles a week they get it", hi.slice(0, 4)); t(!tap.length, tp + " lighter weeks before a race: none gets longer", tap.slice(0, 4)); }
 
 /* 2. who is a new plan */
 { const st = (p, old, on = true) => HP.startRide3({...p}, old, on, MON).ride3 === 1, half = {...base}, had3 = {...base, ride3: 1};

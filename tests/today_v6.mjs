@@ -30,7 +30,7 @@ function profile(kind){
   const tries = kind === "rest" ? [[1, 3, 5], [2, 4, 6], [1, 2, 4, 6]] : [[0, 2, 4, 5], [0, 1, 3, 5], [0, 3, 5], [0, 2, 5], [0, 1, 4], [0, 2, 4]];
   for (const ks of tries) for (const goal of ["half", "10k", "marathon"]) for (const lifts of [0, 2]) {
     const days = ks.map(wd), start = add(HP.mondayOf(today), -21);
-    const p = kind === "lift" ? {...HP.frProfile({kind: "lift", body: "gain", days}, start), start, built: start, name: "Lee"}
+    const p = kind === "lift" ? {...HP.frProfile({kind: "lift", body: "gain", days, longDay: days[days.length - 1]}, start), start, built: start, name: "Lee"}
       : {name: "Casey", goal, raceDate: add(today, 84), days, longDay: days[days.length - 1], weekly: 22, longest: 8, prDist: "10k", prSec: 3000, goalSec: goal === "half" ? 6600 : undefined,
         lifts, liftDays: lifts ? [wd(1), wd(3)] : [], liftExp: "Some", weight: 160, start, built: start, pv: 3, age: 30};
     const s = (HP.dayOf(HP.buildPlan(p), today) || {sessions: []}).sessions[0];
@@ -115,7 +115,7 @@ try {
         t(v.rings === (o.noFuel ? 2 : 3), tag + ": three rings");
         t(v.wx === !o.dayOne, tag + ": weather line " + (!o.dayOne ? "shows" : "is hidden") + " " + JSON.stringify(v.wxTxt));
         if (!o.city && !o.dayOne) t(/Add your city/.test(v.wxTxt), tag + ": no city: the weather line asks for a city " + JSON.stringify(v.wxTxt));
-        if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /window|tomorrow/.test(v.wxTxt), tag + ": weather reads like 42° clear · best run window " + JSON.stringify(v.wxTxt));
+        if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /best (today|tomorrow)/.test(v.wxTxt), tag + ": weather reads like 42° clear · best today 8–11 AM " + JSON.stringify(v.wxTxt));
         if (kind === "rest") t(v.rest && !v.start && !v.fuel, tag + ": a rest card, no Start, no Fuel ahead");
         else t(v.hero && v.start && v.det, tag + ": session card with Start and Details");
         if (kind === "lift") t(v.lifts && !v.shape, tag + ": strength shows the main lifts");
