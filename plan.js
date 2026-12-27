@@ -661,10 +661,13 @@ function run3(o){
       // still miles left (few open days): up to 2 mi more easy running after each workout's cool-down
       let rest = target - used;
       days.forEach(dd => dd.sessions.forEach(s => { if (rest < 1 || s.type !== "workout" || !Array.isArray(s.steps)) return;
-        const x = Math.min(2, half(rest), small5 && longMi ? Math.floor((longMi * .85 - s.mi) * 2) / 2 : small || W || grow ? Math.floor(((longMi || 99) - s.mi) * 2) / 2 : 2); if (x < .5) return;
+        const x = Math.min(2, half(rest), small5 && longMi ? Math.floor((longMi * .85 - s.mi) * 2) / 2 : small || W || NEW24 ? Math.floor(((longMi || 99) - s.mi) * 2) / 2 : 2); if (x < .5) return;
         if (s.base){ const e = (s.steps[0][1] || 0) + x; s.steps = [["Easy " + e + " mi", e, "E"]].concat(s.steps.slice(1)); }
         else { const last = s.steps[s.steps.length - 1], cd = (last[1] || 0) + x; s.steps = s.steps.slice(0, -1).concat([["Cool down " + cd + " mi easy", cd, "E"]]); }
         s.mi = half(s.mi + x); s.title = s.title.replace(/ · [\d.]+ mi$/, " · " + s.mi + " mi"); used += x; rest -= x; }));
+      // NEW24 (Dec 27): a race-pace run in a small taper week is no longer than that week's long run: less of it at race pace
+      if (NEW24 && longMi) days.forEach(dd => dd.sessions.forEach(s => { const over = (s.mi || 0) - longMi, st = s.steps; if (!(over > 0) || s.type !== "workout" || s.base || !Array.isArray(st) || st.length !== 3 || !/^[\d.]+ mi at /.test(st[1][0]) || st[1][1] - over < 1) return;
+        const c = st[1][1] - over; s.steps = [st[0], [st[1][0].replace(/^[\d.]+/, c), c, st[1][2]], st[2]]; s.mi = longMi; s.title = s.title.replace(/ · [\d.]+ mi$/, " · " + longMi + " mi"); used -= over; }));
       // NEW22: still short in a big week: a second short easy run on the easy days, 3-7 mi each, at most 5
       if (NEW22 && target >= 45 && target - used > 1.5){
         const dbl = easy.filter(d => !short[d] && !hard.has((d + 1) % 7)).concat(easy.filter(d => !short[d] && hard.has((d + 1) % 7))).slice(0, 5);
@@ -1154,6 +1157,7 @@ function buildMulti(p, today){
   const rideW1 = NEW22 ? Math.max(30, Math.min(haveRide * 1.25, haveRide + 20)) : Infinity;
   if (NEW22) prevRide = Math.max(30, haveRide);
   const gentle = NEW24 && (kind === "hyrox" || kind === "tri") && (+p.weekly || 0) < 8 && !short, gRun = gentle ? (() => { let hi = Math.max(3, +p.weekly || 0), a = []; for (let i = 0; i < B; i++){ if (i % 4 === 3 && i < B - 1){ a.push(hi * (kind === "tri" ? .9 : .8)); continue; } if (i && !(kind === "tri" && i === 4)) hi = hi < 20 ? hi + 2 : hi * 1.1; a.push(hi); } return a; })() : null; const longTri = goal === "tri_half" || goal === "tri_full";   // their run is a half or full marathon: from 9 mi a week the long run may be up to 60% of the running, the bike and swim carry the rest
+  let runTop = 0;   // NEW24: the biggest running week so far
   let gBest = 0, gLong = Math.max(.5, (+p.longest || 0) - 1);
   let lastRide = 0;   // NEW22: the plan's own last full-week long ride, which the next week grows from (a member who already rides longer still builds gently)
   const S = (type, title, min, steps, why, extra) => ({type, title, min: Math.max(15, Math.round(min / 5) * 5), mi: 0, steps: steps.map(x => Array.isArray(x) ? x : [x, null, null]), why, ...(extra || {})});
@@ -1392,6 +1396,22 @@ function buildMulti(p, today){
         if (m < L){ lr.s.min = m; lr.s.title = lr.s.title.replace(/ · .*$/, " · " + hm(m)); if (lr.s.bmi) lr.s.bmi = Math.round(m / 60 * 15); lastRide = m; } }
     }
     if (gRun && raceIdx == null) gentleRuns(i < B ? gRun[i] : Math.max(...gRun) * TW[Math.min(TW.length - 1, i - B)]);
+    // NEW24 (Dec 27): no other run is longer than that week's long run. An easy run is cut to it; a hard run keeps its warm-up and does
+    // less hard running. A week that would run over 2 mi or 15% more than the biggest one so far gets a shorter hard run too.
+    if (NEW24 && raceIdx == null && (kind === "hyrox" || kind === "tri")){
+      const L = Math.max(0, ...list.filter(x => x.s.type === "long").map(x => x.s.mi || 0)), all = () => list.reduce((z, x) => z + (x.s.mi || 0), 0);
+      const cut = (s, to) => { if (to >= s.mi) return s; const name = s.title.replace(/ · [^·]*$/, ""), rep = /^(\d+) × (1 km|800 m)( .*)$/.exec(s.title);
+        if (s.type === "easy") return {...s, title: name + " · " + to + " mi", mi: to, min: runMin(to), steps: [[s.steps[0][0], to, "E"]]};
+        if (rep){ const one = rep[2] === "1 km" ? .621 : .5, n = Math.min(+rep[1], Math.max(2, Math.floor((to - 2.5) / one + .01))), work = Math.round(n * one * 10) / 10;
+          return n === +rep[1] ? s : {...s, title: n + " × " + rep[2] + rep[3], mi: half(2.5 + work), min: Math.round((s.min - (+rep[1] - n) * one * P.T / 60) / 5) * 5, steps: [s.steps[0], [s.steps[1][0].replace(/^\d+/, n), work, "T"], s.steps[2]]}; }
+        const less = s.mi - to, t = s.steps.length === 3 ? s.steps[1][1] - less : 0;
+        return t >= 1 ? {...s, title: name + " · " + to + " mi", mi: to, min: Math.round(s.min - less * P.T / 60), steps: [s.steps[0], [s.steps[1][0].replace(String(s.steps[1][1]), String(t)), t, s.steps[1][2]], s.steps[2]]} : s; };
+      if (L) list.forEach(x => { if (x.s.type !== "long" && x.s.mi > L) x.s = cut(x.s, L); });
+      const over = runTop ? all() - runTop - Math.max(2, runTop * .15) : 0, q = list.find(x => x.s.type === "workout" && !x.s.base && x.s.mi);
+      if (over > 0 && !q && !mix && !gRun && kind === "tri"){ const k = list.findIndex(x => /^Easy run/.test(x.s.title)), to = k < 0 ? 0 : Math.floor((list[k].s.mi - over) * 2) / 2; if (k >= 0){ if (to >= 2) list[k].s = cut(list[k].s, to); else list.splice(k, 1); } }   // the extra easy run comes in gradually
+      if (over > 0 && q) q.s = cut(q.s, Math.max(3.5, Math.floor((q.s.mi - over) * 2) / 2));
+      runTop = Math.max(runTop, all());
+    }
     list.forEach(x => fitSteps(x.s));   // last, once every length is settled
     // extra lifting days the person asked for (multisport: at most 2, HYROX 3)
     const wantL = Math.min(kind === "hyrox" ? 3 : 2, p.lifts || 0), haveL = list.filter(x => x.s.type === "lift").length, LK = ["full", "upper", "lower"];
