@@ -43,4 +43,12 @@ const strip = pl => JSON.stringify(pl.weeks);
 for (const goal of ["half", "50k", "fitness", "everyday", "bike"]) for (const [weekly, longest] of starts) for (const nd of [3, 4, 6]){ const p = mk(goal, 16, {weekly, longest, days: D[nd][0]}, 5); if (goal === "fitness" || goal === "everyday") p.raceDate = null;
   t(strip(HP.buildPlan({...p, pv: 5}, T)) === strip(HP.buildPlan({...p, pv: 6}, T)), goal + " plans are unchanged", weekly + " mi, " + nd + " days"); }
 { const l = N => mx(weeks({...mk("marathon", N, {weekly: 9, longest: 4.5, days: D[3][0]}, 5), pv: 6}).map(w => w.long)); t(l(16) >= 12, "beginner marathon, 16 weeks: a 12 mi long run or more", l(16)); }
+// a marathon plan with a short longest run (under 16 mi) says so, the reason it gives is true, and kilometers read right
+{ const b = (N, o) => HP.buildPlan({...mk("marathon", N, o, 5), pv: 6, ...o}, T).v3;
+  for (const nd of [3, 4, 5, 6]) for (const [weekly, longest] of starts) for (const N of [2, 4, 6, 8, 10, 12, 16, 20, 24, 30]) for (const x of [{}, {easyPace: 840}, {shortDays: [{d: D[nd][0].at(-1), mi: 8}]}, {longPeak: 12, longGoal: "marathon"}, {peak: 20}]){
+    const o = {weekly, longest, days: D[nd][0], ...x}, v = b(N, o), m = v.longNote || "", who = N + "wk " + JSON.stringify(o) + " long " + v.far + ": " + m;
+    t(v.far >= 16 ? !m : !!(m || v.farNote || /longest run/.test(v.extra)), "a short longest run is said, a long one isn't", who); t(!/undefined|NaN|\u2014/.test(m), "the line reads right", who);
+    if (/later race/.test(m)) t([4, 8, 12, 16].some(k => N + k <= 40 && b(N + k, o).far > v.far), "a later race really builds further", who); }
+  const v = b(16, {weekly: 9, longest: 4.5, days: D[3][0]}); t(/^Your longest run before race day is 12\.5 mi\./.test(v.longNote) && !/ mi\b/.test(globalThis.HU.text(v.longNote, "metric")), "the beginner's line, in miles and kilometers", v.longNote);
+  t(!("longNote" in HP.buildPlan({...mk("marathon", 16, {weekly: 9, longest: 4.5, days: D[3][0]}, 5), pv: 5}, T).v3), "plans made before don't get the line", ""); }
 console.log(bad ? "PROBLEMS: " + bad + " of " + n + " checks, " + plans + " plans\n" + Object.entries(seen).map(([k, v]) => v + "  " + k).join("\n") : "ALL PASS, " + n + " checks on " + plans + " plans"); process.exit(bad ? 1 : 0);
