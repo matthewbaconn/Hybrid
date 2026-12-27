@@ -233,9 +233,9 @@ ${lifts.map(s => `<section class="card">
 // 3. Run or lift first: the same-day order
 {
   const src = "seo-run-or-lift", app = appLink(src);
-  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Run or lift first", og: "og-plan.jpg",
-    title: "Run or Lift First? How to Order a Same-Day Workout",
-    desc: "Should you run or lift first? It depends on which matters more to you. What the research says, and how Mileset orders runs and lifts on the same day.",
+  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-27", crumb: "Run or lift first", og: "og-plan.jpg",
+    title: "Should You Run Before or After Lifting? Which Goes First",
+    desc: "Run first if you're training for a race. Lift first if strength is the goal. What the research says, and how to order a run and a lift on the same day.",
     ogTitle: "Run or lift first?", ogDesc: "It depends on which one matters more. Here's how to decide.",
     tag: "Hybrid training · same-day order", h1: "Run or lift <em>first</em>?",
     lead: "Short answer: do first whatever you care about more that day. If you're training for a race, that's usually the run. Here's what the research says, and how the Mileset plan builder orders a run and a lift on the same day.",
@@ -248,7 +248,7 @@ ${lifts.map(s => `<section class="card">
   </ul>
 </section>
 
-<h2>Does it matter if you run or lift first?</h2>
+<h2>Is it better to run before or after lifting?</h2>
 <p class="note">For leg strength, yes. For aerobic fitness, not clearly. A systematic review and meta-analysis of studies comparing the two orders found that lifting before endurance work led to bigger gains in lower-body strength, while the order made no clear difference to aerobic fitness (Murlasits et al., 2018). So if strength is your priority, lift first. If your race is the priority, running first protects the session that matters more for it, and costs you little aerobic fitness either way.</p>
 <p class="note">A separate meta-analysis of concurrent training found that interference with strength and muscle gains was linked to how often and how long people did endurance work, and was larger for running than for cycling (Wilson et al., 2012). How much you run, and where, matters as much as the order.</p>
 
@@ -263,6 +263,7 @@ ${lifts.map(s => `<section class="card">
 <p class="note">See it in a full week: the <a href="/hybrid-training-plan">hybrid training plan</a> and the <a href="/running-and-strength-training-plan">running and strength plan builder</a>.</p>`,
     ctaTitle: "Let the plan do the ordering", ctaText: "Mileset places runs and lifts in your week, puts them in the right order on shared days, and moves them when your week changes.",
     faq: [
+      ["Should you do cardio or weights first?", "Do the one that matters most to you first. Weights first led to bigger lower-body strength gains in studies comparing the two orders, with no clear difference in aerobic fitness (Murlasits et al., 2018). If you're training for a race, do the run first."],
       ["Is it OK to run and lift on the same day?", "Yes. Pairing a lift with a hard run keeps your easy days easy and gives you real rest days. Mileset plans do this on purpose."],
       ["How long should I wait between running and lifting?", "Any gap helps you start the second session fresher, but a run followed straight by a lift is a normal, workable day. If you can split them morning and evening, do."],
       ["Should I run before or after leg day?", "Before, on the same day, if it's a hard run. Avoid a hard run the day after heavy legs. Mileset keeps them apart wherever your days allow."],
