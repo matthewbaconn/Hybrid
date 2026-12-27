@@ -5761,6 +5761,9 @@ const VCLS = {ok: "good", easy: "easy", hard: "warn", unknown: "muted", extra: "
 const GARMIN_ATTR = 'Insights derived in part from Garmin device-sourced data.';
 const gAttr = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : '';
 function reviewHtml(rv, a, garminIn){
+  // Rebuild even older notes in the current units without changing the saved review.
+  if (a && (a.type === "swim" || a.type === "bike"))
+    rv = {...rv, numbers: HU.sportNumbers(a, a.type === "swim" ? adxSwimT(a) : HU.rideFacts(a, units()))};
   const gm = gAttr(garminIn || (a && a.source === "garmin"));
   if (rv.askFeel){
     // Strava workout: rule-based summary, then the coach needs the person's own take (Strava data isn't sent to AI)
@@ -6456,19 +6459,10 @@ const adxS = a => { const r = rcT.get(a.id); return (r && r.m) || {}; }, adxT = 
 const adxHyrox = a => /hyrox/i.test([a.name, a.src_name, a.tag, a.sport].join(" "));
 const adxKind = a => a.type !== "run" && adxHyrox(a) ? "hyrox" : a.type;
 function adxRaw(a){ let l = null; try { l = typeof a.laps === "string" ? JSON.parse(a.laps) : a.laps; } catch(e){} const r = rcT.get(a.id); l = Array.isArray(l) && l.length > 1 ? l : (r && r.l) || []; return l.filter(x => Array.isArray(x) && x[1] > 0); }
-// a swim's metres: the pool's own count when it's known, else the laps or the route when they agree, else the stored miles (good to about 10 yards, so rounded to 10)
-function adxSwimM(a){
-  const m = a.mi * 1609.344, s = adxS(a), t = adxT(a), L = lapsOf(a).reduce((x, l) => x + l[0], 0), near = x => x > 0 && Math.abs(x / m - 1) <= .03;
-  return near(s.len * s.pool) ? s.len * s.pool : near(L) ? L : t && near(t.d[t.d.length - 1]) ? t.d[t.d.length - 1] : 0;
-}
 const adxYd = m => uM() ? m : m / .9144;
-const adxSwimD = a => { const m = adxSwimM(a); return comma(m ? Math.round(adxYd(m)) : Math.round(adxYd(a.mi * 1609.344) / 10) * 10) + (uM() ? " m" : " yd"); };
-// when the laps cover the whole swim its pace is the laps' own, so rest at the wall between them doesn't slow it (Garmin's timer keeps running there)
-function adxSwimT(a){
-  const L = lapsOf(a), m = L.reduce((x, l) => x + l[0], 0), sec = L.reduce((x, l) => x + l[1], 0), all = a.minutes * 60;
-  return m > 0 && Math.abs(m / (a.mi * 1609.344) - 1) <= .03 && sec <= all + 5 ? {m, sec, rest: Math.max(0, all - sec)} : {m: adxSwimM(a) || a.mi * 1609.344, sec: all, rest: 0};
-}
-const adxSwimP = a => { const w = adxSwimT(a); return HP.fmtPace(Math.round(w.sec / (adxYd(w.m) / 100))) + rcSwimU()[0]; };
+const adxSwimT = a => HU.swimFacts(a, units(), adxS(a), lapsOf(a), adxT(a));
+const adxSwimD = a => adxSwimT(a).distance;
+const adxSwimP = a => adxSwimT(a).avg_pace;
 const adxHr = v => v + ' bpm';
 function adxTop(a){
   const k = adxKind(a), s = adxS(a), o = [], add = (l, v) => { if (v && o.length < 6 && !o.some(x => x[0] === l)) o.push([l, v]); };
@@ -6630,7 +6624,7 @@ function actDetail(a){
 /* Share pictures live in share.js; this hands it the helpers it needs, the first time someone taps Share */
 let shMod = null;
 function shareSheet(a){
-  if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, uSw, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
+  if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
     lifts: () => liftLog, medal: x => cm.av ? cmMedalOf(x) : null, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
   window.MSShare.on = shMod;
   if (cm.av && !cm.medalsAt){ Promise.race([cmMedals(), new Promise(x => setTimeout(x, 700))]).catch(() => {}).then(() => shMod.shareSheet(a)); return; }   // a medal this workout earned is one of the Stats switches
@@ -12556,7 +12550,7 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
   const prs = pr("Longest run", longest, longest && uD(longest.mi, 2)) + pr("Fastest average pace, " + (uM() ? "1.6 km+" : "1 mi+"), fmile, fmile && uPn(fmile.minutes * 60 / fmile.mi) + uPU()) +
     pr("Fastest 5K+ run", f5, f5 && uPn(f5.minutes * 60 / f5.mi) + uPU()) + pr("Fastest 10K+ run", f10, f10 && uPn(f10.minutes * 60 / f10.mi) + uPU()) +
     (bigW && bigW.mi ? '<div class="pr"><div><b>Biggest week</b><span>Week of ' + shortD(bigW.ws) + '</span></div><em>' + Math.round(bigW.mi * 10) / 10 + ' ' + uDU() + '</em></div>' : '');
-  const lr = farOf("bike"), ls = farOf("swim"), prsX = ranAny ? '' : pr("Longest ride", lr, lr && uD(lr.mi, 2)) + pr("Longest swim", ls, ls && uSw(ls.mi * 1760)) +
+  const lr = farOf("bike"), ls = farOf("swim"), prsX = ranAny ? '' : pr("Longest ride", lr, lr && uD(lr.mi, 2)) + pr("Longest swim", ls, ls && adxSwimD(ls)) +
     (bigT && bigT.all ? '<div class="pr"><div><b>Most training in a week</b><span>Week of ' + shortD(bigT.ws) + '</span></div><em>' + hmin(bigT.all) + '</em></div>' : '');
   if (more) return h;
   h += '<h3 class="pgh">Your bests</h3><div class="pc wide prs"><div class="ph">' + ic("flag") + '<span>Personal records</span></div>' + (prs || prsX || '<div class="pf"><span>Log or sync ' + (ranAny ? 'runs' : 'workouts') + ' and your bests show up here.</span></div>') + '</div>';
