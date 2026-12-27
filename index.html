@@ -3376,6 +3376,11 @@ button.cam{border:0}
 .fa-consent{background:var(--sunk);border-radius:var(--r-card);padding:14px;display:grid;gap:10px}
 .fa-consent b{font:700 var(--fs-17)/1.25 var(--f-body);color:var(--ink)}
 .fa-consent p{margin:0;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--muted)}
+.fa-srv button{-webkit-appearance:none;appearance:none;border:0;min-width:48px;min-height:44px;justify-content:center}
+.fa-srv button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.fa-srv button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.fadd .thumb button{background:var(--ink);color:var(--on-ink)}   /* solid, so the X reads on any photo */
+.fadd .skc .sk{background:color-mix(in srgb,var(--ink) 18%,transparent)}   /* the sheet is --surface, so the usual bars vanish on it */
 .fa-est{display:grid;gap:10px}
 .fa-item{background:var(--sunk);border-radius:var(--r-card);padding:12px;display:grid;gap:10px}
 .fa-item-hd{display:flex;align-items:center;gap:8px}
@@ -16755,7 +16760,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "450";
+const APP_VERSION = "451";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
