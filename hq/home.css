@@ -104,6 +104,8 @@
 @media (prefers-reduced-motion:reduce){ .hchev{transition:none} }
 /* Revenue: name on the left, amount on the right, one line on every screen */
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)} .mrow:last-child{border-bottom:0;padding-bottom:0} .mrow > .num{white-space:nowrap;font-size:15px}
+/* Money in and out (Dec 27): the amount with its Real / Estimate / Missing tag under it, and the total lines */
+.mrow .tt span.sm{display:block} .pn{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px} .card .pn .pill{white-space:nowrap;max-width:none} .pnt{border-top:1px solid var(--line2)} .pnt > .num{font-size:18px}
 
 /* Members > Everyone (Dec 22): one row per person on a desktop, a short card on a phone; a sheet for one member */
 .mb-tools{display:flex;gap:10px;align-items:center;margin-bottom:12px} .mb-tools input{flex:1;min-width:0}
