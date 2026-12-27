@@ -4796,7 +4796,7 @@ async function route(req, env, path, ctx){
     const mi = Math.max(0, Math.min(200, Number(b.mi) || 0)), minutes = n0(b.minutes);
     if (!isDate(b.date) || (!mi && !minutes)) throw new HttpError(400, "Add a distance or a time.");
     const x = {id: rand(10), source: "manual", date: b.date, type, name: String(b.name || "").trim().slice(0, 80) || String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[type],
-      mi: Math.round(mi * 100) / 100, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
+      mi: Math.round(mi * 1000) / 1000, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
       sport: String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || null, rpe: n0(b.rpe) >= 1 && n0(b.rpe) <= 10 ? n0(b.rpe) : null, venue: ["treadmill", "outside"].includes(b.venue) ? b.venue : null};
     const rt = x.venue === "treadmill" ? null : ownRoute(b.route, x.mi);   // Dec 21: a run tracked with GPS on keeps its route
     if (rt){ x.poly = rt.p; x.trk = 1; }
