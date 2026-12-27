@@ -4872,6 +4872,8 @@ html :is(.slist > .srow,.scards > .scard).stk{flex-wrap:wrap!important;row-gap:2
 html :is(.slist > .srow,.scards > .scard).stk > :is(i.rchev,.chev,svg.chev){order:1}
 html :is(.slist > .srow,.scards > .scard).stk > span:not(.mi):not(.sr){order:2;flex:1 0 100%!important;max-width:none!important;min-width:0!important;padding-left:44px;margin:0!important;text-align:left!important;box-sizing:border-box;overflow-wrap:anywhere}
 html :is(.slist > .srow,.scards > .scard).stk > :is(b,div){flex:1 1 0!important}
+/* the value that moved under its title is a little smaller than the title (fitRows sets its size from the title's) */
+html :is(.slist > .srow,.scards > .scard).stk > span:not(.mi):not(.sr){line-height:1.3!important}
 @media (max-width:350px){html :is(.scards > .scard,.slist > .srow) :is(b,> div > b){font-size:min(var(--fs-17),7vw)!important}html .thm button b,html .slist > .srow .thm button b{font-size:min(var(--fs-13),5vw)!important}.tdy.t6 .t6rl{font-size:min(var(--fs-13),5vw)}}   /* the smallest iPhone at its largest text: titles, Dark / Light / System and Today's ring names stay whole words */
 html .view:has(> .estate){grid-template-columns:minmax(0,1fr)}
 html .ibar-tab .ibar-t{left:72px;right:72px}   /* a tab has no back label to make room for: its compact title gets the middle of the bar */
@@ -15775,8 +15777,8 @@ function wordSplit(el){
 }
 function fitRows(){
   qa(":is(.slist > .srow,.scards > .scard)", app).forEach(r => { const v = r.querySelector(":scope > span:not(.mi):not(.sr)"), t = r.querySelector(":scope > b, :scope > div");
-    if (!v || !t || !v.textContent.trim()) return; r.classList.remove("stk"); v.style.removeProperty("padding-left");
-    if (wordSplit(t) || wordSplit(v)){ r.classList.add("stk"); const x = t.getBoundingClientRect().left - r.getBoundingClientRect().left - parseFloat(getComputedStyle(r).paddingLeft || 0); if (x > 0) v.style.paddingLeft = Math.round(x) + "px"; } });
+    if (!v || !t || !v.textContent.trim()) return; r.classList.remove("stk"); v.style.removeProperty("padding-left"); v.style.removeProperty("font-size");
+    if (wordSplit(t) || wordSplit(v)){ r.classList.add("stk"); const x = t.getBoundingClientRect().left - r.getBoundingClientRect().left - parseFloat(getComputedStyle(r).paddingLeft || 0); if (x > 0) v.style.paddingLeft = Math.round(x) + "px"; const tb = t.matches("b") ? t : (t.querySelector("b") || t), ft = parseFloat(getComputedStyle(tb).fontSize), fv = parseFloat(getComputedStyle(v).fontSize); if (ft && fv > ft * .9) v.style.setProperty("font-size", Math.round(ft * .9 * 10) / 10 + "px", "important"); } });
 }
 let ibarRO = null;
 function ibarFit(){

@@ -53,7 +53,7 @@ async function open(cfg, me, url = "/"){
 const click = (p, sel) => p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.getClientRects().length) || document.querySelector(sel); if (!e) return false; e.click(); return true; }, sel);
 
 let bad = 0; const T = (ok, name, x) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || x === undefined ? "" : "  " + JSON.stringify(x))); if (!ok) bad++; };
-const shot = async (p, n) => { if (SHOTS){ fs.mkdirSync(SHOTS, {recursive: true}); await p.screenshot({path: path.join(SHOTS, n + ".png")}); } };
+const shot = async (p, n) => { if (SHOTS){ fs.mkdirSync(SHOTS, {recursive: true}); await p.screenshot({path: path.join(SHOTS, n + ".png"), fullPage: /^(settings|set-acct)-/.test(n)}); } };
 const closeAll = p => p.evaluate(() => { try { window.__ev("closeMenu()"); } catch(e){} });
 const backTxt = p => p.evaluate(() => { const x = document.querySelector('#app .pane:not(.off) .ibar-back span') || document.querySelector("#app .ibar-back span"); return x ? {t: x.textContent, cut: x.scrollWidth > x.clientWidth + 1} : null; });
 const S = p => p.evaluate(() => window.__ev("scr"));
@@ -118,9 +118,10 @@ function splits(){
         if (q.length > 1 && Math.abs(q[0].top - q[q.length - 1].top) > 2) out.add(m[0]); } } }
   return [...out];
 }
-for (const [w, theme] of [[320, "dark"], [375, "light"]]){
+function bigVals(){ const out = []; document.querySelectorAll("#app .pane:not(.off) :is(.slist > .srow,.scards > .scard).stk").forEach(r => { const v = r.querySelector(":scope > span:not(.mi):not(.sr)"), t0 = r.querySelector(":scope > b, :scope > div"); if (!v || !t0) return; const t = t0.matches("b") ? t0 : (t0.querySelector("b") || t0); const fv = parseFloat(getComputedStyle(v).fontSize), ft = parseFloat(getComputedStyle(t).fontSize); if (fv > ft + 0.1 || fv < ft * .8) out.push(t.textContent.trim().slice(0, 30) + " " + ft + "px / " + v.textContent.trim().slice(0, 20) + " " + fv + "px"); }); return out; }
+for (const [w, theme] of [[320, "dark"], [320, "light"], [375, "dark"], [375, "light"]]){
   const {p, ctx} = await open({w, theme, scale: 1.75}, ME); await closeAll(p); await p.waitForTimeout(400);
-  for (const s of ["settings", "set-acct"]){ await p.evaluate(s => window.__go(s), s); await p.waitForTimeout(500); const r = await p.evaluate(splits); T(!r.length, w + " wide, largest text, " + theme + ": " + s + " keeps every word whole", r); await shot(p, s + "-" + w + "-largest-" + theme); }
+  for (const s of ["settings", "set-acct"]){ await p.evaluate(s => window.__go(s), s); await p.waitForTimeout(500); const r = await p.evaluate(splits); T(!r.length, w + " wide, largest text, " + theme + ": " + s + " keeps every word whole", r); const bv = await p.evaluate(bigVals); T(!bv.length, w + " wide, largest text, " + theme + ": " + s + " values under a title are the same size as the title or a little smaller", bv); await shot(p, s + "-" + w + "-largest-" + theme); }
   await p.evaluate(() => window.__ev("go(null)")); await click(p, '#tabbar [data-tab="today"]'); await p.waitForTimeout(400);
   const r = await p.evaluate(() => { const out = []; document.querySelectorAll("#app .pane:not(.off) .t6rl").forEach(e => { const n = e.firstChild; if (!n) return; const rg = document.createRange(); rg.selectNodeContents(e); if (new Set([...rg.getClientRects()].map(x => Math.round(x.top))).size > 1 && !/\s/.test(e.textContent.trim())) out.push(e.textContent); }); return out; });
   T(!r.length, w + " wide, largest text: Today's ring names (Recovery, Fuel) stay whole", r);
