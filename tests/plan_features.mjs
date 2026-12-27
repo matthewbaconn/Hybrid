@@ -5,6 +5,7 @@ import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
 import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must parse (a broken // line once stalled #388)
 import zonesBad from "./pace_zones.mjs";   // Dec 8: your own training paces
+import "./progress_heart.mjs";   // Dec 26: heart rate zones on Progress (throws when one fails)
 import moveBad from "./move_skip.mjs";   // Dec 10: move and skip any workout type
 import prBad from "./pr_body_check.mjs";   // Dec 10: the PR format checker
 import v3Bad from "./plan_v3.mjs";   // Dec 10: plan engine v3 (ramp, cutbacks, taper, short days, paces, re-planning)
@@ -118,7 +119,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   // member's level and builds safely (plan_safe_build), marathon/half long runs from a small base (plan_long_share), and
   // adapted weeks after time off, extra runs, double syncs (plan_adapt_safe). Also nightly (nightly.yml).
   const {spawnSync} = await import("node:child_process");
-  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_adapt_safe.mjs", "plan_multi_adapt.mjs", "plan_daily.mjs", "plan_steps_add_up.mjs", "plan_race_week.mjs", "plan_long_marathon.mjs", "plan_own_longest.mjs", "plan_easy_now.mjs", "plan_real_runners.mjs", "plan_start_hours.mjs"]){
+  for (const f of ["plan_safe_build.mjs", "plan_long_share.mjs", "plan_four_fixes.mjs", "plan_adapt_safe.mjs", "plan_multi_adapt.mjs", "plan_daily.mjs", "plan_steps_add_up.mjs", "plan_race_week.mjs", "plan_long_marathon.mjs", "plan_own_longest.mjs", "plan_easy_now.mjs", "plan_easy_length.mjs", "plan_real_runners.mjs", "plan_start_hours.mjs"]){
     const r = spawnSync(process.execPath, [fileURLToPath(new URL("./" + f, import.meta.url))], {encoding: "utf8"});
     t(r.status === 0, f + ": " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).slice(0, 15).join("\n") + (r.stderr || ""));
   }

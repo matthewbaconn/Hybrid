@@ -1,3 +1,5 @@
+import { paidCheckState } from "./paid_check.mjs";
+
 /* HQ Revenue (Dec 21, 2026, Boss: "can you add a section for revenue"). Our own payment records, no outside service.
    subscription_payments has one row per charge (Apple and Stripe; a renewal is a new row, a refund is a negative row).
    subscription_status has trial dates and the day a member turned renewal off. revenueBlock() is pure and gives counts and
@@ -85,5 +87,6 @@ export async function revenueState(env, d, nowMs = Date.now()){
     for (const u of cols) users.set(u.id, {plan: u.plan, real: !!u.is_real, founding: !!u.founding});
   }
   const r = Number(env.APPLE_NET_RATE), appleRate = r > 0 && r <= 1 ? r : 0.85;
-  return revenueBlock({payments, status, users, nowMs, appleRate, charging: d.charging, from: d.from});
+  const block = revenueBlock({payments, status, users, nowMs, appleRate, charging: d.charging, from: d.from});
+  return {...block, pro_check: await paidCheckState(env).catch(() => null)};   // Dec 24: paid without Pro, and Pro left on (counts only)
 }

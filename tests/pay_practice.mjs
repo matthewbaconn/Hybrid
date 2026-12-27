@@ -109,6 +109,12 @@ for (shape of ["new", "old"]){
   const g = await join("leaver"); await buy(g); const sg = await finishCheckout(); S.down = true; const del0 = await api("DELETE", "/api/account", g.tok); S.down = false;
   t(del0.s >= 500 && !!raw.prepare("SELECT 1 FROM users WHERE id = ?").get(g.id) && !!(await ent(g)), L + "if Stripe can't be reached, the account isn't deleted with a subscription still running");
   const del = await api("DELETE", "/api/account", g.tok); t(del.s === 200 && sg.status === "canceled", L + "deleting the account stops the subscription (" + sg.status + ")");
+  for (const [until, what] of [["2027-01-02T04:59:59.999Z", "ended"], ["2030-01-01T04:59:59.999Z", "still running"], [null, "for life"]]){   // Dec 24: free access given by hand, then a payment
+    const c = await join("gift"), over = what === "ended"; setClock("2027-01-01T12:00:00Z"); raw.prepare("UPDATE users SET plan = 'comp', source = 'comp', expires_at = ? WHERE id = ?").run(until, c.id); go(0);
+    if (!over){ t((await buy(c)).s === 400, L + "free access " + what + ": no payment page opens"); await hook("customer.subscription.updated", {id: "sub_g", customer: nid("cus"), status: "canceled", metadata: {user_id: c.id}}); t((await ent(c)).tier === "comp", L + "free access " + what + ": no Stripe event can take it away"); continue; }
+    t((await ent(c)).tier === "free" && (await buy(c)).s === 200, L + "free access ended: they are on the free plan and can subscribe"); const sc = await finishCheckout(); let e = await ent(c); t(e.tier === "paid" && e.trial === true, L + "free access ended, then the trial starts: Pro is on (" + e.tier + ")");
+    go(7); await charge(sc); e = await ent(c); t(e.tier === "paid" && near(e.expires_at, sc.end), L + "and stays on after the first payment"); sc.status = "canceled"; await hook("customer.subscription.deleted", subObj(sc)); t((await ent(c)).tier === "free", L + "and ends with the subscription, not before"); go(-7);
+  }
   const fo = {id: f1.id, tok: fl.j.token}; setClock("2027-03-01T12:00:00Z");
   await hook("customer.subscription.deleted", {id: "sub_x", customer: "cus_f", status: "canceled", metadata: {user_id: f1.id}}); t((await ent(fo)).tier === "founding", L + "no Stripe event can take free for life away");
 }
@@ -125,6 +131,9 @@ for (shape of ["new", "old"]){
   t((await ent(p)).trial === false && money(p) === 1299, "iPhone: the first $12.99 is counted once, from the app and from Apple"); t((await send(await join("other"), b1)).s === 409, "iPhone: one purchase can't open a second account");
   await note("REFUND", {...b1, revocationDate: Date.now()}); t((await ent(p)).tier === "free" && money(p) === 0, "iPhone: a refund ends Pro and brings the money to zero");
   t((await send(p, {...b1, revocationDate: Date.now()})).j.entitlement.tier === "free", "iPhone: Restore can't bring a refunded purchase back");
+  for (const [until, tier] of [["2027-01-02T04:59:59.999Z", "paid"], ["2030-01-01T04:59:59.999Z", "comp"]]){ const c = await join("phonegift"), g = tx("G" + tier, 30); raw.prepare("UPDATE users SET plan = 'comp', source = 'comp', expires_at = ? WHERE id = ?").run(until, c.id);
+    t((await send(c, g)).j.entitlement.tier === tier, "iPhone: a purchase " + (tier === "paid" ? "after free access ended turns Pro on" : "while free access runs leaves it alone"));
+    if (tier === "paid"){ raw.prepare("UPDATE users SET plan = 'comp', source = 'comp', expires_at = ? WHERE id = ?").run(until, c.id); await note("DID_RENEW", tx("G" + tier, 60)); t((await ent(c)).tier === "paid", "iPhone: Apple's own notice turns it on too"); } }
   setClock("2027-03-01T12:00:00Z"); const fo = {id: f1.id, tok: fl.j.token}; await send(fo, tx("F1", 30)); await note("EXPIRED", tx("F1", -1)); await note("REFUND", tx("F1", 30)); t((await ent(fo)).tier === "founding", "iPhone: no purchase, refund or notice can take free for life away"); }
 t(raw.prepare("SELECT COUNT(*) n FROM subscription_payments WHERE test = 0").get().n === 0, "every practice payment is marked as a test, so HQ leaves it out of revenue");
 console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);

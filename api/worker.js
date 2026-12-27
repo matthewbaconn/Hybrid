@@ -2,16 +2,18 @@ import "../units.js";
 import { build13 } from "./build13.mjs";
 import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
-import { buildPushPayload } from "@block65/webcrypto-web-push";
+import { postWebPush, pushOutcome } from "./push_payload.mjs";
 import { safeDetail, errName, whyOf, refusalWhy, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { watched, watchSlow } from "./slow_answers.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
+import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
-import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
-import {withDb, withoutDb, hold, release, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
+import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
+import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
+import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
@@ -24,7 +26,7 @@ import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
-  entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
+  entitlementOf, compNow, recordSubscriptionPayment, recordSubscriptionRefund, noteSubscription, isTestTx, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, stripeSubEnd, stripeInvoiceLine, stripeRunning, stripeRefundPart, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver, COUNTED, COUNTED_DONE } from "./trained.mjs";
@@ -32,7 +34,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
@@ -41,6 +43,7 @@ import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
+import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
@@ -484,6 +487,9 @@ async function analyze(env, user, b){
   const ask = (nudge, tokens, noEffort) => AI.paidFetch(env, {feature: "food", user: user.id},
     {model: env.MODEL || "claude-sonnet-5-5", max_tokens: tokens, ...(noEffort ? {} : {output_config: {effort: "low"}}), system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
   const refund = async () => { await AI.giveBack(env, user.id, day); await refundPhoto(); };
+  // Dec 26: what kind of read it was and how long the member waited for the AI (both tries together). Codes and numbers
+  // only: no food, no words, no photo, no member (tests/food_retry.mjs)
+  const askedAt = Date.now(), took = () => (image ? "photo" : "text") + " " + (Date.now() - askedAt) + " ms";
   let parsed = null, fail = null;
   let noEffort = false, cutOff = false;
   for (let tries = 0; tries < 2 && !parsed; tries++){
@@ -502,15 +508,18 @@ async function analyze(env, user, b){
     catch { cutOff = out.stop_reason === "max_tokens"; fail = {kind: "unreadable", why: "unreadable reply " + raw.length + " chars"}; }
   }
   if (!parsed){
+    // Dec 26: no food list came back, so the member got nothing for their one free photo of the day; the read itself still counts
+    if (fail && fail.kind === "unreadable") await refundPhoto();
     // give the read back only when the failure was on our side (provider busy, network, a bad request we built);
     // an unreadable reply can come from the photo itself, so it still counts: junk photos can't skip the daily cap
     if (fail && fail.kind !== "unreadable") await refund();
-    await logEvent(env, "ai_food", false, fail ? fail.why : "no reply");
+    await logEvent(env, "ai_food", false, took() + ", " + (fail ? fail.why : "no reply"));
     throw new HttpError(502, fail && fail.kind === "unreadable" ? "Couldn't read that. Try a clearer photo or add a few words." : "Couldn't read that right now. Try again in a minute.");
   }
-  await logEvent(env, "ai_food", true);
+  await logEvent(env, "ai_food", true, took() + (Array.isArray(parsed.items) && parsed.items.some(x => x && x.name) ? "" : ", 0 found"));
   const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 12)
     .map(x => ({name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+  if (!items.length) await refundPhoto();   // Dec 26: a photo with no food found isn't the free photo of the day (tests/food_photo_quota.mjs)
   return {items, note: typeof parsed.note === "string" ? parsed.note.slice(0, 200) : ""};
 }
 
@@ -637,9 +646,12 @@ async function creatorLanding(req, env, ctx, u, raw){
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
 // Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
 // first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+// the first-time tab tips (Dec 25): while the name is held, the early accounts have them; once it's open, only members in their first 30 days do
+const TIP_TABS = ["today", "plan", "food", "training", "activities"];
+const tipsFor = (env, user, f) => ({...f, tabtips: !!f.tabtips && (!B13.open(env, "tabtips") || Date.now() - Date.parse(user.created || 0) < 30 * 864e5)});
 const ONB_SCREENS = ["meal", "gear", "start", "first"];
 const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
-  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
+  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close", "done"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
 const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite", "meta"];   // invite-<surface> (Dec 5): member invite links
@@ -1891,9 +1903,15 @@ async function coachUsage(env, userId, tz){
 }
 let lastCoachError = "";
 /* health log for the nightly check: cron runs, Strava notices and syncs, notifications, AI calls */
+function retryExports(env, ctx){
+  // Log through the original binding so the counter cannot count itself.
+  return withExportRetry(env, () => ctx.waitUntil(logEvent(env, "db_rescued", true, "")));
+}
 async function logEvent(env, kind, ok, detail){
   try { await env.DB.prepare("INSERT INTO events (ts, kind, ok, detail) VALUES (?, ?, ?, ?)").bind(now(), kind, ok ? 1 : 0, safeDetail(detail)).run(); } catch(e){}
 }
+// failed looks at the database switch, since the last time one could be written down (api/db_move.mjs)
+const logMissed = (env, ctx) => { for (const m of takeMissed()) ctx.waitUntil(logEvent(env, "db_look", m.ok, m.detail)); };
 // events.detail: only codes and counts, see events_safe.mjs (the repo and its workflow logs are public)
 // trim to the last full sentence that fits
 const clip = (t, n) => { if (t.length <= n) return t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(". "), c.lastIndexOf("! "), c.lastIndexOf("? ")); return i > 40 ? c.slice(0, i + 1) : c.replace(/\s+\S*$/, "") + "…"; };
@@ -2338,10 +2356,10 @@ async function pushTo(env, userId, msg){
   const topic = (await sha256(msg.collapse || msg.tag || "hybrid")).slice(0, 24);   // msg.collapse: one id for every copy of a run (Dec 15)
   for (const s of subs){
     try {
-      const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "high", topic}},
-        {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid);
-      const r = await fetch(s.endpoint, payload);
-      if (r.status === 404 || r.status === 410){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", false, "expired subscription removed (" + r.status + ")"); }
+      const r = await postWebPush(msg, topic,
+        {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid,
+        () => logEvent(env, "push", true, "413 retried without padding"));   // the retry's own answer is logged below; only a refused retry is a failure
+      if (pushOutcome(r.status, r.ok).remove){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", true, pushOutcome(r.status, r.ok).detail); }   // Dec 26: an expired subscription is housekeeping, not a failed push
       else if (r.ok){ sent++; await logEvent(env, "push", true, msg.tag || ""); }
       else { const t = (await r.text()).slice(0, 200); console.log("push failed", r.status, t); await logEvent(env, "push", false, "HTTP " + r.status); }
     } catch(e){ console.log("push error", e && e.message); await logEvent(env, "push", false, "error " + errName(e)); }
@@ -2575,6 +2593,17 @@ async function syncWatch(env){
     if (n === -1) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = 'gquiet' AND day = ?").bind(g.user_id, qd).run();   // held by the daily budget: tomorrow's check tries again
     else if (n > 0) told++;
   }
+  // Dec 26: the same for an Oura or WHOOP link the provider refuses (status 'reconnect'): one push per break, keyed on the day of its
+  // last sync. A device paused on Free is left alone.
+  for (const l of (await env.DB.prepare("SELECT user_id, provider, COALESCE(last_sync, connected) AS since FROM device_links WHERE status = 'reconnect'").all()).results){
+    const msg = deviceOff(l.provider), kind = "dquiet-" + l.provider, qd = String(l.since).slice(0, 10);
+    try {
+      const u = msg && await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(l.user_id).first();
+      if (!u || await isDevicePaused(env, u, l.provider) || !(await once(env, l.user_id, kind, qd))) continue;
+      const n = await memberPush(env, l.user_id, "dquiet", msg);
+      if (n === -1) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(l.user_id, kind, qd).run();   // held by the daily budget: tomorrow's check tries again
+    } catch(e){ await logEvent(env, "device_notice", false, l.provider + " " + whyOf(e)); }
+  }
   const gDown = (gm.n || 0) >= 3 && !(gm.fresh || 0);
   const bad = (st.stale || 0) + (dv.stale || 0) + (gDown ? 1 : 0);
   await logEvent(env, "sync_watch", bad === 0, "strava " + (st.n || 0) + " stale " + (st.stale || 0) + " reconnect " + (st.re || 0) + " garmin " + (gm.n || 0) + " quiet " + (gm.quiet || 0) +
@@ -2605,6 +2634,7 @@ async function cron(env, ctx){
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + whyOf(e)));
   await softMails(env).catch(e => logEvent(env, "soft_mail", false, "cron " + whyOf(e)));
   await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + whyOf(e)));
+  await paidCheck(env, {ownerId, pushTo, ownTag, foundingNo, logEvent, paywallOn}).catch(e => logEvent(env, "paid_check", false, "cron " + whyOf(e)));   // Dec 24: tells the owner if someone paid and has no Pro
   await fillStrava(env).then(y => y ? logEvent(env, "strava_cache", true, "strava activities first") : null)
     .catch(e => logEvent(env, "strava_cache", false, "first " + errName(e)));   // once, after migration 0070
   await expireStrava(env).then(r => r.rows || r.notes || r.links ? logEvent(env, "strava_cache", true, r.rows + " activities removed, " + r.links + " link removed") : null)   // Dec 21: copies under 7 days only
@@ -2650,7 +2680,7 @@ async function cron(env, ctx){
   await env.DB.prepare("DELETE FROM events WHERE ts < ?").bind(new Date(Date.now() - 21 * 864e5).toISOString()).run();
   await env.DB.prepare("DELETE FROM guest_steps WHERE day < ?").bind(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // guest step counts: 90 days
   await env.DB.prepare("DELETE FROM page_view_kinds WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // diagnostic counts: 30 days
-  await env.DB.prepare("DELETE FROM notif_log WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
+  await env.DB.prepare("DELETE FROM notif_log WHERE day < ? AND kind != 'gquiet' AND kind NOT LIKE 'dquiet-%'").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
   // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
   const usersSql = ios => "SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN push_subs p ON p.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
     " WHERE p.user_id IS NOT NULL" + (ios ? " OR i.user_id IS NOT NULL" : "");
@@ -3161,6 +3191,37 @@ async function outboxFile(env){   // the file, checked: {id, subject, message, a
   const skip = Array.isArray(m.skip_domains) ? m.skip_domains.map(d => String(d).toLowerCase().trim()).filter(d => /^[a-z0-9.-]{3,60}$/.test(d)) : [];
   return {id, subject, message, after, garmin: m.audience === "garmin", skip, waits, store};
 }
+/* What else goes out on the Eastern day of `at` (Dec 26). An email Matthew asked for skips the waiting limits, so it asks this first:
+   nobody gets two in one day, and it never pushes out an update to everyone, such as the January 1 App Store email.
+   all: an update to everyone is due that day, or being sent now. While the App Store email waits for Apple it can go any day until
+   8:00pm, so those days are its own. maybe: it could still be waiting on that later day.
+   ids: members whose trial-ending notice is due that day. */
+async function mailAhead(env, at){
+  const t = Date.now(), d = etParts(at).date, out = {all: false, maybe: false, ids: new Set()};
+  if (await env.DB.prepare("SELECT 1 FROM mail_sent WHERE COALESCE(sent, 0) = 0 AND sent_at > ?").bind(new Date(t - 18e5).toISOString()).first() && etParts(t).date === d) out.all = true;
+  const m = await outboxFile(env);
+  if (m && !(m.waits && !m.store) && !(await env.DB.prepare("SELECT 1 FROM mail_sent WHERE id = ?").bind(m.id).first())){
+    const due = etParts(Math.max(t, m.after)).date;
+    if (due === d) out.all = true; else if (m.store && due < d) out.maybe = true;
+  }
+  if (paywallOn(env)){
+    const et = etParts(at), left = (1440 - (+et.hm.slice(0, 2) * 60 + +et.hm.slice(3, 5))) / 60;
+    for (const u of await trialEndRows(env, at, 24 + left)) if ((await settingsOf(env, u.id)).trial_local !== true) out.ids.add(u.id);
+  }
+  return out;
+}
+/* The Friday emails expected after `from` and by `to` (noon Eastern), so a look ahead counts them too. */
+async function fridaysBetween(env, from, to){
+  const out = [];
+  if (env.WEEKLY_AUTO === "0") return out;
+  for (let x = from; etParts(x).date <= etParts(to).date; x += MAIL_DAY){
+    const e = etParts(x), z = Date.parse(e.date + "T12:00:00Z"), noon = z + (12 - +etParts(z).hm.slice(0, 2)) * MAIL_HOUR;
+    if (e.weekday !== WEEKLY_DAY || e.date < WEEKLY_FIRST || noon <= from || noon > to) continue;
+    const w = await env.DB.prepare("SELECT status FROM weekly_drafts WHERE id = ?").bind(e.date + "-weekly").first();
+    if (!w || w.status === "ready") out.push(noon);
+  }
+  return out;
+}
 async function outbox(env){
   if (!env.RESEND_API_KEY) return;
   const m = await outboxFile(env);
@@ -3559,12 +3620,12 @@ async function route(req, env, path, ctx){
       const origId = String(tx.originalTransactionId || tx.transactionId || "");
       const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
         : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
-      if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
+      if (!u){ await noteApplePurchase(env, String(outer.notificationType || ""), tx, isTestTx(tx)); await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
       const kind = String(outer.notificationType || "");
       const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
       const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
       const isTrial = tx.offerType === 1;
-      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+      if (u.plan !== "founding" && !compNow(u)){
         if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
           await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
             .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
@@ -3616,7 +3677,7 @@ async function route(req, env, path, ctx){
       if (custId && u.stripe_customer_id !== custId){
         await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
       }
-      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+      if (u.plan !== "founding" && !compNow(u)){
         if (type === "checkout.session.completed"){
           await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
             .bind(custId, u.id).run();
@@ -4043,25 +4104,32 @@ async function route(req, env, path, ctx){
     if (day.n >= 40) throw new HttpError(429, "Daily limit reached.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'owner_mail', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key}).catch(() => 0) : 0;
+    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key, url: "./hq/#open=mail:" + key}).catch(() => 0) : 0;
     await logEvent(env, "mail_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
     return {ok: true, sent: n};
   }
   // Dec 23: Vesper asks here before it emails members, so the app's emails and Vesper's follow one set of limits and one record
   // (api/mail_rules.mjs). Signed like the welcome above. It sends nothing: it answers which of these members may be emailed now
   // and writes those down as emailed. Vesper then sends only to them. Body: uids (1 to 100), tag, until ("trained" or "").
+  // mode (Dec 26): "" as always; "asked" = Matthew asked for this email, so it skips the waiting limits (askedHeld in mail_rules.mjs);
+  // "check" and "check-asked" = who would be held at `at`, nothing written. The mode is part of what Vesper signs.
   if (M === "POST" && path === "/api/admin/mail-claim"){
     await limit(env, "admin:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), ts = String(b.ts || ""), nonce = String(b.nonce || ""), sig = String(b.sig || ""), tag = String(b.tag || ""), until = String(b.until || "");
+    const mode = String(b.mode || ""), asked = /asked$/.test(mode), dry = /^check/.test(mode), planned = dry ? String(b.at || "") : "";
     const uids = Array.isArray(b.uids) ? [...new Set(b.uids.map(String))].sort() : [];
     if (!env.VESPER_ADMIN_PUB) throw new HttpError(503, "Admin actions aren't set up.");
-    if (!uids.length || uids.length > 100 || !uids.every(x => /^[A-Za-z0-9_-]{6,64}$/.test(x)) || !/^[a-z0-9][a-z0-9_]{0,39}$/.test(tag) || !["", "trained"].includes(until) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
+    if (!uids.length || uids.length > 100 || !uids.every(x => /^[A-Za-z0-9_-]{6,64}$/.test(x)) || !/^[a-z0-9][a-z0-9_]{0,39}$/.test(tag) || !["", "trained"].includes(until) || !["", "asked", "check", "check-asked"].includes(mode) || (dry && !/^\d{10}$/.test(planned)) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
     if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new HttpError(401, "Expired.");
-    if (!(await vesperSigned(env, ["mileset-admin-v1", "mail-claim", tag, until, await sha256(uids.join(",")), ts, nonce].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
+    if (dry && (Number(planned) < Date.now() / 1000 - 300 || Number(planned) > Date.now() / 1000 + 15 * 86400)) throw new HttpError(400, "Pick a time in the next 14 days.");
+    if (!(await vesperSigned(env, ["mileset-admin-v1", mode ? "mail-claim-" + mode : "mail-claim", tag, until, await sha256(uids.join(",")), ts, nonce, ...(dry ? [planned] : [])].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'mail_claim', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const res = await claimForVesper(env, {uids, tag, untilTrained: until === "trained", weekday: env.MAIL_DAY || etParts(Date.now()).weekday}, trainedEver("u"), REAL("u."), Date.now(), id => raceSoon(env, id, Date.now(), etParts(Date.now()).date));
-    await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed");
+    const at = dry ? Math.max(Date.now(), Number(planned) * 1000) : Date.now(), et = etParts(at), day = t => etParts(t).date;
+    const ahead = asked ? await mailAhead(env, at) : null;
+    const res = await claimForVesper(env, {uids, tag, untilTrained: until === "trained", weekday: env.MAIL_DAY || et.weekday, asked, dry, day, ahead, coming: dry ? await fridaysBetween(env, Date.now(), at) : []}, trainedEver("u"), REAL("u."), at, id => raceSoon(env, id, at, et.date));
+    if (dry) return {...res, ...(ahead && ahead.maybe ? {maybe: "update_today"} : {})};
+    await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed" + (asked ? ", asked for by the owner" : ""));
     return res;
   }
   // One-change approve links (Matthew, Dec 1, 2026, 3:01 PM: "I should just be able to say do this, and it gets done").
@@ -4178,6 +4246,18 @@ async function route(req, env, path, ctx){
     const b = await body(req).catch(() => ({})), v = String(b.variant || ""), st = String(b.step || "");
     if (!FR_VARIANTS.includes(v) || !FR_STEP_NAMES[v].includes(st) || !/^[a-f0-9]{32}$/.test(String(b.id || ""))) return {ok: true};
     if (ctx) ctx.waitUntil(trackFirstRun(env, b.id, st, v, guestSrc(b.src)));
+    return {ok: true};
+  }
+  if (M === "POST" && path === "/api/app-error"){
+    // Dec 26: something broke in the app itself. Signed in or not, and never who: the kind of error, the code lines and the tab
+    // (api/growth_tools.mjs appError). The iPhone app's wait for APP_ERRORS_IOS, because Apple's privacy answers must say so first.
+    await limit(env, "apperr:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const e = appError(await body(req).catch(() => ({})));
+    if (!e || (e.where.startsWith("app/iphone/") && env.APP_ERRORS_IOS !== "on")) return {ok: true};
+    const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'app_error' AND ts > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
+    if (day.n >= APP_ERRORS_DAY) return {ok: true};
+    await logEvent(env, "app_error", false, e.detail);
+    if (ctx) ctx.waitUntil(reportError(env, e.err, e.where));   // Sentry, off until SENTRY_DSN is set
     return {ok: true};
   }
   if (M === "POST" && path === "/api/report"){
@@ -4339,7 +4419,7 @@ async function route(req, env, path, ctx){
       devices: devItems, ios_beta_url: iosBeta,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...(await askedB13)}, founding,
+      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", apperr: env.APP_ERRORS_IOS === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...tipsFor(env, user, await askedB13)}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {
@@ -4519,7 +4599,7 @@ async function route(req, env, path, ctx){
       const other = await env.DB.prepare("SELECT id FROM users WHERE apple_orig_tx_id = ? AND id != ?").bind(origId, user.id).first();
       if (other) throw new HttpError(409, "This App Store subscription is already linked to another Mileset account.");
     }
-    if (user.plan !== "founding" && founding == null && user.plan !== "comp" && user.source !== "comp"){
+    if (user.plan !== "founding" && founding == null && !compNow(user)){
       await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
         .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
     }
@@ -4736,6 +4816,20 @@ async function route(req, env, path, ctx){
   }
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})$/);
   if (M === "DELETE" && m){ await env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).run(); return {ok: true}; }
+  // Progress only needs time by heart rate. Keep the route and individual samples on the server.
+  if (M === "GET" && path === "/api/activity/heart-summary"){
+    await limit(env, "track:" + user.id);
+    const today = localNow((await settingsOf(env, user.id)).tz).date;
+    const {results} = await env.DB.prepare("SELECT id, track, stats FROM activities WHERE user_id = ? AND date BETWEEN ? AND ? AND source != 'strava' AND (track IS NOT NULL OR stats IS NOT NULL)")
+      .bind(user.id, HP.addDays(today, -29), today).all();
+    const read = x => { try { return JSON.parse(x); } catch { return null; } };
+    const summaries = {};
+    for (const row of results){
+      const summary = HP.heartSummary(read(row.track), read(row.stats));
+      if (summary) summaries[row.id] = summary;
+    }
+    return {summaries};
+  }
   // Colored route maps (Dec 21): one workout's point-by-point data, for its owner only. Garmin's is stored with the workout;
   // Strava's is read from Strava now and never kept (its API policy). {track: null} means "show the plain route". stats: what else the
   // source sent (api/act_stats.mjs), laps: Strava's, for the workouts whose laps aren't here.
@@ -4830,6 +4924,7 @@ async function route(req, env, path, ctx){
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
+    if (Array.isArray(b.tips)) next.tips = TIP_TABS.filter(k => b.tips.includes(k) || (cur.tips || []).includes(k));   // tab tips already seen: only ever added to
     if (b.new_look === true) next.new_look = true;   // the "Time for a new look" card was shown (Dec 22): once per account
     if (b.notif_ask === null) delete next.notif_ask; else if (/^\d{4}-\d{2}-\d{2}$/.test(b.notif_ask || "")) next.notif_ask = b.notif_ask;
     // heart rate zones: % of max HR or of lactate threshold HR
@@ -4865,7 +4960,7 @@ async function route(req, env, path, ctx){
     if (ONB_SCREENS.includes(st)) o.s = st;
     if (!o.v) o.v = via;
     if (st === "first" && act !== "seen") o.done = now().slice(0, 10);   // screen 3 answered: finished, never shown on its own again
-    if (st === "flow" && act === "close" && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
+    if (st === "flow" && (act === "close" || act === "done") && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
     if (st === "day1") o.d1 = 1;
     await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify({...cur, onb: o})).run();
     if (!/@example\.com$/.test(user.email || "")){
@@ -5290,6 +5385,16 @@ async function route(req, env, path, ctx){
     const rows = (await env.DB.prepare("SELECT r.id, r.email, r.text, r.info, r.created, u.name FROM reports r LEFT JOIN users u ON u.id = r.user_id WHERE r.text NOT LIKE 'Nightly test report.%' ORDER BY r.created DESC LIMIT 200").all()).results || [];
     return {reports: rows};
   }
+  // Dec 25 (Boss: "see all the emails in one spot that go/are going out"): HQ > Growth > Emails. Owner only, read-only (api/hq_emails.mjs)
+  if (M === "GET" && /^\/api\/admin\/emails(\/tags|\/read)?$/.test(path)){
+    const own = await ownerId(env); if (user.id !== own) throw new HttpError(403, "Not allowed.");
+    await limitBurst(env, "hqemails:" + user.id);
+    const q = new URL(req.url).searchParams, t = weeklyNow(env), day = x => etParts(x).date, deps = {etParts, outboxFile, bulkToday, first: WEEKLY_FIRST, from: {first_workout2: FIRST2_FROM, comeback: COMEBACK_FROM, trial_end: day(Date.parse(env.PAYWALL_FROM || "") || t)}};
+    if (path.endsWith("/tags")) return {tags: await tagsOf(env, String(q.get("ids") || "").split(",").filter(x => /^[A-Za-z0-9-]{8,64}$/.test(x)))};
+    if (path.endsWith("/read")){ const e = await readOne(env, String(q.get("ref") || ""), t, deps); if (!e) throw new HttpError(404, "That email couldn't be read."); return e; }
+    const after = String(q.get("after") || ""); if (after && !/^[A-Za-z0-9-]{8,64}$/.test(after)) throw new HttpError(400, "Bad request.");
+    const mail = resendSent(env, after, own, day);
+    return after ? {mail: await mail} : {now: new Date(t).toISOString(), ...(await goingOut(env, t, deps)), sent: await appSent(env, t, day), mail: await mail}; }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(
@@ -5372,11 +5477,13 @@ async function route(req, env, path, ctx){
 
 export default {
   // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
-  async scheduled(event, env, ctx){ try { env = await withDb(env); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
+  async scheduled(event, env, ctx){ try { env = await withDb(env, Date.now(), "cron"); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
+    env = retryExports(env, ctx);
+    logMissed(env, ctx);
     ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
-    let moving = false; try { env = await withDb(env); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
+    let moving = false; try { env = await withDb(env, Date.now(), req.method + " " + routeOf(new URL(req.url).pathname)); env = retryExports(env, ctx); logMissed(env, ctx); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
     if (SITE_HOSTS.has(host)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
@@ -5390,10 +5497,10 @@ export default {
         if (good && await hold(env, raw, trusted)) return reply(h, {ok: true}); }
     }
     if (moving) return reply({...h, "Retry-After": String(PAUSE_RETRY)}, {error: new Moving().message, busy: true}, 503);
-    try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
+    try {
       let said; if (watched(req.method, path)) ctx.waitUntil(watchSlow({work: new Promise(r => { said = r; }), method: req.method, route: routeOf(path),   // Dec 23: a sign-up or log-in left waiting is logged (api/slow_answers.mjs)
         ping: () => env.DB.prepare("SELECT 1").first(), log: d => logEvent(env, "slow_answer", false, d)}).catch(() => {}));
-      let out; try { out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go(); } finally { if (said) said(); }
+      let out; try { out = await route(req, env, path, ctx); } finally { if (said) said(); }
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
@@ -5408,7 +5515,7 @@ export default {
       }
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
-      // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
+      // Other routes keep their existing error response and report once after exhaustion.
       if (isD1Busy(e) && answersBusy(req.method, path)){ console.log("db busy (export running)", req.method, routeOf(path));
         ctx.waitUntil(logEvent(env, "db_busy", false, req.method + " " + routeOf(path)));   // may not land while the export runs; the console line does
         return reply({...h, "Retry-After": String(BUSY_RETRY_AFTER)}, {error: "Busy for a moment. Try again shortly.", busy: true}, 503); }

@@ -51,6 +51,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["watch_by_feel.mjs", "watch by feel test failed", false, [8872, 9972], 40],
   // A sign-up or log-in left waiting is logged, with codes and seconds only (Dec 23)
   ["slow_answers.mjs", "slow answer log test failed", false, [], 0],
+  // Slow answers grouped by route for the public events report (Dec 26, incident fail-other)
+  ["slow_by_route.mjs", "slow answers by route test failed", false, [], 0],
   // The setup-step test (Nov 17).
   ["setup_step.mjs", "setup step test failed", false, [8799], 60],
   // The same sign-up asked twice, or five times at once, makes one account and logs in (Dec 23), on its own local API.
@@ -61,6 +63,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["open_app_trips.mjs", "open the app in few trips test failed", false, [8820], 65],
   // The food-read retry test (Nov 17).
   ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
+  // A photo with no food found gives the free photo of the day back (Dec 26): the real server code in memory, no API.
+  ["food_photo_quota.mjs", "free food photo test failed", true, [], 5],
   // The coach's note when the AI's reply is cut off (Dec 23): one more try with more room.
   ["coach_cut_off.mjs", "coach note cut-off test failed", false, [8809, 9929], 45],
   // The AI spend guard test (Dec 4): mocked AI, no money spent.
@@ -78,6 +82,7 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["meta_pixel.mjs", "meta pixel test failed", false, [], 0],
   // The PostHog/Sentry test (Dec 1): off without keys, never Strava/Garmin, scrubbed errors.
   ["growth_tools.mjs", "growth tools test failed", false, [], 0],
+  ["app_errors.mjs", "app errors test failed", false, [], 0],
   // The milesetapp.com move tests (Nov 21): which address serves what, and the Worker side
   // (mail fallback, the switch, CORS for both domains, reset links, /api/home) on its own local API.
   ["domains.mjs", "domain move test failed", false, [], 0],
@@ -122,6 +127,8 @@ const SUBTESTS = (process.env.WEBHOOKS_NO_SUBS === "1" ? [] : [
   ["swipe_back.mjs", "swipe-back test failed", false, [8343], 30],
   // Dec 8: every Strava workout comes in (a notice reads its own activity, late uploads, reconnect, the daily sync watch).
   ["strava_hooks.mjs", "strava sync test failed", true, [8863, 9963], 70],
+  // Dec 26: a broken Oura or WHOOP link tells the member once, and never again while it stays broken.
+  ["device_notice.mjs", "Oura and WHOOP link notice test failed", true, [8867, 9967], 60],
   // Dec 21: Strava's rules (a copy is 7 days at most, deletes both ways, no cron reads, in no count, typed notes kept).
   ["strava_cache.mjs", "strava 7-day copy test failed", false, [], 5],
   // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.

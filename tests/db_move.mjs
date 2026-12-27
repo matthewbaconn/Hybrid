@@ -9,7 +9,9 @@ import {tmpdir} from "node:os";
 import {join, dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {freshDb} from "./d1_template.mjs";
-import {withDb, withoutDb, forget, Moving, FRESH_MS} from "../api/db_move.mjs";
+import * as MOVE from "../api/db_move.mjs";
+const {withDb, withoutDb, forget, Moving, FRESH_MS} = MOVE, KEEP_MS = MOVE.KEEP_MS || 20000;
+const {dbErr, safeDetail} = await import("../api/events_safe.mjs");
 const HERE = dirname(fileURLToPath(import.meta.url)), APIDIR = join(HERE, "..", "api");
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "::error::") + "db move: " + m); if (!c) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -24,7 +26,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await at(59000); err = new Error("lost"); ok(await at(60001) === "old", "a pause ends by itself, back on the first database");
   ok(await at(90000) === "wait", "a switch that can't be read is never guessed"); err = null; row = {state: "new", until: ""}; const e = (forget(), await withDb(env, T));
   ok(e.DB === DB_NEW && e.X === 1 && env.DB === DB, "switched: the new database, everything else as it was");
-  forget(); reads = 0; await Promise.all([withDb(env, T), withDb(env, T), withDb(env, T)]); ok(reads === 1, "many at once look once");
+  // Dec 24, 9:11 PM ET: members were told "moving" while nothing moved, because one look at the switch failed
+  const lose = n => ({DB, DB_NEW: {prepare: () => ({first: async () => { reads++; if (n-- > 0) throw new Error("D1_ERROR: Network connection lost."); return row; }})}}), with_ = async (e, t) => { try { return (await withDb(e, T + t)).DB === DB ? "old" : "new"; } catch(x){ return x instanceof Moving ? "wait" : "?"; } };
+  forget(); reads = 0; row = null; ok(await with_(lose(1), 0) === "old" && reads === 2, "one failed look at the switch is tried again, and nobody is turned away");
+  forget(); reads = 0; ok(await with_(lose(99), 0) === "wait" && reads === 5, "never seen and not readable after five tries: still not guessed");
+  forget(); await with_(env, 0); ok(await with_(lose(99), KEEP_MS - 3000) === "old", "not readable now, but the first database a moment ago: that one");
+  ok(await with_(lose(99), KEEP_MS) === "wait", "that answer ends after " + KEEP_MS / 1000 + " seconds");
+  const settle = +/MOVE_SETTLE", "(\d+)"/.exec(readFileSync(join(HERE, "..", "tools", "db_move.py"), "utf8"))[1] * 1000; ok(KEEP_MS + (MOVE.TRY_MS || 1e9) <= settle - 20000, "and leaves the move at least 20 of its " + settle / 1000 + " seconds for open work to finish");
+  forget(); row = {state: "pause", until: new Date(T + 600000).toISOString()}; await with_(env, 0); ok(await with_(lose(99), KEEP_MS - 3000) === "wait", "a pause is never read as the first database");
+  forget(); row = {state: "new", until: ""}; await with_(env, 0); ok(await with_(lose(99), KEEP_MS - 3000) === "wait", "nor is the new one guessed");
+  // two at once: the first visitor hangs up, so its look never comes back
+  forget(); row = null; let first = true; const gone = {DB, DB_NEW: {prepare: () => ({first: () => { if (!first) return Promise.resolve(null); first = false; return new Promise(() => {}); }})}};
+  const one = with_(gone, 0), two = await Promise.race([with_(gone, 0), sleep(3000).then(() => "stuck")]); ok(two === "old", "two at once: one that never hears back doesn't hold up the other (" + two + ")");
+  ok(await Promise.race([one, sleep(9000).then(() => "stuck")]) === "old", "and it asks again itself");
+  // each failed look leaves one record, codes only
+  const last = t => MOVE.takeMissed(T + (t || 0)).map(m => (m.ok ? "ok " : "no ") + safeDetail(m.detail)).join("; "), ask = (n, t) => withDb(lose(n), T + t, "GET /api/me").catch(() => {});
+  forget(); await with_(env, 0); ok(last() === "", "a look that works leaves no record");
+  forget(); await ask(2, 0); const r1 = last(3000); await ask(99, 15000); const r2 = last(15000); await ask(99, 50000); const r3 = last(85000); ok(r1 === "ok GET /api/me worked 2 network connection lost ago 3" && r2 === "ok GET /api/me kept 5 network connection lost ago 0" && r3 === "no GET /api/me refused 5 network connection lost ago 35" && last() === "", "failed looks are recorded: worked, kept, refused, and how long ago (" + [r1, r2, r3].join(" / ") + ")");
+  ok(dbErr(new Error("D1_ERROR: sam@example.com 555-1234 Internal error in D1 DB storage caused object to be reset.")) === "internal storage caused object to reset" && dbErr(new Error("Zebra 12")) === "unknown", "a record can only hold Cloudflare's own words");
+  await ask(99, 100000); await ask(99, 100001); ok(MOVE.takeMissed().length === 2, "refusals wait until one can be written down");
+  // a slow look that started before the pause must not hide the pause a later look saw
+  forget(); let late; const slow = {DB, DB_NEW: {prepare: () => ({first: () => new Promise(r => { late = r; })})}}, before = with_(slow, 0); row = {state: "pause", until: new Date(T + 600000).toISOString()};
+  const saw = await with_(env, 1000); late(null); ok(saw === "wait" && await before === "wait" && await with_(env, 2000) === "wait", "an older answer never replaces a newer one"); row = {state: "new", until: ""};
   let no = 0; try { withoutDb(env).DB.prepare("x"); } catch(x){ no += x instanceof Moving; } try { await withoutDb(env).DB.batch([]); } catch(x){ no += x instanceof Moving; } ok(no === 2, "no database during the pause: every use of it fails at once"); }
 
 // 2. the real server
@@ -43,6 +66,9 @@ try {
   lap("server up"); const who = db => JSON.parse(wr(db, "--command", "SELECT email FROM users WHERE email LIKE '%-dbm@example.com' ORDER BY email"))[0].results.map(x => x.email.split("-")[0]).join();
   const set = (state, s) => wr("second", "--command", "CREATE TABLE IF NOT EXISTS _db_move (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL, until TEXT NOT NULL); INSERT INTO _db_move VALUES (1, '" + state + "', '" + new Date(Date.now() + s * 1000).toISOString() + "') ON CONFLICT (id) DO UPDATE SET state = excluded.state, until = excluded.until");
   const a = await up("a-dbm"); ok(a.s < 300 && a.j.token, "before: a sign-up works as always (" + a.s + ")");
+  wr("second", "--command", "CREATE TABLE _db_move (wrong INTEGER)"); await sleep(FRESH_MS + 1000);   // a switch that can't be read
+  const h = (await fetch(API + "/api/health")).status; await sleep(1500); const seenLook = JSON.parse(wr("hybrid", "--command", "SELECT ok, detail FROM events WHERE kind = 'db_look'"))[0].results.map(x => x.ok + " " + x.detail).join("; ");
+  wr("second", "--command", "DROP TABLE _db_move"); ok(h === 200 && /^1 GET \/api\/health kept 5 no such column/.test(seenLook), "a failed look: the app answers as always and it's in the event log (" + h + ", " + seenLook + ")");
   set("pause", 600); await sleep(FRESH_MS + 1000);
   const b = await up("b-dbm"), me = await fetch(API + "/api/me", {headers: {...H, Authorization: "Bearer " + a.j.token}});
   ok(b.s === 503 && b.wait === "20" && b.j.busy === true && /minute/.test(b.j.error) && me.status === 503, "paused: asked to try again in a minute, and nobody is logged out (" + b.s + ", " + me.status + ")");

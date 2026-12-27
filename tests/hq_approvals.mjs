@@ -52,7 +52,7 @@ async function run(){
   const browser = await chromium.launch(), ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, userAgent: IPHONE});
   const page = await ctx.newPage(), cmds = [], box = [], cErr = [], urls = [], bodies = [];
   const PC = {set: true, fails: 0, locked: 0};                    // Vesper's passcode state (vesper/passcode.py)
-  let apv = false, items = freshItems(), keysSaved = [], listed = [], noList = false, longSay = "", dropBox = 0, dropCode = 0, dropped = [];
+  let apv = false, items = freshItems(), keysSaved = [], listed = [], newer = {}, noList = false, longSay = "", dropBox = 0, dropCode = 0, dropped = [];
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const listing = () => Object.values(items).map(it => ({...it, own_tap: ownTap(it), sign: lineOf(it), upd: it.upd || it.at})).sort((a, b) => a.at - b.at);
   // passcode.check(): not set refuses; locked refuses even a right one; no or malformed answer doesn't count; a wrong
@@ -75,7 +75,10 @@ async function run(){
     if (c.t === "approve"){ const chosen = (c.ids || []).map(i => items[i]);
       if (!chosen.length || chosen.some(x => !x || x.st !== "waiting")) return say(c, "rejected", {say: "One of those is no longer on the list. Nothing ran."});
       if (chosen.length > 1 && chosen.some(ownTap)) return say(c, "rejected", {say: "Money, public posts and deletes need their own tap. Nothing ran."});
+      if (JSON.stringify([...(c.signs || [])].sort()) !== JSON.stringify(chosen.map(lineOf).sort())) return say(c, "rejected", {say: "This was just updated. Look again and tap Approve. Nothing was approved yet."});
       const why = checkPw(c); if (why) return say(c, "rejected", {say: why + ". Nothing ran."});
+      if (chosen.length === 1 && newer[chosen[0].id]){ const x = chosen[0]; Object.assign(x, newer[x.id], {upd: now(), note: "This was just updated. Look again and tap Approve."}); delete newer[x.id];
+        return say(c, "failed", {say: "#" + x.n + ": This was just updated. Look again and tap Approve. Nothing was approved yet."}); }
       for (const x of chosen) Object.assign(x, {st: "approved", upd: now(), via: "HQ, passcode"});
       return say(c, "completed", {say: "Approved " + chosen.length + "." + longSay}); }
     // Dec 6: without a passcode answer, Vesper puts a gated command on the Approvals list (vesper/hqbox.py to_approvals)
@@ -404,6 +407,21 @@ async function run(){
   check(!urls.some(u => u.includes(PASS) || u.includes(BAD) || u.includes(KEYVAL)) && !bodies.some(b => b.includes(PASS) || b.includes(BAD) || b.includes(KEYVAL)), "the passcode and the key value never appear in a URL or a request body in the clear (only sealed)");
   const html = fs.readFileSync(here("../hq/core.js"), "utf8") + fs.readFileSync(here("../hq/v2.js"), "utf8");
   check(!/navigator\.credentials|PublicKeyCredential|webauthn/i.test(html) && !/Face ID|passkey/i.test(fs.readFileSync(here("../hq/index.html"), "utf8")), "HQ has no WebAuthn code and no Face ID / passkey wording left");
+
+  // 8b. Dec 25 (#641, refused twice): a change updated after he looked. HQ holds its Approve button, fetches the new version by
+  // itself, says what to do, and the next tap signs the new version.
+  items = {"install:641": {id: "install:641", kind: "install", n: 641, sha: "old641", title: "TEST forum reader", st: "waiting", at: now() - 60}}; newer = {"install:641": {sha: "new641", title: "TEST forum reader, updated"}};
+  await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /TEST forum reader/.test(document.querySelector("#t-approvals").textContent));
+  { const card = "[data-apid='install:641']", n0 = cmds.length; noList = true;       // the new list is still on its way
+    await page.click(card + " [data-apyes]"); await answer(PASS);
+    await settle(() => /Getting the new version/.test((document.querySelector("[data-apid='install:641'] [data-apyes]") || {}).textContent || ""));
+    check(await page.isDisabled(card + " [data-apyes]") && /Look again and tap Approve/.test(await txt("#apres")), "a change updated after he looked: Approve holds while HQ fetches the new version, and the tab says what to do");
+    noList = false; await page.evaluate(() => HQ.v2.refreshApprovals());
+    await settle(() => { const b = document.querySelector("[data-apid='install:641'] [data-apyes]"); return b && !b.disabled; });
+    check(/TEST forum reader, updated/.test(await txt(card)) && /This was just updated\. Look again and tap Approve\./.test(await txt(card + " .apback")), "its card shows the new version and says to look again (" + (await txt(card)).replace(/\s+/g, " ").slice(0, 200) + ")");
+    await shot("updated"); await page.click(card + " [data-apyes]"); await answer(PASS); await settle(() => /Approved 1/.test((document.querySelector("#apres") || {}).textContent || ""));
+    const ap = cmds.slice(n0).filter(c => c.t === "approve").map(c => c.signs[0]);
+    check(JSON.stringify(ap) === JSON.stringify(["install:641|old641", "install:641|new641"]) && items["install:641"].st === "approved", "the first tap signs only what he saw; the second signs the new version (" + ap.join(", ") + ")"); }
 
   // 9a. Dec 2, 5:54 PM (Matthew: "every time I scroll on the app it just moves me and refreshes"): HQ redraws as its
   // numbers change ("seen 12s ago" changes every second). On the phone, a redraw must patch the page in place: the same
