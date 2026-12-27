@@ -1,0 +1,17 @@
+name: EdgeTest
+options: {bundleIdPrefix: com.milesetapp.edgetest, deploymentTarget: {iOS: "18.0"}}
+targets:
+  EdgeTest:
+    type: application
+    platform: iOS
+    sources: [App]
+    info: {path: build/Info.plist, properties: {UILaunchScreen: {}}}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: com.milesetapp.edgetest, SWIFT_VERSION: "5.0"}
+  EdgeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: EdgeTest}]
+    settings: {GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0"}
+schemes:
+  EdgeTest: {build: {targets: {EdgeTest: all, EdgeUITests: [test]}}, test: {targets: [EdgeUITests]}}
