@@ -10,6 +10,8 @@
 // The record: lifecycle_mail has one row per member per email (kind; Vesper's are "v:<tag>"; via 'push' = a notification, which
 // doesn't count) and mail_sent has one row per email to everyone, counted only for members who had joined by then.
 // Not counted and never held back: the welcome, password resets, direct replies and the trial-ending notice (FREE_KINDS).
+// An email Matthew asks for himself skips the waiting limits (Dec 26, 2026: "Fix the email", after one he asked for was held for
+// all 31 members): askedHeld below. Only Vesper's signed "asked" request gets there; automatic emails never do.
 // tests/mail_rules.mjs
 export const DAY = 864e5, HOUR = 36e5;
 export const GAP_DAY = 20 * HOUR, GAP_AUTO = 48 * HOUR, WEEK = 7 * DAY, WEEK_MAX = 2, UNANSWERED_MAX = 2, LONG_QUIET = 60 * DAY;
@@ -25,6 +27,15 @@ export function heldBack({mails, own, trained, seen, weekday}, at, gap = GAP_AUT
   const past = mails.filter(m => m <= at);
   if (past.some(m => at - m < gap)) return "too_soon";
   if (past.filter(m => at - m < WEEK).length >= WEEK_MAX) return "week_full";
+  if (!trained && own >= UNANSWERED_MAX) return "unanswered";
+  return null;
+}
+/** The same question for an email Matthew asked for. Skipped: 48 hours clear, two a week and no email on a Friday. Kept: nobody gets
+    two in one Eastern day (every email counts here, the welcome and the trial notice too), 60 quiet days, and two with no workout.
+    day: ms -> Eastern date. joined: when they signed up, since the welcome went out then. Pure. */
+export function askedHeld({mails, own, trained, seen, joined}, at, day){
+  if (seen && at - Date.parse(seen) > LONG_QUIET) return "long_quiet";
+  if (mails.some(m => day(m) === day(at)) || (joined && day(Date.parse(joined)) === day(at))) return "same_day";
   if (!trained && own >= UNANSWERED_MAX) return "unanswered";
   return null;
 }
@@ -57,21 +68,32 @@ export async function claimMail(env, id, kind, at, via = "mail"){
 /* ---------- Vesper asks before it emails members ----------
    uids: member ids. tag: Vesper's name for the email. untilTrained: leave out anyone who has trained since. trainedSQL: api/trained.mjs.
    Returns {allow: [ids], skip: {reason: count}}; every allowed member is written in the record in the same step, so an email
-   Vesper sends and one the app sends can never land on top of each other, and the same tag never reaches someone twice. */
-export async function claimForVesper(env, {uids, tag, untilTrained, weekday}, trainedSQL, real, at, race = async () => false){
-  const allow = [], skip = {}, no = why => { skip[why] = (skip[why] || 0) + 1; };
-  for (const id of uids){
+   Vesper sends and one the app sends can never land on top of each other, and the same tag never reaches someone twice.
+   asked: Matthew asked for this one (askedHeld). It needs day (ms -> Eastern date) and ahead: {all: nobody may get it today because
+   an email to everyone goes out, ids: members with another email still to come today}.
+   dry: only look, write nothing, and say who would be held: held = {id: reason}. coming: times of emails expected before `at`. */
+export async function claimForVesper(env, {uids, tag, untilTrained, weekday, asked = false, dry = false, day = null, ahead = null, coming = []}, trainedSQL, real, at, race = async () => false){
+  const allow = [], skip = {}, held = {}; let id;
+  const no = why => { skip[why] = (skip[why] || 0) + 1; held[id] = why; };
+  for (id of uids){
     const u = await env.DB.prepare("SELECT u.id, u.created, u.no_mail, max(u.created, COALESCE(u.last_seen, '')) AS seen, " + trainedSQL + " AS trained, (" + real + ") AS real FROM users u WHERE u.id = ?").bind(id).first();
     if (!u || !u.real){ no("not_a_member"); continue; }
     if (u.no_mail){ no("unsubscribed"); continue; }
     if (untilTrained && u.trained){ no("trained"); continue; }
-    const why = heldBack({...(await mailsOf(env, id, u.created)), trained: !!u.trained, seen: u.seen, weekday}, at);
+    const got = await mailsOf(env, id, u.created), who = {mails: [...got.mails, ...coming], own: got.own, trained: !!u.trained, seen: u.seen};
+    if (asked){
+      if (ahead.all){ no("update_today"); continue; }
+      const free = (await env.DB.prepare("SELECT sent_at FROM lifecycle_mail WHERE user_id = ? AND via = 'mail' AND NOT (" + COUNTS + ")").bind(id).all()).results || [];
+      who.mails.push(...free.map(x => Date.parse(x.sent_at)));
+      if (ahead.ids.has(id)){ no("same_day"); continue; }
+    }
+    const why = asked ? askedHeld({...who, joined: u.created}, at, day) : heldBack({...who, weekday}, at);
     if (why){ no(why); continue; }
     if (await race(id)){ no("race_week"); continue; }
-    if (!(await claimMail(env, id, "v:" + tag, at))){ no("already_sent"); continue; }
+    if (dry ? await env.DB.prepare("SELECT 1 FROM lifecycle_mail WHERE user_id = ? AND kind = ?").bind(id, "v:" + tag).first() : !(await claimMail(env, id, "v:" + tag, at))){ no("already_sent"); continue; }
     allow.push(id);
   }
-  return {allow, skip};
+  return dry ? {allow, skip, held} : {allow, skip};
 }
 
 /* ---------- what goes out today ----------

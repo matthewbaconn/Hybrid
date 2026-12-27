@@ -1,7 +1,7 @@
 import "../units.js";
 import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
-import { postWebPush } from "./push_payload.mjs";
+import { postWebPush, pushOutcome } from "./push_payload.mjs";
 import { safeDetail, errName, whyOf, refusalWhy, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { watched, watchSlow } from "./slow_answers.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
@@ -33,7 +33,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
@@ -484,6 +484,9 @@ async function analyze(env, user, b){
   const ask = (nudge, tokens, noEffort) => AI.paidFetch(env, {feature: "food", user: user.id},
     {model: env.MODEL || "claude-sonnet-5-5", max_tokens: tokens, ...(noEffort ? {} : {output_config: {effort: "low"}}), system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
   const refund = async () => { await AI.giveBack(env, user.id, day); await refundPhoto(); };
+  // Dec 26: what kind of read it was and how long the member waited for the AI (both tries together). Codes and numbers
+  // only: no food, no words, no photo, no member (tests/food_retry.mjs)
+  const askedAt = Date.now(), took = () => (image ? "photo" : "text") + " " + (Date.now() - askedAt) + " ms";
   let parsed = null, fail = null;
   let noEffort = false, cutOff = false;
   for (let tries = 0; tries < 2 && !parsed; tries++){
@@ -502,15 +505,18 @@ async function analyze(env, user, b){
     catch { cutOff = out.stop_reason === "max_tokens"; fail = {kind: "unreadable", why: "unreadable reply " + raw.length + " chars"}; }
   }
   if (!parsed){
+    // Dec 26: no food list came back, so the member got nothing for their one free photo of the day; the read itself still counts
+    if (fail && fail.kind === "unreadable") await refundPhoto();
     // give the read back only when the failure was on our side (provider busy, network, a bad request we built);
     // an unreadable reply can come from the photo itself, so it still counts: junk photos can't skip the daily cap
     if (fail && fail.kind !== "unreadable") await refund();
-    await logEvent(env, "ai_food", false, fail ? fail.why : "no reply");
+    await logEvent(env, "ai_food", false, took() + ", " + (fail ? fail.why : "no reply"));
     throw new HttpError(502, fail && fail.kind === "unreadable" ? "Couldn't read that. Try a clearer photo or add a few words." : "Couldn't read that right now. Try again in a minute.");
   }
-  await logEvent(env, "ai_food", true);
+  await logEvent(env, "ai_food", true, took() + (Array.isArray(parsed.items) && parsed.items.some(x => x && x.name) ? "" : ", 0 found"));
   const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 12)
     .map(x => ({name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+  if (!items.length) await refundPhoto();   // Dec 26: a photo with no food found isn't the free photo of the day (tests/food_photo_quota.mjs)
   return {items, note: typeof parsed.note === "string" ? parsed.note.slice(0, 200) : ""};
 }
 
@@ -2339,8 +2345,8 @@ async function pushTo(env, userId, msg){
     try {
       const r = await postWebPush(msg, topic,
         {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid,
-        () => logEvent(env, "push", false, "HTTP 413"));
-      if (r.status === 404 || r.status === 410){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", false, "expired subscription removed (" + r.status + ")"); }
+        () => logEvent(env, "push", true, "413 retried without padding"));   // the retry's own answer is logged below; only a refused retry is a failure
+      if (pushOutcome(r.status, r.ok).remove){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", true, pushOutcome(r.status, r.ok).detail); }   // Dec 26: an expired subscription is housekeeping, not a failed push
       else if (r.ok){ sent++; await logEvent(env, "push", true, msg.tag || ""); }
       else { const t = (await r.text()).slice(0, 200); console.log("push failed", r.status, t); await logEvent(env, "push", false, "HTTP " + r.status); }
     } catch(e){ console.log("push error", e && e.message); await logEvent(env, "push", false, "error " + errName(e)); }
@@ -2574,6 +2580,17 @@ async function syncWatch(env){
     if (n === -1) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = 'gquiet' AND day = ?").bind(g.user_id, qd).run();   // held by the daily budget: tomorrow's check tries again
     else if (n > 0) told++;
   }
+  // Dec 26: the same for an Oura or WHOOP link the provider refuses (status 'reconnect'): one push per break, keyed on the day of its
+  // last sync. A device paused on Free is left alone.
+  for (const l of (await env.DB.prepare("SELECT user_id, provider, COALESCE(last_sync, connected) AS since FROM device_links WHERE status = 'reconnect'").all()).results){
+    const msg = deviceOff(l.provider), kind = "dquiet-" + l.provider, qd = String(l.since).slice(0, 10);
+    try {
+      const u = msg && await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(l.user_id).first();
+      if (!u || await isDevicePaused(env, u, l.provider) || !(await once(env, l.user_id, kind, qd))) continue;
+      const n = await memberPush(env, l.user_id, "dquiet", msg);
+      if (n === -1) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(l.user_id, kind, qd).run();   // held by the daily budget: tomorrow's check tries again
+    } catch(e){ await logEvent(env, "device_notice", false, l.provider + " " + whyOf(e)); }
+  }
   const gDown = (gm.n || 0) >= 3 && !(gm.fresh || 0);
   const bad = (st.stale || 0) + (dv.stale || 0) + (gDown ? 1 : 0);
   await logEvent(env, "sync_watch", bad === 0, "strava " + (st.n || 0) + " stale " + (st.stale || 0) + " reconnect " + (st.re || 0) + " garmin " + (gm.n || 0) + " quiet " + (gm.quiet || 0) +
@@ -2650,7 +2667,7 @@ async function cron(env, ctx){
   await env.DB.prepare("DELETE FROM events WHERE ts < ?").bind(new Date(Date.now() - 21 * 864e5).toISOString()).run();
   await env.DB.prepare("DELETE FROM guest_steps WHERE day < ?").bind(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // guest step counts: 90 days
   await env.DB.prepare("DELETE FROM page_view_kinds WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // diagnostic counts: 30 days
-  await env.DB.prepare("DELETE FROM notif_log WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
+  await env.DB.prepare("DELETE FROM notif_log WHERE day < ? AND kind != 'gquiet' AND kind NOT LIKE 'dquiet-%'").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
   // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
   const usersSql = ios => "SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN push_subs p ON p.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
     " WHERE p.user_id IS NOT NULL" + (ios ? " OR i.user_id IS NOT NULL" : "");
@@ -3160,6 +3177,37 @@ async function outboxFile(env){   // the file, checked: {id, subject, message, a
   // skip_domains (Dec 11): domains that are only ever test accounts (e.g. "t.test") are left out of this send.
   const skip = Array.isArray(m.skip_domains) ? m.skip_domains.map(d => String(d).toLowerCase().trim()).filter(d => /^[a-z0-9.-]{3,60}$/.test(d)) : [];
   return {id, subject, message, after, garmin: m.audience === "garmin", skip, waits, store};
+}
+/* What else goes out on the Eastern day of `at` (Dec 26). An email Matthew asked for skips the waiting limits, so it asks this first:
+   nobody gets two in one day, and it never pushes out an update to everyone, such as the January 1 App Store email.
+   all: an update to everyone is due that day, or being sent now. While the App Store email waits for Apple it can go any day until
+   8:00pm, so those days are its own. maybe: it could still be waiting on that later day.
+   ids: members whose trial-ending notice is due that day. */
+async function mailAhead(env, at){
+  const t = Date.now(), d = etParts(at).date, out = {all: false, maybe: false, ids: new Set()};
+  if (await env.DB.prepare("SELECT 1 FROM mail_sent WHERE COALESCE(sent, 0) = 0 AND sent_at > ?").bind(new Date(t - 18e5).toISOString()).first() && etParts(t).date === d) out.all = true;
+  const m = await outboxFile(env);
+  if (m && !(m.waits && !m.store) && !(await env.DB.prepare("SELECT 1 FROM mail_sent WHERE id = ?").bind(m.id).first())){
+    const due = etParts(Math.max(t, m.after)).date;
+    if (due === d) out.all = true; else if (m.store && due < d) out.maybe = true;
+  }
+  if (paywallOn(env)){
+    const et = etParts(at), left = (1440 - (+et.hm.slice(0, 2) * 60 + +et.hm.slice(3, 5))) / 60;
+    for (const u of await trialEndRows(env, at, 24 + left)) if ((await settingsOf(env, u.id)).trial_local !== true) out.ids.add(u.id);
+  }
+  return out;
+}
+/* The Friday emails expected after `from` and by `to` (noon Eastern), so a look ahead counts them too. */
+async function fridaysBetween(env, from, to){
+  const out = [];
+  if (env.WEEKLY_AUTO === "0") return out;
+  for (let x = from; etParts(x).date <= etParts(to).date; x += MAIL_DAY){
+    const e = etParts(x), z = Date.parse(e.date + "T12:00:00Z"), noon = z + (12 - +etParts(z).hm.slice(0, 2)) * MAIL_HOUR;
+    if (e.weekday !== WEEKLY_DAY || e.date < WEEKLY_FIRST || noon <= from || noon > to) continue;
+    const w = await env.DB.prepare("SELECT status FROM weekly_drafts WHERE id = ?").bind(e.date + "-weekly").first();
+    if (!w || w.status === "ready") out.push(noon);
+  }
+  return out;
 }
 async function outbox(env){
   if (!env.RESEND_API_KEY) return;
@@ -4050,18 +4098,25 @@ async function route(req, env, path, ctx){
   // Dec 23: Vesper asks here before it emails members, so the app's emails and Vesper's follow one set of limits and one record
   // (api/mail_rules.mjs). Signed like the welcome above. It sends nothing: it answers which of these members may be emailed now
   // and writes those down as emailed. Vesper then sends only to them. Body: uids (1 to 100), tag, until ("trained" or "").
+  // mode (Dec 26): "" as always; "asked" = Matthew asked for this email, so it skips the waiting limits (askedHeld in mail_rules.mjs);
+  // "check" and "check-asked" = who would be held at `at`, nothing written. The mode is part of what Vesper signs.
   if (M === "POST" && path === "/api/admin/mail-claim"){
     await limit(env, "admin:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), ts = String(b.ts || ""), nonce = String(b.nonce || ""), sig = String(b.sig || ""), tag = String(b.tag || ""), until = String(b.until || "");
+    const mode = String(b.mode || ""), asked = /asked$/.test(mode), dry = /^check/.test(mode), planned = dry ? String(b.at || "") : "";
     const uids = Array.isArray(b.uids) ? [...new Set(b.uids.map(String))].sort() : [];
     if (!env.VESPER_ADMIN_PUB) throw new HttpError(503, "Admin actions aren't set up.");
-    if (!uids.length || uids.length > 100 || !uids.every(x => /^[A-Za-z0-9_-]{6,64}$/.test(x)) || !/^[a-z0-9][a-z0-9_]{0,39}$/.test(tag) || !["", "trained"].includes(until) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
+    if (!uids.length || uids.length > 100 || !uids.every(x => /^[A-Za-z0-9_-]{6,64}$/.test(x)) || !/^[a-z0-9][a-z0-9_]{0,39}$/.test(tag) || !["", "trained"].includes(until) || !["", "asked", "check", "check-asked"].includes(mode) || (dry && !/^\d{10}$/.test(planned)) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
     if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new HttpError(401, "Expired.");
-    if (!(await vesperSigned(env, ["mileset-admin-v1", "mail-claim", tag, until, await sha256(uids.join(",")), ts, nonce].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
+    if (dry && (Number(planned) < Date.now() / 1000 - 300 || Number(planned) > Date.now() / 1000 + 15 * 86400)) throw new HttpError(400, "Pick a time in the next 14 days.");
+    if (!(await vesperSigned(env, ["mileset-admin-v1", mode ? "mail-claim-" + mode : "mail-claim", tag, until, await sha256(uids.join(",")), ts, nonce, ...(dry ? [planned] : [])].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'mail_claim', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const res = await claimForVesper(env, {uids, tag, untilTrained: until === "trained", weekday: env.MAIL_DAY || etParts(Date.now()).weekday}, trainedEver("u"), REAL("u."), Date.now(), id => raceSoon(env, id, Date.now(), etParts(Date.now()).date));
-    await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed");
+    const at = dry ? Math.max(Date.now(), Number(planned) * 1000) : Date.now(), et = etParts(at), day = t => etParts(t).date;
+    const ahead = asked ? await mailAhead(env, at) : null;
+    const res = await claimForVesper(env, {uids, tag, untilTrained: until === "trained", weekday: env.MAIL_DAY || et.weekday, asked, dry, day, ahead, coming: dry ? await fridaysBetween(env, Date.now(), at) : []}, trainedEver("u"), REAL("u."), at, id => raceSoon(env, id, at, et.date));
+    if (dry) return {...res, ...(ahead && ahead.maybe ? {maybe: "update_today"} : {})};
+    await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed" + (asked ? ", asked for by the owner" : ""));
     return res;
   }
   // One-change approve links (Matthew, Dec 1, 2026, 3:01 PM: "I should just be able to say do this, and it gets done").
