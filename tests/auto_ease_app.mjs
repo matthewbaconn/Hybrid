@@ -73,6 +73,18 @@ const jobs = [
    const save = async v => { await p.evaluate(v => { const b = (act, d) => { const e = document.createElement("button"); e.dataset.act = act; Object.assign(e.dataset, d || {}); document.body.append(e); e.click(); e.remove(); }; for (const [k, x] of Object.entries(v)) b("ciset", {k, v: x}); b("cisave"); }, v); await p.waitForTimeout(900); };
    await save({sleep_h: 4.5, sleep_q: 1, soreness: 5, energy: 1, stress: 4}); t(l.length === 1 && l[0].autoEz.at(-1)[1] === 2 && /Easier today because/.test(await hero(p)), "a low check-in makes today easier by itself");
    await save({sleep_h: 8, sleep_q: 5, soreness: 1, energy: 5, stress: 1}); t(l.length === 2 && !l[1].custom && await txt(p, H + " .t6t") === before, "a corrected check-in puts the plan back"); }),
+ // Dec 27: the check-in's score shows as soon as the answers are saved; the coach's note follows
+ () => run({now: AM, mod: tier(PRO, m => { m.health = []; m.garmin = {available: true, connected: false}; })}, async p => {
+   let sent = [], hold = [], down = false; const card = () => txt(p, ".card.ci-done"), note = h => ({ok: true, note: {headline: h, lines: ["Sleep was short."]}});
+   await p.route(/\/api\/checkin$/, r => { const d = r.request().postDataJSON(); sent.push(d); if (down) return r.abort(); if (d.ask) hold.push(r); else return r.fulfill({json: {ok: true, note_next: true}}); });
+   const save = async e => { await p.evaluate(e => { const b = (act, d) => { const x = document.createElement("button"); x.dataset.act = act; Object.assign(x.dataset, d || {}); document.body.append(x); x.click(); x.remove(); }; for (const [k, v] of Object.entries({sleep_h: 7, sleep_q: 3, soreness: 2, energy: e, stress: 2})) b("ciset", {k, v}); b("cisave"); }, e); await p.waitForTimeout(500); };
+   await save(3); let c = await card();
+   t(/OK energy/.test(c) && /Coach note on its way/.test(c) && sent.length === 2 && sent[0].later && sent[1].ask, "check-in: the score is there while the coach is still writing: " + c.slice(0, 120));
+   await save(5); t(/great energy/.test(await card()) && hold.length === 2, "check-in: saving again doesn't wait either");
+   await hold[0].fulfill({json: note("Old answers")}); await p.waitForTimeout(300); t(!/Old answers/.test(await card()), "check-in: a note about the first answers isn't shown under the new ones");
+   await hold[1].fulfill({json: note("Good to go")}); await p.waitForTimeout(300); c = await card(); t(/Good to go/.test(c) && !/on its way/.test(c), "check-in: the note slides in by itself: " + c.slice(0, 160));
+   await save(4); await hold[2].abort(); await p.waitForTimeout(300); c = await card(); t(/good energy/.test(c) && !/on its way|Good to go/.test(c) && !await p.locator("#obpill").count(), "check-in: no note in the end: the score stays and nothing is said to be waiting");
+   down = true; await save(2); const q = await p.evaluate(() => JSON.parse(localStorage.getItem("hy-outbox") || "[]").filter(x => x.p === "/api/checkin")); t(/low energy/.test(await card()) && q.length === 1 && q[0].d.energy === 2 && !q[0].d.later, "check-in: no signal: kept on the phone once, and it gets its note when it's sent"); }),
  ...Object.entries(goals).map(([k, g]) => () => run({now: AM, pmod: p => ({...p, ...g}), mod: tier(PRO, night)}, async (p, x) => { const had = x.HP.dayOf(x.plan, "2027-01-28").sessions.map(s => s.title).join(" + "), can = x.HP.easeList(x.HP.applyAuto(x.HP.buildPlan(x.plan.profile, "2027-01-28"), x.acts, "2027-01-28"), "2027-01-28", 2).length, h = await hero(p);
    t(can ? /Easier today because your recovery is/.test(h) && !/undefined|NaN/.test(h) : !/Easier today because/.test(h), k + " plan: " + had + (can ? " became " + await txt(p, H + " .t6t") : " (nothing to ease)")); })),
 ];
