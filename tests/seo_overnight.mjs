@@ -40,6 +40,10 @@ t(home("index.html").split('<meta name="p:domain_verify" content="36130afa2b419a
 { const lead = one(home("calorie-calculator-for-runners.html"), /<p class="lead">([\s\S]*?)<\/p>/g), n = x => x.toLocaleString("en-US");
   t(lead.includes(n(targets(MAN, 0, 0).cal) + " on a rest day") && lead.includes(n(targets(MAN, 12, 0).cal) + " on a 12-mile day"), "calorie calculator: the first lines use the table's numbers"); }
 
+// Dec 27: tools/pages-under-test.json says which pages must be left alone, and the last day of each test. The ship gate's search rule reads it,
+// so a new test adds its page here and an ended one can stay (its date has passed)
+{ const u = JSON.parse(fs.readFileSync(path.join(root, "tools/pages-under-test.json"), "utf8"));
+  t(Object.entries(u).every(([p, d]) => /^[a-z0-9-]+$/.test(p) && fs.existsSync(path.join(root, "home", p + ".html")) && /^20\d\d-[01]\d-[0-3]\d$/.test(d)), "pages under test: every one is a real page with a last day"); }
 // Dec 27: the lifting and running answer on /how-it-works, the two outside articles, and what llms.txt says about both
 { const how = strip(home("how-it-works.html")), fo = home("founder.html"), ll = home("llms.txt"), art = ["https://sustainhealth.fit/lifestyle/mileset-app/", "https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/"];
   t(/Lifting four days and running most of the week\?/.test(how) && /Mileset suggests an easier session/.test(how) && home("how-it-works.html").includes('<a href="/running-and-lifting-app">See a full week with the food</a>'), "/how-it-works: the lifting and running answer, with the free plan's wording and its link");
