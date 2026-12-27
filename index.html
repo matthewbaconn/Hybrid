@@ -4864,6 +4864,14 @@ html .setup .opts.days .opt input:checked + span{background:var(--ink)!important
 html :is(.slist > .srow,.scards > .scard) > span.sval.sval{min-width:min-content;white-space:normal;overflow-wrap:break-word;text-overflow:clip}   /* whole words: "Richmond" never breaks inside (Dec 22) */
 html .slist > .srow > span.sval.sval.eml{min-width:0;overflow-wrap:anywhere}   /* an email address may */
 html .scards > .scard > span{overflow-wrap:break-word}html .scards > .scard > b,html .slist > .srow > div{min-width:0;overflow-wrap:anywhere}
+/* Dec 27 (overnight pass): at larger text on a small iPhone the value on the right ("1 connected", an email, "Off") kept its whole words and
+   the title broke inside words ("Devic / es", "Emai / l", "authenticati / on"). When that happens (fitRows), the value goes on its own line
+   under the title, lined up with it, as iPhone Settings does at large text; the arrow stays on the first line. */
+html :is(.slist > .srow,.scards > .scard).stk{flex-wrap:wrap!important;row-gap:2px!important}
+html :is(.slist > .srow,.scards > .scard).stk > :is(i.rchev,.chev,svg.chev){order:1}
+html :is(.slist > .srow,.scards > .scard).stk > span:not(.mi):not(.sr){order:2;flex:1 0 100%!important;max-width:none!important;min-width:0!important;padding-left:44px;margin:0!important;text-align:left!important;box-sizing:border-box;overflow-wrap:anywhere}
+html :is(.slist > .srow,.scards > .scard).stk > :is(b,div){flex:1 1 0!important}
+@media (max-width:350px){html :is(.scards > .scard,.slist > .srow) :is(b,> div > b){font-size:min(var(--fs-17),7vw)!important}html .thm button b,html .slist > .srow .thm button b{font-size:min(var(--fs-13),5vw)!important}.tdy.t6 .t6rl{font-size:min(var(--fs-13),5vw)}}   /* the smallest iPhone at its largest text: titles, Dark / Light / System and Today's ring names stay whole words */
 html .view:has(> .estate){grid-template-columns:minmax(0,1fr)}
 html .ibar-tab .ibar-t{left:72px;right:72px}   /* a tab has no back label to make room for: its compact title gets the middle of the bar */
 html .scard div > span{overflow-wrap:anywhere}
@@ -15753,6 +15761,19 @@ function scrollToPart(id, s){
 /* Dec 27 (overnight pass; MILESET's Dec 22 Mac pass: Friends and Notification settings opened from the bell said "Back", not
    "Notifications"): the back button names the screen it goes back to whenever that name fits, like an iPhone, and says Back only when
    it would be cut off (a long name, larger text, a small phone). It was a fixed 12-letter limit, which cut "Notifications" (13) at any size. */
+/* a word drawn across two lines ("Devic / es"): the list rows that do that stack their value under the title (.stk, CSS above) */
+function wordSplit(el){
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())){ const t = n.textContent, re = /\S{2,}/g; let m;
+    while ((m = re.exec(t))){ const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const q = [...r.getClientRects()].filter(x => x.width > 0);
+      if (q.length > 1 && Math.abs(q[0].top - q[q.length - 1].top) > 2) return true; } }
+  return false;
+}
+function fitRows(){
+  qa(":is(.slist > .srow,.scards > .scard)", app).forEach(r => { const v = r.querySelector(":scope > span:not(.mi):not(.sr)"), t = r.querySelector(":scope > b, :scope > div");
+    if (!v || !t || !v.textContent.trim()) return; r.classList.remove("stk"); v.style.removeProperty("padding-left");
+    if (wordSplit(t) || wordSplit(v)){ r.classList.add("stk"); const x = t.getBoundingClientRect().left - r.getBoundingClientRect().left - parseFloat(getComputedStyle(r).paddingLeft || 0); if (x > 0) v.style.paddingLeft = Math.round(x) + "px"; } });
+}
 let ibarRO = null;
 function ibarFit(){
   if (ibarRO){ ibarRO.disconnect(); ibarRO = null; }
@@ -15773,7 +15794,7 @@ function fitHs(){
     if (c.style.getPropertyValue("--ch-top") !== v){ if (v) c.style.setProperty("--ch-top", v); else c.style.removeProperty("--ch-top"); } };
   const fitSeg = s => { s.classList.remove("axw"); const pw = s.parentElement ? s.parentElement.clientWidth : s.clientWidth; if (s.scrollWidth > Math.min(s.clientWidth, pw) + 2 || [...s.children].some(b => b.scrollWidth > b.clientWidth + 2)) s.classList.add("axw"); };
   if (hsRO) hsRO.disconnect();
-  ibarFit();
+  ibarFit(); fitRows();
   const rows = qa(".tdy .hs3", app);   // Dec 10: every three-stat row, not only pace ranges
   const cards = qa(".card:has(> .card-h:first-child), .pc:has(> .ph:first-child)", app);
   const segs = qa(".seg, .mseg, .segsw", app);

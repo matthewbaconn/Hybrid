@@ -4,6 +4,8 @@
 //   2. the month calendar on a 320-wide iPhone: HYROX shown whole (it showed "HYR..."), and "Tempo" never broken in the middle
 //   3. Food > Grocery list opens Meal prep scrolled to the grocery list
 //   4. the splash holds a clear picture, so the iPhone web view counts the page as drawn and shows it (3-4 s of black before)
+//   5. at the largest iPhone text on a small phone, no word in Settings, Account and Today's rings is broken across two lines
+//      ("Devic / es", "Emai / l", "Recove / ry"): a list row puts its value under the title instead
 // Run: node tests/fit_feel_checks.mjs      SHOTS=<dir> saves the pictures
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
@@ -104,6 +106,25 @@ for (const theme of ["dark", "light"]){
     T(r.scr === "meals" && r.top != null && r.top >= r.bar - 2 && r.top <= r.bar + 40, w + " wide: Grocery list opens Meal prep at the grocery list, just under the bar", r);
     await shot(p, "grocery-" + w); await ctx.close();
   }
+}
+
+// 5. whole words at the largest text
+function splits(){
+  const out = new Set(); const roots = [document.querySelector("#app .pane:not(.off)")].filter(Boolean);
+  for (const root of roots){ const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())){ const t = n.textContent, el = n.parentElement; if (!t.trim() || !el || !el.checkVisibility()) continue; if (el.closest("svg, .ibar-lt, .dvm, .cal-m")) continue;
+      const re = /[A-Za-z][A-Za-z'’]{3,}/g; let m;
+      while ((m = re.exec(t))){ const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const q = [...r.getClientRects()].filter(x => x.width > 0);
+        if (q.length > 1 && Math.abs(q[0].top - q[q.length - 1].top) > 2) out.add(m[0]); } } }
+  return [...out];
+}
+for (const [w, theme] of [[320, "dark"], [375, "light"]]){
+  const {p, ctx} = await open({w, theme, scale: 1.75}, ME); await closeAll(p); await p.waitForTimeout(400);
+  for (const s of ["settings", "set-acct"]){ await p.evaluate(s => window.__go(s), s); await p.waitForTimeout(500); const r = await p.evaluate(splits); T(!r.length, w + " wide, largest text, " + theme + ": " + s + " keeps every word whole", r); await shot(p, s + "-" + w + "-largest-" + theme); }
+  await p.evaluate(() => window.__ev("go(null)")); await click(p, '#tabbar [data-tab="today"]'); await p.waitForTimeout(400);
+  const r = await p.evaluate(() => { const out = []; document.querySelectorAll("#app .pane:not(.off) .t6rl").forEach(e => { const n = e.firstChild; if (!n) return; const rg = document.createRange(); rg.selectNodeContents(e); if (new Set([...rg.getClientRects()].map(x => Math.round(x.top))).size > 1 && !/\s/.test(e.textContent.trim())) out.push(e.textContent); }); return out; });
+  T(!r.length, w + " wide, largest text: Today's ring names (Recovery, Fuel) stay whole", r);
+  await ctx.close();
 }
 
 // 4. the splash
