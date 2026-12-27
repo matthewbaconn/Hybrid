@@ -280,12 +280,12 @@ ${lifts.map(s => `<section class="card">
   const base = {goal: "hyrox", weekly: 15, longest: 5, days: [1, 3, 5, 6], longDay: 6, lifts: 2, hours: 5};
   const lens = [8, 12, 16].map(n => { const ws = plan({...base, raceDate: race(n)}); return [n, ws]; });
   const w = build(lens[1][1]);
-  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-23", crumb: "How long to train for HYROX", og: "og-plan.jpg",
+  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-27", crumb: "How long to train for HYROX", og: "og-plan.jpg",
     title: "How Long to Train for HYROX: 8, 12 and 16 Week Plans",
     desc: "How long to train for HYROX: what an 8, 12 or 16 week HYROX plan looks like, phase by phase, and a real build week. Built by the Mileset plan builder.",
     ogTitle: "How long to train for HYROX", ogDesc: "8, 12 or 16 weeks, phase by phase, with a real week.",
     tag: "HYROX · how long", h1: "How long to train for <em>HYROX</em>.",
-    lead: "A HYROX race is 8 × 1 km runs, each followed by a station: SkiErg, sled push, sled pull, burpee broad jumps, row, farmers carry, sandbag lunges, wall balls. How long you need depends on where you're starting. Here's what the Mileset plan builder does with 8, 12 or 16 weeks, so you can see what each one buys you.",
+    lead: "Short answer: 8 weeks if you already run and lift a bit, 12 to 16 weeks if running is your weak spot. A HYROX race is 8 × 1 km runs, each followed by a station: SkiErg, sled push, sled pull, burpee broad jumps, row, farmers carry, sandbag lunges, wall balls. Here's what the Mileset plan builder does with 8, 12 or 16 weeks, so you can see what each one buys you.",
     body: `<section class="card">
   <h2 style="margin:0 0 10px">What each length looks like</h2>
   <table><thead><tr><th>Weeks to race</th><th>How the plan splits them</th></tr></thead><tbody>
@@ -312,6 +312,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
 <p class="note">8 weeks is enough for a plan with every phase if you already run and lift a bit. 12 to 16 weeks gives you more base and build weeks before the plan sharpens up. That helps most if running is your weak spot, because running is about half the race. With less time, the plan still builds toward race day: it shortens the early phases rather than skipping the race-specific work. Whatever the date, the 1 km runs after each station are the skill to train. The <a href="/hyrox-training-plan">HYROX training plan</a> page shows a week for each number of training days, and the <a href="/hyrox-pace-calculator">HYROX pace calculator</a> turns a goal time into run and station splits.</p>`,
     ctaTitle: "Get a HYROX plan to your race date", ctaText: "Mileset builds the weeks from today to your HYROX race around the days you have, with run, station and strength sessions, food targets that move with training, and an easier version to pick when your recovery is low.",
     faq: [
+      ["How long does a beginner need to train for HYROX?", "Give yourself 12 to 16 weeks if you're new to running. The longer plans above add base and build weeks, so your running and the HYROX intervals grow more gradually before the race-like sessions."],
       ["Is 8 weeks enough to train for HYROX?", "It's enough for a plan with every phase, if you already run and lift a bit: the 8-week plan above still has base, build and peak weeks before race week. More weeks give you more base, which helps most if running is your weak spot."],
       ["What does a 16-week HYROX plan add?", "More base and build weeks before the race-specific peak, so the running volume and the HYROX intervals grow more gradually."],
       ["How many days a week should I train for HYROX?", "Mileset HYROX plans work around the days you pick. The sample above uses 4 training days with 2 lifts. With 6 days a week, the plan adds a station skills session."],
