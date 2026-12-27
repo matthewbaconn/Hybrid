@@ -83,6 +83,35 @@ export function publicEventsSQL(kinds){
     " FROM events WHERE (" + where + ") AND ts > " + d3 + " AND kind GLOB '[a-z]*' AND NOT kind GLOB '*[^a-z_]*' GROUP BY kind ORDER BY kind";
 }
 
+// Slow answers by route (Dec 26, 2026, incident fail-other). The totals above say "slow_answer: 16 in 24h" and nothing more, so three
+// fixes were guesses. A slow_answer's detail is already a safe code line ("GET /api/me 20, db 15" = the route, seconds waited, seconds
+// the database needed for the smallest question; ", down" = it never finished). This groups those lines: per route, how many waited,
+// how many while the database itself was stuck (db 3 s or more) and how many while it was fine. Numbers and routes only.
+const SLOW_LINE = /^(GET|POST|PUT) (\/api(?:\/[a-z_-]{1,24})?(?:\/:id)?) (\d{1,3}), db (\d{1,3})(, down)?$/;
+export function slowAnswersSQL(){
+  const d1 = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')", d3 = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-3 days')";
+  return "SELECT detail, SUM(ts > " + d1 + ") AS n_24h, COUNT(*) AS n_3d FROM events WHERE kind = 'slow_answer' AND ts > " + d3 + " GROUP BY detail";
+}
+/** Fails closed: a row that is not exactly a route line and two counts stops the print. */
+export function formatSlowAnswers(wranglerJson){
+  const out = JSON.parse(wranglerJson), rows = (Array.isArray(out) ? out : [out]).flatMap(r => r.results || []);
+  const by = new Map();
+  for (const r of rows){
+    const m = SLOW_LINE.exec(String(r.detail));
+    if (!m || !Number.isInteger(r.n_24h) || !Number.isInteger(r.n_3d) || Object.keys(r).length !== 3) throw new Error("refusing to print: unexpected slow_answer row");
+    const key = m[1] + " " + m[2], g = by.get(key) || {h24: 0, d3: 0, stuck: 0, fine: 0, down: 0, longest: 0};
+    g.h24 += r.n_24h; g.d3 += r.n_3d;
+    if (Number(m[4]) >= 3) g.stuck += r.n_3d; else g.fine += r.n_3d;
+    if (m[5]) g.down += r.n_3d;
+    g.longest = Math.max(g.longest, Number(m[3])); by.set(key, g);
+  }
+  const lines = [...by].sort((a, b) => b[1].d3 - a[1].d3).map(([k, g]) => k.padEnd(28) + String(g.h24).padStart(6) + String(g.d3).padStart(6) +
+    String(g.stuck).padStart(8) + String(g.fine).padStart(6) + String(g.down).padStart(6) + String(g.longest).padStart(8));
+  return ["Slow answers by route (numbers and routes only). stuck = the database needed 3 s or more for its smallest question; fine = it answered quickly; down = never finished.",
+    "route".padEnd(28) + ["24h", "3d", "stuck", "fine", "down", "max s"].map((c, i) => c.padStart([6, 6, 8, 6, 6, 8][i])).join(""),
+    ...lines, lines.length ? "" : "(no slow answers in the last 3 days)"].join("\n").trimEnd();
+}
+
 // What the workflow prints. Fails closed: if the database answer holds anything but the five columns (a kind name
 // and whole numbers), nothing is printed and the run fails.
 export function formatPublic(wranglerJson){

@@ -134,6 +134,8 @@ t(!/\.onb-row\.off\{opacity/.test(appJs), "a brand's logo is never faded (brands
     t(/const head = \(x, line\) => [^\n]*appTile\(x\)/.test(code) && rows.length > 0 && rows.every(x => /appTile\(|head\(x,/.test(x)), what + " uses appTile() for every row (" + rows.length + ")"); } }
 t(/\.dvs \.atile\{width:88px;height:88px/.test(appJs), "a brand's sheet shows its tile at 88px, Garmin's stated minimum");
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
+// Dec 26: one listed picture had been deleted on Dec 22, so the service worker never installed on a new phone: no offline copy and no notifications there
+{ const gone = [...swFiles.matchAll(/"\.\/([^"]+)"/g)].map(m => m[1]).filter(f => !existsSync(join(ROOT, f))); t(/"\.\/index\.html"/.test(swFiles) && !gone.length, "every file the service worker saves exists" + (gone.length ? ": missing " + gone.join(", ") : "")); }
 for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
 // Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.
 const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
