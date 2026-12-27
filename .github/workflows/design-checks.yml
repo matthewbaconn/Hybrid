@@ -70,6 +70,11 @@ jobs:
       - name: Every button on every screen (one pop-up at a time, every icon drawn)
         if: always()
         run: WHO=setup,triathlete node tests/every_button.mjs
+      # Dec 27 (overnight pass on MILESET's Dec 22 Mac findings): back buttons name the screen they go back to when it fits, HYROX
+      # whole in the month on a 320-wide iPhone, Grocery list opens at the list, and the splash counts as drawn on iPhone
+      - name: Fit and feel (back names, month labels at 320, Grocery list, splash)
+        if: always()
+        run: node tests/fit_feel_checks.mjs
       # Dec 12 (Matthew: fix iPhone layouts before build 6): every screen at 10 iPhone sizes, 320 to 440 wide, plus larger text.
       # Nothing off the edge, cut off, under the notch or home bar, or smaller than a 44-point tap.
       - name: iPhone sizes (every screen at 10 widths and larger text)
