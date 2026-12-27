@@ -38,7 +38,8 @@ for (const f of SURFACES){
 
 // 2. every picture in an email is a current Mileset mark: hosted (absolute https), sized, alt text, file exists, not an old picture
 const worker = read("api/worker.js").replaceAll("\r\n", "\n");
-const imgs = [...worker.matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
+const look = read("api/mail_look.mjs"), mails = read("api/member_mail.mjs") + read("api/trial_mail.mjs") + read("api/weekly_mail.mjs");
+const imgs = [...look.replaceAll("' + BRAND + '", "https://app.milesetapp.com/brand/").split("export const h1")[0].matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
 t(imgs.length > 0, "the Worker's emails have a logo");
 for (const tag of imgs){
   const src = (tag.match(/\bsrc="([^"]+)"/) || [])[1] || "";
@@ -49,9 +50,11 @@ for (const tag of imgs){
   if (existsSync(join(ROOT, path))) t(!RETIRED_SHA[sha(path)], path + " is not an old picture" + (RETIRED_SHA[sha(path)] ? " (" + RETIRED_SHA[sha(path)] + ")" : ""));
   else t(false, path + " exists in the repo (Pages serves it)");
 }
-const head = (worker.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
+const head = (look.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
 t(/>MILESET</.test(head), "the email header wordmark says MILESET, like the app header");
-t((worker.match(/\+ MAIL_HEAD|MAIL_HEAD \+/g) || []).length >= 5, "welcome, first workout, nudge, member update and password reset emails all use the shared header");
+t(/MAIL_HEAD \+ inner/.test(look) && (mails.match(/\bmailPage\(\{/g) || []).length === 8 && !/max-width:560px;margin:0 auto;padding:24px/.test(worker), "welcome, first workout (and its smaller follow-up and the comeback, one page), nudge, password reset, member update, trial and Friday emails all use the shared page and header");
+// Dec 23: email buttons and links match the app's red (#A81F23)
+t(/export const RED = "#A81F23"/.test(look) && !/#BE383E|#B02A30/i.test(worker + look + mails), "every member email's button and links use the app's red, not the old one");
 
 // 3. every current mark file differs from the retired pictures
 for (const f of [...EMAIL_LOGOS, "brand/mileset-profile-1024.png", "brand/profile-240.png"].filter(f => existsSync(join(ROOT, f))))
@@ -131,14 +134,21 @@ t(!/\.onb-row\.off\{opacity/.test(appJs), "a brand's logo is never faded (brands
     t(/const head = \(x, line\) => [^\n]*appTile\(x\)/.test(code) && rows.length > 0 && rows.every(x => /appTile\(|head\(x,/.test(x)), what + " uses appTile() for every row (" + rows.length + ")"); } }
 t(/\.dvs \.atile\{width:88px;height:88px/.test(appJs), "a brand's sheet shows its tile at 88px, Garmin's stated minimum");
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
+// Dec 26: one listed picture had been deleted on Dec 22, so the service worker never installed on a new phone: no offline copy and no notifications there
+{ const gone = [...swFiles.matchAll(/"\.\/([^"]+)"/g)].map(m => m[1]).filter(f => !existsSync(join(ROOT, f))); t(/"\.\/index\.html"/.test(swFiles) && !gone.length, "every file the service worker saves exists" + (gone.length ? ": missing " + gone.join(", ") : "")); }
 for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
 // Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.
 const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
 t(wf.includes("mix-blend-mode") === false && /<p class="ww">/.test(wf) && !/class="wwc|<span class="wk-l"/.test(wf), "worksWith() is one bare inline row (no chips)");
 t(/<p class="ww"><span class="ww-row">/.test(wf) && !/ww-l(?![a-z-])|>Connects to</.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the logo row has no label (Matthew, Dec 8), just the logos on their own row");
 t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "").replace('alt="Works with Apple Health"', "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
-// Dec 18 launch: the new homepage names the apps it connects to in plain text and shows no partner logo, so there is no Strava logo row to label.
-t(!/brand\/(strava|garmin|oura|whoop|wahoo|polar|suunto|coros)/i.test(read("home/index.html")) && /<ul class="apps"/.test(read("home/index.html")), "the homepage names its apps in plain text and carries no partner logo files");
+// Dec 21 (Matthew: "download the official logos and only use the square ones that look good"): the homepage's app strip shows each live app's
+// own official file beside its name, at or over its minimum size, and nothing for apps that are not live or not licensed.
+{ const strip = (read("home/index.html").match(/<ul class="apps".*?<\/ul>/s) || [""])[0], css = read("home/index.html");
+  const files = [...strip.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g)].map(m => m[1]).sort().join();
+  t(files === "compatible-strava-orange.svg,compatible-strava-white.svg,garmin-connect-tile-480.png,oura-logomark-white.png,whoop-puck-black.svg,whoop-puck-white.svg,works-with-apple-health.svg", "the homepage strip uses only the official Garmin, Apple Health, WHOOP, Oura and Strava files (" + files + ")");
+  t(/<b>Garmin Connect<\/b>/.test(strip) && /\.sq\{width:44px;height:44px\}/.test(css) && /\.oura\{[^}]*background:#151619/.test(css) && /\.ah\{width:auto;height:38px\}/.test(css), "its tiles are 44px, Garmin's says Garmin Connect, Oura's sits on Oura Black, and Apple's badge is over 30px high");
+  t(!/through Strava/.test(css), "the homepage doesn't send other watches through Strava while its spots are limited"); }
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
 // Dec 8: the Devices and apps redesign builds its rows with row(...) instead of card(...); the sentence itself must stay word for word.
 t(/add\(A\("garmin"\), \{[^\n]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");

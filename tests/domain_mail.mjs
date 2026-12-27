@@ -11,6 +11,7 @@ import {mkdtempSync, rmSync, readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import http from "node:http";
+import {webPushData} from "../api/push_payload.mjs";
 
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
@@ -78,7 +79,7 @@ await withApi({port: 8803, mailPort: 8804, live: true, verified: true}, async (A
   const welcome = mails.filter(m => m.list.some(x => /Welcome to Mileset/.test(x.subject || "")));
   ok(welcome.length === 1 && /^Mileset <hello@milesetapp\.com>$/.test(welcome[0].from), "verified: welcome goes out once, from hello@milesetapp.com");
   ok(welcome[0] && /https:\/\/app\.milesetapp\.com\//.test(html(welcome[0])) && !/https:\/\/app\.hybrdrunning\.com\//.test(html(welcome[0])), "on: every app link in the email points at app.milesetapp.com");
-  ok(welcome[0] && welcome[0].list[0].reply_to === "milesetapp@gmail.com", "replies still reach milesetapp@gmail.com");
+  ok(welcome[0] && welcome[0].list[0].reply_to === "hello@milesetapp.com", "replies go to hello@milesetapp.com, never a Gmail address");
   const n = mails.length;
   await fetch(API + "/api/password/forgot", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://app.milesetapp.com"}, body: JSON.stringify({email: "ben-" + t + "@dm.test"})});
   await sleep(1500);
@@ -88,7 +89,9 @@ await withApi({port: 8803, mailPort: 8804, live: true, verified: true}, async (A
 
 // pushes open inside whichever app (old or new address) the member installed, never bounce them to another address
 const w = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
-ok(/url: "\.\/#today", \.\.\.msg/.test(w) && /url: "\.\/#members"/.test(w) && !/url: \(env\.APP_URL/.test(w), "push links are relative to the app that received them");
+ok(JSON.parse(webPushData({})).url === "./#today" &&
+  JSON.parse(webPushData({url: "./#members"})).url === "./#members" &&
+  /url: "\.\/#members"/.test(w) && !/url: \(env\.APP_URL/.test(w), "push links are relative to the app that received them");
 ok(!/no-reply@hybrdrunning|MAIL_OLD|mailNewSkipUntil|env\.MAIL_FROM\b(?!_)/.test(w) && (w.match(/sendMail\(env, /g) || []).length >= 6, "every email goes through the one sender, no fallback domain");
 ok(!/https:\/\/app\.hybrdrunning\.com/.test(w), "no email body or image points at app.hybrdrunning.com");
 // Dec 6 (Matthew: "ALL emails should go out from the resend, make sure EVERYBODY knows this"): every sendMail call

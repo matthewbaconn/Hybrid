@@ -1,7 +1,7 @@
 // Server-enforced Free vs Paid limits behind PAYWALL_ENABLED (OFF by default):
 //   - PAYWALL_ENABLED OFF: nothing is blocked
 //   - PAYWALL_ENABLED ON:
-//     * Free: 1 food photo/day, 3 coach questions/week, 30-day history cutoff, 1 active device (extra paused, not deleted, resumes on upgrade), no meal prep / race search / Garmin watch workouts / auto-adjust / dynamic fuel
+//     * Free: 1 food photo/day, 3 coach questions/week, 30-day history cutoff, 1 active device (extra paused, not deleted, resumes on upgrade), no meal prep / race search / Garmin watch workouts / auto-adjust / race-week carb load
 //     * Trial, Paid (up to 30 photos/day), Founding 100, Comped, Referral month: all unlocked
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -180,7 +180,8 @@ try {
   assert.equal(meFree.s, 200);
   assert.equal(meFree.j.limits.limited, true);
   assert.equal(meFree.j.limits.auto_adjust, false);
-  assert.equal(meFree.j.limits.dynamic_fuel, false);
+  assert.equal(meFree.j.limits.dynamic_fuel, true, "rising food targets are free (Boss, Dec 24); Build 12 reads this");
+  assert.equal(meFree.j.limits.fuel_extras, false);
   assert.equal(meFree.j.limits.watch_workouts, false);
   assert.equal(meFree.j.limits.meal_prep, false);
   assert.equal(meFree.j.limits.race_search, false);

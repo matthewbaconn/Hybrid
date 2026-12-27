@@ -33,6 +33,7 @@ jobs:
           node tests/readability.mjs   # Dec 21: contrast, smallest text and the largest iPhone text size on every screen (about 2 minutes)
           node tests/seo_guides.mjs   # Dec 18: the training guide pages (tools/seo-guides.mjs)
           node tests/weather_pace.mjs
+          node tests/weather_apple.mjs   # Dec 24: the forecast from Apple, and its credit on every screen that shows it
           node tests/sheet_close_smooth.mjs
           node tests/touch_no_scrollbar.mjs
           node tests/change_workout_sheet.mjs

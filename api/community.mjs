@@ -13,6 +13,7 @@
    - A profile photo: friends only (anyone else sees initials), checked by the AI before it is saved, hidden from everyone at the
      first report until the owner decides, and after two taken down that member can't add another.
    COMMUNITY_OFF = "1" switches all of it off at once. */
+import { hideCopies } from "./apple_health.mjs";
 import { badWords, reservedName } from "./community_words.mjs";
 import { more, MORE_SOCIAL } from "./community_more.mjs";   // train together, same race, links, club meetups
 import { comments, COMMENT_SOCIAL } from "./community_comments.mjs";
@@ -193,7 +194,8 @@ export function community(D){
 
   const medalsOf = async (env, id, own) => {
     const [st, acts, lifts] = await Promise.all([settingsOf(env, id),
-      all(env.DB.prepare("SELECT a.id, a.date, COALESCE(a.type_set, a.type) AS type, a.mi, a.tag, a.source, a.origin FROM activities a WHERE a.user_id = ?" + (own ? "" : " AND " + SOURCE_OK)).bind(id)),
+      all(env.DB.prepare("SELECT a.id, a.date, COALESCE(a.type_set, a.type) AS type, CASE WHEN a.type_set IS NOT NULL THEN a.type END AS src_type, CASE WHEN a.title IS NOT NULL THEN 1 END AS src_name, a.mi, a.minutes, a.avg_hr, a.start_local, a.rpe, a.descr, a.note, a.gear_id, a.said, a.said_auto, a.tag, a.source, a.origin, " +
+        "EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = a.id) AS noted FROM activities a WHERE a.user_id = ?" + (own ? "" : " AND " + SOURCE_OK) + " ORDER BY a.date, a.created").bind(id)).then(hideCopies),   // the medal sits on the copy the app shows
       all(env.DB.prepare("SELECT date, ex, weight, reps, hit FROM lift_logs WHERE user_id = ?").bind(id))]);
     if (st.show_medals === false) return [];
     return medals(acts, lifts, st.units_pref === "metric").map(m => own ? m : {key: m.key, n: m.n, u: m.u, t: m.t, date: m.date, src: m.src});

@@ -61,7 +61,7 @@ for (const [url, label] of PAGES) for (const c of CASES) {
   t(s.checked.length === 1 && s.checked[0] === pick, tag + "the pill shows " + pick + " as chosen", s.checked.join(","));
   t((s.store || "system") === pick, tag + (c.pick ? "the choice survives a reload" : "nothing is stored until a visitor picks"), s.store);
   if (url !== "race-pace-calculator") t(s.srcs.length > 0 && s.srcs.every(x => /-light\.webp$/.test(x) === (c.want === "light")), tag + "the app screenshots match (" + s.srcs.join(", ") + ")");
-  t(s.tc.length === 1 && s.tc[0] === (c.want === "light" ? "#F3F3F5" : "#0A0B0F"), tag + "the browser bar colour follows", s.tc.join(","));
+  t(s.tc.length === 1 && s.tc[0] === (c.want === "light" ? "#F6F2EB" : "#0A0B0F"), tag + "the browser bar colour follows", s.tc.join(","));
   t(errs.length === 0, tag + "no script errors", errs.join(" | "));
   await ctx.close();
 }

@@ -193,13 +193,15 @@ try {
 
   // A05 about you: rows that open in place
   await next(p);
+  await p.waitForSelector("#g-miles"); t(/How much do you run now\?/.test(await p.innerText(".obg")) && await p.locator("#g-miles .wh-i[aria-selected=\"true\"]").innerText() === "15 mi", "running plans: How much do you run now? starts at 15");
+  await p.waitForTimeout(400); await p.click('.obg:not(.ob-still) .obg-foot [data-act="gnext"]');
   await p.waitForSelector(".ob-about");
   t(await title(p) === "A bit about you", "A05: A bit about you");
   await p.click('[data-act="gopen"][data-v="sex"]');
   await p.click('[data-act="gpick"][data-k="sex"][data-v="m"]');
   await p.click('[data-act="gsheet"][data-v="height"]');   // Dec 21 (polish A): height opens a bottom sheet, Cancel / Done
   await p.waitForSelector(".ob-psheet");
-  await p.selectOption("#g-ft", "5"); await p.selectOption("#g-in", "10");
+  await p.evaluate(() => { const [ft, inch] = document.querySelectorAll(".ob-psheet .wh"); ft.scrollTop = 36; inch.scrollTop = 360; }); await p.waitForTimeout(200);   // the wheels: 4 to 7 ft, 0 to 11 in
   await p.click(".ob-psheet-ok");
   t(/5 ft 10 in/.test(await p.innerText(".ob-about")) && /Male/.test(await p.innerText(".ob-about")), "A05: rows show what was picked");
   await snap(p, "05-about-you.jpg");
@@ -235,7 +237,7 @@ try {
   t(state.signupBodies.length === 0 && /capital/i.test(await p.innerText("#authform .err")), "email: the app refuses a password with no capital letter before calling the server");
   await p.locator("#a-pass").scrollIntoViewIfNeeded();
   await p.screenshot({ path: path.join(SHOTS, "06b-email-password-checklist.jpg"), type: "jpeg", quality: 84 }); savedShots.push("06b-email-password-checklist.jpg");
-  await p.fill("#a-pass", "Mileset-Runner-11!");
+  await p.fill("#a-pass", "Mileset-Runner-11!"); await p.fill("#a-name", "Casey");
   ck = await p.evaluate(() => Array.from(document.querySelectorAll("#pw-str li")).map(el => el.classList.contains("met")));
   t(ck.join() === "true,true,true", "email: all three rules met");
   await p.click('#authform [type="submit"]');

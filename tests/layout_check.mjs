@@ -13,7 +13,7 @@
 //      baseline in a stat row, uneven gaps between stacked cards, and sibling cards with different inside padding.
 // It runs several fake members (new, mid-plan with long names, big numbers, triathlon, lifting-only, the owner), phone widths
 // 320 / 390 / 430, desktop 1280, Dark and Light, and with text enlarged 115% (iOS larger text).
-// Run: node tests/layout_check.mjs            (the standard set; the design checks run it after the light mode test)
+// Run: node tests/layout_check.mjs            (the standard set, run by hand: about 5 minutes)
 //      FULL=1 node tests/layout_check.mjs     (every member x every size x Dark/Light x enlarged text)
 //      ONLY=tri,owner W=320 THEME=dark TEXT=1.15 node tests/layout_check.mjs   (narrow it down)
 import {strayBoxes} from "./box_fit.mjs";
@@ -60,7 +60,7 @@ const FUNNEL = {signed_up: 40, plan: 31, workout: 19, active_d7: 9, d7_eligible:
 const VIEWS = {320: {viewport: {width: 320, height: 568}, deviceScaleFactor: 1, isMobile: true, hasTouch: true}, 390: {viewport: {width: 390, height: 844}, deviceScaleFactor: 1, isMobile: true, hasTouch: true},
   430: {viewport: {width: 430, height: 932}, deviceScaleFactor: 1, isMobile: true, hasTouch: true}, 1280: {viewport: {width: 1280, height: 860}, deviceScaleFactor: 1}};
 const b = await chromium.launch();
-async function open(view, theme, scen){
+async function open(view, theme, scen, text = 1){
   const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage(), errs = [], me = SCEN[scen];
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
@@ -68,11 +68,17 @@ async function open(view, theme, scen){
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const pn = new URL(r.request().url()).pathname;
     r.fulfill({json: pn === "/api/me" ? me : pn === "/api/cal/token" ? {on: true, url: "https://hybrid-api.hybridapp.workers.dev/api/cal/AbCdEfGhIjKlMnOpQrStUvWxYz012345.ics"} : pn === "/api/admin/members" ? {members: MEMBERS} : pn === "/api/admin/funnel" ? {funnel: FUNNEL} : {}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); if (th) localStorage.setItem("hy-theme", th); }, theme);
+  await enlarge(ctx, text);
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2200);
+  p.act = (me.activities[0] || {}).id;
   return {p, ctx, errs};
 }
+// A finished workout opens its save screen over the app, and a pop-up locks the page behind it. Close every one before a screen is
+// measured: with one left open nothing scrolls, and each screen's end is judged against a page that can't move.
+const clear = async p => { for (let i = 0; i < 6; i++){ const open = await p.evaluate(() => document.querySelectorAll(".back:not(.out)").length); if (!open) break; await p.keyboard.press("Escape"); await p.waitForTimeout(450); }
+  await p.waitForFunction(() => !document.documentElement.classList.contains("sheet-open"), null, {timeout: 3000}).catch(() => {}); };
 const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
-const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
+const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; b.hidden = true; document.querySelector(".pane:not(.off) .view, .view").appendChild(b); b.click(); b.remove(); }, x);
 const TAB2 = (p, x) => p.evaluate(x => { const b = document.querySelector('[data-tab2="' + x + '"]'); if (b) b.click(); }, x);
 const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Activities", p => TAB(p, "activities")], ["Progress", p => TAB(p, "training")],
   ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["Profile", p => p.evaluate(() => { const v = [...document.querySelectorAll('[data-act="profile"]')].find(e => e.offsetParent); if (v) v.click(); })],
@@ -80,20 +86,21 @@ const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")],
   ["Food, a past day", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector(".fd-d:nth-child(6)"); if (b) b.click(); }); }],
   ["Food, add sheet", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="faddopen"]'); if (b) b.click(); }); }],
   ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")], ["Workouts", p => GO(p, "workouts")],
-  ["Weight", p => GO(p, "weight")], ["Paces", p => GO(p, "t-paces")], ["Miles", p => GO(p, "t-miles")], ["Recap", p => GO(p, "recap")],
-  ["Progress, training time", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="progm"][data-k="time"]'); if (b) b.click(); }); }],
+  ["Weight", p => GO(p, "weight")], ["Paces", p => GO(p, "t-paces")], ["Miles", p => GO(p, "t-miles")], ["Recap", async p => { if (p.act) await p.evaluate(id => { location.hash = "#recap=" + id; }, p.act); else await GO(p, "recap"); }],
   ...["myw", "weather", "session", "set-notif", "set-health", "set-report", "set-reports", "set-account", "set-hr", "set-health-info", "set-terms", "set-profile", "set-run", "set-about", "set-email", "set-password", "p-load", "p-fit", "p-focus", "t-races", "t-body", "t-setup", "set-acct", "set-train", "set-help", "faq", "fuelplan", "meals", "crews", "invites"].map(s => [s, p => GO(p, s)])];
 
 // everything the checks look at, measured in the page
+// (a 1 px button is only there for VoiceOver, and a closed answer in a questions list isn't on the screen: neither is looked at)
 const measure = p => p.evaluate(() => {
   const W = innerWidth, H = innerHeight, out = {side: [], overlap: [], clip: [], small: [], flush: [], under: [], edge: [], room: null, scrollW: document.scrollingElement.scrollWidth};
-  const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && !el.closest(".vh, .sr-only, [aria-hidden=\"true\"], [hidden], .sheet, .back, .toast"); };
+  const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && !(el.closest("details:not([open])") && !el.closest("summary")) && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && !el.closest(".vh, .sr-only, [aria-hidden=\"true\"], [hidden], .sheet, .back, .toast"); };
   const name = el => (el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + " \"" + (el.textContent || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 34) + "\"");
   const scroller = el => { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement){ const ox = getComputedStyle(e).overflowX; if (ox === "auto" || ox === "scroll") return true; } return false; };
   const fixed = el => { for (let e = el; e && e !== document.body; e = e.parentElement){ const ps = getComputedStyle(e).position; if (ps === "fixed" || ps === "sticky") return true; } return false; };
   // the Plan week row slides between weeks (Dec 8, #444): the weeks that are not showing sit outside its clipped window on purpose
   const offWeek = el => { const v = el.closest(".strip-vp"); if (!v) return false; const a = v.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.right <= a.left + 1 || r.left >= a.right - 1; };
   const all = [...document.querySelectorAll("#app *")].filter(vis).filter(el => !offWeek(el));
+  const letters = el => { const tn = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()), rg = document.createRange(); rg.setStartBefore(tn[0]); rg.setEndAfter(tn[tn.length - 1]); return rg.getBoundingClientRect(); };
   // 1. sticks out sideways
   for (const el of all){ const r = el.getBoundingClientRect(); if ((r.right > W + 1 || r.left < -1) && !scroller(el) && !fixed(el)) out.side.push(name(el) + " " + Math.round(r.left) + ".." + Math.round(r.right)); }
   // 2. siblings on top of each other (rows, buttons, cards and sections in normal flow)
@@ -110,7 +117,7 @@ const measure = p => p.evaluate(() => {
   // 3. text cut off by its card (a card that hides its overflow)
   for (const el of all){
     if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
-    const r = el.getBoundingClientRect();
+    const r = letters(el);   // the letters, not the button's tap area, which may reach past the card on purpose
     for (let e = el.parentElement; e && e.id !== "app"; e = e.parentElement){
       const cs = getComputedStyle(e); if (cs.overflow === "visible" && cs.overflowY === "visible") continue;
       if (/auto|scroll/.test(cs.overflowY + cs.overflowX)) break;
@@ -147,12 +154,12 @@ const measure = p => p.evaluate(() => {
       break;
     }
   }
-  // 7. at the top of the page, nothing in the view starts underneath the floating header
+  // 7. at the top of the page, nothing in the view starts underneath the floating header (a pop-up holds the page where it was scrolled to, so not with one open)
   const hdr = [...document.querySelectorAll("#app header.ibar, #app header.scrbar")].find(e => vis(e) && /fixed|sticky/.test(getComputedStyle(e).position));
-  if (hdr && scrollY < 2){ const hb = hdr.getBoundingClientRect().bottom; for (const el of all){ if (!el.closest(".view") || el.closest("header") || fixed(el)) continue; if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = el.getBoundingClientRect(); if (r.top < hb - 1 && r.bottom > 0) out.under.push(name(el) + " starts under the header (" + Math.round(r.top) + " < " + Math.round(hb) + ")"); } }
+  if (hdr && scrollY < 2 && !document.documentElement.classList.contains("sheet-open")){ const hb = hdr.getBoundingClientRect().bottom; for (const el of all){ if (!el.closest(".view") || el.closest("header") || fixed(el)) continue; if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = letters(el); if (r.top < hb - 1 && r.bottom > 0) out.under.push(name(el) + " starts under the header (" + Math.round(r.top) + " < " + Math.round(hb) + ")"); } }
   // 8. cards in one column share their left and right edges (no card nudged in or out of line with the rest)
   for (const v of document.querySelectorAll(".view")){
-    const cards = all.filter(e => e.closest(".view") === v && !fixed(e) && e.parentElement && e.parentElement.closest(".view") === v && (() => { const cs = getComputedStyle(e); const bg = cs.backgroundColor; return bg && bg !== "transparent" && !/,\s*0\)$/.test(bg) && parseFloat(cs.borderTopLeftRadius) >= 8 && parseFloat(cs.borderTopLeftRadius) < 40; })() && e.getBoundingClientRect().width > W * .6 && !e.matches(".mseg, .seg, .segsw, [role=group], button") && !e.parentElement.closest("[class*=card], .pc, .dg, .alist, .scards, .sheet"));
+    const cards = all.filter(e => e.closest(".view") === v && !fixed(e) && e.parentElement && e.parentElement.closest(".view") === v && (() => { const cs = getComputedStyle(e); const bg = cs.backgroundColor; return bg && bg !== "transparent" && !/,\s*0\)$/.test(bg) && parseFloat(cs.borderTopLeftRadius) >= 8 && parseFloat(cs.borderTopLeftRadius) < 40; })() && e.getBoundingClientRect().width > W * .6 && !e.matches(".mseg, .seg, .segsw, .thm, [role=group], button") && !e.parentElement.closest("[class*=card], .pc, .dg, .alist, .scards, .sheet"));
     if (cards.length < 2) continue;
     const L = cards.map(e => Math.round(e.getBoundingClientRect().left)), R = cards.map(e => Math.round(e.getBoundingClientRect().right));
     const mode = a => { const c = {}; a.forEach(x => c[x] = (c[x] || 0) + 1); return +Object.entries(c).sort((x, y) => y[1] - x[1])[0][0]; };
@@ -164,22 +171,23 @@ const measure = p => p.evaluate(() => {
   // 4. room at the end: the last thing in the view clears the coach bar and the tab bar when scrolled to the bottom
   const bars = ["#tabbar", ".askbar"].map(s => document.querySelector(s)).filter(e => e && vis(e)).map(e => e.getBoundingClientRect().top);
   const items = all.filter(e => !fixed(e) && !(e.closest("details:not([open])") && !e.closest("summary")) && e.closest(".view") && (e.children.length === 0 || /^(BUTTON|P|H\d)$/.test(e.tagName)));
-  if (bars.length && items.length){ const lastBottom = Math.max(...items.map(e => e.getBoundingClientRect().bottom)); out.room = {lastBottom: Math.round(lastBottom), barTop: Math.round(Math.min(...bars)), atEnd: Math.abs(scrollY + H - document.scrollingElement.scrollHeight) < 4}; }
+  if (bars.length && items.length){ const lastBottom = Math.max(...items.map(e => e.getBoundingClientRect().bottom)); out.room = {lastBottom: Math.round(lastBottom), barTop: Math.round(Math.min(...bars)), sheet: document.documentElement.classList.contains("sheet-open"), atEnd: Math.abs(scrollY + H - document.scrollingElement.scrollHeight) < 4}; }
   return out;
 });
 
-// text zoom: iOS "larger text" simulated by making every font 15% bigger (px sizes don't follow Dynamic Type on their own)
-const enlarge = (p, z) => z === 1 ? null : p.evaluate(z => { document.documentElement.dataset.tz = z; const els = [...document.querySelectorAll("#app *")], fs = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { if (fs[i] > 0 && !e.closest("svg")) e.style.fontSize = (fs[i] * z) + "px"; }); }, z);
+// text zoom: what the iPhone app does for Larger Text (it scales the page's own base size; every size in the app follows it)
+const enlarge = (ctx, z) => z === 1 ? null : ctx.addInitScript(z => { const set = () => { if (document.documentElement){ document.documentElement.dataset.tz = z; document.documentElement.style.fontSize = 16 * z + "px"; } }; set(); document.addEventListener("DOMContentLoaded", set); }, z);
 
 // Dec 6 sweep: boxes, centring, letters outside boxes, uneven spacing
 const measure2 = p => p.evaluate(() => {
   const W = innerWidth, out = {outside: [], spill: [], fixedside: [], pressed: [], linegap: [], trunc: [], wrap: [], centre: [], icony: [], tiles: [], base: [], gaps: [], pad: []};
-  const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && !el.closest(".vh, .sr-only, [aria-hidden=\"true\"], [hidden], .toast"); };
+  const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && !(el.closest("details:not([open])") && !el.closest("summary")) && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && !el.closest(".vh, .sr-only, [aria-hidden=\"true\"], [hidden], .toast"); };
   const name = el => (el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + " \"" + (el.textContent || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 30) + "\"");
   const scroller = el => { for (let e = el; e && e !== document.body; e = e.parentElement){ const ox = getComputedStyle(e).overflowX; if (ox === "auto" || ox === "scroll") return true; } return false; };
   const fixed = el => { for (let e = el; e && e !== document.body; e = e.parentElement){ const ps = getComputedStyle(e).position; if (ps === "fixed" || ps === "sticky") return true; } return false; };
   const filled = e => { const cs = getComputedStyle(e), bg = cs.backgroundColor; return (!!bg && bg !== "transparent" && !/,\s*0\)$/.test(bg)) || (cs.backgroundImage && cs.backgroundImage !== "none"); };
-  const bordered = e => { const cs = getComputedStyle(e); return /inset/.test(cs.boxShadow) || parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none" && !/,\s*0\)$/.test(cs.borderTopColor); };
+  // a box has sides: a line only along the top is a divider between rows
+  const bordered = e => { const cs = getComputedStyle(e); return /inset/.test(cs.boxShadow) || parseFloat(cs.borderTopWidth) > 0 && parseFloat(cs.borderLeftWidth) > 0 && cs.borderTopStyle !== "none" && !/,\s*0\)$/.test(cs.borderTopColor); };
   const rad = e => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0;
   // the Plan week row slides between weeks (Dec 8, #444): the weeks that are not showing sit outside its clipped window on purpose
   const offWeek = el => { const v = el.closest(".strip-vp"); if (!v) return false; const a = v.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.right <= a.left + 1 || r.left >= a.right - 1; };
@@ -213,11 +221,12 @@ const measure2 = p => p.evaluate(() => {
   // 9a1b. text that runs out of its own cell into the next one (a stat row where "2h 30m" touches "140 bpm"), boxed or not
   for (const el of all){
     const r = textRect(el); if (!r || r.width < 1) continue;
+    if (el.tagName === "text" && getComputedStyle(el.ownerSVGElement).overflow === "visible") continue;   // a chart's side labels may reach a few px into the card's own margin
     for (let a = el; a && a.id !== "app"; a = a.parentElement){
       const pp = a.parentElement, pcs = pp && getComputedStyle(pp); if (!pp || !/grid|flex/.test(pcs.display) || /column/.test(pcs.flexDirection || "")) continue;
       const sib = [...pp.children].filter(shown).filter(k => k !== a && !/absolute|fixed/.test(getComputedStyle(k).position)); if (!sib.length) continue;
       const q = a.getBoundingClientRect(); if (q.width > W * .9 || q.width < 20) break;
-      if (r.right > q.right + 2.5 || r.left < q.left - 2.5) out.spill.push(name(el) + " runs " + Math.round(r.left) + ".." + Math.round(r.right) + " past its cell " + Math.round(q.left) + ".." + Math.round(q.right) + " into the next one");
+      if ((r.right > q.right + 2.5 || r.left < q.left - 2.5) && getComputedStyle(el).textOverflow !== "ellipsis") out.spill.push(name(el) + " runs " + Math.round(r.left) + ".." + Math.round(r.right) + " past its cell " + Math.round(q.left) + ".." + Math.round(q.right) + " into the next one");
       break;
     }
   }
@@ -235,15 +244,16 @@ const measure2 = p => p.evaluate(() => {
   for (const el of all){
     if (!ownText(el).length || el.matches("p, .sub, .dsub, .lede, .hint, small, h1, h2, h3, .ql")) continue;
     const bx = el.closest(BTN); if (!bx || !vis(bx)) continue;
-    if (bx !== el && (bx.textContent || "").trim() !== (el.textContent || "").trim()) continue;   // a label-only button, chip or pill (rows with a title and a description wrap on purpose)
-    if (bx.matches(".linkbtn, .inl, .dr") || bx.closest("p, .sub, .hint")) continue;
+    if (bx !== el && (bx.textContent || "").trim() !== (el.textContent || "").trim()) continue;   // a label-only button, chip or pill (rows with a title and a description wrap on purpose; so do Settings rows, the full-width row on Today and a food's own name)
+    if (!filled(bx) && !bordered(bx) && bx.matches("button")) continue;   // a plain text link has no box to burst
+    if (bx.matches(".linkbtn, .inl, .dr, .srow, .t6pz, .fz-rc") || bx.closest("p, .sub, .hint")) continue;
     if (lines(el) > 1) out.wrap.push(name(el) + " wraps to " + lines(el) + " lines inside " + name(bx));
   }
-  // 9c. centred boxes: what is inside sits in the middle (equal space left and right)
+  // 9c. centred boxes: what is inside sits in the middle (equal space left and right). A plain text button has no box to be centred in
   for (const el of all){
     const cs = getComputedStyle(el), flexC = /flex/.test(cs.display) && /center/.test(cs.justifyContent) && !/column/.test(cs.flexDirection);
     const txC = cs.textAlign === "center" && !/flex|grid/.test(cs.display);
-    if (!(flexC || txC) || !(el.matches(BTN) || ((filled(el) || bordered(el)) && rad(el) >= 6 && el.getBoundingClientRect().width < 280))) continue;
+    if (!(flexC || txC) || !(filled(el) || bordered(el)) || !(el.matches(BTN) || (rad(el) >= 6 && el.getBoundingClientRect().width < 280))) continue;
     if (el.closest(".seg, .mseg, .segsw, .pa-seg") && !el.matches("button")) continue;
     const q = el.getBoundingClientRect();
     let L = Infinity, R = -Infinity;
@@ -260,7 +270,7 @@ const measure2 = p => p.evaluate(() => {
     const ic = kids.find(k => (k.matches("svg, img, .ico, i") || k.querySelector(":scope > svg:only-child")) && k.getBoundingClientRect().width <= 44 && !k.textContent.trim());
     if (!ic) continue;
     const tx = kids.find(k => k !== ic && ownText(k).length && lines(k) === 1 && !k.matches("svg")); if (!tx) continue;
-    const a = ic.getBoundingClientRect(), r = textRect(tx); if (!r || r.height > lh(tx) * 1.6) continue;
+    const a = ic.getBoundingClientRect(), r = textRect(tx); if (!r || r.height > lh(tx) * 1.6 || tx.getBoundingClientRect().height > lh(tx) * 1.6 && !tx.matches("button")) continue;
     const dy = (a.top + a.bottom) / 2 - (r.top + r.bottom) / 2;
     if (Math.abs(dy) > (document.documentElement.dataset.tz ? 3 : 1.5)) out.icony.push(name(el) + " icon sits " + dy.toFixed(1) + "px " + (dy > 0 ? "below" : "above") + " its label centre");
   }
@@ -347,11 +357,11 @@ const OWNER_ONLY = [["Members (owner)", p => GO(p, "members")], ["Reported probl
 async function run(R){
   const view = R.view, theme = R.theme === "light" ? "light" : null, W = VIEWS[view].viewport.width, phone = W < 500;
   const tag = [R.scen, (theme ? "Light" : "Dark"), W + "px", R.text !== 1 ? "text x" + R.text : ""].filter(Boolean).join(", ");
-  const S = await open(view, theme, R.scen), res = [];
+  const S = await open(view, theme, R.scen, R.text), res = [];
   const T = (ok, nm, extra) => res.push([ok, tag + ", " + nm, extra]);
   const screens = R.scen === "setup" ? SCREENS.slice(0, 7) : [...SCREENS, ...(R.scen === "owner" ? OWNER_ONLY : [])];
   for (const [nm, go] of screens){
-    await go(S.p); await S.p.waitForTimeout(600); await S.p.evaluate(() => scrollTo(0, 0)); await S.p.waitForTimeout(100); await enlarge(S.p, R.text); await S.p.waitForTimeout(80);
+    await clear(S.p); await go(S.p); await S.p.waitForTimeout(600); await S.p.evaluate(() => scrollTo(0, 0)); await S.p.waitForTimeout(100);
     const m = await measure(S.p), n = await measure2(S.p);
     await S.p.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight)); await S.p.waitForTimeout(200);
     const e = await measure(S.p), n2 = await measure2(S.p);
@@ -366,7 +376,8 @@ async function run(R){
     T(!under.length, nm + ": nothing starts under the header", under.slice(0, 6).join(" | "));
     T(!edge.length, nm + ": cards line up on both edges", edge.slice(0, 6).join(" | "));
     if (phone) T(!small.length, nm + ": tap targets at least 24 px tall", small.slice(0, 6).join(" | "));
-    if (e.room && e.room.atEnd) T(e.room.lastBottom <= e.room.barTop - 4, nm + ": the end of the screen scrolls clear of the bars", "last content ends at " + e.room.lastBottom + ", bars start at " + e.room.barTop);
+    if (e.room && !e.room.sheet) T(e.room.atEnd, nm + ": the screen scrolls to its end", "it stopped before the end");
+    if (e.room && !e.room.sheet) T(e.room.lastBottom <= e.room.barTop - 4, nm + ": the end of the screen scrolls clear of the bars", "last content ends at " + e.room.lastBottom + ", bars start at " + e.room.barTop);
     for (const [k, label] of NEWCHECKS){ if (R.text !== 1 && /^(wrap|centre|pressed|spill)$/.test(k)) continue;   // enlarged text may wrap a label or fill a box on purpose; those four are judged at normal size
       const a = uniq([...n[k], ...n2[k]]); T(!a.length, nm + ": " + label, a.slice(0, 6).join(" | ")); }
   }

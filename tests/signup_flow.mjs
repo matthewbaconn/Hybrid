@@ -135,9 +135,9 @@ try {
     // that starts mid-redraw goes into the box being replaced and is lost ("Enter a valid email."). A real member's
     // typing is kept by the redraw; the test checks what the boxes hold and types again until it sticks.
     for (let i = 0; i < 4; i++){
-      await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.check("#a-agree");
+      await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.fill("#a-name", "Signuptest"); await page.check("#a-agree");
       await page.waitForTimeout(300);
-      if (await page.inputValue("#a-email") === email && await page.inputValue("#a-pass") === pass && await page.isChecked("#a-agree")) break;
+      if (await page.inputValue("#a-email") === email && await page.inputValue("#a-pass") === pass && await page.inputValue("#a-name") === "Signuptest" && await page.isChecked("#a-agree")) break;
     }
     await page.click('#authform [type="submit"]');
     try {

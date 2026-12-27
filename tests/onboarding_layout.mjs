@@ -55,7 +55,7 @@ const settle = p => p.waitForTimeout(450);
 
 // one screen: sideways scroll, text off screen or cut off, centring, corner radii
 const CENTRED = ['.obg-foot [data-act="gnext"]', ".ob-list", ".ob-about", ".ob-sheet", ".ob-psheet", ".ob-psum", ".lgA-card", ".lgA-foot .btn", '.welcome [data-act="d1"]', ".ob-sheet .gsi", "#authform.lgA .gsi"];
-const RADII = [".ob-list", ".ob-about", ".ob-sheet", ".ob-psheet", ".ob-psum", ".lgA-card", ".ob-gic", ".wa-chip", ".ob-sheet .applebtn", ".ob-sheet .googlebtn", "#authform.lgA .applebtn", "#authform.lgA .googlebtn", ".ob-psheet-body input", ".ob-psheet-body select", ".ob-fbar-t"];
+const RADII = [".ob-list", ".ob-about", ".ob-sheet", ".ob-psheet", ".ob-psum", ".lgA-card", ".ob-gic", ".wa-chip", ".ob-sheet .applebtn", ".ob-sheet .googlebtn", "#authform.lgA .applebtn", "#authform.lgA .googlebtn", ".ob-psheet-body input", ".ob-psheet .wh-band", ".ob-fbar-t"];
 async function check(p, tag){
   const r = await p.evaluate(([CENTRED, RADII]) => {
     const W = innerWidth, out = [];
@@ -100,6 +100,7 @@ async function walk(o, tag, visit){
     if (scr && !seen.has(scr)){ seen.add(scr); await settle(p);
       if (await has(p, '.obg-foot [data-act="gnext"][disabled]') && await has(p, '.ob-list [data-act="gpick"]')) await tap(p, '.ob-list [data-act="gpick"]');
       await visit(scr);
+      if (scr === "miles"){ await tap(p, '[data-act="gsheet"][data-v="longest"]'); await wait(p, ".ob-psheet"); await settle(p); await visit("miles, longest run sheet"); await tap(p, ".ob-psheet-x"); await p.waitForTimeout(100); }
       if (scr === "about"){
         for (const k of ["bday", "height"]){ await tap(p, '[data-act="gsheet"][data-v="' + k + '"]'); await wait(p, ".ob-psheet"); await settle(p); await visit("about, " + k + " sheet"); await tap(p, ".ob-psheet-x"); await p.waitForTimeout(100); }
         if (await has(p, '[data-act="gopen"][data-v="days"]')){ await tap(p, '[data-act="gopen"][data-v="days"]'); await settle(p); await visit("about, training days open"); await tap(p, '[data-act="gopen"][data-v="days"]'); }
@@ -110,7 +111,7 @@ async function walk(o, tag, visit){
   }
   t(await wait(p, ".ob-sheet"), tag + ": Save your plan sheet opens"); await settle(p); await visit("save your plan sheet");
   await tap(p, '.ob-sheet [data-act="authemail"]'); await wait(p, "#a-email"); await settle(p); await visit("sign-up form");
-  await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); if (await has(p, "#a-agree")) await p.check("#a-agree");
+  await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.fill("#a-name", "Test"); if (await has(p, "#a-agree")) await p.check("#a-agree");
   await tap(p, '#authform [type="submit"]');
   const post = new Set();
   for (let i = 0; i < 18; i++){

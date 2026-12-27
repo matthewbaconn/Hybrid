@@ -71,7 +71,7 @@ const SECTIONS = {
   approvals: {title: "Approvals", subs: [["queue", "Waiting"], ["approved", "Going live"]]},
   members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"], ["problems", "Problems"]]},
   app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
-  growth: {title: "Growth", subs: [["revenue", "Revenue"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["emails", "Emails"], ["ads", "Ads"]]},
+  growth: {title: "Growth", subs: [["revenue", "Revenue"], ["emails", "Emails"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["ads", "Ads"]]},
   office: {title: "Team", subs: [["agents", "Agents"], ["live", "Live office"], ["workers", "Growth workers"], ["usage", "Usage"]]},
   system: {title: "Settings", subs: [["budgets", "Budgets"], ["devices", "Devices"], ["keys", "Keys"], ["logs", "Logs"]]}
 };
@@ -348,7 +348,7 @@ function blockers(){ const parts = [], f = M.fails;
   if (heldFail) parts.push(heldFail + " change" + (heldFail > 1 ? "s" : "") + " waiting for you " + (heldFail > 1 ? "have" : "has") + " failing checks");
   if (M.ps.paused) parts.push("paid work is paused by the spend cap");
   if (M.late.length) parts.push(M.late.length + " worker" + (M.late.length > 1 ? "s are" : " is") + " late");
-  const inc = (M.m.incidents || []).length; if (inc) parts.push(inc + " incident" + (inc > 1 ? "s are" : " is") + " open");
+  const inc = (M.m.incidents || []).filter(r => !/verifying|closed/.test(r[2] || "")).length; if (inc) parts.push(inc + " incident" + (inc > 1 ? "s are" : " is") + " open");
   if (!parts.length) return needs ? "Nothing is broken. " + needs + " app change" + (needs > 1 ? "s wait" : " waits") + " only for your OK." : "Nothing is blocked and the latest checks on the live app passed.";
   const s = parts.join(", "); return s.charAt(0).toUpperCase() + s.slice(1) + "."; }
 function vMissing(){ const hs = M.hs, AR = M.h2.ads && M.h2.ads.ready,
@@ -487,10 +487,10 @@ const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.tes
 function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: vInbox(), M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apCan: apCan(L), apvN: A ? +A.waiting || 0 : 0,
   apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [], incidents: M.m.incidents || [], runs: S.runs || [],
   social: social(), tasks: S.tel && Array.isArray(S.tel.tasks) ? S.tel.tasks : [], fails: M.fails, usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew, srcName, srcGroups, evKind, ago, isOpen: k => UI.open.has(k)}; }
-function vIncidents(){ const B = HQ.home ? HQ.home.broken(homeCtx()) : [];
+function vIncidents(){ const X = homeCtx(), B = HQ.home ? HQ.home.broken(X) : [];
   return `<section class="card" id="incidents"><p class="sub">Open incidents, workers that stopped or failed, and failed checks on the live app and server. ${can("retry") ? "Retry runs one of them again, once an hour at most." : "Retry buttons turn on with Vesper's next upgrade."}</p>`
     + (B.length ? `<div class="table-wrap"><table><thead><tr><th>What</th><th>State</th><th>When</th><th>Action</th></tr></thead><tbody>${B.map(x =>
-      `<tr><td><div class="tt"><b>${esc(x.title)}</b>${x.note ? `<span class="sm mut">${esc(cut(x.note, 200))}</span>` : ""}</div></td><td data-lbl="State"><span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span></td><td class="mut" data-lbl="When">${esc(x.when || "–")}</td><td data-lbl="Action"><div class="row-acts">${openBtn(x)}${x.retry ? retryBtn(x.kind, x.id, x.title) : ""}</div></td></tr>`).join("")}</tbody></table></div>` : empty("Nothing is broken right now.")) + `</section>`; }
+      `<tr><td><div class="tt"><b>${esc(x.title)}</b>${x.note ? `<span class="sm mut">${esc(cut(x.note, 200))}</span>` : ""}</div></td><td data-lbl="State"><span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span></td><td class="mut" data-lbl="When">${esc(x.when || "–")}</td><td data-lbl="Action"><div class="row-acts">${openBtn(x)}${x.retry ? retryBtn(x.kind, x.id, x.title) : ""}</div></td></tr>`).join("")}</tbody></table></div>` : empty("Nothing is broken right now.")) + (HQ.home && HQ.home.watchLine ? HQ.home.watchLine(X) : "") + `</section>`; }
 const openBtn = x => /^https:\/\//.test(x.url || "") ? `<a class="row-btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a>` : x.go ? `<button type="button" class="row-btn" data-go="${esc(x.go)}">Open</button>` : "";
 function vOverview(){ if (activeSub("overview") === "incidents") return vIncidents();
   return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
@@ -729,6 +729,12 @@ function vRevenue(){ const hs = M.hs, R = hs && hs.revenue;
     +R.founding_charged ? plural(R.founding_charged, "Founding member was", "Founding members were") + " charged even though Mileset is free for them. Worth a refund; not counted here." : "",
     +R.other_currency ? plural(R.other_currency, "paying member pays", "paying members pay") + " in another currency. They count as paying, but their money isn't in the dollar totals." : "",
     +R.test_left_out ? plural(R.test_left_out, "test purchase") + " left out." : ""].filter(Boolean);
+  const C = R.pro_check;   // Dec 24 (api/paid_check.mjs): the phone gets the first one, the second is only shown here
+  if (C){
+    if (+C.missing) notes.unshift(plural(C.missing, "person", "people") + " paid or started a trial and " + (+C.missing === 1 ? "doesn't" : "don't") + " have Pro. Ask Duet to look.");
+    if (+C.extra) notes.push(plural(C.extra, "person", "people") + " still " + (+C.extra === 1 ? "has" : "have") + " Pro after a full refund or after their plan ended.");
+    if (C.stripe_checked) notes.push("Payments last compared with Stripe " + ago(C.stripe_checked) + ".");
+  }
   const say = notes.map(n => `<p class="sm mut">${esc(n)}</p>`).join("");
   if (!R.any) return `<section class="card" id="revenue"><h2>No revenue yet</h2><p class="sub">Nobody has paid for Mileset yet.${R.charging ? " Paid plans are on, and the first payment shows here within a few minutes." : day ? " Paid plans start " + esc(day) + "." : ""} Founding members stay free and never count as revenue.</p>${+T.running || +T.finished ? trialRow : ""}${say}</section>`;
   const strip = kpis([
@@ -748,7 +754,7 @@ function vGrowth(){
   if (sub === "social") return vSocialSec() + vChannels();
   if (sub === "outreach") return vPartners() + vCreators() + vSources();
   if (sub === "search") return HQ.search ? HQ.search.html() : empty("Waiting for the search worker's first run.");
-  if (sub === "emails") return vEmails();
+  if (sub === "emails") return (HQ.emails ? HQ.emails.view() : "") + vEmails();   // hq/emails.js (Dec 25): going out and sent, then the conversations
   if (sub === "ads") return vAdsCard() + vPixel();
   return vPulse(); }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
@@ -896,16 +902,34 @@ const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray
 // his tap, and the new one takes up to a minute, so what he just answered came back with its Approve button live. Now
 // an item answered here shows as answered until a list asked for after Vesper's answer (on the short list, a heartbeat
 // sent after it) says how it stands. At most AP_GIVEUP.
+// Dec 25 (#641 refused twice): Vesper says a change got a newer version after he looked. Its card holds Approve until the
+// list asked for after that answer lands, so he never taps the old version again; then the card says to look again.
+AP.held = new Map();                    // id -> when Vesper's answer landed here
+const APNEW = /just updated/i;
+function apHeld(id){ const at = AP.held.get(id); if (!at) return false;
+  if ((AP.lastAt || 0) >= at || Date.now() - at > AP_LATE) AP.held.delete(id);
+  return AP.held.has(id); }
 AP.gone = new Map();                    // id -> {at: when Vesper's answer landed here, st: "approved" or "declined"}
 function apMask(L){ const telAt = S.tel && S.tel.at ? S.tel.at * 1000 - (S.telSkew || 0) : 0;
   for (const [id, g] of AP.gone) if ((L.lite ? telAt > g.at : (AP.lastAt || 0) >= g.at) || Date.now() - g.at > AP_GIVEUP) AP.gone.delete(id);
   if (!AP.gone.size) return L;
   return {...L, items: L.items.map(i => { const g = i.st === "waiting" && AP.gone.get(i.id);
     return g ? {...i, st: g.st, via: "here", upd: g.at, note: "The list is catching up."} : i; })}; }
+// Dec 24 (8:18 AM, his phone: "App change #772", "Vesper upgrade #631" and no names): the heartbeat's short list comes by
+// number only, so a card's name is filled in from what HQ already holds: the heartbeat's own list of changes, or GitHub's.
+// Display only: what an approval is bound to is still the item's exact sign line.
+const APREPO = {ship: "Hybrid", install: "vesper-relay"};
+function apName(i){ if (i.title) return String(i.title); if (!APREPO[i.kind] || !+i.n) return "";
+  const P = S.tel && Array.isArray(S.tel.pipe) ? S.tel.pipe : [], x = P.find(k => k && +k.n === +i.n && k.r === (i.kind === "install" ? "vesper" : "app")); if (x && x.t) return String(x.t);
+  if (i.kind !== "ship") return "";
+  const o = (S.order || []).find(k => k.n === +i.n) || (S.prx && S.prx[i.n] && S.prx[i.n].v); if (o && o.t) return String(o.t);
+  if (HQ.loadPr) setTimeout(() => HQ.loadPr(i.n), 0);          // not among the recent ones: read it on its own, once
+  return ""; }
+const apUrl = i => i.url || (APREPO[i.kind] && +i.n ? "https://github.com/matthewbaconn/" + APREPO[i.kind] + "/pull/" + +i.n : "");
 function apPlusNew(L){
   const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : [], have = new Set(L.items.map(i => i.id));
   const add = W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string" && (i.kind === "install" || i.kind === "ship") && !have.has(i.id) && !AP.gone.has(i.id))
-    .map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap, sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "",
+    .map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap, sign: i.sign, url: apUrl(i), st: "waiting", title: apName(i), what: "", details: "",
       note: "Just added. Its full description comes with the next list."}));
   if (!add.length) return L;
   const k = add.map(i => i.id + "|" + i.sign).join(","); if (AP.newKey !== k){ AP.newKey = k; setTimeout(() => loadApv(true), 0); }
@@ -918,16 +942,16 @@ function apShort(){ const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? 
   if (!(AP.rec && /failed|rejected/.test(AP.rec.st)) && !(AP.since && Date.now() - AP.since > AP_SHORT_MS)) return null;
   return {lite: true, passcode: {set: !!A.passcode, locked_until: 0}, inbox: null,
     items: W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap,
-      sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "", note: ""}))}; }
+      sign: i.sign, url: apUrl(i), st: "waiting", title: apName(i), what: "", details: "", note: ""}))}; }
 const apShortOk = (L, it) => !L.lite || it.kind === "install" || it.kind === "ship";
 // Dec 1 (Matthew, 2:49pm: "there's no approve all button for my Face ID"): Approve all runs in this order, because Vesper
 // carries items out in the order HQ sends them: app changes first (the HQ side of a pair, like #227 before Vesper #391),
 // then Vesper upgrades oldest number first, then Vesper's own asks.
 const AORD = {ship: 0, install: 1, card: 2, golive: 3};     // a public go-live last, after everything it may depend on
 const apOrder = its => [...its].sort((a, b) => ((AORD[a.kind] ?? 3) - (AORD[b.kind] ?? 3)) || ((+a.n || 0) - (+b.n || 0)));
-const apBulk = (L, W) => W.filter(i => !i.own_tap && !AP.busy[i.id] && apShortOk(L, i));
+const apBulk = (L, W) => W.filter(i => !i.own_tap && !AP.busy[i.id] && !apHeld(i.id) && apShortOk(L, i));
 // A card is Vesper's own words for what will run, so it is shown exactly as written; installs and app changes get plain().
-const apT = it => it.kind === "card" ? String(it.title || it.what || "Vesper is asking") : (plain(it.title) || String(it.title || "") || (AKIND[it.kind] || "Item") + (it.n ? " #" + it.n : ""));
+const apT = it => it.kind === "card" ? String(it.title || it.what || "Vesper is asking") : (plain(String(it.title || "").replace(/^\s*NEEDS MATTHEW:?\s*/i, "")) || String(it.title || "") || (AKIND[it.kind] || "Item") + (it.n ? " #" + it.n : ""));
 const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking", golive: "Goes live when you approve"};
 const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, nothing ran", done: "No longer waiting", failed: "Approved, but it failed"};
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
@@ -966,7 +990,7 @@ function apShots(it){ if (it.kind !== "golive" || it.st !== "waiting") return ""
   const failed = vs.some(v => { const r = AP.pv[apShotKey(it, v)]; return r && /failed|rejected/.test(r.st); });
   return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>${failed ? `<button class="btn" data-appv="${esc(it.id)}" data-again="1">Try again</button>` : ""}`; }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
-function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && apCan(L);
+function apItem(it, L){ const busy = AP.busy[it.id], held = !busy && apHeld(it.id), armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && !held && apCan(L);
   // Dec 1 (Matthew: "I want a description in plain language to me of what the change is"): a public change shows its
   // "For Matthew" description in full, never folded away; his passcode puts it live straight away.
   const live = it.kind === "golive" && it.details, det = live ? "" : [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
@@ -977,9 +1001,9 @@ function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + 
     ${apShots(it)}
     ${ok ? "" : `<p class="why">Its words are in the full list, which hasn't come through yet, so it waits until then.</p>`}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
-    ${it.note ? `<p class="xs ${/didn't go through|Not tried/i.test(it.note) ? "apback" : "mut"}">${esc(it.note)}</p>` : ""}
+    ${it.note ? `<p class="xs ${/didn't go through|Not tried|just updated/i.test(it.note) ? "apback" : "mut"}">${esc(it.note)}</p>` : ""}
     ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
-    <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Waiting for your passcode…" : busy === "sent" ? "Approving…" : "Approve"}</button>
+    <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Waiting for your passcode…" : busy === "sent" ? "Approving…" : held ? "Getting the new version…" : "Approve"}</button>
       <button class="btn no" data-apno="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "no" ? "Waiting for your passcode…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
 /** The passcode status line: set over SSH only, so there is nothing to tap here. */
 function apPass(L){ const c = pcOf(L);
@@ -1011,7 +1035,7 @@ function vApprovals(){
     ? `<details class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres" data-open="ap-res"${UI.open.has("ap-res") ? " open" : ""}><summary>${esc(cut(AP.res.say, 120))} <span class="mut">· ${esc(ago(AP.res.at))}</span></summary><div>${esc(AP.res.say)}</div></details>`
     : `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
   if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
-  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one passcode.</p>`;
+  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by name, with a link to their page. Approve all takes them all with one passcode.</p>`;
   if (W.length){
     h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with passcode</button>
       ${L.lite ? "" : `<button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button>`}</div>`;
@@ -1022,7 +1046,7 @@ function vApprovals(){
   if (past.length) h += `<div class="apdone"><h3>Settled in the last two days</h3><div class="rows">${past.slice(0, 4).map(prow).join("")}</div>${past.length > 4 ? `<details class="pv" data-open="ap-past"${UI.open.has("ap-past") ? " open" : ""}><summary>${past.length - 4} more</summary><div class="rows">${past.slice(4).map(prow).join("")}</div></details>` : ""}</div>`;
   return h + `</section></div><div class="stack">${apPass(L)}${apKeys(L)}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
-  const its = apOrder(ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
+  const its = apOrder(ids.filter(i => !apHeld(i)).map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
   // One passcode prompt for the whole batch, opened inside his tap (sendSigned opens it before it awaits anything).
   const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id), signs: its.map(i => i.sign)}, its.length === 1 ? "Approve: " + cut(apT(its[0]), 70) : "Approve " + its.length + " items");
@@ -1035,7 +1059,8 @@ async function apDecline(ids){ const L = apList(); if (!L) return; const its = i
 function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of its) delete AP.busy[i.id]; draw(); return; }
   for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id), at: Date.now()}); draw(); }
 function apSettle(){ let again = false;                      // a command Vesper answered: refresh the list, free the buttons
-  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids){ delete AP.busy[id]; if (w.rec.st === "completed") AP.gone.set(id, {at: Date.now(), st: w.rec.op === "decline" ? "declined" : "approved"}); } w.gone = again = true;
+  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids){ delete AP.busy[id]; if (w.rec.st === "completed") AP.gone.set(id, {at: Date.now(), st: w.rec.op === "decline" ? "declined" : "approved"});
+        else if (w.rec.op === "approve" && APNEW.test(w.rec.say || "")) AP.held.set(id, Date.now()); } w.gone = again = true;
       if (w.rec.op === "approve" || w.rec.op === "decline") AP.res = {at: Date.now(), ok: w.rec.st === "completed", say: w.rec.say || (w.rec.st === "completed" ? "Done." : "That didn't go through. Nothing ran.")}; }
     else if (Date.now() - w.at > AP_GIVEUP){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }   // still nothing after 10 minutes: free the buttons
     else if (Date.now() - w.at > AP_LATE && !w.late) w.late = again = true;   // slow answer: keep the buttons held (a second tap would send it twice), re-read the list

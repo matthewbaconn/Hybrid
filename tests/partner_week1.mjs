@@ -46,9 +46,9 @@ try {
   t(/Training with someone\?/.test(txt) && /3 workouts done/.test(txt), "3rd workout: Training with someone? card (" + txt.replace(/\s+/g, " ").slice(0, 90) + ")");
   t(/83 Founding 100 spots left/.test(txt) && /free for life/.test(txt) && /Matthew reviews yours/.test(txt), "it says the real spots left and the plan-review reward");
   t((await p.$$(".invc")).length === 1, "only one invite card on Today (the general one steps aside)");
-  // the Dec 5 Today has no tile grid any more: the ask comes after today's workout card
-  const order = await p.evaluate(() => { const a = document.querySelector(".pmc"), w = document.querySelector(".tdy .hero, .tdy .hero2, .hero"); return !!(a && w && (w.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)); });
-  t(order, "the ask sits above the tiles, right after today's workout");
+  // the ask comes after today's workout card
+  const order = await p.evaluate(() => { const a = document.querySelector(".pmc"), w = document.querySelector(".tdy .dhero"); return !!(a && w && (w.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+  t(order, "the ask comes after today's workout");
   await shot(p, "partner-card.png");
   await p.click(".pmc [data-act=pmsend]"); await p.waitForTimeout(600);
   const sent = await p.evaluate(() => window.__shared);
@@ -61,13 +61,13 @@ try {
   // Task #29 (Dec 5): every invite link carries ?src=invite-<surface> beside ?ref=
   await p.click(".invc [data-act=invite]"); await p.waitForTimeout(400);
   let sh = await p.evaluate(() => window.__shared.slice(-1)[0] || "");
-  t(/\?ref=abcdef12&src=invite-today$/.test(sh), "Today invite card shares ?ref=&src=invite-today (" + sh.slice(-40) + ")");
+  t(/\?ref=abcdef12&src=invite-today(?= |$)/.test(sh), "Today invite card shares ?ref=&src=invite-today (" + sh.slice(-40) + ")");
   await p.click(".invc [data-scr=invites]"); await p.waitForSelector(".invurl"); await p.waitForTimeout(300);
   const shown = await p.$eval(".invurl", e => e.innerText);
   t(/\?ref=abcdef12&src=invite-copy$/.test(shown), "Your invite link shows ?ref=&src=invite-copy (" + shown.slice(-40) + ")");
   await p.click("[data-act=invite][data-from=page]"); await p.waitForTimeout(400);
   sh = await p.evaluate(() => window.__shared.slice(-1)[0] || "");
-  t(/\?ref=abcdef12&src=invite-page$/.test(sh), "Your invite link > Share sends src=invite-page (" + sh.slice(-40) + ")");
+  t(/\?ref=abcdef12&src=invite-page(?= |$)/.test(sh), "Your invite link > Share sends src=invite-page (" + sh.slice(-40) + ")");
   await open(p, base({done: days(5)}));
   t(!(await p.$(".pmc")), "reopened with more workouts: never asked twice");
   await ctx.close();

@@ -67,11 +67,13 @@ async function texts(k, screens, extra){
 const runners = ["tri", "hyrox", "ultra", "beg5k", "marathon"];
 for (const k of Object.keys(P)){
   const x = (await texts(k, ["activities"])).activities, run = runners.includes(k);
-  if (run){ t(x.includes("Run miles") && /All \d+ Runs \d+/.test(x), k + ": runner keeps Run miles and the Runs filter", x.slice(0, 300)); continue; }
-  t(!x.includes("Run miles") && !/\bRuns \d/.test(x), k + ": no Run miles stat or Runs filter", x.slice(0, 300));
-  if (k === "cyclist") t(x.includes("Ride miles") && /Rides \d/.test(x), "cyclist: Ride miles and a Rides filter", x.slice(0, 300));
-  else if (k === "swimmer") t(/Swims \d+ \/ \d/.test(x) && /All \d+ Swims \d/.test(x), "swimmer: swims against the plan and a Swims filter", x.slice(0, 300));
-  else t(/Strength \d+ \/ \d/.test(x), k + ": strength sessions this week against the plan", x.slice(0, 300));
+  // Dec 24: the Build 11 Activities page. The week is one line above the title (a runner's miles against the plan's, once there are some)
+  const m0 = mon(0), ran = (ACTS[k] || []).some(a => a.type === "run" && a.date >= m0);
+  if (run){ t(/All Runs Strength Other/.test(x) && (!ran || /This week · [\d.]+ of [\d.]+ mi ·/.test(x)), k + ": runner keeps the week's miles against the plan and the Runs filter", x.slice(0, 300)); continue; }
+  t(!/This week · [\d.]+ of/.test(x) && !/All Runs/.test(x) && !/Runs Strength/.test(x), k + ": no run miles stat or Runs filter", x.slice(0, 300));
+  if (k === "cyclist") t(/All Rides Strength Other/.test(x) && /Distance 30\.0 mi Speed/.test(x), "cyclist: ride distance and speed, and a Rides filter", x.slice(0, 300));
+  else if (k === "swimmer") t(/All Swims Strength Other/.test(x) && /yd Pace \d:\d\d \/100 yd/.test(x), "swimmer: yards, pace per 100 and a Swims filter", x.slice(0, 300));
+  else t(/All Strength Other/.test(x), k + ": Strength filter, no sport they don't do", x.slice(0, 300));
 }
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all goal-fit checks passed"); process.exit(bad ? 1 : 0);

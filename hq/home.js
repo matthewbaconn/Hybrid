@@ -78,9 +78,16 @@ function vNeeds(C, N){
 // ---------- Anything broken: the one list Home and "What's broken" both show ----------
 // retry: only what Vesper can safely run again (a worker's run, a failed coding task, a re-check of an open incident).
 // GitHub's checks and the app's own jobs open where they can be read; HQ has no safe way to re-run those.
-const INCST = {open: "Open", fixing: "Being fixed", verifying: "Checking the fix"};
+const INCST = {open: "Open", fixing: "Being fixed"};
+// Dec 23 (Matthew: "Fix the list"): a problem that stopped and is being watched for a day is not broken now. It leaves the
+// list and shows as one line under it (watching); if it fails again Vesper reopens it and it is back on the list.
+const isWatched = r => Array.isArray(r) && /verifying/.test(r[2] || "");
+const watching = C => (C.incidents || []).filter(isWatched).map(r => tidy(r[5])).filter(Boolean);
+const watchLine = C => { const W = watching(C); return W.length ? `<p class="hoff" data-watching="${W.length}">Not happening any more, still being watched: ${esc(W.slice(0, 4).join("; "))}${W.length > 4 ? "; and " + (W.length - 4) + " more" : ""}.</p>` : ""; };
+// Garmin saying no to one member's data is Garmin's answer, not our server failing; Vesper opens an incident when it is many
+const REFUSED = /^garmin_(perms|backfill_refused)$/;
 function broken(C){ const out = [], late = (C.M && C.M.late) || [];
-  for (const r of C.incidents || []){ if (!Array.isArray(r) || /resolved|closed/.test(r[2] || "")) continue; const at = toMs(r[7]);
+  for (const r of C.incidents || []){ if (!Array.isArray(r) || /resolved|closed/.test(r[2] || "") || isWatched(r)) continue; const at = toMs(r[7]);
     out.push({kind: "incident", id: String(r[0] || ""), h: /critical|high/.test(r[1] || "") ? "bad" : "warn", state: INCST[r[2]] || "Open", title: tidy(r[5]) || "Open incident", note: tidy(r[6]), when: at ? "Opened " + C.ago(at) : "", url: r[9] || "", retry: !/^background-/.test(r[0] || "")}); }     // a missed background job runs again by itself, nothing to check
   for (const t of C.tasks || []) if (t && t.id) out.push({kind: "task", id: String(t.id), h: "bad", state: "Task failed", title: tidy(t.title) || "Coding task", when: toMs(t.at) ? C.ago(toMs(t.at)) : "", retry: true});
   const seen = new Set();
@@ -89,12 +96,15 @@ function broken(C){ const out = [], late = (C.M && C.M.late) || [];
   for (const x of late) if (!seen.has(x.d.id)) out.push({kind: "run", id: String(x.d.id), h: "warn", state: "Late", title: who(x.d.id), note: "Missed its " + HQ.when(toMs(x.d.next)) + " run", go: "#team-ops", retry: true});
   for (const r of C.fails || []) out.push({kind: "check", id: "", h: "bad", state: "Check failed", title: r.name, note: plain(r.title || ""), when: toMs(r.at) ? C.ago(toMs(r.at)) : "", url: r.url || ""});
   const ev = C.M.hs && C.M.hs.server && C.M.hs.server.events_24h;
-  for (const e of Array.isArray(ev) ? ev : []) if (+e.failed > 0) out.push({kind: "job", id: "", h: "warn", state: nf(e.failed) + " failed today", title: C.evKind ? C.evKind(e.kind) : String(e.kind), note: "Part of the app's own server work", go: "#server"});
+  const known = new Set((C.incidents || []).filter(r => Array.isArray(r) && !/resolved|closed/.test(r[2] || "")).map(r => String(r[0] || "").replace(/^fail-/, "")));
+  // a job that has worked again since (e.working, api/hq_state.mjs) or is already on the list as an incident isn't listed
+  // twice; every count stays in the Server jobs table
+  for (const e of Array.isArray(ev) ? ev : []) if (+e.failed > 0 && e.working !== true && !known.has(e.kind) && !REFUSED.test(e.kind || "")) out.push({kind: "job", id: "", h: "warn", state: nf(e.failed) + " failed today", title: C.evKind ? C.evKind(e.kind) : String(e.kind), note: "Part of the app's own server work", go: "#server"});
   return out.sort((a, b) => (a.h === "bad" ? 0 : 1) - (b.h === "bad" ? 0 : 1)); }
 function vBroken(C){ const B = broken(C);
-  if (!B.length) return `<section class="hsec hbroken" id="hbroken" aria-label="Anything broken">${head("Anything broken", "", "")}<p class="hclear"><i aria-hidden="true"></i>Nothing is broken right now.</p></section>`;
+  if (!B.length) return `<section class="hsec hbroken" id="hbroken" aria-label="Anything broken">${head("Anything broken", "", "")}<p class="hclear"><i aria-hidden="true"></i>Nothing is broken right now.</p>${watchLine(C)}</section>`;
   return `<section class="hsec hbroken on" id="hbroken" aria-label="Anything broken">${head("Anything broken", "overview#incidents", B.length > 5 ? "See all " + B.length : "Details")}<ul class="hlist">${B.slice(0, 5).map(x =>
-    item(`<span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span>`, cut(x.title, 90), link(x) + (x.retry && HQ.v2 && HQ.v2.retryBtn ? HQ.v2.retryBtn(x.kind, x.id, x.title) : ""))).join("")}</ul></section>`; }
+    item(`<span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span>`, cut(x.title, 90), link(x) + (x.retry && HQ.v2 && HQ.v2.retryBtn ? HQ.v2.retryBtn(x.kind, x.id, x.title) : ""))).join("")}</ul>${watchLine(C)}</section>`; }
 
 // ---------- 2. Growth ----------
 function adsLine(C){ const A = C.M.h2 && C.M.h2.ads, Cd = A && A.card;
@@ -187,5 +197,5 @@ document.addEventListener("click", e => { const t = e.target.closest && e.target
   if (t.dataset.mail){ if (HQ.inbox){ const id = t.dataset.mail; HQ.inbox.open(t); if (id && id !== "1" && HQ.inbox.thread) HQ.inbox.thread(id); } return; }
 });
 
-HQ.home = {html, needs, broken, kpis, kpiSpark};
+HQ.home = {html, needs, broken, watchLine, kpis, kpiSpark};
 })();

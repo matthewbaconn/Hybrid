@@ -62,14 +62,15 @@ async function finishGuidedToSheet(p){
 async function toSignup(p){ await finishGuidedToSheet(p); await tap(p, '[data-act="authemail"]'); return wait(p, "#authform #a-email"); }
 // after the account: watches (and the iOS primers in the app), the ring, "Your plan is ready", then Today
 async function finishPost(p){
-  for (let i = 0; i < 16; i++){
+  // by the clock, not a number of tries: on a slow runner 16 tries ran out with a screen still to tap (Dec 23)
+  for (const end = Date.now() + 30000; Date.now() < end;){
     if (await tabsShown(p)) return true;
     for (const sel of ['[data-act="gnotifskip"]', '[data-act="gahskip"]', '.obg-foot [data-act="gnext"]:not([disabled])']) if (await has(p, sel)){ await tap(p, sel).catch(() => {}); break; }
     await p.waitForTimeout(250);
   }
   return wait(p, "#tabbar:not([hidden])", 10000);
 }
-async function signUp(p){ await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); if (await has(p, "#a-agree")) await p.check("#a-agree"); await p.click('#authform [type="submit"]'); }
+async function signUp(p){ await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.fill("#a-name", "Test"); if (await has(p, "#a-agree")) await p.check("#a-agree"); await p.click('#authform [type="submit"]'); }
 
 try {
   for (const theme of ["light", "dark"]) for (const width of [393, 320]){
@@ -129,7 +130,7 @@ try {
     await tap(p, '.ob-list [data-act="gpick"][data-v="run"]');
     await p.locator('[data-act="gnext"]').dblclick();
     t(await wait(p, '[data-act="gpick"][data-k="goal"]'), "double tap on Continue advances once");
-    await toSignup(p); await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.check("#a-agree");
+    await toSignup(p); await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.fill("#a-name", "Test"); await p.check("#a-agree");
     await p.locator('#authform [type="submit"]').dblclick(); await finishPost(p);
     t(o.st.signups === 1 && o.st.puts === 1, "double tap sign-up creates one account and saves once");
     await done("double taps", o); }

@@ -6,8 +6,8 @@
 (function(){
   if (window.MilesetApply) return;
   var API = "https://hybrid-api.hybridapp.workers.dev/api/apply";
-  var CSS = "dialog.apd,.ap-inline{--ap-bg:#1A1A1C;--ap-ink:#F5F6FA;--ap-line:rgba(255,255,255,.12);--ap-field:#242427;--ap-muted:#8E8E93;--ap-red:#E8545A}" +
-    "@media (prefers-color-scheme:light){dialog.apd,.ap-inline{--ap-bg:#FFFFFF;--ap-ink:#1B1B1F;--ap-line:rgba(0,0,0,.14);--ap-field:#F3F3F5;--ap-muted:#5E5E63;--ap-red:#B02A30}}" +
+  var CSS = "dialog.apd,.ap-inline{--ap-bg:#1A1A1C;--ap-ink:#F5F6FA;--ap-line:rgba(255,255,255,.12);--ap-field:#242427;--ap-muted:#8E8E93;--ap-red:#F04E53}" +
+    "@media (prefers-color-scheme:light){dialog.apd,.ap-inline{--ap-bg:#FFFFFF;--ap-ink:#1B1B1F;--ap-line:rgba(0,0,0,.14);--ap-field:#F6F2EB;--ap-muted:#5E5E63;--ap-red:#A81F23}}" +
     "dialog.apd{width:min(560px,100%);max-height:min(92svh,880px);margin:auto;padding:0;border:0;border-radius:20px;background:var(--ap-bg);color:var(--ap-ink);box-shadow:0 0 0 1px var(--ap-line),0 40px 100px -20px rgba(0,0,0,.6)}" +
     "dialog.apd::backdrop{background:rgba(10,11,15,.72)}" +
     ".ap{padding:28px clamp(20px,4vw,36px) 30px;font-family:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left;color:var(--ap-ink)}" +
@@ -23,8 +23,8 @@
     ".ap input:focus-visible,.ap select:focus-visible,.ap textarea:focus-visible{outline:2px solid var(--ap-red);outline-offset:2px;border-color:var(--ap-red)}" +
     ".ap .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}" +
     ".ap-err{color:var(--ap-red);font-weight:600;margin:-4px 0 14px}" +
-    ".ap-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:999px;background:linear-gradient(160deg,#BE383E,#800000);color:#fff;font:600 16px/1 'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;cursor:pointer}" +
-    ".ap-go:hover{background:linear-gradient(160deg,#CB4046,#8E0A0A)}.ap-go:disabled{opacity:.6;cursor:default}" +
+    ".ap-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:999px;background:#A81F23;color:#fff;font:600 16px/1 'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;cursor:pointer}" +
+    ".ap-go:hover{background:#F03E50}.ap-go:disabled{opacity:.6;cursor:default}" +
     ".ap-fine{margin-top:14px;font-size:14px;color:var(--ap-muted)}.ap-fine a{color:inherit}" +
     "@media (max-width:600px){dialog.apd{max-height:100svh;height:100svh;max-width:100%;border-radius:0}}";
   var X = '<button class="ap-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';

@@ -66,6 +66,9 @@ try {
        INSERT INTO ai_spend (k, micros, calls) VALUES ('g:${day(0)}', 250000, 12), ('f:${day(0)}:food', 200000, 10), ('f:${day(0)}:ask', 50000, 2), ('g:${day(-2)}', 1000000, 40), ('f:${day(-2)}:food', 1000000, 40),
          ('g:${day(-40)}', 3000000, 100), ('f:${day(-40)}:meal', 3000000, 100), ('a:${day(0)}', 0, 0), ('u:${day(0)}:${id.Fresh}', 7770000, 777);
        INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', '${IV}', '${CT}', '${new Date().toISOString()}');`);
+  // Dec 23: one job failed and then worked, one failed last; What's broken lists only the second
+  sql(`INSERT INTO events (ts, kind, ok, detail) VALUES ('${new Date(Date.now() - 72e5).toISOString()}', 'hqs_back', 0, 'x'), ('${new Date(Date.now() - 36e5).toISOString()}', 'hqs_back', 1, 'x'),
+         ('${new Date(Date.now() - 72e5).toISOString()}', 'hqs_down', 1, 'x'), ('${new Date(Date.now() - 36e5).toISOString()}', 'hqs_down', 0, 'x');`);
   const before = JSON.stringify(sql("SELECT id, email, name, created FROM users ORDER BY id"));
 
   const {status, j} = await get("?box=" + BOX);
@@ -91,6 +94,8 @@ try {
   ok(A.days && A.days.length === 30 && A.days[29][1] === 0.25 && A.days[28][1] === 0 && A.days[27][1] === 1 && A.days[29][0] === day(0), "app AI spend: 30 days, a day with no calls is a zero");
   ok(JSON.stringify(A.features) === '[["food",1.2,50],["ask",0.05,2]]', "app AI spend: per feature for the last 30 days only, biggest first: " + JSON.stringify(A.features));
   ok(!JSON.stringify(A).includes("777"), "app AI spend: no per-account row is read");
+  const ek = k => (j.server.events_24h.find(e => e.kind === k) || {});
+  ok(ek("hqs_back").failed === 1 && ek("hqs_back").working === true && ek("hqs_down").failed === 1 && ek("hqs_down").working === false, "server jobs: a job that worked after its last failure says so: " + JSON.stringify([ek("hqs_back"), ek("hqs_down")]));
   const text = JSON.stringify(j);
   ok(!Object.values(id).some(x => text.includes(x)) && !/@hqs\.test|@example\.com|"Early"|"Stalled"/.test(text), "no member id, email or name anywhere in the answer");
   ok((await get("?box=" + OTHER)).status === 404, "another made-up mailbox still gets nothing");

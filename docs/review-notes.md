@@ -1,7 +1,52 @@
 # App Review Notes — Mileset (iOS)
 
+## Paste this into App Store Connect (Build 12)
+Apple's Notes box holds about 4,000 characters, and the sections further down are longer than that together. Paste only this block. The rest of this file is background.
+
+```
+WHAT MILESET DOES
+Mileset is a training and food tracking app for people who run and lift. It makes one weekly running and strength plan, with daily calorie and macro targets that follow the training. It works with Apple Health, Garmin, WHOOP, Oura and Strava. No watch is needed for this review.
+
+SIGN IN
+Use the demo account in the Sign-In Information above. It has a half marathon and lifting plan, sample workouts, check-ins, food logs, two friends, one friend request and a run club. The other people in it are made up.
+
+SETTINGS
+Tap the profile photo at the top, then All settings.
+
+PAID PLANS
+- Paid plans open to everyone on Jan 1, 2027. Until then only this demo account has the free limits on, so you can see the paywall now.
+- Open it: All settings > Upgrade to Mileset Pro. A second meal photo on the same day in Food also opens it.
+- Monthly $12.99 and Yearly $79.99, each with a 7-day free trial. Restore purchases is in All settings.
+- Free: training plan, manual food log, 1 connected device, 1 meal photo a day, 3 coach questions a week.
+- Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
+- Members who joined before Jan 1, 2027 as Founding 100 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
+
+APPLE HEALTH
+Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
+
+NOTIFICATIONS
+Sent by our server, with one switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial. The only reminder the iPhone sets itself is "Your free trial ends in 2 days".
+
+AI
+Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Every coach answer has a Report answer button. Health advice is general, not medical.
+
+FRIENDS AND CLUBS (GUIDELINE 1.2)
+Activities > Friends. Optional and off until turned on. No public feed, no search by name, no private messages. Friends can comment on a workout shared with them. Accounts are 18+.
+- Filter: names, club text, workout titles and comments go through a word filter. Profile photos are checked before friends see them.
+- Report: on a friend, workout, club or comment. Reported photos and comments are hidden at once. A person looks at every report within 24 hours.
+- Block: on a friend or club member. You no longer see each other.
+- Health data and food are never shared. A route is shared only if the member turns it on.
+- Contact: hello@milesetapp.com
+
+ACCOUNT DELETION
+All settings > Account and profile > Delete account. It deletes the member's data, revokes Sign in with Apple, and links to Apple subscription settings if there is a subscription.
+
+STRAVA
+Strava limits how many athletes a new app can connect, so it may say Strava is at capacity. Every flow above works without it.
+```
+
 ## What Mileset Does
-Mileset is a hybrid athlete training and food-tracking app for runners and strength athletes. It puts nutrition first—tracking daily food logs, AI meal photo estimates (with explicit user consent), and training-responsive calorie and macro targets—alongside one unified weekly running + lifting plan synced with Apple Health, Garmin, WHOOP, Oura, Polar, Wahoo, or Strava.
+Mileset is a hybrid athlete training and food-tracking app for runners and strength athletes. It puts nutrition first—tracking daily food logs, AI meal photo estimates (with explicit user consent), and training-responsive calorie and macro targets—alongside one unified weekly running + lifting plan synced with Apple Health, Garmin, WHOOP, Oura, or Strava.
 
 ## Demo Account for App Review
 - **Email:** `<APP_REVIEW_EMAIL>` (seeded default: `reviewer@milesetapp.com` — works immediately **without** connecting any wearable or watch)
@@ -18,15 +63,15 @@ Seeded demo data included on first sign-in:
 1. **Native Apple Health (`MilesetHealthKit`):** Connects only when tapped in Settings > Devices and apps (never on first launch). Reads workouts, distance, duration, HR avg/max, active energy, steps, resting HR, HRV, and sleep; deduplicates against Garmin/Strava; optional write-back of logged workouts and dietary nutrition (separate opt-in toggle).
 2. **StoreKit 2 In-App Purchases (`MilesetStoreKit`):** Native paywall sheet with **Mileset Monthly** (`mileset_monthly`, $12.99/mo, 7-day free trial) and **Mileset Yearly** (`mileset_yearly`, $79.99/yr, 7-day free trial), product pricing fetched from StoreKit, **Restore purchases**, and **Manage subscription**. Zero external Stripe/web links appear anywhere inside the iOS app.
 3. **Sign in with Apple (`MilesetAppleAuth`):** Equal option alongside email login/signup (Guideline 4.8); exchanges authorization code for a sealed refresh token and revokes it via Apple's `/auth/revoke` REST API on account deletion.
-4. **Native Local Notifications (`@capacitor/local-notifications`):** Scheduled daily workout reminder and optional meal-logging reminder, requesting notification permission only when toggled on by the member.
+4. **Push notifications (APNs, `@capacitor/push-notifications`):** Workout, recovery and friends notifications are sent by our server, with one **Allow notifications** switch in **Settings -> Notifications** and no times to set. iOS asks for permission only after the member taps Allow at sign-up, turns that switch on, or starts a free trial. The only reminder the iPhone schedules itself (`@capacitor/local-notifications`) is "Your free trial ends in 2 days", set when a trial starts.
 5. **Native Haptics (`@capacitor/haptics`):** Tactile feedback on completing workouts and saving meals.
 6. **Native Share Sheet (`@capacitor/share` + `@capacitor/filesystem`):** Exports crisp PNG workout recap cards to the iOS Share Sheet.
 7. **Offline Mode:** Caches Today's plan locally so launching without cellular/Wi-Fi renders a clear offline banner and today's schedule instead of a blank screen.
 
 ## How to Test Key Flows
 1. **Free vs. Paid Features:**
-   - **Free:** Fixed training plan, manual workout logging, manual food logging & daily totals, morning check-in note, **1 active device connection**, **1 AI meal photo read per day**, **3 AI coach questions per week**, and last **30 days of history**.
-   - **Mileset (Paid / Trial / Founding 100 / Comped):** Auto-adjusting plan, dynamic training-day calorie/macro targets, all devices connected, **up to 30 AI meal photo reads/day**, weekly meal prep + grocery list, race search & taper planning, Garmin workout push to watch, up to 40 coach questions a day, and full history.
+   - **Free:** Fixed training plan, calorie and macro targets that rise on training days, manual workout logging, manual food logging & daily totals, morning check-in note, **1 active device connection**, **1 AI meal photo read per day**, **3 AI coach questions per week**, and last **30 days of history**.
+   - **Mileset (Paid / Trial / Founding 100 / Comped):** Auto-adjusting plan, race-week carb targets, all devices connected, **up to 30 AI meal photo reads/day**, weekly meal prep + grocery list, race search & taper planning, Garmin workout push to watch, up to 40 coach questions a day, and full history.
    - To view the paywall immediately while free (`PAYWALL_ENABLED=1`), tap **Upgrade** in Settings > Account, try a 2nd meal photo in **Food**, or tap **Weekly meal prep**.
 2. **Apple Health:** Open **Settings -> Devices and apps -> Apple Health -> Connect** (never prompted at launch), approve categories, tap **Sync now**. To test nutrition write-back, enable **Save logged meals to Apple Health**.
 3. **Subscriptions & Sandbox IAP:** Open **Settings -> Account and profile -> Upgrade** (or hit a paywall trigger) to test `$12.99/mo` or `$79.99/yr` with 7-day free trial, or tap **Restore purchases**. **Founding 100** members (signed up prior to Jan 1, 2027) and owner-granted **Comp** accounts are unlocked server-side without an IAP prompt.

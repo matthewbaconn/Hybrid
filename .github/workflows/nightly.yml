@@ -94,8 +94,10 @@ jobs:
           sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/$id/" wrangler.toml
           bad=""
           for j in api:$R_API browser:$R_BROWSER health:$R_HEALTH integrations:$R_INTEGRATIONS; do
-            case "${j#*:}" in success|skipped) ;; *) bad="$bad ${j%%:*} failed";; esac
+            case "${j#*:}" in success|skipped) ;; cancelled) cancelled="$cancelled ${j%%:*}";; *) bad="$bad ${j%%:*} failed";; esac
           done
+          # A run someone cancelled (or a runner that was reclaimed) found no problem in the app: don't log it as a failed night.
+          if [ -z "$bad" ] && [ -n "$cancelled" ]; then echo "run cancelled ($cancelled ): nothing written to the event log"; exit 0; fi
           ok=1; detail="nightly ok"; if [ -n "$bad" ]; then ok=0; detail="nightly$bad"; fi
           echo "result: $detail"
           npx wrangler d1 execute hybrid --remote --command "INSERT INTO events (ts, kind, ok, detail) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'nightly_audit', $ok, '$detail')"

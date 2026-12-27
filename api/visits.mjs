@@ -60,7 +60,7 @@ export function isCloud(asn, org){
 export const SITE_PAGES = new Set(["/", "/how-it-works", "/whats-new", "/founder", "/get-the-app", "/5k-plan-for-beginners", "/ambassadors", "/calorie-calculator-for-runners", "/carb-loading-calculator", "/fueling-calculator",
   "/half-marathon-plan-for-lifters", "/hyrox-pace-calculator", "/hyrox-training-plan", "/links",
   "/marathon-plan-that-adapts-to-sleep", "/marathon-plan-with-lifting", "/race-pace-calculator", "/running-and-strength-training-plan", "/runna-alternative-with-food-tracking",
-  "/strava-plus-nutrition", "/support", "/terms", "/train-together", "/training-app-with-food-tracking", "/training-load-check",
+  "/run-clubs", "/strava-plus-nutrition", "/support", "/terms", "/train-together", "/training-app-with-food-tracking", "/training-load-check",
   "/triathlon-training-plan", "/privacy",
   "/hybrid-training-plan", "/strength-training-for-runners", "/run-or-lift-first", "/how-long-to-train-for-hyrox", "/lose-weight-marathon-training", "/running-and-lifting-app",   // Dec 18 guide pages
   "app:/"]);

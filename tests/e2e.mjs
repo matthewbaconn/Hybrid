@@ -1,3 +1,4 @@
+import {wxShape} from "./wx_mock.mjs";
 import {answerTracking} from "./run_walk.mjs";
 // Real-browser test of every screen of Hybrid. Runs against the live site and live API by default.
 //   SITE=https://app.milesetapp.com/ node tests/e2e.mjs
@@ -54,16 +55,16 @@ async function recover(name){
 async function check(name, fn, opts){
   if (SMOKE && !SMOKE_ONLY.test(name)){ smokeSkipped++; return; }      // not part of the post-deploy smoke test
   if (ONLY && !ONLY.test(name) && !/^(Site loads|Get app guide|Sample runner|Sign-up needs|Sign up|Build a plan)/.test(name)) return;   // E2E_ONLY="Weigh-in|Today overview": just those, after signing up
-  step = name;
+  step = name; slowApi = [];
   const dead = opts && opts.needs && [].concat(opts.needs).find(n => failedChecks.has(n));
   const allDead = opts && opts.needsOne && opts.needsOne.every(n => failedChecks.has(n)) && opts.needsOne[0];
   if (dead || allDead){ failedChecks.add(name); return skip(name, "not run: it continues from \"" + (dead || allDead) + "\", which failed"); }
   try {
     if (process.env.E2E_BREAK === name){ await page.click('[data-scr="weather"]').catch(() => {}); throw new Error("induced failure (E2E_BREAK), page left on another screen"); }   // test of the test: see tests/README
-    const d = await fn(); ok(name, d);
+    const d = await fn(); ok(name, d); if (slowApi.length) console.log("     slow:" + slowNote());
   } catch(e){ if (e && e.outside){ notRun.push(name); results.push("⏭ " + name + " — " + e.message); console.log("skip " + name + " — " + e.message); return; }
     if (process.env.E2E_STACK) console.log(String(e && e.stack || e).split("\n").slice(0, 6).join("\n"));
-    fail(name, String(e && e.message || e).split("\n")[0].slice(0, 300)); failedChecks.add(name); await recover(name); }
+    fail(name, String(e && e.message || e).split("\n")[0].slice(0, 300) + slowNote()); failedChecks.add(name); await recover(name); }
 }
 const ensure = async (sel, sc) => { if (!(await page.$(sel))) await open(sc); };   // open a screen only if the check isn't already on it
 
@@ -73,15 +74,26 @@ await ctx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Dat
 const page = await ctx.newPage();
 const consoleErrors = [];
 page.on("pageerror", e => consoleErrors.push("[" + step + "] " + e.message));
-// Outside services we don't run (open-meteo weather/geocoding). A slow or unreachable one is the sandbox's/network's
+// Outside services we don't run (Apple Weather, behind our own /api/weather). A slow or unreachable one is the sandbox's/network's
 // problem, not the app's (Nov 15 nightly: open-meteo timed out -> 2 false failures on a commit that passed an hour before).
-const OUTSIDE = /open-meteo\.com/;
+const OUTSIDE = /\/api\/weather\?/;
 const outsideTrouble = [];
 // Google's sign-in script (Dec 8): the test server carries the real GOOGLE_CLIENT_ID, and Google refuses its button on a localhost
 // origin (403 + "origin is not allowed"), which stalled the log-in screens. Stand in a do-nothing Google here; tests/signin_ui.mjs
 // checks the real button wiring with its own fake.
 await page.route(/accounts\.google\.com\/gsi\//, r => r.fulfill({contentType: "text/javascript", body: "window.google={accounts:{id:{initialize(){},renderButton(){},prompt(){},cancel(){},disableAutoSelect(){}}}};"}));
 if (process.env.E2E_BLOCK_OUTSIDE) await page.route(OUTSIDE, r => process.env.E2E_BLOCK_OUTSIDE === "503" ? r.fulfill({status: 503, body: "down"}) : r.abort("timedout"));   // test of the test: weather service "down" (timeout, or E2E_BLOCK_OUTSIDE=503) must give a not-run, never a failure
+// Our own server's slow or missing answers (Dec 25: at 23:20 UTC two answers in a row took over 8 s and the nightly could only say "timeout").
+// A failed check names every request that took 5 s or more, so an alarm says whether the server was slow or the app is broken.
+// E2E_STALL="Heart rate zones|PUT|/api/settings" (test of the test): in that check the first such request is never answered and the next one takes 3 s.
+const askedAt = new Map(); let slowApi = [];
+const ours = r => /^\/api\//.test(new URL(r.url()).pathname) && r.method() !== "OPTIONS", nameOf = r => r.method() + " " + new URL(r.url()).pathname, secs = t => ((Date.now() - t) / 1000).toFixed(1) + " s";
+const answered = how => r => { const t = askedAt.get(r); askedAt.delete(r); if (t && Date.now() - t >= 5000) slowApi.push(nameOf(r) + " " + how + " after " + secs(t)); };
+page.on("request", r => { if (ours(r)) askedAt.set(r, Date.now()); });
+page.on("requestfinished", answered("answered")); page.on("requestfailed", answered("not answered, given up"));
+const slowNote = () => { const l = slowApi.concat([...askedAt].filter(([, t]) => Date.now() - t >= 1000).map(([r, t]) => nameOf(r) + " still waiting after " + secs(t))); return l.length ? " [our server was slow: " + l.join("; ").slice(0, 400) + "]" : ""; };
+if (process.env.E2E_STALL){ const [at, m, path] = process.env.E2E_STALL.split("|"); let n = 0;
+  await page.route(u => u.pathname === path, async r => { if (step !== at || r.request().method() !== m || ++n > 2) return r.fallback(); if (n === 2){ await new Promise(x => setTimeout(x, 3000)); await r.fallback(); } }); }
 const outsideInFlight = new Set();
 page.on("request", r => { if (OUTSIDE.test(r.url())) outsideInFlight.add(r.url()); });
 page.on("requestfinished", r => outsideInFlight.delete(r.url()));
@@ -216,7 +228,9 @@ await check("Skip a run (Skip next to Move on a run card, stays as skipped, put 
     await page.evaluate(t => localStorage.setItem("hy-theme", t), th); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await tab("plan"); await page.waitForSelector("#d-" + d);
     await page.locator("#d-" + d).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await page.locator("#d-" + d).screenshot({path: SHOTS + "/run-card-move-skip-" + th + ".png"});
   }
-  await openDay(d); await page.locator(PDS + " .skb").click(); await page.waitForTimeout(500); await openDay(d);
+  await openDay(d); await page.locator(PDS + " .skb").click(); await page.waitForTimeout(500);
+  const both = page.locator('.back:not(.out) .skp [data-act="skipall"]'); if (await both.count()){ await both.click(); await page.waitForTimeout(500); }   // a day with a run and strength asks which one (Dec 23)
+  await openDay(d);
   if (!(await page.locator(PDS + " .sess.skipped").count())) throw new Error("the run isn't shown as skipped");
   if (await page.locator(PDS + " .mvb").count()) throw new Error("a skipped day still offers Move");
   if ((await page.locator(PDS + " [data-act=unskip]").count()) !== 1) throw new Error("a skipped day should show one Put it back");
@@ -405,12 +419,14 @@ if (!FAST) await check("Weather + best time to run", async () => {
   try {
     const before = outsideTrouble.length;
     await page.fill("#wx-city", "Vero Beach"); await page.click('[data-act="wxcity"]');
-    try { await page.waitForSelector(".wx-t", {timeout: 20000}); }
+    try { await page.waitForSelector(".wx-t, .card:has-text('taking a short break')", {timeout: 20000}); }
     catch(e){   // excused only when the outside weather service itself failed or is still hanging; a broken screen still fails
       const why = outsideTrouble.slice(before).concat([...outsideInFlight].map(u => new URL(u).host + " still waiting after 20s"));
       if (why.length) throw Object.assign(new Error("not run: weather service didn't answer (" + why.join(", ") + ")"), {outside: true});
       throw e;
     }
+    if (!(await page.$(".wx-t"))) throw Object.assign(new Error("not run: this server has no Apple Weather key, so the weather is hidden"), {outside: true});
+    if (!(await page.$('.wxcr a[href*="data-source-attribution"]'))) throw new Error("the forecast shows without Apple's credit");
     const best = await page.$(".wx-best"); return (await page.innerText(".wx-t")) + " in " + (await page.innerText(".wx-c span")) + (best ? " · " + (await best.innerText()).replace(/\n/g, " ") : "");
   } finally { if (await page.$('[data-act="back"]')) await back(); }   // the weather service being slow mustn't fail every check after this one
 });
@@ -419,10 +435,10 @@ await check("Today shows the weather and the best time to run", async () => {
   const today = await page.evaluate(() => HP.isoLocal(new Date())), tomorrow = await page.evaluate(d => HP.addDays(d, 1), today);
   const time = [], temp = [];
   for (const d of [today, tomorrow]) for (let h = 0; h < 24; h++){ time.push(d + "T" + String(h).padStart(2, "0") + ":00"); temp.push(d === tomorrow && h >= 6 && h <= 8 ? 55 : 75); }
-  const geo = route => route.fulfill({json: {results: [{latitude: 27.64, longitude: -80.4, name: "Testville", admin1: "Florida"}]}});
-  const fc = route => route.fulfill({json: {current: {temperature_2m: 64, apparent_temperature: 64, dew_point_2m: 50, weather_code: 0}, daily: {temperature_2m_min: [55], temperature_2m_max: [75]},
-    hourly: {time, temperature_2m: temp, apparent_temperature: temp, dew_point_2m: time.map(() => 50), precipitation_probability: time.map(() => 0), weather_code: time.map(() => 0)}}});
-  await page.route("**/geocoding-api.open-meteo.com/**", geo); await page.route("**/api.open-meteo.com/**", fc);
+  const geo = route => route.fulfill({json: {place: {lat: 27.64, lon: -80.4, place: "Testville, Florida"}}});
+  const fc = route => route.fulfill({json: wxShape({current: {temperature_2m: 64, apparent_temperature: 64, dew_point_2m: 50, weather_code: 0}, daily: {temperature_2m_min: [55], temperature_2m_max: [75]},
+    hourly: {time, temperature_2m: temp, apparent_temperature: temp, dew_point_2m: time.map(() => 50), precipitation_probability: time.map(() => 0), weather_code: time.map(() => 0)}})});
+  await page.route("**/api/places?**", geo); await page.route("**/api/weather?**", fc);
   try {
     await tab("today"); await page.waitForSelector(".t6wx");
     if (await page.locator('.tl[data-scr="weather"]').count()) throw new Error("the old Weather tile is still on Today too");
@@ -435,7 +451,7 @@ await check("Today shows the weather and the best time to run", async () => {
     await noOverflow(); await shot("03-today-weather");
     await page.reload({waitUntil: "networkidle"}); await page.waitForSelector(".t6wx:not(.t6wxa)", {timeout: 8000});   // a saved forecast shows straight away after reopening
     return t;
-  } finally { await page.unroute("**/geocoding-api.open-meteo.com/**", geo); await page.unroute("**/api.open-meteo.com/**", fc); if (await page.$('[data-act="back"]')) await back(); }
+  } finally { await page.unroute("**/api/places?**", geo); await page.unroute("**/api/weather?**", fc); if (await page.$('[data-act="back"]')) await back(); }
 }, {needs: "Build a plan (4 steps)"});
 await check("Ask bar: shows only when the server says so; ask, confirm a move, put it back", async () => {
   await tab("today"); await page.waitForSelector(".dhero");
@@ -814,7 +830,8 @@ await check("Edit profile", async () => {
 });
 await check("Heart rate zones", async () => {
   await settings(); await open("set-train"); await open("set-hr"); await page.click('[data-act="hrm"][data-m="lthr"]'); await page.fill("#hr-base", "172"); await page.click('[data-act="hrsave"]');
-  await page.waitForSelector(".scrbar >> text=Coaching and training", {timeout: 10000}); const t = await page.innerText('[data-scr="set-hr"]'); await back(); await back();
+  // when an answer never comes, the app asks once more after 8 s (sayAgain in index.html): give that second ask time to land
+  await page.waitForSelector(".scrbar >> text=Coaching and training", {timeout: 25000}); const t = await page.innerText('[data-scr="set-hr"]'); await back(); await back();
   if (!/172/.test(t)) throw new Error(t); return t.replace(/\n/g, " ");
 });
 await check("Report a problem", async () => {

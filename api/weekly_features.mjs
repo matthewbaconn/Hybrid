@@ -89,6 +89,7 @@ export function featureLine(how, sentences){
  */
 export function pickFeatures(entries, today, {shown = [], skip = null, app} = {}){
   const from = back(today, 7), oldest = back(today, POOL_DAYS), seen = new Set(shown.map(s => String(s).toLowerCase())), byTitle = new Map();
+  if (today >= "2027-01-01") entries = entries.filter(f => !f || !/Founding 100|free for life/i.test(f.title + " " + f.how));   // the offer closed: the Friday email stops mentioning it that day too
   for (const f of entries){
     if (!f || f.date > today || f.date <= oldest || NEEDS_IPHONE.test(f.title + " " + f.how) || (skip && skip(f))) continue;
     const k = f.title.toLowerCase(); if (byTitle.has(k) && byTitle.get(k).date >= f.date) continue;   // the same entry twice: the newest
@@ -114,4 +115,26 @@ export function pickFeatures(entries, today, {shown = [], skip = null, app} = {}
     if (food){ if (picks.length === 3) picks[2] = food; else picks.push(food); }
   }
   return picks.map((c, i) => ({icon: c.icon, title: c.title, line: featureLine(c.how, i === 0 ? 2 : 1), link: featureLink(c.screen, app), kind: c.kind, fresh: c.fresh}));
+}
+
+// A Friday Matthew picked the features for himself: fixed words and boxes, no AI and no picking for that date.
+//   - Dec 25, 2026 (Dec 23, Matthew: "Yes, lead with those"): the new look, then Friends, then run clubs, all live since Dec 22.
+// subject and headline: plain words. message: goes before the founding, reply and Instagram lines (weeklyTemplate). shot: the
+// app picture in that box (mail_look.mjs). news: its title in the What's new list, so later Fridays don't show it again.
+const EDITIONS = {
+  "2026-12-25": {
+    subject: "Mileset has a new look",
+    cards: [
+      {icon: "gauge", title: "Time for a new look", shot: "today", kind: "look", screen: "today", headline: "A new look, friends and run clubs",
+        line: "Everything you use is still here, and it's easier to read. Today shows your recovery, your workout and the food you have left in one place."},
+      {icon: "share", title: "Train with friends", news: "Friends", shot: "friends", kind: "share", screen: "activities",
+        line: "In Activities, tap Friends to invite someone. Cheer on their workouts, comment or plan a run together. Yours stay private until you share one."},
+      {icon: "run", title: "Start a run club", news: "Run clubs", kind: "club", screen: "activities",
+        line: "Invite people with a link or QR code, set a weekly meetup and see the club's miles for the week. It's in Friends."}],
+  },
+};
+/** The Friday Matthew picked himself, or null: {subject, cards}. */
+export function editionFor(date, app){
+  const e = Object.hasOwn(EDITIONS, date) ? EDITIONS[date] : null;
+  return e ? {subject: e.subject, cards: e.cards.map(({screen, ...c}) => ({...c, link: featureLink(screen, app), fresh: true}))} : null;
 }

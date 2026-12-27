@@ -9,7 +9,7 @@
      light screenshot twins (<source media="(prefers-color-scheme: light)">) and the browser bar colour follow the choice.
    - Its styles live here too, not in site.css: the homepage doesn't load site.css (its first view needs no extra request),
      and a visitor without JavaScript keeps today's header with no switch that can't work. Colours are the site's own:
-     dark #0A0B0F / #1A1A1C / #F5F6FA, light #F3F3F5 / #FFFFFF / #1B1B1F. */
+     dark #0A0B0F / #1A1A1C / #F5F6FA, light #F6F2EB / #FFFFFF / #1B1B1F. */
 (function(){
   var K = "hy-theme", d = document.documentElement, mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
   var NAME = {light: "Light", dark: "Dark", system: "System"}, ORDER = ["light", "dark", "system"];
@@ -22,14 +22,14 @@
   var VH = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap";
   var css =
     ".tsw{--tb:#1A1A1C;--tl:rgba(255,255,255,.12);--tm:#8E8E93;--ti:#F5F6FA;--tg:#0A0B0F;display:flex;align-items:center;position:relative;font:500 15px/1 \"Instrument Sans\",system-ui,-apple-system,\"Segoe UI\",sans-serif}" +
-    "[data-theme=light] .tsw{--tb:#FFFFFF;--tl:rgba(0,0,0,.12);--tm:#5E5E63;--ti:#1B1B1F;--tg:#F3F3F5}" +
+    "[data-theme=light] .tsw{--tb:#FFFFFF;--tl:rgba(0,0,0,.12);--tm:#5E5E63;--ti:#1B1B1F;--tg:#F6F2EB}" +
     ".tsw svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}" +
     ".tsw-h{display:none;color:var(--tm)}" +
     ".tsw .seg3{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--tb);box-shadow:inset 0 0 0 1px var(--tl)}" +
     ".tsw .seg3 button{display:grid;place-items:center;width:34px;height:30px;margin:0;padding:0;border:0;border-radius:999px;background:none;color:var(--tm);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s,color .15s}" +
     ".tsw .seg3 button:hover{color:var(--ti)}" +
     ".tsw .seg3 button[aria-checked=true]{background-color:var(--ti);color:var(--tg)}" +
-    ".tsw .seg3 button:focus-visible{outline:2px solid #E8545A;outline-offset:2px}" +
+    ".tsw .seg3 button:focus-visible{outline:2px solid #F04E53;outline-offset:2px}" +
     ".tsw .seg3 span{" + VH + "}" +
     /* phones: every choice is a 44px target; the filled circle sits inside it */
     "@media (max-width:560px),(pointer:coarse){.tsw .seg3{gap:0;padding:0}.tsw .seg3 button{width:44px;height:44px;padding:5px;background-clip:content-box}}" +

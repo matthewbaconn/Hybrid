@@ -10,7 +10,7 @@ Mileset, only once Build 11's server is live and the build is uploaded. Nothing 
    `cd ~/Desktop/Hybrid && git pull && APP_REVIEW_PASSWORD="your-password" node tools/seed-app-review.mjs --remote`
    It adds made-up friends and a club to the review account only. Put `reviewer@milesetapp.com` and the password under
    App Review Information -> Sign-in required.
-3. **Notes.** Paste "What Mileset Does", "How to Test Key Flows" and "Notes for this review" from `docs/review-notes.md`.
+3. **Notes.** Paste the block under "Paste this into App Store Connect" from `docs/review-notes.md` and nothing else: the box holds about 4,000 characters.
 4. **Age rating.** App Information -> Age Ratings -> Edit. User-Generated Content: Yes. Social Media: Yes. Messaging and
    Chat: Yes (friends can comment on each other's shared workouts). Health or Wellness Topics: Yes. Medical or Treatment Information:
    Infrequent (the app says when to rest or see a doctor). Everything violent, sexual, gambling or drugs: None. On the last page choose "Override to Higher Age Rating" and 18+.
