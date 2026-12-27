@@ -92,5 +92,16 @@ t(flat(gi).some(s => / mi\b/.test(s.description)), "imperial Garmin step names s
 const sp = HP.raceSplits({profile: {goal: "half", goalSec: 6300}, pred: {}}, "metric"), si = HP.raceSplits({profile: {goal: "half", goalSec: 6300}, pred: {}});
 t(sp && si && sp.rows[sp.rows.length - 1].label === "21.1" && si.unit === "mi" && near(sp.rows[sp.rows.length - 1].time, si.rows[si.rows.length - 1].time, 1) && sp.unit === "km" && near(sp.rows[0].mi, 5 / 1.609344, .001), "race splits come per km for metric");
 
+// recorded swims and rides (Dec 27, #968): 100 lengths of a 25 yd pool, stored as 1.42 mi, is 2,500 yd everywhere, never 2,499
+{ const sw = {type: "swim", mi: 1.42, minutes: 50, avg_hr: 131}, pool = {len: 100, pool: 22.86}, laps = Array.from({length: 25}, () => [91.44, 108]), F = (u, st, l, tr) => HU.swimFacts(sw, u, st, l || [], tr);
+  t(F("imperial", pool).distance === "2,500 yd" && F("imperial", pool).avg_pace === "2:00/100 yd", "a counted pool swim: " + F("imperial", pool).distance + ", " + F("imperial", pool).avg_pace);
+  t(F("metric", pool).distance === "2,286 m" && / ?m$/.test(F("metric", pool).avg_pace), "the same swim in metric: " + F("metric", pool).distance + ", " + F("metric", pool).avg_pace);
+  t(F("imperial", null, laps).avg_pace === "1:48/100 yd" && F("imperial", null, laps).rest === 300, "laps that cover the swim leave out rest at the wall");
+  t(F("imperial", null).distance === "2,500 yd", "no count, laps or route: the stored miles to the nearest 10 yd");
+  t(F("imperial", {len: 10, pool: 22.86}).distance === "2,500 yd", "a pool count that doesn't fit the distance isn't used");
+  t(HU.sportNumbers(sw, F("imperial", pool)) === "2,500 yd · 2:00/100 yd · 131 bpm", "the coach note's numbers for a swim");
+  const r = {type: "bike", mi: 20, minutes: 60}; t(/mph/.test(HU.sportNumbers(r, HU.rideFacts(r, "imperial"))) && /km\/h/.test(HU.sportNumbers(r, HU.rideFacts(r, "metric"))) && !/\/mi/.test(HU.sportNumbers(r, HU.rideFacts(r, "imperial"))), "a ride's note shows speed, never a running pace");
+  const e = {type: "swim", mi: 0, minutes: 30}; t(HU.sportNumbers(e, HU.swimFacts(e, "imperial", null, [], null)) === "", "a swim with no distance shows no made-up numbers"); }
+
 console.log(bad ? bad + " failed" : "ALL PASS"); if (import.meta.url.endsWith("/units.mjs") && process.argv[1] && process.argv[1].endsWith("units.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
