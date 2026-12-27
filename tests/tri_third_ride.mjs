@@ -77,14 +77,14 @@ const {chromium} = await import("playwright");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8436);
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true}); const br = await chromium.launch();
-const guard = (name, f) => f().catch(e => t(false, name + " crashed", String(e.message || e).slice(0, 500)));
+const guard = (name, f) => f().catch(e => t(false, name + " crashed", String(e.message || e).slice(0, 1500)));
 const FEAT = Object.fromEntries(BUILD13.map(k => [k, true]));
 async function open(prof, {ride3 = true, theme = "dark", w = 393} = {}){
   const ctx = await br.newContext({viewport: {width: w, height: w < 393 ? 720 : 852}, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true, timezoneId: "America/New_York", reducedMotion: "reduce", serviceWorkers: "block"}), p = await ctx.newPage(), s = {p, ctx, prof};
   await p.clock.setFixedTime(new Date(MON + "T09:41:00-05:00")); p.on("pageerror", e => t(false, "page error", e.stack.slice(0, 300)));
   await p.route(/fonts\.g|tile\.|open-meteo|posthog|facebook|googletag/, r => r.abort());
   await p.route(/workers\.dev|api\.milesetapp/, r => { const u = new URL(r.request().url());
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "g1", name: "Alex", email: "g@t.test", terms_at: "2026-11-18T10:00:00Z", created: at(-30)}, profile: s.prof, activities: [], done: [], features: {...FEAT, ride3}, strava: {}, garmin: {}, push: {}, settings: {}}});
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "g1", name: "Alex", email: "g@t.test", terms_at: "2026-11-18T10:00:00Z", created: at(-30)}, profile: s.prof, activities: [], done: [], features: {...FEAT, ride3}, strava: {}, garmin: {}, push: {}, settings: {tips: ["today", "plan", "food", "training", "activities"]}}});   // they have seen the first-look guides (tests/calm_start.mjs), which would sit over the page
     if (r.request().method() === "PUT" && u.pathname === "/api/profile") s.prof = s.saved = JSON.parse(r.request().postData()).profile; return r.fulfill({json: {ok: true}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "x"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-theme", th); }, theme);
   s.tap = async (q, ms = 420) => { await p.click(q); await p.waitForTimeout(ms); }; s.row = () => p.$eval('[data-act="gp-mix"]', e => e.innerText.replace(/\s+/g, " ").trim());
