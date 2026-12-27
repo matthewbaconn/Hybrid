@@ -6,8 +6,8 @@
 <style>html,body{background:#090A0D}</style>
 <style>
 /* --sat: the space the clock needs at the top; use it, never the raw safe-area value. .edge-old (set below): a Home Screen icon added before Dec 26,
-   2026 keeps the see-through status bar for good, so on iOS 27+ the top row sits 20px lower there, out of the blur. min() keeps it 0 for new icons. */
-:root{--sat:env(safe-area-inset-top,0px)}html.edge-old{--sat:calc(env(safe-area-inset-top,0px) + min(20px,env(safe-area-inset-top,0px)))}</style>
+   2026 keeps the see-through status bar for good, so on iOS 27+ the top row sits 28px lower there, out of the blur even when scrolled (20px left the top of the logo soft). min() keeps it 0 for new icons. */
+:root{--sat:env(safe-area-inset-top,0px)}html.edge-old{--sat:calc(env(safe-area-inset-top,0px) + min(28px,env(safe-area-inset-top,0px)))}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090A0D">
 <meta name="color-scheme" content="dark">
@@ -4537,6 +4537,11 @@ html body:has(#authform.view)::before{display:block}
    leaves its blur off. #edge is that box on every screen, headers or not; background-clip:text declares the colour and draws nothing. */
 #edge{position:fixed;top:0;left:0;right:0;height:12px;z-index:23;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}
 html body .ibar.ibar.on,html[data-theme="light"] body .ibar.ibar.on{background:var(--bg)!important;box-shadow:none}
+/* Dec 26 (Boss: "smooth and not so sharp"): once the page has moved, what slides under the top bar fades into the page colour just below it. Colour only, no blur; the bar itself stays solid */
+html body .ibar.ibar::after{content:"";position:absolute;top:100%;left:0;right:0;height:22px;margin-top:-.5px;pointer-events:none;opacity:0;transition:opacity .18s ease;
+  background:linear-gradient(to bottom,var(--bg),color-mix(in srgb,var(--bg) 87%,transparent) 20%,color-mix(in srgb,var(--bg) 60%,transparent) 42%,color-mix(in srgb,var(--bg) 28%,transparent) 66%,color-mix(in srgb,var(--bg) 8%,transparent) 86%,transparent)}
+html body .ibar.ibar.moved::after{opacity:1}
+@media (prefers-reduced-motion:reduce){html body .ibar.ibar::after{transition:none}}
 .ibar-tab .ibar-logo{display:flex;align-items:center;gap:8px}.ibar-logo img{width:26px;height:26px;border-radius:var(--r-sm);flex:none}.ibar-logo b{font:700 min(var(--fs-13),3.6vw)/1 var(--f-body);letter-spacing:.12em;color:var(--ink)}
 @media (max-width:374px){.ibar-logo b{display:none}}.ibar-l:has(.getapp,.off-pill,.pill) .ibar-logo b{display:none}
 .view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
@@ -16703,7 +16708,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "446";
+const APP_VERSION = "447";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18180,6 +18185,7 @@ function ibarBack(s){ const up = upOf(s), t = (up && scrTitle(up)) || (pfRoot() 
 /* the bar turns solid (blurred) and shows its small title once the large title has gone under it */
 function ibarSync(){
   const b = $("#app .ibar"); if (!b) return;
+  b.classList.toggle("moved", (window.scrollY || -parseFloat(document.body.style.top) || 0) > 3);   // a sheet holds the page still by its top
   let t = null;
   if (b.classList.contains("ibar-tab")){ const v = b.parentElement && b.parentElement.querySelector(":scope > .view"); t = v && v.querySelector(".sec-t, .tdy .dhead h1"); }
   else { const n = b.nextElementSibling; t = n && (n.classList.contains("ibar-lt") ? n : n.classList.contains("adet-h") ? n.querySelector("h1, .an-form") : null); }
