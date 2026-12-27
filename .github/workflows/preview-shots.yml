@@ -17,24 +17,24 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
-          git fetch -q --depth=1 origin main && git worktree add -q /tmp/before FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/before/node_modules; git fetch -q --depth=1 origin claude/seo-5k-first4 && git worktree add -q /tmp/first4 FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/first4/node_modules; git fetch -q --depth=1 origin claude/seo-1224-running-plan && git worktree add -q /tmp/run846 FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/run846/node_modules; mkdir -p shots
+          git fetch -q --depth=1 origin main && git worktree add -q /tmp/before FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/before/node_modules; git fetch -q --depth=1 origin claude/seo-1224-running-plan && git worktree add -q /tmp/run846 FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/run846/node_modules; mkdir -p shots
       - name: Pictures
         run: |
 
-          node previews/seo/first4.mjs 2>&1 | tee -a shots/pictures.txt
+          node previews/seo/bundle1227.mjs 2>&1 | tee -a shots/pictures.txt
       - name: Website tests, this branch and main
         if: always()
         run: |
           set +e +o pipefail
           python3 - <<'PY'
           import re
-          for r in ("/tmp/before", "/tmp/first4", "/tmp/run846"):
+          for r in ("/tmp/before", "/tmp/run846"):
               t=open(r+"/tests/calc_handoff.mjs").read()
               t=re.sub(r'  r = await app\((""|"\?goal=evil&gt=5")\);\n  t\([^\n]*\n','',t)   # PREVIEW ONLY: the two no-goal cases wait for a link the app no longer shows (fails on main too)
               open(r+"/tests/calc_handoff_goal.mjs","w").write(t)
           PY
           for t in seo_answers seo_overnight seo_guides seo_pages site_layout_check site_audit site_theme site_launch_check site_phone_frame new_look src_persist start_day launch_swap launch_calcs brand home_redesign design_guard calc_handoff_goal; do
-            for r in /tmp/before /tmp/first4 /tmp/run846; do [ -f $r/tests/$t.mjs ] || continue; (cd $r && timeout 300 node tests/$t.mjs > /tmp/o.txt 2>&1); c=$?; n=$([ $r = /tmp/before ] && echo main || { [ $r = /tmp/first4 ] && echo first4 || echo run846; }); echo "== $t $n exit $c"; [ $c = 0 ] || grep -v "^ok" /tmp/o.txt | tail -25; done
+            for r in /tmp/before /tmp/run846; do [ -f $r/tests/$t.mjs ] || continue; (cd $r && timeout 300 node tests/$t.mjs > /tmp/o.txt 2>&1); c=$?; n=$([ $r = /tmp/before ] && echo main || echo run846); echo "== $t $n exit $c"; [ $c = 0 ] || grep -v "^ok" /tmp/o.txt | tail -25; done
           done 2>&1 | tee shots/tests.txt
       - if: always()
         env: {T: "${{ secrets.GITHUB_TOKEN }}"}
