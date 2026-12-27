@@ -175,13 +175,14 @@ try {
 
   /* 8. train together */
   { const T = await ann.p.evaluate(() => 0); void T; await ann.p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await ann.p.waitForTimeout(900);
-    const opened = await ann.p.evaluate(d => { const e = document.querySelector('.pane:not(.off) [data-act="pdsopen"][data-date="' + d + '"]'); if (e) e.click(); return e && e.dataset.act; }, day(1)); await ann.p.waitForTimeout(700);
+    const toWeek = async () => { if (!await ann.p.$('.pane:not(.off) [data-act="pdsopen"][data-date="' + day(1) + '"]')){ await ann.p.click('.pane:not(.off) [aria-label="Next week"]'); await ann.p.waitForTimeout(900); } };   // on a Sunday tomorrow is in next week
+    await toWeek(); const opened = await ann.p.evaluate(d => { const e = document.querySelector('.pane:not(.off) [data-act="pdsopen"][data-date="' + d + '"]'); if (e) e.click(); return e && e.dataset.act; }, day(1)); await ann.p.waitForTimeout(700);
     t(!!opened && await ann.has(S + '[data-act="cmask"]'), "a day in the plan has Add a friend", opened); await look(ann, "21 Day");
     await ann.tap(S + '[data-act="cmask"]'); await ann.p.waitForTimeout(500); await ann.tap(S + '.cm-pick [data-k="ben_lifts"]'); await ann.p.fill(S + '[data-f="place"]', "Hains Point lot"); await look(ann, "22 Train with a friend"); await ann.tap(S + '[data-act="cmaskgo"]'); await ann.p.waitForTimeout(1300);
     t(/Waiting for Ben/.test(await ann.txt(S)), "the day shows who you asked", await ann.txt(S)); await look(ann, "23 Day, waiting"); await ann.close();
     await ben.p.evaluate(() => { location.hash = "#go=friends"; }); await ben.p.waitForTimeout(1600); const inv = await ben.txt(A + ".cm-inv"); t(/Ann invited you/.test(inv) && /Your plan that day/.test(inv) && /Hains Point lot/.test(inv), "Ben gets the invite beside his own plan", inv); await look(ben, "24 Train invite");
     await ben.tap(A + '[data-act="cmans"][data-yes="1"]'); await ben.p.waitForTimeout(900); t((await C("ann", "/train")).trains[0].status === "yes" && !(await ben.p.locator(A + ".cm-inv").count()), "I'm in");
-    await ann.p.evaluate(() => { location.hash = "#go=friends"; }); await ann.p.waitForTimeout(1500); await ann.p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await ann.p.waitForTimeout(700); await ann.p.evaluate(d => document.querySelector('.pane:not(.off) [data-act="pdsopen"][data-date="' + d + '"]').click(), day(1)); await ann.p.waitForTimeout(700);
+    await ann.p.evaluate(() => { location.hash = "#go=friends"; }); await ann.p.waitForTimeout(1500); await ann.p.evaluate(() => document.querySelector('#tabbar [data-tab="plan"]').click()); await ann.p.waitForTimeout(700); await toWeek(); await ann.p.evaluate(d => document.querySelector('.pane:not(.off) [data-act="pdsopen"][data-date="' + d + '"]').click(), day(1)); await ann.p.waitForTimeout(700);
     t(/With Ben/.test(await ann.txt(S + ".cm-with")), "and Ann's day says With Ben", await ann.txt(S)); await look(ann, "25 Day, with Ben"); await ann.tap(S + ".cm-with"); await look(ann, "26 Train details"); await ann.close(); }
 
   /* 9. same race */
