@@ -1,0 +1,48 @@
+phone dark dec how sideways scroll: false | text: Lifting four days and running most of the week? Tell Mileset how much you run and how many days you lift, up to four. It builds one week from both. Hard runs stay off the day after heavy legs, and heavy leg lifts stay off long run day. Your food targets count what each run and lift burns. On a low recovery day Mileset suggests an easier session, and recovery can come from Garmin, Apple Health, WHO
+phone dark dec founder sideways scroll: false | text: Read more about Mileset Sustain Health Magazine, December 2026: training, food and recovery in one app the5krunner, December 2026, written by our founder: keeping leg day away from the long run
+phone dark dec rol sideways scroll: false | text: Run or lift first?
+phone dark dec rolfaq sideways scroll: false | text: FAQ
+phone dark dec hxw sideways scroll: false | text: How long to train for HYROX.
+phone dark dec hxwfaq sideways scroll: false | text: FAQ
+phone dark jan how sideways scroll: false | text: Lifting four days and running most of the week? Tell Mileset how much you run and how many days you lift, up to four. It builds one week from both. Hard runs stay off the day after heavy legs, and heavy leg lifts stay off long run day. Your food targets count what each run and lift burns. On a low recovery day Mileset suggests an easier session, and recovery can come from Garmin, Apple Health, WHO
+phone dark jan founder sideways scroll: false | text: Read more about Mileset Sustain Health Magazine, December 2026: training, food and recovery in one app the5krunner, December 2026, written by our founder: keeping leg day away from the long run
+phone dark jan rol sideways scroll: false | text: Run or lift first?
+phone dark jan rolfaq sideways scroll: false | text: FAQ
+phone dark jan hxw sideways scroll: false | text: How long to train for HYROX.
+phone dark jan hxwfaq sideways scroll: false | text: FAQ
+phone light dec how sideways scroll: false | text: Lifting four days and running most of the week? Tell Mileset how much you run and how many days you lift, up to four. It builds one week from both. Hard runs stay off the day after heavy legs, and heavy leg lifts stay off long run day. Your food targets count what each run and lift burns. On a low recovery day Mileset suggests an easier session, and recovery can come from Garmin, Apple Health, WHO
+phone light dec founder sideways scroll: false | text: Read more about Mileset Sustain Health Magazine, December 2026: training, food and recovery in one app the5krunner, December 2026, written by our founder: keeping leg day away from the long run
+phone light dec rol sideways scroll: false | text: Run or lift first?
+phone light dec rolfaq sideways scroll: false | text: FAQ
+phone light dec hxw sideways scroll: false | text: How long to train for HYROX.
+phone light dec hxwfaq sideways scroll: false | text: FAQ
+phone light jan how sideways scroll: false | text: Lifting four days and running most of the week? Tell Mileset how much you run and how many days you lift, up to four. It builds one week from both. Hard runs stay off the day after heavy legs, and heavy leg lifts stay off long run day. Your food targets count what each run and lift burns. On a low recovery day Mileset suggests an easier session, and recovery can come from Garmin, Apple Health, WHO
+phone light jan founder sideways scroll: false | text: Read more about Mileset Sustain Health Magazine, December 2026: training, food and recovery in one app the5krunner, December 2026, written by our founder: keeping leg day away from the long run
+phone light jan rol sideways scroll: false | text: Run or lift first?
+phone light jan rolfaq sideways scroll: false | text: FAQ
+phone light jan hxw sideways scroll: false | text: How long to train for HYROX.
+phone light jan hxwfaq sideways scroll: false | text: FAQ
+desktop dark dec how sideways scroll: false | text: Lifting four days and running most of the week? Tell Mileset how much you run and how many days you lift, up to four. It builds one week from both. Hard runs stay off the day after heavy legs, and heavy leg lifts stay off long run day. Your food targets count what each run and lift burns. On a low recovery day Mileset suggests an easier session, and recovery can come from Garmin, Apple Health, WHO
+desktop dark dec founder sideways scroll: false | text: Read more about Mileset Sustain Health Magazine, December 2026: training, food and recovery in one app the5krunner, December 2026, written by our founder: keeping leg day away from the long run
+desktop dark dec rol sideways scroll: false | text: Run or lift first?
+desktop dark dec rolfaq sideways scroll: false | text: FAQ
+desktop dark dec hxw sideways scroll: false | text: How long to train for HYROX.
+desktop dark dec hxwfaq sideways scroll: false | text: FAQ
+desktop dark jan how sideways scroll: false | text: Lifting four days and running most of the week? Tell Mileset how much you run and how many days you lift, up to four. It builds one week from both. Hard runs stay off the day after heavy legs, and heavy leg lifts stay off long run day. Your food targets count what each run and lift burns. On a low recovery day Mileset suggests an easier session, and recovery can come from Garmin, Apple Health, WHO
+desktop dark jan founder sideways scroll: false | text: Read more about Mileset Sustain Health Magazine, December 2026: training, food and recovery in one app the5krunner, December 2026, written by our founder: keeping leg day away from the long run
+desktop dark jan rol sideways scroll: false | text: Run or lift first?
+desktop dark jan rolfaq sideways scroll: false | text: FAQ
+desktop dark jan hxw sideways scroll: false | text: How long to train for HYROX.
+desktop dark jan hxwfaq sideways scroll: false | text: FAQ
+desktop light dec how sideways scroll: false | text: Lifting four days and running most of the week? Tell Mileset how much you run and how many days you lift, up to four. It builds one week from both. Hard runs stay off the day after heavy legs, and heavy leg lifts stay off long run day. Your food targets count what each run and lift burns. On a low recovery day Mileset suggests an easier session, and recovery can come from Garmin, Apple Health, WHO
+desktop light dec founder sideways scroll: false | text: Read more about Mileset Sustain Health Magazine, December 2026: training, food and recovery in one app the5krunner, December 2026, written by our founder: keeping leg day away from the long run
+desktop light dec rol sideways scroll: false | text: Run or lift first?
+desktop light dec rolfaq sideways scroll: false | text: FAQ
+desktop light dec hxw sideways scroll: false | text: How long to train for HYROX.
+desktop light dec hxwfaq sideways scroll: false | text: FAQ
+desktop light jan how sideways scroll: false | text: Lifting four days and running most of the week? Tell Mileset how much you run and how many days you lift, up to four. It builds one week from both. Hard runs stay off the day after heavy legs, and heavy leg lifts stay off long run day. Your food targets count what each run and lift burns. On a low recovery day Mileset suggests an easier session, and recovery can come from Garmin, Apple Health, WHO
+desktop light jan founder sideways scroll: false | text: Read more about Mileset Sustain Health Magazine, December 2026: training, food and recovery in one app the5krunner, December 2026, written by our founder: keeping leg day away from the long run
+desktop light jan rol sideways scroll: false | text: Run or lift first?
+desktop light jan rolfaq sideways scroll: false | text: FAQ
+desktop light jan hxw sideways scroll: false | text: How long to train for HYROX.
+desktop light jan hxwfaq sideways scroll: false | text: FAQ
