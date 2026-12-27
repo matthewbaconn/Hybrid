@@ -269,7 +269,7 @@ const measure2 = p => p.evaluate(() => {
     const kids = [...el.children].filter(shown).filter(k => !/absolute|fixed/.test(getComputedStyle(k).position)); if (kids.length < 2) continue;
     const ic = kids.find(k => (k.matches("svg, img, .ico, i") || k.querySelector(":scope > svg:only-child")) && k.getBoundingClientRect().width <= 44 && !k.textContent.trim());
     if (!ic) continue;
-    const tx = kids.find(k => k !== ic && ownText(k).length && lines(k) === 1 && !k.matches("svg")); if (!tx) continue;
+    const tx = kids.find(k => k !== ic && ownText(k).length && lines(k) === 1 && !k.matches("svg") && !(el.matches(".stk") && k.matches("span"))); if (!tx) continue;   // .stk (fitRows, Dec 27): the value sits under its title on purpose, so the title is the label
     const a = ic.getBoundingClientRect(), r = textRect(tx); if (!r || r.height > lh(tx) * 1.6 || tx.getBoundingClientRect().height > lh(tx) * 1.6 && !tx.matches("button")) continue;
     const dy = (a.top + a.bottom) / 2 - (r.top + r.bottom) / 2;
     if (Math.abs(dy) > (document.documentElement.dataset.tz ? 3 : 1.5)) out.icony.push(name(el) + " icon sits " + dy.toFixed(1) + "px " + (dy > 0 ? "below" : "above") + " its label centre");
