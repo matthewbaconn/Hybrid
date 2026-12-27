@@ -224,10 +224,10 @@ async function copy(key){
 const send = key => S.send(st.a, () => make(key), key);
 // hold: the card dips, and letting go opens the share sheet (browsers only open it from the end of a touch)
 let hold = null;
-function down(e){ const c = e.target.closest(".slk-c"); if (!c || e.button > 0) return; stop(); hold = {c, x: e.clientX, y: e.clientY, on: false, t: setTimeout(() => { if (!hold) return; hold.on = true; c.classList.add("held"); haptic("medium"); }, 420)}; }
+function down(e){ const c = e.target.closest(".slk-c"); letGo = false; if (!c || e.button > 0) return; stop(); hold = {c, x: e.clientX, y: e.clientY, on: false, t: setTimeout(() => { if (!hold) return; hold.on = true; c.classList.add("held"); haptic("medium"); }, 420)}; }
 function stop(){ if (hold){ clearTimeout(hold.t); hold.c.classList.remove("held"); } hold = null; }
-let heldAt = 0;
-function move(e){ if (!hold) return; if (e.type === "pointermove"){ if (!hold.on && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) stop(); return; } const h = hold; stop(); if (h.on && e.type === "pointerup"){ heldAt = Date.now(); send(h.c.dataset.k); } }
+let letGo = false;   // the click that follows a hold isn't a tap, however long the picture took to draw
+function move(e){ if (!hold) return; if (e.type === "pointermove"){ if (!hold.on && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) stop(); return; } const h = hold; stop(); if (h.on && e.type === "pointerup"){ letGo = true; send(h.c.dataset.k); } }
 function click(e){
   const t = e.target.closest("[data-lk]"); if (!t) return; const k = t.dataset.lk, v = t.dataset.v, s = st; e.stopPropagation();
   if (k === "close") return closeMenu();
@@ -238,7 +238,7 @@ function click(e){
   if (k === "ink"){ if (s.ink === v) return; s.ink = v; S.save(j => { j.ink = v; }); haptic("light"); s.b.querySelector(".slk").classList.toggle("slk-blk", v === "black"); s.b.querySelectorAll(".slk-i").forEach(x => x.setAttribute("aria-checked", String(x.dataset.v === v))); return paintAll(); }
   if (k === "opts" || k === "done"){ s.opts = k === "opts"; paint(); const f = s.b.querySelector(s.opts ? ".slk-h .t" : ".slk-o"); if (f) f.focus({preventScroll: true}); return; }
   if (k === "share") return send(v);
-  if (k === "copy" && Date.now() - heldAt > 700) copy(v);
+  if (k === "copy"){ if (letGo && e.detail){ letGo = false; return; } copy(v); }
 }
 function change(e){ const x = e.target; if (x.type === "file"){ if (x.files && x.files[0]) photo(x.files[0]); return; } const k = x.dataset.lks; if (!k) return; haptic("light"); S.save(j => { j.looks = j.looks || {}; (j.looks[st.D.kind] = j.looks[st.D.kind] || {})[k] = e.target.checked; }); paintAll(); }
 return {open, read, draw, pick, fonts, garminName, looksOf, at: () => st && st.ph};   // the rest is for the tests

@@ -10,7 +10,7 @@ import {join} from "node:path";
 import crypto from "node:crypto";
 import http from "node:http";
 import {d1exec} from "./d1_local.mjs";
-import {heldBack, DAY, HOUR} from "../api/mail_rules.mjs";
+import {heldBack, askedHeld, DAY, HOUR} from "../api/mail_rules.mjs";
 
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
@@ -23,6 +23,11 @@ ok(heldBack({mails: ago(3, 6), own: 1}, T) === "week_full" && heldBack({mails: a
 ok(heldBack({mails: ago(20, 40), own: 2}, T) === "unanswered" && heldBack({mails: ago(20, 40), own: 2, trained: true}, T) === null, "two with no workout and it stops; a member who trains isn't held by that");
 ok(heldBack({mails: [], own: 0, weekday: "Fri"}, T) === "friday" && heldBack({mails: [], own: 0, weekday: "Thu"}, T) === null, "no one-person email on a Friday");
 ok(heldBack({mails: [], own: 0, trained: true, seen: new Date(T - 61 * DAY).toISOString()}, T) === "long_quiet" && heldBack({mails: [], own: 0, seen: new Date(T - 59 * DAY).toISOString()}, T) === null, "60 days without opening the app and it stops");
+// an email Matthew asked for (Dec 26): no waiting limits, but never two in one Eastern day, and the other rules stay
+const et = t => new Date(t - 5 * HOUR).toISOString().slice(0, 10), seenNow = new Date(T).toISOString();   // T is 10:00 AM Eastern
+ok(askedHeld({mails: [T - 11 * HOUR, ...ago(2, 3)], own: 1, seen: seenNow}, T, et) === null, "asked for by Matthew: three emails this week, the last one at 11 PM yesterday, doesn't hold it");
+ok(askedHeld({mails: [T - 9 * HOUR], own: 1, trained: true, seen: seenNow}, T, et) === "same_day" && askedHeld({mails: [], own: 0, seen: seenNow, joined: new Date(T - HOUR).toISOString()}, T, et) === "same_day", "but never two in one Eastern day, the welcome included");
+ok(askedHeld({mails: [], own: 0, trained: true, seen: new Date(T - 61 * DAY).toISOString()}, T, et) === "long_quiet" && askedHeld({mails: ago(20, 40), own: 2, seen: seenNow}, T, et) === "unanswered", "60 quiet days and two with no workout still hold it");
 
 const PORT = 8841, MOCK = 8842, API = "http://127.0.0.1:" + PORT, NOW = "2026-12-11T13:00:00.000Z";   // a Friday, 8:00 AM Eastern
 const now0 = Date.parse(NOW), at = (ms, d) => new Date(ms + d * DAY).toISOString(), real = d => at(Date.now(), d);
@@ -31,20 +36,23 @@ const pub = kp.publicKey.export({format: "der", type: "spki"}).subarray(-32).toS
 const mails = []; let file = null;
 const mock = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d); q.on("end", () => {
   if (q.url.startsWith("/outbox")){ s.writeHead(file ? 200 : 404, {"Content-Type": "application/json"}); return s.end(JSON.stringify(file || {})); }
+  if (q.url.startsWith("/lookup")){ s.writeHead(200, {"Content-Type": "application/json"}); return s.end('{"results":[]}'); }
   const j = JSON.parse(b); for (const m of Array.isArray(j) ? j : [j]) if (!(m.headers && m.headers["X-Mileset-Copy"])) mails.push(m);
   s.writeHead(200, {"Content-Type": "application/json"}); s.end('{"id":"x"}'); }); }).listen(MOCK, "127.0.0.1");
 const dir = mkdtempSync(join(tmpdir(), "mr-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled", "--var", "OUTBOX_URL:http://127.0.0.1:" + MOCK + "/outbox",
-  "--var", "MAIL_DAY:Wed", "--var", "WEEKLY_NOW:" + NOW, "--var", "NEWS_URL:http://127.0.0.1:1/none", "--var", "VESPER_ADMIN_PUB:" + pub, "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + MOCK + "/emails"],
+  "--var", "APP_LOOKUP_URL:http://127.0.0.1:" + MOCK + "/lookup", "--var", "MAIL_DAY:Wed", "--var", "WEEKLY_NOW:" + NOW, "--var", "NEWS_URL:http://127.0.0.1:1/none", "--var", "VESPER_ADMIN_PUB:" + pub, "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + MOCK + "/emails"],
   {stdio: process.env.MR_DEBUG ? "inherit" : "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 const H = {"Content-Type": "application/json", Origin: "http://localhost:8000"};
 const call = async (path, opt) => { for (let k = 0; k < 4; k++){ try { const r = await fetch(API + path, opt); return {s: r.status, j: await r.json().catch(() => ({}))}; } catch(e){ await sleep(1000); } } return {s: 0, j: {}}; };
 const signed = (uids, tag, until = "", key = kp.privateKey, ts = Math.floor(Date.now() / 1000)) => { const nonce = crypto.randomBytes(12).toString("hex"), h = crypto.createHash("sha256").update([...uids].sort().join(",")).digest("hex");
   return {uids, tag, until, ts: String(ts), nonce, sig: crypto.sign(null, Buffer.from(["mileset-admin-v1", "mail-claim", tag, until, h, ts, nonce].join("|")), key).toString("base64")}; };
-const claim = b => call("/api/admin/mail-claim", {method: "POST", headers: H, body: JSON.stringify(b)});
+const asking = (uids, tag, mode, {at: when = Math.floor(Date.now() / 1000) + 60, signMode = mode} = {}) => { const ts = String(Math.floor(Date.now() / 1000)), nonce = crypto.randomBytes(12).toString("hex"), h = crypto.createHash("sha256").update([...uids].sort().join(",")).digest("hex"), dry = mode.startsWith("check");
+  return {uids, tag, until: "", mode, ...(dry ? {at: String(when)} : {}), ts, nonce, sig: crypto.sign(null, Buffer.from(["mileset-admin-v1", "mail-claim" + (signMode ? "-" + signMode : ""), tag, "", h, ts, nonce, ...(dry ? [String(when)] : [])].join("|")), kp.privateKey).toString("base64")}; };
+const claim = async b => { for (let k = 0; ; k++){ const r = await call("/api/admin/mail-claim", {method: "POST", headers: H, body: JSON.stringify(b)}); if (r.s !== 429 || k > 6) return r; await sleep(12000); } };   // the endpoint takes 10 a minute
 const tick = async () => { for (let k = 0; k < 4; k++){ try { if ((await fetch(API + "/__scheduled?cron=*+*+*+*+*")).ok) break; } catch(e){} await sleep(1000); } await sleep(3500); };
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
@@ -77,6 +85,38 @@ try {
   sql(`UPDATE lifecycle_mail SET sent_at = '${real(-9)}' WHERE kind = 'v:comeback_1'`);
   ok((await claim(signed([id.Free], "comeback_1"))).j.skip.already_sent === 1, "the same email never reaches someone twice");
   ok(!JSON.stringify(r.j).includes("@") && !JSON.stringify(r.j).includes("Free"), "the answer holds no address and no name");
+
+  // 2b. an email Matthew asked for (Dec 26)
+  const keep = sql("SELECT * FROM lifecycle_mail"), rows = () => sql("SELECT COUNT(*) AS n FROM lifecycle_mail")[0].n;
+  sql(`DELETE FROM lifecycle_mail; UPDATE mail_sent SET sent_at = '${real(-1)}';
+    INSERT INTO lifecycle_mail (user_id, kind, sent_at, ok, via) VALUES ('${id.Monday}', 'first_workout', '${real(-1)}', 1, 'mail'), ('${id.Twice}', 'nudge7', '${real(-30)}', 1, 'mail'), ('${id.Twice}', 'first_workout', '${real(-20)}', 1, 'mail'),
+      ('${id.Trained}', 'v:other', '${real(0)}', 0, 'mail'), ('${id.Pushed}', 'trial_end', '${real(0)}', 1, 'mail')`);
+  const n0 = rows(), look = await claim(asking(all, "ask_1", "check")), look2 = await claim(asking(all, "ask_1", "check-asked"));
+  ok(look.s === 200 && !look.j.allow.length && look.j.held[id.Free] === "too_soon", "a look ahead at a normal email the day after the Friday email: everyone would be held, and why " + JSON.stringify(look.j.skip));
+  ok(look2.s === 200 && look2.j.allow.length === 3 && rows() === n0, "the same look for one Matthew asked for: three would get it, and looking writes nothing " + JSON.stringify(look2.j.skip));
+  ok((await claim(asking(all, "ask_1", "asked", {signMode: ""}))).s === 401 && (await claim({...signed(all, "ask_1"), mode: "asked"})).s === 401 && (await claim(asking(all, "ask_1", "asked", {signMode: "check-asked"}))).s === 401 && rows() === n0, "an ordinary request can't be turned into an asked-for one: the signature covers it");
+  ok((await claim(asking(all, "ask_1", "anything"))).s === 400 && (await claim(asking(all, "ask_1", "check", {at: 1}))).s === 400, "an unknown mode or a time in the past is refused");
+  const a1 = await claim(asking(all, "ask_1", "asked")), g1 = new Set(a1.j.allow);
+  ok(a1.s === 200 && g1.size === 3 && g1.has(id.Free) && g1.has(id.Monday) && g1.has(id.Newbie), "asked for: sent the day after the Friday email and other emails " + JSON.stringify(a1.j.skip));
+  ok(a1.j.skip.same_day === 2 && a1.j.skip.unsubscribed === 1 && a1.j.skip.unanswered === 1 && a1.j.skip.not_a_member === 2, "still held: emailed today (a trial notice counts), emails off, two with no workout, not a member");
+  ok((await claim(asking([id.Free], "ask_2", "asked"))).j.skip.same_day === 1, "a second asked-for email the same day is held");
+  ok((await claim(signed([id.Free], "auto_1"))).j.skip.too_soon === 1, "it counts toward the limits on automatic emails");
+  sql(`DELETE FROM lifecycle_mail; UPDATE users SET created = '${real(0)}' WHERE id = '${id.Newbie}'`);
+  ok((await claim(asking([id.Newbie], "ask_3", "asked"))).j.skip.same_day === 1, "someone who joined today already got the welcome");
+  sql(`UPDATE users SET created = '${real(-1)}' WHERE id = '${id.Newbie}'`);
+  // the App Store email: its day is its own, and nothing asked for pushes it out
+  file = {id: "store-test", subject: "In the App Store", requires: "app_store", send_after_live: "2026-12-11T12:00:00Z", message: "Hey {name},\n\nMileset is in the App Store.\n\nThe Mileset Team"};
+  const s1 = await claim(asking([id.Free], "ask_4", "asked")), s2 = await claim(asking([id.Free], "ask_4", "check-asked", {at: Math.floor(Date.now() / 1000) + 3 * 86400}));
+  ok(s1.j.skip.update_today === 1 && !s1.j.allow.length && rows() === 0, "while the App Store email is due, an asked-for email is held that day " + JSON.stringify(s1.j));
+  ok(s2.j.allow.length === 1 && s2.j.maybe === "update_today", "a look at a later day says the App Store email could still be waiting then " + JSON.stringify(s2.j));
+  ok((await claim(signed([id.Free], "plain_4"))).j.skip.too_soon === 1, "an ordinary request answers exactly as before");
+  file = null; sql(`UPDATE mail_sent SET sent = 0, sent_at = '${real(0)}'`);
+  ok((await claim(asking([id.Free], "ask_5", "asked"))).j.skip.update_today === 1, "held while an email to everyone is being sent");
+  // next Friday, 3 PM Eastern: the Friday email has gone by then
+  const fri = (() => { for (let x = Date.now() + 5 * DAY; ; x += HOUR) if (new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false}).format(x).replace(/\W+/g, " ") === "Fri 15") return Math.floor(x / 1000); })();
+  sql(`UPDATE mail_sent SET sent = 8, sent_at = '${real(-9)}'`);
+  ok((await claim(asking([id.Free], "ask_6", "check-asked", {at: fri}))).j.skip.same_day === 1 && (await claim(asking([id.Free], "ask_6", "check-asked", {at: fri - 6 * 3600}))).j.allow.length === 1, "a look at Friday afternoon counts the Friday email; Friday morning is clear");
+  sql("DELETE FROM lifecycle_mail"); for (const k of keep) sql(`INSERT INTO lifecycle_mail (user_id, kind, sent_at, ok, via) VALUES ('${k.user_id}', '${k.kind}', '${k.sent_at}', ${k.ok == null ? "NULL" : k.ok}, '${k.via}')`);
 
   // 3. two emails to everyone never go out on one day
   file = {id: "one-off-test", subject: "One-off", send_after: real(-0.01), message: "Hey {name},\n\nA one-off update for everyone.\n\nThe Mileset Team"};
