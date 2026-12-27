@@ -1,9 +1,10 @@
 // Run with node tests/plan_easy_length.mjs. Version 4 is the saved Build 12 plan.
+// This checks the version 5 rule. Version 6 changes 5K, 10K and first-marathon plans on purpose: its easy runs are checked in plan_four_fixes.mjs.
 import assert from "node:assert/strict";
 import "../plan.js";
 const p = {goal:"half", raceDate:"2027-04-18", goalSec:6300, prDist:"10k", prSec:2940,
   weekly:22, longest:9, days:[1,3,5,6], longDay:6, lifts:2, liftDays:[0,4], liftExp:"Some",
-  start:"2026-12-28", built:"2026-12-23", pv:HP.PLAN_V, rwFit:1};
+  start:"2026-12-28", built:"2026-12-23", pv:5, rwFit:1};
 const runs = opts => HP.buildPlan({...p, ...opts}, p.built).weeks.map(w =>
   w.days.flatMap(d => d.sessions).filter(s => s.mi));
 const miles = week => week.map(s => s.mi);
