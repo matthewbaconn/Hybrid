@@ -3320,6 +3320,12 @@ button.cam{border:0}
 .fa-consent{background:var(--sunk);border-radius:var(--r-card);padding:14px;display:grid;gap:10px}
 .fa-consent b{font:700 var(--fs-17)/1.25 var(--f-body);color:var(--ink)}
 .fa-consent p{margin:0;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--muted)}
+.fa-srv button{-webkit-appearance:none;appearance:none;border:0}
+.fa-srv button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.fadd .thumb button{background:var(--ink);color:var(--on-ink)}
+.fadd .thumb + .skc .sk{background:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.fadd .thumb + .skc .sk{animation-name:meal-pulse}}
+@keyframes meal-pulse{50%{background:var(--ink)}}
 .fa-est{display:grid;gap:10px}
 .fa-item{background:var(--sunk);border-radius:var(--r-card);padding:12px;display:grid;gap:10px}
 .fa-item-hd{display:flex;align-items:center;gap:8px}
