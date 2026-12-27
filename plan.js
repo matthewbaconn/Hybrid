@@ -731,7 +731,12 @@ function run3(o){
     farNote = "Your longest run tops out at " + far + " mi instead of " + r1(ask) + ": " + (c && far >= c - .5 ? "that's your limit for " + ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][longDay] + "." : N < 8 ? "your race is too close to build further safely."
       : far >= tCap - .5 ? "that's already over 3 hours at your easy pace." : far >= topOut * shMax - 1.5 ? "that's as far as is safe on " + r1(topOut) + " mi a week." : "that's the safe climb in " + N + " weeks."); }
   const workMax = Math.max(0, ...weeks.flatMap(w => w.days.flatMap(d => d.sessions.filter(s => s.type === "workout").map(s => s.mi || 0))));
-  const info = {far, workMax, farAuto: auto || far, farMin: ask ? farMin : Math.min(far, Math.max(LONG_LOW[goal], workMax)), farAsk: ask, farNote, current: C, peak: want, asked, top: r1(topOut), capped, cycle: cyc, ramp: curve.r, weeks: N, phases, lowDays: below > 0 ? half(below) : 0, extra,
+  // NEW24 (Dec 26): a marathon plan whose longest run stays under 16 mi says so before they build it, with what would help
+  const dayCap = capOf(longDay), farStop = dayCap && far >= dayCap - .5 ? "day" : far >= tCap - .5 ? "time" : W && W <= far + .5 ? "own" : !L.short && !capped && top >= want - .5 ? "miles" : "safe";
+  const longNote = NEW24 && race && goal === "marathon" && far > 0 && far < 16 && !farNote && !/longest run/.test(extra) ? "Your longest run before race day is " + far + " mi. Most marathon plans reach 18 mi or more" +
+    (farStop === "day" ? ", but yours is at the limit you set for that day." : farStop === "time" ? ", but yours already takes over 3 hours at your easy pace." : farStop === "own" ? ", but you picked a shorter one." : farStop === "miles" ? ", but yours is as far as is safe on " + r1(topOut) + " mi a week. With more weekly miles it can build further."
+    : ", but that's too big a jump from where you are now in " + N + " week" + (N === 1 ? "" : "s") + ". With a later race it can build further.") + " Plan on walk breaks on race day." : "";
+  const info = {...(longNote ? {longNote} : {}), far, workMax, farAuto: auto || far, farMin: ask ? farMin : Math.min(far, Math.max(LONG_LOW[goal], workMax)), farAsk: ask, farNote, current: C, peak: want, asked, top: r1(topOut), capped, cycle: cyc, ramp: curve.r, weeks: N, phases, lowDays: below > 0 ? half(below) : 0, extra,
     note: extra ? extra : capped ? (race ? "Your race is " + N + " week" + (N === 1 ? "" : "s") + " away, so your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + "."
       : "In " + N + " weeks your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + ".") : ""};
   return {weeks, info};
@@ -1154,7 +1159,8 @@ function buildMulti(p, today){
   const haveRide = (p.longRide || 15) * 4, rideStep = r => NEW22 ? Math.max(15, Math.min(30, Math.round(r * .15 / 5) * 5)) : 30;
   const rideW1 = NEW22 ? Math.max(30, Math.min(haveRide * 1.25, haveRide + 20)) : Infinity;
   if (NEW22) prevRide = Math.max(30, haveRide);
-  const gentle = NEW24 && (kind === "hyrox" || kind === "tri") && (+p.weekly || 0) < 8 && !short, gRun = gentle ? (() => { let hi = Math.max(3, +p.weekly || 0), a = []; for (let i = 0; i < B; i++){ if (i % 4 === 3 && i < B - 1){ a.push(hi * (kind === "tri" ? .9 : .8)); continue; } if (i && !(kind === "tri" && i === 4)) hi = hi < 20 ? hi + 2 : hi * 1.1; a.push(hi); } return a; })() : null; let gBest = 0, gLong = Math.max(.5, (+p.longest || 0) - 1);
+  const gentle = NEW24 && (kind === "hyrox" || kind === "tri") && (+p.weekly || 0) < 8 && !short, gRun = gentle ? (() => { let hi = Math.max(3, +p.weekly || 0), a = []; for (let i = 0; i < B; i++){ if (i % 4 === 3 && i < B - 1){ a.push(hi * (kind === "tri" ? .9 : .8)); continue; } if (i && !(kind === "tri" && i === 4)) hi = hi < 20 ? hi + 2 : hi * 1.1; a.push(hi); } return a; })() : null; const longTri = goal === "tri_half" || goal === "tri_full";   // their run is a half or full marathon: from 9 mi a week the long run may be up to 60% of the running, the bike and swim carry the rest
+  let gBest = 0, gLong = Math.max(.5, (+p.longest || 0) - 1);
   let lastRide = 0;   // NEW22: the plan's own last full-week long ride, which the next week grows from (a member who already rides longer still builds gently)
   const S = (type, title, min, steps, why, extra) => ({type, title, min: Math.max(15, Math.round(min / 5) * 5), mi: 0, steps: steps.map(x => Array.isArray(x) ? x : [x, null, null]), why, ...(extra || {})});
   const hySim = {};
@@ -1202,7 +1208,7 @@ function buildMulti(p, today){
       const fl = x => Math.floor(x * 2) / 2, walk = cap < 9, L = list.find(x => x.s.type === "long"), hy = list.find(x => x.s.type === "hyrox" && /^HYROX intervals/.test(x.s.title)), sim = list.find(x => /race simulation/.test(x.s.title));
       if (!L) return;
       const easyS = mi => { const s = runEasy(mi); if (walk) s.steps = [["Run 1 min, walk 1 to 2 min, easy the whole way", mi, "E"]]; return s; };
-      const lm = Math.max(1.5, Math.min(L.s.mi, gLong + (light ? 0 : 1), fl(cap * .5))); const gLong0 = gLong; if (!light) gLong = Math.max(gLong, lm);
+      const lm = Math.max(1.5, Math.min(L.s.mi, gLong + (light ? 0 : 1), fl(cap * (longTri && !walk && !light ? .6 : .5)))); const gLong0 = gLong; if (!light) gLong = Math.max(gLong, lm);
       if (lm < L.s.mi){ L.s.mi = lm; L.s.title = "Long run · " + lm + " mi"; L.s.min = runMin(lm); L.s.steps = [[walk ? "Run 1 min, walk 1 to 2 min, easy the whole way" : "Easy, conversational the whole way. Walk breaks are fine", lm, "L"]]; }
       let left = cap - lm - (sim ? (/full/.test(sim.s.title) ? 5 : 2.5) : 0);
       if (hy){
