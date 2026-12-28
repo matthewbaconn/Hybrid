@@ -113,6 +113,11 @@ for (const f of SURFACES){
 }
 // Daniel's logo (Boss, Dec 28, 2026: "make sure EVERYTHING I MEAN EVERYTHING has the new logo"): tools/logo.mjs holds the one copy, and every
 // place that draws it must draw exactly that. "Keep them apart but keep it above the word not next to it", and "Just the word" at the top.
+// HQ: the icon is Daniel's M (white on HQ's near black) in all three places, and the sidebar has the M above the word
+{ const L = await import("../tools/logo.mjs"), hq = read("hq/index.html"), OLD_HQ = ["3fa29b38ba648065", "6a4bc7f1b3d8bc2b", "749b49e425a8980d"];
+  for (const d of ["hq/", "hq/next/", "hq/classic/"]) for (const f of ["apple-touch-icon.png", "icon-192.png", "icon-512.png"]) t(!OLD_HQ.includes(sha(d + f).slice(0, 16)), d + f + " is the new logo, not the old office building");
+  t(hq.includes('d="' + L.MARK + '"') && hq.includes(L.WORD.join("")) && /\.brand\{display:grid/.test(hq), "HQ draws Daniel's M above MILESET");
+  t(!/M13 2 4 14h7l-1 8 9-12h-7z/.test(read("hq/floor/index.html")), "HQ's floor has no bolt beside MILESET"); }
 { const L = await import("../tools/logo.mjs"), app = read("index.html"), sh = read("share.js"), looks = read("share_looks.js"), word = L.WORD.join(""), old = /M13 2 4 14h7l-1 8 9-12h-7z/;
   const mk = (app.match(/const LOGO_MARK = '([^\n]*)';/) || [])[1] || "", wd = (app.match(/const LOGO_WORD = '([^\n]*)';/) || [])[1] || "";
   t(mk.includes('d="' + L.MARK + '"') && wd.replace(/"\/><path d="/g, "").includes(word), "the app draws Daniel's M and MILESET, shape for shape");

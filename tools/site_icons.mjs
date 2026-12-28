@@ -14,6 +14,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const favSvg = S => iconSvg(S, {disc: true, fill: .72});
 // The opening's background: Daniel's mileset_launch_background.png (red at the top, darker at the bottom). index.html's --sp-bg is the same.
 export const LAUNCH = ["#A51F22", "#7A0D12"];
+export const HQ_BG = "#0C0D10";
 // pack PNGs into one .ico (PNG entries, read by every current browser and by Google)
 export function packIco(pngs){
   const head = Buffer.alloc(6 + 16 * pngs.length); head.writeUInt16LE(1, 2); head.writeUInt16LE(pngs.length, 4);
@@ -30,6 +31,8 @@ const iosIcons = () => JSON.parse(fs.readFileSync(path.join(root, IOS + "AppIcon
 const OUT = () => [
   ["apple-touch-icon.png", 180], ["icon-192.png", 192], ["icon-512.png", 512], ["icon-maskable-512.png", 512, {fill: .56}],
   ["home/icon.png", 192], ["home/mark-96.png", 96], ["store-assets/AppStoreIcon-1024.png", 1024], ...iosIcons(),
+  // HQ: the same M in white on HQ's own near black, so it never looks like the app beside it on a Home Screen
+  ...["hq/", "hq/next/", "hq/classic/"].flatMap(d => [["apple-touch-icon.png", 180], ["icon-192.png", 192], ["icon-512.png", 512]].map(([f, S]) => [d + f, S, {bg: HQ_BG}])),
   ["home/favicon-192.png", 192, {disc: true, fill: .72}, true], ["brand/mileset-mark-192.png", 192, {round: 192 * TILE_R}, true],
 ];
 const FADE = "import sys\nfrom PIL import Image\na,b=[tuple(int(c[i:i+2],16) for i in (1,3,5)) for c in sys.argv[1:3]]\nfor s in sys.argv[3:]:\n f,w,h=s.split('|');w,h=int(w),int(h)\n im=Image.new('RGB',(1,h))\n for y in range(h): im.putpixel((0,y),tuple(round(p+(q-p)*y/(h-1)) for p,q in zip(a,b)))\n im.resize((w,h),0).save(f,optimize=True)";
