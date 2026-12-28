@@ -2776,6 +2776,9 @@ async function tellOwnerSignup(env, name, src, heard){
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
+/* Dec 28, 2026 (Boss: "anyone before Jan 1st is free"): a real member who joined before FOUNDING_END but after spot 100 is free for
+   life too, without a founding number. foundingNo says 0 for them; null means neither. The App Store review account is in not_members,
+   so it stays on the Free plan and still shows the purchase screen. tests/early_free.mjs */
 const APP_REVIEW_ID = "appreview_demo_001";   // the App Store review demo account (tools/seed-app-review.mjs)
 const FOUNDING_END = "2027-01-01T05:00:00.000Z", FOUNDING_MAX = 100;   // midnight Jan 1 in Florida
 async function foundingNo(env, userId){
@@ -2783,7 +2786,7 @@ async function foundingNo(env, userId){
   if (!u || /@example\.com$/.test(u.email) || u.created >= FOUNDING_END) return null;
   if (await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(userId).first()) return null;   // the owner isn't a founding member
   const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL() + " AND created <= ?").bind(u.created).first()).n;
-  return n <= FOUNDING_MAX ? n : null;
+  return n <= FOUNDING_MAX ? n : 0;
 }
 async function foundingLeft(env, at = Date.now()){
   if (new Date(at).toISOString() >= FOUNDING_END) return 0;
@@ -5436,7 +5439,7 @@ async function route(req, env, path, ctx){
       members: rows.map(r => { let pr = null; try { pr = r.profile ? JSON.parse(r.profile) : null; } catch(e){}
       const t = train.get(r.id) || null, L = links[r.id] || [], mails = [r.last_mail, !r.no_mail && lastBulk && lastBulk > r.created ? lastBulk : null].filter(Boolean).sort();
       // Dec 22 (HQ's member list): the id, where they came from in plain words, and what access they have now (the same rule the app uses)
-      const ent = entitlementOf(env, r, fno[r.id] || null), access = {tier: ent.tier, source: ent.source, expires_at: ent.expires_at, trial: !!ent.trial, note: ent.tier === "comp" && r.comp_note || null};
+      const ent = entitlementOf(env, r, fno[r.id] || (r.created < FOUNDING_END ? 0 : null)), access = {tier: ent.tier, source: ent.source, expires_at: ent.expires_at, trial: !!ent.trial, note: ent.tier === "comp" && r.comp_note || null};
       const from = globalThis.MilesetSrc.from(r.src, {ref: r.ref_name, creator: r.creator, said: r.src_answer, note: r.src_note}), said = r.src_answer && r.src_answer !== "skip" ? globalThis.MilesetSrc.SAID[r.src_answer] || null : null;
       return {id: r.id, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
         strava: L.some(l => l.app === "strava" && l.health !== "waitlist"), garmin: L.some(l => l.app === "garmin"),

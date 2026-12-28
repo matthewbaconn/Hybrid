@@ -42,6 +42,7 @@ features stay as they are (never remove something members use without his yes); 
   replies alike. Never send, reply, forward or draft from milesetapp@gmail.com or the Gmail connector. Gmail is for
   reading the inbox and watching for replies only (replies to our mail still come back there via reply_to).
 - Promo: Founding 100. The first 100 members before Jan 1, 2027 are free for life.
+  Everyone else who joins before Jan 1, 2027 (midnight Eastern) is free for life too, without a founding number (Boss, Dec 28, 2026: "anyone before Jan 1st is free"). Accounts in `not_members` (Apple's reviewers, ours) are left out.
 
 ## Stack and where things live
 - `index.html`: the whole app, about 3k lines. **Never read it whole.** `grep -n` first, then read ranges.
