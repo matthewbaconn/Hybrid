@@ -1560,8 +1560,11 @@ function dayMatches(plan, acts, date){
   const take = (k, no) => { const a = (pools[k] || []).find(x => !used.has(x) && !(no && no(x))); if (a) used.add(a); return a; };
   day.sessions.forEach((s, i) => {
     const k = s.type === "lift" ? "lift" : s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : s.type === "hyrox" || s.type === "walk" || s.type === "cardio" ? "other" : "run";
-    const a = take(k, s.type === "walk" ? x => tooHard(plan, x) : null) || (s.type === "race" && s.multi ? as.find(x => !used.has(x)) : null);
-    if (a){ used.add(a); m[i] = a; }
+    // Dec 28 (a member's report): strength on a walk or cardio day covers the day, but it's shown as strength (sub), never as "Brisk walk,
+    // done". A real walk that day comes first. A circuit or their own drills can be a strength workout, so those keep the plain match.
+    const soft = s.type === "walk" || (s.type === "cardio" && !s.drill && !/^circuit/i.test(s.title || "")), hard = x => s.type === "walk" && tooHard(plan, x), isLift = x => kindOf(x) === "lift";
+    const a = (soft ? take(k, x => isLift(x) || hard(x)) || take(k, hard) : take(k)) || (s.type === "race" && s.multi ? as.find(x => !used.has(x)) : null);
+    if (a){ used.add(a); m[i] = soft && isLift(a) ? {...a, sub: sportOf({...a, type: "lift"}).label} : a; }
   });
   // Dec 22: a class or cardio machine they told us about takes the place of that day's cardio from 60% of its planned effort. Never a
   // long run, long ride, race or two-sport session, and in a race plan never a key session either (keyIn).
@@ -1663,7 +1666,8 @@ function actSummary(plan, acts, a, today, maxHr){
   const s = idx != null && day ? day.sessions[idx] : null;
   const inst = s ? null : insteadOf(plan, acts, a.date, m), ii = inst && Object.keys(inst).find(i => inst[i].id === a.id);
   const nm = x => x.type === "easy" ? "easy run" : x.title.toLowerCase(), left = !s && day && tooHard(plan, a) ? day.sessions.find((x, i) => SUB_TYPES.has(x.type) && !x.skipped && !m[i]) : null;
-  if (s && m[idx].sub && s.type === "lift") out.lines.push("Counted as today's strength session.");
+  if (s && m[idx].sub && s.type !== "lift" && kindOf(a) === "lift" && rpe < HARD_SUB) out.lines.push("Done in place of today's " + nm(s) + ", so the day still counts.");
+  else if (s && m[idx].sub && s.type === "lift") out.lines.push("Counted as today's strength session.");
   else if (s && m[idx].sub) out.lines.push(rpe >= HARD_SUB ? "Ticked off today's " + nm(s) + ", but it was harder than that. Keep your next easy day easy." : "Counted as today's " + nm(s) + ": same aerobic work, different sport.");
   else if (left) out.lines.push("Too hard to count as today's " + nm(left) + ". It still counts toward this week's load" + (a.date === today ? ", so skip the " + nm(left) + " if your legs are tired." : "."));
   else if (s) out.lines.push("Checked off: " + s.title + ".");
