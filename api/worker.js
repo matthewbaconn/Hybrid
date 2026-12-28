@@ -16,6 +16,7 @@ import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from 
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
+import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim in memberPush uses the same limit as budgetCheck
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
@@ -2376,7 +2377,7 @@ async function hasDevice(env, userId){
   if (await env.DB.prepare("SELECT 1 FROM push_subs WHERE user_id = ?").bind(userId).first()) return true;
   return !!(await env.DB.prepare("SELECT 1 FROM push_ios WHERE user_id = ?").bind(userId).first().catch(() => null));
 }
-/* Every member reminder push goes through here (Dec 11, api/member_push.mjs): at most 2 a member's local day, never the
+/* Every member reminder push goes through here (Dec 11, api/member_push.mjs): at most MAX_PER_DAY a member's local day, never the
    same kind twice a day, none in quiet hours, and the last slot is kept for a higher-ranked push still due today.
    Sent kinds are notif_log rows "p:<kind>" for the member's local day; the claim is one INSERT that also checks the
    cap, so two pushes at once can't both take the last slot. Returns the number sent, or -1 when the budget held it back. */
@@ -2386,7 +2387,7 @@ async function memberPush(env, userId, kind, msg, st, L){
   const b = budgetCheck({kind, hm: L.hm, st, sent, pending: pendingKinds(L.hm, st, sent, L.weekday, eveningAt(env))});
   if (!b.ok){ if (await once(env, userId, "h:" + kind, L.date)) await logEvent(env, "push_budget", true, {quiet: "quiet", repeat: "already sent", full: "rate limited", reserved: "skipped"}[b.why] || "skipped"); return -1; }
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO notif_log (user_id, kind, day) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM notif_log WHERE user_id = ? AND day = ? AND kind LIKE 'p:%') < ?")
-    .bind(userId, "p:" + kind, L.date, userId, L.date, 2).run();
+    .bind(userId, "p:" + kind, L.date, userId, L.date, MAX_PER_DAY).run();
   if (!claim.meta.changes) return -1;
   const n = await pushTo(env, userId, msg).catch(() => 0);
   if (n <= 0) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(userId, "p:" + kind, L.date).run();   // no phone reached: not counted
