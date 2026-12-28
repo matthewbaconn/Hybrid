@@ -319,7 +319,8 @@ async function auth(req, env){
   const m = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);
   if (!m) throw new HttpError(401, "Please log in.");
   const row = await env.DB.prepare(
-    "SELECT u.id, u.email, u.name, u.terms_at, u.created, u.plan, u.source, u.expires_at, u.trial, u.apple_orig_tx_id, u.stripe_customer_id, u.apple_sub, u.referral_code, u.referral_free_until, s.expires " +
+    "SELECT u.id, u.email, u.name, u.terms_at, u.created, u.plan, u.source, u.expires_at, u.trial, u.apple_orig_tx_id, u.stripe_customer_id, u.apple_sub, u.referral_code, u.referral_free_until, s.expires, " +
+    "(SELECT n.why FROM not_members n WHERE n.user_id = u.id) AS not_member " +
     "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
   ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
@@ -2780,6 +2781,9 @@ async function tellOwnerSignup(env, name, src, heard){
    life too, without a founding number. foundingNo says 0 for them; null means neither. The App Store review account is in not_members,
    so it stays on the Free plan and still shows the purchase screen. tests/early_free.mjs */
 const APP_REVIEW_ID = "appreview_demo_001";   // the App Store review demo account (tools/seed-app-review.mjs)
+/* Dec 28 (Apple couldn't find the purchases): an account marked 'review' in not_members gets the purchase screen before January 1 too,
+   so a new account Apple makes can be shown it by marking it. Members are never marked, so nothing changes for them. */
+const isReview = u => u.id === APP_REVIEW_ID || u.not_member === "review";
 const FOUNDING_END = "2027-01-01T05:00:00.000Z", FOUNDING_MAX = 100;   // midnight Jan 1 in Florida
 async function foundingNo(env, userId){
   const u = await env.DB.prepare("SELECT created, email FROM users WHERE id = ?").bind(userId).first();
@@ -4313,9 +4317,9 @@ async function route(req, env, path, ctx){
   }
   const user = await auth(req, env);
   // Dec 12 (App Store review, guideline 2.1(b)): Apple's reviewer has to see the paid plans and the free limits while
-  // the paywall stays off for members until Jan 1, so only the seeded review account (tools/seed-app-review.mjs) gets
+  // the paywall stays off for members until Jan 1, so only review accounts (isReview) get
   // it early. Every other account is unchanged.
-  if (user.id === APP_REVIEW_ID && !paywallOn(env)) env = {...env, PAYWALL_ENABLED: "1"};
+  if (isReview(user) && !paywallOn(env)) env = {...env, PAYWALL_ENABLED: "1"};
   const mr = path.match(/^\/api\/report\/([a-f0-9]+)$/);
   if (M === "DELETE" && mr){
     if (await ownerId(env) !== user.id) throw new HttpError(403, "Not allowed.");
