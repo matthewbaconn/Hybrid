@@ -3180,6 +3180,37 @@ async function outboxFile(env){   // the file, checked: {id, subject, message, a
   const skip = Array.isArray(m.skip_domains) ? m.skip_domains.map(d => String(d).toLowerCase().trim()).filter(d => /^[a-z0-9.-]{3,60}$/.test(d)) : [];
   return {id, subject, message, after, garmin: m.audience === "garmin", skip, waits, store};
 }
+/* What else goes out on the Eastern day of `at` (Dec 26). An email Matthew asked for skips the waiting limits, so it asks this first:
+   nobody gets two in one day, and it never pushes out an update to everyone, such as the January 1 App Store email.
+   all: an update to everyone is due that day, or being sent now. While the App Store email waits for Apple it can go any day until
+   8:00pm, so those days are its own. maybe: it could still be waiting on that later day.
+   ids: members whose trial-ending notice is due that day. */
+async function mailAhead(env, at){
+  const t = Date.now(), d = etParts(at).date, out = {all: false, maybe: false, ids: new Set()};
+  if (await env.DB.prepare("SELECT 1 FROM mail_sent WHERE COALESCE(sent, 0) = 0 AND sent_at > ?").bind(new Date(t - 18e5).toISOString()).first() && etParts(t).date === d) out.all = true;
+  const m = await outboxFile(env);
+  if (m && !(m.waits && !m.store) && !(await env.DB.prepare("SELECT 1 FROM mail_sent WHERE id = ?").bind(m.id).first())){
+    const due = etParts(Math.max(t, m.after)).date;
+    if (due === d) out.all = true; else if (m.store && due < d) out.maybe = true;
+  }
+  if (paywallOn(env)){
+    const et = etParts(at), left = (1440 - (+et.hm.slice(0, 2) * 60 + +et.hm.slice(3, 5))) / 60;
+    for (const u of await trialEndRows(env, at, 24 + left)) if ((await settingsOf(env, u.id)).trial_local !== true) out.ids.add(u.id);
+  }
+  return out;
+}
+/* The Friday emails expected after `from` and by `to` (noon Eastern), so a look ahead counts them too. */
+async function fridaysBetween(env, from, to){
+  const out = [];
+  if (env.WEEKLY_AUTO === "0") return out;
+  for (let x = from; etParts(x).date <= etParts(to).date; x += MAIL_DAY){
+    const e = etParts(x), z = Date.parse(e.date + "T12:00:00Z"), noon = z + (12 - +etParts(z).hm.slice(0, 2)) * MAIL_HOUR;
+    if (e.weekday !== WEEKLY_DAY || e.date < WEEKLY_FIRST || noon <= from || noon > to) continue;
+    const w = await env.DB.prepare("SELECT status FROM weekly_drafts WHERE id = ?").bind(e.date + "-weekly").first();
+    if (!w || w.status === "ready") out.push(noon);
+  }
+  return out;
+}
 async function outbox(env){
   if (!env.RESEND_API_KEY) return;
   const m = await outboxFile(env);
@@ -4069,18 +4100,25 @@ async function route(req, env, path, ctx){
   // Dec 23: Vesper asks here before it emails members, so the app's emails and Vesper's follow one set of limits and one record
   // (api/mail_rules.mjs). Signed like the welcome above. It sends nothing: it answers which of these members may be emailed now
   // and writes those down as emailed. Vesper then sends only to them. Body: uids (1 to 100), tag, until ("trained" or "").
+  // mode (Dec 26): "" as always; "asked" = Matthew asked for this email, so it skips the waiting limits (askedHeld in mail_rules.mjs);
+  // "check" and "check-asked" = who would be held at `at`, nothing written. The mode is part of what Vesper signs.
   if (M === "POST" && path === "/api/admin/mail-claim"){
     await limit(env, "admin:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), ts = String(b.ts || ""), nonce = String(b.nonce || ""), sig = String(b.sig || ""), tag = String(b.tag || ""), until = String(b.until || "");
+    const mode = String(b.mode || ""), asked = /asked$/.test(mode), dry = /^check/.test(mode), planned = dry ? String(b.at || "") : "";
     const uids = Array.isArray(b.uids) ? [...new Set(b.uids.map(String))].sort() : [];
     if (!env.VESPER_ADMIN_PUB) throw new HttpError(503, "Admin actions aren't set up.");
-    if (!uids.length || uids.length > 100 || !uids.every(x => /^[A-Za-z0-9_-]{6,64}$/.test(x)) || !/^[a-z0-9][a-z0-9_]{0,39}$/.test(tag) || !["", "trained"].includes(until) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
+    if (!uids.length || uids.length > 100 || !uids.every(x => /^[A-Za-z0-9_-]{6,64}$/.test(x)) || !/^[a-z0-9][a-z0-9_]{0,39}$/.test(tag) || !["", "trained"].includes(until) || !["", "asked", "check", "check-asked"].includes(mode) || (dry && !/^\d{10}$/.test(planned)) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
     if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new HttpError(401, "Expired.");
-    if (!(await vesperSigned(env, ["mileset-admin-v1", "mail-claim", tag, until, await sha256(uids.join(",")), ts, nonce].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
+    if (dry && (Number(planned) < Date.now() / 1000 - 300 || Number(planned) > Date.now() / 1000 + 15 * 86400)) throw new HttpError(400, "Pick a time in the next 14 days.");
+    if (!(await vesperSigned(env, ["mileset-admin-v1", mode ? "mail-claim-" + mode : "mail-claim", tag, until, await sha256(uids.join(",")), ts, nonce, ...(dry ? [planned] : [])].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'mail_claim', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const res = await claimForVesper(env, {uids, tag, untilTrained: until === "trained", weekday: env.MAIL_DAY || etParts(Date.now()).weekday}, trainedEver("u"), REAL("u."), Date.now(), id => raceSoon(env, id, Date.now(), etParts(Date.now()).date));
-    await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed");
+    const at = dry ? Math.max(Date.now(), Number(planned) * 1000) : Date.now(), et = etParts(at), day = t => etParts(t).date;
+    const ahead = asked ? await mailAhead(env, at) : null;
+    const res = await claimForVesper(env, {uids, tag, untilTrained: until === "trained", weekday: env.MAIL_DAY || et.weekday, asked, dry, day, ahead, coming: dry ? await fridaysBetween(env, Date.now(), at) : []}, trainedEver("u"), REAL("u."), at, id => raceSoon(env, id, at, et.date));
+    if (dry) return {...res, ...(ahead && ahead.maybe ? {maybe: "update_today"} : {})};
+    await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed" + (asked ? ", asked for by the owner" : ""));
     return res;
   }
   // Dec 26 (Boss: "just add them to my hq automatically"): Claude puts creators on his HQ list through Vesper, and reads back where each
