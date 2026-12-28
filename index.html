@@ -5856,7 +5856,7 @@ function loadAccount(j){
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; oops.ios = !!(j.features && j.features.apperr); setTimeout(ntLoad, 0); founding = j.founding || null; reports = j.reports || [];
-  takeTier(j);
+  takeTier(j); tzFresh();
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
   setTimeout(shiftTick, 0);   // self-adjusting week: after this account's fresh data is in
   twoFactor = j.two_factor || {enabled: false, backup_remaining: 0}; tfaView = null;
@@ -16767,7 +16767,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "453";
+const APP_VERSION = "454";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -17467,6 +17467,13 @@ function pushFirstOpen(){
 document.addEventListener("visibilitychange", () => { if (document.hidden || !isNativeIOS || iosPerm !== "denied") return;
   iosPermCheck().then(pm => { if (pm === "granted") iosPushStart({quiet: true}).then(ok => { if (ok) toast("Notifications are on."); render(); }); }); });
 // iPhone app: Apple's permission prompt, then register; resolves true once the server has this phone's token
+/* Dec 28: the time zone was saved only at sign-up and when notifications were turned on, so a member who travelled kept
+   getting "today", "tomorrow" and the week's messages on their old clock. Opening the app now keeps it current. */
+function tzFresh(){
+  let tz = null; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e){}
+  if (!tz || tz === "UTC" || tz === uset.tz || mode !== "account") return;
+  api("PUT", "/api/settings", {tz}).then(j => { uset = j.settings || uset; }).catch(() => {});
+}
 async function iosPushStart(o = {}){
   const PN = iosPushListen(); if (!PN) return false;
   let p = await PN.checkPermissions();
