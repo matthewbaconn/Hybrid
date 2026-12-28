@@ -323,7 +323,8 @@ async function auth(req, env){
     "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
   ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
-  await touchSeen(env, row.id);
+  // Build 13: the iPhone sent last night's sleep by itself. Nobody opened the app, so it isn't a visit (HQ's active members, quiet-member emails)
+  if (req.headers.get("X-Mileset-Background") !== "1") await touchSeen(env, row.id);
   return row;
 }
 /* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). The answer goes in

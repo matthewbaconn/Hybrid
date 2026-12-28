@@ -1,0 +1,20 @@
+name: Temporary sleep simulator
+on:
+  push:
+    branches: [claude/project-thread-yzrdrs]
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: brew install xcodegen > /dev/null 2>&1; xcodebuild -version
+      - run: THROWAWAY=1 tools/sleep-test/run.sh
+      - name: The payload into the real server code
+        run: |
+          cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 playwright@1.56.1 >/dev/null && npx playwright install chromium >/dev/null
+          PAYLOAD=../post-1.json node ../tests/sleep_background.mjs
