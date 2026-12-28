@@ -107,16 +107,37 @@ struct Palette {
 func number(_ size: CGFloat) -> Font { .custom("Archivo-Bold", fixedSize: size) }
 func grouped(_ n: Int) -> String { n.formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US"))) }
 
-/// The bolt from the app's logo (brand/), as strokes.
-struct Bolt: Shape {
+/// The Mileset M (Daniel's drawing, the same shape as tools/logo.mjs), as large as fits, centered.
+struct Mark: Shape {
     func path(in rect: CGRect) -> Path {
-        let lines: [[(CGFloat, CGFloat)]] = [
-            [(550.09, 158.45), (512.15, 300.73), (541.96, 310.21), (495.89, 449.77), (531.12, 459.26), (506.73, 578.50)],
-            [(512.15, 300.73), (482.34, 361.70)], [(495.89, 449.77), (476.92, 491.78)]]
-        let k = rect.height / 466
+        let k = min(rect.width / 354.77, rect.height / 266.04)
+        let x0 = rect.midX - 354.77 * k / 2, y0 = rect.midY - 266.04 * k / 2
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x0 + x * k, y: y0 + y * k) }
         var p = Path()
-        for l in lines { p.addLines(l.map { CGPoint(x: rect.minX + ($0.0 - 452) * k, y: rect.minY + ($0.1 - 135) * k) }) }
-        return p.strokedPath(StrokeStyle(lineWidth: 30 * k, lineCap: .round, lineJoin: .round))
+        p.move(to: at(334.66, 0))
+        p.addLine(to: at(278.17, 0))
+        p.addCurve(to: at(250.77, 10.93), control1: at(267.97, 0), control2: at(258.16, 3.91))
+        p.addLine(to: at(177.38, 75.47))
+        p.addLine(to: at(104.75, 11.05))
+        p.addCurve(to: at(77.23, 0), control1: at(97.34, 3.96), control2: at(87.48, 0))
+        p.addLine(to: at(20.27, 0))
+        p.addLine(to: at(0, 266.04))
+        p.addLine(to: at(43.03, 266.04))
+        p.addCurve(to: at(82.73, 230.44), control1: at(63.41, 266.04), control2: at(80.52, 250.7))
+        p.addLine(to: at(95.95, 109.45))
+        p.addLine(to: at(59.13, 59.49))
+        p.addLine(to: at(151.36, 140.36))
+        p.addCurve(to: at(127.91, 182.36), control1: at(137.29, 149.05), control2: at(127.91, 164.61))
+        p.addCurve(to: at(177.25, 231.7), control1: at(127.91, 209.61), control2: at(150, 231.7))
+        p.addCurve(to: at(226.59, 182.36), control1: at(204.5, 231.7), control2: at(226.59, 209.61))
+        p.addCurve(to: at(203.27, 140.44), control1: at(226.59, 164.66), control2: at(217.27, 149.14))
+        p.addLine(to: at(295.64, 59.33))
+        p.addLine(to: at(258.65, 109.52))
+        p.addLine(to: at(272.01, 230.49))
+        p.addCurve(to: at(311.7, 266.04), control1: at(274.24, 250.72), control2: at(291.34, 266.04))
+        p.addLine(to: at(354.77, 266.04))
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -159,12 +180,12 @@ struct MilesetWidgetView: View {
             .font(.system(size: 13, weight: .semibold)).lineLimit(1)
             .foregroundStyle(day.k == "work" ? c.accent : c.ink).widgetAccentable(day.k == "work")
     }
-    private var bolt: some View { Bolt().fill(c.accent).frame(width: 7, height: 16).widgetAccentable().accessibilityHidden(true) }
+    private var mark: some View { Mark().fill(c.accent).frame(width: 18, height: 14).widgetAccentable().accessibilityHidden(true) }
     private func muted(_ s: String) -> some View { Text(s).font(.system(size: 13)).foregroundStyle(c.muted).lineLimit(1).minimumScaleFactor(0.85) }
 
     private var message: some View {
         VStack(alignment: .leading, spacing: 0) {
-            bolt
+            mark
             Spacer(minLength: 8)
             Text(entry.message).font(.system(size: 15, weight: .semibold)).foregroundStyle(c.ink).minimumScaleFactor(0.8)
         }
@@ -174,7 +195,7 @@ struct MilesetWidgetView: View {
     @ViewBuilder private var small: some View {
         if let day = entry.day {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) { topLine(day, time: false); Spacer(minLength: 4); bolt }
+                HStack(alignment: .top) { topLine(day, time: false); Spacer(minLength: 4); mark }
                 Spacer(minLength: 0)
                 Text(day.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(c.ink).lineLimit(day.cal == nil ? 2 : 1).minimumScaleFactor(0.75)
                 if let line = day.line, !line.isEmpty { muted(line) }
@@ -195,7 +216,7 @@ struct MilesetWidgetView: View {
         if let day = entry.day {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .top) { topLine(day, time: true); Spacer(minLength: 0); if day.cal == nil { bolt } }
+                    HStack(alignment: .top) { topLine(day, time: true); Spacer(minLength: 0); if day.cal == nil { mark } }
                     Spacer(minLength: 0)
                     if let big = day.big, let unit = day.unit {
                         HStack(alignment: .firstTextBaseline, spacing: 4) { Text(big).font(number(34)); Text(unit).font(number(19)) }
@@ -255,7 +276,7 @@ struct MilesetWidgetView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(grouped(abs(left)) + " " + foodLabel)
         } else {
-            ZStack { AccessoryWidgetBackground(); Bolt().fill(c.ink).frame(width: 14, height: 34).widgetAccentable() }.accessibilityLabel("Open Mileset")
+            ZStack { AccessoryWidgetBackground(); Mark().fill(c.ink).frame(width: 32, height: 24).widgetAccentable() }.accessibilityLabel("Open Mileset")
         }
     }
 }

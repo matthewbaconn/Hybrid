@@ -11,7 +11,7 @@ window.MSShare = function(app){
 "use strict";
 // the app's own helpers, handed over by shareSheet() in index.html; lifts() and calm() are read each time because they change
 const {ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME} = app;
-const shC = {red: "#FF4D5E", bone: "#F6F2EB", night: "#090A0D", stone: "#B9B3AA", ash: "#6F6A64", rose: "#FF9AA5", good: "#30D158", goodInk: "#1E9E47", watch: "#FFD60A", route: "#FF2D2D", grey: "#5E5952", white: "#FFFFFF"};
+const shC = {red: "#FF4D5E", bone: "#F6F2EB", night: "#090A0D", stone: "#B9B3AA", ash: "#6F6A64", rose: "#FF9AA5", good: "#30D158", goodInk: "#1E9E47", watch: "#FFD60A", route: "#FF2D2D", grey: "#5E5952", white: "#FFFFFF", mark: "#E5383F", markInk: "#A81F23"};
 const shT = {dark: {bg: shC.night, ink: shC.bone, sub: shC.stone, good: shC.good}, light: {bg: shC.bone, ink: shC.night, sub: shC.grey, good: shC.goodInk}, red: {bg: shC.red, ink: shC.night, sub: shC.night, good: shC.night}};
 const SH_W = 1080, SH_HIDE = 200, shMI = 1609.344;
 const shFont = (f, px) => (f === "num" ? "700 " : "600 ") + px + "px MsShare-" + f + ", Archivo, system-ui, sans-serif";
@@ -175,10 +175,12 @@ function shRow(F, px, ink, sub, max, mid){
   const rh = px * .7 + px * .3 + px * .33, gap = px * .62, W = Math.max(0, ...R.map(r => r.W));
   return {w: W, h: R.length ? R.length * rh + (R.length - 1) * gap : 0, d(c, x, y){ R.forEach((r, i) => { let q = x + (mid ? (W - r.W) / 2 : 0); const yy = y + i * (rh + gap); r.c.forEach(([v, l], j) => { v.d(c, q, yy); l.d(c, q, yy + px); q += r.w[j] + px * .85; }); }); }};
 }
-const SH_MARK = ["M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300", "M30 95 L8 140 M18 205 L4 236"];
+// the logo: Daniel's M and MILESET, the same shapes as tools/logo.mjs. The M in one colour, always the medal's too
+const SH_MARK = "M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z", SH_WORD = "M74.28 1.9L49.81 25.75L24.38 1.9L0 1.9L0 77.24L24.38 77.24L24.38 40.52L49.72 65.55L59.66 55.4L74.29 40.52L74.29 77.24L99.19 77.24L99.19 1.9ZM119.42 1.9L146.65 1.9L146.65 77.24L119.42 77.24ZM168.02 1.9L195.25 1.9L195.25 55.4L235.77 55.4L235.77 77.24L168.02 77.24ZM320.35 75.13C317.41 70.37 315.28 64.63 313.93 57.93L280.43 57.93L280.43 48.86L312.63 48.86C312.35 45.67 312.2 42.31 312.2 38.76C312.2 36.49 312.27 34.3 312.39 32.19L280.43 32.19L280.43 23.74L313.27 23.74C314.71 14.54 317.62 7.26 321.99 1.9L253.83 1.9L253.83 77.24L321.76 77.24C321.28 76.57 320.8 75.87 320.35 75.13ZM405.84 38.2C401.45 34.54 394.15 31.87 383.95 30.18L366.85 27.33C364.39 26.91 362.73 26.42 361.89 25.85C361.05 25.29 360.62 24.45 360.62 23.32C360.62 21.78 361.59 20.6 363.53 19.79C365.46 18.98 368.22 18.57 371.81 18.57C375.4 18.57 378.16 19.14 380.09 20.26C380.91 20.73 381.63 21.35 382.26 21.93C382.99 22.6 383.94 22.98 384.93 22.98L410.22 22.98C408.18 7.91 395.73 0 372.87 0C360.77 0 351.27 2.13 344.37 6.38C337.48 10.64 334.03 16.53 334.03 24.06C334.03 30.67 336.53 35.98 341.53 39.99C346.52 44 354.22 46.82 364.63 48.44L378.25 50.55C380.92 50.97 382.8 51.53 383.89 52.23C384.98 52.94 385.53 53.85 385.53 54.98C385.53 58.71 381.2 60.57 372.55 60.57C365.66 60.57 361.29 58.46 359.46 54.22C358.83 52.77 357.42 51.81 355.84 51.81L332.03 51.81C333.64 70.04 347.12 79.14 372.44 79.14C399.11 79.14 412.44 70.77 412.44 54.03C412.44 47.13 410.24 41.86 405.84 38.2ZM432.39 1.9L500.56 1.9L500.56 23.74L458.98 23.74L458.98 32.19L498.45 32.19L498.45 48.86L458.98 48.86L458.98 57.93L500.56 57.93L500.56 77.24L432.39 77.24ZM544.21 23.74L517.51 23.74L517.51 1.9L598.13 1.9L598.13 23.74L571.43 23.74L571.43 77.24L544.21 77.24Z";
+function shShape(c, d, x, y, k, fill){ c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = fill; c.fill(new Path2D(d)); c.restore(); }
 function shLogo(h, ink, mark){
-  const t = shText("MILESET", "text", h * .78, ink), mw = h * 90 / 342, gap = h * .24;
-  return {w: mw + gap + t.w, h, d(c, x, y){ c.save(); c.translate(x, y); c.scale(h / 342, h / 342); c.translate(14, 26); c.lineWidth = 26; c.lineCap = c.lineJoin = "round"; c.strokeStyle = mark; SH_MARK.forEach(p => c.stroke(new Path2D(p))); c.restore(); t.d(c, x + mw + gap, y + (h - t.h) / 2); }};
+  const k = h * .8 / 266.04, mw = 354.77 * k, gap = h * .3, wk = h * .52 / 79.14;
+  return {w: mw + gap + 598.13 * wk, h, d(c, x, y){ shShape(c, SH_MARK, x, y + h * .1, k, mark); shShape(c, SH_WORD, x + mw + gap, y + h * .24, wk, ink); }};
 }
 const shMerc = ([y, x]) => { const s = Math.sin(y * Math.PI / 180); return [(x + 180) / 360, .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]; };
 function shFit(pts, w, h, pad){
@@ -231,7 +233,7 @@ function shSee(D, st, ink, S){
       shBox(c, x, yy, w, h, [0, 10, 10, 0], time && r.alt ? ink : D.bars.rose ? shC.rose : red); const v = shText(r.v, "mid", h * .86, ink); v.d(c, x + w + 18, yy + (h - v.h) / 2); if (time){ const l = shText(r.l, "text", h * .7, ink); l.d(c, x + w + 18 + h * 2.5, yy + (h - l.h) / 2); } }); }}, row(F)];
   }
   // the small sign-off: the mark, then Garmin on a Garmin workout (its rules) or the source the member switched on
-  B.push(shGap(shLogo(50, ink, red), 44)); const src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : ""; if (src) B.push(shGap(shText(src, "text", 30, ink), 18));
+  B.push(shGap(shLogo(50, ink, ink === shC.night ? shC.markInk : shC.mark), 44)); const src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : ""; if (src) B.push(shGap(shText(src, "text", 30, ink), 18));
   const fl = shFlow(B, 40), pad = 28, W = Math.ceil(fl.w + 2 * pad), H = Math.ceil(fl.h + 2 * pad), c = document.createElement("canvas"); c.width = Math.round(W * S); c.height = Math.round(H * S);
   const g = c.getContext("2d"); g.scale(S, S); shPut(g, fl, pad, pad, mid); return c;   // never filled: see-through
 }
@@ -242,7 +244,7 @@ async function shFull(D, st, size, S, photo){
   const T = shT[st === "number" ? (D.kind === "other" ? "dark" : "red") : st === "climb" || st === "best" || D.kind === "swim" && st === "bars" || D.kind === "walk" && st === "map" ? "light" : "dark"];
   const c = document.createElement("canvas"); c.width = Math.round(W * S); c.height = Math.round(H * S); const g = c.getContext("2d"); g.scale(S, S); g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
   const footY = tall ? H - 257 : H - 104, src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : "";   // Stories keep the bottom clear for the reply bar
-  const foot = (ink, sub, mark) => { shLogo(52, ink, mark || (ink === shC.night && T !== shT.light ? shC.night : shC.red)).d(g, X, footY); if (src){ const s = shText(src, "text", 28, sub); s.d(g, W - X - s.w, footY + (52 - s.h) / 2); } };
+  const foot = (ink, sub, mark) => { shLogo(52, ink, mark || (ink === shC.night ? T === shT.light ? shC.markInk : shC.night : shC.mark)).d(g, X, footY); if (src){ const s = shText(src, "text", 28, sub); s.d(g, W - X - s.w, footY + (52 - s.h) / 2); } };
   const title = on("name") ? D.name : "";
   // headline and figures, sitting just above the sign-off; returns where they start
   const low = (ink, sub, px, o = {}) => { const [h, ...r] = F, B = [o.title && title ? shText(title, "text", 46, ink, M) : null, h && shNum(h.v, h.u, px, ink, o.max || M), r.length ? shGap(shRow(r, tall ? 62 : 54, ink, sub, M), tall ? 56 : 44) : null], fl = shFlow(B, 40), y = footY - (tall ? 62 : 46) - fl.h; shPut(g, fl, X, y); return y; };
@@ -253,7 +255,7 @@ async function shFull(D, st, size, S, photo){
     else { g.fillStyle = "#3A3B42"; g.fillRect(0, 0, W, H); }
     const y0 = H * (tall ? .5 : .32), gr = g.createLinearGradient(0, y0, 0, H); gr.addColorStop(0, "rgba(9,10,13,0)"); gr.addColorStop(.45, "rgba(9,10,13,.62)"); gr.addColorStop(1, "rgba(9,10,13,.82)"); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0);   // only so the words read on any photo
     const rt = D.pts && on("route") ? shRoute(D.pts, 230, tall ? 300 : 230, 11, shC.red) : null, y = low(shC.bone, shC.bone, tall ? 320 : 240, {title: true, max: rt ? M - 270 : M});
-    if (rt) rt.d(g, W - X - rt.w, Math.max(60, y + (tall ? 224 : 168) - rt.h)); foot(shC.bone, shC.bone, shC.red);
+    if (rt) rt.d(g, W - X - rt.w, Math.max(60, y + (tall ? 224 : 168) - rt.h)); foot(shC.bone, shC.bone);
   } else if (st === "map"){
     const rows = Math.ceil(Math.max(0, F.length - 1) / 3), ph = tall ? 680 + (F.length === 5 || F.length === 4 || F.length > 5 ? 110 : 0) : 430 + (rows > 1 || F.length === 5 ? 100 : 0), mh = H - ph;
     const m = await shMap(D, W, mh, T === shT.light); g.save(); g.beginPath(); g.rect(0, 0, W, mh); g.clip(); g.drawImage(m.c, 0, 0, W, mh); g.restore();
@@ -264,7 +266,7 @@ async function shFull(D, st, size, S, photo){
   } else if (st === "number"){
     if (title) shText(title, "text", 60, T.ink, M).d(g, X, tall ? 270 : 70);
     const [h, ...r] = F, B = [h && shNum(h.v, "", tall ? 760 : 560, T.ink, M), h && shText(h.w, "text", tall ? 104 : 74, T.ink, M), r.length ? shGap(shRow(r, tall ? 68 : 56, T.ink, T.ink, M), tall ? 120 : 60) : null], fl = shFlow(B, tall ? 60 : 38);
-    shPut(g, fl, X, footY - (tall ? 90 : 56) - fl.h); foot(T.ink, T.ink, shC.night === T.ink ? shC.night : shC.red);
+    shPut(g, fl, X, footY - (tall ? 90 : 56) - fl.h); foot(T.ink, T.ink, shC.night === T.ink ? shC.night : shC.mark);
   } else if (st === "bars"){
     const y = head(D.bars.t, [title, D.kind === "hyrox" && !F.some(f => f.k === "hr" || f.k === "cal") ? "8 runs in red, 8 stations" : line].filter(Boolean).join(", ")), R = D.bars.rows, n = R.length, y1 = footY - (tall ? 60 : 40), rh = Math.min(tall ? 150 : 110, (y1 - y) / n), V = R.map(r => r.s), hi = Math.max(...V), lo = Math.min(...V), best = V.indexOf(lo), px = Math.min(62, rh * .6);
     R.forEach((r, i) => { const time = D.bars.mode === "time", w = W * (time ? .3 + .68 * r.s / hi : .52 + .46 * (hi > lo ? (hi - r.s) / (hi - lo) : 1)), yy = y + i * rh, alt = time ? r.alt : i === best;
@@ -434,5 +436,5 @@ async function shChange(ev){
     catch(e){ toast("Couldn't open that photo. Try another one."); } finally { URL.revokeObjectURL(u); }
   }
 }
-return {shareSheet, facts: shFacts, styles: shStyles, see: shSee, full: shFull, fonts: shFonts, points: shPts, saved: shSaved, save: shSave, blob: shBlob, copy: shClip, send: shSend, mark: SH_MARK, open: a => { shSt = {a, D: shFacts(a), b: document.body}; return shSt.D; }};   // the rest is for the tests
+return {shareSheet, facts: shFacts, styles: shStyles, see: shSee, full: shFull, fonts: shFonts, points: shPts, saved: shSaved, save: shSave, blob: shBlob, copy: shClip, send: shSend, mark: SH_MARK, word: SH_WORD, shape: shShape, open: a => { shSt = {a, D: shFacts(a), b: document.body}; return shSt.D; }};   // the rest is for the tests
 };
