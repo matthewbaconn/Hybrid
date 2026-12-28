@@ -11,6 +11,11 @@ Whoever does the release does both, and reports anything still old. The rules: o
 1. `node tools/logo_sweep.mjs --live` (a new picture can take a few minutes to replace the saved copy).
 2. Install the vesper-relay half (it needs an `upgrade/` branch before Vesper can install it), then the TV board (`tv-board-logo/README.md` there).
 3. Look at: the app from the App Store on a phone and as a Home Screen web app, milesetapp.com and one guide on a phone and a computer, a link pasted into a message, one real welcome email, the Friday email's test copy, one reply from Vesper, HQ's icon (remove it from the Home Screen and add it again), the TV.
-4. Ask Matthew for the accounts only he can change, and look at each: App Store Connect, Google sign-in (Google checks the app again), Stripe (page and receipts), Gmail picture, Instagram, Facebook, TikTok, Garmin, Strava, WHOOP, Oura. Pictures are ready in the project files, `launch/new-logo/accounts/`.
+4. Web app and iPhone app, both (Matthew, Dec 28: "make sure that the logos replace the web app and the iOS app when build 13 goes live"):
+   - iPhone app: update from the App Store on a phone that has Build 12. The icon, launch screen and opening are new after the update. A phone that hasn't updated keeps the old ones.
+   - Web app in a browser and from the Home Screen: close it, open it twice, and check the opening, top bar and middle tab are new.
+   - Web app icon on an iPhone Home Screen: an icon saved before release day stays old until it's removed and added again. Check that a newly added one is new, and that the member can log in again with everything there.
+   - Web app icon on an Android phone or a computer: Chrome keeps the old icon until the member opens its three-dot menu and accepts "Review app update". Check one that was installed before.
+5. Ask Matthew for the accounts only he can change, and look at each: App Store Connect, Google sign-in (Google checks the app again), Stripe (page and receipts), Gmail picture, Instagram, Facebook, TikTok, Garmin, Strava, WHOOP, Oura. Pictures are ready in the project files, `launch/new-logo/accounts/`.
 
 The middle tab's M and the word "Today" may change when Matthew picks from the tab bar options. They're one button in index.html (`tb-today`); update tests/brand.mjs with it.
