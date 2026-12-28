@@ -1,0 +1,30 @@
+// Deploys, migrations, backups and the nightly checks go by the database the app uses now (tools/live_db.mjs), and every workflow
+// asks it. Made-up wrangler answers, no installs.   node tests/live_db.mjs
+import {spawnSync} from "node:child_process"; import {mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, chmodSync} from "node:fs"; import {tmpdir} from "node:os"; import {join, dirname} from "node:path"; import {fileURLToPath} from "node:url";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), ".."), dir = mkdtempSync(join(tmpdir(), "ldb-")), real = readFileSync(join(ROOT, "api", "wrangler.toml"), "utf8");
+let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "::error::") + "live db: " + m); if (!c) bad++; };
+writeFileSync(join(dir, "w.mjs"), `import {readFileSync, appendFileSync} from "node:fs"; const a = process.argv.slice(2).join(" "), s = JSON.parse(readFileSync("s.json")); appendFileSync("calls", a + "\\n");
+const say = x => { console.log(JSON.stringify(x)); process.exit(0); }, no = () => { console.log('{"error":"someone@example.com"}'); process.exit(1); };
+if (!a.startsWith("d1 ") || !a.endsWith("--json")) no();
+if (a.startsWith("d1 list")) s.list ? say(s.list) : no();
+if (!a.startsWith("d1 execute hybrid-2 --remote ") || s.dead || (s.flaky && readFileSync("calls", "utf8").split("execute").length <= s.flaky + 1)) no();
+say([{results: /sqlite_master/.test(a) ? (s.row === null ? [] : [{name: "_db_move"}]) : s.row ? [s.row] : []}]);`);
+const OLD = "11111111-aaaa", NEW = "22222222-bbbb", list = [{name: "other", uuid: "x"}, {name: "hybrid-2", uuid: NEW}, {name: "hybrid", uuid: OLD}], later = m => new Date(Date.now() + m * 60000).toISOString();
+const go = (s, toml = real) => { writeFileSync(join(dir, "s.json"), JSON.stringify({list, row: null, ...s})); writeFileSync(join(dir, "calls"), ""); writeFileSync(join(dir, "wrangler.toml"), toml);
+  const r = spawnSync("node", [join(ROOT, "tools", "live_db.mjs")], {cwd: dir, encoding: "utf8", env: {...process.env, WRANGLER: "node w.mjs", LIVE_DB_WAIT: "1"}}), t = readFileSync(join(dir, "wrangler.toml"), "utf8");
+  return {code: r.status, out: r.stdout + r.stderr, at: t === toml ? "untouched" : t === toml.replace("REPLACED_BY_DEPLOY_WORKFLOW", OLD) ? "old" : t === toml.replace("REPLACED_BY_DEPLOY_WORKFLOW", NEW) ? "new" : "?"}; };
+let r = go({}); ok(r.code === 0 && r.at === "old", "before the move: the first database");
+r = go({row: {state: "old", until: ""}}); ok(r.code === 0 && r.at === "old", "moved and moved back: the first database");
+r = go({row: {state: "new", until: ""}}); ok(r.code === 0 && r.at === "new" && /hybrid-2/.test(r.out), "after the move: the new one, nothing else in the file changed");
+r = go({row: {state: "pause", until: later(5)}}); ok(r.code === 1 && r.at === "untouched", "while the copy runs: stops, and touches nothing");
+r = go({row: {state: "pause", until: later(-1)}}); ok(r.code === 0 && r.at === "old", "a pause that ran out: the first database, as the app has it");
+r = go({dead: 1}); ok(r.code === 1 && r.at === "untouched" && !/example\.com/.test(r.out), "the switch can't be read: stops, never guesses, and doesn't print wrangler's words");
+r = go({row: {state: "new", until: ""}, flaky: 1}); ok(r.code === 0 && r.at === "new", "one failed try is tried again");
+r = go({list: null}); ok(r.code === 1 && r.at === "untouched", "no list of databases: stops");
+r = go({list: [...list, {name: "hybrid", uuid: "3"}]}); ok(r.code === 1 && r.at === "untouched", "two databases with the same name: stops");
+r = go({}, real.replace("REPLACED_BY_DEPLOY_WORKFLOW", "a-fixed-one")); ok(r.code === 1, "a settings file without the open place: stops");
+const flows = readdirSync(join(ROOT, ".github", "workflows")).map(f => [f, readFileSync(join(ROOT, ".github", "workflows", f), "utf8")]), old = flows.filter(([, t]) => /REPLACED_BY_DEPLOY_WORKFLOW/.test(t)).map(x => x[0]);
+ok(!old.length, "no workflow points at the first database by itself any more " + old);
+const uses = flows.flatMap(([f, t]) => t.replace(/^\s*#.*$/gm, "").split(/\n(?=  [a-z][\w-]*:\n)/).filter(job => /wrangler (d1 (execute|export|migrations|insights) hybrid |deploy)/.test(job)).map(job => [f, job]));
+ok(uses.length >= 6 && uses.every(([, job]) => job.indexOf("tools/live_db.mjs") >= 0 && job.indexOf("tools/live_db.mjs") < job.search(/wrangler (d1 (execute|export|migrations|insights) hybrid |deploy)/)), "every job that uses the app's database asks first (" + uses.map(x => x[0]) + ")");
+rmSync(dir, {recursive: true, force: true}); console.log(bad ? bad + " failed" : "live db: all checks pass"); process.exit(bad ? 1 : 0);

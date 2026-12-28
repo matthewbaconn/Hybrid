@@ -22,9 +22,9 @@ jobs:
       - name: Slowest queries and database actions, last day (read-only)
         working-directory: api
         run: |
-          id=$(npx wrangler d1 list --json 2> /dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s).find(d=>d.name==="hybrid");process.stdout.write(x?x.uuid:"")})')
+          node ../tools/live_db.mjs
+          id=$(sed -n 's/^database_id = "\(.*\)"/\1/p' wrangler.toml | head -1)
           test -n "$id"
-          sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/$id/" wrangler.toml
           npx wrangler d1 insights hybrid --time-period 1d --sort-type avg --sort-by time --limit 15 --json > "$RUNNER_TEMP/slow.json" 2> /dev/null || true
           node ../tools/db_stall_report.mjs "$RUNNER_TEMP/slow.json" "$id"
           rm -f "$RUNNER_TEMP/slow.json"

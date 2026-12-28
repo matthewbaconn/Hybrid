@@ -74,7 +74,7 @@ jobs:
             id=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s).find(d=>d.name==="hybrid");process.stdout.write(x?x.uuid:"")})')
           fi
           [ -n "$id" ] || { echo "::error::Couldn't find or create the D1 database. Does the API token include Account → D1 → Edit?"; exit 1; }
-          sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/$id/" wrangler.toml
+          node ../tools/live_db.mjs   # the database the app uses now: the first one, or the new one after the move
 
       - name: Update database tables
         run: npx wrangler d1 migrations apply hybrid --remote
