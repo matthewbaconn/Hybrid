@@ -17,6 +17,9 @@ const dir = fs.mkdtempSync(path.join(tmpdir(), "sitecomm-")); freshDb(dir);
 const sql = q => JSON.parse(d1exec(dir, q))[0].results, mail = n => n + "@mileset-test.dev", str = v => v === null ? "NULL" : typeof v === "number" ? v : "'" + String(v).replace(/'/g, "''") + "'";
 const ins = (tb, o) => "INSERT INTO " + tb + " (" + Object.keys(o).join() + ") VALUES (" + Object.values(o).map(str).join() + ")";
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {cwd: path.join(src, "api"), stdio: "ignore", detached: true});
+// the first account in a fresh database counts as the owner, who sees held features early: take them off, so pictures show what members have
+const {BUILD13} = await import(path.join(src, "api/build13.mjs"));
+const held = (p, b) => { if (!/^\/api\/(me|community)/.test(p)) return b; try { const m = JSON.parse(b); for (const k of BUILD13) if (m.features) m.features[k] = false; if (m.me) delete m.me.auto; delete m.auto; return JSON.stringify(m); } catch(e){ return b; } };
 const b = await chromium.launch(); let failed = null;
 try {
   for (let i = 0; i < 90; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
@@ -25,7 +28,7 @@ try {
   const NAMES = {casey: "Casey Runner", alex: "Alex Moreno", maya: "Maya Reed"};
   for (const n in NAMES){ tok[n] = (await call(null, "POST", "/api/signup", {email: mail(n), password: "Site-picture-123!", name: NAMES[n], agree: true, adult: true})).token;
     const s = -28 - wd(0); await call(n, "PUT", "/api/profile", {profile: {name: NAMES[n].split(" ")[0], goal: "half", raceDate: day(84), weekly: 22, longest: 8, prDist: "10k", prSec: 3000, days: [0, 3, 4, 6], longDay: 6, lifts: 2, liftExp: "Some", weight: 160, heightIn: 69, age: 30, sex: "f", start: day(s), built: day(s), pv: 4}});
-    await call(n, "PUT", "/api/settings", {tz: "America/New_York", ai: false}); await C(n, "/profile", {name: NAMES[n], handle: n + "_runs", focus: "run"}); }
+    await call(n, "PUT", "/api/settings", {tz: "America/New_York", ai: false, tips: ["today", "plan", "food", "training", "activities"]}); await C(n, "/profile", {name: NAMES[n], handle: n + "_runs", focus: "run"}); }
   for (const u of sql("SELECT id, email FROM users")) id[u.email.split("@")[0]] = u.id;
   for (const n of ["alex", "maya"]){ await C(n, "/friend", {handle: "casey_runs", do: "add"}); await C("casey", "/friend", {handle: n + "_runs", do: "accept"}); }
   const run = (u, k, d, mi, min, name) => ins("activities", {id: "s" + k, user_id: u, source: "garmin", ext_id: "s" + k, date: day(d), type: "run", name, mi, minutes: min, avg_hr: 146, start_local: day(d) + "T06:42:00", created: new Date().toISOString()});
@@ -36,7 +39,7 @@ try {
   const phone = async theme => { const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, colorScheme: theme, timezoneId: "America/New_York", serviceWorkers: "block", hasTouch: true, isMobile: true}), p = await ctx.newPage(); p.on("pageerror", e => console.log("page error: " + e.message));
     await p.route(/fonts\.googleapis|fonts\.gstatic|open-meteo|accounts\.google|tile\.openstreetmap/, r => r.abort());
     await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => { const u = new URL(r.request().url()), m = r.request().method(), H = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}; if (m === "OPTIONS") return r.fulfill({status: 204, headers: H});
-      try { const h = {...r.request().headers(), origin: "http://localhost:8000"}; delete h.host; const x = await fetch(API + u.pathname + u.search, {method: m, headers: h, body: r.request().postData() || undefined}); await r.fulfill({status: x.status, headers: {...H, "content-type": x.headers.get("content-type") || "application/json"}, body: Buffer.from(await x.arrayBuffer())}); } catch(e){ await r.abort().catch(() => {}); } });
+      try { const h = {...r.request().headers(), origin: "http://localhost:8000"}; delete h.host; const x = await fetch(API + u.pathname + u.search, {method: m, headers: h, body: r.request().postData() || undefined}); await r.fulfill({status: x.status, headers: {...H, "content-type": x.headers.get("content-type") || "application/json"}, body: held(u.pathname, Buffer.from(await x.arrayBuffer()))}); } catch(e){ await r.abort().catch(() => {}); } });
     await ctx.addInitScript(([tk, th]) => { try { localStorage.setItem("hp-token", tk); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-applast", "9"); localStorage.setItem("hy-actpop", JSON.stringify(["sc"])); localStorage.setItem("hy-theme", th); } catch(e){} }, [tok.casey, theme]);
     await p.goto(SITE + "/#activities"); await p.waitForFunction(() => !document.getElementById("splash"), null, {timeout: 20000}); await p.waitForTimeout(1500);
     const tap = async s => { await p.locator(s).first().click({timeout: 8000}); await p.waitForTimeout(700); }; return {p, ctx, tap}; };

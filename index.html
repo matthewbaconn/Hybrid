@@ -538,7 +538,7 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 .cm-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cm-wd button{aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font:600 var(--fs-15)/1 var(--f-body)}.cm-wd [aria-checked="true"]{background:var(--ink);color:var(--on-ink)}
 .cm-acts{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px}
 .cm-join{position:fixed;inset:0;z-index:118;overflow-y:auto;background:var(--bg);color:var(--ink);animation:ui-fade .22s var(--ease)}.cm-jw{display:grid;gap:14px;align-content:start;max-width:480px;min-height:100%;box-sizing:border-box;margin:0 auto;padding:calc(20px + var(--sat)) 20px calc(28px + env(safe-area-inset-bottom,0px))}
-.cm-jw header{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}.cm-brand{display:flex;align-items:center;gap:8px;font:700 var(--fs-17)/1.5rem var(--f-body)}.cm-brand img{border-radius:var(--r-sm)}.cm-about{margin:0 8px;text-align:center;font:400 var(--fs-17)/1.5625rem var(--f-body);overflow-wrap:anywhere}.cm-jw .cm-card{margin:6px 0 8px}.cm-jw .cm-pf .cm-av{background:var(--sunk)}.cm-jw .cm-pf .cm-av.club{background:var(--ink)}
+.cm-jw header{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}.cm-brand{display:flex;align-items:center;color:var(--ink)}.cm-brand .word-l{height:15px}.cm-about{margin:0 8px;text-align:center;font:400 var(--fs-17)/1.5625rem var(--f-body);overflow-wrap:anywhere}.cm-jw .cm-card{margin:6px 0 8px}.cm-jw .cm-pf .cm-av{background:var(--sunk)}.cm-jw .cm-pf .cm-av.club{background:var(--ink)}
 @media (prefers-reduced-motion:reduce){.cm-k.on svg,.cm-join{animation:none}.cm-sw,.cm-sw::after{transition:none}}
 /* ===== Colored route maps (Dec 21, 2026, option A): its own block, .rc-* on the workout's screen, .rcf on the full-screen map.
    Green and yellow are the locked key's dark-mode values in both themes: on a line, light mode's can't be told apart.
@@ -1479,11 +1479,10 @@ html[data-theme="light"] .welcome .btn.primary:disabled,html[data-theme="light"]
 .wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
 .wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
 .wi-run .wi.rise{animation-name:wi-rise}
-.top:has(+ .wi-run) .mark path{stroke-dasharray:400;animation:wi-bolt .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}
+.top:has(+ .wi-run) .mark{animation:wi-in .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}
 @keyframes wi-in{from{opacity:0;transform:translateY(12px)}}
 @keyframes wi-rise{from{opacity:0;transform:translateY(18px)}}
-@keyframes wi-bolt{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion:reduce){.wi-run .wi,.top:has(+ .wi-run) .mark path{animation:none}.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:1}.wi-chip{transition:none}}
+@media (prefers-reduced-motion:reduce){.wi-run .wi,.top:has(+ .wi-run) .mark{animation:none}.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:1}.wi-chip{transition:none}}
 @media (hover:hover) and (pointer:fine){.welcome .btn.go:hover:not(:disabled){background:var(--accent-press)}}
 /* Onboarding (Dec 8, Matthew: "simpler to navigate ... match the app's aesthetic"): the welcome pick allows run AND lift, one
    Continue, and the result and save screens share one centred heading block (.obh). Selected = the app's own red-soft style. */
@@ -1672,7 +1671,6 @@ html[data-theme="light"] #authform .googlebtn{background:var(--white);color:var(
 .pw-warn{font-size:var(--fs-13);color:var(--accent-2)}
 /* Option A Guided Onboarding (calm iOS-native flow, Mileset red only) */
 .wel-brand{display:inline-flex;align-items:center;gap:10px;margin-top:14px}
-.wel-mark{width:44px;height:44px;border-radius:var(--r-in);display:block;flex:none}
 .wel-word{font:700 var(--fs-20)/1 var(--f-body);letter-spacing:.04em;color:var(--ink)}
 .welcome .wel-hero{margin-top:20px}
 .welcome .wo-nav{margin-top:28px;gap:8px}
@@ -1787,8 +1785,7 @@ body.kb-open .obg-foot{position:static}body.kb-open .obg-foot::before{display:no
 .wel-a .wel-top{position:relative;align-self:stretch;justify-content:center;margin-top:clamp(10px,3vh,28px);min-height:44px}
 .wel-a .wel-top .getapp{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}
 .wel-a .wel-brand{display:inline-flex;align-items:center;gap:9px}
-.wel-a .wel-mark{width:28px;height:28px;border-radius:var(--r-sm);box-shadow:none}
-.wel-a .wel-word{font:700 var(--fs-15)/1 var(--f-body);letter-spacing:.12em;color:var(--ink)}
+.wel-a .wel-word{color:var(--ink)}.wel-a .wel-word .word-l{height:17px}
 .wel-a .betabtn{margin-top:14px;align-self:stretch}
 /* Dec 21 polish (version A): the route line and three sample cards; sized by the screen height so the welcome never scrolls */
 .wel-art{position:relative;flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;width:100%;min-height:150px;margin:clamp(4px,1.5vh,20px) 0}
@@ -2041,9 +2038,8 @@ html[data-theme="light"] .lgA-card > .lgA-row + .lgA-row::before{background:var(
 .lgA-new{justify-self:center;min-height:44px;max-width:100%;padding:6px 8px;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.25 var(--f-body);text-align:center;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.lgA-sw i,.lgA-sw i::after{transition:none}}
 /* sign-up form header: the real app icon */
-.ob-logo{width:28px;height:28px;border-radius:var(--r-sm);display:block;flex:none}
-.ob-brand{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:4px 0 0}
-.ob-brand b{font:700 var(--fs-15)/1 var(--f-body);letter-spacing:.08em;color:var(--ink)}
+.ob-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;min-height:44px;margin:4px 0 0;color:var(--ink)}   /* the M always above the word, never next to it (Boss, Dec 28); sizes as in Daniel's stacked file */
+.ob-brand .mark{width:40px;height:30px;color:var(--accent-2)}.ob-brand .word-l{height:16px}
 @media (max-width:370px){.obg-h h2{font-size:var(--fs-28)}.ob-wbig b{font-size:min(var(--fs-44),13vw)}.ob-week li{min-height:100px;padding-inline:0}.ob-week ol{gap:3px}.ob-week span{font-size:min(var(--fs-11),3vw);white-space:nowrap;overflow-wrap:normal}.ob-week i{height:44px}}
 @media (max-height:700px){.obg{gap:14px}.ob-row{min-height:44px;padding-block:8px}.ob-wh{height:170px;padding-block:64px}.ob-ring{width:150px;height:150px}.ob-ring svg.ring{width:150px;height:150px}}
 html[data-theme="light"] .ob-list,html[data-theme="light"] .ob-stats > div,html[data-theme="light"] .ob-week li{border-color:var(--line)}
@@ -4561,8 +4557,8 @@ html body .ibar.ibar::after{content:"";position:absolute;top:100%;left:0;right:0
   background:linear-gradient(to bottom,var(--bg),color-mix(in srgb,var(--bg) 87%,transparent) 20%,color-mix(in srgb,var(--bg) 60%,transparent) 42%,color-mix(in srgb,var(--bg) 28%,transparent) 66%,color-mix(in srgb,var(--bg) 8%,transparent) 86%,transparent)}
 html body .ibar.ibar.moved::after{opacity:1}
 @media (prefers-reduced-motion:reduce){html body .ibar.ibar::after{transition:none}}
-.ibar-tab .ibar-logo{display:flex;align-items:center;gap:8px}.ibar-logo img{width:26px;height:26px;border-radius:var(--r-sm);flex:none}.ibar-logo b{font:700 min(var(--fs-13),3.6vw)/1 var(--f-body);letter-spacing:.12em;color:var(--ink)}
-@media (max-width:374px){.ibar-logo b{display:none}}.ibar-l:has(.getapp,.off-pill,.pill) .ibar-logo b{display:none}
+.ibar-tab .ibar-logo{display:flex;align-items:center;color:var(--ink)}.ibar-logo .word-l{height:15px;flex:none}   /* Dec 28 (Boss: "Just the word"): no M beside it, on any top bar */
+@media (max-width:374px){.ibar-logo .word-l{height:13px}}.ibar-l:has(.getapp,.off-pill,.pill) .ibar-logo .word-l{height:12px}
 .view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 .sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--lg-border),var(--lg-shadow)}
@@ -9665,7 +9661,7 @@ function cmJoinShow(j){
   cmJoin = j; const old = document.querySelector(".cm-join"); if (old) old.remove();
   const club = j.kind === "club", b = document.createElement("div"); b.className = "cm-join"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-labelledby", "cmj-h");
   const mine = club && crews.some(c => c.code === j.code);
-  b.innerHTML = '<div class="cm-jw"><header><span class="cm-brand"><img src="brand/mileset-mark-192.png" alt="" width="28" height="28">Mileset</span><button type="button" class="cm-dots" data-act="cmjoinx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="cm-pf"><span class="cm-av xl' + (club ? ' club' : '') + '" aria-hidden="true">' + esc(cmIni(j.name)) + '</span><h2 id="cmj-h">' + esc(j.name) + '</h2><p>' + (club ? cmCount(j.members, "member") : 'wants to train with you') + '</p></div>' +
+  b.innerHTML = '<div class="cm-jw"><header><span class="cm-brand" role="img" aria-label="Mileset">' + LOGO_WORD + '</span><button type="button" class="cm-dots" data-act="cmjoinx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="cm-pf"><span class="cm-av xl' + (club ? ' club' : '') + '" aria-hidden="true">' + esc(cmIni(j.name)) + '</span><h2 id="cmj-h">' + esc(j.name) + '</h2><p>' + (club ? cmCount(j.members, "member") : 'wants to train with you') + '</p></div>' +
     (club && j.about ? '<p class="cm-about">' + esc(j.about) + '</p>' : '') + '<section class="cm-card">' + (club ? (j.time ? cmRow('', 'Meets ' + DAYF[j.day] + 's at ' + cmTime(j.time), "You'll see where once you join") : '') + cmRow('', 'Members see your nickname', 'And only the workouts you choose to share') : cmRow('', "See each other's workouts", 'Only the ones each of you chooses to share') + cmRow('', 'The rest stays private', 'Never your sleep, heart rate, weight, food or plan')) + '</section>' +
     (club && j.full && !mine ? '<p class="cm-about">This club is full right now.</p>' : '<button type="button" class="btn primary block" data-act="cmjointap">' + (mine ? 'Open the club' : club ? 'Join the club' : 'Be friends with ' + esc(cmFirst(j.name))) + '</button>') +
     (mode === "account" ? '' : '<p class="cm-fine cm-c">Free. You\'ll make an account first if you\'re new, then ' + (club ? 'land right in the club.' : "you're connected.") + '</p>') + '</div>';
@@ -10000,7 +9996,7 @@ function ntAnswer(id, yes){
     if (scr === "notifs" && JSON.stringify(k.d.items.filter(i => !k.gone.has(i.id))) !== was) safeRender(); });
 }
 function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles that shrink on scroll, a real menu for the ... button")
-  return '<header class="ibar ibar-tab"><span class="ibar-l"><span class="ibar-logo" role="img" aria-label="Mileset"><img src="brand/mileset-mark-192.png" alt="" width="26" height="26"><b aria-hidden="true">' + LOGO_WORD + '</b></span>' +
+  return '<header class="ibar ibar-tab"><span class="ibar-l"><span class="ibar-logo" role="img" aria-label="Mileset">' + LOGO_WORD + '</span>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
@@ -13869,7 +13865,7 @@ function renderSetup(){
     const signedOut = mode !== "account";
     return '<section class="setup view welcome wel-a' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '><div class="ob-glow wel-glow" aria-hidden="true"></div>' +
       // the website keeps its Get app pill and, on an iPhone, the beta button (both hidden in the iPhone app itself)
-      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><img class="wel-mark" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><span class="wel-word" role="img" aria-label="Mileset">' + LOGO_WORD + '</span></div>' +
+      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><span class="wel-word" role="img" aria-label="Mileset">' + LOGO_WORD + '</span></div>' +
       (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</header>' + betaBtn() +
       /* Dec 21 polish (version A, Matthew picked it): a route line draws itself across faint contour lines, then three sample
          cards ease in beside it (a day's fuel, a run, a lift). CSS only, done in under 1.2 s; a still frame with reduced motion. */
@@ -15121,8 +15117,8 @@ function pwStrengthHtml(pw, email){
     '</ul>' + (err ? '<span class="pw-warn">' + esc(err) + '</span>' : '') + '</div>';
 }
 const authTopHtml = act => '<div class="auth-top"><button class="auth-top-back" type="button" data-act="' + act + '" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button></div>';
-/* Sign-up, log-in and password screens (Option A, Dec 19): the real app icon and name, never the bare mark (it read as a lightning bolt). */
-const obAuthBrand = () => '<div class="ob-brand ob-brand-auth"><img class="ob-logo" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><b role="img" aria-label="Mileset">' + LOGO_WORD + '</b></div>';
+/* Sign-up, log-in and password screens (Option A, Dec 19): the real app icon and name, never the bare mark. */
+const obAuthBrand = () => '<div class="ob-brand ob-brand-auth" role="img" aria-label="Mileset">' + LOGO_MARK + LOGO_WORD + '</div>';
 function renderAuth(){
   const a = authv, up = a.view === "signup";
   /* Dec 22 (fit and feel; Matthew: "keep working on ALL the pages that dont look ios native"): two-factor, reset and new password

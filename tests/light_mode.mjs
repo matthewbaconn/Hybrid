@@ -126,9 +126,10 @@ await R.ctx.close();
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}}), sp = await ctx.newPage();
   await sp.route(/fonts\.|hybrid-api/, r => r.abort()); await ctx.addInitScript(() => localStorage.setItem("hy-theme", "light"));
   await sp.goto("http://localhost:8134/index.html");
-  const c = await sp.evaluate(() => ["#splash .lg-mark path", "#splash .lg-word path", "#splash .lg-tag path"].map(q => { const e = document.querySelector(q), cs = e && getComputedStyle(e); return e ? (q.includes("mark") ? cs.stroke : cs.fill) : ""; }));
-  t(c.every(x => x && !isGold(x)), "Light, splash: the logo, MILESET and the tagline are not gold", c.join(" | "));
-  t(c.every(isRed), "Light, splash: the logo is Mileset red", c.join(" | ")); await ctx.close(); }
+  // Dec 28 (Daniel's logo): Light opens as the app icon does, a white M over MILESET on Mileset red
+  const c = await sp.evaluate(() => [...["#splash .lg-mark path", "#splash .lg-word path"].map(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).fill : ""; }), getComputedStyle(document.getElementById("splash")).backgroundImage]);
+  t(c[0] === "rgb(255, 255, 255)" && c[1] === c[0], "Light, opening: the M and MILESET are one colour, white", c.join(" | "));
+  t(/^linear-gradient\(rgb\(167, 31, 35\)/.test(c[2]), "Light, opening: they stand on Mileset red", c.join(" | ")); await ctx.close(); }
 const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] > 220 && c[1] > 220 && c[2] > 220; }), "the page is light");

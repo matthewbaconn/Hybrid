@@ -178,9 +178,10 @@ function shRow(F, px, ink, sub, max, mid){
 // the logo: Daniel's M and MILESET, the same shapes as tools/logo.mjs. The M in one colour, always the medal's too
 const SH_MARK = "M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z", SH_WORD = "M74.28 1.9L49.81 25.75L24.38 1.9L0 1.9L0 77.24L24.38 77.24L24.38 40.52L49.72 65.55L59.66 55.4L74.29 40.52L74.29 77.24L99.19 77.24L99.19 1.9ZM119.42 1.9L146.65 1.9L146.65 77.24L119.42 77.24ZM168.02 1.9L195.25 1.9L195.25 55.4L235.77 55.4L235.77 77.24L168.02 77.24ZM320.35 75.13C317.41 70.37 315.28 64.63 313.93 57.93L280.43 57.93L280.43 48.86L312.63 48.86C312.35 45.67 312.2 42.31 312.2 38.76C312.2 36.49 312.27 34.3 312.39 32.19L280.43 32.19L280.43 23.74L313.27 23.74C314.71 14.54 317.62 7.26 321.99 1.9L253.83 1.9L253.83 77.24L321.76 77.24C321.28 76.57 320.8 75.87 320.35 75.13ZM405.84 38.2C401.45 34.54 394.15 31.87 383.95 30.18L366.85 27.33C364.39 26.91 362.73 26.42 361.89 25.85C361.05 25.29 360.62 24.45 360.62 23.32C360.62 21.78 361.59 20.6 363.53 19.79C365.46 18.98 368.22 18.57 371.81 18.57C375.4 18.57 378.16 19.14 380.09 20.26C380.91 20.73 381.63 21.35 382.26 21.93C382.99 22.6 383.94 22.98 384.93 22.98L410.22 22.98C408.18 7.91 395.73 0 372.87 0C360.77 0 351.27 2.13 344.37 6.38C337.48 10.64 334.03 16.53 334.03 24.06C334.03 30.67 336.53 35.98 341.53 39.99C346.52 44 354.22 46.82 364.63 48.44L378.25 50.55C380.92 50.97 382.8 51.53 383.89 52.23C384.98 52.94 385.53 53.85 385.53 54.98C385.53 58.71 381.2 60.57 372.55 60.57C365.66 60.57 361.29 58.46 359.46 54.22C358.83 52.77 357.42 51.81 355.84 51.81L332.03 51.81C333.64 70.04 347.12 79.14 372.44 79.14C399.11 79.14 412.44 70.77 412.44 54.03C412.44 47.13 410.24 41.86 405.84 38.2ZM432.39 1.9L500.56 1.9L500.56 23.74L458.98 23.74L458.98 32.19L498.45 32.19L498.45 48.86L458.98 48.86L458.98 57.93L500.56 57.93L500.56 77.24L432.39 77.24ZM544.21 23.74L517.51 23.74L517.51 1.9L598.13 1.9L598.13 23.74L571.43 23.74L571.43 77.24L544.21 77.24Z";
 function shShape(c, d, x, y, k, fill){ c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = fill; c.fill(new Path2D(d)); c.restore(); }
-function shLogo(h, ink, mark){
-  const k = h * .8 / 266.04, mw = 354.77 * k, gap = h * .3, wk = h * .52 / 79.14;
-  return {w: mw + gap + 598.13 * wk, h, d(c, x, y){ shShape(c, SH_MARK, x, y + h * .1, k, mark); shShape(c, SH_WORD, x + mw + gap, y + h * .24, wk, ink); }};
+// the M always sits above the word (Boss, Dec 28), centered and sized as in Daniel's stacked file. w: how wide the word is
+function shLogo(w, ink, mark){
+  const wk = w / 598.13, k = w * .33 / 354.77, top = 266.04 * k + 54.6 * wk;
+  return {w, h: top + 79.14 * wk, d(c, x, y){ shShape(c, SH_MARK, x + w * .335, y, k, mark); shShape(c, SH_WORD, x, y + top, wk, ink); }};
 }
 const shMerc = ([y, x]) => { const s = Math.sin(y * Math.PI / 180); return [(x + 180) / 360, .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]; };
 function shFit(pts, w, h, pad){
@@ -233,7 +234,7 @@ function shSee(D, st, ink, S){
       shBox(c, x, yy, w, h, [0, 10, 10, 0], time && r.alt ? ink : D.bars.rose ? shC.rose : red); const v = shText(r.v, "mid", h * .86, ink); v.d(c, x + w + 18, yy + (h - v.h) / 2); if (time){ const l = shText(r.l, "text", h * .7, ink); l.d(c, x + w + 18 + h * 2.5, yy + (h - l.h) / 2); } }); }}, row(F)];
   }
   // the small sign-off: the mark, then Garmin on a Garmin workout (its rules) or the source the member switched on
-  B.push(shGap(shLogo(50, ink, ink === shC.night ? shC.markInk : shC.mark), 44)); const src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : ""; if (src) B.push(shGap(shText(src, "text", 30, ink), 18));
+  B.push(shGap(shLogo(196, ink, ink === shC.night ? shC.markInk : shC.mark), 44)); const src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : ""; if (src) B.push(shGap(shText(src, "text", 30, ink), 18));
   const fl = shFlow(B, 40), pad = 28, W = Math.ceil(fl.w + 2 * pad), H = Math.ceil(fl.h + 2 * pad), c = document.createElement("canvas"); c.width = Math.round(W * S); c.height = Math.round(H * S);
   const g = c.getContext("2d"); g.scale(S, S); shPut(g, fl, pad, pad, mid); return c;   // never filled: see-through
 }
@@ -243,8 +244,8 @@ async function shFull(D, st, size, S, photo){
   const key = "f." + st, on = k => shOn(D, key, k), F = D.F.filter(f => on(f.k)), tall = size !== "sq", W = SH_W, H = tall ? 1920 : 1080, X = 60, M = W - 2 * X;
   const T = shT[st === "number" ? (D.kind === "other" ? "dark" : "red") : st === "climb" || st === "best" || D.kind === "swim" && st === "bars" || D.kind === "walk" && st === "map" ? "light" : "dark"];
   const c = document.createElement("canvas"); c.width = Math.round(W * S); c.height = Math.round(H * S); const g = c.getContext("2d"); g.scale(S, S); g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
-  const footY = tall ? H - 257 : H - 104, src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : "";   // Stories keep the bottom clear for the reply bar
-  const foot = (ink, sub, mark) => { shLogo(52, ink, mark || (ink === shC.night ? T === shT.light ? shC.markInk : shC.night : shC.mark)).d(g, X, footY); if (src){ const s = shText(src, "text", 28, sub); s.d(g, W - X - s.w, footY + (52 - s.h) / 2); } };
+  const footY = tall ? H - 313 : H - 160, src = D.garmin ? "Garmin" : D.src && on("src") ? D.src : "";   // Stories keep the bottom clear for the reply bar
+  const foot = (ink, sub, mark) => { const lg = shLogo(204, ink, mark || (ink === shC.night ? T === shT.light ? shC.markInk : shC.night : shC.mark)); lg.d(g, X, footY); if (src){ const s = shText(src, "text", 28, sub); s.d(g, W - X - s.w, footY + lg.h - 13.5 - s.h / 2); } };
   const title = on("name") ? D.name : "";
   // headline and figures, sitting just above the sign-off; returns where they start
   const low = (ink, sub, px, o = {}) => { const [h, ...r] = F, B = [o.title && title ? shText(title, "text", 46, ink, M) : null, h && shNum(h.v, h.u, px, ink, o.max || M), r.length ? shGap(shRow(r, tall ? 62 : 54, ink, sub, M), tall ? 56 : 44) : null], fl = shFlow(B, 40), y = footY - (tall ? 62 : 46) - fl.h; shPut(g, fl, X, y); return y; };
@@ -257,7 +258,7 @@ async function shFull(D, st, size, S, photo){
     const rt = D.pts && on("route") ? shRoute(D.pts, 230, tall ? 300 : 230, 11, shC.red) : null, y = low(shC.bone, shC.bone, tall ? 320 : 240, {title: true, max: rt ? M - 270 : M});
     if (rt) rt.d(g, W - X - rt.w, Math.max(60, y + (tall ? 224 : 168) - rt.h)); foot(shC.bone, shC.bone);
   } else if (st === "map"){
-    const rows = Math.ceil(Math.max(0, F.length - 1) / 3), ph = tall ? 680 + (F.length === 5 || F.length === 4 || F.length > 5 ? 110 : 0) : 430 + (rows > 1 || F.length === 5 ? 100 : 0), mh = H - ph;
+    const rows = Math.ceil(Math.max(0, F.length - 1) / 3), ph = tall ? 736 + (F.length === 5 || F.length === 4 || F.length > 5 ? 110 : 0) : 486 + (rows > 1 || F.length === 5 ? 100 : 0), mh = H - ph;
     const m = await shMap(D, W, mh, T === shT.light); g.save(); g.beginPath(); g.rect(0, 0, W, mh); g.clip(); g.drawImage(m.c, 0, 0, W, mh); g.restore();
     if (m.ok){ const t = shText("OpenFreeMap © OpenMapTiles © OpenStreetMap", "text", 21, T.ink); g.globalAlpha = .82; shBox(g, W - t.w - 32, mh - 38, t.w + 32, 38, [12, 0, 0, 0], T.bg); g.globalAlpha = 1; t.d(g, W - t.w - 16, mh - 26); }
     const y = low(T.ink, T.sub, tall ? 230 : 165, {title: true, max: m.key ? 640 : M});
@@ -282,7 +283,7 @@ async function shFull(D, st, size, S, photo){
     const fl = shFlow([shNum(comma(uWn(b.w)), uWU() + " x " + b.reps, tall ? 440 : 280, T.ink, M), title ? shText(title, "text", 46, T.ink, M) : null, F.length ? shRow(F, tall ? 62 : 52, T.ink, T.sub, M) : null], tall ? 60 : 40); shPut(g, fl, X, y + bh + (tall ? 130 : 60)); foot(T.ink, T.sub);
   } else if (st === "climb"){
     const F2 = F.filter(f => f.k !== "climb"), cl = F.find(f => f.k === "climb"), ln = F2.map(shVU).join(", "), y = head(title || "The climb", ln), n = cl && shNum(cl.v, cl.u + " up", tall ? 330 : 190, T.ink, M); if (n) n.d(g, X, y + 20);
-    const top = y + (n ? n.h : 0) + (tall ? 130 : 60), base = H - footY + 90; shHills(D.elev, W, Math.max(120, H - base - top), base, shC.red).d(g, 0, top); foot(shC.night, shC.night, shC.night);
+    const top = y + (n ? n.h : 0) + (tall ? 130 : 60), base = H - footY + 80; shHills(D.elev, W, Math.max(120, H - base - top), base, shC.red).d(g, 0, top); foot(shC.night, shC.night, shC.night);
   }
   return c;
 }

@@ -38,7 +38,7 @@ try {
     t(await p.locator(go).innerText() === "Get started", theme + ": one main button, Get started");
     t(await p.locator(go).isEnabled(), theme + ": Get started is ready right away");
     t(await p.locator('.welcome .wel-login[data-act="authlogin"]').count() === 1, theme + ": clear Log in button under it");
-    t(await p.locator('.welcome .wel-mark').count() === 1 && await p.locator('[data-act="sample"]').count() === 0, theme + ": real Mileset mark, no sample link");
+    t(await p.locator('.welcome .wel-brand svg.word-l').count() === 1 && await p.locator('[data-act="sample"]').count() === 0, theme + ": the MILESET word, no sample link");
     await shot(p, "1-welcome-" + theme);
     await tap(p, go); await p.waitForSelector('#obg-h');
     t(await p.locator('#obg-h').innerText() === "What are you working toward?", theme + ": asks what you're working toward once");
