@@ -16760,7 +16760,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "451";
+const APP_VERSION = "452";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16886,6 +16886,7 @@ function appTile(x){ const id = x.id === "apple" ? "apple-health" : x.id;
   return '<span class="atile">' + (BRAND_LOGOS[id] ? '<img class="brt brt-' + id + '" src="' + BRAND_LOGOS[id] + '" alt="" width="56" height="56">' : '<b class="mono" aria-hidden="true">' + esc(((APPS.find(a => a.id === id) || x).name || id || "?").slice(0, 1).toUpperCase()) + '</b>') + '</span>'; }
 /* Devices and apps (Dec 21, Matthew: "that page doesnt look ios native"): dvItems() is every brand's state once; healthHtml() draws
    the short rows and devSheet() the sheet behind each row. Rows keep the .icard class and the .apps wrapper the tests look for. */
+const GARMIN_ZWIFT_NOTE = "Rides from Zwift don't come through Garmin. Start an indoor bike workout on your watch too and it will show up here.";
 function dvItems(){
   const A = id => APPS.find(x => x.id === id), out = [];
   const add = (x, o) => out.push({id: x.id, name: x.id === "garmin" ? "Garmin Connect" : x.name, ...o});
@@ -16906,9 +16907,9 @@ function dvItems(){
     add(A("garmin"), {on: 1, warn: 1, sub: "No data in " + d + " days", btn: can ? small("gmconnect", "Reconnect", "Reconnect Garmin") : "",
       body: P("No data from Garmin in " + d + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect."), acts: (can ? big("gmconnect", "Reconnect Garmin") : "") + gOff}); }
   else if (garmin.connected) add(A("garmin"), {on: 1, sub: garmin.last_push ? "Last data " + agoText(garmin.last_push) : "Waiting for your next watch sync",
-    facts: [["Last sync", garmin.last_push ? agoText(garmin.last_push) : "Not yet"], garmin.workouts > 0 ? ["On your watch", garmin.workouts + " workout" + (garmin.workouts === 1 ? "" : "s")] : ["Sends", "Workouts, sleep"]], body: P(gBrings), acts: gOff});
+    facts: [["Last sync", garmin.last_push ? agoText(garmin.last_push) : "Not yet"], garmin.workouts > 0 ? ["On your watch", garmin.workouts + " workout" + (garmin.workouts === 1 ? "" : "s")] : ["Sends", "Workouts, sleep"]], body: P(gBrings) + P(GARMIN_ZWIFT_NOTE), acts: gOff});
   // Garmin's developer terms: AI use is the member's choice, said before they connect (tests/brand.mjs). So Garmin's Connect opens the sheet with that sentence, and the sheet's button connects.
-  else if (garmin.available && mode === "account") add(A("garmin"), {sub: "Workouts and sleep", body: P("Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them."),
+  else if (garmin.available && mode === "account") add(A("garmin"), {sub: "Workouts and sleep", body: P("Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.") + P(GARMIN_ZWIFT_NOTE),
     ...lock("Garmin", {btn: small("dvopen", "Connect", "Connect Garmin", ' data-id="garmin"'), acts: big("gmconnect", "Connect Garmin")})});
   else if (!isNativeIOS) add(A("garmin"), {sub: "Link it through Strava for now", body: P("Direct sync is on the way. For now, link Garmin to Strava."), acts: ""});   // the app shows only what works today (Apple 2.1)
   // Apple Health: native HealthKit on the iPhone app; on the website only members already linked keep it (Dec 15), Connect points to the app
@@ -16948,7 +16949,8 @@ function healthHtml(){
   const L = dvItems(), linked = L.filter(x => x.on), add = L.filter(x => !x.on);
   const head = (x, line) => '<button class="dvm" type="button" data-act="dvopen" data-id="' + esc(x.id) + '" aria-haspopup="dialog">' + appTile(x) + '<div><b>' + esc(x.name) + '</b>' + line + '</div>' + (x.on || !x.btn ? D_NEXT : '') + '</button>';
   const cardOf = x => '<div class="dvc icard">' + head(x, x.warn ? '<span class="w">' + x.sub + '</span>' : '<span class="dvok">Connected</span>') +
-    (x.facts && !x.warn ? '<div class="dvf">' + x.facts.map(f => '<div><span>' + f[0] + '</span><b>' + f[1] + '</b></div>').join("") + '</div>' : '') + (x.btn ? '<div class="dvfix">' + x.btn + '</div>' : '') + '</div>';
+    (x.facts && !x.warn ? '<div class="dvf">' + x.facts.map(f => '<div><span>' + f[0] + '</span><b>' + f[1] + '</b></div>').join("") + '</div>' : '') +
+    (x.id === "garmin" ? '<p class="apnote" style="padding-bottom:14px">' + GARMIN_ZWIFT_NOTE + '</p>' : '') + (x.btn ? '<div class="dvfix">' + x.btn + '</div>' : '') + '</div>';
   const row = x => '<div class="srow arow icard">' + head(x, '<span>' + x.sub + '</span>') + (x.btn || '') + '</div>';
   const group = (title, rows, note) => rows ? '<section class="sgroup"><h2>' + title + '</h2><div class="slist">' + rows + '</div>' + (note ? '<p class="apnote">' + note + '</p>' : '') + '</section>' : '';
   const via = (grp, how) => APPS.filter(x => x.group === grp && !dvOwn(x.id)).map(x => '<div class="srow arow icard"><div class="dvm">' + appTile(x) + '<div><b>' + esc(x.name) + '</b><span>Comes in through ' + how + '</span></div></div></div>').join("");
@@ -18908,7 +18910,7 @@ const FAQ = [
   ["How do I find my race?", "Plan → Find a race, under your week. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website.", 1],
   ["How are my calories worked out?", "Your resting burn (BMR) comes from your height, weight, age and sex. Mileset adds how active your day is and the workouts you log, then adjusts for your goal: a deficit to lose, a small surplus to gain. It never goes below safe minimums."],
   ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days Pro makes today's workout shorter or easier by itself, and you can undo it. Free suggests it."],
-  ["Which watches work?", "Garmin, Oura and WHOOP connect directly. Apple Watch comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, and Strava spots can be limited. No watch? Log workouts by hand."],
+  ["Which watches work?", "Garmin, Oura and WHOOP connect directly. Apple Watch comes in through Apple Health. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava, and Strava spots can be limited. Rides from Zwift don't come through Garmin, so start an indoor bike workout on your watch too. No watch? Log workouts by hand."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
   ["Who can see my data?", "Only you, unless you share it. Friends see just the workouts you share with them, and your medals if you leave that on. Clubs see your nickname, a weekly total and what you share there, never a map or your lifts. Nobody sees your sleep, heart rate, recovery, weight, food or plan. Mileset never sells your data or shows ads."],
