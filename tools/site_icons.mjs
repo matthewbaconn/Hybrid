@@ -12,8 +12,10 @@ import fs from "node:fs"; import os from "node:os"; import path from "node:path"
 import {iconSvg, markSvg, wordSvg, stackSvg, RED, TILE_R} from "./logo.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const favSvg = S => iconSvg(S, {disc: true, fill: .72});
-// The opening's background: Daniel's mileset_launch_background.png (red at the top, darker at the bottom). index.html's --sp-bg is the same.
-export const LAUNCH = ["#A51F22", "#7A0D12"];
+// The phone's launch picture: the dark opening's red (the app's default look), brighter at the bottom (Boss, Dec 28). index.html's --sp-launch is the same.
+export const LAUNCH = ["#A51F22", "#C4292E"];
+// Daniel's mileset_launch_background.png (darker at the bottom): the light opening and the profile picture.
+export const DEEP = ["#A51F22", "#7A0D12"];
 export const HQ_BG = "#0C0D10";
 // pack PNGs into one .ico (PNG entries, read by every current browser and by Google)
 export function packIco(pngs){
@@ -49,7 +51,7 @@ if (process.argv[1] && process.argv[1].endsWith("site_icons.mjs")){
     const k = S > 512 ? 2 : 4; fs.writeFileSync(path.join(tmp, "big.png"), await shoot(iconSvg(S, opt).replace(`width="${S}" height="${S}"`, `width="${S * k}" height="${S * k}"`), S * k)); scale(f, S, alpha);
   }
   // the profile picture: the M over MILESET, white on the opening's red
-  await p.setViewportSize({width: 1024, height: 1024}); await p.setContent(`<body style="margin:0;width:1024px;height:1024px;display:grid;place-items:center;background:linear-gradient(${LAUNCH})"><div style="width:640px;line-height:0">${stackSvg("#fff")}</div>`);
+  await p.setViewportSize({width: 1024, height: 1024}); await p.setContent(`<body style="margin:0;width:1024px;height:1024px;display:grid;place-items:center;background:linear-gradient(${DEEP})"><div style="width:640px;line-height:0">${stackSvg("#fff")}</div>`);
   fs.writeFileSync(path.join(tmp, "big.png"), await p.screenshot()); scale("brand/mileset-profile-1024.png", 1024);
   const launch = fs.readdirSync(P("splash")).filter(f => /^launch-\d+x\d+\.png$/.test(f)).map(f => [P("splash/" + f), ...f.match(/\d+/g)].join("|"));
   const ios = JSON.parse(fs.readFileSync(P(IOS + "Splash.imageset/Contents.json"), "utf8")).images.map(i => [P(IOS + "Splash.imageset/" + i.filename), 2732, 2732].join("|"));

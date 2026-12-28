@@ -73,8 +73,9 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   --ink:#F6F2EB; --muted:#B9B3AA; --hint:#6F6A64; --hint-t:#948E86; --on-ink:#090A0D;
   /* Mileset red is the app icon's red (Boss, Dec 22). To change it, change it here: --accent is the red, for fills under white words; --accent-2 is a lighter
      shade of it for small words, thin lines and small marks on dark (in light it is the same red). Then pressed, soft tint, words on red, and the deep red behind Today's session */
-  /* the opening: --sp-bg its screen, --sp-ink the logo (one colour), --sp-word how far down MILESET stands. The same red in light and dark; white logo in light, black in dark */
-  --sp-bg:linear-gradient(#A51F22,#7A0D12); --sp-ink:#07080B; --sp-word:92%;
+  /* the opening: --sp-bg its screen, --sp-ink the logo (one colour), --sp-word how far down MILESET stands. White logo in light; black in dark, on a red that gets brighter
+     towards the bottom so MILESET reads (Boss, Dec 28). --sp-launch: the launch picture's red, which light fades from */
+  --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:var(--sp-launch); --sp-ink:#07080B; --sp-word:92%;
   --accent:#A81F23; --accent-2:#F04E53; --accent-press:#8C191D; --accent-soft:rgba(168,31,35,.26); --on-accent:#FFFFFF; --hero:#380E10;
   --rose:#FF9AA5; --rose-t:#FF9AA5;
   /* stats only: on target, a little off, needs attention; -m is the quiet version for past days in charts */
@@ -100,7 +101,7 @@ html[data-theme="light"]:root{
   --strava:#FC5200;
   --bg:#F6F2EB; --surface:#FFFFFF; --sunk:#EFEAE2; --track:#E6E0D6; --mark:#D9D2C6; --line:#D6CFC4;
   --ink:#090A0D; --muted:#5E5952; --hint:#8F897F; --hint-t:#6B655D; --on-ink:#F6F2EB;
-  --sp-bg:linear-gradient(#A51F22,#7A0D12); --sp-ink:#FFFFFF;
+  --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:linear-gradient(#A51F22,#7A0D12); --sp-ink:#FFFFFF;
   --accent-2:#A81F23; --accent-soft:rgba(168,31,35,.10); --hero:#F6E0DC; --rose:#E8697B; --rose-t:#B23C52;
   --good:#1E9E47; --warn:#A87C00; --crit:#D70015; --good-t:#167A37; --warn-t:#7F5E00; --crit-t:#B80012;
   --cat-easy:#F3BABB; --cat-tempo:#E27C7F; --cat-long:#A81F23; --cat-race:#A81F23; --cat-strength:#090A0D; --cat-cross:#E8697B; --cat-rest:#8F897F;
@@ -873,6 +874,8 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
    the page is, and the logo is drawn as shapes, so it never waits for a font (Matthew, Dec 7: "it feels very sluggish and low fps"). Taps are
    blocked until it leaves. Reduced motion: the still logo, then a fade. Script: hideSplash() near the end. */
 #splash{position:fixed;inset:0;z-index:100;background:var(--sp-bg);overflow:hidden;contain:strict}
+#splash::before{content:"";position:absolute;inset:0;background:var(--sp-launch);animation:sp-tone .3s linear both}   /* the phone's launch picture is one red for both looks: light eases from it, never a jump */
+@keyframes sp-tone{to{opacity:0}}
 /* Dec 28 (Boss: "Yes, Daniel's logo", then "make it so the dark one has black MILESET and the M logo are both black" and the word "down a little
    bit, so more like Runna"). The M stands in the middle and MILESET near the bottom: the legs draw up from the feet, the arms meet, the medal pops
    in, all by about 0.35s; at 0.85s the medal opens, soft-edged, into the page's own colour. The colours and how low the word stands are the

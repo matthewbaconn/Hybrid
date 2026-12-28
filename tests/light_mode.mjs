@@ -134,6 +134,10 @@ await R.ctx.close();
   const at = await sp.evaluate(() => { document.documentElement.dataset.theme = "dark"; const m = q => { const r = document.querySelector(q).getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight].map(v => Math.round(v * 100)); };
     return {ink: ["#splash .lg-mark path", "#splash .lg-word path"].map(q => getComputedStyle(document.querySelector(q)).fill), m: m("#splash .lg-mark"), w: m("#splash .lg-word")}; });
   t(at.ink.every(x => x === "rgb(7, 8, 11)"), "Dark, opening: the M and MILESET are both black", at.ink.join(" | "));
+  // Boss picked the brighter red there, so the black MILESET reads; the launch picture is the same red, and light eases from it
+  const reds = await sp.evaluate(() => { const g = (e, q) => getComputedStyle(e, q).backgroundImage, s = document.getElementById("splash"), d = [g(s), g(s, "::before")]; document.documentElement.dataset.theme = "light"; return [...d, g(s), g(s, "::before"), getComputedStyle(s, "::before").animationName]; });
+  t(/165, 31, 34.*196, 41, 46/.test(reds[0]) && reds[1] === reds[0] && reds[3] === reds[0], "Dark, opening: the brighter red, the same as the launch picture", reds.join(" | "));
+  t(/165, 31, 34.*122, 13, 18/.test(reds[2]) && reds[4] === "sp-tone", "Light, opening: eases from the launch picture to the deeper red", reds.join(" | "));
   t(at.m.join() === "50,50" && at.w.join() === "50,92", "Opening: the M in the middle, MILESET at 92% of the height", JSON.stringify(at)); await ctx.close(); }
 const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
