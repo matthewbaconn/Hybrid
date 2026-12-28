@@ -28,7 +28,7 @@ async function open(theme, acts = []){
   await p.goto("http://localhost:8134/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};
 }
-const TAB = (p, x) => p.evaluate(x => [...document.querySelectorAll("#tabbar button")].find(b => b.textContent.trim().toLowerCase().startsWith(x)).click(), x);
+const TAB = (p, x) => p.evaluate(x => [...document.querySelectorAll("#tabbar button")].find(b => (b.getAttribute("aria-label") || b.textContent).trim().toLowerCase().startsWith(x)).click(), x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 // every visible piece of text against the first solid colour behind it
 const lowText = p => p.evaluate(() => {

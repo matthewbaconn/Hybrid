@@ -313,14 +313,18 @@ const tabbar = p => p.evaluate(() => {
   if (!bs.length) return ["the tab bar isn't showing"];
   const rs = bs.map(b => b.getBoundingClientRect()), ws = rs.map(r => r.width);
   if (Math.max(...ws) - Math.min(...ws) > 1) out.push("slots are not the same width: " + ws.map(Math.round));
-  bs.forEach((b, i) => { const sp = b.querySelector("span"), ic = b.querySelector(".ic"), sr = sp.getBoundingClientRect(), ir = ic.getBoundingClientRect(), r = rs[i], lh = parseFloat(getComputedStyle(sp).lineHeight) || 12, nm = sp.textContent;
+  // the middle tab is the M with no word (Boss, Dec 28): centred in its slot both ways, still named Today
+  const mid = bs.find(b => b.classList.contains("tb-today"));
+  if (mid){ const r = mid.getBoundingClientRect(), i = mid.querySelector(".ic").getBoundingClientRect(); if (mid.querySelector("span") || mid.getAttribute("aria-label") !== "Today") out.push("the middle tab should have no word and be named Today");
+    if (Math.abs((i.top + i.bottom) / 2 - (r.top + r.bottom) / 2) > 1 || Math.abs((i.left + i.right) / 2 - (r.left + r.right) / 2) > 1) out.push("the M is not centred in the middle tab"); if (r.height < 43.5) out.push("the middle tab is " + Math.round(r.height) + " px tall"); }
+  bs.forEach((b, i) => { if (b === mid) return; const sp = b.querySelector("span"), ic = b.querySelector(".ic"), sr = sp.getBoundingClientRect(), ir = ic.getBoundingClientRect(), r = rs[i], lh = parseFloat(getComputedStyle(sp).lineHeight) || 12, nm = sp.textContent;
     if (sr.height > lh * 1.5) out.push(nm + " wraps onto two lines");
     if (sp.scrollWidth > sp.clientWidth + 1) out.push(nm + " is cut off (" + sp.scrollWidth + " in " + sp.clientWidth + ")");
     if (sr.left < r.left - .5 || sr.right > r.right + .5) out.push(nm + " sticks out of its slot");
     if (Math.abs((sr.left + sr.right) / 2 - (ir.left + ir.right) / 2) > 1) out.push(nm + " label is not centred under its icon");
     if (Math.abs((ir.left + ir.right) / 2 - (r.left + r.right) / 2) > 1) out.push(nm + " icon is not centred in its slot");
     if (r.height < 44 - .5) out.push(nm + " tap target is " + Math.round(r.height) + " px tall"); if (r.width < 44 - .5 && W > 360) out.push(nm + " tap target is " + Math.round(r.width) + " px wide"); });
-  const labs = bs.map(b => Math.round(b.querySelector("span").getBoundingClientRect().top)), lab = [...new Set(labs)];
+  const labs = bs.filter(b => b !== mid).map(b => Math.round(b.querySelector("span").getBoundingClientRect().top)), lab = [...new Set(labs)];
   if (lab.length > 1) out.push("labels are not on one line: " + labs);
   for (let i = 1; i < rs.length; i++) if (rs[i].left < rs[i - 1].right - .5) out.push("slots overlap");
   // the Today button's raised outline stays clear of its neighbours' icons
