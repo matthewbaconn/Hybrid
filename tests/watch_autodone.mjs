@@ -15,7 +15,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import "../units.js";
 import "../plan.js";
-import { budgetCheck, pendingKinds, isQuiet, quietWindow, sessionPhrase, eveningCopy, recapCopy, comebackLine, loggedCopy, openSessions, foodNudge, statsLine, MAX_PER_DAY } from "../api/member_push.mjs";
+import { budgetCheck, pendingKinds, isQuiet, quietWindow, sessionPhrase, eveningCopy, recapCopy, comebackLine, loggedCopy, openSessions, foodNudge, statsLine, joinDay, MAX_PER_DAY } from "../api/member_push.mjs";
 import { providerToken, apnsRequest, sendApns, deadToken, resetApnsCache, JWT_TTL_MS } from "../api/apns.mjs";
 const HP = globalThis.HP;
 
@@ -25,6 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 /* ---------------- Part 1: pure functions ---------------- */
+ok(joinDay("2026-12-21T21:30:00.000Z", "Australia/Hobart") === "2026-12-22" && joinDay("2026-12-23 01:20:17", "America/New_York") === "2026-12-22" && joinDay("2026-12-22T12:00:00.000Z", "Europe/London") === "2026-12-22" && joinDay("", "Europe/London") === "", "the day a member joined is read where they live, not in UTC");
 const st = {morning: "07:00", bedtime: "21:30"};
 ok(budgetCheck({kind: "evening", hm: "18:00", st, sent: []}).ok, "budget: first push of the day goes");
 ok(budgetCheck({kind: "evening", hm: "18:00", st, sent: ["morning"]}).ok, "budget: second push goes");
@@ -239,7 +240,7 @@ try {
   ok(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(ah.authorization || "") && ah["apns-topic"] === "com.milesetapp.app" && ah["apns-push-type"] === "alert", "APNs request carries the provider token and topic");
   ok(!to("Own").some(isLogged), "no logged push for a session the member checked off themselves");
   ok(to("Robot").length === 0, "no push for a test account");
-  const ev1 = to("Evening").filter(x => !/^Week done/.test(x.body.aps.alert.title));   // on a Monday the "Week done" push can go too (its own test is weekly_push_goal)
+  const ev1 = to("Evening").filter(x => !/^(Last week|Your week is set)/.test(x.body.aps.alert.title));   // on a Monday the "Last week" push can go too (its own test is weekly_push_goal)
   ok(ev1.length === 1 && ev1[0].body.aps.alert.title === "Still time today" && ev1[0].body.aps.alert.body === "Your " + (HP.dayOf(lplan, LT).sessions.length > 1 ? sessionPhrase(today0) + " and " + sessionPhrase(HP.dayOf(lplan, LT).sessions[1]) : sessionPhrase(today0)) + " is still open.", "evening reminder: " + bodyOf("Evening"));
   const cb = bodyOf("Comeback");
   // Dec 18 (build 11): the cap went from 2 to 3 a day, so this member, who has never logged a workout, now also gets the
