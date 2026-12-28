@@ -129,7 +129,12 @@ await R.ctx.close();
   // Dec 28 (Daniel's logo): Light opens as the app icon does, a white M over MILESET on Mileset red
   const c = await sp.evaluate(() => [...["#splash .lg-mark path", "#splash .lg-word path"].map(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).fill : ""; }), getComputedStyle(document.getElementById("splash")).backgroundImage]);
   t(c[0] === "rgb(255, 255, 255)" && c[1] === c[0], "Light, opening: the M and MILESET are one colour, white", c.join(" | "));
-  t(/^linear-gradient\(rgb\(167, 31, 35\)/.test(c[2]), "Light, opening: they stand on Mileset red", c.join(" | ")); await ctx.close(); }
+  t(/^linear-gradient\(rgb\(165, 31, 34\)/.test(c[2]), "Light, opening: they stand on Mileset red", c.join(" | "));
+  // Boss, Dec 28: both black in the dark opening, and MILESET near the bottom of the screen
+  const at = await sp.evaluate(() => { document.documentElement.dataset.theme = "dark"; const m = q => { const r = document.querySelector(q).getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight].map(v => Math.round(v * 100)); };
+    return {ink: ["#splash .lg-mark path", "#splash .lg-word path"].map(q => getComputedStyle(document.querySelector(q)).fill), m: m("#splash .lg-mark"), w: m("#splash .lg-word")}; });
+  t(at.ink.every(x => x === "rgb(7, 8, 11)"), "Dark, opening: the M and MILESET are both black", at.ink.join(" | "));
+  t(at.m.join() === "50,50" && at.w.join() === "50,92", "Opening: the M in the middle, MILESET at 92% of the height", JSON.stringify(at)); await ctx.close(); }
 const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] > 220 && c[1] > 220 && c[2] > 220; }), "the page is light");

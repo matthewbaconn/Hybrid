@@ -45,6 +45,7 @@
     "@media (max-width:360px){.nav .wrap>.tsw{margin-right:6px}.nav .btn.sm{padding:0 11px}.nav .brand svg{height:11px!important}.nav .wrap>.tsw .seg3 button{width:35px}}@media (max-width:340px){.nav .brand svg{height:10px!important}.nav .wrap>.tsw .seg3 button{width:33px}}" +
     /* pages with the logo on its own row (Ambassadors, Terms, Train together, Links): the switch sits at the row's end */
     ".tsw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:40px}.tsw-row .brand{margin-bottom:0}" +
+    "a.brand{min-height:30px}" +   // the word is only 15px high: keep the tap area the old picture gave it
     ".tsw-top{display:flex;justify-content:flex-end;margin:-26px 0 6px}";
   var st = document.createElement("style"); st.id = "tsw-css"; st.textContent = css; document.head.appendChild(st);
 

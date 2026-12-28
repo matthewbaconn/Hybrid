@@ -13,7 +13,7 @@ import {iconSvg, markSvg, wordSvg, stackSvg, RED, TILE_R} from "./logo.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const favSvg = S => iconSvg(S, {disc: true, fill: .72});
 // The opening's background: Daniel's mileset_launch_background.png (red at the top, darker at the bottom). index.html's --sp-bg is the same.
-export const LAUNCH = ["#A71F23", "#801319"];
+export const LAUNCH = ["#A51F22", "#7A0D12"];
 // pack PNGs into one .ico (PNG entries, read by every current browser and by Google)
 export function packIco(pngs){
   const head = Buffer.alloc(6 + 16 * pngs.length); head.writeUInt16LE(1, 2); head.writeUInt16LE(pngs.length, 4);
