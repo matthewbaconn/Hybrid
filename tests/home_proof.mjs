@@ -32,7 +32,7 @@ const ent = faq ? faq.mainEntity : [];
 t(ent.length === 5 && ent.every((e, i) => items[i] && e["@type"] === "Question" && e.name === items[i].q && e.acceptedAnswer["@type"] === "Answer" && e.acceptedAnswer.text === items[i].a), "FAQPage JSON-LD matches the visible questions and answers exactly");
 t(NEW.filter(f => f !== "get-the-app").every(f => !/"@type":"FAQPage"/.test(rd("home/" + f + ".html"))), "no other new page carries FAQPage markup without a visible FAQ");
 t(!/runna/i.test(items.map(i => i.q + i.a).join(" ")), "the FAQ names no competitor");
-t(items.some(i => /first 100/.test(i.a) && /Jan 1, 2027/.test(i.a)), "the free answer states the Founding 100 terms");
+t(items.some(i => i.a === "Yes. Join before January 1, 2027 and it's free for life, including anything paid we add later.") && !/first 100/i.test(APP), "the free answer says who is free for life, and nothing on the page limits it to 100 people");
 t(/<a href="\/privacy\.html">/.test(APP.slice(APP.indexOf('class="faq"'))), "the data answer links to the privacy policy");
 
 // 4. buttons: every button link on the new pages has its own tag; the web-app link keeps the src the growth sprint reads
