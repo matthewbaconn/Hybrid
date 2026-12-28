@@ -98,10 +98,10 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let bgKey = "mileset.healthkit.background"
 
     override public func load() {
-        NotificationCenter.default.addObserver(self, selector: #selector(sleepLanded), name: .milesetSleepLanded, object: nil)
         if UserDefaults.standard.bool(forKey: MilesetHealthKitPlugin.bgKey) {
             startWorkoutWatch(nil)
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(sleepLanded), name: .milesetSleepLanded, object: nil)
     }
 
     @objc private func sleepLanded() {
