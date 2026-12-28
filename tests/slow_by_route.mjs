@@ -26,5 +26,7 @@ const q = slowAnswersSQL();
 ok(/kind = 'slow_answer'/.test(q) && !/user|email|member/i.test(q) && /GROUP BY detail/.test(q), "the query reads only slow_answer details and counts");
 const wf = readFileSync(new URL("../.github/workflows/events.yml", import.meta.url), "utf8");
 ok(/slowAnswersSQL/.test(wf) && /formatSlowAnswers/.test(wf), "the events workflow prints the report");
+// Dec 28: the live database is hybrid-2; reading "hybrid" showed zero Apple Health failures from a stale copy
+ok(!/d1 execute hybrid --remote/.test(wf) && (wf.match(/d1 execute hybrid-2 --remote/g) || []).length === 2, "the events workflow reads the live database (hybrid-2), not the old one");
 console.log(failed ? failed + " slow-by-route check(s) failed" : "slow by route: all checks pass");
 process.exit(failed ? 1 : 0);
