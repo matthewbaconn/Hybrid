@@ -1,5 +1,5 @@
 // Homepage proof, spots line and FAQ (first written Dec 6, 2026; rewritten Dec 18, 2026 for the new calm site). Pure file checks, no network, no browser.
-// What this guards now: the live member count and the spots left come from the one /api/founding request (the count line stays hidden until
+// What this guards now: the live member count comes from the one /api/founding request (the count line stays hidden until
 // the answer arrives, so no stale number is ever shown as fact); member quotes ship empty; the FAQ lives on /get-the-app with 5 questions and
 // its FAQPage JSON-LD matches the visible text exactly (and no other page carries FAQPage markup without a visible FAQ); the Join now / button
 // links carry their tracking tags; no legal name is invented in the footer.
@@ -12,9 +12,9 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 const text = s => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
 const NEW = ["index", "how-it-works", "whats-new", "founder", "get-the-app"];
 
-// 1. spots line and member count: one /api/founding request, no number baked into the HTML as fact
-t((H.match(/api\/founding/g) || []).length === 1, "one /api/founding request (spots left and member count)");
-t(/<p class="spots">The first 100 members get Mileset free for life\. <strong data-left>\d+<\/strong> spots left\.<\/p>/.test(H), "the spots line reads \"The first 100 members get Mileset free for life. <n> spots left. App Store launch Jan 1.\" and is filled from the API");
+// 1. offer line and member count: one /api/founding request, no number baked into the HTML as fact
+t((H.match(/api\/founding/g) || []).length === 1, "one /api/founding request (member count)");
+t(/<p class="spots">Join before January 1 and it's free for life\.<\/p>/.test(H) && !/data-left|spots left/i.test(H), "the offer line reads \"Join before January 1 and it's free for life.\", with no spots count (it would soon say 0 while the offer is still open)");
 t(/<p class="proof" hidden><b data-members><\/b> members have joined<\/p>/.test(H) && /l\.hidden = false/.test(H), "the member-count line is hidden and empty until the API answers (no hard-coded member count)");
 t(!/\d+\s+athletes have joined/i.test(H) && !/\d+\s+(Founding )?members? (have )?joined/i.test(H), "no hard-coded member count in the HTML");
 
