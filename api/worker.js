@@ -2732,7 +2732,7 @@ async function cron(env, ctx){
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm) && !HP.pauseOn(u.plan, tm)){   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
-          await memberPush(env, id, "bed", tidy({title: "Wind down · aim for 7.5 h", body: (avg ? avg.toFixed(1) + " h a night this week. " : "") + nextLine(((HP.dayOf(u.plan, tm) || {}).sessions) || [], st.units_pref), tag: "bed-" + L.date, url: "./#recovery"}), st, L); }
+          await memberPush(env, id, "bed", tidy({title: "Wind down · aim for 7.5 h", body: (avg ? avg.toFixed(1) + " h a night, last 7 days. " : "") + nextLine(((HP.dayOf(u.plan, tm) || {}).sessions) || [], st.units_pref), tag: "bed-" + L.date, url: "./#recovery"}), st, L); }
       }
       // Dec 11: 18:00 reminder when today's planned workout is still open (done row or matched synced workout counts as
       // done); on Sundays the week's recap instead. Paused days have no sessions, and nothing goes before Day 1.

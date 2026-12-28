@@ -104,7 +104,7 @@ for (const [pn, p] of Object.entries(plans)){
   look("Monday week, " + pn, {...weeklyPush(U, HP.mondayOf(T), "imperial"), url: "./#training"});
   look("Monday week metric, " + pn, {...weeklyPush(U, HP.mondayOf(T), "metric"), url: "./#training"});
   for (let k = 0; k < 7; k++){ const d = HP.dayOf(p, HP.addDays(T, k)); const nl = nextLine(d && d.sessions, "imperial");
-    look("bed, " + pn + " +" + k, tidy({title: "Wind down · aim for 7.5 h", body: "6.8 h a night this week. " + nl, url: "./#recovery"}));
+    look("bed, " + pn + " +" + k, tidy({title: "Wind down · aim for 7.5 h", body: "6.8 h a night, last 7 days. " + nl, url: "./#recovery"}));
     look("morning cron, " + pn + " +" + k, tidy({title: "Morning check-in", body: "Yesterday got away. Sleep hasn't synced yet. " + nextLine(d && d.sessions, "imperial", "today"), url: "./#checkin"})); }
 }
 look("lunch", foodNudge({eatenToday: false}));
