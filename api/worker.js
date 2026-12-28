@@ -43,6 +43,7 @@ import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
+import { readLeads, addLeads, changeLead, vesperLeads } from "./leads.mjs";   // HQ > Creators (Dec 26)
 import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
@@ -105,6 +106,7 @@ const COMMUNITY = community({b13: B13, HttpError, body: q => body(q), limit: (e,
   notifyOwner: async (e, title, text) => { const own = await ownerId(e).catch(() => null);
     if (own) await pushTo(e, own, {title, body: text, tag: ownTag("community")}).catch(() => {});
     if (e.RESEND_API_KEY) await sendMail(e, {to: [e.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: title, text}).catch(() => {}); }});
+const leadsErr = async f => { try { return await f(); } catch(e){ if (e && e.status) throw new HttpError(e.status, e.message); throw e; } };   // api/leads.mjs says why in plain words
 async function sha256(s){ return hex(await crypto.subtle.digest("SHA-256", enc.encode(s))); }
 // Dec 1: true when Vesper's server key signed msg (Ed25519, public half VESPER_ADMIN_PUB). False on anything odd.
 async function vesperSigned(env, msg, sig){
@@ -319,7 +321,8 @@ async function auth(req, env){
   const m = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);
   if (!m) throw new HttpError(401, "Please log in.");
   const row = await env.DB.prepare(
-    "SELECT u.id, u.email, u.name, u.terms_at, u.created, u.plan, u.source, u.expires_at, u.trial, u.apple_orig_tx_id, u.stripe_customer_id, u.apple_sub, u.referral_code, u.referral_free_until, s.expires " +
+    "SELECT u.id, u.email, u.name, u.terms_at, u.created, u.plan, u.source, u.expires_at, u.trial, u.apple_orig_tx_id, u.stripe_customer_id, u.apple_sub, u.referral_code, u.referral_free_until, s.expires, " +
+    "(SELECT n.why FROM not_members n WHERE n.user_id = u.id) AS not_member " +
     "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
   ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
@@ -2732,7 +2735,7 @@ async function cron(env, ctx){
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm) && !HP.pauseOn(u.plan, tm)){   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
-          await memberPush(env, id, "bed", tidy({title: "Wind down · aim for 7.5 h", body: (avg ? avg.toFixed(1) + " h a night this week. " : "") + nextLine(((HP.dayOf(u.plan, tm) || {}).sessions) || [], st.units_pref), tag: "bed-" + L.date, url: "./#recovery"}), st, L); }
+          await memberPush(env, id, "bed", tidy({title: "Wind down · aim for 7.5 h", body: (avg ? avg.toFixed(1) + " h a night, last 7 days. " : "") + nextLine(((HP.dayOf(u.plan, tm) || {}).sessions) || [], st.units_pref), tag: "bed-" + L.date, url: "./#recovery"}), st, L); }
       }
       // Dec 11: 18:00 reminder when today's planned workout is still open (done row or matched synced workout counts as
       // done); on Sundays the week's recap instead. Paused days have no sessions, and nothing goes before Day 1.
@@ -2799,14 +2802,20 @@ async function tellOwnerSignup(env, name, src, heard){
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
+/* Dec 28, 2026 (Boss: "anyone before Jan 1st is free"): a real member who joined before FOUNDING_END but after spot 100 is free for
+   life too, without a founding number. foundingNo says 0 for them; null means neither. The App Store review account is in not_members,
+   so it stays on the Free plan and still shows the purchase screen. tests/early_free.mjs */
 const APP_REVIEW_ID = "appreview_demo_001";   // the App Store review demo account (tools/seed-app-review.mjs)
+/* Dec 28 (Apple couldn't find the purchases): an account marked 'review' in not_members gets the purchase screen before January 1 too,
+   so a new account Apple makes can be shown it by marking it. Members are never marked, so nothing changes for them. */
+const isReview = u => u.id === APP_REVIEW_ID || u.not_member === "review";
 const FOUNDING_END = "2027-01-01T05:00:00.000Z", FOUNDING_MAX = 100;   // midnight Jan 1 in Florida
 async function foundingNo(env, userId){
   const u = await env.DB.prepare("SELECT created, email FROM users WHERE id = ?").bind(userId).first();
   if (!u || /@example\.com$/.test(u.email) || u.created >= FOUNDING_END) return null;
   if (await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(userId).first()) return null;   // the owner isn't a founding member
   const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL() + " AND created <= ?").bind(u.created).first()).n;
-  return n <= FOUNDING_MAX ? n : null;
+  return n <= FOUNDING_MAX ? n : 0;
 }
 async function foundingLeft(env, at = Date.now()){
   if (new Date(at).toISOString() >= FOUNDING_END) return 0;
@@ -4144,6 +4153,22 @@ async function route(req, env, path, ctx){
     await logEvent(env, "mail_claim", true, res.allow.length + " of " + uids.length + " may be emailed" + (asked ? ", asked for by the owner" : ""));
     return res;
   }
+  // Dec 26 (Boss: "just add them to my hq automatically"): Claude puts creators on his HQ list through Vesper, and reads back where each
+  // one stands. Signed like the welcome above. It reaches only the two creator_leads tables: no member, no email, nothing is sent.
+  if (M === "POST" && path === "/api/admin/leads-sync"){
+    await limit(env, "admin:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), doc = String(b.doc || ""), ts = String(b.ts || ""), nonce = String(b.nonce || ""), sig = String(b.sig || "");
+    if (!env.VESPER_ADMIN_PUB) throw new HttpError(503, "Admin actions aren't set up.");
+    if (!doc || doc.length > 400000 || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)) throw new HttpError(400, "Bad request.");
+    if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new HttpError(401, "Expired.");
+    if (!(await vesperSigned(env, ["mileset-admin-v1", "leads-sync", await sha256(doc), ts, nonce].join("|"), sig))) throw new HttpError(401, "Not signed by Vesper.");
+    let p; try { p = JSON.parse(doc); } catch(e){ throw new HttpError(400, "Bad request."); }
+    if (!p || typeof p !== "object" || Array.isArray(p)) throw new HttpError(400, "Bad request.");
+    try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'leads', '-', ?)").bind(await sha256(sig), now()).run(); }
+    catch(e){ throw new HttpError(409, "That request was already used."); }
+    const gone = await foundingLeft(env) <= 0;   // the free spots are taken: the January message takes over
+    return leadsErr(() => vesperLeads(env, p, Date.now(), etParts(Date.now()).date, gone));
+  }
   // One-change approve links (Matthew, Dec 1, 2026, 3:01 PM: "I should just be able to say do this, and it gets done").
   // The chat sends a plain description, pictures and one link per change; the link opens hq/ok/, which shows that one
   // change and asks his Face ID for it. This Worker only carries the pieces and can't approve anything:
@@ -4317,9 +4342,9 @@ async function route(req, env, path, ctx){
   }
   const user = await auth(req, env);
   // Dec 12 (App Store review, guideline 2.1(b)): Apple's reviewer has to see the paid plans and the free limits while
-  // the paywall stays off for members until Jan 1, so only the seeded review account (tools/seed-app-review.mjs) gets
+  // the paywall stays off for members until Jan 1, so only review accounts (isReview) get
   // it early. Every other account is unchanged.
-  if (user.id === APP_REVIEW_ID && !paywallOn(env)) env = {...env, PAYWALL_ENABLED: "1"};
+  if (isReview(user) && !paywallOn(env)) env = {...env, PAYWALL_ENABLED: "1"};
   const mr = path.match(/^\/api\/report\/([a-f0-9]+)$/);
   if (M === "DELETE" && mr){
     if (await ownerId(env) !== user.id) throw new HttpError(403, "Not allowed.");
@@ -5407,6 +5432,14 @@ async function route(req, env, path, ctx){
     const after = String(q.get("after") || ""); if (after && !/^[A-Za-z0-9-]{8,64}$/.test(after)) throw new HttpError(400, "Bad request.");
     const mail = resendSent(env, after, own, day);
     return after ? {mail: await mail} : {now: new Date(t).toISOString(), ...(await goingOut(env, t, deps)), sent: await appSent(env, t, day), mail: await mail}; }
+  // Dec 26 (Boss: a creator list in HQ that "brings up new leads"): HQ > Creators. Owner only (api/leads.mjs). It sends nothing.
+  { const ld = path.match(/^\/api\/admin\/leads(?:\/([a-f0-9]{20}))?$/);
+    if (ld && (M === "POST" || M === "GET" && !ld[1])){
+      if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+      const t = Date.now(), day = etParts(t).date, gone = await foundingLeft(env) <= 0;   // no free spots left: the January message takes over
+      if (M === "GET") return readLeads(env, t, day, REAL, gone);
+      const b = await body(req); if (!b || typeof b !== "object") throw new HttpError(400, "Bad request.");
+      return leadsErr(async () => ld[1] ? {lead: await changeLead(env, ld[1], b, "hq", t, day, gone)} : addLeads(env, [{handle: b.handle, name: b.name, note: b.note, offer: b.offer}], "hq", t, day)); } }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(
@@ -5436,7 +5469,7 @@ async function route(req, env, path, ctx){
       members: rows.map(r => { let pr = null; try { pr = r.profile ? JSON.parse(r.profile) : null; } catch(e){}
       const t = train.get(r.id) || null, L = links[r.id] || [], mails = [r.last_mail, !r.no_mail && lastBulk && lastBulk > r.created ? lastBulk : null].filter(Boolean).sort();
       // Dec 22 (HQ's member list): the id, where they came from in plain words, and what access they have now (the same rule the app uses)
-      const ent = entitlementOf(env, r, fno[r.id] || null), access = {tier: ent.tier, source: ent.source, expires_at: ent.expires_at, trial: !!ent.trial, note: ent.tier === "comp" && r.comp_note || null};
+      const ent = entitlementOf(env, r, fno[r.id] || (r.created < FOUNDING_END ? 0 : null)), access = {tier: ent.tier, source: ent.source, expires_at: ent.expires_at, trial: !!ent.trial, note: ent.tier === "comp" && r.comp_note || null};
       const from = globalThis.MilesetSrc.from(r.src, {ref: r.ref_name, creator: r.creator, said: r.src_answer, note: r.src_note}), said = r.src_answer && r.src_answer !== "skip" ? globalThis.MilesetSrc.SAID[r.src_answer] || null : null;
       return {id: r.id, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
         strava: L.some(l => l.app === "strava" && l.health !== "waitlist"), garmin: L.some(l => l.app === "garmin"),
