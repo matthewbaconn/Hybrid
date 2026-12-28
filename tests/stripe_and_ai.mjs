@@ -126,6 +126,7 @@ for (let i = 0; i < 101; i++) store.users.push({id: "f" + i, email: `f${i}@miles
 // User A: referred web user
 const suA = await call(envOn, "POST", "/api/signup", null, {email: "web@mileset-test.dev", password: "Password123-1!", name: "WebUser", agree: true, referral_code: "partner-lee"});
 const uA = store.users.find(x => x.email === "web@mileset-test.dev");
+uA.created = "2027-01-01T05:00:00.000Z";   // joined after the free offer closed: everyone before that is free for life (tests/early_free.mjs)
 
 // Checkout OFF when PAYWALL_ENABLED=off
 const chkOff = await call(envOff, "POST", "/api/billing/stripe/checkout", suA.j.token, {plan: "monthly"});

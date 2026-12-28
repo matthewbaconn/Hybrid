@@ -28,7 +28,7 @@ try {
   const ent = async n => (await call("GET", "/api/me", null, tok[n])).entitlement || {};
   const before = await call("GET", "/api/founding"), b = {}; for (const n of [10, 51, 101, 102]) b[n] = await ent(n);
   ok(before.members === 101 && before.left === 0, "before: 101 counted, no spots left (" + before.members + ", " + before.left + ")");
-  ok(b[10].founding_no === 9 && b[51].founding_no === 50 && b[101].founding_no === 100 && b[102].tier === "free", "before: founding numbers 9, 50, 100, and the 101st isn't founding");
+  ok(b[10].founding_no === 9 && b[51].founding_no === 50 && b[101].founding_no === 100 && b[102].tier === "comp" && b[102].founding_no === null && b[102].active, "before: founding numbers 9, 50, 100, and the 101st is free for life without a number");
 
   d1exec(dir, "INSERT INTO not_members VALUES ('m050', 'review', '" + at(200) + "')");
   const after = await call("GET", "/api/founding"), a = {}; for (const n of [10, 51, 101, 102]) a[n] = await ent(n);
