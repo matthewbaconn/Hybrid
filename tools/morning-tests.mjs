@@ -4,7 +4,7 @@
 // status/morning-tests.json, vesper/jobs_numbers.py): it goes in the 7:30 brief, and only a real failure starts a worker, once.
 // Made-up members and throwaway databases only: nothing here touches live data, sends anything or costs money.
 // On Stark: tools/morning-tests.ps1 gets the latest main and runs this with --publish.
-// Run: node tools/morning-tests.mjs [--only name,name] [--area plans] [--out file] [--publish]
+// Run: node tools/morning-tests.mjs [--only name,name] [--area plans] [--out file] [--publish | --publish-try]
 import {spawn, spawnSync, execFileSync} from "node:child_process";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import {fileURLToPath, pathToFileURL} from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), win = process.platform === "win32";
@@ -46,11 +46,11 @@ function finish(j, r){ const good = r.code === 0, what = good ? "" : why(j, r);
 await Promise.all(Array.from({length: LANES}, lane));
 for (const j of again){ console.log("again  " + j.name); j.again = true; finish(j, await run(j)); }
 
-const n = s => results.filter(r => r.state === s).length, doc = {finished: new Date().toISOString(), version: git("rev-parse", "HEAD").slice(0, 12), minutes: Math.round((Date.now() - t0) / 60000), results: results.map(({sec, ...r}) => r)};
+const n = s => results.filter(r => r.state === s).length, doc = {finished: new Date().toISOString(), version: git("rev-parse", "HEAD").slice(0, 12), minutes: Math.round((Date.now() - t0) / 60000), results};
 if (arg("out")) fs.writeFileSync(arg("out"), JSON.stringify(doc, null, 1));
 console.log(n("passed") + " passed, " + n("failed") + " failed, " + n("known") + " known and being fixed, " + doc.minutes + " min, version " + doc.version);
-if (has("publish")){ if (only.length || arg("area")){ console.log("not published: only part of the list ran"); process.exit(2); }
-  const api = "repos/matthewbaconn/vesper-relay/contents/status/morning-tests.json", gh = (args, input) => spawnSync("gh", ["api", ...args], {encoding: "utf8", input, windowsHide: true}); let ok = false;
+if (has("publish") || has("publish-try")){ const part = only.length || arg("area") || has("publish-try");   // a trial or a part goes in its own file, which nothing acts on
+  const api = "repos/matthewbaconn/vesper-relay/contents/status/morning-tests" + (part ? "-try" : "") + ".json", gh = (args, input) => spawnSync("gh", ["api", ...args], {encoding: "utf8", input, windowsHide: true}); let ok = false;
   for (let i = 0; i < 4 && !ok; i++){ const old = gh([api, "--jq", ".sha"]); const r = gh(["-X", "PUT", api, "--input", "-"], JSON.stringify({message: "status: morning tests", content: Buffer.from(JSON.stringify(doc, null, 1) + "\n").toString("base64"), ...(old.status === 0 ? {sha: old.stdout.trim()} : {})}));
     ok = r.status === 0; if (!ok) await new Promise(r => setTimeout(r, 5000 * (i + 1))); }
   console.log(ok ? "published" : "couldn't publish the result"); if (!ok) process.exit(3); }
