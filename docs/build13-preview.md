@@ -79,3 +79,19 @@ Before it merges, and again after taking main:
 - `node tests/plan_saved_same.mjs`: every member's saved plan comes out the same as on main (needs `origin/main` fetched).
 - `node tests/every_button.mjs`, then again with `B13=0`, `THEME=light` and `W=320 H=568`.
 - The usual tests twice: as is, and with `BUILD13_OPEN = "all"`. A test of the held side fails on the second run by design.
+
+## The build after 13
+`NEXT` in `api/build13.mjs` holds small ideas Matthew said yes to on Dec 29, 2026, to come out right after Build 13. Same two early accounts, but
+their own switch: `BUILD14_OPEN`. `BUILD13_OPEN = "all"` never opens them. Not part of Build 13: merge only after Build 13 is out, make the next iPhone
+build, then set `BUILD14_OPEN = "all"` once Apple approves it, so the web and the iPhone get them together. Name both in that build's review notes.
+
+| Name | Feature | Where |
+| --- | --- | --- |
+| `earlyfuel` | A "before" food tip that fits training before 7 AM: carbs with dinner, a few easy bites or a drink on waking | Today > Fuel ahead, the workout's page, Food > Around your run. Needs a usual workout time before 7:00 (Weather) |
+| `eachhand` | "each hand" by the weight box on lifts that use two dumbbells | Log weights and reps on a lift, and My workouts |
+
+What's new lines for that release:
+```js
+["fork", "Early workout? Eat like this", "If you train before 7 AM, your food tip now fits: carbs with dinner, then a few easy bites when you wake.", "today", null, "<id>"],
+["dumbbell", "Dumbbell weights made clear", "Log the weight in each hand. The box now says so on lifts that use two dumbbells.", "myw", null, "<id>"],
+```
