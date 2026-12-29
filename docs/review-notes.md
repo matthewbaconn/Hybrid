@@ -15,7 +15,7 @@ Tap the profile photo at the top, then All settings.
 
 PAID PLANS
 - Paid plans open to everyone on Jan 1, 2027. Until then only this demo account has the free limits on, so you can see the paywall now.
-- Open it: All settings > Upgrade to Mileset Pro. A second meal photo on the same day in Food also opens it.
+- Open it signed in as the demo account, not a new account: profile photo (top right) > All settings > Membership > Upgrade to Mileset Pro. Yearly and Monthly are on that screen.
 - Monthly $12.99 and Yearly $79.99, each with a 7-day free trial. Restore purchases is in All settings.
 - Free: training plan, manual food log, 1 connected device, 1 meal photo a day, 3 coach questions a week.
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.

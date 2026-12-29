@@ -23,6 +23,9 @@
 
   /* ---- 1. by date ---- */
   var WORDS = [
+    ["Join before January 1 and it's free for life.", "Free to start."],   // homepage and /get-the-app
+    [", free for life if you join before January 1", ", free to start"],
+    ["Yes. Join before January 1, 2027 and it's free for life, including anything paid we add later.", FAQ],
     ["The first 100 members before Jan 1, 2027 get it free for life.", "It's free to start."],
     ["The first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.", FAQ],
     ["Yes, for the first 100 members. Everyone who joins as one of the first 100 before Jan 1, 2027 is free for life, including anything paid we add later. Spots are limited.", FAQ],
@@ -45,7 +48,6 @@
     while ((n = w.nextNode())){ var tag = n.parentNode.nodeName; if (tag === "STYLE" || (tag === "SCRIPT" && n.parentNode.type !== "application/ld+json")) continue;
       t = say(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
     [].forEach.call(d.querySelectorAll("meta[content]"), function(m){ t = say(m.content); if (t !== m.content) m.content = t; });
-    var sp = $(".hero > .spots"); if (sp && $("[data-left]", sp)) sp.textContent = "Free to start.";   // homepage: the spots count and "App Store launch Jan 1"
     var cd = $(".hero .cd1"); if (cd) cd.remove();   // homepage: the countdown to Jan 1 is over
     var fs = $("#fspots"); if (fs){ fs.removeAttribute("id"); fs.textContent = "Free to start"; $("b", fs.parentNode).textContent = "Your plan"; }   // comparison pages: the live count would say "All spots taken"
     [].forEach.call(d.querySelectorAll("h2"), function(h){ if (h.textContent === "Founding 100") h.textContent = "Start together"; });              // /train-together

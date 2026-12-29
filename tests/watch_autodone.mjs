@@ -15,7 +15,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import "../units.js";
 import "../plan.js";
-import { budgetCheck, pendingKinds, isQuiet, quietWindow, sessionPhrase, eveningCopy, recapCopy, comebackLine, loggedCopy, openSessions, foodNudge, statsLine, MAX_PER_DAY } from "../api/member_push.mjs";
+import { budgetCheck, pendingKinds, isQuiet, quietWindow, sessionPhrase, eveningCopy, recapCopy, comebackLine, loggedCopy, openSessions, foodNudge, statsLine, joinDay, MAX_PER_DAY } from "../api/member_push.mjs";
 import { providerToken, apnsRequest, sendApns, deadToken, resetApnsCache, JWT_TTL_MS } from "../api/apns.mjs";
 const HP = globalThis.HP;
 
@@ -25,6 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 /* ---------------- Part 1: pure functions ---------------- */
+ok(joinDay("2026-12-21T21:30:00.000Z", "Australia/Hobart") === "2026-12-22" && joinDay("2026-12-23 01:20:17", "America/New_York") === "2026-12-22" && joinDay("2026-12-22T12:00:00.000Z", "Europe/London") === "2026-12-22" && joinDay("", "Europe/London") === "", "the day a member joined is read where they live, not in UTC");
 const st = {morning: "07:00", bedtime: "21:30"};
 ok(budgetCheck({kind: "evening", hm: "18:00", st, sent: []}).ok, "budget: first push of the day goes");
 ok(budgetCheck({kind: "evening", hm: "18:00", st, sent: ["morning"]}).ok, "budget: second push goes");
@@ -162,7 +163,7 @@ try {
   const signup = async (email, name) => (await call("POST", "/api/signup", null, {email, password: "Watch-autodone-123!", name, agree: true})).json.token;
   const s0 = Date.now(), tk = {};
   tk.Owner = await signup("owner-" + s0 + "@wa.test", "Owner");
-  const names = ["Auto", "Own", "Nomatch", "Robot", "Evening", "Comeback", "Budget", "Dead", "Other"];
+  const names = ["Auto", "Own", "Nomatch", "Robot", "Evening", "Comeback", "Budget", "Third", "Dead", "Other"];
   for (const k of names) { tk[k] = await signup(k === "Robot" ? "robot-" + s0 + "@example.com" : k.toLowerCase() + "-" + s0 + "@wa.test", k); ok(!!tk[k], "signed up " + k); }
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
   sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${id.Owner}', 'owner', '${day(0)}');`);
@@ -193,7 +194,7 @@ try {
   r = await call("POST", "/api/push/ios/off", tk.Other, {token: T64("e1")});
   ok(r.status === 200 && r.json.ios_push === false && sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Other}'`)[0].n === 0, "the member's own off removes it");
   ok((await call("POST", "/api/push/ios/off", tk.Other, {token: "nope"})).status === 400, "off with a bad token is refused");
-  const tokOf = {Auto: T64("a1"), Own: T64("a2"), Evening: T64("a3"), Comeback: T64("a4"), Budget: T64("a5"), Dead: "41" + "d".repeat(62), Robot: T64("a6")};
+  const tokOf = {Auto: T64("a1"), Own: T64("a2"), Evening: T64("a3"), Comeback: T64("a4"), Budget: T64("a5"), Third: T64("a7"), Dead: "41" + "d".repeat(62), Robot: T64("a6")};
   for (const [k, t] of Object.entries(tokOf)) ok((await call("POST", "/api/push/ios", tk[k], {token: t})).status === 200, "iPhone token for " + k);
 
   // fixtures: a plan two weeks in, everyone at noon local; Comeback joined 3 days ago and has its morning push due now
@@ -207,7 +208,8 @@ try {
   // Own ticked today's run in the app BEFORE its watch run synced; Budget already had two pushes today
   ok((await call("PUT", "/api/done", tk.Own, {key: LT + "-0", done: true})).status === 200, "Own checked off today's run in the app");
   sql(`${act("Auto", 1, LT, "run", 4.2, 38)} ${act("Own", 1, LT, "run", 3.1, 29)} ${act("Robot", 1, LT, "run", 4, 36)} ${act("Nomatch", 1, LT, "swim", 0.1, 3)} ${act("Nomatch", 2, day(-10), "run", 4, 36)}
-       INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:morning', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:stress', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:gquiet', '${LT}');`);
+       INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:morning', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:stress', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Budget}', 'p:gquiet', '${LT}');
+       INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Third}', 'p:stress', '${LT}'); INSERT INTO notif_log (user_id, kind, day) VALUES ('${id.Third}', 'p:gquiet', '${LT}');`);   // Third had two
   const before = {acts: sql("SELECT COUNT(*) AS n FROM activities")[0].n, profiles: sql("SELECT COUNT(*) AS n FROM profiles")[0].n};
 
   const tick = async () => { for (let k = 0; k < 4; k++){ try { if ((await fetch(API + "/__scheduled?cron=*+*+*+*+*")).ok) break; } catch(e){} await sleep(1000); } await sleep(5000); };
@@ -226,7 +228,7 @@ try {
   ok(fr.status === 200, "owner reads the funnel (" + fr.status + ")");
   ok(fn.checked_off === 1, "checked_off leaves out the server's check-off (" + fn.checked_off + ")");
   ok(fn.trained === 3, "trained still counts Auto, Own and Nomatch (" + fn.trained + ")");
-  ok(fn.stuck_push === 3, "stuck_push counts iPhone tokens as notifications on (Evening, Comeback, Budget; Dead's token was gone) (" + fn.stuck_push + ")");
+  ok(fn.stuck_push === 4, "stuck_push counts iPhone tokens as notifications on (Evening, Comeback, Budget, Third; Dead's token was gone) (" + fn.stuck_push + ")");
 
   // pushes, through the stand-in Apple server
   const to = k => apple.filter(x => x.token === tokOf[k]);
@@ -239,13 +241,15 @@ try {
   ok(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(ah.authorization || "") && ah["apns-topic"] === "com.milesetapp.app" && ah["apns-push-type"] === "alert", "APNs request carries the provider token and topic");
   ok(!to("Own").some(isLogged), "no logged push for a session the member checked off themselves");
   ok(to("Robot").length === 0, "no push for a test account");
-  const ev1 = to("Evening").filter(x => !/^Week done/.test(x.body.aps.alert.title));   // on a Monday the "Week done" push can go too (its own test is weekly_push_goal)
+  const ev1 = to("Evening").filter(x => !/^(Last week|Your week is set)/.test(x.body.aps.alert.title));   // on a Monday the "Last week" push can go too (its own test is weekly_push_goal)
   ok(ev1.length === 1 && ev1[0].body.aps.alert.title === "Still time today" && ev1[0].body.aps.alert.body === "Your " + (HP.dayOf(lplan, LT).sessions.length > 1 ? sessionPhrase(today0) + " and " + sessionPhrase(HP.dayOf(lplan, LT).sessions[1]) : sessionPhrase(today0)) + " is still open.", "evening reminder: " + bodyOf("Evening"));
   const cb = bodyOf("Comeback");
   // Dec 18 (build 11): the cap went from 2 to 3 a day, so this member, who has never logged a workout, now also gets the
   // first-workout nudge, which stands in for the evening reminder (one push names today's workout, not two). Still 2 pushes.
   ok(cb.length === 2 && cb.some(x => /Yesterday got away\. .+ today\.$/.test(x)) && cb.some(x => /^(Still time today|Your first workout is ready) \//.test(x)), "comeback line folded into the morning push, plus one push naming today's workout: " + JSON.stringify(cb));
   ok(to("Budget").length === 0, "a member who already had 3 pushes today gets no fourth");
+  // Dec 28: the server's own count still stopped at 2 while the budget said 3, so the evening reminder and Sunday recap were dropped
+  ok(to("Third").length === 1 && sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Third}' AND kind LIKE 'p:%' AND day = '${LT}'`)[0].n === 3, "a member who had 2 pushes today gets the third, and it is counted: " + JSON.stringify(bodyOf("Third")));
   ok(sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Dead}'`)[0].n === 0, "a token Apple says is gone (410) is removed");
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 0 AND detail LIKE 'expired token removed%'")[0].n === 0 && sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 1 AND detail LIKE 'expired token removed%'")[0].n >= 1, "a removed dead token is logged as housekeeping, not a failure (incident fail-other)");
   ok(sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Dead}' AND kind LIKE 'p:%'`)[0].n === 0, "a push that reached no phone isn't counted against the budget");

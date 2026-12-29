@@ -16,7 +16,9 @@ ok(sent.includes("dayCard (index.html v418:8123:17)") && sent.includes("reading 
 for (const tab of ["today", "plan", "food", "progress", "activities", "zzz"]) for (const from of ["web", "iphone"])
   ok(!/removed/.test(safeDetail(appError({...good, tab, from}).detail)), "the event log accepts " + from + " " + tab);
 const nosy = {...good, says: "Bad weight 178 for Jordan sam@x.com", tab: "sam@x.com", email: "sam@x.com", user: "u123", at: [{f: "Jordan Smith", file: "https://x/?token=abc", l: 5, c: 1, name: "Jordan"}, {f: "a", l: "7; drop", c: 1}]};
-const n = JSON.stringify(appError(nosy)) + sentryRequest(env, appError(nosy).err, appError(nosy).where).init.body;
+// A random event ID or timestamp can contain the fixture weight "178".
+const cleaned = appError(nosy);
+const n = JSON.stringify(cleaned) + sentryRequest(env, cleaned.err, cleaned.where, "a".repeat(32), "2026-12-28T18:42:12.720Z").init.body;
 ok(!/Jordan|sam@|178|token|u123|drop/.test(n), "a name, an email, a weight or an id never gets through " + n);
 ok(appError({...good, name: "SyntaxError", says: "Unexpected token 'h', \"heart rate 61\" is not valid JSON"}).err.message === "", "a sentence quoting data is dropped");
 for (const bad of [null, 7, "x", {}, {at: "x"}, {at: [null, 3]}, {...good, at: []}]) ok(appError(bad) === null, "junk is ignored: " + JSON.stringify(bad));
