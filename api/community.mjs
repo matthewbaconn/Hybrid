@@ -139,10 +139,12 @@ export function community(D){
   const okName = (v, n, what) => { const t = cleanText(v, n); if (!/\p{L}/u.test(t)) throw bad(400, "Add " + what + "."); if (badWords(t, nickKey) || reservedName(t, nickKey)) throw bad(400, "Pick a different name."); return t; };
   const NOT_BLOCKED = (a, b) => "NOT EXISTS (SELECT 1 FROM community_blocks b WHERE (b.user_id = " + a + " AND b.blocked_id = " + b + ") OR (b.user_id = " + b + " AND b.blocked_id = " + a + "))";
   const FRIENDS = (a, b) => "EXISTS (SELECT 1 FROM community_friends f WHERE f.status = 'accepted' AND ((f.from_id = " + a + " AND f.to_id = " + b + ") OR (f.from_id = " + b + " AND f.to_id = " + a + ")))";
+  // the same people as a list, for reads that start from them: checking FRIENDS on every row read every shared workout there is (Dec 27, tests/crowd)
+  const FRIEND_IDS = v => "(SELECT f.to_id AS id FROM community_friends f WHERE f.from_id = " + v + " AND f.status = 'accepted' UNION SELECT f.from_id FROM community_friends f WHERE f.to_id = " + v + " AND f.status = 'accepted')";
   // the photo id someone may load: only a friend's (or your own), never one that was reported
   const PHOTO = (v, who) => "(SELECT ph.id FROM community_photos ph WHERE ph.user_id = " + who + " AND ph.id IS NOT NULL AND (ph.user_id = " + v + " OR (ph.held = 0 AND " + FRIENDS(v, who) + ")))";
   /* Every read of a shared workout goes through here. ?1 = the person looking. */
-  const FROM = " FROM community_shares s JOIN activities a ON a.id = s.activity_id AND a.user_id = s.user_id JOIN community_profiles p ON p.user_id = s.user_id AND p.status = 'on'";
+  const REST = " JOIN activities a ON a.id = s.activity_id AND a.user_id = s.user_id JOIN community_profiles p ON p.user_id = s.user_id AND p.status = 'on'", FROM = " FROM community_shares s" + REST;
   const SEEN = " WHERE s.hidden = 0 AND " + SOURCE_OK + " AND " + NOT_BLOCKED("?1", "s.user_id") + " AND NOT EXISTS (SELECT 1 FROM community_reports r WHERE r.share_id = s.id AND r.reporter_id = ?1)";
   const K = comments({bad, all, clean, SEEN, FROM, PHOTO, FRIENDS, NOT_BLOCKED, seeShare: (e, m, i) => seeShare(e, m, i), rel: (e, a, b) => rel(e, a, b), ping: (...x) => ping(...x), flush: (...x) => flush(...x), later: (c, p) => later(c, p), limitBurst, rand, now, cleanText, nickKey});
   const COLS = "s.id AS sid, s.user_id AS uid, s.route, s.lifts, s.created, a.date, COALESCE(a.type_set, a.type) AS type, a.title, a.mi, a.minutes, a.source, a.origin, p.name AS pname, p.handle, " + PHOTO("?1", "s.user_id") + " AS photo, " +
@@ -314,7 +316,7 @@ export function community(D){
     }
     throw bad(404, "Not found.");
   }
-  const X = more({bad, all, clean, okName, badText: t => badWords(t, nickKey), mine, rel, byHandle, isClub, PHOTO, FRIENDS, NOT_BLOCKED, ping, flush, later: (c, p) => later(c, p), limit, limitBurst, rand, now, cleanText, settingsOf, localNow, friendCount, MAX_FRIENDS});
+  const X = more({bad, all, clean, okName, badText: t => badWords(t, nickKey), mine, rel, byHandle, isClub, PHOTO, FRIENDS, FRIEND_IDS, NOT_BLOCKED, ping, flush, later: (c, p) => later(c, p), limit, limitBurst, rand, now, cleanText, settingsOf, localNow, friendCount, MAX_FRIENDS});
   const later = (ctx, p) => { const q = p.catch(e => console.log("community ping", e && e.message)); return ctx ? ctx.waitUntil(q) : q; };
 
   /* a club you're in: the meetup, who's in it, and (with your own profile on) the workouts shared with it, under club nicknames */
@@ -397,7 +399,7 @@ export function community(D){
       return self(env, me);
     }
     if (M === "GET" && at === "/friends") return {
-      friends: await people(env, me, FRIENDS("?1", "p.user_id")),
+      friends: await people(env, me, "p.user_id IN " + FRIEND_IDS("?1")),
       requests: await people(env, me, "EXISTS (SELECT 1 FROM community_friends f WHERE f.from_id = p.user_id AND f.to_id = ?1 AND f.status = 'pending')"),
       sent: await people(env, me, "EXISTS (SELECT 1 FROM community_friends f WHERE f.from_id = ?1 AND f.to_id = p.user_id AND f.status IN ('pending', 'declined'))")};
     if (M === "POST" && at === "/find"){ await limit(env, "comm-f:" + me); const t = await byHandle(env, me, b.handle); return {name: clean(t.name, "Athlete"), handle: t.handle, focusName: FOCUS[t.focus] || "", rel: t.user_id === me ? "you" : await rel(env, me, t.user_id)}; }
@@ -424,8 +426,8 @@ export function community(D){
       return {rel: "none"};
     }
     if (M === "GET" && at === "/feed"){   // friends' workouts from the last 8 weeks, newest first: it ends, it never loops
-      await autoShare(env, me, FRIENDS("?1", "p.user_id"));
-      const rows = await all(env.DB.prepare("SELECT " + COLS + FROM + SEEN + " AND s.user_id != ?1 AND " + FRIENDS("?1", "s.user_id") + " AND a.date >= ?2 ORDER BY a.date DESC, s.created DESC LIMIT " + FEED).bind(me, dayAgo(DAYS)));
+      await autoShare(env, me, "p.user_id IN " + FRIEND_IDS("?1"));
+      const rows = await all(env.DB.prepare("SELECT " + COLS + " FROM " + FRIEND_IDS("?1") + " fr CROSS JOIN community_shares s ON s.user_id = fr.id" + REST + SEEN + " AND s.user_id != ?1 AND a.date >= ?2 ORDER BY a.date DESC, s.created DESC LIMIT " + FEED).bind(me, dayAgo(DAYS)));
       return {posts: await Promise.all(rows.map(r => post(env, r)))};
     }
     if (M === "POST" && at === "/person"){   // a friend's profile: what they shared, nothing more
