@@ -1,5 +1,6 @@
 // What each kind of workout becomes on a watch (Dec 21, 2026): Garmin (garminWorkout) and Apple Watch (appleWorkout, appleWeek).
 // Only plan.js, no server. Apple's own answer to the same workouts comes from tools/watch-test on a Mac. Run: node tests/watch_steps.mjs
+import assert from "node:assert/strict";
 import "../units.js"; import "../plan.js";
 const HP = globalThis.HP; let bad = 0; const t = (ok, n) => { console.log((ok ? "ok   " : "FAIL ") + n); if (!ok) bad++; };
 const plan = (goal, o = {}) => HP.buildPlan({name: "C", goal, raceDate: "2027-04-04", weekly: 20, longest: 8, prDist: "5k", prTime: 1500, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 2, liftExp: "Some", weight: 170,
@@ -48,4 +49,52 @@ t(["swim", "bike", "hyrox"].every(k => { const x = all.find(y => y.s.type === k 
   t(w.length > 4 && w.every(x => x.date >= "2026-12-21" && x.date <= "2026-12-27") && new Set(keys).size === keys.length, "the week: next 7 days, each once (" + w.length + ")");
   t(HP.appleWeek(p, [], "2026-12-21", "imperial", (d, i) => d + "-" + i === keys[0]).length === w.length - 1, "a done workout is left out");
   t(JSON.stringify(HP.appleWeek(plan("hyrox"), [], "2026-12-21", "imperial")) === JSON.stringify(w), "the same plan gives exactly the same week, so nothing is sent again"); }
+// Include every swap, even those never picked by a stock template. Generate sport-specific
+// prescriptions separately (e.g. dryland, HYROX, equipment substitutions and longer lifts).
+{
+  const lines = new Set(HP.exAll().map(({name}) => name + " 3 × 10"));
+  for (const {steps} of Object.values(HP.LIFTS)){
+    for (const line of steps) lines.add(line);
+    for (const family of HP.SPORT_FAMS) for (const beginner of [true, false]){
+      for (const line of HP.liftBias(steps, family, beginner, "Build").steps) lines.add(line);
+    }
+  }
+  for (const goal of Object.keys(HP.RACES)) for (const liftExp of ["New", "Some", "Lots"]) for (const liftGear of ["gym", "home", "db"]){
+    const p = plan(goal, {built: "2026-12-21", liftExp, liftGear, lifts: 4, liftMin: 60});
+    for (const w of p.weeks) for (const d of w.days) for (const s of d.sessions){
+      if (s.type === "lift") for (const [line] of s.steps) lines.add(line);
+    }
+  }
+  // No verified equivalent without prescribing extra equipment, changing the move or choosing one option.
+  const textOnly = new Set([
+    "Box squat", "Single-leg RDL", "Hip thrust", "Nordic hamstring curl",
+    "Reverse lunge", "Bulgarian split squat", "Split squat", "Machine chest press",
+    "Landmine press", "Assisted pull-ups", "Negative pull-ups", "Band pulldown",
+    "Cable row", "Lat pulldown or band row", "Copenhagen plank", "Short-lever Copenhagen plank",
+    "Pallof press", "Hollow hold", "Lateral raise", "Cable lateral raise",
+    "Rear-delt fly", "Suitcase carry", "Dead hang", "Curls + triceps",
+    "Arms superset", "Overhead triceps extension", "Pull-ups or lat pulldown", "Pull-ups or band pulldown",
+  ]);
+  const seen = new Set();
+  for (const line of lines){
+    const name = line.split(/\s+\d+\s*×/)[0];
+    seen.add(name);
+    const x = {p: P.hyrox, s: {type: "lift", title: "Strength", steps: [[line]]}, date: "2026-12-21"};
+    const block = gs(x)[0], active = block.steps ? block.steps[0] : block;
+    for (const step of [active, plain(x)[0]]){
+      assert.ok(name.trim() && step.description.startsWith(name), line);
+    }
+    assert.equal(!!active.exerciseCategory, !textOnly.has(name), line);
+    assert.equal(!!active.exerciseName, !textOnly.has(name), line);
+  }
+  for (const name of [...textOnly, "Wall balls", "Walking lunges with a sandbag", "Band pull-aparts", "Push press"]) assert.ok(seen.has(name), name);
+  const custom = {p: P.hyrox, s: {type: "lift", steps: ["  ", "Bench press or push-ups 2 × 5", "Unlisted hold"]}};
+  for (const steps of [gs(custom), plain(custom)]){
+    assert.deepEqual(steps.map(b => (b.steps || [b])[0].description), custom.s.steps.slice(1));
+    assert.ok(steps.every(b => !(b.steps || [b])[0].exerciseName));
+  }
+  const bare = gs({...custom, s: {type: "lift", steps: [" Romanian deadlift "]}})[0];
+  assert.deepEqual([bare.exerciseCategory, bare.exerciseName, bare.description], ["DEADLIFT", "ROMANIAN_DEADLIFT", "Romanian deadlift"]);
+  console.log("ok   Garmin strength: " + seen.size + " distinct names, including all swaps and text-only retries");
+}
 console.log(bad ? bad + " FAILED" : "all ok"); process.exit(bad ? 1 : 0);
