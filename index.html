@@ -1385,6 +1385,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .mcard p{margin:4px 0 10px} .mcard .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .lrow b{display:block;font-size:var(--fs-15)}.lrow span{display:block;font-size:var(--fs-13);color:var(--muted);line-height:1.4;margin-top:2px}
 .lw{display:flex;align-items:center;gap:4px}.lw input{width:100%;min-height:42px;padding:0 10px;text-align:right}.lw small,.lh small{color:var(--muted);font-size:var(--fs-12)}
+.lw:has(.lw-h){position:relative}.lw .lw-h{position:absolute;top:calc(100% + 2px);left:0;line-height:1.2;white-space:nowrap}
 .lh{display:grid;justify-items:center;gap:2px}.lh input{width:22px;height:22px;accent-color:var(--accent)}
 .sess .linkbtn{display:inline-flex;align-items:center;gap:6px;margin-top:12px}
 .bcwrap{display:grid;gap:10px;margin-top:4px}.bcwrap .cam{justify-self:start}
@@ -8138,8 +8139,10 @@ function weatherCard(){
 }
 /* placeholder lines while something loads; the label is read out to screen readers */
 const skBox = (label, n, blk) => '<div class="skc" role="status" aria-busy="true"><span class="sr">' + esc(label) + '…</span>' + Array.from({length: n}, (_, i) => '<div class="sk ' + (i % 2 ? 'w60' : 'w85') + '"></div>').join("") + (blk ? '<div class="sk blk"></div>' : '') + '</div>';
-function fuelTipHtml(s){
-  const t = HP.fuelTip(plan, s);
+/* the day's first workout, for someone who trains before 7 AM: a "before" tip that fits an early alarm (held as features.earlyfuel) */
+const earlyOne = (day, s) => !!(feat && feat.earlyfuel) && HP.earlyStart(uset.run_time) && !!day && day.sessions.find(x => !x.skipped && x.type !== "rest") === s;
+function fuelTipHtml(s, early){
+  const t = HP.fuelTip(plan, s, early);
   return '<div class="fueltip">' + ic("fork") + '<div><span><b>Before:</b> ' + esc(t.before) + '</span>' + (t.during ? '<span><b>During:</b> ' + esc(t.during.replace(/^During: /, "")) + '</span>' : '') + (t.after ? '<span><b>After:</b> ' + esc(t.after.replace(/^After: /, "")) + '</span>' : '') + '</div>' +
     (t.gels ? '<em class="gels">' + t.gels + ' gel' + (t.gels === 1 ? '' : 's') + '</em>' : '') + '</div>';
 }
@@ -8497,7 +8500,7 @@ function foodRunFuel(sel){
   const run = ss.some(s => ["easy", "long", "workout", "race"].includes(s.type)), kg = W / 2.2046;
   // sports-nutrition rules of thumb by body weight: ~1 g/kg carbs 1-2 h before; ~0.3 g/kg protein and ~1 g/kg carbs within an hour after
   const carbPre = Math.round(kg / 5) * 5, proPost = Math.round(kg * .3 / 5) * 5, carbPost = Math.round(kg / 5) * 5;
-  return {word: run ? "run" : "workout", name: TYPE[ss[0].type] || "Workout", carbPre, proPost, carbPost};
+  return {word: run ? "run" : "workout", name: TYPE[ss[0].type] || "Workout", carbPre, proPost, carbPost, early: !["race", "swim"].includes(ss[0].type) && earlyOne(day, ss[0])};
 }
 /* The next meal's size (Dec 23, Build 13, features.nextmeal; HP.nextMeal): one row at the foot of the hero, today only. Never a new card */
 function nextMealRow(f, sel){
@@ -8536,7 +8539,7 @@ function renderFood(){
   // around the run: only on a day with a run or cardio session, and only when the member's weight is known
   const rf = foodRunFuel(sel);
   const around = !rf ? '' : '<section class="fd-s"><h3 class="gh"><span>Around your ' + rf.word + '</span></h3><div class="fd-box">' +
-    '<div class="fz-ar"><i class="fz-ai">' + ic("bolt") + '</i><div class="fz-at"><b>Before</b><span>' + rf.carbPre + ' g carbs, 1 to 2 hours out</span></div><button class="fz-log" type="button" data-act="fzlog" data-m="before" aria-label="Log what you ate before your ' + rf.word + '">Log it</button></div>' +
+    '<div class="fz-ar"><i class="fz-ai">' + ic("bolt") + '</i><div class="fz-at"><b>Before</b><span>' + (rf.early ? 'Carbs with dinner the night before, then a few easy bites or a sports drink when you wake' : rf.carbPre + ' g carbs, 1 to 2 hours out') + '</span></div><button class="fz-log" type="button" data-act="fzlog" data-m="before" aria-label="Log what you ate before your ' + rf.word + '">Log it</button></div>' +
     '<div class="fz-ar"><i class="fz-ai">' + ic("check") + '</i><div class="fz-at"><b>After</b><span>' + rf.proPost + ' g protein + ' + rf.carbPost + ' g carbs within an hour</span></div><button class="fz-log" type="button" data-act="fzlog" data-m="after" aria-label="Log what you ate after your ' + rf.word + '">Log it</button></div>' +
     '</div><p class="fd-fine">From your body weight. Rules of thumb, not medical advice.</p></section>';
   // meals: every food of the day, grouped by meal, with an Add row at the end
@@ -8794,6 +8797,7 @@ function liftHint(ex, tgt){
   else why = "missed some reps, so repeat it";
   return {text: "Last " + fmtD(last.date) + ": " + uW(last.weight) + (last.reps ? " × " + last.reps : "") + (last.hit ? " ✓" : "") + ". Try " + uW(next) + " (" + why + ").", next, nextReps: tgt.reps};
 }
+const handOn = ex => !!(feat && feat.eachhand) && HP.eachHand(ex), handLb = ex => handOn(ex) ? '<small class="lw-h">each hand</small>' : '', handSay = ex => handOn(ex) ? ', each hand' : '';   // two dumbbells: the weight is one of them (held)
 function liftLogHtml(s, key){
   if (s.type !== "lift") return '';
   const open = liftOpen[key], date = key.slice(0, 10), logged = s.steps.some(st => liftLog.some(x => x.date === date && x.ex.toLowerCase() === exName(st[0]).toLowerCase()));
@@ -8801,7 +8805,7 @@ function liftLogHtml(s, key){
   const rows = s.steps.map((st, i) => {
     const ex = exName(st[0]), tg = exTarget(st[0]), h = liftHint(ex, tg), today = liftLog.find(x => x.date === date && x.ex.toLowerCase() === ex.toLowerCase()) || (liftPre && liftPre.key === key ? liftPre.sets.find(x => x.ex.toLowerCase() === ex.toLowerCase()) : null);   // Change: the planned values, filled in
     return '<div class="lrow"><div><b>' + esc(ex) + '</b><span>' + esc(exScheme(st[0])) + ' · ' + esc(h.text) + '</span></div>' +
-      '<label class="lw"><input inputmode="decimal" id="lw-' + i + '" placeholder="' + (h.next != null ? uWn(h.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(ex) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><small>' + uWU() + '</small></label>' +
+      '<label class="lw"><input inputmode="decimal" id="lw-' + i + '" placeholder="' + (h.next != null ? uWn(h.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(ex) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + handSay(ex) + '"><small>' + uWU() + '</small>' + handLb(ex) + '</label>' +
       '<label class="lw"><input inputmode="numeric" id="lr-' + i + '" placeholder="' + (h.nextReps != null ? h.nextReps : '') + '" value="' + (today && today.reps != null ? today.reps : '') + '" aria-label="' + esc(ex) + (tg.unit === "sec" ? ' seconds per set' : ' reps per set') + '"><small>' + (tg.unit === "sec" ? 'sec' : 'reps') + '</small></label></div>';
   }).join("");
   return '<div class="liftlog"><p class="fine" style="margin:0">Leave weight empty for bodyweight.</p>' + rows + '<div class="fbtns"><button class="btn" type="button" data-act="lclose" data-key="' + key + '">Close</button><button class="btn primary" type="button" data-act="lsave" data-key="' + key + '">Save</button></div></div>';
@@ -8959,7 +8963,7 @@ function mywDoHtml(){
   h += w.ex.map((e, i) => {
     const tg = {sets: e.s, reps: e.r, unit: "reps"}, hint = liftHint(e.n, tg), today = liftLog.find(x => x.date === TODAY && x.ex.toLowerCase() === e.n.toLowerCase());
     return '<div class="lrow"><div><b>' + esc(e.n) + '</b><span>' + (e.s ? e.s + ' × ' + (e.r || '?') + ' · ' : '') + esc(hint.text) + '</span></div>' +
-      '<label class="lw"><input inputmode="decimal" id="mw-w-' + i + '" placeholder="' + (hint.next != null ? uWn(hint.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(e.n) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><small>' + uWU() + '</small></label>' +
+      '<label class="lw"><input inputmode="decimal" id="mw-w-' + i + '" placeholder="' + (hint.next != null ? uWn(hint.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(e.n) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + handSay(e.n) + '"><small>' + uWU() + '</small>' + handLb(e.n) + '</label>' +
       '<label class="lw"><input inputmode="numeric" id="mw-r-' + i + '" placeholder="' + (hint.nextReps != null ? hint.nextReps : '') + '" value="' + (today && today.reps != null ? today.reps : '') + '" aria-label="' + esc(e.n) + ' reps per set"><small>reps</small></label></div>';
   }).join("") + '<button class="btn primary block" type="button" data-act="mywlog" data-id="' + esc(w.id) + '">' + (doneToday ? 'Save changes' : 'Save workout') + '</button></section>';
   // progress, exercise by exercise
@@ -10245,7 +10249,7 @@ function sessHtml(s, key, big){
     (note ? '<p class="fbnote">' + ic("gauge") + '<span>' + escU(note) + '</span></p>' : '') +
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
     (big && !(isEased(s) && s.was) ? '<p class="why">' + escU(s.why) + '</p>' : '') +
-    (!match && (big || date >= TODAY) ? fuelTipHtml(s) : '') +
+    (!match && (big || date >= TODAY) ? fuelTipHtml(s, earlyOne(dayOf(date), ((dayOf(date) || {}).sessions || [])[idx])) : '') +
     (match ? '<p class="matched">' + ic("check") + '<span>Done' + (match.sub ? ': ' + escU(match.sub.toLowerCase()) : '') + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
         (as && s.type !== "lift" ? '<div class="assess v-' + verdictOf(as, s)[1] + '"><b>' + verdictOf(as, s)[0] + '</b><span>' + escU(as.why) + '</span></div>' : '') +
         (rv ? reviewHtml(rv, match) : '')
@@ -10793,7 +10797,7 @@ function t6Fuel(day){
   const ss = day.paused ? [] : day.sessions.filter(s => !s.skipped && s.type !== "walk"); if (!ss.length) return '';
   const m = dayMatches(TODAY), other = coveredOn(TODAY, m), open = ss.find(s => { const k = day.sessions.indexOf(s); return !sessDone(TODAY, k, m) && !other[k]; }); if (!open) return '';
   let f = null; try { f = fuelFor(plan.profile, day, TODAY); } catch(e){}
-  const t = HP.fuelTip(plan, open), word = {lift: 'session', hyrox: 'session', swim: 'swim', bike: 'ride', cardio: 'workout', race: 'race'}[open.type] || 'run';   // only a run is called a run
+  const t = HP.fuelTip(plan, open, earlyOne(day, open)), word = {lift: 'session', hyrox: 'session', swim: 'swim', bike: 'ride', cardio: 'workout', race: 'race'}[open.type] || 'run';   // only a run is called a run
   const clean = x => String(x || "").replace(/^(During|After): /, "");
   const row = (l, v) => v ? '<div class="t6fr"><span>' + l + '</span><b>' + esc(clean(v)) + '</b></div>' : '';
   const rows = row('Before', t.before) + row('During', t.during) + row('After the ' + word, t.after);
