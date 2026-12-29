@@ -10,7 +10,7 @@ import fs from "node:fs"; import os from "node:os"; import path from "node:path"
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), win = process.platform === "win32";
 const arg = k => { const i = process.argv.indexOf("--" + k); return i < 0 ? "" : process.argv[i + 1] || ""; }, has = k => process.argv.includes("--" + k);
 const NOT_SERVED = new Set(["8000", "9999"]);   // addresses the tests name but don't serve
-const LANES = Math.max(1, +arg("lanes") || Math.min(3, Math.floor(os.cpus().length / 2))), LIMIT_S = 12 * 60, ALL_S = 80 * 60;
+const LANES = Math.max(1, +arg("lanes") || Math.min(4, Math.floor(os.cpus().length / 2))), SERVERS = os.cpus().length >= 8 ? 2 : 1, LIMIT_S = 12 * 60, ALL_S = 80 * 60;
 const list = JSON.parse(fs.readFileSync(path.join(root, "tests", "morning.json"), "utf8")), only = arg("only").split(",").filter(Boolean), t0 = Date.now();
 const git = (...a) => { try { return execFileSync("git", a, {cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}).trim(); } catch(e){ return ""; } };
 const logs = fs.mkdtempSync(path.join(os.tmpdir(), "morning-")), shim = pathToFileURL(path.join(root, "tools", "morning-shim.mjs")).href;
@@ -33,7 +33,7 @@ function why(j, r){ if (j.missing) return "the test file is gone"; if (r.late) r
 const results = [], waiting = jobs.slice(), running = new Set();
 const say = (j, r, st, what) => console.log(st.padEnd(7) + j.area.padEnd(14) + j.name.padEnd(24) + (r ? r.sec + " s" : "") + (what ? "  " + what : ""));
 async function lane(){ while (waiting.length){
-  const i = waiting.findIndex(j => ![...running].some(x => (x.server && j.server) || [...j.ports].some(p => x.ports.has(p))));
+  const i = waiting.findIndex(j => !(j.server && [...running].filter(x => x.server).length >= SERVERS) && ![...running].some(x => [...j.ports].some(p => x.ports.has(p))));
   if (i < 0){ await new Promise(r => setTimeout(r, 500)); continue; }
   const j = waiting.splice(i, 1)[0];
   if (Date.now() - t0 > ALL_S * 1000){ results.push({name: j.name, area: j.area, state: "failed", what: "not run: the whole run took too long"}); continue; }
