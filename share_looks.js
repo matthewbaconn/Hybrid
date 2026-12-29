@@ -84,11 +84,12 @@ function sheet(ink){
     // 225 x 5, the x in red
     set(x, y, px, l, align = "left"){ const g = px * .26, a = width(l.v, "num", px), b = width("x", "num", px), w = a + b + width(l.r, "num", px) + 2 * g, q = align === "center" ? x - w / 2 : align === "right" ? x - w : x; P.text(q, y, px, l.v, "num"); P.text(q + a + g, y, px, "x", "num", "left", 1); P.text(q + a + b + 2 * g, y, px, l.r, "num"); return w; },
     bar(x, y, w, h){ box(x, y, x + w, y + h); ops.push(c => { c.fillStyle = RED[ink]; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, 2); else c.rect(x, y, w, h); c.fill(); }); },
-    // the sign-off: the mark, the name, and where the workout came from, centered under the name and never wider than it. x: its left edge, or its middle
+    // the sign-off: the M above the name, and where the workout came from, centered under the name and never wider than it. x: its left edge, or its middle
     sign(x, y, from, align = "left", h = 22){
-      const k = h / 342, nw = width("MILESET", "name", h * .6), gap = h * .4, w = 90 * k + gap + nw, l = align === "center" ? x - w / 2 : x; box(l, y, l + 90 * k, y + h);
-      ops.push(c => { c.save(); c.translate(l, y); c.scale(k, k); c.translate(12, 26); c.strokeStyle = RED[ink]; c.lineWidth = 32; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(S.mark[0])); c.stroke(new Path2D(S.mark[1])); c.restore(); });
-      const m = l + 90 * k + gap, b = y + h * .72; P.text(m, b, h * .6, "MILESET", "name"); if (from) wrap(from, "text", SRC, nw - h * .06).forEach((s, i) => P.text(m + nw / 2, b + 9 + i * 6.5, SRC, s, "text", "center")); },
+      const nw = width("MILESET", "name", h * .6), wk = nw / 598.13, wh = 79.14 * wk, k = nw * .33 / 354.77, mh = 266.04 * k, top = mh + 54.6 * wk, m = align === "center" ? x - nw / 2 : x, b = y + 3 + top + wh;   // the M above the word, as in Daniel's stacked file
+      box(m, y + 3, m + nw, b);
+      ops.push(c => { S.shape(c, S.mark, m + nw * .335, y + 3, k, RED[ink]); S.shape(c, S.word, m, b - wh, wk, INK[ink]); });
+      if (from) wrap(from, "text", SRC, nw - h * .06).forEach((s, i) => P.text(m + nw / 2, b + 9 + i * 6.5, SRC, s, "text", "center")); },
     // the route as one line inside w by h, small GPS wobbles taken out; returns its height
     path(pts, w, h, x = 0){
       const k = Math.cos(pts[0][0] * Math.PI / 180), q = pts.map(([y, x]) => [x * k, -y]), X = q.map(a => a[0]), Y = q.map(a => a[1]), x0 = Math.min(...X), y0 = Math.min(...Y), s = Math.min(w / Math.max(Math.max(...X) - x0, 1e-9), h / Math.max(Math.max(...Y) - y0, 1e-9));

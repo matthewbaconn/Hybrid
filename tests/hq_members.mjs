@@ -57,6 +57,8 @@ try {
   // the first 100 are Founding members for life, so put 100 plain accounts ahead of the ones that must not be
   S += `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99) INSERT INTO users (id, email, name, pass_hash, salt, created, src) SELECT 'bb' || printf('%030d', i), 'early' || i || '@people.test', 'Early Member ' || i, 'x', 'x', '2026-11-20T00:00:00.000Z', 'direct' FROM n;`;
   S += `UPDATE users SET created = '2026-11-19T00:00:00.000Z' WHERE email = 'plain@hq.test'; UPDATE users SET created = '2026-11-01T00:00:00.000Z' WHERE email = 'owner@hq.test';`;
+  // everyone who joined before Jan 1, 2027 is free for life (tests/early_free.mjs), so the payer and the one given free access joined after
+  S += `UPDATE users SET created = MAX(created, '2027-01-01T05:00:00.000Z') WHERE name IN ('Tess Moran', 'Leo Brandt');`;
   S += `INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) SELECT id, '1', 'x', 'x', 4102444800 FROM users WHERE name = 'Jordan Vale';`;
   sql(S);
 
@@ -101,6 +103,7 @@ try {
     await page.selectOption("#mb-src", ""); await page.click("[data-mb-more]"); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 80); ok(true, n + ": Show more adds the next 40");
     const openM = async who => { await page.fill("#ap-mb-q", who); await page.waitForFunction(() => document.querySelectorAll(".mb-l li").length === 1); await page.click("[data-mb-open]"); await page.waitForSelector("#mb-sheet:not([hidden])"); }, shut = () => page.keyboard.press("Escape");
     await openM("Tess"); ok(/Pays for Pro through Apple/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": a paying member has no free-access button, and it says why"); await shut();
+    await openM("Casey"); ok(/Free for life because they joined before January 1, 2027/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": someone who joined before Jan 1 but after spot 100 is already free for life"); await shut();
     await openM("Riley"); ok(/Founding 100 member/.test(await page.innerText("#mb-sheet")) && !(await page.locator("#mb-sheet [data-mb-do]").count()), n + ": a Founding member is already free for life"); await shut();
     ok(await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute("data-mb-open")), n + ": closing goes back to the same row");
 

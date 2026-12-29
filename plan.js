@@ -1652,9 +1652,9 @@ function stressNudge(t, usualAvg, readinessLevel){
   const veryHard = /very_stressful/.test(q) || high >= 120;
   // Dec 21 (Matthew: notifications should look "nice, smooth, and aesthetic"): two short lines, under 90 characters
   if (veryHard && readinessLevel === 2)
-    return {kind: "rest", title: "Big stress day", body: "Stress is high and readiness is low. Swap the run for a walk, or rest."};
+    return {kind: "rest", title: "Big stress day", body: "Stress is high and readiness is low. Take it easy today, or rest."};
   const mins = high >= 45 ? `About ${high >= 90 ? Math.round(high / 60 * 10) / 10 + " hours" : Math.round(high / 5) * 5 + " minutes"} of high stress today` : "A stressful stretch today";
-  return veryHard ? {kind: "breathe", title: "Stressful day", body: mins + ". Breathe slow and keep today's run easy."}
+  return veryHard ? {kind: "breathe", title: "Stressful day", body: mins + ". Breathe slow and keep the rest of today easy."}
     : {kind: "breathe", title: "Take a breath", body: mins + ". Breathe in for 4, out for 6, ten times."};
 }
 /* Morning readiness push (Matthew, Dec 3: "more personality and personal ... something different for the client even if

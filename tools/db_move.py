@@ -281,6 +281,8 @@ def main():
         p.error("needs --src, another database than --dst")
     os.umask(0o077)
     try:
+        if a.what in ("move", "undo") and a.dst == "hybrid-2" and 'binding = "DB_NEW"' not in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "api", "wrangler.toml")).read():
+            raise Stop("the app is settled on the new database and no longer asks this switch, so nothing was changed")
         with tempfile.TemporaryDirectory() as folder:
             if a.what == "copy":
                 copy(a.src, a.dst, folder)

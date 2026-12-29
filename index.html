@@ -29,7 +29,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1290x2796.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1179x2556.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1206x2622.png">
@@ -43,7 +43,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-750x1334.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1242x2208.png">
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-640x1136.png">
-<link rel="icon" href="favicon.ico?v=3" sizes="48x48"><link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="favicon.ico?v=4" sizes="48x48"><link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the font file no longer holds up the first paint (Nov 18: white screen on open with a slow connection) -->
@@ -73,6 +73,9 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   --ink:#F6F2EB; --muted:#B9B3AA; --hint:#6F6A64; --hint-t:#948E86; --on-ink:#090A0D;
   /* Mileset red is the app icon's red (Boss, Dec 22). To change it, change it here: --accent is the red, for fills under white words; --accent-2 is a lighter
      shade of it for small words, thin lines and small marks on dark (in light it is the same red). Then pressed, soft tint, words on red, and the deep red behind Today's session */
+  /* the opening: --sp-bg its screen, --sp-ink the logo (one colour), --sp-word how far down MILESET stands. White logo in light; black in dark, on a red that gets brighter
+     towards the bottom so MILESET reads (Boss, Dec 28). --sp-launch: the launch picture's red, which light fades from */
+  --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:var(--sp-launch); --sp-ink:#07080B; --sp-word:92%;
   --accent:#A81F23; --accent-2:#F04E53; --accent-press:#8C191D; --accent-soft:rgba(168,31,35,.26); --on-accent:#FFFFFF; --hero:#380E10;
   --rose:#FF9AA5; --rose-t:#FF9AA5;
   /* stats only: on target, a little off, needs attention; -m is the quiet version for past days in charts */
@@ -98,6 +101,7 @@ html[data-theme="light"]:root{
   --strava:#FC5200;
   --bg:#F6F2EB; --surface:#FFFFFF; --sunk:#EFEAE2; --track:#E6E0D6; --mark:#D9D2C6; --line:#D6CFC4;
   --ink:#090A0D; --muted:#5E5952; --hint:#8F897F; --hint-t:#6B655D; --on-ink:#F6F2EB;
+  --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:linear-gradient(#A51F22,#7A0D12); --sp-ink:#FFFFFF;
   --accent-2:#A81F23; --accent-soft:rgba(168,31,35,.10); --hero:#F6E0DC; --rose:#E8697B; --rose-t:#B23C52;
   --good:#1E9E47; --warn:#A87C00; --crit:#D70015; --good-t:#167A37; --warn-t:#7F5E00; --crit-t:#B80012;
   --cat-easy:#F3BABB; --cat-tempo:#E27C7F; --cat-long:#A81F23; --cat-race:#A81F23; --cat-strength:#090A0D; --cat-cross:#E8697B; --cat-rest:#8F897F;
@@ -155,7 +159,7 @@ button{cursor:pointer}
 .top{display:flex;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:none}
 .logo{width:36px;height:36px;border-radius:var(--r-xs);display:grid;place-items:center;background:var(--accent);flex:none}
-.logo svg{width:20px;height:20px} .logo svg.mark{width:12px;height:26px;color:var(--ink)} .logo.hdr{width:auto;background:none;padding:0 2px} .logo.hdr svg.mark{width:12px;height:30px} .brand b.word{font-weight:700;letter-spacing:.08em;white-space:nowrap}
+.logo svg{width:20px;height:20px} .logo svg.mark{width:24px;height:18px;color:var(--on-accent)} .word-l{display:block;height:.72em;width:auto} .logo.hdr{width:auto;background:none;padding:0 2px} .logo.hdr svg.mark{width:28px;height:21px} .brand b.word{font-weight:700;letter-spacing:.08em;white-space:nowrap}
 .brand b{font:700 var(--fs-20)/1 var(--f-body);letter-spacing:-.02em}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);padding:4px 10px;font:600 var(--fs-12)/1.2 var(--f-body);background:var(--sunk);color:var(--muted);white-space:nowrap}
 .pill.demo{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn-t)}
@@ -535,7 +539,7 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 .cm-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cm-wd button{aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:50%;background:var(--sunk);color:var(--muted);font:600 var(--fs-15)/1 var(--f-body)}.cm-wd [aria-checked="true"]{background:var(--ink);color:var(--on-ink)}
 .cm-acts{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px}
 .cm-join{position:fixed;inset:0;z-index:118;overflow-y:auto;background:var(--bg);color:var(--ink);animation:ui-fade .22s var(--ease)}.cm-jw{display:grid;gap:14px;align-content:start;max-width:480px;min-height:100%;box-sizing:border-box;margin:0 auto;padding:calc(20px + var(--sat)) 20px calc(28px + env(safe-area-inset-bottom,0px))}
-.cm-jw header{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}.cm-brand{display:flex;align-items:center;gap:8px;font:700 var(--fs-17)/1.5rem var(--f-body)}.cm-brand img{border-radius:var(--r-sm)}.cm-about{margin:0 8px;text-align:center;font:400 var(--fs-17)/1.5625rem var(--f-body);overflow-wrap:anywhere}.cm-jw .cm-card{margin:6px 0 8px}.cm-jw .cm-pf .cm-av{background:var(--sunk)}.cm-jw .cm-pf .cm-av.club{background:var(--ink)}
+.cm-jw header{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}.cm-brand{display:flex;align-items:center;color:var(--ink)}.cm-brand .word-l{height:15px}.cm-about{margin:0 8px;text-align:center;font:400 var(--fs-17)/1.5625rem var(--f-body);overflow-wrap:anywhere}.cm-jw .cm-card{margin:6px 0 8px}.cm-jw .cm-pf .cm-av{background:var(--sunk)}.cm-jw .cm-pf .cm-av.club{background:var(--ink)}
 @media (prefers-reduced-motion:reduce){.cm-k.on svg,.cm-join{animation:none}.cm-sw,.cm-sw::after{transition:none}}
 /* ===== Colored route maps (Dec 21, 2026, option A): its own block, .rc-* on the workout's screen, .rcf on the full-screen map.
    Green and yellow are the locked key's dark-mode values in both themes: on a line, light mode's can't be told apart.
@@ -866,39 +870,50 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .nav-dim{position:absolute;inset:0;z-index:40;background:var(--black);opacity:0;pointer-events:none}
 .nav-dim.fixed{position:fixed;z-index:3}
 
-/* opening animation, "wordmark reveal" (Dec 5, option 3, Matthew: "This is the one I wanted"): on the dark app canvas the
-   MILESET letters rise one by one out of a mask, the cream line mark is revealed top to bottom, the tagline fades in, the logo
-   holds, then the splash fades out in 0.3s onto the app (the logo first, in 0.15s, so it never shows over page text). Taps are blocked until it leaves.
-   Reduced motion: the still logo, then the same fade. Script: hideSplash() near the end. */
-/* Dec 7 (Matthew: "it feels very sluggish and low fps"): the reveal used to animate SVG <text> and a clip-path, which the phone
-   can only draw on the main thread, the same thread that is busy loading the app behind the logo (0.25 s of it on a slow
-   phone), so frames dropped; and the letters were the Archivo web font, which arrived mid-animation and swapped in. Now
-   every moving part is an HTML layer that only moves (transform) or fades (opacity), which the phone's GPU runs by itself
-   however busy the page is, and the letters and tagline are drawn as shapes, so they never wait for a font. Same look. */
-#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden;contain:strict}
-#splash .logo{position:relative;width:232.79px;height:217.33px;margin-bottom:24px;background:none;border-radius:0;display:block}
-#splash .logo > div{position:absolute}
+/* The opening. Every moving part is an HTML layer that only moves (transform) or fades (opacity), which the phone's GPU runs by itself however busy
+   the page is, and the logo is drawn as shapes, so it never waits for a font (Matthew, Dec 7: "it feels very sluggish and low fps"). Taps are
+   blocked until it leaves. Reduced motion: the still logo, then a fade. Script: hideSplash() near the end. */
+#splash{position:fixed;inset:0;z-index:100;background:var(--sp-bg);overflow:hidden;contain:strict}
+#splash::before{content:"";position:absolute;inset:0;background:var(--sp-launch);animation:sp-tone .3s linear both}   /* the phone's launch picture is one red for both looks: light eases from it, never a jump */
+@keyframes sp-tone{to{opacity:0}}
+/* Dec 28 (Boss: "Yes, Daniel's logo", then "make it so the dark one has black MILESET and the M logo are both black" and the word "down a little
+   bit, so more like Runna"). The M stands in the middle and MILESET near the bottom: the legs draw up from the feet, the arms meet, the medal pops
+   in, all by about 0.35s; at 0.85s the medal opens, soft-edged, into the page's own colour. The colours and how low the word stands are the
+   three --sp tokens at the top. The word never comes nearer than 26px to the Home bar's space. */
+#splash .logo{position:absolute;inset:0;width:auto;height:auto;border-radius:0;background:none;display:block;--m:min(22vw,140px)}
+#splash .logo div{position:absolute}
 /* Dec 27 (overnight pass; MILESET's Mac pass: 3 to 4 seconds of black when the iPhone app opens): the iPhone's web view shows nothing until
    the page has something it counts as content (text or a picture), and the splash is only drawn shapes, so it stayed black until the whole
    2 MB page had run. A clear 64x64 picture counts, draws nothing and takes no room, so the splash can show as soon as it is parsed. */
 #splash .sp-ne{position:absolute;left:0;top:0;width:1px;height:1px;pointer-events:none}
-#splash svg{position:absolute;display:block;overflow:visible}
-#splash .lg-mark path{fill:none;stroke:var(--ink);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
-#splash .lg-word path,#splash .lg-tag path{fill:var(--ink)}
-#splash .lg-word{overflow:hidden}                                     /* the mask the letters rise out of */
-#splash .lg-word .l,#splash .lg-word svg,#splash .lg-tag svg{position:absolute;inset:0;width:100%;height:100%}
-#splash .lg-word .l{display:block;will-change:transform;animation:sp-rise .7s cubic-bezier(.22,1,.36,1) calc(.1s + var(--i) * .05s) both}
-#splash .lg-mark{overflow:hidden;will-change:transform;animation:sp-wipe .5s cubic-bezier(.65,0,.35,1) .66s both}   /* top-to-bottom reveal: */
-#splash .lg-mark .mi{position:absolute;inset:0;will-change:transform;animation:sp-hold .5s cubic-bezier(.65,0,.35,1) .66s both}   /* the window slides down, the mark holds still */
-#splash .lg-tag{will-change:opacity;animation:sp-tag .55s cubic-bezier(.2,.8,.2,1) .78s both}
-#splash.out{animation:sp-out .26s cubic-bezier(.4,0,.2,1) .08s forwards;pointer-events:none}
-#splash.out .logo{animation:sp-out .15s linear forwards}   /* the logo is gone before the dark has thinned, so it never sits over page text */
+#splash svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+#splash .logo path{fill:var(--sp-ink)}
+#splash .i{inset:0;will-change:transform}
+#splash .logo .lg-mark{left:50%;top:50%;width:var(--m);aspect-ratio:354.77/266.04;transform:translate(-50%,-50%)}
+#splash .sp-legs{inset:0;overflow:hidden;will-change:transform;animation:sp-rise .18s cubic-bezier(.4,0,.2,1) both}      /* a window that slides; what's inside holds still */
+#splash .sp-legs .i{animation:sp-sink .18s cubic-bezier(.4,0,.2,1) both}
+#splash .logo .lg-word{left:50%;top:min(var(--sp-word),calc(100% - env(safe-area-inset-bottom,0px) - 26px));width:min(41vw,260px);aspect-ratio:598.13/79.14;transform:translate(-50%,-50%)}
+#splash .lg-word .w{inset:0;overflow:hidden;will-change:transform;animation:sp-rise .24s cubic-bezier(.4,0,.2,1) .04s both}
+#splash .lg-word .i{animation:sp-sink .24s cubic-bezier(.4,0,.2,1) .04s both}
+#splash .sp-arm.l{transform:rotate(41.3deg)}#splash .sp-arm.r{transform:rotate(-41.3deg)}
+#splash .sp-arm.l .b{transform:rotate(-41.3deg)}#splash .sp-arm.r .b{transform:rotate(41.3deg)}
+#splash .sp-arm .w{inset:0;overflow:hidden;will-change:transform;animation:sp-in-l .14s cubic-bezier(.4,0,.2,1) .12s both}
+#splash .sp-arm .i{animation:sp-in-r .14s cubic-bezier(.4,0,.2,1) .12s both}
+#splash .sp-arm.r .w{animation-name:sp-in-r}#splash .sp-arm.r .i{animation-name:sp-in-l}
+#splash .sp-medal{position:absolute;left:36.05%;top:50%;width:27.82%;height:37.09%;border-radius:50%;background:var(--sp-ink);will-change:transform;animation:sp-medal .12s cubic-bezier(.2,.9,.3,1) .22s both}
+#splash .sp-open{position:absolute;left:50%;top:calc(50% + min(22vw,140px)*.139);width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 80%,transparent);opacity:0;transform:scale(.04);will-change:transform}
+#splash.out{animation:sp-out .08s linear .46s forwards;pointer-events:none}
+#splash.out .sp-open{animation:sp-open .5s cubic-bezier(.6,0,.4,1) forwards}   /* the medal opens until the page's own colour fills the screen */
 @keyframes sp-rise{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
-@keyframes sp-wipe{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
-@keyframes sp-hold{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
-@keyframes sp-tag{from{opacity:0}to{opacity:1}}
+@keyframes sp-sink{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
+@keyframes sp-in-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
+@keyframes sp-in-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
+#splash .sp-whole{animation:sp-lit 1ms linear .34s both}      /* once the parts have met, the whole logo itself, so no seam can show */
+@keyframes sp-lit{from{opacity:0}}
+@keyframes sp-medal{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes sp-open{0%{opacity:0;transform:scale(.04)}10%{opacity:1}100%{opacity:1;transform:scale(2.6)}}
 @keyframes sp-out{to{opacity:0}}
-@media (prefers-reduced-motion:reduce){#splash *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important;transition:none!important}#splash.out{animation-duration:.2s;animation-delay:0s}}
 
 /* today overview + screens */
 .hub-hero{display:grid;gap:18px;margin-inline:-14px;padding:26px 20px 24px;cursor:pointer;color:var(--ink);
@@ -936,7 +951,7 @@ body.has-ask .toast{bottom:calc(max(150px,9.375rem) + env(safe-area-inset-bottom
 .askbar:active{transform:scale(.985);background:var(--sunk)} .askbar .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .askbar .go{flex:none;width:32px;height:32px;border-radius:var(--r-pill);display:grid;place-items:center;background:var(--sunk);color:var(--muted)} .askbar .go svg{width:16px;height:16px}
 body.has-ask .wrap{padding-bottom:calc(max(176px,11rem) + env(safe-area-inset-bottom,0px))}   /* room for the coach bar above the tab bar, so the last row on every tab can still be tapped (restored; dropped by #107, which is why #112 rolled it back) */
-.cav{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);box-shadow:inset 0 0 0 1px var(--line)} .cav .mark{width:auto;height:58%} .cav.sm{width:24px;height:24px}
+.cav{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);box-shadow:inset 0 0 0 1px var(--line)} .cav .mark{width:62%;height:auto} .cav.sm{width:24px;height:24px}
 .back.askback{padding:0;align-items:end;background:var(--scrim);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation:ask-dim .2s ease both}
 .back.askback.out{animation:ask-dim .2s ease reverse both;pointer-events:none}
 .back.askback.await-keyboard .sheet{opacity:0;animation:none;pointer-events:none}
@@ -1468,11 +1483,10 @@ html[data-theme="light"] .welcome .btn.primary:disabled,html[data-theme="light"]
 .wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
 .wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
 .wi-run .wi.rise{animation-name:wi-rise}
-.top:has(+ .wi-run) .mark path{stroke-dasharray:400;animation:wi-bolt .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}
+.top:has(+ .wi-run) .mark{animation:wi-in .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}
 @keyframes wi-in{from{opacity:0;transform:translateY(12px)}}
 @keyframes wi-rise{from{opacity:0;transform:translateY(18px)}}
-@keyframes wi-bolt{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion:reduce){.wi-run .wi,.top:has(+ .wi-run) .mark path{animation:none}.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:1}.wi-chip{transition:none}}
+@media (prefers-reduced-motion:reduce){.wi-run .wi,.top:has(+ .wi-run) .mark{animation:none}.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:1}.wi-chip{transition:none}}
 @media (hover:hover) and (pointer:fine){.welcome .btn.go:hover:not(:disabled){background:var(--accent-press)}}
 /* Onboarding (Dec 8, Matthew: "simpler to navigate ... match the app's aesthetic"): the welcome pick allows run AND lift, one
    Continue, and the result and save screens share one centred heading block (.obh). Selected = the app's own red-soft style. */
@@ -1661,7 +1675,6 @@ html[data-theme="light"] #authform .googlebtn{background:var(--white);color:var(
 .pw-warn{font-size:var(--fs-13);color:var(--accent-2)}
 /* Option A Guided Onboarding (calm iOS-native flow, Mileset red only) */
 .wel-brand{display:inline-flex;align-items:center;gap:10px;margin-top:14px}
-.wel-mark{width:44px;height:44px;border-radius:var(--r-in);display:block;flex:none}
 .wel-word{font:700 var(--fs-20)/1 var(--f-body);letter-spacing:.04em;color:var(--ink)}
 .welcome .wel-hero{margin-top:20px}
 .welcome .wo-nav{margin-top:28px;gap:8px}
@@ -1776,8 +1789,7 @@ body.kb-open .obg-foot{position:static}body.kb-open .obg-foot::before{display:no
 .wel-a .wel-top{position:relative;align-self:stretch;justify-content:center;margin-top:clamp(10px,3vh,28px);min-height:44px}
 .wel-a .wel-top .getapp{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}
 .wel-a .wel-brand{display:inline-flex;align-items:center;gap:9px}
-.wel-a .wel-mark{width:28px;height:28px;border-radius:var(--r-sm);box-shadow:none}
-.wel-a .wel-word{font:700 var(--fs-15)/1 var(--f-body);letter-spacing:.12em;color:var(--ink)}
+.wel-a .wel-word{color:var(--ink)}.wel-a .wel-word .word-l{height:17px}
 .wel-a .betabtn{margin-top:14px;align-self:stretch}
 /* Dec 21 polish (version A): the route line and three sample cards; sized by the screen height so the welcome never scrolls */
 .wel-art{position:relative;flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;width:100%;min-height:150px;margin:clamp(4px,1.5vh,20px) 0}
@@ -2030,9 +2042,8 @@ html[data-theme="light"] .lgA-card > .lgA-row + .lgA-row::before{background:var(
 .lgA-new{justify-self:center;min-height:44px;max-width:100%;padding:6px 8px;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.25 var(--f-body);text-align:center;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.lgA-sw i,.lgA-sw i::after{transition:none}}
 /* sign-up form header: the real app icon */
-.ob-logo{width:28px;height:28px;border-radius:var(--r-sm);display:block;flex:none}
-.ob-brand{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:4px 0 0}
-.ob-brand b{font:700 var(--fs-15)/1 var(--f-body);letter-spacing:.08em;color:var(--ink)}
+.ob-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;min-height:44px;margin:4px 0 0;color:var(--ink)}   /* the M always above the word, never next to it (Boss, Dec 28); sizes as in Daniel's stacked file */
+.ob-brand .mark{width:40px;height:30px;color:var(--accent-2)}.ob-brand .word-l{height:16px}
 @media (max-width:370px){.obg-h h2{font-size:var(--fs-28)}.ob-wbig b{font-size:min(var(--fs-44),13vw)}.ob-week li{min-height:100px;padding-inline:0}.ob-week ol{gap:3px}.ob-week span{font-size:min(var(--fs-11),3vw);white-space:nowrap;overflow-wrap:normal}.ob-week i{height:44px}}
 @media (max-height:700px){.obg{gap:14px}.ob-row{min-height:44px;padding-block:8px}.ob-wh{height:170px;padding-block:64px}.ob-ring{width:150px;height:150px}.ob-ring svg.ring{width:150px;height:150px}}
 html[data-theme="light"] .ob-list,html[data-theme="light"] .ob-stats > div,html[data-theme="light"] .ob-week li{border-color:var(--line)}
@@ -2246,8 +2257,8 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .view > .hello > .racecd{margin-top:0;border-bottom:0;padding-top:18px;padding-bottom:18px}
 .view > .segsw{margin-inline:20px;padding:4px}
 .card > .wsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.75rem),1fr));width:100%}
-/* Mileset mark: a solid white bolt, never shadowed, dimmed or cut off (Nov 20 mobile fixes) */
-.logo svg.mark{overflow:visible;filter:none;opacity:1;color:var(--ink);stroke-width:30}
+/* Mileset mark: solid white, never shadowed, dimmed or cut off (Nov 20 mobile fixes) */
+.logo svg.mark{overflow:visible;filter:none;opacity:1;color:var(--on-accent)}
 .top .pill.demo{flex:none}
 @media (max-width:374px){.getapp span{display:none}.getapp{padding:0 11px}}
 /* back button stays reachable while you scroll a screen (Nov 20 mobile fixes) */
@@ -4215,8 +4226,6 @@ html[data-theme="light"] .scards{border-width:0}
 /* "I did it" as the main button (Dec 6): the old .hub-hero .hcheck tint came back as a pale lavender over the solid red; red with a white label, as in Dark */
 html[data-theme="light"] .tdy .hbtn.pri.hcheck:not(.hstart ~ .hcheck):not(.hero2 .hcheck){background:var(--accent);color:var(--on-accent)}
 /* brand marks (Dec 6): the cream splash logo came out mustard, and the coach's mark and send button came out grey/white; Mileset red, as the brand is */
-html[data-theme="light"] #splash .lg-mark path{stroke:var(--accent-2)}
-html[data-theme="light"] #splash .lg-word path,html[data-theme="light"] #splash .lg-tag path{fill:var(--accent-2)}
 html[data-theme="light"] .cav{color:var(--accent-2)}
 html[data-theme="light"] .askbar .go{background:var(--accent);color:var(--on-accent)}
 /* guided timer (Dec 7): white label on its coloured main button, as in Dark */
@@ -4515,7 +4524,7 @@ html[data-theme="light"] .obg-foot .linkbtn{color:var(--muted)!important}
 .tabbar button,.tabbar .tb-today,.tabbar .tb-today[aria-current="page"]{min-height:44px;padding:3px 0;gap:2px;border-radius:var(--r-pill)}
 .tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span,
 html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar .tb-today[aria-current="page"]{color:var(--accent-2)!important}
-.tabbar .tb-today .ic.mark{width:7px;height:26px;margin:-2px 0;filter:none;stroke-width:2.1}   /* the real Mileset mark (index.html LOGO_MARK), its fine line kept */
+.tabbar .tb-today .ic.mark{width:27px;height:22px;margin:0;filter:none;stroke:none;fill:currentColor}   /* the Mileset M (LOGO_MARK), a solid shape: the two slits beside the V stay open at this size */
 .tabbar .tb-lens,html[data-theme="light"] .tabbar .tb-lens{top:4px;height:44px;border-radius:var(--r-pill);
   background:radial-gradient(130% 100% at 50% 0%,color-mix(in srgb,var(--lg-hi) 85%,transparent),color-mix(in srgb,var(--accent-2) 16%,transparent) 55%,color-mix(in srgb,var(--accent) 26%,transparent));
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px color-mix(in srgb,var(--accent-2) 42%,transparent)}
@@ -4552,8 +4561,8 @@ html body .ibar.ibar::after{content:"";position:absolute;top:100%;left:0;right:0
   background:linear-gradient(to bottom,var(--bg),color-mix(in srgb,var(--bg) 87%,transparent) 20%,color-mix(in srgb,var(--bg) 60%,transparent) 42%,color-mix(in srgb,var(--bg) 28%,transparent) 66%,color-mix(in srgb,var(--bg) 8%,transparent) 86%,transparent)}
 html body .ibar.ibar.moved::after{opacity:1}
 @media (prefers-reduced-motion:reduce){html body .ibar.ibar::after{transition:none}}
-.ibar-tab .ibar-logo{display:flex;align-items:center;gap:8px}.ibar-logo img{width:26px;height:26px;border-radius:var(--r-sm);flex:none}.ibar-logo b{font:700 min(var(--fs-13),3.6vw)/1 var(--f-body);letter-spacing:.12em;color:var(--ink)}
-@media (max-width:374px){.ibar-logo b{display:none}}.ibar-l:has(.getapp,.off-pill,.pill) .ibar-logo b{display:none}
+.ibar-tab .ibar-logo{display:flex;align-items:center;color:var(--ink)}.ibar-logo .word-l{height:15px;flex:none}   /* Dec 28 (Boss: "Just the word"): no M beside it, on any top bar */
+@media (max-width:374px){.ibar-logo .word-l{height:13px}}.ibar-l:has(.getapp,.off-pill,.pill) .ibar-logo .word-l{height:12px}
 .view > .scrbar:not(.ibar),.view > .adet-h,html[data-theme="light"] .view > .scrbar:not(.ibar),html[data-theme="light"] .view > .adet-h{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 .sheet:not(.paywall),html[data-theme="light"] .sheet:not(.paywall){background:var(--lg-solid);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
   box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 0 0 1px var(--lg-border),var(--lg-shadow)}
@@ -4983,7 +4992,7 @@ html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:va
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
-<div id="splash" aria-hidden="true"><img class="sp-ne" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAJ0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAIB3A0BAAAGveg7oAAAAAElFTkSuQmCC"><div class="logo" role="img" aria-label="Mileset. Train for anything."><div class="lg-mark" style="left:94.07px;top:-6.63px;width:42.87px;height:145.86px"><div class="mi"><svg viewBox="462 145 103 446" style="left:6.12px;top:6.63px;width:30.62px;height:132.60px" aria-hidden="true"><path class="sp" pathLength="1" d="M550.09 158.45 L512.15 300.73 L541.96 310.21 L495.89 449.77 L531.12 459.26 L506.73 578.50"/><path class="b1" pathLength="1" d="M512.15 300.73 L482.34 361.70"/><path class="b2" pathLength="1" d="M495.89 449.77 L476.92 491.78"/></svg></div></div><div class="lg-word" style="left:0.00px;top:142.70px;width:232.79px;height:44.59px"><span class="l" style="--i:0"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M130.9 761V643.5H170.8L182.4 696Q183.1 698.8 183.9 703.2Q184.8 707.6 185.7 712.3Q186.7 717.1 187.4 720.8H188.7Q189.2 717.9 190 713.6Q190.8 709.4 191.7 704.7Q192.7 700.1 193.3 696L204.8 643.5H243.8V761H216.9V710Q216.9 703.5 217.1 697.2Q217.3 690.9 217.5 685.8Q217.8 680.8 217.8 678.4H216.4Q216.1 680.6 215.3 684.2Q214.5 687.8 213.8 691.5Q213 695.2 212.1 698.1L198 761H175.9L161.7 698.1Q161 695.7 160.2 692.2Q159.5 688.7 158.8 684.9Q158.1 681.1 157.4 678.4H156.2Q156.4 682.2 156.6 687.6Q156.7 693.1 156.8 699Q156.9 704.9 156.9 710V761Z"/></svg></span><span class="l" style="--i:1"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M285.9 761V643.5H314V761Z"/></svg></span><span class="l" style="--i:2"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M340.9 761V643.5H369V737.4H414.1V761Z"/></svg></span><span class="l" style="--i:3"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M446.1 761V643.5H524.4V666.6H474V689.9H517.4V712.8H474V737.9H525.4V761Z"/></svg></span><span class="l" style="--i:4"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M602.9 763.1Q593.8 763.1 586.1 761.3Q578.3 759.6 572.4 755.4Q566.5 751.3 563.1 744.1Q559.6 736.9 559.6 725.9Q559.6 725.4 559.6 724.5Q559.6 723.5 559.8 722.9H586.7Q586.7 723.5 586.7 724.4Q586.7 725.3 586.7 725.9Q586.7 731.4 588.5 734.6Q590.3 737.7 593.7 739.1Q597.1 740.5 601.7 740.5Q604.4 740.5 606.6 740.1Q608.7 739.6 610.5 738.7Q612.3 737.7 613.5 736.4Q614.7 735 615.3 733Q615.9 731.1 615.9 728.7Q615.9 724.7 613.7 722.1Q611.5 719.4 607.5 717.6Q603.6 715.7 598.8 714.1Q594 712.4 588.8 710.6Q583.6 708.7 578.7 706.1Q573.8 703.5 570 699.7Q566.1 695.8 563.8 690.2Q561.5 684.6 561.5 676.7Q561.5 667.3 564.8 660.5Q568 653.8 573.8 649.6Q579.5 645.4 586.8 643.3Q594.2 641.3 602.4 641.3Q610.6 641.3 617.8 643.2Q625 645.1 630.4 649.1Q635.7 653.1 638.8 659.5Q641.9 665.9 641.9 675V678.4H615.4V676.5Q615.4 672.6 614.1 669.8Q612.8 666.9 610.1 665.4Q607.4 663.9 602.7 663.9Q598.6 663.9 595.7 665Q592.8 666.1 591.4 668.3Q589.9 670.5 589.9 673.8Q589.9 677.9 592.2 680.5Q594.5 683.2 598.5 685.1Q602.4 687 607.2 688.6Q612 690.2 617.2 692Q622.4 693.8 627.3 696.4Q632.2 698.9 636 702.7Q639.8 706.4 642.2 711.9Q644.5 717.4 644.5 725.1Q644.5 738.3 639.2 746.6Q634 755 624.6 759Q615.2 763.1 602.9 763.1Z"/></svg></span><span class="l" style="--i:5"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M682.1 761V643.5H760.4V666.6H710V689.9H753.4V712.8H710V737.9H761.4V761Z"/></svg></span><span class="l" style="--i:6"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M823 761V667.1H793.1V643.5H880.6V667.1H850.9V761Z"/></svg></span></div><div class="lg-tag" style="left:41.62px;top:196.22px;width:145.68px;height:21.41px"><svg viewBox="265 805 490 72" aria-hidden="true"><path d="M285.6 859V824.5H275V819.2H302.3V824.5H291.7V859ZM309.2 859V828.5H313.8L314.2 833H314.5Q315 831.3 315.8 830.2Q316.6 829.1 317.7 828.4Q318.8 827.8 320.2 827.8Q320.8 827.8 321.3 827.9Q321.8 828 322.2 828.2V833.7H320.3Q319 833.7 317.9 834.2Q316.9 834.7 316.2 835.7Q315.4 836.7 315.1 838.3Q314.7 839.9 314.7 842V859ZM336.7 859.7Q335.2 859.7 333.8 859.2Q332.3 858.8 331.2 857.8Q330.1 856.9 329.4 855.2Q328.8 853.6 328.8 851.3Q328.8 848.7 329.8 846.8Q330.8 844.9 332.7 843.6Q334.7 842.2 337.6 841.6Q340.6 841 344.6 841V837.1Q344.6 835.6 344.2 834.6Q343.8 833.5 342.8 832.9Q341.8 832.3 340.1 832.3Q338.1 832.3 337.1 833Q336 833.7 335.7 834.7Q335.3 835.8 335.3 837V837.7H330.1Q330 837.4 330 837.1Q330 836.9 330 836.5Q330 833.4 331.3 831.5Q332.7 829.6 335 828.7Q337.3 827.8 340.3 827.8Q343.4 827.8 345.6 828.7Q347.8 829.7 348.9 831.7Q350.1 833.7 350.1 837.1V853.1Q350.1 854.1 350.5 854.6Q351 855.1 351.8 855.1H353.5V858.8Q352.7 859.1 351.7 859.4Q350.7 859.6 349.6 859.6Q348.2 859.6 347.2 859.1Q346.2 858.5 345.8 857.6Q345.3 856.6 345.1 855.3H344.7Q344 856.6 342.9 857.6Q341.7 858.6 340.2 859.1Q338.7 859.7 336.7 859.7ZM338.5 855.1Q339.7 855.1 340.8 854.6Q341.9 854.1 342.8 853.1Q343.6 852.2 344.1 850.8Q344.6 849.4 344.6 847.6V844.7Q341.1 844.7 338.8 845.4Q336.6 846.1 335.5 847.4Q334.5 848.7 334.5 850.7Q334.5 852.1 334.9 853.1Q335.4 854.1 336.3 854.6Q337.2 855.1 338.5 855.1ZM362.2 822.9V817.1H367.7V822.9ZM362.2 859V828.5H367.7V859ZM376.2 859V828.5H380.8L381.2 832.6H381.5Q382.4 830.9 383.6 829.9Q384.8 828.8 386.2 828.3Q387.7 827.8 389.4 827.8Q391.8 827.8 393.5 828.7Q395.1 829.6 396.1 831.5Q397 833.4 397 836.6V859H391.5V837.8Q391.5 836.5 391.2 835.6Q391 834.7 390.5 834Q390 833.4 389.2 833.1Q388.4 832.8 387.4 832.8Q385.8 832.8 384.5 833.8Q383.2 834.7 382.4 836.5Q381.7 838.4 381.7 841.1V859ZM423.3 859V833.1H419.9V828.5H423.3V823.6Q423.3 821.3 423.9 819.8Q424.6 818.2 425.9 817.4Q427.3 816.6 429.4 816.6Q430 816.6 430.7 816.7Q431.4 816.7 432.1 816.9Q432.7 817 433.2 817.2V821.1H430.9Q429.8 821.1 429.3 821.8Q428.8 822.5 428.8 823.7V828.5H433.2V833.1H428.8V859ZM449.7 859.7Q445.9 859.7 443.3 858.1Q440.7 856.4 439.4 852.9Q438 849.4 438 843.8Q438 838.1 439.4 834.6Q440.7 831.1 443.3 829.4Q445.9 827.8 449.7 827.8Q453.6 827.8 456.2 829.4Q458.8 831.1 460.1 834.6Q461.4 838.1 461.4 843.8Q461.4 849.4 460.1 852.9Q458.8 856.4 456.2 858.1Q453.6 859.7 449.7 859.7ZM449.7 855.1Q451.8 855.1 453.1 854.1Q454.4 853 455.1 850.7Q455.7 848.4 455.7 844.8V842.7Q455.7 839 455.1 836.7Q454.4 834.5 453.1 833.4Q451.8 832.4 449.7 832.4Q447.6 832.4 446.3 833.4Q445 834.5 444.3 836.7Q443.7 839 443.7 842.7V844.8Q443.7 848.4 444.3 850.7Q445 853 446.3 854.1Q447.6 855.1 449.7 855.1ZM474.2 859V828.5H478.8L479.2 833H479.5Q480 831.3 480.8 830.2Q481.6 829.1 482.7 828.4Q483.8 827.8 485.2 827.8Q485.8 827.8 486.3 827.9Q486.8 828 487.2 828.2V833.7H485.3Q484 833.7 482.9 834.2Q481.9 834.7 481.2 835.7Q480.4 836.7 480.1 838.3Q479.7 839.9 479.7 842V859ZM512.7 859.7Q511.2 859.7 509.8 859.2Q508.3 858.8 507.2 857.8Q506.1 856.9 505.4 855.2Q504.8 853.6 504.8 851.3Q504.8 848.7 505.8 846.8Q506.8 844.9 508.7 843.6Q510.7 842.2 513.6 841.6Q516.6 841 520.6 841V837.1Q520.6 835.6 520.2 834.6Q519.8 833.5 518.8 832.9Q517.8 832.3 516.1 832.3Q514.1 832.3 513.1 833Q512 833.7 511.7 834.7Q511.3 835.8 511.3 837V837.7H506.1Q506 837.4 506 837.1Q506 836.9 506 836.5Q506 833.4 507.3 831.5Q508.7 829.6 511 828.7Q513.3 827.8 516.3 827.8Q519.4 827.8 521.6 828.7Q523.8 829.7 524.9 831.7Q526.1 833.7 526.1 837.1V853.1Q526.1 854.1 526.5 854.6Q527 855.1 527.8 855.1H529.5V858.8Q528.7 859.1 527.7 859.4Q526.7 859.6 525.6 859.6Q524.2 859.6 523.2 859.1Q522.2 858.5 521.8 857.6Q521.3 856.6 521.1 855.3H520.7Q520 856.6 518.9 857.6Q517.7 858.6 516.2 859.1Q514.7 859.7 512.7 859.7ZM514.5 855.1Q515.7 855.1 516.8 854.6Q517.9 854.1 518.8 853.1Q519.6 852.2 520.1 850.8Q520.6 849.4 520.6 847.6V844.7Q517.1 844.7 514.8 845.4Q512.6 846.1 511.5 847.4Q510.5 848.7 510.5 850.7Q510.5 852.1 510.9 853.1Q511.4 854.1 512.3 854.6Q513.2 855.1 514.5 855.1ZM538.2 859V828.5H542.8L543.2 832.6H543.5Q544.4 830.9 545.6 829.9Q546.8 828.8 548.2 828.3Q549.7 827.8 551.4 827.8Q553.8 827.8 555.5 828.7Q557.1 829.6 558.1 831.5Q559 833.4 559 836.6V859H553.5V837.8Q553.5 836.5 553.2 835.6Q553 834.7 552.5 834Q552 833.4 551.2 833.1Q550.4 832.8 549.4 832.8Q547.8 832.8 546.5 833.8Q545.2 834.7 544.4 836.5Q543.7 838.4 543.7 841.1V859ZM574.7 869.9Q573.4 869.9 572.3 869.7Q571.2 869.5 570.7 869.4V865.3H572.9Q574.2 865.3 575.2 864.6Q576.2 864 577 862.6Q577.7 861.2 578.2 859L569.5 828.5H575.3L579.4 845.1Q579.7 845.8 579.9 847.1Q580.2 848.3 580.5 849.6Q580.8 850.9 580.9 852H581.3Q581.5 851.1 581.7 850.1Q581.9 849.1 582.1 848Q582.3 846.9 582.6 845.9Q582.8 844.9 582.9 844.2L586.6 828.5H592.1L584.1 858.2Q583.5 860.8 582.7 862.9Q581.9 865.1 580.8 866.6Q579.7 868.2 578.2 869Q576.8 869.9 574.7 869.9ZM608.3 859.7Q606.1 859.7 604.9 858.8Q603.7 857.8 603.2 856.3Q602.8 854.8 602.8 852.9V833.1H599.9V828.5H602.9L603.9 819.8H608.3V828.5H612.5V833.1H608.3V852.4Q608.3 853.8 608.7 854.4Q609.1 855.1 610.1 855.1H612.5V858.8Q611.9 859.1 611.2 859.3Q610.4 859.5 609.7 859.6Q609 859.7 608.3 859.7ZM620.2 859V817.1H625.7V832H626Q626.9 830.5 628 829.6Q629.1 828.7 630.5 828.2Q631.8 827.8 633.5 827.8Q635.8 827.8 637.5 828.7Q639.1 829.6 640.1 831.5Q641 833.4 641 836.6V859H635.5V837.8Q635.5 836.5 635.2 835.6Q635 834.7 634.5 834Q634 833.4 633.2 833.1Q632.4 832.8 631.4 832.8Q629.8 832.8 628.5 833.8Q627.2 834.7 626.4 836.5Q625.7 838.4 625.7 841.1V859ZM654.2 822.9V817.1H659.7V822.9ZM654.2 859V828.5H659.7V859ZM669.2 859V828.5H673.8L674.2 832.6H674.5Q675.4 830.9 676.6 829.9Q677.8 828.8 679.2 828.3Q680.7 827.8 682.4 827.8Q684.8 827.8 686.5 828.7Q688.1 829.6 689.1 831.5Q690 833.4 690 836.6V859H684.5V837.8Q684.5 836.5 684.2 835.6Q684 834.7 683.5 834Q683 833.4 682.2 833.1Q681.4 832.8 680.4 832.8Q678.8 832.8 677.5 833.8Q676.2 834.7 675.4 836.5Q674.7 838.4 674.7 841.1V859ZM707.2 869.9Q705 869.9 703.3 868.9Q701.6 868 700.6 866.2Q699.6 864.5 699.6 862.3Q699.6 859.9 700.8 858.1Q702.1 856.4 704 855.5Q702.5 854.8 701.8 853.5Q701 852.2 701 850.7Q701 848.7 702.2 847.3Q703.5 846 705.6 845.4Q703.7 844.1 702.7 842.1Q701.7 840 701.7 837.7Q701.7 834.8 702.9 832.5Q704.1 830.3 706.4 829.1Q708.7 827.8 712.1 827.8Q713.6 827.8 714.8 828Q716 828.3 717 828.8Q718.4 827.9 719.2 826.5Q720 825.1 720.2 823.4H725.1Q725.1 825.4 724.4 826.9Q723.8 828.4 722.6 829.4Q721.4 830.4 719.9 830.8Q721.2 832.1 721.8 833.8Q722.5 835.6 722.5 837.6Q722.5 840.4 721.3 842.7Q720.2 844.9 718 846.2Q715.8 847.5 712.4 847.5H709.1Q707.8 847.5 707 848.1Q706.2 848.7 706.2 850Q706.2 851.2 707.1 851.8Q708 852.5 709.3 852.5H717.6Q721 852.5 723 854.9Q724.9 857.2 724.9 860.7Q724.9 863.2 723.8 865.3Q722.8 867.4 720.7 868.7Q718.7 869.9 715.8 869.9ZM708.9 865.8H715.3Q716.6 865.8 717.5 865.2Q718.4 864.7 719 863.7Q719.5 862.7 719.5 861.5Q719.5 859.5 718.5 858.4Q717.6 857.2 715.9 857.2H708.9Q707.2 857.2 706.1 858.4Q705 859.6 705 861.5Q705 863.4 706.1 864.6Q707.1 865.8 708.9 865.8ZM712.1 843.5Q714.6 843.5 715.8 842Q717 840.5 717 837.7Q717 834.8 715.8 833.3Q714.6 831.8 712.1 831.8Q709.7 831.8 708.4 833.3Q707.2 834.8 707.2 837.7Q707.2 839.5 707.7 840.8Q708.3 842.1 709.4 842.8Q710.5 843.5 712.1 843.5ZM736.9 859V852.2H742.6V859Z"/></svg></div></div></div>
+<div id="splash" aria-hidden="true"><img class="sp-ne" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAJ0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAIB3A0BAAAGveg7oAAAAAElFTkSuQmCC"><div class="logo" role="img" aria-label="Mileset"><div class="lg-mark"><div class="sp-legs"><div class="i"><svg viewBox="0 0 354.77 266.04" aria-hidden="true"><path d="M20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L20.27 6.76Z"/><path d="M334.66 0L354.77 266.04L311.7 266.04C291.34 266.04 274.24 250.72 272.01 230.49L258.65 109.52L295.64 59.33L334.66 6.4Z"/></svg></div></div><div class="sp-arm l" style="left:-9.02%;top:-6.77%;width:73.29%;height:56.38%"><div class="w"><div class="i"><div class="b" style="left:12.31%;top:12%;width:136.45%;height:177.36%;transform-origin:27.62% 21.43%"><svg viewBox="0 0 354.77 266.04" aria-hidden="true"><path d="M20.27 0L77.23 0C87.48 0 97.34 3.96 104.75 11.05L177.38 75.47L181 78.7V159.8L177.25 163.1L151.36 140.36L59.13 59.49L58 60L20 8.5Z"/></svg></div></div></div></div><div class="sp-arm r" style="left:35.73%;top:-6.77%;width:73.29%;height:56.38%"><div class="w"><div class="i"><div class="b" style="left:-48.76%;top:12%;width:136.45%;height:177.36%;transform-origin:72.38% 21.43%"><svg viewBox="0 0 354.77 266.04" aria-hidden="true"><path d="M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L173.8 78.7V160L177.25 163.1L203.27 140.44L295.64 59.33L296.8 60L334.7 8.5Z"/></svg></div></div></div></div><i class="sp-medal"></i><svg class="sp-whole" viewBox="0 0 354.77 266.04" aria-hidden="true"><path d="M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z"/></svg></div><div class="lg-word"><div class="w"><div class="i"><svg viewBox="0 0 598.13 79.14" aria-hidden="true"><path d="M74.28 1.9L49.81 25.75L24.38 1.9L0 1.9L0 77.24L24.38 77.24L24.38 40.52L49.72 65.55L59.66 55.4L74.29 40.52L74.29 77.24L99.19 77.24L99.19 1.9Z"/><path d="M119.42 1.9L146.65 1.9L146.65 77.24L119.42 77.24Z"/><path d="M168.02 1.9L195.25 1.9L195.25 55.4L235.77 55.4L235.77 77.24L168.02 77.24Z"/><path d="M320.35 75.13C317.41 70.37 315.28 64.63 313.93 57.93L280.43 57.93L280.43 48.86L312.63 48.86C312.35 45.67 312.2 42.31 312.2 38.76C312.2 36.49 312.27 34.3 312.39 32.19L280.43 32.19L280.43 23.74L313.27 23.74C314.71 14.54 317.62 7.26 321.99 1.9L253.83 1.9L253.83 77.24L321.76 77.24C321.28 76.57 320.8 75.87 320.35 75.13Z"/><path d="M405.84 38.2C401.45 34.54 394.15 31.87 383.95 30.18L366.85 27.33C364.39 26.91 362.73 26.42 361.89 25.85C361.05 25.29 360.62 24.45 360.62 23.32C360.62 21.78 361.59 20.6 363.53 19.79C365.46 18.98 368.22 18.57 371.81 18.57C375.4 18.57 378.16 19.14 380.09 20.26C380.91 20.73 381.63 21.35 382.26 21.93C382.99 22.6 383.94 22.98 384.93 22.98L410.22 22.98C408.18 7.91 395.73 0 372.87 0C360.77 0 351.27 2.13 344.37 6.38C337.48 10.64 334.03 16.53 334.03 24.06C334.03 30.67 336.53 35.98 341.53 39.99C346.52 44 354.22 46.82 364.63 48.44L378.25 50.55C380.92 50.97 382.8 51.53 383.89 52.23C384.98 52.94 385.53 53.85 385.53 54.98C385.53 58.71 381.2 60.57 372.55 60.57C365.66 60.57 361.29 58.46 359.46 54.22C358.83 52.77 357.42 51.81 355.84 51.81L332.03 51.81C333.64 70.04 347.12 79.14 372.44 79.14C399.11 79.14 412.44 70.77 412.44 54.03C412.44 47.13 410.24 41.86 405.84 38.2Z"/><path d="M432.39 1.9L500.56 1.9L500.56 23.74L458.98 23.74L458.98 32.19L498.45 32.19L498.45 48.86L458.98 48.86L458.98 57.93L500.56 57.93L500.56 77.24L432.39 77.24Z"/><path d="M544.21 23.74L517.51 23.74L517.51 1.9L598.13 1.9L598.13 23.74L571.43 23.74L571.43 77.24L544.21 77.24Z"/></svg></div></div></div></div><i class="sp-open"></i></div>
 <script>window.__splashAt = performance.now();</script>
 <div id="ptr" class="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><svg class="ptr-i" viewBox="0 0 24 24"><path d="M12 3v4.5" opacity="1"/><path d="M5.64 5.64l3.18 3.18" opacity=".86"/><path d="M3 12h4.5" opacity=".72"/><path d="M5.64 18.36l3.18-3.18" opacity=".6"/><path d="M12 21v-4.5" opacity=".48"/><path d="M18.36 18.36l-3.18-3.18" opacity=".38"/><path d="M21 12h-4.5" opacity=".3"/><path d="M18.36 5.64l-3.18 3.18" opacity=".22"/></svg></div>
 <div class="wrap" id="app" aria-live="polite"></div>
@@ -4991,7 +5000,7 @@ html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:va
   <i class="tb-lens" aria-hidden="true"></i>
   <button type="button" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
   <button type="button" data-tab="food"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>Food</span></button>
-  <button type="button" data-tab="today" class="tb-today"><svg class="ic mark" viewBox="462 145 103 446" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M550.09 158.45 512.15 300.73 541.96 310.21 495.89 449.77 531.12 459.26 506.73 578.50 M512.15 300.73 482.34 361.70 M495.89 449.77 476.92 491.78"/></svg><span>Today</span></button>
+  <button type="button" data-tab="today" class="tb-today"><svg class="ic mark" viewBox="0 0 354.77 266.04" fill="currentColor" aria-hidden="true"><path d="M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z"/></svg><span>Today</span></button>
   <button type="button" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>
   <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
 </nav>
@@ -5856,7 +5865,7 @@ function loadAccount(j){
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; oops.ios = !!(j.features && j.features.apperr); setTimeout(ntLoad, 0); founding = j.founding || null; reports = j.reports || [];
-  takeTier(j);
+  takeTier(j); tzFresh();
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
   setTimeout(shiftTick, 0);   // self-adjusting week: after this account's fresh data is in
   twoFactor = j.two_factor || {enabled: false, backup_remaining: 0}; tfaView = null;
@@ -9657,7 +9666,7 @@ function cmJoinShow(j){
   cmJoin = j; const old = document.querySelector(".cm-join"); if (old) old.remove();
   const club = j.kind === "club", b = document.createElement("div"); b.className = "cm-join"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-labelledby", "cmj-h");
   const mine = club && crews.some(c => c.code === j.code);
-  b.innerHTML = '<div class="cm-jw"><header><span class="cm-brand"><img src="brand/mileset-mark-192.png" alt="" width="28" height="28">Mileset</span><button type="button" class="cm-dots" data-act="cmjoinx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="cm-pf"><span class="cm-av xl' + (club ? ' club' : '') + '" aria-hidden="true">' + esc(cmIni(j.name)) + '</span><h2 id="cmj-h">' + esc(j.name) + '</h2><p>' + (club ? cmCount(j.members, "member") : 'wants to train with you') + '</p></div>' +
+  b.innerHTML = '<div class="cm-jw"><header><span class="cm-brand" role="img" aria-label="Mileset">' + LOGO_WORD + '</span><button type="button" class="cm-dots" data-act="cmjoinx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="cm-pf"><span class="cm-av xl' + (club ? ' club' : '') + '" aria-hidden="true">' + esc(cmIni(j.name)) + '</span><h2 id="cmj-h">' + esc(j.name) + '</h2><p>' + (club ? cmCount(j.members, "member") : 'wants to train with you') + '</p></div>' +
     (club && j.about ? '<p class="cm-about">' + esc(j.about) + '</p>' : '') + '<section class="cm-card">' + (club ? (j.time ? cmRow('', 'Meets ' + DAYF[j.day] + 's at ' + cmTime(j.time), "You'll see where once you join") : '') + cmRow('', 'Members see your nickname', 'And only the workouts you choose to share') : cmRow('', "See each other's workouts", 'Only the ones each of you chooses to share') + cmRow('', 'The rest stays private', 'Never your sleep, heart rate, weight, food or plan')) + '</section>' +
     (club && j.full && !mine ? '<p class="cm-about">This club is full right now.</p>' : '<button type="button" class="btn primary block" data-act="cmjointap">' + (mine ? 'Open the club' : club ? 'Join the club' : 'Be friends with ' + esc(cmFirst(j.name))) + '</button>') +
     (mode === "account" ? '' : '<p class="cm-fine cm-c">Free. You\'ll make an account first if you\'re new, then ' + (club ? 'land right in the club.' : "you're connected.") + '</p>') + '</div>';
@@ -9697,19 +9706,17 @@ function cmQr(text){
 function cmQrSvg(t){ const M = cmQr(t); if (!M) return ''; let p = ''; M.forEach((r, y) => r.forEach((v, x) => { if (v) p += 'M' + x + ' ' + y + 'h1v1h-1z'; })); return '<svg viewBox="0 0 29 29" role="img" aria-label="QR code for your invite link" shape-rendering="crispEdges"><path d="' + p + '" fill="currentColor"/></svg>'; }
 async function cmQrPng(t, name, line){
   const M = cmQr(t), W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), q = 26, x0 = (W - 29 * q) / 2, y0 = 300;
-  try { await document.fonts.load('800 64px Archivo'); } catch(e){}
   g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H); g.fillStyle = "#090A0D"; g.textAlign = "center"; let f = 72; do { g.font = "700 " + f + "px -apple-system, system-ui, sans-serif"; f -= 4; } while (g.measureText(name).width > W - 140 && f > 32); g.fillText(name, W / 2, 170);
   g.font = "500 38px -apple-system, system-ui, sans-serif"; g.fillText(line + " on Mileset", W / 2, 238); M.forEach((r, y) => r.forEach((v, x) => { if (v) g.fillRect(x0 + x * q, y0 + y * q, q, q); }));
-  g.font = "500 34px -apple-system, system-ui, sans-serif"; g.fillText(t.replace("https://", ""), W / 2, 1140); g.font = "800 52px Archivo, system-ui, sans-serif"; g.fillText("MILESET", W / 2, 1258);
+  g.font = "500 34px -apple-system, system-ui, sans-serif"; g.fillText(t.replace("https://", ""), W / 2, 1140); { const w = 330, k = w / 598.13; g.save(); g.translate((W - w) / 2, 1212); g.scale(k, k); g.fill(new Path2D(LOGO_WORD.match(/ d="([^"]+)"/)[1])); g.restore(); }
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("no image")), "image/png"));
 }
 
 /* ============ icons ============ */
-const MARK = '<svg class="mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg>';
-/* Dec 19 (Matthew, on #699: the Today tab and the coach's icon must be the real Mileset logo, never a lightning bolt): the official
-   mark's own trace, unchanged (brand/logos/01-original-trace-*.svg, the same path the splash draws), as a one-colour icon. Its line
-   is set in screen pixels (non-scaling stroke) so it stays fine like the logo at every size. Used for the coach's avatar (.cav). */
-const LOGO_MARK = '<svg class="mark" viewBox="462 145 103 446" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M550.09 158.45 512.15 300.73 541.96 310.21 495.89 449.77 531.12 459.26 506.73 578.50 M512.15 300.73 482.34 361.70 M495.89 449.77 476.92 491.78"/></svg>';
+/* The Mileset logo (Dec 28, Boss: "Yes, Daniel's logo"): Daniel's own drawing, the same shape as tools/logo.mjs (tests/brand.mjs checks it). Always one
+   colour, never outlined or redrawn. LOGO_MARK is the M, LOGO_WORD his MILESET lettering; both take the text's colour. */
+const LOGO_MARK = '<svg class="mark" viewBox="0 0 354.77 266.04" fill="currentColor" aria-hidden="true"><path d="M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z"/></svg>';
+const LOGO_WORD = '<svg class="word-l" viewBox="0 0 598.13 79.14" fill="currentColor" aria-hidden="true"><path d="M74.28 1.9L49.81 25.75L24.38 1.9L0 1.9L0 77.24L24.38 77.24L24.38 40.52L49.72 65.55L59.66 55.4L74.29 40.52L74.29 77.24L99.19 77.24L99.19 1.9ZM119.42 1.9L146.65 1.9L146.65 77.24L119.42 77.24ZM168.02 1.9L195.25 1.9L195.25 55.4L235.77 55.4L235.77 77.24L168.02 77.24ZM320.35 75.13C317.41 70.37 315.28 64.63 313.93 57.93L280.43 57.93L280.43 48.86L312.63 48.86C312.35 45.67 312.2 42.31 312.2 38.76C312.2 36.49 312.27 34.3 312.39 32.19L280.43 32.19L280.43 23.74L313.27 23.74C314.71 14.54 317.62 7.26 321.99 1.9L253.83 1.9L253.83 77.24L321.76 77.24C321.28 76.57 320.8 75.87 320.35 75.13ZM405.84 38.2C401.45 34.54 394.15 31.87 383.95 30.18L366.85 27.33C364.39 26.91 362.73 26.42 361.89 25.85C361.05 25.29 360.62 24.45 360.62 23.32C360.62 21.78 361.59 20.6 363.53 19.79C365.46 18.98 368.22 18.57 371.81 18.57C375.4 18.57 378.16 19.14 380.09 20.26C380.91 20.73 381.63 21.35 382.26 21.93C382.99 22.6 383.94 22.98 384.93 22.98L410.22 22.98C408.18 7.91 395.73 0 372.87 0C360.77 0 351.27 2.13 344.37 6.38C337.48 10.64 334.03 16.53 334.03 24.06C334.03 30.67 336.53 35.98 341.53 39.99C346.52 44 354.22 46.82 364.63 48.44L378.25 50.55C380.92 50.97 382.8 51.53 383.89 52.23C384.98 52.94 385.53 53.85 385.53 54.98C385.53 58.71 381.2 60.57 372.55 60.57C365.66 60.57 361.29 58.46 359.46 54.22C358.83 52.77 357.42 51.81 355.84 51.81L332.03 51.81C333.64 70.04 347.12 79.14 372.44 79.14C399.11 79.14 412.44 70.77 412.44 54.03C412.44 47.13 410.24 41.86 405.84 38.2ZM432.39 1.9L500.56 1.9L500.56 23.74L458.98 23.74L458.98 32.19L498.45 32.19L498.45 48.86L458.98 48.86L458.98 57.93L500.56 57.93L500.56 77.24L432.39 77.24ZM544.21 23.74L517.51 23.74L517.51 1.9L598.13 1.9L598.13 23.74L571.43 23.74L571.43 77.24L544.21 77.24Z"/></svg>';
 const IC = {
   menu: '<path d="M4 6h16M4 12h16M4 18h10"/>', trend: '<path d="M3 17l6-6 4 4 8-8"/>', star2: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/>', setup: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -9791,7 +9798,7 @@ function openInstall(){
       '<li><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li><li><span>Tap <b>Add</b>. Then open Mileset from your home screen.</span></li></ol>' +
       '<p class="sub">Apple only lets you add apps from Safari\'s Share menu, so this one takes 3 taps.</p>'
     : '<ol><li><span>Open your browser\'s menu <b>⋮</b>.</span></li><li><span>Tap <b>Install app</b> or <b>Add to Home screen</b>.</span></li></ol>';
-  b.innerHTML = '<div class="sheet inst" role="dialog" aria-modal="true" aria-label="Get the Mileset app"><div class="inst-h"><span class="logo">' + MARK + '</span><div><b>Add Mileset to your home screen</b><span>Opens full screen, like any app.</span></div></div>' + steps +
+  b.innerHTML = '<div class="sheet inst" role="dialog" aria-modal="true" aria-label="Get the Mileset app"><div class="inst-h"><span class="logo">' + LOGO_MARK + '</span><div><b>Add Mileset to your home screen</b><span>Opens full screen, like any app.</span></div></div>' + steps +
     '<button class="btn block" type="button" data-act="close">Got it</button></div>';
   document.body.appendChild(b); b.querySelector("button").focus();
   if (isIOS && !inApp){ b.style.paddingBottom = "56px"; const ar = document.createElement("div"); ar.className = "inst-arrow"; ar.setAttribute("aria-hidden", "true"); ar.textContent = "Share is down here ↓"; document.body.appendChild(ar); setTimeout(() => ar.remove(), 9000); }
@@ -9994,7 +10001,7 @@ function ntAnswer(id, yes){
     if (scr === "notifs" && JSON.stringify(k.d.items.filter(i => !k.gone.has(i.id))) !== was) safeRender(); });
 }
 function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles that shrink on scroll, a real menu for the ... button")
-  return '<header class="ibar ibar-tab"><span class="ibar-l"><span class="ibar-logo" role="img" aria-label="Mileset"><img src="brand/mileset-mark-192.png" alt="" width="26" height="26"><b aria-hidden="true">MILESET</b></span>' +
+  return '<header class="ibar ibar-tab"><span class="ibar-l"><span class="ibar-logo" role="img" aria-label="Mileset">' + LOGO_WORD + '</span>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
@@ -13863,7 +13870,7 @@ function renderSetup(){
     const signedOut = mode !== "account";
     return '<section class="setup view welcome wel-a' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '><div class="ob-glow wel-glow" aria-hidden="true"></div>' +
       // the website keeps its Get app pill and, on an iPhone, the beta button (both hidden in the iPhone app itself)
-      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><img class="wel-mark" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><span class="wel-word">MILESET</span></div>' +
+      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><span class="wel-word" role="img" aria-label="Mileset">' + LOGO_WORD + '</span></div>' +
       (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</header>' + betaBtn() +
       /* Dec 21 polish (version A, Matthew picked it): a route line draws itself across faint contour lines, then three sample
          cards ease in beside it (a day's fuel, a run, a lift). CSS only, done in under 1.2 s; a still frame with reduced motion. */
@@ -15115,8 +15122,8 @@ function pwStrengthHtml(pw, email){
     '</ul>' + (err ? '<span class="pw-warn">' + esc(err) + '</span>' : '') + '</div>';
 }
 const authTopHtml = act => '<div class="auth-top"><button class="auth-top-back" type="button" data-act="' + act + '" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button></div>';
-/* Sign-up, log-in and password screens (Option A, Dec 19): the real app icon and name, never the bare mark (it read as a lightning bolt). */
-const obAuthBrand = () => '<div class="ob-brand ob-brand-auth"><img class="ob-logo" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><b>MILESET</b></div>';
+/* Sign-up, log-in and password screens (Option A, Dec 19): the real app icon and name, never the bare mark. */
+const obAuthBrand = () => '<div class="ob-brand ob-brand-auth" role="img" aria-label="Mileset">' + LOGO_MARK + LOGO_WORD + '</div>';
 function renderAuth(){
   const a = authv, up = a.view === "signup";
   /* Dec 22 (fit and feel; Matthew: "keep working on ALL the pages that dont look ios native"): two-factor, reset and new password
@@ -16777,7 +16784,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "453";
+const APP_VERSION = "455";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -17477,6 +17484,13 @@ function pushFirstOpen(){
 document.addEventListener("visibilitychange", () => { if (document.hidden || !isNativeIOS || iosPerm !== "denied") return;
   iosPermCheck().then(pm => { if (pm === "granted") iosPushStart({quiet: true}).then(ok => { if (ok) toast("Notifications are on."); render(); }); }); });
 // iPhone app: Apple's permission prompt, then register; resolves true once the server has this phone's token
+/* Dec 28: the time zone was saved only at sign-up and when notifications were turned on, so a member who travelled kept
+   getting "today", "tomorrow" and the week's messages on their old clock. Opening the app now keeps it current. */
+function tzFresh(){
+  let tz = null; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e){}
+  if (!tz || tz === "UTC" || tz === uset.tz || mode !== "account") return;
+  api("PUT", "/api/settings", {tz}).then(j => { uset = j.settings || uset; }).catch(() => {});
+}
 async function iosPushStart(o = {}){
   const PN = iosPushListen(); if (!PN) return false;
   let p = await PN.checkPermissions();
@@ -18647,24 +18661,22 @@ function paRace(p){
 function progSwitch(cur){
   return '<div class="segsw" role="tablist" aria-label="Progress or recovery">' + [["training", "Progress"], ["recovery", "Recovery"]].map(([k, l]) => '<button type="button" role="tab" data-act="tab" data-tab2="' + k + '" aria-selected="' + (cur === k) + '">' + l + '</button>').join("") + '</div>';
 }
-/* Re-add the Home Screen icon (Dec 7, 2026). Two leftovers only a fresh icon fixes:
-   1. Red flash at launch (Matthew: "people who had the old intro animation are still seeing red when opening the app"). Until Dec 5
-      the iPhone launch pictures were red; iOS keeps the one it saved when the icon was added and never refreshes it.
-   2. The old name (Matthew: "when it asked to allow location can you make sure it says mileset and not hybrid"). The phone writes
-      that question itself with the address the app opens from, and an icon added before Nov 21 still opens app.hybrdrunning.com.
-   Shown once in Settings, only in the Home Screen app: on any phone still on the old address, or on an iPhone for accounts made
-   before Dec 5. "Got it" hides it for good. */
+/* Re-add the Home Screen icon (Dec 7; the new logo, Dec 28). Two leftovers only a fresh icon fixes: an iPhone keeps the icon and launch picture it
+   saved when Mileset was added, so the old logo stays; and an icon added before Nov 21 still opens app.hybrdrunning.com, the name the phone then
+   shows when it asks for location. Shown once in Settings, only in the Home Screen web app: on any phone still on the old address, or on an iPhone
+   for accounts made before LOGO_FROM. "Got it" hides it for good. Set LOGO_FROM (and SIZE_FROM in plan.js) to the day Build 13 reaches members. */
+const LOGO_FROM = "2027-01-04";
 const OLD_APP_HOST = "app.hybrdrunning.com";
 function redSplashTip(){
   if (isNativeIOS || !isStandalone || mode !== "account" || !me) return '';
-  const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
+  const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < LOGO_FROM;
   if (!oldHost && !oldPic) return '';
-  try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
+  try { if (localStorage.getItem("hy-logotip")) return ''; } catch(e){ return ''; }
   const how = isIOS ? 'open app.milesetapp.com in Safari and tap Share, then Add to Home Screen' : 'open app.milesetapp.com in Chrome and tap the menu, then Add to Home screen';
-  const why = oldHost ? 'Your Home Screen icon still opens Mileset\'s old address. That\'s why your phone says "hybrdrunning" when it asks for your location' + (isIOS ? ' and still flashes the old red launch screen.' : '.')
-    : 'Your iPhone kept the old launch screen from when you added Mileset.';
-  return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("spark") + '<span class="lbl">' + (oldHost ? 'Get the new Mileset icon' : 'Seeing red when Mileset opens?') + '</span><button class="linkbtn r" type="button" data-act="redtipok">Got it</button></div>' +
-    '<p class="sub">' + why + ' To fix it, delete the Mileset icon, then ' + how + '. You\'ll sign in once more. Your plan and history stay.</p></section>';
+  const why = oldHost ? 'Your Home Screen icon still opens Mileset\'s old address. That\'s why your phone says "hybrdrunning" when it asks for your location' + '.'
+    : 'Mileset has a new logo, and your iPhone keeps the old icon from when you added it.';
+  return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("spark") + '<span class="lbl">' + 'Get the new Mileset icon' + '</span><button class="linkbtn r" type="button" data-act="redtipok">Got it</button></div>' +
+    '<p class="sub">' + why + ' To change it, delete the Mileset icon, then ' + how + '. You\'ll sign in once more. Your plan and history stay.</p></section>';
 }
 const CONTACT = "hello@milesetapp.com";
 const foundCard = () => founding ? '<div class="fcard"><i class="fmark"><img src="icon-192.png" alt="" width="42" height="42" decoding="async"></i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '';
@@ -19299,7 +19311,7 @@ document.addEventListener("click", ev => {
       else toast(url); });
     return;
   }
-  if (act === "redtipok"){ try { localStorage.setItem("hy-redtip", TODAY); } catch(e){} render(); return; }
+  if (act === "redtipok"){ try { localStorage.setItem("hy-logotip", TODAY); } catch(e){} render(); return; }
   if (act === "invskip"){ try { localStorage.setItem("hy-invskip", TODAY); } catch(e){} render(); return; }
   if (act === "revopen"){ revOpen = true; render(); return; }
   if (act === "revsend"){
@@ -20184,12 +20196,12 @@ async function moveFlow(){
   } catch(e){ if (!token) toast(e.message); }
 }
 let splashReady = !token;
-/* Opening animation (Dec 5, option 3). The logo shows for at least 1.5s (its reveal ends at about 1.3s), waits for the account
-   the same way as before and never holds the app back past 4s, then the whole splash fades out in 0.3s. */
+/* The opening. The logo shows for at least 0.85s (it's whole at about 0.35s), waits for the account and never holds the app back past 4s,
+   then its medal opens into the app in 0.5s. */
 function hideSplash(){
   const el = document.getElementById("splash"); if (!el || el.dataset.go) return; el.dataset.go = "1";
-  const wait = Math.max(0, 1500 - (performance.now() - (window.__splashAt || 0)));
-  setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", e => { if (e.target === el) el.remove(); }); setTimeout(() => el.remove(), 600); }, wait);
+  const wait = Math.max(0, 850 - (performance.now() - (window.__splashAt || 0)));
+  setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", e => { if (e.target === el) el.remove(); }); setTimeout(() => el.remove(), 650); }, wait);
 }
 if (cmJoinFrom(location.href)){ try { const u = new URL(location.href); u.searchParams.delete("join"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch(e){} }   // a club or friend link: kept through sign-up
 setTimeout(cmJoinCheck, 400);
