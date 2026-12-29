@@ -5263,7 +5263,7 @@ const clearObj = o => { for (const k in o) delete o[k]; };
 const OUTBOX = "hy-outbox", MECACHE = "hy-me";
 /* Dec 8: a run saved from Start with my phone waits too. It carries its own id (cid) and the server keeps one row per id,
    so sending it twice never makes two workouts */
-const canWait = (m, p, d) => (m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p))) || (m === "POST" && p === "/api/activity" && !!(d && d.cid));
+const canWait = (m, p, d) => (m === "PUT" && !(d && d.ask) && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p))) || (m === "POST" && p === "/api/activity" && !!(d && d.cid));
 const obGet = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch(e){ return []; } };
 const obSet = L => { try { if (L.length) localStorage.setItem(OUTBOX, JSON.stringify(L)); else localStorage.removeItem(OUTBOX); } catch(e){} obPill(obMine().length); };
 /* changes wait for the member who made them: kept through a sign-out or an expired session and sent when they sign back in,
@@ -5278,6 +5278,7 @@ function obPill(n){
   el.textContent = "Waiting for signal · " + n + (n === 1 ? " change" : " changes") + " saved on your phone";
 }
 function obAdd(m, p, d){
+  if (d && d.later){ d = {...d}; delete d.later; }   // sent later by itself, a check-in gets its coach note in the same go
   /* a plan restart (resetFrom) is never merged with another plan change: it deletes done marks on the server, so it has to go
      in the order it was made, after the marks made before it and before the ones made after it */
   const once = p === "/api/lifts" || (p === "/api/profile" && d && d.resetFrom);
@@ -5611,7 +5612,7 @@ async function api(method, path, data){
   return apiSaved(method, path, data);
 }
 async function apiSaved(method, path, data){
-  const wk = method === "PUT" && path === "/api/profile" ? "plan" : method === "PUT" && path === "/api/done" ? "done" : method !== "GET" && /^\/api\/(food(\/|$)|weight$|checkin$)/.test(path) ? "log" : null;
+  const wk = method === "PUT" && path === "/api/profile" ? "plan" : method === "PUT" && path === "/api/done" ? "done" : method !== "GET" && !(data && data.ask) && /^\/api\/(food(\/|$)|weight$|checkin$)/.test(path) ? "log" : null;
   if (wk){ wrote[wk] = Date.now(); wrote[wk + "Out"]++; try { const j = await apiCall(method, path, data); if (wk === "plan" && j && !j.queued && data && data.profile) acctProf = JSON.stringify(data.profile); return j; } finally { wrote[wk + "Out"]--; wrote[wk] = Date.now(); } }
   return apiCall(method, path, data);
 }
@@ -5630,12 +5631,12 @@ async function apiCall(method, path, data){
    and one ask that lands beats two. Asking twice never makes two accounts (POST /api/signup in api/worker.js). tests/slow_signup.mjs */
 const sayAgain = (m, p) => (m === "GET" && p === "/api/me") || (m === "PUT" && p === "/api/settings") || (m === "POST" && p === "/api/login") ? 8000 : m === "POST" && (p === "/api/signup" || p === "/api/auth/google") ? 25000 : 0;
 async function apiSend(method, path, data){
-  let r; const asked = token, wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
+  let r; const asked = token, wait = token && canWait(method, path, data), aiWait = data && data.ask ? 90000 : method === "POST" && AI_WAIT[path];
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (token !== asked) return LATE; if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
   const again = !wait && sayAgain(method, path); let j, twice = false;
   const send = async ms => { const x = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(ms ? {signal: AbortSignal.timeout(ms)} : {})});
     if (again) j = await x.json().catch(e => { if (e && e.name === "TimeoutError") throw e; return {}; }); return x; };
-  try { r = await send(wait ? obWait(path) : aiWait || again).catch(e => { if (!again || !e || e.name !== "TimeoutError" || token !== asked) throw e; twice = true; return send(30000); }); }
+  try { r = await send(wait ? (data && data.later ? 20000 : obWait(path)) : aiWait || again).catch(e => { if (!again || !e || e.name !== "TimeoutError" || token !== asked) throw e; twice = true; return send(30000); }); }
   catch(e){ if (asked && token !== asked) return LATE; if (aiWait && e && (e.name === "TimeoutError" || e.name === "AbortError")){ const er = new Error("That took too long. Try again in a minute."); er.timeout = true; throw er; }
     if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; er.late = twice; throw er; }
   if (!again) j = await r.json().catch(() => ({}));
@@ -5774,7 +5775,7 @@ function reviewHtml(rv, a, garminIn){
     (askOn() && (!a || a.source !== "strava") ? '<button class="linkbtn askab" type="button" data-act="askabout" data-t="' + esc([rv.headline, rv.meaning, rv.next ? "Next: " + rv.next : ""].filter(Boolean).join(" ").slice(0, 480)) + '">Ask about this</button>' : '') + '</div></div>';
 }
 let feelBusy = null;
-let notePending = false;
+let notePending = false, ciTurn = 0;
 const morningNote = () => notes.find(n => n.date === TODAY && n.kind === "morning");   // check-in draft, weigh-in edit, workout form
 /* The sample runner's workouts (Dec 6 journey sweep): Activities and Progress showed 3 sample workouts while Today said "Your first
    workout is today", 0 miles this week and yesterday's run not checked off. Today now reads the same list. Never saved. */
@@ -15960,7 +15961,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "422";
+const APP_VERSION = "423";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18779,8 +18780,13 @@ document.addEventListener("click", ev => {
     const d = ci || {}; if (CIQ.some(([k]) => d[k] == null)){ ci = {...d, err: "Answer all five to get your readiness."}; render(); return; }
     const c = {date: TODAY, sleep_h: d.sleep_h, sleep_q: d.sleep_q, soreness: d.soreness, energy: d.energy, stress: d.stress};
     ci.busy = true; render();
-    notePending = true;
-    saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; ciForce = true; save(); render();   /* ciForce: the score and the coach's note stay on Today after Save, before noon too (Dec 22) */
+    /* Dec 27: the answers save first and the score shows at once; the coach's note is asked for after that and slides in when it's
+       written. Saving again before then drops the first note. tests/checkin_later.mjs (server), tests/auto_ease_app.mjs (app) */
+    const day = TODAY, turn = ++ciTurn, takeNote = j => { if (j && j.note) notes = notes.filter(n => !(n.date === day && n.kind === "morning")).concat([{date: day, kind: "morning", ...j.note}]); };
+    saveRemote("PUT", "/api/checkin", {...c, later: 1}).then(j => { takeNote(j); notePending = !!(j && j.note_next);
+      if (notePending) notes = notes.filter(n => !(n.date === day && n.kind === "morning"));   // a note about the answers just replaced never sits under the new score
+      if (notePending) api("PUT", "/api/checkin", {...c, ask: 1}).then(k => { if (turn === ciTurn) takeNote(k); }, () => {}).then(() => { if (turn === ciTurn){ notePending = false; safeRender(); } });
+      checkins[day] = c; ci = null; ciForce = true; save(); render();   /* ciForce: the score and the coach's note stay on Today after Save, before noon too (Dec 22) */
       const r = readiness(c, sigOn(TODAY)), x = easeTick(true);
       toast(r.word + (x && x.kind === "ease" ? ". Today's workout is easier now." : x ? ". Today is back to the plan." : r.level && easePlan().length ? ". See the easier version on Today." : ".")); })
       .catch(e => { ci.busy = false; ci.err = e.message; render(); });

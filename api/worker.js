@@ -4746,8 +4746,12 @@ async function route(req, env, path, ctx){
   if (M === "PUT" && path === "/api/checkin"){
     const b = await body(req), k = x => { x = Math.round(Number(x)); return x >= 1 && x <= 5 ? x : null; }, h = Number(b.sleep_h);
     if (!isDate(b.date) || !(h >= 0 && h <= 16) || [b.sleep_q, b.soreness, b.energy, b.stress].some(x => k(x) == null)) throw new HttpError(400, "Answer every question.");
-    await env.DB.prepare("INSERT INTO checkins (user_id, date, sleep_h, sleep_q, soreness, energy, stress) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET sleep_h = excluded.sleep_h, sleep_q = excluded.sleep_q, soreness = excluded.soreness, energy = excluded.energy, stress = excluded.stress")
+    /* Dec 27: Save no longer waits for the AI (up to half a minute). The app sends the answers with later: 1 and is told at once
+       that they're kept, then asks for the note with ask: 1, which writes no answers, so it can't undo a newer check-in.
+       An app that sends neither (the iPhone app before Build 13) gets both in one reply, as before. tests/checkin_later.mjs */
+    if (!b.ask) await env.DB.prepare("INSERT INTO checkins (user_id, date, sleep_h, sleep_q, soreness, energy, stress) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET sleep_h = excluded.sleep_h, sleep_q = excluded.sleep_q, soreness = excluded.soreness, energy = excluded.energy, stress = excluded.stress")
       .bind(user.id, b.date, Math.round(h * 4) / 4, k(b.sleep_q), k(b.soreness), k(b.energy), k(b.stress)).run();
+    if (b.later) return {ok: true, note_next: (await aiState(env, user.id)).on};
     // Nov 16: lastCoachError is shared by every request in this isolate, so it is never sent to a member (it could be
     // someone else's). The member gets a fixed reason; the detail stays in the server's own event log.
     if ((await aiState(env, user.id)).on && await coachUsage(env, user.id)){ let failed = false; const note = await morningNote(env, user.id, b.date).catch(e => { failed = true; console.log("morning note", e && e.message || e); return null; }); return note ? {ok: true, note} : {ok: true, note: null, note_issue: failed ? "coach note unavailable right now" : "no plan"}; }
