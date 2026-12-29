@@ -5,7 +5,7 @@
 - App: https://app.milesetapp.com/ (runs in the browser on any phone or computer; add it to your Home Screen). There is also an iPhone beta on TestFlight, linked from https://milesetapp.com/get-the-app
 - Name: Mileset was called HYBRD Running until November 2026. The site is milesetapp.com. Other apps with HYBRD in their name are not Mileset, and mileset.app is a different company's travel planner.
 - Sports: running from 5K to marathon and 50K trail, strength, HYROX, triathlon from sprint to 140.6, open water swims, cycling events, and general fitness.
-- Founding 100: the first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.
+- Founding 100: the first 100 members who join before Jan 1, 2027 get Mileset free for life, including anything paid. From Jan 1, 2027 new members start on a free plan, and Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.
 - Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; the next 7 days of workouts go to the watch), Apple Health (directly in the iPhone app: workouts, including Apple Watch workouts, sleep, resting heart rate, HRV and steps; on the website, sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut), Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery), and Strava (spots are limited right now, with a waitlist). Direct Polar, Suunto and Wahoo links are coming soon. With any other watch, or none, workouts can be logged by hand.
 - The app has five tabs: Plan, Food, Today, Progress and Activities. The Food tab shows what you've eaten, calories and macros left, your last 7 days and what today's training adds, with one Add food button (photo, describe it, barcode, recent foods or numbers). Barcode scans look up Open Food Facts, an open database of more than 3.6 million products. Photo and text reads are estimates you check before saving.
 - Strength sessions are part of the same plan as the runs: 1 to 4 lifts a week, placed so heavy legs don't land the day before a hard run.
@@ -31,7 +31,7 @@
 - [Carb loading calculator](https://milesetapp.com/carb-loading-calculator): grams of carbs per day and per meal before a marathon, half marathon, triathlon or HYROX
 
 ## Free plans
-- [5K plan for beginners](https://milesetapp.com/5k-plan-for-beginners): 8 weeks, three or four runs a week, with every week in one table in miles and km
+- [5K plan for beginners](https://milesetapp.com/5k-plan-for-beginners): an 8 week plan with three or four runs a week. The first 4 weeks are in a table in miles and km, and weeks 5 to 8 are in the app
 - [Half marathon plan for lifters](https://milesetapp.com/half-marathon-plan-for-lifters): which days to run and lift, with a sample week
 - [Marathon plan that adapts to sleep](https://milesetapp.com/marathon-plan-that-adapts-to-sleep): what to do with an easy run, a workout or a long run after a bad night
 - [Marathon plan with lifting](https://milesetapp.com/marathon-plan-with-lifting)
@@ -51,3 +51,7 @@
 - [Run or lift first?](https://milesetapp.com/run-or-lift-first): how to order a run and a lift on the same day
 - [How long to train for HYROX](https://milesetapp.com/how-long-to-train-for-hyrox): what 8, 12 and 16 week HYROX plans look like, phase by phase
 - [Losing weight while marathon training](https://milesetapp.com/lose-weight-marathon-training): how Mileset sets a small deficit that shrinks on hard days
+
+## Articles about Mileset
+- Sustain Health Magazine, Dec 23, 2026, by editor Andy Devaney: https://sustainhealth.fit/lifestyle/mileset-app/
+- the5krunner, Dec 5, 2026, written by Mileset's founder and edited by the5krunner: https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/

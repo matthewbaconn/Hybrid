@@ -29,7 +29,7 @@ for (const theme of ["dark", "light"]){
   const cdp = await ctx.newCDPSession(p);
   const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type === "touchEnd" ? [] : [{x, y}]});
   async function drag(x1, y1, x2, y2, steps, hold){ await touch("touchStart", x1, y1); for (let i = 1; i <= steps; i++){ await touch("touchMove", x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps); await wait(16); } if (hold) await hold(); await touch("touchEnd"); }
-  const week = () => p.$eval(".weekhead .mid span", e => e.textContent.split(" ·")[0]);
+  const week = () => p.$eval(".pv6-sub", e => e.textContent.split("·")[0].trim());
   const px = () => p.$eval(".strip-track", e => { const m = /translateX\((-?[\d.]+)px\)/.exec(e.style.transform); return m ? +m[1] : null; });
   const days1 = () => p.$eval(".view .days .day", e => e.id);
   const viewTx = () => p.$eval("#app .view", e => getComputedStyle(e).transform);
@@ -51,20 +51,21 @@ for (const theme of ["dark", "light"]){
     await drag(250, Y, 200, Y + 2, 4); await wait(400);
     t(await week() === "Week 2", theme + ": a short drag springs back to the same week");
     await drag(200, Y, 210, Y + 250, 8); await wait(400);
-    t(await week() === "Week 2", theme + ": a vertical drag never changes the week");
+    t(await week() === "Week 2" && await p.$(".pv6-mo") != null, theme + ": a drag down opens the month and never changes the week");
+    await p.click('.calbtn'); await wait(500); t(await week() === "Week 2" && await p.$(".pv6-mo") == null, theme + ": the calendar button closes it, still on week 2");
     await drag(330, 620, 80, 622, 10); await wait(450);
     t(await week() === "Week 2", theme + ": a sideways drag on the day cards leaves the week alone");
     await drag(60, Y, 330, Y, 10); await wait(500);
     t(await week() === "Week 1", theme + ": swiping right goes back to week 1");
     let edge = null; await drag(60, Y, 330, Y, 10, async () => { edge = await px(); }); await wait(400);
     t(await week() === "Week 1" && edge > 0 && edge < 100, theme + ": at the first week it only gives a little (" + Math.round(edge) + " px) and springs back");
-    await p.click('.weekhead [data-act="wk"][data-dir="1"]'); await wait(60);
+    await p.click('.pv6-btns [data-act="wk"][data-dir="1"]'); await wait(60);
     t(await p.$eval(".strip-track", e => e.getAnimations().length > 0) && await week() === "Week 1", theme + ": the arrow glides the row too"); await wait(450);
     t(await week() === "Week 2", theme + ": and lands on week 2");
     await p.evaluate(() => window.scrollTo(0, 0)); const y0 = await p.evaluate(() => scrollY);
-    await p.tap('.strip-track .strip:nth-child(2) .sd:nth-child(7)'); await wait(900);
+    await p.tap('.strip-track > .pv6-strip:nth-child(2) .pv6-sd:nth-child(7)'); await wait(900);
     t(await p.evaluate(() => scrollY) > y0 + 100, theme + ": tapping a date still jumps to that day");
-    if (video && theme === "dark"){ await p.evaluate(() => window.scrollTo(0, 0)); await wait(500); for (const [a, c] of [[330, 140], [330, 140], [60, 330], [60, 330], [300, 250], [330, 150]]){ await drag(a, Y, c, Y + 3, 16); await wait(700); } await p.click('.weekhead [data-act="wk"][data-dir="1"]'); await wait(700); }
+    if (video && theme === "dark"){ await p.evaluate(() => window.scrollTo(0, 0)); await wait(500); for (const [a, c] of [[330, 140], [330, 140], [60, 330], [60, 330], [300, 250], [330, 150]]){ await drag(a, Y, c, Y + 3, 16); await wait(700); } await p.click('.pv6-btns [data-act="wk"][data-dir="1"]'); await wait(700); }
   } catch(e){ console.log("FAIL " + theme + " stopped early: " + e.message.split("\n")[0]); bad++; }
   await ctx.close(); await b.close();
 }

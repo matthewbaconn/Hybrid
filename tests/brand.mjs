@@ -38,7 +38,8 @@ for (const f of SURFACES){
 
 // 2. every picture in an email is a current Mileset mark: hosted (absolute https), sized, alt text, file exists, not an old picture
 const worker = read("api/worker.js").replaceAll("\r\n", "\n");
-const imgs = [...worker.matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
+const look = read("api/mail_look.mjs"), mails = read("api/member_mail.mjs") + read("api/trial_mail.mjs") + read("api/weekly_mail.mjs");
+const imgs = [...look.replaceAll("' + BRAND + '", "https://app.milesetapp.com/brand/").split("export const h1")[0].matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
 t(imgs.length > 0, "the Worker's emails have a logo");
 for (const tag of imgs){
   const src = (tag.match(/\bsrc="([^"]+)"/) || [])[1] || "";
@@ -49,9 +50,11 @@ for (const tag of imgs){
   if (existsSync(join(ROOT, path))) t(!RETIRED_SHA[sha(path)], path + " is not an old picture" + (RETIRED_SHA[sha(path)] ? " (" + RETIRED_SHA[sha(path)] + ")" : ""));
   else t(false, path + " exists in the repo (Pages serves it)");
 }
-const head = (worker.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
+const head = (look.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
 t(/>MILESET</.test(head), "the email header wordmark says MILESET, like the app header");
-t((worker.match(/\+ MAIL_HEAD|MAIL_HEAD \+/g) || []).length >= 5, "welcome, first workout, nudge, member update and password reset emails all use the shared header");
+t(/MAIL_HEAD \+ inner/.test(look) && (mails.match(/\bmailPage\(\{/g) || []).length === 8 && !/max-width:560px;margin:0 auto;padding:24px/.test(worker), "welcome, first workout (and its smaller follow-up and the comeback, one page), nudge, password reset, member update, trial and Friday emails all use the shared page and header");
+// Dec 23: email buttons and links match the app's red (#A81F23)
+t(/export const RED = "#A81F23"/.test(look) && !/#BE383E|#B02A30/i.test(worker + look + mails), "every member email's button and links use the app's red, not the old one");
 
 // 3. every current mark file differs from the retired pictures
 for (const f of [...EMAIL_LOGOS, "brand/mileset-profile-1024.png", "brand/profile-240.png"].filter(f => existsSync(join(ROOT, f))))
@@ -131,6 +134,8 @@ t(!/\.onb-row\.off\{opacity/.test(appJs), "a brand's logo is never faded (brands
     t(/const head = \(x, line\) => [^\n]*appTile\(x\)/.test(code) && rows.length > 0 && rows.every(x => /appTile\(|head\(x,/.test(x)), what + " uses appTile() for every row (" + rows.length + ")"); } }
 t(/\.dvs \.atile\{width:88px;height:88px/.test(appJs), "a brand's sheet shows its tile at 88px, Garmin's stated minimum");
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
+// Dec 26: one listed picture had been deleted on Dec 22, so the service worker never installed on a new phone: no offline copy and no notifications there
+{ const gone = [...swFiles.matchAll(/"\.\/([^"]+)"/g)].map(m => m[1]).filter(f => !existsSync(join(ROOT, f))); t(/"\.\/index\.html"/.test(swFiles) && !gone.length, "every file the service worker saves exists" + (gone.length ? ": missing " + gone.join(", ") : "")); }
 for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
 // Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.
 const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];

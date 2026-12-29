@@ -9,6 +9,7 @@
 //   - the removed repeats are gone (countdown bar, quick tiles, readiness card, weather card); the Recovery ring opens
 //     Progress > Recovery, or the check-in when there's no score; Start and Details are on the session card
 // Run: node tests/today_v6.mjs   (ROOT=<dir> serves another copy, SHOTS=<dir> saves pictures)
+import {mockWx} from "./wx_mock.mjs";
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const here = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -63,8 +64,8 @@ async function open(prof, o, w, theme){
     try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){}
     if (css) document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s); }); }, [theme, FONT_CSS]);
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|geocoding/, r => r.abort());
-  await p.route(/api\.open-meteo\.com/, r => r.fulfill({json: forecast()}));
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()).pathname; return r.fulfill({json: u === "/api/me" ? me(prof, o) : u === "/api/founding" ? {left: 48, max: 100, members: 52} : {}}); });
+  await mockWx(p, forecast());
   await p.goto(ORIGIN + "/");
   await p.waitForSelector("#tabbar", {timeout: 15000});
   await p.waitForFunction(() => !document.querySelector("#splash:not(.out)"), null, {timeout: 8000}).catch(() => {});
@@ -113,7 +114,7 @@ try {
         t(v.rings === (o.noFuel ? 2 : 3), tag + ": three rings");
         t(v.wx === !o.dayOne, tag + ": weather line " + (!o.dayOne ? "shows" : "is hidden") + " " + JSON.stringify(v.wxTxt));
         if (!o.city && !o.dayOne) t(/Add your city/.test(v.wxTxt), tag + ": no city: the weather line asks for a city " + JSON.stringify(v.wxTxt));
-        if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /window|tomorrow/.test(v.wxTxt), tag + ": weather reads like 42° clear · best run window " + JSON.stringify(v.wxTxt));
+        if (o.city && !o.dayOne) t(/^\d+°/.test(v.wxTxt.replace(/^\W+/, "")) && /best (today|tomorrow)/.test(v.wxTxt), tag + ": weather reads like 42° clear · best today 8–11 AM " + JSON.stringify(v.wxTxt));
         if (kind === "rest") t(v.rest && !v.start && !v.fuel, tag + ": a rest card, no Start, no Fuel ahead");
         else t(v.hero && v.start && v.det, tag + ": session card with Start and Details");
         if (kind === "lift") t(v.lifts && !v.shape, tag + ": strength shows the main lifts");

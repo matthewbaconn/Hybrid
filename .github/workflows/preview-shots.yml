@@ -17,7 +17,7 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
-          git fetch -q --depth=1 origin main && git worktree add -q /tmp/before FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/before/node_modules; git fetch -q --depth=1 origin claude/seo-1224-running-plan && git worktree add -q /tmp/run846 FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/run846/node_modules; git fetch -q --depth=1 origin claude/seo-1227-run-or-lift && git worktree add -q /tmp/guides FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/guides/node_modules; mkdir -p shots
+          git fetch -q --depth=1 origin main && git worktree add -q /tmp/before FETCH_HEAD; ln -s "$PWD/node_modules" /tmp/before/node_modules; ln -s "$PWD" /tmp/guides; mkdir -p shots
       - name: Pictures
         run: |
 

@@ -14,12 +14,22 @@ freshDb(dir);
 const seed = () => d1exec(dir, execFileSync(process.execPath, ["../tools/seed-app-review.mjs", "--print"], {encoding: "utf8", env: {...process.env, APP_REVIEW_PASSWORD: PASS}}));
 seed(); seed();
 ok(true, "the seed runs, and runs again");
+// Dec 28 (Apple couldn't find the purchases): two new accounts, one of them marked as a review account the way one Apple makes could be
+d1exec(dir, ["marked1", "member1"].map(id => "INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) SELECT '" + id + "', '" + id + "@milesetapp.com', 'Alex', pass_hash, salt, created, terms_at FROM users WHERE id = 'appreview_demo_001'; ").join("") +
+  "INSERT INTO not_members (user_id, why, created) VALUES ('marked1', 'review', '2026-12-28');");
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {stdio: "ignore", detached: true});
 try {
   for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await new Promise(r => setTimeout(r, 1000)); }
   let tok = null;
   const call = async (method, path, data) => { const r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: data ? JSON.stringify(data) : undefined}); return {s: r.status, ...await r.json().catch(() => ({}))}; };
   tok = (await call("POST", "/api/login", {email: "reviewer@milesetapp.com", password: PASS})).token; ok(!!tok, "the reviewer signs in");
+  const demoTok = tok;
+  for (const [mail, who, buys] of [["reviewer@milesetapp.com", "the demo account", true], ["marked1@milesetapp.com", "a new account marked as a review account", true], ["member1@milesetapp.com", "a new account that isn't marked", false]]){
+    tok = (await call("POST", "/api/login", {email: mail, password: PASS})).token;
+    const e = (await call("GET", "/api/me")).entitlement;
+    ok(buys ? e.paywall && !e.active && e.tier === "free" : !e.paywall && e.active && e.tier === "founding", who + (buys ? " sees the purchase screen" : " is founding, with nothing to buy"));
+  }
+  tok = demoTok;
   const me = await call("GET", "/api/community"), feed = (await call("GET", "/api/community/feed")).posts || [];
   ok(me.on && me.friends === 2, "profile on, two friends");
   ok(feed.some(p => p.who.name === "Sam") && feed.some(p => p.who.name === "Jordan") && feed.some(p => p.title === "Leg day"), "their shared workouts are in the feed");

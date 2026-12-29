@@ -4,6 +4,8 @@
 // out of index.html and runs them on made-up logs. No browser, no network.
 //   node tests/myw_months.mjs
 import {readFileSync} from "node:fs";
+import "../units.js";
+const HU = globalThis.HU;
 
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
@@ -15,8 +17,9 @@ const code = src.slice(a, b).replace(/^function mywLast.*$/m, "");
 function run(liftLog, TODAY, mywOpen = {}){
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
   const shortD = d => d.slice(5);
-  return new Function("liftLog", "TODAY", "mywOpen", "esc", "shortD",
-    code + "\nreturn {mywChange, mywMonthsHtml, mywHist};")(liftLog, TODAY, mywOpen, esc, shortD);
+  const uWn = (lb, dp) => HU.weight(lb, "imperial", dp), uWU = () => HU.wu("imperial"), uW = (lb, dp) => HU.weightStr(lb, "imperial", dp);   // the app's own units helper, in pounds
+  return new Function("liftLog", "TODAY", "mywOpen", "esc", "shortD", "uWn", "uWU", "uW",
+    code + "\nreturn {mywChange, mywMonthsHtml, mywHist};")(liftLog, TODAY, mywOpen, esc, shortD, uWn, uWU, uW);
 }
 
 // 1. the screenshot: lighter weight with more reps is not "down"

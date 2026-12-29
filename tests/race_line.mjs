@@ -3,6 +3,7 @@
 //   - no race: the plan week, and a tap opens Plan; race day reads "today"; a long race name shows its distance on the line
 //   - the tap target is 44 tall and the line adds no height; nothing runs off at 320 or at the largest text; a name can't inject HTML
 // Run: node tests/race_line.mjs   (SHOTS=<dir> saves 393 pictures, dark and light)
+import {wxShape} from "./wx_mock.mjs";
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), SHOTS = process.env.SHOTS || "";
@@ -46,7 +47,7 @@ async function run(name, w, th, big, metric){
     await ctx.clock.setFixedTime(new Date(TODAY + "T14:00:00Z")); p.on("pageerror", e => t(false, tag + ": page error " + e.message));
     await ctx.addInitScript(([th, css, big]) => { const s = localStorage; s.setItem("hp-token", "t"); s.setItem("hy-nask", String(Date.now())); s.setItem("hy-ftour", "1"); s.setItem("hy-nonew", "1"); s.setItem("hy-new", "9999"); s.setItem("hy-theme", th);
       document.addEventListener("DOMContentLoaded", () => { const e = document.createElement("style"); e.textContent = css + (big ? "html{font-size:175%!important}" : ""); document.head.appendChild(e); }); }, [th, FONT, big]);
-    await p.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === O) return r.continue(); if (/open-meteo/.test(u.host)) return r.fulfill({json: FC});
+    await p.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === O) return r.continue(); if (u.pathname === "/api/weather") return r.fulfill({json: wxShape(FC)});
       if (/workers\.dev$|^api\./.test(u.host)) return r.fulfill({json: u.pathname === "/api/me" ? me(S.p, metric) : u.pathname === "/api/founding" ? {left: 48, max: 100, members: 52} : {}}); return r.abort(); });
     const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: 47, bottom: 34, left: 0, right: 0}}).catch(() => {});
     await p.goto(O + "/"); await p.waitForSelector(".tdy.t6", {timeout: 20000}); await p.waitForTimeout(1500); await shutAll(p); if (pic) await p.waitForTimeout(3500);

@@ -112,8 +112,8 @@ try {
 
   // 3. Native photo AI consent declined ("Not now") respects user choice & zero AI call made
   await p.click('[data-act="faddopen"]');
-  await p.waitForSelector('[data-act="nativephoto"]');
-  await p.click('[data-act="nativephoto"]');
+  await p.waitForSelector('.back [data-act="nativephoto"]');
+  await p.click('.back [data-act="nativephoto"]');
   await p.waitForSelector('[data-act="faiconsent"]');
   await p.click('[data-act="close"]');
   ok(aiCalls === 0, "declining AI photo consent makes 0 AI calls");

@@ -9,7 +9,8 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 const strip = s => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const one = (s, re) => { const m = [...s.matchAll(re)]; return m.length === 1 ? strip(m[0][1]) : null; };
 // page: [offer key, the button's own tag]
-const OFFER = {"5k-plan-for-beginners": ["5k", "5k"], "half-marathon-plan-for-lifters": ["half", "half"], "marathon-plan-with-lifting": ["marathon-lift", "seo-marathon-lift"], "marathon-plan-that-adapts-to-sleep": ["sleep", "sleep"],
+// the 5K page left the offer list for its own test (5k-first4: the first 4 weeks, then sign up), which runs past Jan 1
+const OFFER = {"half-marathon-plan-for-lifters": ["half", "half"], "marathon-plan-with-lifting": ["marathon-lift", "seo-marathon-lift"], "marathon-plan-that-adapts-to-sleep": ["sleep", "sleep"],
   "hyrox-training-plan": ["hyrox-plan", "hyroxplan"], "triathlon-training-plan": ["tri", "tri"], "race-pace-calculator": ["pace", "web_pace"], "fueling-calculator": ["fuel", "web_fuel"], "carb-loading-calculator": ["carbload", "calc-carbload"],
   "calorie-calculator-for-runners": ["calories", "calc-cal"], "training-load-check": ["load", "load"], "hyrox-pace-calculator": ["hyrox", "web_hyrox"], "hybrid-training-plan": ["hybrid-plan", "seo-hybrid-plan"], "run-or-lift-first": ["run-or-lift", "seo-run-or-lift"],
   "strength-training-for-runners": ["strength-runners", "seo-strength-runners"], "how-long-to-train-for-hyrox": ["hyrox-weeks", "seo-hyrox-weeks"], "lose-weight-marathon-training": ["lose-marathon", "seo-lose-marathon"], "running-and-lifting-app": ["run-lift-app", "seo-run-lift-app"]};
@@ -26,6 +27,7 @@ for (const [, slug, mod] of map.matchAll(/<loc>https:\/\/milesetapp\.com\/([^<]*
   t(!!pg && pg.dateModified === mod && shown.length === 1 && shown[0][1] === mod && shown[0][2] === new Date(mod + "T12:00:00Z").toLocaleDateString("en-US", {timeZone: "UTC", year: "numeric", month: "long", day: "numeric"}), "/" + slug + ": the date people see, the page data and the sitemap agree (" + mod + ")");
   t(pg.publisher && pg.publisher["@id"] === "https://milesetapp.com/#organization" && pg.description === de && (pg["@type"] === "Article" || pg.name === ti) && nodes.some(x => x["@type"] === "BreadcrumbList"), "/" + slug + ": page data names Mileset and matches the title and description");
 }
+t(!/offer\.js|jan\.js|founding|free for life|first 100/i.test(home("5k-plan-for-beginners.html")), "5K page: nothing about the Founding offer, in the page or its scripts");
 for (const slug of Object.keys(OFFER)){ const s = home(slug + ".html");
   t(!/Founding spots left|sign up before Jan 1/.test(s) && (s.match(/<p class="ms1">Mileset is one app for your [a-zA-Z ]+, your food and your recovery\.<\/p>/g) || []).length === 1, slug + ": says what Mileset is; the offer line and the count are not in the page source"); }
 
@@ -37,6 +39,16 @@ t(home("index.html").split('<meta name="p:domain_verify" content="36130afa2b419a
   t(rows.length === PACES.length && rows.every((r, i) => r[0].startsWith(HM.fmt(PACES[i])) && OTHER.every((m, k) => r[k + 1] === HM.fmt(HM.compute({run: PACES[i], st: [m * 60], zone: 0, goal: 0}).total))), "HYROX: the finish-time table is what the calculator's own math gives"); }
 { const lead = one(home("calorie-calculator-for-runners.html"), /<p class="lead">([\s\S]*?)<\/p>/g), n = x => x.toLocaleString("en-US");
   t(lead.includes(n(targets(MAN, 0, 0).cal) + " on a rest day") && lead.includes(n(targets(MAN, 12, 0).cal) + " on a 12-mile day"), "calorie calculator: the first lines use the table's numbers"); }
+
+// Dec 27: tools/pages-under-test.json says which pages must be left alone, and the last day of each test. The ship gate's search rule reads it,
+// so a new test adds its page here and an ended one can stay (its date has passed)
+{ const u = JSON.parse(fs.readFileSync(path.join(root, "tools/pages-under-test.json"), "utf8"));
+  t(Object.entries(u).every(([p, d]) => /^[a-z0-9-]+$/.test(p) && fs.existsSync(path.join(root, "home", p + ".html")) && /^20\d\d-[01]\d-[0-3]\d$/.test(d)), "pages under test: every one is a real page with a last day"); }
+// Dec 27: the lifting and running answer on /how-it-works, the two outside articles, and what llms.txt says about both
+{ const how = strip(home("how-it-works.html")), fo = home("founder.html"), ll = home("llms.txt"), art = ["https://sustainhealth.fit/lifestyle/mileset-app/", "https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/"];
+  t(/Lifting four days and running most of the week\?/.test(how) && /Mileset suggests an easier session/.test(how) && home("how-it-works.html").includes('<a href="/running-and-lifting-app">See a full week with the food</a>'), "/how-it-works: the lifting and running answer, with the free plan's wording and its link");
+  t(art.every(u => fo.includes('href="' + u + '" target="_blank" rel="noopener"') && ll.includes(u)) && /written by our founder/.test(fo) && /written by Mileset's founder/.test(ll), "/founder and llms.txt: both articles, and the one our founder wrote says so");
+  t(!/every week in one table/.test(ll) && /weeks 5 to 8 are in the app/.test(ll), "llms.txt: the 5K line matches the page"); }
 
 if (!process.env.STATIC){
   const {chromium} = await import("playwright");

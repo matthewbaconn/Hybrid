@@ -136,10 +136,11 @@ ok(/\^#\(move=\|moved\|reset=\)/.test(app) && /\^#\?move=\|\^#\?moved/.test(app)
 {
   for (const p of ["/docs/security-report.md", "/DOCS/x", "/tools/a.mjs", "/ios/App/App/Info.plist", "/store-assets/a.png", "/HQ_CONTEXT.md", "/README.md",
     "/IOS-README.md", "/package.json", "/package-lock.json", "/capacitor.config.json", "/mail/outbox.json", "/api/worker.js", "/tests/x.mjs", "/CLAUDE.md",
+    "/previews/b11-native-tabbar/README.md", "/previews/hq-redesign-b/shots/desktop-01-home.png",
     "/CLAUDE.local.md", "/.github/workflows/pages.yml", "/.claude/x", "/.wrangler/x"])
     ok(repoInternal(p), "internal: " + p + " is not served");
   for (const p of ["/", "/index.html", "/home/", "/brand/README.txt", "/brand/ig/a.png", "/privacy", "/vesper-hud/", "/hq/", "/sw.js", "/manifest.webmanifest",
-    "/docs-guide", "/readme", "/tools", "/home/docs/", "/c/abc", "/icon-192.png", "/robots.txt"])
+    "/docs-guide", "/preview", "/readme", "/tools", "/home/docs/", "/c/abc", "/icon-192.png", "/robots.txt"])
     ok(!repoInternal(p), "public: " + p + " still served");
   const w = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
   ok(/if \(repoInternal\(u\.pathname\)\) return new Response\("Not found", \{status: 404\}\)/.test(w), "the site proxy 404s internal files");

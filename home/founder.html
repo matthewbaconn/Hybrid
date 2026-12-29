@@ -406,7 +406,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <li class="q"><blockquote>I wanted lifting, running and food in one plan. So I built it.</blockquote></li>
  <li><h2>Mileset</h2><p>That plan became Mileset. It covers training, fuel and recovery, and it adapts to any goal, from HYROX to a first 5K. It's built for beginners too.</p></li>
  </ol>
- <div class="fclose"><blockquote>Training, fuel and recovery in one plan, for any goal.</blockquote><div class="ctas"><a class="btn go" href="/get-the-app" data-src="founder"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span></a></div></div></section></div>
+ <div class="fclose"><blockquote>Training, fuel and recovery in one plan, for any goal.</blockquote><div class="ctas"><a class="btn go" href="/get-the-app" data-src="founder"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span></a></div>
+ <div class="faq" id="articles"><h2>Read more about Mileset</h2><p>Sustain Health Magazine, December 2026: <a href="https://sustainhealth.fit/lifestyle/mileset-app/" target="_blank" rel="noopener">training, food and recovery in one app</a></p><p style="margin-top:14px">the5krunner, December 2026, written by our founder: <a href="https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/" target="_blank" rel="noopener">keeping leg day away from the long run</a></p></div></div></section></div>
 <script>(function(){ var h = location.hash.replace(/^#\/?/, ""); if (!h || h === "home"){ var pg = document.querySelector(".page[data-page=home]"); if (pg){ pg.classList.add("on"); var hero = pg.querySelector(".hero"); if (hero) hero.classList.add("go"); } } })();</script>
 </main>
 <footer class="calmfoot"><nav class="tools" aria-label="Free tools"><span>Free tools</span><a href="https://milesetapp.com/fueling-calculator">Fueling calculator</a><a href="https://milesetapp.com/calorie-calculator-for-runners">Calorie calculator</a><a href="https://milesetapp.com/carb-loading-calculator">Carb loading calculator</a><a href="https://milesetapp.com/race-pace-calculator">Race pace calculator</a><a href="https://milesetapp.com/hyrox-pace-calculator">HYROX pace calculator</a><a href="https://milesetapp.com/training-load-check">Training load check</a></nav>
@@ -539,5 +540,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     if (f) u.searchParams.set("fbclid", f); a[i].href = u.toString();
   }
 } catch(e){} })();</script>
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

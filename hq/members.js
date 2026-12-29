@@ -50,12 +50,13 @@ const lastDay = iso => day(String(iso).slice(0, 10));   // an end date is saved 
 /** [badge words, badge color, one full sentence] for what this member can use now */
 function access(m){ const a = m.access || {tier: "free"}, web = a.source === "stripe";
   if (a.tier === "founding") return ["Founding 100", "green", "Free for life as a Founding 100 member."];
+  if (a.source === "early") return ["Free for life", "green", "Free for life because they joined before January 1, 2027."];
   if (a.tier === "comp") return a.expires_at ? ["Free until " + lastDay(a.expires_at), "green", "Free access until " + lastDay(a.expires_at) + "."] : ["Free for life", "green", "Free access for life."];
   if (a.tier === "paid" && a.trial) return ["Trial", "blue", "On a free trial" + (a.expires_at ? " until " + day(a.expires_at) : "") + (web ? ", through the website." : ", through Apple.")];
   if (a.tier === "paid") return ["Pays for Pro", "blue", "Pays for Pro through " + (web ? "the website." : "Apple.")];
   if (a.tier === "referral") return ["Free month", "green", "Free month from a creator's page, until " + day(a.expires_at) + "."];
   return ["Standard", "dim", "Standard account, with no free access added."]; }
-const F = [["all", "All", () => true], ["new", "New this week", m => Date.parse(m.created) > Date.now() - 7 * DAY], ["active", "Trained this week", m => m.workouts_7d > 0], ["none", "No workout yet", m => !m.trained], ["free", "Free access given", m => (m.access || {}).tier === "comp"]];
+const F = [["all", "All", () => true], ["new", "New this week", m => Date.parse(m.created) > Date.now() - 7 * DAY], ["active", "Trained this week", m => m.workouts_7d > 0], ["none", "No workout yet", m => !m.trained], ["free", "Free access given", m => (m.access || {}).tier === "comp" && m.access.source !== "early"]];
 function shown(){ const q = D.q.trim().toLowerCase(), f = (F.find(x => x[0] === D.f) || F[0])[2];
   return D.list.filter(m => f(m) && (!D.src || from(m).name === D.src) && (!q || (name(m) + " " + m.email + " " + from(m).name + " " + from(m).detail).toLowerCase().includes(q))); }
 
@@ -115,7 +116,7 @@ function accessBox(m){ const a = access(m), tier = (m.access || {}).tier || "fre
   if (T.step === "unsure") return `<p class="mb-ask">Remove free access from <b>${esc(name(m))}</b> (${esc(m.email)})? It ends right away.</p>${err}${btns(["remove", "Yes, remove it"], "close")}`;
   const note = (m.access || {}).note;
   return `<p class="mb-now">${esc(a[2])}${note ? ` <span class="mut">Your note: ${esc(note)}</span>` : ""}</p>${
-    tier === "founding" ? "" : tier === "paid" ? `<p class="mb-now mut">Free access wouldn't stop their payments, so it can't be given here. Their subscription has to be cancelled first.</p>`
+    tier === "founding" || m.access && m.access.source === "early" ? "" : tier === "paid" ? `<p class="mb-now mut">Free access wouldn't stop their payments, so it can't be given here. Their subscription has to be cancelled first.</p>`
     : tier === "comp" ? `<div class="mb-acts"><button type="button" class="btn" data-mb-do="pick">Change how long</button><button type="button" class="btn no" data-mb-do="unsure">Remove free access</button></div>`
     : `<div class="mb-acts"><button type="button" class="btn yes" data-mb-do="pick">Give ${who} free access</button></div>`}`; }
 function sheetHtml(m){ const s = from(m), links = (m.links || []).filter(l => l && l.name);
@@ -173,5 +174,5 @@ document.addEventListener("click", e => { const c = s => e.target.closest && e.t
   if ((b = c("[data-pr-yes]"))) return prDone(b.dataset.prYes);
   if ((b = c("[data-mb-mode]"))){ keep(); T.mode = b.dataset.mbMode; T.err = ""; drawSheet(); const x = $(`[data-mb-mode="${T.mode}"]`); if (x) x.focus(); return; }
   if ((b = c("[data-mb-do]"))) return act(b.dataset.mbDo); });
-HQ.members = {view, load, problems};
+HQ.members = {view, load, problems, signIn, token, api, refuse: e => { L.err = e.status === 403 ? "That Mileset account isn't the owner's. Sign in with yours." : ""; }};   // the last four: hq/emails.js (Dec 25)
 })();

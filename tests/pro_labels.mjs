@@ -16,7 +16,7 @@ const FONT_CSS = fs.readFileSync(path.join(root, "ios", "fonts", "fonts.css"), "
 
 const NOW = "2027-01-06T14:00:00Z", today = "2027-01-06";
 const add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-const OFF = {auto_adjust: false, dynamic_fuel: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, history_days: 30, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: false}};
+const OFF = {auto_adjust: false, dynamic_fuel: true, fuel_extras: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, history_days: 30, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: false}};
 const WHO = {
   free: {entitlement: {tier: "free", active: false, paid: false, source: null, trial: false, paywall: true}, limits: {limited: true, paywall_enabled: true, ...OFF}},
   before: {entitlement: {tier: "free", active: false, paid: false, source: null, trial: false, paywall: false}},   // charging not on yet
@@ -61,7 +61,7 @@ const PLACES = [
   ["plan", {act: "gotab", tab: "plan"}, ["Find a race"], "#plan-tools .ptag"],
   ["profile", {act: "profile"}, []],
   ["send to watch", {act: "swopen"}, ["Send to watch"]],
-  ["whats new", {act: "wnopen"}, ["Low recovery days adjust themselves", "Strength that builds", "Food targets that follow your training", "Your week adjusts when you miss a day", "Send your plan to your watch"], ".wnew .ptag"],
+  ["whats new", {act: "wnopen"}, ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day", "Send your plan to your watch"], ".wnew .ptag"],
   ["faq", {act: "go", scr: "faq"}, ["How do I find my race?"]],
   ["about", {act: "go", scr: "set-about"}, null]];
 try {
@@ -69,22 +69,22 @@ try {
     const p = await open("free", {theme, w, h}), n = w + " " + theme;
     for (const [name, d, want, sel] of PLACES){
       await tap(p, d); const got = await tags(p);
-      ok(want ? got.join("|") === want.join("|") : got.length === 2, n + ", Free: " + name + " labels " + (want ? want.join(", ") : "paces and training-day food") + (want && got.join("|") !== want.join("|") ? " GOT " + got.join("|") : ""));
+      ok(want ? got.join("|") === want.join("|") : got.length === 1, n + ", Free: " + name + " labels " + (want ? want.join(", ") : "paces only") + (want && got.join("|") !== want.join("|") ? " GOT " + got.join("|") : ""));
       ok(await fits(p), n + ", Free: " + name + " fits the screen");
       if (w === 393) await shot(p, name.replace(/ /g, "-") + "-" + theme, sel);
     }
     ok(!p.errs.length, n + ": no script errors " + p.errs.join(" ")); await p.context().close();
   }
-  // losing weight: food targets that rise on training days are free, so nothing calls them Pro (Boss: "Yes, free for them")
+  // food targets that rise on training days are free for everyone (Boss, Dec 24), so nothing calls them Pro
   for (const lose of [true, false]){
     const p = await open("free", {lose}), n = lose ? "Free, losing weight" : "Free, not losing weight";
     await tap(p, {act: "go", scr: "set-about"}); const ab = await tags(p), at = await p.evaluate(() => document.querySelector(".about").textContent);
-    ok(ab.length === (lose ? 1 : 2) && /what you burn in workouts/.test(at) === lose && /Targets that rise on training days/.test(at) === !lose, n + ": How Mileset works " + (lose ? "has no Pro label on food targets" : "labels them Pro"));
-    await tap(p, {act: "wnopen"}); ok((await tags(p)).some(x => /^Food targets/.test(x)) === !lose, n + ": What's new"); if (lose) await shot(p, "losing-whats-new", ".wnew .ptag");
-    await tap(p, {act: "go", scr: "fuel"}); const fu = await p.evaluate(() => ({lock: !!document.querySelector('.pro-lock[data-f="fuel"]'), t: document.querySelector("#app").innerText}));
-    ok(fu.lock === !lose, n + ": the food target " + (lose ? "has no lock" : "shows the lock")); if (lose) await shot(p, "losing-food-target");
-    await tap(p, {act: "webupgrade", f: ""}); await p.evaluate(() => document.querySelector(".pw-web .pw-see").click()); const row = await p.evaluate(() => { const r = [...document.querySelectorAll(".pw-tb [role=row]")].find(x => /Food follows/.test(x.textContent)); return r ? r.innerText.replace(/\s+/g, " ") : ""; });
-    ok(row === "Food follows training Weight loss All goals", n + ": the Free and Pro table says " + row); ok(!p.errs.length, n + ": no script errors " + p.errs.join(" ")); await p.context().close();
+    ok(ab.length === 1 && /what you burn in workouts/.test(at) && !/same every day|Targets that rise/.test(at), n + ": How Mileset works has no Pro label on food targets");
+    await tap(p, {act: "wnopen"}); ok(!(await tags(p)).some(x => /^Food targets/.test(x)), n + ": nor does What's new");
+    await tap(p, {act: "go", scr: "fuel"}); ok(!await p.$('.pro-lock[data-f="fuel"]'), n + ": the food target has no lock"); await shot(p, (lose ? "losing" : "holding") + "-food-target");
+    await tap(p, {act: "webupgrade", f: ""}); const get = await p.evaluate(() => document.querySelector(".pw-web").innerText); await p.evaluate(() => document.querySelector(".pw-web .pw-see").click());
+    const row = await p.evaluate(() => { const r = [...document.querySelectorAll(".pw-tb [role=row]")].find(x => /Food follows/.test(x.textContent)); return r ? r.querySelectorAll('svg[aria-label="Yes"]').length : 0; });
+    ok(row === 2 && !/Food follows/.test(get), n + ": the Free and Pro table ticks it for both, and the upgrade screen doesn't sell it"); ok(!p.errs.length, n + ": no script errors " + p.errs.join(" ")); await p.context().close();
   }
   for (const who of ["before", "founding", "pro"]){
     const p = await open(who); let n = 0;

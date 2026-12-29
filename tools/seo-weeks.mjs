@@ -32,13 +32,14 @@ function write(file, tag, data){
   fs.writeFileSync(f, html.replace(re, (m, a, b) => a + "\n" + data + "\n" + b));
   console.log(file + ": " + (data.length / 1024).toFixed(1) + " KB of weeks");
 }
-// 5K plan for beginners: 8 weeks, two starting points, 3 or 4 runs (4 only from 12 miles a week), 0 to 2 lifts, every week. This page keeps
+// 5K plan for beginners: an 8-week plan, two starting points, 3 or 4 runs (4 only from 12 miles a week), 0 to 2 lifts. Only weeks 1 to SHOWN go
+// in the page (test 5k-first4, Boss Dec 23): the rest is never in its source, so readers and search engines get the same thing. This page keeps
 // its own shape: W[key] = [miles, phase, days[[type, title, why, [steps]]]], key days-longDay-level-lifts-week.
 {
-  const T = [], ix = s => { let i = T.indexOf(s); if (i < 0){ i = T.length; T.push(s); } return i; }, W = {};
+  const SHOWN = 4, T = [], ix = s => { let i = T.indexOf(s); if (i < 0){ i = T.length; T.push(s); } return i; }, W = {};
   for (const [lv, weekly, longest, ns] of [["a", 8, 3, [3]], ["b", 12, 4, [3, 4]]]) for (const n of ns) for (const L of [5, 6]) for (const x of [0, 1, 2]){
     const p = {goal: "5k", raceDate: L === 6 ? "2027-02-28" : "2027-02-27", start: START, weekly, longest, easyPace: 660, days: RUNS[n].map(d => (d + L - 6 + 7) % 7), longDay: L, lifts: x, liftExp: "Some", weight: 175, pv: HP.PLAN_V, rwFit: 1};
-    HP.buildPlan(p, START).weeks.forEach((w, i) => { W[[n, L, lv, x, i + 1].join("-")] = [w.miles, w.phase, w.days.map(d => d.sessions.map(s => [s.type, ix(s.title), ix(s.why || ""), s.steps.map(st => ix(st[0]))]))]; });
+    HP.buildPlan(p, START).weeks.slice(0, SHOWN).forEach((w, i) => { W[[n, L, lv, x, i + 1].join("-")] = [w.miles, w.phase, w.days.map(d => d.sessions.map(s => [s.type, ix(s.title), ix(s.why || ""), s.steps.map(st => ix(st[0]))]))]; });
   }
   write("5k-plan-for-beginners.html", "5k", "var T=" + JSON.stringify(T) + ";\nvar W=" + JSON.stringify(W) + ";");
 }
