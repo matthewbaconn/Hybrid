@@ -6599,12 +6599,13 @@ function rcLaps(a){
     '<div class="rc-k">' + rcKey(a, V) + '</div></div>';
 }
 function rcLoad(a){
-  if (!(rcWant(a) || (mode === "account" && (a.st || (a.source === "strava" && a.ext_id)))) || rcT.has(a.id)) return;   // Dec 22: also what else the watch sent (cadence, power, heart rate over time), with or without a route
+  // Heart rate can be available even without a route to draw.
+  if (mode !== "account" || rcT.has(a.id) || !(a.trk || a.st || (a.source === "strava" && a.ext_id))) return;
   rcT.set(a.id, {s: "load"}); const tk = token;
   api("GET", "/api/activity/" + a.id + "/track").then(j => {
     const t = j && j.track, pts = t && t.p ? decodePoly(t.p) : null;
     return pts && t.d && pts.length === t.d.length && HP.trackView(t, a.type === "bike" ? "speed" : "pace", {type: a.type}) ? {s: "ok", t, pts, m: j.stats || null, l: j.laps || null} : {s: "none", hr: HP.heartSummary(t, null), m: j && j.stats || null, l: j && j.laps || null};
-  }).catch(() => ({s: "none", err: true})).then(r => { if (tk !== token){ rcT.delete(a.id); return; } rcT.set(a.id, r); if (tab === "training") refreshHeartRows(); if (actSel === a.id && tab === "activities" && !scr) render(); if (r.err) rcT.delete(a.id); });
+  }).catch(() => ({s: "none", err: true})).then(r => { if (tk !== token){ rcT.delete(a.id); return; } rcT.set(a.id, r); if (!r.err) refreshEditZones(a); if (tab === "training") refreshHeartRows(); if (actSel === a.id && tab === "activities" && !scr) render(); if (r.err) rcT.delete(a.id); });
 }
 const rcVar = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 // the coloured lines for one Leaflet map: a dark outline, one line per stretch, ticks on red, start and finish
@@ -6778,6 +6779,11 @@ document.addEventListener("keydown", e => { const el = e.target.closest && e.tar
   if (e.key === "Home") adxMove(el.parentNode, 0); else if (e.key === "End") adxMove(el.parentNode, n - 1); else if (j) adxMove(el.parentNode, (c.i < 0 ? n >> 1 : c.i) + j * Math.max(1, Math.round(n / 50))); else return; e.preventDefault(); });
 const adxOpen = new Set();   // workouts whose More details is open, kept across redraws
 document.addEventListener("toggle", e => { const d = e.target; if (d.classList && d.classList.contains("adx")){ if (d.open) adxOpen.add(d.dataset.id); else adxOpen.delete(d.dataset.id); } }, true);
+function workoutZoneRows(result, z, edit = false){
+  const Z = result.seconds, all = result.from === "average" ? 0 : Z.reduce((x, y) => x + y, 0), LZ = result.from === "laps";   // only an average: no time in zones here, as before
+  return all > 0 ? (edit ? "" : '<h4 class="adx-h">Time in zones</h4>') + '<div class="svb-zbar" aria-hidden="true">' + Z.map((v, i) => v ? '<i style="flex-grow:' + v + ';background:var(--z' + (i + 1) + ')"></i>' : '').join("") + '</div><div class="svb-rows">' + Z.map((v, i) => v ? '<div class="svb-tr"><span><i class="svb-dot" style="background:var(--z' + (i + 1) + ')"></i>Z' + (i + 1) + (result.from === "whoop" ? '' : ' ' + HR_NAMES[i]) + '</span><span>' + a6hms(v) + '</span><span>' + Math.round(v / all * 100) + '%</span></div>' : '').join("") + '</div>' +
+    (LZ ? '<p class="svb-fine">From each ' + (edit ? 'split' : 'lap') + '\'s average heart rate and your zones.</p>' : result.from === "whoop" ? '<p class="svb-fine">Zones as WHOOP measured them.</p>' : z && zonesNow() && zonesNow().estimated ? '<p class="svb-fine">Zones estimated from your age.</p>' : '') : '';
+}
 function adxMore(a){
   const k = adxKind(a), s = adxS(a), t = adxT(a), G = [], rest = [], foot = a.type === "run", metric = uM(), top = adxTop(a).map(x => x[0]);
   const one = a.type === "swim" ? (metric ? 1 : .9144) : metric ? 1000 : 1609.344, du = a.type === "swim" ? (metric ? "m" : "yd") : uDU(), atD = d => (a.type === "swim" ? comma(Math.round(d / one)) : (d / one).toFixed(1)) + ' ' + du, atT = x => a6hms(x), m = x => uE(x * 3.28084);
@@ -6785,9 +6791,7 @@ function adxMore(a){
   const put = (title, rows, chart, extra) => { rows = rows.filter(r => r && r[1]); if (chart || extra || rows.length > 1) G.push(svbCard("", title, (chart || '') + (rows.length ? '<div class="svb-rows">' + rows.map(kv).join("") + '</div>' : '') + (extra || ''))); else rest.push(...rows); };
   // heart rate: the line, average and highest, time in each zone
   const H = t && t.h ? t.h : s.h || null, z = hrZones(), result = workoutZones(a, z);
-  const Z = result.seconds, all = result.from === "average" ? 0 : Z.reduce((x, y) => x + y, 0), LZ = result.from === "laps";   // only an average: no time in zones here, as before
-  const zs = all > 0 ? '<h4 class="adx-h">Time in zones</h4><div class="svb-zbar" aria-hidden="true">' + Z.map((v, i) => v ? '<i style="flex-grow:' + v + ';background:var(--z' + (i + 1) + ')"></i>' : '').join("") + '</div><div class="svb-rows">' + Z.map((v, i) => v ? '<div class="svb-tr"><span><i class="svb-dot" style="background:var(--z' + (i + 1) + ')"></i>Z' + (i + 1) + (result.from === "whoop" ? '' : ' ' + HR_NAMES[i]) + '</span><span>' + a6hms(v) + '</span><span>' + Math.round(v / all * 100) + '%</span></div>' : '').join("") + '</div>' +
-    (LZ ? '<p class="svb-fine">From each lap\'s average heart rate and your zones.</p>' : result.from === "whoop" ? '<p class="svb-fine">Zones as WHOOP measured them.</p>' : z && zonesNow() && zonesNow().estimated ? '<p class="svb-fine">Zones estimated from your age.</p>' : '') : '';
+  const zs = workoutZoneRows(result, z);
   put("Heart rate", [a.avg_hr && !H && ["Average", adxHr(a.avg_hr)], a.max_hr && ["Highest", adxHr(a.max_hr)]], H && adxChart(a, "Heart rate", t && t.h ? t.d : H.map((_, i) => (i + .5) * s.hs), H, v => Math.round(v) + ' bpm', t && t.h ? atD : atT, {avg: a.avg_hr || null, min: 20}), zs);
   // pace or speed: the line, the fastest stretches, moving and elapsed time
   const pk = a.type === "bike" ? "speed" : "pace", V = t && HP.trackView(t, pk, {type: a.type}), gp = HP.gradePace(a), avgP = foot && a.mi > 0 && a.minutes > 0 ? HP.runSecs(a) / a.mi : V && V.avg;
@@ -7069,6 +7073,7 @@ function aplOpen(a, fresh){ apl = {id: a.id, fresh: !!fresh, err: "", busy: fals
      touching it doesn't, and the workout's page can still open this sheet. */
   apl.ask = canEdit(a) && HP.askWhat(plan, feedActs(), a);
   if (apl.ask){ const last = a.said ? null : HP.rememberSaid(acts, a); apl.last = !!(last || a.said_auto); apl.f.said = a.said || last || HP.guessSaid(a) || ""; apl.f.name = aplTitle(a, apl.f.said); }
+  if (a.type !== "lift") rcLoad(a);
   aplDraw(a); }
 // the title follows the answer picked, unless they typed a name of their own
 const aplTitle = (a, said) => HP.showName({...a, said}).name;
@@ -7133,10 +7138,15 @@ function svbAero(a){
   if (!xs.length) return null; const then = xs.reduce((t, x) => t + svbPace(x), 0) / xs.length, now = svbPace(a);
   return now > 0 && then > 0 ? {now, then, d: then - now, n: xs.length} : null;
 }
-function svbZones(laps){
-  const z = hrZones(), L = laps.filter(l => l[2] > 0); if (!z || L.length < 2) return null;
-  const t = [0, 0, 0, 0, 0]; L.forEach(l => { t[zoneOf(l[2]) - 1] += l[1]; }); const all = t.reduce((s, v) => s + v, 0);
-  return all > 0 ? {t, all, z} : null;
+function svbZones(a){
+  const z = hrZones(), result = workoutZones(a, z);
+  const rows = result.from === "average" ? '<p class="svb-fine">Only average heart rate available (' + a.avg_hr + ' bpm).</p>' : workoutZoneRows(result, z, true);
+  return rows ? svbCard("svb-zon", "Heart rate zones", rows) : '<template class="svb-zone-slot"></template>';
+}
+function refreshEditZones(a){
+  if (apl?.id !== a.id) return;
+  const slot = $(".back.apl:not(.out) :is(.svb-zon,.svb-zone-slot)");
+  if (slot) slot.outerHTML = svbZones(a);
 }
 function svbLoad(a){
   const rows = [], d1 = addDays(a.date, 1), r0 = readiness(checkins[a.date], sigOn(a.date), a.date), r1 = d1 <= TODAY ? readiness(checkins[d1], sigOn(d1), d1) : null;
@@ -7160,7 +7170,7 @@ function svbNextRun(a){
 function svbData(a){
   const pd = plan ? dayOf(a.date) : null, pm = pd ? dayMatches(a.date) : {}, pi = Object.keys(pm).find(k => pm[k] && pm[k].id === a.id), ps = pi != null && pd ? pd.sessions[+pi] : null;
   const laps = ["run", "walk"].includes(a.type) ? stLaps(a) : [], lift = a.type === "lift" ? svbLift(a) : null, fe = (food[a.date] || []).length ? eaten(a.date) : null;
-  return {ps, laps, lift, rec: svbRecord(a), cmp: svbCompare(a), aero: svbAero(a), zones: svbZones(laps), load: svbLoad(a), fuel: fe && fe.cal > 0 ? fe : null, next: a.type === "lift" ? svbNextRun(a) : null};
+  return {ps, laps, lift, rec: svbRecord(a), cmp: svbCompare(a), aero: svbAero(a), load: svbLoad(a), fuel: fe && fe.cal > 0 ? fe : null, next: a.type === "lift" ? svbNextRun(a) : null};
 }
 const svbCard = (cls, title, body, id) => '<section class="svb-card ' + cls + '"' + (id ? ' id="' + id + '"' : '') + ' aria-label="' + esc(title) + '"><h3 class="svb-h">' + esc(title) + '</h3>' + body + '</section>';
 function svbCards(a, D, f){
@@ -7178,9 +7188,7 @@ function svbCards(a, D, f){
     h += svbCard("svb-spl", "Splits", '<div class="svb-rows" role="table" aria-label="Splits"><div class="svb-tr svb-th" role="row"><span role="columnheader">' + (uM() ? 'Km' : 'Split') + '</span><span role="columnheader">Pace</span>' + (hr ? '<span role="columnheader">HR</span>' : '') + '</div>' +
       D.laps.map((l, i) => '<div class="svb-tr" role="row"><span role="cell">' + (i + 1) + (i === fast ? ' ' + svbChip("g", "up", "Fastest") : '') + '</span><span role="cell">' + uP(pc[i]) + '</span>' + (hr ? '<span role="cell">' + (l[2] > 0 ? Math.round(l[2]) + ' bpm' : '–') + '</span>' : '') + '</div>').join("") + '</div>');
   }
-  if (D.zones){ const Z = D.zones, ZC = ["var(--z1)", "var(--z2)", "var(--z3)", "var(--z4)", "var(--z5)"];
-    h += svbCard("svb-zon", "Heart rate zones", '<div class="svb-zbar" aria-hidden="true">' + Z.t.map((v, i) => v ? '<i style="flex-grow:' + v + ';background:' + ZC[i] + '"></i>' : '').join("") + '</div>' +
-      '<div class="svb-rows">' + Z.t.map((v, i) => v ? '<div class="svb-tr"><span><i class="svb-dot" style="background:' + ZC[i] + '"></i>Z' + (i + 1) + ' ' + HR_NAMES[i] + '</span><span>' + hmin(v / 60) + '</span><span>' + Math.round(v / Z.all * 100) + '%</span></div>' : '').join("") + '</div><p class="svb-fine">From each split\'s average heart rate and your zones.</p>'); }
+  h += svbZones(a);
   if (D.aero){ const x = D.aero, s = Math.round(x.d);
     h += svbCard("svb-aer", "Aerobic efficiency", '<div class="svb-two"><div><span>Now at ' + a.avg_hr + ' bpm</span><b>' + uP(x.now) + '</b></div><div><span>4 weeks ago</span><b>' + uP(x.then) + '</b></div><div class="svb-cc">' +
       (Math.abs(s) < 5 ? svbChip("y", "same", "Same") : s > 0 ? svbChip("g", "up", "Faster") : svbChip("a", "down", "Slower")) + '</div></div><p class="svb-fine">Pace at the same heart rate (within 4 bpm), against ' + x.n + ' run' + (x.n === 1 ? '' : 's') + ' from 3 to 5 weeks before.</p>'); }
@@ -16785,7 +16793,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "460";
+const APP_VERSION = "461";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
