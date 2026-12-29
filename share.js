@@ -10,7 +10,7 @@
 window.MSShare = function(app){
 "use strict";
 // the app's own helpers, handed over by shareSheet() in index.html; lifts() and calm() are read each time because they change
-const {ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, uSw, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME} = app;
+const {ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, adxSwimT, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME} = app;
 const shC = {red: "#FF4D5E", bone: "#F6F2EB", night: "#090A0D", stone: "#B9B3AA", ash: "#6F6A64", rose: "#FF9AA5", good: "#30D158", goodInk: "#1E9E47", watch: "#FFD60A", route: "#FF2D2D", grey: "#5E5952", white: "#FFFFFF"};
 const shT = {dark: {bg: shC.night, ink: shC.bone, sub: shC.stone, good: shC.good}, light: {bg: shC.bone, ink: shC.night, sub: shC.grey, good: shC.goodInk}, red: {bg: shC.red, ink: shC.night, sub: shC.night, good: shC.night}};
 const SH_W = 1080, SH_HIDE = 200, shMI = 1609.344;
@@ -55,6 +55,8 @@ function shBars(a, kind){
     return {t: u, rows: R.map((l, i) => ({l: u !== "Every lap" && i === R.length - 1 && l[0] < unit * .95 ? (l[0] / unit).toFixed(2).replace(/^0/, "") : String(i + 1), s: l[1] / (l[0] / shMI), v: uPn(l[1] / (l[0] / shMI))}))};
   }
   if (kind === "swim"){
+    // Discard timer splits when they include rest or have no moving-time check.
+    if (!adxSwimP(a) || Math.abs(R.reduce((sum, l) => sum + l[1], 0) - adxSwimT(a).sec) > 2) return null;
     const U = uM() ? 100 : 91.44, rows = []; let m = 0, s = 0;
     for (const l of R){ m += l[0]; s += l[1]; if (m >= U * .97){ rows.push([m, s]); m = 0; s = 0; } }   // a watch's 50s or 25s add up to 100s
     if (rows.length < 2 || rows.length > 20 || !rows.every(r => Math.abs(r[0] - U) < U * .06)) return null;
@@ -78,7 +80,7 @@ const SH_SRC = {garmin: "Garmin", strava: "Strava", apple: "Apple Health"};
 // everything that can go on a picture: k key, l label, v value, u unit, w the word under a huge number
 function shFacts(a){
   const kind = shKind(a), F = [], add = (k, l, v, u, w) => { if (v != null && v !== "") F.push({k, l, v: String(v), u: u || "", w: w || l.toLowerCase()}); };
-  const pts = shPts(a), sec = kind === "run" && a.mi > 0 ? HP.runSecs(a) : (a.minutes || 0) * 60, bars = shBars(a, kind), lifts = kind === "lift" ? shLifts(a) : [];
+  const pts = shPts(a), sec = kind === "swim" ? adxSwimT(a).sec : kind === "run" && a.mi > 0 ? HP.runSecs(a) : (a.minutes || 0) * 60, bars = shBars(a, kind), lifts = kind === "lift" ? shLifts(a) : [];
   if (kind === "hyrox"){
     if (sec) add("time", "Time", bars ? a6hms(bars.rows.reduce((t, r) => t + r.s, 0)) : a6hms(sec), "", "finish time");
     if (bars){ const s = o => bars.rows.filter(r => !!r.alt === o).reduce((t, r) => t + r.s, 0); add("runs", "Runs", a6hms(s(false)), "", "on the runs"); add("stations", "Stations", a6hms(s(true)), "", "on the stations"); }
@@ -90,16 +92,15 @@ function shFacts(a){
     if (a.minutes > 0) add("time", "Time", Math.round(a.minutes), "min", "minutes");
     const n = lifts.filter(x => x.up).length; if (n) add("best", n > 1 ? "New bests" : "New best", n, "", n > 1 ? "new bests" : "new best");
   } else {
-    const pool = kind === "swim" && !pts;
     if (a.mi > 0){
-      if (pool) add("dist", "Distance", uSw(a.mi * 1760).replace(/ .*/, ""), uM() ? "m" : "yd", uM() ? "meters" : "yards");
-      else { const d = +uDn(a.mi, 2); add("dist", "Distance", kind === "run" || kind === "swim" ? d.toFixed(2).replace(/\.00$/, ".0") : d >= 100 ? String(Math.round(d)) : d.toFixed(1), uDU(), uDW()); }
+      if (kind === "swim") add("dist", "Distance", adxSwimD(a).replace(/ .*/, ""), uM() ? "m" : "yd", uM() ? "meters" : "yards");
+      else { const d = +uDn(a.mi, 2); add("dist", "Distance", kind === "run" ? d.toFixed(2).replace(/\.00$/, ".0") : d >= 100 ? String(Math.round(d)) : d.toFixed(1), uDU(), uDW()); }
     }
-    if (sec) kind === "other" ? add("time", "Time", Math.round(sec / 60), "min", "minutes") : add("time", "Time", a6hms(sec), "", "of moving");
+    if (sec) kind === "other" ? add("time", "Time", Math.round(sec / 60), "min", "minutes") : add("time", "Time", a6hms(sec), "", kind === "swim" && !adxSwimP(a) ? "total time" : "of moving");
     if (a.mi > 0 && sec){
       if (kind === "run" || kind === "walk") add("pace", "Pace", uPn(sec / a.mi), uPU(), "pace");
       else if (kind === "bike"){ const [v, u] = a6vu(uS(a.mi / sec * 3600)); add("pace", "Speed", v, u, u); }
-      else if (kind === "swim") add("pace", "Per 100 " + (uM() ? "m" : "yd"), HU.mss(sec / (a.mi * (uM() ? shMI : 1760)) * 100), "", "per 100 " + (uM() ? "m" : "yd"));
+      else if (kind === "swim" && adxSwimP(a)) add("pace", "Per 100 " + (uM() ? "m" : "yd"), adxSwimP(a).split("/")[0], "", "per 100 " + (uM() ? "m" : "yd"));
     }
     if (a.elev_ft > 0){ const [v, u] = a6vu(uE(a.elev_ft)); add("climb", "Climb", v, u, u + " up"); }
   }
@@ -347,7 +348,9 @@ async function shareSheet(a){
   const b = document.createElement("div"); b.className = "back shs-back"; b.dataset.close = "1"; b.innerHTML = '<div class="sheet shs" role="dialog" aria-modal="true" aria-labelledby="shs-h"></div>'; document.body.appendChild(b); shSt.b = b;
   b.addEventListener("click", shClick); b.addEventListener("change", shChange);
   shPaint(); app.trackLoad(a);
-  if (!shTrack(a)) (async () => { const me = shSt; for (let i = 0; i < 20 && me === shSt && me.b.isConnected; i++){ await new Promise(r => setTimeout(r, 400)); if (shTrack(a)){ const st = me.L[me.i][0]; me.D = shFacts(a); me.L = shStyles(me.D, me.see); me.i = Math.max(0, me.L.findIndex(x => x[0] === st)); shPaint(); return; } } })();   // pace colours and hills arrive a moment later
+  // Pool stats can arrive without a GPS track.
+  const ready = () => shTrack(a) || (a.type === "swim" && app.track(a)?.s === "none");
+  if (!ready()) (async () => { const me = shSt; for (let i = 0; i < 20 && me === shSt && me.b.isConnected; i++){ await new Promise(r => setTimeout(r, 400)); if (ready()){ const st = me.L[me.i][0]; me.D = shFacts(a); me.L = shStyles(me.D, me.see); me.i = Math.max(0, me.L.findIndex(x => x[0] === st)); shPaint(); return; } } })();   // pace colours and hills arrive a moment later
 }
 const shList = (D, key) => shSwitches(D, key).map(([k, l, v]) => '<label><b>' + esc(l) + '</b><small>' + esc(v) + '</small><span class="np-sw"><input type="checkbox" role="switch" data-shk="' + k + '"' + (shOn(D, key, k) ? ' checked' : '') + ' aria-label="' + esc(l) + '"><i></i></span></label>').join("") +
       (D.garmin ? '<p>Garmin\'s name always shows on its workouts. Garmin requires it.</p>' : '');

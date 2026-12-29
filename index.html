@@ -5761,6 +5761,9 @@ const VCLS = {ok: "good", easy: "easy", hard: "warn", unknown: "muted", extra: "
 const GARMIN_ATTR = 'Insights derived in part from Garmin device-sourced data.';
 const gAttr = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : '';
 function reviewHtml(rv, a, garminIn){
+  // Rebuild even older notes in the current units without changing the saved review.
+  if (a?.type === "swim")
+    rv = HU.swimReview(rv, a, adxSwimT(a));
   const gm = gAttr(garminIn || (a && a.source === "garmin"));
   if (rv.askFeel){
     // Strava workout: rule-based summary, then the coach needs the person's own take (Strava data isn't sent to AI)
@@ -5956,7 +5959,7 @@ function maxHrNow(){ try { const c = hrCfg(); if (c.base) return c.method === "l
 function summaryHtml(a){
   if (!plan || !a) return '';
   const sm = HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow());
-  return '<div class="asum"><b>' + escU(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") +
+  return '<div class="asum"><b>' + escU(a.type === "swim" ? sm.headline.replace(a.minutes + " min", adxSwimT(a).time) : sm.headline) + '</b>' + sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? It makes the numbers yours.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
 }
 function workoutCard(){
@@ -6026,9 +6029,9 @@ function actStats(a){
   const st = [], swim = a.type === "swim";
   if (a.mi > 0) st.push(["Distance", swim ? adxSwimD(a) : uD(a.mi, 2)]);
   if (a.type === "run" && a.mi > 0 && a.minutes > 0) st.push(["Pace", uP(HP.runSecs(a) / a.mi)]);
-  if (swim && a.mi > 0 && a.minutes > 0) st.push(["Pace", adxSwimP(a)]);
+  if (swim && adxSwimP(a)) st.push(["Pace", adxSwimP(a)]);
   if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", uS(a.mi / a.minutes * 60)]);
-  if (a.minutes) st.push(["Time", durTxt(a.minutes)]);
+  if (a.minutes) st.push(["Time", swim ? adxSwimT(a).time : durTxt(a.minutes)]);
   if (st.length < 3 && a.avg_hr) st.push(["Avg HR", a.avg_hr + ' bpm']);
   if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal)]);
   return st.slice(0, 3);
@@ -6129,11 +6132,11 @@ function a6stats(a, rows){
     if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal), ""]);
     return st.slice(0, 3);
   }
-  if (a.type === "swim" && a.mi > 0){ const [v, u] = a6vu(adxSwimD(a)); st.push(["Distance", v, u]); if (a.minutes > 0){ const [p, q] = a6vu(adxSwimP(a)); st.push(["Pace", p, q]); } }   // Dec 22: yards or metres and pace per 100, like a pool clock
+  if (a.type === "swim" && a.mi > 0){ const [v, u] = a6vu(adxSwimD(a)); st.push(["Distance", v, u]); if (adxSwimP(a)){ const [p, q] = a6vu(adxSwimP(a)); st.push(["Pace", p, q]); } }   // Dec 22: yards or metres and pace per 100, like a pool clock
   else if (a.mi > 0){ const d = +uDn(a.mi, 2); st.push(["Distance", d >= 100 ? String(Math.round(d)) : d.toFixed(1), uDU()]); }
   if (a.type === "run" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uP(HP.runSecs(a) / a.mi)); st.push(["Pace", v, u]); }
   else if (a.type === "bike" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uS(a.mi / a.minutes * 60)); st.push(["Speed", v, u]); }
-  if (a.minutes > 0) st.push(["Time", a6hms(a.type === "run" && a.mi > 0 ? HP.runSecs(a) : a.minutes * 60), ""]);
+  if (a.minutes > 0) st.push(["Time", a.type === "swim" ? adxSwimT(a).time : a6hms(a.type === "run" && a.mi > 0 ? HP.runSecs(a) : a.minutes * 60), ""]);
   if (st.length < 3 && a.avg_hr) st.push(["Avg HR", String(a.avg_hr), "bpm"]);
   if (st.length < 3 && a.elev_ft > 0){ const [v, u] = a6vu(uE(a.elev_ft)); st.push(["Climb", v, u]); }
   if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal), ""]);
@@ -6452,23 +6455,14 @@ function rcFullDraw(a){
    stations, ride and swim splits), and everything else one tap away under "More details" (adxMore). Every number comes from the
    source, or is plain maths on it (HP.track*, api/act_stats.mjs); a number the source didn't send isn't shown at all.
    docs/workout-details.md has the table of who sends what. tests/workout_details.mjs */
-const adxS = a => { const r = rcT.get(a.id); return (r && r.m) || {}; }, adxT = a => { const r = rcT.get(a.id); return (r && r.s === "ok" && r.t) || null; };
+const adxS = a => { const m = rcT.get(a.id)?.m || {}; if (a.swim_stats) try { return {...JSON.parse(a.swim_stats), ...m}; } catch {} return m; }, adxT = a => { const r = rcT.get(a.id); return (r && r.s === "ok" && r.t) || null; };
 const adxHyrox = a => /hyrox/i.test([a.name, a.src_name, a.tag, a.sport].join(" "));
 const adxKind = a => a.type !== "run" && adxHyrox(a) ? "hyrox" : a.type;
 function adxRaw(a){ let l = null; try { l = typeof a.laps === "string" ? JSON.parse(a.laps) : a.laps; } catch(e){} const r = rcT.get(a.id); l = Array.isArray(l) && l.length > 1 ? l : (r && r.l) || []; return l.filter(x => Array.isArray(x) && x[1] > 0); }
-// a swim's metres: the pool's own count when it's known, else the laps or the route when they agree, else the stored miles (good to about 10 yards, so rounded to 10)
-function adxSwimM(a){
-  const m = a.mi * 1609.344, s = adxS(a), t = adxT(a), L = lapsOf(a).reduce((x, l) => x + l[0], 0), near = x => x > 0 && Math.abs(x / m - 1) <= .03;
-  return near(s.len * s.pool) ? s.len * s.pool : near(L) ? L : t && near(t.d[t.d.length - 1]) ? t.d[t.d.length - 1] : 0;
-}
 const adxYd = m => uM() ? m : m / .9144;
-const adxSwimD = a => { const m = adxSwimM(a); return comma(m ? Math.round(adxYd(m)) : Math.round(adxYd(a.mi * 1609.344) / 10) * 10) + (uM() ? " m" : " yd"); };
-// when the laps cover the whole swim its pace is the laps' own, so rest at the wall between them doesn't slow it (Garmin's timer keeps running there)
-function adxSwimT(a){
-  const L = lapsOf(a), m = L.reduce((x, l) => x + l[0], 0), sec = L.reduce((x, l) => x + l[1], 0), all = a.minutes * 60;
-  return m > 0 && Math.abs(m / (a.mi * 1609.344) - 1) <= .03 && sec <= all + 5 ? {m, sec, rest: Math.max(0, all - sec)} : {m: adxSwimM(a) || a.mi * 1609.344, sec: all, rest: 0};
-}
-const adxSwimP = a => { const w = adxSwimT(a); return HP.fmtPace(Math.round(w.sec / (adxYd(w.m) / 100))) + rcSwimU()[0]; };
+const adxSwimT = a => HU.swimFacts(a, units(), adxS(a), adxRaw(a), adxT(a));
+const adxSwimD = a => adxSwimT(a).distance;
+const adxSwimP = a => adxSwimT(a).avg_pace;
 const adxHr = v => v + ' bpm';
 function adxTop(a){
   const k = adxKind(a), s = adxS(a), o = [], add = (l, v) => { if (v && o.length < 6 && !o.some(x => x[0] === l)) o.push([l, v]); };
@@ -6476,7 +6470,7 @@ function adxTop(a){
   const hr = a.avg_hr > 0 ? adxHr(a.avg_hr) : '', mx = a.max_hr > 0 ? adxHr(a.max_hr) : '', t = a.mi > 0 && a.minutes > 0;
   if (k === "run"){ add("Distance", dist); if (t) add("Pace", uP(HP.runSecs(a) / a.mi)); add("Time", time); add("Avg HR", hr); if (a.work_pace) add("Rep pace", uP(a.work_pace)); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
   else if (k === "bike"){ add("Distance", dist); if (t) add("Speed", uS(a.mi / a.minutes * 60)); add("Time", time); add("Avg HR", hr); add("Elevation", climb); if (s.w) add("Avg power", s.w + ' W'); add("Calories", cal); add("Max HR", mx); }
-  else if (k === "swim"){ if (a.mi > 0) add("Distance", adxSwimD(a)); if (t) add("Pace", adxSwimP(a)); add("Time", time); add("Avg HR", hr); if (s.len) add("Lengths", comma(s.len)); add("Calories", cal); add("Max HR", mx); }
+  else if (k === "swim"){ if (a.mi > 0) add("Distance", adxSwimD(a)); if (t) add("Pace", adxSwimP(a)); add("Time", adxSwimT(a).time); add("Avg HR", hr); if (s.len) add("Lengths", comma(s.len)); add("Calories", cal); add("Max HR", mx); }
   else if (k === "lift"){ const r = a6lifts(a, feedActs()), vol = r.reduce((x, y) => x + (y.weight > 0 ? y.weight * (y.reps || 0) * (y.sets || 1) : 0), 0), sets = r.reduce((x, y) => x + (y.sets || 1), 0);
     if (vol > 0) add("Volume", comma(Math.round(uWn(vol))) + ' ' + uWU()); if (sets) add("Sets", String(sets)); add("Time", time); if (r.length) add("Exercises", String(r.length)); add("Avg HR", hr); add("Calories", cal); add("Max HR", mx); }
   else if (k === "hyrox"){ add("Time", time); add("Avg HR", hr); add("Max HR", mx); add("Calories", cal); add("Distance", dist); add("Elevation", climb); }
@@ -6558,7 +6552,7 @@ function adxMore(a){
   const pk = a.type === "bike" ? "speed" : "pace", V = t && HP.trackView(t, pk, {type: a.type}), gp = HP.gradePace(a), avgP = foot && a.mi > 0 && a.minutes > 0 ? HP.runSecs(a) / a.mi : V && V.avg;
   const vs = V && V.v.map((_, i, q) => { const n = Math.max(1, Math.round(q.length / 80)), x = q.slice(Math.max(0, i - n), i + n + 1); return x.reduce((p, y) => p + y, 0) / x.length; });   // a short running average, so GPS wobble doesn't hide the shape
   const best = t && foot ? [[400, "400 m"], [1000, "1 km"], [1609.344, "1 mile"], [5000, "5K"], [10000, "10K"], [21097.5, "Half marathon"], [42195, "Marathon"]].filter(x => t.d[t.d.length - 1] >= x[0] * 1.02).map(x => [x[1], HP.trackBest(t, x[0])]).filter(x => x[1]) : [];
-  const gap = s.el && s.mv && s.el - s.mv >= 30;
+  const gap = a.type !== "swim" && s.el && s.mv && s.el - s.mv >= 30;
   put(pk === "speed" ? "Speed" : "Pace", [gp && ["Grade-adjusted pace", uP(gp.pace), "What the hills were worth on flat ground, estimated from " + uE(a.elev_ft) + " of climb"], s.spdx && a.type !== "swim" && ["Fastest", a.type === "bike" || a.type === "other" ? uS(s.spdx * 2.236936) : uP(1609.344 / s.spdx), "The quickest moment your watch saw"], a.work_pace && !top.includes("Rep pace") && ["Rep pace", uP(a.work_pace)], gap && ["Moving time", a6hms(s.mv)], gap && ["Elapsed time", a6hms(s.el), "Includes stops"]],
     V && adxChart(a, pk === "speed" ? "Speed" : "Pace", V.d, vs, v => rcTxt(a, pk, v), atD, {avg: avgP, inv: pk === "pace", min: pk === "pace" ? 60 : 3}), best.length ? '<h4 class="adx-h">Fastest stretches</h4><div class="svb-rows">' + best.map(([n, x]) => '<div class="svb-tr"><span>' + n + '</span><span>' + a6hms(x) + '</span></div>').join("") + '</div>' : '');
   // hills
@@ -6570,7 +6564,7 @@ function adxMore(a){
   // cadence, power, pool
   const cu = a.type === "bike" ? ' rpm' : a.type === "swim" ? ' strokes/min' : ' spm', sl = foot && s.cad && a.mi > 0 && a.minutes > 0 ? a.mi * 1609.344 / (HP.runSecs(a) / 60) / s.cad : 0;
   const wt = a.type === "swim" && a.mi > 0 && a.minutes > 0 ? adxSwimT(a) : null;
-  if (k !== "lift") put(a.type === "swim" ? "In the water" : "Cadence", [wt && wt.rest >= 15 && ["Swimming time", a6hms(Math.round(wt.sec)), "What the pace counts"], wt && wt.rest >= 15 && ["Rest between laps", a6hms(Math.round(wt.rest))], s.cad && [a.type === "swim" ? "Stroke rate" : "Average cadence", s.cad + cu], s.cadx && ["Highest cadence", s.cadx + cu], sl > .4 && sl < 2.5 && ["Stride length", metric ? sl.toFixed(2) + ' m' : (sl * 3.28084).toFixed(1) + ' ft', "From your pace and cadence"], s.len && !top.includes("Lengths") && ["Lengths", comma(s.len)], a.type === "swim" && s.pool && ["Pool length", Math.round(Math.abs(s.pool / .9144 - Math.round(s.pool / .9144)) < .05 ? s.pool / .9144 : s.pool) + (Math.abs(s.pool / .9144 - Math.round(s.pool / .9144)) < .05 && Math.abs(s.pool - Math.round(s.pool)) > .05 ? ' yd' : ' m')]]);
+  if (k !== "lift") put(a.type === "swim" ? "In the water" : "Cadence", [wt && wt.rest >= 15 && ["Total time", a6hms(wt.sec + wt.rest)], wt && wt.rest >= 15 && ["Rest between laps", a6hms(Math.round(wt.rest))], s.cad && [a.type === "swim" ? "Stroke rate" : "Average cadence", s.cad + cu], s.cadx && ["Highest cadence", s.cadx + cu], sl > .4 && sl < 2.5 && ["Stride length", metric ? sl.toFixed(2) + ' m' : (sl * 3.28084).toFixed(1) + ' ft', "From your pace and cadence"], s.len && !top.includes("Lengths") && ["Lengths", comma(s.len)], a.type === "swim" && s.pool && ["Pool length", Math.round(Math.abs(s.pool / .9144 - Math.round(s.pool / .9144)) < .05 ? s.pool / .9144 : s.pool) + (Math.abs(s.pool / .9144 - Math.round(s.pool / .9144)) < .05 && Math.abs(s.pool - Math.round(s.pool)) > .05 ? ' yd' : ' m')]]);
   const pw = t && t.w && s.w ? HP.trackView(t, "power", {type: a.type}) : null, kg = (HP.avgW(weights, a.date) || 0) * .45359237;
   put("Power", [s.w && [kg > 30 && pw ? "Average for your weight" : "Average", kg > 30 && pw ? (s.w / kg).toFixed(1) + ' W per kg' : s.w + ' W', !pw && kg > 30 ? (s.w / kg).toFixed(1) + ' W per kg' : ''], s.np && ["Weighted average", s.np + ' W', "Counts hard efforts more"], s.wx && ["Highest", s.wx + ' W'], s.kj && ["Work", comma(s.kj) + ' kJ']], pw && adxChart(a, "Power", pw.d, pw.v, v => Math.round(v) + ' W', atD, {avg: s.w, min: 40}));
   // how hard it was
@@ -6630,7 +6624,7 @@ function actDetail(a){
 /* Share pictures live in share.js; this hands it the helpers it needs, the first time someone taps Share */
 let shMod = null;
 function shareSheet(a){
-  if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, uSw, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
+  if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, adxSwimT, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
     lifts: () => liftLog, medal: x => cm.av ? cmMedalOf(x) : null, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
   window.MSShare.on = shMod;
   if (cm.av && !cm.medalsAt){ Promise.race([cmMedals(), new Promise(x => setTimeout(x, 700))]).catch(() => {}).then(() => shMod.shareSheet(a)); return; }   // a medal this workout earned is one of the Stats switches
@@ -6931,9 +6925,10 @@ function svbCards(a, D, f){
   // plan vs done: only when the planned session has a distance or a set time
   const ps = D.ps;
   if (ps && (ps.mi > 0 || ps.min > 0)){
-    const byMi = ps.mi > 0 && a.mi > 0, r = byMi ? a.mi / ps.mi : ps.min > 0 && a.minutes > 0 ? a.minutes / ps.min : 0;
+    const swim = a.type === "swim" && adxSwimT(a), minutes = swim ? swim.sec / 60 : a.minutes;
+    const byMi = ps.mi > 0 && a.mi > 0, r = byMi ? a.mi / ps.mi : ps.min > 0 && minutes > 0 ? minutes / ps.min : 0;
     const chip = !r ? '' : r >= .95 && r <= 1.15 ? svbChip("g", "ok", "On plan") : r < .95 ? svbChip("y", "down", "Shorter") : svbChip("y", "up", "Longer");
-    h += svbCard("svb-pvd", "Plan vs done", '<p class="svb-l">' + escU(ps.title) + '</p><div class="svb-two"><div><span>Planned</span><b>' + (byMi ? uD(ps.mi, 1) : durTxt(ps.min)) + '</b></div><div><span>Done</span><b>' + (byMi ? uD(a.mi, 2) : durTxt(a.minutes)) + '</b></div>' + (chip ? '<div class="svb-cc">' + chip + '</div>' : '') + '</div>');
+    h += svbCard("svb-pvd", "Plan vs done", '<p class="svb-l">' + escU(ps.title) + '</p><div class="svb-two"><div><span>Planned</span><b>' + (byMi ? uD(ps.mi, 1) : durTxt(ps.min)) + '</b></div><div><span>Done</span><b>' + (swim ? (byMi ? swim.distance : swim.time) : byMi ? uD(a.mi, 2) : durTxt(a.minutes)) + '</b></div>' + (chip ? '<div class="svb-cc">' + chip + '</div>' : '') + '</div>');
   }
   // splits with heart rate; the fastest split gets the green chip
   if (D.laps.length > 1){
@@ -6976,9 +6971,10 @@ function aplDraw(a){
   const D = apl.d && apl.d.id === a.id ? apl.d.v : (apl.d = {id: a.id, v: svbData(a)}).v, kind = svbKind(a), lift = a.type === "lift";
   const zt = n => n <= 2 ? "z1" : n <= 4 ? "z2" : n <= 6 ? "z3" : n <= 8 ? "z4" : "z5";
   // the big number: distance for runs, rides and swims; volume (or time) for strength
-  const big = lift && D.lift && D.lift.total > 0 ? [comma(Math.round(uWn(D.lift.total))), uWU() + ' lifted'] : a.mi > 0 ? [uDn(a.mi, 2), uDU()] : a.minutes > 0 ? [durTxt(a.minutes), ''] : null;
+  const big = lift && D.lift && D.lift.total > 0 ? [comma(Math.round(uWn(D.lift.total))), uWU() + ' lifted'] : a.type === "swim" && a.mi > 0 ? a6vu(adxSwimD(a)) : a.mi > 0 ? [uDn(a.mi, 2), uDU()] : a.minutes > 0 ? [durTxt(a.minutes), ''] : null;
   const S = [];
-  if (a.minutes > 0 && !(big && big[0] === durTxt(a.minutes))) S.push(["Time", durTxt(a.minutes)]);
+  if (a.minutes > 0 && !(big && big[0] === durTxt(a.minutes))) S.push(["Time", a.type === "swim" ? adxSwimT(a).time : durTxt(a.minutes)]);
+  if (a.type === "swim" && adxSwimP(a)) S.push(["Pace", adxSwimP(a)]);
   if (a.type === "run" && a.mi > 0 && a.minutes > 0) S.push(["Pace", uP(HP.runSecs(a) / a.mi)]);
   if (a.type === "bike" && a.mi > 0 && a.minutes > 0) S.push(["Speed", uS(a.mi / a.minutes * 60)]);
   if (lift && D.lift && D.lift.sets) S.push(["Sets", String(D.lift.sets)]);
@@ -12380,7 +12376,7 @@ function loadDetail(){
     tChart({n: 12, kind: "bar", vals: wks.map(w => w.load), color: "var(--lift)", whole: true, short: v => String(v), labels: "all", xl: wks.map((w, i) => (11 - i) % 2 ? '' : shortD(w.ws)),
       read: i => ({v: String(wks[i].load), u: 'load', d: 'Week of ' + shortD(wks[i].ws) + (i === 11 ? ' · this week' : ''), n: wks[i].n + (wks[i].n === 1 ? ' workout' : ' workouts')}), aria: "Training load per week, 12 weeks"}) + '</section>';
   const recent = all.filter(a => a.date >= addDays(TODAY, -6)).slice(0, 12);
-  h += '<section class="card"><div class="card-h"><span class="lbl">What made up this week</span></div>' + (recent.length ? '<ul class="fl">' + recent.map(a => '<li class="act" data-act="actgo" data-id="' + esc(a.id) + '" role="button" tabindex="0"><div class="fi"><b>' + esc(a.name) + '</b><span>' + whenTxt(a) + ' · ' + durTxt(a.minutes) + (a.rpe ? ' · felt ' + a.rpe + '/10' : '') + '</span></div><span class="fc">' + Math.round(loadOf(a)) + '</span></li>').join("") + '</ul>' : '<p class="sub">No workouts in the last 7 days.</p>') +
+  h += '<section class="card"><div class="card-h"><span class="lbl">What made up this week</span></div>' + (recent.length ? '<ul class="fl">' + recent.map(a => '<li class="act" data-act="actgo" data-id="' + esc(a.id) + '" role="button" tabindex="0"><div class="fi"><b>' + esc(a.name) + '</b><span>' + whenTxt(a) + ' · ' + (a.type === "swim" ? adxSwimT(a).time : durTxt(a.minutes)) + (a.rpe ? ' · felt ' + a.rpe + '/10' : '') + '</span></div><span class="fc">' + Math.round(loadOf(a)) + '</span></li>').join("") + '</ul>' : '<p class="sub">No workouts in the last 7 days.</p>') +
     '<p class="fine">Load = time × how hard it was (heart rate zone, or the 1 to 10 you tap, or what the sport usually is). Every sport counts.</p></section>';
   return h;
 }
@@ -12556,7 +12552,7 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
   const prs = pr("Longest run", longest, longest && uD(longest.mi, 2)) + pr("Fastest average pace, " + (uM() ? "1.6 km+" : "1 mi+"), fmile, fmile && uPn(fmile.minutes * 60 / fmile.mi) + uPU()) +
     pr("Fastest 5K+ run", f5, f5 && uPn(f5.minutes * 60 / f5.mi) + uPU()) + pr("Fastest 10K+ run", f10, f10 && uPn(f10.minutes * 60 / f10.mi) + uPU()) +
     (bigW && bigW.mi ? '<div class="pr"><div><b>Biggest week</b><span>Week of ' + shortD(bigW.ws) + '</span></div><em>' + Math.round(bigW.mi * 10) / 10 + ' ' + uDU() + '</em></div>' : '');
-  const lr = farOf("bike"), ls = farOf("swim"), prsX = ranAny ? '' : pr("Longest ride", lr, lr && uD(lr.mi, 2)) + pr("Longest swim", ls, ls && uSw(ls.mi * 1760)) +
+  const lr = farOf("bike"), ls = farOf("swim"), prsX = ranAny ? '' : pr("Longest ride", lr, lr && uD(lr.mi, 2)) + pr("Longest swim", ls, ls && adxSwimD(ls)) +
     (bigT && bigT.all ? '<div class="pr"><div><b>Most training in a week</b><span>Week of ' + shortD(bigT.ws) + '</span></div><em>' + hmin(bigT.all) + '</em></div>' : '');
   if (more) return h;
   h += '<h3 class="pgh">Your bests</h3><div class="pc wide prs"><div class="ph">' + ic("flag") + '<span>Personal records</span></div>' + (prs || prsX || '<div class="pf"><span>Log or sync ' + (ranAny ? 'runs' : 'workouts') + ' and your bests show up here.</span></div>') + '</div>';
@@ -15960,7 +15956,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "423";
+const APP_VERSION = "424";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

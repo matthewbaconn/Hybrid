@@ -58,6 +58,37 @@ const weightStr = (lb, u, dp) => ok(lb) ? weight(lb, u, dp) + " " + wu(u) : "";
 const heightStr = (inch, u) => !ok(inch) ? "" : isM(u) ? height(inch, u) + " cm" : Math.floor(Math.round(+inch) / 12) + "′" + (Math.round(+inch) % 12) + "″";
 const tempStr = (f, u) => ok(f) ? temp(f, u) + tu(u) : "";
 const fluidStr = (oz, u) => ok(oz) ? fluid(oz, u) + " " + fu(u) : "";
+// Recorded swims use actual metres, unlike the rounded pool targets in plans.
+function swimFacts(a, u, stats = {}, laps = [], track){
+  const s = stats || {}, stored = a.mi * 1609.344, all = s.swimTotal || a.minutes * 60;
+  const scale = isM(u) ? 1 : .9144, unit = isM(u) ? "m" : "yd";
+  const open = !s.len && !s.pool && (/open[ _-]*water/i.test(a.sport + " " + a.name) || (a.trk || track?.d?.length) && !/pool|lap.swim/i.test(a.sport + " " + a.name));
+  // Older Garmin summaries kept only hundredths of a mile. Recover a standard
+  // pool only when exactly one length count product rounds to that value.
+  const matches = s.len && !s.pool && !s.swimM ? [22.86, 25, 50].filter(m => Math.round(m * s.len / 1609.34 * 100) === Math.round(a.mi * 100)) : [];
+  const pool = s.pool || (matches.length === 1 ? matches[0] : 0);
+  const total = laps.reduce((sum, l) => sum + (l?.[0] > 0 ? +l[0] : 0), 0);
+  const exact = pool * s.len || s.swimM || [track?.d?.at(-1), total].find(x => x > 0 && Math.abs(x / stored - 1) <= .03);
+  const m = exact || stored, n = exact ? Math.round(m / scale) : Math.round(m / scale / 10) * 10;
+  // Timer-based lap splits can include wall rest, even with complete distance.
+  const moving = s.mv > 0 && (!all || s.mv <= all + (s.swimTotal ? 0 : 30));
+  const sec = moving ? s.mv : all, h = Math.floor(sec / 3600);
+  const time = sec > 0 ? (h ? h + ":" + pad(Math.floor(sec / 60) % 60) : Math.floor(sec / 60)) + ":" + pad(sec % 60) : "";
+  return {m, sec, time, rest: Math.max(0, all - sec),
+    distance: m > 0 ? n.toLocaleString("en-US") + " " + unit : "",
+    avg_pace: m > 0 && sec > 0 && (moving || open) ? mss(sec * scale * 100 / m) + "/100 " + unit : ""};
+}
+const sportNumbers = (a, facts) => [facts.distance, facts.time, facts.avg_pace, a.avg_hr ? a.avg_hr + " bpm" : ""].filter(Boolean).join(" · ");
+
+// A saved review may predate the detail upload or contain an old mile pace.
+function swimReview(rv, a, facts){
+  const out = {...rv, numbers: sportNumbers(a, facts)};
+  for (const key of ["headline", "meaning", "next"]){
+    if (/\b(?:mi|miles?)\b|\/mi\b/i.test(out[key])) out[key] = key === "headline" ? "Swim complete" : "";
+  }
+  return out;
+}
+
 // swim distances (Dec 15: "EVERYTHING in the app" follows the setting): plans count yards; metric reads meters, rounded to
 // 5 m under 100 and 25 m from there (a pool set reads 1375 m, not 1371.6 m). Thousands get a comma.
 const swimM = yd => { const m = yd * 0.9144; return m < 100 ? Math.round(m / 5) * 5 : Math.round(m / 25) * 25; };
@@ -125,6 +156,6 @@ const aiLine = u => isM(u)
 
 root.HU = {norm, isM, miToKm, kmToMi, ftToM, mToFt, lbToKg, kgToLb, inToCm, cmToIn, fToC, cToF, secMiToKm, secKmToMi, mphToKmh, ozToMl, mlToOz,
   du, dWord, dCap, pu, su, eu, wu, hu, tu, fu, dist, pace, paceOff, speed, elev, weight, height, temp, fluid,
-  distStr, paceStr, paceRange, speedStr, elevStr, weightStr, heightStr, tempStr, fluidStr, mss, swim, swimStr,
+  distStr, paceStr, paceRange, speedStr, elevStr, weightStr, heightStr, tempStr, fluidStr, mss, swim, swimStr, swimFacts, sportNumbers, swimReview,
   distIn, weightIn, heightIn, elevIn, paceIn, tempIn, fluidIn, fromLocale, text, IMPERIAL_LEFT, aiLine, MI_KM};
 })(typeof globalThis !== "undefined" ? globalThis : self);
