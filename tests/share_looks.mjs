@@ -28,6 +28,7 @@ export const ACTS = [
   W("walk", "other", "Evening walk", {sport: "Walking", mi: 2.2, minutes: 41.5, poly: route(line, 1.8), source: "apple", st: 1, dv: "Apple Watch Series 10"}),
   W("yoga", "other", "Yoga", {sport: "Yoga", minutes: 30, avg_hr: 96, source: "garmin", st: 1, dv: "Garmin Venu 3"}),
   W("soccer", "other", "Soccer", {sport: "Soccer", minutes: 90, cal: 640, source: "whoop"})];
+ACTS.push(W("part", "run", "Lunch run", {mi: 3.4, minutes: 29, source: "manual", laps: J([[1609.34, 515, 150], [1609.34, 510, 150], [1609.34, 508, 150], [643, 200, 150]])}));
 ACTS.push(W("viastrava", "run", "Tempo run", {mi: 6, minutes: 45, source: "strava", ext_id: "9", dv: "Garmin Forerunner 255"}), W("viaapple", "run", "Morning run", {mi: 4, minutes: 34, source: "apple", origin: "garmin"}), W("phone", "run", "Easy run", {mi: 5.1, minutes: 44, source: "manual", poly: route(hills, 2.8), trk: 1}), W("stravawatch", "run", "Track night", {mi: 5, minutes: 38, source: "strava", ext_id: "8", dv: "COROS PACE 3"}));
 ACTS.find(a => a.id === "run").laps = J([522, 518, 514, 511, 509, 506, 502, 498, 9].map((s, i) => [i < 8 ? 1609.34 : 32, s, 150]));
 for (const a of ACTS){ if (a.dv) DEV[a.id] = a.dv; delete a.dv; }
@@ -72,7 +73,11 @@ if (process.argv[1] === new URL(import.meta.url).pathname){
   const U = all.flatMap(x => x.under); t(U.length > 20 && U.every(u => Math.abs(u[0]) < .5 && u[1] < 1.5), "it sits centered under MILESET and is never wider (off by " + Math.max(...U.map(u => Math.abs(u[0]))).toFixed(2) + ", over by " + Math.max(...U.map(u => u[1])).toFixed(1) + "): " + [...new Set(U.map(u => u[2]))].join(" | "));
   t(all.some(x => x.a === "run" && /Forerunner 265/.test(x.words)) && all.some(x => x.a === "viastrava" && /Garmin Forerunner 255/.test(x.words)), "with the watch's model, read from what the server sends");
   const kinds = await p.evaluate(A => Object.fromEntries(A.map(a => [a.id, window.MSShare.looks.looksOf(window.MSShare.looks.read(a)).join()])), ACTS); console.log("     " + J(kinds));
-  t(kinds.run === "stack,route,one,only,grid,splits" && kinds.lift === "stack,one,total,row" && kinds.yoga === "one,row" && Object.values(kinds).every(k => k.split(",").length > 1), "six layouts for a run, four for a lift, at least two for everything");
+  t(kinds.run === "splits,stack,route,one,only,grid" && kinds.lift === "stack,one,total,row" && kinds.yoga === "one,row" && Object.values(kinds).every(k => k.split(",").length > 1), "six layouts for a run, four for a lift, at least two for everything");
+  const sp = all.find(x => x.id === "run" && x.k === "splits").words, hx = all.find(x => x.id === "hyrox" && x.k === "splits").words;
+  t(/^8:42 8:38 .*8:18 1:08:09 Time 8:30 \/mi Pace/.test(sp), "Splits: only each mile's time, no heading and no mile numbers, then Time and Pace: " + sp); t(/^4:42 Run 1 4:28 Ski .*Wall balls 1:16:58 Time/.test(hx), "HYROX splits name every run and station");
+  const pt = all.find(x => x.id === "part" && x.k === "splits").words; t(/ \.40 mi /.test(pt), "a part mile at the end says so: " + pt);
+  t(!no(x => / all on/.test(x.id) || !/Every|Splits|HYROX,/.test(x.words)), "no heading on any picture" + no(x => / all on/.test(x.id) || !/Every|Splits|HYROX,/.test(x.words)));
   t(!no(x => / all on/.test(x.id) || !/bpm/.test(x.words)), "no heart rate until it's switched on"); t(!no(x => x.w <= 1500 && x.h <= 1800 && x.w >= 300), "a sensible size" + no(x => x.w <= 1500 && x.h <= 1800 && x.w >= 300));
   const nm = await p.evaluate(() => ["forerunner265", "Garmin fenix 8 - 47mm", "vivoactive5", "Garmin", "", "unknown", "Edge 840", "venu 3S", "epix Pro (Gen 2)", "Forerunner 965"].map(window.MSShare.looks.garminName));
   t(J(nm) === J(["Garmin Forerunner 265", "Garmin fēnix 8", "Garmin vívoactive 5", "Garmin", "Garmin", "Garmin", "Garmin Edge 840", "Garmin Venu 3S", "Garmin epix Pro (Gen 2)", "Garmin Forerunner 965"]), "watch names read properly: " + nm.join(", "));
