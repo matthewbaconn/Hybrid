@@ -1138,6 +1138,10 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .aform{display:grid;gap:10px}
 .aform label{display:grid;gap:4px;font-size:var(--fs-13);color:var(--muted);min-width:0}
 .aform input,.aform select{min-height:44px}
+.aform .manual-measures,.apls .manual-measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(40%,1fr));gap:10px}
+.manual-measures .manual-time{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.manual-measures label{display:grid;min-width:0;gap:4px;font-size:var(--fs-13);color:var(--muted)}
+.manual-measures input{width:100%;min-width:0;scroll-margin-block:80px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .btn .ic{width:16px;height:16px}
 .btn.strava{background:#FC4C02;color:#fff}
@@ -5298,7 +5302,28 @@ function obFlush(){
       if (r.status === 401 || r.status === 429 || r.status >= 500) break;   // try again later: nothing is thrown away
       if (!r.ok){ const j = await r.json().catch(() => ({})); bad = j.error || "One change couldn't be saved."; }
       else sent++;
-      const L = obGet(), i = L.findIndex(y => y.k === x.k && JSON.stringify(y.d) === JSON.stringify(x.d)); if (i >= 0){ L.splice(i, 1); obSet(L); }
+      // A details edit can be queued before its POST gets a server id, even after a lost response.
+      let saved;
+      if (r.ok && x.p === "/api/activity"){
+        saved = (await r.json().catch(() => ({}))).activity;
+        if (!saved || !saved.id) break;
+      }
+      const L = obGet();
+      if (saved){
+        const temp = "q" + x.d.cid, prefix = "/api/activity/" + temp + "/";
+        for (const item of L){
+          if ((item.u && item.u !== x.u) || !item.p.startsWith(prefix)) continue;
+          item.p = item.p.replace(temp, saved.id);
+          item.k = item.k.replace(temp, saved.id);
+        }
+        if (!x.u || me && x.u === me.id){
+          const local = acts.find(a => a.id === temp);
+          if (local) Object.assign(local, {id: saved.id, queued: false});
+          if (actSel === temp) actSel = saved.id;
+          if (apl && apl.id === temp) apl.id = saved.id;
+        }
+      }
+      const i = L.findIndex(y => y.k === x.k && JSON.stringify(y.d) === JSON.stringify(x.d)); if (i >= 0){ L.splice(i, 1); obSet(L); }
     }
     const left = obMine().length; if (!left) obSaid = false;
     if (bad) toast(bad); else if (sent && !left) toast("Back online. Your changes are saved.");
@@ -5631,6 +5656,9 @@ async function apiCall(method, path, data){
 const sayAgain = (m, p) => (m === "GET" && p === "/api/me") || (m === "PUT" && p === "/api/settings") || (m === "POST" && p === "/api/login") ? 8000 : m === "POST" && (p === "/api/signup" || p === "/api/auth/google") ? 25000 : 0;
 async function apiSend(method, path, data){
   let r; const asked = token, wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
+  if (wait && method === "PUT" && /^\/api\/activity\/q/.test(path)){
+    obAdd(method, path, data); obFlush(); return {queued: true};
+  }
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (token !== asked) return LATE; if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
   const again = !wait && sayAgain(method, path); let j, twice = false;
   const send = async ms => { const x = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(ms ? {signal: AbortSignal.timeout(ms)} : {})});
@@ -5761,6 +5789,7 @@ const VCLS = {ok: "good", easy: "easy", hard: "warn", unknown: "muted", extra: "
 const GARMIN_ATTR = 'Insights derived in part from Garmin device-sourced data.';
 const gAttr = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : '';
 function reviewHtml(rv, a, garminIn){
+  if (a?.source === "manual" && a.type === "run" && rv.numbers) rv = {...rv, numbers: actLine(a)};
   const gm = gAttr(garminIn || (a && a.source === "garmin"));
   if (rv.askFeel){
     // Strava workout: rule-based summary, then the coach needs the person's own take (Strava data isn't sent to AI)
@@ -5809,7 +5838,7 @@ function adaptPlan(pl){ return (planLimits && planLimits.auto_adjust === false ?
 function paceSync(){
   if (!plan) return;
   const free = !!planLimits && planLimits.auto_adjust === false;   // Free: setup paces (or the ones they typed in), and the plan still eases down (HP.applySafe, Dec 22)
-  const k = (free ? "free|" : "") + TODAY + "|" + Object.keys(done).filter(x => done[x]).sort().join() + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.said || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
+  const k = (free ? "free|" : "") + TODAY + "|" + Object.keys(done).filter(x => done[x]).sort().join() + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.said || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.source === "manual" ? HP.runSecs(a) : a.minutes || 0)).join(",");
   if (plan._ak === k) return;
   const m = plan.P.M; adaptPlan(plan); plan._ak = k; if (plan.P.M !== m) fbCache = null;
 }
@@ -5943,8 +5972,8 @@ function goalLine(a){ const g = plan && plan.profile.goalWeight; if (!g || !a) r
 /* ---------- workouts ---------- */
 function agoText(iso){ if (!iso) return "never"; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
 function actLine(a){
-  const pace = a.type === "run" && a.mi > 0 && a.minutes > 0 ? uP(a.minutes * 60 / a.mi) : '';
-  return [a.mi ? uD(a.mi, 2) : '', a.minutes ? a.minutes + ' min' : '', pace, a.avg_hr ? a.avg_hr + ' bpm' : '', a.cal ? comma(a.cal) + ' cal' : ''].filter(Boolean).join(' · ');
+  const pace = a.type === "run" && a.mi > 0 && a.minutes > 0 ? uP(HP.runSecs(a) / a.mi) : '';
+  return [a.mi ? uD(a.mi, 2) : '', a.minutes ? (a.seconds ? activityDuration(a) : a.minutes + ' min') : '', pace, a.avg_hr ? a.avg_hr + ' bpm' : '', a.cal ? comma(a.cal) + ' cal' : ''].filter(Boolean).join(' · ');
 }
 const r2 = x => Math.round(x * 100) / 100;
 /* every activity counts: effort 1-10 (no watch needed) and a plain-words summary after each one */
@@ -5958,6 +5987,27 @@ function summaryHtml(a){
   const sm = HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow());
   return '<div class="asum"><b>' + escU(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? It makes the numbers yours.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
+}
+// Both log layouts share the same minutes input. Keep plain minutes and pasted clock times working.
+function manualFields(prefix, f){
+  return '<div class="manual-time" role="group" aria-label="Workout time">' +
+    [["hour","Hours"],["min","Minutes"],["sec","Seconds"]].map(([key,label]) =>
+      '<label>' + label + '<input class="apl-in" id="' + prefix + '-' + key + '" inputmode="numeric" placeholder="0" value="' + esc(f[key] || "") + '"></label>').join("") + '</div>';
+}
+function manualMeasures(f){
+  const parts = f.min.trim().split(":");
+  if (parts.length > 3 || (parts.length > 1 && (f.hour || f.sec || parts.some(x => !x)))) return null;
+  const [h,m,s] = parts.length === 1 ? [f.hour, parts[0], f.sec] : parts.length === 2 ? ["", ...parts] : parts;
+  if (![h,m,s].every(x => /^\d*$/.test(x)) || +s >= 60 || (h && +m >= 60)) return null;
+  const seconds = +h * 3600 + +m * 60 + +s, minutes = seconds ? Math.max(1, Math.round(seconds / 60)) : 0;
+  if (!/^\d*(?:[.,]\d*)?$/.test(f.dist.trim())) return null;
+  const mi = f.dist.trim() ? HU.distIn(f.dist, units()) : 0;
+  if (minutes >= 20000 || !Number.isFinite(mi) || mi < 0 || mi > 200) return null;
+  return {mi: Math.round(mi * 1000) / 1000, seconds, minutes};
+}
+function manualDraft(a){
+  const t = HP.runSecs(a);
+  return {dist: a.mi ? String(uDn(a.mi, 3)) : "", hour: String(Math.floor(t / 3600) || ""), min: String(Math.floor(t % 3600 / 60) || ""), sec: String(t % 60 || "")};
 }
 function workoutCard(){
   const list = actsOn(TODAY);
@@ -5976,7 +6026,7 @@ function workoutCard(){
       '<div class="two"><label>Sport<input id="a-sport" list="a-sports" placeholder="Pickleball, yoga, soccer…" maxlength="30"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + ((aw.pre || {}).venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + ((aw.pre || {}).venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
       '<datalist id="a-sports">' + ["Pickleball","Tennis","Padel","Soccer","Basketball","Volleyball","Yoga","Pilates","Hike","Walk","Rowing","Elliptical","Stair climber","Climbing","Boxing","Dance","Golf","HIIT","Spin class","Surfing"].map(x => '<option value="' + x + '">').join("") + '</datalist>' +
       '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
-      '<div class="three"><label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + ((aw.pre || {}).mi ? uDn(aw.pre.mi, 2) : '') + '"></label><label>Minutes<input id="a-min" inputmode="numeric" placeholder="0" value="' + ((aw.pre || {}).minutes || '') + '"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label></div>' +
+      '<div class="manual-measures"><label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + ((aw.pre || {}).mi ? uDn(aw.pre.mi, 2) : '') + '"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label>' + manualFields("a", {min: (aw.pre || {}).minutes}) + '</div>' +
       '<div class="two"><label>Rep pace (' + uPU() + ')<input id="a-wp" inputmode="numeric" placeholder="workouts"></label><label>Avg heart rate<input id="a-hr" inputmode="numeric" placeholder="optional"></label></div><div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + TODAY + '"></label><span></span></div>' +
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
@@ -6027,8 +6077,8 @@ function actStats(a){
   if (a.mi > 0) st.push(["Distance", swim ? adxSwimD(a) : uD(a.mi, 2)]);
   if (a.type === "run" && a.mi > 0 && a.minutes > 0) st.push(["Pace", uP(HP.runSecs(a) / a.mi)]);
   if (swim && a.mi > 0 && a.minutes > 0) st.push(["Pace", adxSwimP(a)]);
-  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", uS(a.mi / a.minutes * 60)]);
-  if (a.minutes) st.push(["Time", durTxt(a.minutes)]);
+  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", uS(a.mi * 3600 / HP.runSecs(a))]);
+  if (a.minutes) st.push(["Time", activityDuration(a)]);
   if (st.length < 3 && a.avg_hr) st.push(["Avg HR", a.avg_hr + ' bpm']);
   if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal)]);
   return st.slice(0, 3);
@@ -6102,6 +6152,7 @@ const weekLabel = ws => ws === mondayOf(TODAY) ? "This week" : ws === addDays(mo
    then the real route (`poly`) on a muted map, or, for strength, the logged lifts with PR chips. No route means no map. The old
    chips (heart rate, climb, effort, plan) live one tap away on the workout's own screen, with the Plan match card. */
 const A6_TC = {run: "var(--accent-2)", lift: "var(--ink)", bike: "var(--rose)", swim: "var(--rose)", other: "var(--rose)"};
+const activityDuration = a => a.source === "manual" && a.seconds ? a6hms(HP.runSecs(a)) : durTxt(a.minutes);
 function a6hms(sec){ sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return h ? h + ':' + pad(m) + ':' + pad(x) : m + ':' + pad(x); }
 // "8:41/mi" -> ["8:41", "/mi"]: the number big, the unit small and grey
 function a6vu(v){ const m = /^([\d:.,]+)\s*(.*)$/.exec(String(v)); return m ? [m[1], m[2]] : [String(v), '']; }
@@ -6124,7 +6175,7 @@ function a6stats(a, rows){
     const vol = rows.reduce((t, r) => t + (r.weight > 0 ? r.weight * (r.reps || 0) * (r.sets || 1) : 0), 0), sets = rows.reduce((t, r) => t + (r.sets || 0), 0);
     if (vol > 0) st.push(["Volume", comma(Math.round(uWn(vol))), uWU()]);
     if (sets > 0) st.push(["Sets", String(sets), ""]);
-    if (a.minutes > 0) st.push(["Time", String(Math.round(a.minutes)), "min"]);
+    if (a.minutes > 0) st.push(a.seconds ? ["Time", activityDuration(a), ""] : ["Time", String(Math.round(a.minutes)), "min"]);
     if (st.length < 3 && a.avg_hr) st.push(["Avg HR", String(a.avg_hr), "bpm"]);
     if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal), ""]);
     return st.slice(0, 3);
@@ -6132,8 +6183,8 @@ function a6stats(a, rows){
   if (a.type === "swim" && a.mi > 0){ const [v, u] = a6vu(adxSwimD(a)); st.push(["Distance", v, u]); if (a.minutes > 0){ const [p, q] = a6vu(adxSwimP(a)); st.push(["Pace", p, q]); } }   // Dec 22: yards or metres and pace per 100, like a pool clock
   else if (a.mi > 0){ const d = +uDn(a.mi, 2); st.push(["Distance", d >= 100 ? String(Math.round(d)) : d.toFixed(1), uDU()]); }
   if (a.type === "run" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uP(HP.runSecs(a) / a.mi)); st.push(["Pace", v, u]); }
-  else if (a.type === "bike" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uS(a.mi / a.minutes * 60)); st.push(["Speed", v, u]); }
-  if (a.minutes > 0) st.push(["Time", a6hms(a.type === "run" && a.mi > 0 ? HP.runSecs(a) : a.minutes * 60), ""]);
+  else if (a.type === "bike" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uS(a.mi * 3600 / HP.runSecs(a))); st.push(["Speed", v, u]); }
+  if (a.minutes > 0) st.push(["Time", a6hms(HP.runSecs(a)), ""]);
   if (st.length < 3 && a.avg_hr) st.push(["Avg HR", String(a.avg_hr), "bpm"]);
   if (st.length < 3 && a.elev_ft > 0){ const [v, u] = a6vu(uE(a.elev_ft)); st.push(["Climb", v, u]); }
   if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal), ""]);
@@ -6465,22 +6516,22 @@ const adxYd = m => uM() ? m : m / .9144;
 const adxSwimD = a => { const m = adxSwimM(a); return comma(m ? Math.round(adxYd(m)) : Math.round(adxYd(a.mi * 1609.344) / 10) * 10) + (uM() ? " m" : " yd"); };
 // when the laps cover the whole swim its pace is the laps' own, so rest at the wall between them doesn't slow it (Garmin's timer keeps running there)
 function adxSwimT(a){
-  const L = lapsOf(a), m = L.reduce((x, l) => x + l[0], 0), sec = L.reduce((x, l) => x + l[1], 0), all = a.minutes * 60;
+  const L = lapsOf(a), m = L.reduce((x, l) => x + l[0], 0), sec = L.reduce((x, l) => x + l[1], 0), all = a.source === "manual" ? HP.runSecs(a) : a.minutes * 60;
   return m > 0 && Math.abs(m / (a.mi * 1609.344) - 1) <= .03 && sec <= all + 5 ? {m, sec, rest: Math.max(0, all - sec)} : {m: adxSwimM(a) || a.mi * 1609.344, sec: all, rest: 0};
 }
 const adxSwimP = a => { const w = adxSwimT(a); return HP.fmtPace(Math.round(w.sec / (adxYd(w.m) / 100))) + rcSwimU()[0]; };
 const adxHr = v => v + ' bpm';
 function adxTop(a){
   const k = adxKind(a), s = adxS(a), o = [], add = (l, v) => { if (v && o.length < 6 && !o.some(x => x[0] === l)) o.push([l, v]); };
-  const dist = a.mi > 0 ? uD(a.mi, 2) : '', time = a.minutes > 0 ? (a.type === "lift" ? Math.round(a.minutes) + ' min' : a6hms(a.type === "run" && a.mi > 0 ? HP.runSecs(a) : a.minutes * 60)) : '', cal = a.cal > 0 ? comma(a.cal) : '', climb = a.elev_ft > 0 ? uE(a.elev_ft) : '';
+  const dist = a.mi > 0 ? uD(a.mi, 2) : '', time = a.minutes > 0 ? (a.type === "lift" && !a.seconds ? Math.round(a.minutes) + ' min' : a6hms(HP.runSecs(a))) : '', cal = a.cal > 0 ? comma(a.cal) : '', climb = a.elev_ft > 0 ? uE(a.elev_ft) : '';
   const hr = a.avg_hr > 0 ? adxHr(a.avg_hr) : '', mx = a.max_hr > 0 ? adxHr(a.max_hr) : '', t = a.mi > 0 && a.minutes > 0;
   if (k === "run"){ add("Distance", dist); if (t) add("Pace", uP(HP.runSecs(a) / a.mi)); add("Time", time); add("Avg HR", hr); if (a.work_pace) add("Rep pace", uP(a.work_pace)); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
-  else if (k === "bike"){ add("Distance", dist); if (t) add("Speed", uS(a.mi / a.minutes * 60)); add("Time", time); add("Avg HR", hr); add("Elevation", climb); if (s.w) add("Avg power", s.w + ' W'); add("Calories", cal); add("Max HR", mx); }
+  else if (k === "bike"){ add("Distance", dist); if (t) add("Speed", uS(a.mi * 3600 / HP.runSecs(a))); add("Time", time); add("Avg HR", hr); add("Elevation", climb); if (s.w) add("Avg power", s.w + ' W'); add("Calories", cal); add("Max HR", mx); }
   else if (k === "swim"){ if (a.mi > 0) add("Distance", adxSwimD(a)); if (t) add("Pace", adxSwimP(a)); add("Time", time); add("Avg HR", hr); if (s.len) add("Lengths", comma(s.len)); add("Calories", cal); add("Max HR", mx); }
   else if (k === "lift"){ const r = a6lifts(a, feedActs()), vol = r.reduce((x, y) => x + (y.weight > 0 ? y.weight * (y.reps || 0) * (y.sets || 1) : 0), 0), sets = r.reduce((x, y) => x + (y.sets || 1), 0);
     if (vol > 0) add("Volume", comma(Math.round(uWn(vol))) + ' ' + uWU()); if (sets) add("Sets", String(sets)); add("Time", time); if (r.length) add("Exercises", String(r.length)); add("Avg HR", hr); add("Calories", cal); add("Max HR", mx); }
   else if (k === "hyrox"){ add("Time", time); add("Avg HR", hr); add("Max HR", mx); add("Calories", cal); add("Distance", dist); add("Elevation", climb); }
-  else { add("Time", time); add("Distance", dist); if (t && /walk|hik/i.test((a.sport || "") + " " + a.name + " " + (HP.sportOf(a).label || ""))) add("Pace", uP(a.minutes * 60 / a.mi)); add("Avg HR", hr); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
+  else { add("Time", time); add("Distance", dist); if (t && /walk|hik/i.test((a.sport || "") + " " + a.name + " " + (HP.sportOf(a).label || ""))) add("Pace", uP(HP.runSecs(a) / a.mi)); add("Avg HR", hr); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
   return o;
 }
 // the lifts logged that day: sets, volume, an estimated one-rep max (Epley, weight × (1 + reps / 30), 12 reps or fewer) and last time's weight
@@ -6578,7 +6629,7 @@ function adxMore(a){
   put("Effort", [load > 0 && ["Training load", String(load), "Minutes times effort out of 10"], a.rpe > 0 && ["How it felt", a.rpe + ' of 10'], s.strain && ["WHOOP strain", s.strain.toFixed(1)], s.re && ["Relative Effort", String(s.re), "From Strava"], s.int && ["Intensity", s.int[0].toUpperCase() + s.int.slice(1), "From Oura"]]);
   // against the ones before
   const cmp = svbCompare(a), ae = svbAero(a);
-  if (cmp) G.push(svbCard("", cmp.by === "route" ? "Same route before" : "Same distance before", '<div class="svb-rows">' + [a].concat(cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + (x.type === "swim" ? adxSwimD(x) : uD(x.mi, 2)) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : x.type === "swim" ? adxSwimP(x) : uS(x.mi / x.minutes * 60)) + '</span></div>').join("") + '</div>'));
+  if (cmp) G.push(svbCard("", cmp.by === "route" ? "Same route before" : "Same distance before", '<div class="svb-rows">' + [a].concat(cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + (x.type === "swim" ? adxSwimD(x) : uD(x.mi, 2)) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : x.type === "swim" ? adxSwimP(x) : uS(x.mi * 3600 / HP.runSecs(x))) + '</span></div>').join("") + '</div>'));
   if (ae){ const d = Math.round(ae.d); G.push(svbCard("", "Aerobic efficiency", '<div class="svb-two"><div><span>Now at ' + a.avg_hr + ' bpm</span><b>' + uP(ae.now) + '</b></div><div><span>4 weeks before</span><b>' + uP(ae.then) + '</b></div><div class="svb-cc">' + (Math.abs(d) < 5 ? svbChip("y", "same", "Same") : d > 0 ? svbChip("g", "up", "Faster") : svbChip("a", "down", "Slower")) + '</div></div><p class="svb-fine">Pace at the same heart rate (within 4 bpm), against ' + ae.n + ' run' + (ae.n === 1 ? '' : 's') + ' from 3 to 5 weeks before.</p>')); }
   if (k === "lift"){ const v = svbLift(a); if (a6lifts(a, feedActs()).length && v.total > 0 && v.avg6 > 0) G.push(svbCard("", "Volume", '<div class="svb-two"><div><span>This session</span><b>' + comma(Math.round(uWn(v.total))) + ' ' + uWU() + '</b></div><div><span>Last ' + v.n6 + ' on average</span><b>' + comma(Math.round(uWn(v.avg6))) + ' ' + uWU() + '</b></div></div>')); }
   // whatever is left, and what recorded it
@@ -6630,6 +6681,7 @@ function actDetail(a){
 /* Share pictures live in share.js; this hands it the helpers it needs, the first time someone taps Share */
 let shMod = null;
 function shareSheet(a){
+  if (a.source === "manual" && a.seconds) a = {...a, minutes: HP.runSecs(a) / 60};
   if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, uSw, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
     lifts: () => liftLog, medal: x => cm.av ? cmMedalOf(x) : null, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
   window.MSShare.on = shMod;
@@ -6830,6 +6882,7 @@ function aplOpen(a, fresh){ apl = {id: a.id, fresh: !!fresh, err: "", busy: fals
   /* "What was this?" (Dec 22; Matthew: "make sure that the initial pop-up of saving the activity asked what it was if it's not the workout
      of that day"): asked here and nowhere else, with the likely answer picked already. Save keeps it; closing the sheet without
      touching it doesn't, and the workout's page can still open this sheet. */
+  if (a.source === "manual") Object.assign(apl.f, manualDraft(a));
   apl.ask = canEdit(a) && HP.askWhat(plan, feedActs(), a);
   if (apl.ask){ const last = a.said ? null : HP.rememberSaid(acts, a); apl.last = !!(last || a.said_auto); apl.f.said = a.said || last || HP.guessSaid(a) || ""; apl.f.name = aplTitle(a, apl.f.said); }
   aplDraw(a); }
@@ -6845,7 +6898,7 @@ function aplAsk(a, f){
 }
 function aplKeep(){   // copy what's typed into the open sheet before it's redrawn
   if (!apl) return; const v = id => { const e = document.getElementById(id); return e ? e.value : null; };
-  for (const [id, k] of [["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
+  for (const [id, k] of [["apl-mi", "dist"], ["apl-hour", "hour"], ["apl-min", "min"], ["apl-sec", "sec"], ["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
   if (apl.addShoe){ const n = v("apl-sn"), m = v("apl-sm"); if (n != null) apl.addShoe.name = n; if (m != null) apl.addShoe.mi = m; }
 }
 /* Run complete (Save run B, Dec 21, 2026, Build 11; Matthew: "Run complete screen; replaces the save-run sheet"). The same editor
@@ -6931,9 +6984,9 @@ function svbCards(a, D, f){
   // plan vs done: only when the planned session has a distance or a set time
   const ps = D.ps;
   if (ps && (ps.mi > 0 || ps.min > 0)){
-    const byMi = ps.mi > 0 && a.mi > 0, r = byMi ? a.mi / ps.mi : ps.min > 0 && a.minutes > 0 ? a.minutes / ps.min : 0;
+    const byMi = ps.mi > 0 && a.mi > 0, r = byMi ? a.mi / ps.mi : ps.min > 0 && a.minutes > 0 ? HP.runSecs(a) / 60 / ps.min : 0;
     const chip = !r ? '' : r >= .95 && r <= 1.15 ? svbChip("g", "ok", "On plan") : r < .95 ? svbChip("y", "down", "Shorter") : svbChip("y", "up", "Longer");
-    h += svbCard("svb-pvd", "Plan vs done", '<p class="svb-l">' + escU(ps.title) + '</p><div class="svb-two"><div><span>Planned</span><b>' + (byMi ? uD(ps.mi, 1) : durTxt(ps.min)) + '</b></div><div><span>Done</span><b>' + (byMi ? uD(a.mi, 2) : durTxt(a.minutes)) + '</b></div>' + (chip ? '<div class="svb-cc">' + chip + '</div>' : '') + '</div>');
+    h += svbCard("svb-pvd", "Plan vs done", '<p class="svb-l">' + escU(ps.title) + '</p><div class="svb-two"><div><span>Planned</span><b>' + (byMi ? uD(ps.mi, 1) : durTxt(ps.min)) + '</b></div><div><span>Done</span><b>' + (byMi ? uD(a.mi, 2) : activityDuration(a)) + '</b></div>' + (chip ? '<div class="svb-cc">' + chip + '</div>' : '') + '</div>');
   }
   // splits with heart rate; the fastest split gets the green chip
   if (D.laps.length > 1){
@@ -6950,7 +7003,7 @@ function svbCards(a, D, f){
   if (D.load.length) h += svbCard("svb-did", "What it did to you", '<div class="svb-rows">' + D.load.map(([k, v, s]) => '<div class="svb-kv"><span><b>' + esc(k) + '</b><small>' + esc(s) + '</small></span><em>' + esc(v) + '</em></div>').join("") + '</div>');
   if (D.fuel){ const e = D.fuel; h += svbCard("svb-fue", "Fuel that day", '<div class="svb-three"><div><b>' + comma(Math.round(e.cal)) + '</b><span>cal</span></div><div><b>' + Math.round(e.carbs) + ' g</b><span>carbs</span></div><div><b>' + Math.round(e.protein) + ' g</b><span>protein</span></div></div><p class="svb-fine">From your food log for ' + (a.date === TODAY ? 'today' : fmtD(a.date)) + '.</p>'); }
   if (D.cmp) h += svbCard("svb-cmp", D.cmp.by === "route" ? "Same route" : "Same distance", '<div class="svb-rows">' +
-    [a].concat(D.cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + uD(x.mi, 2) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : durTxt(x.minutes)) + '</span><span>' + (x.avg_hr ? x.avg_hr + ' bpm' : '–') + '</span></div>').join("") + '</div>', "svb-cmp");
+    [a].concat(D.cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + uD(x.mi, 2) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : activityDuration(x)) + '</span><span>' + (x.avg_hr ? x.avg_hr + ' bpm' : '–') + '</span></div>').join("") + '</div>', "svb-cmp");
   return h;
 }
 function svbStrength(a, D){
@@ -6976,11 +7029,11 @@ function aplDraw(a){
   const D = apl.d && apl.d.id === a.id ? apl.d.v : (apl.d = {id: a.id, v: svbData(a)}).v, kind = svbKind(a), lift = a.type === "lift";
   const zt = n => n <= 2 ? "z1" : n <= 4 ? "z2" : n <= 6 ? "z3" : n <= 8 ? "z4" : "z5";
   // the big number: distance for runs, rides and swims; volume (or time) for strength
-  const big = lift && D.lift && D.lift.total > 0 ? [comma(Math.round(uWn(D.lift.total))), uWU() + ' lifted'] : a.mi > 0 ? [uDn(a.mi, 2), uDU()] : a.minutes > 0 ? [durTxt(a.minutes), ''] : null;
+  const big = lift && D.lift && D.lift.total > 0 ? [comma(Math.round(uWn(D.lift.total))), uWU() + ' lifted'] : a.mi > 0 ? [uDn(a.mi, 2), uDU()] : a.minutes > 0 ? [activityDuration(a), ''] : null;
   const S = [];
-  if (a.minutes > 0 && !(big && big[0] === durTxt(a.minutes))) S.push(["Time", durTxt(a.minutes)]);
+  if (a.minutes > 0 && !(big && big[0] === activityDuration(a))) S.push(["Time", activityDuration(a)]);
   if (a.type === "run" && a.mi > 0 && a.minutes > 0) S.push(["Pace", uP(HP.runSecs(a) / a.mi)]);
-  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) S.push(["Speed", uS(a.mi / a.minutes * 60)]);
+  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) S.push(["Speed", uS(a.mi * 3600 / HP.runSecs(a))]);
   if (lift && D.lift && D.lift.sets) S.push(["Sets", String(D.lift.sets)]);
   if (a.avg_hr) S.push(["Avg HR", a.avg_hr + ' bpm']); if (a.max_hr) S.push(["Max HR", a.max_hr + ' bpm']);
   if (a.elev_ft > 0) S.push(["Climb", uE(a.elev_ft)]); if (a.cal > 0) S.push(["Calories", comma(a.cal)]);
@@ -7010,6 +7063,7 @@ function aplDraw(a){
     (sh ? svbCard("svb-shoe", "Shoes", '<div class="svb-kv"><span><b>' + esc(sh.name) + '</b><small>' + (sh.retired ? 'Retired' : 'In rotation') + '</small></span><em>' + comma(Math.round(uDn(sh.mi, 0))) + ' ' + uDU() + '</em></div>') : '') +
     (f.note ? svbCard("svb-nt", "Notes", '<p class="svb-l">' + esc(f.note) + '</p><p class="svb-fine">Only you can see these.</p>') : '') +
     '<details class="apl-more svb-card"' + (more ? ' open' : '') + '><summary><span>Edit details</span><small>Description, type, tag, notes, shoes</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="apl-mb">' +
+    (a.source === "manual" ? '<div class="manual-measures"><label>' + uDC() + '<input class="apl-in" id="apl-mi" inputmode="decimal" placeholder="0" value="' + esc(f.dist) + '"></label>' + manualFields("apl", f) + '</div>' : '') +
     '<textarea id="apl-d" class="apl-in" rows="3" maxlength="600" placeholder="How\'d it go? Share more about your workout." aria-label="Description">' + esc(f.descr) + '</textarea>' +
     '<label class="apl-row">' + ic(ACT_IC[f.type] || "watch") + '<select id="apl-t" aria-label="Workout type">' + TYPES.map(([k, l]) => '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
     '<div class="apl-g" role="group" aria-label="Tag">' + TAGS.map(([k, l]) => '<button type="button" data-act="apltag" data-k="' + k + '" aria-pressed="' + (f.tag === k) + '">' + l + '</button>').join("") + '</div>' +
@@ -7035,6 +7089,12 @@ async function aplShoe(){
 // what the member changed on the card, compared with the saved workout
 function aplChanges(a, f, picked){   // picked: they tapped Save, so the answer shown under "What was this?" is theirs
   const ch = {};
+  if (a.source === "manual" && f.dist != null){
+    const prev = manualDraft(a), next = manualMeasures(f);
+    if (!next || (!next.mi && !next.seconds && (a.mi || a.minutes))) return {error: "Check the distance and time. Seconds must be under 60."};
+    if (f.dist !== prev.dist && next.mi !== (a.mi || 0)) ch.mi = next.mi;
+    if (next.seconds !== HP.runSecs(a)) Object.assign(ch, {minutes: next.minutes, seconds: next.seconds});
+  }
   if ((f.descr || "") !== (a.descr || "")) ch.descr = f.descr;
   if ((f.note || "") !== (a.note || "")) ch.note = f.note;
   if ((f.tag || "") !== (a.tag || "")) ch.tag = f.tag || null;
@@ -7055,6 +7115,7 @@ async function aplPut(a, c){
 async function aplSave(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || apl.busy) return;
   const c = aplChanges(a, apl.f, true);
+  if (c.error){ apl.err = c.error; aplDraw(a); $(".apls .err")?.scrollIntoView({block: "nearest"}); return; }
   if (!c.any){ apl = null; haptic("success"); closeMenu(); return; }
   apl.busy = true; apl.err = ""; aplDraw(a);
   try { await aplPut(a, c); save(); apl = null; haptic("success"); closeMenu(); render(); toast("Saved."); }
@@ -7065,7 +7126,7 @@ async function aplSave(){
 function aplFlush(){
   if (!apl || apl.busy) return;
   aplKeep(); const a = acts.find(x => x.id === apl.id), f = apl.f; apl = null; if (!a) return;
-  const c = aplChanges(a, f); if (!c.any) return;
+  const c = aplChanges(a, f); if (c.error) return toast(c.error); if (!c.any) return;
   aplPut(a, c).then(() => { save(); render(); if (!obGet().length) toast("Saved."); }, () => toast("That didn't save. Open the workout in Activities to try again."));
 }
 /* pull any card down to close it (Dec 5: every sheet, like Strava and Oura): it follows your finger, and a long or quick pull closes it.
@@ -9163,7 +9224,7 @@ const CMS = {
       (s.code ? '<div class="cm-qr">' + cmQrSvg(cmUrl(s.code)) + '</div><p class="cm-sub cm-c cm-url">app.milesetapp.com/j/' + esc(s.code) + '</p>' + cmErr(s) + '<button type="button" class="btn primary block" data-act="cmsend">Share link</button><button type="button" class="btn block" data-act="cmqrsave">Save the QR code</button>' + (own ? '<button type="button" class="linkbtn cm-c" data-act="cmnewlink"' + (s.busy ? ' disabled' : '') + '>Make a new link</button>' : '')
         : s.err ? cmErr(s) + cmClose() : skBox("Making your link", 3)); },
   share: (s, v) => { const a = s.a, sh = cm.shared[a.id], pts = ptsOf(a), lift = a.type === "lift", det = lift ? a6lifts(a, feedActs()).length > 0 : !!(pts && pts.length > 1), clubs = v.clubs != null ? v.clubs : !!(sh && sh.clubs.length), nm = {run: "run", bike: "ride", swim: "swim"}[a.type] || "workout";
-    return cmH((sh ? "Shared " : "Share this ") + nm, esc(a.name) + ' · ' + srcName(a.source, "Mileset") + ' · ' + (a.mi > 0 ? uD(a.mi) + ' in ' : '') + (a.minutes > 0 ? (a.mi > 0 ? a6hms(a.minutes * 60) : durTxt(a.minutes)) : '')) +
+    return cmH((sh ? "Shared " : "Share this ") + nm, esc(a.name) + ' · ' + srcName(a.source, "Mileset") + ' · ' + (a.mi > 0 ? uD(a.mi) + ' in ' : '') + (a.minutes > 0 ? (a.mi > 0 ? a6hms(HP.runSecs(a)) : activityDuration(a)) : '')) +
       (crews.length ? '<div role="radiogroup" aria-label="Who sees it">' + cmOpt("friends", "Friends", cmCount(cm.me.friends, "person", "people"), !clubs, "cmaud") + cmOpt("clubs", "Friends and my clubs", lift ? "Clubs never see your lifts" : "Clubs never see the map", clubs, "cmaud") + '</div>' : '') +
       (det ? '<div>' + cmRow('', lift ? 'Show my lifts' : 'Show the map', lift ? 'Exercises, sets, reps and weight' : 'The area around your start and finish is hidden', cmSw('data-f="detail"', v.detail != null ? v.detail : !!(sh && sh.detail), lift ? 'Show my lifts' : 'Show the map')) + '</div>' : '') +
       '<p class="cm-fine">Your heart rate, the time of day and your notes are never shared.</p>' + cmBtn(s, sh ? "Save" : "Share", "cmsharego") + (sh ? '<button type="button" class="btn block" data-act="cmunshare">Stop sharing</button>' : ''); },
@@ -10273,7 +10334,7 @@ function t6Wx(){
 }
 // sessions nobody needs to chase: another workout covered them, or a class made the lift optional. {index: true}
 function coveredOn(date, m){ return plan ? HP.coveredBy(plan, planActs(), date, m) : {}; }
-const insteadTxt = a => String(a.label || "another workout").toLowerCase().replace(/^(hiit|hyrox)\b/, x => x.toUpperCase()) + (a.minutes ? " · " + a.minutes + " min" : "");
+const insteadTxt = a => String(a.label || "another workout").toLowerCase().replace(/^(hiit|hyrox)\b/, x => x.toUpperCase()) + (a.minutes ? " · " + (a.seconds ? activityDuration(a) : a.minutes + " min") : "");
 /* One plain line on what a workout is for (Dec 23, Boss: up to par with Runna and Endorphins), from the plan's own reason. A workout the
    plan changed, or one made easier, says why it changed instead, on its own line below. A lift's block and loading tips stay in Details. */
 function whatFor(s){
@@ -10284,7 +10345,7 @@ function whatFor(s){
 }
 /* and once it's done: how it went against the plan (planMatch, the finished workout's own check), one tap from the recap */
 function howWent(a){
-  const pm = planMatch(a), t = pm ? pm.line : [a.mi > 0 && a.type !== "lift" ? uD(a.mi, 1) : "", a.minutes > 0 ? durTxt(a.minutes) : ""].filter(Boolean).join(" · ") || "See how it went.";
+  const pm = planMatch(a), t = pm ? pm.line : [a.mi > 0 && a.type !== "lift" ? uD(a.mi, 1) : "", a.minutes > 0 ? activityDuration(a) : ""].filter(Boolean).join(" · ") || "See how it went.";
   return '<button class="t6link t6how" type="button" data-act="t6recap" data-id="' + esc(a.id) + '" data-hap="light"><span>' + esc(t) + '</span>' + D_CHEV + '</button>';
 }
 function t6Hero(day, d1o, sub, own1){
@@ -10595,7 +10656,7 @@ function doneStats(first, last){
 function nextUpHtml(first, last){
   const p = plan.profile, g = p.goal, S = doneStats(first, last), nm = HP.raceName(p), raced = plan.raceDate && g !== "fitness" && g !== "everyday";
   const low = /^(5K|10K|50K|HYROX|\d)/.test(nm) || p.raceName ? nm : nm.charAt(0).toLowerCase() + nm.slice(1);
-  const useMi = S.mi >= 1, big = S.race ? fmtTime(Math.round(S.race.minutes * 60)) : useMi ? comma(uDn(S.mi, 0)) + ' <small>' + uDU() + '</small>' : S.n ? S.n + ' <small>' + (S.n === 1 ? "workout" : "workouts") + '</small>' : '';
+  const useMi = S.mi >= 1, big = S.race ? fmtTime(Math.round(HP.runSecs(S.race))) : useMi ? comma(uDn(S.mi, 0)) + ' <small>' + uDU() + '</small>' : S.n ? S.n + ' <small>' + (S.n === 1 ? "workout" : "workouts") + '</small>' : '';
   const bigL = S.race ? "on race day" : useMi ? "run" + (S.cut ? " in the last " + S.back + " days" : " in this plan") : S.n ? "logged" + (S.cut ? " in the last " + S.back + " days" : " in this plan") : '';
   const st = [[S.n, S.n === 1 ? "workout" : "workouts"]].concat(S.race && useMi ? [[uD(S.mi, 0), "run"]] : [], S.lg >= 1 ? [[uD(S.lg), "longest run"]] : [], !useMi && S.min >= 60 ? [[Math.round(S.min / 60) + " h", "training"]] : []).filter(x => x[0]);
   const since = plan.raceDate ? daysBetween(plan.raceDate, TODAY) : 99, rest = {marathon: 14, "50k": 14, tri_full: 21, tri_half: 14, half: 7, tri_olympic: 7, bike: 5, hyrox: 5}[g] || 3;
@@ -11606,10 +11667,15 @@ const kbField = el => !!(el && el.matches && el.matches('input:not([type="checkb
 document.addEventListener("focusin", e => { if (kbField(e.target)) document.body.classList.add("kb-open"); });
 document.addEventListener("focusout", () => setTimeout(() => { if (!kbField(document.activeElement)) document.body.classList.remove("kb-open"); }, 60));
 function fitSheets(){
-  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv || !b) return;
+  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])");
+  if (!b && vv && document.activeElement?.closest(".aform .manual-measures")){
+    const field = document.activeElement, rect = field.getBoundingClientRect();
+    if (rect.bottom > vv.offsetTop + vv.height - 12 || rect.top < vv.offsetTop + 12) field.scrollIntoView({block: "center"});
+  }
+  if (!vv || !b) return;
   /* Comments too (Dec 22): it waited for the page to shrink, so the keyboard slid over the comment box for up to a second */
   const coach = b.classList.contains("askback"), a = document.activeElement;
-  const nativeTop = coach || (kbField(a) && b.contains(a) && b.querySelector(".cm-talk")) ? coachKeyboardTop : null;
+  const nativeTop = coach || (kbField(a) && b.contains(a) && b.querySelector(".cm-talk,.manual-measures")) ? coachKeyboardTop : null;
   const top = Math.round(vv.offsetTop), inset = vv.height <= window.innerHeight - 120;
   const height = nativeTop == null ? Math.round(vv.height) : Math.max(0, Math.min(Math.round(vv.height), nativeTop - top));
   const pin = inset || nativeTop != null;
@@ -11618,6 +11684,7 @@ function fitSheets(){
     Object.assign(b.style, {top: nextTop, height: nextHeight, bottom: nextBottom});
   }
   if (coach) b.classList.toggle("keyboard", inset || nativeTop != null);
+  if (pin && a?.closest(".manual-measures")) a.scrollIntoView({block: "nearest"});
 }
 function queueSheetFit(){
   if (!sheetFrame) sheetFrame = requestAnimationFrame(() => { sheetFrame = 0; fitSheets(); });
@@ -12244,7 +12311,7 @@ function runClass(a){
   const z = zoneOf(a.avg_hr);
   if (z) return z <= 2 ? 0 : z <= 4 ? 1 : 2;
   if (a.type !== "run" || !(a.mi > 0) || !(a.minutes > 0) || !plan) return 0;
-  const pc = a.minutes * 60 / a.mi, E = plan.P.E, T = plan.P.T || (E[0] - 60);
+  const pc = HP.runSecs(a) / a.mi, E = plan.P.E, T = plan.P.T || (E[0] - 60);
   return pc >= (Array.isArray(E) ? E[0] : E) - 15 ? 0 : pc >= T - 8 ? 1 : 2;
 }
 function loadOf(a){
@@ -12348,7 +12415,7 @@ function workoutZones(a, z){
   if (laps && laps.length > 1) return {seconds: count(laps.map(l => [l[2], l[1]])), from: "laps"};
   const whoop = local?.whoop || remote?.whoop;
   if (whoop?.some(v => v > 0)) return {seconds: whoop, from: "whoop"};
-  if (z && a.avg_hr > 0 && a.minutes > 0) return {seconds: count([[a.avg_hr, a.minutes * 60]]), from: "average"};
+  if (z && a.avg_hr > 0 && a.minutes > 0) return {seconds: count([[a.avg_hr, HP.runSecs(a)]]), from: "average"};
   return {seconds: [0, 0, 0, 0, 0], from: null};
 }
 function zoneState(all){
@@ -12380,7 +12447,7 @@ function loadDetail(){
     tChart({n: 12, kind: "bar", vals: wks.map(w => w.load), color: "var(--lift)", whole: true, short: v => String(v), labels: "all", xl: wks.map((w, i) => (11 - i) % 2 ? '' : shortD(w.ws)),
       read: i => ({v: String(wks[i].load), u: 'load', d: 'Week of ' + shortD(wks[i].ws) + (i === 11 ? ' · this week' : ''), n: wks[i].n + (wks[i].n === 1 ? ' workout' : ' workouts')}), aria: "Training load per week, 12 weeks"}) + '</section>';
   const recent = all.filter(a => a.date >= addDays(TODAY, -6)).slice(0, 12);
-  h += '<section class="card"><div class="card-h"><span class="lbl">What made up this week</span></div>' + (recent.length ? '<ul class="fl">' + recent.map(a => '<li class="act" data-act="actgo" data-id="' + esc(a.id) + '" role="button" tabindex="0"><div class="fi"><b>' + esc(a.name) + '</b><span>' + whenTxt(a) + ' · ' + durTxt(a.minutes) + (a.rpe ? ' · felt ' + a.rpe + '/10' : '') + '</span></div><span class="fc">' + Math.round(loadOf(a)) + '</span></li>').join("") + '</ul>' : '<p class="sub">No workouts in the last 7 days.</p>') +
+  h += '<section class="card"><div class="card-h"><span class="lbl">What made up this week</span></div>' + (recent.length ? '<ul class="fl">' + recent.map(a => '<li class="act" data-act="actgo" data-id="' + esc(a.id) + '" role="button" tabindex="0"><div class="fi"><b>' + esc(a.name) + '</b><span>' + whenTxt(a) + ' · ' + activityDuration(a) + (a.rpe ? ' · felt ' + a.rpe + '/10' : '') + '</span></div><span class="fc">' + Math.round(loadOf(a)) + '</span></li>').join("") + '</ul>' : '<p class="sub">No workouts in the last 7 days.</p>') +
     '<p class="fine">Load = time × how hard it was (heart rate zone, or the 1 to 10 you tap, or what the sport usually is). Every sport counts.</p></section>';
   return h;
 }
@@ -12416,7 +12483,7 @@ function heartRows(Z, detail){
 const PHR_MIN_MI = 2;
 function paceHrRuns(acts){
   return acts.filter(a => a.type === "run" && a.mi >= PHR_MIN_MI && a.minutes > 0 && a.avg_hr >= 80 && a.avg_hr <= 215 && runClass(a) === 0)
-    .filter(a => { const pc = a.minutes * 60 / a.mi; return pc >= 240 && pc <= 1200; });   // 4:00 to 20:00 a mile: anything else is a bad sync
+    .filter(a => { const pc = HP.runSecs(a) / a.mi; return pc >= 240 && pc <= 1200; });   // 4:00 to 20:00 a mile: anything else is a bad sync
 }
 function paceHrState(acts){
   const wk0 = mondayOf(TODAY), N = 12, runs = paceHrRuns(acts);
@@ -12550,11 +12617,11 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
     pc("set-hr", "heart", "Heart rate zones", '<div data-heart-rows="card" class="hrows">' + heartRows(Z, false) + '</div>');
   // personal records (from what's synced: about the last 4 months)
   const runs = acts.filter(a => a.type === "run" && a.mi > 0 && a.minutes > 0), best = (arr, f) => arr.reduce((b, a) => !b || f(a) < f(b) ? a : b, null);
-  const longest = runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), fmile = best(runs.filter(a => a.mi >= 1), a => a.minutes / a.mi), f5 = best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), f10 = best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi);
+  const longest = runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), fmile = best(runs.filter(a => a.mi >= 1), a => HP.runSecs(a) / a.mi), f5 = best(runs.filter(a => a.mi >= 3.1), a => HP.runSecs(a) / a.mi), f10 = best(runs.filter(a => a.mi >= 6.2), a => HP.runSecs(a) / a.mi);
   const bigW = weeks.reduce((b, x) => !b || x.mi > b.mi ? x : b, null), farOf = t => acts.filter(a => a.type === t && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), bigT = weeks.reduce((b, x) => !b || x.all > b.all ? x : b, null);
   const pr = (label, a, val) => a ? '<div class="pr"><div><b>' + label + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + val + '</em></div>' : '';
-  const prs = pr("Longest run", longest, longest && uD(longest.mi, 2)) + pr("Fastest average pace, " + (uM() ? "1.6 km+" : "1 mi+"), fmile, fmile && uPn(fmile.minutes * 60 / fmile.mi) + uPU()) +
-    pr("Fastest 5K+ run", f5, f5 && uPn(f5.minutes * 60 / f5.mi) + uPU()) + pr("Fastest 10K+ run", f10, f10 && uPn(f10.minutes * 60 / f10.mi) + uPU()) +
+  const prs = pr("Longest run", longest, longest && uD(longest.mi, 2)) + pr("Fastest average pace, " + (uM() ? "1.6 km+" : "1 mi+"), fmile, fmile && uPn(HP.runSecs(fmile) / fmile.mi) + uPU()) +
+    pr("Fastest 5K+ run", f5, f5 && uPn(HP.runSecs(f5) / f5.mi) + uPU()) + pr("Fastest 10K+ run", f10, f10 && uPn(HP.runSecs(f10) / f10.mi) + uPU()) +
     (bigW && bigW.mi ? '<div class="pr"><div><b>Biggest week</b><span>Week of ' + shortD(bigW.ws) + '</span></div><em>' + Math.round(bigW.mi * 10) / 10 + ' ' + uDU() + '</em></div>' : '');
   const lr = farOf("bike"), ls = farOf("swim"), prsX = ranAny ? '' : pr("Longest ride", lr, lr && uD(lr.mi, 2)) + pr("Longest swim", ls, ls && uSw(ls.mi * 1760)) +
     (bigT && bigT.all ? '<div class="pr"><div><b>Most training in a week</b><span>Week of ' + shortD(bigT.ws) + '</span></div><em>' + hmin(bigT.all) + '</em></div>' : '');
@@ -15205,7 +15272,7 @@ function plLog(x, key, pre, after){
       if (firstEver && day1Done()){}   // Day 1 done (Dec 7) takes the place of the toast and the after-workout sheet the first time
       else { toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
         if (after) after(saved); else if (canEdit(saved)) aplOpen(saved, true); }
-      if (mode === "account" && coachOn) waitForReview(saved.id);
+      if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id);
     })
     .catch(e => { aw = {open: true, err: e.message, busy: false, pre}; plForm(); });
 }
@@ -17729,8 +17796,8 @@ function paStrength(){
 }
 function paRecords(all){
   const runs = all.filter(a => a.type === "run" && a.mi > 0 && a.minutes > 0), best = (arr, f) => arr.reduce((b, a) => !b || f(a) < f(b) ? a : b, null);
-  const P = [["Longest run", runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)], ["Fastest 5K+ run", best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), a => uPn(a.minutes * 60 / a.mi) + uPU()],
-    ["Fastest 10K+ run", best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi), a => uPn(a.minutes * 60 / a.mi) + uPU()],
+  const P = [["Longest run", runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)], ["Fastest 5K+ run", best(runs.filter(a => a.mi >= 3.1), a => HP.runSecs(a) / a.mi), a => uPn(HP.runSecs(a) / a.mi) + uPU()],
+    ["Fastest 10K+ run", best(runs.filter(a => a.mi >= 6.2), a => HP.runSecs(a) / a.mi), a => uPn(HP.runSecs(a) / a.mi) + uPU()],
     ["Longest ride", all.filter(a => a.type === "bike" && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)]].filter(x => x[1]);
   if (!P.length) return '';
   let seen = []; try { seen = JSON.parse(localStorage.getItem("hy-paprs") || "[]"); } catch(e){}
@@ -18361,7 +18428,12 @@ document.addEventListener("click", ev => {
     aplDraw(x); if (act === "aplshoe"){ const q = $("#apl-sn"); if (q) q.focus(); } return; }
   if (act === "aplshoeadd"){ aplShoe(); return; }
   if (act === "aedit"){ const x = acts.find(y => y.id === a.dataset.id); if (x && canEdit(x)) aplOpen(x, false); return; }
-  if (act === "aplshare"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (x){ closeMenu(); shareSheet(x); } return; }
+  if (act === "aplshare"){
+    aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (!x) return;
+    const c = aplChanges(x, apl.f);
+    if (c.error) return toast(c.error);
+    closeMenu(); shareSheet({...x, ...c.ch}); return;
+  }
   if (act === "svbmore"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (!x) return; apl.acts = !apl.acts; haptic("light"); aplDraw(x); const m = $("#svb-more"); if (m) m.scrollIntoView({block: "nearest", behavior: reduceMotion ? "auto" : "smooth"}); return; }
   if (act === "svbren"){ const q = $("#apl-q"); if (q){ q.focus(); try { q.select(); } catch(e){} } haptic("light"); return; }   // Run complete tiles (Save run B)
   if (act === "svbshoe" || act === "svbnote"){ const d = $(".apls .apl-more"); if (d && !d.open){ d.open = true; if (apl) apl.more = true; } const el = $(act === "svbshoe" ? "#apl-g" : "#apl-n"); haptic("light");
@@ -18872,17 +18944,23 @@ document.addEventListener("click", ev => {
   if (act === "alog"){ aw = {open: true, err: "", busy: false}; if (actsOn(TODAY).length) plForm(); else go("workouts"); return; }
   if (act === "atoggle"){ aw = {open: !aw.open, err: "", busy: false}; render(); return; }
   if (act === "asave"){
-    const v = id => ((document.getElementById(id) || {}).value || "").trim(), x = {work_pace: HU.paceIn(parseTime(v("a-wp")), units()) || 0, type: v("a-type") || "run", name: v("a-name"), mi: HU.distIn(v("a-mi"), units()) || 0, minutes: n0(v("a-min")), cal: n0(v("a-cal")), avg_hr: n0(v("a-hr")), date: v("a-date") || TODAY,
+    const v = id => ((document.getElementById(id) || {}).value || "").trim(), x = {work_pace: HU.paceIn(parseTime(v("a-wp")), units()) || 0, type: v("a-type") || "run", name: v("a-name"), cal: n0(v("a-cal")), avg_hr: n0(v("a-hr")), date: v("a-date") || TODAY,
       sport: v("a-sport"), venue: v("a-venue"), rpe: aw.rpe || 0};
     if (x.sport && x.type === "run" && !/run|jog|treadmill/i.test(x.sport)) x.type = "other";   // typed a sport but left Run selected
-    if (!x.mi && !x.minutes){ aw.err = "Add a distance or a time."; render(); return; }
+    const measures = manualMeasures({dist: v("a-mi"), hour: v("a-hour"), min: v("a-min"), sec: v("a-sec")});
+    if (!measures || (!measures.mi && !measures.seconds)){
+      $(".aform .err").textContent = measures ? "Add a distance or a time." : "Check the distance and time. Seconds must be under 60.";
+      return;
+    }
+    Object.assign(x, measures);
     if (x.date > TODAY){ aw.err = "Pick today or an earlier day."; render(); return; }
     const rt = aw.pre && aw.pre.route && x.venue !== "treadmill" && ["run", "bike", "other"].includes(x.type) ? aw.pre.route : undefined;   // a run finished early keeps the route it tracked
     aw.busy = true; render();
-    (mode === "account" ? api("POST", "/api/activity", {...x, route: rt}).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
+    const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    (mode === "account" ? api("POST", "/api/activity", {...x, route: rt, cid}).then(j => j.queued ? {...x, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
       .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
         if (isNativeIOS && hkState.connected) hkOffer = {type: saved.type || "run", minutes: saved.minutes || 30, miles: saved.mi || 0, cal: saved.cal || 0};
-        save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (mode === "account" && coachOn) waitForReview(saved.id); })
+        save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id); })
       .catch(e => { aw.busy = false; aw.err = e.message; render(); });
     return;
   }
