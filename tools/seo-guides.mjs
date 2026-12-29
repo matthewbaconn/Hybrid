@@ -233,9 +233,9 @@ ${lifts.map(s => `<section class="card">
 // 3. Run or lift first: the same-day order
 {
   const src = "seo-run-or-lift", app = appLink(src);
-  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Run or lift first", og: "og-plan.jpg",
-    title: "Run or Lift First? How to Order a Same-Day Workout",
-    desc: "Should you run or lift first? It depends on which matters more to you. What the research says, and how Mileset orders runs and lifts on the same day.",
+  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-27", crumb: "Run or lift first", og: "og-plan.jpg",
+    title: "Should You Run Before or After Lifting? Which Goes First",
+    desc: "Run first if you're training for a race. Lift first if strength is the goal. What the research says, and how to order a run and a lift on the same day.",
     ogTitle: "Run or lift first?", ogDesc: "It depends on which one matters more. Here's how to decide.",
     tag: "Hybrid training · same-day order", h1: "Run or lift <em>first</em>?",
     lead: "Short answer: do first whatever you care about more that day. If you're training for a race, that's usually the run. Here's what the research says, and how the Mileset plan builder orders a run and a lift on the same day.",
@@ -248,7 +248,7 @@ ${lifts.map(s => `<section class="card">
   </ul>
 </section>
 
-<h2>Does it matter if you run or lift first?</h2>
+<h2>Is it better to run before or after lifting?</h2>
 <p class="note">For leg strength, yes. For aerobic fitness, not clearly. A systematic review and meta-analysis of studies comparing the two orders found that lifting before endurance work led to bigger gains in lower-body strength, while the order made no clear difference to aerobic fitness (Murlasits et al., 2018). So if strength is your priority, lift first. If your race is the priority, running first protects the session that matters more for it, and costs you little aerobic fitness either way.</p>
 <p class="note">A separate meta-analysis of concurrent training found that interference with strength and muscle gains was linked to how often and how long people did endurance work, and was larger for running than for cycling (Wilson et al., 2012). How much you run, and where, matters as much as the order.</p>
 
@@ -263,6 +263,7 @@ ${lifts.map(s => `<section class="card">
 <p class="note">See it in a full week: the <a href="/hybrid-training-plan">hybrid training plan</a> and the <a href="/running-and-strength-training-plan">running and strength plan builder</a>.</p>`,
     ctaTitle: "Let the plan do the ordering", ctaText: "Mileset places runs and lifts in your week, puts them in the right order on shared days, and moves them when your week changes.",
     faq: [
+      ["Should you do cardio or weights first?", "Do the one that matters most to you first. Weights first led to bigger lower-body strength gains in studies comparing the two orders, with no clear difference in aerobic fitness (Murlasits et al., 2018). If you're training for a race, do the run first."],
       ["Is it OK to run and lift on the same day?", "Yes. Pairing a lift with a hard run keeps your easy days easy and gives you real rest days. Mileset plans do this on purpose."],
       ["How long should I wait between running and lifting?", "Any gap helps you start the second session fresher, but a run followed straight by a lift is a normal, workable day. If you can split them morning and evening, do."],
       ["Should I run before or after leg day?", "Before, on the same day, if it's a hard run. Avoid a hard run the day after heavy legs. Mileset keeps them apart wherever your days allow."],
@@ -279,12 +280,12 @@ ${lifts.map(s => `<section class="card">
   const base = {goal: "hyrox", weekly: 15, longest: 5, days: [1, 3, 5, 6], longDay: 6, lifts: 2, hours: 5};
   const lens = [8, 12, 16].map(n => { const ws = plan({...base, raceDate: race(n)}); return [n, ws]; });
   const w = build(lens[1][1]);
-  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-23", crumb: "How long to train for HYROX", og: "og-plan.jpg",
+  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-27", crumb: "How long to train for HYROX", og: "og-plan.jpg",
     title: "How Long to Train for HYROX: 8, 12 and 16 Week Plans",
     desc: "How long to train for HYROX: what an 8, 12 or 16 week HYROX plan looks like, phase by phase, and a real build week. Built by the Mileset plan builder.",
     ogTitle: "How long to train for HYROX", ogDesc: "8, 12 or 16 weeks, phase by phase, with a real week.",
     tag: "HYROX · how long", h1: "How long to train for <em>HYROX</em>.",
-    lead: "A HYROX race is 8 × 1 km runs, each followed by a station: SkiErg, sled push, sled pull, burpee broad jumps, row, farmers carry, sandbag lunges, wall balls. How long you need depends on where you're starting. Here's what the Mileset plan builder does with 8, 12 or 16 weeks, so you can see what each one buys you.",
+    lead: "Short answer: 8 weeks if you already run and lift a bit, 12 to 16 weeks if running is your weak spot. A HYROX race is 8 × 1 km runs, each followed by a station: SkiErg, sled push, sled pull, burpee broad jumps, row, farmers carry, sandbag lunges, wall balls. Here's what the Mileset plan builder does with 8, 12 or 16 weeks, so you can see what each one buys you.",
     body: `<section class="card">
   <h2 style="margin:0 0 10px">What each length looks like</h2>
   <table><thead><tr><th>Weeks to race</th><th>How the plan splits them</th></tr></thead><tbody>
@@ -311,6 +312,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
 <p class="note">8 weeks is enough for a plan with every phase if you already run and lift a bit. 12 to 16 weeks gives you more base and build weeks before the plan sharpens up. That helps most if running is your weak spot, because running is about half the race. With less time, the plan still builds toward race day: it shortens the early phases rather than skipping the race-specific work. Whatever the date, the 1 km runs after each station are the skill to train. The <a href="/hyrox-training-plan">HYROX training plan</a> page shows a week for each number of training days, and the <a href="/hyrox-pace-calculator">HYROX pace calculator</a> turns a goal time into run and station splits.</p>`,
     ctaTitle: "Get a HYROX plan to your race date", ctaText: "Mileset builds the weeks from today to your HYROX race around the days you have, with run, station and strength sessions, food targets that move with training, and an easier version to pick when your recovery is low.",
     faq: [
+      ["How long does a beginner need to train for HYROX?", "Give yourself 12 to 16 weeks if you're new to running. The longer plans above add base and build weeks, so your running and the HYROX intervals grow more gradually before the race-like sessions."],
       ["Is 8 weeks enough to train for HYROX?", "It's enough for a plan with every phase, if you already run and lift a bit: the 8-week plan above still has base, build and peak weeks before race week. More weeks give you more base, which helps most if running is your weak spot."],
       ["What does a 16-week HYROX plan add?", "More base and build weeks before the race-specific peak, so the running volume and the HYROX intervals grow more gradually."],
       ["How many days a week should I train for HYROX?", "Mileset HYROX plans work around the days you pick. The sample above uses 4 training days with 2 lifts. With 6 days a week, the plan adds a station skills session."],

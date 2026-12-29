@@ -31,7 +31,7 @@
 - [Carb loading calculator](https://milesetapp.com/carb-loading-calculator): grams of carbs per day and per meal before a marathon, half marathon, triathlon or HYROX
 
 ## Free plans
-- [5K plan for beginners](https://milesetapp.com/5k-plan-for-beginners): 8 weeks, three or four runs a week, with every week in one table in miles and km
+- [5K plan for beginners](https://milesetapp.com/5k-plan-for-beginners): an 8 week plan with three or four runs a week. The first 4 weeks are in a table in miles and km, and weeks 5 to 8 are in the app
 - [Half marathon plan for lifters](https://milesetapp.com/half-marathon-plan-for-lifters): which days to run and lift, with a sample week
 - [Marathon plan that adapts to sleep](https://milesetapp.com/marathon-plan-that-adapts-to-sleep): what to do with an easy run, a workout or a long run after a bad night
 - [Marathon plan with lifting](https://milesetapp.com/marathon-plan-with-lifting)
@@ -51,3 +51,7 @@
 - [Run or lift first?](https://milesetapp.com/run-or-lift-first): how to order a run and a lift on the same day
 - [How long to train for HYROX](https://milesetapp.com/how-long-to-train-for-hyrox): what 8, 12 and 16 week HYROX plans look like, phase by phase
 - [Losing weight while marathon training](https://milesetapp.com/lose-weight-marathon-training): how Mileset sets a small deficit that shrinks on hard days
+
+## Articles about Mileset
+- Sustain Health Magazine, Dec 23, 2026, by editor Andy Devaney: https://sustainhealth.fit/lifestyle/mileset-app/
+- the5krunner, Dec 5, 2026, written by Mileset's founder and edited by the5krunner: https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/

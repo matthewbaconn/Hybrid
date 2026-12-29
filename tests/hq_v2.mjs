@@ -160,6 +160,14 @@ async function run(name, ctxOpt, phone){
   // 1. locked: unlock card, heartbeat bar, three tabs, nothing private
   await page.goto(BASE); await page.waitForSelector("#beats .beat");
   check(await page.isVisible("#lock") && /private link/.test(await txt("#lock")), T("without the key HQ says how to unlock"));
+  // Dec 29: the link field took the whole row, so "Unlock" split across two lines on a phone
+  { const size = page.viewportSize();
+    for (const w of phone ? [320, 375, 390, 430] : [size.width]){ await page.setViewportSize({width: w, height: size.height}); await page.waitForTimeout(80);
+      const u = await page.evaluate(() => { const b = document.querySelector("#ugo"), i = document.querySelector("#ukey"), r = document.createRange(); r.selectNodeContents(b);
+        const box = b.getBoundingClientRect(), f = i.getBoundingClientRect(), c = document.querySelector("#lock").getBoundingClientRect();
+        return {lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, inside: box.right <= c.right && f.right <= box.left, field: Math.round(f.width)}; });
+      check(u.lines === 1 && u.inside && u.field >= 120, T(`sign-in at ${w} wide: "Unlock" is on one line beside the link field ${JSON.stringify(u)}`)); }
+    await page.setViewportSize(size); }
   check(await page.locator("#tabs [role=tab]").count() === 8 && /Creators/.test(await txt("#tabs")) && /Home/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && /Members/.test(await txt("#tabs")) && /\bApp\b/.test(await txt("#tabs")) && /Growth/.test(await txt("#tabs")) && /Team/.test(await txt("#tabs")) && /Settings/.test(await txt("#tabs")), T("eight tabs: Home, Approvals, Members, App, Growth, Creators, Team, Settings"));
   check(await page.evaluate(ph => { const b = [...document.querySelectorAll("#tabs [role=tab]")].map(x => x.getBoundingClientRect()), n = document.querySelector("#tabs").getBoundingClientRect();
     return ph ? (n.top > innerHeight * 0.7 && n.bottom <= innerHeight + 2 && b.every(r => Math.abs(r.top - b[0].top) < 2 && r.height >= 40 && r.right <= innerWidth + 1))

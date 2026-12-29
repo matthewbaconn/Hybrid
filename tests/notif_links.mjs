@@ -8,6 +8,7 @@
 // Test member; a local copy of the app; every API call answered by a stand-in. Run: node tests/notif_links.mjs
 import fs from "node:fs"; import path from "node:path"; import http from "node:http"; import vm from "node:vm"; import {fileURLToPath} from "node:url";
 import {createRequire} from "node:module";
+import "../units.js"; import "../plan.js"; import {nightCopy, lateCopy, noneCopy} from "../api/morning.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(path.join(ROOT, "package.json")); const {chromium} = require("playwright");
 let fails = 0; const ok = (c, m, d) => { if (c) console.log("ok   " + m); else { fails++; console.log("FAIL " + m + (d !== undefined ? "  " + JSON.stringify(d) : "")); } };
@@ -21,16 +22,17 @@ const calls = [...w.matchAll(/(?<!function )(?:pushTo|memberPush)\(env, (\w+(?:\
 const member = calls.filter(c => c.who !== "own" && c.text !== "msg)");   // not the definition itself
 ok(member.length >= 9, "found the member notifications (" + member.length + ")");
 // Dec 21: the workout pushes (workoutPush, loggedCopy) and the evening/recap copy carry their link from api/member_push.mjs; tests/notif_copy.mjs checks those
-const noLink = member.filter(c => !/url: "\.\/(\?[^"#]*)?#[a-z]/.test(c.text) && !/tag: "run-" \+/.test(c.text) && !/^(\{\.\.\.)?(workoutPush|loggedCopy)\(|url: c\.url\b/.test(c.text) && !/^c, \{\.\.\.st, morning/.test(c.text));   // Dec 21: the Day 1 reminder's copy (day1Copy) carries its link; notif_copy checks it
+const noLink = member.filter(c => !/url: "\.\/(\?[^"#]*)?#[a-z]/.test(c.text) && !/tag: "run-" \+/.test(c.text) && !/^(\{\.\.\.)?(workoutPush|loggedCopy|nightCopy)\(|^week\.length \? lateCopy\(|url: c\.url\b/.test(c.text) && !/^c, \{\.\.\.st, morning/.test(c.text));   // Dec 21: the Day 1 reminder's copy (day1Copy) carries its link; notif_copy checks it
 ok(!noLink.length, "every member notification has its own link (a run's goes to its recap)", noLink.map(c => c.text.slice(0, 80)));
 const linkOf = re => { const c = member.find(c => re.test(c.text)); return c && (c.text.match(/url: "([^"]+)"/) || [])[1]; };
 ok(linkOf(/stress-/) === "./#recovery", "stress -> Recovery", linkOf(/stress-/));
 ok(linkOf(/bed-/) === "./#recovery", "wind down -> Recovery (sleep)", linkOf(/bed-/));
 ok(linkOf(/weeklyPush/) === "./#training", "Monday recap -> Progress", linkOf(/weeklyPush/));
 ok(linkOf(/tag: "test"/) === "./#go=set-notif", "test notification -> Settings > Notifications", linkOf(/tag: "test"/));
-const morning = member.filter(c => /morning-/.test(c.text)).map(c => c.text);
-ok(morning.length >= 2 && morning.every(t => /readiness|m\.title/.test(t) ? /url: "\.\/#recovery"/.test(t) || /check in/.test(t) : true)
-  && /title: "Morning check-in", body: [^}]*url: "\.\/#checkin"/.test(w), "morning: readiness in -> Recovery, check-in asks -> the check-in");
+// Dec 28: the morning check-in's links come from api/morning.mjs
+{ const t = {still: [{type: "easy", title: "Easy run · 3 mi", mi: 3}], done: false, planned: true}, o = {name: "Al", r: {score: 80, level: 0}, hours: 7, t, date: "2026-12-29", seed: "a"};
+  const ez = {type: "easy", title: "Easy run · 2 mi", mi: 2, custom: 1, why: globalThis.HP.EASED + " The plan had: Tempo."};
+  ok(nightCopy(o).url === "./#recovery" && nightCopy({...o, r: {score: 50, level: 2}, eased: true, t: {...t, still: [ez]}}).url === "./#today" && lateCopy({t, src: "garmin", date: o.date}).url === "./#checkin" && noneCopy({t, date: o.date}).url === "./#checkin", "morning: night in -> Recovery, workout changed -> Today, no sleep -> the check-in"); }
 const weekly = calls.find(c => c.who === "own" && /tag: "weekly-" \+ et\.date/.test(c.text));
 ok(weekly && /url: link\b/.test(weekly.text) && /link = API_BASE\(env\) \+ "\/api\/weekly\/" \+ token/.test(w), "Matthew's weekly email notification -> that email's preview page", weekly && weekly.text.slice(-80));
 
