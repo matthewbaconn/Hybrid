@@ -5780,7 +5780,30 @@ const morningNote = () => notes.find(n => n.date === TODAY && n.kind === "mornin
    workout is today", 0 miles this week and yesterday's run not checked off. Today now reads the same list. Never saved. */
 let sampleMemo = null;
 const sampleList = () => sampleMemo && sampleMemo.d === TODAY ? sampleMemo.a : (sampleMemo = {d: TODAY, a: sampleActs()}).a;
-const planActs = () => mode === "sample" ? acts.concat(sampleList()) : acts;
+// Keep both source rows intact. Hide only an unambiguous overlapping Garmin/Health pair.
+function visibleRuns(list){
+  const days = new Map();
+  for (const a of list){
+    if (a.type !== "run" || !a.start_local || !(a.minutes > 0) || !["apple", "garmin"].includes(a.source) || a.wear === "x") continue;
+    if (!days.has(a.date)) days.set(a.date, []);
+    days.get(a.date).push(a);
+  }
+  const hidden = new Set();
+  for (const rows of days.values()){
+    const copies = a => rows.filter(b => {
+      if (a.source === b.source) return false;
+      const gap = Math.abs(Date.parse(a.start_local.slice(0, 16) + "Z") - Date.parse(b.start_local.slice(0, 16) + "Z")) / 60000;
+      const shorter = Math.min(a.minutes, b.minutes);
+      return gap < shorter && (gap <= 1 || (gap <= shorter / 4 && a.mi > 0 && Math.abs(a.mi - b.mi) <= 0.1 && Math.abs(a.minutes - b.minutes) <= 2));
+    });
+    for (const g of rows) if (g.source === "garmin"){
+      const pair = copies(g);
+      if (pair.length === 1 && copies(pair[0]).length === 1) hidden.add(g.mi > 0 || !pair[0].mi ? pair[0] : g);
+    }
+  }
+  return hidden.size ? list.filter(a => !hidden.has(a)) : list;
+}
+const planActs = () => visibleRuns(mode === "sample" ? acts.concat(sampleList()) : acts);
 const actsOn = d => planActs().filter(a => a.date === d);
 const weightNow = () => { const a = avgWeight(TODAY); return a || (plan && plan.profile.weight) || 170; };
 const avgWeight = end => HP.avgW(weights, end);
@@ -6162,13 +6185,13 @@ function actCard(a, all){
 function feedActs(){
   let list = acts.slice();
   if (mode === "sample" || (mode === "local" && !list.length && plan && plan.profile.sample)) list = list.concat(mode === "sample" ? sampleList() : sampleActs());
-  return list.sort((x, y) => (y.start_local || y.date + "T99").localeCompare(x.start_local || x.date + "T99"));
+  return visibleRuns(list).sort((x, y) => (y.start_local || y.date + "T99").localeCompare(x.start_local || x.date + "T99"));
 }
 function renderActivities(){
   const all = feedActs();
   if (actSel){ const a = all.find(x => x.id === actSel); if (a) return actDetail(a); actSel = null; }
   const ws = mondayOf(TODAY), wk = all.filter(a => a.date >= ws && a.date <= TODAY);
-  const wmi = wk.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), wmin = wk.reduce((t, a) => t + (a.minutes || 0), 0);
+  const wmi = weekRunMiles(ws, wk), wmin = wk.reduce((t, a) => t + (a.minutes || 0), 0);
   /* The member's own sport sets the first stat and the filter (Dec 7, Matthew: "everything should be working towards what they signed up
      for"): runners keep Run miles and Runs; a cycling plan shows ride miles and Rides, a swim plan swims and Swims, and a plan with no
      running (lifting, walking, their own sport) counts strength sessions against the plan. */
@@ -6729,7 +6752,7 @@ function recapData(a){
     : "Refuel and drink some water and you're set" + (nextName ? " for " + nextName + "." : "."));
   let fuel = null;
   if (a.date === TODAY && day){ const f = fuelFor(p, day, TODAY), e = eaten(TODAY); fuel = {cal: f.cal, train: f.train, left: f.cal - e.cal, logged: e.cal > 0}; }
-  const wkMin = wk.reduce((t, x) => t + (x.minutes || 0), 0), wkMi = wk.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
+  const wkMin = wk.reduce((t, x) => t + (x.minutes || 0), 0), wkMi = weekRunMiles(ws, wk);
   const doneN = slots.filter(x => x.done).length;
   const headline = rv && rv.headline ? rv.headline : s ? "Checked off" : day && !day.sessions.length ? "Bonus session" : "Extra session";
   // the week's count of planned sessions is said once, under the week's segments (Dec 7 redesign)
@@ -10982,11 +11005,12 @@ function calMoveOpen(){
 }
 /* weekly totals: planned against done, this week highlighted */
 function calTotalsOpen(){
-  const cw = weekOf(TODAY), dist = plan.weeks.some(w => w.miles > 0);
+  const all = planActs(), cw = weekOf(TODAY), dist = plan.weeks.some(w => w.miles > 0);
   const rows = plan.weeks.filter(w => w.days.some(d => !d.pre)).map(w => {
     let pm = 0, ps = 0, cm = 0, cs = 0;
     w.days.forEach(d => { const mm = dayMatches(d.date); d.sessions.forEach((s, k) => { if (s.skipped) return; pm += s.mi || 0; ps++;
-      if (sessDone(d.date, k, mm)){ cs++; cm += mm[k] && mm[k].mi ? mm[k].mi : s.mi || 0; } }); });
+      if (d.date <= TODAY && sessDone(d.date, k, mm)){ cs++; if (plan.multi) cm += mm[k] && mm[k].mi ? mm[k].mi : s.mi || 0; } }); });
+    if (!plan.multi){ cm = weekRunMiles(w.start, all); pm = w.miles || 0; }
     const now = plan.weeks.indexOf(w) === cw;
     return '<div class="cw-r' + (now ? ' now' : '') + '"><div><b>Week ' + w.n + (now ? '<em>This week</em>' : '') + '</b><span>' + DAYS[0] + ' ' + fmtD(w.start) + ' – ' + DAYS[6] + ' ' + fmtD(addDays(w.start, 6)) + '</span></div>' +
       '<div class="cw-n">' + (dist ? '<b>' + uDn(cm) + ' of ' + uDn(pm) + ' ' + uDU() + '</b>' : '') + '<span>' + cs + ' of ' + ps + (ps === 1 ? ' session' : ' sessions') + '</span></div></div>'; }).join("");
@@ -11068,13 +11092,31 @@ const PV6_TN = {run: "Run", str: "Strength", hyx: "HYROX", walk: "Walk", bike: "
 const pv6Amt = s => s.mi ? uD(s.mi) : s.yd ? uSw(s.yd) : s.min ? durTxt(s.min).replace(/m$/, " min") : s.type === "lift" && s.steps ? s.steps.length + " exercises" : "";
 const pv6Live = d => d.sessions.map((s, i) => ({s, i})).filter(x => !x.s.skipped);
 function pv6DayDone(d, mm){ const lv = pv6Live(d); return lv.length > 0 && lv.every(x => sessDone(d.date, x.i, mm || dayMatches(d.date))); }
+// Display only. No activity is created for a tick or an import awaiting distance.
+function weekRunMiles(start, list){
+  const end = addDays(start, 6), runs = list.filter(a => HP.kindOf(a) === "run" && a.date >= start && a.date <= end && a.date <= TODAY);
+  let miles = runs.reduce((sum, a) => sum + (a.mi || 0), 0);
+  const week = plan && plan.weeks.find(w => w.start === start);
+  if (week) for (const d of week.days){
+    if (d.date > TODAY || d.pre || d.preJoin || d.paused) continue;
+    const logged = runs.filter(a => a.date === d.date);
+    if (logged.length && logged.every(a => a.mi > 0)) continue;
+    const matches = HP.dayMatches(plan, list, d.date);
+    d.sessions.forEach((s, i) => {
+      if (s.skipped || !s.mi || pv6Cat(s) !== "run") return;
+      const a = matches[i];
+      if (a ? HP.kindOf(a) === "run" && !a.mi : !logged.length && done[d.date + "-" + i]) miles += s.mi;
+    });
+  }
+  return miles;
+}
 function pv6Week(wi){
-  const w = plan.weeks[wi], end = wkEnd(w), A = planActs();
+  const w = plan.weeks[wi], A = planActs();
   const runMi = (a, b) => A.reduce((t, x) => t + (x.type === "run" && x.date >= a && x.date <= b ? x.mi || 0 : 0), 0);
   let tot = 0, dn = 0; const cnt = {run: 0, str: 0, bike: 0, swim: 0, oth: 0};
   w.days.forEach(d => { if (d.pre || d.preJoin || d.paused) return; const mm = dayMatches(d.date);
-    pv6Live(d).forEach(({s, i}) => { tot++; if (sessDone(d.date, i, mm)) dn++; const c = pv6Cat(s); cnt[c === "run" ? "run" : c === "str" ? "str" : c === "bike" ? "bike" : c === "swim" ? "swim" : "oth"]++; }); });
-  return {w, future: w.start > TODAY, done: w.start > TODAY ? 0 : runMi(w.start, end < TODAY ? end : TODAY), last: runMi(addDays(w.start, -7), addDays(w.start, -1)), plan: w.miles || 0, tot, dn, cnt};
+    pv6Live(d).forEach(({s, i}) => { tot++; if (d.date <= TODAY && sessDone(d.date, i, mm)) dn++; const c = pv6Cat(s); cnt[c === "run" ? "run" : c === "str" ? "str" : c === "bike" ? "bike" : c === "swim" ? "swim" : "oth"]++; }); });
+  return {w, future: w.start > TODAY, done: weekRunMiles(w.start, A), last: weekRunMiles(addDays(w.start, -7), A), plan: w.miles || 0, tot, dn, cnt};
 }
 /* the ramp: this week's planned miles against last week's done miles. Up to +10% is a safe ramp, more is a big jump, less is an easier week. */
 function pv6Ramp(planMi, lastMi){
@@ -12172,7 +12214,7 @@ function renderTraining(part){
   const actsAll = (typeof feedActs === "function" ? feedActs() : []).filter(a => a.date <= TODAY);
   const done = w => { const end = addDays(w.start, 6); if (w.start > TODAY) return null;
     const xs = actsAll.filter(a => a.date >= w.start && a.date <= end);
-    return r1(plan.multi ? xs.reduce((t, a) => t + (a.minutes || 0), 0) / 60 : uDn(xs.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), 3)); };
+    return r1(plan.multi ? xs.reduce((t, a) => t + (a.minutes || 0), 0) / 60 : uDn(weekRunMiles(w.start, xs), 3)); };
   const n = plan.weeks.length, cur = weekOf(TODAY), dn = plan.weeks.map(done);
   const max = Math.max(...plan.weeks.map(vol)), top = Math.max(max, ...dn.map(v => v || 0)) || 1;
   // Dec 7 (Matthew: "make this look better, more aesthetic and easier to read, like Endorphins or Strava/Runna, dark and
@@ -12496,7 +12538,7 @@ function weightProgress(p, pc){
 function progressHtml(more){   // more (Progress version A, Dec 22): only the cards paProgress() doesn't draw itself
   const acts = feedActs(), wk0 = mondayOf(TODAY), N = 12, p = plan.profile, r1 = v => Math.round(v * 10) / 10;
   const weeks = Array.from({length: N}, (_, i) => { const ws = addDays(wk0, -7 * (N - 1 - i)), we = addDays(ws, 6), xs = acts.filter(a => a.date >= ws && a.date <= we), runs = xs.filter(a => a.type === "run");
-    return {ws, mi: uDn(runs.reduce((t, a) => t + (a.mi || 0), 0), 3), min: runs.reduce((t, a) => t + (a.minutes || 0), 0), all: xs.reduce((t, a) => t + (a.minutes || 0), 0), n: xs.length}; });
+    return {ws, mi: uDn(weekRunMiles(ws, xs), 3), recorded: uDn(runs.reduce((t, a) => t + (a.mi || 0), 0), 3), min: runs.reduce((t, a) => t + (a.minutes || 0), 0), all: xs.reduce((t, a) => t + (a.minutes || 0), 0), n: xs.length}; });
   /* Progress fits what they signed up for (Dec 7, Matthew: "everything should be working towards what they signed up for"): a member
      who doesn't run (lifting, walking, their own sport, a ride or a swim) gets no Run miles chart, no Running focus and no run records;
      they see their own mix, their own bests and their weight trend if they opted in. */
@@ -12551,7 +12593,7 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
   // personal records (from what's synced: about the last 4 months)
   const runs = acts.filter(a => a.type === "run" && a.mi > 0 && a.minutes > 0), best = (arr, f) => arr.reduce((b, a) => !b || f(a) < f(b) ? a : b, null);
   const longest = runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), fmile = best(runs.filter(a => a.mi >= 1), a => a.minutes / a.mi), f5 = best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), f10 = best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi);
-  const bigW = weeks.reduce((b, x) => !b || x.mi > b.mi ? x : b, null), farOf = t => acts.filter(a => a.type === t && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), bigT = weeks.reduce((b, x) => !b || x.all > b.all ? x : b, null);
+  const bigW = weeks.map(w => ({...w, mi: w.recorded})).reduce((b, x) => !b || x.mi > b.mi ? x : b, null), farOf = t => acts.filter(a => a.type === t && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), bigT = weeks.reduce((b, x) => !b || x.all > b.all ? x : b, null);
   const pr = (label, a, val) => a ? '<div class="pr"><div><b>' + label + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + val + '</em></div>' : '';
   const prs = pr("Longest run", longest, longest && uD(longest.mi, 2)) + pr("Fastest average pace, " + (uM() ? "1.6 km+" : "1 mi+"), fmile, fmile && uPn(fmile.minutes * 60 / fmile.mi) + uPU()) +
     pr("Fastest 5K+ run", f5, f5 && uPn(f5.minutes * 60 / f5.mi) + uPU()) + pr("Fastest 10K+ run", f10, f10 && uPn(f10.minutes * 60 / f10.mi) + uPU()) +
@@ -17691,8 +17733,8 @@ function paEasyHard(all){
 function paVolume(all){
   const m0 = mondayOf(TODAY), W = Array.from({length: 8}, (_, i) => { const ws = addDays(m0, -7 * (7 - i)), we = addDays(ws, 6), xs = all.filter(a => a.date >= ws && a.date <= we);
     const r = xs.filter(a => a.type === "run"), l = xs.filter(a => a.type === "lift"), o = xs.filter(a => a.type !== "run" && a.type !== "lift");
-    const sm = z => z.reduce((t, a) => t + (a.minutes || 0), 0); return {ws, run: sm(r), lift: sm(l), oth: sm(o), mi: r.reduce((t, a) => t + (a.mi || 0), 0), nl: l.length}; });
-  if (!W.some(w => w.run + w.lift + w.oth)) return '';
+    const sm = z => z.reduce((t, a) => t + (a.minutes || 0), 0); return {ws, run: sm(r), lift: sm(l), oth: sm(o), mi: weekRunMiles(ws, xs), nl: l.length}; });
+  if (!W[7].mi && !W.some(w => w.run + w.lift + w.oth)) return '';
   const cw = W[7], mx = Math.max(1, ...W.map(w => w.run + w.lift + w.oth)), H = 120;
   const head = (cw.mi > 0 ? (+uDn(cw.mi)).toFixed(1) + ' ' + uDU() + ' so far' : hmin(cw.run + cw.lift + cw.oth) + ' so far') + (cw.nl ? ' · ' + cw.nl + (cw.nl === 1 ? ' lift' : ' lifts') : '');
   const bw = 24, slot = 320 / 8;
@@ -17729,7 +17771,7 @@ function paRecords(all){
 }
 function paProgress(){
   const all = feedActs(), p = plan.profile;
-  if (!all.length) return '<section class="pa-card pa-empty"><h3>Your progress starts with your first workout.</h3><p class="pa-say">Log one or connect your watch and your fitness, load and records build up here.</p><button class="btn primary block" type="button" data-act="go" data-scr="set-watch">Connect a watch</button></section>' + paRace(p) + (liftLog.length ? paStrength() : '') + progressHtml(true);   /* logged lifts show even before the first synced workout */
+  if (!all.length) return paVolume(all) + '<section class="pa-card pa-empty"><h3>Your progress starts with your first workout.</h3><p class="pa-say">Log one or connect your watch and your fitness, load and records build up here.</p><button class="btn primary block" type="button" data-act="go" data-scr="set-watch">Connect a watch</button></section>' + paRace(p) + (liftLog.length ? paStrength() : '') + progressHtml(true);   /* logged lifts show even before the first synced workout */
   const fs_ = fitnessSeries(90, all), F = fitState(fs_), cur = F.cur, n = fs_.length, ago6 = fs_[Math.max(0, n - 43)].ctl, d6 = cur.ctl - ago6;
   const first = all.reduce((m, a) => !m || a.date < m ? a.date : m, null), older = first && first <= addDays(TODAY, -13);
   const ST = older ? paStatus(F) : null, mx = Math.max(1, ...fs_.map(x => x.ctl));

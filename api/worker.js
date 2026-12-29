@@ -888,9 +888,14 @@ async function appleImport(env, b, userId, ctx){
     // a day either side: rows saved before Dec 22 can sit on the UTC day (see sameAppleCopy)
     const lo = HP.addDays(workouts.reduce((m, w) => w.date < m ? w.date : m, "9999-01-01"), -1), hi = HP.addDays(workouts.reduce((m, w) => w.date > m ? w.date : m, "2000-01-01"), 1);
     const have = (await env.DB.prepare("SELECT id, source, ext_id, date, type, name, sport, mi, minutes, start_local, wear, origin FROM activities WHERE user_id = ? AND date >= ? AND date <= ?").bind(userId, lo, hi).all()).results;
-    const wops = [], org = [];   // org: a workout saved before we kept which app wrote it (Dec 21)
+    const wops = [], fills = [], org = [];   // org: a workout saved before we kept which app wrote it (Dec 21)
     for (const w of workouts){
-      const same = have.find(a => a.source === "apple" && a.ext_id === w.uid); if (same){ if (!same.origin && w.origin) org.push([w.origin, w.uid]); continue; }
+      const same = have.find(a => a.source === "apple" && a.ext_id === w.uid);
+      if (same){
+        if (!same.mi && w.mi > 0 && !w.via_strava && same.wear !== "x") fills.push(env.DB.prepare("UPDATE activities SET mi = ? WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND mi = 0").bind(w.mi, userId, w.uid));
+        if (!same.origin && w.origin) org.push([w.origin, w.uid]);
+        continue;
+      }
       if (have.some(a => sameAppleCopy(a, w))){ wTwin++; continue; }
       const twin = have.find(a => a.source !== "apple" && sameWorkout(a, w));
       if (twin){ wTwin++; for (const op of [nameKind(env, userId, twin, w), wearOp(env, userId, have, w, sameWorkout)]) if (op) wops.push(op); continue; }
@@ -899,6 +904,7 @@ async function appleImport(env, b, userId, ctx){
         .bind(rand(10), userId, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, w.start_local, w.sport, t, w.via_strava ? "x" : null, w.origin));
     }
     for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
+    for (let i = 0; i < fills.length; i += 100) await env.DB.batch(fills.slice(i, i + 100));
     if (org.length) await env.DB.batch(org.slice(0, 100).map(([o, x]) => env.DB.prepare("UPDATE activities SET origin = ? WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND origin IS NULL").bind(o, userId, x)));
   }
   // Dec 11 (Matthew: "My set should be getting the activity from every single integration ASAP"): a workout that comes in
@@ -1335,7 +1341,7 @@ async function garminPush(env, data, ctx, trusted){
       "((source = 'strava' AND ABS(mi - ?) <= 0.2 AND (ABS(minutes - ?) <= 3 OR (start_local IS NOT NULL AND ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 120))) OR (source IN (" + DEV_SQL + ", 'apple') AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, mi, min, local.slice(0, 16), min, mi, mi, local.slice(0, 16)).first();
     const known = await env.DB.prepare("SELECT 1 FROM activities WHERE user_id = ? AND source = 'garmin' AND ext_id = ?").bind(u, ext).first();
     await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'garmin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-      (a._fromDetail ? "ON CONFLICT (user_id, source, ext_id) DO NOTHING" : "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr"))
+      (a._fromDetail ? "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET mi = excluded.mi WHERE activities.mi = 0 AND excluded.mi > 0" : "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = CASE WHEN excluded.mi > 0 THEN excluded.mi ELSE activities.mi END, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr"))
       .bind(rand(10), u, ext, date, type, String(a.activityName || G_NAME(a.activityType)).slice(0, 80), mi, min, n0(a.activeKilocalories), n0(a.averageHeartRateInBeatsPerMinute), local.slice(0, 16),
         Math.round((a.totalElevationGainInMeters || 0) * 3.281), String(a.activityType || "").slice(0, 30), n0(a.maxHeartRateInBeatsPerMinute), now()).run();
     try { const st = garminSummary(a); if (st) await addStats(env, u, "garmin", ext, st).run(); } catch(e){ console.log("garmin stats", e && e.message); }   // on its own: nothing here can cost the workout
@@ -4759,6 +4765,7 @@ async function route(req, env, path, ctx){
         const rt = ownRoute(w.route, w.mi);
         const same = have.find(a => a.source === "apple" && a.ext_id === w.uid);
         if (same){
+          if (!same.mi && w.mi > 0 && !w.via_strava && same.wear !== "x") fills.push(env.DB.prepare("UPDATE activities SET mi = ? WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND mi = 0").bind(w.mi, user.id, w.uid));
           if (!same.origin && w.origin) org.push([w.origin, w.uid]);
           if (rt) fills.push(env.DB.prepare("UPDATE activities SET poly = ?, track = ? WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND track IS NULL").bind(rt.p, JSON.stringify(rt), user.id, w.uid));
           if (w.stats) fills.push(env.DB.prepare("UPDATE activities SET stats = ?, elev_ft = CASE WHEN elev_ft > 0 THEN elev_ft ELSE ? END WHERE user_id = ? AND source = 'apple' AND ext_id = ? AND stats IS NULL").bind(JSON.stringify(w.stats), w.elev_ft, user.id, w.uid));
