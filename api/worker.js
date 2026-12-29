@@ -34,7 +34,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, liftedOf, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { SWIM_X, garminSwim, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
@@ -1081,7 +1081,7 @@ async function stravaSync(env, user, ctx, only){
   }
   if (appleHit) await env.DB.prepare("UPDATE strava_links SET apple_seen = ? WHERE user_id = ?").bind(now(), user.id).run();
   await logEvent(env, "strava_sync", true, all.length + " seen, " + fresh.length + " new" + (skipped ? ", " + skipped + " already from Garmin" : "") + (gone ? ", " + gone + " removed" : "") + (put ? ", " + put + " keep" : "") + (capped ? ", stopped after " + STRAVA_PAGES : ""));
-  if (toReview.length && ctx) ctx.waitUntil(afterNewActivities(env, user.id, toReview, "strava").catch(e => console.log("after-sync", e && e.stack || e)));
+  if (toReview.length && ctx) ctx.waitUntil(afterNewActivities(env, user.id, toReview, "strava", [], Object.fromEntries(keep.map(a => [String(a.id), a.moving_time]))).catch(e => console.log("after-sync", e && e.stack || e)));
   // the app shows its after-workout sheet for a new workout, not for older ones that were read again (Dec 21)
   const recent = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
   return {synced: all.length, fresh: keep.filter(a => !known.has(String(a.id)) && String(a.start_date_local || "").slice(0, 10) >= recent).length, last_sync: t};
@@ -1315,7 +1315,7 @@ async function garminPush(env, data, ctx, trusted){
   for (const k of Object.keys(data || {})) if (Array.isArray(data[k])) data[k].forEach(x => x && x.userId && ids.add(String(x.userId)));
   if (!ids.size) return;
   const links = await garminLinks(env, [...ids]);
-  const who = Object.assign(Object.create(null), Object.fromEntries(links.map(l => [l.garmin_user_id, l.user_id]))), seen = {}, fresh = {}, quiet = {};
+  const who = Object.assign(Object.create(null), Object.fromEntries(links.map(l => [l.garmin_user_id, l.user_id]))), seen = {}, fresh = {}, quiet = {}, secs = {};
   const uid = x => who[String(x.userId)];
   // Nov 16: the push endpoint can't prove a post came from Garmin, so a "deregistration" only deletes data once Garmin
   // itself confirms the link is gone (our stored token is refused). Anything else is logged and ignored.
@@ -1324,7 +1324,7 @@ async function garminPush(env, data, ctx, trusted){
   const actList = [...(data.activities || []), ...(data.manuallyUpdatedActivities || []), ...(data.activityDetails || []).filter(d => d.summary).map(d => ({...d.summary, userId: d.userId, summaryId: String(d.summaryId || d.summary.summaryId || "").replace(/-detail$/, ""), _fromDetail: true}))];
   for (const a of actList){
     const u = uid(a); if (!u) continue; seen[u] = 1;
-    const ext = String(a.summaryId || a.activityId || ""); if (!ext) continue;
+    const ext = String(a.summaryId || a.activityId || ""); if (!ext) continue; (secs[u] = secs[u] || {})[ext] = a.durationInSeconds;
     const local = gDate(a.startTimeInSeconds, a.startTimeOffsetInSeconds), date = local.slice(0, 10), type = G_TYPE(a.activityType), mi = Math.round((a.distanceInMeters || 0) / 1609.34 * 100) / 100, min = Math.round((a.durationInSeconds || 0) / 60);
     // same workout already came in from Strava (the person has both linked): the Garmin copy replaces it (Nov 17), so
     // the coach can read the run. Strava data can never go to the AI; Garmin data may.
@@ -1400,7 +1400,7 @@ async function garminPush(env, data, ctx, trusted){
   // garmin_workouts rows and events kind garmin_workout (hq_state.mjs garmin.workouts_out)
   for (const u of Object.keys(seen)) await env.DB.prepare("UPDATE garmin_links SET last_push = ? WHERE user_id = ?").bind(now(), u).run();
   await logEvent(env, "garmin_push", true, Object.keys(data).filter(k => Array.isArray(data[k])).map(k => (GARMIN_TYPES.has(k) ? k : "other") + ":" + data[k].length).join(",").slice(0, 120));
-  for (const [u, list] of Object.entries(fresh)) ctx.waitUntil(afterNewActivities(env, u, list, "garmin", quiet[u] || []).catch(e => console.log("garmin review", e && e.stack || e)));
+  for (const [u, list] of Object.entries(fresh)) ctx.waitUntil(afterNewActivities(env, u, list, "garmin", quiet[u] || [], secs[u]).catch(e => console.log("garmin review", e && e.stack || e)));
   for (const [u, d] of Object.entries(woke)) ctx.waitUntil(wakeUp(env, u, d).catch(e => console.log("wake", e && e.stack || e)));
 }
 // true only when Garmin refuses our stored token for this member (the person really disconnected)
@@ -2252,7 +2252,19 @@ async function fillSaid(env, userId, U, fresh){
     a.said = k; a.said_auto = 1; Object.assign(a, HP.showName(a));
   }
 }
-async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: ext ids to review without a second notification
+/* What the notification's main number needs beyond the workout itself (Dec 29): a swim's time without rest, the weights logged that
+   day (on the day's first strength workout, as in the app), the watch's exact seconds. Anything unread is left out, never guessed. */
+async function pushNumbers(env, userId, a, acts, title, secs){
+  const out = secs > 0 ? {secs: Math.round(secs)} : {};
+  try {
+    if (a.type === "swim") out.swim_x = ((await env.DB.prepare("SELECT " + SWIM_X + " FROM activities WHERE id = ? AND user_id = ?").bind(a.id, userId).first()) || {}).swim_x || null;
+    const first = (acts || [a]).find(x => x.type === "lift" && x.date === a.date);
+    if (a.type === "lift" && first && first.id === a.id && /strength|weight|lift/i.test([title, a.name, a.sport].join(" ")))
+      out.lifted = liftedOf((await env.DB.prepare("SELECT weight, reps, sets FROM lift_logs WHERE user_id = ? AND date = ?").bind(userId, a.date).all()).results);
+  } catch(e){ console.log("push numbers", e && e.message); }
+  return out;
+}
+async function afterNewActivities(env, userId, ids, source, quiet, secs = {}){   // quiet: ext ids to review without a second notification; secs: exact seconds by ext id
   const st = await settingsOf(env, userId), L = localNow(st.tz), U = await loadUser(env, userId, L.date);
   if (!U) return;
   const fresh = U.acts.filter(a => (source === "manual" ? ids.includes(a.id) : ids.includes(a.ext_id) && (!isDevice(source) || a.source === source)) && a.date >= HP.addDays(L.date, -2));
@@ -2271,6 +2283,7 @@ async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: 
     catch(e){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind IN (?, ?)").bind(userId, "v:" + a.id, tell ? runMark(a) : "-").run(); throw e; }   // not reviewed: a later call may try again
     // Dec 21 (Matthew: "this notification is a little too long ... a little annoying looking"): two short lines, WHOOP style,
     // built from the plan and the workout itself (the AI's review stays in the app's recap, which the tap opens)
+    if (tell) Object.assign(a0, await pushNumbers(env, userId, a0, U.acts, rv.title, secs[a0.ext_id]));
     if (tell){ const d1 = HP.addDays(L.date, 1), tm = U.plan ? HP.dayOf(U.plan, d1) : null, paused = !tm || HP.preStart(U.plan, d1) || HP.pauseOn(U.plan, d1);
       await pushTo(env, userId, {...workoutPush({act: a0, sessionTitle: rv.title || null, verdict: rv.verdict, askFeel: rv.askFeel, next: paused ? "" : nextLine(tm.sessions, st.units_pref), units: st.units_pref}), collapse: runCollapse(a)}); }
   }
@@ -2666,6 +2679,7 @@ async function loggedPushes(env, marked){
     if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(x.act.id).first()) continue;
     if (await runAnnounced(env, x.user_id, {...x.act, start_local: (await startsOf(env, x.user_id, [x.act.id]))[x.act.id]})) continue;   // its post-run push already went (Dec 15)
     seen.add(x.user_id);
+    Object.assign(x.act, await pushNumbers(env, x.user_id, x.act, x.acts, x.name));
     await memberPush(env, x.user_id, "logged", loggedCopy(x.act, x.session, x.date, x.today, x.st.units_pref), x.st).catch(e => console.log("logged push", e && e.message));
   }
 }
