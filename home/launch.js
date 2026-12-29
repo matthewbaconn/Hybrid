@@ -1,5 +1,5 @@
 /* What the website says from launch day on. Nothing here runs, or is even downloaded, before Jan 1, 2027 (New York time). Three parts:
-   1. BY DATE, on its own: from Jan 1, 2027 00:00 New York time, when the offer closes, no page shows the Founding 100 any more
+   1. BY DATE, on its own: from Jan 1, 2027 00:00 New York time, when the offer closes, no page shows the lifetime offer any more
       (Matthew, Dec 21, 2026). Only the advertising goes: members who have a spot keep it, and the terms and support pages still say so.
    2. ALSO BY DATE: the homepage says what Mileset is in one sentence and shows Free and Pro prices (Boss, Dec 24: "switch it anyway", with
       or without Apple's approval). Its buttons keep going to the web app and the iPhone beta; nothing points to the App Store.
@@ -26,21 +26,10 @@
     ["Join before January 1 and it's free for life.", "Free to start."],   // homepage and /get-the-app
     [", free for life if you join before January 1", ", free to start"],
     ["Yes. Join before January 1, 2027 and it's free for life, including anything paid we add later.", FAQ],
-    ["The first 100 members before Jan 1, 2027 get it free for life.", "It's free to start."],
-    ["The first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.", FAQ],
-    ["Yes, for the first 100 members. Everyone who joins as one of the first 100 before Jan 1, 2027 is free for life, including anything paid we add later. Spots are limited.", FAQ],
-    ["The first 100 members get Mileset free for life, including anything paid we add later. Ends Jan 1, 2027.", FREE],
-    ["The first 100 members who join before Jan 1, 2027 keep Mileset free for life.", "It's free to start."],
-    ["Founding 100: the first 100 members before Jan 1, 2027 are free for life", "Free to start"],
-    ["Mileset free for life, as one of our first 100 members", "Lifetime free access to Mileset"],
-    ["Claim a free-for-life spot", "Start free"], ["Claim my free-for-life spot", "Start free"], ["Claim your spot.", "Open Mileset."],
-    [", free for the first 100 members", ", free to start"],
-    ["Free for life for the first 100 members, until Jan 1, 2027.", "Free to start."],   // partner pages (tools/partner-page.template.html)
-    ["Free for life for the first 100 members.", "Free to start."],
-    ["claim a Founding 100 spot and get Mileset free for life.", "start free with Mileset."],
-    ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"],
-    [" · Founding 100", ""], ["Founding 100 · ", ""],
-    ["The first 100 members who join before Jan 1, 2027 are free for life.", "It's free to start."]
+    ["Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.", "Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free."],
+    ["Join by December 31", "Your plan"],
+    ["Free for life", "Free to start"],
+    ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"]
   ];
   var say = function(t){ WORDS.forEach(function(w){ if (t.indexOf(w[0]) >= 0) t = t.split(w[0]).join(w[1]); }); return t; };
   function dropOffer(){
@@ -49,8 +38,6 @@
       t = say(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
     [].forEach.call(d.querySelectorAll("meta[content]"), function(m){ t = say(m.content); if (t !== m.content) m.content = t; });
     var cd = $(".hero .cd1"); if (cd) cd.remove();   // homepage: the countdown to Jan 1 is over
-    var fs = $("#fspots"); if (fs){ fs.removeAttribute("id"); fs.textContent = "Free to start"; $("b", fs.parentNode).textContent = "Your plan"; }   // comparison pages: the live count would say "All spots taken"
-    [].forEach.call(d.querySelectorAll("h2"), function(h){ if (h.textContent === "Founding 100") h.textContent = "Start together"; });              // /train-together
   }
   /* From the same moment: a small "Pro" label after what only Mileset Pro has (Boss, Dec 22, 2026: "Yes, add the labels"). Nothing that is
      free gets one: plans, readiness, food logging, food targets that rise on training days (Boss, Dec 24: "Free for everyone"), race

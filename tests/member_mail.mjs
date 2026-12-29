@@ -12,6 +12,7 @@ const week = body => ({subject: "Friday", ...weeklyMail({body, card: null, unsub
 const mails = {
   welcome: welcomeContent({name, fno: null, unsub: U, addr}),
   founding: welcomeContent({name, fno: 82, unsub: U, addr}),
+  early: welcomeContent({name, fno: 0, unsub: U, addr}),   // joined before Jan 1, after the 100 founding numbers
   first: firstWorkoutContent({name, when: "Today", title: "Easy run · 3 mi", unsub: U, addr}),
   first2: smallerFirstContent({name, unsub: U, addr}),
   comeback: comebackContent({name, unsub: U, addr}),
@@ -32,9 +33,10 @@ for (const [k, m] of Object.entries(mails)){
   t(account ? !/unsubscribe/i.test(m.html + m.text) : m.html.includes(U.replace("&", "&amp;")) && m.text.includes(U), k + ": " + (account ? "an account email, no unsubscribe" : "unsubscribe link in html and text"));
   t(!/Wahoo|COROS|Polar|Suunto/i.test(words), k + ": names no watch that can't connect directly");
   t([...m.html.matchAll(/<img\b[^>]*src="https:\/\/app\.milesetapp\.com\/([^"]+)"[^>]*>/g)].every(x => fs.existsSync(path.join(root, x[1])) && /\balt="/.test(x[0])), k + ": every picture exists and has alt text");
-  t(k === "founding" || !/founding|free for life|\bfree\b(?! trial)/i.test(words), k + ": says nothing about free or founding, so Jan 1 can't make it wrong");
+  t(k === "founding" || k === "early" || !/founding|free for life|\bfree\b(?! trial)/i.test(words), k + ": says nothing about free or founding, so Jan 1 can't make it wrong");
 }
-t(/Founding Member #82 of 100/.test(mails.founding.text) && /Founding Member #82 of 100/.test(mails.founding.html), "a founding member sees their own number");
+for (const [k, w] of [["founding", /You're Founding Member #82\. Mileset is free for you for life/], ["early", /You joined before January 1, so Mileset is free for you for life/]])
+  t(w.test(mails[k].text) && w.test(mails[k].html.replace(/&#39;/g, "'")) && !/of 100/.test(mails[k].text + mails[k].html), k + ": free for life is said, with no limit");
 t(/run/i.test(mails.welcome.text.split("\n")[2]) && /lift/i.test(mails.welcome.text.split("\n")[2]) && /food/i.test(mails.welcome.text) && /WHOOP, Garmin, Apple Watch, Oura/.test(mails.welcome.text), "welcome leads with running and lifting, then food and recovery devices");
 t(mails.first.html.includes("?src=x-nudge-auto&amp;m=1#today") && mails.first.text.includes("?src=x-nudge-auto&m=1#today"), "first workout keeps its tracking tag");
 t(/Open today's workout/.test(mails.first.text) && !/today's workout/.test(firstWorkoutContent({name, when: "Friday", title: "Lift", unsub: U}).text), "the button only says today when it is today");

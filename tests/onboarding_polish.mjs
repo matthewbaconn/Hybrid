@@ -135,13 +135,12 @@ async function heightChecks(p, x){
   await p.reload(); await p.waitForTimeout(600);
   t(await wait(p, ".ob-about") && /Apr 2, 1999/.test(await rowText(p, "bday")) && /5 ft 10 in/.test(await rowText(p, "height")), "a refresh mid-way comes back to the same screen with the answers");
   await tap(p, '.obg-foot [data-act="gnext"]'); if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta"); await wait(p, ".ob-sheet");   // Dec 21: the Founding offer comes before the account
-  await p.waitForSelector('.ob-sheet .ob-fbar [role="progressbar"]', {timeout: 5000}).catch(() => {});   // the count arrives a moment after the sheet; a slow machine read the bar too early (Dec 22)
   const sv = await p.evaluate(() => ({apple: document.querySelectorAll('.ob-sheet [data-act="appleauth"]').length, email: document.querySelectorAll('.ob-sheet [data-act="authemail"]').length,
-    found: document.querySelector(".ob-sheet .ob-fbar")?.innerText.replace(/\s+/g, " "), bar: document.querySelector('.ob-sheet .ob-fbar [role="progressbar"]')?.getAttribute("aria-valuenow"),
+    found: document.querySelector(".ob-sheet .ob-fbar")?.innerText.replace(/\s+/g, " "),
     plan: document.querySelector(".ob-sheet #a-saveplan")?.textContent}));
   t(sv.apple === 0, "save sheet (web app): no Apple button");
   t(sv.email === 1 && /weeks to/.test(sv.plan || ""), "save sheet: the plan line and Continue with email", JSON.stringify(sv));
-  t(/32 spots left/.test(sv.found || "") && sv.bar === "68", "save sheet: the real Founding 100 count as a bar", JSON.stringify(sv));
+  t(/Free for life/.test(sv.found || "") && !/spot/i.test(sv.found), "save sheet: free for life, with no count of spots", JSON.stringify(sv));
   // Mac simulator (Build 11): Log in reached from the sign-up form said "Your plan is ready. Create a free account..."
   await tap(p, '.ob-sheet [data-act="authemail"]'); await wait(p, "#a-email");
   await tap(p, '#authform [data-act="authlogin"]'); await wait(p, "#authform.lgA");

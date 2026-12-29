@@ -9,7 +9,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8");
 const ctx = {}; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
 vm.runInContext(read("plan.js"), ctx);
 const HP = ctx.HP;
-// the small script every page ends with: from Jan 1, 2027 it loads /launch.js, which takes the Founding 100 off the page
+// the small script every page ends with: from Jan 1, 2027 it loads /launch.js, which takes the lifetime offer off the page
 const afterLaunch = read("home/fueling-calculator.html").match(/<script>\/\* From Jan 1, 2027 [\s\S]*?<\/script>/)[0];
 const START = "2027-01-04";   // a Monday, like tools/seo-weeks.mjs
 
@@ -94,7 +94,7 @@ ${header.replace(/\?src=5k[a-z0-9-]*/, "?src=" + o.src)}
 ${o.body}
 <section class="card cta">
   <h2 style="margin:0">${o.ctaTitle}</h2>
-  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura connect right away; Strava spots are limited right now. ${o.offer || "The first 100 members before Jan 1, 2027 get it free for life."}</p>
+  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura connect right away; Strava spots are limited right now. ${o.offer || "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features."}</p>
   ${cta.replace('<a href', '<a class="btn" href')}
 </section>
 
@@ -359,7 +359,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
 }
 
 // 6. App for running and lifting (Dec 21): the question people ask Google and AI assistants, answered without naming other apps.
-// Its own words don't mention the Founding 100 (offer.js adds the line until Jan 1), so it needs no change then.
+// Its own words don't mention the lifetime offer (offer.js adds the line until Jan 1), so it needs no change then.
 {
   const src = "seo-run-lift-app", app = appLink(src), LIFT_MIN = 50, who = {sex: "m", age: 30, heightIn: 70, weight: 175};   // the calorie calculator's example athlete
   const w = build(plan({goal: "marathon", raceDate: "2027-05-09", weekly: 25, longest: 10, days: [1, 2, 4, 6], longDay: 6, lifts: 2}));

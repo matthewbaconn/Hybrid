@@ -4,7 +4,7 @@
 //   - each mix of goals gets only its own questions (Matthew, Dec 8: "keep out irrelevant boxes"), and strength days only where they
 //     belong ("Keep strength for anything that requires strength like hyrox"), all the way into the saved plan
 //   - answers survive Back and a refresh; the ?src= tag goes with the sign-up; the plan is saved after the account is made
-//   - the Founding 100 offer shows only while there are spots, with the live count; a signed-in member never sees any of it
+//   - the free-for-life offer shows until Jan 1 whatever the count; a signed-in member never sees any of it
 //   node tests/day1_preview.mjs        (SHOTS=<dir> saves pictures)
 import {chromium} from "playwright";
 import fs from "node:fs"; import path from "node:path";
@@ -33,9 +33,9 @@ try {
     await p.reload(); await p.waitForSelector(".ob-about, .welcome h1");
     t(await screenOf(p) === "about" && /3 a week/.test(await aboutRow(p, "lifts")) && /Saturday/.test(await aboutRow(p, "long")), "a refresh comes back to the same question with the same answers");
     let offer = ""; await walk(p, {}, "account", async s => { if (s === "offer") offer = await p.innerText(".obg-offer"); });
-    t(/80/.test(offer), "the Founding 100 offer shows the live count (80)");
+    t(/Join before January 1/.test(offer) && !/spot/i.test(offer), "the free-for-life offer shows, with no count of spots");
     const sheet = await p.innerText(".ob-sheet"); await shot(p, "3-save");
-    t(/12 weeks to your half marathon/.test(sheet) && /lift 3/.test(sheet) && /80 spots left/.test(sheet), "the Save your plan sheet names the plan they built and the live count");
+    t(/12 weeks to your half marathon/.test(sheet) && /lift 3/.test(sheet) && /Free for life/.test(sheet), "the Save your plan sheet names the plan they built and the offer");
     t(!st.calls.some(c => /POST \/api\/(signup|login)|PUT \/api\/profile/.test(c)), "nothing is saved and no account is made before that sheet's button");
     const sv = await signUp(p, st);
     t(st.signup && st.signup.src === "ig_bio", "the sign-up carries the ?src= tag (" + (st.signup && st.signup.src) + ")");
@@ -61,9 +61,9 @@ try {
     const {ctx, p, st} = await visitor(b, PORT, ""); await walk(p, {picks: ["hyrox"]}, "about"); await pickAbout(p, "lifts", 0); await walk(p);
     const sv = await signUp(p, st); t(sv && sv.lifts === 0 && lifts(sv) === 0, "HYROX with None picked by hand: no strength day in the plan"); await ctx.close();
   }
-  { // no spots left: no offer, and never "free for life"
+  { // all 100 founding numbers taken: the offer is the same
     const {ctx, p} = await visitor(b, PORT, "", {left: 0}); const seen = await walk(p, {picks: ["run"], goal: "10k"});
-    t(!seen.includes("offer") && !/free for life|spots left/i.test(await p.innerText(".ob-sheet")), "with no Founding spots left there is no offer and nothing says 'free for life' (" + seen.join(" > ") + ")"); await ctx.close();
+    t(seen.includes("offer") && /free for life/i.test(await p.innerText(".ob-sheet")) && !/spot/i.test(await p.innerText(".ob-sheet")), "with no Founding spots left the offer still shows and nobody is told it's full (" + seen.join(" > ") + ")"); await ctx.close();
   }
   { // a signed-in member
     const {ctx, p} = await visitor(b, PORT, "", {token: true, profile: {name: "Mem", goal: "half", raceDate: new Date(Date.now() + 84 * 864e5).toISOString().slice(0, 10), weekly: 20, longest: 8, prDist: "none", lifts: 2, liftExp: "Some", days: [0, 2, 4, 6], longDay: 6, start: "2026-11-30", built: "2026-12-01", pv: 2}});
