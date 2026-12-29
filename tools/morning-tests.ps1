@@ -31,5 +31,5 @@ $a = @("tools/morning-tests.mjs", "--out", "$dir-result.json"); if ($Only) { $a 
 if ($Ref -eq "main" -and -not $Only) { $a += "--publish" }
 & node $a 2>&1 | ForEach-Object { Say "$_" }
 $code = $LASTEXITCODE
-Get-ChildItem $env:TEMP, "C:\tmp" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(morning|rn)-' -and $_.LastWriteTime -lt (Get-Date).AddDays(-2) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+Get-ChildItem $env:TEMP, "C:\tmp" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(morning|rn|said|ahc|onep|wa|dev)-' -and $_.LastWriteTime -lt (Get-Date).AddDays(-2) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 Say "end $(Get-Date -Format s) code $code"; exit $code
