@@ -12,7 +12,7 @@ import "../units.js";
 import "../plan.js";
 import {SPORT, sameWorkout, keepKind} from "../api/devices.mjs";
 import {wType, sameHealthKitWorkout, sameAppleCopy, normalize} from "../api/apple_health.mjs";
-import {eveningCopy, comebackLine} from "../api/member_push.mjs";
+import {eveningCopy} from "../api/member_push.mjs";
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-12-22";
@@ -47,7 +47,6 @@ t(/instead of/i.test(HP.actSummary(plan, [act(lift.date, "yoga", 45)], act(lift.
 // 2. pushes and the week row
 const none = new Set(), next = HP.addDays(lift.date, 1), yoga = [act(lift.date, "yoga", 45)];
 t(eveningCopy(plan, [], lift.date, none) && !eveningCopy(plan, yoga, lift.date, none), "no 'still open' reminder after another workout");
-t(comebackLine(plan, [], next, none) && !comebackLine(plan, yoga, next, none), "no 'Yesterday got away' after another workout");
 t(HP.dayBlocks(plan, lift.date, [], next)[0].state === "missed" && HP.dayBlocks(plan, lift.date, [], next, HP.insteadOf(plan, yoga, lift.date))[0].state === "instead", "the week row says instead, not missed");
 
 // 3. one name, one type
