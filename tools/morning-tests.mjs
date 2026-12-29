@@ -47,6 +47,9 @@ await Promise.all(Array.from({length: LANES}, lane));
 for (const j of again){ console.log("again  " + j.name); j.again = true; finish(j, await run(j)); }
 
 const n = s => results.filter(r => r.state === s).length, doc = {finished: new Date().toISOString(), version: git("rev-parse", "HEAD").slice(0, 12), minutes: Math.round((Date.now() - t0) / 60000), results};
+// many failures at once have one cause (the machine, or something every screen uses): one report and one worker, not one for each part
+const bad = results.filter(r => r.state === "failed");
+if (!has("publish-try") && bad.length > 10) doc.results = [...results.filter(r => r.state !== "failed"), {name: "many at once", area: "code", state: "failed", what: bad.length + " of " + jobs.length + " tests failed at once, so look for one shared cause first (this machine, or a file every screen uses). For example " + bad[0].what}];
 if (arg("out")) fs.writeFileSync(arg("out"), JSON.stringify(doc, null, 1));
 console.log(n("passed") + " passed, " + n("failed") + " failed, " + n("known") + " known and being fixed, " + doc.minutes + " min, version " + doc.version);
 if (has("publish") || has("publish-try")){ const part = only.length || arg("area") || has("publish-try");   // a trial or a part goes in its own file, which nothing acts on

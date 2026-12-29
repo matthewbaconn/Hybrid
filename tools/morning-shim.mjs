@@ -1,6 +1,10 @@
 // Lets the tests, written for Linux, run on Stark (Windows). Loaded with --import before each test; does nothing elsewhere.
 // Windows can't start "npx" without a shell, has no process groups (process.kill(-pid)), and opens a window for a detached program.
-import cp from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import {syncBuiltinESMExports} from "node:module";
+import cp from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import {syncBuiltinESMExports, registerHooks} from "node:module";
+// "/C:/Users/..." is how an address names a Windows file; the tests that find their own folder that way need "C:/Users/..."
+export const fixPath = src => src.replaceAll("new URL(import.meta.url).pathname", 'decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\\/([A-Za-z]:)/, "$1")');
+if (process.platform === "win32" || process.env.MORNING_SHIM_TEST) registerHooks({load(url, ctx, next){ const r = next(url, ctx);
+  if (!/\/tests\/[^/]+\.mjs$/.test(url) || !r.source) return r; const was = Buffer.from(r.source).toString("utf8"); return was.includes("import.meta.url).pathname") ? {...r, source: fixPath(was)} : r; }});
 if (process.platform === "win32"){
   const npx = path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npx-cli.js");
   const fix = (cmd, args, o) => { if (!Array.isArray(args)){ o = args; args = []; } const n = cmd === "npx" || cmd === "node"; return [n ? process.execPath : cmd, cmd === "npx" ? [npx, ...args] : args, {...(o || {}), detached: false, windowsHide: true}]; };
