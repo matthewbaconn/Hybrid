@@ -50,8 +50,8 @@ const n = s => results.filter(r => r.state === s).length, doc = {finished: new D
 if (arg("out")) fs.writeFileSync(arg("out"), JSON.stringify(doc, null, 1));
 console.log(n("passed") + " passed, " + n("failed") + " failed, " + n("known") + " known and being fixed, " + doc.minutes + " min, version " + doc.version);
 if (has("publish") || has("publish-try")){ const part = only.length || arg("area") || has("publish-try");   // a trial or a part goes in its own file, which nothing acts on
-  const api = "repos/matthewbaconn/vesper-relay/contents/status/morning-tests" + (part ? "-try" : "") + ".json", gh = (args, input) => spawnSync("gh", ["api", ...args], {encoding: "utf8", input, windowsHide: true}); let ok = false;
+  const api = "repos/matthewbaconn/vesper-relay/contents/status/morning-tests" + (part ? "-try" : "") + ".json", gh = (args, input) => spawnSync("gh", ["api", ...args], {encoding: "utf8", input, windowsHide: true}); let ok = false, last = "";
   for (let i = 0; i < 4 && !ok; i++){ const old = gh([api, "--jq", ".sha"]); const r = gh(["-X", "PUT", api, "--input", "-"], JSON.stringify({message: "status: morning tests", content: Buffer.from(JSON.stringify(doc, null, 1) + "\n").toString("base64"), ...(old.status === 0 ? {sha: old.stdout.trim()} : {})}));
-    ok = r.status === 0; if (!ok) await new Promise(r => setTimeout(r, 5000 * (i + 1))); }
-  console.log(ok ? "published" : "couldn't publish the result"); if (!ok) process.exit(3); }
+    ok = r.status === 0; last = (r.stderr || String(r.error || "")).trim().slice(0, 300); if (!ok) await new Promise(r => setTimeout(r, 5000 * (i + 1))); }
+  console.log(ok ? "published" : "couldn't publish the result: " + last); if (!ok) process.exit(3); }
 process.exit(n("failed") ? 1 : 0);
