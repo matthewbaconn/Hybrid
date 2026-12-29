@@ -72,6 +72,7 @@ const SECTIONS = {
   members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"], ["problems", "Problems"]]},
   app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
   growth: {title: "Growth", subs: [["revenue", "Revenue"], ["emails", "Emails"], ["founding", "Founding 100"], ["social", "Social"], ["outreach", "Outreach"], ["search", "Search"], ["ads", "Ads"]]},
+  leads: {title: "Creators", subs: [["list", "List"]]},
   office: {title: "Team", subs: [["agents", "Agents"], ["live", "Live office"], ["workers", "Growth workers"], ["usage", "Usage"]]},
   system: {title: "Settings", subs: [["budgets", "Budgets"], ["devices", "Devices"], ["keys", "Keys"], ["logs", "Logs"]]}
 };
@@ -80,7 +81,7 @@ const WHERE = {incidents: ["overview", "incidents"], apv: ["approvals", "queue"]
   people: ["members", "people"], problems: ["members", "problems"], "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
   "app-builds": ["app", "builds"], "app-shipped": ["app", "shipped"], server: ["app", "checks"], appstore: ["app", "store"],
   revenue: ["growth", "revenue"], pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
-  search: ["growth", "search"], "growth-emails": ["growth", "emails"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
+  search: ["growth", "search"], "growth-emails": ["growth", "emails"], leads: ["leads", "list"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
   "team-ops": ["office", "agents"], live: ["office", "live"], ao: ["office", "live"], office: ["office", "live"], score: ["office", "workers"], directive: ["office", "workers"], usage: ["office", "usage"],
   money: ["system", "budgets"], devices: ["system", "devices"], mailbox: ["system", "devices"], missing: ["system", "keys"], "ads-setup": ["system", "keys"], tools: ["system", "keys"], history: ["system", "logs"], rawfeed: ["system", "logs"]};
 const UI = {tab: HQ.OPEN === "approvals" ? "approvals" : (SECTIONS[HQ.ls.get("hq2-tab", "overview")] ? HQ.ls.get("hq2-tab", "overview") : "overview"),
@@ -1081,12 +1082,12 @@ function tryUnlock(){ const inp = $("#ukey"), msg = $("#umsg"), m = String((inp 
   inp.value = ""; msg.textContent = "Unlocking…"; $("#lock").hidden = true; location.hash = "k=" + m[1]; }
 
 // ---------- draw ----------
-const PANES = {overview: vOverview, approvals: vApprovals, members: vMembers, app: vApp, growth: vGrowth, office: vOfficePane, system: vSystem}, last = {};
+const PANES = {overview: vOverview, approvals: vApprovals, members: vMembers, app: vApp, growth: vGrowth, leads: () => HQ.leads ? HQ.leads.view() : "", office: vOfficePane, system: vSystem}, last = {};
 let queued = false;
 function renderChrome(){
   const sec = SECTIONS[UI.tab] || SECTIONS.overview, cur = activeSub(UI.tab), pt = $("#pageTitle"), sb = $("#subtabBar");
   if (pt.textContent !== sec.title) pt.textContent = sec.title;
-  const h = sec.subs.map(([k, l]) => `<button type="button" role="tab" data-subtab="${esc(k)}" aria-selected="${k === cur}">${esc(l)}</button>`).join("");
+  const h = sec.subs.length < 2 ? "" : sec.subs.map(([k, l]) => `<button type="button" role="tab" data-subtab="${esc(k)}" aria-selected="${k === cur}">${esc(l)}</button>`).join("");
   if (sb.dataset.h === h) return; sb.dataset.h = h; sb.innerHTML = h;
   const on = $("[aria-selected=true]", sb); if (on && sb.scrollWidth > sb.clientWidth) sb.scrollLeft = Math.max(0, on.offsetLeft - sb.offsetLeft - (sb.clientWidth - on.offsetWidth) / 2); }
 function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock(); renderChrome();

@@ -211,10 +211,19 @@ export const compNow = (user, nowMs = Date.now()) => !!user && (user.plan === "c
 export function entitlementOf(env, user, foundingNo = null){
   const on = paywallOn(env);
   if (!user) return {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, paywall: on};
+  // 0: joined before Jan 1, 2027 but after the 100 founding spots (foundingNo in worker.js). Free for life, whatever the account row says
+  if (foundingNo === 0 && user.plan !== "founding"){
+    return {
+      tier: "comp", active: true, paid: true, source: "early",
+      expires_at: null, trial: false, founding_no: null,
+      referral_code: user.referral_code || null, referral_free_until: user.referral_free_until || null,
+      paywall: on
+    };
+  }
   if (foundingNo != null || user.plan === "founding"){
     return {
       tier: "founding", active: true, paid: true, source: "founding",
-      expires_at: null, trial: false, founding_no: foundingNo,
+      expires_at: null, trial: false, founding_no: foundingNo || null,
       referral_code: user.referral_code || null, referral_free_until: user.referral_free_until || null,
       paywall: on
     };

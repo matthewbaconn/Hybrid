@@ -286,8 +286,8 @@ const apiCall = async (env, method, path, tok, body) => {
 // Signup with creator referral_code
 const su = await apiCall(envOn, "POST", "/api/signup", null, {email: "runner@mileset-test.dev", password: "Password123-1!", name: "Alex", agree: true, referral_code: "coach-dan"});
 const u0 = tables.users.find(x => x.email === "runner@mileset-test.dev");
-// Make user #105 to test non-founding member, OR simulate 101 previous members:
 for (let i = 0; i < 101; i++) tables.users.unshift({id: "f" + i, email: `f${i}@mileset-test.dev`, created: "2026-01-01T00:00:00Z"});
+u0.created = "2027-01-01T05:00:00.000Z";   // joined after the free offer closed: everyone before that is free for life (tests/early_free.mjs)
 ok(su.status === 200 && u0.referral_code === "coach-dan" && !!u0.referral_free_until, "signup sets referral_code & 30-day referral_free_until");
 
 // Sign in with Apple links existing email account
