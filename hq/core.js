@@ -339,7 +339,7 @@ addEventListener("pagehide", stop);
 const ROLE = {"ceo-shift": "CEO Shift", "dev-lead": "Dev Lead", "growth-sprint": "Growth Sprint", "product-lead": "Product Lead", instagram: "Social", audit: "Nightly audit",
   worker: "Ship gate", graphics: "Sunday Graphics", "friday-review": "Friday review", scorecard: "Scorecard", "monday-email": "Monday member email", drill: "Recovery drill"};
 function plain(s){ let t = String(s || "");
-  for (const k in ROLE) t = t.replace(new RegExp("\\b" + k + "\\b", "g"), ROLE[k]);
+  // Worker fields use ROLE directly. Approval text can contain the same words.
   return t.replace(/\b(?:https?:\/\/)\S+/g, "").replace(/\b[\w.-]+\/[\w./-]+\.(?:json|md|py|js|mjs|yml|html|jsonl|csv)\b/g, "").replace(/\b[\w-]+\.(?:json|md|py|mjs|yml|jsonl)\b/g, "")
     .replace(/\b(?:claude|upgrade|vesper|fix)\/[\w./-]+/g, "").replace(/\b[0-9a-f]{7,40}\b/g, "").replace(/\bvesper-relay #(\d+)/gi, "Vesper upgrade #$1").replace(/\b(?:Hybrid|PR) ?#(\d+)/g, "app change #$1")
     .replace(/\be2e\b/gi, "phone test").replace(/\bselftest\b/gi, "self-check").replace(/\bCI\b/g, "automatic checks").replace(/\bmay-run\b/g, "start check").replace(/\brunlog\b/gi, "run log")
