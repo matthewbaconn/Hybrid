@@ -85,8 +85,8 @@ function sheet(ink){
     text(x, y, px, s, f = "text", align = "left", red){ const w = width(s, f, px), l = align === "right" ? x - w : align === "center" ? x - w / 2 : x; box(l, y - px * .76, l + w, y + (f === "name" ? px * .03 : px * .22)); ops.push(c => { c.fillStyle = (red ? RED : INK)[ink]; c.font = font(f, px); c.fillText(s, l, y); }); return w; },
     // 225 x 5, the x in red
     set(x, y, px, l, align = "left"){ const g = px * .16, a = width(l.v, "num", px), b = width("x", "num", px), w = a + b + width(l.r, "num", px) + 2 * g, q = align === "center" ? x - w / 2 : align === "right" ? x - w : x; P.text(q, y, px, l.v, "num"); P.text(q + a + g, y, px, "x", "num", "left", 1); P.text(q + a + b + 2 * g, y, px, l.r, "num"); return w; },
-    // a thick bar, square where it starts and barely rounded where it ends. alt: in the figures' color
-    bar(x, y, w, h, alt){ box(x, y, x + w, y + h); ops.push(c => { c.fillStyle = (alt ? INK : RED)[ink]; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, [0, 2.5, 2.5, 0]); else c.rect(x, y, w, h); c.fill(); }); },
+    // a thick bar, square where it starts and barely rounded where it ends
+    bar(x, y, w, h){ box(x, y, x + w, y + h); ops.push(c => { c.fillStyle = RED[ink]; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, [0, 2.5, 2.5, 0]); else c.rect(x, y, w, h); c.fill(); }); },
     // a figure with its unit small beside it
     fig(x, y, px, v, u){ const w = P.text(x, y, px, v, "num"); return u ? w + px * .07 + P.text(x + w + px * .07, y, px * .4, u, "mid") : w; },
     // the sign-off: the M above the name, and where the workout came from, centered under the name and never wider than it. x: its left edge, or its middle
@@ -125,7 +125,6 @@ const LOOKS = {
   },
   // the workout's own route over its figures; its first and last 200 m never show (points() in share.js)
   route(p, o){ head(p, o); const h = p.path(o.pts, 170, 124); p.sign(0, row(p, fill(o, 3), h + 17) + 12, o.from); },
-  only(p, o){ head(p, o); p.sign(0, p.path(o.pts, 170, 136) + 16, o.from); },
   // one big number
   one(p, o){
     head(p, o); const l = o.lifts[0], f = o.kind === "hyrox" && o.F.find(f => f.k === "time") || o.F[0]; let y;
@@ -141,23 +140,23 @@ const LOOKS = {
     for (let i = 0; i < L.length; i += 2){ [L[i], L[i + 1]].forEach((f, j) => { if (!f) return; p.fig(j * c, y + 26.6, 38, f.v, unit(f)); p.text(j * c + .5, y + 39.5, 10.5, f.l); }); y += 53; }
     p.sign(0, y - 3, o.from);
   },
-  // miles, 100s or HYROX stations as thick bars close together, each with its time: the faster the longer (a HYROX one is as long as it took, and named)
+  // miles, 100s or HYROX stations as thick bars close together, each with its time: the faster the longer (HYROX shows its eight stations, named, each as long as it took; the runs are one figure below)
   splits(p, o){
     const R = bars(o), t = o.bars.mode === "time", v = R.map(r => r.s), lo = Math.min(...v), hi = Math.max(...v), g = Math.min(21, 250 / R.length), h = g * .87, px = Math.min(17.5, h);
-    head(p, o); R.forEach((r, i) => { const y = i * g, w = t ? 132 * r.s / hi : hi > lo ? 98 + 92 * (hi - r.s) / (hi - lo) : 190, b = y + h / 2 + px * .35; p.bar(0, y, w, h, t && r.alt); const a = p.text(w + px * .4, b, px, r.v, "mid"); const l = t ? r.l : o.bars.t !== "Every lap" && /^\.\d/.test(r.l) && i === R.length - 1 ? r.l + " " + o.du : ""; if (l) p.text(w + px * .85 + a, b - px * .05, px * .78, l); });   // a part mile at the end says so
+    head(p, o); R.forEach((r, i) => { const y = i * g, w = t ? 132 * r.s / hi : hi > lo ? 98 + 92 * (hi - r.s) / (hi - lo) : 190, b = y + h / 2 + px * .35; p.bar(0, y, w, h); const a = p.text(w + px * .4, b, px, r.v, "mid"); const l = t ? r.l : o.bars.t !== "Every lap" && /^\.\d/.test(r.l) && i === R.length - 1 ? r.l + " " + o.du : ""; if (l) p.text(w + px * .85 + a, b - px * .05, px * .78, l); });   // a part mile at the end says so
     // the bars already count the miles: the distance joins the figures only when it was switched on by hand
     const F = o.F.filter(f => f.k !== "dist" || t || o.dist).sort((x, y) => (y.k === "time") - (x.k === "time")); p.sign(0, (F.length ? row(p, F, R.length * g + 9) : R.length * g - 3) + 12, o.from);
   },
   // small: a few figures in a line
   row(p, o){ head(p, o); const L = fill(o, 3); p.sign(0, (L.length > 1 ? row(p, L, 0) : big(p, L.length ? L[0].v : o.word, L.length ? L[0].u : "", 42)) + 12, o.from); }};
 // a last lap of a few meters says nothing
-const bars = o => o.bars.rows.filter((r, i, A) => !(i === A.length - 1 && i && /^\./.test(r.l) && +r.l < .1));
-const NAMES = {stack: "Stack", route: "Route", one: "One number", only: "Route only", grid: "Grid", splits: "Splits", row: "Row", total: "Total lifted"};
+const bars = o => o.bars.mode === "time" ? o.bars.rows.filter(r => r.alt) : o.bars.rows.filter((r, i, A) => !(i === A.length - 1 && i && /^\./.test(r.l) && +r.l < .1));
+const NAMES = {stack: "Stack", route: "Route", one: "One number", grid: "Grid", splits: "Splits", row: "Row", total: "Total lifted"};
 const nameOf = (D, k) => D.lifts.length && on(D, "lifts") ? ({stack: "Sets", one: "Top lift"})[k] || NAMES[k] : NAMES[k];
 // the layouts this workout can fill
 function looksOf(D){
   const o = pick(D); if (o.lifts.length) return [...(o.lifts.length + o.F.length > 1 ? ["stack"] : []), "one", ...(o.vol ? ["total"] : []), ...(fill(o, 3).length > 1 ? ["row"] : [])];
-  const n = fill(o, 4).length; return [...(o.bars && bars(o).length > 1 ? ["splits"] : []), ...(n > 1 ? ["stack"] : []), ...(o.pts ? ["route"] : []), "one", ...(o.pts ? ["only"] : []), ...(n > 3 ? ["grid"] : []), ...(o.pts ? [] : ["row"])];
+  const n = fill(o, 4).length; return [...(o.bars && bars(o).length > 1 ? ["splits"] : []), ...(n > 1 ? ["stack"] : []), ...(o.pts ? ["route"] : []), "one", ...(n > 3 ? ["grid"] : []), ...(o.pts ? [] : ["row"])];
 }
 // one canvas, clear behind. fit: [width, height] in points for the preview; left out, the full picture
 function draw(D, key, ink, scale, fit){
