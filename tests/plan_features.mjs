@@ -1,5 +1,6 @@
 // Plan logic for the Nov 14 batch: short races, every sport counts, treadmill/outside, effort-based feedback, cycle.
 //   node tests/plan_features.mjs
+import "./device_copies.mjs";   // Dec 29: one workout from two devices counts once
 import {fileURLToPath} from "node:url";
 import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
