@@ -56,13 +56,13 @@ if (!process.env.STATIC){
   try {
     for (const [slug, [key, own]] of Object.entries(OFFER)){
       let p = await open(slug), x = await top(p);
-      t(x.src === "offer-" + key && x.go === "plan" && x.host === "app.milesetapp.com" && x.n === 1 && x.offer === "Free for life if you sign up before Jan 1. 31 of 100 Founding spots left." && !x.wide && x.bottom < 844 && !p.errs.length, slug + ": one button on the first phone screen, with the offer and the live count " + JSON.stringify([x.src, Math.round(x.bottom), x.wide]) + p.errs);
+      t(x.src === "offer-" + key && x.go === "plan" && x.host === "app.milesetapp.com" && x.n === 1 && x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && !x.wide && x.bottom < 844 && !p.errs.length, slug + ": one button on the first phone screen, with the offer " + JSON.stringify([x.src, Math.round(x.bottom), x.wide]) + p.errs);
       await p.context().close();
       p = await open(slug, {now: JAN}); x = await top(p); t(x.src === own && !x.offer && !x.go && !p.errs.length, slug + ": from Jan 1 no offer, and the button is the page's own (" + x.src + ")"); await p.context().close();
     }
     let p = await open("hyrox-pace-calculator", {now: LAST}), x = await top(p); t(!!x.offer, "the offer still shows in the last minute of Dec 31, New York time"); await p.context().close();
-    p = await open("hyrox-pace-calculator", {left: null}); x = await top(p); t(x.offer === "Free for life if you sign up before Jan 1. Only for the first 100 members." && x.src === "offer-hyrox", "count can't be read: no number is shown"); await p.context().close();
-    p = await open("hyrox-pace-calculator", {left: 0}); x = await top(p); t(!x.offer && x.src === "web_hyrox", "no spots left: no offer, and the button goes back to its own tag"); await p.context().close();
+    p = await open("hyrox-pace-calculator", {left: null}); x = await top(p); t(x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && x.src === "offer-hyrox", "count can't be read: no number is shown"); await p.context().close();
+    p = await open("hyrox-pace-calculator", {left: 0}); x = await top(p); t(x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && x.src === "offer-hyrox", "a zero count does not end the offer"); await p.context().close();
     p = await open("hyrox-pace-calculator?src=ig_bio&ref=abcd1234"); x = await top(p); t(x.src === "ig_bio" && x.ref === "abcd1234", "a visitor who came in with a tag or an invite keeps it"); await p.context().close();
     // the race a page is about is already tapped on the app's first question
     for (const [slug, goal] of [["hyrox-pace-calculator", "hyrox"], ["hyrox-training-plan", "hyrox"], ["how-long-to-train-for-hyrox", "hyrox"], ["5k-plan-for-beginners", "5k"], ["half-marathon-plan-for-lifters", "half"], ["marathon-plan-that-adapts-to-sleep", "marathon"], ["lose-weight-marathon-training", "marathon"], ["marathon-plan-with-lifting", "marathon"], ["race-pace-calculator", null]]){
