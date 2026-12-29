@@ -33,7 +33,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
@@ -1868,7 +1868,7 @@ async function loadUser(env, userId, today, known){   // known: this member's se
   const dev = {}, devAi = {}, st = known || await settingsOf(env, userId), since21 = HP.addDays(today, -21);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, false)).forEach(x => dev[x.date] = x);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, true)).forEach(x => devAi[x.date] = x);
-  return {profile, raw: p.results[0].data, done, rebuild, plan, acts: a.results, own: HP.ownActs(a.results), weights, checkins, eaten, dev, devAi, free, name: (u.results[0] || {}).name || "", joined: String((u.results[0] || {}).created || "").slice(0, 10)};
+  return {profile, raw: p.results[0].data, done, rebuild, plan, acts: a.results, own: HP.ownActs(a.results), weights, checkins, eaten, dev, devAi, free, joined: joinDay((u.results[0] || {}).created, st.tz), name: (u.results[0] || {}).name || ""};
 }
 /* A low recovery day changes itself before the member wakes up (Dec 22, 2026, Build 11; Matthew: "plans should change by
    themselves, thats the whole point of it being adaptive"). The rules are HP.autoEase in plan.js, the same the app runs when it opens:
@@ -2404,8 +2404,8 @@ async function mailedToday(env){
 }
 /* the 18:00 reminder time; EVENING_AT (HH:MM) is for tests only, like SYNC_WATCH_HOUR */
 const eveningAt = env => /^([01]\d|2[0-3]):[0-5]\d$/.test(env.EVENING_AT || "") ? env.EVENING_AT : EVENING_AT;
-/* the member's sign-up day (a day before it was never theirs to miss) */
-async function joinedOf(env, userId){ return ((await env.DB.prepare("SELECT substr(created, 1, 10) AS d FROM users WHERE id = ?").bind(userId).first()) || {}).d || ""; }
+/* the member's sign-up day where they live (a day before it was never theirs to miss) */
+async function joinedOf(env, userId){ return joinDay(((await env.DB.prepare("SELECT created AS d FROM users WHERE id = ?").bind(userId).first()) || {}).d, (await settingsOf(env, userId)).tz); }
 /* the member's done keys from `from` on (YYYY-MM-DD-i) */
 async function doneKeysOf(env, userId, from){
   return new Set(((await env.DB.prepare("SELECT key FROM done WHERE user_id = ? AND key >= ?").bind(userId, from).all()).results || []).map(r => r.key));
