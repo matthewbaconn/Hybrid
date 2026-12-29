@@ -1,0 +1,40 @@
+== seo_answers guides exit 0
+== seo_overnight guides exit 0
+== seo_guides guides exit 0
+== seo_pages guides exit 0
+== site_layout_check guides exit 0
+== site_audit guides exit 0
+== site_theme guides exit 0
+== site_launch_check guides exit 0
+== site_phone_frame guides exit 0
+== new_look guides exit 124
+== src_persist guides exit 1
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: npx wrangler d1 migrations apply hybrid --local --persist-to /tmp/srcp-O9INGq
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at file:///home/runner/work/Hybrid/Hybrid/tests/src_persist.mjs:30:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 8702,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v22.23.5
+== start_day guides exit 0
+== launch_swap guides exit 0
+== launch_calcs guides exit 0
+== brand guides exit 0
+== home_redesign guides exit 0
+== design_guard guides exit 0
+== calc_handoff_goal guides exit 0
