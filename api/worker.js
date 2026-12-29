@@ -4187,8 +4187,7 @@ async function route(req, env, path, ctx){
     if (!p || typeof p !== "object" || Array.isArray(p)) throw new HttpError(400, "Bad request.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'leads', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const gone = await foundingLeft(env) <= 0;   // the free spots are taken: the January message takes over
-    return leadsErr(() => vesperLeads(env, p, Date.now(), etParts(Date.now()).date, gone));
+    return leadsErr(() => vesperLeads(env, p, Date.now(), etParts(Date.now()).date));
   }
   // One-change approve links (Matthew, Dec 1, 2026, 3:01 PM: "I should just be able to say do this, and it gets done").
   // The chat sends a plain description, pictures and one link per change; the link opens hq/ok/, which shows that one
@@ -5461,10 +5460,10 @@ async function route(req, env, path, ctx){
   { const ld = path.match(/^\/api\/admin\/leads(?:\/([a-f0-9]{20}))?$/);
     if (ld && (M === "POST" || M === "GET" && !ld[1])){
       if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
-      const t = Date.now(), day = etParts(t).date, gone = await foundingLeft(env) <= 0;   // no free spots left: the January message takes over
-      if (M === "GET") return readLeads(env, t, day, REAL, gone);
+      const t = Date.now(), day = etParts(t).date;
+      if (M === "GET") return readLeads(env, t, day, REAL);
       const b = await body(req); if (!b || typeof b !== "object") throw new HttpError(400, "Bad request.");
-      return leadsErr(async () => ld[1] ? {lead: await changeLead(env, ld[1], b, "hq", t, day, gone)} : addLeads(env, [{handle: b.handle, name: b.name, note: b.note, offer: b.offer}], "hq", t, day)); } }
+      return leadsErr(async () => ld[1] ? {lead: await changeLead(env, ld[1], b, "hq", t, day)} : addLeads(env, [{handle: b.handle, name: b.name, note: b.note, offer: b.offer}], "hq", t, day)); } }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(
