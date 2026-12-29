@@ -17,6 +17,7 @@ import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from 
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
+import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim in memberPush uses the same limit as budgetCheck
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
@@ -34,7 +35,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
@@ -1876,7 +1877,7 @@ async function loadUser(env, userId, today, known){   // known: this member's se
   const dev = {}, devAi = {}, st = known || await settingsOf(env, userId), since21 = HP.addDays(today, -21);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, false)).forEach(x => dev[x.date] = x);
   (await sleepPick(env, userId, hd.results, st.sleep_src, since21, true)).forEach(x => devAi[x.date] = x);
-  return {profile, raw: p.results[0].data, done, rebuild, plan, acts: a.results, own: HP.ownActs(a.results), weights, checkins, eaten, dev, devAi, free, name: (u.results[0] || {}).name || "", joined: String((u.results[0] || {}).created || "").slice(0, 10)};
+  return {profile, raw: p.results[0].data, done, rebuild, plan, acts: a.results, own: HP.ownActs(a.results), weights, checkins, eaten, dev, devAi, free, joined: joinDay((u.results[0] || {}).created, st.tz), name: (u.results[0] || {}).name || ""};
 }
 /* A low recovery day changes itself before the member wakes up (Dec 22, 2026, Build 11; Matthew: "plans should change by
    themselves, thats the whole point of it being adaptive"). The rules are HP.autoEase in plan.js, the same the app runs when it opens:
@@ -2407,7 +2408,7 @@ async function hasDevice(env, userId){
   if (await env.DB.prepare("SELECT 1 FROM push_subs WHERE user_id = ?").bind(userId).first()) return true;
   return !!(await env.DB.prepare("SELECT 1 FROM push_ios WHERE user_id = ?").bind(userId).first().catch(() => null));
 }
-/* Every member reminder push goes through here (Dec 11, api/member_push.mjs): at most 2 a member's local day, never the
+/* Every member reminder push goes through here (Dec 11, api/member_push.mjs): at most MAX_PER_DAY a member's local day, never the
    same kind twice a day, none in quiet hours, and the last slot is kept for a higher-ranked push still due today.
    Sent kinds are notif_log rows "p:<kind>" for the member's local day; the claim is one INSERT that also checks the
    cap, so two pushes at once can't both take the last slot. Returns the number sent, or -1 when the budget held it back. */
@@ -2417,7 +2418,7 @@ async function memberPush(env, userId, kind, msg, st, L){
   const b = budgetCheck({kind, hm: L.hm, st, sent, pending: pendingKinds(L.hm, st, sent, L.weekday, eveningAt(env))});
   if (!b.ok){ if (await once(env, userId, "h:" + kind, L.date)) await logEvent(env, "push_budget", true, {quiet: "quiet", repeat: "already sent", full: "rate limited", reserved: "skipped"}[b.why] || "skipped"); return -1; }
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO notif_log (user_id, kind, day) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM notif_log WHERE user_id = ? AND day = ? AND kind LIKE 'p:%') < ?")
-    .bind(userId, "p:" + kind, L.date, userId, L.date, 2).run();
+    .bind(userId, "p:" + kind, L.date, userId, L.date, MAX_PER_DAY).run();
   if (!claim.meta.changes) return -1;
   const n = await pushTo(env, userId, msg).catch(() => 0);
   if (n <= 0) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(userId, "p:" + kind, L.date).run();   // no phone reached: not counted
@@ -2430,8 +2431,8 @@ async function mailedToday(env){
 }
 /* the 18:00 reminder time; EVENING_AT (HH:MM) is for tests only, like SYNC_WATCH_HOUR */
 const eveningAt = env => /^([01]\d|2[0-3]):[0-5]\d$/.test(env.EVENING_AT || "") ? env.EVENING_AT : EVENING_AT;
-/* the member's sign-up day (a day before it was never theirs to miss) */
-async function joinedOf(env, userId){ return ((await env.DB.prepare("SELECT substr(created, 1, 10) AS d FROM users WHERE id = ?").bind(userId).first()) || {}).d || ""; }
+/* the member's sign-up day where they live (a day before it was never theirs to miss) */
+async function joinedOf(env, userId){ return joinDay(((await env.DB.prepare("SELECT created AS d FROM users WHERE id = ?").bind(userId).first()) || {}).d, (await settingsOf(env, userId)).tz); }
 /* the member's done keys from `from` on (YYYY-MM-DD-i) */
 async function doneKeysOf(env, userId, from){
   return new Set(((await env.DB.prepare("SELECT key FROM done WHERE user_id = ? AND key >= ?").bind(userId, from).all()).results || []).map(r => r.key));
@@ -4176,8 +4177,7 @@ async function route(req, env, path, ctx){
     if (!p || typeof p !== "object" || Array.isArray(p)) throw new HttpError(400, "Bad request.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'leads', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const gone = await foundingLeft(env) <= 0;   // the free spots are taken: the January message takes over
-    return leadsErr(() => vesperLeads(env, p, Date.now(), etParts(Date.now()).date, gone));
+    return leadsErr(() => vesperLeads(env, p, Date.now(), etParts(Date.now()).date));
   }
   // One-change approve links (Matthew, Dec 1, 2026, 3:01 PM: "I should just be able to say do this, and it gets done").
   // The chat sends a plain description, pictures and one link per change; the link opens hq/ok/, which shows that one
@@ -5446,10 +5446,10 @@ async function route(req, env, path, ctx){
   { const ld = path.match(/^\/api\/admin\/leads(?:\/([a-f0-9]{20}))?$/);
     if (ld && (M === "POST" || M === "GET" && !ld[1])){
       if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
-      const t = Date.now(), day = etParts(t).date, gone = await foundingLeft(env) <= 0;   // no free spots left: the January message takes over
-      if (M === "GET") return readLeads(env, t, day, REAL, gone);
+      const t = Date.now(), day = etParts(t).date;
+      if (M === "GET") return readLeads(env, t, day, REAL);
       const b = await body(req); if (!b || typeof b !== "object") throw new HttpError(400, "Bad request.");
-      return leadsErr(async () => ld[1] ? {lead: await changeLead(env, ld[1], b, "hq", t, day, gone)} : addLeads(env, [{handle: b.handle, name: b.name, note: b.note, offer: b.offer}], "hq", t, day)); } }
+      return leadsErr(async () => ld[1] ? {lead: await changeLead(env, ld[1], b, "hq", t, day)} : addLeads(env, [{handle: b.handle, name: b.name, note: b.note, offer: b.offer}], "hq", t, day)); } }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(

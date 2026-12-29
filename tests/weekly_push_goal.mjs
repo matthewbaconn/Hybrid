@@ -1,11 +1,12 @@
-// The Monday "Week done" push fits the plan (Dec 7, 2026). Members who don't run used to get "Week done: 0 of 0 mi".
+// The Monday "Last week" push ("Week done" until Dec 28) fits the plan (Dec 7, 2026). Members who don't run used to get "Week done: 0 of 0 mi".
 //   - running plans keep miles, word for word as before (checked against a copy of the old function)
 //   - cycling plans: time on the bike; swim plans: yards; everyday, lifting and own-sport plans: sessions + minutes
 //   - no plan ever says "0 of 0 mi"
 //   node tests/weekly_push_goal.mjs
 import "../plan.js";
 import "../units.js";
-import { weeklySummary, weekUnit, hm } from "../api/weekly_push.mjs";
+import { weeklySummary, weeklyPush, weekUnit, hm } from "../api/weekly_push.mjs";
+import { tidy } from "../api/member_push.mjs";
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 
@@ -59,14 +60,15 @@ const own = member({...base, goal: "everyday", bodyGoal: "maintain", fitLevel: "
 const tri = member({...base, goal: "tri_olympic", raceDate: "2027-05-02", hours: 7, swimLevel: "ok", weekly: 15, longest: 6, easyPace: 600});
 const idle = {...member({...base, goal: "everyday", bodyGoal: "maintain", fitLevel: "some", cardio: "bike", lifts: 2, liftExp: "Some"}), acts: []};
 
+const words = x => JSON.stringify([x.title, x.body, x.tag]);
 const S = {runner, rider, swimmer, lifter, own, tri, idle}, out = {};
 for (const k in S) out[k] = weeklySummary(S[k], today);
 for (const k in out) console.log("     " + k.padEnd(8) + out[k].title + "  |  " + out[k].body.replace(/\n/g, " / "));
 
 // running: word for word as before
-t(JSON.stringify(out.runner) === JSON.stringify(oldSummary(runner, today)), "running plan: same push as before, word for word");
+t(words(out.runner) === words(oldSummary(runner, today)), "running plan: same push as before, word for word");
 t(/^Week done: [\d.]+ of [\d.]+ mi$/.test(out.runner.title) && !/ 0 of 0 /.test(out.runner.title), "running plan: miles");
-t(JSON.stringify(out.tri) === JSON.stringify(oldSummary(tri, today)) && / mi$/.test(out.tri.title), "triathlon plan (has running): miles, as before");
+t(words(out.tri) === words(oldSummary(tri, today)) && / mi$/.test(out.tri.title), "triathlon plan (has running): miles, as before");
 // cycling
 t(/^Week done: \d+ h( \d+ min)? of \d+ h( \d+ min)? riding$/.test(out.rider.title), "cycling plan: time on the bike (" + out.rider.title + ")");
 t(/Rides: [\d.]+ mi/.test(out.rider.body), "cycling plan: ride miles in the body");
@@ -98,5 +100,26 @@ t(weekUnit({multi: "fit"}, {mi: 6, bikeMin: 0, yd: 0}) === "sessions", "everyday
 t(weekUnit({multi: false}, {mi: 0, bikeMin: 0, yd: 0}) === "sessions", "a running plan week with no planned miles falls back to sessions");
 t(weekUnit({multi: "bike"}, {mi: 0, bikeMin: 0, yd: 0}) === "sessions" && weekUnit({multi: "swim"}, {mi: 0, bikeMin: 0, yd: 0}) === "sessions", "bike/swim weeks with nothing planned fall back to sessions");
 t(hm(45) === "45 min" && hm(120) === "2 h" && hm(190) === "3 h 10 min" && hm(0) === "0 min", "time reads 45 min / 2 h / 3 h 10 min");
+
+// Dec 28 (Matthew, on a Monday: "it said my week was halfway completed ... the week just started"): Monday's push is about the
+// week that ended on Sunday and says so, fits the lock screen whole, and counts the week the way the app does
+for (const k in S) for (const u of ["imperial", "metric"]){ const x = weeklyPush(S[k], today, u), y = tidy(x);
+  t(/^Last week: /.test(x.title) && !/Week done/.test(x.title + x.body) && x.title === y.title && x.body === y.body, k + ", " + u + ": says last week, nothing cut off (" + x.title + " | " + x.body + ")"); }
+const lp = weeklyPush(rider, today);
+t(/^Last week: \d+ of \d+ workouts$/.test(lp.title) && !/\d+ of \d+ done/.test(lp.body), "a title too long for the lock screen becomes the workout count, said once");
+{
+  const p0 = {...base, goal: "everyday", bodyGoal: "lose", goalWeight: 170, fitLevel: "some", cardio: "walk", lifts: 3, liftExp: "Some"}, plan = HP.buildPlan(p0, built), none = {plan, acts: [], weights: {}, eaten: {}};
+  const days = []; for (let d = start; d <= end; d = HP.addDays(d, 1)) days.push([d, HP.dayOf(plan, d).sessions.length]);
+  const all = days.reduce((n, x) => n + x[1], 0), first = days.find(x => x[1])[0], of = U => { const x = weeklySummary(U, today); return x.done + "/" + x.total; };
+  t(of(none) === "0/" + all, "the whole week is counted for a member who was here all week");
+  t(of({...none, done: new Set([first + "-0"])}) === "1/" + all, "a workout checked off by hand counts as done");
+  const skipPlan = HP.applyAuto(HP.buildPlan({...p0, skips: [first + "-0"]}, built), [], today);
+  t(HP.dayOf(skipPlan, first).sessions[0].skipped && of({...none, plan: skipPlan}) === "0/" + (all - 1), "a skipped workout isn't owed");
+  const fri = HP.addDays(start, 4), after = days.filter(x => x[0] >= fri).reduce((n, x) => n + x[1], 0);
+  t(after < all && of({...none, joined: fri}) === "0/" + after, "joined on Friday: Monday to Thursday aren't held against them (" + after + " of " + all + ")");
+  t(of({...none, joined: fri, done: new Set([first + "-0"])}) === "1/" + (after + days.find(x => x[0] === first)[1]), "unless they checked something off on one of those days, as in the app");
+  const newer = weeklyPush({...none, joined: today}, today);
+  t(newer.title === "Your week is set" && /^This week: /.test(newer.body), "joined today: no last week to report (" + newer.title + " | " + newer.body + ")");
+}
 
 console.log(bad ? bad + " failed" : "all passed"); process.exit(bad ? 1 : 0);
