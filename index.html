@@ -9498,6 +9498,8 @@ const CMS = {
   meet: (s, v) => { const m = s.meet, day = v.day != null ? +v.day : m ? m.day : 6; return cmH("Weekly meetup") + '<div class="cm-wd" role="radiogroup" aria-label="Day">' + DAYF.map((d, i) => '<button type="button" role="radio" data-act="cmday" data-k="' + i + '" aria-checked="' + (i === day) + '" aria-label="' + d + '">' + d[0] + '</button>').join("") + '</div>' +
     '<div><label class="cm-kv"><span>Time</span><input type="time" data-f="time" value="' + esc(v.time != null ? v.time : m ? m.time : "07:00") + '"></label><label class="cm-kv"><span>Where</span><input data-f="place" maxlength="60" placeholder="Meeting spot" value="' + esc(v.place != null ? v.place : (m && m.place) || "") + '" autocomplete="off"></label></div>' +
     '<p class="cm-fine">Only members see the place. Whoever taps I\'m going gets a reminder the evening before.' + (m ? " Can't make it one week? Skip it and they're told." : '') + '</p>' + cmBtn(s, "Save", "cmmeetgo") + (m ? '<button type="button" class="btn block" data-act="cmskip">' + (m.off ? 'Bring back this ' : 'Skip this ') + DAYF[m.day] + '</button><button type="button" class="linkbtn cm-c" data-act="cmmeetoff">Stop the weekly meetup</button>' : ''); },
+  askrep: s => cmH("What's wrong with this answer?", "Optional. Your report goes in either way.") + '<div role="radiogroup" aria-label="What\'s wrong">' + ASK_WHY.map(([k, l]) => cmOpt(k, l, '', s.v.why === k)).join("") + '</div>' + cmIn("Anything else? (optional)", "note", s.v.note, 'maxlength="300" autocapitalize="sentences" enterkeyhint="send"') +
+    '<p class="cm-fine">Send shares this answer, ' + (s.rep.q ? 'the question you asked' : 'your note') + ' and your email with the Mileset team.</p>' + cmBtn(s, "Send", "cmaskrep", s.v.why || String(s.v.note || "").trim() ? '' : ' disabled') + cmClose("Report without a reason"),
   clubmenu: () => { const c = cmClub() || {}; return cmH(esc(c.name)) + '<div>' + (c.owner && cm.av ? cmRow('', 'Weekly meetup', '', CM_CH, 'data-act="cmmeet"') : '') + (cm.av ? cmRow('', 'Members', String(c.members), CM_CH, 'data-act="cmmembers"') : '') + cmRow('', c.owner ? 'Edit club' : 'Change my nickname', '', CM_CH, 'data-act="cmclubset"') + (cm.av && !c.owner ? cmRow('', 'Report this club', '', CM_CH, 'data-act="cmreportclub"') : '') + cmRow('', '<span class="cm-red">Leave club</span>', '', '', 'data-act="crewleave" data-id="' + esc(c.id) + '"') + '</div>' + cmClose(); },
   clubset: (s, v) => { const c = cmClub() || {}, d = cm.club[c.id] || {}; return cmH(c.owner ? "Edit club" : "Your nickname") + (c.owner && cm.av ? cmIn("Club name", "name", v.name != null ? v.name : c.name, 'maxlength="30"') + '<label class="cm-l"><span>What it\'s about (shown on the club page)</span><textarea data-f="about" maxlength="140" rows="2">' + esc(v.about != null ? v.about : d.about || "") + '</textarea></label>' : '') +
     (c.owner ? '<label class="cm-l"><span>What the club counts each week</span><select data-f="metric">' + Object.entries(METRIC).map(([k, m]) => '<option value="' + k + '"' + (k === (v.metric || c.metric) ? ' selected' : '') + '>' + m[0] + '</option>').join("") + '</select></label>' : '') + cmIn("Your nickname in the club", "nick", v.nick != null ? v.nick : c.nickname, 'maxlength="20"') + cmBtn(s, "Save", "cmclubsave") + cmClose("Not now"); },
@@ -9586,6 +9588,9 @@ function cmAct(act, a){
   if (act === "cmrev"){ a.disabled = true; api("POST", "/api/admin/community", {id: d.id, do: d.do}).then(() => { haptic("success"); cm.rev = null; cmRevLoad(); toast("Done."); }).catch(e => { a.disabled = false; toast(e.message); }); return true; }
   if (!s) return true;
   /* inside a sheet */
+  if (act === "cmaskrep"){ const r = s.rep; cmDo(async v => { r.busy = true;
+      try { await api("POST", "/api/report", askRepBody(r, v)); } catch(e){ r.busy = false; throw e; }
+      r.sent = r.m.reported = true; haptic("success"); cmsDone(); toast("Thanks. We'll check this answer."); }); return true; }
   if (act === "cmpick"){ cmsKeep(); haptic("light"); s.v.why = d.k; cmsDraw(); return true; }
   if (act === "cmaud"){ cmsKeep(); haptic("light"); s.v.clubs = d.k === "clubs"; cmsDraw(); return true; }
   if (act === "cmday"){ cmsKeep(); haptic("light"); s.v.day = +d.k; cmsDraw(); return true; }
@@ -12176,6 +12181,29 @@ function askMsgHtml(m, mi){
     '<button type="button" class="ask-rep" data-act="askrep" data-m="' + mi + '"' + (m.reported ? ' disabled' : '') + '>' + (m.reported ? 'Reported' : 'Report answer') + '</button></div>';
   return h;
 }
+/* Why an answer was reported (Dec 29, 2026, Boss: "Yes, add it"; held for Build 13 as `whyrep`). "Report answer" asks what was wrong, then
+   brings the coach back. The report goes in either way: closing the sheet, or leaving the app with it open, sends the answer (with the
+   choice, if one was tapped). What they typed and their question go only when they tap Send, which says so. tests/coach_report.mjs */
+const ASK_WHY = [["numbers", "Wrong numbers"], ["confusing", "Confusing"], ["fit", "Doesn't fit me or my plan"], ["unsafe", "Unsafe advice"]];
+function askRepOpen(mi){
+  const m = ask.msgs[mi], u = ask.msgs.slice(0, mi).reverse().find(x => x.role === "user"), d = $("#ask-q");
+  const rep = {m, q: u ? u.text : "", hint: ask.hint, kind: ask.kind, about: ask.about, draft: d ? d.value : ""};
+  cmSheet("askrep", {rep}); cms.el.rep = rep;
+}
+const askRepBody = (r, v, bare) => ({text: "[AI Coach Flag] " + String(r.m.text || "").slice(0, 1200), kind: "coach", screen: tab, version: APP_VERSION, installed: standalone(),
+  ...(v.why ? {why: v.why} : {}), ...(bare ? {} : {note: String(v.note || "").trim(), q: r.q})});
+function askRepBare(r, v){   // no reason given, or the app was left: keepalive lets it finish while the page goes away
+  if (r.sent || r.busy || mode !== "account" || !token) return; r.sent = r.m.reported = true;
+  fetch(API + "/api/report", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: JSON.stringify(askRepBody(r, v, true))}).catch(() => {});
+  toast("Reported. Thanks for letting us know.");
+}
+function askRepShut(b){   // the sheet closed, whichever way: the coach comes back as it was
+  const r = b.rep, at = scr, t = tab; b.rep = null; const w = b.querySelector('[aria-checked="true"]'); askRepBare(r, {why: w ? w.dataset.k : ""});
+  setTimeout(() => { if (mode !== "account" || scr !== at || tab !== t || !askOn() || $(".back:not(.out)")) return;
+    askOpen(r.hint, r.kind, r.about); const q = $("#ask-q"); if (q && r.draft){ q.value = r.draft; sizeCoachInput(q); } }, reduceMotion ? 0 : 220);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && cms && cms.rep && cmsLive(cms) && !cms.rep.busy) closeMenu(); });
+document.addEventListener("input", e => { if (cms && cms.rep && cms.el.contains(e.target)){ cmsKeep(); const b = cms.el.querySelector('[data-act="cmaskrep"]'); if (b && !cms.busy) b.disabled = !(cms.v.why || String(cms.v.note || "").trim()); } });
 function askOpen(hint, kind, about, recoveryBack){
   // Keep the same dimmed layer and scroll lock. Focus still needs to happen in this tap on iOS.
   if (!recoveryBack) closeMenu();
@@ -16807,7 +16835,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "463";
+const APP_VERSION = "464";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16863,7 +16891,8 @@ function reportsHtml(){
   if (!reports.length) return h + emptyState("check", "No reported problems", "Only you see this list.") + '</div>';
   return h + reports.map(r => { let i = {}; try { i = JSON.parse(r.info || "{}"); } catch(e){}
     const dev = /iPhone|iPad/.test(i.device || "") ? "iPhone" : /Android/.test(i.device || "") ? "Android" : "computer";
-    return '<div class="rp"><p>' + esc(r.text) + '</p><span>' + esc(r.email || "not signed in") + ' · ' + agoText(r.created) + (i.screen ? ' · ' + esc(i.screen) + ' tab' : '') + ' · ' + dev + (i.installed ? ' app' : '') + '</span><button class="linkbtn" type="button" data-act="rpdone" data-id="' + esc(r.id) + '">Mark done</button></div>'; }).join("") + '</div>';
+    const co = /^\[AI Coach Flag\]\s*/.test(r.text);   // a reported coach answer: why first, then what they asked and what it said
+    return '<div class="rp">' + (co ? '<p><b>' + esc(i.why || "No reason given") + '</b></p>' + (i.note ? '<p>' + esc(i.note) + '</p>' : '') + (i.q ? '<p>They asked: ' + esc(i.q) + '</p>' : '') + '<p>Coach said: ' + esc(r.text.replace(/^\[AI Coach Flag\]\s*/, "")) + '</p>' : '<p>' + esc(r.text) + '</p>') + '<span>' + esc(r.email || "not signed in") + ' · ' + agoText(r.created) + (i.screen ? ' · ' + esc(i.screen) + ' tab' : '') + ' · ' + dev + (i.installed ? ' app' : '') + '</span><button class="linkbtn" type="button" data-act="rpdone" data-id="' + esc(r.id) + '">Mark done</button></div>'; }).join("") + '</div>';
 }
 /* ---------- watch: Strava for workouts, an iPhone Shortcut for sleep and heart rate ---------- */
 let healthKey = null, healthLink = {on: false}, healthView = false;
@@ -18060,7 +18089,7 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
       sh.style.setProperty("--t6-start", pos);
     }
   }
-  document.body.classList.remove("asking"); nlLater(); if (b && b.cmBack) cmAfterDoc(b);
+  document.body.classList.remove("asking"); nlLater(); if (b && b.cmBack) cmAfterDoc(b); if (b && b.rep) askRepShut(b);
   if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.remove("await-keyboard"); b.classList.add("out");
     const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
     const af = b.querySelector("#ask-q"); if (af) af.blur();
@@ -20000,7 +20029,7 @@ document.addEventListener("click", ev => {
   if (act === "rmadd"){ removeAdd(a.dataset.key); return; }
   if (act === "askwk"){ askWeekSave(+a.dataset.m, +a.dataset.i); return; }
   if (act === "askwkno"){ const x = ask.msgs[+a.dataset.m], y = x && x.actions && x.actions[+a.dataset.i]; if (y) delete y.prev; askRender(); return; }
-  if (act === "askrep"){ const m = ask.msgs[+a.dataset.m]; if (!m || m.reported) return; m.reported = true; askRender(); if (mode === "account") api("POST", "/api/report", {text: "[AI Coach Flag] " + String(m.text || "").slice(0, 400), info: {kind: "ai_coach"}}).catch(() => {}); toast("Reported for review. Thanks for letting us know."); return; }
+  if (act === "askrep"){ const m = ask.msgs[+a.dataset.m]; if (!m || m.reported) return; if (feat && feat.whyrep && mode === "account"){ askRepOpen(+a.dataset.m); return; } m.reported = true; askRender(); if (mode === "account") api("POST", "/api/report", {text: "[AI Coach Flag] " + String(m.text || "").slice(0, 400), info: {kind: "ai_coach"}}).catch(() => {}); toast("Reported for review. Thanks for letting us know."); return; }
   if (act === "edit" || act === "adjust"){ if (act === "adjust") haptic("light"); if (!plan.profile.sample) return edOpen(act === "adjust"); closeMenu(); scr = null; const p = plan.profile.sample ? blankProfile() : {...plan.profile}; delete p.sample; delete p.start; setup = {step: 0, p}; render(); window.scrollTo(0, 0); return; }
   if (act.startsWith("gp-") && edAct(act, a)) return;
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }

@@ -41,7 +41,7 @@ NOTIFICATIONS
 Sent by our server, with one switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial. The iPhone itself sets only "Your free trial ends in 2 days".
 
 AI
-Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Every coach answer has a Report answer button. Health advice is general, not medical.
+Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Report answer, under every answer, asks why. Health advice is general, not medical.
 
 FRIENDS AND CLUBS (GUIDELINE 1.2)
 Activities > Friends. Optional and off until turned on. No public feed, no search by name, no private messages. Friends can comment on a workout shared with them. Accounts are 18+.
