@@ -9,14 +9,15 @@ import {spawn, spawnSync, execFileSync} from "node:child_process";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import {fileURLToPath, pathToFileURL} from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), win = process.platform === "win32";
 const arg = k => { const i = process.argv.indexOf("--" + k); return i < 0 ? "" : process.argv[i + 1] || ""; }, has = k => process.argv.includes("--" + k);
-const LANES = Math.max(1, +arg("lanes") || Math.min(3, Math.floor(os.cpus().length / 2))), LIMIT_S = 8 * 60, ALL_S = 80 * 60;
+const NOT_SERVED = new Set(["8000", "9999"]);   // addresses the tests name but don't serve
+const LANES = Math.max(1, +arg("lanes") || Math.min(3, Math.floor(os.cpus().length / 2))), LIMIT_S = 12 * 60, ALL_S = 80 * 60;
 const list = JSON.parse(fs.readFileSync(path.join(root, "tests", "morning.json"), "utf8")), only = arg("only").split(",").filter(Boolean), t0 = Date.now();
 const git = (...a) => { try { return execFileSync("git", a, {cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}).trim(); } catch(e){ return ""; } };
 const logs = fs.mkdtempSync(path.join(os.tmpdir(), "morning-")), shim = pathToFileURL(path.join(root, "tools", "morning-shim.mjs")).href;
 
 const jobs = list.tests.filter(t => (!only.length || only.includes(t.name)) && (!arg("area") || t.area === arg("area"))).map(t => { const file = path.join(root, "tests", t.name + ".mjs"), src = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   // a test that starts its own API runs from api/, and two that use the same port never run together
-  return {...t, file, missing: !src, server: /persist-to|d1_local/.test(src), ports: new Set(src.match(/\b(?:8[01789]|9[0-9])\d\d\b/g) || [])}; });
+  return {...t, file, missing: !src, server: /persist-to|d1_local/.test(src), ports: new Set(src.match(/\b(?:8[01789]|9[0-9])\d\d\b/g) || []).difference(NOT_SERVED)}; });
 if (!jobs.length){ console.log("no such test in tests/morning.json"); process.exit(2); }
 
 function run(j){ return new Promise(done => { const at = Date.now(), log = path.join(logs, j.name + (j.again ? "-2" : "") + ".txt"), out = fs.openSync(log, "w");

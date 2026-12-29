@@ -21,7 +21,11 @@ if ($LASTEXITCODE -ne 0) { Say "couldn't get the latest code"; exit 4 }
 git checkout --quiet --force --detach FETCH_HEAD 2>&1 | ForEach-Object { Say "$_" }
 New-Item -ItemType Directory -Force "C:\tmp" | Out-Null
 # the tools the tests need, kept between runs
-if (-not (Test-Path "node_modules\playwright")) { npm install --no-save --no-audit --no-fund playwright@1.56.1 2>&1 | Out-Null; npx playwright install chromium 2>&1 | Out-Null }
+# (Playwright 1.56's browser download never finishes on this laptop's Node, so it uses the version whose browsers are already here)
+$pw = "1.65.2"
+if (-not (Test-Path "node_modules\playwright\package.json") -or (Get-Content "node_modules\playwright\package.json" -Raw | ConvertFrom-Json).version -ne $pw) { npm install --no-save --no-audit --no-fund "playwright@$pw" 2>&1 | Out-Null }
+if (-not (Test-Path "$env:LOCALAPPDATA\ms-playwright\chromium_headless_shell-1255\INSTALLATION_COMPLETE")) {
+  $j = Start-Job { Set-Location $using:dir; npx playwright install chromium 2>&1 | Out-Null }; if (-not (Wait-Job $j -Timeout 300)) { Say "the test browser didn't install" }; Remove-Job $j -Force }
 if (-not (Test-Path "api\node_modules\wrangler")) { Push-Location api; npm install --no-audit --no-fund 2>&1 | Out-Null; npm install --no-save --no-audit --no-fund wrangler@4 2>&1 | Out-Null; Pop-Location }
 $a = @("tools/morning-tests.mjs", "--out", "$dir-result.json"); if ($Only) { $a += @("--only", $Only) }
 if ($Ref -eq "main" -and -not $Only) { $a += "--publish" }
