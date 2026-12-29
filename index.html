@@ -5758,7 +5758,7 @@ function openWebUpgrade(feature){
       '<button class="linkbtn pw-keep" type="button" data-act="close">Keep Free</button></div></div>';
   document.body.appendChild(b); pwTry(b.querySelector(".sheet"));
 }
-let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}, hkBgOn = false;
+let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}, hkBgOn = false, hkSleepSent = null;
 let hkOffer = null, skProducts = [], skLoad = "idle", skBusy = false, skSel = "mileset_yearly";
 function hkKey(){ return me ? "hp-hk-" + me.id : ""; }
 function hkLoadLocal(){
@@ -5876,6 +5876,7 @@ function loadAccount(j){
   // Dec 11: turn the background watch back on once per start, so a workout that lands in Apple Health reaches Mileset while
   // the app is closed (it used to be set up only on the day Apple Health was connected, and was gone after a restart)
   if (hkState.connected && !hkBgOn && hkPlug && typeof hkPlug.enableBackgroundDelivery === "function"){ hkBgOn = true; hkPlug.enableBackgroundDelivery().catch(() => { hkBgOn = false; }); }
+  hkSleepSet(hkState.connected && !hkState.paused);
   if (hkPlug && hkPlug.isAvailable) hkPlug.isAvailable().then(r => { hkState.available = !!(r && r.available); }).catch(() => {});
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null; acctProf = j.profile ? JSON.stringify(j.profile) : "";
@@ -5889,7 +5890,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ wgClear(); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ wgClear(); hkSleepSet(false); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -15554,6 +15555,7 @@ async function hkConnect(){
     if (!auth || !auth.granted){ toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset."); return; }
     hkState.connected = true; hkSaveLocal(); hkRouteAsked(true);
     await hk.enableBackgroundDelivery().catch(() => {});
+    hkSleepSet(!hkState.paused);
     await hkSyncNow(true);
     toast("Apple Health connected.");
   } catch(e){ toast("Couldn't connect Apple Health. Try again, or check Settings → Privacy & Security → Health → Mileset."); }   // never iOS's own error text
@@ -15567,6 +15569,14 @@ async function hkAskRoutes(){
   if (!isNativeIOS || !hkState.connected || hkRouteAsked() || !hk || typeof hk.requestAuthorization !== "function") return false;
   hkRouteAsked(true);
   try { await iosTurn(() => hk.requestAuthorization()); return true; } catch(e){ return false; }
+}
+/* Build 13: last night's sleep reaches Mileset while the app is closed (ios/App/App/MilesetSleepSync.swift). The iPhone needs the
+   login for that, kept in its Keychain: handed over only while Apple Health is connected, taken back at log out or Disconnect.
+   Someone who unticked "remember me" keeps no login on this phone, so not for them. */
+function hkSleepSet(on){
+  const hk = isNativeIOS && capPlugin("MilesetHealthKit"); if (!hk || typeof hk.setSleepSync !== "function") return;
+  const t = on && token && remembered() ? token : ""; if (hkSleepSent === t) return;
+  hkSleepSent = t; try { Promise.resolve(hk.setSleepSync({token: t})).catch(() => { hkSleepSent = null; }); } catch(e){ hkSleepSent = null; }
 }
 async function hkSyncNow(quiet){
   const hk = capPlugin("MilesetHealthKit");
@@ -15593,7 +15603,7 @@ async function hkSyncNow(quiet){
 async function hkDisconnect(){
   const hk = capPlugin("MilesetHealthKit");
   if (hk && typeof hk.disconnect === "function") await hk.disconnect().catch(() => {});
-  hkState.connected = false; hkState.nutrition_write = false; hkSaveLocal();
+  hkState.connected = false; hkState.nutrition_write = false; hkSaveLocal(); hkSleepSet(false);
   render(); toast("Apple Health disconnected.");
 }
 async function hkToggleNutrition(on){
@@ -16775,7 +16785,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "455";
+const APP_VERSION = "458";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -20263,7 +20273,7 @@ if (isNativeIOS){
   }
   const hk = capPlugin("MilesetHealthKit");
   if (hk && typeof hk.addListener === "function"){
-    hk.addListener("healthKitWorkoutUpdate", () => {
+    for (const ev of ["healthKitWorkoutUpdate", "healthKitSleepUpdate"]) hk.addListener(ev, () => {
       if (token && hkState.connected && !hkState.syncing) hkSyncNow(true);
     });
   }

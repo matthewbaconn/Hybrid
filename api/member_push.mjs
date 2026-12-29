@@ -50,6 +50,14 @@ export function budgetCheck({kind, hm, st = {}, sent = [], pending = []}){
   return {ok: true};
 }
 
+/** The day a member joined, where they live. users.created is UTC: read as it stands, someone in Australia who joined on Tuesday
+    morning joined on "Monday", and was told that Monday's workout got away. */
+export function joinDay(created, tz){
+  const c = String(created || ""), t = Date.parse(c.replace(" ", "T").replace(/([^Z])$/, "$1Z"));
+  if (isNaN(t)) return c.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {timeZone: tz || "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(t));
+}
+
 /* ---------- copy ---------- */
 /** Dec 26 (Boss's yes): an Oura or WHOOP link that needs a new sign-in, in the same words as the Strava and Garmin notices */
 export const DEVICE_NOTICES = {oura: "Oura", whoop: "WHOOP"};
