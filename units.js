@@ -58,20 +58,22 @@ const weightStr = (lb, u, dp) => ok(lb) ? weight(lb, u, dp) + " " + wu(u) : "";
 const heightStr = (inch, u) => !ok(inch) ? "" : isM(u) ? height(inch, u) + " cm" : Math.floor(Math.round(+inch) / 12) + "′" + (Math.round(+inch) % 12) + "″";
 const tempStr = (f, u) => ok(f) ? temp(f, u) + tu(u) : "";
 const fluidStr = (oz, u) => ok(oz) ? fluid(oz, u) + " " + fu(u) : "";
-// Recorded swims use actual metres, unlike the rounded pool targets in plans.
+// Recorded swims use actual metres, unlike the rounded pool targets in plans. swim_sec comes from the server (api/swims.mjs): the
+// seconds swum without rest, 0 when nobody can tell (then there's no pace, and the time is the whole session's).
 function swimFacts(a, u, stats, laps, track){
-  const stored = a.mi * 1609.344, all = a.minutes * 60, pool = stats?.len * stats?.pool;
+  const stored = a.mi * 1609.344, all = a.minutes * 60, pool = stats?.len * stats?.pool, told = a.swim_sec != null;
   const near = x => x > 0 && Math.abs(x / stored - 1) <= .03;
   const route = track?.d?.[track.d.length - 1];
   const total = laps.reduce((sum, l) => sum + l[0], 0), moving = laps.reduce((sum, l) => sum + l[1], 0);
-  const exact = [pool, total, route].find(near), scale = isM(u) ? 1 : .9144, unit = isM(u) ? "m" : "yd";
+  const whole = told && Math.abs(a.mi * 100 - Math.round(a.mi * 100)) > 1e-6 ? stored : 0;   // the server sends the exact distance when it has it
+  const exact = whole || [pool, total, route].find(near), scale = isM(u) ? 1 : .9144, unit = isM(u) ? "m" : "yd";
   const n = exact ? Math.round(exact / scale) : Math.round(stored / scale / 10) * 10;
-  // Complete laps exclude time resting at the wall.
-  const timed = near(total) && moving <= all + 5;
-  const m = timed ? total : exact || stored, sec = timed ? moving : all;
-  return {m, sec, rest: Math.max(0, all - sec),
+  // Without the server's answer (saved before it, or offline): complete laps exclude time resting at the wall.
+  const timed = !told && near(total) && moving <= all + 5;
+  const m = timed ? total : exact || stored, sec = told ? a.swim_sec || all : timed ? moving : all, paced = !told || a.swim_sec > 0;
+  return {m, sec, rest: Math.max(0, all - sec), paced,
     distance: stored > 0 ? n.toLocaleString("en-US") + " " + unit : "",
-    avg_pace: stored > 0 && all > 0 ? mss(sec / (m / scale / 100)) + "/100 " + unit : ""};
+    avg_pace: stored > 0 && all > 0 && paced ? mss(sec / (m / scale / 100)) + "/100 " + unit : ""};
 }
 function rideFacts(a, u){
   return {distance: a.mi > 0 ? distStr(a.mi, u, 2) : "",

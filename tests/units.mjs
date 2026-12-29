@@ -101,7 +101,10 @@ t(sp && si && sp.rows[sp.rows.length - 1].label === "21.1" && si.unit === "mi" &
   t(F("imperial", {len: 10, pool: 22.86}).distance === "2,500 yd", "a pool count that doesn't fit the distance isn't used");
   t(HU.sportNumbers(sw, F("imperial", pool)) === "2,500 yd · 2:00/100 yd · 131 bpm", "the coach note's numbers for a swim");
   const r = {type: "bike", mi: 20, minutes: 60}; t(/mph/.test(HU.sportNumbers(r, HU.rideFacts(r, "imperial"))) && /km\/h/.test(HU.sportNumbers(r, HU.rideFacts(r, "metric"))) && !/\/mi/.test(HU.sportNumbers(r, HU.rideFacts(r, "imperial"))), "a ride's note shows speed, never a running pace");
-  const e = {type: "swim", mi: 0, minutes: 30}; t(HU.sportNumbers(e, HU.swimFacts(e, "imperial", null, [], null)) === "", "a swim with no distance shows no made-up numbers"); }
+  const e = {type: "swim", mi: 0, minutes: 30}; t(HU.sportNumbers(e, HU.swimFacts(e, "imperial", null, [], null)) === "", "a swim with no distance shows no made-up numbers");
+  const m = {type: "swim", mi: 1.13636, minutes: 58, avg_hr: 111, swim_sec: 1922}, f = HU.swimFacts(m, "imperial", {}, [], null), z = HU.swimFacts({...m, swim_sec: 0}, "imperial", {}, [], null);
+  t(f.distance === "2,000 yd" && f.sec === 1922 && f.rest === 1558 && f.avg_pace === "1:36/100 yd", "80 lengths of 25 yd: 2,000 yd, 32:02 and 1:36 per 100, with the rest on its own");
+  t(z.distance === "2,000 yd" && z.sec === 3480 && z.avg_pace === "", "rest not known: the whole time and no pace"); }
 
 console.log(bad ? bad + " failed" : "ALL PASS"); if (import.meta.url.endsWith("/units.mjs") && process.argv[1] && process.argv[1].endsWith("units.mjs")) process.exit(bad ? 1 : 0);
 export default bad;

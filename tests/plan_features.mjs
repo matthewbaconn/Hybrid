@@ -3,6 +3,7 @@
 import {fileURLToPath} from "node:url";
 import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
+import "./swims.mjs";   // Dec 29: a swim's yards, time and pace per 100
 import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must parse (a broken // line once stalled #388)
 import zonesBad from "./pace_zones.mjs";   // Dec 8: your own training paces
 import "./progress_heart.mjs";   // Dec 26: heart rate zones on Progress (throws when one fails)
