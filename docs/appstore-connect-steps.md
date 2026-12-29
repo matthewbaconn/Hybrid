@@ -8,8 +8,9 @@ Mileset, only once Build 11's server is live and the build is uploaded. Nothing 
    make version 1.1. The build must then say 1.1 too: tell Claude before the iPhone build is made.
 2. **Reviewer account.** On your Mac, with a password you pick and keep private:
    `cd ~/Desktop/Hybrid && git pull && APP_REVIEW_PASSWORD="your-password" node tools/seed-app-review.mjs --remote`
-   It adds made-up friends and a club to the review account only. Put `reviewer@milesetapp.com` and the password under
-   App Review Information -> Sign-in required.
+   It adds made-up friends and a club to the review account only. Put the demo account's email (the live one is a
+   Gmail +review address, not `reviewer@milesetapp.com`; the script needs it as `--email=`) and the password under
+   App Review Information -> Sign-in required, then sign in with exactly those on a phone: Settings must show "Upgrade to Mileset Pro".
 3. **Notes.** Paste the block under "Paste this into App Store Connect" from `docs/review-notes.md` and nothing else: the box holds about 4,000 characters.
 4. **Age rating.** App Information -> Age Ratings -> Edit. User-Generated Content: Yes. Social Media: Yes. Messaging and
    Chat: Yes (friends can comment on each other's shared workouts). Health or Wellness Topics: Yes. Medical or Treatment Information:
@@ -31,7 +32,7 @@ Each one takes a few minutes. Copy text from the files named; nothing here needs
 
 1. **Demo account.** Pick a password for the review account and keep it private. Then on your Mac:
    `cd ~/Desktop/Hybrid && git pull && APP_REVIEW_PASSWORD="your-password" node tools/seed-app-review.mjs --remote`
-   In App Review Information, tick Sign-in required, enter `reviewer@milesetapp.com` and that password.
+   In App Review Information, tick Sign-in required, enter the demo account's own email (not `reviewer@milesetapp.com`) and that password.
 2. **Review notes.** In App Review Information → Notes, paste the "What Mileset Does", "How to Test Key Flows" and
    "Notes for this review" parts of `docs/review-notes.md`.
 3. **Subscriptions.** Monetization → Subscriptions → Mileset group: check Monthly ($12.99) and Yearly ($79.99) each

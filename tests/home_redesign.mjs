@@ -1,7 +1,7 @@
 // milesetapp.com homepage (first written Dec 2, 2026; rewritten Dec 18, 2026 for the new calm homepage with the moving background).
 // Checks: the web-app link has its ?src= tag, no hybrdrunning.com link, no green, every local image/font/video file exists, the page
 // stays small and loads no outside fonts or video, the dark palette and light set, and in a phone and desktop browser: no script errors,
-// the spots line comes from the API, nothing scrolls sideways, the phone menu opens and Escape closes it.
+// the member count comes from the API, nothing scrolls sideways, the phone menu opens and Escape closes it.
 //   CHROME=/path/to/chromium node tests/home_redesign.mjs
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -35,14 +35,14 @@ const b = await chromium.launch(process.env.CHROME ? {executablePath: process.en
 async function open(w){
   const ctx = await b.newContext({viewport: {width: w, height: 844}}), p = await ctx.newPage(), errs = [];
   p.on("pageerror", e => errs.push(e.message));
-  await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 22, members: 78}, headers: {"Access-Control-Allow-Origin": "*"}}));
+  await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 0, members: 104}, headers: {"Access-Control-Allow-Origin": "*"}}));
   await p.goto("http://localhost:8097/index.html"); await p.waitForTimeout(900); return {ctx, p, errs};
 }
 try {
   for (const w of [390, 1280]) {
     const {ctx, p, errs} = await open(w);
     t(errs.length === 0, w + "px: no script errors (" + errs.join("; ") + ")");
-    t(/^22$/.test((await p.locator("[data-left]").first().innerText()).trim()) && await p.locator(".proof").isVisible() && /78/.test(await p.locator(".proof").innerText()), w + "px: spots left and member count come from the API");
+    t(await p.locator(".hero .spots").innerText() === "Join before January 1 and it's free for life." && await p.locator(".proof").isVisible() && /104/.test(await p.locator(".proof").innerText()), w + "px: with every founding spot gone the offer line stays, and the member count comes from the API");
     t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + "px: nothing overflows sideways");
     if (w < 500) { await p.click("#menubtn"); t(await p.locator("#links").isVisible(), "phone menu opens"); await p.keyboard.press("Escape"); t(!(await p.locator("#links").isVisible()), "Escape closes it"); }
     await ctx.close();

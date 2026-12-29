@@ -118,11 +118,18 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
     const bs = getComputedStyle(document.body); if (!document.querySelector(".back:not(.out)") && (bs.overflow === "hidden" || bs.position === "fixed")) out.push("page scroll still locked after the card closed");
     return out; });
   // tries a measured gesture, and once more if it went over a limit (one hiccup on a shared CI machine is not a failure)
-  const measured = async (name, kind, run, extra) => {
+  const measured = async (name, kind, run, extra, prepare) => {
     let last = null;
     for (let tryN = 1; tryN <= 2; tryN++){
+      // Keep opening and settling frames out of the gesture's smoothness sample.
+      const start = prepare && await prepare(tryN);
+      if (prepare && !start){
+        if (tryN === 1) continue;
+        ok(false, T + ": " + name + " could not start (card did not settle within 2 seconds)");
+        return;
+      }
       await c.send("Emulation.setCPUThrottlingRate", {rate: 4}); await frOn();
-      const res = await within(20000, run()).catch(e => ({err: String(e).slice(0, 160)}));
+      const res = await within(20000, run(start)).catch(e => ({err: String(e).slice(0, 160)}));
       const fr = await frOff(); await c.send("Emulation.setCPUThrottlingRate", {rate: 1});
       const st = stats(kind === "move" ? fr : fr.slice(1));   // after a tap, the first frame is the tap's own render
       const smooth = kind === "move" ? st.p95 <= 50 && st.worst <= 120 : (fr[0] || 0) <= 250 && st.over50 <= 3;
@@ -137,11 +144,27 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
   const flick = async () => { for (const [y0, y1] of [[640, 200], [200, 640]]){ await touch("touchStart", 200, y0); const n = 12;
     for (let i = 1; i <= n; i++){ await touch("touchMove", 200, y0 + (y1 - y0) * i / n); await sleep(16); } await touch("touchEnd"); await sleep(450); } };
   const swipeBack = async () => { await touch("touchStart", 6, 430); for (let x = 22; x <= 300; x += 16){ await touch("touchMove", x, 430); await sleep(16); } await touch("touchEnd"); await sleep(700); };
-  const pullDown = async () => { const r = await p.evaluate(() => { const s = document.querySelector(".back:not(.out) .sheet") || document.querySelector(".back:not(.out) [role=dialog]");
-      if (!s) return null; const h = s.querySelector(".grab, .handle, h2, h3") || s.firstElementChild || s, q = h.getBoundingClientRect(); return {x: Math.round(q.left + Math.min(40, q.width / 2)), y: Math.round(q.top + Math.min(8, q.height / 2))}; });
-    if (!r) return {err: "no card to pull"};
+  const preparePull = async (tryN, sel) => {
+    if (tryN === 2 && !(await sheetOpen())) await tapAt(sel);
+    const deadline = Date.now() + 2000;
+    let prev = null;
+    while (Date.now() < deadline){
+      const r = await p.evaluate(() => {
+        const s = document.querySelector(".back:not(.out) .sheet") || document.querySelector(".back:not(.out) [role=dialog]");
+        if (!s || s.getAnimations().some(a => a.playState === "running")) return null;
+        const h = s.querySelector(".grab, .handle, h2, h3") || s.firstElementChild || s, q = h.getBoundingClientRect();
+        const x = Math.round(q.left + Math.min(40, q.width / 2)), y = Math.round(q.top + Math.min(8, q.height / 2));
+        return q.width && q.height && s.contains(document.elementFromPoint(x, y)) ? {x, y, t0: s.getBoundingClientRect().top} : null;
+      });
+      if (r && prev && r.t0 === prev.t0 && r.x === prev.x && r.y === prev.y) return r;
+      prev = r;
+      await sleep(50);
+    }
+    return null;
+  };
+  const pullDown = async ({t0, ...r}) => {
     const top = () => p.evaluate(() => { const s = document.querySelector(".back:not(.out) .sheet") || document.querySelector(".back:not(.out) [role=dialog]"); return s ? s.getBoundingClientRect().top : null; });
-    const t0 = await top(); let follow = null;
+    let follow = null;
     await touch("touchStart", r.x, r.y);
     for (let i = 1; i <= 14; i++){ await touch("touchMove", r.x, r.y + i * 26); await sleep(16); if (i === 7){ const t1 = await top(); follow = t1 == null ? null : Math.round(t1 - t0); } }
     await touch("touchEnd"); await sleep(700); return {...r, finger: 7 * 26, card: follow}; };
@@ -203,7 +226,7 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
         ok(r && r.card != null && r.card >= r.finger * .6, T + ": the card behind " + act + " follows the finger while pulled (finger " + (r && r.finger) + " px, card " + (r && r.card) + " px)", r);
         const still = await sheetOpen(); ok(!still, T + ": the card behind " + act + " closes on the first pull down", r);
         if (still){ await home(); }
-        const g = await glitches(); ok(!g.length, T + ": nothing left behind after closing the card behind " + act, g); });
+        const g = await glitches(); ok(!g.length, T + ": nothing left behind after closing the card behind " + act, g); }, tryN => preparePull(tryN, sel));
     }
   }
   ok(cards >= 3, T + ": found and pulled down " + cards + " pop-up cards (" + [...seen].join(", ") + ")");

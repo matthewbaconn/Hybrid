@@ -12,12 +12,15 @@ const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", "
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8151);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
-const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+// The whole test runs at noon: it moves its pretend clock on by about 6 minutes, so a run started just before midnight used to
+// end on the next day and look for a workout that was no longer today's (Dec 28, 11:56 PM UTC).
+const NOON = new Date().setHours(12, 0, 0, 0);
+const day = n => { const d = new Date(NOON + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 let base = null;   // set once the page has HP (plan.js), which gives today's weekday
 const server = {profile: null, done: []}; let putCalls = 0, meCalls = 0, meDelay = 0, meSnapshot = null, doneDelay = 0;
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), errs = [];
 p.on("pageerror", e => errs.push(e.message));
-await p.clock.install();
+await p.clock.install({time: NOON});
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   const u = new URL(r.request().url()), m = r.request().method();
