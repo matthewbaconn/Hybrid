@@ -39,7 +39,7 @@ try {
   const get = tok => fetch(API + "/api/admin/reports", {headers: tok ? {Authorization: "Bearer " + tok} : {}});
   ok((await get()).status === 401 && (await get(memTok)).status === 403, "signed out and other members can't read the reports");
   const j = await (await get(ownTok)).json(); ok(j.reports.length === 2 && j.reports[1].name === "Jordan Vale" && !JSON.stringify(j).includes("Nightly test"), "the owner gets both member reports, not the test's own");
-  const src = readFileSync(join(root, "api/worker.js"), "utf8"), app = readFileSync(join(root, "index.html"), "utf8"), push = src.match(/problem reported[^\n]*url: "\.\/#go=([a-z-]+)"/i);
+  const src = readFileSync(join(root, "api/worker.js"), "utf8"), app = readFileSync(join(root, "index.html"), "utf8"), push = src.match(/reportAlert\([^\n]*url: "\.\/#go=([a-z-]+)"/i);
   ok(push && new RegExp('const ASK_SCREENS = \\[[^\\]]*"' + push[1] + '"').test(app), "the notification opens a screen the app accepts (" + (push && push[1]) + ")");
 
   browser = await chromium.launch();

@@ -1,5 +1,6 @@
 import "../units.js";
 import { build13 } from "./build13.mjs";
+import {coachInfo, reportAlert} from "./report.mjs";
 import "../plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
 import { postWebPush, pushOutcome } from "./push_payload.mjs";
@@ -4350,11 +4351,12 @@ async function route(req, env, path, ctx){
     const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE created > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
     if (day.n >= 200) throw new HttpError(429, "Too many reports today. Try again tomorrow.");
     const info = {screen: String(b.screen || "").slice(0, 30), version: String(b.version || "").slice(0, 20), device: (req.headers.get("User-Agent") || "").slice(0, 160), installed: !!b.installed};
+    Object.assign(info, coachInfo(text, b));   // a reported coach answer can say why (Dec 29)
     await env.DB.prepare("INSERT INTO reports (id, user_id, email, text, info, created) VALUES (?, ?, ?, ?, ?, ?)").bind(rand(10), who ? who.id : null, who ? who.email : null, text, JSON.stringify(info), now()).run();
     // the hourly smoke test files its own report: log it apart so member reports stand out (tools/signals.py, Nov 17)
     await logEvent(env, text.startsWith("Nightly test report.") ? "report_test" : "report", true, who ? "signed in" : "not signed in");
     const own = await ownerId(env);
-    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Problem reported", body: clip(text, 120), tag: ownTag("report"), url: "./#go=set-help"}).catch(() => {}));
+    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {...reportAlert(text, info, clip), tag: ownTag("report"), url: "./#go=set-help"}).catch(() => {}));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/apply"){
