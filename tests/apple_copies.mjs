@@ -29,7 +29,7 @@ ok(ids([W("a", S, 30), W("b", S, 30, {type: "lift"})]) === "a,b", "a run and a l
 ok(ids([W("a", S, 42, {mi: 9.75}), W("b", S, 54, {mi: 11.64})]) === "a,b", "another length and another distance both stay");
 ok(ids([W("a", S, 3), W("b", "2026-12-18T19:53", 3)]) === "a,b", "two very short ones a minute apart both stay");
 ok(ids([W("a", "2026-12-17T10:42", 79), W("b", "2026-12-18T10:42", 79)]) === "a,b", "the same time on another day stays");
-ok(ids([W("a", S, 44, {source: "garmin"}), W("b", S, 44, {source: "manual"}), W("c", S, 44)]) === "a,b,c", "only Apple Health copies are compared with each other");
+ok(ids([W("a", S, 44, {source: "garmin"}), W("b", S, 44, {source: "manual"}), W("c", S, 44)]) === "a,b", "a workout typed in by hand is never hidden; the watch's copy is shown over Apple Health's (tests/device_copies.mjs)");
 ok(ids([W("a", S, 44, {start_local: null, date: "2026-12-18"}), W("b", S, 44, {start_local: null, date: "2026-12-18"})]) === "a,b", "no start time, nothing hidden");
 { const many = Array.from({length: 4000}, (_, i) => W("m" + i, new Date(Date.UTC(2026, 0, 1) + (i >> 2) * 36e5).toISOString().slice(0, 16), 40)), t0 = Date.now();
   ok(hideCopies(many).length === 1000 && Date.now() - t0 < 500, "a long history is quick (" + (Date.now() - t0) + " ms)"); }
@@ -54,6 +54,8 @@ try {
   ok(me.activities.filter(a => a.type === "run").reduce((t, a) => t + a.mi, 0) === 9, "9 miles, not 21");
   ok(me.reviews.r2 && !("noted" in me.activities[0]), "the coach's note is on the copy shown");
   ok(list(ex.activities) === want, "the export has each workout once");
+  sql("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, start_local, created) VALUES " + row("g1", "17:30", "run", 3.1, 24, "6").replace("'apple'", "'garmin'") + ", " + row("w1", "17:31", "run", 3.3, 36, "7").replace("'apple'", "'whoop'"));
+  const m2 = await get("/api/me"); ok(list(m2.activities) === "g1,l1,r2", "a run from Garmin, WHOOP and Apple Health reaches the app once: " + list(m2.activities)); sql("DELETE FROM activities WHERE id IN ('g1', 'w1')");
   ok(sql("SELECT COUNT(*) AS n FROM activities")[0].n === 5, "all 5 rows are still stored");
 } catch(e){ ok(false, "test crashed: " + (e && e.stack || e)); }
 finally { stop(); }

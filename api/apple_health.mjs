@@ -186,6 +186,30 @@ const oneAppleWorkout = (a, b) => {
     (Math.abs(m - n) <= 1 || (a.mi > 0 && b.mi > 0 && Math.abs(a.mi - b.mi) <= 0.05));
 };
 const written = a => !!(a.src_name || a.src_type || a.rpe || a.descr || a.tag || a.note || a.gear_id || (a.said && !a.said_auto));
+/* One workout recorded by two devices (Dec 29, 2026; a member saw every run twice, so a day's miles doubled). A WHOOP or Oura copy has the
+   same start as the Garmin one but often not its length or distance (62 against 84 minutes for one run), so the checks on arrival keep
+   both. One body does one thing at a time: the same kind, begun within 3 minutes on two different sources, is one workout. Kept apart: two
+   from one source, anything typed in by hand, workouts of 5 minutes or less, and lengths or distances that are far apart. The copy the
+   member wrote on is shown, then Garmin's, then one with a distance. Nothing stored changes: both rows stay. */
+const twinOf = (a, b) => {
+  const m = a.minutes || 0, n = b.minutes || 0, x = kindOf(a), y = kindOf(b), far = a.mi >= .1 && b.mi >= .1 && Math.min(a.mi, b.mi) < Math.max(a.mi, b.mi) * .75;
+  return a.source !== b.source && Math.abs(startMin(a) - startMin(b)) <= 3 && Math.min(m, n) > 5 && Math.min(m, n) >= Math.max(m, n) * .5 && !far &&
+    (x === y || ((x === "other" || y === "other") && a.source !== "strava" && b.source !== "strava"));
+};
+function hideTwins(rows){
+  const at = new Map(), hidden = new Set();
+  rows.forEach((a, i) => { const t = startMin(a); if (Number.isFinite(t) && a.source && a.source !== "manual") at.set(t, [...(at.get(t) || []), i]); });
+  if (at.size < 1) return rows;
+  const rank = a => [written(a), a.source === "garmin", a.mi >= .1, a.source !== "strava", kindOf(a) !== "other", a.avg_hr > 0, !!a.noted].reduce((v, x) => v * 2 + (x ? 1 : 0), 0);
+  const order = [...at.values()].flat().map(i => [i, rank(rows[i])]).sort((x, y) => y[1] - x[1] || x[0] - y[0]);
+  for (const [i] of order){
+    if (hidden.has(i)) continue;
+    const a = rows[i], t = startMin(a), took = new Set();   // at most one copy from each other source, the closest start first
+    for (const d of [0, -1, 1, -2, 2, -3, 3]) for (const j of at.get(t + d) || [])
+      if (j !== i && !hidden.has(j) && !took.has(rows[j].source) && twinOf(a, rows[j])){ hidden.add(j); took.add(rows[j].source); }
+  }
+  return hidden.size ? rows.filter((a, i) => !hidden.has(i)) : rows;
+}
 export function hideCopies(rows){
   const near = new Map(), groups = new Set(), hidden = new Set();   // near: start minute -> the rows that began then
   rows.forEach((a, i) => {
@@ -202,7 +226,7 @@ export function hideCopies(rows){
     const keep = g.sort((x, y) => x - y).reduce((k, j) => rank(rows[j]) > rank(rows[k]) ? j : k);
     g.forEach(j => { if (j !== keep) hidden.add(j); });
   }
-  return rows.filter((a, i) => !hidden.has(i)).map(({noted, ...a}) => a);
+  return hideTwins(rows.filter((a, i) => !hidden.has(i))).map(({noted, ...a}) => a);
 }
 
 /* one day's numbers from every sample stored for it. Sleep: the asleep stretches joined, so a watch and a phone that both

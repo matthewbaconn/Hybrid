@@ -3002,11 +3002,62 @@ function applyVenues(plan){
    becomes a step of its own in a lift and a note on the first step anywhere else: never dropped.
    Returns null when there's nothing to split up (a steady ride), and the caller sends one step as before. */
 const YD_M = .9144;
-const WATCH_EX = [[/back squat/i, "SQUAT", "BARBELL_BACK_SQUAT"], [/front squat/i, "SQUAT", "BARBELL_FRONT_SQUAT"], [/goblet squat/i, "SQUAT", "GOBLET_SQUAT"], [/trap-bar deadlift/i, "DEADLIFT", "TRAP_BAR_DEADLIFT"], [/^deadlift/i, "DEADLIFT", "BARBELL_DEADLIFT"],
-  [/dumbbell bench press/i, "BENCH_PRESS", "DUMBBELL_BENCH_PRESS"], [/^bench press/i, "BENCH_PRESS", "BARBELL_BENCH_PRESS"], [/^overhead press/i, "SHOULDER_PRESS", "OVERHEAD_BARBELL_PRESS"], [/push press/i, "SHOULDER_PRESS", "BARBELL_PUSH_PRESS"],
-  [/^pull-ups$/i, "PULL_UP", "PULL_UP"], [/^lat pulldown$/i, "PULL_UP", "LAT_PULLDOWN"], [/^dumbbell row/i, "ROW", "DUMBBELL_ROW"], [/face pull/i, "ROW", "FACE_PULL"], [/^push-ups$/i, "PUSH_UP", "PUSH_UP"], [/^side plank/i, "PLANK", "SIDE_PLANK"], [/^plank/i, "PLANK", "PLANK"], [/^dead bug/i, "HIP_STABILITY", "DEAD_BUG"]];
+// Garmin FIT Profile, exercise_category and corresponding *_exercise_name tables:
+// https://github.com/garmin/fit-python-sdk/blob/main/garmin_fit_sdk/profile.py
+// Only match whole names. Alternatives and combinations keep the full prescription as text.
+const WATCH_EX = {
+  "back squat": ["SQUAT", "BARBELL_BACK_SQUAT"],
+  "front squat": ["SQUAT", "BARBELL_FRONT_SQUAT"],
+  "goblet squat": ["SQUAT", "GOBLET_SQUAT"],
+  "leg press": ["SQUAT", "LEG_PRESS"],
+  "bodyweight squat": ["SQUAT", "SQUAT"],
+  "step-ups": ["SQUAT", "STEP_UP"],
+  "wall balls": ["SQUAT", "WALL_BALL"],
+  "trap-bar deadlift": ["DEADLIFT", "TRAP_BAR_DEADLIFT"],
+  "deadlift": ["DEADLIFT", "BARBELL_DEADLIFT"],
+  "romanian deadlift": ["DEADLIFT", "ROMANIAN_DEADLIFT"],
+  "dumbbell romanian deadlift": ["DEADLIFT", "ROMANIAN_DEADLIFT"],
+  "glute bridge": ["HIP_RAISE", "HIP_RAISE"],
+  "single-leg glute bridge": ["HIP_RAISE", "SINGLE_LEG_HIP_RAISE"],
+  "kettlebell swing": ["HIP_RAISE", "KETTLEBELL_SWING"],
+  "walking lunge": ["LUNGE", "WALKING_LUNGE"],
+  "walking lunges with a sandbag": ["LUNGE", "WEIGHTED_WALKING_LUNGE"],
+  "lateral lunge": ["LUNGE", "SIDE_LUNGE"],
+  "bench press": ["BENCH_PRESS", "BARBELL_BENCH_PRESS"],
+  "dumbbell bench press": ["BENCH_PRESS", "DUMBBELL_BENCH_PRESS"],
+  "incline dumbbell press": ["BENCH_PRESS", "INCLINE_DUMBBELL_BENCH_PRESS"],
+  "overhead press": ["SHOULDER_PRESS", "OVERHEAD_BARBELL_PRESS"],
+  "push press": ["SHOULDER_PRESS", "BARBELL_PUSH_PRESS"],
+  "dumbbell shoulder press": ["SHOULDER_PRESS", "DUMBBELL_SHOULDER_PRESS"],
+  "pull-ups": ["PULL_UP", "PULL_UP"],
+  "chin-ups": ["PULL_UP", "CHIN_UP"],
+  "lat pulldown": ["PULL_UP", "LAT_PULLDOWN"],
+  "push-ups": ["PUSH_UP", "PUSH_UP"],
+  "incline push-ups": ["PUSH_UP", "INCLINE_PUSH_UP"],
+  "pike push-ups": ["PUSH_UP", "PIKE_PUSH_UP"],
+  "dumbbell row": ["ROW", "DUMBBELL_ROW"],
+  "single-arm row": ["ROW", "ONE_ARM_BENT_OVER_ROW"],
+  "barbell row": ["ROW", "BARBELL_ROW"],
+  "inverted row": ["ROW", "INVERTED_ROW"],
+  "face pull": ["ROW", "FACE_PULL"],
+  "band row": ["BANDED_EXERCISES", "ROW"],
+  "band pull-aparts": ["BANDED_EXERCISES", "PULL_APART"],
+  "calf raise": ["CALF_RAISE", "STANDING_CALF_RAISE"],
+  "single-leg calf raise": ["CALF_RAISE", "SINGLE_LEG_STANDING_CALF_RAISE"],
+  "seated calf raise": ["CALF_RAISE", "SEATED_CALF_RAISE"],
+  "side plank": ["PLANK", "SIDE_PLANK"],
+  "plank": ["PLANK", "PLANK"],
+  "dead bug": ["HIP_STABILITY", "DEAD_BUG"],
+  "bird dog": ["WARM_UP", "OPPOSITE_ARM_AND_LEG_BALANCE"],
+  "farmer's carry": ["CARRY", "FARMERS_CARRY"],
+  "dumbbell curl": ["CURL", "DUMBBELL_BICEPS_CURL"],
+  "hammer curl": ["CURL", "DUMBBELL_HAMMER_CURL"],
+  "dips": ["TRICEPS_EXTENSION", "BODY_WEIGHT_DIP"],
+  "triceps pushdown": ["TRICEPS_EXTENSION", "TRICEPS_PRESSDOWN"],
+};
+const liftLines = s => (s.steps || []).map(x => String((Array.isArray(x) ? x[0] : x) ?? "").trim()).filter(Boolean).slice(0, 30);
 function watchSteps(s, mins){
-  const lines = (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x).trim()).filter(Boolean).slice(0, 30), out = [], notes = [];
+  const lines = s.type === "lift" ? liftLines(s) : (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x).trim()).filter(Boolean).slice(0, 30), out = [], notes = [];
   if (!lines.length) return null;
   const sec = (v, u) => Math.round(+v * (/^min/i.test(u) ? 60 : 1)), swim = s.type === "swim";
   if (s.drill || s.cls) return null;                                 // a skills practice stays one timer with its notes
@@ -3015,9 +3066,11 @@ function watchSteps(s, mins){
   if (s.type === "lift"){
     lines.forEach(L => {
       const m = /^(.+?)\s+(\d+)\s*×\s*(?:(\d+)(?:[–-]\d+)?\s*(s|sec|min|m|yd)?(?![a-z\d])|max\b)(.*)$/i.exec(L), n = m ? +m[2] : 0;
-      if (!m || n < 1 || n > 12) return out.push({int: "ACTIVE", txt: L});
-      const side = /\/\s*(side|leg|arm)/i.test(m[5] || ""), ex = WATCH_EX.find(e => e[0].test(m[1])), w = {int: "ACTIVE", txt: L, name: m[1] + (m[3] ? " · " + m[3] + (m[4] ? " " + m[4] : "") : " · max") + (side ? " " + /\/\s*(side|leg|arm)/i.exec(m[5])[0] : "")};
-      if (ex) w.ex = [ex[1], ex[2]];
+      const w = {int: "ACTIVE", txt: L}, ex = WATCH_EX[(m ? m[1] : L).trim().toLowerCase()];
+      if (Array.isArray(ex)) w.ex = [...ex];
+      if (!m || n < 1 || n > 12) return out.push(w);
+      const side = /\/\s*(side|leg|arm)/i.exec(m[5] || "");
+      w.name = m[1] + (m[3] ? " · " + m[3] + (m[4] ? " " + m[4] : "") : " · max") + (side ? " " + side[0] : "");
       if (m[3] && /^(s|sec|min)$/i.test(m[4] || "")) w.sec = sec(m[3], m[4]) * (side ? 2 : 1);   // both sides in one timer
       else if (m[3] && !m[4] && !side) w.reps = +m[3];                                             // per side, meters and "max": the athlete ends the set
       out.push(n > 1 ? {n, steps: [w, {int: "REST", txt: "Rest, then press lap", name: "Rest"}]} : w);
@@ -3154,8 +3207,8 @@ function garminWorkout0(plan, s, offs, extra, date, simple){
       : hill ? mph(P.T) : !k && /stride/i.test(L) ? mph(P.R) : null;
     return sp ? L + " · belt " + sp + " mph, " + (hill ? 6 : 1) + "%" : L;
   };
-  if (s.type === "lift" && !s.cls){   // strength: one open step per exercise, so each shows on the watch in order
-    const ex = (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x)).filter(Boolean).slice(0, 30);
+  if (s.type === "lift" && !s.cls){   // strength: one open step per exercise. The plain retry stays text only in case Garmin rejected an exercise identifier.
+    const ex = liftLines(s);
     if (!ex.length) return null;
     return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport: "STRENGTH_TRAINING", workoutProvider: "Mileset", workoutSourceId: "HYBRD",
       isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: simple ? ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"})) : toG(watchSteps(s, 0))}]};
