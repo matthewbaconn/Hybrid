@@ -1,0 +1,4 @@
+phone dark sideways scroll: false
+phone light sideways scroll: false
+desktop dark sideways scroll: false
+desktop light sideways scroll: false
