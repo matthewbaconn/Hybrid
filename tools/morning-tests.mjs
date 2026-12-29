@@ -13,6 +13,7 @@ const NOT_SERVED = new Set(["8000", "9999"]);   // addresses the tests name but 
 const LANES = Math.max(1, +arg("lanes") || Math.min(4, Math.floor(os.cpus().length / 2))), SERVERS = os.cpus().length >= 8 ? 2 : 1, LIMIT_S = 12 * 60, ALL_S = 80 * 60;
 const list = JSON.parse(fs.readFileSync(path.join(root, "tests", "morning.json"), "utf8")), only = arg("only").split(",").filter(Boolean), t0 = Date.now();
 const git = (...a) => { try { return execFileSync("git", a, {cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}).trim(); } catch(e){ return ""; } };
+const limit = j => j.minutes ? j.minutes * 60 : LIMIT_S;   // a slow test has its own limit in tests/morning.json
 const logs = fs.mkdtempSync(path.join(os.tmpdir(), "morning-")), shim = pathToFileURL(path.join(root, "tools", "morning-shim.mjs")).href;
 
 const jobs = list.tests.filter(t => (!only.length || only.includes(t.name)) && (!arg("area") || t.area === arg("area"))).map(t => { const file = path.join(root, "tests", t.name + ".mjs"), src = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
@@ -23,10 +24,10 @@ if (!jobs.length){ console.log("no such test in tests/morning.json"); process.ex
 function run(j){ return new Promise(done => { const at = Date.now(), log = path.join(logs, j.name + (j.again ? "-2" : "") + ".txt"), out = fs.openSync(log, "w");
   const p = spawn(process.execPath, ["--no-warnings", "--import", shim, j.file], {cwd: j.server ? path.join(root, "api") : root, stdio: ["ignore", out, out], detached: !win, windowsHide: true, env: {...process.env, CI: "1"}});
   const stop = () => { try { win ? spawnSync("taskkill", ["/pid", String(p.pid), "/T", "/F"], {stdio: "ignore"}) : process.kill(-p.pid, "SIGKILL"); } catch(e){} };
-  let late = false; const timer = setTimeout(() => { late = true; stop(); }, LIMIT_S * 1000);
+  let late = false; const timer = setTimeout(() => { late = true; stop(); }, limit(j) * 1000);
   p.on("exit", code => { clearTimeout(timer); if (!win) stop(); fs.closeSync(out); done({code: late ? -1 : code, late, log, sec: Math.round((Date.now() - at) / 1000), text: fs.readFileSync(log, "utf8")}); }); }); }
 // the first line that says what is wrong, short enough for the brief
-function why(j, r){ if (j.missing) return "the test file is gone"; if (r.late) return "didn't finish in " + LIMIT_S / 60 + " minutes";
+function why(j, r){ if (j.missing) return "the test file is gone"; if (r.late) return "didn't finish in " + limit(j) / 60 + " minutes";
   const l = r.text.split(/\r?\n/).filter(x => /^\s*(FAIL|::error::|✗|not ok)|AssertionError|^\w*Error:/.test(x)), s = (l[0] || r.text.trim().split(/\r?\n/).pop() || "stopped with code " + r.code).replace(/^\s*(FAIL|::error::|✗|not ok)\s*/, "").replace(/\s+/g, " ").slice(0, 130);
   return s + (l.length > 1 ? " (and " + (l.length - 1) + " more)" : ""); }
 
@@ -38,7 +39,7 @@ async function lane(){ while (waiting.length){
   const j = waiting.splice(i, 1)[0];
   if (Date.now() - t0 > ALL_S * 1000){ results.push({name: j.name, area: j.area, state: "failed", what: "not run: the whole run took too long"}); continue; }
   running.add(j); const r = j.missing ? {code: 1, text: "", sec: 0} : await run(j); running.delete(j);
-  if (r.code === 0 || j.missing) finish(j, r); else again.push(j); } }
+  if (r.code === 0 || j.missing || r.late) finish(j, r); else again.push(j); } }
 const again = [];
 function finish(j, r){ const good = r.code === 0, what = good ? "" : why(j, r);
   results.push({name: j.name, area: j.area, state: good ? "passed" : "failed", ...(good ? {} : {what: j.name + ": " + what}), sec: r.sec}); say(j, r, good ? "passed" : "FAILED", what); if (!good && r.log) console.log("        " + r.log);

@@ -24,7 +24,7 @@
   {"when": "Dec 11", "from": "member", "bug": "Settings, Plan and Food got smaller on iPhone", "test": "screen_size_audit", "state": "fixed"}
  ],
  "tests": [
-  {"name": "text_fit", "area": "look"},
+  {"name": "text_fit", "area": "look", "minutes": 35},
   {"name": "right_numbers", "area": "numbers"},
   {"name": "workout_instead", "area": "numbers"},
   {"name": "workout_instead_app", "area": "numbers"},
