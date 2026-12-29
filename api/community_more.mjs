@@ -46,7 +46,7 @@ export function morePush(kind, x){
 export const MORE_SOCIAL = {train: "n_train", trainyes: "n_train", trainno: "n_train", cheer: "n_kudos", joined: "n_fyes", meet: "n_club", skip: "n_club"};
 
 export function more(H){
-  const {bad, all, clean, okName, badText, mine, rel, byHandle, isClub, PHOTO, FRIENDS, NOT_BLOCKED, ping, flush, later, limit, limitBurst, rand, now, cleanText, settingsOf, localNow, friendCount, MAX_FRIENDS} = H;
+  const {bad, all, clean, okName, badText, mine, rel, byHandle, isClub, PHOTO, FRIENDS, FRIEND_IDS, NOT_BLOCKED, ping, flush, later, limit, limitBurst, rand, now, cleanText, settingsOf, localNow, friendCount, MAX_FRIENDS} = H;
   const today = async (env, id) => localNow((await settingsOf(env, id)).tz).date;
   const miOf = v => { const n = Number(v); return n > 0 && n < 300 ? Math.round(n * 10) / 10 : 0; };
   const text = (v, n, what) => { const t = cleanText(v, n); if (t && badText(t)) throw bad(400, "Change the words in " + what + "."); return t || null; };
@@ -64,7 +64,7 @@ export function more(H){
   const racers = async (env, me, R, day) => {
     if (!R || R.date < day) return [];
     const wk = mondayOf(day), rows = await all(env.DB.prepare("SELECT p.user_id, p.name, p.handle, pr.data, " + PHOTO("?1", "p.user_id") + " AS photo, EXISTS (SELECT 1 FROM community_pings g WHERE g.user_id = p.user_id AND g.kind = 'cheer' AND g.from_id = ?1 AND g.ref = ?3) AS cheered FROM community_profiles p JOIN profiles pr ON pr.user_id = p.user_id " +
-      "WHERE p.status = 'on' AND p.race = 1 AND json_valid(pr.data) AND json_extract(pr.data, '$.raceDate') = ?2 AND " + FRIENDS("?1", "p.user_id") + " AND " + NOT_BLOCKED("?1", "p.user_id") + " ORDER BY p.name COLLATE NOCASE LIMIT 200").bind(me, R.date, wk));
+      "WHERE p.status = 'on' AND p.race = 1 AND json_valid(pr.data) AND json_extract(pr.data, '$.raceDate') = ?2 AND p.user_id IN " + FRIEND_IDS("?1") + " AND " + NOT_BLOCKED("?1", "p.user_id") + " ORDER BY p.name COLLATE NOCASE LIMIT 200").bind(me, R.date, wk));
     return rows.filter(r => { try { return raceKey(JSON.parse(r.data)) === R.key; } catch(e){ return false; } });
   };
   const raceView = async (env, me, p) => {
