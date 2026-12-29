@@ -7,10 +7,11 @@
 //   - each link opens a real screen (a tab, #go=<screen>, #checkin or a workout's #recap=<id>), and the one it talks about
 //   - the fixed-text pushes in api/worker.js follow the same rules
 // Run: node tests/notif_copy.mjs
+import { nightCopy, lateCopy, noneCopy, todayOf } from "../api/morning.mjs";
 import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
 import "../units.js";
 import "../plan.js";
-import { workoutPush, nextLine, loggedCopy, eveningCopy, day1Copy, recapCopy, foodNudge, deviceOff, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
+import { workoutPush, nextLine, loggedCopy, eveningCopy, day1Copy, recapCopy, foodNudge, dayPhrase, deviceOff, statsLine, shortName, workoutTitle, fit, tidy, TITLE_MAX, BODY_MAX } from "../api/member_push.mjs";
 import { weeklyPush } from "../api/weekly_push.mjs";
 import { socialPush } from "../api/community.mjs";
 import { commentPush } from "../api/community_comments.mjs";
@@ -104,20 +105,31 @@ for (const [pn, p] of Object.entries(plans)){
   look("Monday week, " + pn, {...weeklyPush(U, HP.mondayOf(T), "imperial"), url: "./#training"});
   look("Monday week metric, " + pn, {...weeklyPush(U, HP.mondayOf(T), "metric"), url: "./#training"});
   for (let k = 0; k < 7; k++){ const d = HP.dayOf(p, HP.addDays(T, k)); const nl = nextLine(d && d.sessions, "imperial");
-    look("bed, " + pn + " +" + k, tidy({title: "Wind down · aim for 7.5 h", body: "6.8 h a night this week. " + nl, url: "./#recovery"}));
-    look("morning cron, " + pn + " +" + k, tidy({title: "Morning check-in", body: "Yesterday got away. Sleep hasn't synced yet. " + nextLine(d && d.sessions, "imperial", "today"), url: "./#checkin"})); }
+    look("bed, " + pn + " +" + k, tidy({title: "Wind down · aim for 7.5 h", body: "6.8 h a night this week. " + nl, url: "./#recovery"})); }
 }
 look("lunch", foodNudge({eatenToday: false}));
 const A = (date, minutes) => ({date, type: "run", minutes});
 const wed = HP.addDays(HP.mondayOf(T), 9);
 look("stats", statsLine([A(HP.addDays(wed, -9), 40), A(HP.addDays(wed, -7), 40), A(HP.addDays(wed, -2), 50), A(wed, 50)], wed));
 
-// 4. Morning readiness (watch) and stress, every tier and line, a long first name and the longest reason
-for (const tier of Object.keys(HP.MORNING)) for (const sd of ["a", "b", "c", "d", "e", "f"]) for (const nm of ["Christopher", "Al", ""]){
-  const r = {score: tier === "primed" ? 90 : 75, level: {rest: 2, easy: 1, eased: 1}[tier] || 0, watch: ["HRV 14% below your normal", "resting HR below normal"]};
-  const m = HP.morningPush({name: nm, r, eased: tier === "eased", hard: tier === "primed" || tier === "ready", odd: sd === "f" ? {hours: 5.2, diff: -2.1, dir: "short"} : null, sessions: tier === "off" || tier === "rest" ? "Rest day" : "Long run · 10 mi", date: HP.addDays("2026-12-03", sd.charCodeAt(0) % 3), seed: sd, lead: sd === "e" ? "Yesterday got away." : ""});
-  look("morning " + tier + "/" + sd + "/" + (nm || "no name"), {title: m.title, body: m.body, url: "./#recovery"});
-  ok(/ · \d+$/.test(m.title), "morning " + tier + "/" + sd + ": the score stays on the title");
+// 4. The morning check-in (Dec 28, api/morning.mjs): every kind of day over ten weeks, good to low readiness, changed or not, long name
+const remake = q => q.goal === "half" ? HP.applyAuto(HP.buildPlan(q, T), [], T) : HP.buildPlan(q, T);
+for (const [pn, p0] of Object.entries(plans)) for (const units of ["imperial", "metric"]) for (let k = 0; k < 70; k++){
+  const date = HP.addDays(T, k), d = HP.dayOf(p0, date); if (!d) continue;
+  const quietLook = (n, m) => { const l = [m.title.length <= 34, m.body.length <= 90, /\.$|\?$/.test(m.body), !/undefined|NaN|null|\.\.|  /.test(m.title + m.body), linkOk(m.url)]; if (l.includes(false)) look(n, m), ok(false, n + " reads badly: " + m.title + " | " + m.body); };
+  for (const [score, level, hours] of [[88, 0, 7.8], [61, 1, 5.83], [38, 2, 4.6]]) for (const free of [false, true]) for (const name of ["Christopher", ""]){
+    const r = {score, level}, x = free ? null : HP.autoEase(p0, {date, r, isOpen: () => true, build: remake}), plan = x ? remake(x.profile) : p0;
+    const m = nightCopy({name, r, hours, t: todayOf(plan, date, () => false), eased: !!x, easier: free && HP.easeList(p0, date, level, () => true).length > 0, date, seed: "s" + k, units});
+    quietLook("morning, " + pn + " " + date + " level " + level, m);
+    if (!/ · \d+$/.test(m.title)) ok(false, "the score stays on the title: " + m.title);
+    if (/eased|lighter now/i.test(m.body) !== (!!x && x.kind === "ease")) ok(false, "says eased only when it was: " + m.body);
+    // "was ..." is the workout they'd have seen today, also when the plan had already been changed for another reason
+    const was = (m.body.match(/\(was (.+)\)\.$/) || [])[1]; if (was && !HP.dayOf(p0, date).sessions.some(s => dayPhrase([s], units) === was)) ok(false, "was: names a workout today never had: " + m.body);
+    if (k < 7 && units === "imperial" && name) look("morning, " + pn + " +" + k + " level " + level + (free ? " free" : ""), m);
+  }
+  const t = todayOf(p0, date, () => false); if (!t.still.length) continue;
+  for (const src of ["garmin", "oura", "whoop", "apple"]) quietLook("morning late", lateCopy({t, src, date, units}));
+  quietLook("morning, no tracker", noneCopy({t, date, units}));
 }
 for (const [lbl, t, lvl] of [["breathe", {high_s: 50 * 60, avg: 45, qualifier: "stressful"}, 0], ["hours", {high_s: 100 * 60, avg: 60, qualifier: "stressful"}, 1], ["very", {high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 1], ["rest", {high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 2]])
   look("stress, " + lbl, {...HP.stressNudge(t, 30, lvl), url: "./#recovery"});

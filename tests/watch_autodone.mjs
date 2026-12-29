@@ -5,7 +5,7 @@
 // never touches live data or sends a real notification. Checks: a synced run matching today's planned run gets a done
 // row and a done_auto row; unticking it is not undone by the next cron; a non-matching activity adds nothing; test
 // accounts are skipped; checked_off leaves server check-offs out while trained still counts them; the iOS token routes;
-// the settings toggles; the evening reminder, the comeback line, the logged push and the 3-a-day cap (Dec 18), the lunch photo nudge and the stats line.
+// the settings toggles; the evening reminder, the logged push and the 3-a-day cap (Dec 18), the lunch photo nudge and the stats line.
 //   cd api && node ../tests/watch_autodone.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
@@ -15,7 +15,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import "../units.js";
 import "../plan.js";
-import { budgetCheck, pendingKinds, isQuiet, quietWindow, sessionPhrase, eveningCopy, recapCopy, comebackLine, loggedCopy, openSessions, foodNudge, statsLine, joinDay, MAX_PER_DAY } from "../api/member_push.mjs";
+import { budgetCheck, pendingKinds, isQuiet, quietWindow, sessionPhrase, eveningCopy, recapCopy, loggedCopy, openSessions, foodNudge, statsLine, joinDay, MAX_PER_DAY } from "../api/member_push.mjs";
 import { providerToken, apnsRequest, sendApns, deadToken, resetApnsCache, JWT_TTL_MS } from "../api/apns.mjs";
 const HP = globalThis.HP;
 
@@ -47,7 +47,7 @@ ok(budgetCheck({kind: "morning", hm: "09:00", st, sent: ["morning"]}).why === "r
 ok(budgetCheck({kind: "stress", hm: "22:05", st, sent: []}).why === "quiet", "budget: nothing at 22:05");
 ok(budgetCheck({kind: "stress", hm: "06:59", st, sent: []}).why === "quiet", "budget: nothing at 06:59");
 ok(budgetCheck({kind: "stress", hm: "07:00", st, sent: []}).ok, "budget: 07:00 is open");
-ok(budgetCheck({kind: "morning", hm: "04:30", st: {morning: "04:30", bedtime: "21:30"}, sent: []}).ok, "budget: an early riser's own 04:30 morning push still goes");
+ok(budgetCheck({kind: "morning", hm: "05:00", st, sent: []}).ok && budgetCheck({kind: "morning", hm: "04:45", st, sent: []}).why === "quiet", "budget: the morning check-in may go from 05:00, when the night is in (Dec 28)");
 ok(isQuiet("04:29", {morning: "04:30"}) && !isQuiet("04:30", {morning: "04:30"}), "quiet hours end at the member's own earlier morning time");
 ok(quietWindow({bedtime: "23:00"}).from === "23:15" && !isQuiet("23:05", {bedtime: "23:00"}), "a 23:00 bedtime reminder still goes");
 ok(quietWindow({bedtime: "21:30"}).from === "22:00" && quietWindow({}).to === "07:00", "default quiet hours 22:00-07:00");
@@ -83,10 +83,6 @@ const paused = HP.applyAuto(HP.buildPlan({...profile, pauses: [{from: T, to: T}]
 ok(eveningCopy(paused, [], T, new Set(), "imperial") === null, "evening copy: nothing on a paused day");
 const later = HP.applyAuto(HP.buildPlan({...profile, startOn: day(3)}, T), [], T);
 ok(eveningCopy(later, [], T, new Set(), "imperial") === null, "evening copy: nothing before the member's Day 1");
-ok(comebackLine(plan, [], T, new Set()) === "Yesterday got away.", "comeback: yesterday's planned run missed");
-const yOnly = HP.dayOf(plan, day(-1)).sessions.length === 1;  // on a run + lift day the lift is still open, so the line stays
-ok(yOnly ? comebackLine(plan, [{...run, date: day(-1)}], T, new Set()) === "" : comebackLine(plan, [{...run, date: day(-1)}], T, new Set(HP.dayOf(plan, day(-1)).sessions.map((x, i) => /run/i.test(x.title || "") ? "" : day(-1) + "-" + i))) === "", "comeback: nothing when yesterday's run synced");
-ok(comebackLine(plan, [], T, new Set(), T) === "", "comeback: nothing for a member who joined today");
 // Today's word follows today's planned session (a long-run day says "long run"), so the check holds on every weekday.
 const w0 = s0.type === "long" ? "long run" : "run";
 const lg = loggedCopy(run, s0, T, T, "imperial");
@@ -197,10 +193,10 @@ try {
   const tokOf = {Auto: T64("a1"), Own: T64("a2"), Evening: T64("a3"), Comeback: T64("a4"), Budget: T64("a5"), Third: T64("a7"), Dead: "41" + "d".repeat(62), Robot: T64("a6")};
   for (const [k, t] of Object.entries(tokOf)) ok((await call("POST", "/api/push/ios", tk[k], {token: t})).status === 200, "iPhone token for " + k);
 
-  // fixtures: a plan two weeks in, everyone at noon local; Comeback joined 3 days ago and has its morning push due now
+  // fixtures: a plan two weeks in, everyone at noon local; Comeback joined 3 days ago
   const LT = localDay(0), LY = localDay(-1), p = JSON.stringify({...profile, start, raceDate: day(70)}).replace(/'/g, "''");
   for (const k of ["Owner", ...names]) sql(`INSERT INTO profiles (user_id, data, updated) VALUES ('${id[k]}', '${p}', '${day(-5)}T12:00:00.000Z');`);
-  for (const k of names) await call("PUT", "/api/settings", tk[k], {tz, n_recap: false, ...(k === "Comeback" ? {morning: hm0} : {})});
+  for (const k of names) await call("PUT", "/api/settings", tk[k], {tz, n_recap: false, ...(k === "Third" ? {n_morning: false} : {})});
   sql(`UPDATE users SET created = '${day(-3)}T00:00:00.000Z' WHERE id = '${id.Comeback}'; UPDATE users SET created = '${day(-10)}T00:00:00.000Z' WHERE id = '${id.Owner}';`);   // the owner stays the oldest account
   const lplan = HP.applyAuto(HP.buildPlan({...profile, start}, LT), [], LT), today0 = HP.dayOf(lplan, LT).sessions[0];
   ok(today0 && ["easy", "long", "workout"].includes(today0.type), "today's first session is a run (" + (today0 && today0.title) + ")");
@@ -244,16 +240,15 @@ try {
   const ev1 = to("Evening").filter(x => !/^(Last week|Your week is set)/.test(x.body.aps.alert.title));   // on a Monday the "Last week" push can go too (its own test is weekly_push_goal)
   ok(ev1.length === 1 && ev1[0].body.aps.alert.title === "Still time today" && ev1[0].body.aps.alert.body === "Your " + (HP.dayOf(lplan, LT).sessions.length > 1 ? sessionPhrase(today0) + " and " + sessionPhrase(HP.dayOf(lplan, LT).sessions[1]) : sessionPhrase(today0)) + " is still open.", "evening reminder: " + bodyOf("Evening"));
   const cb = bodyOf("Comeback");
-  // Dec 18 (build 11): the cap went from 2 to 3 a day, so this member, who has never logged a workout, now also gets the
-  // first-workout nudge, which stands in for the evening reminder (one push names today's workout, not two). Still 2 pushes.
-  ok(cb.length === 2 && cb.some(x => /Yesterday got away\. .+ today\.$/.test(x)) && cb.some(x => /^(Still time today|Your first workout is ready) \//.test(x)), "comeback line folded into the morning push, plus one push naming today's workout: " + JSON.stringify(cb));
+  // a member who has never logged a workout: the first-workout nudge stands in for the evening reminder (one push names today's workout)
+  ok(cb.length === 1 && /^(Still time today|Your first workout is ready) \//.test(cb[0]), "one push naming today's workout, and no morning check-in at noon (Dec 28; tests/morning_checkin.mjs): " + JSON.stringify(cb));
   ok(to("Budget").length === 0, "a member who already had 3 pushes today gets no fourth");
   // Dec 28: the server's own count still stopped at 2 while the budget said 3, so the evening reminder and Sunday recap were dropped
   ok(to("Third").length === 1 && sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Third}' AND kind LIKE 'p:%' AND day = '${LT}'`)[0].n === 3, "a member who had 2 pushes today gets the third, and it is counted: " + JSON.stringify(bodyOf("Third")));
   ok(sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Dead}'`)[0].n === 0, "a token Apple says is gone (410) is removed");
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 0 AND detail LIKE 'expired token removed%'")[0].n === 0 && sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 1 AND detail LIKE 'expired token removed%'")[0].n >= 1, "a removed dead token is logged as housekeeping, not a failure (incident fail-other)");
   ok(sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Dead}' AND kind LIKE 'p:%'`)[0].n === 0, "a push that reached no phone isn't counted against the budget");
-  ok(sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Comeback}' AND kind LIKE 'p:%' AND day = '${LT}'`)[0].n === 2, "Comeback's two pushes are counted");
+  ok(sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Comeback}' AND kind LIKE 'p:%' AND day = '${LT}'`)[0].n === 1, "Comeback's push is counted");
 
   // untick: the next cron never adds it back, and nothing is pushed twice
   ok((await call("PUT", "/api/done", tk.Auto, {key: LT + "-0", done: false})).status === 200, "Auto unticked today's run");

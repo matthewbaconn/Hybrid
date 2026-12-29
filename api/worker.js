@@ -34,7 +34,8 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, comebackLine, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
@@ -2295,30 +2296,75 @@ async function morningNote(env, userId, today){
   return note;
 }
 
-// Garmin sent last night's sleep: readiness is ready, so adjust today and tell the person right away (once a day)
-async function wakeUp(env, userId, date){
+/* A night came in (Garmin, Oura or WHOOP right away; Apple Health and whatever waited for the hour through the 15-minute job). Once a
+   day: adjust today, write the coach's note. And the morning check-in (Dec 28, api/morning.mjs): it goes when the night is in, once.
+   from: "job" = the 15-minute job; "apple" = the job or the iPhone, for an Apple Health night (no coach's note, as before). */
+async function wakeUp(env, userId, date, from){
   const st = await settingsOf(env, userId), L = localNow(st.tz);
   if (date !== L.date || L.hm < "03:00") return;   // 3 am, the same hour the app starts its morning (early shifts wake before 4)
-  if (await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'wake' AND day = ?").bind(userId, L.date).first()) return;
+  const log = new Set((await env.DB.prepare("SELECT kind FROM notif_log WHERE user_id = ? AND day = ? AND kind IN ('wake', 'morning')").bind(userId, L.date).all()).results.map(x => x.kind));
+  const read = from !== "apple" && !log.has("wake"); let push = st.n_morning !== false && !log.has("morning") && morningOpen(L.hm);
+  if (!read && !push) return;
   let U = await loadUser(env, userId, L.date); if (!U || !U.plan) return;
   if (HP.preStart(U.plan, L.date)) return;   // start day (Dec 3): nothing before the member's chosen Day 1
   if (HP.pauseOn(U.plan, L.date)) return;   // time off (Dec 10): no morning read, note or push
-  const r = readyOf(U, L.date); if (!r) return;
-  if (!(await once(env, userId, "wake", L.date))) return;
-  await logEvent(env, "wake_read", true, String(r.score));
-  U = await easeDay(env, userId, U, L).catch(e => { console.log("ease", e && e.message); return null; }) || U;   // before the note, so the note and the push name the day as it now is
-  if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId, st.tz))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
-  if (st.n_morning){
-    const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
-    if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
-    // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
-    // Dec 11: a planned workout missed yesterday gets one line in this push (comeback), never a push of its own
-    const cb = comebackLine(U.plan, U.acts, L.date, await doneKeysOf(env, userId, HP.addDays(L.date, -1)), await joinedOf(env, userId));
-    // Dec 21: only the day's first session goes in, so the push stays two lines
-    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: (d0 => d0 && d0.sessions.length ? (x => x[0].toUpperCase() + x.slice(1))(dayPhrase(d0.sessions, st.units_pref)) : "Rest day")(HP.dayOf(U.plan, L.date)), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId, lead: cb, eased: easedOn(U, L.date).length > 0});
-    const n = await memberPush(env, userId, "morning", tidy({title: m.title, body: m.body, tag: "morning-" + L.date, url: "./#recovery"}), st, L);   // the watch already sent the numbers: no "check in" ask
-    if (n !== -1) await once(env, userId, "morning", L.date);   // no second morning reminder (held by quiet hours: the scheduled one still goes)
+  if (!readyOf(U, L.date) || !HP.sleepLanded(U.dev, L.date)) return;
+  const night = U.dev[L.date];
+  if (nightEarly(L.hm, night.sleep_h) && st.n_morning !== false && await hasDevice(env, userId)) return;   // maybe not up yet: the job reads it again at 7:00
+  // the watch sends the night and its HRV one after the other: with only the first half in, the score would change a minute later.
+  // The second half brings us back here, or the job does within 15 minutes.
+  if (push && !from && night.hrv == null && Object.keys(U.dev).some(d => d < L.date && d >= HP.addDays(L.date, -7) && U.dev[d].hrv != null)) push = false;
+  if (read && await once(env, userId, "wake", L.date)){
+    await logEvent(env, "wake_read", true, String(readyOf(U, L.date).score));
+    U = await easeDay(env, userId, U, L).catch(e => { console.log("ease", e && e.message); return null; }) || U;   // before the note, so the note and the push name the day as it now is
+    if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId, st.tz))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
+    const odd = HP.sleepOutlier(U.dev, L.date); if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
   }
+  if (!push) return;
+  U = await easeDay(env, userId, U, L).catch(() => null) || U;   // the night may have grown since it was read
+  if (!(await once(env, userId, "morning", L.date))) return;   // the one message of the morning, even if two nights land at once
+  const r = readyOf(U, L.date), done = doneTest(U, L.date), rec = ((U.profile || {}).autoEz || []).find(x => Array.isArray(x) && x[0] === L.date);
+  await memberPush(env, userId, "morning", nightCopy({name: String(U.name || "").split(" ")[0].slice(0, 20), r, hours: U.dev[L.date].sleep_h, t: todayOf(U.plan, L.date, done), date: L.date, seed: userId, units: st.units_pref,
+    eased: !!rec && rec[1] > 0 && !rec[2],   // changed by Mileset this morning, not by the member's own hand
+    easier: U.free && r.level > 0 && HP.easeList(U.plan, L.date, r.level, i => !done(i)).length > 0}), st, L);
+}
+/* is session i of that day finished: checked off, or a synced workout matches it or was done in its place */
+function doneTest(U, date){
+  const m = HP.dayMatches(U.plan, U.acts, date), cv = HP.coveredBy(U.plan, U.acts, date, m);
+  return i => !!m[i] || !!cv[i] || U.done.has(date + "-" + i);
+}
+/* What the 15-minute job needs to know about everyone's morning, read once a run instead of once a member (tests/crowd): the nights
+   that came in over the last week, who already had their message, and the usual start times of people with no tracker. */
+async function morningBoard(env){
+  const from = new Date(Date.now() - 8.5 * 864e5).toISOString().slice(0, 10), two = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  const run = async phones => {
+    const who = "user_id IN (" + phones + ")", night = "(sleep_h > 0 OR sleep_score IS NOT NULL)";
+    return env.DB.batch([
+      env.DB.prepare("SELECT user_id, date, source, sleep_h, updated FROM health_nights WHERE " + who + " AND date >= ? AND " + night + " ORDER BY date").bind(from),
+      env.DB.prepare("SELECT user_id, day FROM notif_log WHERE " + who + " AND kind = 'morning' AND day >= ?").bind(two),
+      env.DB.prepare("SELECT user_id, start_local FROM activities a WHERE " + who + " AND date >= ? AND source != 'strava' AND COALESCE(wear, '') != 'x' AND COALESCE(origin, '') != 'strava' AND start_local IS NOT NULL AND NOT EXISTS (SELECT 1 FROM health_nights n WHERE n.user_id = a.user_id AND n.date >= ? AND " + night + ")")
+        .bind(new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10), from)]);
+  };
+  let r; try { r = await run("SELECT user_id FROM push_subs UNION SELECT user_id FROM push_ios"); } catch(e){ r = await run("SELECT user_id FROM push_subs"); }
+  const nights = {}, starts = {}; r[0].results.forEach(x => (nights[x.user_id] = nights[x.user_id] || []).push(x)); r[2].results.forEach(x => (starts[x.user_id] = starts[x.user_id] || []).push(x.start_local));
+  return {nights, starts, sent: new Set(r[1].results.map(x => x.user_id + "|" + x.day))};
+}
+/* One member's turn in the job, between 5:00 AM and noon their time. load: reads the member, only when there's something to say. */
+async function morningTurn(env, id, st, L, board, load){
+  if (st.n_morning === false || !morningOpen(L.hm) || board.sent.has(id + "|" + L.date)) return;
+  const all = board.nights[id] || [], today = all.filter(x => x.date === L.date), week = all.filter(x => x.date < L.date && x.date >= HP.addDays(L.date, -7));
+  if (today.length){
+    // the Apple Health Shortcut sends a night in several pieces, seconds apart: let the last one land first
+    const ready = today.filter(x => x.source !== "apple" || !(Date.parse(x.updated) > Date.now() - 3 * 60e3)); if (!ready.length) return;
+    if (nightEarly(L.hm, Math.max(...ready.map(x => x.sleep_h || 0)))) return;
+    return wakeUp(env, id, L.date, ready.some(x => x.source !== "apple") ? "job" : "apple");
+  }
+  const at = week.length ? LATE_AT : noneAt(board.starts[id]);
+  if (!inHalfHour(L.hm, at)) return;
+  const u = await load(); if (!u || !u.plan || u.checkins[L.date] || HP.preStart(u.plan, L.date) || HP.pauseOn(u.plan, L.date) || HP.sleepLanded(u.dev, L.date)) return;
+  const t = todayOf(u.plan, L.date, doneTest(u, L.date)); if (!t.still.length) return;   // a rest day, or already trained
+  if (!(await once(env, id, "morning", L.date))) return;
+  await memberPush(env, id, "morning", week.length ? lateCopy({t, src: week[week.length - 1].source, date: L.date, units: st.units_pref}) : noneCopy({t, date: L.date, units: st.units_pref}), st, L);
 }
 /* Stress nudges (Matthew, Nov 18). Each Garmin daily summary for today (it arrives every time the watch syncs) is checked;
    a stressful stretch gets one push a day, between 8am and 9pm local, if the member allows it (settings n_stress). */
@@ -2658,8 +2704,13 @@ async function cron(env, ctx){
   await garminDue(env).catch(e => logEvent(env, "garmin_workout", false, "cron " + whyOf(e)));   // Dec 23: a share of them per run, and whoever is still waiting
   // more devices (api/devices.mjs): the last 3 days every 2 hours, 5 am to 11 pm local, at most 40 links a run
   const live = DEVICE_IDS.filter(id => deviceAvailable(env, id));
-  const devLinks = live.length ? (await env.DB.prepare("SELECT user_id, provider FROM device_links WHERE status != 'reconnect' AND provider IN (" + live.map(() => "?").join(",") + ") AND (last_try IS NULL OR last_try < ?) ORDER BY last_try LIMIT 40")
-    .bind(...live, new Date(Date.now() - 115 * 60e3).toISOString()).all()).results : [];
+  // Dec 28: from 5 am to noon a link whose night isn't in yet is asked every run (Oura and WHOOP don't tell us), so the morning
+  // check-in can go soon after the member's ring or band has synced. At most 40 more a run.
+  const slow = new Date(Date.now() - 115 * 60e3).toISOString(), ids = live.map(() => "?").join(","), devLinks = live.length ? (await env.DB.prepare("SELECT user_id, provider FROM device_links WHERE status != 'reconnect' AND provider IN (" + ids + ") AND (last_try IS NULL OR last_try < ?) ORDER BY last_try LIMIT 40")
+    .bind(...live, slow).all()).results : [];
+  const sleepers = live.filter(p => p === "oura" || p === "whoop");
+  if (sleepers.length) for (const l of (await env.DB.prepare("SELECT d.user_id, d.provider, s.data AS st, (SELECT MAX(n.date) FROM health_nights n WHERE n.user_id = d.user_id AND n.source = d.provider AND (n.sleep_h > 0 OR n.sleep_score IS NOT NULL)) AS night FROM device_links d LEFT JOIN settings s ON s.user_id = d.user_id WHERE d.status != 'reconnect' AND d.provider IN (" + sleepers.map(() => "?").join(",") + ") AND d.last_try >= ? AND d.last_try < ? ORDER BY d.last_try LIMIT 400")
+    .bind(...sleepers, slow, new Date(Date.now() - 10 * 60e3).toISOString()).all()).results.filter(l => { const L = localNow(readSettings(l.st).tz); return morningOpen(L.hm) && !(l.night >= L.date); }).slice(0, 40)) devLinks.push(l);
   for (const l of devLinks){
     try {
       const hr = +localNow((await settingsOf(env, l.user_id)).tz).hm.slice(0, 2);
@@ -2685,6 +2736,7 @@ async function cron(env, ctx){
   const usersSql = ios => "SELECT u.id, u.email, s.data AS st FROM users u LEFT JOIN settings s ON s.user_id = u.id WHERE EXISTS (SELECT 1 FROM push_subs p WHERE p.user_id = u.id)" +
     (ios ? " OR EXISTS (SELECT 1 FROM push_ios i WHERE i.user_id = u.id)" : "");
   let users; try { users = (await env.DB.prepare(usersSql(true)).all()).results; } catch(e){ users = (await env.DB.prepare(usersSql(false)).all()).results; }
+  const board = await morningBoard(env).catch(async e => { await logEvent(env, "cron_user", false, "morning " + errName(e)); return null; });   // the morning check-in, for everyone at once
   let mailed; const mailedNow = () => mailed || (mailed = mailedToday(env));   // the same answer for everyone: asked once a run
   await eachOf(users, 5, async ({id, email, st: saved}) => {
     try {
@@ -2700,23 +2752,7 @@ async function cron(env, ctx){
         // the time is their own pick, so a 6:00 AM trainer hears at 5:30: it opens quiet hours like an early morning reminder does
         if (c && await once(env, id, "day1", L.date)) await memberPush(env, id, "day1", c, {...st, morning: L.hm < "07:00" && L.hm < st.morning ? L.hm : st.morning}, L);
       }
-      if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
-        let u = await U(); if (u){ const e = await easeDay(env, id, u, L).catch(() => null); if (e) u = U0 = e; }   // Dec 22: Oura, WHOOP and Apple Health nights land without a wake read of their own
-        if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ 
-          // Dec 6 (Matthew: "I got a notification this morning that my readiness and sleep were in, but nothing is synced"):
-          // "are in" only when last night's sleep or HRV is really saved for today, from any tracker. Any data in the last
-          // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
-          const landed = HP.sleepLanded(u.dev, L.date);
-          const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);
-          // Dec 11: yesterday's planned workout missed: one line folded in here (comeback), never an extra push
-          const cb = comebackLine(u.plan, u.acts, L.date, doneFrom(u, HP.addDays(L.date, -1)), u.joined), pre = cb ? cb + " " : "";
-          // Dec 21: two short lines (WHOOP style, api/member_push.mjs); the check-in ones open the check-in itself
-          const todayL = nextLine(((HP.dayOf(u.plan, L.date) || {}).sessions) || [], st.units_pref, "today");
-          const low = landed && easedOn(u, L.date).length > 0;
-          await memberPush(env, id, "morning", tidy(landed ? {title: low ? "Your plan eased today" : "Your readiness is in", body: pre + todayL, tag: "morning-" + L.date, url: "./#recovery"}
-            : watch ? {title: "Morning check-in", body: pre + "Sleep hasn't synced yet. " + todayL, tag: "morning-" + L.date, url: "./#checkin"}
-            : {title: "Morning check-in · 20 sec", body: pre + todayL, tag: "morning-" + L.date, url: "./#checkin"}), st, L); }
-      }
+      if (board) await morningTurn(env, id, st, L, board, U);
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm) && !HP.pauseOn(u.plan, tm)){   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
@@ -4741,6 +4777,11 @@ async function route(req, env, path, ctx){
       for (let i = 0; i < fills.length; i += 100) await env.DB.batch(fills.slice(i, i + 100));
     }
     if (ctx && freshIds.length) ctx.waitUntil(afterNewActivities(env, user.id, freshIds, "apple", []).catch(() => {}));
+    // Dec 28: the night is here. The iPhone sent it by itself (nobody is looking at the app): the morning check-in goes. The member opened
+    // the app and that brought it: they're already looking at it, so no notification follows.
+    const L = localNow(st.tz), hours = (daysMap[L.date] || {}).sleep_h;
+    if (hours > 0 && req.headers.get("X-Mileset-Background") === "1"){ if (ctx) ctx.waitUntil(wakeUp(env, user.id, L.date, "apple").catch(e => console.log("wake", e && e.message))); }
+    else if (hours > 0 && morningOpen(L.hm) && !nightEarly(L.hm, hours)) await once(env, user.id, "morning", L.date);
     await logEvent(env, "health_hk_sync", true, newSamples + " samples, " + wNew + " new, " + wTwin + " dedup");
     return {ok: true, synced_at: t, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
   }
