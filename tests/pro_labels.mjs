@@ -61,7 +61,7 @@ const PLACES = [
   ["plan", {act: "gotab", tab: "plan"}, ["Find a race"], "#plan-tools .ptag"],
   ["profile", {act: "profile"}, []],
   ["send to watch", {act: "swopen"}, ["Send to watch"]],
-  ["whats new", {act: "wnopen"}, ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day", "Send your plan to your watch"], ".wnew .ptag"],
+  ["whats new", {act: "wnopen"}, ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"], ".wnew .ptag"],
   ["faq", {act: "go", scr: "faq"}, ["How do I find my race?"]],
   ["about", {act: "go", scr: "set-about"}, null]];
 try {
