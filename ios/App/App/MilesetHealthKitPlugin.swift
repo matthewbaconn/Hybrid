@@ -16,6 +16,7 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveMeal", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "enableBackgroundDelivery", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setSleepSync", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "disconnect", returnType: CAPPluginReturnPromise)
     ]
 
@@ -100,6 +101,20 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         if UserDefaults.standard.bool(forKey: MilesetHealthKitPlugin.bgKey) {
             startWorkoutWatch(nil)
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(sleepLanded), name: .milesetSleepLanded, object: nil)
+    }
+
+    @objc private func sleepLanded() {
+        notifyListeners("healthKitSleepUpdate", data: [:])
+    }
+
+    // Build 13: sleep that arrives while the app is closed (MilesetSleepSync). With a login it's on; without one it's off and forgotten.
+    @objc func setSleepSync(_ call: CAPPluginCall) {
+        let token = call.getString("token") ?? ""
+        DispatchQueue.main.async {
+            if token.isEmpty { MilesetSleepSync.shared.clear() } else { MilesetSleepSync.shared.set(token: token) }
+            call.resolve()
+        }
     }
 
     @objc func enableBackgroundDelivery(_ call: CAPPluginCall) {
@@ -152,6 +167,7 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func disconnect(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { MilesetSleepSync.shared.clear() }
         guard let store = healthStore else {
             call.resolve(["disconnected": true])
             return
@@ -411,14 +427,14 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         // 2. Sleep stages
         if let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) {
             group.enter()
-            let sQuery = HKSampleQuery(sampleType: sleepType, predicate: pred, limit: 1200, sortDescriptors: nil) { [weak self] _, results, _ in
+            let sQuery = HKSampleQuery(sampleType: sleepType, predicate: pred, limit: 1200, sortDescriptors: nil) { _, results, _ in
                 let samples = (results as? [HKCategorySample]) ?? []
                 let rows: [[String: Any]] = samples.map { s in
                     [
                         "uuid": s.uuid.uuidString,
                         "start": iso.string(from: s.startDate),
                         "end": iso.string(from: s.endDate),
-                        "value": self?.mapSleepStage(s.value) ?? "asleep",
+                        "value": MilesetSleepSync.stage(s.value),
                         "source": s.sourceRevision.source.name
                     ]
                 }
@@ -656,26 +672,6 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         case .stairClimbing: return "StairClimbing"
         case .cardioDance, .socialDance: return "Dance"
         default: return "Workout"
-        }
-    }
-
-    private func mapSleepStage(_ value: Int) -> String {
-        if #available(iOS 16.0, *) {
-            switch value {
-            case HKCategoryValueSleepAnalysis.inBed.rawValue: return "inbed"
-            case HKCategoryValueSleepAnalysis.awake.rawValue: return "awake"
-            case HKCategoryValueSleepAnalysis.asleepCore.rawValue: return "core"
-            case HKCategoryValueSleepAnalysis.asleepDeep.rawValue: return "deep"
-            case HKCategoryValueSleepAnalysis.asleepREM.rawValue: return "rem"
-            case HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue: return "asleep"
-            default: return "asleep"
-            }
-        } else {
-            switch value {
-            case HKCategoryValueSleepAnalysis.inBed.rawValue: return "inbed"
-            case HKCategoryValueSleepAnalysis.awake.rawValue: return "awake"
-            default: return "asleep"
-            }
         }
     }
 }
