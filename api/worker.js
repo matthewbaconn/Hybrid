@@ -38,6 +38,7 @@ import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch wor
 import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
+import { SWIM_X, garminSwim, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
@@ -1345,7 +1346,7 @@ async function garminPush(env, data, ctx, trusted){
       (a._fromDetail ? "ON CONFLICT (user_id, source, ext_id) DO NOTHING" : "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr"))
       .bind(rand(10), u, ext, date, type, String(a.activityName || G_NAME(a.activityType)).slice(0, 80), mi, min, n0(a.activeKilocalories), n0(a.averageHeartRateInBeatsPerMinute), local.slice(0, 16),
         Math.round((a.totalElevationGainInMeters || 0) * 3.281), String(a.activityType || "").slice(0, 30), n0(a.maxHeartRateInBeatsPerMinute), now()).run();
-    try { const st = garminSummary(a); if (st) await addStats(env, u, "garmin", ext, st).run(); } catch(e){ console.log("garmin stats", e && e.message); }   // on its own: nothing here can cost the workout
+    try { const s0 = garminSummary(a), st = type === "swim" ? {...s0, ...garminSwim(a)} : s0; if (st) await addStats(env, u, "garmin", ext, st).run(); } catch(e){ console.log("garmin stats", e && e.message); }   // on its own: nothing here can cost the workout
     if (twin){
       // what the member added to the Strava copy (their own name for it, how hard it felt, where) moves to the Garmin copy.
       // Its review was written without the numbers (Strava), so it is dropped and the coach reviews the Garmin copy; if the
@@ -2203,18 +2204,15 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
   const next = feedbackOf(U, P, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
   // units (Dec 7): what the member reads is in their units; imperial members get exactly the old text
   const u = (await settingsOf(env, userId)).units_pref, met = HU.isM(u), tx = t => HU.text(t, u);
-  let facts = null;
+  let facts = null, swim = null;
   if (act.type === "swim"){
-    // three totals only (pool lengths, pool size, meters swum): the review never loads the route, heart rate samples or other stats (tests/act_stats_api.mjs)
-    const pool = await env.DB.prepare("SELECT CASE WHEN json_valid(stats) THEN json_extract(stats, '$.len') END AS len, CASE WHEN json_valid(stats) THEN json_extract(stats, '$.pool') END AS pool, CASE WHEN json_valid(track) THEN json_extract(track, '$.d[#-1]') END AS total FROM activities WHERE id = ? AND user_id = ? AND source != 'strava'").bind(act.id, userId).first();
-    const read = x => { try { return typeof x === "string" ? JSON.parse(x) : x; } catch { return null; } };
-    const raw = read(act.laps), laps = Array.isArray(raw) ? raw.filter(l => Array.isArray(l) && l[0] > 50 && l[1] > 0) : [];
-    const {distance, avg_pace} = HU.swimFacts(act, u, pool, laps, pool?.total > 0 ? {d: [pool.total]} : null);
-    facts = {distance, avg_pace};
+    // yards or metres and pace per 100, without counting rest as swimming (api/swims.mjs). A few totals only: the review never loads the route or the samples
+    swim = ((await env.DB.prepare("SELECT " + SWIM_X + " FROM activities WHERE id = ? AND user_id = ?").bind(act.id, userId).first()) || {}).swim_x || "{}";
+    facts = swimForCoach(act, swim, u);
   } else if (act.type === "bike") facts = HU.rideFacts(act, u);
   const pace = !facts && act.mi > 0 && act.minutes > 0 ? HP.fmtPace(act.minutes * 60 / act.mi) + "/mi" : null;
   const shown = facts || {mi: act.mi ? (met ? HU.distStr(act.mi, u) : act.mi + " mi") : "", pace: pace && met ? HU.paceStr(act.minutes * 60 / act.mi, u) : pace || ""};
-  const ruleBased = {headline: as ? ({ok: "On target", easy: "Came in fast", hard: "Too hard", unknown: "Done"})[as.verdict] : "Done", numbers: facts ? HU.sportNumbers(act, facts) : [shown.mi, shown.pace, act.avg_hr ? act.avg_hr + " bpm" : ""].filter(Boolean).join(" · "),
+  const ruleBased = {headline: as ? ({ok: "On target", easy: "Came in fast", hard: "Too hard", unknown: "Done"})[as.verdict] : "Done", numbers: swim ? swimNumbers(act, swim, u) : facts ? HU.sportNumbers(act, facts) : [shown.mi, shown.pace, act.avg_hr ? act.avg_hr + " bpm" : ""].filter(Boolean).join(" · "),
     meaning: as ? tx(as.why) : "", next: tx(nextKeys[0]) || "Next sessions stay as planned.", verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name};
   let review;
   if (noAI) review = ruleBased;
@@ -2222,14 +2220,14 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
   else {
     const data = strava
       ? {planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : {title: "Extra workout"}, athlete_says: {how_it_felt: feel.feel, notes: feel.note || ""}, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)}
-      : {activity: {name: act.name, type: act.type, ...(act.said && act.said !== "other" ? {athlete_says_it_was: HP.sportOf(act).label} : {}), minutes: act.minutes, ...(facts || {miles: act.mi, avg_pace: pace}), avg_hr: act.avg_hr || null},
+      : {activity: {name: act.name, type: act.type, ...(act.said && act.said !== "other" ? {athlete_says_it_was: HP.sportOf(act).label} : {}), ...(swim ? {} : {minutes: act.minutes}), ...(facts || {miles: act.mi, avg_pace: pace}), avg_hr: act.avg_hr || null},
          planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : null, check: as ? {verdict: as.verdict, explanation: as.why} : null,
          pace_changes_for_next_workouts_s_per_mi: next.offs, upcoming_notes: nextKeys, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)};
     const prompt = strava
       ? COACH_STYLE + ' Write short post-workout coaching from what the athlete says about how the session felt, compared with what was planned. You do not have their workout numbers, so do not mention or invent any. Reply with ONLY JSON: {"headline":"2-5 word verdict","meaning":"one sentence under 25 words on what their feedback means","next":"one sentence under 25 words on what to do next"}'
       : COACH_STYLE + ' Write a post-workout summary. Reply with ONLY JSON: {"headline":"2-5 word verdict","numbers":"key numbers joined with \' · \'","meaning":"one sentence under 25 words on what it means","next":"one sentence under 25 words on what comes next"}';
     const guidance = !strava && facts ? "Use the supplied activity units exactly. " + (act.type === "swim"
-      ? "Use only " + (met ? "metres" : "yards") + " and pace per 100 for this swim."
+      ? swimAsk(u).trim()
       : "Use distance and speed, never running pace, for this ride.") : HU.aiLine(u);
     const out = await askCoach(env, prompt + " " + guidance, data, {feature: "review", user: userId});
     // HU.text: a safety net for a mile the model left in (a no-op for imperial members)
@@ -4450,7 +4448,7 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since),
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
-      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN stats IS NOT NULL THEN 1 END AS st, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since120, strava60, sinceStrava),
+      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN stats IS NOT NULL THEN 1 END AS st, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted, " + SWIM_X + " FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since120, strava60, sinceStrava),
       env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT activity_id, data FROM reviews WHERE user_id = ? AND date >= ?").bind(user.id, since),
       env.DB.prepare("SELECT date, kind, data FROM coach_notes WHERE user_id = ? AND date >= ?").bind(user.id, new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)),
@@ -4493,14 +4491,14 @@ async function route(req, env, path, ctx){
     // Dec 11: the iPhone app's notification tokens (push_ios, migration 0065); 0 before the migration
     const iosN = ((await askedIos) || {}).n || 0;
     const iosBeta = await askedBeta;   // the iPhone beta link for the Today card (Dec 11): null until the link is saved AND the card is switched on
-    const rf = await askedRf;
-    return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: hideCopies(a.results).map(HP.showName), gear,
+    const rf = await askedRf, reviews = Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)]));
+    return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: showSwims(hideCopies(a.results), reviews, meSet.units_pref).map(HP.showName), gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], paused: !!s.results[0] && pausedSet.has("strava"), name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], paused: !!gl.results[0] && pausedSet.has("garmin"), last_push: gl.results[0] ? gl.results[0].last_push : null,
         workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : gl.results[0].wk || null)) : null},   // unread permissions but workouts on the calendar: it works
       devices: devItems, ios_beta_url: iosBeta,
-      reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
+      reviews, notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
       owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", apperr: env.APP_ERRORS_IOS === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...tipsFor(env, user, await askedB13)}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
@@ -4924,10 +4922,12 @@ async function route(req, env, path, ctx){
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})\/track$/);
   if (M === "GET" && m){
     await limit(env, "track:" + user.id);
-    const row = await env.DB.prepare("SELECT source, ext_id, type, track, stats FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
+    const row = await env.DB.prepare("SELECT source, ext_id, type, mi, track, stats FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
     if (!row) throw new HttpError(404, "That workout isn't here any more.");
     const read = x => { try { return x ? JSON.parse(x) : null; } catch(e){ return null; } };
-    return row.source === "strava" ? await stravaTrack(env, user, row) : {track: read(row.track), stats: read(row.stats), laps: null};
+    const st = read(row.stats), pool = row.type === "swim" && st && !st.pool && poolOf(row.mi, st.len, st.swimM);
+    if (pool) st.pool = pool;   // Garmin sends the lengths but not the pool
+    return row.source === "strava" ? await stravaTrack(env, user, row) : {track: read(row.track), stats: st, laps: null};
   }
   // the member's own name for a workout (like renaming an activity in Strava). Only their own row; an empty name puts
   // the original back. Sync never touches it (it lives in `title`, sync writes `name`).
