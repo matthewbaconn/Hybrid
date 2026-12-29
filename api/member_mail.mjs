@@ -56,6 +56,15 @@ export const smallerFirstContent = ({name, unsub, addr}) => planMail({name, unsu
     "Wear a watch or a ring? Connect Garmin, WHOOP, Oura or Apple Health, and your workouts and recovery come in on their own.",
     "Was something confusing or missing? Reply with one line. We read every reply.",
     "This is the last reminder we'll send about your first workout."]});
+/* once: trained in the first weeks, then 3 to 9 days quiet (Dec 29, 2026, day-7 retention) */
+export const lullContent = ({name, unsub, addr}) => planMail({name, unsub, addr, src: "x-lull-auto",
+  subject: withName("Your next workout is small", name), head: "Your next workout is small", pre: "One short workout keeps the week going.",
+  foot: "You're getting this once, because you've started training with Mileset.",
+  before: ["You've started, and that was the hard part. A few days have gone by since your last workout. That's normal, and nothing is lost.",
+    "Open Plan and pick the shortest workout this week. Twenty easy minutes counts. Tap Done when you finish, and your week picks up from there."],
+  after: ["Short on time or sore? Press and hold a day on Plan to mark time off, and nothing counts as missed.",
+    "Logging one meal is another easy way back in. Snap a photo and see your calories, protein, carbs and fat.",
+    "Was something confusing or in the way? Reply with one line. We read every reply."]});
 /* trained before, then quiet: at most once in 60 days */
 export const comebackContent = ({name, unsub, addr}) => planMail({name, unsub, addr, src: "x-comeback-auto",
   subject: withName("Ready when you are", name), head: "Ready when you are", pre: "Everything you logged is still here.",
