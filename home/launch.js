@@ -4,15 +4,16 @@
    2. ALSO BY DATE: the homepage says what Mileset is in one sentence and shows Free and Pro prices (Boss, Dec 24: "switch it anyway", with
       or without Apple's approval). Its buttons keep going to the web app and the iPhone beta; nothing points to the App Store.
    3. THE APP STORE SWAP of the homepage and /get-the-app, from Jan 1. The headline stays "Start anywhere. Train for
-      anything." (Dec 30, 2026: Boss's Dec 21 headline is newer than the App Store wording approved Dec 10). SWITCHED OFF. To switch it on
-      once Apple has approved the app: put the real address in APP_STORE and set ON to true, in one PR. It needs both, and the date.
+      anything." (Dec 30, 2026: Boss's Dec 21 headline is newer than the App Store wording approved Dec 10). It needs three
+      things: the real address in APP_STORE, ON set to true, and the date. To switch it off, set ON to false and APP_STORE to "" (and
+      APP_STORE_URL in index.html to "").
    Preview on localhost only: ?launch=jan1 (parts 1 and 2) or ?launch=1 (all three).
    Tests: tests/launch_swap.mjs.
    The homepage and /get-the-app load this just before they are first shown, so nobody sees the old words flash by; other pages load it last.
    Prices and the free plan's list are the app's own (index.html, terms, support): change them there and here together. */
 (function(){
-  var ON = false;
-  var APP_STORE = "";                                     // e.g. https://apps.apple.com/us/app/mileset/id0000000000
+  var ON = true;
+  var APP_STORE = "https://apps.apple.com/us/app/mileset/id6845660114";                                     // e.g. https://apps.apple.com/us/app/mileset/id0000000000
   var START = Date.parse("2027-01-01T05:00:00Z");
   var pv = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? (/[?&]launch=(1|jan1)\b/.exec(location.search) || [])[1] : "";
   if (!pv && Date.now() < START) return;

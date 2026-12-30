@@ -37,7 +37,7 @@ import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch wor
 import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, liftedOf, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
-import { SWIM_X, garminSwim, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
+import { SWIM_X, garminSwim, garminDist, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
@@ -48,7 +48,7 @@ import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mail
 import { readLeads, addLeads, changeLead, vesperLeads } from "./leads.mjs";   // HQ > Creators (Dec 26)
 import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
-import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
+import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, lullContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
 import { stravaActId, restoreOwn, dropStrava, dropMissing, forgetStrava, expireStrava, fillStrava, RELOAD_MS, YOUNG_MS, WINDOW_DAYS } from "./strava_cache.mjs";   // Strava workouts are a 7-day copy (Dec 21, migration 0070)
 const HP = globalThis.HP;
@@ -1339,7 +1339,7 @@ async function garminPush(env, data, ctx, trusted){
       (a._fromDetail ? "ON CONFLICT (user_id, source, ext_id) DO NOTHING" : "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr"))
       .bind(rand(10), u, ext, date, type, String(a.activityName || G_NAME(a.activityType)).slice(0, 80), mi, min, n0(a.activeKilocalories), n0(a.averageHeartRateInBeatsPerMinute), local.slice(0, 16),
         Math.round((a.totalElevationGainInMeters || 0) * 3.281), String(a.activityType || "").slice(0, 30), n0(a.maxHeartRateInBeatsPerMinute), now()).run();
-    try { const s0 = garminSummary(a), st = type === "swim" ? {...s0, ...garminSwim(a)} : s0; if (st) await addStats(env, u, "garmin", ext, st).run(); } catch(e){ console.log("garmin stats", e && e.message); }   // on its own: nothing here can cost the workout
+    try { const s0 = garminSummary(a), st = {...s0, ...(type === "swim" ? garminSwim(a) : garminDist(a))}; if (Object.keys(st).length) await addStats(env, u, "garmin", ext, st).run(); } catch(e){ console.log("garmin stats", e && e.message); }   // on its own: nothing here can cost the workout
     if (twin){
       // what the member added to the Strava copy (their own name for it, how hard it felt, where) moves to the Garmin copy.
       // Its review was written without the numbers (Strava), so it is dropped and the coach reviews the Garmin copy; if the
@@ -3030,7 +3030,7 @@ async function firstWorkoutNudges(env){
    Both need a workout on the plan this week and stop for time off. A member who linked Strava is left out: we don't keep Strava
    workouts, so we can't tell whether they trained. Each starts on its own date. */
 const SOFT_DAYS = ["Tue", "Wed", "Thu"], SOFT_HOURS = L => L.hm >= "09:00" && L.hm < "12:00";
-const FIRST2_FROM = "2026-12-29", COMEBACK_FROM = "2027-01-05";
+const FIRST2_FROM = "2026-12-29", COMEBACK_FROM = "2027-01-05", LULL_FROM = "2026-12-31";
 async function firstWorkout2Rows(env, t, limit = 20){
   const iso = d => new Date(t - d * 864e5).toISOString();
   return (await env.DB.prepare("SELECT u.id, u.name, u.email, u.no_mail, u.created, u.last_seen, f.sent_at AS first_at FROM users u JOIN profiles p ON p.user_id = u.id " +
@@ -3043,6 +3043,15 @@ async function comebackRows(env, t, limit = 20){
     "AND max(substr(u.created, 1, 10), COALESCE(substr(u.last_seen, 1, 10), '')) < " + cut + " AND " + trainedIn("'" + day(60) + "'", cut, "u") + " AND NOT " + trainedIn(cut, "'9999-12-31'", "u") +
     " AND NOT EXISTS (SELECT 1 FROM food fd WHERE fd.user_id = u.id AND fd.date >= " + cut + ") AND NOT EXISTS (SELECT 1 FROM strava_links sl WHERE sl.user_id = u.id) " +
     "AND NOT EXISTS (SELECT 1 FROM lifecycle_mail l WHERE l.user_id = u.id AND l.kind LIKE 'comeback%' AND l.sent_at > ?) ORDER BY u.created DESC LIMIT " + limit).bind(new Date(t - LONG_QUIET).toISOString()).all()).results;
+}
+/* lull (Dec 29, day-7 retention): trained 3 to 9 days ago, nothing since, no meal logged and the app not opened in 3 days, a member
+   of the last 3 weeks. Once ever; comeback takes over after 10 quiet days. */
+async function lullRows(env, t, limit = 20){
+  const day = d => new Date(t - d * 864e5).toISOString().slice(0, 10), cut = "'" + day(3) + "'";
+  return (await env.DB.prepare("SELECT u.id, u.name, u.email, u.no_mail, u.created, u.last_seen FROM users u JOIN profiles p ON p.user_id = u.id WHERE " + REAL("u.") + " AND u.no_mail = 0 " +
+    "AND substr(u.created, 1, 10) <= " + cut + " AND substr(u.created, 1, 10) > '" + day(21) + "' AND COALESCE(substr(u.last_seen, 1, 10), '') < " + cut + " AND " + trainedIn("'" + day(9) + "'", cut, "u") + " AND NOT " + trainedIn(cut, "'9999-12-31'", "u") +
+    " AND NOT EXISTS (SELECT 1 FROM food fd WHERE fd.user_id = u.id AND fd.date >= " + cut + ") AND NOT EXISTS (SELECT 1 FROM strava_links sl WHERE sl.user_id = u.id) " +
+    "AND NOT EXISTS (SELECT 1 FROM lifecycle_mail l WHERE l.user_id = u.id AND l.kind = 'lull') ORDER BY u.created DESC LIMIT " + limit).all()).results;
 }
 /* a workout on their plan in the next 7 days, and not on time off */
 async function planReady(env, id, date){
@@ -3058,6 +3067,7 @@ async function raceDue(env, k, u, t, L){
 const SOFT = [
   {kind: "race", key: (date, u) => "race_" + u.race.date, from: RACE_FROM, rows: (env, t, n = 200) => raceRows(env, {day: new Date(t - 864e5).toISOString().slice(0, 10), real: REAL("u."), quiet: raceQuiet(t)}, n), content: raceContent, due: raceDue},
   {kind: "first_workout2", key: () => "first_workout2", from: FIRST2_FROM, rows: firstWorkout2Rows, content: smallerFirstContent, trained: false},
+  {kind: "lull", key: () => "lull", from: LULL_FROM, rows: lullRows, content: lullContent, trained: true},
   {kind: "comeback", key: date => "comeback_" + date, from: COMEBACK_FROM, rows: comebackRows, content: comebackContent, trained: true}];
 const softDue = async (env, k, u, t, L, ahead) => k.due ? k.due(env, k, u, t, L) : L.date >= k.from && SOFT_DAYS.includes(L.weekday) && SOFT_HOURS(L) && await mayMail(env, u, t, L, k.trained, ahead) && await planReady(env, u.id, L.date);
 async function softMails(env){

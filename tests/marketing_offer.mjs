@@ -31,7 +31,7 @@ for (const now of [cutoff - 1, cutoff]) {
   const context = {document, URL, location: {hostname: "milesetapp.com"},
     NodeFilter: {SHOW_TEXT: 4}, Date: {parse: Date.parse, now: () => now}};
   vm.runInNewContext(read("offer.js"), context);
-  vm.runInNewContext(read("launch.js"), context);
+  vm.runInNewContext(read("launch.js").replace("var ON = true;", "var ON = false;"), context);
   assert.deepEqual(inserted, before ? [offer] : []);
   assert.equal(text.nodeValue, before ? offer : plans);
   assert.equal(meta.content, text.nodeValue);
