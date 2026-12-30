@@ -43,6 +43,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
 | `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 | `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
+| `livescan` | Live barcode scanning: Scan opens the camera inside the app and reads the barcode by itself. A photo or the number still work. No new permission and no new iPhone code; try it on a real iPhone before release | Food > Scan | Not yet: the notes are full (about 3,996 of 4,000 characters), so a line has to give way |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -55,6 +56,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
 ```js
 ["share", "New share overlays", "Open any workout and tap Share. Tap a design to copy it, then paste it over your photo or Story. Stats picks what shows.", "activities", null, "<id>"],
+["barcode", "Just point at the barcode", "Tap Scan on Food and hold the camera over the barcode. It reads by itself, no photo needed.", "food", null, "<id>"],
 ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
 ["bike", "Pick your long ride and long run days", "Training for a triathlon? Tap Adjust plan, then Long days. Your plan puts each one on the day you pick.", "plan", null, "<id>"],
 ["swim", "Choose your swims, rides and runs", "Training for a triathlon? Tap Adjust plan, then Each week. Pick how many of each you want and your plan builds the week around them.", "plan", null, "<id>"],
