@@ -112,7 +112,7 @@ export async function claimForVesper(env, {uids, tag, untilTrained, weekday, ask
 
 /* ---------- what goes out today ----------
    Names, times and counts only: never a member's name, address or id. */
-export const MAIL_NAMES = {nudge7: "No plan yet, a week after joining", first_workout: "First workout reminder", first_workout2: "A smaller first workout", comeback: "Comeback", race: "Race week", trial_end: "Trial ending notice"};
+export const MAIL_NAMES = {nudge7: "No plan yet, a week after joining", first_workout: "First workout reminder", first_workout2: "A smaller first workout", comeback: "Comeback", lull: "A small next workout, after a few quiet days", race: "Race week", trial_end: "Trial ending notice"};
 export const mailName = kind => MAIL_NAMES[kind.replace(/^(comeback|race)_.*/, "$1")] || (/^v:/.test(kind) ? "Vesper: " + kind.slice(2) : /^u:/.test(kind) ? "An update, a day later for members emailed that day" : kind);
 /** Already sent on this day (from..to in ms), from the record. */
 export async function sentToday(env, from, to){
