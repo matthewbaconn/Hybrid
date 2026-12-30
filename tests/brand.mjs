@@ -43,7 +43,7 @@ const imgs = [...look.replaceAll("' + BRAND + '", "https://app.milesetapp.com/br
 t(imgs.length > 0, "the Worker's emails have a logo");
 for (const tag of imgs){
   const src = (tag.match(/\bsrc="([^"]+)"/) || [])[1] || "";
-  const path = src.replace(/^https:\/\/app\.(hybrdrunning|milesetapp)\.com\//, "");
+  const path = src.replace(/^https:\/\/app\.(hybrdrunning|milesetapp)\.com\//, "").replace(/\?v=\d+$/, "");   // ?v=2 is the new logo from January 1: the Worker reads /newlogo/ + path then (tests/logo_switch.mjs)
   t(/^https:\/\//.test(src), "email logo is a hosted https image: " + src);
   t(EMAIL_LOGOS.includes(path), "email logo is a current Mileset mark: " + path);
   t(/\bwidth="\d+"/.test(tag) && /\balt="Mileset"/.test(tag), "email logo has a width and alt=\"Mileset\"");
@@ -52,7 +52,7 @@ for (const tag of imgs){
 }
 const head = (look.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
 t(/>MILESET</.test(head), "the email header wordmark says MILESET, like the app header");
-t(/MAIL_HEAD \+ inner/.test(look) && (mails.match(/\bmailPage\(\{/g) || []).length === 8 && !/max-width:560px;margin:0 auto;padding:24px/.test(worker), "welcome, first workout (and its smaller follow-up and the comeback, one page), nudge, password reset, member update, trial and Friday emails all use the shared page and header");
+t(/mailHead\(\) \+ inner/.test(look) && (mails.match(/\bmailPage\(\{/g) || []).length === 8 && !/max-width:560px;margin:0 auto;padding:24px/.test(worker), "welcome, first workout (and its smaller follow-up and the comeback, one page), nudge, password reset, member update, trial and Friday emails all use the shared page and header");
 // Dec 23: email buttons and links match the app's red (#A81F23)
 t(/export const RED = "#A81F23"/.test(look) && !/#BE383E|#B02A30/i.test(worker + look + mails), "every member email's button and links use the app's red, not the old one");
 

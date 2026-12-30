@@ -97,6 +97,9 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   /* the colored route on a workout map: right on, a little off, well off, and its dark edge; the same in both looks because the map behind is */
   --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:dark;
+  /* the opening screen from January 1 (html.nl): --sp-launch is the launch picture's red, which light fades from; both darken or hold
+     towards the bottom so MILESET reads (Boss, Dec 28) */
+  --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:var(--sp-launch); --sp-ink:#07080B; --sp-word:92%;
 }
 html[data-theme="light"]:root{
   --strava:#FC5200;
@@ -111,6 +114,7 @@ html[data-theme="light"]:root{
   --map:#F6F2EB;
   --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:light;
+  --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:linear-gradient(#A51F22,#7A0D12); --sp-ink:#FFFFFF;
 }
 /* names for a job, all taken from the colors above: workout types (runs red, strength Bone, other cardio rose) and heart-rate zones */
 :root{
@@ -4810,8 +4814,6 @@ html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:va
 <style>
 /* The new logo's own rules, only from January 1 (html.nl, set in <head>). One colour always; the M stands above MILESET and never beside it; top bars show
    only the word (Boss, Dec 28). The same rules as Build 13 (Hybrid 877), which replaces the old ones: when it goes live, take its side here. */
-html.nl{--sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:var(--sp-launch); --sp-ink:#07080B; --sp-word:92%;}
-html.nl[data-theme="light"]{--sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:linear-gradient(#A51F22,#7A0D12); --sp-ink:#FFFFFF;}
 html.nl #splash{position:fixed;inset:0;z-index:100;background:var(--sp-bg);overflow:hidden;contain:strict}
 html.nl #splash::before{content:"";position:absolute;inset:0;background:var(--sp-launch);animation:sp-tone .3s linear both}
 @keyframes sp-tone{to{opacity:0}}
@@ -16430,7 +16432,7 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = NL ? "2027-01-01" : "2026-12-29";
+const NEW_BASE = "2026-12-29", NEW_ID = NL && NEW_BASE < "2027-01-01" ? "2027-01-01" : NEW_BASE;   // a release bumps NEW_BASE; the new logo's entry counts from January 1
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
   ...(NL ? [["star", "A new Mileset logo", "The app has a new logo and a new opening. If Mileset is on your iPhone's Home Screen from Safari, remove the icon and add it again to get the new one.", null, null, "2027-01-01"]] : []),

@@ -18,7 +18,7 @@ export const NEW_FILES = new Set([
   "/brand/email/app-today.jpg", "/brand/mileset-mark-192.png", "/brand/mileset-profile-1024.png", "/brand/new-look-food-dark.webp",
   "/brand/new-look-food-light.webp", "/brand/new-look-friends-dark.webp", "/brand/new-look-friends-light.webp", "/brand/new-look-plan-dark.webp",
   "/brand/new-look-plan-light.webp", "/brand/new-look-today-dark.webp", "/brand/new-look-today-light.webp", "/favicon.ico", "/favicon.svg",
-  "/home/club-light.webp", "/home/club.webp", "/home/clubinvite-light.webp", "/home/clubinvite.webp", "/home/connects.webp", "/home/favicon-192.png",
+  "/home/club-light.webp", "/home/club.webp", "/home/clubinvite-light.webp", "/home/clubinvite.webp", "/home/connects.webp", "/home/email/logo.png", "/home/favicon-192.png",
   "/home/favicon.ico", "/home/favicon.svg", "/home/fuel-light.webp", "/home/fuel.jpg", "/home/fuel.webp", "/home/icon.png", "/home/mark-96.png",
   "/home/new-easyweek.webp", "/home/new-friends.webp", "/home/new-goals.webp", "/home/new-lowday.webp", "/home/og-clubs.jpg", "/home/og-compare.jpg",
   "/home/og-devices.jpg", "/home/og-fuel.jpg", "/home/og-home.jpg", "/home/og-plan.jpg", "/home/og-recovery.jpg", "/home/plan-light.webp",
@@ -41,4 +41,5 @@ const LINK = /<a class="(mark|brand)" href="\/"[^>]*>(?:<img src="\/?(?:mark-96|
 export const logoHtml = html => html
   .replace(LINK, (_, c) => '<a class="' + c + '" href="/" aria-label="Mileset home">' + WORD + "</a>")
   .replace(/(favicon\.(?:ico|svg))\?v=\d/g, "$1?v=4").replace(/(apple-touch-icon\.png)\?v=\d/g, "$1?v=3")
+  .replace(/(\/og-[a-z]+\.jpg)"/g, "$1?v=2\"")   // link previews: Facebook, iMessage and others keep a picture by its address
   .replace("</head>", "<style>a.mark,a.brand{min-height:30px}</style></head>");   // the word is only 15px high: keep the tap area the old picture gave it

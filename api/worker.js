@@ -623,7 +623,7 @@ async function joinLanding(req, env, code){
   const line = j && j.kind === "club" ? j.about || "A club on Mileset, for people who run and lift." : "Running and strength in one plan, with your friends.";
   const h = new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}); pageHeaders(h, {}); h.set("X-Robots-Tag", "noindex");
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + e(title) + '</title><meta property="og:title" content="' + e(title) + '"><meta property="og:description" content="' + e(line) +
-    '"><meta property="og:image" content="https://app.milesetapp.com/icon-512.png"><meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=' + e(to) + '"></head><body style="background:#0a0a0b;color:#f4f0e6;font:17px -apple-system,sans-serif;padding:40px 24px"><a style="color:inherit" href="' + e(to) + '">Open Mileset</a></body></html>', {headers: h});
+    '"><meta property="og:image" content="https://app.milesetapp.com/icon-512.png' + (logoOn() ? "?v=2" : "") + '"><meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=' + e(to) + '"></head><body style="background:#0a0a0b;color:#f4f0e6;font:17px -apple-system,sans-serif;padding:40px 24px"><a style="color:inherit" href="' + e(to) + '">Open Mileset</a></body></html>', {headers: h});
 }
 /* /c/<code> on the app's address: an active creator counts one visit (real browsers only, like the site's counters) and lands
    on the app with ?src=creator_<code> (the app draws the gift page); anything else lands on the normal front door. */

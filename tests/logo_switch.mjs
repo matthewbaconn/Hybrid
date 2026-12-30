@@ -23,7 +23,7 @@ const lines = f => rd(f).toString().split("\n"), extra = (a, b) => { const B = n
 { const o = extra("share.js", "newlogo/share.js"); t(o.length <= 13 && o.every(l => /shC|SH_MARK|shLogo|foot|MILESET|mw \+ gap|ph = tall/.test(l)), "newlogo/share.js is share.js with only the logo changed" + (o.length > 13 ? " (" + o.length + " lines)" : "")); if (process.env.V) console.log(o.map(l => l.slice(0, 90)).join("\n")); }
 { const o = extra("home/theme.js", "newlogo/home/theme.js"); t(o.length <= 6 && o.every(l => /\.bw|tsw|drops the word/.test(l)), "newlogo/home/theme.js is theme.js with only the top bar changed"); }
 
-t(/const NEW_ID = NL \? "2027-01-01" : /.test(APP) && /\.\.\.\(NL \? \[\["star", "A new Mileset logo"/.test(APP), "What's new mentions it from the same moment, not before");
+t(/NEW_ID = NL && NEW_BASE < "2027-01-01" \? "2027-01-01" : NEW_BASE/.test(APP) && /\.\.\.\(NL \? \[\["star", "A new Mileset logo"/.test(APP), "What's new mentions it from the same moment, not before");
 
 /* 2. the shapes are Daniel's */
 t(APP.includes('viewBox="0 0 354.77 266.04" fill="currentColor" aria-hidden="true"><path d="' + MARK + '"') && APP.includes(W) && rd("newlogo/share.js").toString().includes(MARK) && rd("newlogo/share.js").toString().includes(W) && rd("api/logo_switch.mjs").toString().includes(W), "the app, the share pictures and the website draw exactly the shapes in tools/logo.mjs");
@@ -32,7 +32,7 @@ t(wordSvg("#000").includes(W), "the word file is the same lettering");
 
 /* 3. every page of the website */
 const pages = [...fs.readdirSync(path.join(ROOT, "home")).filter(f => /\.html$/.test(f) && !/^google/.test(f)).map(f => "home/" + f), "privacy.html"]; let bars = 0; const wrong = [];
-for (const f of pages){ const o = rd(f).toString(), n = logoHtml(o); if (/<a class="(mark|brand)"/.test(o)){ bars++; if (!n.includes('aria-label="Mileset home"><svg') || /<a class="(mark|brand)"[^>]*><(img|span)/.test(n)) wrong.push(f); } if (/favicon\.(ico|svg)\?v=[^4]|apple-touch-icon\.png\?v=[^3]/.test(n)) wrong.push(f + " tab icon"); if (n.length < o.length - 60) wrong.push(f + " short"); }
+for (const f of pages){ const o = rd(f).toString(), n = logoHtml(o); if (/<a class="(mark|brand)"/.test(o)){ bars++; if (!n.includes('aria-label="Mileset home"><svg') || /<a class="(mark|brand)"[^>]*><(img|span)/.test(n)) wrong.push(f); } if (/favicon\.(ico|svg)\?v=[^4]|apple-touch-icon\.png\?v=[^3]/.test(n)) wrong.push(f + " tab icon"); if (/\/og-[a-z]+\.jpg"/.test(n)) wrong.push(f + " link preview"); if (n.length < o.length - 60) wrong.push(f + " short"); }
 t(!wrong.length && bars >= 34, bars + " website pages get the word alone in the top bar, " + pages.length + " get the new tab icon " + wrong);
 
 /* 4. emails */
