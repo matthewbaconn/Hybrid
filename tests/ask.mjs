@@ -79,6 +79,9 @@ try {
   ok(ctx.today === today, "coach context uses the member's America/New_York date (" + ctx.today + " === " + today + ")");
   ok(ctx.training_paces && /^\d+:\d\d to \d+:\d\d$/.test(ctx.training_paces.easy) && /10k best of 48:30/.test(ctx.training_paces.from) && ctx.predicted_race_times && ctx.fuel_target_today && ctx.fuel_target_today.how && ctx.fuel_target_today.how.maintenance > 1500,
     "the member's own paces (and where they come from) and how the calorie target was built are in the context");
+  // 2b. (Dec 29) a member set their own paces from a race they typed on Training paces; the coach was told they came from "their usual easy
+  // pace" and nobody told it the race predictions don't use them, so it said the two "don't line up" and could not say why
+  ok(/10k best of 48:30/.test(ctx.predictions_from || "") && !ctx.paces_and_predictions_differ, "predictions say where they come from, and nothing is flagged when paces and predictions agree");
   reply = {answer: "Because of the rule.", actions: []};
   await call(owner, "POST", "/api/ask", {q: "Why did you say this?", about: "Go easier today. HRV is below your normal."});
   const said = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content);
@@ -205,6 +208,23 @@ try {
   ok(JSON.stringify(HP.dayOf(swapped, d1).sessions.map(s => s.title)) === JSON.stringify(HP.dayOf(basePlan, d2).sessions.map(s => s.title))
     && JSON.stringify(HP.dayOf(swapped, d2).sessions.map(s => s.title)) === JSON.stringify(HP.dayOf(basePlan, d1).sessions.map(s => s.title)),
     "swaps still trade the two days' sessions cleanly");
+  // 9. (Dec 29) paces the member set themself, see 2b; a fresh minute, because one account may ask 10 times a minute
+  await sleep(61000);
+  const ctxWith = async over => { reply = {answer: "ok", actions: []}; await call(owner, "PUT", "/api/profile", {profile: {...profile, ...over}}); await call(owner, "POST", "/api/ask", {q: "Why are my paces what they are?"});
+    return JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context; };
+  const noRace = {heightIn: 70, age: 30, sex: "m", goal: "marathon", goalSec: 10140, weekly: 55, longest: 16, prDist: "none", prSec: null, easyPace: null, paceUnknown: true, pv: 4, built: today, start: monday};
+  const own = await ctxWith({...noRace, daily: "some", paces: {E: 456, M: 387, T: 366, I: 335, R: 311, at: today}}), gapT = own.paces_and_predictions_differ || {};
+  ok(own.training_paces.marathon === "6:27" && /member set/.test(own.training_paces.from) && !/easy pace/.test(own.training_paces.from), "own paces: the coach is told the member set them: " + own.training_paces.from);
+  ok(/weekly miles/.test(own.predictions_from), "own paces: predictions are said to be a guess from weekly miles: " + own.predictions_from);
+  ok(gapT.set_marathon_pace === "6:27" && gapT.predicted_marathon_pace === "8:10" && /faster/.test(gapT.gap) && /too fast/.test(gapT.what_to_say), "own paces 21% faster than predicted: the gap is flagged with what to say: " + JSON.stringify(gapT));
+  ok(!/assumed/.test(own.fuel_target_today.how.daily_activity), "daily activity the member picked is not marked as assumed");
+  const slow = await ctxWith({...noRace, paces: {E: 772, M: 700, T: 620, I: 555, R: 531, at: today}});
+  ok(/slower/.test((slow.paces_and_predictions_differ || {}).gap) && !/too fast/.test(slow.paces_and_predictions_differ.what_to_say), "own paces much slower: flagged, without the too-fast warning");
+  const near = await ctxWith({...noRace, prDist: "marathon", prSec: 13080, paceUnknown: false, paces: {E: 553, M: 474, T: 444, I: 407, R: 383, at: today}});
+  ok(!near.paces_and_predictions_differ && /marathon best of 3:38:00/.test(near.predictions_from), "own paces within 8%: no flag");
+  const ez = await ctxWith({...noRace, easyPace: 540, paceUnknown: false}), guess = await ctxWith(noRace);
+  ok(/usual easy pace/.test(ez.training_paces.from) && /weekly miles/.test(guess.training_paces.from), "no paces set: a typed easy pace and a guess from weekly miles are told apart");
+  ok(/assumed/.test(guess.fuel_target_today.how.daily_activity), "daily activity the member never picked is marked as assumed: " + guess.fuel_target_today.how.daily_activity);
 } catch(e){ ok(false, "test crashed: " + (e && e.stack || e) + (e && e.cause ? " cause=" + (e.cause.stack || e.cause) : "") + "\ndevLog:\n" + devLog); }
 finally { stop(); }
 console.log(failed ? failed + " problem(s)" : "ALL PASS");

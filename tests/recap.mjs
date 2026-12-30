@@ -30,7 +30,11 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8097);
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const mon = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 14); return day(Math.round((d - Date.now()) / 864e5)); })();
-const profile = {name: "Tess", goal: "half", start: mon, raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
+const base = {name: "Tess", goal: "half", start: mon, raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
+// today's run has to be on the plan, whatever weekday the test runs on (a 7-day pick still gets one rest day)
+await import("../plan.js"); const HP = globalThis.HP;
+const profile = [6, 5, 4, 3, 2, 1, 0].map(longDay => ({...base, longDay})).find(q => ["easy", "long", "workout"].includes(((HP.dayOf(HP.buildPlan(q), day(0)) || {sessions: []}).sessions[0] || {}).type));
+if (!profile) throw new Error("no plan with a run today");
 const lift = {id: "a-y1", source: "garmin", date: day(-1), start_local: day(-1) + "T07:05:00", type: "lift", name: "Strength", minutes: 50};
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const b = await chromium.launch();
@@ -102,8 +106,7 @@ const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => "");
   await p.waitForSelector(".rc-hero", {timeout: 10000}).catch(() => {});
   t(!!(await p.$(".rc-coach .feelq, .rc-coach [data-act=\"feel\"]")), "a Strava run asks how it felt, and the coach takes it from there");
   if (SHOTS){ await p.waitForTimeout(600); await p.screenshot({path: path.join(SHOTS, "recap-2-strava.png")}); }
-  const q = await p.$(".rc-q");
-  if (q){ await q.click(); await p.waitForTimeout(600); }
+  if (await p.$(".rc-q")){ await p.click(".rc-q >> nth=0"); await p.waitForTimeout(600); }
   const ask = calls.find(c => c.path === "/api/ask"), about = ask ? JSON.parse(ask.body).about || "" : "";
   t(!ask || (!/6\.2|52|152|Morning Run/.test(about) && /^(Workout done: .+)?$/.test(about)), "a Strava workout's numbers never reach the coach (" + about + ")");
   await ctx.close(); }

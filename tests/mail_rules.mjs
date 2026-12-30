@@ -66,7 +66,7 @@ try {
     INSERT INTO done (user_id, key) VALUES ('${id.Trained}', '${real(-3).slice(0, 10)}-0');
     INSERT INTO mail_sent (id, sent_at, sent) VALUES ('2026-01-01-weekly', '${real(-3)}', 8);
     INSERT INTO lifecycle_mail (user_id, kind, sent_at, ok, via) VALUES ('${id.Monday}', 'first_workout', '${real(-4)}', 1, 'mail'), ('${id.Twice}', 'nudge7', '${real(-30)}', 1, 'mail'), ('${id.Twice}', 'first_workout', '${real(-20)}', 1, 'mail'),
-      ('${id.Pushed}', 'first_workout', '${real(-0.1)}', 1, 'push'), ('${id.Free}', 'trial_end', '${real(-0.1)}', 1, 'mail');`);
+      ('${id.Pushed}', 'first_workout', '${real(-0.1)}', 1, 'push'), ('${id.Free}', 'trial_end', '${real(-1.1)}', 1, 'mail');`);
 
   // 2. Vesper asks first
   const all = names.map(n => id[n]);
@@ -76,7 +76,7 @@ try {
   ok(sql("SELECT COUNT(*) AS n FROM lifecycle_mail WHERE kind LIKE 'v:%'")[0].n === 0, "a refused request writes nothing");
   mails.length = 0;
   const r = await claim(signed(all, "comeback_1", "trained")), got = new Set(r.j.allow);
-  ok(r.s === 200 && got.has(id.Free) && got.has(id.Pushed) && got.has(id.Newbie) && got.size === 3, "allowed: a clear week, a phone notification today (not an email), a trial notice today (doesn't count), and someone who joined after Friday's email " + JSON.stringify(r.j.skip));
+  ok(r.s === 200 && got.has(id.Free) && got.has(id.Pushed) && got.has(id.Newbie) && got.size === 3, "allowed: a clear week, a phone notification today (not an email), a trial notice yesterday (doesn't count; one the same day does, tests/one_email_day.mjs), and someone who joined after Friday's email " + JSON.stringify(r.j.skip));
   ok(r.j.skip.week_full === 1 && r.j.skip.unanswered === 1 && r.j.skip.trained === 1 && r.j.skip.unsubscribed === 1 && r.j.skip.not_a_member === 2, "left out: already two this week, two unanswered, trained since, emails off, the owner and a test account");
   ok(!mails.length, "asking sends nothing");
   ok((await claim(g)).j.allow.length === 1 && (await claim(g)).s === 409, "without 'until trained' the member who trained is allowed; the same request can't be used twice");
@@ -106,7 +106,7 @@ try {
   sql(`UPDATE users SET created = '${real(-1)}' WHERE id = '${id.Newbie}'`);
   // the App Store email: its day is its own, and nothing asked for pushes it out
   file = {id: "store-test", subject: "In the App Store", requires: "app_store", send_after_live: "2026-12-11T12:00:00Z", message: "Hey {name},\n\nMileset is in the App Store.\n\nThe Mileset Team"};
-  const s1 = await claim(asking([id.Free], "ask_4", "asked")), s2 = await claim(asking([id.Free], "ask_4", "check-asked", {at: Math.floor(Date.now() / 1000) + 3 * 86400}));
+  const s1 = await claim(asking([id.Free], "ask_4", "asked")), s2 = await claim(asking([id.Free], "ask_4", "check-asked", {at: Math.floor(Date.now() / 1000) + (new Date(Date.now() + 3 * DAY - 5 * HOUR).getUTCDay() === 5 ? 4 : 3) * 86400}));   // never a Friday, whose own email counts
   ok(s1.j.skip.update_today === 1 && !s1.j.allow.length && rows() === 0, "while the App Store email is due, an asked-for email is held that day " + JSON.stringify(s1.j));
   ok(s2.j.allow.length === 1 && s2.j.maybe === "update_today", "a look at a later day says the App Store email could still be waiting then " + JSON.stringify(s2.j));
   ok((await claim(signed([id.Free], "plain_4"))).j.skip.too_soon === 1, "an ordinary request answers exactly as before");
