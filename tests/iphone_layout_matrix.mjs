@@ -161,6 +161,7 @@ const runConfig=async(b,width,height,large)=>{
    for(const [nm,sel] of clean?[["card",'[data-act="go"][data-scr="t-easy"]:visible']]:[["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
      if(nm==="card"&&!clean){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
      await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
+     if(clean) await closeSheets();   // the "Workout complete" sheet for a new workout opens by itself after the reload
      const box='#app .pane:not(.off) [data-heart-rows="'+nm+'"]';
      const z=await p.evaluate(covered,box), txt=await p.locator(box).innerText().catch(()=>"");
      if(z.seen<5||!/\d+m/.test(txt)) z.issues.push("no zone minutes shown: "+txt.slice(0,80));
