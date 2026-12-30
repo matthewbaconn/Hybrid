@@ -553,7 +553,11 @@ function run3(o){
   let best3 = 0, far4 = 0;
   for (let i = 0; i < N; i++){
     if (i) best3 = Math.max(best3, weeks[i - 1].miles);
-    const ws = addDays(o.start, i * 7), {ph, cut} = plan[i], light = !!cut, target = half(Math.min(plan[i].mi, small5 && best3 && ph === "Taper" ? best3 * .82 : 999, (small5 || grow) && best3 && plan[i].ph !== "Race week" ? best3 + Math.max(small5 && i > 1 && plan[i - 1].cut ? 1.5 : 2, best3 * .1) : 999));
+    const ws = addDays(o.start, i * 7), {ph, cut} = plan[i], light = !!cut, mi = Math.min(plan[i].mi, small5 && best3 && ph === "Taper" ? best3 * .82 : 999, (small5 || grow) && best3 && plan[i].ph !== "Race week" ? best3 + Math.max(small5 && i > 1 && plan[i - 1].cut ? 1.5 : 2, best3 * .1) : 999);
+    // Dec 30 (task 126): a runner who picks 5 run days on a tiny weekly number got 2 runs and 3 rest days. On plans built from now on
+    // the week is lifted just enough that every chosen run day has a run (a 2 mi long run and 1 mi on each other day). Race and taper weeks keep their own shape.
+    const dayFloor = NEW22 && !/Taper|Race/.test(ph) && runDays.length >= 3 ? 2 + (runDays.length - 1) : 0,
+      tiny = dayFloor > 0 && mi < dayFloor + 3, target = half(tiny ? Math.max(dayFloor, mi) : mi);
     const days = Array.from({length: 7}, (_, d) => ({date: addDays(ws, d), sessions: []}));
     const raceIdx = race && o.raceDate >= ws && o.raceDate <= addDays(ws, 6) ? dow(o.raceDate) : null;
     const lastFit = !race && i === N - 1;
@@ -574,6 +578,7 @@ function run3(o){
       if (ph === "Taper") Lm = Math.max(3, grow ? Math.min(4.5, half(peakL * .7)) : 0, half(peakL * [.75, .6, .5][Math.min(2, i - L.R - L.H)]));
       else if (light) Lm = Math.max(1.5, half(Math.min(prevL - 1, prevL * .85)));
       else Lm = Math.min(i === 0 ? prevL + (small5 ? .5 : 0) : prevL + 1, NEW22 && ML3[goal] && target >= 45 ? Math.max(lMax, Math.min(ML3[goal] + 2, half(target * .2))) : lMax, Math.max(target < 6 ? 1.5 : 3, half(target * (grow ? (runDays.length <= 3 ? .5 : .45) : small5 && target < 20 ? .4 : longFrac(target, goal)))));   // NEW22: a big short-race week lets the long run pass LONG3, staying the longest run
+      if (tiny) Lm = Math.max(NEW24 && runDays.length >= 5 && ph !== "Base" ? 2 : 1.5, Math.min(Lm, target - (runDays.length - 1)));   // Dec 30: a tiny week keeps the long run short enough that every other chosen day gets a 1 mi run; from 5 days a week the 2 mi workout never passes it
       const cap = capOf(longDay); if (cap) Lm = Math.min(Lm, cap); if (W && W < auto) Lm = Math.min(Lm, W);
       if (NEW24 && ph === "Taper" && far4) Lm = Math.min(Lm, half(far4 * .8)); far4 = Math.max(far4, NEW24 && small5 ? Lm : 0);   // small 5K and 10K plans: the lighter week is measured from the long runs the plan really had
       Lm = half(Lm); if (!light && ph !== "Taper"){ prevL = Lm; peakL = Math.max(peakL, Lm); }
@@ -628,7 +633,7 @@ function run3(o){
       easy.forEach(d => { const e = rw[d];
         days[d].sessions.push({type: "easy", title: (d === raceIdx - 1 ? "Shakeout · " : "Easy run · ") + e + " mi", mi: e, k: "E", steps: [["Easy, you should be able to talk", e, "E"]], why: "Easy miles keep you loose without adding fatigue before race day."}); used += e; });
     } else {
-      const minE = target < 12 ? 1.5 : target < 25 ? 2.5 : 3;
+      const minE = target < 12 ? (tiny ? 1 : 1.5) : target < 25 ? 2.5 : 3;   // Dec 30: on a tiny week, 1 mi runs so each chosen day keeps a run
       let left = Math.max(0, target - used);
       // too many days for the miles: rest the easy days next to hard days first, short days next
       while (easy.length && left / easy.length < minE){

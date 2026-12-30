@@ -44,7 +44,7 @@ try {
   await open(p, base({done: days(3)}));
   const txt = await p.$eval(".pmc", e => e.innerText).catch(() => "");
   t(/Training with someone\?/.test(txt) && /3 workouts done/.test(txt), "3rd workout: Training with someone? card (" + txt.replace(/\s+/g, " ").slice(0, 90) + ")");
-  t(/83 Founding 100 spots left/.test(txt) && /free for life/.test(txt) && /Matthew reviews yours/.test(txt), "it says the real spots left and the plan-review reward");
+  t(/free for life if they join before January 1/.test(txt) && !/spot/i.test(txt) && /Matthew reviews yours/.test(txt), "it says the offer and the plan-review reward");
   t((await p.$$(".invc")).length === 1, "only one invite card on Today (the general one steps aside)");
   // the ask comes after today's workout card
   const order = await p.evaluate(() => { const a = document.querySelector(".pmc"), w = document.querySelector(".tdy .dhero"); return !!(a && w && (w.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)); });
@@ -93,7 +93,7 @@ try {
   await open(p, base({done: [add(today, -1) + "-0", add(today, -2) + "-0"], activities: [{id: "a1", source: "strava", date: add(today, -1), type: "run", name: "Run", mi: 3, minutes: 30}]}));
   t(!(await p.$(".pmc")), "a check-off and a synced run on the same day count once");
   left = 0; await open(p, base({done: days(4)}));
-  t(!(await p.$(".pmc")), "no Founding 100 spots left: no ask");
+  t(!!(await p.$(".pmc")), "all 100 founding numbers taken: still asks, joining is free for life until Jan 1");
   left = 83; have = 1; await p.evaluate(() => localStorage.clear()); await p.evaluate(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); });
   await open(p, base({done: days(3)}));
   t(/1 of 2/.test(await p.$eval(".pmc", e => e.innerText).catch(() => "")), "a member already part-way to the reward sees 1 of 2");

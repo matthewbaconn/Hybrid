@@ -14,8 +14,12 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const SHOTS = process.env.SHOTS || "", W = +(process.env.W || 390), H = +(process.env.H || 844);
-const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-const race = new Date(Date.now() + 84 * 864e5).toISOString().slice(0, 10);
+// The test's clock is pinned to the next Thursday (today, if it is one). The profile below starts today, and a new plan whose
+// first day lands on a rest day shows the "Your first workout" card on Today instead of a workout card (Dec 1). That made this
+// test fail every Wednesday and Saturday morning (incident morning-test-numbers, Dec 30). It checks units, not the weekday.
+const OFF = ((4 - new Date().getDay() + 7) % 7) * 864e5;
+const today = new Date(Date.now() + OFF - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const race = new Date(Date.now() + OFF + 84 * 864e5).toISOString().slice(0, 10);
 const profile = {goal: "half", raceDate: race, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, weekly: 20, longest: 8, age: 30, sex: "m", heightIn: 70, weight: 176, start: today};
 // mi, lb, °F, mph, ft and "/mi" next to a number, or the words miles / mileage: what a metric member must never see
 const LEFT = /\d\s*(mi|miles|mile|lbs?|mph|ft|feet)\b|\/mi\b|°F|min\/mi|\bmiles?\b|\bmileage\b/i;
@@ -37,6 +41,7 @@ async function run(units){
   const shot = async n => { if (SHOTS) await p.waitForTimeout(1500), await p.screenshot({path: SHOTS + "/" + n + ".png", fullPage: false}); };
   const out = {};
   try {
+    await p.clock.install({time: new Date(Date.now() + OFF)}); await p.clock.resume();
     await p.goto("http://localhost:" + PORT + "/index.html");
     await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(600);
     out.today = await txt(); await shot((units || "imperial") + "-today");
