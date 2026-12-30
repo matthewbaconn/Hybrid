@@ -6912,10 +6912,19 @@ function adxMore(a){
 // the way back to "What was this?" when the sheet was closed without an answer, or to change one (Dec 22)
 const askRow = a => !canEdit(a) || !plan || !HP.askWhat(plan, feedActs(), a) ? '' : '<p class="askrow">' + (a.said ? 'You said: <b>' + esc((HP.SAID.find(x => x[0] === a.said) || [])[1] || "") + '</b>' : 'Not the workout you had planned?') +
   ' <button class="linkbtn inl" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + (a.said ? 'Change' : 'Tell us what it was') + '</button></p>';
+/* The fastest split must be a whole one (Boss, Dec 30, 2026: the last 0.19 mi was called the fastest). Left out: a last lap shorter than
+   every other lap, which is what was left when the watch stopped, and a lap under 150 m, a button pressed twice. Works the same for
+   miles, kilometers and laps of your own (400 m repeats count). i = that lap, or -1 with fewer than two whole laps to compare;
+   lo and hi = the paces the bars are drawn between. */
+function lapBest(laps){
+  const P = laps.map(l => l[1] / (l[0] / 1609.34)), n = laps.length - 1, left = n > 0 && laps[n][0] < .95 * Math.min(...laps.slice(0, n).filter(l => l[0] >= 150).map(l => l[0]));
+  const W = laps.map((l, i) => i).filter(i => laps[i][0] >= 150 && !(left && i === n)), of = W.length > 1 ? W.map(i => P[i]) : P, lo = Math.min(...of);
+  return {P, i: W.length > 1 ? W.find(i => P[i] === lo) : -1, lo, hi: Math.max(...of)};
+}
 function splitsHtml(laps){
-  const paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
+  const {P: paces, i: best, lo: fast, hi: slow} = lapBest(laps);
   return '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">Splits</span><span class="r">' + laps.length + ' laps</span></div><div class="splits"><div class="sp hd"><span>Lap</span><span>Pace</span><span></span><em>HR</em></div>' +
-      laps.map((l, i) => '<div class="sp' + (paces[i] === fast && laps.length > 2 ? ' best' : '') + '"><span>' + (i + 1) + '</span><b>' + uPn(paces[i]) + '</b><i style="width:' + (slow > fast ? 35 + 65 * (slow - paces[i]) / (slow - fast) : 100) + '%"></i><em>' + (l[2] || '–') + '</em></div>').join("") + '</div>' +
+      laps.map((l, i) => '<div class="sp' + (i === best && laps.length > 2 ? ' best' : '') + '"><span>' + (i + 1) + '</span><b>' + uPn(paces[i]) + '</b><i style="width:' + (slow > fast ? 35 + 65 * Math.max(0, Math.min(1, (slow - paces[i]) / (slow - fast))) : 100) + '%"></i><em>' + (l[2] || '–') + '</em></div>').join("") + '</div>' +
       '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p></section>';
 }
 const canShareAct = (a, pts) => a.mi > 0 || a.minutes > 0 || !!(pts && pts.length > 1);
@@ -6930,13 +6939,13 @@ function adMore(a){   // everything else: heart rate and climb, this week, lap d
 }
 function actClean(a, rv, bars){
   const sm = plan ? HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()) : null, pm = planMatch(a), laps = lapsOf(a), D = driftOf(a), q = k => 'data-act="qsopen" data-k="' + k + '"', id = 'data-id="' + esc(a.id) + '"', main = adxMain(a), show = main && (adxKind(a) === "lift" || !/class="lbl">Splits|>Splits</.test(main));
-  const paces = a.type === "run" && !bars && laps.length > 1 ? laps.map(l => l[1] / (l[0] / 1609.34)) : null, more = adMore(a), s = cm.shared[a.id], mine = cm.av && cmMay(a) && a.date >= addDays(TODAY, -CM_DAYS);
+  const paces = a.type === "run" && !bars && laps.length > 1 ? lapBest(laps) : null, more = adMore(a), s = cm.shared[a.id], mine = cm.av && cmMay(a) && a.date >= addDays(TODAY, -CM_DAYS);
   const fast = a6faster(a, feedActs()), say = adSay(a).map(l => '<p>' + l + '</p>').join("");
   let h = '<section class="card astats qx-ast"><div class="agrid">' + adxTop(a).map(([k, v]) => { const [n, u] = a6vu(v); return '<div><span>' + k + '</span><b>' + n + (u ? ' <small>' + u + '</small>' : '') + '</b></div>'; }).join("") + '</div>' + (fast || say ? '<div class="qx-note">' + fast + say + '</div>' : '') + '</section>' + (show ? main : '');
   h += qxList([rv ? qxRow({i: "spark", t: "Coach's note", w: rv.askFeel && coachOn ? "How did it feel?" : "", a: q("anote")}) : '',
     sm ? qxRow({i: "gauge", t: "How hard did it feel?", v: a.rpe > 0 ? a.rpe + ' of 10' : effKnown(a) ? sm.rpe + ' of 10' : '', w: a.rpe > 0 || effKnown(a) ? '' : 'Rate it', a: q("aeff")}) : '',
     pm ? qxRow({i: "check", t: "Plan match", v: pm.n + ' of ' + pm.m, a: q("aplan")}) : '',
-    paces ? qxRow({i: "bars", t: "Splits", v: uP(Math.min(...paces)), w: "fastest", a: q("asplit")}) : main && !show ? qxRow({i: "bars", t: "Splits", a: q("asplit")}) : '',
+    paces ? qxRow({i: "bars", t: "Splits", v: paces.i < 0 ? '' : uP(paces.lo), w: paces.i < 0 ? laps.length + " laps" : "fastest", a: q("asplit")}) : main && !show ? qxRow({i: "bars", t: "Splits", a: q("asplit")}) : '',
     D ? qxRow({i: "heart", t: "Heart rate drift", v: Math.abs(D.d) < .05 ? '0%' : (D.d > 0 ? '+' : '−') + Math.abs(D.d).toFixed(1) + '%', w: {g: "Steady", o: "Some"}[D.k] || "High", k: {g: "good", o: "watch"}[D.k] || "alert", a: q("adrift")}) : '',
     more ? qxRow({i: "menu", t: "More details", w: /adx"/.test(more) ? {run: "Charts, hills, cadence", bike: "Charts, hills, power"}[adxKind(a)] || "" : "", a: q("amore")}) : '',
     mine && !(s && s.hidden) ? qxRow({i: "user", t: s ? "Shared with friends" : "Share with friends", w: s && s.kudos ? cmCount(s.kudos, "kudos", "kudos") : "", a: 'data-act="cmshare" ' + id}) : '',
@@ -7300,7 +7309,7 @@ function svbCards(a, D, f){
   }
   // splits with heart rate; the fastest split gets the green chip
   if (D.laps.length > 1){
-    const pc = D.laps.map(l => l[1] / (l[0] / 1609.34)), fast = pc.indexOf(Math.min(...pc)), hr = D.laps.some(l => l[2] > 0);
+    const {P: pc, i: fast} = lapBest(D.laps), hr = D.laps.some(l => l[2] > 0);
     h += svbCard("svb-spl", "Splits", '<div class="svb-rows" role="table" aria-label="Splits"><div class="svb-tr svb-th" role="row"><span role="columnheader">' + (uM() ? 'Km' : 'Split') + '</span><span role="columnheader">Pace</span>' + (hr ? '<span role="columnheader">HR</span>' : '') + '</div>' +
       D.laps.map((l, i) => '<div class="svb-tr" role="row"><span role="cell">' + (i + 1) + (i === fast ? ' ' + svbChip("g", "up", "Fastest") : '') + '</span><span role="cell">' + uP(pc[i]) + '</span>' + (hr ? '<span role="cell">' + (l[2] > 0 ? Math.round(l[2]) + ' bpm' : '–') + '</span>' : '') + '</div>').join("") + '</div>');
   }

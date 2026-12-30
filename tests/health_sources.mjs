@@ -93,7 +93,7 @@ for (const [n, w, h] of [["iphone", 393, 852], ["iphone-small", 320, 568], ["ipa
   await p.locator(".vo2 .srcb").click(); await p.waitForTimeout(500); ok(await p.locator(".srcs h3").first().textContent() === "VO2 max", T + "VO2 max opens on its own sources"); await shot(p, "b13-" + n + "-" + theme + "-vo2-sources");
   ok(!await p.evaluate(() => { const s = document.querySelector(".srcs .sheet"); return s.scrollWidth > s.clientWidth + 1; }), T + "the Sources page fits");
   await p.evaluate(() => tClose()); await p.waitForTimeout(500);
-  await p.evaluate(() => tAct("a0")); await p.waitForTimeout(700); ok(await p.locator('.eff .srcb:visible').count() === 1 && (await seen(p)).every(x => x.h >= 44 && x.fs <= 12.5), T + "a workout's effort has its link"); await p.locator(".eff").scrollIntoViewIfNeeded(); await shot(p, "b13-" + n + "-" + theme + "-effort");
+  await p.evaluate(() => tAct("a0")); await p.waitForTimeout(700); await p.locator('[data-act="qsopen"][data-k="aeff"]:visible').click(); await p.waitForTimeout(500); ok(await p.locator('.eff .srcb:visible').count() === 1 && (await seen(p)).every(x => x.h >= 44 && x.fs <= 12.5), T + "a workout's effort has its link"); await p.locator(".eff").scrollIntoViewIfNeeded(); await shot(p, "b13-" + n + "-" + theme + "-effort");
   await screen(p, "set-sources"); const txt = await p.evaluate(() => document.querySelector("#app").innerText);
   ok(["VO2 max", "Effort out of 10", "Your next meal", "Your race day plan", "Your week in review", "Short workouts"].every(x => txt.includes(x)), T + "the Sources page covers every new number");
   await ctx.close(); }

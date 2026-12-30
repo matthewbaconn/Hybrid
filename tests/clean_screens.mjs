@@ -28,6 +28,16 @@ async function open(on, o = {}){ const x = await openApp(b, {me: me(on), theme: 
 const back = p => run(p, "closeMenu();document.querySelectorAll('.back').forEach(x=>x.remove());actSel=null;scr=null;scrTrail=[];render()");
 
 const off = await open(false), had = {};
+// the fastest split is a whole one: never the last bit of a mile or a kilometer, never a lap button pressed twice; repeats count
+{ const M = (n, ...p) => p.map(x => [n, Math.round(x * n / 1609.34), 150]), best = l => off.evaluate(l => { __t.ev("window.__lb = lapBest(" + l + ").i"); return window.__lb; }, JSON.stringify(l));
+  t(await best([...M(1609, 561, 547, 535, 545, 530, 518, 529), [306, 94, 163]]) === 5, "fastest split: 0.19 mi left over at the end doesn't count");
+  t(await best([...M(1000, 540, 520, 530), [240, 60, 160]]) === 1, "fastest split: the same in kilometers");
+  t(await best([...M(1609, 540, 520, 530), [1602, 500, 160]]) === 3, "fastest split: a full last mile counts");
+  t(await best([[2400, 900, 130], [400, 96, 170], [400, 160, 150], [400, 92, 172], [400, 165, 150], [1700, 640, 135]]) === 3, "fastest split: a 400 m repeat counts");
+  t(await best([...M(1609, 540, 520), [60, 12, 160], ...M(1609, 530)]) === 1, "fastest split: a lap button pressed twice doesn't");
+  t(await best([[1609, 540, 140], [500, 120, 150]]) === -1, "fastest split: one whole mile has nothing to be faster than");
+  const html = await off.evaluate(l => { __t.ev("window.__lb = splitsHtml(" + l + ")"); const d = document.createElement("div"); d.innerHTML = window.__lb; return [...d.querySelectorAll(".sp")].map(e => (e.classList.contains("best") ? "*" : "") + e.innerText.slice(0, 1) + (e.querySelector("i") ? parseFloat(e.querySelector("i").style.width) : "")).join(" "); }, JSON.stringify([...M(1609, 561, 547, 518), [306, 94, 163]]));
+  t((html.match(/\*/g) || []).length === 1 && html.includes("*3100") && !/NaN/.test(html) && html.split(" ").every(x => !(parseFloat(x.replace("*", "").slice(1)) > 100)), "the star and the full bar sit on that split", html); }
 for (const [n, [js, , more]] of Object.entries(SCREENS)){ await back(off); await run(off, js); await off.waitForTimeout(500); had[n] = new Set(await keys(off, n === "profile"));
   for (const s of more || []){ await back(off); await run(off, "go('" + s + "')"); await off.waitForTimeout(300); (await keys(off)).forEach(k => had[n].add(k)); }
   if (n !== "food") t(!(await off.evaluate(() => document.querySelector("#app .pane:not(.off) .qx-l, #app > .view .qx-l"))), "names off: " + n + " has none of the simpler parts"); }
