@@ -43,6 +43,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
 | `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 | `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
+| `friendmap` | A real street map behind the route of a workout shared to Friends (until then the route is drawn on a plain background). The start and finish stay hidden | Activities > Friends, on a shared run or ride with its map on | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -65,6 +66,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ["trend", "VO2 max and effort", "On Progress, tap Easy and hard time for your VO2 max estimate. Every workout now shows its effort out of 10.", "training", null, "<id>"],
 ["phone", "Mileset on your Home Screen", "See today's workout and your calories left without opening the app. Hold your iPhone's Home Screen, tap Edit, then Add Widget, and pick Mileset.", null, null, "<id>"],
 ["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
+["pin", "Real maps in Friends", "Share a run or ride with its map on, and your friends see it on a street map. Where you start and finish stays hidden.", "activities", null, "<id>"],
 ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
 ["bell", "Tell us what was wrong", "Coach got something wrong? Tap Report answer and pick why, so we can fix it.", null, null, "<id>"],
