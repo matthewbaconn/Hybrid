@@ -30,17 +30,18 @@ async function open({w = 393, h = 852, theme = "light", scale = 1, native = fals
     window.__opened = [];
     if (nat) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {Browser: {open: async o => { window.__opened.push(["app", o.url]); }, addListener: async () => ({remove: async () => {}})}}}; }, [theme, native]);
   await p.goto(ORIGIN + "/index.html"); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 20000}); await p.waitForTimeout(700); return {p, ctx}; }
-const seen = p => p.evaluate(() => [...document.querySelectorAll('[data-k="sources"]')].filter(x => x.offsetParent && !x.closest(".off")).map(x => { const r = x.getBoundingClientRect(); return {s: x.dataset.s, h: Math.round(r.height), out: r.right > innerWidth + 1 || r.left < -1}; }));
+const seen = p => p.evaluate(() => [...document.querySelectorAll('[data-k="sources"]')].filter(x => x.offsetParent && !x.closest(".off")).map(x => { const r = x.getBoundingClientRect(); return {s: x.dataset.s, h: Math.round(r.height), fs: parseFloat(getComputedStyle(x.querySelector('span')).fontSize), out: r.right > innerWidth + 1 || r.left < -1}; }));
 const tab = async (p, t) => { await p.evaluate(x => { tTab(x); }, t); await p.waitForTimeout(500); };
 const screen = async (p, s) => { await p.evaluate(x => { tGo(x); }, s); await p.waitForTimeout(500); };
 const shot = async (p, n) => { if (SHOTS){ fs.mkdirSync(SHOTS, {recursive: true}); await p.screenshot({path: path.join(SHOTS, n + ".png")}); } };
-const has = (l, k, m) => ok(l.some(x => !k || x.s === k) && l.every(x => x.h >= 44 && !x.out), m, l);
+const has = (l, k, m) => ok(l.some(x => !k || x.s === k) && l.every(x => x.h >= 44 && !x.out && x.fs >= 12 && x.fs <= 12.5), m, l);   // small, still readable, a full-size tap area (Boss, Dec 29)
 
 { const {p, ctx} = await open();
   // the list itself
   const src = await p.evaluate(() => Object.entries(tSRC).map(([k, v]) => ({k, t: v[0], n: v.length - 1, links: v.slice(1).flatMap(x => x.slice(1))})));
   const all = src.flatMap(x => x.links);
   ok(src.length >= 8 && src.every(x => x.t && x.n && x.links.length), "every topic has a title and sources", src.filter(x => !x.links.length).map(x => x.k));
+  ok(!all.some(([, u]) => /\/\/nap\.edu|nku\.edu/.test(u)), "none of the addresses that failed in a real browser (Dec 29)");
   ok(all.every(([n, u]) => n && /^https:\/\/[^\s"<>]+$/.test(u)), "every source has a name and an https address (" + all.length + ")", all.filter(([, u]) => !/^https:\/\//.test(u)));
   ok(!/[—–]/.test(JSON.stringify(await p.evaluate(() => tSRC))), "no dashes in the wording");
   for (const [t, k] of [["today", "ready"], ["food", "food"], ["recovery", "ready"], ["training", "load"]]){ await tab(p, t); has(await seen(p), k, t + " tab has its Sources link"); }
