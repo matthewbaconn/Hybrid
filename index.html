@@ -436,22 +436,22 @@ button{cursor:pointer}
 :is(#app,.still-pg) .a6 .a6-map{display:block;height:170px;margin:0;padding:0;border:0;border-radius:0;background:var(--map);grid-column:auto}
 :is(#app,.still-pg) .a6 .a6-map .leaflet-container,:is(#app,.still-pg) .a6 .a6-map.leaflet-container{background:var(--map)}
 /* Plan match card (shared by Save run and the workout's screen) */
-:is(#app,.still-pg) .pmx{display:block;padding:16px;border-radius:var(--r-card);background:var(--surface);color:var(--ink)}
-:is(#app,.still-pg) .pmx .pmx-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
-:is(#app,.still-pg) .pmx .pmx-h b{font:600 var(--fs-17)/1.375rem var(--f-body)}
-:is(#app,.still-pg) .pmx ul{list-style:none;margin:8px 0 0;padding:0}
-:is(#app,.still-pg) .pmx li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:9px 0}
-:is(#app,.still-pg) .pmx li + li{border-top:.5px solid var(--line)}
-:is(#app,.still-pg) .pmx li div{min-width:0;display:grid;gap:1px}
-:is(#app,.still-pg) .pmx li span{font:400 var(--fs-12)/1rem var(--f-body);color:var(--muted)}
-:is(#app,.still-pg) .pmx li b{font:600 var(--fs-15)/1.25rem var(--f-body)}
-:is(#app,.still-pg) .pmx p{margin:6px 0 0;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
-:is(#app,.still-pg) .pmx .pmx-c{flex:none;font:600 var(--fs-12)/1 var(--f-body);font-style:normal;padding:5px 8px;border-radius:var(--r-pill);white-space:nowrap}
-:is(#app,.still-pg) .pmx .pmx-v{flex:none;font:600 var(--fs-13)/1 var(--f-body);font-style:normal;color:var(--muted);white-space:nowrap}
-:is(#app,.still-pg) .pmx .pmx-v.good{color:var(--good-t)}:is(#app,.still-pg) .pmx .pmx-v.watch{color:var(--warn-t)}:is(#app,.still-pg) .pmx .pmx-v.alert{color:var(--crit-t)}
-:is(#app,.still-pg) .pmx .pmx-c.good{color:var(--good-t);background:color-mix(in srgb,var(--good) 14%,transparent)}
-:is(#app,.still-pg) .pmx .pmx-c.watch{color:var(--warn-t);background:color-mix(in srgb,var(--warn) 14%,transparent)}
-:is(#app,.still-pg) .pmx .pmx-c.alert{color:var(--crit-t);background:color-mix(in srgb,var(--crit) 14%,transparent)}
+:is(#app,.still-pg,.qx-sh) .pmx{display:block;padding:16px;border-radius:var(--r-card);background:var(--surface);color:var(--ink)}
+:is(#app,.still-pg,.qx-sh) .pmx .pmx-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+:is(#app,.still-pg,.qx-sh) .pmx .pmx-h b{font:600 var(--fs-17)/1.375rem var(--f-body)}
+:is(#app,.still-pg,.qx-sh) .pmx ul{list-style:none;margin:8px 0 0;padding:0}
+:is(#app,.still-pg,.qx-sh) .pmx li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:9px 0}
+:is(#app,.still-pg,.qx-sh) .pmx li + li{border-top:.5px solid var(--line)}
+:is(#app,.still-pg,.qx-sh) .pmx li div{min-width:0;display:grid;gap:1px}
+:is(#app,.still-pg,.qx-sh) .pmx li span{font:400 var(--fs-12)/1rem var(--f-body);color:var(--muted)}
+:is(#app,.still-pg,.qx-sh) .pmx li b{font:600 var(--fs-15)/1.25rem var(--f-body)}
+:is(#app,.still-pg,.qx-sh) .pmx p{margin:6px 0 0;font:400 var(--fs-13)/1.125rem var(--f-body);color:var(--muted)}
+:is(#app,.still-pg,.qx-sh) .pmx .pmx-c{flex:none;font:600 var(--fs-12)/1 var(--f-body);font-style:normal;padding:5px 8px;border-radius:var(--r-pill);white-space:nowrap}
+:is(#app,.still-pg,.qx-sh) .pmx .pmx-v{flex:none;font:600 var(--fs-13)/1 var(--f-body);font-style:normal;color:var(--muted);white-space:nowrap}
+:is(#app,.still-pg,.qx-sh) .pmx .pmx-v.good{color:var(--good-t)}:is(#app,.still-pg,.qx-sh) .pmx .pmx-v.watch{color:var(--warn-t)}:is(#app,.still-pg,.qx-sh) .pmx .pmx-v.alert{color:var(--crit-t)}
+:is(#app,.still-pg,.qx-sh) .pmx .pmx-c.good{color:var(--good-t);background:color-mix(in srgb,var(--good) 14%,transparent)}
+:is(#app,.still-pg,.qx-sh) .pmx .pmx-c.watch{color:var(--warn-t);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+:is(#app,.still-pg,.qx-sh) .pmx .pmx-c.alert{color:var(--crit-t);background:color-mix(in srgb,var(--crit) 14%,transparent)}
 @media (prefers-reduced-motion:reduce){:is(#app,.still-pg) .a6,:is(#app,.still-pg) .a6:active,:is(#app,.still-pg) .a6-f button,:is(#app,.still-pg) .a6-f button:active{transition:none;transform:none}}
 /* ===== community (Dec 21): friends, profiles, medals and clubs inside Activities. Tokens only ===== */
 :is(#app,.still-pg) .cm-seg{display:flex;gap:0;padding:3px;border-radius:var(--r-pill);background:var(--sunk)}
@@ -4217,6 +4217,10 @@ button.qx-r{cursor:pointer}button.qx-r:active{background:var(--press)}
 .qx-wkc .pv6-wkh h3{display:none}.qx-wkc .pv6-wk{border-radius:var(--r-card)}.qx-p{margin:0;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--ink)}.qx-date{margin:-8px 0 0;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted)}
 .qx-sess .stats{border-top:0;padding-top:0}.qx-steps .steps li{flex-wrap:nowrap}.qx-sess .linkbtn{display:inline-flex;align-items:center;gap:6px}.qx-steps li:not(.exl) > span{display:flex;min-width:0;justify-content:space-between;gap:2px 12px}.qx-steps.qx-tm li:not(.exl) > span{flex-wrap:wrap}.qx-steps .steps b.pc{flex:none;max-width:58%;color:var(--ink);font-weight:600;margin-left:auto;text-align:right}.qx-eat .fueltip{margin:0;padding:0;background:none}.qx-steps:not(.qx-tm) .talk{display:none}.qx-steps.qx-tm .talk{flex-basis:100%}
 .qx-go{display:grid;gap:10px;margin-top:14px}.qx-go .btn,.qx-go .rec{margin:0}
+:is(#app,.still-pg) .qx-at .tsub.tsub{order:1;min-height:44px;display:flex;align-items:center;padding-right:52px}.qx-th{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-sm);background:var(--sunk);color:var(--muted);font-style:normal}.qx-th svg{width:22px;height:22px}.qx-th svg.rt{width:44px;height:44px}.qx-th path{stroke-linejoin:round;stroke-linecap:round}.qx-th .rt path{fill:none;stroke:var(--route);stroke-width:2.2}
+.qx-ac.qx-r{gap:12px;min-height:64px}.qx-ac + .qx-ac::before{left:72px}.qx-ac .qx-t{display:grid;gap:1px;min-width:0}.qx-ac .qx-t b{font:600 var(--fs-17)/1.3 var(--f-body);overflow-wrap:anywhere}.qx-ac u{text-decoration:none}.qx-ac em i{font-style:normal;font-size:var(--fs-11)}
+.ibar .an-edit + .an-edit{margin-left:0}.ibar .an-edit .ic{width:22px;height:22px}.qx-ast .agrid.agrid > div{padding-bottom:0;border:0}.qx-ast.qx-ast{padding-bottom:16px}.qx-note{display:grid;gap:4px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.qx-note p{margin:0;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--muted)}.qx-note .a6-fast{padding:0;color:var(--good-t);font-weight:600}
+.qx-sh .adx > summary{display:none}.qx-sh .asum{margin:0;padding:0;border:0}.qx-sh .card.astats{padding:16px}.qx-sh .pmx-h b,.qx-sh .card-h .lbl{display:none}.qx-sh .card .coach{margin:0;padding:0;border:0}a.qx-r .qx-t{color:var(--ink)}.qx-ac u{white-space:nowrap}.qx-sh .adx{margin:0}.qx-sh > .card{margin:0}.qx-out.qx-r{justify-content:center;color:var(--accent-2);font-weight:600}.qx-me .pf-me-go{text-align:left;color:var(--ink);font-family:var(--f-body)}.qx-me .pf-me{margin:0;text-align:left;color:var(--ink);font-family:var(--f-body)}a.qx-r.qx-r{text-decoration:none!important;color:var(--ink)}@container (max-width:20rem){.qx-ac .rchev{display:none}.qx-ac.qx-r .qx-v{min-width:0}}
 .qx-fit{gap:10px}.qx-fs{display:grid;gap:4px;text-align:center}.qx-fs b{font:700 var(--fs-22)/1.2 var(--f-body)}.qx-fs p{margin:0;color:var(--muted);font:400 var(--fs-15)/1.4 var(--f-body)}
 .qx-vb{position:relative;margin-top:18px}.qx-vb b{position:absolute;transform:translateX(-50%);font:600 var(--fs-12)/1 var(--f-body);font-variant-numeric:tabular-nums;padding-bottom:4px}
 .qx-wks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center}.qx-wks p{grid-column:1/-1;color:var(--muted);font-size:var(--fs-13);text-align:left}.qx-wks b{display:block;font:600 var(--fs-15)/1.3 var(--f-body);font-variant-numeric:tabular-nums}.qx-wks span{display:block;color:var(--muted);font:400 var(--fs-12)/1.3 var(--f-body)}
@@ -6230,12 +6234,12 @@ const A_SPORTS = ["Pickleball","Tennis","Padel","Soccer","Basketball","Volleybal
    the VO2 max estimate as features.effort (api/build13.mjs); off, the sentence stays as it was. tests/effort_vo2.mjs, tests/effort_ui.mjs */
 const effOn = () => !!(feat && feat.effort), effKnown = a => a.rpe > 0 || !!a.feel || a.avg_hr > 0 && maxHrNow() > 0;
 const effRow = (a, sm) => '<div class="eff"><div><b>Effort: ' + RPE_W[sm.rpe].toLowerCase() + '</b><em>' + sm.rpe + ' <small>of 10</small></em></div><i aria-hidden="true">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<u' + (n <= sm.rpe ? ' class="on"' : '') + '></u>').join("") + '</i><p>' + (a.rpe > 0 || a.feel ? 'How you said it felt.' : effKnown(a) ? 'From your heart rate.' : 'Typical for this kind of workout.') + '</p>' + srcBtn("load", "Sources") + '</div>';
-function summaryHtml(a){
+function summaryHtml(a, eff){   // eff: only the effort and its question (the simpler page keeps the lines elsewhere)
   if (!plan || !a) return '';
   const sm = HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow());
-  if (effOn()) return '<div class="asum">' + effRow(a, sm) + sm.lines.slice(1).map(l => '<p>' + escU(l.replace(/ \(\d+ of \d+\)/, "")) + '</p>').join("") +
+  if (effOn()) return '<div class="asum">' + effRow(a, sm) + (eff ? [] : sm.lines.slice(1)).map(l => '<p>' + escU(l.replace(/ \(\d+ of \d+\)/, "")) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? Your answer replaces this score.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
-  return '<div class="asum"><b>' + escU(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") +
+  return '<div class="asum"><b>' + escU(sm.headline) + '</b>' + (eff ? sm.lines.slice(0, 1) : sm.lines).map(l => '<p>' + escU(l) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? It makes the numbers yours.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
 }
 /* Simpler Log a workout (Build 13): the four things that matter first; the rest, every field it had, under More details */
@@ -6455,6 +6459,22 @@ function actCard(a, all){
   if (pts && pts.length > 1) h += '<div class="amap a6-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>';
   return h + cmShareLine(a) + '</article>';
 }
+/* the simpler list (Build 13, `clean`): the newest workout keeps its card and map; the rest are a row each, by week */
+function actThumb(a){
+  const p = ptsOf(a); if (!p || p.length < 2) return '<i class="qx-th">' + ic(ACT_IC[a.type] || "watch") + '</i>';
+  const st = Math.max(1, Math.floor(p.length / 60)), q = p.filter((_, i) => i % st === 0 || i === p.length - 1), k = Math.cos(q[0][0] * Math.PI / 180), X = q.map(x => x[1] * k), Y = q.map(x => -x[0]), x0 = Math.min(...X), y0 = Math.min(...Y), w = Math.max(...X) - x0, h = Math.max(...Y) - y0, s = 32 / Math.max(w, h, 1e-6);
+  return '<i class="qx-th"><svg class="rt" viewBox="0 0 44 44" aria-hidden="true"><path d="M' + X.map((x, i) => ((x - x0) * s + (44 - w * s) / 2).toFixed(1) + ' ' + ((Y[i] - y0) * s + (44 - h * s) / 2).toFixed(1)).join("L") + '"/></svg></i>';
+}
+function actRow(a, all){
+  const rows = a6lifts(a, all), st = a6stats(a, rows), by = k => { const x = st.find(z => z[0] === k); return x ? x[1] + (x[2] ? (x[2][0] === "/" ? '' : ' ') + x[2] : '') : ''; }, prs = rows.filter(a6pr).length, up = a6faster(a, all), min = a.minutes > 0 ? durTxt(a.minutes).replace(/^(\d+)m$/, "$1 min") : '';
+  const d = by("Distance").replace(/\.0(?=\s|$)/, ""), v = d || min || (by("Sets") && by("Sets") + ' sets'), w = d ? by("Pace") || by("Speed") || min : by("Volume") || by("Avg HR"), src = srcName(a.source, "Mileset"), s = cm.shared[a.id];
+  return '<button type="button" data-hap="light" class="qx-r two qx-ac" data-act="actopen" data-id="' + esc(a.id) + '">' + actThumb(a) + '<span class="qx-t"><b>' + esc(a.name) + '</b><small>' + (daysBetween(a.date, TODAY) < 1 ? 'Today' : DAYF[dow(a.date)]) + ' · ' + src + (prs ? ' · <u class="k-good">' + prs + ' PR' + (prs > 1 ? 's' : '') + '</u>' : '') + (s && !s.hidden && s.kudos ? ' · ' + cmCount(s.kudos, "kudos", "kudos") : '') + '</small></span>' +
+    '<span class="qx-v">' + (v ? '<b>' + v + '</b>' : '') + (w ? '<em' + (up ? ' class="k-good" aria-label="' + w + ', faster than usual"><i aria-hidden="true">▲</i> ' : '>') + w + '</em>' : '') + '</span>' + D_NEXT + '</button>';
+}
+function actRows(list, all, ws, first){
+  const G = []; list.forEach(a => { const w = mondayOf(a.date); if (!G.length || G[G.length - 1][0] !== w) G.push([w, []]); G[G.length - 1][1].push(actRow(a, all)); });
+  return G.map(([w, r]) => qxList(r, w === ws ? "Earlier this week" : (w === mondayOf(first) ? "Earlier the week of " : "Week of ") + fmtD(w))).join("");
+}
 function feedActs(){
   let list = acts.slice();
   if (mode === "sample" || (mode === "local" && !list.length && plan && plan.profile.sample)) list = list.concat(mode === "sample" ? sampleList() : sampleActs());
@@ -6474,7 +6494,8 @@ function renderActivities(){
   // the small grey line above the big title: this week's run distance (of the plan's, when there is one), total time and how many workouts (the old This week box, in one line)
   const subl = 'This week' + (wmi > 0 ? ' · ' + (runner && pmi > 0 ? uDn(wmi, 1) + ' of ' + uD(pmi, 1) : uD(wmi, 1)) : '') + (wmin > 0 ? ' · ' + durTxt(wmin) : '') + ' · ' + nW + ' workout' + (nW === 1 ? '' : 's');
   if (cm.av && cmSeg === "friends") return cmFriendsHtml(subl);
-  let h = '<div class="ttl-b a6-ttl"><p class="tsub">' + subl + '</p><h2 class="sec-t">Activities</h2>' + a6Add() + '</div>' + (cm.av ? cmSegHtml() : '');
+  const cl = isClean(), subc = wmi > 0 || wmin > 0 ? subl.split(" · ").slice(1, -1).join(" · ") + ' this week' : 'Nothing yet this week';
+  let h = '<div class="ttl-b a6-ttl' + (cl ? ' qx-at' : '') + '"><p class="tsub">' + (cl ? subc : subl) + '</p><h2 class="sec-t">Activities</h2>' + a6Add() + '</div>' + (cm.av ? cmSegHtml() : '');
   const F = [["all", "All"]].concat(main ? [[main, {run: "Runs", bike: "Rides", swim: "Swims"}[main]]] : [], [["lift", "Strength"], ["other", "Other"]]);
   if (!F.some(([k]) => k === actFilter)) actFilter = "all";
   const inF = (a, k) => k === "all" || (k === "other" ? ![main, "lift"].includes(a.type) : a.type === k);
@@ -6496,7 +6517,8 @@ function renderActivities(){
     }
   }
   else {
-    h += '<div class="a6-list">' + list.slice(0, 40).map(a => actCard(a, all)).join("") + '</div>' + (mode === "account" ? histLock() : '');
+    if (cl) h += '<div class="a6-list">' + actCard(list[0], all) + '</div>' + actRows(list.slice(1, 40), all, ws, list[0].date) + (mode === "account" ? histLock() : '');
+    else h += '<div class="a6-list">' + list.slice(0, 40).map(a => actCard(a, all)).join("") + '</div>' + (mode === "account" ? histLock() : '');
   }
   // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
   let ft = '';
@@ -6884,11 +6906,48 @@ function adxMore(a){
 // the way back to "What was this?" when the sheet was closed without an answer, or to change one (Dec 22)
 const askRow = a => !canEdit(a) || !plan || !HP.askWhat(plan, feedActs(), a) ? '' : '<p class="askrow">' + (a.said ? 'You said: <b>' + esc((HP.SAID.find(x => x[0] === a.said) || [])[1] || "") + '</b>' : 'Not the workout you had planned?') +
   ' <button class="linkbtn inl" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + (a.said ? 'Change' : 'Tell us what it was') + '</button></p>';
+function splitsHtml(laps){
+  const paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
+  return '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">Splits</span><span class="r">' + laps.length + ' laps</span></div><div class="splits"><div class="sp hd"><span>Lap</span><span>Pace</span><span></span><em>HR</em></div>' +
+      laps.map((l, i) => '<div class="sp' + (paces[i] === fast && laps.length > 2 ? ' best' : '') + '"><span>' + (i + 1) + '</span><b>' + uPn(paces[i]) + '</b><i style="width:' + (slow > fast ? 35 + 65 * (slow - paces[i]) / (slow - fast) : 100) + '%"></i><em>' + (l[2] || '–') + '</em></div>').join("") + '</div>' +
+      '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p></section>';
+}
+const canShareAct = (a, pts) => a.mi > 0 || a.minutes > 0 || !!(pts && pts.length > 1);
+/* A finished workout, simpler (Build 13, held as `clean`): the map and the six numbers, one line on how it went, then a row each for what
+   used to be a card. The rows open sheets, QS[...], built for the workout that is open. */
+const adOf = () => feedActs().find(x => x.id === actSel);
+const adLines = a => plan ? HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()).lines.slice(1).map(l => escU(l.replace(/ \(\d+ of \d+\)/, ""))) : [];
+const adSay = a => { const pm = planMatch(a), L = adLines(a), hard = L.find(l => /^That was hard/.test(l)); return [pm ? esc(pm.line) : L[0] === hard ? '' : L[0], hard].filter(Boolean); };
+function adMore(a){   // everything else: heart rate and climb, this week, lap distances, and the charts already open
+  const say = adSay(a), L = adLines(a).filter(l => !say.includes(l)), laps = lapsOf(a), sp = a.type === "run" && !(ptsOf(a) || []).length && rcLaps(a) && laps.length > 1;
+  return actChips(a, true).replace('class="achips"', 'class="achips adet-chips"') + (L.length || sp ? '<div class="qx-l qx-pad">' + L.map(l => '<p>' + l + '</p>').join("") + (sp ? '<p>Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p>' : '') + '</div>' : '') + adxMore(a).replace(/^<details class="adx"( data-id="[^"]*")( open)?>/, '<details class="adx"$1 open>');
+}
+function actClean(a, rv, bars){
+  const sm = plan ? HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()) : null, pm = planMatch(a), laps = lapsOf(a), D = driftOf(a), q = k => 'data-act="qsopen" data-k="' + k + '"', id = 'data-id="' + esc(a.id) + '"', main = adxMain(a), show = main && (adxKind(a) === "lift" || !/class="lbl">Splits|>Splits</.test(main));
+  const paces = a.type === "run" && !bars && laps.length > 1 ? laps.map(l => l[1] / (l[0] / 1609.34)) : null, more = adMore(a), s = cm.shared[a.id], mine = cm.av && cmMay(a) && a.date >= addDays(TODAY, -CM_DAYS);
+  const fast = a6faster(a, feedActs()), say = adSay(a).map(l => '<p>' + l + '</p>').join("");
+  let h = '<section class="card astats qx-ast"><div class="agrid">' + adxTop(a).map(([k, v]) => { const [n, u] = a6vu(v); return '<div><span>' + k + '</span><b>' + n + (u ? ' <small>' + u + '</small>' : '') + '</b></div>'; }).join("") + '</div>' + (fast || say ? '<div class="qx-note">' + fast + say + '</div>' : '') + '</section>' + (show ? main : '');
+  h += qxList([rv ? qxRow({i: "spark", t: "Coach's note", w: rv.askFeel && coachOn ? "How did it feel?" : "", a: q("anote")}) : '',
+    sm ? qxRow({i: "gauge", t: "How hard did it feel?", v: a.rpe > 0 ? a.rpe + ' of 10' : effKnown(a) ? sm.rpe + ' of 10' : '', w: a.rpe > 0 || effKnown(a) ? '' : 'Rate it', a: q("aeff")}) : '',
+    pm ? qxRow({i: "check", t: "Plan match", v: pm.n + ' of ' + pm.m, a: q("aplan")}) : '',
+    paces ? qxRow({i: "bars", t: "Splits", v: uP(Math.min(...paces)), w: "fastest", a: q("asplit")}) : main && !show ? qxRow({i: "bars", t: "Splits", a: q("asplit")}) : '',
+    D ? qxRow({i: "heart", t: "Heart rate drift", v: Math.abs(D.d) < .05 ? '0%' : (D.d > 0 ? '+' : '−') + Math.abs(D.d).toFixed(1) + '%', w: {g: "Steady", o: "Some"}[D.k] || "High", k: {g: "good", o: "watch"}[D.k] || "alert", a: q("adrift")}) : '',
+    more ? qxRow({i: "menu", t: "More details", w: /adx"/.test(more) ? {run: "Charts, hills, cadence", bike: "Charts, hills, power"}[adxKind(a)] || "" : "", a: q("amore")}) : '',
+    mine && !(s && s.hidden) ? qxRow({i: "user", t: s ? "Shared with friends" : "Share with friends", w: s && s.kudos ? cmCount(s.kudos, "kudos", "kudos") : "", a: 'data-act="cmshare" ' + id}) : '',
+    mine && s && !s.hidden && s.comments ? qxRow({i: "mail", t: "Comments", v: String(s.comments), a: 'data-act="cmtalk" data-sid="' + esc(s.sid) + '"'}) : '',
+    canEdit(a) ? qxRow({i: "pencil", t: "Edit workout", a: 'data-act="aedit" ' + id}) : '']);
+  if (cmOn() && !cmMay(a) && a.source !== "sample") h += '<p class="sub cm-c">' + (a.source === "strava" || a.origin === "strava" ? "Strava doesn't let other apps show its workouts to friends. Connect your watch to Mileset to share these." : "This one can't be shared with friends because of where it came from.") + '</p>';
+  else if (mine && s && s.hidden) h += '<p class="sub cm-c">Taken down after a report</p>';
+  if (a.source === "manual") h += '<button class="btn block" type="button" data-act="adel" ' + id + ' style="color:var(--crit-t)">Delete this workout</button>';
+  if (a.source === "strava" && a.ext_id) h += '<a class="linkbtn stview" href="https://www.strava.com/activities/' + esc(a.ext_id) + '" target="_blank" rel="noopener">View on Strava</a>';
+  return h;
+}
 function actDetail(a){
   stvMore(a);
   const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", rv = reviewFor(a);
   // one bar, as on every other pushed screen: Back and the pencil stay, the big title scrolls under it and shows small in the middle
   let h = '<header class="scrbar ibar"><button class="iconbtn ibar-back" type="button" data-act="actback" aria-label="Back to activities"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Activities</span></button><b class="ibar-t" aria-hidden="true">' + esc(a.name) + '</b>' +
+    (isClean() && canShareAct(a, pts) ? '<button class="an-edit" type="button" data-act="ashare" data-id="' + esc(a.id) + '" aria-label="Share this workout">' + ic("share") + '</button>' : '') +
     (canRename(a) && !(actName && actName.id === a.id) ? '<button class="an-edit" type="button" data-act="anedit" aria-label="Rename this workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></button>' : '') + '</header><div class="adet-h"><div>' + (actName && actName.id === a.id
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
       '<div class="an-row"><button class="btn primary" type="submit"' + (actName.busy ? ' disabled aria-busy="true"' : '') + '>' + (actName.busy ? 'Saving…' : 'Save') + '</button><button class="btn" type="button" data-act="ancancel">Cancel</button>' +
@@ -6900,8 +6959,9 @@ function actDetail(a){
   const meta = [a.tag && (TAGS.find(t => t[0] === a.tag) || [])[1], a.gear_id && (gear.find(g => g.id === a.gear_id) || {}).name, a.rpe && 'Felt ' + a.rpe + '/10'].filter(Boolean);
   if (meta.length) h += '<div class="achips adet-chips">' + meta.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>';
   h += askRow(a);
-  if (a.note) h += '<p class="apnote"><b>Private note</b>' + esc(a.note) + '</p>';
-  const shareOk = a.mi > 0 || a.minutes > 0 || (pts && pts.length > 1);
+  if (a.note) h += '<p class="apnote"><b>Private note</b>' + (isClean() ? ' ' : '') + esc(a.note) + '</p>';
+  if (isClean()) return h + actClean(a, rv, bars);
+  const shareOk = canShareAct(a, pts);
   if (shareOk || canEdit(a)) h += '<div class="adet-b">' + (canEdit(a) ? '<button class="btn shbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') + (shareOk ? '<button class="btn shbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') + '</div>';
   h += '<section class="card astats" style="--tone:var(--' + tone + ')"><div class="agrid">' + adxTop(a).map(([k, v]) => { const [n, u] = a6vu(v); return '<div><span>' + k + '</span><b>' + n + (u ? ' <small>' + u + '</small>' : '') + '</b></div>'; }).join("") + '</div>' + (rv ? reviewHtml(rv, a) : '') + summaryHtml(a) + '</section>';
   if (cm.av && cmMay(a) && a.date >= addDays(TODAY, -CM_DAYS) && !(cm.shared[a.id] || {}).hidden) h += '<button class="btn block shbtn" type="button" data-act="cmshare" data-id="' + esc(a.id) + '">' + CM_ADD + (cm.shared[a.id] ? ' Shared with friends' : ' Share with friends') + '</button>';
@@ -6910,12 +6970,7 @@ function actDetail(a){
   h += planMatchHtml(a);   // Build 11: how this run lined up with its plan day (same card as Save run)
   const laps = lapsOf(a);
   if (bars && a.type === "run") h += '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p>';   // the bars at the top are this run's splits
-  else if (a.type === "run" && laps.length > 1){
-    const paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
-    h += '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">Splits</span><span class="r">' + laps.length + ' laps</span></div><div class="splits"><div class="sp hd"><span>Lap</span><span>Pace</span><span></span><em>HR</em></div>' +
-      laps.map((l, i) => '<div class="sp' + (paces[i] === fast && laps.length > 2 ? ' best' : '') + '"><span>' + (i + 1) + '</span><b>' + uPn(paces[i]) + '</b><i style="width:' + (slow > fast ? 35 + 65 * (slow - paces[i]) / (slow - fast) : 100) + '%"></i><em>' + (l[2] || '–') + '</em></div>').join("") + '</div>' +
-      '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p></section>';
-  }
+  else if (a.type === "run" && laps.length > 1) h += splitsHtml(laps);
   h += adxMain(a) + driftCard(a) + adxMore(a);
   if (a.source === "manual") h += '<button class="btn block" type="button" data-act="adel" data-id="' + esc(a.id) + '" style="color:var(--crit-t)">Delete this workout</button>';
   if (a.source === "strava" && a.ext_id) h += '<a class="linkbtn stview" href="https://www.strava.com/activities/' + esc(a.ext_id) + '" target="_blank" rel="noopener">View on Strava</a>';
@@ -9981,24 +10036,42 @@ function pfPic(cls, ini){
   return '<span' + (cls ? ' class="' + cls + '"' : '') + (id ? ' data-ph="' + esc(id) + '"' : '') + ' aria-hidden="true">' + (src && src !== "none" ? '<img src="' + src + '" alt="">' : ini) + '</span>';
 }
 const pfBtn = cls => '<button class="pfav' + (cls ? ' ' + cls : '') + '" type="button" data-act="profile" aria-haspopup="dialog" aria-label="Profile, settings and more">' + pfPic("", pfInitials() ? esc(pfInitials()) : ic("user")) + '</button>';
-function profileSheet(){
-  if (!plan || setup) return;   // never over goal setup: its rows would open nothing and the picks would be lost
-  if ($(".back:not(.out)")) closeMenu();
-  haptic("light");
-  const pr = plan.profile || {}, acct = mode === "account", nm = (me && me.name) || pr.name || "";
-  const CH = '<i class="pf-chev" aria-hidden="true">' + D_CHEV + '</i>';
-  const row = (attrs, icon, label, val) => '<button class="pf-row" type="button" ' + attrs + '><span class="pf-ic">' + icon + '</span><span class="pf-l">' + label + '</span>' + (val ? '<span class="pf-v">' + val + '</span>' : '') + CH + '</button>';
-  const grp = (t, rows) => rows ? '<section class="pf-sec">' + (t ? '<h3 class="pf-gh">' + t + '</h3>' : '') + '<div class="pf-grp">' + rows + '</div></section>' : '';
-  // who: the same account row Settings opens with
+function pfHead(nm){   // who: photo or initials, name, email and founding number
+  const acct = mode === "account", CH = '<i class="pf-chev" aria-hidden="true">' + D_CHEV + '</i>';
   const pic = pfPic("pf-me-av", pfInitials() ? esc(pfInitials()) : ic("user")), canPic = acct && cm.av;   // canPic: Friends is on, where photos are kept and checked
   const who = (canPic ? '' : pic) + '<span class="pf-me-t"><b id="pf-h">' + esc(nm || (mode === "sample" ? "Sample plan" : "Your plan")) + '</b>' +
     '<span>' + esc(acct && me && me.email ? me.email : mode === "sample" ? "Sample · nothing is saved" : "Saved on this phone") + '</span>' + (founding ? '<em class="pf-fm">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</span>';
   const head = canPic ? '<div class="pf-me pf-me2"><button class="pf-pic" type="button" data-act="cmpfp" aria-label="' + (cm.me && cm.me.photo ? 'Change your profile photo' : 'Add a profile photo') + '">' + pic + '<i aria-hidden="true">' + ic("camera") + '</i></button><button class="pf-me-go" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button></div>'
     : acct ? '<button class="pf-me" type="button" data-act="go" data-scr="set-acct">' + who + CH + '</button>' : '<div class="pf-me">' + who + '</div>';
+  return head;
+}
+const pfLinked = () => [garmin.connected && "Garmin", strava.connected && "Strava", isNativeIOS && hkState.connected && "Apple Health", !isNativeIOS && healthLink && healthLink.on && "Apple Health"]
+  .concat(devices.filter(d => d.connected).map(d => d.name)).filter(Boolean);
+/* Profile and Settings on one page (Build 13, held as `clean`); what the old two held and isn't here is one tap in: Help and support, Account */
+function pfPage(sub){
+  const pr = plan ? plan.profile : {}, n = plan && plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1, L = pfLinked(), g = s => 'data-act="go" data-scr="' + s + '"', nW = mywList().length, th = themePref();
+  return redSplashTip() + '<div class="qx-s qx-me">' + pfHead((me && me.name) || pr.name || "") + '</div>' + sub +
+    qxList([plan ? qxRow({i: "flag", t: "Goal", w: esc(HP.raceName(pr)) + (n > 0 ? ' · ' + n + (n === 1 ? ' day' : ' days') : n === 0 ? ' · today' : ''), a: 'data-act="edit"'}) : '', qxRow({i: "watch", t: "Devices and apps", w: L.length ? esc(L.slice(0, 2).join(", ")) + (L.length > 2 ? ' +' + (L.length - 2) : '') : 'None yet', a: g("set-watch")}),
+      qxRow({i: "bell", t: "Notifications", w: (isNativeIOS ? iosPushOn() && iosPerm !== "denied" : pushState.on) ? 'On' : 'Off', a: g("set-notif")}), qxRow({i: "sun", t: "Look and units", w: {dark: "Dark", light: "Light", system: "System"}[th] + ', ' + (uM() ? 'km' : 'miles'), a: 'data-act="qsopen" data-k="look"'})]) +
+    qxList([qxRow({i: "dumbbell", t: "My workouts", w: nW ? String(nW) : '', a: g("myw")}), qxRow({i: "plus", t: "Log a workout", a: g("workouts")}), qxRow({i: "run", t: "Coaching and training", a: g("set-train")})]) +
+    qxList([!cm.av ? qxRow({i: "user", t: "Clubs", a: g("crews")}) : '', API ? qxRow({i: "share", t: "Invite a friend", a: g("invites")}) : '']) +
+    qxList([qxRow({i: "star", t: "What's new", a: 'data-act="wnopen"'}), qxRow({i: "help", t: "Help and support", a: g("set-help")}), isOwner ? qxRow({i: "user", t: "Members", w: "Only you see this", a: g("members")}) : '']) +
+    '<section class="qx-s"><div class="qx-l"><button class="qx-r qx-out" type="button" data-act="logout">Log out</button></div></section>';
+}
+function profileSheet(){
+  if (!plan || setup) return;   // never over goal setup: its rows would open nothing and the picks would be lost
+  if ($(".back:not(.out)")) closeMenu();
+  haptic("light");
+  if (isClean()){ if (scr !== "settings") go("settings"); return; }
+  const pr = plan.profile || {}, acct = mode === "account", nm = (me && me.name) || pr.name || "";
+  const CH = '<i class="pf-chev" aria-hidden="true">' + D_CHEV + '</i>';
+  const row = (attrs, icon, label, val) => '<button class="pf-row" type="button" ' + attrs + '><span class="pf-ic">' + icon + '</span><span class="pf-l">' + label + '</span>' + (val ? '<span class="pf-v">' + val + '</span>' : '') + CH + '</button>';
+  const grp = (t, rows) => rows ? '<section class="pf-sec">' + (t ? '<h3 class="pf-gh">' + t + '</h3>' : '') + '<div class="pf-grp">' + rows + '</div></section>' : '';
+  // who: the same account row Settings opens with
+  const head = pfHead(nm);
   // the two tiles: the goal, and what's linked (what the old watch badge told, one tap from Devices and apps)
   const rn = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
-  const linked = [garmin.connected && "Garmin", strava.connected && "Strava", isNativeIOS && hkState.connected && "Apple Health", !isNativeIOS && healthLink && healthLink.on && "Apple Health"]
-    .concat(devices.filter(d => d.connected).map(d => d.name)).filter(Boolean);
+  const linked = pfLinked();
   const dv = devices.find(x => x.connected), last = garmin.connected ? garmin.last_push : strava.connected ? strava.last_sync : dv ? dv.last_sync : null;
   const tile = (scrTo, k, b, s, cls) => '<button class="pf-tile' + (cls ? ' ' + cls : '') + '" type="button" data-act="go" data-scr="' + scrTo + '" data-pf="' + (cls || "watch") + '"><span class="pf-k">' + k + D_CHEV + '</span><b>' + b + '</b><span class="pf-s">' + s + '</span></button>';
   const tiles = '<div class="pf-tiles">' + tile("set-train", plan.raceDate ? "Goal race" : "Goal", esc(HP.raceName(pr)), plan.raceDate ? esc(fmtD(plan.raceDate)) + (rn > 0 ? ' · ' + rn + (rn === 1 ? ' day' : ' days') : rn === 0 ? ' · today' : '') : 'Change your plan', "goal") +
@@ -16630,7 +16703,9 @@ function settingsScreen(k){
     return group("Membership", row("", "Upgrade to Mileset Pro · $12.99/mo", "7-day free trial · 40 coach questions and 30 food photos a day", "spark", "stripecheckout") +
       row("", "Annual plan · $79.99/yr", "7-day free trial · save 48%", "bolt", "stripecheckout-yr"), "pro");
   };
+  if (k === "look") return look;
   if (k === "settings"){
+    if (isClean()) return pfPage(ent.paywall || ["paid", "comp", "referral"].includes(ent.tier) ? iosSubGroup() + webSubGroup() : '');
     if (mode === "account"){
       const nDev = dvItems().filter(x => x.on).length, days = plan && plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null;
       const facts = [plan ? [esc(HP.raceName(pr)), days != null ? "Goal race" : "Goal"] : null, days != null && days >= 0 ? [days ? days + (days === 1 ? " day" : " days") : "Today", days ? "To race day" : "Race day"] : null, [nDev, nDev === 1 ? "Device" : "Devices"]].filter(Boolean);
@@ -16653,7 +16728,8 @@ function settingsScreen(k){
   if (k === "set-train") return training + voiceCard() + (mode === "account" && aiSt.available ? '<section class="card"><div class="card-h">' + ic("spark") + '<span class="lbl">AI coach</span></div>' +
     '<label class="tgl"><input type="checkbox" data-ai="1"' + (aiSt.on ? ' checked' : '') + '><span>Let the AI coach read my data</span></label><p class="sub">' + AI_WHAT + '</p>' +
     '<p class="sub">Off: no coach chat, no morning note, no AI workout reviews and no meal prep ideas. Food photo estimates and race search only send what you type or snap. Runs that come only through Strava never go to AI either way.</p></section>' : '');
-  if (k === "set-help") return '<div class="scards" style="margin-bottom:14px">' + mailCard() + '</div>' + help;
+  if (k === "set-help") return '<div class="scards" style="margin-bottom:14px">' + mailCard() + '</div>' + (isClean() ? qxList([plan && !plan.profile.sample ? qxRow({i: "flag", t: "Setup guide", a: 'data-act="onbopen"'}) : '', qxRow({i: "help", t: "FAQ", a: 'data-act="go" data-scr="faq"'}),
+    '<a class="qx-r" href="https://www.instagram.com/milesetapp/" target="_blank" rel="noopener"><i class="qx-i">' + ic("camera") + '</i><span class="qx-t">Follow @milesetapp</span>' + D_NEXT + '</a>']) : '') + help;
   if (k === "set-hr") return hrScreen();
   if (k === "set-paces") return pacesScreen();
   if (k === "set-health-info") return '<section class="card legal">' + legalHtml("health") + '</section>';
@@ -18503,6 +18579,7 @@ function go(s){
 /* Screen titles that follow the plan (Dec 6 journey sweep): a plan counted in hours says Weekly hours, a non-running race says Race day,
    and a plan with no running sets a workout time, not a run time */
 function scrTitle(s){
+  if (s === "settings" && isClean()) return "Profile";
   if (s === "session" && isClean()){ const x = sxOne(), d = plan && dayOf(TODAY); return x ? uX(x.title).split(" · ")[0] : d && !d.sessions.length ? "Rest day" : "Today"; }
   if (plan && s === "t-miles" && plan.multi) return "Weekly hours";
   if (s === "t-miles" && uM()) return "Weekly kilometers";
@@ -18831,6 +18908,13 @@ const QS = {
   swhy: i => ["Why this workout", (x => x && '<div class="qx-l qx-pad"><p class="qx-p">' + escU(x.why) + '</p></div>')(sxOf(i))],
   ssteps: i => ["Every step and effort", (x => x && '<div class="qx-l qx-pad qx-full">' + sxSteps[i] + '</div>')(sxOf(i))],
   swhere: i => ["Where", (x => x && '<div class="qx-l qx-pad">' + venueHtml(x, TODAY + "-" + i).replace(/(Paces|Speeds) below/, "$1") + '</div>')(sxOf(i))],
+  anote: () => ["Coach's note", (a => a && reviewFor(a) && '<div class="card astats">' + reviewHtml(reviewFor(a), a) + '</div>')(adOf())],
+  aeff: () => ["How hard did it feel?", (a => a && '<div class="card astats">' + summaryHtml(a, 1) + '</div>')(adOf())],
+  aplan: () => ["Plan match", (a => a && planMatchHtml(a))(adOf())],
+  asplit: () => ["Splits", (a => a && (a.type === "run" && lapsOf(a).length > 1 ? splitsHtml(lapsOf(a)) : adxMain(a)))(adOf())],
+  adrift: () => ["Heart rate drift", (a => a && driftCard(a))(adOf())],
+  amore: () => ["More details", (a => a && adMore(a))(adOf())],
+  look: () => ["Look and units", settingsScreen("look")],
   vol: () => ["Time trained", paVolume(feedActs(), 1)],
   how: () => ["How the plan adapts", paHow()],
   stages: () => ["Sleep stages", paStages(dev[TODAY] ? TODAY : addDays(TODAY, -1))],
@@ -18845,6 +18929,7 @@ function qsOpen(k){
 function qsRender(){
   const el = $(".back:not(.out) .sheet.qx-sh"); if (!el || !qs){ qs = null; return; }
   const [t, h] = QS[qs.split(":")[0]](+qs.split(":")[1] || 0), st = el.scrollTop; if (!h){ qs = null; closeMenu(); return; }
+  if (el.qh === h) return; el.qh = h;   // nothing new: a half-typed answer stays
   el.innerHTML = '<header class="qx-shh"><h2 id="qx-sh-h">' + t + '</h2><button type="button" data-act="close">Done</button></header>' + h; el.scrollTop = st;
 }
 /* Recovery, simpler: the ring, then a row each for sleep, HRV, resting heart rate and load; the body; how you feel. x: what paRecovery worked out */
