@@ -57,6 +57,7 @@
   {"name": "fuel_days", "area": "food"},
   {"name": "food_copy_week", "area": "food"},
   {"name": "food_photo_quota", "area": "food"},
+  {"name": "hide_food_api", "area": "food"},
   {"name": "morning_checkin", "area": "recovery"},
   {"name": "ready_load", "area": "recovery"},
   {"name": "sleep_week", "area": "recovery"},

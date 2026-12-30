@@ -50,6 +50,7 @@ import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mail
 import { readLeads, addLeads, changeLead, vesperLeads } from "./leads.mjs";   // HQ > Creators (Dec 26)
 import { goingOut, appSent, resendSent, tagsOf, readOne } from "./hq_emails.mjs";   // HQ > Growth > Emails (Dec 25)
 import { community } from "./community.mjs";   // profiles, friends and shared workouts (Dec 21, migration 0072)
+import { noFood, COACH_NO_FOOD } from "./hide_food.mjs";
 import { welcomeContent, firstWorkoutContent, smallerFirstContent, comebackContent, lullContent, nudgeContent, resetContent, updateContent } from "./member_mail.mjs";
 import { trialEndContent } from "./trial_mail.mjs";   // the trial-ends-in-2-days email (paywall redesign, Dec 14)   // iPhone notifications through Apple (Dec 11)
 import { stravaActId, restoreOwn, dropStrava, dropMissing, forgetStrava, expireStrava, fillStrava, RELOAD_MS, YOUNG_MS, WINDOW_DAYS } from "./strava_cache.mjs";   // Strava workouts are a 7-day copy (Dec 21, migration 0070)
@@ -1583,7 +1584,7 @@ async function wahooHook(env, wahooUserId, workoutId, ctx){
 }
 
 /* ---------- each person's data, in their own time zone ---------- */
-const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true, n_freq: true, n_fyes: true, n_kudos: true, n_club: true, n_train: true, n_comments: true, show_medals: true};
+const DEFAULT_SETTINGS = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true, n_food: true, n_stats: true, n_freq: true, n_fyes: true, n_kudos: true, n_club: true, show_food: true, n_train: true, n_comments: true, show_medals: true};
 function localNow(tz, at = Date.now()){
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"})
     .formatToParts(new Date(at)).map(p => [p.type, p.value]));
@@ -1999,7 +2000,9 @@ function askWeek(plan, p, today){
     ...(HP.cleanClasses(p.classes).length ? {fixed_classes: HP.cleanClasses(p.classes).map(c => ({class: HP.classTitle(c), days: names(c.days), minutes: c.min})), fixed_classes_note: "Classes they go to every week, already counted in the plan. You can't change these: they do it in Plan > Adjust plan > Classes."} : {}),
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};
 }
-function askContext(U, L){
+/* the member switched food and fuel off (held: hidefood). Only reads the list when the switch is off */
+const foodHid = async (env, id, st) => !!st && st.show_food === false && await B13.ok(env, id, "hidefood");
+function askContext(U, L, hid){   // hid: food and fuel hidden, so the coach isn't given a food target
   const plan = U.plan, p = U.profile || plan.profile || {}, today = L.date, cal = [];
   for (let k = -3; k <= 13; k++){
     const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (!dy) continue;
@@ -2008,7 +2011,7 @@ function askContext(U, L){
       sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(s.hurt ? {paused_because_it_hurts: true} : s.skipped ? {skipped: true} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = readyOf(U, today), c = U.checkins[today];
-  let fuel = null; try { const f = fuelOf(U, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
+  let fuel = null; if (!hid) try { const f = fuelOf(U, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
     how: {maintenance: f.maint, resting_burn: f.bmr, daily_activity: f.daily && !p.daily ? f.daily + " (assumed: they have not told the app; they can set it in set-profile)" : f.daily, deficit_today: f.deficit || 0, surplus_today: f.surplus || 0, training_logged_today: f.train, note: f.why || undefined, protein_basis: f.proGoal ? "goal weight" : "body weight"}}; } catch(e){}
   const pts = x => Math.round(x * 10) / 10;
   const tl = HP.trainLoad(U.own, today, HP.maxHrFor(p)), trainPen = tl && tl.pen ? {recent_training_penalty: -tl.pen} : {};
@@ -2032,7 +2035,7 @@ function askContext(U, L){
     training_paces: paces, predicted_race_times: pred, predictions_from: src.pred, ...(src.gap ? {paces_and_predictions_differ: src.gap} : {}), plan_feedback: fb,
     watch_today: sig ? {sleep_hours: sig.sleep_h, sleep_score: sig.sleep_score, hrv_ms: sig.hrv, usual_hrv_ms: sig.hrvA ? Math.round(sig.hrvA) : null, resting_hr: sig.rhr, usual_resting_hr: sig.rhrA ? Math.round(sig.rhrA) : null} : null,
     morning_checkin: c ? {sleep_hours: c.sleep_h, sleep_quality_1to5: c.sleep_q, leg_soreness_1to5: c.soreness, energy_1to5: c.energy, stress_1to5: c.stress} : null,
-    fuel_target_today: fuel, run_days_picked: Array.isArray(p.days) ? p.days.length : null, lifts_per_week: p.lifts || 0, your_week: askWeek(plan, p, today), calendar: cal, workouts_done_last_10_days: done};
+    ...(hid ? {} : {fuel_target_today: fuel}), run_days_picked: Array.isArray(p.days) ? p.days.length : null, lifts_per_week: p.lifts || 0, your_week: askWeek(plan, p, today), calendar: cal, workouts_done_last_10_days: done};
 }
 /* Where the training paces and the race predictions come from (Dec 29: a member had set their own paces from a race typed on
    Training paces; the coach called them "your usual easy pace" and could only say the predictions "don't line up"). Paces a
@@ -2137,7 +2140,7 @@ async function askAnything(env, user, b){
   // and given back when the coach doesn't answer, so only answered questions still count toward the day's 40.
   if (!(await AI.takeQuota(env, user.id, day, 40))) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
   const unanswered = async (why, err) => { await AI.giveBack(env, user.id, day); if (why) await logEvent(env, "ai_ask", false, why); throw err || new HttpError(502, "The coach didn't answer. Try again in a moment."); };
-  const ctx = askContext(noStrava(U0, L.date), L);
+  const hid = await foodHid(env, user.id, st), ctx = askContext(noStrava(U0, L.date), L, hid);
   const hist = (Array.isArray(b.history) ? b.history : []).slice(-6).map(m => ({role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.text) || "").slice(0, 800)})).filter(m => m.content);
   while (hist.length && hist[0].role !== "user") hist.shift();
   const msgs = []; for (const m of hist){ if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += "\n" + m.content; else msgs.push(m); }
@@ -2145,7 +2148,7 @@ async function askAnything(env, user, b){
   const about = (typeof b.about === "string" ? b.about : "").replace(/\s+/g, " ").trim().slice(0, 500);
   const system = COACH_STYLE + " You are the coach inside the Mileset training app, talking with one member. They can ask you anything: their training and plan, racing, fueling, recovery, gear, how the app works, or how you reached something you said. Answer every question as well as you can; the only things you turn down are the ones the safety rules above forbid. " +
     "For their own numbers use the context JSON (calendar, readiness and its points, paces, fuel target and how it was built); for everything else use general knowledge and say when you are giving a general answer. Never invent a number about them. " +
-    "When they ask why or how you decided something, show your working: name the rule and the exact numbers of theirs that went into it, so they can check you and disagree. If they tell you the rule doesn't fit them, say honestly what they can change (a setting, a move, a different workout) and what is fixed. " + ASK_HOW + (U0.free ? freeCoachNote() : "") +
+    "When they ask why or how you decided something, show your working: name the rule and the exact numbers of theirs that went into it, so they can check you and disagree. If they tell you the rule doesn't fit them, say honestly what they can change (a setting, a move, a different workout) and what is fixed. " + ASK_HOW + (U0.free ? freeCoachNote() : "") + (hid ? COACH_NO_FOOD : "") +
     "Answer ONLY what they asked, in plain sentences, no lists, no markdown. Length: 60 words at most for a simple question; never more than 110 words, even when they ask you to explain or show the math (give the numbers, cut the padding). " +
     "Bring up their readiness score, sleep or watch numbers ONLY when the question is about today's training, how they feel, or why the app decided something. For a question about another day, moving, adding or changing a workout, settings, food, gear or general knowledge, leave them out: a caution about an added or moved workout is one short sentence with no readiness score, sleep, HRV or heart rate numbers, and an answer about food, eating, weight or body image never mentions readiness, sleep or today's training. Never comment on the time of day. Answer in the language they wrote in. " +
     "Name a screen the way the member sees it (Settings, Devices and apps), never by its id in the action list, and never use the words context or JSON. Mention only the screens and options listed under WHERE THINGS ARE; do not invent buttons, menus or help options. When you attach an open button, say the button below opens it, never that you opened it. " +
@@ -2186,7 +2189,7 @@ async function askAnything(env, user, b){
     if (a.type === "move") return inPlan(a.from) && inPlan(a.to) && a.from !== a.to && a.to >= L.date && Math.abs(HP.daysBetween(a.from, a.to)) <= 7 ? {type: "move", from: a.from, to: a.to} : null;
     if (a.type === "add") return askAddAction(a, L.date, U0.plan, inPlan);
     if (a.type === "change") return inPlan(a.date) && a.date >= L.date ? {type: "change", date: a.date} : null;
-    if (a.type === "open") return ASK_SCREENS.includes(a.screen) ? {type: "open", screen: a.screen} : null;
+    if (a.type === "open") return ASK_SCREENS.includes(a.screen) && !(hid && ["fuel", "meals", "fuelplan"].includes(a.screen)) ? {type: "open", screen: a.screen} : null;
     if (a.type === "plan") return askPlanAction(a, L.date);
     return null; }).filter(Boolean);
   if (!actions.some(a => a.type === "add")){ const g = askAddFromText(q, L.date), x = g && askAddAction(g, L.date, U0.plan, inPlan); if (x) actions.unshift(x); }   // build 11: an add request always carries its Add card
@@ -2251,7 +2254,7 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
     const guidance = !strava && facts ? "Use the supplied activity units exactly. " + (act.type === "swim"
       ? swimAsk(u).trim()
       : "Use distance and speed, never running pace, for this ride.") : HU.aiLine(u);
-    const out = await askCoach(env, prompt + " " + guidance, data, {feature: "review", user: userId});
+    const out = await askCoach(env, prompt + " " + guidance + (await foodHid(env, userId, await settingsOf(env, userId)) ? " Say nothing about food, fuel or calories." : ""), data, {feature: "review", user: userId});
     // HU.text: a safety net for a mile the model left in (a no-op for imperial members)
     review = out && out.headline
       ? {headline: tx(String(out.headline).slice(0, 60)), numbers: strava || facts ? ruleBased.numbers : clip(tx(cleanNumbers(out.numbers)), 140), meaning: clip(tx(String(out.meaning || "")), 240), next: clip(tx(String(out.next || "")), 240), verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name, ...(strava ? {feel: feel.feel} : {})}
@@ -2338,16 +2341,17 @@ async function morningNote(env, userId, today){
   const yday = HP.addDays(today, -1), fy = fuelOf(U, yday);
   const recent = U.acts.filter(a => a.date >= HP.addDays(today, -3) && a.date < today).map(a => a.name + " " + (a.mi ? a.mi + " mi" : a.minutes + " min"));
   const a7 = HP.avgW(U.weights, today), a14 = HP.avgW(U.weights, HP.addDays(today, -7));
+  const st0 = await settingsOf(env, userId), hid = await foodHid(env, userId, st0);
   const data = {name: (U.name || "").split(" ")[0], readiness: r ? (c ? {score: r.score, call: r.word, sleep_h: c.sleep_h, soreness_1to5: c.soreness, energy_1to5: c.energy, stress_1to5: c.stress} : {score: r.score, call: r.word, based_on: "watch only, no check-in yet"}) : null,
     today: sessionsText(U, today, fbk), adjustment_rule: r && r.level && easedOn(U, today).length ? "Today was already made easier for them because of low recovery (the plan had " + easedOn(U, today).map(s => s.was).filter(Boolean).join(" + ") + "). Say so plainly; they can undo it in the app." : r && r.level ? "Suggest an easier day (nothing was changed for them): " + (r.level === 1 ? "one rep fewer, long run 2 mi shorter, easy runs strictly easy" : "easy or rest, and move the workout to a better day") : "train as planned",
     plan_notes_today: Object.keys(fbk.notes).filter(k => k.startsWith(today)).map(k => fbk.notes[k]),
-    calories_today_target: f.cal, protein_g: f.pro, yesterday: U.eaten[yday] ? {eaten: U.eaten[yday], target: fy.cal} : "no food logged",
+    ...(hid ? {} : {calories_today_target: f.cal, protein_g: f.pro, yesterday: U.eaten[yday] ? {eaten: U.eaten[yday], target: fy.cal} : "no food logged"}),
     weight_7day_avg: a7 ? Math.round(a7 * 10) / 10 : null, weight_change_vs_last_week: a7 && a14 ? Math.round((a7 - a14) * 10) / 10 : null, goal_weight: U.profile.goalWeight || null,
     last_3_days: recent,
     watch: sig ? {sleep_h: sig.sleep_h, resting_hr: sig.rhr, resting_hr_14day_avg: sig.rhrA ? Math.round(sig.rhrA) : null, hrv_ms: sig.hrv, hrv_14day_avg: sig.hrvA ? Math.round(sig.hrvA) : null, flags: sig.notes,
       sleep_score: (U.dev[today] || {}).sleep_score ?? null, body_battery_at_wake: (U.dev[today] || {}).bb ?? null, stress_avg: (U.dev[today] || {}).stress ?? null, source: (U.dev[today] || {}).source || null} : "no watch data today"};
-  const u = (await settingsOf(env, userId)).units_pref;   // units (Dec 7)
-  const out = await askCoach(env, COACH_STYLE + ' Write the morning check-in note. Reply with ONLY JSON: {"headline":"2-6 words","lines":["recovery read, under 20 words","today\'s session, under 20 words","fuel for today, under 20 words"]}. Three separate array items, one sentence each. ' + HU.aiLine(u), data, {feature: "morning", user: userId});
+  const u = st0.units_pref;   // units (Dec 7)
+  const out = await askCoach(env, COACH_STYLE + ' Write the morning check-in note. Reply with ONLY JSON: {"headline":"2-6 words","lines":["recovery read, under 20 words","today\'s session, under 20 words"' + (hid ? ']}. Two separate array items, one sentence each. Say nothing about food, fuel or calories. ' : ',"fuel for today, under 20 words"]}. Three separate array items, one sentence each. ') + HU.aiLine(u), data, {feature: "morning", user: userId});
   if (!out || !out.headline) return null;
   const note = {headline: HU.text(String(out.headline).slice(0, 60), u), lines: (Array.isArray(out.lines) ? out.lines : []).slice(0, 3).map(x => clip(HU.text(String(x), u), 220))};
   await env.DB.prepare("INSERT INTO coach_notes (user_id, date, kind, data, created) VALUES (?, ?, 'morning', ?, ?) ON CONFLICT (user_id, date, kind) DO UPDATE SET data = excluded.data, created = excluded.created")
@@ -2499,6 +2503,7 @@ async function memberPush(env, userId, kind, msg, st, L){
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO notif_log (user_id, kind, day) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM notif_log WHERE user_id = ? AND day = ? AND kind LIKE 'p:%') < ?")
     .bind(userId, "p:" + kind, L.date, userId, L.date, MAX_PER_DAY).run();
   if (!claim.meta.changes) return -1;
+  if (msg.body && await foodHid(env, userId, st)) msg = {...msg, body: noFood(msg.body) || msg.body};
   const n = await pushTo(env, userId, msg).catch(() => 0);
   if (n <= 0) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(userId, "p:" + kind, L.date).run();   // no phone reached: not counted
   return n;
@@ -2841,7 +2846,7 @@ async function cron(env, ctx){
       }
       // Dec 18: 12:30 lunch photo nudge when nothing is logged today (plan days only, not before Day 1 or on time off, and not
       // on a day a member email went out). Three ignored days in a row and it goes quiet until they log again.
-      if (st.n_food !== false && inWindow(L.hm, FOOD_AT) && await once(env, id, "food", L.date) && !(await mailedNow())){
+      if (st.n_food !== false && inWindow(L.hm, FOOD_AT) && !(await foodHid(env, id, st)) && await once(env, id, "food", L.date) && !(await mailedNow())){
         const u = await U();
         if (u && u.plan && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){
           const d3 = HP.addDays(L.date, -3), n3 = await env.DB.prepare("SELECT COUNT(*) AS n FROM notif_log WHERE user_id = ? AND kind = 'p:food' AND day >= ? AND day < ?").bind(id, d3, L.date).first();
@@ -5106,7 +5111,7 @@ async function route(req, env, path, ctx){
     for (const k of ["morning", "bedtime", "run_time"]) if (/^([01]\d|2[0-3]):[0-5]\d$/.test(b[k] || "")) next[k] = b[k];
     if (b.lat === null){ delete next.lat; delete next.lon; }
     else if (Number.isFinite(+b.lat) && Number.isFinite(+b.lon) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lon) <= 180){ next.lat = Math.round(+b.lat * 100) / 100; next.lon = Math.round(+b.lon * 100) / 100; if (typeof b.place === "string") next.place = b.place.slice(0, 60); }
-    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats", "n_day1", "n_freq", "n_fyes", "n_kudos", "n_club", "n_train", "n_comments", "show_medals"]) if (typeof b[k] === "boolean") next[k] = b[k];
+    for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap", "n_food", "n_stats", "n_day1", "n_freq", "n_fyes", "n_kudos", "n_club", "n_train", "n_comments", "show_medals", "show_food"]) if (typeof b[k] === "boolean") next[k] = b[k];
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
