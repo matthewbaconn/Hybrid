@@ -44,6 +44,8 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 | `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
 | `livescan` | Live barcode scanning: Scan opens the camera inside the app and reads the barcode by itself. A photo or the number still work. No new permission and no new iPhone code; try it on a real iPhone before release | Food > Scan | Yes |
+| `hardnext` | After a hard workout, the next day's session gets easier if the two clash (hard legs, then a tempo run). Today says why, with Undo, and the food planned for that workout moves with it. By itself on Pro; a suggestion with one tap on Free. Workouts from Strava never count | Today, the morning after a workout rated 8 or more out of 10 (log one for yesterday in Activities) | Yes |
+| `hardgarmin` | Not a screen: lets workouts from Garmin count for `hardnext`. Its own name so `hardnext` can open first. The Today line then carries Garmin's credit. **Nobody has it, not even the two early accounts, and `"all"` leaves it off: only its own name opens it, once Garmin has had notice** | Nothing to find | No, it's part of `hardnext` |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -69,6 +71,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
 ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
+["swap", "Your plan reacts to hard workouts", "Hard legs yesterday? If today's workout would clash, Pro makes it easier and Today says why, with Undo. On Free, Today suggests the easier version.", "today", null, "<id>"],
 ["bell", "Tell us what was wrong", "Coach got something wrong? Tap Report answer and pick why, so we can fix it.", null, null, "<id>"],
 ```
 `tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.

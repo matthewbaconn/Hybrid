@@ -80,12 +80,12 @@ for (const k of Object.keys(P)){
   if (k === "lifter") t(/Body weight 18\d\.\d ?lb, 7-day average Goal 195 lb/.test(x) && /\d\.\d lb To goal/.test(x), "lifter (gain): Body weight card toward the goal", x.slice(600, 1300));
   if (k === "maintain" || k === "soccer") t(!x.includes("Body weight"), k + ": no weight goal card without a weight goal");
 }
-// Fuel ahead on Today: the word for the workout. Today's own workout is put there by picking today as a training day.
+// Fuel ahead on Today: the word for the workout, or "today's training" when the number covers two of them. Today's own workout is put there by picking today as a training day.
 const td = (new Date().getDay() + 6) % 7, only = {days: [td, (td + 2) % 7, (td + 4) % 7], cardioDays: [td, (td + 2) % 7], longDay: (td + 2) % 7, lifts: 0, liftDays: []};
 for (const [k, word, not] of [["soccer", "workout", /for the run|After the run/], ["cyclist", "ride", /for the run|After the run/], ["swimmer", "swim", /for the run|After the run/], ["marathon", "run", /for the (ride|swim|workout)/]]){
   const keep = P[k]; P[k] = {...keep, ...only};
   const x = (await texts(k, ["today"])).today, f = (x.match(/Fuel ahead.*/) || [""])[0].slice(0, 500); P[k] = keep;
-  t(new RegExp("(for|After) the " + word + "\\b").test(f) && !not.test(f), k + ": Fuel ahead says the " + word, f || x.slice(0, 500));
+  t(new RegExp("(for|After) the " + word + "\\b|for today's training").test(f) && !not.test(f), k + ": Fuel ahead says the " + word, f || x.slice(0, 500));
 }
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all goal-fit progress checks passed"); process.exit(bad ? 1 : 0);

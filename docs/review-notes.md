@@ -19,7 +19,7 @@ PAID PLANS
 - Monthly $12.99 and Yearly $79.99, each with a 7-day free trial. Restore purchases is in All settings.
 - Free: training plan, manual food log, 1 connected device, 1 meal photo a day, 3 coach questions a week.
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
-- Members who joined before Jan 1, 2027 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
+- Members who joined before Jan 1, 2027 are free for life, so they see no purchase screen. The demo account is not one.
 
 NEW IN BUILD 13
 On for this demo account now, for all members at release.
@@ -34,6 +34,7 @@ On for this demo account now, for all members at release.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
 - Simpler main screens. Share overlays: any workout > Share.
 - Tab guide with Skip. Shorter setup.
+- After a hard workout, Today offers an easier session if the two clash. No AI.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
@@ -56,7 +57,7 @@ ACCOUNT DELETION
 All settings > Account and profile > Delete account. It deletes the member's data, revokes Sign in with Apple, and links to Apple subscription settings if there is one.
 
 STRAVA
-Strava limits how many athletes a new app can connect, so it may say it is at capacity. Every flow above works without it.
+Strava may say it is at capacity. All of the above works without it.
 ```
 
 ## What Mileset Does
