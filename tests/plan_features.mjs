@@ -25,6 +25,7 @@ import racePlanBad from "./race_plan.mjs";   // Dec 23: race day plan, every pac
 import sizeBad from "./fuel_size.mjs";   // Dec 24: extra food follows the size of the session
 import driftBad from "./cardiac_drift.mjs";   // Dec 15: cardiac drift on every run
 import insteadBad from "./workout_instead.mjs";   // Dec 22: another workout than the planned one, Apple Health clocks, "What was this?"
+import shapeBad from "./plan_saved_shape.mjs";   // Dec 30: a saved plan keeps its shape when plan.js changes
 import fiveBad from "./plan_five_runs.mjs";   // Dec 30: 5 chosen run days stay 5 runs on a tiny week (task 126)
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
@@ -113,6 +114,10 @@ t(JSON.stringify(pinBad.weeks) === JSON.stringify(pinNone.weeks), "junk pins are
 for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const pm = HP.buildPlan({goal, raceDate: goal === "everyday" ? null : "2027-03-07", days: [0, 1, 3, 4, 6], longDay: 6, weekly: 15, longest: 6, hours: 6, lifts: 2, fitLevel: "some", liftDays: [1, 4]}, today);
   t(pm.weeks.slice(0, 4).every(w => [1, 4].every(d => w.days[d].sessions.some(s => s.type === "lift"))), goal + ": lifts land on the pinned Tue + Fri");
+}
+{ // The day after a hard workout (Dec 30): what changes, what never does, on every goal
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./plan_hard_next.mjs", import.meta.url))], {encoding: "utf8"});
+  t(r.status === 0, "after a hard workout: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
 { // Shorter base for seasoned runners (Dec 8): tests/short_base.mjs runs here too, so the pull-request checks cover it
   const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./short_base.mjs", import.meta.url))], {encoding: "utf8"});
@@ -505,4 +510,4 @@ for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
 }
 const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
 t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].repeatValue === 4 && lw.segments[0].steps[0].steps[0].description === "Back squat 4 × 5" && lw.segments[0].steps[0].steps[0].durationValue === 5, "a strength day goes to the watch set by set (Dec 21)");
-bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + sizeBad + insteadBad + racePlanBad + vo2Bad + nextMealBad + weekRevBad + fiveBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + sizeBad + insteadBad + racePlanBad + vo2Bad + nextMealBad + weekRevBad + fiveBad + shapeBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
