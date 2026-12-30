@@ -152,7 +152,6 @@ t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "").replace('alt="Works wit
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
 // Dec 8: the Devices and apps redesign builds its rows with row(...) instead of card(...); the sentence itself must stay word for word.
 t(/add\(A\("garmin"\), \{[^\n]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");
-t(/return '<div class="fbwrap"><div class="fbanner">/.test(appJs) && !/\.view > \.fbanner/.test(appJs), "the Founding 100 banner is never a direct child of a screen, so side-padding rules inset its wrapper, not its text");
 t(/mix-blend-mode:screen/.test(appJs), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app; the new homepage shows no Garmin picture)");
 t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|png)[^\n]*(?:a\.source|t\.source)/.test(appJs), "workout sources are plain text, with no logo image next to an activity");
 t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");

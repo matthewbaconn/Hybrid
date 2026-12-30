@@ -1,13 +1,13 @@
 // The words of the automatic member emails (rewritten Dec 23, 2026). Only words and layout live here: worker.js decides who
 // gets which email and when, and sends it (Resend, hello@milesetapp.com). Written as "we", signed The Mileset Team, short,
 // everyday words, running and lifting first, and only features that are live. Each returns {subject, html, text}.
-// Nothing here depends on the date: the founding line shows only when worker.js passes the member's own number, and no email
+// Nothing here depends on the date: the founding line shows only when worker.js passes a number (0 = no founding number), and no email
 // says Mileset is free, so nothing goes stale when paid plans start on Jan 1. tests/member_mail.mjs
 import { APP, box, button, esc, firstName, withName, h1, mailPage, p, shot, sign, steps } from "./mail_look.mjs";
 const IG = "https://www.instagram.com/milesetapp/";
 const REPLY = "Questions or ideas? Just reply. We read every one.";
 
-/* right after sign-up. fno: their founding number, or null */
+/* right after sign-up. fno: their founding number, 0 = joined before Jan 1, 2027 without one (free for life too), or null */
 export function welcomeContent({name, fno, unsub, addr, assets}){
   const first = firstName(name), subject = withName("Welcome to Mileset", name);
   const intro = "Your running, lifting, food and recovery are now in one place.", start = "Three steps to get set up:";
@@ -15,7 +15,7 @@ export function welcomeContent({name, fno, unsub, addr, assets}){
     ["Build your plan", "Pick a race or a goal and the days you can train. Running and lifting fit into one week. Riding, swimming, triathlon and HYROX work too."],
     ["Connect your watch", "WHOOP, Garmin, Apple Watch, Oura and others bring in your sleep and recovery, so you know when to push and when to go easier."],
     ["Track your food", "Scan a barcode, take a photo or type it in. Mileset shows your calories, protein, carbs and fat, and what's left for the day."]];
-  const found = fno ? "You're Founding Member #" + fno + " of 100. Mileset is free for you for life, including everything in Pro. Thank you for being here early." : null;
+  const found = fno == null ? null : (fno ? "You're Founding Member #" + fno + ". " : "You joined before January 1, so ") + "Mileset is free for you for life, including everything in Pro. Thank you for being here early.";
   const html = mailPage({subject, pre: "Build your plan, connect your watch, track your food.", foot: "You're getting this because you just made a Mileset account.", addr, unsub,
     inner: h1(subject) + p(intro) + (found ? box('<div style="font-size:15px;line-height:1.5;color:#0B0B0D">' + esc(found) + '</div>') : "") + p(start) + steps(list) + button("Open Mileset", APP) + shot("today", assets) +
       p(REPLY).replace("</p>", ' We\'re also on Instagram, <a href="' + IG + '" style="color:#A81F23">@milesetapp</a>.</p>') + sign});
