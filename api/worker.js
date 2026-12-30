@@ -36,7 +36,7 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, liftedOf, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, liftedOf, liftEachOf, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { SWIM_X, garminSwim, garminDist, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
@@ -2297,13 +2297,14 @@ async function fillSaid(env, userId, U, fresh){
 }
 /* What the notification's main number needs beyond the workout itself (Dec 29): a swim's time without rest, the weights logged that
    day (on the day's first strength workout, as in the app), the watch's exact seconds. Anything unread is left out, never guessed. */
+const liftRows = rows => (rows || []).map(({each, ...x}) => { const e = liftEachOf(each); return e ? {...x, each: e} : x; });
 async function pushNumbers(env, userId, a, acts, title, secs){
   const out = secs > 0 ? {secs: Math.round(secs)} : {};
   try {
     if (a.type === "swim") out.swim_x = ((await env.DB.prepare("SELECT " + SWIM_X + " FROM activities WHERE id = ? AND user_id = ?").bind(a.id, userId).first()) || {}).swim_x || null;
     const first = (acts || [a]).find(x => x.type === "lift" && x.date === a.date);
     if (a.type === "lift" && first && first.id === a.id && /strength|weight|lift/i.test([title, a.name, a.sport].join(" ")))
-      out.lifted = liftedOf((await env.DB.prepare("SELECT weight, reps, sets FROM lift_logs WHERE user_id = ? AND date = ?").bind(userId, a.date).all()).results);
+      out.lifted = liftedOf((await env.DB.prepare("SELECT weight, reps, sets, each FROM lift_logs WHERE user_id = ? AND date = ?").bind(userId, a.date).all()).results);
   } catch(e){ console.log("push numbers", e && e.message); }
   return out;
 }
@@ -4553,7 +4554,7 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT last_used, v2_last, last_err FROM import_keys WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
-      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets, each FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
       env.DB.prepare("SELECT data FROM meal_plans WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT connected, last_push, permissions, (SELECT COUNT(*) FROM garmin_workouts w WHERE w.user_id = garmin_links.user_id AND w.date >= date('now', '-1 day') AND w.schedule_id IS NOT NULL) AS wk FROM garmin_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT provider, last_sync, status FROM device_links WHERE user_id = ?").bind(user.id)
@@ -4618,7 +4619,7 @@ async function route(req, env, path, ctx){
       },
       healthkit: {last_sync: (hkLast && hkLast.t) || (ik.results[0] && ik.results[0].last_used) || null, paused: !!(hkLast && hkLast.t && pausedSet.has("apple"))},
       two_factor: {enabled: !!(rf && rf.totp_enabled), backup_remaining: rf && rf.totp_backup_hashes ? JSON.parse(rf.totp_backup_hashes).length : 0},
-      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await askedSleep}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await askedCrews, health_link: ik.results[0] ? {on: true, paused: pausedSet.has("apple"), last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
+      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await askedSleep}, lifts: liftRows(ll.results), mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await askedCrews, health_link: ik.results[0] ? {on: true, paused: pausedSet.has("apple"), last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
     const b = await body(req), name = cleanText(b.name, 30);
@@ -4971,9 +4972,9 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/activities/export"){
     const [a, l] = await env.DB.batch([
       env.DB.prepare("SELECT id, source, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, cal, avg_hr, max_hr, elev_ft, CASE WHEN COALESCE(type_set, type) = 'run' THEN laps END AS laps, start_local, sport, rpe, venue, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted FROM activities WHERE user_id = ? ORDER BY date, created").bind(user.id),
-      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? ORDER BY date, ex").bind(user.id)
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets, each FROM lift_logs WHERE user_id = ? ORDER BY date, ex").bind(user.id)
     ]);
-    return {activities: hideCopies(a.results).map(HP.showName), lifts: l.results, gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
+    return {activities: hideCopies(a.results).map(HP.showName), lifts: liftRows(l.results), gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
   }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
@@ -5326,8 +5327,17 @@ async function route(req, env, path, ctx){
       const r = x.reps == null || x.reps === "" ? null : Math.round(Number(x.reps)), n = x.sets == null || x.sets === "" ? null : Math.round(Number(x.sets));
       if (r != null && !(r >= 0 && r <= 1000)) throw new HttpError(400, "Reps should be a number.");
       if (n != null && !(n >= 1 && n <= 20)) throw new HttpError(400, "Sets should be 1 to 20.");
-      return env.DB.prepare("INSERT INTO lift_logs (user_id, date, ex, weight, hit, reps, sets, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, date, ex) DO UPDATE SET weight = excluded.weight, hit = excluded.hit, reps = excluded.reps, sets = excluded.sets, updated = excluded.updated")
-        .bind(user.id, b.date, String(x.ex).trim().slice(0, 60), w, x.hit === false ? 0 : 1, r, n, now());
+      // each set's own weight and reps, only when they differ (Dec 30): [[lb or null, reps or null], ...]
+      let each = null;
+      if (Array.isArray(x.each) && x.each.length){
+        if (x.each.length > 20) throw new HttpError(400, "Sets should be 1 to 20.");
+        each = JSON.stringify(x.each.map(e => { const a = Array.isArray(e) ? e : [], num = v => v == null || v === "" ? null : Number(v), ew = num(a[0]), er = num(a[1]);
+          if (ew != null && !(ew >= 0 && ew <= 2000)) throw new HttpError(400, "Weights should be in pounds.");
+          if (er != null && !(er >= 0 && er <= 1000)) throw new HttpError(400, "Reps should be a number.");
+          return [ew, er == null ? null : Math.round(er)]; }));
+      }
+      return env.DB.prepare("INSERT INTO lift_logs (user_id, date, ex, weight, hit, reps, sets, updated, each) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, date, ex) DO UPDATE SET weight = excluded.weight, hit = excluded.hit, reps = excluded.reps, sets = excluded.sets, updated = excluded.updated, each = excluded.each")
+        .bind(user.id, b.date, String(x.ex).trim().slice(0, 60), w, x.hit === false ? 0 : 1, r, n, now(), each);
     });
     if (ops.length) await env.DB.batch(ops);
     return {ok: true};

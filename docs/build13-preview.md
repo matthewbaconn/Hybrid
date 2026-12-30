@@ -44,6 +44,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 | `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
 | `setorder` | Set order in strength workouts: every set of one exercise, or one set of each in turn. One choice for all strength workouts; the guided timer, Garmin and Apple Watch follow it. Off = one exercise at a time, as always | Plan > a strength day still to do, above Start guided | Yes |
+| `eachset` | A weight and reps for each set: in the guided timer (plus, minus or type) and in both log forms (Same every set / Each set), with the numbers kept while you train. Sets in the timer: fix a set, switch the order or pick what's next, for this workout only. My workouts: Start guided and Change order. Off = one weight and reps an exercise, as always | Plan > a strength day > Start guided, or Log weights and reps; Plan > My workouts | Yes |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in

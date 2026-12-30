@@ -1342,6 +1342,9 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .rs-item div{flex:1;min-width:0}.rs-item b{display:block;font-size:var(--fs-15)}.rs-item span{display:block;font-size:var(--fs-13);color:var(--muted);margin-top:3px}.rs-item em{font-style:normal;flex:none}
 .liftlog{display:grid;gap:12px;margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
 .lrow{display:grid;grid-template-columns:1fr 84px 74px;gap:8px;align-items:center}
+.liftf{display:grid;gap:12px}.liftf .venue{margin:0}.lsets{display:grid;gap:8px}.lsets-h{display:flex;align-items:center;gap:8px}.lsets-h > div{flex:1;min-width:0}.lsets-h b{display:block;font-size:var(--fs-15)}.lsets-h span{display:block;font-size:var(--fs-13);color:var(--muted);line-height:1.4;margin-top:2px}.lsets-h .linkbtn{min-height:44px;white-space:nowrap}
+.mywo{list-style:none;margin:0;padding:0}.mywo li{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line)}.mywo span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mywo-b{width:44px;height:44px;border:0;border-radius:50%;background:var(--sunk);color:var(--ink);display:grid;place-items:center}.mywo-b:disabled{opacity:.35}.mywo-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .mywhero{gap:14px} .mywhero .btn{justify-self:start}
 .mywl{display:grid;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--surface)}
 .mywc{display:flex;align-items:center;gap:13px;padding:15px 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;width:100%}
@@ -1597,6 +1600,20 @@ html:not([data-theme="light"]) .gt-end ~ .gt-main{color:var(--on-ink)}   /* dark
 .gt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.gt-row.three{grid-template-columns:1fr 1fr 1fr}
 .gt-row button,.gt-end .gt-sec{min-height:52px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 var(--fs-17)/1 var(--f-body);padding:0 8px}
 .gt-row .gt-stop{color:var(--muted)}
+.gt-adj{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:380px;margin:12px auto 6px}
+.gt-st{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);overflow:hidden}
+.gt-st button{height:52px;border:0;background:none;color:var(--ink);padding:0;display:grid;place-items:center}.gt-st svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#gtimer label:has([data-gi]){display:flex;flex-direction:column;align-items:center;min-width:0}
+#gtimer [data-gi]{width:100%;min-width:0;border:0;background:none;padding:0;min-height:26px;text-align:center;color:var(--ink);font:600 var(--fs-20)/1.1 var(--f-num)}
+#gtimer label:has([data-gi]) small{color:var(--muted);font-size:var(--fs-12);font-weight:400}
+#gtimer.gt-sh .venue{margin:14px 0 6px}
+#gtimer .gt-mini{font:700 var(--fs-20)/1 var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);margin:0 0 0 4px}
+.gt-list{list-style:none;margin:0;padding:0;flex:1}.gt-list li{border-bottom:1px solid var(--line);padding:12px 0}
+.gt-lh{display:flex;align-items:center;gap:12px;min-height:44px}.gt-lh > div{flex:1;min-width:0}.gt-lh b{display:block;font-size:var(--fs-17);overflow-wrap:anywhere}.gt-lh small{color:var(--muted);font-size:var(--fs-13)}.gt-lh em{font-style:normal;color:var(--muted);font-size:var(--fs-15)}
+.gt-lh button{min-height:44px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 var(--fs-15)/1 var(--f-body);white-space:nowrap}
+.gt-lr{display:grid;grid-template-columns:1fr 96px 96px;gap:8px;align-items:center;margin-top:8px}.gt-lr > span{color:var(--muted);font-size:var(--fs-15)}
+#gtimer .gt-lr label{flex-direction:row;gap:4px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface)}
+#gtimer .gt-back{position:sticky;bottom:0;margin-top:16px;flex:none}
 .gt-note{text-align:center;color:var(--muted);font-size:var(--fs-13);margin:2px 0 0}
 .gt-end h2{font-size:var(--fs-28);margin:6px 0}.gt-end .gt-sum{color:var(--muted);margin:0 0 6px}.gt-end .tgl{justify-content:center;margin:8px 0 14px}
 .gt-end .gt-sec{width:100%;margin-top:10px}
@@ -5500,7 +5517,7 @@ function obApply(){
     else if (p === "/api/weight") weights[d.date] = Math.round(d.lb * 10) / 10;
     else if (p === "/api/profile" && d.profile) plan = buildPlan(d.profile);
     else if (p === "/api/activity"){ if (!acts.some(a => a.cid === d.cid)) acts.push({...d, route: undefined, id: "q" + d.cid, source: "manual"}); }
-    else if (p === "/api/lifts") (d.sets || []).forEach(x => { liftLog = liftLog.filter(y => !(y.date === d.date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date: d.date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); });
+    else if (p === "/api/lifts") (d.sets || []).forEach(x => { liftLog = liftLog.filter(y => !(y.date === d.date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(d.date, x)); });
     else { const m = /^\/api\/activity\/([^/]+)\/(name|details)$/.exec(p), a = m && acts.find(y => y.id === decodeURIComponent(m[1])); if (a){ if (m[2] === "name") a.name = d.name; else Object.assign(a, d); } }
   } catch(e){} });
 }
@@ -6359,7 +6376,7 @@ function a6pr(r){
 function a6stats(a, rows){
   const st = [];
   if (a.type === "lift"){
-    const vol = rows.reduce((t, r) => t + (r.weight > 0 ? r.weight * (r.reps || 0) * (r.sets || 1) : 0), 0), sets = rows.reduce((t, r) => t + (r.sets || 0), 0);
+    const vol = rows.reduce((t, r) => t + liftVol(r), 0), sets = rows.reduce((t, r) => t + (r.sets || 0), 0);
     if (vol > 0) st.push(["Volume", comma(Math.round(uWn(vol))), uWU()]);
     if (sets > 0) st.push(["Sets", String(sets), ""]);
     if (a.minutes > 0) st.push(["Time", String(Math.round(a.minutes)), "min"]);
@@ -6393,7 +6410,7 @@ function actCard(a, all){
   let h = '<article class="card actc a6" style="--a6-tc:' + a6tone(a) + '" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
     '<div class="a6-h"><span class="a6-ic' + (a.type === "lift" ? ' lift' : '') + '">' + ic(ACT_IC[a.type] || "watch") + '</span><div class="a6-ht"><h3>' + esc(a.name) + '</h3><span>' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
     (st.length ? '<div class="a6-st">' + st.map(([k, v, u]) => '<div><span>' + k + '</span><b>' + v + (u ? '<small>' + u + '</small>' : '') + '</b></div>').join("") + '</div>' : '') + a6faster(a, all);
-  if (rows.length) h += '<ul class="a6-lifts">' + rows.slice(0, 3).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '') + '</span>' + (a6pr(r) ? '<em aria-label="Personal record">PR</em>' : '') + '</li>').join("") + '</ul>';
+  if (rows.length) h += '<ul class="a6-lifts">' + rows.slice(0, 3).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + liftSay(r, (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '')) + '</span>' + (a6pr(r) ? '<em aria-label="Personal record">PR</em>' : '') + '</li>').join("") + '</ul>';
   if (pts && pts.length > 1) h += '<div class="amap a6-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>';
   return h + cmShareLine(a) + '</article>';
 }
@@ -6710,7 +6727,7 @@ function adxTop(a){
   if (k === "run"){ add("Distance", dist); if (t) add("Pace", uP(HP.runSecs(a) / a.mi)); add("Time", time); add("Avg HR", hr); if (a.work_pace) add("Rep pace", uP(a.work_pace)); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
   else if (k === "bike"){ add("Distance", dist); if (t) add("Speed", uS(a.mi / a.minutes * 60)); add("Time", time); add("Avg HR", hr); add("Elevation", climb); if (s.w) add("Avg power", s.w + ' W'); add("Calories", cal); add("Max HR", mx); }
   else if (k === "swim"){ if (a.mi > 0) add("Distance", adxSwimD(a)); if (t) add("Pace", adxSwimP(a)); if (time) add("Time", a6hms(adxSwimT(a).sec)); add("Avg HR", hr); if (s.len) add("Lengths", comma(s.len)); add("Calories", cal); add("Max HR", mx); }
-  else if (k === "lift"){ const r = a6lifts(a, feedActs()), vol = r.reduce((x, y) => x + (y.weight > 0 ? y.weight * (y.reps || 0) * (y.sets || 1) : 0), 0), sets = r.reduce((x, y) => x + (y.sets || 1), 0);
+  else if (k === "lift"){ const r = a6lifts(a, feedActs()), vol = r.reduce((x, y) => x + liftVol(y), 0), sets = r.reduce((x, y) => x + (y.sets || 1), 0);
     if (vol > 0) add("Volume", comma(Math.round(uWn(vol))) + ' ' + uWU()); if (sets) add("Sets", String(sets)); add("Time", time); if (r.length) add("Exercises", String(r.length)); add("Avg HR", hr); add("Calories", cal); add("Max HR", mx); }
   else if (k === "hyrox"){ add("Time", time); add("Avg HR", hr); add("Max HR", mx); add("Calories", cal); add("Distance", dist); add("Elevation", climb); }
   else { add("Time", time); add("Distance", dist); if (t && /walk|hik/i.test((a.sport || "") + " " + a.name + " " + (HP.sportOf(a).label || ""))) add("Pace", uP(a.minutes * 60 / a.mi)); add("Avg HR", hr); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
@@ -6721,9 +6738,9 @@ function adxLifts(a){
   const rows = a6lifts(a, feedActs()); if (!rows.length) return '';
   return svbCard("card adx-lifts", "Exercises", '<ul class="adx-ls">' + rows.map(r => {
     const w = +r.weight || 0, n = +r.reps || 0, k = r.ex.toLowerCase(), was = liftLog.filter(x => x.ex && x.ex.toLowerCase() === k && x.date < r.date && x.weight > 0).sort((x, y) => y.date.localeCompare(x.date))[0], d = was && w > 0 ? uWn(w) - uWn(was.weight) : null;
-    const sub = [w > 0 && n > 0 ? comma(Math.round(uWn(w * n * (r.sets || 1)))) + ' ' + uWU() + ' volume' : '', w > 0 && n > 1 && n <= 12 ? 'est. 1-rep max ' + uW(Math.round(w * (1 + n / 30))) : ''].filter(Boolean).join(' · ');
+    const sub = [w > 0 && n > 0 ? comma(Math.round(uWn(liftVol(r)))) + ' ' + uWU() + ' volume' : '', w > 0 && n > 1 && n <= 12 ? 'est. 1-rep max ' + uW(Math.round(w * (1 + n / 30))) : ''].filter(Boolean).join(' · ');
     const vs = d == null ? '' : Math.abs(d) < .5 ? 'Same weight as ' + fmtD(was.date) : (d > 0 ? 'Up ' : 'Down ') + (+Math.abs(d).toFixed(1)) + ' ' + uWU() + ' from ' + fmtD(was.date);
-    return '<li><div><b>' + esc(r.ex) + (a6pr(r) ? ' ' + svbChip("g", "star", "PR") : '') + '</b><em>' + (r.sets || 1) + (n ? ' × ' + n : n === 0 && r.reps == null ? ' sets' : '') + (w > 0 ? ' @ ' + uW(w) : '') + '</em></div>' + (sub ? '<small>' + sub + '</small>' : '') + (vs ? '<small>' + vs + '</small>' : '') + '</li>'; }).join("") + '</ul>');
+    return '<li><div><b>' + esc(r.ex) + (a6pr(r) ? ' ' + svbChip("g", "star", "PR") : '') + '</b><em>' + liftSay(r, (r.sets || 1) + (n ? ' × ' + n : n === 0 && r.reps == null ? ' sets' : '') + (w > 0 ? ' @ ' + uW(w) : '')) + '</em></div>' + (r.each ? '<small>' + esc(liftEachSay(r)) + '</small>' : '') + (sub ? '<small>' + sub + '</small>' : '') + (vs ? '<small>' + vs + '</small>' : '') + '</li>'; }).join("") + '</ul>');
 }
 // HYROX race order. The stations get their names only when the watch recorded a full race's 16 laps, run then station, eight times over; anything else is shown as plain laps.
 const HYROX_ST = ["SkiErg", "Sled push", "Sled pull", "Burpee broad jumps", "Row", "Farmers carry", "Sandbag lunges", "Wall balls"];
@@ -7100,7 +7117,7 @@ const svbPace = x => x && x.type === "run" && x.mi > 0 && x.minutes > 0 ? HP.run
 const svbAt = x => String(x.start_local || (x.date + "T12:00")).slice(0, 16);
 function svbPrior(a, f){ const t = svbAt(a); return acts.filter(x => x.id !== a.id && x.source !== "sample" && x.date && svbAt(x) < t && (!f || f(x))); }
 function svbLift(a){
-  const vol = x => (+x.weight || 0) * (+x.reps || 0) * (+x.sets || 1), rows = liftLog.filter(x => x.date === a.date);
+  const vol = liftVol, rows = liftLog.filter(x => x.date === a.date);
   const prs = rows.filter(x => +x.weight > 0).map(x => { const pw = liftLog.filter(y => y.date < a.date && y.ex.toLowerCase() === x.ex.toLowerCase() && +y.weight > 0).map(y => +y.weight);
     return pw.length && +x.weight > Math.max(...pw) ? {ex: x.ex, w: +x.weight, was: Math.max(...pw)} : null; }).filter(Boolean);
   const by = {}; liftLog.filter(x => x.date < a.date).forEach(x => { by[x.date] = (by[x.date] || 0) + vol(x); });
@@ -7198,7 +7215,7 @@ function svbCards(a, D, f){
 function svbStrength(a, D){
   const L = D.lift; if (!L || !L.rows.length) return '';
   let h = svbCard("svb-sets", "Sets", '<div class="svb-rows">' + L.rows.map(x => { const pr = L.prs.find(p => p.ex.toLowerCase() === x.ex.toLowerCase());
-    return '<div class="svb-tr"><span>' + esc(x.ex) + (pr ? ' ' + svbChip("g", "star", "PR") : x.hit ? ' ' + svbChip("g", "ok", "Hit") : '') + '</span><span class="svb-sx">' + (x.sets || 1) + ' × ' + (x.reps || '–') + (x.weight > 0 ? ' @ ' + uW(x.weight) : '') + '</span></div>'; }).join("") + '</div>' +
+    return '<div class="svb-tr"><span>' + esc(x.ex) + (pr ? ' ' + svbChip("g", "star", "PR") : x.hit ? ' ' + svbChip("g", "ok", "Hit") : '') + '</span><span class="svb-sx">' + liftSay(x, (x.sets || 1) + ' × ' + (x.reps || '–') + (x.weight > 0 ? ' @ ' + uW(x.weight) : '')) + '</span></div>'; }).join("") + '</div>' +
     '<p class="svb-fine">' + L.hit + ' of ' + L.rows.length + ' exercises with every rep hit.</p>');
   if (L.total > 0 && L.avg6 > 0){ const pct = Math.round((L.total / L.avg6 - 1) * 100);
     h += svbCard("svb-vol", "Volume vs last " + L.n6 + " sessions", '<div class="svb-two"><div><span>This session</span><b>' + comma(Math.round(uWn(L.total))) + ' ' + uWU() + '</b></div><div><span>Average</span><b>' + comma(Math.round(uWn(L.avg6))) + ' ' + uWU() + '</b></div><div class="svb-cc">' +
@@ -8776,6 +8793,56 @@ async function rsSearch(){
 
 /* ============ strength log: weights per exercise and what to try next ============ */
 let liftLog = S.lifts || [], liftOpen = {};
+/* A weight and reps for each set (Dec 30, member request; held for Build 13 as features.eachset). A log row keeps its one
+   weight and reps (the heaviest set) for everything that compares lifts; when the sets differ, `each` holds them all: [[lb, reps], …].
+   Same numbers every set = no `each`, the row it always was. tests/each_set.mjs */
+const setsOn = () => mode === "account" && !!(feat && feat.eachset);
+const liftRow = (date, x) => ({date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0, ...(x.each ? {each: x.each} : {})});
+const liftVol = r => r.each ? r.each.reduce((t, [w, n]) => t + (w > 0 ? w * (n || 0) : 0), 0) : r.weight > 0 ? r.weight * (r.reps || 0) * (r.sets || 1) : 0;
+const liftSay = (r, same) => r.each || r.top ? (r.sets || 1) + ' sets · top ' + (r.weight > 0 ? uW(r.weight) : (r.reps || 0) + repU(r.ex).replace(/s$/, r.reps === 1 && !/ s$/.test(repU(r.ex)) ? "" : "s")) : same;
+const liftEachSay = r => r.each.map(([w, n]) => (w > 0 ? uWn(w) + (n != null ? " × " + n : "") : (n || 0) + repU(r.ex))).join(" · ") + (r.each.some(([w]) => w > 0) ? " " + uWU() : "");
+function liftSum(ex, rows, tg){   // [[lb, reps], …] as done → one log row
+  const top = rows.reduce((a, b) => (b[0] || 0) > (a[0] || 0) || (b[0] || 0) === (a[0] || 0) && (b[1] || 0) > (a[1] || 0) ? b : a), same = rows.every(x => x[0] === rows[0][0] && x[1] === rows[0][1]);
+  return {ex, weight: top[0], reps: top[1], sets: rows.length, hit: (!tg.sets || rows.length >= tg.sets) && (!tg.reps || rows.every(x => x[1] == null || x[1] >= tg.reps)), ...(same ? {} : {each: rows})};
+}
+/* what's typed in a strength log and not saved yet, kept on this phone for the day: logging as you go survives leaving the page */
+let liftDr = null, liftEach = null;
+const liftDrKey = "hy-liftdraft";
+function liftDrAll(){ if (!liftDr){ try { liftDr = JSON.parse(localStorage.getItem(liftDrKey) || "null"); } catch(e){} } if (!liftDr || liftDr.day !== TODAY || liftDr.u !== uWU()) liftDr = {day: TODAY, u: uWU(), v: {}}; return liftDr; }
+function liftDrKeep(){ try { if (Object.keys(liftDrAll().v).length) localStorage.setItem(liftDrKey, JSON.stringify(liftDr)); else localStorage.removeItem(liftDrKey); } catch(e){} }
+function liftDrDrop(scope){ delete liftDrAll().v[scope]; liftDrKeep(); }
+function liftDrRead(el){   // the form on screen → the draft
+  const v = {}; el.querySelectorAll("[data-lx]").forEach(i => { const [n, k, f] = i.dataset.lx.split("|"), x = v[n] = v[n] || {rows: []}; (x.rows[+k] = x.rows[+k] || ["", ""])[f === "w" ? 0 : 1] = i.value; });
+  liftDrAll().v[el.dataset.scope] = {each: el.dataset.each === "1", v}; liftDrKeep();
+}
+function liftForm(scope, list, pre, ids){   // list: [{ex, scheme, tg, hint}] · pre(ex): the saved row · ids: [weight, reps] of the plain inputs
+  const on = setsOn(), dr = on && liftDrAll().v[scope]; let pref = false; try { pref = localStorage.getItem("hy-eachset") === "1"; } catch(e){}
+  const saved = list.map(x => pre(x.ex) || null), each = on && (dr ? dr.each : saved.some(x => x && x.each) || !saved.some(Boolean) && pref);
+  const box = (i, k, f, id, ph, val, aria, unit) => '<label class="lw"><input inputmode="' + (f === "w" ? 'decimal' : 'numeric') + '" id="' + id + '"' + (on ? ' data-lx="' + i + '|' + k + '|' + f + '"' : '') + ' placeholder="' + esc(ph) + '" value="' + esc(val) + '" aria-label="' + aria + '"><small>' + unit + '</small></label>';
+  const rows = list.map((x, i) => { const {ex, tg, hint: h} = x, t = saved[i], d = dr && dr.v[i], sec = tg.unit === "sec", ph = [h.next != null ? uWn(h.next) : '', h.nextReps != null ? h.nextReps : ''];
+    const val = r => [r && r[0] != null ? uWn(r[0]) : '', r && r[1] != null ? r[1] : ''], pair = (k, v, w, r, of) => box(i, k, "w", w, ph[0], v[0], esc(ex) + of + ' weight in ' + (uM() ? 'kilograms' : 'pounds'), uWU()) + box(i, k, "r", r, ph[1], v[1], esc(ex) + of + (sec ? ' seconds' : ' reps') + (of ? '' : ' per set'), sec ? 'sec' : 'reps');
+    const head = '<b>' + esc(ex) + '</b><span>' + x.sub + esc(h.text) + '</span>';
+    if (!each) return '<div class="lrow"><div>' + head + '</div>' + pair(0, d ? d.rows[0] : val(t && [t.weight, t.reps]), ids[0] + i, ids[1] + i, '') + '</div>';
+    const rs = d ? d.rows : t ? (t.each || Array.from({length: t.sets || 1}, () => [t.weight, t.reps])).map(val) : []; const n = Math.min(20, d ? rs.length : Math.max(rs.length, tg.sets || 3));
+    return '<div class="lsets"><div class="lsets-h"><div>' + head + '</div>' + (n < 20 ? '<button class="linkbtn" type="button" data-act="lsetadd" data-i="' + i + '" aria-label="Add a set of ' + esc(ex) + '">' + ic("plus") + ' Set</button>' : '') + '</div>' +
+      Array.from({length: n}, (_, k) => '<div class="lrow"><span>Set ' + (k + 1) + '</span>' + pair(k, rs[k] || ['', ''], ids[0] + i + '-' + k, ids[1] + i + '-' + k, ', set ' + (k + 1) + ',') + '</div>').join("") + '</div>'; }).join("");
+  return (on ? '<div class="liftf" data-scope="' + esc(scope) + '" data-each="' + (each ? 1 : 0) + '"><div class="venue"><div class="seg" role="group" aria-label="How to log your sets">' +
+    [["", "Same every set"], ["1", "Each set"]].map(([k, l]) => '<button type="button" data-act="leach" data-v="' + k + '" aria-pressed="' + (each === !!k) + '">' + l + '</button>').join("") + '</div></div>' : '') + rows + (on ? '</div>' : '');
+}
+function liftRead(list, ids){   // the form → {sets, bad}
+  const sets = []; let bad = "";
+  const one = (w0, r0) => { const raw = ((w0 || {}).value || "").trim(), rr = ((r0 || {}).value || "").trim(), w = raw === "" ? null : HU.weightIn(raw, units()), r = rr === "" ? null : Math.round(parseFloat(rr));
+    if (raw !== "" && !(w >= 0 && w <= 2000)) bad = "Weights should be numbers in " + (uM() ? "kilograms." : "pounds.");
+    if (rr !== "" && !(r >= 0 && r <= 1000)) bad = "Reps should be a number.";
+    return raw === "" && rr === "" ? null : [w, r]; };                               // nothing typed: not logged
+  list.forEach(({ex, tg}, i) => { const a = document.getElementById(ids[0] + i);
+    if (a){ const x = one(a, document.getElementById(ids[1] + i)); if (x) sets.push({ex, weight: x[0], reps: x[1], sets: tg.sets || null, hit: x[1] == null || !tg.reps || x[1] >= tg.reps}); return; }
+    const rows = []; for (let k = 0; k < 20; k++){ const b = document.getElementById(ids[0] + i + "-" + k); if (!b) break; const x = one(b, document.getElementById(ids[1] + i + "-" + k)); if (x) rows.push(x); }
+    if (rows.length) sets.push(liftSum(ex, rows, tg)); });
+  return {sets, bad};
+}
+const LW = ["lw-", "lr-"], MW = ["mw-w-", "mw-r-"], liftList = s => s.steps.map(st => { const ex = exName(st[0]), tg = exTarget(st[0]); return {ex, tg, hint: liftHint(ex, tg), sub: esc(exScheme(st[0])) + ' · '}; });
+const mywItems = w => w.ex.map(e => { const tg = {sets: e.s, reps: e.r, unit: "reps"}; return {ex: e.n, tg, hint: liftHint(e.n, tg), sub: e.s ? e.s + ' × ' + (e.r || '?') + ' · ' : ''}; });
 const exName = st => String(st).replace(/\s+\d+\s*[×x].*$/, "").replace(/\s+\d+\s*(rounds?|min).*$/i, "").trim();
 const exScheme = st => (String(st).match(/(\d+\s*[×x]\s*[^,]+)$/) || [])[1] || "";
 /* Dec 21 (simulator: planks showed "45 reps"): a hold logs its seconds in the reps box, so say seconds for it */
@@ -8805,12 +8872,7 @@ function liftLogHtml(s, key){
   if (s.type !== "lift") return '';
   const open = liftOpen[key], date = key.slice(0, 10), logged = s.steps.some(st => liftLog.some(x => x.date === date && x.ex.toLowerCase() === exName(st[0]).toLowerCase()));
   if (!open) return '<button class="linkbtn" type="button" data-act="lopen" data-key="' + key + '">' + ic("dumbbell") + (logged ? ' Edit your weights and reps' : ' Log weights and reps') + '</button>';
-  const rows = s.steps.map((st, i) => {
-    const ex = exName(st[0]), tg = exTarget(st[0]), h = liftHint(ex, tg), today = liftLog.find(x => x.date === date && x.ex.toLowerCase() === ex.toLowerCase()) || (liftPre && liftPre.key === key ? liftPre.sets.find(x => x.ex.toLowerCase() === ex.toLowerCase()) : null);   // Change: the planned values, filled in
-    return '<div class="lrow"><div><b>' + esc(ex) + '</b><span>' + esc(exScheme(st[0])) + ' · ' + esc(h.text) + '</span></div>' +
-      '<label class="lw"><input inputmode="decimal" id="lw-' + i + '" placeholder="' + (h.next != null ? uWn(h.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(ex) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><small>' + uWU() + '</small></label>' +
-      '<label class="lw"><input inputmode="numeric" id="lr-' + i + '" placeholder="' + (h.nextReps != null ? h.nextReps : '') + '" value="' + (today && today.reps != null ? today.reps : '') + '" aria-label="' + esc(ex) + (tg.unit === "sec" ? ' seconds per set' : ' reps per set') + '"><small>' + (tg.unit === "sec" ? 'sec' : 'reps') + '</small></label></div>';
-  }).join("");
+  const rows = liftForm(key, liftList(s), ex => liftLog.find(x => x.date === date && x.ex.toLowerCase() === ex.toLowerCase()) || (liftPre && liftPre.key === key ? liftPre.sets.find(x => x.ex.toLowerCase() === ex.toLowerCase()) : null), LW);   // Change: the planned values, filled in
   return '<div class="liftlog"><p class="fine" style="margin:0">Leave weight empty for bodyweight.</p>' + rows + '<div class="fbtns"><button class="btn" type="button" data-act="lclose" data-key="' + key + '">Close</button><button class="btn primary" type="button" data-act="lsave" data-key="' + key + '">Save</button></div></div>';
 }
 /* Did it as planned (Dec 11, watch auto-complete): 6 members train through watch sync and never tap anything, so a lift day
@@ -8842,7 +8904,7 @@ function liftDoneOpen(key){
 // the lift log's save, shared: saves the sets (if any), checks the session off once, like lsave always has
 function liftCommit(key, sets, planned){
   const date = key.slice(0, 10), firstEver = !trainedYet(), tick = !done[key];
-  const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); delete liftOpen[key]; if (liftPre && liftPre.key === key) liftPre = null;
+  const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(date, x)); }); delete liftOpen[key]; liftDrDrop(key); if (liftPre && liftPre.key === key) liftPre = null;
     if (tick){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
     haptic("success");
     save(); render();
@@ -8854,7 +8916,7 @@ function liftCommit(key, sets, planned){
 function liftChange(key){
   const date = key.slice(0, 10), d = dayOf(date), s = d && d.sessions[+key.slice(11)]; if (!s) return;
   if ($(".back:not(.out)")) closeMenu();
-  liftPre = {key, sets: liftPlanSets(s)}; liftOpen[key] = 1;
+  liftDrDrop(key); liftPre = {key, sets: liftPlanSets(s)}; liftOpen[key] = 1;
   const find = () => { const f = date === TODAY ? $(".liftlog") : $("#d-" + date + " .liftlog"); if (f) f.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "center"}); };
   if (date === TODAY){ go("session"); setTimeout(find, 120); return; }
   const wi = weekOf(date); wkSel = wi >= 0 ? wi : null; setTab("plan", true); setTimeout(find, 450);
@@ -8929,7 +8991,7 @@ function mywChange(e){
 // months fold into one tap-to-open row each, newest first.
 const mywMonth = d => String(d).slice(0, 7);
 const mywMonthName = m => { const [y, mo] = m.split("-").map(Number); const t = new Date(y, mo - 1, 1); return t.toLocaleString("en-US", {month: "long"}) + (y !== Number(String(TODAY).slice(0, 4)) ? ' ' + y : ''); };
-const mywRow = x => '<li><span>' + shortD(x.date) + '</span><b>' + (x.weight ? uW(x.weight) : 'Bodyweight') + (x.reps ? ' × ' + x.reps : (x.weight ? ' · no reps logged' : '')) + (x.sets ? ' · ' + x.sets + ' sets' : '') + '</b>' + (x.hit ? '<i aria-label="all reps">✓</i>' : '<i></i>') + '</li>';
+const mywRow = x => '<li><span>' + shortD(x.date) + '</span><b>' + (x.each ? esc(liftEachSay(x)) : (x.weight ? uW(x.weight) : 'Bodyweight') + (x.reps ? ' × ' + x.reps : (x.weight ? ' · no reps logged' : '')) + (x.sets ? ' · ' + x.sets + ' sets' : '')) + '</b>' + (x.hit ? '<i aria-label="all reps">✓</i>' : '<i></i>') + '</li>';
 function mywMonthsHtml(e, hs){
   const now = mywMonth(TODAY), by = {};
   hs.slice().reverse().forEach(x => { (by[mywMonth(x.date)] = by[mywMonth(x.date)] || []).push(x); });
@@ -8963,12 +9025,8 @@ function mywDoHtml(){
   const doneToday = w.ex.some(e => liftLog.some(x => x.date === TODAY && x.ex.toLowerCase() === e.n.toLowerCase()));
   let h = '<section class="card mywdo"><div class="card-h"><span class="lbl">' + esc(w.name) + '</span><button class="linkbtn r" type="button" data-act="mywedit" data-id="' + esc(w.id) + '">Edit</button></div>' +
     '<p class="fine" style="margin:-8px 0 0">' + (doneToday ? 'Logged today. Change any number and save again.' : 'Log each exercise as you go. Leave weight empty for bodyweight.') + '</p>';
-  h += w.ex.map((e, i) => {
-    const tg = {sets: e.s, reps: e.r, unit: "reps"}, hint = liftHint(e.n, tg), today = liftLog.find(x => x.date === TODAY && x.ex.toLowerCase() === e.n.toLowerCase());
-    return '<div class="lrow"><div><b>' + esc(e.n) + '</b><span>' + (e.s ? e.s + ' × ' + (e.r || '?') + ' · ' : '') + esc(hint.text) + '</span></div>' +
-      '<label class="lw"><input inputmode="decimal" id="mw-w-' + i + '" placeholder="' + (hint.next != null ? uWn(hint.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(e.n) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><small>' + uWU() + '</small></label>' +
-      '<label class="lw"><input inputmode="numeric" id="mw-r-' + i + '" placeholder="' + (hint.nextReps != null ? hint.nextReps : '') + '" value="' + (today && today.reps != null ? today.reps : '') + '" aria-label="' + esc(e.n) + ' reps per set"><small>reps</small></label></div>';
-  }).join("") + '<button class="btn primary block" type="button" data-act="mywlog" data-id="' + esc(w.id) + '">' + (doneToday ? 'Save changes' : 'Save workout') + '</button></section>';
+  h += liftForm("own-" + w.id, mywItems(w), ex => liftLog.find(x => x.date === TODAY && x.ex.toLowerCase() === ex.toLowerCase()), MW).replace('class="liftf"', 'class="liftf own"') +
+    (setsOn() ? '<button class="btn block" type="button" data-act="mywgo" data-id="' + esc(w.id) + '">' + ic("timer") + 'Start guided</button>' : '') + '<button class="btn primary block" type="button" data-act="mywlog" data-id="' + esc(w.id) + '">' + (doneToday ? 'Save changes' : 'Save workout') + '</button></section>';
   // progress, exercise by exercise
   h += '<section class="card"><div class="card-h"><span class="lbl">Your progress</span><span class="r">' + (planLimits && planLimits.history_days ? 'last ' + planLimits.history_days + ' days' : 'every time you did it') + '</span></div>';
   h += histLock();
@@ -9008,6 +9066,12 @@ function mywEdRead(){
 }
 function mywEdRender(focus){
   const el = $(".sheet.myws"); if (!el || !mywEd) return;
+  if (mywEd.ord){
+    const ar = (i, act, d, off, word) => '<button class="mywo-b" type="button" data-act="' + act + '" data-i="' + i + '"' + (off ? ' disabled' : '') + ' aria-label="Move ' + esc(mywEd.ex[i].n || "exercise " + (i + 1)) + ' ' + word + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg></button>';
+    el.innerHTML = '<div class="myws-h"><div><b>Change order</b><span>Move an exercise up or down</span></div></div><ul class="mywo">' + mywEd.ex.map((e, i) => '<li><span>' + esc(e.n || "Exercise " + (i + 1)) + '</span>' + ar(i, "mywup", "M6 15l6-6 6 6", !i, "up") + ar(i, "mywdn", "M6 9l6 6 6-6", i === mywEd.ex.length - 1, "down") + '</li>').join("") +
+      '</ul><button class="btn primary block" type="button" data-act="myword">Done</button>';
+    return fitSheets();
+  }
   const names = [...new Set(HP.exAll().map(x => x.name).concat(liftLog.map(x => x.ex)))].sort();
   el.innerHTML = '<div class="myws-h"><div><b>' + (mywEd.id ? 'Edit workout' : 'New workout') + '</b><span>Name it, then add your exercises</span></div><button class="myws-x" type="button" data-act="mywcancel" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
     '<label class="fl"><span>Workout name</span><input id="myw-name" maxlength="40" placeholder="Shoulder day" value="' + esc(mywEd.name) + '" autocomplete="off"></label>' +
@@ -9017,6 +9081,7 @@ function mywEdRender(focus){
       '<input id="myw-s-' + i + '" inputmode="numeric" maxlength="2" value="' + (e.s || "") + '" aria-label="Sets for exercise ' + (i + 1) + '"><input id="myw-r-' + i + '" inputmode="numeric" maxlength="3" value="' + (e.r || "") + '" aria-label="Reps for exercise ' + (i + 1) + '">' +
       '<button class="mywe-x" type="button" data-act="mywrm" data-i="' + i + '" aria-label="Remove exercise ' + (i + 1) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>').join("") + '</div>' +
     (mywEd.ex.length < MYW_EX_MAX ? '<button class="linkbtn" type="button" data-act="mywadd">' + ic("plus") + ' Add exercise</button>' : '') +
+    (setsOn() && mywEd.ex.length > 1 ? '<button class="linkbtn" type="button" data-act="myword">' + ic("swap") + ' Change order</button>' : '') +
     (mywEd.err ? '<p class="err" role="alert">' + esc(mywEd.err) + '</p>' : '') +
     '<div class="fbtns">' + (mywEd.id ? '<button class="btn" type="button" data-act="mywdel" style="color:var(--crit-t)">' + 'Delete' + '</button>' : '<span></span>') + '<button class="btn primary" type="button" data-act="mywsave">Save workout</button></div>';
   fitSheets();
@@ -9025,6 +9090,10 @@ function mywEdRender(focus){
 function mywAct(act, a){
   if (act === "mywnew"){ if (mywList().length >= MYW_MAX){ toast("You have " + MYW_MAX + " workouts. Delete one to add another."); return true; } mywEditOpen(null); return true; }
   if (act === "mywedit"){ mywEditOpen(a.dataset.id); return true; }
+  if (act === "mywgo"){ const w = mywGet(a.dataset.id); if (w) gtOpen({type: "lift", own: w.id, title: w.name, steps: w.ex.map(e => [e.n + " " + (e.s || 3) + " × " + (e.r || "max")]), ...(plan.profile.liftOrder === "turn" ? {turn: 1} : {})}, ""); return true; }
+  if (act === "myword"){ mywEdRead(); mywEd.ord = !mywEd.ord; mywEdRender(); return true; }
+  if (act === "mywup"){ const i = +a.dataset.i, L = mywEd.ex; if (i > 0){ [L[i - 1], L[i]] = [L[i], L[i - 1]]; mywEdRender(); const b = document.querySelectorAll('[data-act="mywup"]')[i - 1]; if (b && !b.disabled) b.focus(); } return true; }
+  if (act === "mywdn"){ const i = +a.dataset.i, L = mywEd.ex; if (i < L.length - 1){ [L[i + 1], L[i]] = [L[i], L[i + 1]]; mywEdRender(); const b = document.querySelectorAll('[data-act="mywdn"]')[i + 1]; if (b && !b.disabled) b.focus(); } return true; }
   if (act === "mywopen"){ mywSel = a.dataset.id; go("mywdo"); return true; }
   if (act === "mywcancel"){ closeMenu(); return true; }
   if (act === "mywadd"){ mywEdRead(); if (mywEd.ex.length < MYW_EX_MAX) mywEd.ex.push({n: "", s: 3, r: 10}); mywEdRender(); const i = $("#myw-n-" + (mywEd.ex.length - 1)); if (i) i.focus(); return true; }
@@ -9051,16 +9120,11 @@ function mywAct(act, a){
   }
   if (act === "mywlog"){
     const w = mywGet(a.dataset.id); if (!w) return true;
-    const sets = []; let bad = "";
-    w.ex.forEach((e, i) => { const raw = (($("#mw-w-" + i) || {}).value || "").trim(), rr = (($("#mw-r-" + i) || {}).value || "").trim(), wt = raw === "" ? null : HU.weightIn(raw, units()), r = rr === "" ? null : Math.round(parseFloat(rr));
-      if (raw !== "" && !(wt >= 0 && wt <= 2000)) bad = "Weights should be numbers in " + (uM() ? "kilograms." : "pounds.");
-      if (rr !== "" && !(r >= 0 && r <= 1000)) bad = "Reps should be a number.";
-      if (raw === "" && rr === "") return;
-      sets.push({ex: e.n, weight: wt, reps: r, sets: e.s || null, hit: r == null || !e.r || r >= e.r}); });
+    const {sets, bad} = liftRead(mywItems(w), MW);
     if (bad){ toast(bad); return true; }
     if (!sets.length){ toast("Type a weight or reps for at least one exercise."); return true; }
     const firstEver = !trainedYet();
-    const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === TODAY && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date: TODAY, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); save(); render();
+    const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === TODAY && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(TODAY, x)); }); liftDrDrop("own-" + w.id); save(); render();
       if (firstEver){ toast("First workout logged. The first one is the hardest. Nice work."); return; }
       const ups = sets.filter(x => { const h = mywHist(x.ex).filter(y => y.date < TODAY); const p = h[h.length - 1]; return p && (x.weight > (p.weight || 0) || (x.weight === p.weight && (x.reps || 0) > (p.reps || 0))); }).length;
       const noReps = sets.filter(x => x.weight != null && x.reps == null).length;
@@ -9281,7 +9345,7 @@ function cmPost(p, who){
   return '<article class="card a6 cm-post" style="--a6-tc:' + a6tone(a) + '"><button type="button" class="cm-by" data-act="cmperson" data-h="' + esc(p.who.handle) + '">' + cmAv(p.who) + '<span><b>' + esc(mine ? "You" : p.who.name) + '</b><span>' + whenTxt(a) + ' · ' + esc(p.source) + '</span></span></button>' +
     (mine ? '' : '<button type="button" class="cm-dots" data-act="cmpostmenu" data-sid="' + esc(p.sid) + '" aria-label="More about this workout">' + CM_DOTS + '</button>') + '<h3 class="cm-pt">' + esc(p.title) + '</h3>' +
     (st.length ? '<div class="a6-st">' + st.map(([k, v, u]) => '<div><span>' + k + '</span><b>' + v + (u ? '<small>' + u + '</small>' : '') + '</b></div>').join("") + '</div>' : '') +
-    (rows.length ? '<ul class="a6-lifts">' + rows.slice(0, 5).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '') + '</span></li>').join("") + '</ul>' : '') + cmRoute(p.route) +
+    (rows.length ? '<ul class="a6-lifts">' + rows.slice(0, 5).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + liftSay(r, (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '')) + '</span></li>').join("") + '</ul>' : '') + cmRoute(p.route) +
     '<div class="cm-foot">' + (mine ? '<span>' + (p.kudos ? cmCount(p.kudos, "kudos", "kudos") : 'No kudos yet') + '</span>' : cmKudos(p)) + cmTalkBtn(p.sid, p.comments) + '</div>' + cmLast(p) + '</article>';
 }
 // your own card: one line under it, only once you have a profile, and only for workouts that may be shown to someone else
@@ -16226,16 +16290,56 @@ function gtOpen(s, key, w){   // w: {warm: "run" | "lift", tl}: the warm-up, tim
   beepUnlock();
   const lift = s.type === "lift", now = Date.now();
   GT = {s, key, lift, start: now, last: now, paused: false, wake: null, phase: "work", left: 0, full: 0, last3: 99, said10: false};
-  if (lift){ GT.ex = gtLift(s); GT.sets = GT.ex.map(() => 0); GT.e = 0; GT.set = 1; GT.seq = gtTurns(s); GT.q = 0; }
+  if (lift){ GT.ex = gtLift(s); GT.sets = GT.ex.map(() => 0); GT.e = 0; GT.set = 1; GT.seq = gtTurns(s); GT.q = 0; GT.turn = !!GT.seq; if (setsOn()) GT.log = GT.ex.map(() => []); }
   else if (w){ GT.warm = w.warm; GT.tl = [{label: "Get ready", sec: 5, kind: "ready", r: 0, n: 0}].concat(w.tl); GT.notes = []; GT.i = 0; GT.left = GT.full = 5; GT.seg = 0; }
   else { const R = gtRounds(s.steps.map(st => st[0])); GT.tl = [{label: "Get ready", sec: 10, kind: "ready", r: 0, n: 0}].concat(R.tl); GT.notes = R.notes; GT.i = 0; GT.left = GT.full = 10; GT.seg = 0; }
   const el = document.createElement("div"); el.id = "gtimer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Guided timer"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-gt]"); if (b) gtAct(b.dataset.gt); });
+  el.addEventListener("input", e => { const f = GT && GT.log && e.target.dataset.gi; if (!f) return; const [x, k, w] = f.split(","), v = e.target.value.trim(), n = v === "" ? null : w === "w" ? HU.weightIn(v, units()) : Math.round(parseFloat(v));
+    if (n == null || n >= 0 && n <= (w === "w" ? 2000 : 1000)) gtPut(+x, +k, w, n || (w === "r" ? n : null)); });
   el.addEventListener("change", e => { if (e.target.id === "gt-w" && GT) GT.wantW = e.target.checked; });
   keepAwake(GT); GT.tick = setInterval(gtTick, 250);
   say("Starting " + s.title.split(" ·")[0] + ". " + (lift ? gtSetCue() : "Get ready. First: " + gtSegCue(GT.tl[1]))); gtDraw();
 }
 const gtCur = () => GT.ex[GT.e];
+/* each set's own weight and reps while training. Not touched yet: the weight of the set before, else what Mileset suggests; the planned reps */
+const gtVal = (e, k, f) => { const L = GT.log[e], x = GT.ex[e]; if (L[k] && f in L[k]) return L[k][f]; if (f === "r") return x.hold || x.reps || null;
+  for (let j = k - 1; j >= 0; j--) if (L[j] && "w" in L[j]) return L[j].w; return isBodyweight(x.name) ? null : liftHint(x.name, exTarget(x.line)).next; };
+const gtPut = (e, k, f, v) => { (GT.log[e][k] = GT.log[e][k] || {})[f] = v; };
+const gtBox = (e, k, f) => { const v = gtVal(e, k, f), u = f === "w" ? uWU() : GT.ex[e].hold ? "s" : "reps"; return '<label><input inputmode="' + (f === "w" ? "decimal" : "numeric") + '" data-gi="' + e + ',' + k + ',' + f + '" value="' + (v == null ? "" : f === "w" ? uWn(v) : v) + '" placeholder="–" aria-label="' + esc(GT.ex[e].name) + ', set ' + (k + 1) + ', ' + (f === "w" ? "weight in " + (uM() ? "kilograms" : "pounds") : u === "s" ? "seconds" : "reps") + '"><small>' + u + '</small></label>'; };
+function gtAdj(){   // under a set: this set's weight and reps
+  const x = gtCur(); if (!GT.log || x.hold || !exTarget(x.line).sets) return '';
+  const one = f => '<div class="gt-st"><button type="button" data-gt="' + f + '-" aria-label="Less ' + (f === "w" ? "weight" : "reps") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>' + gtBox(GT.e, GT.set - 1, f) + '<button type="button" data-gt="' + f + '+" aria-label="More ' + (f === "w" ? "weight" : "reps") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div>';
+  return '<div class="gt-adj">' + one("w") + one("r") + '</div>';
+}
+function gtStep(f, d){ const k = GT.set - 1, v = gtVal(GT.e, k, f); if (f === "r") gtPut(GT.e, k, "r", Math.max(0, Math.min(1000, (v || 0) + d)));
+  else { const n = Math.max(0, Math.min(uM() ? 900 : 2000, (v == null ? 0 : +uWn(v)) + d * (uM() ? 2.5 : 5))); gtPut(GT.e, k, "w", n ? HU.weightIn(String(n), units()) : null); } }
+/* the order from here on, for this workout only: the sets already done stay, the rest are laid out again (GT.turn: one of each in turn) */
+const gtLeft = e => GT.ex[e].sets - GT.sets[e];
+const gtNext = () => [...new Set(GT.seq ? GT.seq.slice(GT.q).map(q => q.e) : GT.ex.map((_, i) => i).filter(i => i >= GT.e))].filter(e => gtLeft(e) > 0);
+function gtOrder(ord){
+  const at = GT.sets.slice(), n = at.reduce((a, b) => a + b, 0), seq = Array(n).fill(null), put = e => seq.push({e, set: ++at[e], free: 1}), ns = GT.ex.map(x => exTarget(x.line).sets || 0), last = ns.reduce((a, v, i) => v ? i : a, -1);
+  const tail = ord.filter(e => !ns[e] && e > last && e !== ord[0]), main = ord.filter(e => !tail.includes(e));   // a line without sets at the end of the plan stays at the end
+  if (GT.turn) for (let more = true; more;){ more = false; main.forEach(e => { if (at[e] < GT.ex[e].sets){ put(e); more = true; } }); } else main.forEach(e => { while (at[e] < GT.ex[e].sets) put(e); });
+  tail.forEach(put); if (GT.phase === "hold"){ GT.phase = "work"; GT.left = 0; }
+  GT.seq = seq; GT.q = n; GT.e = seq[n].e; GT.set = seq[n].set;
+}
+function gtSheet(){   // every exercise: the sets done so far to correct, and what to do next
+  const nx = gtNext(), all = GT.ex.map((_, i) => i), ord = all.filter(i => !gtLeft(i)).concat(nx), run = GT.phase === "rest" || GT.phase === "hold";
+  return '<div class="gt-top"><span class="gt-ttl">' + (run ? (GT.phase === "rest" ? 'Rest ' : 'Hold ') + '<b class="pl-big gt-mini" data-live="down">' + plFmt(Math.ceil(GT.left)) + '</b>' : 'Sets') + '</span></div>' +
+    (HP.canTurn(GT.ex.map(x => exTarget(x.line).sets || 0)) ? '<div class="venue"><div class="seg" role="group" aria-label="Order of your sets, this workout">' + [["one", "All sets of one"], ["turn", "One set of each"]].map(([k, l]) => '<button type="button" data-gt="o-' + k + '" aria-pressed="' + (GT.turn === (k === "turn")) + '">' + l + '</button>').join("") + '</div></div>' : '') +
+    '<ul class="gt-list">' + ord.map(e => { const x = GT.ex[e], n = GT.sets[e], real = exTarget(x.line).sets; return '<li><div class="gt-lh"><div><b>' + esc(x.name) + '</b><small>' + (real ? n + ' of ' + x.sets + ' sets' + (x.what ? ' · ' + esc(x.what) : '') : n ? 'Done' : 'To do') + '</small></div>' +
+      (!gtLeft(e) ? '<em>Done</em>' : e === nx[0] ? '<em>' + (GT.phase === "rest" ? 'Next' : 'Now') + '</em>' : '<button type="button" data-gt="n-' + e + '">Do next</button>') + '</div>' +
+      (real ? Array.from({length: n}, (_, k) => '<div class="gt-lr"><span>Set ' + (k + 1) + '</span>' + gtBox(e, k, "w") + gtBox(e, k, "r") + '</div>').join("") : '') + '</li>'; }).join("") + '</ul>' +
+    '<button type="button" class="gt-main gt-back" data-gt="back">Back to workout</button>';
+}
+function gtSets(){   // what to save: the sets done, as the member left them. A lift with no weight known is left for the form, as Did it as planned does
+  const out = {sets: [], miss: 0}; if (!GT.log) return out;
+  GT.ex.forEach((x, e) => { const tg = exTarget(x.line), rows = Array.from({length: GT.sets[e]}, (_, k) => [gtVal(e, k, "w"), gtVal(e, k, "r")]); if (!tg.sets || !rows.length) return;
+    if (!x.hold && !isBodyweight(x.name) && !rows.some(r => r[0] != null)) return out.miss++;
+    if (rows.some(r => r[0] != null || r[1] != null)) out.sets.push(liftSum(x.name, rows, tg)); });
+  return out;
+}
 /* one set of each in turn: every set in the order it's done, {e, set, r, rs, k, ks, first}: set of exercise e, round r of rs, k-th of ks in it. null = one exercise at a time */
 function gtTurns(s){
   const ns = liftNs(s); if (!s.turn || !HP.canTurn(ns)) return null;
@@ -16243,7 +16347,7 @@ function gtTurns(s){
   G.forEach(({n, ex, side}) => { for (let i = 0; i < n; i++){ if (!side) r++; ex.forEach((e, k) => seq.push({e, set: ++at[e], r: side ? 0 : r, rs, k: k + 1, ks: ex.length, first: !side && k === 0})); } });
   return seq;
 }
-function gtSetCue(){ if (GT.seq){ const q = GT.seq[GT.q], x = gtCur(); return (q.first ? "Round " + q.r + " of " + q.rs + ". " : "") + x.name + (x.what ? ", " + x.what.replace(/(\d+) s\b/, "$1 seconds").replace(/^1 reps/, "1 rep") : "") + "."; }
+function gtSetCue(){ if (GT.seq && !GT.seq[GT.q].free){ const q = GT.seq[GT.q], x = gtCur(); return (q.first ? "Round " + q.r + " of " + q.rs + ". " : "") + x.name + (x.what ? ", " + x.what.replace(/(\d+) s\b/, "$1 seconds").replace(/^1 reps/, "1 rep") : "") + "."; }
   const x = gtCur(); return "Set " + GT.set + (GT.set === 1 ? " of " + x.sets : "") + ". " + x.name + (x.what ? ", " + x.what.replace(/(\d+) s\b/, "$1 seconds").replace(/^1 reps/, "1 rep") : "") + "."; }
 function gtSegCue(st){ if (!st) return ""; return (st.kind === "rest" ? "Rest" + (st.label !== "Rest" ? ". " + st.label : "") : (st.n && st.kind !== "rest" ? "Round " + st.r + " of " + st.n + ". " : "") + st.label) + (st.sec ? ". " + gtSaySec(st.sec) : ". Tap done when you finish") + "."; }
 function gtTick(){
@@ -16276,7 +16380,8 @@ function gtAdvance(over){
   gtDraw();
 }
 function gtDone(){                    // a lift set is done: count it, then rest (no rest after the very last set)
-  const x = gtCur(); GT.sets[GT.e] = Math.max(GT.sets[GT.e], GT.set);
+  const x = gtCur(); if (GT.log){ gtPut(GT.e, GT.set - 1, "w", gtVal(GT.e, GT.set - 1, "w")); gtPut(GT.e, GT.set - 1, "r", gtVal(GT.e, GT.set - 1, "r")); }   // done as shown: a later change to another set doesn't move it
+  GT.sets[GT.e] = Math.max(GT.sets[GT.e], GT.set);
   if (GT.seq){
     const q = GT.seq[GT.q + 1]; if (!q) return gtFinish(true);
     GT.q++; GT.e = q.e; GT.set = q.set; GT.phase = "rest"; GT.left = GT.full = x.rest; GT.last3 = 99; GT.said10 = false;
@@ -16290,16 +16395,19 @@ function gtDone(){                    // a lift set is done: count it, then rest
 }
 function gtFinish(all){
   if (!GT) return; clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){}
-  GT.endAt = Date.now(); GT.phase = "end"; GT.all = all; GT.wantW = GT.lift;
+  GT.endAt = Date.now(); GT.phase = "end"; GT.all = all; GT.sheet = false; GT.wantW = GT.lift && (!GT.log || gtSets().miss > 0);
   say(GT.warm ? "Warm-up done." : all ? "Done. Nice work." : "Ended. Save it if you did some."); buzz([300]); gtDraw();
 }
 function gtClose(){ const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
 function gtSave(){
-  if (!GT) return; const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW;
+  if (!GT) return; const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW, logs = gtSets().sets, date = String(key || "").slice(0, 10) || TODAY;
   const pre = {name: uX(s.title), minutes: min, mi: "", venue: ""}, type = g.lift ? "lift" : "other";
   gtClose();
   plLog({type, name: uX(s.title), mi: 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date: String(key || "").slice(0, 10) || TODAY, sport: type === "other" ? (TYPE[s.type] || "") : "", venue: "", rpe: 0}, key, pre,
-    weights ? () => { liftOpen[key] = 1; go("session"); setTimeout(() => { const f = $(".liftlog"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 80); } : null);
+    weights ? () => { if (s.own){ mywSel = s.own; go("mywdo"); return; } liftOpen[key] = 1; go("session"); setTimeout(() => { const f = $(".liftlog"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 80); } : null);
+  if (!logs.length) return;
+  const apply = () => { logs.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(date, x)); }); save(); render(); };
+  if (mode === "account") api("PUT", "/api/lifts", {date, sets: logs}).then(apply).catch(e => { if (!s.own && key){ liftPre = {key, sets: logs}; liftOpen[key] = 1; render(); } toast("Your weights didn't save. " + e.message); }); else apply();
 }
 function gtAct(k){
   if (!GT) return; beepUnlock();
@@ -16312,6 +16420,12 @@ function gtAct(k){
   if (GT.over) return;
   if (k === "pause"){ if (!GT.paused) gtTick(); if (!GT || GT.over) return; GT.paused = !GT.paused; if (GT.paused) GT.pausedAt = Date.now(); else { const gap = Date.now() - (GT.pausedAt || Date.now()); GT.start += gap; if (GT.segAt) GT.segAt += gap; GT.last = Date.now(); } say(GT.paused ? "Paused" : "Go"); return gtDraw(); }
   if (k === "end") return gtFinish(false);
+  if (GT.log){
+    if (k === "sheet" || k === "back"){ GT.sheet = k === "sheet"; gtDraw(); document.getElementById("gtimer").scrollTop = 0; return; }
+    if (/^[wr][+-]$/.test(k)){ gtStep(k[0], k[1] === "+" ? 1 : -1); return gtDraw(); }
+    if (k === "o-one" || k === "o-turn"){ const to = k === "o-turn"; if (to === GT.turn) return; let o = gtNext(); GT.turn = to; if (to && GT.phase === "rest" && o.length > 1 && GT.sets[o[0]]) o = o.slice(1).concat(o[0]); gtOrder(o); return gtDraw(); }   // resting after a set: the next one is the next exercise's
+    if (/^n-\d+$/.test(k)){ const e = +k.slice(2); gtOrder([e].concat(gtNext().filter(x => x !== e))); return gtDraw(); }
+  }
   if (GT.paused) return;
   if (k === "done"){ if (GT.lift) return GT.phase === "work" || GT.phase === "hold" ? gtDone() : null; return gtAdvance(0); }
   if (k === "hold"){ const x = gtCur(); GT.phase = "hold"; GT.left = GT.full = x.hold; GT.last3 = 99; say("Go. " + gtSaySec(x.hold) + "."); return gtDraw(); }
@@ -16323,6 +16437,8 @@ function gtDraw(light){
   if (light){ const b = el.querySelector(".pl-big[data-live]"); if (!b) return; const v = b.dataset.live === "up" ? plFmt((Date.now() - GT.segAt) / 1000) : GT.left <= 3.05 && GT.left > 0 ? String(Math.ceil(GT.left)) : plFmt(Math.ceil(GT.left));
     if (b.textContent !== v){ b.textContent = v; if (GT.left <= 3.05 && b.dataset.live !== "up"){ el.classList.remove("gt-on"); void el.offsetWidth; el.classList.add("gt-on"); } }
     const p = el.querySelector(".gt-prog i"); if (p) p.style.width = gtPct() + "%"; return; }
+  el.classList.toggle("gt-sh", !!GT.sheet);
+  if (GT.sheet){ el.innerHTML = gtSheet(); el.style.setProperty("--pt", "var(--accent)"); el.style.setProperty("--pt-t", "var(--accent-2)"); return; }
   const s = GT.s, v = voiceOn(), bp = beepOn();
   const top = '<div class="gt-top"><span class="gt-ttl">' + escU(s.title) + '</span>' +
     '<button type="button" class="gt-ic" data-gt="voice" aria-pressed="' + v + '" aria-label="Voice coach ' + (v ? 'on' : 'off') + '">' + ic(v ? "vol" : "mute") + '</button>' +
@@ -16335,7 +16451,7 @@ function gtDraw(light){
     if (GT.warm) body = '<div class="gt-now gt-end"><h2>' + (GT.all ? 'You\'re warm' : 'Warm-up ended') + '</h2></div><button type="button" class="gt-main" data-gt="warmgo">' + (GT.warm === "lift" ? 'See your lift' : 'Start your run') + '</button><button type="button" class="gt-sec" data-gt="warmx">Back to Today</button>';
     else body = '<div class="gt-now gt-end"><small>' + (GT.all ? 'Workout done' : 'Ended early') + '</small><h2>' + (GT.all ? 'Nice work' : 'Good effort') + '</h2>' +
       '<p class="gt-sum">' + min + ' min' + (GT.lift ? ' · ' + setsDone + ' of ' + setsAll + ' sets' : ' · ' + GT.seg + ' of ' + GT.tl.filter(x => x.kind !== "rest" && x.kind !== "ready").length + ' parts') + '</p>' +
-      (GT.lift ? '<label class="tgl"><input type="checkbox" id="gt-w"' + (GT.wantW ? ' checked' : '') + '><span>Add my weights after</span></label>' : '') + '</div>' +
+      (GT.log && !gtSets().miss ? '<p class="gt-sum">Your weights and reps are saved with it.</p>' : GT.lift ? '<label class="tgl"><input type="checkbox" id="gt-w"' + (GT.wantW ? ' checked' : '') + '><span>Add my weights after</span></label>' : '') + '</div>' +
       '<button type="button" class="gt-main" data-gt="save">Save and check off</button><button type="button" class="gt-sec" data-gt="nosave">Don\'t save</button>';
   } else if (GT.lift){
     const q = GT.seq && GT.seq[GT.q], q2 = q && GT.seq[GT.q + 1], x = gtCur(), rest = GT.phase === "rest", nxEx = q ? q2 && GT.ex[q2.e] : GT.ex[GT.e + 1], up = rest && GT.set > x.sets ? nxEx : x, h = liftHint(up.name, exTarget(up.line));
@@ -16345,8 +16461,8 @@ function gtDraw(light){
       '<div class="pl-big gt-cd" data-live="down" aria-live="off">' + plFmt(Math.ceil(GT.left)) + '</div><p class="gt-sub">' + esc(up.name) + (up.what ? ' · ' + esc(up.what) : '') + '</p>' + dots + '</div>' +
       '<p class="gt-next">' + (up === x && nxEx ? 'After this: <b>' + esc(nxEx.name) + '</b>' : up === x ? (q ? 'Last set' : 'Last exercise') : esc(h.text)) + '</p>' +
       '<div class="gt-row"><button type="button" data-gt="skip">Skip rest</button><button type="button" data-gt="more">+30 s rest</button></div>';
-    else body = '<div class="gt-now"><small>' + (!q ? 'Set ' + GT.set + ' of ' + x.sets + ' · exercise ' + (GT.e + 1) + ' of ' + GT.ex.length : q.r ? 'Round ' + q.r + ' of ' + q.rs + ' · exercise ' + q.k + ' of ' + q.ks : q2 ? 'First' : 'Last') + '</small><h2>' + esc(x.name) + '</h2>' +
-      (GT.phase === "hold" ? '<div class="pl-big gt-cd" data-live="down" aria-live="off">' + plFmt(Math.ceil(GT.left)) + '</div>' : '<div class="pl-big gt-reps">' + esc(x.what || 'Go') + '</div>') +
+    else body = '<div class="gt-now"><small>' + (!q ? 'Set ' + GT.set + ' of ' + x.sets + ' · exercise ' + (GT.e + 1) + ' of ' + GT.ex.length : q.free ? 'Set ' + GT.set + ' of ' + x.sets : q.r ? 'Round ' + q.r + ' of ' + q.rs + ' · exercise ' + q.k + ' of ' + q.ks : q2 ? 'First' : 'Last') + '</small><h2>' + esc(x.name) + '</h2>' +
+      (GT.phase === "hold" ? '<div class="pl-big gt-cd" data-live="down" aria-live="off">' + plFmt(Math.ceil(GT.left)) + '</div>' : '<div class="pl-big gt-reps">' + esc(x.what || 'Go') + '</div>') + gtAdj() +
       '<p class="gt-sub">' + esc(h.text) + '</p>' + dots + '</div>' +
       '<p class="gt-next">' + (nxEx ? (q ? 'Next: <b>' : 'Next exercise: <b>') + esc(nxEx.name) + '</b>' + (nxEx.what ? ' · ' + esc(nxEx.what) : '') : q ? 'Last set' : 'Last exercise') + '</p>' +
       (x.hold && GT.phase === "work" ? '<button type="button" class="gt-main" data-gt="hold">Start ' + x.hold + ' s</button>' : '<button type="button" class="gt-main" data-gt="done">Done set</button>');
@@ -16362,7 +16478,7 @@ function gtDraw(light){
       '<p class="gt-next">' + (nx && st.kind !== "ready" ? (nx.kind === "rest" && GT.tl[GT.i + 2] ? 'Next: rest ' + plFmt(nx.sec || 0) + ', then <b>' + escU(GT.tl[GT.i + 2].label) + '</b>' : 'Next: <b>' + escU(nx.label) + '</b>' + (nx.sec ? ' · ' + plFmt(nx.sec) : '')) : nx ? '' : 'Last one') + '</p>' +
       (st.sec ? '<div class="gt-row"><button type="button" data-gt="skip">Skip</button><button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button></div>' : '<button type="button" class="gt-main" data-gt="done">Done</button>');
   }
-  const ctl = GT.phase === "end" ? '' : '<div class="gt-row">' + (GT.lift || !GT.tl[GT.i].sec ? '<button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button>' : '') + '<button type="button" class="gt-stop" data-gt="end"' + (GT.lift || !GT.tl[GT.i].sec ? '' : ' style="grid-column:1/-1"') + '>' + (GT.warm ? 'End warm-up' : 'End workout') + '</button></div>' +
+  const ctl = GT.phase === "end" ? '' : GT.log ? '<div class="gt-row three"><button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-gt="sheet">Sets</button><button type="button" class="gt-stop" data-gt="end">End</button></div>' + (GT.paused ? '<p class="gt-note">Paused. The clock stops until you tap Resume.</p>' : '') : '<div class="gt-row">' + (GT.lift || !GT.tl[GT.i].sec ? '<button type="button" data-gt="pause">' + (GT.paused ? 'Resume' : 'Pause') + '</button>' : '') + '<button type="button" class="gt-stop" data-gt="end"' + (GT.lift || !GT.tl[GT.i].sec ? '' : ' style="grid-column:1/-1"') + '>' + (GT.warm ? 'End warm-up' : 'End workout') + '</button></div>' +
     (GT.paused ? '<p class="gt-note">Paused. The clock stops until you tap Resume.</p>' : !v && !bp ? '<p class="gt-note">Voice and beeps are off: watch the screen' + ("vibrate" in navigator ? ', the phone vibrates at each change' : '') + '.</p>' : '');
   el.style.setProperty("--pt", tone); el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : /good/.test(tone) ? "var(--good-t)" : tone);   // words take the lighter red, or the darker green in Light
   el.innerHTML = top + body + ctl;
@@ -19441,7 +19557,15 @@ document.addEventListener("click", ev => {
   }
   if (act.startsWith("myw") && mywAct(act, a)) return;
   if (act === "lopen"){ liftOpen[a.dataset.key] = 1; render(); return; }
-  if (act === "lclose"){ delete liftOpen[a.dataset.key]; if (liftPre && liftPre.key === a.dataset.key) liftPre = null; render(); return; }
+  if (act === "lclose"){ delete liftOpen[a.dataset.key]; liftDrDrop(a.dataset.key); if (liftPre && liftPre.key === a.dataset.key) liftPre = null; render(); return; }
+  if (act === "leach" || act === "lsetadd"){
+    const f = a.closest(".liftf"); if (!f) return; liftDrRead(f); const d = liftDrAll().v[f.dataset.scope];
+    if (act === "lsetadd"){ const r = d.v[a.dataset.i].rows; r.push(["", ""]); liftDrKeep(); render(); const n = document.querySelector('[data-lx="' + a.dataset.i + '|' + (r.length - 1) + '|w"]'); if (n) n.focus(); return; }
+    const to = a.dataset.v === "1"; if (to === d.each) return; try { if (to) localStorage.setItem("hy-eachset", "1"); else localStorage.removeItem("hy-eachset"); } catch(e){}
+    const list = f.classList.contains("own") ? mywItems(mywGet(mywSel)) : liftList(dayOf(f.dataset.scope.slice(0, 10)).sessions[+f.dataset.scope.slice(11)]), num = v => parseFloat(String(v).replace(",", ".")) || 0;
+    Object.entries(d.v).forEach(([i, x]) => { x.rows = to ? Array.from({length: list[i].tg.sets || 3}, () => x.rows[0].slice()) : [x.rows.slice().sort((p, q) => num(q[0]) - num(p[0]) || num(q[1]) - num(p[1]))[0]]; });   // going back to one line keeps the heaviest set
+    d.each = to; liftDrKeep(); render(); return;
+  }
   if (act === "ldone"){ liftDoneOpen(a.dataset.key); return; }
   if (act === "liftplan"){ const key = a.dataset.key || "", d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || s.type !== "lift") return;
     if ($(".back:not(.out)")) closeMenu(); a.disabled = true; try { localStorage.setItem("hy-liftask-" + key.slice(0, 10), TODAY); } catch(e){}   // answered: the watch card won't ask about this day again
@@ -19450,12 +19574,7 @@ document.addEventListener("click", ev => {
   if (act === "liftasknot"){ try { localStorage.setItem("hy-liftask-" + a.dataset.date, TODAY); } catch(e){} render(); return; }
   if (act === "lsave"){
     const key = a.dataset.key, date = key.slice(0, 10), d = dayOf(date), s = d && d.sessions[+key.slice(11)]; if (!s) return;
-    const sets = []; let bad = "";
-    s.steps.forEach((st, i) => { const raw = (($("#lw-" + i) || {}).value || "").trim(), rr = (($("#lr-" + i) || {}).value || "").trim(), w = raw === "" ? null : HU.weightIn(raw, units()), r = rr === "" ? null : Math.round(parseFloat(rr)), tg = exTarget(st[0]);
-      if (raw !== "" && !(w >= 0 && w <= 2000)) bad = "Weights should be numbers in " + (uM() ? "kilograms." : "pounds.");
-      if (rr !== "" && !(r >= 0 && r <= 1000)) bad = "Reps should be a number.";
-      if (raw === "" && rr === "") return;                               // nothing typed for this one: not logged
-      sets.push({ex: exName(st[0]), weight: w, reps: r, sets: tg.sets, hit: r == null || !tg.reps || r >= tg.reps}); });
+    const {sets, bad} = liftRead(liftList(s), LW);
     if (bad){ toast(bad); return; }
     if (!sets.length){ toast("Type a weight or reps for at least one exercise."); return; }
     // Logging the session's lifts is doing it (Dec 7, "Count lifting as training"): it checks the session off, like a finished
@@ -20227,6 +20346,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(
   if (ev.key === "Enter" && !ev.isComposing && cms && ev.target && ev.target.matches && ev.target.matches(".cms input[data-f]:not([type=checkbox])")){ const go_ = cms.el.querySelector(".btn.primary:not(:disabled)"); if (go_){ ev.preventDefault(); ev.target.blur(); go_.click(); } } });   // Search or Return on the keyboard does what the button does
 document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
+document.addEventListener("input", ev => { const lf = ev.target.dataset && ev.target.dataset.lx && ev.target.closest(".liftf"); if (lf) liftDrRead(lf); });
 document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); if (ev.target.id === "cm-cq"){ sizeCoachInput(ev.target); const b = ev.target.form.querySelector(".btn"); b.disabled = !ev.target.value.trim() || !!(cms && cms.busy); } });
 document.addEventListener("submit", ev => { if (ev.target.id === "cm-cf"){ ev.preventDefault(); cmTalkSend(); return; } if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); if (q) askSend(q.value, q); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
 /* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
