@@ -44,7 +44,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 | `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
 | `hrpace` | Pace vs heart rate: "Compare at" lets you pick a heart rate instead of easy runs. Runs that averaged within 5 beats of it count. Saved in `settings.phr_at` | Progress > Easy and hard time, needs a few runs with a heart rate | No, it can show Garmin runs |
-| `offplan` | Workouts that weren't planned have a color of their own: in the month, beside "Did" and "Also done" on a day, and in the color key | Plan > calendar button, after logging a workout on a rest day | Yes |
+| `offplan` | Workouts that weren't planned are warm gray with a plus: in the month, beside "Did" and "Also done" on a day, and in the color key | Plan > calendar button, after logging a workout on a rest day | Yes |
 | `ride3` | A new 70.3 or full-distance plan starts at three rides a week for a member who trains 12 or more hours on six days and runs 8 or more miles a week. Stamped once when a plan starts, so a plan under way never changes. Open it only once the iPhone app with this `plan.js` is out, or the phone and the web show different weeks |
 | `moveone` | Move asks what to move on a day with two or more workouts: Whole day, Run, Strength. One workout can move while the rest stays, also when the rest is already done. Saved in `profile.swaps` as `[from, to, "s", key, type]` |
 | `countday` | "Was this from another day?" on a workout and on its day: a workout done early or late, from a watch too, counts as the one planned on another day within a week. The plan moves; the recorded workout and its date don't change |
@@ -82,7 +82,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
 ["heart", "Compare pace at one heart rate", "On Progress, open Easy and hard time and pick a heart rate under Pace vs heart rate, like 150 bpm.", "training", null, "<id>"],
-["cal", "A color for extra workouts", "Workouts that weren't in your plan now have their own color. Open the calendar on Plan to see it.", "plan", null, "<id>"],
+["cal", "Spot your extra workouts", "Workouts that weren't in your plan now show in gray with a plus. Open the calendar on Plan to see them.", "plan", null, "<id>"],
 ["pencil", "Seconds, and a wrong date fixed", "Log a workout to the second. Got the time, distance or date wrong? Open the workout, tap Edit, then Edit details.", "activities", null, "<id>"],
 ["swap", "Move just the run or the strength", "Hold a day on Plan, tap Move this workout, then pick Run or Strength. The rest of the day stays.", "plan", null, "<id>"],
 ["check", "Did a workout early or late?", "Open it in Activities and tap the link under Was this from another day. Your plan counts it for the day you meant.", "activities", null, "<id>"],

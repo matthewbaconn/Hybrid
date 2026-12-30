@@ -56,6 +56,8 @@ const contrast = (a, b) => { const x = lum(sim(a, "normal")), y = lum(sim(b, "no
 if (!/--cat-edge:var\(--accent-2\)/.test(block) || !/\.wb\.c-easy[^{]*,\.wb\.c-tempo[^{]*\{box-shadow:[^}]*var\(--cat-edge\)/.test(html)) throw new Error("the easy and tempo marks lost their edge (--cat-edge)");
 const EDGED = ["easy", "tempo"], TOK = {dark: {ink: "#F6F2EB", "on-ink": "#090A0D", black: "#000000"}, light: {ink: "#090A0D", "on-ink": "#F6F2EB", black: "#000000"}};
 const words = (k, theme) => { const m = new RegExp("\\.cl\\.c-" + k + "\\{[^}]*--ct:var\\(--([a-z-]+)\\)").exec(html); if (!m || !TOK[theme][m[1]]) throw new Error("no text color for .cl.c-" + k); return TOK[theme][m[1]]; };
+// not planned is a gray plus (Dec 30), so against the rest dot and the cardio bar its shape does the telling: it must keep that shape
+if (!/\.wb\.c-extra\{width:11px;height:11px;/.test(html) || !/\.cl\.c-extra::before\{content:"\+"/.test(html)) throw new Error("the not planned mark lost its plus");
 let fail = 0; const mins = {};
 for (const [name, { t, surf }] of Object.entries(THEMES)) {
   console.log("\n== " + name + " (surface " + surf + ")");
@@ -66,7 +68,7 @@ for (const [name, { t, surf }] of Object.entries(THEMES)) {
   for (let i = 0; i < KINDS.length; i++) for (let j = i + 1; j < KINDS.length; j++) {
     const a = KINDS[i], b = KINDS[j]; let row = (a + "/" + b).padEnd(18), note = "";
     for (const m of Object.keys(MACH)) {
-      const d = de00(lab(sim(t[a], m)), lab(sim(t[b], m))), run = [a, b].every(k => ["easy", "tempo", "long"].includes(k)), need = run ? (m === "normal" ? 9 : 8) : m === "normal" ? 20 : 10, exempt = !run && ![a, b].includes("strength") && ![a, b].includes("extra");
+      const d = de00(lab(sim(t[a], m)), lab(sim(t[b], m))), run = [a, b].every(k => ["easy", "tempo", "long"].includes(k)), need = run ? (m === "normal" ? 9 : 8) : m === "normal" ? 20 : 10, exempt = !run && ![a, b].includes("strength") && (![a, b].includes("extra") || ["rest", "cross"].some(k => [a, b].includes(k)));
       const key = name + " " + m; mins[key] = Math.min(mins[key] ?? 99, exempt ? 99 : d);
       let flag = ""; if (d < need) { if (exempt) note = "  (told apart by its shape, icon or word)"; else { fail++; flag = "!"; } }
       row += (d.toFixed(1) + flag).padStart(8);
