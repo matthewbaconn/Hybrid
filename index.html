@@ -755,6 +755,11 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .legal h3{font:700 var(--fs-17)/1.3 var(--f-body);margin:18px 0 6px} .legal h3:first-child{margin-top:0}
 .legal p,.legal li{font-size:var(--fs-15);line-height:1.55;color:var(--muted)} .legal p{margin:0 0 8px} .legal ul{margin:0 0 8px;padding-left:20px;display:grid;gap:6px}
 .legal a{color:var(--accent-2);overflow-wrap:anywhere}
+/* the Sources link under a health number, and the source rows on the Sources page (Dec 29) */
+.srcb{display:flex;align-items:center;gap:4px;min-height:44px;width:fit-content;max-width:100%;padding:0;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.3 var(--f-body);text-align:left;cursor:pointer}
+.srcb span{text-decoration:underline;text-underline-offset:3px}.srcb svg,.srcl svg{flex:none}.pa-rec .srcb,.pa-fit .srcb{margin-inline:auto}.fd-s>.srcb{padding:0 16px}.t6rcard .srcb{padding:0 8px}.ask-meta .srcb{font-size:var(--fs-13)}
+.legal .srcl{margin:0 0 14px;border-radius:var(--r-card);background:var(--sunk);overflow:hidden}
+.legal .srcl a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 14px;color:var(--ink);font-size:var(--fs-15);line-height:1.35;text-decoration:none}.legal .srcl a span{text-decoration:underline;text-underline-offset:3px}.legal .srcl a+a{border-top:.5px solid var(--line)}
 .coach small.ai{display:block;font-size:var(--fs-12);font-weight:600;color:var(--muted);margin:3px 0 4px} .coach small.ai i{font-style:normal;font-weight:400;color:var(--muted)}
 
 .apps{display:grid;gap:4px}
@@ -8140,7 +8145,7 @@ function fuelCard(f, extra){
   return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Fuel today</span><span class="r">' + (f.brk ? 'Diet break' : f.cut ? f.deficit + ' cal deficit' : f.gain ? '+' + f.surplus + ' cal to build' : 'Maintenance') + '</span></div>' +
     '<div class="left"><div class="big"><b class="' + (left < 0 ? 'over' : '') + '">' + comma(Math.abs(left)) + '</b><span>' + (left < 0 ? 'calories over' : 'calories left') + '</span></div>' +
     '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
-    '<div class="macs">' + mac("Protein", e.protein, f.pro, "ink") + mac("Carbs", e.carbs, f.carb, "ink") + mac("Fat", e.fat, f.fat, "ink") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
+    '<div class="macs">' + mac("Protein", e.protein, f.pro, "ink") + mac("Carbs", e.carbs, f.carb, "ink") + mac("Fat", e.fat, f.fat, "ink") + '</div>' + srcBtn("food", "Sources for these targets") + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (sum ? 'Base ' + comma(f.base) + (f.logged ? ' + training ' + comma(f.train) : '') + ' + ' + comma(inn) + (load ? ' to carb load' : f.logged || !f.planned ? ' in carbs for the day' : ' for today\'s training') + ' = ' + comma(f.cal) + '.' + (!f.logged && more > 10 ? ' Logging it adds about +' + comma(more) + ' more.' : '') + (load ? ' ' + escU(f.loadWhy) : '') : f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. ' + esc(String(f.daily || "").replace(/^./, c => c.toUpperCase())) + ', you burn about ' + comma(f.maint) + ' calories a day before workouts.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
@@ -8243,13 +8248,13 @@ function renderFood(){
     (f.load === "load" && f.loadWhy ? '<p class="fz-note">' + esc(f.loadWhy) + '</p>' : '') +   // Dec 21 (#762): a carb-load target says why
     '<div class="fz-tl">' + ic(add > 0 ? "bolt" : names.length ? "run" : "moon") + '<span>' + esc(trainLine) + '</span></div>' +
     '<div class="fz-macs">' + [["Protein", e.protein, f.pro, "p"], ["Carbs", e.carbs, f.carb, "c"], ["Fat", e.fat, f.fat, "f"]].map(([k, a, b, c]) =>
-      '<div class="fz-mac fz-' + c + '"><div class="fz-mh"><span>' + k + '</span><b>' + comma(a) + '<small> / ' + comma(b) + ' g</small></b></div><div class="fz-bar" role="img" aria-label="' + k + ' ' + a + ' of ' + b + ' grams"><i style="width:' + pc(a, b) + '%"></i></div></div>').join("") + '</div></div>';
+      '<div class="fz-mac fz-' + c + '"><div class="fz-mh"><span>' + k + '</span><b>' + comma(a) + '<small> / ' + comma(b) + ' g</small></b></div><div class="fz-bar" role="img" aria-label="' + k + ' ' + a + ' of ' + b + ' grams"><i style="width:' + pc(a, b) + '%"></i></div></div>').join("") + '</div>' + srcBtn("food", "Sources for these targets") + '</div>';
   // around the run: only on a day with a run or cardio session, and only when the member's weight is known
   const rf = foodRunFuel(sel);
   const around = !rf ? '' : '<section class="fd-s"><h3 class="gh"><span>Around your ' + rf.word + '</span></h3><div class="fd-box">' +
     '<div class="fz-ar"><i class="fz-ai">' + ic("bolt") + '</i><div class="fz-at"><b>Before</b><span>' + rf.carbPre + ' g carbs, 1 to 2 hours out</span></div><button class="fz-log" type="button" data-act="fzlog" data-m="before" aria-label="Log what you ate before your ' + rf.word + '">Log it</button></div>' +
     '<div class="fz-ar"><i class="fz-ai">' + ic("check") + '</i><div class="fz-at"><b>After</b><span>' + rf.proPost + ' g protein + ' + rf.carbPost + ' g carbs within an hour</span></div><button class="fz-log" type="button" data-act="fzlog" data-m="after" aria-label="Log what you ate after your ' + rf.word + '">Log it</button></div>' +
-    '</div><p class="fd-fine">From your body weight. Rules of thumb, not medical advice.</p></section>';
+    '</div><p class="fd-fine">From your body weight. Rules of thumb, not medical advice.</p>' + srcBtn("fuel") + '</section>';
   // meals: every food of the day, grouped by meal, with an Add row at the end
   const addRow = '<button class="fz-addrow" type="button" data-act="faddopen" aria-label="Add food: photo, describe it, barcode, recent foods or enter the numbers">' + ic("plus") + '<span>Add food</span><small>' + (aiOn() ? 'Photo, words, barcode, recent, numbers' : 'Barcode, recent, numbers') + '</small></button>';
   let meals = '';
@@ -8324,7 +8329,7 @@ function fzWeek(p, sel){
   const row = (k, a, b, u) => '<div class="fd-ar"><div class="h"><span>' + k + '</span><b>' + comma(a) + '<small> of ' + comma(b) + u + '</small></b></div><div class="bar" role="img" aria-label="' + k + ' average ' + a + ' of ' + b + '"><i style="width:' + pc(a, b) + '%"></i></div></div>';
   return '<div class="fd-box fz-wbox">' + chart +
     '<p class="fz-wkey"><i aria-hidden="true"></i><span>Your target that day</span><span class="fz-wn">' + n + ' of 7 days logged</span></p>' + row("Calories", ac, tc, " cal") + row("Protein", ap, tp, " g") + '</div>' +
-    '<p class="fd-fine">Average a day, ' + fmtD(ds[0]) + ' to ' + fmtD(end) + '. Days you didn\'t log are left out. Estimates, not medical advice.</p>';
+    '<p class="fd-fine">Average a day, ' + fmtD(ds[0]) + ' to ' + fmtD(end) + '. Days you didn\'t log are left out. Estimates, not medical advice.</p>' + srcBtn("food");
 }
 /* Food A wiring: the "What did you eat?" row and Around your run's Log it. Kept beside renderFood so the Food screen is one block. */
 function fzRead(text){
@@ -10230,7 +10235,7 @@ function t6RecSheet(){
   const card = watchFeeding() ? watchReadyCard() : checkins[TODAY] ? checkinCard() : '';
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet rings t6recs" role="dialog" aria-modal="true" aria-labelledby="t6r-h"><div class="rghd"><h2 id="t6r-h">Today\'s recovery</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
-    (card || '<p class="sub">No recovery score yet today.</p>') + '<button class="dr rgmore" type="button" data-act="t6rectrend"><span class="dgrow">Recovery trends</span>' + D_CHEV + '</button></div>';
+    (card || '<p class="sub">No recovery score yet today.</p>') + '<button class="dr rgmore" type="button" data-act="t6rectrend"><span class="dgrow">Recovery trends</span>' + D_CHEV + '</button>' + srcBtn("ready") + '</div>';
   document.body.appendChild(b); const sh = b.querySelector(".sheet"); sh.tabIndex = -1; sh.focus({preventScroll: true});
 }
 function t6Rings(day, w){
@@ -10253,7 +10258,7 @@ function t6Rings(day, w){
     : !watchLinked() && mode === "account" ? '<button class="t6why t6wl" type="button" data-act="go" data-scr="set-watch">Connect a watch for recovery' + D_CHEV + '</button>' : '<span></span>';
   const add = fu ? '<button class="t6add" type="button" data-act="todayfood" data-hap="light" aria-label="Add food">' + ic("plus") + 'Add food</button>' : '';
   const fromGarmin = !!(r && sg && dev && dev[TODAY] && dev[TODAY].source === "garmin");   // Garmin's brand rules: credit device-sourced numbers where they show
-  return '<section class="ds t6s"><div class="t6card t6rcard"><div class="t6rings">' + rec + trn + fu + '</div><div class="t6foot">' + lead + add + '</div>' + gAttr(fromGarmin) + syncLine(true) + '</div></section>';
+  return '<section class="ds t6s"><div class="t6card t6rcard"><div class="t6rings">' + rec + trn + fu + '</div><div class="t6foot">' + lead + add + '</div>' + gAttr(fromGarmin) + syncLine(true) + srcBtn(r ? "ready" : "food", "Sources for these numbers") + '</div></section>';
 }
 function t6Wx(){
   const L = wxLoc(), ask = (aria, t) => '<button class="t6wx t6wxa" type="button" data-act="go" data-scr="weather" aria-label="' + esc(aria) + '"><svg class="t6wi" viewBox="0 0 24 24" aria-hidden="true">' + IC.sun + '</svg><span>' + esc(t) + '</span>' + D_CHEV + '</button>';
@@ -10335,7 +10340,7 @@ function t6Fuel(day){
   const row = (l, v) => v ? '<div class="t6fr"><span>' + l + '</span><b>' + esc(clean(v)) + '</b></div>' : '';
   const rows = row('Before', t.before) + row('During', t.during) + row('After the ' + word, t.after);
   if (!rows) return '';
-  return '<section class="ds t6s"><div class="t6card t6fuel"><div class="t6fh"><h3>Fuel ahead</h3>' + (f && Math.max(0, f.base + f.planned - f.cal) > 0 ? '<span>+' + comma(Math.max(0, f.base + f.planned - f.cal)) + ' cal for the ' + word + '</span>' : '') + '</div>' + rows + '</div></section>';
+  return '<section class="ds t6s"><div class="t6card t6fuel"><div class="t6fh"><h3>Fuel ahead</h3>' + (f && Math.max(0, f.base + f.planned - f.cal) > 0 ? '<span>+' + comma(Math.max(0, f.base + f.planned - f.cal)) + ' cal for the ' + word + '</span>' : '') + '</div>' + rows + srcBtn("fuel") + '</div></section>';
 }
 function t6Tiles(cr){
   const sig = sigOn(TODAY), out = [], n1 = x => Math.round(x * 10) / 10;
@@ -10424,7 +10429,7 @@ function openFeel(){
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fls" role="dialog" aria-modal="true" aria-labelledby="fl-h"><h2 id="fl-h">How are you feeling?</h2><div class="fll">' +
     row("sore", "A little sore", "The next 3 days go easier") + (h && h.kind === "easy" ? '' : row("easy", "Make this week easy", ez.ok ? easyRunsTxt(ez.runs, ez.mi) + " over the next 7 days" : EASY_NO[ez.why], !ez.ok)) + row("run", "It hurts when I run", "Runs and leg days pause for 7 days") + row("lift", "It hurts when I lift", "Lifting pauses for 7 days, runs stay") +
-    row("off", "I can\'t train", "Time off until you\'re back, then easier days first") + row("away", "I\'m sick or away", "Pick your days off") + '</div><p class="fine">' + FEEL_NOTE + '</p>' +
+    row("off", "I can\'t train", "Time off until you\'re back, then easier days first") + row("away", "I\'m sick or away", "Pick your days off") + '</div><p class="fine">' + FEEL_NOTE + '</p>' + srcBtn("pain", "Sources") +
     (h ? '<button class="btn block" type="button" data-act="hurtend">I\'m back to normal</button>' : '') + '<button class="btn block" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b);
 }
@@ -11570,7 +11575,7 @@ function askMsgHtml(m, mi){
     if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
     const l = askLabel(a);
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
-  h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' +
+  h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' + srcBtn("", "Sources") +
     '<button type="button" class="ask-rep" data-act="askrep" data-m="' + mi + '"' + (m.reported ? ' disabled' : '') + '>' + (m.reported ? 'Reported' : 'Report answer') + '</button></div>';
   return h;
 }
@@ -12929,7 +12934,7 @@ function renderObScreen(c){
     const curMin = M ? 41 : 90, curMax = M ? 182 : 400, gMin = M ? 39 : 85, gMax = M ? 172 : 380;
     const cw = Math.round(+uWn(d.weight != null ? d.weight : 180, 0)), gw = Math.round(+uWn(d.goalWeight != null ? d.goalWeight : 165, 0));
     const opts = (mn, mx, sel, w) => { let s = ""; for (let v = mn; v <= mx; v++) s += '<button type="button" class="ob-wh-opt" data-act="gwsnap" data-w="' + w + '" data-v="' + v + '" aria-selected="' + (v === sel) + '">' + v + ' <small>' + u + '</small></button>'; return s; };
-    body = obHead("Let's set your weight goal", "Your calories and protein are built around it.") +
+    body = obHead("Let's set your weight goal", "Your calories and protein are built around it.") + srcBtn("food", "Sources") +
       '<div class="ob-unit-seg" role="group" aria-label="Weight units"><button type="button" data-act="gunit" data-v="imperial" aria-checked="' + (!M) + '">lb</button><button type="button" data-act="gunit" data-v="metric" aria-checked="' + M + '">kg</button></div>' +
       '<div class="ob-wbig"><div><span>Now</span><b><i id="g-wnow">' + cw + '</i><small>' + u + '</small></b></div><div class="goal"><span>Goal</span><b><i id="g-wgoal">' + gw + '</i><small>' + u + '</small></b></div></div>' +
       '<p class="ob-wh-delta" id="g-wdelta">' + obLossLine(d, M) + '</p>' +
@@ -15507,7 +15512,7 @@ function cycleCard(day){
   if (!adv) return '';
   const pat = HP.cyclePattern(cyc, checkins);
   return '<section class="card cyc" style="--tone:var(--race)"><div class="card-h">' + ic("spark") + '<span class="lbl">Cycle · day ' + adv.day + ' · ' + esc(adv.name) + '</span><button class="linkbtn r" type="button" data-act="cycset">Edit</button></div>' +
-    (adv.today ? '<p><b>' + esc(adv.today) + '</b></p>' : '') + '<p class="sub">' + esc(adv.tip) + '</p>' +
+    srcBtn("cycle", "Sources for these tips") + (adv.today ? '<p><b>' + esc(adv.today) + '</b></p>' : '') + '<p class="sub">' + esc(adv.tip) + '</p>' +
     '<p class="feelq">How are you today?</p><div class="chips">' + HP.CYCLE_SYM.map(([k, l]) => '<button type="button" data-act="cycsym" data-k="' + k + '" aria-pressed="' + sym.includes(k) + '">' + l + '</button>').join("") + '</div>' +
     (adv.key !== "period" ? '<button class="linkbtn" type="button" data-act="cycstart">Period started today</button>' : '') +
     (adv.late ? '<p class="fine">Your period looks later than usual. Tap "Period started today" when it comes so the phases stay right.</p>' : '') +
@@ -15580,7 +15585,7 @@ function settingsScreen(k){
   const group = (title, rows, cls) => '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist' + (cls ? ' ' + cls : '') + '">' + rows + '</div></section>';
   const pr = plan ? plan.profile : {}, nm = (me && me.name) || pr.name || "";
   const help = group("", (API ? row("set-report", "Report a problem", "Something broken or confusing? Tell us.", "flag") : '') + (mode === "account" && isOwner ? row("set-reports", "Reported problems", reports.length + ' waiting', "bars") : '') + row("set-about", "How Mileset works", "Your plan, readiness and calories, explained", "spark") +
-    row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>');
+    row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-sources", "Sources", "", "help") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>');
   const training = group("Your plan", row("", "Race, training days and lifting", plan ? HP.raceName(pr) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · rebuilds your plan' : '', "cal", "edit") +
     (plan ? row("", "Time off", (pn => !pn ? 'Sick, injured or away: your plan pauses, then eases you back in' : pn.from > TODAY ? 'Starts ' + fmtD(pn.from) + (pn.why ? ' · ' + PZ_WHY[pn.why] : '') : (pn.open ? 'Until you\'re back' : 'Back ' + fmtD(addDays(pn.to, 1))) + (pn.why ? ' · ' + PZ_WHY[pn.why] : ''))(HP.pauseNext(plan, TODAY)), "moon", "pauseopen") : '') + autoAdjRow() +
     row("set-hr", "Heart rate zones", hrSummary(), "heart") + (plan && planRuns() ? row("set-paces", "Training paces", HP.hasZones(plan.paces) ? 'Yours · interval ' + uPn(plan.P.I) + uPU() : 'Auto, from your runs', "gauge") : '') + row("set-run", plan && !planRuns() ? "Workout time" : "Running", (plan && planRuns() ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && planRuns() && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + (plan && !planRuns() ? 'Usual workout time ' : 'Usual run time ') + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
@@ -15658,6 +15663,7 @@ function settingsScreen(k){
   if (k === "set-hr") return hrScreen();
   if (k === "set-paces") return pacesScreen();
   if (k === "set-health-info") return '<section class="card legal">' + legalHtml("health") + '</section>';
+  if (k === "set-sources") return '<section class="card legal">' + legalHtml("sources") + '</section>';
   if (k === "set-terms") return '<section class="card legal">' + legalHtml("terms") + '</section>';
   if (k === "set-profile") return profileForm();
   if (k === "set-run") return (plan && planRuns() ? runByHtml() : '') + (plan && planRuns() ? '<section class="card"><div class="card-h"><span class="lbl">Where you usually run</span></div><div class="seg" role="group" aria-label="Where you usually run">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([v, l]) => '<button type="button" data-act="venuedef" data-v="' + v + '" aria-pressed="' + ((plan.profile.venue || "outside") === v) + '">' + l + '</button>').join("") + '</div><p class="sub">Every run uses this unless you change that one run. Treadmill runs show speeds in ' + uSU() + ', skip the heat adjustment' + (garmin.connected ? ', and go to your watch labeled Treadmill (still one workout per run)' : '') + '.</p></section>' : '') + '<section class="card form"><label>' + (plan && !planRuns() ? 'Usual workout time<small>Used for the best time to train and the times in your calendar.</small>' : 'Usual run time<small>Used for the heat adjustment and the best time to run.</small>') + '<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label></section>' +
@@ -15920,10 +15926,11 @@ function legalHtml(k){
     H("Check with a doctor first if you") + L(["are pregnant or breastfeeding", "have a heart, lung, kidney, liver or blood sugar condition, high blood pressure, or any other medical condition", "take medication that affects heart rate, blood sugar or appetite", "are coming back from an injury, surgery or illness", "haven't exercised in a long time"]) +
     H("Don't use Mileset's calorie targets if you") + L(["are under 18", "have, or have had, an eating disorder", "are being treated by a doctor for a condition that needs a special diet (for example diabetes or kidney disease)"]) +
     H("Stop and get help") + P("Stop exercising and get medical help right away if you have chest pain or pressure, fainting, severe dizziness, trouble breathing, an irregular heartbeat, or sharp or unusual pain. In an emergency, call 911.") +
-    H("Numbers are estimates") + P("Calorie, macro, pace, heart rate zone, fitness and race time numbers are estimates and can be off. Food read from photos and text, coach notes and workout reviews are written by AI and can be wrong. Check food labels when you can, and listen to your body over the app.") +
+    H("Numbers are estimates") + P("Calorie, macro, pace, heart rate zone, fitness and race time numbers are estimates and can be off. Food read from photos and text, coach notes and workout reviews are written by AI and can be wrong. Check food labels when you can, and listen to your body over the app.") + srcBtn("", "See our sources") +
     H("Built-in safety limits") + L(["A weight-loss calorie target never goes below 1,500 calories a day (or your maintenance, if that's lower).", "The deficit is capped at 750 calories, and shrinks if you lose more than about 1% of your body weight in a week.", "Every 8th week is a maintenance week, and targets go to maintenance once you reach your goal.", "Goal weights more than 20% below your current weight aren't accepted."]) +
     H("If food or weight feels stressful") + P("Talking to someone helps. The National Alliance for Eating Disorders helpline is free and staffed by licensed therapists: <a href=\"tel:18666621235\">" + HELPLINE + "</a> (Monday to Friday, 9 am to 7 pm ET).") +
     '<p class="sub">Updated ' + LEGAL_DATE + '</p>';
+  if (k === "sources") return srcHtml();
   if (k === "terms") return P("By creating an account or using Mileset, you agree to these terms and to the <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">privacy policy</a>.") +
     H("Who can use Mileset") + P("You must be 18 or older.") +
     H("Not medical or dietetic advice") + P("Mileset provides general information only, as described in the Health and safety notice. Decisions about your training, eating and health are yours. Talk to a qualified professional before making changes, especially if you have a medical condition.") +
@@ -15936,9 +15943,75 @@ function legalHtml(k){
     H("Questions") + P("Use Settings → Report a problem or email <a href=\"mailto:hello@milesetapp.com\">hello@milesetapp.com</a>.") + '<p class="sub">Updated ' + LEGAL_DATE + '</p>';
   return '';
 }
-const DOC_T = {health: "Health and safety", terms: "Terms of use"};
+/* ---------- Sources (Dec 29, 2026; Apple's guideline 1.4.1: health and food numbers need sources that are easy to find) ----------
+   One list for the whole app: SRC[topic] = [title, [what the app does, [link name, address], ...], ...]. A line with no link says plainly
+   that the rule is ours. Every address was opened and read against the formula beside it; tests/health_sources.mjs keeps the links on every
+   screen with a health number. Change a formula in plan.js and its line here together. */
+const SRC = {
+  food: ["Calories, protein, carbs and fat",
+    ["<b>Resting burn (BMR)</b> uses the Mifflin-St Jeor equation: your weight, height, age and sex. If you didn't tell us your sex, we use the middle of the two results.", ["Mifflin and others, 1990: a new predictive equation for resting energy", "https://pubmed.ncbi.nlm.nih.gov/2305711/"]],
+    ["<b>Your day before workouts</b> is resting burn times 1.2, 1.35 or 1.5, for how active you are.", ["National Academies: physical activity levels", "https://nap.edu/read/11537/chapter/8"]],
+    ["<b>Workouts</b> add an average for each activity and its distance or time. Real burn varies with pace and effort, so these are our own rounded averages.", ["2024 Compendium of Physical Activities: energy cost of activities", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/"]],
+    ["<b>No height or age yet?</b> We start from about 13 calories per pound of body weight. That shortcut is our own estimate. Add both for a better number."],
+    ["<b>Losing weight</b> starts at 400 calories a day under what you burn and stays between 250 and 750. It shrinks if you lose faster than about 1% of your weight a week.", ["CDC: losing 1 to 2 pounds a week", "https://www.cdc.gov/healthy-weight-growth/losing-weight"], ["AHA, ACC and TOS obesity guideline: calorie deficits and daily minimums", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5819889/table/T4"], ["Helms and others, 2014: 0.5 to 1% a week to keep muscle", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492"], ["Hall, 2008: calories in a pound of weight loss", "https://pubmed.ncbi.nlm.nih.gov/17848938/"]],
+    ["<b>Every 8th week at maintenance</b> is our own choice. Studies of diet breaks disagree.", ["Byrne and others, 2018: breaks helped", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5803575"], ["Siedler and others, 2023: no added benefit", "https://pubmed.ncbi.nlm.nih.gov/37181269/"]],
+    ["<b>Gaining weight</b> adds 150 to 500 calories a day, and less if you gain quickly.", ["Slater and others, 2019: energy surplus and muscle", "https://www.frontiersin.org/articles/10.3389/fnut.2019.00131/full"], ["Iraki and others, 2019: off-season nutrition and rate of gain", "https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710"]],
+    ["<b>Goal weights</b> can't go under a body mass index (BMI) of 18.5. The limit of 20% below your weight now is our own.", ["CDC: adult BMI categories", "https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html"]],
+    ["<b>Protein</b> is about 2 grams per kilogram of body weight (0.9 to 1 gram per pound). If your goal is far below your weight now, we use your goal weight, which is our own choice.", ["International Society of Sports Nutrition: protein and exercise", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153"], ["Morton and others, 2018: protein and muscle gains", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5867436/"]],
+    ["<b>Carbs</b> rise with training, from about 3 to 8 grams per kilogram a day. <b>Fat</b> is about 0.3 grams per pound, with a daily minimum.", ["Dietitians of Canada, AND and ACSM: nutrition and athletic performance", "https://www.dietitians.ca/DietitiansOfCanada/media/Documents/Resources/noap-position-paper.pdf?ext=.pdf"], ["National Academies: carbohydrate, fat and protein ranges", "https://nap.nationalacademies.org/read/11537/chapter/7"]],
+    ["<b>Food you log</b> comes from barcodes (Open Food Facts), what you type, or an AI estimate from a photo or a few words. AI estimates can be wrong, so check the label when you can."]],
+  fuel: ["Fueling, fluids and sodium",
+    ["<b>Before and after</b> training: about 1 gram of carbs per kilogram before, then about 1 gram per kilogram and some protein after.", ["Dietitians of Canada, AND and ACSM: nutrition and athletic performance", "https://www.dietitians.ca/DietitiansOfCanada/media/Documents/Resources/noap-position-paper.pdf?ext=.pdf"], ["International Society of Sports Nutrition: protein and exercise", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153"]],
+    ["<b>Carbs per hour</b> grow with how long you go: none needed under about 75 minutes, then 45 grams, and 60 to 90 grams for the longest days.", ["Jeukendrup, 2014: carbohydrate intake during exercise", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4008807/"]],
+    ["<b>Carb loading</b> is about 8 to 10 grams per kilogram for the last two days. That's a little under the 10 to 12 in the paper, and the caps are our own.", ["Dietitians of Canada, AND and ACSM: nutrition and athletic performance", "https://www.dietitians.ca/DietitiansOfCanada/media/Documents/Resources/noap-position-paper.pdf?ext=.pdf"]],
+    ["<b>Fluids</b> are for races and long sessions. Mileset doesn't set a daily water target. The sweat test compares your weight before and after. Without it, the estimate from your weight and the heat is our own. Drink to thirst, and never more than you sweat.", ["National Athletic Trainers' Association: fluid replacement", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5634236"], ["Baker, 2017: sweat rate and sodium in athletes", "https://pubmed.ncbi.nlm.nih.gov/28332116/"], ["Hew-Butler and others, 2017: the danger of drinking too much", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5334560"]],
+    ["<b>Sodium</b> of 350, 500 or 700 mg an hour is our own simple scale, from how much you sweat. Sweat sodium varies a lot from person to person (Baker, above)."]],
+  ready: ["Readiness, sleep and recovery",
+    ["<b>Your check-in</b> (sleep, soreness, energy and stress) makes up most of the score, because how you feel tracks training stress well.", ["Saw and others, 2016: self-reported measures and training response", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708"]],
+    ["<b>HRV and resting heart rate</b> are compared with your own normal and only lower the score a little.", ["Buchheit, 2014: monitoring training with heart rate measures", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3936188"]],
+    ["<b>Sleep</b>: adults need at least 7 hours. Our goal line of 7.5 hours is a little above that.", ["American Academy of Sleep Medicine and Sleep Research Society: how much sleep adults need", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/"]],
+    ["<b>The score itself is ours.</b> How much each part counts, the green, amber and red lines at 70 and 50, and the 5-hour sleep rule are Mileset's own. They haven't been tested in a study and can't detect illness."]],
+  hr: ["Heart rate zones",
+    ["<b>Max heart rate</b>, when you haven't set one, is 208 minus 0.7 times your age. For one person it can be off by 10 beats or more.", ["Shookster and others, 2020: how accurate the age formulas are", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7523886"], ["Lach and others, 2021: predicting max heart rate", "https://pmc.ncbi.nlm.nih.gov/articles/PMC8362801/"]],
+    ["<b>Threshold zones</b> split at 85, 90, 95 and 100% of your lactate threshold heart rate.", ["Joe Friel, TrainingPeaks: guide to setting zones", "https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/"]],
+    ["<b>Max heart rate zones</b> at 60, 70, 80 and 90% are a common coaching convention, not a medical standard. You can change every line."]],
+  load: ["Training load, fitness and easy days",
+    ["<b>Load</b> is minutes times how hard it was, from your effort rating or heart rate.", ["Foster and others, 2001: monitoring exercise training", "https://pubmed.ncbi.nlm.nih.gov/11708692/"]],
+    ["<b>Fitness, fatigue and form</b> compare your last 6 weeks with your last week.", ["Morton and others, 1990: modeling human performance", "https://pubmed.ncbi.nlm.nih.gov/2246166/"]],
+    ["<b>This week against your last 4</b>: 0.8 to 1.3 is shown as steady, and over 1.5 as a big jump. Scientists disagree on how well this predicts injury, so treat it as a nudge.", ["Gabbett, 2016: the training and injury paradox", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4789704"], ["Impellizzeri and others, 2020: problems with the ratio", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7534938"], ["Frandsen and others, 2025: one much longer run matters more", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110"]],
+    ["<b>About 80% easy</b> is how many trained endurance athletes spend their sessions.", ["Seiler, 2010: training intensity and duration", "https://pubmed.ncbi.nlm.nih.gov/20861519/"]],
+    ["<b>Building about 10% a week</b> is a common coaching rule, not a proven limit."]],
+  pace: ["Race times, paces and weather",
+    ["<b>Race predictions and paces</b> come from your runs and race times, with Riegel's formula and Jack Daniels' VDOT method.", ["Riegel, 1981: athletic records and human endurance", "https://nku.edu/~longa/classes/mat375/docs/CrossCountry/riegel.pdf"], ["Lee and others, 2020: predicting race times, including VDOT", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10695480/"]],
+    ["<b>Heat</b> slows your paces by temperature plus dew point, from a running coach's chart. Studies agree that heat slows runners.", ["Mark Hadley: temperature and dew point chart", "https://maximumperformancerunning.blogspot.com/2013/07/temperature-dew-point.html"], ["El Helou and others, 2012: weather and marathon times", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3359364"]],
+    ["<b>Wind and cold</b> changes are our own small estimates."]],
+  cycle: ["Training with your cycle",
+    ["<b>Performance</b> changes little across the cycle for most athletes, so your plan stays the same.", ["McNulty and others, 2020: cycle phase and performance", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7497427/"]],
+    ["<b>After ovulation</b> body temperature is a little higher, and people eat about 170 calories more a day on average.", ["Baker and others, 2020: body temperature and the cycle", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7575238"], ["Tucker and others, 2024: energy intake and the cycle", "https://pmc.ncbi.nlm.nih.gov/articles/PMC11819481/"]],
+    ["<b>Around ovulation</b> knee ligaments can be a little looser.", ["Herzberg and others, 2017: the cycle and knee ligaments", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5524267"]],
+    ["<b>Iron</b> foods, and vitamin C to help you absorb iron from plants.", ["NIH Office of Dietary Supplements: iron", "https://ods.od.nih.gov/factsheets/iron-healthProfessional/"]]],
+  pain: ["Pain and warning signs",
+    ["<b>When to get help</b> for pain or an injury. Easing your plan for 3 or 7 days is our own rule, not a treatment.", ["NHS: sprains and strains", "https://www.nhs.uk/conditions/sprains-and-strains/"], ["NHS: knee pain and other running injuries", "https://www.nhs.uk/live-well/exercise/knee-pain-and-other-running-injuries/"]],
+    ["<b>Chest pain, trouble breathing or faintness</b>: stop and get emergency help.", ["American Heart Association: warning signs of a heart attack", "https://www.heart.org/en/health-topics/heart-attack/warning-signs-of-a-heart-attack"]]]
+};
+/* a source is a plain link: the iPhone app opens it in its in-app browser (the a[href] handler at the end), the web in a new tab */
+/* the link itself; first = the topic a screen is about, which the page then opens with */
+const srcBtn = (first, label) => '<button class="srcb" type="button" data-act="doc" data-k="sources" data-s="' + (first || '') + '"><span>' + (label || 'Sources for these numbers') + '</span>' + D_CHEV + '</button>';
+const SRC_AT = {weight: "food", meals: "food", "t-body": "food", "set-profile": "food", "set-about": "food", faq: "food", fuelplan: "fuel", session: "fuel", weather: "pace", "t-races": "pace", "t-paces": "pace", "set-paces": "pace", "set-run": "pace", "set-hr": "hr", "p-load": "load", "p-fit": "load", "p-focus": "load", "t-miles": "load"};
+function srcHtml(first){
+  const ks = Object.keys(SRC).sort((a, b) => (b === first) - (a === first));
+  return '<p>Where the health, food and training numbers in Mileset come from. They\'re estimates for healthy adults, not medical advice. Talk to your doctor before you change how you eat or train. Tap a source to read it.</p>' +
+    ks.map(k => '<h3>' + SRC[k][0] + '</h3>' + SRC[k].slice(1).map(([t, ...ls]) => '<p>' + t + '</p>' + (ls.length ? '<div class="srcl">' + ls.map(([n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener"><span>' + esc(n) + '</span>' + D_CHEV + '</a>').join("") + '</div>' : '')).join("")).join("") +
+    '<p>Your coach\'s answers are written by AI from your plan and these same numbers. They can be wrong.</p>';
+}
+const DOC_T = {health: "Health and safety", terms: "Terms of use", sources: "Sources"};
 const cmAfterDoc = b => { const s = b.cmBack, at = scr; b.cmBack = null; setTimeout(() => { if (scr === at && !$(".back:not(.out)")) cmSheet(s.kind, {...s, busy: false}); }, reduceMotion ? 0 : 220); };
-function openDoc(k){
+function openDoc(k, first){
+  if (k === "sources"){   // on top of an open sheet (the coach, today's recovery): closing it goes back there
+    const s = document.createElement("div"); s.className = "back srcs"; s.dataset.close = "1";
+    s.innerHTML = '<div class="sheet legal" role="dialog" aria-modal="true" aria-labelledby="src-h"><h2 class="sec-t" id="src-h" tabindex="-1" style="font-size:var(--fs-22)">Sources</h2>' + srcHtml(first) + '<button class="btn block" type="button" data-act="close">Close</button></div>';
+    document.body.appendChild(s); s.querySelector("h2").focus({preventScroll: true}); return;
+  }
   const from = cms && cms.el.isConnected && !cms.el.classList.contains("out") ? cms : null; if (from) cmsKeep();   // read from a Friends sheet: closing it brings that sheet back, with what was typed
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
@@ -15960,7 +16033,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "424";
+const APP_VERSION = "426";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16898,7 +16971,7 @@ function onbMealHtml(){
   const ai = aiOn();   // F-07
   return '<h2 class="onb-h" id="onb-h" tabindex="-1">Log your first meal</h2><p class="onb-s">' + (ai ? 'Snap or pick a photo of what you\'re eating. Mileset estimates the calories and macros and adds it to today.' : 'Scan a barcode or type what you ate, and it\'s added to today.') + '</p>' +
     (f ? '<article class="onb-card"><span class="when">Today\'s fuel</span><h3>Your target</h3><div class="st">' + st(comma(f.cal), 'cal', 'calories') + st(f.pro, 'g', 'protein') + '</div>' +
-      '<p>Every meal you log comes off this, so you can see what\'s left for the day.</p></article>' : '') +
+      '<p>Every meal you log comes off this, so you can see what\'s left for the day.</p>' + srcBtn("food", "Sources for this target") + '</article>' : '') +
     '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbmeal">' + ic(ai ? "camera" : "fork") + 'Log your first meal</button><button class="onb-skip" type="button" data-act="onbmealskip">Skip for now</button></div>';
 }
 /* back from the Food sheet: closed without a meal, the meal screen again; with one, the meal screen shows it */
@@ -17173,7 +17246,8 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
   if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
   syncSheetLock(); }).observe(document.body, {childList: true});
 const closeTop = b => { const d = b && b.dataset.pds; closeMenu(); if (d) pdsOpen(d); };   // Cancel in Change workout or Move goes back to the day sheet it was opened from
-function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
+function closeMenu(){ const so = $(".back.srcs:not(.out)"); if (so){ so.classList.add("out"); syncSheetLock(); setTimeout(() => { so.remove(); syncSheetLock(); }, reduceMotion ? 0 : 350); return; }
+  if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   document.body.classList.remove("asking"); nlLater(); if (b && b.cmBack) cmAfterDoc(b);
   if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.remove("await-keyboard"); b.classList.add("out");
     const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
@@ -17184,8 +17258,8 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
 const SCR_T = {friends: "Friends", person: "Profile", medals: "Medals", pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Log a workout", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
-  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Clubs", crew: "Club", invites: "Your invite link", recap: "Workout recap", notifs: "Notifications"};
-const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
+  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-sources": "Sources", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Clubs", crew: "Club", invites: "Your invite link", recap: "Workout recap", notifs: "Notifications"};
+const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-sources": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
 let navDir = null;
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 let reduceMotion = motionPreference.matches;
@@ -17441,6 +17515,7 @@ function renderScreen(){
   // go deeper on anything (Matthew, Nov 18: "make sure you can go into depth about everything"): every plan and
   // progress screen ends with a way to have the coach walk through it. Only the screen's name is sent; the coach
   // already has the plan, and Strava data never goes to the AI.
+  if (SRC_AT[s] && h) h += srcBtn(SRC_AT[s]);
   if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(scrTitle(s) || s) + '"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span><b>Go deeper with your coach</b><small>' + (s === "t-miles" && plan && plan.multi ? 'Why the hours build the way they do' : uX(DEEP[s])) + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   { const T = esc(scrTitle(s)), m = h.match(/<div class="card-h">(?:<svg[^>]*>(?:(?!<\/svg>).)*<\/svg>)?<span class="lbl">([^<]*)<\/span><\/div>/), l = m && m[1]; if (l && h.indexOf('<span class="lbl">') < m.index + m[0].length && (l === T || l === "Your " + T.toLowerCase() || l.startsWith(T))) h = h.replace(m[0], '<h2 class="sr">' + l + '</h2>'); }   // a heading that only repeats the page's title is read out, not shown twice
   return (s === "cal" ? back.replace('<header class="scrbar">', '<header class="scrbar cal-sb">').replace("</header>", calTop() + "</header>") : back) + h;
@@ -17545,10 +17620,10 @@ function paRecovery(){
     const say = (bits.filter(Boolean).length ? bits.filter(Boolean).join(" and ").replace(/^./, x => x.toUpperCase()) + ". " : (READY_SAY[r.level] + " ")) + plan_;
     const when = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (c ? ' · your check-in' : src ? ' · ' + src + (tDay === yd ? ', last night' : '') : '');
     h += '<section class="pa-card pa-rec"><p class="pa-sub">' + esc(when) + '</p>' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
-      '<div class="pa-ctr">' + paChip(k, chip) + '</div>' + paNights() + '<p class="pa-say">' + esc(say) + '</p>' + gAttr(!!(t && t.source === "garmin")) + '</section>';
+      '<div class="pa-ctr">' + paChip(k, chip) + '</div>' + paNights() + '<p class="pa-say">' + esc(say) + '</p>' + gAttr(!!(t && t.source === "garmin")) + srcBtn("ready") + '</section>';
   } else {
     h += '<section class="pa-card pa-rec pa-empty">' + paRing(0, "", "–", "Readiness", "No readiness yet") + '<h3>See your recovery</h3>' +
-      '<p class="pa-say">' + (watchLinked() ? "Your readiness shows here once your watch syncs last night's sleep." : "Connect your watch or ring and your sleep, HRV and resting heart rate show here each morning. Or do the 20-second check-in.") + '</p>' +
+      '<p class="pa-say">' + (watchLinked() ? "Your readiness shows here once your watch syncs last night's sleep." : "Connect your watch or ring and your sleep, HRV and resting heart rate show here each morning. Or do the 20-second check-in.") + '</p>' + srcBtn("ready") +
       (watchLinked() ? '' : '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">Connect a watch</button>') +
       (watchFeeding() ? '' : '<button class="btn block" type="button" data-act="gotoday">Do today\'s check-in</button>') + '</section>';
   }
@@ -17738,7 +17813,7 @@ function paProgress(){
       paChip(ST.k, ST.chip) + '</div>' : '') +
     paRing(cur.ctl / mx, ST && ST.k !== "low" ? "c-" + ST.k : "c-run", String(Math.round(cur.ctl)), "Fitness", "Fitness " + Math.round(cur.ctl) + (ST ? ", " + ST.w : "")) +
     '<div class="pa-ctr">' + paWd((d6 >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(d6)) + " in 6 wks") + paWd("Form " + fsg) + '</div>' +
-    '<p class="pa-say">' + F.say[1] + '</p>' + F.figs + '</section>';
+    '<p class="pa-say">' + F.say[1] + '</p>' + F.figs + srcBtn("load") + '</section>';
   // three tiles
   const L = paLoad(all), pd = paPlanDone(), sk = paStreak(all);
   h += '<div class="pa-tiles n3">' +
@@ -18503,7 +18578,7 @@ document.addEventListener("click", ev => {
       api("POST", "/api/crews/" + id + "/leave", {}).then(j => { crews = j.crews || crews; toast("You left the club."); if (scr === "crew") go(upOf("crew")); else cmPaint(); }).catch(e => toast(e.message))); return; }
   if (act === "gread"){ applyGoalText(); return; }
   if (act === "raceclear"){ readStepSoft(); Object.assign(setup.p, {raceName: null, raceCity: null, raceUrl: null}); render(); return; }
-  if (act === "doc"){ openDoc(a.dataset.k); return; }
+  if (act === "doc"){ openDoc(a.dataset.k, a.dataset.s); return; }
   if (act === "consent"){
     const c = consentv || (consentv = {}); c.on = !!($("#c-agree") || {}).checked;
     if (!c.on){ c.err = "Please check the box to continue."; render(); return; }
