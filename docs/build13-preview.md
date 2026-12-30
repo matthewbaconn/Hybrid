@@ -73,6 +73,20 @@ move `START` in `tests/fuel_size.mjs` too.
 
 Check each line against the screen before release: this is a draft, written while the features were held.
 
+## The build after 13
+Small app-only ideas that come out once Build 13 is out, on the web and iPhone together. They sit in `NEXT` in `api/build13.mjs` with their
+own switch, `BUILD14_OPEN` in `api/wrangler.toml`; the same two accounts have them early, and `BUILD13_OPEN = "all"` never opens them.
+Before that build goes to Apple, name each one in the review notes, as above. (#997 adds the same list: keep one, with every name in it.)
+
+| Name | Feature | Where |
+| --- | --- | --- |
+| `myruns` | Runs you're already doing: parkrun or a run with a friend, just once or every week, and the plan works around it | Plan > Change goal > Add a race or run > Run I'm already doing; also the calendar's ••• menu |
+
+What's new lines for that release:
+```js
+["run", "Runs you're already doing", "Parkrun every Saturday, or an easy run with a friend? Open Goals, tap Add a race or run, then Run I'm already doing. Your plan works around it.", "plan", null, "<id>"],
+```
+
 ## All of Build 13 on one branch (Dec 23)
 `claude/project-thread-9ws1tj` holds #852, #857, #858, #859, #860, #861, #863, #866, #868, #869, #885 and #890 on top of main (#826, the new
 look card, was already there with its own switch, `NEW_LOOK`). `api/worker.js` must import `build13.mjs` once only.
