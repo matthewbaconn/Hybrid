@@ -30,12 +30,13 @@ On for this demo account now, for all members at release.
 - Classes: Plan > Adjust plan > Classes. Triathlon plans have Each week and Long days too.
 - Moving workouts: Plan, hold and drag a day. Adjust plan > Swap two weeks.
 - Set order: Plan > a strength workout.
-- Automatic sharing: Friends.
+- Friends: auto sharing, maps.
 - Food > Scan: reads barcodes live, on the phone only.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
 - Simpler main screens. Share overlays: any workout > Share.
 - Tab guide with Skip. Shorter setup.
 - After a hard workout, Today offers an easier session if the two clash. No AI.
+- Strength two days in a row: Plan offers a better day.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.

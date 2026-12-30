@@ -503,7 +503,6 @@ button.cm-row,label.cm-row{cursor:pointer}button.cm-row:active,label.cm-row:acti
 .cm-none{display:grid;gap:4px;align-content:center;justify-items:center;min-height:9rem;text-align:center}.cm-none b{font:600 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}
 .cms .cm-cw{flex:none;align-items:center}.cms .cm-cw .btn{width:44px;height:44px;min-height:44px;align-self:flex-end}.cm-cwn{flex:none;text-align:center}
 :is(#app,.still-pg) .cm-map{height:170px}
-:is(#app,.still-pg) .a6 .cm-map > svg polyline:first-child,:is(#app,.still-pg) .a6 .cm-map > svg polyline{stroke:var(--accent-2);stroke-opacity:1}
 .cm-kv{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:50px;font:400 var(--fs-17)/1.375rem var(--f-body);color:var(--ink)}.cm-kv + .cm-kv{border-top:.5px solid var(--line)}
 .cm-kv > b{font-weight:400;color:var(--muted);text-align:right;min-width:0;overflow-wrap:anywhere}.cm-kv > span{flex:none;max-width:60%}
 .cms .cm-kv input{flex:1;width:auto;min-width:0;border:0;background:none;box-shadow:none;padding:0;text-align:right;justify-content:flex-end;color:var(--muted);font-size:var(--fs-17)}.cms .cm-kv input[type="time"]{flex:none}.cms .cm-kv input:focus{color:var(--ink)}.cms .cm-kv:has(input){min-height:56px}.cms .cm-kv input[data-f="place"]{padding:0 12px}.cms .cm-kv input:focus{box-shadow:none!important}
@@ -7489,24 +7488,27 @@ function mapPick(k){
   mapKindNow = k; try { localStorage.setItem("hy-map", k); } catch(e){} haptic("light");
   [...qa(".rc-map").map(e => e._map), rcF && rcF.b.isConnected && rcF.m].forEach(m => { if (m && m._pickKind) m._pickKind(k); });
 }
+// what a map shows: one of your own workouts (one line), or a friend's (the pieces they share: cm.lines, see cmRoute)
+const mapLines = k => { if (cm.lines[k]) return cm.lines[k]; const a = feedActs().find(x => x.id === k), pts = a && ptsOf(a); return pts ? [pts] : null; };
+const mapDrawn = k => cm.lines[k] ? cmSvg(cm.lines[k]) : routeSvg((mapLines(k) || [])[0]);
 function mountMaps(){
   const els = [...qa(".amap[data-map]")];
   if (!els.length) return;
   if (mapObs) mapObs.disconnect();
   const go = el => leaflet().then(L => {
     if (!el.isConnected || el._map || el.dataset.fallback) return;
-    const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); if (!pts) return;
+    const key = el.dataset.map, lines = mapLines(key), pts = lines && lines[0], theirs = !!cm.lines[key]; if (!pts) return;
     const big = !!el.dataset.big, cs = getComputedStyle(document.documentElement);
     const col = rcVar("--route");   // the plain route: one clean line in the app icon's red, no edge (Matthew, Dec 22); --route-sat on satellite and hybrid
     el.innerHTML = "";
     const m = L.map(el, {zoomControl: false, attributionControl: true, dragging: big && !matchMedia("(pointer:coarse)").matches, touchZoom: big, doubleClickZoom: big, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, maxZoom: 19, zoomAnimation: mapVia() !== "web"});
     const a6 = el.classList.contains("a6-map");   // the Activities list: always Apple's standard map, new start and finish dots
     m.attributionControl.setPrefix(false);
-    mapBase(L, m, {kind: el.classList.contains("rc-map") ? "" : "standard", dead: () => { if (el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = routeSvg(pts); rcPaint(el); } }});
+    mapBase(L, m, {kind: el.classList.contains("rc-map") ? "" : "standard", dead: () => { if (el._map){ el._map.remove(); el._map = null; el.dataset.fallback = "1"; el.innerHTML = theirs ? cmSvg(lines) : routeSvg(pts); rcPaint(el); } }});
     const base = el._base = [];   // the plain route: rcPaint swaps it for the coloured one
-    const line = L.polyline(pts, {color: col, weight: 5.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false, className: "rt"}).addTo(m);
+    const line = L.polyline(lines, {color: col, weight: 5.5, opacity: 1, smoothFactor: .4, lineJoin: "round", interactive: false, className: "rt"}).addTo(m);
     const dot = (at, fill) => L.circleMarker(at, {radius: a6 ? 5 : 6, color: col, weight: 2.5, fillColor: fill, fillOpacity: 1, interactive: false, className: fill === col ? "rt rt-f" : "rt"}).addTo(m);
-    base.push(dot(pts[0], "#FFFFFF"), dot(pts[pts.length - 1], col));   // start: white inside; finish: solid
+    if (!theirs) base.push(dot(pts[0], "#FFFFFF"), dot(pts[pts.length - 1], col));   // start: white inside; finish: solid
     base.push(line); m.fitBounds(line.getBounds(), {padding: a6 ? [18, 18] : [22, 22]});
     if (a6) a6Live.push(el);
     el.querySelectorAll(".leaflet-control-attribution a").forEach(x => { x.target = "_blank"; x.rel = "noopener"; x.addEventListener("click", e => e.stopPropagation()); });
@@ -7534,7 +7536,7 @@ function a6Calm(el, fn){
 }
 function a6Drop(el){
   try { el._map.remove(); } catch(e){} el._map = null; a6Live = a6Live.filter(x => x !== el);
-  const a = feedActs().find(x => x.id === el.dataset.map), pts = a && ptsOf(a); el.innerHTML = pts ? routeSvg(pts) : "";
+  el.innerHTML = mapDrawn(el.dataset.map);
 }
 function a6Trim(keep){
   a6Live = a6Live.filter(x => x.isConnected && x._map);
@@ -9259,7 +9261,7 @@ const METRIC = {minutes: ["Active minutes", v => hmin(v)], workouts: ["Workouts"
    Nothing is shared until the member makes a profile AND shares a workout (or switches on Share workouts automatically). If the server says community is off, the switch, the share
    lines and the friend links all disappear and clubs keep working the way crews did. Clubs are the old crews: same data, same codes.
    The pictures Matthew approved: launch/community v2 and v3 in the project files. tests/community_ui.mjs */
-const cmNew = () => ({av: false, me: null, at: 0, feed: null, feedAt: 0, fr: null, trains: [], race: null, shared: {}, medals: null, ph: {}, person: {}, club: {}, wait: {}});
+const cmNew = () => ({av: false, me: null, at: 0, feed: null, feedAt: 0, fr: null, trains: [], race: null, shared: {}, medals: null, ph: {}, person: {}, club: {}, wait: {}, lines: {}});
 let cm = cmNew(), cmSeg = "you", cmWho = "", cms = null, cmJoin = null, cmAllBoard = false;
 const cmApi = (path, data) => api(data === undefined ? "GET" : "POST", "/api/community" + path, data);
 const cmOn = () => !!(cm.av && cm.me && cm.me.on);
@@ -9321,11 +9323,18 @@ const cmKv = (k, v) => '<div class="cm-kv"><span>' + k + '</span><b>' + v + '</b
 const cmSw = (attr, on, label) => '<input class="cm-sw" type="checkbox" role="switch" ' + attr + (on ? ' checked' : '') + ' aria-label="' + label + '">';
 const cmMd = (m, own) => '<div class="cm-o"><span class="cm-md"><b>' + esc(m.n) + '</b><i>' + esc(m.u) + '</i></span><p>' + esc(m.t) + '<small>' + fmtD(m.date) + (m.src ? ' · ' + esc(m.src) : '') + '</small></p></div>';
 const cmShelf = ms => '<div class="cm-shelf">' + ms.map(m => cmMd(m)).join("") + '</div>';
-function cmRoute(lines){   // the pieces of a route the server chose to show; never joined up, never on street tiles
+/* A friend's route: only the pieces the server chose to show, never joined up, with no start or finish dot, and the map is framed on those
+   pieces alone, so neither the drawing nor the framing says where the hidden part is. Until Dec 30 it was kept off street maps on purpose;
+   Matthew: "I want all them to show the actual map". Held for Build 13 as `friendmap`; without it the pieces are drawn on their own. */
+function cmRoute(lines, sid){
   let L; try { L = (lines || []).map(decodePoly).filter(x => x.length > 1); } catch(e){ return ''; } if (!L.length) return '';
+  const on = sid && feat && feat.friendmap, key = "s:" + sid + ":" + lines.join("").length; if (on) cm.lines[key] = L;
+  return '<div class="amap a6-map cm-map"' + (on ? ' data-map="' + esc(key) + '"' : '') + '>' + cmSvg(L) + '</div>';
+}
+function cmSvg(L){
   const all = L.flat(), ys = all.map(p => p[0]), xs = all.map(p => p[1]), a = Math.min(...ys), b = Math.max(...ys), c = Math.min(...xs), d = Math.max(...xs), k = Math.cos((a + b) / 2 * Math.PI / 180);
   const w = Math.max((d - c) * k, 1e-5), h = Math.max(b - a, 1e-5), s = Math.min(300 / w, 160 / h), xy = ([y, x]) => ((x - c) * k * s + (340 - w * s) / 2).toFixed(1) + ',' + ((b - y) * s + (200 - h * s) / 2).toFixed(1);
-  return '<div class="amap a6-map cm-map"><svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + L.map(l => '<polyline points="' + l.map(xy).join(" ") + '" fill="none" stroke="var(--route)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>').join("") + '</svg></div>';
+  return '<svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + L.map(l => '<polyline points="' + l.map(xy).join(" ") + '" fill="none" stroke="var(--route)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>').join("") + '</svg>';
 }
 const cmKudos = p => '<button type="button" class="cm-k' + (p.you ? ' on' : '') + '" data-act="cmkudos" data-sid="' + esc(p.sid) + '" aria-pressed="' + !!p.you + '" aria-label="' + (p.you ? 'Take back kudos' : 'Give kudos') + '">' + CM_K + '<span>' + (p.kudos ? cmCount(p.kudos, "kudos", "kudos") : 'Kudos') + '</span></button>';
 // comments are for friends: null = the owner turned them off, and then nothing about them shows
@@ -9336,7 +9345,7 @@ function cmPost(p, who){
   return '<article class="card a6 cm-post" style="--a6-tc:' + a6tone(a) + '"><button type="button" class="cm-by" data-act="cmperson" data-h="' + esc(p.who.handle) + '">' + cmAv(p.who) + '<span><b>' + esc(mine ? "You" : p.who.name) + '</b><span>' + whenTxt(a) + ' · ' + esc(p.source) + '</span></span></button>' +
     (mine ? '' : '<button type="button" class="cm-dots" data-act="cmpostmenu" data-sid="' + esc(p.sid) + '" aria-label="More about this workout">' + CM_DOTS + '</button>') + '<h3 class="cm-pt">' + esc(p.title) + '</h3>' +
     (st.length ? '<div class="a6-st">' + st.map(([k, v, u]) => '<div><span>' + k + '</span><b>' + v + (u ? '<small>' + u + '</small>' : '') + '</b></div>').join("") + '</div>' : '') +
-    (rows.length ? '<ul class="a6-lifts">' + rows.slice(0, 5).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '') + '</span></li>').join("") + '</ul>' : '') + cmRoute(p.route) +
+    (rows.length ? '<ul class="a6-lifts">' + rows.slice(0, 5).map(r => '<li><b>' + esc(r.ex) + '</b><span>' + (r.sets || 1) + ' × ' + (r.reps || 0) + (r.weight > 0 ? ' · ' + uW(r.weight) : '') + '</span></li>').join("") + '</ul>' : '') + cmRoute(p.route, p.sid) +
     '<div class="cm-foot">' + (mine ? '<span>' + (p.kudos ? cmCount(p.kudos, "kudos", "kudos") : 'No kudos yet') + '</span>' : cmKudos(p)) + cmTalkBtn(p.sid, p.comments) + '</div>' + cmLast(p) + '</article>';
 }
 // your own card: one line under it, only once you have a profile, and only for workouts that may be shown to someone else
