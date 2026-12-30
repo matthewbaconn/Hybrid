@@ -86,13 +86,13 @@ ok(eveningCopy(later, [], T, new Set(), "imperial") === null, "evening copy: not
 // Today's word follows today's planned session (a long-run day says "long run"), so the check holds on every weekday.
 const w0 = s0.type === "long" ? "long run" : "run";
 const lg = loggedCopy(run, s0, T, T, "imperial");
-ok(lg.title === HP.dayOf(plan, T).sessions[0].title.split(" · ")[0].replace(/\s+[\d.]+\s*mi\b.*$/, "") + " · 4.2 mi" && lg.body === "Checked off from your watch." && lg.url === "./#recap=r1", "logged copy: " + lg.title + " / " + lg.body + " -> " + lg.url);
+ok(lg.title === HP.dayOf(plan, T).sessions[0].title.split(" · ")[0].replace(/\s+[\d.]+\s*mi\b.*$/, "") + " · 4.2 mi @9:03/mi" && lg.body === "Checked off from your watch." && lg.url === "./#recap=r1", "logged copy: " + lg.title + " / " + lg.body + " -> " + lg.url);
 void w0;
 const yd = HP.addDays(T, -1), lgY = loggedCopy({...run, date: yd}, {type: "easy"}, yd, T, "imperial");
 ok(lgY.body === HP.DAYF[HP.dow(yd)] + "'s run, checked off from your watch.", "logged copy, yesterday: " + lgY.body);
 { const lf = loggedCopy({...run, mi: 0, minutes: 50, type: "lift"}, {type: "lift", title: "Strength · full body"}, T, T);
   ok(lf.title === "Full body · 50 min" && lf.body === "Checked off from your watch. Add your weights.", "logged copy: lifts (" + lf.title + " / " + lf.body + ")"); }
-ok(/ · 6\.8 km$/.test(loggedCopy(run, s0, T, T, "metric").title), "logged copy: metric");
+ok(/ · 6\.8 km @5:37\/km$/.test(loggedCopy(run, s0, T, T, "metric").title), "logged copy: metric");
 const sun = HP.addDays(mon0, 6), rc = recapCopy(plan, [], sun, new Set([mon0 + "-0"]), "imperial");
 ok(rc && /^Week · 1 of \d+ workouts done$/.test(rc.title) && /^Next week's key session: \w+'s .+\.$/.test(rc.body) && rc.url === "./#plan", "recap copy: " + (rc && rc.title + " / " + rc.body));
 ok(/long \d+(\.\d)? mi run/.test(rc.body), "recap: the key session is next week's long run");
@@ -231,8 +231,8 @@ try {
   const bodyOf = k => to(k).map(x => x.body.aps.alert.title + " / " + x.body.aps.alert.body);
   const isLogged = x => /^logged-/.test(x.body.aps["thread-id"] || "");
   const lgd = to("Auto").filter(isLogged);
-  // Dec 21: WHOOP style, "<session> · 4.2 mi" / "Checked off from your watch.", and it opens that workout's recap
-  ok(lgd.length === 1 && / · 4\.2 mi$/.test(lgd[0].body.aps.alert.title) && lgd[0].body.aps.alert.body === "Checked off from your watch." && /^\.\/#recap=[\w-]+$/.test(lgd[0].body.url || ""), "logged push: " + bodyOf("Auto") + " -> " + (lgd[0] && lgd[0].body.url));
+  // Dec 21: WHOOP style, "<session> · 4.2 mi @9:03/mi" / "Checked off from your watch.", and it opens that workout's recap
+  ok(lgd.length === 1 && / · 4\.2 mi @\d+:\d\d\/mi$/.test(lgd[0].body.aps.alert.title) && lgd[0].body.aps.alert.body === "Checked off from your watch." && /^\.\/#recap=[\w-]+$/.test(lgd[0].body.url || ""), "logged push: " + bodyOf("Auto") + " -> " + (lgd[0] && lgd[0].body.url));
   const ah = (lgd[0] || {}).headers || {};
   ok(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(ah.authorization || "") && ah["apns-topic"] === "com.milesetapp.app" && ah["apns-push-type"] === "alert", "APNs request carries the provider token and topic");
   ok(!to("Own").some(isLogged), "no logged push for a session the member checked off themselves");

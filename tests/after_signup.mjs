@@ -1,9 +1,9 @@
 // After sign-up, version A, with purchase screen 2 (Dec 21, 2026, Matthew: "make a nicer one that also shows the found you 100 and
 // it says I claim your spot beneath the 12997999 ... and then it ends January 1 so then the on boarding doesn't show that anymore").
 //   node tests/after_signup.mjs        (CHROME=<path to chrome> to use an installed browser)
-// 1 the Founding offer shows before the account with the live (mocked) count, the next spot and the real prices struck through,
-//   in dark and light, no sideways scroll · 2 Claim opens the Save your plan sheet · 3 no offer with 0 spots left, after Jan 1,
-//   or when the count can't load · 4 the trial step after the account is only for iPhone, with the paywall on, and never for
+// 1 the Founding offer shows before the account with the days left to join and the real prices struck through,
+//   in dark and light, no sideways scroll · 2 Claim opens the Save your plan sheet · 3 the offer stays when the 100 founding numbers are
+//   gone or the count can't load, and goes on Jan 1 · 4 the trial step after the account is only for iPhone, with the paywall on, and never for
 //   Founding, comp, a gift month or Pro · 5 the trial step draws the App Store paywall in place: Today / Day 5 / Day 7, selected
 //   Yearly plan, Restore, Keep Free (which goes on) and no grab handle.
 import {chromium} from "playwright";
@@ -90,12 +90,12 @@ async function afterAccount(p){
 
 // 1 and 2: the offer, dark then light; Claim opens the sheet
 for (const light of [false, true]){
-  const o = await open({light}), p = o.p, k = light ? "light" : "dark";
+  const o = await open({light, now: "2026-12-22T17:00:00Z"}), p = o.p, k = light ? "light" : "dark";
   const end = await toEnd(p);
   t(end === "offer", k + ": the Founding offer comes right before the account", end);
   if (end === "offer"){
     const tx = (await p.innerText(".obg-offer")).replace(/\s+/g, " ");
-    t(/47 spots left/.test(tx) && /Claim spot #54/.test(tx) && /53 athletes already in/.test(tx), k + ": the live count, the next spot and who's in", tx.slice(0, 160));
+    t(/10 days left/.test(tx) && /Join before January 1/.test(tx) && /Join free for life/.test(tx) && /53 athletes already in/.test(tx) && !/100|spot/i.test(tx), k + ": open to everyone until Jan 1, days left and who's in, no limit", tx.slice(0, 160));
     t(/\$79\.99\/yr/.test(tx) && /\$12\.99\/mo/.test(tx) && /You pay \$0/.test(tx) && /Ends Jan 1/.test(tx), k + ": real prices struck through, You pay $0, Ends Jan 1");
     t(await p.locator(".ofr-price s").count() === 2, k + ": both prices are struck through");
     t(!(await sideways(p)), k + ": no sideways scroll");
@@ -109,10 +109,12 @@ for (const light of [false, true]){
   t(o.st.errors.length === 0, k + ": no page errors", o.st.errors[0]); await o.ctx.close();
 }
 
-// 3: no offer when it can't be honest
-for (const [name, opt] of [["0 spots left", {founding: {left: 0, max: 100, members: 100}}], ["after Jan 1", {now: "2027-01-02T15:00:00Z"}], ["the count can't load", {founding: "fail"}]]){
+// 3: only the date closes it: member 101 and later see the same offer, and it's gone from Jan 1
+for (const [name, opt, want] of [["all 100 founding numbers taken", {now: "2026-12-30T17:00:00Z", founding: {left: 0, max: 100, members: 120}}, "offer"], ["the count not loading", {now: "2026-12-30T17:00:00Z", founding: "fail"}, "offer"], ["the date past Jan 1", {now: "2027-01-02T15:00:00Z"}, "sheet"]]){
   const o = await open(opt); const end = await toEnd(o.p);
-  t(end === "sheet", "no offer with " + name + ": straight to Save your plan", end);
+  t(end === want, "with " + name + ": " + (want === "offer" ? "the offer still shows" : "straight to Save your plan"), end);
+  if (want === "offer" && end === "offer"){ const tx = (await o.p.innerText(".obg-offer")).replace(/\s+/g, " "); t(/2 days left/.test(tx) && !/spot|only 100|full/i.test(tx), "  and it says nothing about spots", tx.slice(0, 160)); 
+    await tap(o.p, ".ofr-cta"); await wait(o.p, ".ob-sheet"); t(/Join before January 1\s*Free for life/.test(await o.p.innerText(".ob-sheet")), "  Save your plan says it too"); }
   t(o.st.errors.length === 0, name + ": no page errors", o.st.errors[0]); await o.ctx.close();
 }
 
