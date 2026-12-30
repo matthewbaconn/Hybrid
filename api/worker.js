@@ -70,6 +70,15 @@ Reply with ONLY this JSON, nothing else:
 {"items":[{"name":"short food name with amount","cal":0,"protein":0,"carbs":0,"fat":0}],"note":"one short sentence on any assumption you made, or empty"}
 Numbers are whole calories and grams. If there is no food, return {"items":[],"note":"No food found."}`;
 
+const FOOD_NAME_MAX = 200;   // Dec 30: 80 cut off what a member typed about a food (index.html has the same number)
+/* "Update estimate" (Dec 30): the member corrected the words of one food. The food as it was goes along, so "4 slices" instead of
+   "3 slices" scales the same cake instead of guessing a new one. "" when there is nothing usable. */
+function foodWas(w){
+  if (!w || typeof w !== "object" || typeof w.name !== "string" || !w.name.trim()) return "";
+  return '\nThis corrects one food you estimated before: "' + w.name.trim().slice(0, FOOD_NAME_MAX) + '" at ' + n0(w.cal) + " calories, " + n0(w.protein) + " g protein, " + n0(w.carbs) + " g carbs, " + n0(w.fat) + " g fat." +
+    " The new words are right. If only the amount changed, scale those numbers. If the food changed, estimate it again. Don't count the old food too.";
+}
+
 /* ---------- small helpers ---------- */
 const enc = new TextEncoder();
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -484,7 +493,7 @@ async function analyze(env, user, b){
 
   const content = [];
   if (image) content.push({type: "image", source: {type: "base64", media_type: mediaType, data: image}});
-  content.push({type: "text", text: text.trim() ? "What I ate: " + text : "Estimate the food in this photo."});
+  content.push({type: "text", text: text.trim() ? "What I ate: " + text + (image ? "" : foodWas(b.was)) : "Estimate the food in this photo."});
   // Nov 17: 6 failed food reads in 3 days. A busy or overloaded API (429/5xx/529), a dropped connection or a reply
   // without JSON now gets one more try; a bad request (4xx) does not. A read that fails on our side gives the
   // member's daily read back, so a hiccup never costs them one of their 30.
@@ -526,7 +535,7 @@ async function analyze(env, user, b){
   }
   await logEvent(env, "ai_food", true, took() + (Array.isArray(parsed.items) && parsed.items.some(x => x && x.name) ? "" : ", 0 found"));
   const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 12)
-    .map(x => ({name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    .map(x => ({name: String(x.name || "").slice(0, FOOD_NAME_MAX), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
   if (!items.length) await refundPhoto();   // Dec 26: a photo with no food found isn't the free photo of the day (tests/food_photo_quota.mjs)
   return {items, note: typeof parsed.note === "string" ? parsed.note.slice(0, 200) : ""};
 }
@@ -4654,7 +4663,7 @@ async function route(req, env, path, ctx){
     const b = await body(req), list = Array.isArray(b.items) ? b.items.slice(0, 12) : [];
     if (!isDate(b.date) || !list.length) throw new HttpError(400, "Bad food entry.");
     const meal = MEALS.includes(b.meal) ? b.meal : "Snack", t = now();
-    const rows = list.map(x => ({id: rand(10), date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    const rows = list.map(x => ({id: rand(10), date: b.date, meal, name: String(x.name || "").trim().slice(0, FOOD_NAME_MAX), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
     if (!rows.length) throw new HttpError(400, "Add a food name.");
     await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(x.id, user.id, x.date, x.meal, x.name, x.cal, x.protein, x.carbs, x.fat, t)));

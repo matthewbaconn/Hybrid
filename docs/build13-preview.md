@@ -81,3 +81,17 @@ Before it merges, and again after taking main:
 - `node tests/plan_saved_same.mjs`: every member's saved plan comes out the same as on main (needs `origin/main` fetched).
 - `node tests/every_button.mjs`, then again with `B13=0`, `THEME=light` and `W=320 H=568`.
 - The usual tests twice: as is, and with `BUILD13_OPEN = "all"`. A test of the held side fails on the second run by design.
+
+## The build after 13
+Small app-only ideas that come out once Build 13 is out, on the web and iPhone together. They sit in `NEXT` in `api/build13.mjs` with their
+own switch, `BUILD14_OPEN` in `api/wrangler.toml`; the same two accounts have them early, and `BUILD13_OPEN = "all"` never opens them.
+Before that build goes to Apple, name each one in the review notes, as above. (#997 and #1032 add the same list: keep one, with every name in it.)
+
+| Name | Feature | Where |
+| --- | --- | --- |
+| `foodwords` | The food name box on the review screen grows to fit the whole text (200 characters), and "Update estimate" reads the food again from the edited words | Food > take a photo of a meal > change the words of a food |
+
+What's new lines for that release:
+```js
+["fork", "Fix what the photo got wrong", "Change the words of a food, like 3 slices to 4, then tap Update estimate. The calories and macros follow.", "food", null, "<id>"],
+```
