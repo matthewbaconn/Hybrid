@@ -5,9 +5,9 @@
 <script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Start Mileset with a training partner</title>
-<meta name="description" content="The first four weeks decide whether training sticks. Start your Mileset plan with one friend: same weeks, your own plans. Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.">
+<meta name="description" content="The first four weeks decide whether training sticks. Start your Mileset plan with one friend: same weeks, your own plans. Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.">
 <meta property="og:title" content="Start Mileset with a training partner">
-<meta property="og:description" content="Four weeks, two people, one plan each. Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.">
+<meta property="og:description" content="Four weeks, two people, one plan each. Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.">
 <meta property="og:image" content="https://milesetapp.com/og-home.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -89,14 +89,14 @@ footer a{color:var(--muted)}
 <label>Your next session<input id="sess" value="an easy 30-minute run" maxlength="60" autocomplete="off"></label>
 <label>When<input id="when" value="on Saturday morning" placeholder="tomorrow at 7am" maxlength="40" autocomplete="off"></label>
 </div>
-<div class="note"><div class="msg" id="msg">I'm doing an easy 30-minute run on Saturday morning. Want to do it with me? Mileset builds each of us a plan around our own days. Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.
+<div class="note"><div class="msg" id="msg">I'm doing an easy 30-minute run on Saturday morning. Want to do it with me? Mileset builds each of us a plan around our own days. Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.
 https://app.milesetapp.com/?src=together-session</div></div>
 <button class="btn" id="share" type="button">Share the invite</button>
 <p class="small" id="done" role="status" style="margin-top:10px;text-align:center"></p>
 
 <section class="cta">
 <h2 style="margin-top:0">Start together</h2>
-<p>Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features. No watch needed; Garmin, Strava and Apple Health work if you have them.</p>
+<p>Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free. No watch needed; Garmin, Strava and Apple Health work if you have them.</p>
 <a class="btn" href="https://app.milesetapp.com/?src=together">Build my free plan</a>
 <a class="btn ghost" href="/">What Mileset does</a>
 </section>
@@ -107,7 +107,7 @@ https://app.milesetapp.com/?src=together-session</div></div>
 (function(){
   var b=document.getElementById("share"),m=document.getElementById("msg"),d=document.getElementById("done"),
       se=document.getElementById("sess"),wh=document.getElementById("when"),t=m.textContent;
-  var F=Date.now()<Date.parse("2027-01-01T05:00:00Z")?"Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.":"Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.";   // the lifetime offer comes off the site as launch day starts
+  var F=Date.now()<Date.parse("2027-01-01T05:00:00Z")?"Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.":"It's free to start.";   // the lifetime offer comes off the site as launch day starts
   function upd(){var a=se.value.trim()||"an easy 30-minute run",w=wh.value.trim()||"on Saturday morning";
     t="I'm doing "+a+" "+w+". Want to do it with me? Mileset builds each of us a plan around our own days. "+F+"\nhttps://app.milesetapp.com/?src=together-session";
     m.textContent=t;d.textContent="";}

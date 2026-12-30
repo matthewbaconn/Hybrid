@@ -1,7 +1,7 @@
 // Every automatic member email shares one look (api/mail_look.mjs) and follows Matthew's word rules (Dec 23, 2026).
 // Pure: no server, no real mail.  node tests/member_mail.mjs   PREVIEW=<dir> also saves each email as a page.
 import fs from "node:fs"; import path from "node:path";
-import { comebackContent, firstWorkoutContent, nudgeContent, resetContent, smallerFirstContent, updateContent, welcomeContent } from "../api/member_mail.mjs";
+import { comebackContent, lullContent, firstWorkoutContent, nudgeContent, resetContent, smallerFirstContent, updateContent, welcomeContent } from "../api/member_mail.mjs";
 import { trialEndContent } from "../api/trial_mail.mjs";
 import { weeklyMail } from "../api/weekly_mail.mjs";
 import { shot } from "../api/mail_look.mjs";
@@ -12,9 +12,11 @@ const week = body => ({subject: "Friday", ...weeklyMail({body, card: null, unsub
 const mails = {
   welcome: welcomeContent({name, fno: null, unsub: U, addr}),
   founding: welcomeContent({name, fno: 82, unsub: U, addr}),
+  early: welcomeContent({name, fno: 0, unsub: U, addr}),   // joined before Jan 1, after the 100 founding numbers
   first: firstWorkoutContent({name, when: "Today", title: "Easy run · 3 mi", unsub: U, addr}),
   first2: smallerFirstContent({name, unsub: U, addr}),
   comeback: comebackContent({name, unsub: U, addr}),
+  lull: lullContent({name, unsub: U, addr}),
   nudge: nudgeContent({name, unsub: U, addr}),
   trial: trialEndContent({name, endsIso: "2027-01-10T15:00:00Z", tz: "America/New_York", address: addr}),
   reset: resetContent({name, link: RESET}),
@@ -32,9 +34,10 @@ for (const [k, m] of Object.entries(mails)){
   t(account ? !/unsubscribe/i.test(m.html + m.text) : m.html.includes(U.replace("&", "&amp;")) && m.text.includes(U), k + ": " + (account ? "an account email, no unsubscribe" : "unsubscribe link in html and text"));
   t(!/Wahoo|COROS|Polar|Suunto/i.test(words), k + ": names no watch that can't connect directly");
   t([...m.html.matchAll(/<img\b[^>]*src="https:\/\/app\.milesetapp\.com\/([^"]+)"[^>]*>/g)].every(x => fs.existsSync(path.join(root, x[1])) && /\balt="/.test(x[0])), k + ": every picture exists and has alt text");
-  t(k === "founding" || !/founding|free for life|\bfree\b(?! trial)/i.test(words), k + ": says nothing about free or founding, so Jan 1 can't make it wrong");
+  t(k === "founding" || k === "early" || !/founding|free for life|\bfree\b(?! trial)/i.test(words), k + ": says nothing about free or founding, so Jan 1 can't make it wrong");
 }
-t(/Founding Member #82 of 100/.test(mails.founding.text) && /Founding Member #82 of 100/.test(mails.founding.html), "a founding member sees their own number");
+for (const [k, w] of [["founding", /You're Founding Member #82\. Mileset is free for you for life/], ["early", /You joined before January 1, so Mileset is free for you for life/]])
+  t(w.test(mails[k].text) && w.test(mails[k].html.replace(/&#39;/g, "'")) && !/of 100/.test(mails[k].text + mails[k].html), k + ": free for life is said, with no limit");
 t(/run/i.test(mails.welcome.text.split("\n")[2]) && /lift/i.test(mails.welcome.text.split("\n")[2]) && /food/i.test(mails.welcome.text) && /WHOOP, Garmin, Apple Watch, Oura/.test(mails.welcome.text), "welcome leads with running and lifting, then food and recovery devices");
 t(mails.first.html.includes("?src=x-nudge-auto&amp;m=1#today") && mails.first.text.includes("?src=x-nudge-auto&m=1#today"), "first workout keeps its tracking tag");
 t(/Open today's workout/.test(mails.first.text) && !/today's workout/.test(firstWorkoutContent({name, when: "Friday", title: "Lift", unsub: U}).text), "the button only says today when it is today");
@@ -43,7 +46,7 @@ t(/Sunday, January 10/.test(mails.trial.subject) && /in 2 days/.test(trialEndCon
 t(!/<b>x/.test(welcomeContent({name: "<b>x", fno: null, unsub: U}).html) && !/<i>/.test(firstWorkoutContent({name, when: "Today", title: "<i>", unsub: U}).html), "names and workout titles are escaped");
 t((mails.update.html.match(/font-weight:800;color:#A81F23">\d</g) || []).length === 2, "a one-off update shows its numbered lines as steps");
 t(["today", "plan", "food", "recovery", "friends"].every(k => shot(k) && fs.existsSync(path.join(root, "brand/email/app-" + k + ".jpg"))) && shot("nope") === "", "every app picture is there");
-for (const none of [null, "", "  "]) for (const m of [welcomeContent({name: none, fno: null, unsub: U}), firstWorkoutContent({name: none, when: "Today", title: "Run", unsub: U}), nudgeContent({name: none, unsub: U}), smallerFirstContent({name: none, unsub: U}), comebackContent({name: none, unsub: U})])
+for (const none of [null, "", "  "]) for (const m of [welcomeContent({name: none, fno: null, unsub: U}), firstWorkoutContent({name: none, when: "Today", title: "Run", unsub: U}), nudgeContent({name: none, unsub: U}), smallerFirstContent({name: none, unsub: U}), comebackContent({name: none, unsub: U}), lullContent({name: none, unsub: U})])
   t(!/, ?there|, *[?]?$/.test(m.subject) && !/<h1[^>]*>[^<]*, there/.test(m.html), "no first name: the subject and heading leave it out (" + m.subject + ")");
 t(/^Welcome to Mileset, Sam$/.test(welcomeContent({name: "Sam Lee", fno: null, unsub: U}).subject), "with a first name, the subject uses it");
 if (process.env.PREVIEW){ fs.mkdirSync(process.env.PREVIEW, {recursive: true}); for (const [k, m] of Object.entries(mails)) fs.writeFileSync(path.join(process.env.PREVIEW, k + ".html"), m.html); }

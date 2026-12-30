@@ -124,6 +124,23 @@ try {
   ok(n("SELECT COUNT(*) AS n FROM activities WHERE user_id = '" + uid + "' AND ext_id = 'ga5'") === 1, "Apple Health first, Garmin second: the kept copy is Garmin's");
   ok(pushes.length === p3 + 1, "Apple Health first, Garmin second: no second notification (" + (pushes.length - p3) + ")");
 
+  // 4b. Dec 29 (Matthew): each sport's one main number is on the notification itself, from what Garmin really sends
+  ok(/ · 8\.1 mi @7:55\/mi$/.test(pushes[0].title), "run: distance and pace (" + pushes[0].title + ")");
+  ok(/ · 5 mi @9:00\/mi$/.test(pushes[1].title), "Strava run: distance and pace (" + pushes[1].title + ")");
+  const day4 = addDays(today, -1), at = h => Math.floor(Date.parse(day4 + "T00:00:00Z") / 1000) + h * 3600;
+  ok((await call(token, "PUT", "/api/lifts", {date: day4, sets: [{ex: "Squat", weight: 185, reps: 5, sets: 5}, {ex: "Row", weight: 100, reps: 10, sets: 4}]})).ok, "weights logged");
+  for (const [name, act, want] of [
+    ["ride", {activityType: "CYCLING", activityName: "Ride", startTimeInSeconds: at(3), durationInSeconds: 4550, distanceInMeters: 35406}, / · 22 mi @17\.4 mph$/],
+    ["pool swim, rest left out", {activityType: "LAP_SWIMMING", activityName: "Pool Swim", startTimeInSeconds: at(5), durationInSeconds: 2040, distanceInMeters: 1371.6, numberOfActiveLengths: 60, averageSpeedInMetersPerSecond: 1371.6 / 1680}, / · 1,500 yd @1:52\/100 yd$/],
+    ["strength, weights logged", {activityType: "STRENGTH_TRAINING", activityName: "Strength", startTimeInSeconds: at(7), durationInSeconds: 3720, distanceInMeters: 0}, / · 8,625 lb$/],
+    ["HYROX", {activityType: "HIIT", activityName: "HYROX", startTimeInSeconds: at(9), durationInSeconds: 4360, distanceInMeters: 0}, /^HYROX · 1:12:40$/],
+    ["walk", {activityType: "WALKING", activityName: "Walking", startTimeInSeconds: at(11), durationInSeconds: 2280, distanceInMeters: 3380}, / · 2\.1 mi · 38 min$/]]){
+    const b4 = pushes.length;
+    await garmin({activities: [{userId: "g-1", summaryId: "sp" + b4, startTimeOffsetInSeconds: 0, averageHeartRateInBeatsPerMinute: 130, ...act}]});
+    await settle();
+    ok(pushes.length === b4 + 1 && want.test(pushes[b4].title), name + ": " + pushes.slice(b4).map(p => p.title + " | " + p.body).join(" // "));
+  }
+
   // 5. a genuinely different Garmin run later still gets its own notification
   const p2 = pushes.length, start4 = start + 2.5 * 3600;
   await garmin({activities: [{...sum, summaryId: "ga4", startTimeInSeconds: start4, durationInSeconds: 1200, distanceInMeters: 3200}]});
