@@ -29,7 +29,8 @@ jobs:
             (VER=$v timeout 300 node previews/one-red/site.mjs > shots/site-$v.txt 2>&1; echo "exit $?" >> shots/site-$v.txt) &
             wait
           done
-          for v in $(cat previews/one-red/audit.txt); do VER=$v ONLY=contrast VERBOSE=1 timeout 900 node previews/one-red/audit.mjs > shots/audit-$v.txt 2>&1; echo "exit $?" >> shots/audit-$v.txt; done
+          for v in $(cat previews/one-red/audit.txt); do (VER=$v ONLY=contrast VERBOSE=1 LANES=2 timeout 900 node previews/one-red/audit.mjs > shots/audit-$v.txt 2>&1; echo "exit $?" >> shots/audit-$v.txt) & done; wait
+          true
       - if: always()
         env: {T: "${{ secrets.GITHUB_TOKEN }}"}
         run: |

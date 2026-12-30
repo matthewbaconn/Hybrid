@@ -1,1 +1,4 @@
 before
+a
+b
+c

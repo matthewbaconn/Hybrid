@@ -1,0 +1,7 @@
+/* thin icon strokes and tiny marks: too thin for the deep red on dark, so they go cream with the words */
+#ptr svg,#cr li svg,.tdy.t6 .t6ti,.svb-ri svg,.ob-eat-r svg{stroke:var(--red-t)}
+.pa-star svg{fill:var(--red-t)}
+:focus-visible{outline-color:var(--red-t)!important}
+.nbell i,.nr-w i,.hdr-act .hdr-more[aria-current="page"]::after{background:var(--red-t)}
+.spin{border-top-color:var(--red-t)}
+html:not([data-theme=light]){--cat-edge:#F6F2EB}

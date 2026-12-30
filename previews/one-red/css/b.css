@@ -1,0 +1,5 @@
+/* B: red shapes that end in cream: bars get a cream tip, thin outlines go cream, charts keep red with a cream line on top */
+html:not([data-theme=light]) :is(.bar i,.wbar i,.rc-bar i,.obg-bar i,.ob-fbar-t i,.gt-prog i){background:linear-gradient(90deg,var(--accent) calc(100% - 5px),#F6F2EB calc(100% - 5px))}
+html:not([data-theme=light]) .pa-bar.c-run{stroke:#F6F2EB;stroke-width:1;vector-effect:non-scaling-stroke}
+html:not([data-theme=light]) .tdy.t6 .t6shape .eb :is(i.z3,i.z4,i.z5){box-shadow:inset 0 2px 0 #F6F2EB}
+html:not([data-theme=light]) :is(.slist.pro){box-shadow:inset 0 0 0 1px var(--red-t)}

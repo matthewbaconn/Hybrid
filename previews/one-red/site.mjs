@@ -1,8 +1,8 @@
 // PREVIEW ONLY, never merged: the website home page on a phone, one CSS file per version
 import {chromium} from "playwright"; import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const VER = process.env.VER || "before", CSS = VER === "before" ? "" : fs.readFileSync("previews/one-red/css/site-" + VER + ".css", "utf8");
+const VER = process.env.VER || "before"; import {site as recolor} from "./versions.mjs";
 const TY = {".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".json": "application/json"};
-const s = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split("?")[0]); if (f === "/") f = "/index"; if (!path.extname(f)) f += ".html"; const send = (e, b) => { if (e){ r.writeHead(404); r.end(); return; } if (path.extname(f) === ".html") b = Buffer.from(String(b).replace(/<\/body>/, () => "<style>" + CSS + "</style></body>")); r.writeHead(200, {"content-type": TY[path.extname(f)] || "text/html"}); r.end(b); };
+const s = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split("?")[0]); if (f === "/") f = "/index"; if (!path.extname(f)) f += ".html"; const send = (e, b) => { if (e){ r.writeHead(404); r.end(); return; } if (path.extname(f) === ".html") b = Buffer.from(recolor(String(b), VER)); if (path.extname(f) === ".js" && VER !== "before") b = Buffer.from(String(b).replace(/#F04E53/gi, "#A81F23")); r.writeHead(200, {"content-type": TY[path.extname(f)] || "text/html"}); r.end(b); };
   fs.readFile(path.join("home", f), (e, b) => e ? fs.readFile(path.join(".", f), send) : send(null, b)); });
 await new Promise(r => s.listen(0, "127.0.0.1", r)); const O = "http://127.0.0.1:" + s.address().port, out = "shots/" + VER; fs.mkdirSync(out, {recursive: true});
 const b = await chromium.launch();

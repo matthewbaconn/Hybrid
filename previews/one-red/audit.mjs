@@ -13,13 +13,13 @@ import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(process.env.ROOT || path.join(here, "..", ".."));
 const env = (k, d) => (process.env[k] || d).split(",").filter(Boolean), ONLY = env("ONLY", "contrast,small,big"), THEMES = env("THEME", "dark,light"), WIDTHS = env("W", "320,393").map(Number), WANT = env("SCREENS", "");
-const VER = process.env.VER || "before", CSS = VER === "before" ? "" : fs.readFileSync(path.join(here, "css", VER + ".css"), "utf8");
+const VER = process.env.VER || "before"; import {app as recolor} from "./versions.mjs";
 const SHOTS = process.env.SHOTS || "", VERBOSE = !!process.env.VERBOSE;
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   const f = path.join(root, p); if (!f.startsWith(root)){ r.writeHead(404); r.end(); return; }
   fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); return; }
-    if (p === "/index.html") b = Buffer.from(String(b).replace("function go(s){", "window.__go = s => go(s); window.__ev = c => eval(c);\nfunction go(s){")); if (p === "/index.html") b = Buffer.from(String(b).replace(/<\/body>(?![\s\S]*<\/body>)/, () => "<style id=onered>" + CSS + "</style></body>"));   // test only: open a screen by name
+    if (p === "/index.html") b = Buffer.from(String(b).replace("function go(s){", "window.__go = s => go(s); window.__ev = c => eval(c);\nfunction go(s){")); if (p === "/index.html") b = Buffer.from(recolor(String(b), VER));   // test only: open a screen by name
     r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
 await new Promise(r => srv.listen(0, "127.0.0.1", r)); const ORIGIN = "http://127.0.0.1:" + srv.address().port;
 const FONT_CSS = fs.readFileSync(path.join(root, "ios", "fonts", "fonts.css"), "utf8").replace(/url\(fonts\//g, "url(" + ORIGIN + "/ios/fonts/") +

@@ -1,0 +1,2 @@
+/* C: red only on big things (buttons, today's card, chosen tab); bars, lines and charts go cream */
+html:not([data-theme=light]):root{--accent-2:#F6F2EB}
