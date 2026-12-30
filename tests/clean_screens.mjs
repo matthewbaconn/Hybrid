@@ -44,6 +44,10 @@ for (const [label, o] of [["393", {}], ["320, light", {w: 320, h: 568, theme: "l
     for (const s of pages){ await back(p); await run(p, "go('" + s + "')"); await p.waitForTimeout(300); (await keys(p)).forEach(k => got.add(k)); }
     const lost = [...had[n]].filter(k => !got.has(k) && !GONE.has(k)); t(!lost.length, n + ": every button of the usual screen is still there", lost.join(", ")); }
   for (const s of ["t-sleep", "t-hrv", "t-rhr"]) for (const r of ["w", "m", "q"]){ await back(p); await run(p, "dpR='" + r + "';go('" + s + "')"); await p.waitForTimeout(550); const W = await wide(p), ok = await p.evaluate(() => !!document.querySelector("svg.qx-big") && document.body.innerText.includes("Garmin")); t(ok && !W.length, label + ": " + s + " " + r + " has its chart and names Garmin", W.join(" | ")); }
+  // eased after yesterday's hard workout: the note and, when Garmin workouts were looked at, the word Garmin right under it
+  for (const g of [true, false]){ await back(p); await run(p, "feat.hardgarmin=" + g + ";(()=>{const d=dayOf(TODAY);d.sessions=[{...plan.weeks.flatMap(w=>w.days).flatMap(d=>d.sessions).find(x=>x.type==='easy'),o:1,custom:1,was:'Tempo run · 6 mi',why:HP.HARD_EASED}]})();go('session')"); await p.waitForTimeout(400);
+    const e = await p.evaluate(() => { const e = [...document.querySelectorAll(".qx-sess .fbnote")].find(x => /yesterday's hard workout/.test(x.textContent)); return e ? ((e.nextElementSibling || {}).textContent || "none") : "no note"; });
+    if (process.env.SHOT && g) await p.screenshot({path: process.env.SHOT + "-" + label.slice(0, 3) + ".png"}); t(/^Uses Garmin data$/.test(e) === g && e !== "no note", label + ": an eased workout " + (g ? "names Garmin under its note" : "has no Garmin word when no Garmin workout counts"), e); }
   await p.context().close(); }
 t(!errs.length, "no page errors", [...new Set(errs)].slice(0, 3).join(" | "));
 console.log(bad ? bad + " FAILED" : "ALL OK"); await b.close(); srv.close && srv.close(); process.exit(bad ? 1 : 0);
