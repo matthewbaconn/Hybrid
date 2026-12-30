@@ -38,6 +38,8 @@ t(!wrong.length && bars >= 34, bars + " website pages get the word alone in the 
 /* 4. emails */
 t(mailHead(MIDNIGHT - 1) === MAIL_HEAD && /mileset-mark-192\.png/.test(mailHead(MIDNIGHT)) && mailHead(MIDNIGHT).indexOf("<img") < mailHead(MIDNIGHT).indexOf("</tr><tr>") && mailHead(MIDNIGHT).indexOf("MILESET<") > mailHead(MIDNIGHT).indexOf("</tr><tr>"), "emails: today's header until midnight, then the M above MILESET");
 
+{ const { mailPage, shot } = await import("../api/mail_look.mjs"), now = Date.now, at = x => { Date.now = () => x; const h = mailPage({subject: "x", inner: shot("today"), foot: "f"}); Date.now = now; return h; };
+  t(/app-today\.jpg"/.test(at(MIDNIGHT - 1)) && at(MIDNIGHT - 1).includes(MAIL_HEAD) && /app-today\.jpg\?v=2"/.test(at(MIDNIGHT)) && at(MIDNIGHT).includes("mileset-mark-192.png?v=2"), "a whole email changes at midnight, and its pictures get a new address so Gmail doesn't show its old copy"); }
 /* the switch's class is its own: it was "nl" at first, which the app's native list already uses, so every h2 would have shrunk on January 1 (Dec 29) */
 { const css = [...APP.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n").replace(/\/\*[\s\S]*?\*\//g, ""), cls = (APP.match(/if\(NL\)document\.documentElement\.classList\.add\("([\w-]+)"\)/) || [])[1];
   const uses = css.match(new RegExp("[^{},]*\\." + cls + "(?![\\w-])[^{},]*", "g")) || [], odd = uses.map(x => x.trim()).filter(x => !new RegExp("^(html(\\[[^\\]]*\\])?(\\." + cls + "|:not\\(\\." + cls + "\\))|\\." + cls + ") ?([#.]|\\[)").test(x) || /^\S+ (section|h\d|p|button)\b/.test(x));
