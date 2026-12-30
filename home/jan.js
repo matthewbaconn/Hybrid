@@ -45,7 +45,7 @@
   st.textContent = ".jan{margin-top:24px;max-width:32em;padding:14px 16px;border-left:2px solid var(--red);border-radius:10px;background:var(--raise);font-size:15px;line-height:1.55;color:var(--muted)}" +
     ".jan strong{color:var(--ink);font-weight:500;font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}.jan a{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;white-space:nowrap}.jan a:hover{color:#fff}";
   document.head.appendChild(st);
-  // One sentence for both notes: the live "68 spots left" count moves into the card (the page's own script keeps filling it in),
+  // One sentence for both notes: a page's own count (#fspots), if it has one, moves into the card,
   // so the separate Founding line, which said the same thing, steps aside until Jan 1.
   var p = document.createElement("p"), a = document.createElement("a"), cnt = document.getElementById("fspots");
   p.className = "jan"; p.id = "janline";

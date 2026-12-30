@@ -26,13 +26,7 @@
     ["Join before January 1 and it's free for life.", "Free to start."],   // homepage and /get-the-app
     [", free for life if you join before January 1", ", free to start"],
     ["Yes. Join before January 1, 2027 and it's free for life, including anything paid we add later.", FAQ],
-    ["The first 100 members before Jan 1, 2027 get it free for life.", "It's free to start."],
-    ["The first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.", FAQ],
-    ["Yes, for the first 100 members. Everyone who joins as one of the first 100 before Jan 1, 2027 is free for life, including anything paid we add later. Spots are limited.", FAQ],
-    [", free for the first 100 members", ", free to start"],
-    ["The first 100 members who join before Jan 1, 2027 are free for life.", "It's free to start."],
     ["Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.", "Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free."],
-    [" · Founding 100", ""],
     ["Join by December 31", "Your plan"],
     ["Free for life", "Free to start"],
     ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"]

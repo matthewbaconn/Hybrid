@@ -41,6 +41,7 @@ export async function autoDone(env, deps, nowMs = Date.now()){
           if (!ins.meta.changes || had) continue;   // seen before (maybe unticked since), or the member's own check-off
           const d = await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(uid, key).run();
           if (d.meta.changes) marked.push({user_id: uid, key, date, i: +i, act: a, session: s, today: L.date, st});
+          if (d.meta.changes) Object.assign(marked[marked.length - 1], {acts: U.acts, name: s.title});   // for the notification's main number
         }
       }
     } catch(e){ console.log("autodone", e && e.message); }
