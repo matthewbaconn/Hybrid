@@ -84,7 +84,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   --st-good-m:color-mix(in srgb,var(--good) 45%,var(--surface)); --st-ok-m:color-mix(in srgb,var(--muted) 45%,var(--surface));
   --st-warn-m:color-mix(in srgb,var(--warn) 45%,var(--surface)); --st-bad-m:color-mix(in srgb,var(--crit) 45%,var(--surface));
   /* workouts on the calendar and week list */
-  --cat-easy:#561A1D; --cat-tempo:#A81F23; --cat-long:#F04E53; --cat-strength:#F6F2EB; --cat-cross:#FF9AA5; --cat-race:#F04E53; --cat-rest:#6F6A64;
+  --cat-easy:#561A1D; --cat-tempo:#A81F23; --cat-long:#F04E53; --cat-strength:#F6F2EB; --cat-cross:#FF9AA5; --cat-race:#F04E53; --cat-rest:#6F6A64; --cat-extra:#948E86;
   /* see-through layers: a pressed row, the dim behind a sheet, shadows, frosted glass */
   --press:rgba(246,242,235,.07); --scrim:rgba(0,0,0,.6); --shade:rgba(0,0,0,.4);
   --lg-bg:rgba(20,21,26,.55); --lg-bg-strong:rgba(20,21,26,.72); --lg-solid:rgba(20,21,26,.96); --lg-border:rgba(246,242,235,.14); --lg-hi:rgba(246,242,235,.22);
@@ -104,7 +104,7 @@ html[data-theme="light"]:root{
   --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:linear-gradient(#A51F22,#7A0D12); --sp-ink:#FFFFFF;
   --accent-2:#A81F23; --accent-soft:rgba(168,31,35,.10); --hero:#F6E0DC; --rose:#E8697B; --rose-t:#B23C52;
   --good:#1E9E47; --warn:#A87C00; --crit:#D70015; --good-t:#167A37; --warn-t:#7F5E00; --crit-t:#B80012;
-  --cat-easy:#F3BABB; --cat-tempo:#E27C7F; --cat-long:#A81F23; --cat-race:#A81F23; --cat-strength:#090A0D; --cat-cross:#E8697B; --cat-rest:#8F897F;
+  --cat-easy:#F3BABB; --cat-tempo:#E27C7F; --cat-long:#A81F23; --cat-race:#A81F23; --cat-strength:#090A0D; --cat-cross:#E8697B; --cat-rest:#8F897F; --cat-extra:#5E5952;
   --press:rgba(9,10,13,.05); --scrim:rgba(9,10,13,.4); --shade:rgba(9,10,13,.14);
   --chk-a:#85868D; --chk-b:#7A7B82; --over-d:#1D1F25; --over-l:#E9E6E0;
   --lg-bg:rgba(255,255,255,.6); --lg-bg-strong:rgba(255,255,255,.82); --lg-solid:rgba(255,255,255,.96); --lg-border:rgba(9,10,13,.1); --lg-hi:rgba(255,255,255,.9);
@@ -332,6 +332,7 @@ button{cursor:pointer}
 .mvr{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;padding-left:0}
 .mvr span{font-size:var(--fs-13);color:var(--muted);white-space:nowrap} .mvr b{font-weight:600;font-size:var(--fs-15);overflow-wrap:anywhere}
 .mvpv em{font-style:normal;font-size:var(--fs-13);color:var(--warn-t)} .mvpv .okm{display:flex;align-items:center;gap:6px;font-style:normal;font-size:var(--fs-13);color:var(--good-t)} .mvpv .okm .ic{width:15px;height:15px}
+.cnt .mvo em{display:block;font-style:normal;font-size:var(--fs-13);color:var(--warn-t);margin-top:4px}
 .mvhint{margin:0;text-align:center;font-size:var(--fs-15);color:var(--muted);padding:6px 0}
 .pzhero .hgo{gap:10px}
 .btn.ghost{background:none;border-color:transparent;color:var(--muted)}
@@ -752,6 +753,7 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .pc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:18px;display:grid;gap:10px;align-content:start;min-width:0;text-align:left;color:var(--ink)}
 .pc.wide{grid-column:1/-1}
 .pc[data-act]{cursor:pointer}
+.phr-at{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font:500 var(--fs-15)/1.25 var(--f-body);color:var(--muted)}.phr-at span{white-space:nowrap}.phr-at select{flex:0 1 auto;width:auto;max-width:65%;min-height:44px}
 .pc .ph{display:flex;align-items:center;gap:8px;font:600 var(--fs-13)/1.25 var(--f-body);color:var(--muted);min-width:0}
 .pc .ph .ic{width:16px;height:16px;flex:none;color:var(--muted)} .pc .ph span{min-width:0}
 .pc .pm{margin:-6px 0 0;font-size:var(--fs-13);line-height:1.35;color:var(--muted)} .pc .ph i{margin-left:auto;font-style:normal;font-size:var(--fs-17);letter-spacing:0}
@@ -1199,6 +1201,10 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .aform{display:grid;gap:10px}
 .aform label{display:grid;gap:4px;font-size:var(--fs-13);color:var(--muted);min-width:0}
 .aform input,.aform select{min-height:44px}
+.aform .manual-measures,.apls .manual-measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(40%,1fr));gap:10px}
+.manual-measures .manual-time{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.manual-measures label{display:grid;min-width:0;gap:4px;font-size:var(--fs-13);color:var(--muted)}
+.manual-measures input{width:100%;min-width:0;scroll-margin-block:80px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .btn .ic{width:16px;height:16px}
 .btn.strava{background:#FC4C02;color:#fff}
@@ -4026,7 +4032,7 @@ html[data-theme="light"] .g-r:is(button):active,html[data-theme="light"] .g-chk 
 .pv6-dl{font:500 var(--fs-12)/1.2 var(--f-body);color:var(--muted)}
 .pv6-dt{font:600 var(--fs-15)/1.25 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
 .pv6-dd{margin:0;font:500 var(--fs-13)/1.3 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
-.pv6-dd b{font-weight:700}
+.pv6-dd b{font-weight:700}.pv6-ex{display:inline-block;width:11px;height:11px;margin-right:6px;background:linear-gradient(var(--cat-extra),var(--cat-extra)) 50%/100% 3px no-repeat,linear-gradient(var(--cat-extra),var(--cat-extra)) 50%/3px 100% no-repeat;vertical-align:-.05em}
 .pv6-dd b.c-run,.pv6-dd b.c-hyx{color:var(--accent-2)}.pv6-dd b.c-str{color:var(--ink)}.pv6-dd b.c-bike,.pv6-dd b.c-swim,.pv6-dd b.c-oth{color:var(--rose-t)}.pv6-dd b.c-walk{color:var(--muted)}
 .pv6-day .mvmark{margin:0;font-size:var(--fs-12)}
 .dg-on > .pv6-day{transition:opacity .16s ease}.dg-on > .pv6-day:not(.dg-ok){opacity:.45}.dg-on > .pv6-day.dg-src{opacity:.3}.dg-on > .pv6-day:active{transform:none}
@@ -4292,7 +4298,7 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .cl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;box-sizing:border-box;min-height:0.875rem;height:auto;min-width:0;padding:0 3px 0 5px;border-radius:var(--r-xs);overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;text-align:left;font:600 min(var(--fs-11),max(11px,3vw))/1.3 var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
 .cl.w1{white-space:nowrap;padding:0 0 0 4px}@media (max-width:350px){.cl.w1{letter-spacing:-.06em}}   /* one word (HYROX, Cardio) never breaks in the middle on the smallest iPhone (Dec 23) */
 @media (max-width:350px){.cd .cls{padding:0}.cl{padding:0 0 0 3px;letter-spacing:-.04em;overflow-wrap:break-word}.cl.w1{padding:0 0 0 3px}}   /* Dec 27 (overnight pass): on a 320-wide iPhone the day was 2px too narrow, so HYROX showed as "HYR..." and "Tempo 5" broke as "Tem / po 5"; the 2px edge mark keeps 1px of room */
-.cl.c-easy{--wc:var(--cat-easy);--ct:var(--ink)}.cl.c-tempo{--wc:var(--cat-tempo);--ct:var(--ink)}.cl.c-long{--wc:var(--cat-long);--ct:var(--on-ink)}.cl.c-strength{--wc:var(--cat-strength);--ct:var(--on-ink)}.cl.c-cross{--wc:var(--cat-cross);--ct:var(--black)}.cl.c-race{--wc:var(--cat-race);--ct:var(--on-ink)}.cl.c-rest{--wc:var(--cat-rest)}
+.cl.c-easy{--wc:var(--cat-easy);--ct:var(--ink)}.cl.c-tempo{--wc:var(--cat-tempo);--ct:var(--ink)}.cl.c-long{--wc:var(--cat-long);--ct:var(--on-ink)}.cl.c-strength{--wc:var(--cat-strength);--ct:var(--on-ink)}.cl.c-cross{--wc:var(--cat-cross);--ct:var(--black)}.cl.c-race{--wc:var(--cat-race);--ct:var(--on-ink)}.cl.c-rest{--wc:var(--cat-rest)}.cl.c-extra{--wc:var(--cat-extra);--ct:var(--on-ink)}
 html[data-theme="light"] .cl.c-easy,html[data-theme="light"] .cl.c-tempo{--ct:var(--ink)}html[data-theme="light"] .cl.c-strength{--ct:var(--on-ink)}
 .cl.c-easy,.cl.c-tempo{box-shadow:inset 2px 0 0 var(--cat-edge),inset 0 0 0 .5px color-mix(in srgb,var(--cat-edge) 55%,transparent)}
 .cl.s-done{background:var(--wc);color:var(--ct);box-shadow:none}
@@ -4303,6 +4309,7 @@ html[data-theme="light"] .cl.c-easy,html[data-theme="light"] .cl.c-tempo{--ct:va
 .cl.s-away{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--wk-away) 45%,transparent) 0 2px,transparent 2px 4.5px);box-shadow:inset 0 0 0 1px var(--wk-away);padding-left:3px;text-align:center}
 .cl.s-busy{background:color-mix(in srgb,var(--wk-away) 30%,transparent);box-shadow:inset 0 0 0 1px var(--wk-away);padding-left:3px;text-align:center}
 .cl.cl-more{background:none;box-shadow:none;color:var(--muted);padding-left:0;text-align:center;font-weight:500}
+.cl.c-extra::before{content:"+";margin-right:1px}.cl.c-extra.w1{padding-left:2px;letter-spacing:-.05em}.cl.c-extra.w1::before{margin-right:0}@media (max-width:380px){.cl.c-extra.w1{padding-left:1px;letter-spacing:-.08em}.cl.c-extra.w1::before{margin:0 -1px}}   /* one word still fits beside its plus */
 .cl.c-race::before{content:"";display:inline-block;width:5px;height:5px;margin:0 3px 1px 0;border-radius:var(--r-xs);background:currentColor;transform:rotate(45deg);vertical-align:middle}
 .cal-key{margin-top:14px;padding-top:10px;border-top:.5px solid var(--line)}
 .cal-key .wkkey-p{animation:none}
@@ -4378,8 +4385,10 @@ body.asking .tabbar,body.asking .askbar{opacity:0;pointer-events:none}
 .strip .sd{padding-bottom:6px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .sd .wbk{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:21px;min-width:0}
 .wb{display:block;width:20px;height:5px;border-radius:var(--r-xs);background:var(--wc);box-sizing:border-box;flex:none;font-style:normal}
-.wb.c-easy{--wc:var(--wk-easy)}.wb.c-tempo{--wc:var(--wk-tempo)}.wb.c-long{--wc:var(--wk-long)}.wb.c-strength{--wc:var(--wk-strength)}.wb.c-cross{--wc:var(--wk-cross)}.wb.c-race{--wc:var(--wk-race)}.wb.c-rest{--wc:var(--wk-rest)}
+.wb.c-easy{--wc:var(--wk-easy)}.wb.c-tempo{--wc:var(--wk-tempo)}.wb.c-long{--wc:var(--wk-long)}.wb.c-strength{--wc:var(--wk-strength)}.wb.c-cross{--wc:var(--wk-cross)}.wb.c-race{--wc:var(--wk-race)}.wb.c-rest{--wc:var(--wk-rest)}.wb.c-extra{--wc:var(--cat-extra)}
 .wb.s-planned{background:transparent;box-shadow:inset 0 0 0 1.5px var(--wc)}
+/* not planned (Dec 30, Matthew: Mileset colors only, so no blue): warm gray, and a plus, so it reads without color. The month's label starts with + */
+.wb.c-extra{width:11px;height:11px;margin:-3px 0;border-radius:0;background:linear-gradient(var(--cat-extra),var(--cat-extra)) 50%/100% 3px no-repeat,linear-gradient(var(--cat-extra),var(--cat-extra)) 50%/3px 100% no-repeat}
 .wb.s-missed{background:linear-gradient(162deg,transparent 41%,var(--wc) 41% 59%,transparent 59%),color-mix(in srgb,var(--wc) 22%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--wc) 45%,transparent)}
 .wb.s-skipped{height:2px;margin:1.5px 0;background:var(--wk-miss)}
 .wb.s-none{background:var(--wk-miss);opacity:.4}
@@ -5507,7 +5516,28 @@ function obFlush(){
       if (r.status === 401 || r.status === 429 || r.status >= 500) break;   // try again later: nothing is thrown away
       if (!r.ok){ const j = await r.json().catch(() => ({})); bad = j.error || "One change couldn't be saved."; }
       else sent++;
-      const L = obGet(), i = L.findIndex(y => y.k === x.k && JSON.stringify(y.d) === JSON.stringify(x.d)); if (i >= 0){ L.splice(i, 1); obSet(L); }
+      // A details edit can be queued before its POST gets a server id, even after a lost response.
+      let saved;
+      if (r.ok && x.p === "/api/activity"){
+        saved = (await r.json().catch(() => ({}))).activity;
+        if (!saved || !saved.id) break;
+      }
+      const L = obGet();
+      if (saved){
+        const temp = "q" + x.d.cid, prefix = "/api/activity/" + temp + "/";
+        for (const item of L){
+          if ((item.u && item.u !== x.u) || !item.p.startsWith(prefix)) continue;
+          item.p = item.p.replace(temp, saved.id);
+          item.k = item.k.replace(temp, saved.id);
+        }
+        if (!x.u || me && x.u === me.id){
+          const local = acts.find(a => a.id === temp);
+          if (local) Object.assign(local, {id: saved.id, queued: false});
+          if (actSel === temp) actSel = saved.id;
+          if (apl && apl.id === temp) apl.id = saved.id;
+        }
+      }
+      const i = L.findIndex(y => y.k === x.k && JSON.stringify(y.d) === JSON.stringify(x.d)); if (i >= 0){ L.splice(i, 1); obSet(L); }
     }
     const left = obMine().length; if (!left) obSaid = false;
     if (bad) toast(bad); else if (sent && !left) toast("Back online. Your changes are saved.");
@@ -5864,6 +5894,9 @@ async function apiCall(method, path, data){
 const sayAgain = (m, p) => (m === "GET" && p === "/api/me") || (m === "PUT" && p === "/api/settings") || (m === "POST" && p === "/api/login") ? 8000 : m === "POST" && (p === "/api/signup" || p === "/api/auth/google") ? 25000 : 0;
 async function apiSend(method, path, data){
   let r; const asked = token, wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
+  if (wait && method === "PUT" && /^\/api\/activity\/q/.test(path)){
+    obAdd(method, path, data); obFlush(); return {queued: true};
+  }
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (token !== asked) return LATE; if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
   const again = !wait && sayAgain(method, path); let j, twice = false;
   const send = async ms => { const x = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(ms ? {signal: AbortSignal.timeout(ms)} : {})});
@@ -6010,6 +6043,7 @@ function reviewHtml(rv, a, garminIn){
   // Rebuild even older notes in the current units without changing the saved review.
   if (a && (a.type === "swim" || a.type === "bike"))
     rv = {...rv, numbers: HU.sportNumbers(a, a.type === "swim" ? adxSwimT(a) : HU.rideFacts(a, units()))};
+  if (a?.source === "manual" && a.type === "run" && rv.numbers) rv = {...rv, numbers: actLine(a)};
   const gd = gDev(a), gm = gd ? ' · ' + gd : gBy(garminIn);
   if (rv.askFeel){
     // Strava workout: rule-based summary, then the coach needs the person's own take (Strava data isn't sent to AI)
@@ -6058,7 +6092,7 @@ function adaptPlan(pl){ return (planLimits && planLimits.auto_adjust === false ?
 function paceSync(){
   if (!plan) return;
   const free = !!planLimits && planLimits.auto_adjust === false;   // Free: setup paces (or the ones they typed in), and the plan still eases down (HP.applySafe, Dec 22)
-  const k = (free ? "free|" : "") + TODAY + "|" + Object.keys(done).filter(x => done[x]).sort().join() + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.said || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
+  const k = (free ? "free|" : "") + TODAY + "|" + Object.keys(done).filter(x => done[x]).sort().join() + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.said || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.source === "manual" ? HP.runSecs(a) : a.minutes || 0)).join(",");
   if (plan._ak === k) return;
   const m = plan.P.M; adaptPlan(plan); plan._ak = k; if (plan.P.M !== m) fbCache = null;
 }
@@ -6191,8 +6225,8 @@ function goalLine(a){ const g = plan && plan.profile.goalWeight; if (!g || !a) r
 /* ---------- workouts ---------- */
 function agoText(iso){ if (!iso) return "never"; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
 function actLine(a){
-  const pace = a.type === "run" && a.mi > 0 && a.minutes > 0 ? uP(a.minutes * 60 / a.mi) : '';
-  return [a.mi ? uD(a.mi, 2) : '', a.minutes ? a.minutes + ' min' : '', pace, a.avg_hr ? a.avg_hr + ' bpm' : '', a.cal ? comma(a.cal) + ' cal' : ''].filter(Boolean).join(' · ');
+  const pace = a.type === "run" && a.mi > 0 && a.minutes > 0 ? uP(HP.runSecs(a) / a.mi) : '';
+  return [a.mi ? uD(a.mi, 2) : '', a.minutes ? (a.seconds ? activityDuration(a) : a.minutes + ' min') : '', pace, a.avg_hr ? a.avg_hr + ' bpm' : '', a.cal ? comma(a.cal) + ' cal' : ''].filter(Boolean).join(' · ');
 }
 const r2 = x => Math.round(x * 100) / 100;
 /* every activity counts: effort 1-10 (no watch needed) and a plain-words summary after each one */
@@ -6218,8 +6252,8 @@ function summaryHtml(a){
 const A_TYPES = [["run","Run"],["lift","Strength"],["bike","Bike"],["swim","Swim"],["other","Other"]];
 function logFormS(){
   const p = aw.pre || {}, open = !!aw.more;
-  return '<div class="aform sx-log"><label>Type<select id="a-type">' + A_TYPES.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join("") + '</select></label>' +
-    '<div class="two"><label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + (p.mi ? uDn(p.mi, 2) : '') + '"></label><label>Minutes<input id="a-min" inputmode="numeric" placeholder="0" value="' + (p.minutes || '') + '"></label></div>' +
+  return '<div class="aform sx-log"><div class="two"><label>Type<select id="a-type">' + A_TYPES.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join("") + '</select></label>' +
+    '<label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + (p.mi ? uDn(p.mi, 2) : '') + '"></label></div>' + '<div class="manual-measures">' + manualFields("a", {min: p.minutes}) + '</div>' +
     '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
     '<button class="srow sx-md" type="button" data-act="amore" aria-expanded="' + open + '" aria-controls="a-more"><div><b>More details</b><span>Name, sport, date, heart rate, calories</span></div>' + D_NEXT + '</button>' +
     '<div class="sx-mf" id="a-more"' + (open ? '' : ' hidden') + '><div class="two"><label>Name<input id="a-name" maxlength="30" placeholder="Optional" value="' + esc(p.name || '') + '"></label><label>Sport<input id="a-sport" list="a-sports" placeholder="Any sport" maxlength="30"></label></div>' +
@@ -6229,6 +6263,27 @@ function logFormS(){
     '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
 }
 function logMore(on){ aw.more = on; qa("#a-more").forEach(e => { e.hidden = !on; }); qa('[data-act="amore"]').forEach(e => e.setAttribute("aria-expanded", String(on))); }
+// Both log layouts share the same minutes input. Keep plain minutes and pasted clock times working.
+function manualFields(prefix, f){
+  return '<div class="manual-time" role="group" aria-label="Workout time">' +
+    [["hour","Hours"],["min","Minutes"],["sec","Seconds"]].map(([key,label]) =>
+      '<label>' + label + '<input class="apl-in" id="' + prefix + '-' + key + '" inputmode="numeric" placeholder="0" value="' + esc(f[key] || "") + '"></label>').join("") + '</div>';
+}
+function manualMeasures(f){
+  const parts = f.min.trim().split(":");
+  if (parts.length > 3 || (parts.length > 1 && (f.hour || f.sec || parts.some(x => !x)))) return null;
+  const [h,m,s] = parts.length === 1 ? [f.hour, parts[0], f.sec] : parts.length === 2 ? ["", ...parts] : parts;
+  if (![h,m,s].every(x => /^\d*$/.test(x)) || +s >= 60 || (h && +m >= 60)) return null;
+  const seconds = +h * 3600 + +m * 60 + +s, minutes = seconds ? Math.max(1, Math.round(seconds / 60)) : 0;
+  if (!/^\d*(?:[.,]\d*)?$/.test(f.dist.trim())) return null;
+  const mi = f.dist.trim() ? HU.distIn(f.dist, units()) : 0;
+  if (minutes >= 20000 || !Number.isFinite(mi) || mi < 0 || mi > 200) return null;
+  return {mi: Math.round(mi * 1000) / 1000, seconds, minutes};
+}
+function manualDraft(a){
+  const t = HP.runSecs(a);
+  return {date: a.date, dist: a.mi ? String(uDn(a.mi, 3)) : "", hour: String(Math.floor(t / 3600) || ""), min: String(Math.floor(t % 3600 / 60) || ""), sec: String(t % 60 || "")};
+}
 function workoutCard(){
   const list = actsOn(TODAY);
   let h = (isNativeIOS && hkOffer ? '<div class="hk-offer" role="region" aria-label="Apple Health"><div style="flex:1 1 9.5rem;min-width:0"><b>Save workout to Apple Health?</b><span class="sub" style="display:block;margin:2px 0 0">Writes this workout into your Health app.</span></div><div style="display:flex;gap:8px;flex:none"><button class="btn primary" type="button" data-act="hksaveoff">Save</button><button class="btn" type="button" data-act="hksavedismiss">Dismiss</button></div></div>' : '') +
@@ -6247,7 +6302,7 @@ function workoutCard(){
       '<div class="two"><label>Sport<input id="a-sport" list="a-sports" placeholder="Pickleball, yoga, soccer…" maxlength="30"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + ((aw.pre || {}).venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + ((aw.pre || {}).venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
       '<datalist id="a-sports">' + A_SPORTS.map(x => '<option value="' + x + '">').join("") + '</datalist>' +
       '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
-      '<div class="three"><label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + ((aw.pre || {}).mi ? uDn(aw.pre.mi, 2) : '') + '"></label><label>Minutes<input id="a-min" inputmode="numeric" placeholder="0" value="' + ((aw.pre || {}).minutes || '') + '"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label></div>' +
+      '<div class="manual-measures"><label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + ((aw.pre || {}).mi ? uDn(aw.pre.mi, 2) : '') + '"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label>' + manualFields("a", {min: (aw.pre || {}).minutes}) + '</div>' +
       '<div class="two"><label>Rep pace (' + uPU() + ')<input id="a-wp" inputmode="numeric" placeholder="workouts"></label><label>Avg heart rate<input id="a-hr" inputmode="numeric" placeholder="optional"></label></div><div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + TODAY + '"></label><span></span></div>' +
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
@@ -6298,8 +6353,8 @@ function actStats(a){
   if (a.mi > 0) st.push(["Distance", swim ? adxSwimD(a) : uD(a.mi, 2)]);
   if (a.type === "run" && a.mi > 0 && a.minutes > 0) st.push(["Pace", uP(HP.runSecs(a) / a.mi)]);
   if (swim && adxSwimP(a)) st.push(["Pace", adxSwimP(a)]);
-  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", uS(a.mi / a.minutes * 60)]);
-  if (a.minutes) st.push(["Time", swim ? a6hms(adxSwimT(a).sec) : durTxt(a.minutes)]);
+  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", uS(a.mi * 3600 / HP.runSecs(a))]);
+  if (a.minutes) st.push(["Time", swim ? a6hms(adxSwimT(a).sec) : activityDuration(a)]);
   if (st.length < 3 && a.avg_hr) st.push(["Avg HR", a.avg_hr + ' bpm']);
   if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal)]);
   return st.slice(0, 3);
@@ -6374,6 +6429,7 @@ const weekLabel = ws => ws === mondayOf(TODAY) ? "This week" : ws === addDays(mo
    then the real route (`poly`) on a muted map, or, for strength, the logged lifts with PR chips. No route means no map. The old
    chips (heart rate, climb, effort, plan) live one tap away on the workout's own screen, with the Plan match card. */
 const A6_TC = {run: "var(--accent-2)", lift: "var(--ink)", bike: "var(--rose)", swim: "var(--rose)", other: "var(--rose)"};
+const activityDuration = a => a.source === "manual" && a.seconds ? a6hms(HP.runSecs(a)) : durTxt(a.minutes);
 function a6hms(sec){ sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return h ? h + ':' + pad(m) + ':' + pad(x) : m + ':' + pad(x); }
 // "8:41/mi" -> ["8:41", "/mi"]: the number big, the unit small and grey
 function a6vu(v){ const m = /^([\d:.,]+)\s*(.*)$/.exec(String(v)); return m ? [m[1], m[2]] : [String(v), '']; }
@@ -6396,7 +6452,7 @@ function a6stats(a, rows){
     const vol = rows.reduce((t, r) => t + liftVol(r), 0), sets = rows.reduce((t, r) => t + (r.sets || 0), 0);
     if (vol > 0) st.push(["Volume", comma(Math.round(uWn(vol))), uWU()]);
     if (sets > 0) st.push(["Sets", String(sets), ""]);
-    if (a.minutes > 0) st.push(["Time", String(Math.round(a.minutes)), "min"]);
+    if (a.minutes > 0) st.push(a.seconds ? ["Time", activityDuration(a), ""] : ["Time", String(Math.round(a.minutes)), "min"]);
     if (st.length < 3 && a.avg_hr) st.push(["Avg HR", String(a.avg_hr), "bpm"]);
     if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal), ""]);
     return st.slice(0, 3);
@@ -6404,8 +6460,8 @@ function a6stats(a, rows){
   if (a.type === "swim" && a.mi > 0){ const [v, u] = a6vu(adxSwimD(a)); st.push(["Distance", v, u]); if (adxSwimP(a)){ const [p, q] = a6vu(adxSwimP(a)); st.push(["Pace", p, q]); } }   // Dec 22: yards or metres and pace per 100, like a pool clock
   else if (a.mi > 0){ const d = +uDn(a.mi, 2); st.push(["Distance", d >= 100 ? String(Math.round(d)) : d.toFixed(1), uDU()]); }
   if (a.type === "run" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uP(HP.runSecs(a) / a.mi)); st.push(["Pace", v, u]); }
-  else if (a.type === "bike" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uS(a.mi / a.minutes * 60)); st.push(["Speed", v, u]); }
-  if (a.minutes > 0) st.push(["Time", a6hms(a.type === "swim" ? adxSwimT(a).sec : a.type === "run" && a.mi > 0 ? HP.runSecs(a) : a.minutes * 60), ""]);
+  else if (a.type === "bike" && a.mi > 0 && a.minutes > 0){ const [v, u] = a6vu(uS(a.mi * 3600 / HP.runSecs(a))); st.push(["Speed", v, u]); }
+  if (a.minutes > 0) st.push(["Time", a6hms(a.type === "swim" ? adxSwimT(a).sec : HP.runSecs(a)), ""]);
   if (st.length < 3 && a.avg_hr) st.push(["Avg HR", String(a.avg_hr), "bpm"]);
   if (st.length < 3 && a.elev_ft > 0){ const [v, u] = a6vu(uE(a.elev_ft)); st.push(["Climb", v, u]); }
   if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal), ""]);
@@ -6522,12 +6578,47 @@ function lapsOf(a){
   return a.type === "run" && r && r.t ? HP.trackSplits(r.t, uM() ? 1000 : 1609.344).map(x => [Math.round(x.m), Math.round(x.s), x.hr || 0]) : l;
 }
 const DRIFT_WARM = 300;
+/* Strides (Dec 30, a member: "leave strides out of heart rate drift"): three or more short bursts, 8 to 50 seconds each and at least 30%
+   faster than the run's usual speed. Each one is left out with the minute after it, while the heart rate comes back down. A run with
+   longer fast parts, or with more than 15% of its time in bursts, is a workout: it keeps everything and says drift is a rough read.
+   P is [metres, seconds, bpm] pieces in order (track points or laps); returns {n, laps} without the strides, or null. */
+const STRIDE_REST = 60;
+function strideCut(P){
+  P = P.filter(x => x[1] > 0); const T = P.reduce((t, x) => t + x[1], 0); if (P.length < 6 || !(T > 0)) return null;
+  const by = P.map(x => [x[0] / x[1], x[1]]).sort((x, y) => x[0] - y[0]); let acc = 0, med = 0;
+  for (const [v, s] of by){ acc += s; if (acc >= T / 2){ med = v; break; } }
+  if (!(med > 0)) return null;
+  const hits = []; let t = 0, g = null, long = false;
+  const end = () => { if (g && g.m / g.s >= med * 1.3){ if (g.s > 50) long = true; else if (g.s >= 8) hits.push([g.t, g.t + g.s]); } g = null; };
+  for (const [m, s] of P){ if (m / s >= med * 1.18){ g = g || {t, s: 0, m: 0}; g.s += s; g.m += m; } else end(); t += s; }
+  end();
+  if (long || hits.length < 3 || hits.reduce((x, h) => x + h[1] - h[0], 0) > T * .15) return null;
+  const out = []; let b = null; t = 0;
+  const shut = () => { if (b && b[1] > 0) out.push([b[0], b[1], b[3] ? b[2] / b[3] : 0]); b = null; };
+  for (const [m, s, hr] of P){
+    let at = t; const stop = t + s; t = stop;
+    while (at < stop){
+      const h = hits.find(x => at < x[1] + STRIDE_REST && stop > x[0]);
+      if (h && at >= h[0]){ shut(); at = Math.min(stop, h[1] + STRIDE_REST); continue; }
+      const to = h ? Math.min(stop, h[0]) : stop, d = to - at; b = b || [0, 0, 0, 0]; b[0] += m * d / s; b[1] += d; if (hr > 0){ b[2] += hr * d; b[3] += d; } at = to;
+      if (b[1] >= 240) shut();   // pieces of about 4 minutes, so a point or two of GPS wobble doesn't read as a change of pace
+    }
+  }
+  shut();
+  return {n: hits.length, laps: out};
+}
+function stridesOut(a, all){
+  const t = (rcT.get(a.id) || {}).t;   // the points show a 20 second stride; a mile split hides it
+  if (t && t.h && t.d && t.t) return strideCut(t.d.slice(1).map((d, i) => [d - t.d[i], t.t[i + 1] - t.t[i], t.h[i + 1] || 0]));
+  return strideCut(all);
+}
 function driftOf(a){
   if (!a || a.type !== "run" || !(a.minutes >= 20)) return null;
   const hrOk = l => l[2] >= 60 && l[2] <= 220, sum = L => L.reduce((t, l) => t + l[1], 0);
-  const all = lapsOf(a), T0 = sum(all.filter(hrOk));
+  let all = lapsOf(a); const T0 = sum(all.filter(hrOk));
   if (all.filter(hrOk).length < 2 || T0 < 1200 || T0 < .8 * sum(all)) return null;
   const warm = a.minutes >= 20 && sum(all) >= 1200 ? DRIFT_WARM : 0;   // shorter runs keep the whole run
+  const st = stridesOut(a, all); if (st) all = st.laps;
   let w = warm; const kept = [];
   for (const l of all){
     if (w >= l[1]){ w -= l[1]; continue; }
@@ -6544,9 +6635,9 @@ function driftOf(a){
   const half = H.map(h => ({pace: h.s / (h.m / 1609.34), hr: h.b / h.s}));
   if (half.some(h => h.pace < 180 || h.pace > 1500)) return null;   // 3:00 to 25:00 a mile: anything else is a bad sync
   const eff = h => 1 / h.pace / h.hr, d = (eff(half[0]) - eff(half[1])) / eff(half[0]) * 100;
-  const paces = laps.map(l => l[1] / (l[0] / 1609.34)), avg = paces.reduce((x, y) => x + y, 0) / paces.length;
+  const paces = (st ? laps.filter(l => l[1] >= 60) : laps).map(l => l[1] / (l[0] / 1609.34)), avg = paces.reduce((x, y) => x + y, 0) / paces.length;
   const cv = Math.sqrt(paces.reduce((x, p) => x + (p - avg) * (p - avg), 0) / paces.length) / avg;
-  return {d, a: half[0], b: half[1], mixed: cv > .12, warm: warm > 0, k: d < 5 ? 'g' : d < 10 ? 'o' : 'w'};
+  return {d, a: half[0], b: half[1], mixed: cv > .12, warm: warm > 0, strides: st ? st.n : 0, k: d < 5 ? 'g' : d < 10 ? 'o' : 'w'};
 }
 function driftCard(a){
   const D = driftOf(a); if (!D) return '';
@@ -6558,7 +6649,7 @@ function driftCard(a){
   return '<div class="pc wide phr adrift"><div class="ph">' + ic("heart") + '<span>Cardiac drift</span></div>' +
     '<div class="figs"><div><span>Drift</span><b class="sv-' + D.k + '">' + pct + '</b><small>for the same pace</small></div>' + half('First half', D.a) + half('Second half', D.b) + '</div>' +
     '<p class="pk"><b class="sv-' + D.k + '">' + v[0] + '.</b> ' + v[1] + '</p>' +
-    (D.warm ? '<p class="fine">First 5 min left out as warm-up</p>' : '') +
+    (D.warm || D.strides ? '<p class="fine">' + (D.warm ? 'First 5 min left out as warm-up' : '') + (D.strides ? (D.warm ? ', and your ' : 'Your ') + D.strides + ' strides with the minute after each' + (D.warm ? '' : ' left out') : '') + '</p>' : '') +
     '<p class="fine">' + (D.mixed ? 'This run changed pace on purpose, so heart rate swings and drift is a rough read here. It is clearest on a steady easy or long run. ' : '') +
     'Drift compares your heart rate with your pace in the first and second half of the run' + (D.warm ? ' after the warm-up' : '') + '. Under 5% is steady.</p></div>';
 }
@@ -6739,15 +6830,15 @@ const adxSwimP = a => adxSwimT(a).avg_pace;
 const adxHr = v => v + ' bpm';
 function adxTop(a){
   const k = adxKind(a), s = adxS(a), o = [], add = (l, v) => { if (v && o.length < 6 && !o.some(x => x[0] === l)) o.push([l, v]); };
-  const dist = a.mi > 0 ? uD(a.mi, 2) : '', time = a.minutes > 0 ? (a.type === "lift" ? Math.round(a.minutes) + ' min' : a6hms(a.type === "run" && a.mi > 0 ? HP.runSecs(a) : a.minutes * 60)) : '', cal = a.cal > 0 ? comma(a.cal) : '', climb = a.elev_ft > 0 ? uE(a.elev_ft) : '';
+  const dist = a.mi > 0 ? uD(a.mi, 2) : '', time = a.minutes > 0 ? (a.type === "lift" && !a.seconds ? Math.round(a.minutes) + ' min' : a6hms(HP.runSecs(a))) : '', cal = a.cal > 0 ? comma(a.cal) : '', climb = a.elev_ft > 0 ? uE(a.elev_ft) : '';
   const hr = a.avg_hr > 0 ? adxHr(a.avg_hr) : '', mx = a.max_hr > 0 ? adxHr(a.max_hr) : '', t = a.mi > 0 && a.minutes > 0;
   if (k === "run"){ add("Distance", dist); if (t) add("Pace", uP(HP.runSecs(a) / a.mi)); add("Time", time); add("Avg HR", hr); if (a.work_pace) add("Rep pace", uP(a.work_pace)); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
-  else if (k === "bike"){ add("Distance", dist); if (t) add("Speed", uS(a.mi / a.minutes * 60)); add("Time", time); add("Avg HR", hr); add("Elevation", climb); if (s.w) add("Avg power", s.w + ' W'); add("Calories", cal); add("Max HR", mx); }
+  else if (k === "bike"){ add("Distance", dist); if (t) add("Speed", uS(a.mi * 3600 / HP.runSecs(a))); add("Time", time); add("Avg HR", hr); add("Elevation", climb); if (s.w) add("Avg power", s.w + ' W'); add("Calories", cal); add("Max HR", mx); }
   else if (k === "swim"){ if (a.mi > 0) add("Distance", adxSwimD(a)); if (t) add("Pace", adxSwimP(a)); if (time) add("Time", a6hms(adxSwimT(a).sec)); add("Avg HR", hr); if (s.len) add("Lengths", comma(s.len)); add("Calories", cal); add("Max HR", mx); }
   else if (k === "lift"){ const r = a6lifts(a, feedActs()), vol = r.reduce((x, y) => x + liftVol(y), 0), sets = r.reduce((x, y) => x + (y.sets || 1), 0);
     if (vol > 0) add("Volume", comma(Math.round(uWn(vol))) + ' ' + uWU()); if (sets) add("Sets", String(sets)); add("Time", time); if (r.length) add("Exercises", String(r.length)); add("Avg HR", hr); add("Calories", cal); add("Max HR", mx); }
   else if (k === "hyrox"){ add("Time", time); add("Avg HR", hr); add("Max HR", mx); add("Calories", cal); add("Distance", dist); add("Elevation", climb); }
-  else { add("Time", time); add("Distance", dist); if (t && /walk|hik/i.test((a.sport || "") + " " + a.name + " " + (HP.sportOf(a).label || ""))) add("Pace", uP(a.minutes * 60 / a.mi)); add("Avg HR", hr); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
+  else { add("Time", time); add("Distance", dist); if (t && /walk|hik/i.test((a.sport || "") + " " + a.name + " " + (HP.sportOf(a).label || ""))) add("Pace", uP(HP.runSecs(a) / a.mi)); add("Avg HR", hr); add("Elevation", climb); add("Calories", cal); add("Max HR", mx); }
   return o;
 }
 // the lifts logged that day: sets, volume, an estimated one-rep max (Epley, weight × (1 + reps / 30), 12 reps or fewer) and last time's weight
@@ -6848,7 +6939,7 @@ function adxMore(a){
   put("Effort", [load > 0 && ["Training load", String(effOn() ? Math.round(loadOf(a)) : load), effOn() ? "Time and effort together, as on Progress" : "Minutes times effort out of 10"], a.rpe > 0 && ["How it felt", a.rpe + ' of 10'], s.strain && ["WHOOP strain", s.strain.toFixed(1)], s.re && ["Relative Effort", String(s.re), "From Strava"], s.int && ["Intensity", s.int[0].toUpperCase() + s.int.slice(1), "From Oura"]]);
   // against the ones before
   const cmp = svbCompare(a), ae = svbAero(a);
-  if (cmp) G.push(svbCard("", cmp.by === "route" ? "Same route before" : "Same distance before", '<div class="svb-rows">' + [a].concat(cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + (x.type === "swim" ? adxSwimD(x) : uD(x.mi, 2)) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : x.type === "swim" ? adxSwimP(x) : uS(x.mi / x.minutes * 60)) + '</span></div>').join("") + '</div>'));
+  if (cmp) G.push(svbCard("", cmp.by === "route" ? "Same route before" : "Same distance before", '<div class="svb-rows">' + [a].concat(cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + (x.type === "swim" ? adxSwimD(x) : uD(x.mi, 2)) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : x.type === "swim" ? adxSwimP(x) : uS(x.mi * 3600 / HP.runSecs(x))) + '</span></div>').join("") + '</div>'));
   if (ae){ const d = Math.round(ae.d); G.push(svbCard("", "Aerobic efficiency", '<div class="svb-two"><div><span>Now at ' + a.avg_hr + ' bpm</span><b>' + uP(ae.now) + '</b></div><div><span>4 weeks before</span><b>' + uP(ae.then) + '</b></div><div class="svb-cc">' + (Math.abs(d) < 5 ? svbChip("y", "same", "Same") : d > 0 ? svbChip("g", "up", "Faster") : svbChip("a", "down", "Slower")) + '</div></div><p class="svb-fine">Pace at the same heart rate (within 4 bpm), against ' + ae.n + ' run' + (ae.n === 1 ? '' : 's') + ' from 3 to 5 weeks before.</p>')); }
   if (k === "lift"){ const v = svbLift(a); if (a6lifts(a, feedActs()).length && v.total > 0 && v.avg6 > 0) G.push(svbCard("", "Volume", '<div class="svb-two"><div><span>This session</span><b>' + comma(Math.round(uWn(v.total))) + ' ' + uWU() + '</b></div><div><span>Last ' + v.n6 + ' on average</span><b>' + comma(Math.round(uWn(v.avg6))) + ' ' + uWU() + '</b></div></div>')); }
   // whatever is left, and what recorded it
@@ -6875,7 +6966,7 @@ function actDetail(a){
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
   const meta = [a.tag && (TAGS.find(t => t[0] === a.tag) || [])[1], a.gear_id && (gear.find(g => g.id === a.gear_id) || {}).name, a.rpe && 'Felt ' + a.rpe + '/10'].filter(Boolean);
   if (meta.length) h += '<div class="achips adet-chips">' + meta.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>';
-  h += askRow(a);
+  h += askRow(a) + countRow(a);
   if (a.note) h += '<p class="apnote"><b>Private note</b>' + esc(a.note) + '</p>';
   const shareOk = a.mi > 0 || a.minutes > 0 || (pts && pts.length > 1);
   if (shareOk || canEdit(a)) h += '<div class="adet-b">' + (canEdit(a) ? '<button class="btn shbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') + (shareOk ? '<button class="btn shbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') + '</div>';
@@ -6900,6 +6991,7 @@ function actDetail(a){
 /* Share pictures live in share.js; this hands it the helpers it needs, the first time someone taps Share */
 let shMod = null, shLooks = null;   // shLooks: the overlays (share_looks.js), Build 13, held as features.overlays
 function shareSheet(a){
+  if (a.source === "manual" && a.seconds) a = {...a, minutes: HP.runSecs(a) / 60};
   if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, adxSwimT, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
     lifts: () => liftLog, medal: x => cm.av ? cmMedalOf(x) : null, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
   if (!shLooks && window.MSLooks) shLooks = window.MSLooks({esc, haptic, closeMenu, comma, uWn, niceSport: HP.niceSport, toast, more: x => { const r = rcT.get(x.id); return r && r.m || null; }, busy: x => { const r = rcT.get(x.id); return !!r && r.s === "load"; }, trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }}, shMod);
@@ -7036,7 +7128,7 @@ function recapHtml(){
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + (R.garmin && coachOn ? '<small class="gsrc">AI, can be wrong</small>' : '') + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
   else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") + '</section>';
-  h += askRow(a);
+  h += askRow(a) + countRow(a);
   // what's next: the next session, recovery, and food for the rest of today
   h += '<section class="card rc-next"><div class="card-h"><span class="lbl">Up next</span></div>' +
     (R.next ? '<div class="rc-row t-' + R.next.s.type + '"><span class="rc-ic">' + ic(R.next.s.type === "lift" ? "dumbbell" : "run") + '</span><div><b>' + escU(R.next.s.title) + '</b><span>' + esc(recapWhen(R.next.date)) + (R.next.min ? ' · about ' + durTxt(R.next.min) : '') + '</span></div></div>'
@@ -7102,6 +7194,7 @@ function aplOpen(a, fresh){ apl = {id: a.id, fresh: !!fresh, err: "", busy: fals
   /* "What was this?" (Dec 22; Matthew: "make sure that the initial pop-up of saving the activity asked what it was if it's not the workout
      of that day"): asked here and nowhere else, with the likely answer picked already. Save keeps it; closing the sheet without
      touching it doesn't, and the workout's page can still open this sheet. */
+  if (a.source === "manual") Object.assign(apl.f, manualDraft(a));
   apl.ask = canEdit(a) && HP.askWhat(plan, feedActs(), a);
   if (apl.ask){ const last = a.said ? null : HP.rememberSaid(acts, a); apl.last = !!(last || a.said_auto); apl.f.said = a.said || last || HP.guessSaid(a) || ""; apl.f.name = aplTitle(a, apl.f.said); }
   if (a.type !== "lift") rcLoad(a);
@@ -7118,7 +7211,7 @@ function aplAsk(a, f){
 }
 function aplKeep(){   // copy what's typed into the open sheet before it's redrawn
   if (!apl) return; const v = id => { const e = document.getElementById(id); return e ? e.value : null; };
-  for (const [id, k] of [["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
+  for (const [id, k] of [["apl-mi", "dist"], ["apl-date", "date"], ["apl-hour", "hour"], ["apl-min", "min"], ["apl-sec", "sec"], ["apl-q", "name"], ["apl-d", "descr"], ["apl-n", "note"], ["apl-t", "type"], ["apl-g", "gear_id"]]){ const x = v(id); if (x != null) apl.f[k] = x; }
   if (apl.addShoe){ const n = v("apl-sn"), m = v("apl-sm"); if (n != null) apl.addShoe.name = n; if (m != null) apl.addShoe.mi = m; }
 }
 /* Run complete (Save run B, Dec 21, 2026, Build 11; Matthew: "Run complete screen; replaces the save-run sheet"). The same editor
@@ -7209,9 +7302,9 @@ function svbCards(a, D, f){
   // plan vs done: only when the planned session has a distance or a set time
   const ps = D.ps;
   if (ps && (ps.mi > 0 || ps.min > 0)){
-    const byMi = ps.mi > 0 && a.mi > 0, r = byMi ? a.mi / ps.mi : ps.min > 0 && a.minutes > 0 ? a.minutes / ps.min : 0;
+    const byMi = ps.mi > 0 && a.mi > 0, r = byMi ? a.mi / ps.mi : ps.min > 0 && a.minutes > 0 ? HP.runSecs(a) / 60 / ps.min : 0;
     const chip = !r ? '' : r >= .95 && r <= 1.15 ? svbChip("g", "ok", "On plan") : r < .95 ? svbChip("y", "down", "Shorter") : svbChip("y", "up", "Longer");
-    h += svbCard("svb-pvd", "Plan vs done", '<p class="svb-l">' + escU(ps.title) + '</p><div class="svb-two"><div><span>Planned</span><b>' + (byMi ? uD(ps.mi, 1) : durTxt(ps.min)) + '</b></div><div><span>Done</span><b>' + (byMi ? uD(a.mi, 2) : durTxt(a.minutes)) + '</b></div>' + (chip ? '<div class="svb-cc">' + chip + '</div>' : '') + '</div>');
+    h += svbCard("svb-pvd", "Plan vs done", '<p class="svb-l">' + escU(ps.title) + '</p><div class="svb-two"><div><span>Planned</span><b>' + (byMi ? uD(ps.mi, 1) : durTxt(ps.min)) + '</b></div><div><span>Done</span><b>' + (byMi ? uD(a.mi, 2) : activityDuration(a)) + '</b></div>' + (chip ? '<div class="svb-cc">' + chip + '</div>' : '') + '</div>');
   }
   // splits with heart rate; the fastest split gets the green chip
   if (D.laps.length > 1){
@@ -7226,7 +7319,7 @@ function svbCards(a, D, f){
   if (D.load.length) h += svbCard("svb-did", "What it did to you", '<div class="svb-rows">' + D.load.map(([k, v, s]) => '<div class="svb-kv"><span><b>' + esc(k) + '</b><small>' + esc(s) + '</small></span><em>' + esc(v) + '</em></div>').join("") + '</div>');
   if (D.fuel){ const e = D.fuel; h += svbCard("svb-fue", "Fuel that day", '<div class="svb-three"><div><b>' + comma(Math.round(e.cal)) + '</b><span>cal</span></div><div><b>' + Math.round(e.carbs) + ' g</b><span>carbs</span></div><div><b>' + Math.round(e.protein) + ' g</b><span>protein</span></div></div><p class="svb-fine">From your food log for ' + (a.date === TODAY ? 'today' : fmtD(a.date)) + '.</p>'); }
   if (D.cmp) h += svbCard("svb-cmp", D.cmp.by === "route" ? "Same route" : "Same distance", '<div class="svb-rows">' +
-    [a].concat(D.cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + uD(x.mi, 2) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : durTxt(x.minutes)) + '</span><span>' + (x.avg_hr ? x.avg_hr + ' bpm' : '–') + '</span></div>').join("") + '</div>', "svb-cmp");
+    [a].concat(D.cmp.rows).map((x, i) => '<div class="svb-tr' + (i ? '' : ' me') + '"><span>' + (i ? esc(fmtD(x.date)) : 'This one') + '</span><span>' + uD(x.mi, 2) + '</span><span>' + (x.type === "run" ? uP(svbPace(x)) : activityDuration(x)) + '</span><span>' + (x.avg_hr ? x.avg_hr + ' bpm' : '–') + '</span></div>').join("") + '</div>', "svb-cmp");
   return h;
 }
 function svbStrength(a, D){
@@ -7252,12 +7345,12 @@ function aplDraw(a){
   const D = apl.d && apl.d.id === a.id ? apl.d.v : (apl.d = {id: a.id, v: svbData(a)}).v, kind = svbKind(a), lift = a.type === "lift";
   const zt = n => n <= 2 ? "z1" : n <= 4 ? "z2" : n <= 6 ? "z3" : n <= 8 ? "z4" : "z5";
   // the big number: distance for runs, rides and swims; volume (or time) for strength
-  const big = lift && D.lift && D.lift.total > 0 ? [comma(Math.round(uWn(D.lift.total))), uWU() + ' lifted'] : a.type === "swim" && a.mi > 0 ? a6vu(adxSwimD(a)) : a.mi > 0 ? [uDn(a.mi, 2), uDU()] : a.minutes > 0 ? [durTxt(a.minutes), ''] : null;
+  const big = lift && D.lift && D.lift.total > 0 ? [comma(Math.round(uWn(D.lift.total))), uWU() + ' lifted'] : a.type === "swim" && a.mi > 0 ? a6vu(adxSwimD(a)) : a.mi > 0 ? [uDn(a.mi, 2), uDU()] : a.minutes > 0 ? [activityDuration(a), ''] : null;
   const S = [];
-  if (a.minutes > 0 && !(big && big[0] === durTxt(a.minutes))) S.push(["Time", a.type === "swim" && adxSwimT(a).rest >= 15 ? a6hms(adxSwimT(a).sec) : durTxt(a.minutes)]);
+  if (a.minutes > 0 && !(big && big[0] === activityDuration(a))) S.push(["Time", a.type === "swim" && adxSwimT(a).rest >= 15 ? a6hms(adxSwimT(a).sec) : activityDuration(a)]);
   if (a.type === "swim" && adxSwimP(a)) S.push(["Pace", adxSwimP(a)]);
   if (a.type === "run" && a.mi > 0 && a.minutes > 0) S.push(["Pace", uP(HP.runSecs(a) / a.mi)]);
-  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) S.push(["Speed", uS(a.mi / a.minutes * 60)]);
+  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) S.push(["Speed", uS(a.mi * 3600 / HP.runSecs(a))]);
   if (lift && D.lift && D.lift.sets) S.push(["Sets", String(D.lift.sets)]);
   if (a.avg_hr) S.push(["Avg HR", a.avg_hr + ' bpm']); if (a.max_hr) S.push(["Max HR", a.max_hr + ' bpm']);
   if (a.elev_ft > 0) S.push(["Climb", uE(a.elev_ft)]); if (a.cal > 0) S.push(["Calories", comma(a.cal)]);
@@ -7286,7 +7379,8 @@ function aplDraw(a){
       '<div class="apl-ends"><span>Very easy</span><span>All-out</span></div></div>' +
     (sh ? svbCard("svb-shoe", "Shoes", '<div class="svb-kv"><span><b>' + esc(sh.name) + '</b><small>' + (sh.retired ? 'Retired' : 'In rotation') + '</small></span><em>' + comma(Math.round(uDn(sh.mi, 0))) + ' ' + uDU() + '</em></div>') : '') +
     (f.note ? svbCard("svb-nt", "Notes", '<p class="svb-l">' + esc(f.note) + '</p><p class="svb-fine">Only you can see these.</p>') : '') +
-    '<details class="apl-more svb-card"' + (more ? ' open' : '') + '><summary><span>Edit details</span><small>Description, type, tag, notes, shoes</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="apl-mb">' +
+    '<details class="apl-more svb-card"' + (more ? ' open' : '') + '><summary><span>Edit details</span><small>' + (a.source === "manual" ? 'Distance, time, date, notes, shoes' : 'Description, type, tag, notes, shoes') + '</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="apl-mb">' +
+    (a.source === "manual" ? '<div class="manual-measures"><label>' + uDC() + '<input class="apl-in" id="apl-mi" inputmode="decimal" placeholder="0" value="' + esc(f.dist) + '"></label><label>Date<input class="apl-in" id="apl-date" type="date" max="' + TODAY + '" value="' + esc(f.date) + '"></label>' + manualFields("apl", f) + '</div>' : '') +
     '<textarea id="apl-d" class="apl-in" rows="3" maxlength="600" placeholder="How\'d it go? Share more about your workout." aria-label="Description">' + esc(f.descr) + '</textarea>' +
     '<label class="apl-row">' + ic(ACT_IC[f.type] || "watch") + '<select id="apl-t" aria-label="Workout type">' + TYPES.map(([k, l]) => '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
     '<div class="apl-g" role="group" aria-label="Tag">' + TAGS.map(([k, l]) => '<button type="button" data-act="apltag" data-k="' + k + '" aria-pressed="' + (f.tag === k) + '">' + l + '</button>').join("") + '</div>' +
@@ -7312,6 +7406,16 @@ async function aplShoe(){
 // what the member changed on the card, compared with the saved workout
 function aplChanges(a, f, picked){   // picked: they tapped Save, so the answer shown under "What was this?" is theirs
   const ch = {};
+  if (a.source === "manual" && f.dist != null){
+    const prev = manualDraft(a), next = manualMeasures(f);
+    if (!next || (!next.mi && !next.seconds && (a.mi || a.minutes))) return {error: "Check the distance and time. Seconds must be under 60."};
+    if (f.dist !== prev.dist && next.mi !== (a.mi || 0)) ch.mi = next.mi;
+    if (next.seconds !== HP.runSecs(a)) Object.assign(ch, {minutes: next.minutes, seconds: next.seconds});
+    if (f.date !== a.date){   // the wrong day typed (Dec 30, a member): only a workout logged by hand can move, never to a day still to come
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date || "") || f.date > TODAY) return {error: "Pick today or an earlier day."};
+      ch.date = f.date;
+    }
+  }
   if ((f.descr || "") !== (a.descr || "")) ch.descr = f.descr;
   if ((f.note || "") !== (a.note || "")) ch.note = f.note;
   if ((f.tag || "") !== (a.tag || "")) ch.tag = f.tag || null;
@@ -7332,6 +7436,7 @@ async function aplPut(a, c){
 async function aplSave(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || apl.busy) return;
   const c = aplChanges(a, apl.f, true);
+  if (c.error){ apl.err = c.error; aplDraw(a); $(".apls .err")?.scrollIntoView({block: "nearest"}); return; }
   if (!c.any){ apl = null; haptic("success"); closeMenu(); return; }
   apl.busy = true; apl.err = ""; aplDraw(a);
   try { await aplPut(a, c); save(); apl = null; haptic("success"); closeMenu(); render(); toast("Saved."); }
@@ -7342,7 +7447,7 @@ async function aplSave(){
 function aplFlush(){
   if (!apl || apl.busy) return;
   aplKeep(); const a = acts.find(x => x.id === apl.id), f = apl.f; apl = null; if (!a) return;
-  const c = aplChanges(a, f); if (!c.any) return;
+  const c = aplChanges(a, f); if (c.error) return toast(c.error); if (!c.any) return;
   aplPut(a, c).then(() => { save(); render(); if (!obGet().length) toast("Saved."); }, () => toast("That didn't save. Open the workout in Activities to try again."));
 }
 /* pull any card down to close it (Dec 5: every sheet, like Strava and Oura): it follows your finger, and a long or quick pull closes it.
@@ -9612,7 +9717,7 @@ const CMS = {
       (s.code ? '<div class="cm-qr">' + cmQrSvg(cmUrl(s.code)) + '</div><p class="cm-sub cm-c cm-url">app.milesetapp.com/j/' + esc(s.code) + '</p>' + cmErr(s) + '<button type="button" class="btn primary block" data-act="cmsend">Share link</button><button type="button" class="btn block" data-act="cmqrsave">Save the QR code</button>' + (own ? '<button type="button" class="linkbtn cm-c" data-act="cmnewlink"' + (s.busy ? ' disabled' : '') + '>Make a new link</button>' : '')
         : s.err ? cmErr(s) + cmClose() : skBox("Making your link", 3)); },
   share: (s, v) => { const a = s.a, sh = cm.shared[a.id], pts = ptsOf(a), lift = a.type === "lift", det = lift ? a6lifts(a, feedActs()).length > 0 : !!(pts && pts.length > 1), clubs = v.clubs != null ? v.clubs : !!(sh && sh.clubs.length), nm = {run: "run", bike: "ride", swim: "swim"}[a.type] || "workout";
-    return cmH((sh ? "Shared " : "Share this ") + nm, esc(a.name) + ' · ' + srcName(a.source, "Mileset") + ' · ' + (a.mi > 0 ? uD(a.mi) + ' in ' : '') + (a.minutes > 0 ? (a.mi > 0 ? a6hms(a.minutes * 60) : durTxt(a.minutes)) : '')) +
+    return cmH((sh ? "Shared " : "Share this ") + nm, esc(a.name) + ' · ' + srcName(a.source, "Mileset") + ' · ' + (a.mi > 0 ? uD(a.mi) + ' in ' : '') + (a.minutes > 0 ? (a.mi > 0 ? a6hms(HP.runSecs(a)) : activityDuration(a)) : '')) +
       (crews.length ? '<div role="radiogroup" aria-label="Who sees it">' + cmOpt("friends", "Friends", cmCount(cm.me.friends, "person", "people"), !clubs, "cmaud") + cmOpt("clubs", "Friends and my clubs", lift ? "Clubs never see your lifts" : "Clubs never see the map", clubs, "cmaud") + '</div>' : '') +
       (det ? '<div>' + cmRow('', lift ? 'Show my lifts' : 'Show the map', lift ? 'Exercises, sets, reps and weight' : 'The area around your start and finish is hidden', cmSw('data-f="detail"', v.detail != null ? v.detail : !!(sh && sh.detail), lift ? 'Show my lifts' : 'Show the map')) + '</div>' : '') +
       '<p class="cm-fine">Your heart rate, the time of day and your notes are never shared.</p>' + cmBtn(s, sh ? "Save" : "Share", "cmsharego") + (sh ? '<button type="button" class="btn block" data-act="cmunshare">' + (cm.me.auto && cm.me.auto.on ? 'Keep this one private' : 'Stop sharing') + '</button>' : ''); },
@@ -10892,7 +10997,7 @@ function t6Wx(){
 }
 // sessions nobody needs to chase: another workout covered them, or a class made the lift optional. {index: true}
 function coveredOn(date, m){ return plan ? HP.coveredBy(plan, planActs(), date, m) : {}; }
-const insteadTxt = a => String(a.label || "another workout").toLowerCase().replace(/^(hiit|hyrox)\b/, x => x.toUpperCase()) + (a.minutes ? " · " + a.minutes + " min" : "");
+const insteadTxt = a => String(a.label || "another workout").toLowerCase().replace(/^(hiit|hyrox)\b/, x => x.toUpperCase()) + (a.minutes ? " · " + (a.seconds ? activityDuration(a) : a.minutes + " min") : "");
 /* One plain line on what a workout is for (Dec 23, Boss: up to par with Runna and Endorphins), from the plan's own reason. A workout the
    plan changed, or one made easier, says why it changed instead, on its own line below. A lift's block and loading tips stay in Details. */
 function whatFor(s){
@@ -10903,7 +11008,7 @@ function whatFor(s){
 }
 /* and once it's done: how it went against the plan (planMatch, the finished workout's own check), one tap from the recap */
 function howWent(a){
-  const pm = planMatch(a), t = pm ? pm.line : [a.mi > 0 && a.type !== "lift" ? uD(a.mi, 1) : "", a.minutes > 0 ? durTxt(a.minutes) : ""].filter(Boolean).join(" · ") || "See how it went.";
+  const pm = planMatch(a), t = pm ? pm.line : [a.mi > 0 && a.type !== "lift" ? uD(a.mi, 1) : "", a.minutes > 0 ? activityDuration(a) : ""].filter(Boolean).join(" · ") || "See how it went.";
   return '<button class="t6link t6how" type="button" data-act="t6recap" data-id="' + esc(a.id) + '" data-hap="light"><span>' + esc(t) + '</span>' + D_CHEV + '</button>';
 }
 const t6Dist = s => s.yd ? uSw(s.yd) : s.mi > 0 && !minOnly(s) ? uD(s.mi) : s.bmi ? 'about ' + uD(s.bmi) : '';   // a workout's distance, on Today and on the widget
@@ -11222,7 +11327,7 @@ function doneStats(first, last){
 function nextUpHtml(first, last){
   const p = plan.profile, g = p.goal, S = doneStats(first, last), nm = HP.raceName(p), raced = plan.raceDate && g !== "fitness" && g !== "everyday";
   const low = /^(5K|10K|50K|HYROX|\d)/.test(nm) || p.raceName ? nm : nm.charAt(0).toLowerCase() + nm.slice(1);
-  const useMi = S.mi >= 1, big = S.race ? fmtTime(Math.round(S.race.minutes * 60)) : useMi ? comma(uDn(S.mi, 0)) + ' <small>' + uDU() + '</small>' : S.n ? S.n + ' <small>' + (S.n === 1 ? "workout" : "workouts") + '</small>' : '';
+  const useMi = S.mi >= 1, big = S.race ? fmtTime(Math.round(HP.runSecs(S.race))) : useMi ? comma(uDn(S.mi, 0)) + ' <small>' + uDU() + '</small>' : S.n ? S.n + ' <small>' + (S.n === 1 ? "workout" : "workouts") + '</small>' : '';
   const bigL = S.race ? "on race day" : useMi ? "run" + (S.cut ? " in the last " + S.back + " days" : " in this plan") : S.n ? "logged" + (S.cut ? " in the last " + S.back + " days" : " in this plan") : '';
   const st = [[S.n, S.n === 1 ? "workout" : "workouts"]].concat(S.race && useMi ? [[uD(S.mi, 0), "run"]] : [], S.lg >= 1 ? [[uD(S.lg), "longest run"]] : [], !useMi && S.min >= 60 ? [[Math.round(S.min / 60) + " h", "training"]] : []).filter(x => x[0]);
   const since = plan.raceDate ? daysBetween(plan.raceDate, TODAY) : 99, rest = {marathon: 14, "50k": 14, tri_full: 21, tri_half: 14, half: 7, tri_olympic: 7, bike: 5, hyrox: 5}[g] || 3;
@@ -11468,14 +11573,15 @@ const WK_LAB = {easy: "Easy run", tempo: "Tempo or intervals", long: "Long run",
 const WK_KEY = {easy: "Easy run", tempo: "Tempo, intervals", long: "Long run", strength: "Strength", cross: "Cardio", race: "Race day", rest: "Rest"};
 const WK_ST = {done: "done", planned: "planned", missed: "missed", skipped: "skipped", none: "not tracked"};
 const PZ_WHY = {sick: "Sick", injured: "Injured", surgery: "Surgery or recovery", travel: "Travel", other: "Other"};
+const offPlan = () => !!(feat && feat.offplan);   // Dec 30, a member: a gray and a plus for workouts that weren't planned
 function wkBlocks(d, mm){
-  const bl = HP.dayBlocks(plan, d.date, d.sessions.map((q, qi) => sessDone(d.date, qi, mm)), TODAY, {...optionalOn(d.date, mm), ...insteadOn(d.date, mm)}).map((x, i) => mm && mm[i] && mm[i].sub === "Strength" && x.state === "done" ? {...x, cat: "strength"} : x).filter(x => x.state !== "instead");   // what they did instead is drawn below as its own done block
+  const bl = HP.dayBlocks(plan, d.date, d.sessions.map((q, qi) => sessDone(d.date, qi, mm)), TODAY, {...optionalOn(d.date, mm), ...insteadOn(d.date, mm)}).map((x, i) => mm && mm[i] && mm[i].sub === "Strength" && x.state === "done" ? {...x, i, cat: "strength"} : {...x, i}).filter(x => x.state !== "instead");   // what they did instead is drawn below as its own done block
   /* a workout done that the plan didn't ask for (strength on a rest day, a walk on a lift day) shows as a done block too
      (Dec 21: a member's Apple Health strength showed in Activities but the Plan day still read "rest") */
   if (!d.pre && d.date <= TODAY){ const used = new Set(Object.values(mm || {}).map(a => a && a.id)), seen = new Set();
     planActs().forEach(a => { if (a.date !== d.date || used.has(a.id) || !(a.minutes > 0 || a.mi > 0)) return;
-      const cat = a.type === "lift" ? "strength" : a.type === "run" ? "easy" : "cross"; if (seen.has(cat)) return; seen.add(cat); bl.push({cat, state: "done", extra: 1}); }); }
-  const rest = !bl.length && !d.pre && !d.paused, mk = x => '<em class="wb c-' + x.cat + ' s-' + x.state + '"></em>';
+      const cat = a.type === "lift" ? "strength" : a.type === "run" ? "easy" : "cross"; if (seen.has(cat)) return; seen.add(cat); bl.push({cat, state: "done", extra: 1, t: a.type === "run" ? "Run" + (a.mi > 0 ? " " + uDn(a.mi, 1) : "") : ({lift: "Lift", bike: "Ride", swim: "Swim"})[a.type] || HP.sportOf(a).label.split(" & ")[0] || "Cardio"}); }); }
+  const rest = !bl.length && !d.pre && !d.paused, mk = x => '<em class="wb c-' + (x.extra && offPlan() ? 'extra' : x.cat) + ' s-' + x.state + '"></em>';
   const lab = bl.map(x => x.state === "away" ? "time off" + (x.why && PZ_WHY[x.why] ? ", " + PZ_WHY[x.why].toLowerCase() : "") : x.cat === "busy" ? "busy, can't train" : x.extra ? "extra " + WK_LAB[x.cat].toLowerCase() + " done" : WK_LAB[x.cat] + " " + WK_ST[x.state]).join(", ") || (rest ? "rest" : "");
   return {bl, lab, h: '<span class="wbk" aria-hidden="true">' + (rest ? '<em class="wb c-rest s-rest"></em>' : bl.slice(0, 3).map(mk).join("")) + '</span>'};
 }
@@ -11485,7 +11591,7 @@ function stripHtml(w){ return '<div class="strip">' + w.days.map((d, k) => { con
 /* the key's panel on its own, so the month calendar shows the same key */
 function wkLegendHtml(){
   const sw = (cls, t) => '<li><i class="wkkey-s"><em class="wb ' + cls + '"></em></i><span>' + t + '</span></li>';
-  return '<div class="wkkey-p" id="wkkey-p"><ul class="wkkey-l" aria-label="Kinds of session">' + HP.WK_CATS.concat("rest").map(c => sw('c-' + c + (c === "rest" ? ' s-rest' : ' s-done'), WK_KEY[c])).join("") + '</ul>' +
+  return '<div class="wkkey-p" id="wkkey-p"><ul class="wkkey-l" aria-label="Kinds of session">' + HP.WK_CATS.concat("rest").map(c => sw('c-' + c + (c === "rest" ? ' s-rest' : ' s-done'), WK_KEY[c])).join("") + (offPlan() ? sw('c-extra s-done', 'Not planned') : '') + '</ul>' +
     '<ul class="wkkey-l" aria-label="What each block shows">' + sw('c-easy s-done', 'Done') + sw('c-easy s-planned', 'Planned') + sw('c-easy s-missed', 'Missed') + sw('c-easy s-skipped', 'Skipped') + sw('c-away s-away', 'Time off') + sw('c-busy s-busy', "Busy") + '</ul>' +
     '<p class="wkkey-h">Press and hold a day to move it, skip it or take time off.</p></div>';
 }
@@ -11525,7 +11631,7 @@ function calChips(d, bl){
   else if (!bl.length) it = [['c-rest s-rest', 'Rest']];
   else if (bl[0].state === "away") it = [['c-away s-away', 'Off']];
   else if (bl[0].cat === "busy") it = [['c-busy s-busy', 'Busy']];
-  else it = bl.map((x, i) => ['c-' + x.cat + ' s-' + x.state, calLabel(d.sessions[i] || {})]);
+  else it = bl.map(x => ['c-' + (x.extra && offPlan() ? 'extra' : x.cat) + ' s-' + x.state, x.extra ? x.t : calLabel(d.sessions[x.i] || {})]);   // x.i: its own place in the day, so a workout done instead of another one can't shift the names
   const more = it.length > 2 ? it.length - 1 : 0, shown = more ? [it[0], ['cl-more', '+' + more]] : it;
   return '<span class="cls" aria-hidden="true">' + shown.map(x => '<i class="cl ' + x[0] + (/\s/.test(x[1]) ? '' : ' w1') + '">' + esc(x[1]) + '</i>').join("") + '</span>';
 }
@@ -11900,10 +12006,11 @@ function pv6Day(d, k){
   // strength done on a day that planned one easy session reads as strength, with what it took the place of (Dec 28)
   const one = !off && pv6Live(d).length === 1 ? pv6Live(d)[0] : null, sw = one && one.s.type !== "lift" && mm[one.i] && mm[one.i].sub === "Strength" ? mm[one.i] : null;
   const did = sw ? "Instead of " + one.s.title.split(" · ")[0].toLowerCase() : pv6Did(d, mm); let title, det, rest = false, raw = "";
+  const exM = offPlan() ? '<i class="pv6-ex" aria-hidden="true"></i>' : '', ex = did && !sw ? exM : '';   // the calendar's color for a workout that wasn't planned
   if (d.paused){ title = "Time off"; det = '<span>Plan paused. Rest up.</span>'; rest = true; }
   else if (d.preJoin){ title = "Before you joined"; det = '<span>Your plan starts ' + fmtD(d.preJoin) + '.</span>'; rest = true; }
   else if (d.pre){ title = "Before your start day"; det = '<span>Your plan begins ' + fmtD(plan.profile.startOn) + '.</span>'; rest = true; }
-  else if (!lv.length){ rest = true; const er = d.sessions.length && d.sessions.every(s => s.ezOff); title = d.sessions.length && !er ? "Skipped" : "Rest"; det = '<span>' + (er ? esc(did || 'Easy week') : d.sessions.length ? escU(d.sessions.map(s => s.title.split(" · ")[0]).join(" + ")) : esc(did || 'Walk, stretch, sleep')) + '</span>'; }
+  else if (!lv.length){ rest = true; const er = d.sessions.length && d.sessions.every(s => s.ezOff); title = d.sessions.length && !er ? "Skipped" : "Rest"; det = '<span>' + (er ? esc(did || 'Easy week') : d.sessions.length ? escU(d.sessions.map(s => s.title.split(" · ")[0]).join(" + ")) : (did ? ex : '') + esc(did || 'Walk, stretch, sleep')) + '</span>'; }
   else if (sw){ raw = title = "Strength"; det = '<b class="c-str">Strength</b>' + (sw.minutes >= 1 ? '<span> · ' + durTxt(Math.round(sw.minutes)).replace(/m$/, " min") + '</span>' : ''); }
   else { raw = uX(lv.map((s, i) => { const t = s.title.split(" · ")[0]; return i ? t.toLowerCase() : t; }).join(" + ")); title = esc(raw);
     const am = lv.map((s, i) => { const a = pv6Amt(s); return a ? (i ? 'then ' : '') + a : ''; }).filter(Boolean);
@@ -11911,9 +12018,9 @@ function pv6Day(d, k){
   const eat = off ? 0 : eatDay(d.date, dn), eatR = eat && simple() && rest && title === "Rest" && !did && !mn && !dn;   // eatR: the short rest row has one line, so the number goes in it
   if (eat && !eatR) det = rest && title === "Rest" && !did && d.sessions.length === 0 ? eatTxt(eat).replace("eat <", "Eat <") : det + '<span> · </span>' + eatTxt(eat);
   const gl = rest || off ? '' : (sw ? ["str"] : lv.slice(0, 2).map(s => pv6Cat(s))).filter((c, i, a) => a.indexOf(c) === i).map(c => '<i class="pv6-gl c-' + c + '" aria-hidden="true">' + ic(PV6_GL[c]) + '</i>').join("");
-  const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (lv.length > 1 && nd ? nd + ' of ' + lv.length + ' done' : od ? 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
+  const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">' + exM + 'Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (lv.length > 1 && nd ? nd + ' of ' + lv.length + ' done' : od ? exM + 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
   return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' + (simple() && (did || d.paused || title !== "Rest" || mn || dn) ? ' did' : '') : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '') + (did ? ', ' + did : '') + (eat ? ', eat ' + comma(eat) + ' calories' : '')) + '. Press and hold to move or skip.">' +
-    '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + (eatR ? ' · ' + eatTxt(eat) : '') + '</span></b><p class="pv6-dd">' + det + '</p>' + (did && !rest ? '<p class="pv6-dd">' + escU(did) + '</p>' : '') + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
+    '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + (eatR ? ' · ' + eatTxt(eat) : '') + '</span></b><p class="pv6-dd">' + det + '</p>' + (did && !rest ? '<p class="pv6-dd">' + ex + escU(did) + '</p>' : '') + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
 }
 /* One calendar on Plan (Matthew, Dec 21: "this screen repeats the calendar"). The week row opens into the month in the same place, as in
    the iPhone's Calendar: tap the calendar button or pull the row down; tap again or push the handle up for the week. The month keeps
@@ -12010,7 +12117,7 @@ function pdsRender(){
   const date = pds, d = dayOf(date); if (!d){ pds = null; closeMenu(); return; }
   const k = dow(date), st = el.scrollTop;
   el.innerHTML = '<header class="day-h pds-h"><div><h2 id="pds-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' + (movedNote(date) ? '<p class="mvmark">' + movedNote(date) + '</p>' : '') + '</div>' + moveBtn(date) + skipBtn(date) + '</header>' +
-    '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") + (t => /^Also/.test(t) ? '<p class="matched">' + ic("check") + '<span>' + escU(t) + '</span></p>' : '')(pv6Did(d)) : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. ' + esc(pv6Did(d) || "Walk, stretch, sleep") + '.</p>') + '</div>' +
+    '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") + (t => /^Also/.test(t) ? '<p class="matched">' + ic("check") + '<span>' + escU(t) + '</span></p>' : '')(pv6Did(d)) + cntDay(date) : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. ' + esc(pv6Did(d) || "Walk, stretch, sleep") + '.</p>' + cntDay(date)) + '</div>' +
     '<button class="btn block" type="button" data-act="close">Close</button>';
   el.scrollTop = st;
 }
@@ -12060,12 +12167,13 @@ function chgList(){
   const s = chgSess(); if (!s) return '';
   if (chg.q.trim()) return '<p class="chgl">Results</p><div class="mvl">' + chgResults() + '</div>';
   chg.alts = HP.alternatives(plan, s);
+  if (feat && feat.plyo && isLiftS(s) && !/^Plyo/.test(s.title)) chg.alts = chg.alts.concat(HP.plyoSessions().slice(0, 2).map(x => ({...HP.cleanSession(x), note: x.note})));   // Dec 30, a member's request: theirs to pick, never added by the plan
   return chg.alts.length ? '<p class="chgl">Similar to ' + esc(s.title.split(" ·")[0].toLowerCase()) + '</p><div class="mvl">' + chg.alts.map((x, i) => chgItem(x, i, "alt", x.note)).join("") + '</div>'
     : '<p class="sub">No ready-made swaps for this one. Search above, or write your own.</p>';
 }
 function chgResults(){
   const s = chgSess(); if (!s) return '';
-  const words = chg.q.toLowerCase().split(/\s+/).filter(Boolean), lib = HP.library(plan);
+  const words = chg.q.toLowerCase().split(/\s+/).filter(Boolean), lib = HP.library(plan, {plyo: !!(feat && feat.plyo)});
   chg.res = lib.map((x, i) => ({x, i})).filter(({x}) => words.every(w => x.tags.includes(w) || (uM() && uX(x.title).toLowerCase().includes(w)))).sort((a, b) => (b.x.type === s.type) - (a.x.type === s.type)).slice(0, 25);
   return chg.res.length ? chg.res.map(({x}, n) => chgItem(x, n, "lib", sessLine(x))).join("") : '<p class="sub">Nothing matches "' + esc(chg.q) + '". Try "tempo", "hills", "bike", "upper body", or write your own.</p>';
 }
@@ -12131,7 +12239,70 @@ function moveTargets(date){
 const dayLabel = d => d.sessions.length ? uX(d.sessions.map(s => s.title).join(" + ")) : "Rest day";   // titles say miles; shown in the member's units
 const dayShort = date => date === TODAY ? "Today" : date === addDays(TODAY, 1) ? "Tomorrow" : date === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(date)];
 const dayName = date => date === TODAY ? "Today" : date === addDays(TODAY, 1) ? "Tomorrow" : date === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(date)] + (Math.abs(daysBetween(TODAY, date)) > 6 || weekOf(date) !== weekOf(TODAY) ? " " + fmtD(date) : "");
-function moveBtn(date){ return canMoveFrom(date) && moveTargets(date).length ? '<button class="linkbtn mvb" type="button" data-act="mvopen" data-date="' + date + '" aria-label="Move ' + dayName(date) + ' to another day">' + ic("swap") + 'Move</button>' : ''; }
+/* Move one workout of a day (Dec 30, members: "move only the run, or only the strength"). Held as `moveone`. The day keeps the rest. A workout
+   can go when nothing after it on that day was ticked or skipped by hand, because those marks are kept by place (date-i). */
+const hasMark = (date, i) => !!done[date + "-" + i] || HP.skipKeys(plan.profile).has(date + "-" + i);
+const noMarks = (date, from) => !dayOf(date).sessions.some((s, i) => i >= from && hasMark(date, i));
+function canMoveOne(date, i){ const d = plan && dayOf(date), s = d && d.sessions[i]; if (!(feat && feat.moveone) || !s || d.paused || d.pre || d.preJoin || !(s.added || s.o)) return false;
+  return skipLeft(date).includes(i) && noMarks(date, i + 1); }
+const addsOpen = date => { const k = dayOf(date).sessions.findIndex(s => s.added); return k < 0 || noMarks(date, k); };   // a planned workout goes in before the ones they added there
+function oneTargets(date, i){
+  const s = dayOf(date).sessions[i], busy = new Set(HP.cleanBusy(plan.profile.busy)), out = [];
+  for (let k = -7; k <= 7; k++){ const x = addDays(date, k), d = k && x >= TODAY && dayOf(x);
+    if (d && !d.paused && !d.pre && !d.preJoin && !busy.has(x) && d.sessions.length < 4 && Math.abs(weekOf(x) - weekOf(date)) < 2 && !d.sessions.some(q => q.type === "race") && (s.added || addsOpen(x))) out.push(d); }
+  return out;
+}
+function oneMoves(date){ const d = plan && dayOf(date); return d && d.sessions.length > 1 ? d.sessions.map((s, i) => i).filter(i => canMoveOne(date, i) && oneTargets(date, i).length) : []; }
+const wholeMove = date => canMoveFrom(date) && moveTargets(date).length > 0;
+const canMoveAny = date => wholeMove(date) || oneMoves(date).length > 0;
+const wkWord = s => s.type === "lift" ? "Strength" : ["easy", "long", "workout"].includes(s.type) ? "Run" : s.type === "bike" ? "Ride" : s.type === "swim" ? "Swim" : s.type === "walk" ? "Walk" : typeName(s);
+const oneNames = (d, l) => l.map(i => l.filter(k => wkWord(d.sessions[k]) === wkWord(d.sessions[i])).length > 1 ? uX(d.sessions[i].title.split(" · ")[0]) : wkWord(d.sessions[i]));
+function bestOne(date, i){ let best = null;
+  oneTargets(date, i).forEach(o => { if (HP.oneCheck(plan, date, i, o.date).length) return; const sc = Math.abs(daysBetween(date, o.date)) + (o.date < date ? .5 : 0); if (!best || sc < best.sc) best = {d: o.date, sc}; });
+  return best && best.d; }
+function saveMoves(prof, msg, there){   // there: true when the plan built from it has the workout where it should be
+  if ((prof.swaps || []).length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return false; }
+  const prev = plan, next = buildPlan(prof); if (!there(next)){ toast("That workout can't move there."); render(); return false; }
+  plan = next; fbCache = null; save(); render(); haptic("light"); toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Put back."));
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
+  return true;
+}
+function doMoveOne(A, i, B){
+  closeMenu(); mv = null; const d = dayOf(A), s = d && d.sessions[i];
+  if (!s || !canMoveOne(A, i) || !oneTargets(A, i).some(x => x.date === B)){ toast("That workout can't move any more."); render(); return; }
+  const prof = {...plan.profile}, msg = uX(s.title.split(" · ")[0]) + " moved to " + dayName(B).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) + ".";
+  if (s.added){   // one they added themselves just gets its new date, last on that day
+    const k = d.sessions.slice(0, i).filter(x => x.added).length, mine = prof.adds.filter(x => x && x.date === A && HP.makeAddSession(x))[k]; if (!mine) return;
+    prof.adds = prof.adds.filter(x => x !== mine).concat([{...mine, date: B}]);
+    saveMoves(prof, msg, p => HP.dayOf(p, B).sessions.length > dayOf(B).sessions.length); return; }
+  const sw = (prof.swaps || []).slice(), last = sw[sw.length - 1];
+  if (HP.isOneMove(last) && last[3] === s.o && last[0] === B && last[1] === A && noMarks(B, 0)) sw.pop(); else sw.push([A, B, "s", s.o, s.wasType || s.type]);
+  if (sw.length) prof.swaps = sw; else delete prof.swaps;
+  saveMoves(prof, msg, p => HP.dayOf(p, B).sessions.some(x => x.o === s.o));
+}
+/* "I did this on another day" (Dec 30, members: done early, or a day late, also from a watch). Held as `countday`. The plan moves to the day it
+   was really done (HP.countFor finds the workouts it can be); what was recorded, its date included, is never changed. */
+const countOpts = a => !(feat && feat.countday) || !plan || !canEdit(a) ? [] : HP.countFor(plan, planActs(), a, TODAY,
+  (d, i) => canSkip(d) && skipLeft(d).includes(i) && noMarks(d, i), d => untouched(d) && noMarks(d, 0)).filter(o => o.trade || addsOpen(a.date));
+const cntName = o => dayShort(o.date).replace(/^(Today|Tomorrow|Yesterday)$/, m => m.toLowerCase()) + "'s " + (o.s.type === "lift" ? "strength" : wkWord(o.s).toLowerCase());
+const countRow = a => { const l = countOpts(a); return l.length ? '<p class="askrow cntrow">Was this from another day? <button class="linkbtn inl" type="button" data-act="cntopen" data-id="' + esc(a.id) + '">' + (l.length === 1 ? 'Count it as ' + cntName(l[0]) : 'Pick the workout') + '</button></p>' : ''; };
+const cntDay = date => { const a = date <= TODAY && feat && feat.countday ? planActs().find(x => x.date === date && countOpts(x).length) : null; return a ? countRow(a) : ''; };
+function openCount(id){
+  const a = planActs().find(x => x.id === id), l = a ? countOpts(a) : []; closeMenu(); if (!l.length) return;
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet mvs chg cnt" role="dialog" aria-modal="true" aria-labelledby="cnt-h"><h2 id="cnt-h">Which workout was this?</h2><p class="sub">Your plan moves to match. What you recorded stays as it is.</p><div class="mvl">' +
+    l.map((o, i) => { const left = HP.dayOf(o.next, o.date).sessions, w = o.trade ? HP.swapCheck(plan, o.date, a.date) : [];
+      return '<button type="button" class="mvo t-' + o.s.type + '" data-act="cntpick" data-id="' + esc(a.id) + '" data-i="' + i + '">' + chgIc(o.s.type) + '<div><b>' + escU(o.s.title) + '</b><span>' + dayShort(o.date) + ', ' + fmtD(o.date) + '. ' +
+        (o.date < TODAY ? 'It won\'t show as missed.' : left.length ? 'That day ' + (o.trade ? 'becomes ' : 'keeps the ') + escU(left.map(x => x.title.split(" · ")[0]).join(" + ").toLowerCase()) + '.' : 'That day becomes a rest day.') + '</span>' + w.map(m => '<em>' + esc(m) + '</em>').join("") + '</div></button>'; }).join("") +
+    '</div><button class="btn block ghost" type="button" data-act="close">Cancel</button></div>';
+  document.body.appendChild(b); const f = b.querySelector(".mvo"); if (f) f.focus({preventScroll: true});
+}
+function doCount(id, i){
+  const a = planActs().find(x => x.id === id), o = a && countOpts(a)[i]; closeMenu(); if (!o) return;
+  const prof = {...plan.profile, swaps: (plan.profile.swaps || []).concat([o.mv])};
+  saveMoves(prof, "Counted as " + cntName(o) + ".", p => HP.dayOf(p, a.date).sessions.some(x => x.o === o.s.o));
+}
+function moveBtn(date){ return canMoveAny(date) ? '<button class="linkbtn mvb" type="button" data-act="mvopen" data-date="' + date + '" aria-label="Move ' + dayName(date) + ' to another day">' + ic("swap") + 'Move</button>' : ''; }
 /* Skip (Dec 10): the same for every workout type. Today, a future day, or a day from the last week.
    Dec 23: it goes by workout, not by day. With strength done and the run still to do, the run can be skipped; with both still to do,
    Skip asks which one (skipAsk). A done or logged workout is never skipped. */
@@ -12165,9 +12336,10 @@ function bestDay(date){
     const sc = Math.abs(daysBetween(date, o.date)) + (o.sessions.length ? 3 : 0) + (o.date < date ? .5 : 0); if (!best || sc < best.sc) best = {d: o.date, sc}; });
   return best && best.d;
 }
-function lastSwap(date){ const sw = plan.profile.swaps || []; for (let i = sw.length - 1; i >= 0; i--){ if (HP.isWeekSwap(sw[i])){ if (sw[i].slice(0, 2).includes(mondayOf(date))) return null; continue; }   // the whole week moved after that: the day's own move is no longer what it says
+function lastSwap(date){ const sw = plan.profile.swaps || []; for (let i = sw.length - 1; i >= 0; i--){ if (HP.isOneMove(sw[i])) continue; if (HP.isWeekSwap(sw[i])){ if (sw[i].slice(0, 2).includes(mondayOf(date))) return null; continue; }   // the whole week moved after that: the day's own move is no longer what it says
     if (sw[i][0] === date || sw[i][1] === date) return {i, a: sw[i][0], b: sw[i][1]}; } return null; }
-function movedNote(date){ const l = lastSwap(date); if (!l) return ''; const o = l.a === date ? l.b : l.a; if (date < TODAY && o >= TODAY) return ''; return 'Moved from ' + DAYF[dow(o)] + (weekOf(o) !== weekOf(date) ? ' ' + fmtD(o) : ''); }
+const oneNote = date => { const l = (dayOf(date) || {sessions: []}).sessions.filter(s => s.mvd && s.mvd !== date && !(date < TODAY && s.mvd >= TODAY)); return l.length ? wkWord(l[0]) + ' moved from ' + DAYF[dow(l[0].mvd)] + (weekOf(l[0].mvd) !== weekOf(date) ? ' ' + fmtD(l[0].mvd) : '') : ''; };
+function movedNote(date){ const l = lastSwap(date); if (!l || oneNote(date)) return oneNote(date); const o = l.a === date ? l.b : l.a; if (date < TODAY && o >= TODAY) return ''; return 'Moved from ' + DAYF[dow(o)] + (weekOf(o) !== weekOf(date) ? ' ' + fmtD(o) : ''); }
 function isLastSwap(a, b){ const sw = plan.profile.swaps || [], x = sw[sw.length - 1]; return !!x && x.length === 2 && ((x[0] === a && x[1] === b) || (x[0] === b && x[1] === a)); }
 /* ---------- Ask bar (shown when /api/me says features.ask: the coach is set up, and the feature is not held in preview) ----------
    One line above the tab bar opens the coach. Questions go to /api/ask. The coach never changes anything: a change
@@ -12416,10 +12588,15 @@ const kbField = el => !!(el && el.matches && el.matches('input:not([type="checkb
 document.addEventListener("focusin", e => { if (kbField(e.target)) document.body.classList.add("kb-open"); });
 document.addEventListener("focusout", () => setTimeout(() => { if (!kbField(document.activeElement)) document.body.classList.remove("kb-open"); }, 60));
 function fitSheets(){
-  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv || !b) return;
+  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])");
+  if (!b && vv && document.activeElement?.closest(".aform .manual-measures")){
+    const field = document.activeElement, rect = field.getBoundingClientRect();
+    if (rect.bottom > vv.offsetTop + vv.height - 12 || rect.top < vv.offsetTop + 12) field.scrollIntoView({block: "center"});
+  }
+  if (!vv || !b) return;
   /* Comments too (Dec 22): it waited for the page to shrink, so the keyboard slid over the comment box for up to a second */
   const coach = b.classList.contains("askback"), a = document.activeElement;
-  const nativeTop = coach || (kbField(a) && b.contains(a) && b.querySelector(".cm-talk")) ? coachKeyboardTop : null;
+  const nativeTop = coach || (kbField(a) && b.contains(a) && b.querySelector(".cm-talk,.manual-measures")) ? coachKeyboardTop : null;
   const top = Math.round(vv.offsetTop), inset = vv.height <= window.innerHeight - 120;
   const height = nativeTop == null ? Math.round(vv.height) : Math.max(0, Math.min(Math.round(vv.height), nativeTop - top));
   const pin = inset || nativeTop != null;
@@ -12428,6 +12605,7 @@ function fitSheets(){
     Object.assign(b.style, {top: nextTop, height: nextHeight, bottom: nextBottom});
   }
   if (coach) b.classList.toggle("keyboard", inset || nativeTop != null);
+  if (pin && a?.closest(".manual-measures")) a.scrollIntoView({block: "nearest"});
 }
 function queueSheetFit(){
   if (!sheetFrame) sheetFrame = requestAnimationFrame(() => { sheetFrame = 0; fitSheets(); });
@@ -12810,7 +12988,7 @@ function dayHoldItems(date){
   if (!d) return it;
   if (pz) it.push({t: "Change time off", act: "pauseopen", d: {date}});
   else if (date >= addDays(TODAY, -7)) it.push({t: "Take time off from " + (date === TODAY ? "today" : DAYF[k]), act: "pauseopen", d: {date}});
-  if (!pz && d.sessions.some(x => !x.skipped) && canMoveFrom(date) && moveTargets(date).length) it.push({t: "Move this workout", act: "mvopen", d: {date}, ic: "move"});
+  if (!pz && d.sessions.some(x => !x.skipped) && canMoveAny(date)) it.push({t: "Move this workout", act: "mvopen", d: {date}, ic: "move"});
   if (!pz && canSkip(date)) it.push({t: "Skip this workout", act: "skipday", d: {date}, ic: "skip"});
   it.push({t: "See the day", act: "goday", d: {date}, ic: "open"});
   return it;
@@ -12937,7 +13115,7 @@ function openDayHold(date){
   const pz = HP.pauseOn(plan, date), d = dayOf(date), k = dow(date);
   const acts = (pz ? '<button class="btn primary block" type="button" data-act="pauseopen" data-date="' + date + '">Change time off</button>' + (HP.pauseOn(plan, TODAY) && pz.from === HP.pauseOn(plan, TODAY).from ? '<button class="btn block" type="button" data-act="pauseend">I\'m back: start today</button>' : '')
       : (date >= addDays(TODAY, -7) ? '<button class="btn primary block" type="button" data-act="pauseopen" data-date="' + date + '">Take time off from ' + (date === TODAY ? 'today' : DAYF[k]) + '</button>' : '')) +
-    (!pz && d.sessions.some(x => !x.skipped) && canMoveFrom(date) && moveTargets(date).length ? '<button class="btn block" type="button" data-act="mvopen" data-date="' + date + '">Move this workout</button>' : '') +
+    (!pz && d.sessions.some(x => !x.skipped) && canMoveAny(date) ? '<button class="btn block" type="button" data-act="mvopen" data-date="' + date + '">Move this workout</button>' : '') +
     (!pz && canSkip(date) ? '<button class="btn block" type="button" data-act="skipday" data-date="' + date + '">Skip this workout</button>' : '') +
     '<button class="btn block" type="button" data-act="goday" data-date="' + date + '" data-close="1">See the day</button>';
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
@@ -12957,8 +13135,8 @@ function openDayHold(date){
   document.addEventListener("click", e => { if (heldAt && performance.now() - heldAt < 1500 && e.target.classList && e.target.classList.contains("back")){ heldAt = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 }
 function openMove(date){
-  const from = $(".back:not(.out) .sheet.pds") ? pds : ""; closeMenu(); if (!canMoveFrom(date)) return;
-  mv = {date, pick: null};
+  const from = $(".back:not(.out) .sheet.pds") ? pds : ""; closeMenu(); if (!canMoveAny(date)) return;
+  mv = {date, pick: null, one: wholeMove(date) ? null : oneMoves(date)[0]};
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1"; b.dataset.pds = from;
   b.innerHTML = '<div class="sheet mvs" role="dialog" aria-modal="true" aria-labelledby="mv-h"></div>';
   document.body.appendChild(b); mvRender();
@@ -12967,21 +13145,29 @@ function openMove(date){
 const sessShort = ss => ss.length ? uX(ss.map(x => x.title).join(" + ")) : "Rest";
 function mvRender(){
   const el = $(".sheet.mvs"); if (!el || !mv) return;
-  const date = mv.date, d = dayOf(date), missed = missedDay(date), ok = new Set(moveTargets(date).map(o => o.date));
+  const date = mv.date, d = dayOf(date), missed = missedDay(date), ones = oneMoves(date), one = mv.one != null && ones.includes(mv.one) ? mv.one : null, s1 = one == null ? null : d.sessions[one], ok = new Set((one == null ? moveTargets(date) : oneTargets(date, one)).map(o => o.date));
   const l = lastSwap(date), o2 = l && (l.a === date ? l.b : l.a);
-  const canUndo = l && Math.abs(daysBetween(date, o2)) <= 7 && untouched(o2) && untouched(date) && (canMove(o2) || isLastSwap(date, o2));
+  const canUndo = one == null && l && Math.abs(daysBetween(date, o2)) <= 7 && untouched(o2) && untouched(date) && (canMove(o2) || isLastSwap(date, o2));
   const first = mondayOf(date < TODAY ? date : addDays(date, -7) < TODAY ? TODAY : addDays(date, -7)), last = mondayOf(addDays(date, 7));
-  const label = date === TODAY ? "today's" : dayShort(date) + "'s";
+  const low = x => x.replace(/^(Today|Tomorrow|Yesterday)$/, m => m.toLowerCase()), label = low(dayShort(date)) + "'s";
+  const names = oneNames(d, ones), pickOne = ones.length + (wholeMove(date) ? 1 : 0) > 1 ? '<div class="chgtabs mvone" role="group" aria-label="What to move">' + (wholeMove(date) ? '<button type="button" data-act="mvone" data-i="" aria-pressed="' + (one == null) + '">Whole day</button>' : '') +
+    ones.map((i, k) => '<button type="button" data-act="mvone" data-i="' + i + '" aria-pressed="' + (one === i) + '">' + esc(names[k]) + '</button>').join("") + '</div>' : '';
   let cal = '<div class="mvcal" role="group" aria-label="Pick a day">' + DAYS.map(x => '<span class="dh" aria-hidden="true">' + x.slice(0, 1) + '</span>').join("");
   for (let w = first; w <= last; w = addDays(w, 7)) for (let k = 0; k < 7; k++){
     const x = addDays(w, k), dx = dayOf(x), src = x === date, can = ok.has(x), t = dx ? dayType(dx) : "rest";
-    const name = DAYF[k] + " " + fmtD(x) + (dx ? ", " + sessShort(dx.sessions) : ", not in your plan") + (src ? ", the workout you're moving" : can ? "" : ", can't move here");
+    const name = DAYF[k] + " " + fmtD(x) + (dx ? ", " + sessShort(dx.sessions) : ", not in your plan") + (src ? ", the day you're moving from" : can ? "" : ", can't move here");
     cal += '<button type="button" class="mvd t-' + t + (src ? ' src' : '') + (x === TODAY ? ' now' : '') + '"' + (can ? ' data-act="mvsel" data-d="' + x + '"' : ' disabled') +
       ' aria-pressed="' + (mv.pick === x) + '" aria-label="' + esc(name) + '"><small>' + (x === TODAY ? 'Today' : src ? 'From' : fmtD(x).split(" ")[0]) + '</small><b>' + parseD(x).getUTCDate() + '</b><i></i></button>';
   }
   cal += '</div>';
   let pv = '';
-  if (mv.pick){
+  const ses = ss => ss.length ? sessShort(ss) : "Rest";
+  if (mv.pick && one != null){
+    const pk = mv.pick, dp = dayOf(pk), warn = HP.oneCheck(plan, date, one, pk), rows = [[date, d.sessions.filter((x, i) => i !== one)], [pk, dp.sessions.concat([s1])]].sort((a, b) => a[0].localeCompare(b[0]));
+    pv = '<div class="mvpv"><div class="mvpv-h">After the move</div>' + rows.map(([x, ss]) => '<div class="mvr t-' + (ss.length ? ss[0].type : "rest") + '"><span>' + dayShort(x) + ' · ' + fmtD(x) + '</span><b>' + esc(ses(ss)) + '</b></div>').join("") +
+      warn.map(w => '<em>' + esc(w) + '</em>').join("") + (!warn.length ? '<i class="okm">' + ic("check") + 'Fits your week</i>' : '') + '</div>' +
+      '<button class="btn primary block" type="button" data-act="mvpick" data-a="' + date + '" data-i="' + one + '" data-b="' + pk + '">Move ' + wkWord(s1).toLowerCase() + ' to ' + low(dayShort(pk)) + '</button>';
+  } else if (mv.pick){
     const pk = mv.pick, dp = dayOf(pk), warn = HP.swapCheck(plan, date, pk, missed);
     const rows = missed ? [[pk, d.sessions], [date, null]] : [[pk, d.sessions], [date, dp.sessions]];
     rows.sort((a, b) => a[0].localeCompare(b[0]));
@@ -12989,10 +13175,10 @@ function mvRender(){
       (missed && dp.sessions.length ? '<em>' + esc(sessShort(dp.sessions)) + ' on ' + dayShort(pk).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) + ' is skipped so the week doesn\'t pile up.</em>' : '') +
       warn.map(w => '<em>' + esc(w) + '</em>').join("") + (!warn.length && !(missed && dp.sessions.length) ? '<i class="okm">' + ic("check") + 'Fits your week</i>' : '') + '</div>' +
       '<button class="btn primary block" type="button" data-act="mvpick" data-a="' + date + '" data-b="' + pk + '">Move to ' + dayShort(pk).replace("Today", "today").replace("Tomorrow", "tomorrow") + '</button>';
-  } else if (ok.size && bestDay(date)){ const bd = bestDay(date); pv = '<button class="btn block" type="button" data-act="mvbest" data-d="' + bd + '">Best open day: ' + dayShort(bd) + ' ' + fmtD(bd) + '</button><p class="mvhint">It doesn\'t land next to a hard day or the day before your long run. Or tap another day.</p>'; }
+  } else if (ok.size && (one == null ? bestDay(date) : bestOne(date, one))){ const bd = one == null ? bestDay(date) : bestOne(date, one); pv = '<button class="btn block" type="button" data-act="mvbest" data-d="' + bd + '">Best open day: ' + dayShort(bd) + ' ' + fmtD(bd) + '</button><p class="mvhint">' + (one == null ? 'It doesn\'t land next to a hard day or the day before your long run.' : 'It fits the days around it.') + ' Or tap another day.</p>'; }
   else pv = '<p class="mvhint">' + (ok.size ? 'Tap the day you can do it.' : 'No open days within a week. Days that are done, logged or race day stay put.') + '</p>';
-  el.innerHTML = '<h2 id="mv-h">Move ' + label + ' workout</h2>' +
-    '<p class="sub"><b style="color:var(--ink)">' + esc(dayLabel(d)) + '</b>' + (missed ? ' didn\'t happen. Pick a day in the next week.' : '. Swaps with the day you pick.') + '</p>' + cal + pv +
+  el.innerHTML = '<h2 id="mv-h">Move ' + label + ' workout' + (one == null && d.sessions.length > 1 ? 's' : '') + '</h2>' +
+    '<p class="sub"><b style="color:var(--ink)">' + esc(one == null ? dayLabel(d) : uX(s1.title)) + '</b>' + (one != null ? '. ' + (d.sessions.length > 2 ? 'The others stay where they are.' : 'Your ' + wkWord(d.sessions[one ? 0 : 1]).toLowerCase() + ' stays where it is.') : missed ? ' didn\'t happen. Pick a day in the next week.' : '. Swaps with the day you pick.') + '</p>' + pickOne + cal + pv +
     (canUndo ? '<button class="btn block" type="button" data-act="mvpick" data-a="' + date + '" data-b="' + o2 + '">Put it back (' + dayShort(o2) + ')</button>' : '') +
     '<button class="btn block ghost" type="button" data-act="close">Cancel</button>';
 }
@@ -13122,7 +13308,7 @@ function runClass(a){
   const z = zoneOf(a.avg_hr);
   if (z) return z <= 2 ? 0 : z <= 4 ? 1 : 2;
   if (a.type !== "run" || !(a.mi > 0) || !(a.minutes > 0) || !plan) return 0;
-  const pc = a.minutes * 60 / a.mi, E = plan.P.E, T = plan.P.T || (E[0] - 60);
+  const pc = HP.runSecs(a) / a.mi, E = plan.P.E, T = plan.P.T || (E[0] - 60);
   return pc >= (Array.isArray(E) ? E[0] : E) - 15 ? 0 : pc >= T - 8 ? 1 : 2;
 }
 function loadOf(a){
@@ -13227,7 +13413,7 @@ function workoutZones(a, z){
   if (laps && laps.length > 1) return {seconds: count(laps.map(l => [l[2], l[1]])), from: "laps"};
   const whoop = local?.whoop || remote?.whoop;
   if (whoop?.some(v => v > 0)) return {seconds: whoop, from: "whoop"};
-  if (z && a.avg_hr > 0 && a.minutes > 0) return {seconds: count([[a.avg_hr, a.minutes * 60]]), from: "average"};
+  if (z && a.avg_hr > 0 && a.minutes > 0) return {seconds: count([[a.avg_hr, HP.runSecs(a)]]), from: "average"};
   return {seconds: [0, 0, 0, 0, 0], from: null};
 }
 function zoneState(all){
@@ -13273,7 +13459,7 @@ function loadDetail(){
     tChart({n: 12, kind: "bar", vals: wks.map(w => w.load), color: "var(--lift)", whole: true, short: v => String(v), labels: "all", xl: wks.map((w, i) => (11 - i) % 2 ? '' : shortD(w.ws)),
       read: i => ({v: String(wks[i].load), u: 'load', d: 'Week of ' + shortD(wks[i].ws) + (i === 11 ? ' · this week' : ''), n: wks[i].n + (wks[i].n === 1 ? ' workout' : ' workouts')}), aria: "Training load per week, 12 weeks"}) + '</section>';
   const recent = all.filter(a => a.date >= addDays(TODAY, -6)).slice(0, 12);
-  h += '<section class="card"><div class="card-h"><span class="lbl">What made up this week</span></div>' + (recent.length ? '<ul class="fl">' + recent.map(a => '<li class="act" data-act="actgo" data-id="' + esc(a.id) + '" role="button" tabindex="0"><div class="fi"><b>' + esc(a.name) + '</b><span>' + whenTxt(a) + ' · ' + durTxt(a.minutes) + (effOn() ? effKnown(a) ? ' · effort ' + HP.effortOf(a, maxHrNow()) + '/10' : '' : a.rpe ? ' · felt ' + a.rpe + '/10' : '') + '</span></div><span class="fc">' + Math.round(loadOf(a)) + '</span></li>').join("") + '</ul>' : '<p class="sub">No workouts in the last 7 days.</p>') +
+  h += '<section class="card"><div class="card-h"><span class="lbl">What made up this week</span></div>' + (recent.length ? '<ul class="fl">' + recent.map(a => '<li class="act" data-act="actgo" data-id="' + esc(a.id) + '" role="button" tabindex="0"><div class="fi"><b>' + esc(a.name) + '</b><span>' + whenTxt(a) + ' · ' + activityDuration(a) + (effOn() ? effKnown(a) ? ' · effort ' + HP.effortOf(a, maxHrNow()) + '/10' : '' : a.rpe ? ' · felt ' + a.rpe + '/10' : '') + '</span></div><span class="fc">' + Math.round(loadOf(a)) + '</span></li>').join("") + '</ul>' : '<p class="sub">No workouts in the last 7 days.</p>') +
     '<p class="fine">Load = time × how hard it was (heart rate zone, or the 1 to 10 you tap, or what the sport usually is). Every sport counts.</p></section>';
   return h;
 }
@@ -13307,12 +13493,20 @@ function heartRows(Z, detail){
    weighted by minutes). The headline compares the last 4 weeks with the first 4 weeks that have runs in them, by
    speed per heartbeat, so a faster pace at a higher heart rate isn't called fitter. Runs only; no server, no AI. */
 const PHR_MIN_MI = 2;
-function paceHrRuns(acts){
-  return acts.filter(a => a.type === "run" && a.mi >= PHR_MIN_MI && a.minutes > 0 && a.avg_hr >= 80 && a.avg_hr <= 215 && runClass(a) === 0)
-    .filter(a => { const pc = a.minutes * 60 / a.mi; return pc >= 240 && pc <= 1200; });   // 4:00 to 20:00 a mile: anything else is a bad sync
+/* Compare at one heart rate (Dec 30, a member: "choose which heart rate pace is compared at"). The member picks a heart rate and the card
+   uses every run that averaged within PHR_NEAR beats of it, easy or not. "Easy runs" is the card as it always was. Kept in settings.phr_at. */
+const PHR_NEAR = 5, phrAt = () => feat && feat.hrpace && uset.phr_at > 0 ? uset.phr_at : 0;
+function paceHrRuns(acts, at = 0){
+  return acts.filter(a => a.type === "run" && a.mi >= PHR_MIN_MI && a.minutes > 0 && a.avg_hr >= 80 && a.avg_hr <= 215 && (at ? Math.abs(a.avg_hr - at) <= PHR_NEAR : runClass(a) === 0))
+    .filter(a => { const pc = HP.runSecs(a) / a.mi; return pc >= 240 && pc <= 1200; });   // 4:00 to 20:00 a mile: anything else is a bad sync
+}
+function phrPick(acts){   // only heart rates with runs behind them in the last 12 weeks, and the one picked before
+  const from = addDays(mondayOf(TODAY), -77), xs = acts.filter(a => a.date >= from), at = phrAt(), near = v => paceHrRuns(xs, v).length > 0, L = [];
+  for (let v = 100; v <= 200; v += 5){ if (near(v) || v === at) L.push(v); }
+  return L.length < 2 && !at ? '' : '<label class="phr-at"><span>Compare at</span><select id="phr-at"><option value="">Easy runs</option>' + L.map(v => '<option value="' + v + '"' + (v === at ? ' selected' : '') + '>' + v + ' bpm</option>').join("") + '</select></label>';
 }
 function paceHrState(acts){
-  const wk0 = mondayOf(TODAY), N = 12, runs = paceHrRuns(acts);
+  const wk0 = mondayOf(TODAY), N = 12, runs = paceHrRuns(acts, phrAt());
   const weeks = Array.from({length: N}, (_, i) => { const ws = addDays(wk0, -7 * (N - 1 - i)), we = addDays(ws, 6), xs = runs.filter(a => a.date >= ws && a.date <= we);
     const mi = xs.reduce((t, a) => t + a.mi, 0), min = xs.reduce((t, a) => t + a.minutes, 0);
     return {ws, n: xs.length, mi, min, pace: mi ? min * 60 / mi : null, hr: min ? xs.reduce((t, a) => t + a.avg_hr * a.minutes, 0) / min : null}; });
@@ -13324,28 +13518,30 @@ function paceHrState(acts){
   return {weeks, runs, now, then, ready, ch, k: !ready ? '' : ch >= .03 ? 'g' : ch <= -.03 ? 'w' : 'o'};
 }
 function paceHrCard(acts){
-  const S = paceHrState(acts), N = S.weeks.length, U = uPU();
-  const head = '<div class="ph">' + ic("heart") + '<span>Pace vs heart rate</span></div>';
+  const S = paceHrState(acts), N = S.weeks.length, U = uPU(), at = phrAt(), runsT = at ? 'runs around ' + at + ' bpm' : 'easy runs';
+  const head = '<div class="ph">' + ic("heart") + '<span>Pace vs heart rate</span></div>' + (feat && feat.hrpace ? phrPick(acts) : '');
+  if (!S.runs.length && at) return '<div class="pc wide phr">' + head + '<div class="pf"><span>No runs of ' + uD(PHR_MIN_MI, 0) + ' or more averaged ' + (at - PHR_NEAR) + ' to ' + (at + PHR_NEAR) + ' bpm yet. Pick another heart rate, or Easy runs.</span></div></div>';
   if (!S.runs.length) return '<div class="pc wide phr">' + head + '<div class="pf"><span>Easy runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate show up here, so you can see the same effort get faster.</span></div></div>';
   let say;
-  if (!S.ready) say = '<p class="pk">Keep going: ' + (S.then.n < 2 ? 'a few more weeks of easy runs with a heart rate' : 'two easy runs with a heart rate in the last 4 weeks') + ' and the comparison shows up here.</p>';
+  if (!S.ready) say = '<p class="pk">Keep going: ' + (S.then.n < 2 ? 'a few more weeks of ' + (at ? runsT : 'easy runs with a heart rate') : 'two ' + (at ? runsT : 'easy runs with a heart rate') + ' in the last 4 weeks') + ' and the comparison shows up here.</p>';
   else {
-    const dp = Math.round(S.now.pace - S.then.pace), dh = Math.round(S.now.hr - S.then.hr), since = 'than the weeks of ' + shortD(S.then.ws);
+    const dp = Math.round(S.now.pace - S.then.pace), dh = Math.round(S.now.hr - S.then.hr), when = 'the weeks of ' + shortD(S.then.ws), since = (Math.abs(dp) < 3 && Math.abs(dh) < 2 ? 'as ' : 'than ') + when;
     const sec = Math.round(Math.abs(uPO(dp))), paceT = Math.abs(dp) < 3 ? 'about the same pace' : (sec < 60 ? sec + ' s' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')) + U + (dp < 0 ? ' faster' : ' slower');
     const hrT = Math.abs(dh) < 2 ? 'about the same heart rate' : Math.abs(dh) + ' bpm ' + (dh < 0 ? 'lower' : 'higher');
-    const v = S.k === 'g' ? ['Getting fitter', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '.']
-      : S.k === 'w' ? ['Easy runs cost more', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '. Heat, short sleep or tired legs can do this; if it lasts, take an easier week.']
-      : ['Holding steady', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '.'];
+    const v = at ? [S.k === 'g' ? 'Getting fitter' : S.k === 'w' ? 'Slower at this heart rate' : 'Holding steady', 'Your ' + runsT + ' are ' + paceT + (Math.abs(dp) < 3 ? ' as ' : ' than ') + when + '.' + (S.k === 'w' ? ' Heat, short sleep or tired legs can do this.' : '')]
+      : S.k === 'g' ? ['Getting fitter', 'Your ' + runsT + ' are ' + paceT + ' at ' + hrT + ' ' + since + '.']
+      : S.k === 'w' ? ['Easy runs cost more', 'Your ' + runsT + ' are ' + paceT + ' at ' + hrT + ' ' + since + '. Heat, short sleep or tired legs can do this; if it lasts, take an easier week.']
+      : ['Holding steady', 'Your ' + runsT + ' are ' + paceT + ' at ' + hrT + ' ' + since + '.'];
     say = '<p class="pk"><b class="sv-' + S.k + '">' + v[0] + '.</b> ' + v[1] + '</p>';
   }
-  const figs = '<div class="figs"><div><span>Easy pace</span><b>' + (S.now.n ? uPn(S.now.pace) : '–') + '</b><small>' + U.replace(/^\//, 'per ') + ', last 4 weeks</small></div><div><span>Heart rate</span><b>' + (S.now.n ? Math.round(S.now.hr) : '–') + '</b><small>bpm, same runs</small></div><div><span>Runs</span><b>' + S.now.n + '</b><small>last 4 weeks</small></div></div>';
+  const figs = '<div class="figs"><div><span>' + (at ? 'Pace' : 'Easy pace') + '</span><b>' + (S.now.n ? uPn(S.now.pace) : '–') + '</b><small>' + U.replace(/^\//, 'per ') + ', last 4 weeks</small></div><div><span>Heart rate</span><b>' + (S.now.n ? Math.round(S.now.hr) : '–') + '</b><small>bpm, same runs</small></div><div><span>Runs</span><b>' + S.now.n + '</b><small>last 4 weeks</small></div></div>';
   // the line is speed, so up is faster; the axis and the readout say pace
   const sp = S.weeks.map(w => w.pace ? Math.round(36000 / w.pace) / 10 : null);
-  const chart = sp.filter(v => v != null).length >= 2 ? tChart({n: N, kind: "line", H: 150, series: [{vals: sp, color: "var(--ink)", name: "Easy pace", w: 2.4}], yfmt: v => uPn(3600 / v),
+  const chart = sp.filter(v => v != null).length >= 2 ? tChart({n: N, kind: "line", H: 150, series: [{vals: sp, color: "var(--ink)", name: at ? "Pace" : "Easy pace", w: 2.4}], yfmt: v => uPn(3600 / v),
     xl: S.weeks.map((w, i) => (N - 1 - i) % 4 ? '' : shortD(w.ws)),
-    read: i => { const w = S.weeks[i]; return {v: w.pace ? uPn(w.pace) : '–', u: w.pace ? U : '', d: 'Week of ' + shortD(w.ws) + (i === N - 1 ? ' · this week' : ''), n: w.n ? Math.round(w.hr) + ' bpm · ' + w.n + (w.n === 1 ? ' easy run' : ' easy runs') : 'No easy runs with a heart rate'}; },
-    aria: "Easy run pace per week, 12 weeks, higher is faster"}) : '';
-  return '<div class="pc wide phr">' + head + figs + say + chart + (chart ? '<p class="fine">Higher on the chart is faster. Easy and long runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate.</p>' : '') + '</div>';
+    read: i => { const w = S.weeks[i]; return {v: w.pace ? uPn(w.pace) : '–', u: w.pace ? U : '', d: 'Week of ' + shortD(w.ws) + (i === N - 1 ? ' · this week' : ''), n: w.n ? Math.round(w.hr) + ' bpm · ' + w.n + (at ? w.n === 1 ? ' run' : ' runs' : w.n === 1 ? ' easy run' : ' easy runs') : at ? 'No ' + runsT : 'No easy runs with a heart rate'}; },
+    aria: (at ? "Pace of " + runsT : "Easy run pace") + " per week, 12 weeks, higher is faster"}) : '';
+  return '<div class="pc wide phr">' + head + figs + say + chart + (chart ? '<p class="fine">Higher on the chart is faster. ' + (at ? 'Runs of ' + uD(PHR_MIN_MI, 0) + ' or more that averaged ' + (at - PHR_NEAR) + ' to ' + (at + PHR_NEAR) + ' bpm.' : 'Easy and long runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate.') + '</p>' : '') + '</div>';
 }
 /* Progress tab (Nov 21, Matthew: "more detailed and easier to read ... the graphs don't really show all the numbers"). The
    12-week chart is bars with the number on every week, in miles or in time; each card below it says its number in words
@@ -13443,11 +13639,11 @@ function progressHtml(more){   // more (Progress version A, Dec 22): only the ca
     pc("set-hr", "heart", "Heart rate zones", '<div data-heart-rows="card" class="hrows">' + heartRows(Z, false) + '</div>');
   // personal records (from what's synced: about the last 4 months)
   const runs = acts.filter(a => a.type === "run" && a.mi > 0 && a.minutes > 0), best = (arr, f) => arr.reduce((b, a) => !b || f(a) < f(b) ? a : b, null);
-  const longest = runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), fmile = best(runs.filter(a => a.mi >= 1), a => a.minutes / a.mi), f5 = best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), f10 = best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi);
+  const longest = runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), fmile = best(runs.filter(a => a.mi >= 1), a => HP.runSecs(a) / a.mi), f5 = best(runs.filter(a => a.mi >= 3.1), a => HP.runSecs(a) / a.mi), f10 = best(runs.filter(a => a.mi >= 6.2), a => HP.runSecs(a) / a.mi);
   const bigW = weeks.reduce((b, x) => !b || x.mi > b.mi ? x : b, null), farOf = t => acts.filter(a => a.type === t && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), bigT = weeks.reduce((b, x) => !b || x.all > b.all ? x : b, null);
   const pr = (label, a, val) => a ? '<div class="pr"><div><b>' + label + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + val + '</em></div>' : '';
-  const prs = pr("Longest run", longest, longest && uD(longest.mi, 2)) + pr("Fastest average pace, " + (uM() ? "1.6 km+" : "1 mi+"), fmile, fmile && uPn(fmile.minutes * 60 / fmile.mi) + uPU()) +
-    pr("Fastest 5K+ run", f5, f5 && uPn(f5.minutes * 60 / f5.mi) + uPU()) + pr("Fastest 10K+ run", f10, f10 && uPn(f10.minutes * 60 / f10.mi) + uPU()) +
+  const prs = pr("Longest run", longest, longest && uD(longest.mi, 2)) + pr("Fastest average pace, " + (uM() ? "1.6 km+" : "1 mi+"), fmile, fmile && uPn(HP.runSecs(fmile) / fmile.mi) + uPU()) +
+    pr("Fastest 5K+ run", f5, f5 && uPn(HP.runSecs(f5) / f5.mi) + uPU()) + pr("Fastest 10K+ run", f10, f10 && uPn(HP.runSecs(f10) / f10.mi) + uPU()) +
     (bigW && bigW.mi ? '<div class="pr"><div><b>Biggest week</b><span>Week of ' + shortD(bigW.ws) + '</span></div><em>' + Math.round(bigW.mi * 10) / 10 + ' ' + uDU() + '</em></div>' : '');
   const lr = farOf("bike"), ls = farOf("swim"), prsX = ranAny ? '' : pr("Longest ride", lr, lr && uD(lr.mi, 2)) + pr("Longest swim", ls, ls && adxSwimD(ls)) +
     (bigT && bigT.all ? '<div class="pr"><div><b>Most training in a week</b><span>Week of ' + shortD(bigT.ws) + '</span></div><em>' + hmin(bigT.all) + '</em></div>' : '');
@@ -13659,7 +13855,7 @@ function foundPrefetch(){
   if (!API || fmembers != null) return;
   fmembers = -1;
   api("GET", "/api/founding").then(j => {
-    obSimple = !!(j && j.simple === true); obEat = !!(j && j.eatplan === true); obLd = !!(j && j.longdays === true);
+    obSimple = !!(j && j.simple === true); obEat = !!(j && j.eatplan === true); obLd = !!(j && j.longdays === true); obR3 = !!(j && j.ride3 === true);
     signPay = !!(j && j.paywall === true);
     fmembers = j && typeof j.members === "number" ? j.members : 0;
   }).catch(() => { fmembers = 0; });
@@ -14381,7 +14577,7 @@ function readShort(p, pre){
 }
 function runProf(st){
   const so = startDateOf(st), prof = {...st.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;
-  return prof;
+  return ride3Stamp(prof);
 }
 function renderRunStep(st){
   const p = st.p, i = rsOf(st), k = RUN_FLOW[i], R = RACES[p.goal] || {};
@@ -14535,6 +14731,7 @@ function readPreviewEdit(st){
 function setupBuild(){
   const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
   const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
+  ride3Stamp(prof);
   { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
     prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
   // a day made easier for low recovery, or after a hard workout, belonged to the old plan: the new one is looked at fresh
@@ -15100,6 +15297,11 @@ const longHint = (from, cur) => from.length && !(from.includes(5) && from.includ
    obLd: open to everyone, for a visitor with no account to ask features about yet. */
 let obLd = false;
 const ldSign = () => mode === "account" ? !!(feat && feat.longdays) : obLd;
+/* Three rides a week from the start (Dec 25, 2026; Boss: "Yes, build it"): a new 70.3 or full-distance plan at 12+ hours and six days.
+   Stamped when a plan starts, never on one a member already follows (HP.startRide3 in plan.js). Held as ride3 with
+   the rest of Build 13 (api/build13.mjs). tests/tri_third_ride.mjs */
+let obR3 = false;
+const ride3Stamp = prof => HP.startRide3(prof, plan ? plan.profile : null, mode === "account" ? !!(feat && feat.ride3) : obR3, TODAY);
 const ldRunDay = p => { try { return ldSign() && HP.hasLongRun2(p) ? HP.longRunDayOf(p) : null; } catch(e){ return null; } };
 const ldLine = (p, cls) => { const d = ldRunDay(p); return d == null ? '' : '<p class="' + cls + '">Your long run goes on ' + DAYF[d] + '. You can change it later.</p>'; };
 const longDayLabel = sp => sp === "tri" && ldSign() ? "Long ride day" : sp === "fit" || sp === "other" || sp === "lift" ? "Longer session day" : sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
@@ -15130,7 +15332,7 @@ function d1Profile(d){
   if (p.goal === "everyday") Object.assign(p, {fitLevel: "some", cardio: "walk", raceDate: null, goalSec: null});   // question 2's defaults
   else if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
   if (d.sport === "run") Object.assign(p, obRunSave(d));   // what they run now; skipped, the blank profile's 15 and 6 stay
-  return Object.assign(p, extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}, d.lifts === 0 ? {noLift: true} : {});   // no lifting days picked: no lift sessions at all (plan.js)
+  return Object.assign(ride3Stamp(p), extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}, d.lifts === 0 ? {noLift: true} : {});   // no lifting days picked: no lift sessions at all (plan.js)
 }
 const d1NeedsBody = st => !!(st && !st.fr && (pickInfo(st).lose || (st.d1 && st.d1.goal === "fit-lose")));
 function renderD1Body(st){
@@ -16271,7 +16473,7 @@ function plLog(x, key, pre, after){
       if (firstEver && day1Done()){}   // Day 1 done (Dec 7) takes the place of the toast and the after-workout sheet the first time
       else { toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
         if (after) after(saved); else if (canEdit(saved)) aplOpen(saved, true); }
-      if (mode === "account" && coachOn) waitForReview(saved.id);
+      if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id);
     })
     .catch(e => { aw = {open: true, err: e.message, busy: false, pre}; plForm(); });
 }
@@ -17107,7 +17309,9 @@ const SRC = {
   hr: ["Heart rate zones",
     ["<b>Max heart rate</b>, when you haven't set one, is 208 minus 0.7 times your age. For one person it can be off by 10 beats or more.", ["Shookster and others, 2020: how accurate the age formulas are", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7523886"], ["Lach and others, 2021: predicting max heart rate", "https://pmc.ncbi.nlm.nih.gov/articles/PMC8362801/"]],
     ["<b>Threshold zones</b> split at 85, 90, 95 and 100% of your lactate threshold heart rate.", ["Joe Friel, TrainingPeaks: guide to setting zones", "https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/"]],
-    ["<b>Max heart rate zones</b> at 60, 70, 80 and 90% are a common coaching convention, not a medical standard. You can change every line."]],
+    ["<b>Max heart rate zones</b> at 60, 70, 80 and 90% are a common coaching convention, not a medical standard. You can change every line."],
+    ["<b>Cardiac drift</b> compares your speed for each heartbeat in the two halves of a run. Under 5% as steady is a common coaching line. Leaving out the first 5 minutes, and strides with the minute after each, is our own."],
+    srcIf(() => feat.hrpace, ["<b>Pace at a heart rate you pick</b> uses your own runs that averaged within 5 beats of it. The 5 beats are our own."])],
   load: ["Training load, fitness and easy days",
     ["<b>Load</b> is minutes times how hard it was, from your effort rating or heart rate.", ["Foster and others, 2001: monitoring exercise training", "https://pubmed.ncbi.nlm.nih.gov/11708692/"]],
     srcIf(() => effOn(), ["<b>Effort out of 10</b> is how hard you say it felt. If you don't say, we work it out from your average heart rate, or from what's usual for the sport. Those two steps are our own.", ["Haddad and others, 2017: rating a workout from 0 to 10", "https://www.frontiersin.org/articles/10.3389/fnins.2017.00612/full"]]),
@@ -18987,8 +19191,8 @@ function paStrength(){
 }
 function paRecords(all){
   const runs = all.filter(a => a.type === "run" && a.mi > 0 && a.minutes > 0), best = (arr, f) => arr.reduce((b, a) => !b || f(a) < f(b) ? a : b, null);
-  const P = [["Longest run", runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)], ["Fastest 5K+ run", best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), a => uPn(a.minutes * 60 / a.mi) + uPU()],
-    ["Fastest 10K+ run", best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi), a => uPn(a.minutes * 60 / a.mi) + uPU()],
+  const P = [["Longest run", runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)], ["Fastest 5K+ run", best(runs.filter(a => a.mi >= 3.1), a => HP.runSecs(a) / a.mi), a => uPn(HP.runSecs(a) / a.mi) + uPU()],
+    ["Fastest 10K+ run", best(runs.filter(a => a.mi >= 6.2), a => HP.runSecs(a) / a.mi), a => uPn(HP.runSecs(a) / a.mi) + uPU()],
     ["Longest ride", all.filter(a => a.type === "bike" && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => uD(a.mi, 2)],
     ["Longest swim", all.filter(a => a.type === "swim" && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), a => adxSwimD(a)]].filter(x => x[1]);
   if (!P.length) return '';
@@ -19593,7 +19797,12 @@ document.addEventListener("click", ev => {
     aplDraw(x); if (act === "aplshoe"){ const q = $("#apl-sn"); if (q) q.focus(); } return; }
   if (act === "aplshoeadd"){ aplShoe(); return; }
   if (act === "aedit"){ const x = acts.find(y => y.id === a.dataset.id); if (x && canEdit(x)) aplOpen(x, false); return; }
-  if (act === "aplshare"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (x){ closeMenu(); shareSheet(x); } return; }
+  if (act === "aplshare"){
+    aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (!x) return;
+    const c = aplChanges(x, apl.f);
+    if (c.error) return toast(c.error);
+    closeMenu(); shareSheet({...x, ...c.ch}); return;
+  }
   if (act === "svbmore"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (!x) return; apl.acts = !apl.acts; haptic("light"); aplDraw(x); const m = $("#svb-more"); if (m) m.scrollIntoView({block: "nearest", behavior: reduceMotion ? "auto" : "smooth"}); return; }
   if (act === "svbren"){ const q = $("#apl-q"); if (q){ q.focus(); try { q.select(); } catch(e){} } haptic("light"); return; }   // Run complete tiles (Save run B)
   if (act === "svbshoe" || act === "svbnote"){ const d = $(".apls .apl-more"); if (d && !d.open){ d.open = true; if (apl) apl.more = true; } const el = $(act === "svbshoe" ? "#apl-g" : "#apl-n"); haptic("light");
@@ -20125,17 +20334,23 @@ document.addEventListener("click", ev => {
   if (act === "amore"){ logMore(!aw.more); return; }
   if (act === "atoggle"){ aw = {open: !aw.open, err: "", busy: false}; render(); return; }
   if (act === "asave"){
-    const v = id => ((document.getElementById(id) || {}).value || "").trim(), x = {work_pace: HU.paceIn(parseTime(v("a-wp")), units()) || 0, type: v("a-type") || "run", name: v("a-name"), mi: HU.distIn(v("a-mi"), units()) || 0, minutes: n0(v("a-min")), cal: n0(v("a-cal")), avg_hr: n0(v("a-hr")), date: v("a-date") || TODAY,
+    const v = id => ((document.getElementById(id) || {}).value || "").trim(), x = {work_pace: HU.paceIn(parseTime(v("a-wp")), units()) || 0, type: v("a-type") || "run", name: v("a-name"), cal: n0(v("a-cal")), avg_hr: n0(v("a-hr")), date: v("a-date") || TODAY,
       sport: v("a-sport"), venue: v("a-venue"), rpe: aw.rpe || 0};
     if (x.sport && x.type === "run" && !/run|jog|treadmill/i.test(x.sport)) x.type = "other";   // typed a sport but left Run selected
-    if (!x.mi && !x.minutes){ aw.err = "Add a distance or a time."; render(); return; }
+    const measures = manualMeasures({dist: v("a-mi"), hour: v("a-hour"), min: v("a-min"), sec: v("a-sec")});
+    if (!measures || (!measures.mi && !measures.seconds)){
+      $(".aform .err").textContent = measures ? "Add a distance or a time." : "Check the distance and time. Seconds must be under 60.";
+      return;
+    }
+    Object.assign(x, measures);
     if (x.date > TODAY){ aw.err = "Pick today or an earlier day."; render(); return; }
     const rt = aw.pre && aw.pre.route && x.venue !== "treadmill" && ["run", "bike", "other"].includes(x.type) ? aw.pre.route : undefined;   // a run finished early keeps the route it tracked
     aw.busy = true; render();
-    (mode === "account" ? api("POST", "/api/activity", {...x, route: rt}).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
+    const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    (mode === "account" ? api("POST", "/api/activity", {...x, route: rt, cid}).then(j => j.queued ? {...x, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
       .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
         if (isNativeIOS && hkState.connected) hkOffer = {type: saved.type || "run", minutes: saved.minutes || 30, miles: saved.mi || 0, cal: saved.cal || 0};
-        save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (mode === "account" && coachOn) waitForReview(saved.id); })
+        save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id); })
       .catch(e => { aw.busy = false; aw.err = e.message; render(); });
     return;
   }
@@ -20299,7 +20514,7 @@ document.addEventListener("click", ev => {
   if (act === "calwk"){ calTotalsOpen(); return; }
   if (act === "wkkey"){ let on = false; try { on = localStorage.getItem("hy-wkkey") !== "1"; localStorage.setItem("hy-wkkey", on ? "1" : "0"); } catch(e){} const k = $(".wkkey"); if (k){ k.outerHTML = wkKey(); const t = $(".wkkey-t"); if (t) t.focus({preventScroll: true}); } return; }
   if (act === "pauseend"){ endPause(); return; }
-  if (act === "mvopen"){ if (canMoveFrom(a.dataset.date)) openMove(a.dataset.date); else closeMenu(); return; }
+  if (act === "mvopen"){ if (canMoveAny(a.dataset.date)) openMove(a.dataset.date); else closeMenu(); return; }
   if (act === "mvsel"){ if (mv){ mv.pick = mv.pick === a.dataset.d ? null : a.dataset.d; mvRender(); const c = $(".sheet.mvs .mvpv"); if (c) c.scrollIntoView({block: "nearest", behavior: "smooth"}); } return; }
   if (act === "mdid"){
     const date = a.dataset.date, d = dayOf(date); if (!d) return;
@@ -20325,7 +20540,10 @@ document.addEventListener("click", ev => {
   if (act === "skipone" || act === "skipall"){ closeMenu(); doSkip(a.dataset.date, true, act === "skipone" ? +a.dataset.i : null); return; }
   if (act === "unskip"){ doSkip(a.dataset.date, false, a.dataset.i ? +a.dataset.i : null); return; }
   if (act === "mvbest"){ if (mv){ mv.pick = a.dataset.d; mvRender(); } return; }
-  if (act === "mvpick"){ doMove(a.dataset.a, a.dataset.b); return; }
+  if (act === "mvone"){ if (mv){ mv.one = a.dataset.i === "" ? null : +a.dataset.i; mv.pick = null; mvRender(); const f = $('.sheet.mvs .mvone [aria-pressed="true"]'); if (f) f.focus({preventScroll: true}); } return; }
+  if (act === "mvpick"){ if (a.dataset.i != null) doMoveOne(a.dataset.a, +a.dataset.i, a.dataset.b); else doMove(a.dataset.a, a.dataset.b); return; }
+  if (act === "cntopen"){ openCount(a.dataset.id); return; }
+  if (act === "cntpick"){ doCount(a.dataset.id, +a.dataset.i); return; }
   if (act === "aiset"){ a.disabled = true; setAi(a.dataset.v === "1"); return; }
   if (act === "sleepset"){ a.disabled = true; setSleepSrc(a.dataset.v); return; }
   if (act === "askopen"){ if (askOn()) askOpen(); return; }
@@ -20395,6 +20613,11 @@ app.addEventListener("scroll", ev => {
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".ob-psheet")) cancel(); });
 })();
 document.addEventListener("change", ev => {
+  if (ev.target.id === "phr-at"){   // Progress: the heart rate pace is compared at
+    const was = uset.phr_at, v = +ev.target.value || null; uset = {...uset, phr_at: v}; render(); const q = qa("#phr-at").find(e => !e.closest(".pane.off")); if (q) q.focus({preventScroll: true});
+    api("PUT", "/api/settings", {phr_at: v}).then(j => { uset = j.settings || uset; }).catch(e => { uset = {...uset, phr_at: was}; render(); toast(e.message); });
+    return;
+  }
   if (onb && ev.target.id === "onb-t"){ if (/^\d\d:\d\d$/.test(ev.target.value)) onb.time = ev.target.value; onbTimePaint(); return; }
   if (onb && ev.target.id === "onb-rem"){ onb.remind = ev.target.checked; haptic(); return; }
   if (ev.target.dataset && ev.target.dataset.exsw){ const v = ev.target.value; if (v) swapExercise(ev.target.dataset.exsw, +ev.target.dataset.i, v); return; }

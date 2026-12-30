@@ -22,7 +22,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const only = {DB}; ok(await withDb(only) === only, "without a second database nothing happens at all");
   err = new Error("D1_ERROR: no such table: _db_move: SQLITE_ERROR"); ok(await at(0) === "old", "no switch yet: the first database");
   err = null; row = {state: "pause", until: new Date(T + 60000).toISOString()};
-  ok(await at(FRESH_MS - 1) === "old" && reads === 1 && await at(FRESH_MS) === "wait", "it looks again after " + FRESH_MS / 1000 + " seconds, and waits during a pause");
+  // a second to spare: withDb adds the real time its own work takes, so 1 ms failed on a busy machine (Dec 30)
+  ok(await at(FRESH_MS - 1000) === "old" && reads === 1 && await at(FRESH_MS) === "wait", "it looks again after " + FRESH_MS / 1000 + " seconds, and waits during a pause");
   await at(59000); err = new Error("lost"); ok(await at(60001) === "old", "a pause ends by itself, back on the first database");
   ok(await at(90000) === "wait", "a switch that can't be read is never guessed"); err = null; row = {state: "new", until: ""}; const e = (forget(), await withDb(env, T));
   ok(e.DB === DB_NEW && e.X === 1 && env.DB === DB, "switched: the new database, everything else as it was");
