@@ -142,9 +142,11 @@ export function mainNumber(name, a, units){
   if (mi && /^(Walk|Hike)$/.test(HP().sportOf(a).label)) return U.distStr(mi, units) + (min ? " · " + long(min) : "");
   return min ? long(min) : "";
 }
+/** lift_logs.each as stored -> [[lb, reps], ...], or null (every set the same, or nothing readable) */
+export function liftEachOf(t){ if (!t) return null; try { const e = typeof t === "string" ? JSON.parse(t) : t; return Array.isArray(e) && e.length ? e : null; } catch(x){ return null; } }
 /** One day's strength log -> {lb, sets}. A total only when every lift has what it needs, so it is never too low. */
 export function liftedOf(rows){
-  const r = rows || [], w = r.filter(x => x.weight > 0);
+  const r = (rows || []).flatMap(x => { const e = liftEachOf(x.each); return e ? e.map(([weight, reps]) => ({weight, reps, sets: 1})) : [x]; }), w = r.filter(x => x.weight > 0);   // sets that differed count one by one
   return {lb: w.length && w.every(x => x.reps > 0 && x.sets > 0) ? w.reduce((t, x) => t + x.weight * x.reps * x.sets, 0) : 0, sets: r.length && r.every(x => x.sets > 0) ? r.reduce((t, x) => t + x.sets, 0) : 0};
 }
 /** "Easy run · 10 mi @10:35/mi": the workout's name (the plan's, else the watch's) and its main number, never cut off: a name

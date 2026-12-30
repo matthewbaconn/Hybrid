@@ -4605,7 +4605,8 @@ function activityCsv(acts, lifts, gear){
         secs > 0 ? fmtTime(secs) : "", a.type === "run" && mi && secs > 0 ? fmtPace(secs / a.mi) : "", nz(a.avg_hr), nz(a.max_hr), nz(a.elev_ft), nz(a.cal),
         nz(a.rpe), a.venue || "", a.tag || "", a.descr || "", a.note || "", (a.gear_id && shoes[a.gear_id]) || "", CSV_SRC[a.source] || "Logged", "", "", "", "", ""];
     });
-  const lrows = (lifts || []).filter(x => x && x.date && x.ex).slice().sort((x, y) => x.date.localeCompare(y.date) || String(x.ex).localeCompare(String(y.ex))).map(x =>
+  const lrows = (lifts || []).filter(x => x && x.date && x.ex).slice().sort((x, y) => x.date.localeCompare(y.date) || String(x.ex).localeCompare(String(y.ex))).flatMap(x =>   // sets that differed: a line for each
+    x.each ? x.each.map(([weight, reps]) => ({...x, weight, reps, sets: 1})) : [x]).map(x =>
     [x.date, "", "Strength exercise", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Logged",
       x.ex, x.weight == null ? "" : x.weight, x.sets == null ? "" : x.sets, x.reps == null ? "" : x.reps, x.hit === 0 || x.hit === false ? "No" : "Yes"]);
   return "﻿" + [CSV_COLS].concat(rows, lrows).map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";

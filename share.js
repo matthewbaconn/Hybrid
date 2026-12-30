@@ -85,7 +85,7 @@ function shFacts(a){
     if (bars){ const s = o => bars.rows.filter(r => !!r.alt === o).reduce((t, r) => t + r.s, 0); add("runs", "Runs", a6hms(s(false)), "", "on the runs"); add("stations", "Stations", a6hms(s(true)), "", "on the stations"); }
     if (a.mi > 0) add("dist", "Distance", (+uDn(a.mi, 1)).toFixed(1), uDU(), uDW());
   } else if (kind === "lift"){
-    const rows = a6lifts(a, feedActs()), vol = rows.reduce((t, r) => t + (r.weight > 0 ? r.weight * (r.reps || 0) * (r.sets || 1) : 0), 0), sets = rows.reduce((t, r) => t + (r.sets || 0), 0);
+    const rows = a6lifts(a, feedActs()), vol = rows.reduce((t, r) => t + liftVol(r), 0), sets = rows.reduce((t, r) => t + (r.sets || 0), 0);
     if (vol > 0) add("vol", "Lifted", comma(Math.round(uWn(vol))), uWU(), uWU() + " lifted");
     if (sets > 0) add("sets", "Sets", sets, "", "sets");
     if (a.minutes > 0) add("time", "Time", Math.round(a.minutes), "min", "minutes");
