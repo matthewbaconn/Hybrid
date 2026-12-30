@@ -1739,7 +1739,7 @@ async function garminSend(env, userId, opts, R){
   for (let d = 0; d < 7; d++){
     const date = HP.addDays(today, d), day = HP.dayOf(U.plan, date); if (!day) continue;
     const done = HP.dayMatches(U.plan, U.acts, date);
-    day.sessions.forEach((s, i) => { if (done[i] || s.skipped) return; const w = HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref); if (w) want[date + "-" + i] = {date, i, w, plain: () => HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref, true)}; });
+    day.sessions.forEach((s, i) => { if (done[i] || s.skipped) return; const w = HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref); if (w) want[date + "-" + i] = {date, i, w, other: how => HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref, how)}; });
   }
   let added = 0, removed = 0, failed = 0;
   const hit = async (path, method, data) => {
@@ -1781,12 +1781,15 @@ async function garminSend(env, userId, opts, R){
     let cr = await hit("/workoutportal/workout/v2", "POST", w);
     // Dec 21: lifts, rides, swims and HYROX days go over with real steps. If Garmin won't take one as written (400), the plain
     // version it has always taken goes instead, so nobody loses a workout; garmin_plain counts how often that happens.
-    if (cr && (cr.status === 400 || cr.status === 422)){
-      const p = want[k].plain();
-      if (p && JSON.stringify(p) !== JSON.stringify(w)){
-        await logEvent(env, "garmin_plain", true, w.sport + " " + cr.status);
-        cr = await hit("/workoutportal/workout/v2", "POST", p);
-      }
+    // Dec 30: a lift first goes again without the exercise names Garmin added later (garmin_names), so one name it doesn't
+    // know costs that name, not every name in the workout.
+    let last = JSON.stringify(w);
+    for (const how of ["known", true]){
+      if (!cr || (cr.status !== 400 && cr.status !== 422)) break;
+      const p = want[k].other(how), body = JSON.stringify(p);
+      if (!p || body === last) continue;
+      await logEvent(env, how === true ? "garmin_plain" : "garmin_names", true, w.sport + " " + cr.status);
+      last = body; cr = await hit("/workoutportal/workout/v2", "POST", p);
     }
     if (R.wait) break;   // the old copy is still on the watch
     if (!cr || !cr.ok){ failed++; await logEvent(env, "garmin_workout", false, "create " + (cr ? cr.status : "net " + (R.net || "error"))); if (cr && (cr.status === 412 || cr.status === 403)) return {ok: false, why: "needs_permission"}; continue; }

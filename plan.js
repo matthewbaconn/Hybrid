@@ -2662,14 +2662,18 @@ function applyVenues(plan){
 const YD_M = .9144;
 // Garmin FIT Profile, exercise_category and corresponding *_exercise_name tables:
 // https://github.com/garmin/fit-python-sdk/blob/main/garmin_fit_sdk/profile.py
-// Only match whole names. Alternatives and combinations keep the full prescription as text.
+// Only match whole names. Alternatives, combinations and loose matches keep the full prescription as text.
+// Third value: "gym" or "weights" = Garmin's name says the equipment, so it's used only where the member has it;
+// NEW = a later addition to Garmin's list. If Garmin refuses a workout, it goes again without the NEW names before
+// it goes as text only (garminSend in api/worker.js).
+const NEW = "new";
 const WATCH_EX = {
   "back squat": ["SQUAT", "BARBELL_BACK_SQUAT"],
   "front squat": ["SQUAT", "BARBELL_FRONT_SQUAT"],
   "goblet squat": ["SQUAT", "GOBLET_SQUAT"],
   "leg press": ["SQUAT", "LEG_PRESS"],
-  "bodyweight squat": ["SQUAT", "SQUAT"],
-  "step-ups": ["SQUAT", "STEP_UP"],
+  "bodyweight squat": ["SQUAT", "SQUAT", NEW],
+  "step-ups": ["SQUAT", "STEP_UP", NEW],
   "wall balls": ["SQUAT", "WALL_BALL"],
   "trap-bar deadlift": ["DEADLIFT", "TRAP_BAR_DEADLIFT"],
   "deadlift": ["DEADLIFT", "BARBELL_DEADLIFT"],
@@ -2706,15 +2710,32 @@ const WATCH_EX = {
   "side plank": ["PLANK", "SIDE_PLANK"],
   "plank": ["PLANK", "PLANK"],
   "dead bug": ["HIP_STABILITY", "DEAD_BUG"],
-  "bird dog": ["WARM_UP", "OPPOSITE_ARM_AND_LEG_BALANCE"],
+  "bird dog": ["WARM_UP", "OPPOSITE_ARM_AND_LEG_BALANCE", NEW],
   "farmer's carry": ["CARRY", "FARMERS_CARRY"],
   "dumbbell curl": ["CURL", "DUMBBELL_BICEPS_CURL"],
   "hammer curl": ["CURL", "DUMBBELL_HAMMER_CURL"],
   "dips": ["TRICEPS_EXTENSION", "BODY_WEIGHT_DIP"],
   "triceps pushdown": ["TRICEPS_EXTENSION", "TRICEPS_PRESSDOWN"],
+  "box squat": ["SQUAT", "BARBELL_BOX_SQUAT", "gym"],
+  "hip thrust": ["HIP_RAISE", "BARBELL_HIP_THRUST_WITH_BENCH", "gym"],
+  "single-leg rdl": ["DEADLIFT", "SINGLE_LEG_ROMANIAN_DEADLIFT_WITH_DUMBBELL", "weights"],
+  "lateral raise": ["LATERAL_RAISE", "DUMBBELL_LATERAL_RAISE", "weights"],
+  "cable row": ["ROW", "SEATED_CABLE_ROW"],
+  "reverse lunge": ["LUNGE", "REVERSE_LUNGE", NEW],
+  "bulgarian split squat": ["LUNGE", "BULGARIAN_SPLIT_SQUAT", NEW],
+  "split squat": ["SQUAT", "SPLIT_SQUAT", NEW],
+  "machine chest press": ["BENCH_PRESS", "CHEST_PRESS_MACHINE", NEW],
+  "rear-delt fly": ["FLYE", "REVERSE_FLYE", NEW],
+  "copenhagen plank": ["PLANK", "COPENHAGEN_PLANK", NEW],
+  "pallof press": ["CORE", "PALLOF_PRESS", NEW],
+  "dead hang": ["PULL_UP", "DEAD_HANG", NEW],
 };
 const liftLines = s => (s.steps || []).map(x => String((Array.isArray(x) ? x[0] : x) ?? "").trim()).filter(Boolean).slice(0, 30);
-function watchSteps(s, mins){
+const watchEx = (name, gear, known) => {
+  const k = name.trim().toLowerCase(), e = Object.hasOwn(WATCH_EX, k) ? WATCH_EX[k] : null; if (!e) return null;
+  return (known && e[2] === NEW) || (e[2] === "gym" && gear !== "gym") || (e[2] === "weights" && gear === "home") ? null : [e[0], e[1]];
+};
+function watchSteps(s, mins, gear = "gym", known){   // known: leave out the names Garmin added later
   const lines = s.type === "lift" ? liftLines(s) : (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x).trim()).filter(Boolean).slice(0, 30), out = [], notes = [];
   if (!lines.length) return null;
   const sec = (v, u) => Math.round(+v * (/^min/i.test(u) ? 60 : 1)), swim = s.type === "swim";
@@ -2724,8 +2745,8 @@ function watchSteps(s, mins){
   if (s.type === "lift"){
     lines.forEach(L => {
       const m = /^(.+?)\s+(\d+)\s*×\s*(?:(\d+)(?:[–-]\d+)?\s*(s|sec|min|m|yd)?(?![a-z\d])|max\b)(.*)$/i.exec(L), n = m ? +m[2] : 0;
-      const w = {int: "ACTIVE", txt: L}, ex = WATCH_EX[(m ? m[1] : L).trim().toLowerCase()];
-      if (Array.isArray(ex)) w.ex = [...ex];
+      const w = {int: "ACTIVE", txt: L}, ex = watchEx(m ? m[1] : L, gear, known);
+      if (ex) w.ex = ex;
       if (!m || n < 1 || n > 12) return out.push(w);
       const side = /\/\s*(side|leg|arm)/i.exec(m[5] || "");
       w.name = m[1] + (m[3] ? " · " + m[3] + (m[4] ? " " + m[4] : "") : " · max") + (side ? " " + side[0] : "");
@@ -2804,6 +2825,7 @@ const mph = secPerMi => Math.round(3600 / secPerMi * 10) / 10;
 // units (Dec 7): "metric" turns the step names, title and notes into km and min/km wording (HU.text). Distances and pace
 // targets are already meters and m/s, so the watch gets the same workout either way and shows it in its own units.
 // simple (Dec 21): the plain version (one step per exercise, one step per ride or swim), sent when Garmin refuses the detailed one.
+// simple = "known" (Dec 30): the detailed version without the exercise names Garmin added later, tried before the plain one.
 function garminWorkout(plan, s, offs, extra, date, units, simple){
   const w = garminWorkout0(plan, s, offs, extra, date, simple), HU = root.HU;
   if (!w || units !== "metric" || !HU) return w;
@@ -2813,6 +2835,7 @@ function garminWorkout(plan, s, offs, extra, date, units, simple){
 }
 function garminWorkout0(plan, s, offs, extra, date, simple){
   if (!s) return null;
+  const known = simple === "known"; if (known) simple = false;
   if (s.type === "race" && s.multi){   // Dec 21: HYROX, swim and bike race days go too. A triathlon doesn't: the watch's own triathlon mode does the transitions
     const g = plan.profile && plan.profile.goal; if (simple || !["hyrox", "swim", "bike"].includes(g) || s.event) return null;
     const run = g === "hyrox" ? "8 × (1 km run + station) in race order: SkiErg · sled push · sled pull · burpee broad jumps · row · farmers carry · sandbag lunges · wall balls" : null;
@@ -2856,7 +2879,7 @@ function garminWorkout0(plan, s, offs, extra, date, simple){
     const ex = liftLines(s);
     if (!ex.length) return null;
     return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport: "STRENGTH_TRAINING", workoutProvider: "Mileset", workoutSourceId: "HYBRD",
-      isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: simple ? ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"})) : toG(watchSteps(s, 0))}]};
+      isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: simple ? ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"})) : toG(watchSteps(s, 0, plan.profile && plan.profile.liftGear || "gym", known))}]};
   }
   if (s.mi > 0){
     const eSec = Array.isArray(P.E) ? (P.E[0] + P.E[1]) / 2 : 600;

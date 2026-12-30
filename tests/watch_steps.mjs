@@ -67,13 +67,9 @@ t(["swim", "bike", "hyrox"].every(k => { const x = all.find(y => y.s.type === k 
   }
   // No verified equivalent without prescribing extra equipment, changing the move or choosing one option.
   const textOnly = new Set([
-    "Box squat", "Single-leg RDL", "Hip thrust", "Nordic hamstring curl",
-    "Reverse lunge", "Bulgarian split squat", "Split squat", "Machine chest press",
-    "Landmine press", "Assisted pull-ups", "Negative pull-ups", "Band pulldown",
-    "Cable row", "Lat pulldown or band row", "Copenhagen plank", "Short-lever Copenhagen plank",
-    "Pallof press", "Hollow hold", "Lateral raise", "Cable lateral raise",
-    "Rear-delt fly", "Suitcase carry", "Dead hang", "Curls + triceps",
-    "Arms superset", "Overhead triceps extension", "Pull-ups or lat pulldown", "Pull-ups or band pulldown",
+    "Nordic hamstring curl", "Landmine press", "Assisted pull-ups", "Negative pull-ups", "Band pulldown",
+    "Lat pulldown or band row", "Short-lever Copenhagen plank", "Hollow hold", "Cable lateral raise", "Suitcase carry",
+    "Curls + triceps", "Arms superset", "Overhead triceps extension", "Pull-ups or lat pulldown", "Pull-ups or band pulldown",
   ]);
   const seen = new Set();
   for (const line of lines){
@@ -95,6 +91,12 @@ t(["swim", "bike", "hyrox"].every(k => { const x = all.find(y => y.s.type === k 
   }
   const bare = gs({...custom, s: {type: "lift", steps: [" Romanian deadlift "]}})[0];
   assert.deepEqual([bare.exerciseCategory, bare.exerciseName, bare.description], ["DEADLIFT", "ROMANIAN_DEADLIFT", "Romanian deadlift"]);
+  // Dec 30: names that say the equipment only where the member has it, and a retry without the names Garmin added later
+  const one = (name, liftGear, how) => { const p = {...P.hyrox, profile: {...P.hyrox.profile, liftGear}}, b = HP.garminWorkout(p, {type: "lift", title: "Strength", steps: [[name + " 3 × 10"]]}, {}, null, "2026-12-21", "imperial", how).segments[0].steps[0]; return (b.steps || [b])[0].exerciseName || null; };
+  assert.deepEqual(["gym", "db", "home"].map(g => one("Hip thrust", g)), ["BARBELL_HIP_THRUST_WITH_BENCH", null, null]);
+  assert.deepEqual(["gym", "db", "home"].map(g => one("Single-leg RDL", g)), ["SINGLE_LEG_ROMANIAN_DEADLIFT_WITH_DUMBBELL", "SINGLE_LEG_ROMANIAN_DEADLIFT_WITH_DUMBBELL", null]);
+  assert.deepEqual([undefined, "known", true].map(h => one("Bulgarian split squat", "gym", h)), ["BULGARIAN_SPLIT_SQUAT", null, null]);
+  assert.deepEqual([undefined, "known", true].map(h => one("Walking lunge", "gym", h)), ["WALKING_LUNGE", "WALKING_LUNGE", null]);
   console.log("ok   Garmin strength: " + seen.size + " distinct names, including all swaps and text-only retries");
 }
 console.log(bad ? bad + " FAILED" : "all ok"); process.exit(bad ? 1 : 0);
