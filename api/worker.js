@@ -44,6 +44,7 @@ import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
+import { ASKED, LABEL, askedFor } from "./you_asked.mjs";   // Dec 30: "You asked, we built it" in the Friday email
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, hadToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
 import { readLeads, addLeads, changeLead, vesperLeads } from "./leads.mjs";   // HQ > Creators (Dec 26)
@@ -3209,7 +3210,7 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
     const own = await ownerId(env);
     if (own && !list.some(u => u.id === own)){ const o = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first(); if (o) list.push(o); }
   }
-  const addr = env.MAIL_ADDRESS || "", kind = weekly && special ? special.kind : null;
+  const addr = env.MAIL_ADDRESS || "", kind = weekly && special ? special.kind : null, asked = weekly && special ? special.asked : null;
   const mine = kind === "results" ? await logged(env, CHALLENGE.from, CHALLENGE.to) : kind === "month" ? await logged(env, weekly.slice(0, 8) + "01", weekly) : null;
   const linked = kind === "month" ? new Set((await env.DB.prepare("SELECT user_id FROM strava_links").all()).results.map(x => x.user_id)) : null;
   const story = weekly && special && special.story ? await storyFor(env, special.story) : null;   // read again at noon: a yes taken back takes the story out
@@ -3223,9 +3224,9 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
         let card = null, units = null;
         try { const U = await loadUser(env, u.id, weekly); units = (await settingsOf(env, u.id)).units_pref; if (U) card = weekCard(U, weekly, units); } catch(e){ card = null; }   // no box beats no email
         const note = test ? body.split("\n\n")[0] : null;   // his copy opens with the cancel link
-        const own = kind === "challenge" ? challengeMail({name: u.name, unsub, addr, note}) : kind === "month" ? monthMail({name: u.name, mine: mine.get(u.id), date: weekly, card, strava: linked.has(u.id), dist: mi => { const n = HU.dist(mi, units, mi < 10 ? 1 : 0); return n + (units === "metric" ? " km" : n === 1 ? " mile" : " miles"); }, unsub, addr, note}) : null;
+        const own = kind === "challenge" ? challengeMail({name: u.name, unsub, addr, note, asked}) : kind === "month" ? monthMail({name: u.name, mine: mine.get(u.id), date: weekly, card, strava: linked.has(u.id), dist: mi => { const n = HU.dist(mi, units, mi < 10 ? 1 : 0); return n + (units === "metric" ? " km" : n === 1 ? " mile" : " miles"); }, unsub, addr, note, asked}) : null;
         const opening = kind === "results" ? resultsOpening({mine: mine.get(u.id), count: special.count, joined: u.created}) : null;
-        const w = own || weeklyMail({body, card, features, opening, story, unsub, addr});
+        const w = own || weeklyMail({body, card, features, opening, story, asked, unsub, addr});
         batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: REPLY_TO, subject: (test ? "[Test] " : "") + (own ? own.subject : subject), html: w.html, text: w.text,
           headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
         continue;
@@ -3482,6 +3483,11 @@ async function weeklyWrite(env, news, last, founding, cards){
   }
   return null;
 }
+async function askedThisWeek(env, date){
+  let extra = []; try { extra = JSON.parse(env.YOU_ASKED_ADD || "[]"); } catch(e){}   // tests only
+  const sent = (await env.DB.prepare("SELECT special FROM weekly_drafts WHERE status = 'sent' AND special IS NOT NULL ORDER BY created DESC LIMIT 4").all()).results;
+  return askedFor(date, {list: ASKED.concat(extra), shown: sent.map(r => { try { return JSON.parse(r.special).asked; } catch(e){ return null; } })});
+}
 async function weeklyAuto(env){
   if (env.WEEKLY_AUTO === "0" || !env.RESEND_API_KEY) return;
   const t = weeklyNow(env), et = etParts(t), iso = new Date(t).toISOString();
@@ -3498,7 +3504,8 @@ async function weeklyAuto(env){
       const picked = editionFor(et.date);   // Dec 23: a Friday whose features Matthew chose himself
       const sp = specialFor(et.date), count = sp === "results" ? await challengeCount(env, REAL("u.")) : null;
       const kind = sp === "results" && count == null ? null : sp, story = sp !== "challenge" && !!(await storyFor(env, et.date));
-      const special = kind || story ? {kind, ...(kind === "results" ? {count} : {}), ...(story ? {story: et.date} : {})} : null;   // no challenge email last week: the usual Friday
+      const asked = await askedThisWeek(env, et.date);   // Dec 30: "You asked, we built it", one line when a member's request went live this week
+      const special = kind || story || asked ? {kind, ...(kind === "results" ? {count} : {}), ...(story ? {story: et.date} : {}), ...(asked ? {asked} : {})} : null;   // no challenge email last week: the usual Friday
       const cards = picked ? picked.cards : sp === "challenge" ? [] : pickFeatures(await newsEntries(env), et.date, {shown, skip: weeklySkip});
       const lastRow = await env.DB.prepare("SELECT subject, message FROM weekly_drafts ORDER BY created DESC LIMIT 1").first();
       const ai = picked || kind ? null : await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
@@ -3553,6 +3560,7 @@ async function weeklyPage(req, env, token){
     '<div style="background:#A81F23;display:inline-block;font-weight:800;padding:8px 14px;border-radius:6px">Mileset</div><h1 style="font-size:20px;margin:18px 0 6px">Weekly member email</h1>' +
     '<p style="color:#9aa;margin:0 0 16px">' + e(state) + '</p>' + (d && /"month"/.test(d.special || "") ? '<p style="margin:0 0 16px">Members who trained this month get their own month instead, with their own numbers. The words below go to everyone else.</p>' : "") +
     (d ? '<div style="background:#16181f;border-radius:8px;padding:16px"><p style="margin:0 0 12px;font-weight:700">' + e(d.subject) + '</p>' + d.message.split(/\n{2,}/).map(p => '<p style="margin:0 0 12px">' + e(p).replace(/\n/g, "<br>") + '</p>').join("") + '</div>' +
+      (() => { let a = null; try { a = JSON.parse(d.special || "null").asked; } catch(x){} return a ? '<p style="margin:14px 0 0"><b>' + LABEL + '</b> ' + e(a) + '</p>' : ""; })() +
       (() => { let c = []; try { c = JSON.parse(d.cards || "[]"); } catch(x){} return c.length ? '<p style="color:#9aa;margin:14px 0 6px">Feature boxes, biggest first:</p>' + c.map((x, i) => '<p style="margin:0 0 6px">' + (i ? "" : "<b>Big box:</b> ") + e(x.title) + (x.fresh ? "" : " (worth a try)") + '</p>').join("") : ""; })() +
       '<p style="color:#9aa;font-size:13px">Written by ' + (d.source === "ai" ? "the AI from this week's What's new list" : "the fixed template") + '. {name} becomes each member\'s first name.</p>' +
       (d.status === "ready" ? '<form method="post"><button style="background:#A81F23;color:#fff;border:0;border-radius:6px;padding:14px 20px;font-size:16px;font-weight:600;width:100%">Cancel this email</button></form>' : "") : "") +
