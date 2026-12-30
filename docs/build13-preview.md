@@ -43,6 +43,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
 | `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 | `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
+| `hidefood` | Hide food and fuel: a switch, "Show food and fuel", on by default. Off, the Food tab, calories, meals, eating tips and race fueling are gone from every screen, and the coach stops bringing food up. Nothing is deleted | Settings > Account and profile > Body and goals | Not yet: the notes are full (about 3,996 of 4,000 characters), so a line has to give way when it joins |
 
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
@@ -55,6 +56,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
 ```js
 ["share", "New share overlays", "Open any workout and tap Share. Tap a design to copy it, then paste it over your photo or Story. Stats picks what shows.", "activities", null, "<id>"],
+["user", "Hide food if you like", "Only here to train? Go to Settings, Account and profile, Body and goals, and turn off Show food and fuel. Nothing is deleted, and turning it on brings it all back.", "set-profile", null, "<id>"],
 ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
 ["bike", "Pick your long ride and long run days", "Training for a triathlon? Tap Adjust plan, then Long days. Your plan puts each one on the day you pick.", "plan", null, "<id>"],
 ["swim", "Choose your swims, rides and runs", "Training for a triathlon? Tap Adjust plan, then Each week. Pick how many of each you want and your plan builds the week around them.", "plan", null, "<id>"],
