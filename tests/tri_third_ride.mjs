@@ -78,7 +78,7 @@ const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8436);
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true}); const br = await chromium.launch();
 const guard = (name, f) => f().catch(e => t(false, name + " crashed", String(e.message || e).slice(0, 1500)));
-const FEAT = Object.fromEntries(BUILD13.map(k => [k, true]));
+const FEAT = {...Object.fromEntries(BUILD13.map(k => [k, true])), clean: false};
 async function open(prof, {ride3 = true, theme = "dark", w = 393} = {}){
   const ctx = await br.newContext({viewport: {width: w, height: w < 393 ? 720 : 852}, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true, timezoneId: "America/New_York", reducedMotion: "reduce", serviceWorkers: "block"}), p = await ctx.newPage(), s = {p, ctx, prof};
   await p.clock.setFixedTime(new Date(MON + "T09:41:00-05:00")); p.on("pageerror", e => t(false, "page error", e.stack.slice(0, 300)));

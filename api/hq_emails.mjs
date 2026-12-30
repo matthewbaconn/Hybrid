@@ -4,6 +4,7 @@
 // emails, and Resend's sent list for everything else (replies, outreach, welcomes, Vesper's). If Resend can't be read, the app's
 // own records still show. An answer never holds a full address, an unsubscribe or cancel link, or a password link.
 // tests/hq_emails.mjs
+import { askedFor } from "./you_asked.mjs";
 import { MAIL_NAMES } from "./mail_rules.mjs";
 import { editionFor } from "./weekly_features.mjs";
 import { specialFor, challengeMail, monthMail, resultsOpening, CHALLENGE_SUBJECT } from "./friday_specials.mjs";
@@ -157,10 +158,11 @@ export async function readOne(env, ref, t, d){
   if (k === "out"){ const m = await d.outboxFile(env).catch(() => null); return m && m.id === id ? give(updateContent({subject: m.subject, body: m.message.replace(/\{name\}/g, NAME), ...o}), "With a made-up name. Each member sees their own.") : null; }
   const date = id.slice(0, 10), row = await env.DB.prepare("SELECT subject, message, cards, special FROM weekly_drafts WHERE id = ?").bind(k === "b" ? id : date + "-weekly").first();
   const kind = row ? (() => { try { return (JSON.parse(row.special || "null") || {}).kind || null; } catch(e){ return null; } })() : specialFor(date);
-  if (kind === "challenge") return give(challengeMail(o), "With a made-up name. Each member sees their own.");
+  const asked = row ? (() => { try { return (JSON.parse(row.special || "null") || {}).asked || null; } catch(e){ return null; } })() : askedFor(date);
+  if (kind === "challenge") return give(challengeMail({...o, asked}), "With a made-up name. Each member sees their own.");
   if (kind === "month"){ const M = date.slice(0, 8), mi = x => Math.round(x) + " miles";
-    return give(monthMail({...o, date, card: null, strava: false, dist: mi, mine: {workouts: 14, food: 11, run: 41, ride: 0, top: {kind: "run", mi: 9, minutes: 88, date: M + "18"}}}), "An example with made-up numbers. Each member who trained sees their own."); }
+    return give(monthMail({...o, asked, date, card: null, strava: false, dist: mi, mine: {workouts: 14, food: 11, run: 41, ride: 0, top: {kind: "run", mi: 9, minutes: 88, date: M + "18"}}}), "An example with made-up numbers. Each member who trained sees their own."); }
   if (!row){ const ed = editionFor(date); return {title: ed ? ed.subject : "Friday email", unwritten: true, say: "This one is written at 10 AM Eastern that morning. You get a test copy then, and it goes out at noon unless you cancel it."}; }
   let features = null, count = null; try { features = JSON.parse(row.cards || "null"); count = (JSON.parse(row.special || "null") || {}).count; } catch(e){}
-  return give({subject: row.subject, ...weeklyMail({body: row.message.replace(/\{name\}/g, NAME), card: null, features, opening: kind === "results" ? resultsOpening({mine: null, count, joined: "2026-12-01"}) : null, story: null, ...o})}, "With a made-up name. Each member also sees a line about their own week.", row.subject);
+  return give({subject: row.subject, ...weeklyMail({body: row.message.replace(/\{name\}/g, NAME), card: null, features, opening: kind === "results" ? resultsOpening({mine: null, count, joined: "2026-12-01"}) : null, story: null, asked, ...o})}, "With a made-up name. Each member also sees a line about their own week.", row.subject);
 }
