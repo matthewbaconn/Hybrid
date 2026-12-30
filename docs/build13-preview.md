@@ -80,8 +80,17 @@ move `START` in `tests/fuel_size.mjs` too.
 ["swap", "Your plan reacts to hard workouts", "Hard legs yesterday? If today's workout would clash, Pro makes it easier and Today says why, with Undo. On Free, Today suggests the easier version.", "today", null, "<id>"],
 ["dumbbell", "Pick the order of your sets", "Open a strength workout and choose One set of each to go around your exercises in rounds. The timer and your watch follow it.", "plan", null, "<id>"],
 ["swap", "Room between strength days", "If a move puts strength two days in a row, Mileset offers a better day for the next one. Nothing moves until you tap.", "plan", null, "<id>"],
+["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "<id>"],
+["heart", "Sleep, HRV and resting heart rate", "Each has its own page now, with your week, month and 3 months. Open Progress, then Recovery, and tap one.", "training", null, "<id>"],
 ["bell", "Tell us what was wrong", "Coach got something wrong? Tap Report answer and pick why, so we can fix it.", null, null, "<id>"],
 ```
+"Cleaner screens" goes with `clean` (use it in place of "Simpler screens" if both open together). The Sleep, HRV and resting heart
+rate line goes with `depth`, only on the day `depth` opens.
+
+With `clean` on, the profile photo opens one Profile page and there is no "All settings" row. When Boss's yes comes and `clean` is on for
+Apple's demo account, change the SETTINGS line in docs/review-notes.md to "Tap the profile photo: that page is All settings below."
+(the block must stay under 4,000 characters).
+
 `tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.
 
 Check each line against the screen before release: this is a draft, written while the features were held.
