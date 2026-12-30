@@ -2421,7 +2421,6 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .rc-wkl{font-size:var(--fs-15);color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
 .gattr{display:block;font-size:var(--fs-12);line-height:1.35;color:var(--muted);margin:3px 0 0}
 .rc-coach p{color:var(--ink)} .rc-coach .card-h .r{font-size:var(--fs-12);color:var(--muted)}
-.rc-coach .gattr{font-size:var(--fs-11);line-height:1.4;color:var(--muted);margin:2px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .rc-row{display:flex;gap:12px;align-items:center;min-width:0} .rc-row > div{min-width:0;flex:1}
 .rc-row b{display:block;font-weight:700} .rc-row span:not(.rc-ic){display:block;font-size:var(--fs-15);color:var(--muted);line-height:1.45}
 .rc-ic{flex:none;width:38px;height:38px;border-radius:var(--r-in);display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-2)} .rc-ic .ic{width:19px;height:19px;display:block}
@@ -5998,9 +5997,11 @@ const VCLS = {ok: "good", easy: "easy", hard: "warn", unknown: "muted", extra: "
    small line it already has, and the full sentence is on the Sources page. Only where Garmin data really was an input. */
 const GARMIN_ATTR = 'Insights derived in part from Garmin device-sourced data.';
 const gAttr = on => on ? '<small class="gsrc">Uses <span class="gby">Garmin</span> data</small>' : '';   // on its own line, only where there's no line to join
-/* Today's rings card keeps the full sentence until its redraw. A coach's note on one workout, and its recap: Garmin sends that workout's watch model, and the guidelines ask for "Garmin [device model]" when it's
-   known. The short line for those two waits for Matthew's look, so they keep the full sentence until then. */
+// Today's rings card keeps the full sentence until its redraw
 const gFull = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : '';
+// one workout's credit names its watch, in the small line it already had, when Garmin sent the model (Matthew, Dec 30: "First day + watch name"); Garmin itself sends "unknown" for some
+const gName = a => { const d = String(a.dev || "").trim(); return !d || /^(garmin )?unknown$/i.test(d) ? 'Garmin' : /^garmin\b/i.test(d) ? d : 'Garmin ' + d; };
+const gDev = a => a && a.source === "garmin" ? '<span class="gby">' + esc(gName(a)) + '</span>' : '';
 const gBy = on => on ? ' · <span class="gby">Garmin</span>' : '';
 // a day's numbers: another tracker's night on a Garmin day is named too, so Garmin never stands for someone else's sleep
 const gDay = d => { const s = d && d.sleep_src; return (s && s !== "garmin" ? esc(sleepName(s)) + ' and ' : '') + '<span class="gby">Garmin</span>'; };
@@ -6009,7 +6010,7 @@ function reviewHtml(rv, a, garminIn){
   // Rebuild even older notes in the current units without changing the saved review.
   if (a && (a.type === "swim" || a.type === "bike"))
     rv = {...rv, numbers: HU.sportNumbers(a, a.type === "swim" ? adxSwimT(a) : HU.rideFacts(a, units()))};
-  const gm = gBy(garminIn), full = gFull(!garminIn && a && a.source === "garmin");
+  const gd = gDev(a), gm = gd ? ' · ' + gd : gBy(garminIn);
   if (rv.askFeel){
     // Strava workout: rule-based summary, then the coach needs the person's own take (Strava data isn't sent to AI)
     const id = a ? a.id : "";
@@ -6018,7 +6019,7 @@ function reviewHtml(rv, a, garminIn){
         [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(id) + '" data-f="' + k + '"' + (feelBusy === id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
         '<input class="feelnote" id="fn-' + esc(id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept. Optional">' : '') + '</div></div>';
   }
-  return '<div class="coach"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><div><small class="ai">Coach\'s note <i>· AI' + gm + '</i></small><b>' + esc(rv.headline) + '</b>' + full + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
+  return '<div class="coach"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><div><small class="ai">Coach\'s note <i>· AI' + gm + '</i></small><b>' + esc(rv.headline) + '</b>' + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
     (askOn() && (!a || a.source !== "strava") ? '<button class="linkbtn askab" type="button" data-act="askabout" data-t="' + esc([rv.headline, rv.meaning, rv.next ? "Next: " + rv.next : ""].filter(Boolean).join(" ").slice(0, 480)) + '">Ask about this</button>' : '') + '</div></div>';
 }
 let feelBusy = null;
@@ -6422,7 +6423,7 @@ function a6faster(a, all){
   return '<p class="a6-fast"><i aria-hidden="true">▲</i> ' + (per < 60 ? Math.round(per) + ' s' : fmtPace(Math.round(per)) + ' ') + uPU() + ' faster than your usual ' + ["easy", "steady", "hard"][k] + ' run</p>';
 }
 function actCard(a, all){
-  const pts = ptsOf(a), rows = a6lifts(a, all), st = a6stats(a, rows), src = srcName(a.source, "Mileset");
+  const pts = ptsOf(a), rows = a6lifts(a, all), st = a6stats(a, rows), src = gDev(a) || srcName(a.source, "Mileset");
   let h = '<article class="card actc a6" style="--a6-tc:' + a6tone(a) + '" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
     '<div class="a6-h"><span class="a6-ic' + (a.type === "lift" ? ' lift' : '') + '">' + ic(ACT_IC[a.type] || "watch") + '</span><div class="a6-ht"><h3>' + esc(a.name) + '</h3><span>' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
     (st.length ? '<div class="a6-st">' + st.map(([k, v, u]) => '<div><span>' + k + '</span><b>' + v + (u ? '<small>' + u + '</small>' : '') + '</b></div>').join("") + '</div>' : '') + a6faster(a, all);
@@ -6868,7 +6869,7 @@ function actDetail(a){
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
       '<div class="an-row"><button class="btn primary" type="submit"' + (actName.busy ? ' disabled aria-busy="true"' : '') + '>' + (actName.busy ? 'Saving…' : 'Save') + '</button><button class="btn" type="button" data-act="ancancel">Cancel</button>' +
       (a.src_name && a.src_name !== a.name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
-    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + srcName(a.source, a.source === "manual" && a.trk ? "Tracked in Mileset" : 'Logged by hand') + '</span></div></div>';
+    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + (gDev(a) || srcName(a.source, a.source === "manual" && a.trk ? "Tracked in Mileset" : 'Logged by hand')) + '</span></div></div>';
   const noMap = !(pts && pts.length > 1), bars = noMap ? rcLaps(a) : '';
   h += noMap ? bars : rcTop(a, pts);
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
@@ -7031,8 +7032,8 @@ function recapHtml(){
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (mode === "account" && coachOn ? '<p class="feelq">How did it feel? Your coach takes it from there.</p><div class="feel" role="group" aria-label="How did it feel">' +
       [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(a.id) + '" data-f="' + k + '"' + (feelBusy === a.id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
       '<input class="feelnote" id="fn-' + esc(a.id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept. Optional">' : '') + '</section>';
-  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
-    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gFull(R.garmin) + '</section>';
+  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span>' + (R.garmin ? '<span class="r">' + gDev(a) + '</span>' : coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +   // Garmin goes by the heading, so the AI line takes the row the long sentence had
+    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + (R.garmin && coachOn ? '<small class="gsrc">AI, can be wrong</small>' : '') + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
   else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") + '</section>';
   h += askRow(a);
@@ -10391,7 +10392,7 @@ function sessHtml(s, key, big){
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling plan</button>' + (date >= TODAY ? cmRaceHtml() : '') : '') : '') +
-    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (HP.isHardEased(s) ? 'Easier after yesterday\'s hard workout.' : isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
+    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (HP.isHardEased(s) ? 'Easier after yesterday\'s hard workout.' : isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' + (HP.isHardEased(s) ? hdCredit() : '') : '') +
     (isLiftS(s) && date <= TODAY ? liftLogHtml(s, key) : '') +
     (!match && !isDone && date >= TODAY ? cmWithHtml(date, idx, s) : '') +
     (l => l ? '<div class="cm-links">' + l + '</div>' : '')((!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +

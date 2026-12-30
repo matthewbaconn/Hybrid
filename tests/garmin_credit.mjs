@@ -1,7 +1,7 @@
 // The quiet Garmin credit (Matthew, Dec 30, 2026: take the long sentence off the open screens, "clean and simple view").
 // Garmin's API Brand Guidelines (V 6.30.2025) still want Garmin named by the heading or the data, never only in a footnote or something
-// you open. So: a screen that had the sentence now says "Garmin" in a line it already has (Today's card keeps it until its redraw; the coach's note on one workout and its recap keep the
-// sentence until Matthew has seen the short line with the watch's model, which Garmin sends for workouts), the sentence is on the Sources page, and
+// you open. So: a screen that had the sentence now says "Garmin" in a line it already has (Today's card keeps it until its redraw), one workout's
+// screens name the watch when Garmin sent its model, the sentence is on the Sources page, and
 // someone without Garmin numbers sees neither. A night from another tracker is named beside it.
 // A made-up member on a fixed day, a mocked API, no network. Run: node tests/garmin_credit.mjs
 //   SHOTS=<dir> saves pictures; PAGE=<file> draws another index.html (the one before this change) and only takes pictures.
@@ -20,8 +20,9 @@ const FONT = fs.readFileSync(path.join(root, "ios", "fonts", "fonts.css"), "utf8
 const NOW = "2026-12-10T14:00:00Z", today = "2026-12-10", LONG = /Insights derived in part from Garmin device-sourced data/;
 const add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 6300, weekly: 28, longest: 9, prDist: "10k", prSec: 2880, days: [0, 1, 3, 5, 6], longDay: 6, lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: add(today, -17), built: add(today, -17), pv: 3, peak: 40};
-const acts = src => [{id: "a0", source: src, ext_id: "x1", date: today, start_local: today + "T07:05:00", type: "run", name: "Morning Run", mi: 5, minutes: 45, avg_hr: 146},
-  ...Array.from({length: 10}, (_, i) => ({id: "r" + i, source: src, date: add(today, -2 - i * 3), type: "run", name: "Run", mi: 5, minutes: 46, avg_hr: 144}))];
+const WATCH = process.env.WATCH || "Garmin Forerunner 265";
+const acts = src => [{id: "a0", source: src, ext_id: "x1", date: today, start_local: today + "T07:05:00", type: "run", name: "Morning Run", mi: 5, minutes: 45, avg_hr: 146, ...(src === "garmin" ? {dev: WATCH} : {})},
+  ...Array.from({length: 10}, (_, i) => ({id: "r" + i, source: src, date: add(today, -2 - i * 3), type: "run", name: "Run", mi: 5, minutes: 46, avg_hr: 144, ...(src === "garmin" ? {dev: i === 1 ? "unknown" : WATCH} : {})}))];
 const REV = {a0: {headline: "Right on target", numbers: "5.0 mi · 9:00/mi", meaning: "Easy pace held all the way, which is what builds your aerobic base.", next: "Keep tomorrow easy too.", verdict: "ok", title: "Easy run"}};
 const health = (src, o) => Array.from({length: 15}, (_, i) => { const last = i === 14; return {date: add(today, i - 14), source: src, sleep_h: 7.4, sleep_score: last ? 84 : 78, hrv: last ? (o.hrv || 55) : 54 + (i % 3), rhr: last ? 51 : 53 + (i % 2), steps: 8000,
   bb: src === "garmin" ? 72 : null, stress: src === "garmin" ? 28 : null, ...(last ? {deep_m: 92, rem_m: 104, light_m: 248, awake_m: 18, ...(o.night ? {sleep_src: o.night} : {})} : {})}; });
@@ -64,14 +65,15 @@ async function walk(o, line, who){   // every screen that had the sentence: line
   { const s = await txt(p, ".pa-stg"); t(o.night || !g ? !/Garmin/.test(s) && /From your Oura/.test(s) : /last night · Garmin/.test(s) && !/From your/.test(s), say("sleep stages name the tracker that sent the night"), s); }
   await p.evaluate(() => { const e = document.querySelector(".pa-tiles") || document.querySelector(".pa-stg"); if (e) e.scrollIntoView({block: "start"}); scrollBy(0, -90); }); await shot(p, name + "-4-recovery-boxes");
   await p.evaluate(() => { const e = document.querySelector(".pa-stg"); if (e) e.scrollIntoView({block: "center"}); }); await shot(p, name + "-5-sleep-stages");
-  await p.evaluate(() => tAct("a0")); await p.waitForTimeout(700); { const c = await txt(p, ".coach"); t(g ? LONG.test(c) : !/Garmin/.test(c), say("the coach's note on a workout keeps its credit"), c); }   // the short one names the watch and waits for Matthew
+  await tab(p, "activities"); { const l = await p.evaluate(() => [...document.querySelectorAll(".actc .a6-ht > span")].map(x => x.innerText.split(" · ").pop())); t(l.length > 2 && (g ? l[0] === WATCH && l[2] === "Garmin" : !/Garmin/.test(l.join())), say("the Activities list names the watch, or just Garmin when it's unknown"), l.join(", ")); } t(await fits(p), say("Activities fits")); await p.evaluate(() => { const e = document.querySelector(".actc"); if (e){ e.scrollIntoView({block: "start"}); scrollBy(0, -110); } }); await shot(p, name + "-10-activities");
+  await p.evaluate(() => tAct("a0")); await p.waitForTimeout(700); { const c = await txt(p, ".adet-h .sub"); t(g ? c.endsWith(WATCH) : !/Garmin/.test(c), say("the top of a workout names the watch"), c); } await p.evaluate(() => scrollTo(0, 0)); await shot(p, name + "-11-workout-top"); { const c = await txt(p, ".coach"); t(g ? c.includes("AI · " + WATCH) && !LONG.test(c) : !/Garmin/.test(c), say("the coach's note on a workout names the watch"), c); }
   await p.evaluate(() => { const e = document.querySelector(".coach"); if (e) e.scrollIntoView({block: "center"}); }); await shot(p, name + "-6-workout-note");
   await p.evaluate(() => tGo("set-sources")); await p.waitForTimeout(500); { const s = await shown(p); t(g ? LONG.test(s) : !LONG.test(s), say(g ? "the sentence is on the Sources page" : "no Garmin section on the Sources page")); }
   await p.evaluate(() => { const e = [...document.querySelectorAll("h3")].find(x => /Your Garmin/.test(x.textContent)); if (e) e.scrollIntoView({block: "center"}); }); await shot(p, name + "-9-sources");
   await tab(p, "today"); await p.evaluate(g => tAsk([{role: "user", text: "How did I sleep?"}, {role: "assistant", text: "7.4 hours, right at your normal. Good to go.", garmin: g}]), g); await p.waitForTimeout(600);
   await clean("the coach's answer", /Uses Garmin data/); await shot(p, name + "-7-coach-answer");
   await ctx.close();
-  const r = await open({...o, hash: "#recap=a0"}); await r.p.waitForSelector(".rc-coach", {timeout: 8000}); { const c = await txt(r.p, ".rc-coach"); t(g ? /AI, can be wrong/.test(c) && LONG.test(c) : !/Garmin/.test(c), say("the recap's coach's note keeps its credit"), c); }
+  const r = await open({...o, hash: "#recap=a0"}); await r.p.waitForSelector(".rc-coach", {timeout: 8000}); { const c = await txt(r.p, ".rc-coach .card-h"), n = await txt(r.p, ".rc-coach"); t((g ? c.endsWith(WATCH) : !/Garmin/.test(n)) && /AI, can be wrong/.test(n) && !LONG.test(n), say("the recap's coach's note names the watch by its heading and still says AI"), n); t(await fits(r.p), say("the recap fits")); }
   await r.p.evaluate(() => document.querySelector(".rc-coach").scrollIntoView({block: "center"})); await shot(r.p, name + "-8-recap"); await r.ctx.close();
 }
 const GL = /7\.4 h sleep$/;   // Today keeps its own lines and credit until its redraw (Matthew, Dec 30) replaces them
