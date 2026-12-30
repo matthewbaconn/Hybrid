@@ -1,2 +1,3 @@
-/* C: red only on big things (buttons, today's card, chosen tab); bars, lines and charts go cream */
+/* C, "Red for the big things": red stays on buttons, today's card and the chosen tab; thin lines, bars and charts go cream */
 html:not([data-theme=light]):root{--accent-2:#F6F2EB}
+html:not([data-theme=light]) .tabbar .tb-lens{background:var(--accent)!important;box-shadow:none!important}

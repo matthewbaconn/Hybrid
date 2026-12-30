@@ -1,5 +1,14 @@
-/* B: red shapes that end in cream: bars get a cream tip, thin outlines go cream, charts keep red with a cream line on top */
-html:not([data-theme=light]) :is(.bar i,.wbar i,.rc-bar i,.obg-bar i,.ob-fbar-t i,.gt-prog i){background:linear-gradient(90deg,var(--accent) calc(100% - 5px),#F6F2EB calc(100% - 5px))}
-html:not([data-theme=light]) .pa-bar.c-run{stroke:#F6F2EB;stroke-width:1;vector-effect:non-scaling-stroke}
-html:not([data-theme=light]) .tdy.t6 .t6shape .eb :is(i.z3,i.z4,i.z5){box-shadow:inset 0 2px 0 #F6F2EB}
-html:not([data-theme=light]) :is(.slist.pro){box-shadow:inset 0 0 0 1px var(--red-t)}
+/* B, "Red badges": the same cream words, but the small icons and tags that were red sit on a solid red badge */
+.pv6-gl{width:26px!important;height:26px!important;border-radius:8px;background:var(--sunk)}
+.pv6-gl:is(.c-run,.c-hyx){background:var(--accent);color:#F6F2EB!important}
+:is(#app,.still-pg) .a6 .a6-ic{width:34px;height:34px;border-radius:10px;background:var(--sunk)}
+:is(#app,.still-pg) .a6[style*="--accent-2"] .a6-ic{background:var(--accent);color:#F6F2EB}
+.tdy.t6 .t6lab{justify-self:start;background:var(--accent);color:#F6F2EB!important;padding:5px 11px;border-radius:999px;line-height:1.2}
+.pa-star{display:grid!important;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent)}
+.pa-star svg{width:14px;height:14px;fill:#F6F2EB}
+.pv6-day.today .pv6-dl{justify-self:start;display:inline-block;background:var(--accent);color:#F6F2EB!important;padding:4px 10px;border-radius:999px;margin-bottom:6px}
+.tabbar .tb-lens,html[data-theme="light"] .tabbar .tb-lens{background:var(--accent)!important;box-shadow:none!important}
+.tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic,.tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar .tb-today[aria-current="page"]{color:#F6F2EB!important}
+html:not([data-theme=light]) :is(.bar i,.wbar i,.rc-bar i,.obg-bar i,.ob-fbar-t i,.gt-prog i,.rwbar i.on){box-shadow:inset 0 0 0 1px #B9B3AA}
+html:not([data-theme=light]) .pa-bar.c-run{stroke:#B9B3AA;stroke-width:1;vector-effect:non-scaling-stroke}
+html:not([data-theme=light]) .tdy.t6 .t6shape .eb :is(i.z3,i.z4,i.z5){box-shadow:inset 0 0 0 1px #B9B3AA}

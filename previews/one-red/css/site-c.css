@@ -1,0 +1,1 @@
+:root:not([data-theme=light]){--tint:#F6F2EB}:root:not([data-theme=light]) .tag{color:#F6F2EB;background:var(--sunk)}:root:not([data-theme=light]) .tag i{background:#F6F2EB}

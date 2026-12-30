@@ -151,10 +151,17 @@ async function fresh(cfg){   // nothing logged yet, signed out, and the setup qu
       if (!await click(p, '[data-act="next"]')) break; await p.waitForTimeout(380); await look(p, cfg, "setup/" + goal + "-" + i); } await ctx.close(); }
 }
 
+// the pictures' own made-up member: seven weeks of the plan done, today a tempo run
+await import(path.join(root, "plan.js")); const HP = globalThis.HP, D = (d, n) => HP.addDays(d, n);
+const PM = {name: "Alex", goal: "half", raceDate: D(today, 73), goalSec: 6300, weekly: 24, longest: 8, prDist: "10k", prSec: 2880, days: [1, 3, 5, 6], longDay: 6, lifts: 2, liftDays: [0, 4], liftExp: "Some", ownWeek: 1, weight: 168, goalWeight: 160, heightIn: 70, age: 29, sex: "m", start: "2026-10-19", built: "2026-10-19", pv: 6};
+const DONE = []; let dn = 0;
+for (const w of HP.buildPlan(PM, today).weeks) for (const d of w.days){ if (d.date >= today) continue; if (["2026-11-18", "2026-12-02"].includes(d.date)) DONE.push({id: "d" + ++dn, source: "garmin", date: d.date, type: "bike", name: "Evening ride", mi: 14.2, minutes: 52, avg_hr: 131, cal: 430, elev_ft: 310});
+  d.sessions.forEach(s => { const k = ++dn; if (s.type === "lift") DONE.push({id: "d" + k, source: "garmin", date: d.date, type: "lift", name: s.title.replace(/ · .*body.*/, "") + " session", mi: 0, minutes: 41 + k % 9, avg_hr: 118, cal: 310}); else { const hard = s.type === "workout", mi = +(s.mi + (k % 4) * .1).toFixed(1); DONE.push({id: "d" + k, source: "garmin", date: d.date, type: "run", name: s.title.split(" · ")[0], mi, minutes: Math.round(mi * (hard ? 8.6 : 9.6) - (k % 5) * .6), avg_hr: hard ? 158 : 141 + k % 5, cal: Math.round(mi * 108), elev_ft: 120 + k * 7 % 160}); } }); }
+const PME = {...ME, user: {...USER, name: "Alex Reed", created: "2026-10-19"}, profile: PM, activities: DONE, features: {...ME.features}};
 const OUT = path.join(root, "shots", VER); fs.mkdirSync(OUT, {recursive: true});
 const settle = async p => { await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 1500))])); await p.waitForTimeout(350); };
 async function scenes(theme){
-  const cfg = {theme, w: 393, scale: 1}, {p, ctx} = await open(cfg, ME);
+  const cfg = {theme, w: 393, scale: 1}, {p, ctx} = await open(cfg, PME);
   const snap = async n => { await settle(p); await p.screenshot({path: path.join(OUT, theme + "-" + n + ".png")}); };
   const home = async tab => { await p.evaluate(() => document.querySelectorAll(".back").forEach(x => x.remove())); await p.evaluate(() => { try { closeMenu(); } catch(e){} }); await click(p, '#tabbar [data-tab="' + tab + '"]'); await p.waitForTimeout(400); await p.evaluate(() => scrollTo(0, 0)); };
   const down = async y => { await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(200); };
@@ -162,8 +169,11 @@ async function scenes(theme){
   for (const t of ["today", "plan", "food", "training", "activities"]){ await home(t); await acts(t); await snap(t); for (const y of [700, 1400]){ await down(y); if (await p.evaluate(() => scrollY) > y - 500) await snap(t + "-" + y); } }
   for (const t of ["plan", "training"]){ await home(t); const subs = await p.evaluate(() => [...new Set([...document.querySelectorAll("#app [data-tab2]")].map(x => x.dataset.tab2))]); for (const s of subs){ await click(p, '#app [data-tab2="' + s + '"]'); await p.waitForTimeout(500); await down(0); await acts(t + "/" + s); await snap(t + "-" + s); await down(620); await snap(t + "-" + s + "-620"); } }
   await home("activities"); if (await click(p, '#app [data-act="actopen"], #app [data-act="act"], #app .actc')){ await p.waitForTimeout(500); await acts("activity"); await snap("activity"); await down(650); await snap("activity-650"); }
+  for (const id of ["session", "cal", "pblock", "t-miles", "weight", "friends", "recap", "t-easy", "p-focus"]){ await home("today"); await p.evaluate(id => window.__go(id), id); await p.waitForTimeout(450); await down(0); if (id === "session") await acts("session"); await snap("scr-" + id); await down(620); if (await p.evaluate(() => scrollY) > 200) await snap("scr-" + id + "-620"); }
   for (const [n, how] of [["day", "openDayHold(TODAY)"], ["rings", "openRings()"], ["coach", null]]){ await home("today"); if (how) await p.evaluate(f => { try { window.__ev(f); } catch(e){ console.log(e.message); } }, how); else await click(p, "#askbar"); await p.waitForTimeout(500); await snap("sheet-" + n); }
   await ctx.close();
+  { const {p, ctx} = await open(cfg, {...NEW, profile: null}); const sn = async n => { await settle(p); await p.screenshot({path: path.join(OUT, theme + "-" + n + ".png")}); }; await sn("setup-1"); await click(p, 'label.opt:has(input[name="goal"][value="half"])'); await p.waitForTimeout(250); await sn("setup-1b"); if (await p.$("#s-date")) await p.fill("#s-date", add(today, 84)).catch(() => {}); await click(p, '[data-act="next"]'); await p.waitForTimeout(450); await sn("setup-2"); await ctx.close(); }
+  { const {p, ctx} = await open(cfg, null); await settle(p); await p.screenshot({path: path.join(OUT, theme + "-welcome.png")}); await ctx.close(); }
 }
-for (const th of THEMES) await scenes(th).catch(e => { console.log("FAIL", th, e.message.split("\n")[0]); });
+await Promise.all(THEMES.map(th => scenes(th).catch(e => { console.log("FAIL", th, e.message.split("\n")[0]); })));
 await b.close(); srv.close(); for (const e of errs) console.log("page error: " + e);
