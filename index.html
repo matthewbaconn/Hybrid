@@ -4994,6 +4994,37 @@ html .card.form .ios-form input,html .card.form .ios-form select{width:auto;bord
 .tg-f [data-tg="next"]{background:var(--accent);color:var(--on-accent)}
 @media (prefers-reduced-motion:reduce){.tg-hole{transition:none}.tg-c{animation:none}}
 html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
+
+/* drawing: simpler Today and top bar */
+.t6go-c{width:6px;height:10px;flex:none;color:var(--muted)}
+.tdy.t6 .t6w3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tdy.t6 .t6w3.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tdy.t6 .t6w{background:var(--surface);border-radius:var(--r-card);padding:14px 4px 12px;gap:3px}
+.tdy.t6 .t6w .t6rg{width:min(72px,86%);margin-bottom:8px}.tdy.t6 .t6w .t6rg circle{stroke-width:6.5}
+.tdy.t6 .t6w .t6rl{display:inline-flex;align-items:center;gap:5px;font-size:min(var(--fs-15),4.1vw)}
+.tdy.t6 .t6w:active,.tdy.t6 .t6lr:active,.tdy.t6 .t6hd:active{background:var(--press)}
+.tdy.t6 .t6lst{background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.tdy.t6 .t6lr{display:flex;flex-direction:row;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;text-align:left;position:relative}
+.tdy.t6 .t6lr:active{transform:none}
+.tdy.t6 .t6lr + .t6lr::before{content:"";position:absolute;top:0;right:0;left:58px;border-top:.5px solid var(--track)}
+.t6mr{width:30px;height:30px;flex:none}.t6mr svg{width:100%;height:100%;display:block}.tdy.t6 .t6mr circle{stroke-width:10}
+.t6ll{flex:1 1 auto;font-size:var(--fs-17);font-weight:400}
+.t6lv{font-size:var(--fs-15);color:var(--muted);text-align:right}.t6lv b{font-family:var(--f-num);font-size:var(--fs-20);font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.tdy.t6 .t6hd{display:grid;gap:6px;position:relative;margin:-16px -14px 0;padding:16px 40px 6px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;border-radius:var(--r-card)}
+.tdy.t6 .t6hd .t6d{color:var(--muted);font-size:var(--fs-15);line-height:1.35}
+.t6hd .t6go-c{position:absolute;right:16px;top:50%;width:8px;height:13px;margin-top:-6px}
+.tdy.t6 .t6dn2{flex:1 1 7rem;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--sunk);color:var(--ink)}.t6dn2 .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
+.td1 .tdy.t6 .t6go,.td2 .tdy.t6 .t6go{flex:1 1 7rem}
+.td2 .tdy.t6 .t6hero{background:var(--surface)}
+.t6bl .srow.t6one{min-height:50px;padding-block:8px}.t6bl .srow.t6one b{flex:1;font-size:var(--fs-17)}.t6bl .t6n{color:var(--muted);font-size:var(--fs-15);margin:0}
+.tb-a .tdy.t6 .t6head h1,.tb-a .view .ttl-b > h2.sec-t,.tb-a .pv6-head .pv6-h,.tb-a .view .pa-h{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0!important}
+.tb-a .tdy.t6 .t6head .t6dl{padding-top:4px}.tb-a .tdy.t6 .t6head .ddate,.tb-a .tdy.t6 .t6ln{font-size:var(--fs-15)}
+.tb-big{font:700 var(--fs-34)/44px var(--f-body);letter-spacing:-.03em;color:var(--ink);transition:opacity .18s,transform .18s;transform-origin:0 50%;white-space:nowrap}.ibar.on .tb-big{opacity:0;transform:scale(.6)}
+.tb-a .pv6-top{align-items:center}.tb-a .pv6-adj{grid-area:2/1;justify-self:start;padding:0;margin:-10px 0 0}.tb-a .pv6-btns{grid-area:1/2/3/3}.tb-a .pv6-top>.pv6-tt>.pv6-sub{align-self:end}
+.tb-a .ibar-tab.tbx-today .ibar-t{opacity:0!important}
+html.tb-a .a6-ttl.a6-ttl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}html.tb-a .a6-ttl.a6-ttl .tsub{flex:1;order:0}html.tb-a .a6-ttl.a6-ttl > button,html.tb-a .a6-ttl.a6-ttl > :last-child{position:static!important;transform:none!important;margin:0!important}
+.td1 .t6w3.n2 .t6rg{width:72px!important}
+.tb-a .t6ln{margin:-9px 0}.tb-a .t6dl{row-gap:2px}
+.tb-b .ibar-logo{transition:opacity .18s}.tb-b .ibar.on .ibar-logo{opacity:0}
 </style>
 </head>
 <body>
@@ -8546,7 +8577,7 @@ function renderFood(){
     : names.length ? names.join(" + ") + " day" + (!f.logged && f.planned > 0 ? " · already in your target" : " · no change to your target") : "Rest day · your base target";
   const hero = '<div class="fd-box fz-hero"><div class="fz-big" role="img" aria-label="' + (over ? comma(-left) + ' calories past your target of ' + comma(f.cal) : comma(left) + ' calories left of your ' + comma(f.cal) + ' target') + '">' +
       '<b>' + comma(Math.abs(left)) + '</b><span>' + (over ? 'cal past your target' : 'cal left') + '</span></div>' +
-    '<p class="fz-of">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' cal</p>' +
+    '<p class="fz-of">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' cal' + gBy(TD && garminUsed()) + '</p>' +
     '<div class="fz-meter" aria-hidden="true"><i style="width:' + pc(e.cal, f.cal) + '%"></i></div>' +
     (over ? '<p class="fz-note">That\'s fine on a hungry day. Your target resets tomorrow.</p>' : '') +
     (f.load === "load" && f.loadWhy ? '<p class="fz-note">' + esc(f.loadWhy) + '</p>' : '') +   // Dec 21 (#762): a carb-load target says why
@@ -10026,7 +10057,7 @@ function ntAnswer(id, yes){
     if (scr === "notifs" && JSON.stringify(k.d.items.filter(i => !k.gone.has(i.id))) !== was) safeRender(); });
 }
 function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles that shrink on scroll, a real menu for the ... button")
-  return '<header class="ibar ibar-tab"><span class="ibar-l"><span class="ibar-logo" role="img" aria-label="Mileset">' + LOGO_WORD + '</span>' +
+  return '<header class="ibar ibar-tab tbx-' + tab + '"><span class="ibar-l">' + (TB === "a" && tab !== "today" ? '<span class="tb-big">' + esc(TAB_T[tab] || "") + '</span>' : '<span class="ibar-logo" role="img" aria-label="Mileset">' + LOGO_WORD + '</span>') +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
@@ -10665,6 +10696,7 @@ function openRings(){
    ring (Progress > Recovery), and the check-in opens from that ring when there's no score. Move and skip sit on the
    session screen (Details), pause on a day in Plan. Every ask card (AI consent, first workout, missed day, the quick
    question) still shows when it applies. Only stored numbers: a tile or line without data hides. tests/today_v6.mjs */
+const TD = localStorage.getItem('hy-td') || '', TB = localStorage.getItem('hy-tb') || ''; document.documentElement.classList.add(...[TD && 'td' + TD, TB && 'tb-' + TB].filter(Boolean));
 const T6_WORD = ["Ready", "Take it easy", "Rest"], T6_ST = ["good", "watch", "alert"];
 function t6Ring(o){   // {frac, cls, val, lab, sub, act, tab, scr, aria, empty}
   const f = Math.max(0, Math.min(1, o.frac || 0));
@@ -10719,7 +10751,22 @@ function t6RecSheet(){
     (card ? '<div class="tdy">' + card + '</div>' : '<p class="sub">No recovery score yet today.</p>') + '<button class="dr rgmore" type="button" data-act="t6rectrend"><span class="dgrow">Recovery trends</span>' + D_CHEV + '</button>' + srcBtn("ready") + '</div>';
   document.body.appendChild(b); const sh = b.querySelector(".sheet"); sh.tabIndex = -1; sh.focus({preventScroll: true});
 }
+const TG = () => gBy(TD && localStorage.getItem('hy-tg') === '1' && garminUsed());   // drawing: one small Garmin word
+const T6_GO = '<svg class="t6go-c" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function t6Three(list){   // the same three numbers: 1 = three small tiles with circles, 2 = a grouped list
+  const g = o => '<svg viewBox="0 0 70 70" aria-hidden="true"><circle class="t6trk" cx="35" cy="35" r="31"/>' + (o.frac > 0 ? '<circle class="t6arc ' + o.cls + '" cx="35" cy="35" r="31" pathLength="100" stroke-dasharray="' + (Math.min(1, o.frac) * 100).toFixed(1) + ' 100" transform="rotate(-90 35 35)"/>' : '') + '</svg>';
+  const at = o => ' type="button" data-act="' + o.act + '"' + (o.tab ? ' data-tab="' + o.tab + '"' : '') + ' data-hap="light" aria-label="' + esc(o.aria) + '"';
+  if (TD === "1") return '<section class="ds t6s"><div class="t6w3 n' + list.length + '">' + list.map(o => '<button class="t6w t6ring"' + at(o) + '><span class="t6rg">' + g(o) + '<b' + (o.small ? ' class="t6sm"' : '') + '>' + o.val + '</b></span><span class="t6rl">' + o.lab + T6_GO + '</span><span class="t6rs">' + o.sub + '</span></button>').join("") + '</div></section>';
+  return '<section class="ds t6s"><div class="t6lst">' + list.map(o => '<button class="t6lr t6ring"' + at(o) + '><span class="t6mr">' + g(o) + '</span><span class="t6ll">' + o.lab + '</span><span class="t6lv"><b>' + o.v2 + '</b> ' + o.s2 + '</span>' + T6_GO + '</button>').join("") + '</div></section>';
+}
 function t6Rings(day, w){
+  if (TD){ const c = checkins[TODAY], r = readiness(c, sigOn(TODAY)), ico = k => '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>', L = [];
+    L.push(r ? {frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: 'Recovery', sub: T6_WORD[r.level] + TG(), v2: r.score, s2: T6_WORD[r.level] + TG(), act: 'gotab', tab: 'recovery', aria: 'Recovery ' + r.score + ', ' + T6_WORD[r.level] + '. Open Recovery'}
+      : watchFeeding() ? {val: ico("watch"), lab: 'Recovery', sub: 'Waiting', v2: '', s2: 'Waiting for your watch', act: 'gotab', tab: 'recovery', aria: 'Recovery, waiting for your watch'} : {val: ico("check"), lab: 'Recovery', sub: 'Check in', v2: '', s2: 'Check in', act: 'ringsci', aria: 'Recovery: no score yet. Check in'});
+    let wn = 0, wd = 0; if (w) w.days.forEach(d => { const m = d.date <= TODAY ? dayMatches(d.date) : []; d.sessions.forEach((s, i) => { if (s.skipped) return; wn++; if (d.date <= TODAY && sessDone(d.date, i, m)) wd++; }); });
+    L.push({frac: wn ? wd / wn : 0, cls: 't6-red', val: '<span>' + wd + '<small>/' + wn + '</small></span>', lab: 'This week', sub: 'workouts done', v2: wd + ' of ' + wn, s2: 'done', act: 'gotab', tab: 'plan', aria: wd + ' of ' + wn + ' workouts done this week. Open your plan'});
+    const f = fuelFor(plan.profile, day, TODAY), e = eaten(TODAY); if (f && f.cal > 0){ const left = f.cal - e.cal; L.push({frac: e.cal / f.cal, cls: 't6-bone', val: comma(Math.abs(left)), lab: 'Fuel', sub: left < 0 ? 'cal over' : 'cal left', v2: comma(Math.abs(left)), s2: left < 0 ? 'cal over' : 'cal left', act: 'gotab', tab: 'food', aria: 'Fuel: ' + comma(Math.abs(left)) + ' calories ' + (left < 0 ? 'over' : 'left') + '. Open Food'}); }
+    return t6Three(L); }
   const c = checkins[TODAY], r = readiness(c, sigOn(TODAY)), feeding = watchFeeding();
   const rec = r ? t6Ring({frac: r.score / 100, cls: 't6-' + T6_ST[r.level], val: r.score, lab: 'Recovery', sub: T6_WORD[r.level] || '', act: 't6rec', aria: 'Recovery ' + r.score + ', ' + (T6_WORD[r.level] || '') + '. Open today\'s recovery'})
     : feeding ? t6Ring({val: '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC.watch + '</svg>', lab: 'Recovery', sub: 'Waiting', act: 't6rec', aria: 'Recovery, waiting for your watch. Open today\'s recovery'})
@@ -10800,8 +10847,8 @@ function t6Hero(day, d1o, sub, own1){
     const start = !canStart || swap || s.cls ? '' : d1 ? '<button class="t6btn t6go" type="button" data-act="d1start" data-key="' + key + '" data-hap="medium">' + esc(d1.btn) + '</button>'
       : '<button class="t6btn t6go" type="button" data-act="t6start" data-key="' + key + '" data-hap="medium" aria-label="Start ' + escU(s.title) + '">Start</button>';
     return '<article class="t6hero t-' + esc(s.type) + (isDone ? ' t6dn' : '') + '">' +
-      '<div class="t6lab">' + (i !== lead ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (more.length ? '<p class="t6d">' + more.map(esc).join(' · ') + '</p>' : '') +
-      (isDone || od ? '' : feel && feelNote(s) ? '<p class="t6note t6coach">' + feelNote(s) + '</p>' : d1 && calm() ? '' : (w => w ? '<p class="t6note t6coach">' + w + '</p>' : '')(own1 || i ? esc(whatFor(s)) || (i ? '' : sub) : sub)) +
+      (TD ? '<button class="t6hd" type="button" data-act="go" data-scr="session" data-hap="light" aria-label="Open ' + escU(s.title) + '"><span class="t6lab">' + (!isDone && uset.run_time ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</span><span class="t6t">' + esc(nm.main) + '</span>' + (more.length ? '<span class="t6d">' + more.map(esc).join(' · ') + '</span>' : '') + T6_GO + '</button>' : '<div class="t6lab">' + (i !== lead ? 'Also today · ' : !isDone && uset.run_time && /^\d\d:\d\d$/.test(uset.run_time) ? esc(t6Clock(uset.run_time)) + ' · ' : '') + esc(nm.kind) + '</div><h3 class="t6t">' + esc(nm.main) + '</h3>' + (more.length ? '<p class="t6d">' + more.map(esc).join(' · ') + '</p>' : '')) +
+      (TD || isDone || od ? '' : feel && feelNote(s) ? '<p class="t6note t6coach">' + feelNote(s) + '</p>' : d1 && calm() ? '' : (w => w ? '<p class="t6note t6coach">' + w + '</p>' : '')(own1 || i ? esc(whatFor(s)) || (i ? '' : sub) : sub)) +
       (s.back ? '<p class="t6note">' + (s.ease === "easy" ? 'Your easy week: lighter than planned.' : s.ease === "sore" ? 'Easier today because you\'re sore.' : s.ease === "run" ? 'Easing back into running: shorter and easy. Stop if it hurts.' : 'Easing back in after your pause: easier and shorter than planned.') + '</p>' : '') +
       (isDone || swap ? '' : easeRow(i) || (adj ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '')) +
       (!isDone && !swap && !isEased(s) && (s.adapt || s.adj) && s.was ? '<p class="t6note">' + escU(s.adj ? s.adj.why : s.why) + ' The plan had ' + escU(inLine(s.was)) + '.</p>' : '') +
@@ -10811,10 +10858,10 @@ function t6Hero(day, d1o, sub, own1){
       (free ? '<p class="t6note t6opt"><b>Optional today.</b> Your class already had some strength work in it.</p>' : '') +
       (d1 ? '<p class="t6note t6first">' + (simple() ? 'Your first workout. ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it, no watch needed. ') : '') + 'Already did it? Tap Done.' : escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.') +
         (watchAsk() && fwS !== "watch" && !calm() ? ' <button class="t6inl" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
-      (i === wuI ? '<div class="t6wur"><button class="t6wu" type="button" data-act="wuopen" data-key="' + key + '" data-hap="light">' + ic("timer") + '<span>Warm up first</span><small>5 min, optional</small></button></div>' : '') +
-      '<div class="t6go2">' + start + '<button class="t6btn t6det' + (start ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
+      (i === wuI && !TD ? '<div class="t6wur"><button class="t6wu" type="button" data-act="wuopen" data-key="' + key + '" data-hap="light">' + ic("timer") + '<span>Warm up first</span><small>5 min, optional</small></button></div>' : '') +
+      (TD ? (window.TD_EASE || '') + (canStart ? '<div class="t6go2">' + start + '<button class="t6btn t6dn2" type="button" data-act="done" data-key="' + key + '">' + ic("check") + 'Done</button></div>' : '') + '</article>' : '<div class="t6go2">' + start + '<button class="t6btn t6det' + (start ? '' : ' t6full') + '" type="button" data-act="go" data-scr="session" aria-label="Details for ' + escU(s.title) + '">Details</button></div>' +
       // the big Done (Dec 11) stays on every open workout, full width under Start and Details; a lift asks how it went
-      (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>';
+      (canStart ? '<button class="t6btn t6done hcheck hbig" type="button" data-act="' + (isLiftS(s) ? 'ldone' : 'done') + '" data-key="' + key + '" data-hap="success" aria-label="Done: check off ' + escU(s.title) + '">' + ic("check") + 'Done</button>' : '') + '</article>');
   }).join("") + '</section>' + (d1o && wxPaced(day) ? wxCredit(true, true) : '');   // day one has no weather line, which carries the credit on other days
 }
 function t6Fuel(day){
@@ -11235,6 +11282,8 @@ function simpleToday(hd, day, d1o, w){
   const rows = (ch.length === 1 ? sxRow(ch[0][0], "swap", ch[0][1], ch[0][2]) : ch.length ? sxRow('data-act="tdopen" data-v="change"', "swap", "Change today", cap1(ch.map(r => r[3]).join(", "))) : '') +
     (lg.length > 1 ? sxRow('data-act="tdopen" data-v="log"', "plus", "Log something", "A workout or your weight") : sxRow(lg[0][0], "plus", lg[0][1], lg[0][2])) +
     (n ? sxRow('data-act="go" data-scr="foryou"', "menu", "More for you", n === 1 ? cap1(names[0]) : n + " things: " + names.slice(0, 3).join(", ")) : '');
+  if (TD){ const rw = (at, icn, t, n) => '<button class="srow t6one" type="button" ' + at + ' data-hap="light">' + ic(icn) + '<b>' + t + '</b>' + (n ? '<span class="t6n">' + n + '</span>' : '') + D_NEXT + '</button>';
+    return '<div class="tdy t6 sx">' + hd + '<div class="dcol">' + t6Rings(day, w) + t6Hero(day, d1o, g.sub, g.own1) + (C.top ? mBox(C.top, C.topK) : '') + '<section class="ds"><div class="slist sx-list t6bl">' + rw('data-act="todayfood"', "plus", "Add food") + rw('data-act="tdopen" data-v="change"', "swap", "Change today") + rw('data-act="tdopen" data-v="log"', "dumbbell", "Log a workout or weight") + rw('data-act="go" data-scr="foryou"', "menu", "More for you", n) + '</div>' + srcBtn("ready", "Sources for these numbers") + '</section></div></div>'; }
   return '<div class="tdy t6 sx">' + hd + '<div class="dcol">' + t6Rings(day, w) + hurtCard() + t6Hero(day, d1o, g.sub, g.own1) + (ck ? '<section class="ds" id="d-ready">' + ck + '</section>' : '') +
     (C.top ? mBox(C.top, C.topK) : '') + '<section class="ds"><div class="slist sx-list">' + rows + '</div></section></div></div>';
 }
@@ -11700,7 +11749,7 @@ function pv6WeekCard(wi){
   let big = '', bars = '';
   if (dist && W.plan > 0){
     const r0 = pv6Ramp(W.plan, W.last), ramp = r0 && r0.k === "watch" && HP.cleanHurt(plan.profile.hurt).some(x => x.kind === "easy" && x.from <= wkEnd(W.w) && x.to >= addDays(W.w.start, -7)) ? {...r0, k: "low", chip: "Building back up", sub: "after your easy week"} : r0, sc = Math.max(W.plan, W.done, W.last, 0.1), pc = x => Math.min(100, Math.round(x / sc * 1000) / 10);
-    big = '<div class="pv6-big"><div><span class="pv6-lbl">' + (W.future ? 'Planned this week' : 'Miles done this week').replace("Miles", u === "km" ? "Kilometres" : "Miles") + '</span><p class="pv6-num"><b>' + (W.future ? uDn(W.plan) : (+uDn(W.done)).toFixed(1)) + '</b><span>' + (W.future ? u + ' planned' : 'of ' + uDn(W.plan) + ' ' + u) + '</span></p></div>' +
+    big = '<div class="pv6-big"><div><span class="pv6-lbl">' + (W.future ? 'Planned this week' : 'Miles done this week').replace("Miles", u === "km" ? "Kilometres" : "Miles") + gBy(TD && !W.future && acts.some(x => x.source === "garmin" && x.date >= W.w.start)) + '</span><p class="pv6-num"><b>' + (W.future ? uDn(W.plan) : (+uDn(W.done)).toFixed(1)) + '</b><span>' + (W.future ? u + ' planned' : 'of ' + uDn(W.plan) + ' ' + u) + '</span></p></div>' +
       (ramp ? '<p class="pv6-ramp k-' + ramp.k + '">' + ramp.chip + (ramp.sub ? ' · ' + ramp.sub : '') + '</p>' : '') + '</div>';
     bars = '<div class="pv6-bars2" role="img" aria-label="' + wkName + ' ' + uDn(W.done) + ' of ' + uDn(W.plan) + ' ' + u + (W.last > 0 ? ', last week ' + uDn(W.last) + ' ' + u : '') + '">' +
       '<span class="pv6-bl">' + wkName + '</span><span class="pv6-tr"><i class="pv6-pl" style="width:' + pc(W.plan) + '%"></i><i class="pv6-dn" style="width:' + pc(W.done) + '%"></i></span><b class="pv6-bn">' + uDn(W.plan) + '</b>' +
@@ -18411,7 +18460,7 @@ function ibarSync(){
   let t = null;
   if (b.classList.contains("ibar-tab")){ const v = b.parentElement && b.parentElement.querySelector(":scope > .view"); t = v && v.querySelector(".sec-t, .tdy .dhead h1"); }
   else { const n = b.nextElementSibling; t = n && (n.classList.contains("ibar-lt") ? n : n.classList.contains("adet-h") ? n.querySelector("h1, .an-form") : null); }
-  const on = t ? t.getBoundingClientRect().bottom < b.getBoundingClientRect().bottom + 2 : window.scrollY > 24;
+  const on = TB === 'a' && b.classList.contains('ibar-tab') ? !b.classList.contains('tbx-today') && window.scrollY > 16 : t ? t.getBoundingClientRect().bottom < b.getBoundingClientRect().bottom + 2 : window.scrollY > 24;
   if (b.classList.contains("on") === on) return;
   b.classList.remove("tight"); b.classList.toggle("on", on);
   /* a small title too long for the middle of the bar takes the back button's words' room, like an iPhone does; the arrow stays */
