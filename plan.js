@@ -1146,7 +1146,7 @@ function buildMulti(p, today){
   const swimEv = goal === "swim" ? (p.swimEvent || "1500") : null;
   const fitH = kind === "fit" ? ({new: 1.5, some: 2.5, regular: 4})[p.fitLevel] || 2.5 : null;
   let [hLo, hHi] = swimEv ? ({"1500": [2, 4], "5000": [3, 6], "10000": [4, 8]}[swimEv] || R.hours) : R.hours, h0 = Math.max(hLo * .7, Math.min(hHi, fitH || p.hours || (p.weekly ? p.weekly * easyPace / 3600 + 1 : hLo)));
-  let hPeak = Math.min(hHi, Math.max(hLo, h0 * 1.5)); hPeak = Math.max(h0, Math.min(hPeak, h0 * Math.pow(1.1, Math.max(1, B - 1)))); if (short) hPeak = h0; if (stepFixed(p) && kind !== "fit" && !short && B >= 6 && hPeak <= h0 * 1.15 && !(NEW24 && (kind === "hyrox" || kind === "tri") && (+p.weekly || 0) < 8)) h0 = hPeak / 1.151;   // Dec 25: STEP_FROM
+  const hWas = h0; let hPeak = Math.min(hHi, Math.max(hLo, h0 * 1.5)); hPeak = Math.max(h0, Math.min(hPeak, h0 * Math.pow(1.1, Math.max(1, B - 1)))); if (short) hPeak = h0; if (stepFixed(p) && kind !== "fit" && !short && B >= 6 && hPeak <= h0 * 1.15 && !(NEW24 && (kind === "hyrox" || kind === "tri") && (+p.weekly || 0) < 8)) h0 = hPeak / 1.151;   // Dec 25: STEP_FROM
   // NEW22 (Dec 21): a member whose hours are already at the top of the event's range got the same week from week 1 to race week
   // (a 1500 m swim plan: 3.8 h every week for 24 weeks). Their plan now starts at three quarters of the peak and builds to it.
   if (NEW22 && kind !== "fit" && !short && B >= 6 && hPeak <= h0 * 1.15) h0 = Math.max(hLo * .7, hPeak * .75);
@@ -1416,6 +1416,7 @@ function buildMulti(p, today){
       const over = runTop ? all() - runTop - Math.max(2, runTop * .15) : 0, q = list.find(x => x.s.type === "workout" && !x.s.base && x.s.mi);
       if (over > 0 && !q && !mix && !gRun && kind === "tri"){ const k = list.findIndex(x => /^Easy run/.test(x.s.title)), to = k < 0 ? 0 : Math.floor((list[k].s.mi - over) * 2) / 2; if (k >= 0){ if (to >= 2) list[k].s = cut(list[k].s, to); else list.splice(k, 1); } }   // the extra easy run comes in gradually
       if (over > 0 && q) q.s = cut(q.s, Math.max(3.5, Math.floor((q.s.mi - over) * 2) / 2));
+      if (h0 !== hWas && runTop && !gRun){ const b = list.find(x => /^Brick run/.test(x.s.title)), more = all() - runTop - Math.max(2.5, runTop * .15); if (b && more > 0) b.s = cut(b.s, Math.max(1.5, Math.floor((b.s.mi - more) * 2) / 2)); }   // STEP_FROM: a higher start never makes the running step up faster
       runTop = Math.max(runTop, all());
     }
     list.forEach(x => fitSteps(x.s));   // last, once every length is settled
