@@ -53,14 +53,15 @@ const PHONE = up => {
 const LOOK = () => {
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const gone = [...document.querySelectorAll("svg")].filter(s => vis(s) && !s.querySelector("path,circle,rect,line,polyline,polygon,ellipse,image,text,use")).map(s => (s.dataset.i ? "icon “" + s.dataset.i + "”" : "an empty drawing (" + (s.getAttribute("class") || "no name") + ")") + " in “" + ((s.closest("button,a,li,section,article,div") || s.parentElement).innerText || "").trim().slice(0, 40).replace(/\s+/g, " ") + "”");
-  const sheets = [...document.querySelectorAll(".back:not(.out)")].filter(vis).length, P = window.__pop, c = P.clash.splice(0);
+  // the Sources page (#1020) opens over the sheet it was tapped in on purpose, and closing it goes back there: one of it is fine, two isn't
+  const over = [...document.querySelectorAll(".back.srcs:not(.out)")].filter(vis).length, sheets = [...document.querySelectorAll(".back:not(.out)")].filter(vis).length - (over === 1 ? 1 : 0), P = window.__pop, c = P.clash.splice(0);
   return {gone: [...new Set(gone)], sheets, clash: c, up: P.open.length};
 };
 const NO = /^(logout|signout|delacct|acctdel\w*|gtstart|tcp)$/;   // leaves the account, or starts the full-screen workout timer (tests/guided_timer.mjs); tcp is a dot on a chart
-const btns = p => p.evaluate(() => { const r0 = document.querySelector(".back:not(.out)") || document.querySelector("#onb:not([hidden]):not(.onb-out) .onb-p:not(.gone)") || document.querySelector("#app");
+const btns = p => p.evaluate(() => { const r0 = document.querySelector(".back.srcs:not(.out)") || document.querySelector(".back:not(.out)") || document.querySelector("#onb:not([hidden]):not(.onb-out) .onb-p:not(.gone)") || document.querySelector("#app");
   const all = [...r0.querySelectorAll("button,[data-act]")].filter(e => !e.disabled && !e.closest(".pane.off") && e.getClientRects().length && e.tagName !== "INPUT" && e.tagName !== "SELECT");
   return all.map((e, i) => ({i, act: e.dataset.act || "", txt: (e.getAttribute("aria-label") || e.innerText || "").trim().replace(/\s+/g, " ").slice(0, 46)})); });
-const tap = (p, x) => p.waitForFunction(() => window.__pop && !window.__pop.open.length, null, {timeout: 9000}).catch(() => {}).then(() => p.evaluate(x => { if (window.__pop.open.length) return false; const r0 = document.querySelector(".back:not(.out)") || document.querySelector("#onb:not([hidden]):not(.onb-out) .onb-p:not(.gone)") || document.querySelector("#app");
+const tap = (p, x) => p.waitForFunction(() => window.__pop && !window.__pop.open.length, null, {timeout: 9000}).catch(() => {}).then(() => p.evaluate(x => { if (window.__pop.open.length) return false; const r0 = document.querySelector(".back.srcs:not(.out)") || document.querySelector(".back:not(.out)") || document.querySelector("#onb:not([hidden]):not(.onb-out) .onb-p:not(.gone)") || document.querySelector("#app");
   const all = [...r0.querySelectorAll("button,[data-act]")].filter(e => !e.disabled && !e.closest(".pane.off") && e.getClientRects().length && e.tagName !== "INPUT" && e.tagName !== "SELECT");
   const e = all.find(e => (e.dataset.act || "") === x.act && (e.getAttribute("aria-label") || e.innerText || "").trim().replace(/\s+/g, " ").slice(0, 46) === x.txt); if (!e) return false; e.click(); return true; }, x));
 const told = new Set(); let sheets = new Set();
