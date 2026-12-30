@@ -171,6 +171,10 @@ first workout (below).
 - Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava. An older Strava run's splits load when it's opened (Dec 21).
 - Cardiac drift (Dec 15): every run of 20 minutes or more with lap heart rate shows how much heart rate climbs for the same pace, first half against second half: Steady heart (under 5%), Some drift (5 to 10%) or Big drift (over 10%), with a note when the laps were intervals. The first 5 minutes are left out as a warm-up before the halves are cut (Dec 16), and the card says so.
 - Member requests, first batch (Dec 30, 2026, held for Build 13): hours, minutes and seconds on a workout logged by hand, and its distance, time and date can be corrected later (Edit > Edit details; synced workouts keep what the watch sent). Cardiac drift leaves out strides (three or more short fast bursts, with the minute after each). Pace vs heart rate can compare at a heart rate the member picks (`hrpace`). Workouts that weren't planned have their own color on Plan (`offplan`), and the month names them right (an extra run used to read "Cardio"). tests/member_requests_a.mjs, manual_time_api.mjs, manual_time_ui.mjs, cardiac_drift.mjs.
+- Member requests, second batch (Dec 30, 2026, held for Build 13): move only one workout of a day (`moveone`), count a workout done on
+  another day toward the day it was planned, watch workouts too (`countday`), and plyometric sessions to pick (`plyo`). Not held: moving a day
+  warns when strength lands beside strength for the same muscles, or heavy legs before a hard run, and a missed day that moves by itself
+  looks for a day without that first. tests/member_requests_b.mjs
 - Export workouts as CSV (Activities, bottom): every workout all time plus logged lifts, in miles; share sheet on phones, download elsewhere.
 - Progress chart: 12 weeks of run miles or training time.
 - Race prediction against your goal.

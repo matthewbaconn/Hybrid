@@ -332,6 +332,7 @@ button{cursor:pointer}
 .mvr{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;padding-left:0}
 .mvr span{font-size:var(--fs-13);color:var(--muted);white-space:nowrap} .mvr b{font-weight:600;font-size:var(--fs-15);overflow-wrap:anywhere}
 .mvpv em{font-style:normal;font-size:var(--fs-13);color:var(--warn-t)} .mvpv .okm{display:flex;align-items:center;gap:6px;font-style:normal;font-size:var(--fs-13);color:var(--good-t)} .mvpv .okm .ic{width:15px;height:15px}
+.cnt .mvo em{display:block;font-style:normal;font-size:var(--fs-13);color:var(--warn-t);margin-top:4px}
 .mvhint{margin:0;text-align:center;font-size:var(--fs-15);color:var(--muted);padding:6px 0}
 .pzhero .hgo{gap:10px}
 .btn.ghost{background:none;border-color:transparent;color:var(--muted)}
@@ -6928,7 +6929,7 @@ function actDetail(a){
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
   const meta = [a.tag && (TAGS.find(t => t[0] === a.tag) || [])[1], a.gear_id && (gear.find(g => g.id === a.gear_id) || {}).name, a.rpe && 'Felt ' + a.rpe + '/10'].filter(Boolean);
   if (meta.length) h += '<div class="achips adet-chips">' + meta.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>';
-  h += askRow(a);
+  h += askRow(a) + countRow(a);
   if (a.note) h += '<p class="apnote"><b>Private note</b>' + esc(a.note) + '</p>';
   const shareOk = a.mi > 0 || a.minutes > 0 || (pts && pts.length > 1);
   if (shareOk || canEdit(a)) h += '<div class="adet-b">' + (canEdit(a) ? '<button class="btn shbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') + (shareOk ? '<button class="btn shbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') + '</div>';
@@ -7090,7 +7091,7 @@ function recapHtml(){
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gAttr(R.garmin) + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
   else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") + '</section>';
-  h += askRow(a);
+  h += askRow(a) + countRow(a);
   // what's next: the next session, recovery, and food for the rest of today
   h += '<section class="card rc-next"><div class="card-h"><span class="lbl">Up next</span></div>' +
     (R.next ? '<div class="rc-row t-' + R.next.s.type + '"><span class="rc-ic">' + ic(R.next.s.type === "lift" ? "dumbbell" : "run") + '</span><div><b>' + escU(R.next.s.title) + '</b><span>' + esc(recapWhen(R.next.date)) + (R.next.min ? ' · about ' + durTxt(R.next.min) : '') + '</span></div></div>'
@@ -11933,7 +11934,7 @@ function pdsRender(){
   const date = pds, d = dayOf(date); if (!d){ pds = null; closeMenu(); return; }
   const k = dow(date), st = el.scrollTop;
   el.innerHTML = '<header class="day-h pds-h"><div><h2 id="pds-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' + (movedNote(date) ? '<p class="mvmark">' + movedNote(date) + '</p>' : '') + '</div>' + moveBtn(date) + skipBtn(date) + '</header>' +
-    '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") + (t => /^Also/.test(t) ? '<p class="matched">' + ic("check") + '<span>' + escU(t) + '</span></p>' : '')(pv6Did(d)) : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. ' + esc(pv6Did(d) || "Walk, stretch, sleep") + '.</p>') + '</div>' +
+    '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") + (t => /^Also/.test(t) ? '<p class="matched">' + ic("check") + '<span>' + escU(t) + '</span></p>' : '')(pv6Did(d)) + cntDay(date) : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. ' + esc(pv6Did(d) || "Walk, stretch, sleep") + '.</p>' + cntDay(date)) + '</div>' +
     '<button class="btn block" type="button" data-act="close">Close</button>';
   el.scrollTop = st;
 }
@@ -11983,12 +11984,13 @@ function chgList(){
   const s = chgSess(); if (!s) return '';
   if (chg.q.trim()) return '<p class="chgl">Results</p><div class="mvl">' + chgResults() + '</div>';
   chg.alts = HP.alternatives(plan, s);
+  if (feat && feat.plyo && isLiftS(s) && !/^Plyo/.test(s.title)) chg.alts = chg.alts.concat(HP.plyoSessions().slice(0, 2).map(x => ({...HP.cleanSession(x), note: x.note})));   // Dec 30, a member's request: theirs to pick, never added by the plan
   return chg.alts.length ? '<p class="chgl">Similar to ' + esc(s.title.split(" ·")[0].toLowerCase()) + '</p><div class="mvl">' + chg.alts.map((x, i) => chgItem(x, i, "alt", x.note)).join("") + '</div>'
     : '<p class="sub">No ready-made swaps for this one. Search above, or write your own.</p>';
 }
 function chgResults(){
   const s = chgSess(); if (!s) return '';
-  const words = chg.q.toLowerCase().split(/\s+/).filter(Boolean), lib = HP.library(plan);
+  const words = chg.q.toLowerCase().split(/\s+/).filter(Boolean), lib = HP.library(plan, {plyo: !!(feat && feat.plyo)});
   chg.res = lib.map((x, i) => ({x, i})).filter(({x}) => words.every(w => x.tags.includes(w) || (uM() && uX(x.title).toLowerCase().includes(w)))).sort((a, b) => (b.x.type === s.type) - (a.x.type === s.type)).slice(0, 25);
   return chg.res.length ? chg.res.map(({x}, n) => chgItem(x, n, "lib", sessLine(x))).join("") : '<p class="sub">Nothing matches "' + esc(chg.q) + '". Try "tempo", "hills", "bike", "upper body", or write your own.</p>';
 }
@@ -12054,7 +12056,70 @@ function moveTargets(date){
 const dayLabel = d => d.sessions.length ? uX(d.sessions.map(s => s.title).join(" + ")) : "Rest day";   // titles say miles; shown in the member's units
 const dayShort = date => date === TODAY ? "Today" : date === addDays(TODAY, 1) ? "Tomorrow" : date === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(date)];
 const dayName = date => date === TODAY ? "Today" : date === addDays(TODAY, 1) ? "Tomorrow" : date === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(date)] + (Math.abs(daysBetween(TODAY, date)) > 6 || weekOf(date) !== weekOf(TODAY) ? " " + fmtD(date) : "");
-function moveBtn(date){ return canMoveFrom(date) && moveTargets(date).length ? '<button class="linkbtn mvb" type="button" data-act="mvopen" data-date="' + date + '" aria-label="Move ' + dayName(date) + ' to another day">' + ic("swap") + 'Move</button>' : ''; }
+/* Move one workout of a day (Dec 30, members: "move only the run, or only the strength"). Held as `moveone`. The day keeps the rest. A workout
+   can go when nothing after it on that day was ticked or skipped by hand, because those marks are kept by place (date-i). */
+const hasMark = (date, i) => !!done[date + "-" + i] || HP.skipKeys(plan.profile).has(date + "-" + i);
+const noMarks = (date, from) => !dayOf(date).sessions.some((s, i) => i >= from && hasMark(date, i));
+function canMoveOne(date, i){ const d = plan && dayOf(date), s = d && d.sessions[i]; if (!(feat && feat.moveone) || !s || d.paused || d.pre || d.preJoin || !(s.added || s.o)) return false;
+  return skipLeft(date).includes(i) && noMarks(date, i + 1); }
+const addsOpen = date => { const k = dayOf(date).sessions.findIndex(s => s.added); return k < 0 || noMarks(date, k); };   // a planned workout goes in before the ones they added there
+function oneTargets(date, i){
+  const s = dayOf(date).sessions[i], busy = new Set(HP.cleanBusy(plan.profile.busy)), out = [];
+  for (let k = -7; k <= 7; k++){ const x = addDays(date, k), d = k && x >= TODAY && dayOf(x);
+    if (d && !d.paused && !d.pre && !d.preJoin && !busy.has(x) && d.sessions.length < 4 && Math.abs(weekOf(x) - weekOf(date)) < 2 && !d.sessions.some(q => q.type === "race") && (s.added || addsOpen(x))) out.push(d); }
+  return out;
+}
+function oneMoves(date){ const d = plan && dayOf(date); return d && d.sessions.length > 1 ? d.sessions.map((s, i) => i).filter(i => canMoveOne(date, i) && oneTargets(date, i).length) : []; }
+const wholeMove = date => canMoveFrom(date) && moveTargets(date).length > 0;
+const canMoveAny = date => wholeMove(date) || oneMoves(date).length > 0;
+const wkWord = s => s.type === "lift" ? "Strength" : ["easy", "long", "workout"].includes(s.type) ? "Run" : s.type === "bike" ? "Ride" : s.type === "swim" ? "Swim" : s.type === "walk" ? "Walk" : typeName(s);
+const oneNames = (d, l) => l.map(i => l.filter(k => wkWord(d.sessions[k]) === wkWord(d.sessions[i])).length > 1 ? uX(d.sessions[i].title.split(" · ")[0]) : wkWord(d.sessions[i]));
+function bestOne(date, i){ let best = null;
+  oneTargets(date, i).forEach(o => { if (HP.oneCheck(plan, date, i, o.date).length) return; const sc = Math.abs(daysBetween(date, o.date)) + (o.date < date ? .5 : 0); if (!best || sc < best.sc) best = {d: o.date, sc}; });
+  return best && best.d; }
+function saveMoves(prof, msg, there){   // there: true when the plan built from it has the workout where it should be
+  if ((prof.swaps || []).length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return false; }
+  const prev = plan, next = buildPlan(prof); if (!there(next)){ toast("That workout can't move there."); render(); return false; }
+  plan = next; fbCache = null; save(); render(); haptic("light"); toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Put back."));
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
+  return true;
+}
+function doMoveOne(A, i, B){
+  closeMenu(); mv = null; const d = dayOf(A), s = d && d.sessions[i];
+  if (!s || !canMoveOne(A, i) || !oneTargets(A, i).some(x => x.date === B)){ toast("That workout can't move any more."); render(); return; }
+  const prof = {...plan.profile}, msg = uX(s.title.split(" · ")[0]) + " moved to " + dayName(B).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) + ".";
+  if (s.added){   // one they added themselves just gets its new date, last on that day
+    const k = d.sessions.slice(0, i).filter(x => x.added).length, mine = prof.adds.filter(x => x && x.date === A && HP.makeAddSession(x))[k]; if (!mine) return;
+    prof.adds = prof.adds.filter(x => x !== mine).concat([{...mine, date: B}]);
+    saveMoves(prof, msg, p => HP.dayOf(p, B).sessions.length > dayOf(B).sessions.length); return; }
+  const sw = (prof.swaps || []).slice(), last = sw[sw.length - 1];
+  if (HP.isOneMove(last) && last[3] === s.o && last[0] === B && last[1] === A && noMarks(B, 0)) sw.pop(); else sw.push([A, B, "s", s.o, s.wasType || s.type]);
+  if (sw.length) prof.swaps = sw; else delete prof.swaps;
+  saveMoves(prof, msg, p => HP.dayOf(p, B).sessions.some(x => x.o === s.o));
+}
+/* "I did this on another day" (Dec 30, members: done early, or a day late, also from a watch). Held as `countday`. The plan moves to the day it
+   was really done (HP.countFor finds the workouts it can be); what was recorded, its date included, is never changed. */
+const countOpts = a => !(feat && feat.countday) || !plan || !canEdit(a) ? [] : HP.countFor(plan, planActs(), a, TODAY,
+  (d, i) => canSkip(d) && skipLeft(d).includes(i) && noMarks(d, i), d => untouched(d) && noMarks(d, 0)).filter(o => o.trade || addsOpen(a.date));
+const cntName = o => dayShort(o.date).replace(/^(Today|Tomorrow|Yesterday)$/, m => m.toLowerCase()) + "'s " + (o.s.type === "lift" ? "strength" : wkWord(o.s).toLowerCase());
+const countRow = a => { const l = countOpts(a); return l.length ? '<p class="askrow cntrow">Was this from another day? <button class="linkbtn inl" type="button" data-act="cntopen" data-id="' + esc(a.id) + '">' + (l.length === 1 ? 'Count it as ' + cntName(l[0]) : 'Pick the workout') + '</button></p>' : ''; };
+const cntDay = date => { const a = date <= TODAY && feat && feat.countday ? planActs().find(x => x.date === date && countOpts(x).length) : null; return a ? countRow(a) : ''; };
+function openCount(id){
+  const a = planActs().find(x => x.id === id), l = a ? countOpts(a) : []; closeMenu(); if (!l.length) return;
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet mvs chg cnt" role="dialog" aria-modal="true" aria-labelledby="cnt-h"><h2 id="cnt-h">Which workout was this?</h2><p class="sub">Your plan moves to match. What you recorded stays as it is.</p><div class="mvl">' +
+    l.map((o, i) => { const left = HP.dayOf(o.next, o.date).sessions, w = o.trade ? HP.swapCheck(plan, o.date, a.date) : [];
+      return '<button type="button" class="mvo t-' + o.s.type + '" data-act="cntpick" data-id="' + esc(a.id) + '" data-i="' + i + '">' + chgIc(o.s.type) + '<div><b>' + escU(o.s.title) + '</b><span>' + dayShort(o.date) + ', ' + fmtD(o.date) + '. ' +
+        (o.date < TODAY ? 'It won\'t show as missed.' : left.length ? 'That day ' + (o.trade ? 'becomes ' : 'keeps the ') + escU(left.map(x => x.title.split(" · ")[0]).join(" + ").toLowerCase()) + '.' : 'That day becomes a rest day.') + '</span>' + w.map(m => '<em>' + esc(m) + '</em>').join("") + '</div></button>'; }).join("") +
+    '</div><button class="btn block ghost" type="button" data-act="close">Cancel</button></div>';
+  document.body.appendChild(b); const f = b.querySelector(".mvo"); if (f) f.focus({preventScroll: true});
+}
+function doCount(id, i){
+  const a = planActs().find(x => x.id === id), o = a && countOpts(a)[i]; closeMenu(); if (!o) return;
+  const prof = {...plan.profile, swaps: (plan.profile.swaps || []).concat([o.mv])};
+  saveMoves(prof, "Counted as " + cntName(o) + ".", p => HP.dayOf(p, a.date).sessions.some(x => x.o === o.s.o));
+}
+function moveBtn(date){ return canMoveAny(date) ? '<button class="linkbtn mvb" type="button" data-act="mvopen" data-date="' + date + '" aria-label="Move ' + dayName(date) + ' to another day">' + ic("swap") + 'Move</button>' : ''; }
 /* Skip (Dec 10): the same for every workout type. Today, a future day, or a day from the last week.
    Dec 23: it goes by workout, not by day. With strength done and the run still to do, the run can be skipped; with both still to do,
    Skip asks which one (skipAsk). A done or logged workout is never skipped. */
@@ -12088,9 +12153,10 @@ function bestDay(date){
     const sc = Math.abs(daysBetween(date, o.date)) + (o.sessions.length ? 3 : 0) + (o.date < date ? .5 : 0); if (!best || sc < best.sc) best = {d: o.date, sc}; });
   return best && best.d;
 }
-function lastSwap(date){ const sw = plan.profile.swaps || []; for (let i = sw.length - 1; i >= 0; i--){ if (HP.isWeekSwap(sw[i])){ if (sw[i].slice(0, 2).includes(mondayOf(date))) return null; continue; }   // the whole week moved after that: the day's own move is no longer what it says
+function lastSwap(date){ const sw = plan.profile.swaps || []; for (let i = sw.length - 1; i >= 0; i--){ if (HP.isOneMove(sw[i])) continue; if (HP.isWeekSwap(sw[i])){ if (sw[i].slice(0, 2).includes(mondayOf(date))) return null; continue; }   // the whole week moved after that: the day's own move is no longer what it says
     if (sw[i][0] === date || sw[i][1] === date) return {i, a: sw[i][0], b: sw[i][1]}; } return null; }
-function movedNote(date){ const l = lastSwap(date); if (!l) return ''; const o = l.a === date ? l.b : l.a; if (date < TODAY && o >= TODAY) return ''; return 'Moved from ' + DAYF[dow(o)] + (weekOf(o) !== weekOf(date) ? ' ' + fmtD(o) : ''); }
+const oneNote = date => { const l = (dayOf(date) || {sessions: []}).sessions.filter(s => s.mvd && s.mvd !== date && !(date < TODAY && s.mvd >= TODAY)); return l.length ? wkWord(l[0]) + ' moved from ' + DAYF[dow(l[0].mvd)] + (weekOf(l[0].mvd) !== weekOf(date) ? ' ' + fmtD(l[0].mvd) : '') : ''; };
+function movedNote(date){ const l = lastSwap(date); if (!l || oneNote(date)) return oneNote(date); const o = l.a === date ? l.b : l.a; if (date < TODAY && o >= TODAY) return ''; return 'Moved from ' + DAYF[dow(o)] + (weekOf(o) !== weekOf(date) ? ' ' + fmtD(o) : ''); }
 function isLastSwap(a, b){ const sw = plan.profile.swaps || [], x = sw[sw.length - 1]; return !!x && x.length === 2 && ((x[0] === a && x[1] === b) || (x[0] === b && x[1] === a)); }
 /* ---------- Ask bar (shown when /api/me says features.ask: the coach is set up, and the feature is not held in preview) ----------
    One line above the tab bar opens the coach. Questions go to /api/ask. The coach never changes anything: a change
@@ -12723,7 +12789,7 @@ function dayHoldItems(date){
   if (!d) return it;
   if (pz) it.push({t: "Change time off", act: "pauseopen", d: {date}});
   else if (date >= addDays(TODAY, -7)) it.push({t: "Take time off from " + (date === TODAY ? "today" : DAYF[k]), act: "pauseopen", d: {date}});
-  if (!pz && d.sessions.some(x => !x.skipped) && canMoveFrom(date) && moveTargets(date).length) it.push({t: "Move this workout", act: "mvopen", d: {date}, ic: "move"});
+  if (!pz && d.sessions.some(x => !x.skipped) && canMoveAny(date)) it.push({t: "Move this workout", act: "mvopen", d: {date}, ic: "move"});
   if (!pz && canSkip(date)) it.push({t: "Skip this workout", act: "skipday", d: {date}, ic: "skip"});
   it.push({t: "See the day", act: "goday", d: {date}, ic: "open"});
   return it;
@@ -12850,7 +12916,7 @@ function openDayHold(date){
   const pz = HP.pauseOn(plan, date), d = dayOf(date), k = dow(date);
   const acts = (pz ? '<button class="btn primary block" type="button" data-act="pauseopen" data-date="' + date + '">Change time off</button>' + (HP.pauseOn(plan, TODAY) && pz.from === HP.pauseOn(plan, TODAY).from ? '<button class="btn block" type="button" data-act="pauseend">I\'m back: start today</button>' : '')
       : (date >= addDays(TODAY, -7) ? '<button class="btn primary block" type="button" data-act="pauseopen" data-date="' + date + '">Take time off from ' + (date === TODAY ? 'today' : DAYF[k]) + '</button>' : '')) +
-    (!pz && d.sessions.some(x => !x.skipped) && canMoveFrom(date) && moveTargets(date).length ? '<button class="btn block" type="button" data-act="mvopen" data-date="' + date + '">Move this workout</button>' : '') +
+    (!pz && d.sessions.some(x => !x.skipped) && canMoveAny(date) ? '<button class="btn block" type="button" data-act="mvopen" data-date="' + date + '">Move this workout</button>' : '') +
     (!pz && canSkip(date) ? '<button class="btn block" type="button" data-act="skipday" data-date="' + date + '">Skip this workout</button>' : '') +
     '<button class="btn block" type="button" data-act="goday" data-date="' + date + '" data-close="1">See the day</button>';
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
@@ -12870,8 +12936,8 @@ function openDayHold(date){
   document.addEventListener("click", e => { if (heldAt && performance.now() - heldAt < 1500 && e.target.classList && e.target.classList.contains("back")){ heldAt = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 }
 function openMove(date){
-  const from = $(".back:not(.out) .sheet.pds") ? pds : ""; closeMenu(); if (!canMoveFrom(date)) return;
-  mv = {date, pick: null};
+  const from = $(".back:not(.out) .sheet.pds") ? pds : ""; closeMenu(); if (!canMoveAny(date)) return;
+  mv = {date, pick: null, one: wholeMove(date) ? null : oneMoves(date)[0]};
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1"; b.dataset.pds = from;
   b.innerHTML = '<div class="sheet mvs" role="dialog" aria-modal="true" aria-labelledby="mv-h"></div>';
   document.body.appendChild(b); mvRender();
@@ -12880,21 +12946,29 @@ function openMove(date){
 const sessShort = ss => ss.length ? uX(ss.map(x => x.title).join(" + ")) : "Rest";
 function mvRender(){
   const el = $(".sheet.mvs"); if (!el || !mv) return;
-  const date = mv.date, d = dayOf(date), missed = missedDay(date), ok = new Set(moveTargets(date).map(o => o.date));
+  const date = mv.date, d = dayOf(date), missed = missedDay(date), ones = oneMoves(date), one = mv.one != null && ones.includes(mv.one) ? mv.one : null, s1 = one == null ? null : d.sessions[one], ok = new Set((one == null ? moveTargets(date) : oneTargets(date, one)).map(o => o.date));
   const l = lastSwap(date), o2 = l && (l.a === date ? l.b : l.a);
-  const canUndo = l && Math.abs(daysBetween(date, o2)) <= 7 && untouched(o2) && untouched(date) && (canMove(o2) || isLastSwap(date, o2));
+  const canUndo = one == null && l && Math.abs(daysBetween(date, o2)) <= 7 && untouched(o2) && untouched(date) && (canMove(o2) || isLastSwap(date, o2));
   const first = mondayOf(date < TODAY ? date : addDays(date, -7) < TODAY ? TODAY : addDays(date, -7)), last = mondayOf(addDays(date, 7));
-  const label = date === TODAY ? "today's" : dayShort(date) + "'s";
+  const low = x => x.replace(/^(Today|Tomorrow|Yesterday)$/, m => m.toLowerCase()), label = low(dayShort(date)) + "'s";
+  const names = oneNames(d, ones), pickOne = ones.length + (wholeMove(date) ? 1 : 0) > 1 ? '<div class="chgtabs mvone" role="group" aria-label="What to move">' + (wholeMove(date) ? '<button type="button" data-act="mvone" data-i="" aria-pressed="' + (one == null) + '">Whole day</button>' : '') +
+    ones.map((i, k) => '<button type="button" data-act="mvone" data-i="' + i + '" aria-pressed="' + (one === i) + '">' + esc(names[k]) + '</button>').join("") + '</div>' : '';
   let cal = '<div class="mvcal" role="group" aria-label="Pick a day">' + DAYS.map(x => '<span class="dh" aria-hidden="true">' + x.slice(0, 1) + '</span>').join("");
   for (let w = first; w <= last; w = addDays(w, 7)) for (let k = 0; k < 7; k++){
     const x = addDays(w, k), dx = dayOf(x), src = x === date, can = ok.has(x), t = dx ? dayType(dx) : "rest";
-    const name = DAYF[k] + " " + fmtD(x) + (dx ? ", " + sessShort(dx.sessions) : ", not in your plan") + (src ? ", the workout you're moving" : can ? "" : ", can't move here");
+    const name = DAYF[k] + " " + fmtD(x) + (dx ? ", " + sessShort(dx.sessions) : ", not in your plan") + (src ? ", the day you're moving from" : can ? "" : ", can't move here");
     cal += '<button type="button" class="mvd t-' + t + (src ? ' src' : '') + (x === TODAY ? ' now' : '') + '"' + (can ? ' data-act="mvsel" data-d="' + x + '"' : ' disabled') +
       ' aria-pressed="' + (mv.pick === x) + '" aria-label="' + esc(name) + '"><small>' + (x === TODAY ? 'Today' : src ? 'From' : fmtD(x).split(" ")[0]) + '</small><b>' + parseD(x).getUTCDate() + '</b><i></i></button>';
   }
   cal += '</div>';
   let pv = '';
-  if (mv.pick){
+  const ses = ss => ss.length ? sessShort(ss) : "Rest";
+  if (mv.pick && one != null){
+    const pk = mv.pick, dp = dayOf(pk), warn = HP.oneCheck(plan, date, one, pk), rows = [[date, d.sessions.filter((x, i) => i !== one)], [pk, dp.sessions.concat([s1])]].sort((a, b) => a[0].localeCompare(b[0]));
+    pv = '<div class="mvpv"><div class="mvpv-h">After the move</div>' + rows.map(([x, ss]) => '<div class="mvr t-' + (ss.length ? ss[0].type : "rest") + '"><span>' + dayShort(x) + ' · ' + fmtD(x) + '</span><b>' + esc(ses(ss)) + '</b></div>').join("") +
+      warn.map(w => '<em>' + esc(w) + '</em>').join("") + (!warn.length ? '<i class="okm">' + ic("check") + 'Fits your week</i>' : '') + '</div>' +
+      '<button class="btn primary block" type="button" data-act="mvpick" data-a="' + date + '" data-i="' + one + '" data-b="' + pk + '">Move ' + wkWord(s1).toLowerCase() + ' to ' + low(dayShort(pk)) + '</button>';
+  } else if (mv.pick){
     const pk = mv.pick, dp = dayOf(pk), warn = HP.swapCheck(plan, date, pk, missed);
     const rows = missed ? [[pk, d.sessions], [date, null]] : [[pk, d.sessions], [date, dp.sessions]];
     rows.sort((a, b) => a[0].localeCompare(b[0]));
@@ -12902,10 +12976,10 @@ function mvRender(){
       (missed && dp.sessions.length ? '<em>' + esc(sessShort(dp.sessions)) + ' on ' + dayShort(pk).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) + ' is skipped so the week doesn\'t pile up.</em>' : '') +
       warn.map(w => '<em>' + esc(w) + '</em>').join("") + (!warn.length && !(missed && dp.sessions.length) ? '<i class="okm">' + ic("check") + 'Fits your week</i>' : '') + '</div>' +
       '<button class="btn primary block" type="button" data-act="mvpick" data-a="' + date + '" data-b="' + pk + '">Move to ' + dayShort(pk).replace("Today", "today").replace("Tomorrow", "tomorrow") + '</button>';
-  } else if (ok.size && bestDay(date)){ const bd = bestDay(date); pv = '<button class="btn block" type="button" data-act="mvbest" data-d="' + bd + '">Best open day: ' + dayShort(bd) + ' ' + fmtD(bd) + '</button><p class="mvhint">It doesn\'t land next to a hard day or the day before your long run. Or tap another day.</p>'; }
+  } else if (ok.size && (one == null ? bestDay(date) : bestOne(date, one))){ const bd = one == null ? bestDay(date) : bestOne(date, one); pv = '<button class="btn block" type="button" data-act="mvbest" data-d="' + bd + '">Best open day: ' + dayShort(bd) + ' ' + fmtD(bd) + '</button><p class="mvhint">' + (one == null ? 'It doesn\'t land next to a hard day or the day before your long run.' : 'It fits the days around it.') + ' Or tap another day.</p>'; }
   else pv = '<p class="mvhint">' + (ok.size ? 'Tap the day you can do it.' : 'No open days within a week. Days that are done, logged or race day stay put.') + '</p>';
-  el.innerHTML = '<h2 id="mv-h">Move ' + label + ' workout</h2>' +
-    '<p class="sub"><b style="color:var(--ink)">' + esc(dayLabel(d)) + '</b>' + (missed ? ' didn\'t happen. Pick a day in the next week.' : '. Swaps with the day you pick.') + '</p>' + cal + pv +
+  el.innerHTML = '<h2 id="mv-h">Move ' + label + ' workout' + (one == null && d.sessions.length > 1 ? 's' : '') + '</h2>' +
+    '<p class="sub"><b style="color:var(--ink)">' + esc(one == null ? dayLabel(d) : uX(s1.title)) + '</b>' + (one != null ? '. ' + (d.sessions.length > 2 ? 'The others stay where they are.' : 'Your ' + wkWord(d.sessions[one ? 0 : 1]).toLowerCase() + ' stays where it is.') : missed ? ' didn\'t happen. Pick a day in the next week.' : '. Swaps with the day you pick.') + '</p>' + pickOne + cal + pv +
     (canUndo ? '<button class="btn block" type="button" data-act="mvpick" data-a="' + date + '" data-b="' + o2 + '">Put it back (' + dayShort(o2) + ')</button>' : '') +
     '<button class="btn block ghost" type="button" data-act="close">Cancel</button>';
 }
@@ -20153,7 +20227,7 @@ document.addEventListener("click", ev => {
   if (act === "calwk"){ calTotalsOpen(); return; }
   if (act === "wkkey"){ let on = false; try { on = localStorage.getItem("hy-wkkey") !== "1"; localStorage.setItem("hy-wkkey", on ? "1" : "0"); } catch(e){} const k = $(".wkkey"); if (k){ k.outerHTML = wkKey(); const t = $(".wkkey-t"); if (t) t.focus({preventScroll: true}); } return; }
   if (act === "pauseend"){ endPause(); return; }
-  if (act === "mvopen"){ if (canMoveFrom(a.dataset.date)) openMove(a.dataset.date); else closeMenu(); return; }
+  if (act === "mvopen"){ if (canMoveAny(a.dataset.date)) openMove(a.dataset.date); else closeMenu(); return; }
   if (act === "mvsel"){ if (mv){ mv.pick = mv.pick === a.dataset.d ? null : a.dataset.d; mvRender(); const c = $(".sheet.mvs .mvpv"); if (c) c.scrollIntoView({block: "nearest", behavior: "smooth"}); } return; }
   if (act === "mdid"){
     const date = a.dataset.date, d = dayOf(date); if (!d) return;
@@ -20177,7 +20251,10 @@ document.addEventListener("click", ev => {
   if (act === "skipone" || act === "skipall"){ closeMenu(); doSkip(a.dataset.date, true, act === "skipone" ? +a.dataset.i : null); return; }
   if (act === "unskip"){ doSkip(a.dataset.date, false, a.dataset.i ? +a.dataset.i : null); return; }
   if (act === "mvbest"){ if (mv){ mv.pick = a.dataset.d; mvRender(); } return; }
-  if (act === "mvpick"){ doMove(a.dataset.a, a.dataset.b); return; }
+  if (act === "mvone"){ if (mv){ mv.one = a.dataset.i === "" ? null : +a.dataset.i; mv.pick = null; mvRender(); const f = $('.sheet.mvs .mvone [aria-pressed="true"]'); if (f) f.focus({preventScroll: true}); } return; }
+  if (act === "mvpick"){ if (a.dataset.i != null) doMoveOne(a.dataset.a, +a.dataset.i, a.dataset.b); else doMove(a.dataset.a, a.dataset.b); return; }
+  if (act === "cntopen"){ openCount(a.dataset.id); return; }
+  if (act === "cntpick"){ doCount(a.dataset.id, +a.dataset.i); return; }
   if (act === "aiset"){ a.disabled = true; setAi(a.dataset.v === "1"); return; }
   if (act === "sleepset"){ a.disabled = true; setSleepSrc(a.dataset.v); return; }
   if (act === "askopen"){ if (askOn()) askOpen(); return; }
