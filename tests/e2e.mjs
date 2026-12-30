@@ -695,7 +695,7 @@ await check("Log a workout (with rep pace)", async () => {
   return (await page.innerText(".fl li.act .fi")).replace(/\n/g, " · ");
 });
 if (!FAST) await check("AI review after workout", async () => { await page.waitForSelector(".view .coach", {timeout: 40000}); const t = (await page.locator(".view .coach").first().innerText()).split("\n")[0]; return t; }, {needs: "Log a workout (with rep pace)"});
-await check("Fuel card counts training", async () => { if (await page.$('[data-act="back"]')) await back(); await open("fuel"); const t = await page.innerText(".left + .macs + p"); if (!/training/.test(t)) throw new Error(t); return t; }, {needs: "Log a workout (with rep pace)"});
+await check("Fuel card counts training", async () => { if (await page.$('[data-act="back"]')) await back(); await open("fuel"); const t = await page.innerText(".left + .macs ~ p"); if (!/training/.test(t)) throw new Error(t); return t; }, {needs: "Log a workout (with rep pace)"});
 if (!FAST) await check("Food by text (AI)", async () => {
   await ensure("#food-text", "fuel"); await page.fill("#food-text", "2 scrambled eggs and a slice of toast"); await page.click('[data-act="fadd"]');
   await page.waitForFunction(() => [...document.querySelectorAll(".card:has(.fdate) .fl li .fi b")].length >= 1, null, {timeout: 40000});
