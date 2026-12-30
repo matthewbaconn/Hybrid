@@ -5024,6 +5024,36 @@ html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:va
 html.tb-a .a6-ttl.a6-ttl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}html.tb-a .a6-ttl.a6-ttl .tsub{flex:1;order:0}html.tb-a .a6-ttl.a6-ttl > button,html.tb-a .a6-ttl.a6-ttl > :last-child{position:static!important;transform:none!important;margin:0!important}
 .td1 .t6w3.n2 .t6rg{width:72px!important}
 .tb-a .t6ln{margin:-9px 0}.tb-a .t6dl{row-gap:2px}
+/* drawing: more native takes on the three circles (hy-tv b, c, d) */
+.tv .tdy.t6 .t6hero{background:var(--surface)}
+.tdy.t6 .tvc{background:var(--surface);border-radius:var(--r-card);gap:0;padding:4px 0}.tdy.t6 .tvc .t6w{background:none}
+.tdy.t6 .tvn{font-family:var(--f-num);font-weight:700;font-size:min(var(--fs-22),6vw);letter-spacing:-.02em;line-height:1.1}.tdy.t6 .tvn small{font-size:var(--fs-13);color:var(--muted);font-weight:600}
+.tvb .tdy.t6 .t6w .t6rg{width:min(58px,80%);margin-bottom:6px}.tvb .tdy.t6 .t6rg b .t6ic{width:22px;height:22px;stroke:var(--ink)}.tvb .tdy.t6 .t6rl{font-size:var(--fs-13)!important;margin-top:2px}
+.tdy.t6 .tvw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tdy.t6 .tvt{background:var(--surface);border-radius:var(--r-card);padding:12px 14px;display:grid;text-align:left;justify-items:start;align-items:center;gap:0 10px}
+.tdy.t6 .tvl{grid-row:span 2;grid-template-rows:auto 1fr auto;gap:8px}.tdy.t6 .tvl .t6rg{width:min(92px,72%);justify-self:center;margin:0}.tdy.t6 .tvl .t6rg b{font-size:var(--fs-28,28px)}.tdy.t6 .tvl .t6rs{justify-self:center}
+.tdy.t6 .tvs{grid-template-columns:minmax(0,1fr) 40px;min-height:78px}.tdy.t6 .tvs .t6rl{grid-area:1/1}.tdy.t6 .tvs .t6rg{grid-area:1/2/4/3;width:40px;margin:0}.tdy.t6 .tvs .t6rg circle{stroke-width:9}.tdy.t6 .tvs .tvn{grid-area:2/1}.tdy.t6 .tvs .t6rs{grid-area:3/1}
+.tdy.t6 .tvt .t6rl{display:inline-flex;align-items:center;gap:5px;font-size:min(var(--fs-15),4.1vw)}
+.tvd .tdy.t6 .t6w .t6rg{width:min(76px,90%);margin-bottom:9px}.tdy.t6 .tvi{position:absolute;left:0;right:0;bottom:-3px;display:grid;place-items:center}.tdy.t6 .tvi .t6ic{position:static;width:16px;height:16px;stroke:var(--ink)}
+/* drawing: collapsing bottom bars */
+@media (max-width:699px){
+.bb .tabbar,html.bb[data-theme="light"] .tabbar{display:flex;right:auto;width:calc(100% - 28px);transition:width .38s cubic-bezier(.32,.72,0,1),opacity .3s}.bb .tabbar[hidden]{display:none}
+.bb .tabbar button{flex:1 1 0;transition:flex-grow .38s cubic-bezier(.32,.72,0,1),opacity .2s,visibility 0s}
+.bb .bb-min .tabbar{width:52px!important;gap:0}.bb .bb-min .tabbar button{overflow:hidden}.bb .bb-mv .tabbar .tb-lens{opacity:0!important}.bb .bb-min .tabbar button:not(.bb-one){flex-grow:0;opacity:0;visibility:hidden;transition:flex-grow .38s cubic-bezier(.32,.72,0,1),opacity .16s,visibility 0s .2s}
+.bb .bb-min .tabbar .bb-one span{display:none}.bb .bb-min .tabbar .tb-lens{opacity:0!important;transition:none}.bb .bb-min .tabbar .bb-one,.bb .bb-min .tabbar .bb-one .ic{color:var(--accent-2)!important;align-content:center;justify-content:center}.bb .bb-min .tabbar .bb-one .ic{width:24px;height:24px}.bb .bb-min .tabbar .bb-one .ic.mark{width:28px;height:21px}
+.bb body.bb-min::after{display:none}
+.bb body.ask-away:not(.asking) .askbar{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.bb .askbar{transition:left .38s cubic-bezier(.32,.72,0,1),bottom .38s cubic-bezier(.32,.72,0,1),min-height .38s,opacity .3s}
+.bb-a .bb-min .tabbar{width:44px!important;padding:0!important}.bb-a .bb-min .askbar{left:66px;bottom:var(--tbb);min-height:44px}
+.bb .askbar .cav .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.bb-b .askbar.askbar,.bb-c .askbar.askbar{left:auto;right:14px;width:52px;min-height:52px;height:52px;padding:0;justify-content:center;bottom:var(--tbb)}
+.bb-b .askbar .t,.bb-c .askbar .t,.bb-b .askbar .go,.bb-c .askbar .go{display:none}.bb-b .askbar .cav,.bb-c .askbar .cav{background:none!important;width:44px;height:44px;display:grid;place-items:center}.bb-b .askbar .cav .ic{width:25px;height:25px;color:var(--ink)}
+.bb-b body:not(.bb-min) .askbar{bottom:calc(var(--tbb) + 62px)}.bb-b body::after,.bb-c body::after{display:none!important}.bb-b body.bb-min::before,.bb-c body.bb-min::before{display:none}
+.bb-c .askbar.askbar{background:var(--accent)!important}.bb-c .askbar .cav{color:var(--on-accent)!important}.bb-c .askbar .cav svg{width:28px;height:21px}
+.bb-c .tabbar,html.bb-c[data-theme="light"] .tabbar{width:calc(100% - 28px - 62px)}.bb-c .tabbar{gap:0!important}.bb-c .tabbar button span{letter-spacing:-.035em;max-width:none;overflow:visible}
+.bb-b body.has-ask .wrap,.bb-c body.has-ask .wrap{padding-bottom:calc(var(--tbb) + 76px)}
+}
+@media (max-width:350px){.bb-a .bb-min .askbar .go{display:none}.bb-c .tabbar,html.bb-c[data-theme="light"] .tabbar{left:8px;width:calc(100% - 66px);gap:0}.bb-c .askbar.askbar{right:8px;width:46px;min-height:46px;height:46px;bottom:calc(var(--tbb) + 3px)}.bb-c .tabbar button span{letter-spacing:-.04em}.tdy.t6 .tvt{padding:12px 10px}.tdy.t6 .tvs{grid-template-columns:minmax(0,1fr) 34px;column-gap:6px}.tdy.t6 .tvs .t6rg{width:34px}.tdy.t6 .tvs .t6rl{white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){.bb .tabbar,.bb .tabbar button,.bb .askbar{transition:none!important}}
 .tb-b .ibar-logo{transition:opacity .18s}.tb-b .ibar.on .ibar-logo{opacity:0}
 </style>
 </head>
@@ -10696,7 +10726,7 @@ function openRings(){
    ring (Progress > Recovery), and the check-in opens from that ring when there's no score. Move and skip sit on the
    session screen (Details), pause on a day in Plan. Every ask card (AI consent, first workout, missed day, the quick
    question) still shows when it applies. Only stored numbers: a tile or line without data hides. tests/today_v6.mjs */
-const TD = localStorage.getItem('hy-td') || '', TB = localStorage.getItem('hy-tb') || ''; document.documentElement.classList.add(...[TD && 'td' + TD, TB && 'tb-' + TB].filter(Boolean));
+const TD = localStorage.getItem('hy-td') || '', TB = localStorage.getItem('hy-tb') || '', TV = localStorage.getItem('hy-tv') || ''; document.documentElement.classList.add(...[TD && 'td' + TD, TB && 'tb-' + TB, TV && 'tv', TV && 'tv' + TV].filter(Boolean));
 const T6_WORD = ["Ready", "Take it easy", "Rest"], T6_ST = ["good", "watch", "alert"];
 function t6Ring(o){   // {frac, cls, val, lab, sub, act, tab, scr, aria, empty}
   const f = Math.max(0, Math.min(1, o.frac || 0));
@@ -10756,6 +10786,11 @@ const T6_GO = '<svg class="t6go-c" viewBox="0 0 7 12" aria-hidden="true"><path d
 function t6Three(list){   // the same three numbers: 1 = three small tiles with circles, 2 = a grouped list
   const g = o => '<svg viewBox="0 0 70 70" aria-hidden="true"><circle class="t6trk" cx="35" cy="35" r="31"/>' + (o.frac > 0 ? '<circle class="t6arc ' + o.cls + '" cx="35" cy="35" r="31" pathLength="100" stroke-dasharray="' + (Math.min(1, o.frac) * 100).toFixed(1) + ' 100" transform="rotate(-90 35 35)"/>' : '') + '</svg>';
   const at = o => ' type="button" data-act="' + o.act + '"' + (o.tab ? ' data-tab="' + o.tab + '"' : '') + ' data-hap="light" aria-label="' + esc(o.aria) + '"';
+  const ICN = {Recovery: "heart", "This week": "cal", Fuel: "fork"}, ic = o => '<svg class="t6ic" viewBox="0 0 24 24" aria-hidden="true">' + IC[ICN[o.lab]] + '</svg>', big = o => o.v2 === '' || o.frac == null ? '–' : o.lab === 'This week' ? o.val : o.v2;
+  if (TV === "b") return '<section class="ds t6s"><div class="t6w3 tvc n' + list.length + '">' + list.map(o => '<button class="t6w t6ring"' + at(o) + '><span class="t6rg">' + g(o) + '<b>' + ic(o) + '</b></span><b class="tvn">' + big(o) + '</b><span class="t6rl">' + o.lab + T6_GO + '</span><span class="t6rs">' + o.sub + '</span></button>').join("") + '</div></section>';
+  if (TV === "c") return '<section class="ds t6s"><div class="tvw n' + list.length + '">' + list.map((o, i) => '<button class="tvt t6ring' + (i && list.length > 2 ? ' tvs' : ' tvl') + '"' + at(o) + '><span class="t6rl">' + o.lab + T6_GO + '</span><span class="t6rg">' + g(o) + (i && list.length > 2 ? '' : '<b>' + o.val + '</b>') + '</span>' + (i && list.length > 2 ? '<b class="tvn">' + big(o) + '</b>' : '') + '<span class="t6rs">' + o.sub + '</span></button>').join("") + '</div></section>';
+  if (TV === "d"){ const ga = o => '<svg viewBox="0 0 70 70" aria-hidden="true"><circle class="t6trk" cx="35" cy="35" r="31" pathLength="100" stroke-dasharray="74 100" transform="rotate(137 35 35)"/>' + (o.frac > 0 ? '<circle class="t6arc ' + o.cls + '" cx="35" cy="35" r="31" pathLength="100" stroke-dasharray="' + (Math.min(1, o.frac) * 74).toFixed(1) + ' 100" transform="rotate(137 35 35)"/>' : '') + '</svg>';
+    return '<section class="ds t6s"><div class="t6w3 tvc n' + list.length + '">' + list.map(o => '<button class="t6w t6ring"' + at(o) + '><span class="t6rg">' + ga(o) + '<b>' + o.val + '</b><i class="tvi">' + ic(o) + '</i></span><span class="t6rl">' + o.lab + T6_GO + '</span><span class="t6rs">' + o.sub + '</span></button>').join("") + '</div></section>'; }
   if (TD === "1") return '<section class="ds t6s"><div class="t6w3 n' + list.length + '">' + list.map(o => '<button class="t6w t6ring"' + at(o) + '><span class="t6rg">' + g(o) + '<b' + (o.small ? ' class="t6sm"' : '') + '>' + o.val + '</b></span><span class="t6rl">' + o.lab + T6_GO + '</span><span class="t6rs">' + o.sub + '</span></button>').join("") + '</div></section>';
   return '<section class="ds t6s"><div class="t6lst">' + list.map(o => '<button class="t6lr t6ring"' + at(o) + '><span class="t6mr">' + g(o) + '</span><span class="t6ll">' + o.lab + '</span><span class="t6lv"><b>' + o.v2 + '</b> ' + o.s2 + '</span>' + T6_GO + '</button>').join("") + '</div></section>';
 }
@@ -12071,7 +12106,18 @@ function tabLens(instant){
   if (!bar.classList.contains("lens-anim")) requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("lens-anim")));
 }
 addEventListener("resize", () => tabLens(true));
-function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = LOGO_MARK; } document.body.classList.toggle("has-ask", show); if (tab + (scr || "") !== foldAt){ const c = document.body.classList; foldMem[foldAt] = c.contains("ask-away"); foldAt = tab + (scr || ""); let y = 0; try { y = scrollMem[viewKey()] || 0; } catch(e){} c.toggle("ask-away", y >= 24 && !!foldMem[foldAt]); } }   // going back finds it as it was left: shown, or folded (Dec 23: it popped in, then faded)
+/* drawing: three collapsing bottom bars (hy-bb a, b, c). bb-min on the body = closed. */
+const BB = localStorage.getItem('hy-bb') || '', BB_CHAT = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c5 0 9 3.2 9 7.4s-4 7.4-9 7.4c-1 0-2-.1-2.900-.4L4.500 20.500l1.200-3.700C4 15.500 3 13.600 3 11.400 3 7.200 7 4 12 4Z"/></svg>';
+if (BB){ document.documentElement.classList.add('bb', 'bb-' + BB); const B = document.body.classList, q = $("#askbar"), all = [...bar.querySelectorAll("[data-tab]")];
+  if (BB === 'c'){ const t = bar.querySelector(".tb-today"); t.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7.500 9 7.500"/><path d="M5.500 9.500V20h13V9.500"/><path d="M10 20v-6h4v6"/></svg><span>Today</span>'; t.classList.remove("tb-today"); bar.insertBefore(t, bar.querySelector("[data-tab]")); }
+  if (BB !== 'a') q.setAttribute("aria-label", "Message your coach");
+  const names = new Map(all.map(b => [b, b.getAttribute("aria-label") || b.textContent.trim()])), show = () => BB === 'b' ? bar.querySelector(".tb-today") : bar.querySelector('[aria-current="page"]') || bar.querySelector("[data-tab]");
+  const set = min => { if (innerWidth >= 700) min = false; B.toggle("bb-min", min); all.forEach(b => { b.classList.toggle("bb-one", b === show()); b.setAttribute("aria-label", min && b === show() ? (BB === 'b' ? "Show all tabs" : names.get(b) + ", show all tabs") : names.get(b)); if (min && b === show()) b.setAttribute("aria-expanded", "false"); else b.removeAttribute("aria-expanded"); }); if (!min && B.contains("bb-was")){ B.add("bb-mv"); setTimeout(() => { B.remove("bb-mv"); tabLens(true); }, 400); } B.toggle("bb-was", min); };
+  window.bbSet = set; if (BB === 'b') set(true); else set(false);
+  addEventListener("click", ev => { const t = ev.target.closest("#tabbar"); if (t && B.contains("bb-min")){ ev.preventDefault(); ev.stopImmediatePropagation(); set(false); return; } if (BB === 'b' && !B.contains("bb-min")) setTimeout(() => set(true), t ? 250 : 0); }, true);
+  let tt = 0, from = 0, last = 0; for (const e of ["touchmove", "wheel"]) addEventListener(e, () => { tt = Date.now(); }, {passive: true});   // only a finger or wheel closes it: VoiceOver's own scrolling never does
+  addEventListener("scroll", () => { const y = Math.max(0, scrollY); if (y < last) from = y; last = y; if (BB !== 'b' && y < 24){ if (B.contains("bb-min")) set(false); } else if (Date.now() - tt < 400 && y - from > 24 && !B.contains("bb-min")) set(true); }, {passive: true}); }
+function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = BB && BB !== 'c' ? BB_CHAT : LOGO_MARK; } document.body.classList.toggle("has-ask", show); if (tab + (scr || "") !== foldAt){ const c = document.body.classList; foldMem[foldAt] = c.contains("ask-away"); foldAt = tab + (scr || ""); let y = 0; try { y = scrollMem[viewKey()] || 0; } catch(e){} c.toggle("ask-away", y >= 24 && !!foldMem[foldAt]); } }   // going back finds it as it was left: shown, or folded (Dec 23: it popped in, then faded)
 /* the coach bar gives its room back while you read down a page: 24px down by finger or wheel folds it, 12px up or the top of the page brings
    it back. A scroll the app makes itself never folds it, and VoiceOver's own scrolling doesn't either. */
 let foldAt = "", foldSkip = -1e9; const foldMem = {};
