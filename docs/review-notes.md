@@ -30,6 +30,7 @@ On for this demo account now, for all members at release.
 - Classes: Plan > Adjust plan > Classes. Triathlon plans have Each week and Long days too.
 - Moving workouts: Plan, hold a day and drag it. Adjust plan > Swap two weeks.
 - Automatic sharing: Friends.
+- Food > Scan: reads barcodes live, on the phone only.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
 - Simpler main screens. Share overlays: any workout > Share.
 - Tab guide with Skip. Shorter setup.
@@ -38,7 +39,7 @@ APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
 
 NOTIFICATIONS
-Sent by our server, with one switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial. The iPhone itself sets only "Your free trial ends in 2 days".
+Sent by our server, with one switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial.
 
 AI
 Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Report answer, under every answer, asks why. Health advice is general, not medical.
