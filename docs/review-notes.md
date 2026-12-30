@@ -15,7 +15,7 @@ Profile photo at the top, then All settings.
 
 PAID PLANS
 - Paid plans open to everyone on Jan 1, 2027. Until then only this demo account has the free limits on, so you can see the paywall now.
-- Open it signed in as the demo account, not a new account: profile photo (top right) > All settings > Membership > Upgrade to Mileset Pro.
+- Open it signed in as the demo account, not a new account: profile photo > All settings > Membership > Upgrade to Mileset Pro.
 - Monthly $12.99 and Yearly $79.99, each with a 7-day free trial. Restore purchases is in All settings.
 - Free: training plan, manual food log, 1 connected device, 1 meal photo a day, 3 coach questions a week.
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
@@ -35,14 +35,13 @@ On for this demo account now, for all members at release.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
 - Simpler main screens. Share overlays: any workout > Share.
 - Tab guide with Skip. Shorter setup.
-- After a hard workout, Today offers an easier session if the two clash. No AI.
-- Strength two days in a row: Plan offers a better day.
+- Today offers an easier session after a hard workout, or a better day when strength lands two days in a row.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
 
 NOTIFICATIONS
-Sent by our server, with one switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial.
+One switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial.
 
 AI
 Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Report answer, under every answer, asks why. Health advice is general, not medical.

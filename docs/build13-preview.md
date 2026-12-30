@@ -47,7 +47,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `hardnext` | After a hard workout, the next day's session gets easier if the two clash (hard legs, then a tempo run). Today says why, with Undo, and the food planned for that workout moves with it. By itself on Pro; a suggestion with one tap on Free. Workouts from Strava never count | Today, the morning after a workout rated 8 or more out of 10 (log one for yesterday in Activities) | Yes |
 | `hardgarmin` | Not a screen: lets workouts from Garmin count for `hardnext`. Its own name so `hardnext` can open first. The Today line then carries Garmin's credit. **Nobody has it, not even the two early accounts, and `"all"` leaves it off: only its own name opens it, once Garmin has had notice** | Nothing to find | No, it's part of `hardnext` |
 | `setorder` | Set order in strength workouts: every set of one exercise, or one set of each in turn. One choice for all strength workouts; the guided timer, Garmin and Apple Watch follow it. Off = one exercise at a time, as always | Plan > a strength day still to do, above Start guided | Yes |
-| `liftgap` | Strength two days in a row: after a moved strength workout is done, one card offers a better day for the next one. It opens the Move sheet, nothing moves by itself | Today or Plan, after moving a strength day next to another one and doing it | To add when it joins |
+| `liftgap` | Strength two days in a row: after a moved strength workout is done, one card offers a better day for the next one. It opens the Move sheet, nothing moves by itself | Today or Plan, after moving a strength day next to another one and doing it | Yes |
 | `friendmap` | A real street map behind the route of a workout shared to Friends (until then the route is drawn on a plain background). The start and finish stay hidden. Shows Garmin routes to other people in a new way, so it waits for the Garmin notice: open it by name only, never through `BUILD13_OPEN = "all"`. The card names Garmin beside the workout's day, above the map | Activities > Friends, on a shared run or ride with its map on | Yes |
 
 ## Release, once Apple approves Build 13
@@ -77,6 +77,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
 ["swap", "Your plan reacts to hard workouts", "Hard legs yesterday? If today's workout would clash, Pro makes it easier and Today says why, with Undo. On Free, Today suggests the easier version.", "today", null, "<id>"],
 ["dumbbell", "Pick the order of your sets", "Open a strength workout and choose One set of each to go around your exercises in rounds. The timer and your watch follow it.", "plan", null, "<id>"],
+["swap", "Room between strength days", "If a move puts strength two days in a row, Mileset offers a better day for the next one. Nothing moves until you tap.", "plan", null, "<id>"],
 ["bell", "Tell us what was wrong", "Coach got something wrong? Tap Report answer and pick why, so we can fix it.", null, null, "<id>"],
 ```
 `tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.
