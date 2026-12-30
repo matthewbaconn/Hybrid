@@ -1,7 +1,7 @@
 // Every automatic member email shares one look (api/mail_look.mjs) and follows Matthew's word rules (Dec 23, 2026).
 // Pure: no server, no real mail.  node tests/member_mail.mjs   PREVIEW=<dir> also saves each email as a page.
 import fs from "node:fs"; import path from "node:path";
-import { comebackContent, firstWorkoutContent, nudgeContent, resetContent, smallerFirstContent, updateContent, welcomeContent } from "../api/member_mail.mjs";
+import { comebackContent, lullContent, firstWorkoutContent, nudgeContent, resetContent, smallerFirstContent, updateContent, welcomeContent } from "../api/member_mail.mjs";
 import { trialEndContent } from "../api/trial_mail.mjs";
 import { weeklyMail } from "../api/weekly_mail.mjs";
 import { shot } from "../api/mail_look.mjs";
@@ -16,6 +16,7 @@ const mails = {
   first: firstWorkoutContent({name, when: "Today", title: "Easy run · 3 mi", unsub: U, addr}),
   first2: smallerFirstContent({name, unsub: U, addr}),
   comeback: comebackContent({name, unsub: U, addr}),
+  lull: lullContent({name, unsub: U, addr}),
   nudge: nudgeContent({name, unsub: U, addr}),
   trial: trialEndContent({name, endsIso: "2027-01-10T15:00:00Z", tz: "America/New_York", address: addr}),
   reset: resetContent({name, link: RESET}),
@@ -45,7 +46,7 @@ t(/Sunday, January 10/.test(mails.trial.subject) && /in 2 days/.test(trialEndCon
 t(!/<b>x/.test(welcomeContent({name: "<b>x", fno: null, unsub: U}).html) && !/<i>/.test(firstWorkoutContent({name, when: "Today", title: "<i>", unsub: U}).html), "names and workout titles are escaped");
 t((mails.update.html.match(/font-weight:800;color:#A81F23">\d</g) || []).length === 2, "a one-off update shows its numbered lines as steps");
 t(["today", "plan", "food", "recovery", "friends"].every(k => shot(k) && fs.existsSync(path.join(root, "brand/email/app-" + k + ".jpg"))) && shot("nope") === "", "every app picture is there");
-for (const none of [null, "", "  "]) for (const m of [welcomeContent({name: none, fno: null, unsub: U}), firstWorkoutContent({name: none, when: "Today", title: "Run", unsub: U}), nudgeContent({name: none, unsub: U}), smallerFirstContent({name: none, unsub: U}), comebackContent({name: none, unsub: U})])
+for (const none of [null, "", "  "]) for (const m of [welcomeContent({name: none, fno: null, unsub: U}), firstWorkoutContent({name: none, when: "Today", title: "Run", unsub: U}), nudgeContent({name: none, unsub: U}), smallerFirstContent({name: none, unsub: U}), comebackContent({name: none, unsub: U}), lullContent({name: none, unsub: U})])
   t(!/, ?there|, *[?]?$/.test(m.subject) && !/<h1[^>]*>[^<]*, there/.test(m.html), "no first name: the subject and heading leave it out (" + m.subject + ")");
 t(/^Welcome to Mileset, Sam$/.test(welcomeContent({name: "Sam Lee", fno: null, unsub: U}).subject), "with a first name, the subject uses it");
 if (process.env.PREVIEW){ fs.mkdirSync(process.env.PREVIEW, {recursive: true}); for (const [k, m] of Object.entries(mails)) fs.writeFileSync(path.join(process.env.PREVIEW, k + ".html"), m.html); }

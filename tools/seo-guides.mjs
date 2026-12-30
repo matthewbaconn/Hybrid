@@ -189,7 +189,7 @@ ${weekTable(w).html}
   for (const wk of [w, ...ws]) for (const d of wk.days) for (const s of d.sessions)
     if (s.type === "lift" && !/light/i.test(s.title) && !seen.has(s.title)){ seen.add(s.title); lifts.push(s); }
   if (lifts.length < 2) throw new Error("strength page: expected at least two lift sessions");
-  pages.push({slug: "strength-training-for-runners", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Strength training for runners", og: "og-plan.jpg",
+  pages.push({slug: "strength-training-for-runners", src, app, published: "2026-12-18", updated: "2026-12-29", crumb: "Strength training for runners", og: "og-plan.jpg",
     title: "Strength Training for Runners: The Lifts and Where They Go",
     desc: "Strength training for runners: the lifts in a Mileset plan, how many sessions a week, and which days they go on so your runs don't suffer. Free sample week.",
     ogTitle: "Strength training for runners", ogDesc: "The lifts, how often, and which days, so your runs don't suffer.",
@@ -221,6 +221,7 @@ ${lifts.map(s => `<section class="card">
 <p class="note">Want more lifting days? The <a href="/running-and-strength-training-plan">running and strength plan builder</a> shows weeks with 1 to 4 lifts and 3 to 5 runs.</p>`,
     ctaTitle: "Get lifts that fit your running", ctaText: "Mileset places your lifts around your runs, race date and the days you have, and moves them when your week changes.",
     faq: [
+      ["How should distance runners lift weights?", "Lift on the same day as a hard run, after it, so your easy days stay easy. Use squats, deadlifts, lunges and calf raises for your legs, and presses, rows and pull-ups for your upper body. Pick a weight that leaves 1 to 2 reps in the tank, and go light in easier weeks and race week."],
       ["How many times a week should runners lift?", "Mileset running plans take 1 to 4 lifts a week. Two is a common starting point: one lower-body and one upper-body or full-body session, each on a hard-run day."],
       ["Should runners lift heavy?", "Heavy enough to be a real effort for 5 to 8 reps on the main lifts, while leaving 1 to 2 reps in the tank. That builds strength without the soreness that ruins your next run."],
       ["Should I lift before or after running?", "On a running plan, after: the run is the priority, so it gets fresh legs. See <a href=\"/run-or-lift-first\">run or lift first</a> for when you'd flip it."],

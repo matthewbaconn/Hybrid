@@ -9,7 +9,7 @@ const MI = 1609.344, POOLS = [22.86, 25, 50, 30.48, 33.33];
 // What the member's own pages and review need from a workout's stats and laps, never the samples or the route.
 export const SWIM_X = "CASE WHEN COALESCE(type_set, type) = 'swim' THEN json_object('len', json_extract(stats, '$.len'), 'pool', json_extract(stats, '$.pool'), 'm', json_extract(stats, '$.swimM'), " +
   "'t', json_extract(stats, '$.swimT'), 'v', json_extract(stats, '$.swimV'), 'el', json_extract(stats, '$.el'), 'laps', CASE WHEN json_valid(laps) THEN json_array_length(laps) ELSE 0 END, " +
-  "'gps', (poly IS NOT NULL OR track IS NOT NULL)) END AS swim_x";
+  "'gps', (poly IS NOT NULL OR track IS NOT NULL)) WHEN source = 'garmin' AND mi > 0 THEN json_object('m', json_extract(stats, '$.distM')) END AS swim_x";
 
 // Garmin's summary numbers for a swim, kept beside the workout; its miles and minutes stay as they were (training load, calories)
 export function garminSwim(a){
@@ -17,6 +17,8 @@ export function garminSwim(a){
   n("swimM", a.distanceInMeters, 1, 100000); n("swimT", Math.round(a.durationInSeconds), 1, 200000); n("swimV", a.averageSpeedInMetersPerSecond, .1, 2.6);
   return o;
 }
+// Any other Garmin workout's metres. Miles are saved to 0.01, so a 5,000 m run came back as 5.01 km (Dec 29, 2026).
+export const garminDist = a => { const m = +a.distanceInMeters; return m > 0 && m < 2e6 ? {distM: Math.round(m * 10) / 10} : {}; };
 // The pool, when only one standard length times the lengths swum gives the distance the watch saved (kept to 0.01 mi)
 export function poolOf(mi, len, m){
   if (!(len > 0)) return null;
@@ -56,7 +58,11 @@ export const swimAsk = u => " This is a swim: give its distance in " + (HU.isM(u
 export function showSwims(acts, reviews, u){
   for (const a of acts){
     const x = a.swim_x; delete a.swim_x;
-    if (a.type !== "swim") continue;
+    if (a.type !== "swim"){   // a member on km gets the exact distance; on miles the saved one is already right to 0.01
+      let m = 0; try { m = x && HU.isM(u) ? +JSON.parse(x).m : 0; } catch {}
+      if (m > 0 && Math.abs(m / MI - a.mi) <= .006) a.mi = +(m / MI).toFixed(5);
+      continue;
+    }
     const f = swimOf(a, x), rv = reviews && reviews[a.id];
     if (rv) reviews[a.id] = {...rv, numbers: swimNumbers(a, x, u), meaning: /\/mi\b|(per|a) mile\b|\d ?(mi|miles?)\b/i.test(rv.meaning || "") ? "" : rv.meaning};
     if (f.exact) a.mi = +(f.m / MI).toFixed(5);
