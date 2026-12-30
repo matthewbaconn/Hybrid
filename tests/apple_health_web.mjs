@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const T = {".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8197);
+const STORE = (/^const APP_STORE_URL = "([^"]*)";/m.exec(fs.readFileSync(path.join(root, "index.html"), "utf8")) || [])[1] || "";   // Dec 30: once Apple's address is in the app, the same button opens the App Store
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const profile = {name: "Casey", goal: "half", start: day(-9), raceDate: day(70), weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
@@ -44,7 +45,7 @@ try {
     t(await box.count() === 1, who + ": Connect opens the small box");
     t(/Apple Health is in the iPhone app/.test(await box.innerText()), who + ": the box says Apple Health is in the iPhone app");
     const a = await p.$eval(".ahweb a[data-beta]", a => ({href: a.href, text: a.innerText.trim()})).catch(() => null);
-    t(!!a && /^https:\/\/testflight\.apple\.com\/join\//.test(a.href) && a.text === "Get the iPhone beta", who + ": the box's button is the iPhone beta link (" + (a && a.href) + ")");
+    t(!!a && (STORE ? a.href === STORE && a.text === "Get the iPhone app" : /^https:\/\/testflight\.apple\.com\/join\//.test(a.href) && a.text === "Get the iPhone beta"), who + ": the box's button is the iPhone beta link (" + (a && a.href) + ")");
     t(await p.evaluate(() => location.hash.indexOf("set-health") < 0) && !(await p.$(".hpart")), who + ": no Shortcut set-up screen opened");
     if (SHOTS) await p.screenshot({path: path.join(SHOTS, "ah-web-" + (iphone ? "iphone" : "computer") + (theme ? "-" + theme : "") + ".png")});
     await p.locator('.ahweb [data-act="close"]').click(); await p.waitForTimeout(500);

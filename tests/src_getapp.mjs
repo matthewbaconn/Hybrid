@@ -14,7 +14,8 @@ const srv = http.createServer((q, r) => {
 
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
-const TF = "https://testflight.apple.com/join/yDUYpv7V";
+const STORE = (/^const APP_STORE_URL = "([^"]*)";/m.exec(fs.readFileSync(path.join(root, "index.html"), "utf8")) || [])[1] || "";   // Dec 30: once Apple's address is in the app, the same button opens the App Store
+const TF = STORE || "https://testflight.apple.com/join/yDUYpv7V";
 const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
 
 async function open(query, {native = false, storedSrc} = {}){
@@ -34,7 +35,7 @@ async function open(query, {native = false, storedSrc} = {}){
     if (u.pathname === "/api/beta-click"){ betaClicks.push(JSON.parse(r.request().postData() || "{}")); return r.fulfill({json: {ok: true}}); }
     return u.pathname.startsWith("/api/") ? r.fulfill({json: {ok: true, left: 40}}) : r.fallback();
   });
-  await p.route(/testflight\.apple\.com/, r => { tfHits.push(r.request().url()); return r.fulfill({contentType: "text/html", body: "<title>TestFlight</title><h1>Mileset</h1>"}); });
+  await p.route(/(testflight|apps)\.apple\.com/, r => { tfHits.push(r.request().url()); return r.fulfill({contentType: "text/html", body: "<title>TestFlight</title><h1>Mileset</h1>"}); });
   await p.goto("http://localhost:" + PORT + "/index.html" + query);
   await p.waitForTimeout(1000);
   return {ctx, p, errs, signups, betaClicks, tfHits};
@@ -61,7 +62,7 @@ try {
     t(lead && lead.trim() === "Save your free account first, then log in on the iPhone app.", "tagged beta tap: shows the iPhone app instruction line");
     t(!!skip && /Skip, just get the app/.test(await skip.textContent()), "tagged beta tap: keeps Skip, just get the app link");
     t(tfHits.length === 0, "tagged beta tap: does not leave for TestFlight before sign-up");
-    await Promise.all([p.waitForURL(/testflight\.apple\.com/, {timeout: 10000}), fillSignup(p)]);
+    await Promise.all([p.waitForURL(/(testflight|apps)\.apple\.com/, {timeout: 10000}), fillSignup(p)]);
     t(signups.length === 1 && signups[0].src === tag, "tagged beta tap: /api/signup body includes src=" + tag);
     t(betaClicks.length === 1 && betaClicks[0].src === tag, "tagged beta tap: logs /api/beta-click with src after sign-up");
     t(p.url().startsWith(TF), "tagged beta tap: continues to TestFlight after successful sign-up");
@@ -77,7 +78,7 @@ try {
     const lead = await p.textContent("#a-saveplan");
     t(lead && lead.trim() === "Save your free account first, then log in on the iPhone app.", "tagged header Get app: shows sign-up screen first");
     t(tfHits.length === 0, "tagged header Get app: does not open install/TestFlight before sign-up");
-    await Promise.all([p.waitForURL(/testflight\.apple\.com/, {timeout: 10000}), fillSignup(p)]);
+    await Promise.all([p.waitForURL(/(testflight|apps)\.apple\.com/, {timeout: 10000}), fillSignup(p)]);
     t(signups.length === 1 && signups[0].src === tag, "tagged header Get app: /api/signup body includes src=" + tag);
     t(p.url().startsWith(TF), "tagged header Get app: continues to TestFlight after successful sign-up");
     t(!errs.length, "tagged header Get app: no page errors");
@@ -89,7 +90,7 @@ try {
     const tag = "meta_intro_reel_ad", {ctx, p, errs, signups, betaClicks} = await open("?src=" + tag + "&go=plan");
     await p.click("a[data-beta]");
     await p.waitForSelector('[data-act="getappskip"]', {timeout: 5000});
-    await Promise.all([p.waitForURL(/testflight\.apple\.com/, {timeout: 10000}), p.click('[data-act="getappskip"]')]);
+    await Promise.all([p.waitForURL(/(testflight|apps)\.apple\.com/, {timeout: 10000}), p.click('[data-act="getappskip"]')]);
     t(signups.length === 0 && betaClicks.length === 1 && betaClicks[0].src === tag && p.url().startsWith(TF), "Skip link: bypasses sign-up and opens TestFlight");
     t(!errs.length, "Skip link: no page errors");
     await ctx.close();
@@ -99,7 +100,7 @@ try {
   for (const label of ["untagged", "direct"]){
     const {ctx, p, errs, signups} = await open(label === "untagged" ? "?go=plan" : "?go=plan", label === "direct" ? {storedSrc: "direct"} : {});
     t(!(await p.$("#authform")), label + ": starts outside sign-up");
-    await Promise.all([p.waitForURL(/testflight\.apple\.com/, {timeout: 10000}), p.click("a[data-beta]")]);
+    await Promise.all([p.waitForURL(/(testflight|apps)\.apple\.com/, {timeout: 10000}), p.click("a[data-beta]")]);
     t(signups.length === 0 && p.url().startsWith(TF), label + ": Get the iPhone beta goes straight to TestFlight");
     t(!errs.length, label + " beta: no page errors");
     await ctx.close();

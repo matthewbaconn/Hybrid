@@ -2,14 +2,14 @@
 // approved Dec 10, 2026) starts Jan 1 and needs its switch and a real address. The Founding 100 leaves every page at the same moment, not before.   node tests/launch_swap.mjs
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "home"), SRC = fs.readFileSync(path.join(root, "launch.js"), "utf8");
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "home"), FILE = fs.readFileSync(path.join(root, "launch.js"), "utf8"), SRC = FILE.replace("var ON = true;", "var ON = false;").replace(/var APP_STORE = "[^"]*";/, 'var APP_STORE = "";');   // these checks start with the switch off, whatever the file has
 const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2"};
 let serve = SRC;
 const srv = http.createServer((q, r) => { let p = q.url.split("?")[0]; if (p === "/") p = "/index.html"; else if (!path.extname(p)) p += ".html";
   if (p === "/launch.js"){ r.writeHead(200, {"content-type": "text/javascript"}); r.end(serve); return; }
   fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(e ? "" : b); }); }).listen(8164);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
-t(/var ON = false;/.test(SRC) && /var APP_STORE = "";/.test(SRC), "the switch is off and no App Store address is set");
+t(/var ON = false;/.test(SRC) && /var APP_STORE = "";/.test(SRC), "the switch and the address are where these checks set them (tests/app_store_link.mjs checks the real ones)");
 const b = await chromium.launch(), DEC31 = Date.parse("2027-01-01T04:58:00Z"), JAN1 = Date.parse("2027-01-01T05:00:30Z"), DEC = Date.parse("2026-12-22T12:00:00Z"), URL1 = "https://apps.apple.com/us/app/mileset/id1234567890";
 async function open(url, at, host = "localhost", width = 393){ const ctx = await b.newContext({viewport: {width, height: 852}, reducedMotion: "reduce"}), p = await ctx.newPage(); p.reqs = []; p.errs = [];
   p.on("request", r => p.reqs.push(r.url())); p.on("pageerror", e => p.errs.push(e.message)); await p.route(/workers\.dev/, r => r.fulfill({json: {left: 36, members: 64}}));

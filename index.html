@@ -9499,16 +9499,20 @@ function openGetAppNow(){
    hp-src (where sign-ups read it; first source still wins), logs one beta_click with that tag (/api/beta-click), then opens
    TestFlight in the same tab. */
 const TESTFLIGHT = "https://testflight.apple.com/join/yDUYpv7V";
+/* Dec 30: once Apple lists the app, put its real address here (the same one as APP_STORE in home/launch.js; tests/app_store_link.mjs
+   checks they match). Every iPhone button below then opens the App Store and says "iPhone app" instead of "iPhone beta". Empty = the beta. */
+const APP_STORE_URL = "";
+const IOS_APP_URL = APP_STORE_URL || TESTFLIGHT, IOS_APP_LABEL = APP_STORE_URL ? "Get the iPhone app" : "Get the iPhone beta";
 const isIPhone = /iPhone/.test(ua);
 const getAppSrc = () => { try { const s = String(localStorage.getItem("hp-src") || "").trim().toLowerCase(); return s && s !== "direct" ? s : ""; } catch(e){ return ""; } };
 const shouldGateGetApp = () => !isNativeIOS && !!API && mode !== "account" && !token && !!getAppSrc();
 function openGetAppSignup(href, fromBeta){
-  authv = {view: "signup", save: true, getapp: {href: href || TESTFLIGHT, beta: !!fromBeta}};
+  authv = {view: "signup", save: true, getapp: {href: href || IOS_APP_URL, beta: !!fromBeta}};
   render();
   window.scrollTo(0, 0);
 }
 const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none" && !token && !(authv && authv.getapp);   // Dec 14 fix: a saved sign-in means a member is loading (mode is "none" until /api/me answers), so the button flashed for members
-const betaBtn = () => showBeta() ? '<a class="btn primary block betabtn" href="' + TESTFLIGHT + '" data-beta="1">' + ic("download") + '<span>Get the iPhone beta</span></a>' : '';
+const betaBtn = () => showBeta() ? '<a class="btn primary block betabtn" href="' + IOS_APP_URL + '" data-beta="1">' + ic("download") + '<span>' + IOS_APP_LABEL + '</span></a>' : '';
 function betaGo(a){
   let src = ""; try { src = String(new URLSearchParams(location.search).get("src") || localStorage.getItem("hp-src") || "").trim().toLowerCase(); } catch(e){}
   if (!/^[a-z0-9_-]{1,48}$/.test(src)) src = "";
@@ -9518,15 +9522,13 @@ function betaGo(a){
   setTimeout(go, 400);
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); if (shouldGateGetApp()){ openGetAppSignup(a.href, true); return; } betaGo(a); });
-/* Apple Health on the website (Dec 15): it connects only in the iPhone app, so Connect opens this box with the iPhone beta link.
-   AFTER JAN 1 (App Store release): point AH_APP_URL at the App Store page instead of TestFlight and change the button to "Get the iPhone app". */
-const AH_APP_URL = TESTFLIGHT, AH_APP_LABEL = "Get the iPhone beta";
+/* Apple Health on the website (Dec 15): it connects only in the iPhone app, so Connect opens this box with the iPhone app's link. */
 function ahWebSheet(){
   if (isNativeIOS || $(".back:not(.out) .ahweb")) return;
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet nask ahweb" role="dialog" aria-modal="true" aria-labelledby="ahw-h"><div class="nask-i">' + ic("heart") + '</div><h2 id="ahw-h">Apple Health is in the iPhone app</h2>' +
     '<p>Apple Health connects only in the Mileset iPhone app. Get the app, log in with this account, and connect it there in one tap.</p>' +
-    '<a class="btn primary block" href="' + AH_APP_URL + '" data-beta="1">' + ic("download") + '<span>' + AH_APP_LABEL + '</span></a>' +
+    '<a class="btn primary block" href="' + IOS_APP_URL + '" data-beta="1">' + ic("download") + '<span>' + IOS_APP_LABEL + '</span></a>' +
     '<button class="btn block" type="button" data-act="close">Not now</button></div>';
   document.body.appendChild(b);
 }
@@ -14507,7 +14509,7 @@ async function authFinish(j, up){
   if (up && ga){
     const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {});
     try { const m = await api("GET", "/api/me"); if (m && m.user) loadAccount(m); else { me = j.user; mode = "account"; } } catch(e){ me = j.user; mode = "account"; }
-    loading = false; betaGo({href: ga.href || TESTFLIGHT}); return;
+    loading = false; betaGo({href: ga.href || IOS_APP_URL}); return;
   }
   // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
   if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
@@ -15950,7 +15952,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "425";
+const APP_VERSION = "426";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16296,7 +16298,7 @@ function iosBetaCard(){
   if (mode !== "account" || isNativeIOS || !iosBeta || !isIOS) return '';
   let skip = null; try { skip = localStorage.getItem("hy-iosbeta"); } catch(e){}
   if (skip) return '';
-  return '<section class="ds iosbeta" role="region" aria-label="Mileset on iPhone"><div class="dh"><span>iPhone app</span><button class="dact" type="button" data-act="iosbetano">Not now</button></div><div class="dg"><button class="dr dico" type="button" data-act="iosbetago"><span class="di">' + ic("download") + '</span><span class="dgrow"><span>Mileset is on iPhone (beta)</span><span class="dsub">Get it in TestFlight</span></span></button></div></section>';
+  return '<section class="ds iosbeta" role="region" aria-label="Mileset on iPhone"><div class="dh"><span>iPhone app</span><button class="dact" type="button" data-act="iosbetano">Not now</button></div><div class="dg"><button class="dr dico" type="button" data-act="iosbetago"><span class="di">' + ic("download") + '</span><span class="dgrow"><span>' + (APP_STORE_URL ? 'Mileset is on the App Store' : 'Mileset is on iPhone (beta)') + '</span><span class="dsub">' + (APP_STORE_URL ? 'Download the iPhone app' : 'Get it in TestFlight') + '</span></span></button></div></section>';
 }
 function appleNudge(){
   if (mode !== "account" || !healthLink || !healthLink.on) return '';
@@ -18700,13 +18702,13 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "getapp"){
-    if (shouldGateGetApp()){ openGetAppSignup(TESTFLIGHT, false); return; }
+    if (shouldGateGetApp()){ openGetAppSignup(IOS_APP_URL, false); return; }
     openGetAppNow();
     return;
   }
   if (act === "getappskip"){
     const ga = authv && authv.getapp; authv = null;
-    if (ga && ga.beta){ betaGo({href: ga.href || TESTFLIGHT}); return; }
+    if (ga && ga.beta){ betaGo({href: ga.href || IOS_APP_URL}); return; }
     render(); openGetAppNow();
     return;
   }
@@ -18742,7 +18744,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
     return;
   }
-  if (act === "iosbetago"){ if (iosBeta) window.open(iosBeta, "_blank", "noopener"); return; }
+  if (act === "iosbetago"){ if (iosBeta) window.open(APP_STORE_URL || iosBeta, "_blank", "noopener"); return; }
   if (act === "iosbetano"){ try { localStorage.setItem("hy-iosbeta", "1"); } catch(e){} render(); return; }
   if (act === "wskip"){ try { localStorage.setItem("hy-wskip", TODAY); } catch(e){} render(); return; }
   if (act === "wsave"){

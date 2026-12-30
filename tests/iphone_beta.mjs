@@ -20,7 +20,8 @@ const DEVICES = {
   android: {viewport: {width: 412, height: 915}, userAgent: ANDROID, isMobile: true, hasTouch: true},
   desktop: {viewport: {width: 1280, height: 800}}
 };
-const TF = "https://testflight.apple.com/join/yDUYpv7V";
+const STORE = (/^const APP_STORE_URL = "([^"]*)";/m.exec(fs.readFileSync(path.join(root, "index.html"), "utf8")) || [])[1] || "";   // Dec 30: once Apple's address is in the app, the same button opens the App Store
+const TF = STORE || "https://testflight.apple.com/join/yDUYpv7V";
 const b = await chromium.launch();
 async function open(dev, query, {native = false} = {}){
   const ctx = await b.newContext(DEVICES[dev]), p = await ctx.newPage(), errs = [], beta = [], live = [];
@@ -30,7 +31,7 @@ async function open(dev, query, {native = false} = {}){
   await p.route(/workers\.dev|api\.milesetapp\.com|\/api\//, r => { const u = new URL(r.request().url());
     if (u.pathname === "/api/beta-click") beta.push(JSON.parse(r.request().postData() || "{}"));
     return u.pathname.startsWith("/api/") ? r.fulfill({json: {ok: true}}) : r.fallback(); });
-  await p.route(/testflight\.apple\.com/, r => { live.push(r.request().url()); return process.env.TF === "1" ? r.continue() : r.fulfill({contentType: "text/html", body: "<title>TestFlight</title><h1>Join the Mileset beta</h1>"}); });
+  await p.route(/(testflight|apps)\.apple\.com/, r => { live.push(r.request().url()); return process.env.TF === "1" ? r.continue() : r.fulfill({contentType: "text/html", body: "<title>TestFlight</title><h1>Join the Mileset beta</h1>"}); });
   await p.goto("http://localhost:" + PORT + "/index.html" + query); await p.waitForTimeout(2600);
   return {ctx, p, errs, beta, live};
 }
@@ -44,7 +45,7 @@ try {
       const {ctx, p, errs} = await open("iphone", q);
       const btn = await box(p, "a[data-beta]"), pick = await box(p, START), hdr = await box(p, ".welcome > header, header.ibar");   // Build 11: the start screen has its own top bar (.wel-top), not the app's .ibar
       const a = await p.$eval("a[data-beta]", a => ({href: a.href, target: a.target, cls: a.className, text: a.innerText.trim()})).catch(() => null);
-      t(!!btn && !!a && a.text === "Get the iPhone beta", "iPhone " + v + ": shows Get the iPhone beta");
+      t(!!btn && !!a && a.text === (STORE ? "Get the iPhone app" : "Get the iPhone beta"), "iPhone " + v + ": shows Get the iPhone beta");
       t(!!btn && !!hdr && btn.y >= hdr.y + hdr.height - 1 && btn.y + btn.height < 844 / 2, "iPhone " + v + ": it sits right under the header, in the top half of the screen (y=" + (btn && Math.round(btn.y)) + ")");
       t(!!btn && btn.height >= 48 && btn.width >= 320, "iPhone " + v + ": big enough to tap (" + (btn && Math.round(btn.width) + "x" + Math.round(btn.height)) + ")");
       t(!!a && /\bbtn\b/.test(a.cls) && /\bprimary\b/.test(a.cls) && !a.target, "iPhone " + v + ": brand button style, same tab (no target)");
@@ -94,10 +95,10 @@ try {
     const tag = "x-scale-winner-1207-75e0-v3", {ctx, p, beta, live} = await open("iphone", "?src=" + tag + "&go=plan");
     await p.evaluate(() => localStorage.removeItem("hp-src"));      // the tap itself saves it when the page load didn't
     const pages = ctx.pages().length;
-    await Promise.all([p.waitForURL(/testflight\.apple\.com/, {timeout: 10000}), p.tap("a[data-beta]")]);
+    await Promise.all([p.waitForURL(/(testflight|apps)\.apple\.com/, {timeout: 10000}), p.tap("a[data-beta]")]);
     await p.waitForTimeout(process.env.TF === "1" ? 2500 : 300);
     t(beta.length === 1 && beta[0].src === tag, "tap: one beta_click sent with the ad tag (" + JSON.stringify(beta) + ")");
-    t(/^https:\/\/testflight\.apple\.com\/join\/yDUYpv7V/.test(p.url()) && ctx.pages().length === pages && live.length >= 1, "tap: TestFlight opens in the same tab (" + p.url() + ")");
+    t(p.url().startsWith(TF) && ctx.pages().length === pages && live.length >= 1, "tap: TestFlight opens in the same tab (" + p.url() + ")");
     if (SHOTS) await p.screenshot({path: path.join(SHOTS, "tap-testflight.png")});
     await p.goBack().catch(() => {}); await p.waitForTimeout(500);
     t(await p.evaluate(() => localStorage.getItem("hp-src")).catch(() => null) === tag, "tap: the tag was saved in hp-src before leaving");
