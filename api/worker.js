@@ -4547,6 +4547,16 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ? AND src_answer IS NULL").bind(a, srcNote(a, b && b.note), user.id).run();
     return {ok: true};
   }
+  // Build 13 "depth": the nights before the 60 days /api/me sends, for the 3 months view of Sleep, HRV and Resting heart rate. A read
+  // of the member's own rows, with the tracker they picked for sleep. Free keeps its 30 days, so it gets nothing here.
+  if (M === "GET" && path === "/api/nights"){
+    if (!(await B13.ok(env, user.id, "depth"))) throw new HttpError(404, "Not found.");
+    const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+    if (paywallOn(env) && !ent.active) return {nights: []};
+    const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), from = day(93), to = day(60);   // to: the first day /api/me already has
+    const rows = (await env.DB.prepare("SELECT date, sleep_h, rhr, hrv, sleep_score, source FROM health_daily WHERE user_id = ? AND date >= ? AND date < ? ORDER BY date").bind(user.id, from, to).all()).results;
+    return {nights: await sleepPick(env, user.id, rows, (await settingsOf(env, user.id)).sleep_src, from, false)};
+  }
   if (M === "GET" && path === "/api/me"){
     /* Dec 24: these used to be asked one after another, 23 questions or more in a row. Each one is a trip to the database, so far
        from it (or on a slow route) opening the app took over 6 seconds with a database that was fine. What doesn't need another

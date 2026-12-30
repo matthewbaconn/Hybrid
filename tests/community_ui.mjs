@@ -119,7 +119,8 @@ try {
   await look(ann, "6 You, with a profile"); await ann.tap(A + '.a6[data-id="uiannr1"] [data-act="cmshare"]');
   t(!(await ann.p.isChecked(S + '[data-f="detail"]')) && /start and finish is hidden/.test(await ann.txt(S)), "the map is off until switched on"); await look(ann, "7 Share a run");
   await ann.p.check(S + '[data-f="detail"]'); await ann.tap(S + '[data-act="cmsharego"]'); await ann.p.waitForTimeout(700); t(/in Friends now/.test(await ann.p.locator(".toast").last().innerText().catch(e => "none: " + e.message)), "sharing says where it went", await ann.p.evaluate(() => [...document.querySelectorAll(".toast")].map(e => e.outerHTML).join())); t(/Shared with friends/.test(await ann.txt(A + '.a6[data-id="uiannr1"] .cm-foot')), "the card says it's shared", await ann.txt(A + '.a6[data-id="uiannr1"] .cm-foot'));
-  await ann.tap(A + '.a6[data-id="uiannl1"] [data-act="cmshare"]'); t(/Show my lifts/.test(await ann.txt(S)), "a lift asks about lifts, not a map"); await ann.p.check(S + '[data-f="detail"]'); await ann.tap(S + '[data-act="cmsharego"]'); await ann.p.waitForTimeout(600);
+  // an older workout is a row on the simpler Activities (Build 13): open it, then Share with friends
+  await ann.tap(A + '.qx-ac[data-id="uiannl1"]'); await ann.tap(A + '[data-act="cmshare"]'); t(/Show my lifts/.test(await ann.txt(S)), "a lift asks about lifts, not a map"); await ann.p.check(S + '[data-f="detail"]'); await ann.tap(S + '[data-act="cmsharego"]'); await ann.p.waitForTimeout(600);
   await C("ben", "/share", {activity: "uibenr1", detail: true, clubs: []}); await C("ben", "/share", {activity: "uibenl1", detail: true, clubs: []});
   if (FACES){ const f = fs.readdirSync(FACES).filter(x => /\.jpg$/.test(x)).sort(); if (f[1]){ const {data} = await ben.p.evaluate(async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement("canvas"); c.width = c.height = 400; c.getContext("2d").drawImage(i, 0, 0, 400, 400); return {data: c.toDataURL("image/jpeg", .8).split(",")[1]}; }, "data:image/jpeg;base64," + fs.readFileSync(path.join(FACES, f[1])).toString("base64")); await C("ben", "/photo", {data}); } }
 
@@ -223,7 +224,7 @@ try {
       if (n && shot){ await m.evaluate(e => e.click()); await ann.p.waitForTimeout(900); await look(ann, shot); await m.evaluate(e => e.click()); await ann.p.waitForTimeout(300); } await ann.tap(S + '[data-lk="done"]'); await ann.tap(S + '[data-lk="close"]'); await ann.p.waitForTimeout(500); return [n, on]; };
     const a = await sw("uiannr2", "40 Share picture with a medal"), b = await sw("uiannst"); t(a[0] === 1 && a[1] === false && b[0] === 0, "share pictures offer the medal that workout earned, off until switched on, and only that one", JSON.stringify([a, b])); }
 
-  await ann.acts(); await ann.seg("you"); await ann.p.locator(A + '.a6[data-id="uiannr2"]').first().click({position: {x: 60, y: 20}}); await ann.p.waitForTimeout(700); await ann.tap('[data-act="ashare"]'); await ann.p.waitForTimeout(1500); await look(ann, "40 Share sheet"); await ann.close(); await ann.acts();
+  await ann.acts(); await ann.seg("you"); await ann.p.locator(A + ':is(.a6,.qx-ac)[data-id="uiannr2"]').first().click({position: {x: 60, y: 20}}); await ann.p.waitForTimeout(700); await ann.tap('[data-act="ashare"]'); await ann.p.waitForTimeout(1500); await look(ann, "40 Share sheet"); await ann.close(); await ann.acts();
 
   /* 12. settings, reports for the owner, turning it off */
   await ann.p.evaluate(() => { location.hash = "#go=set-help"; }); await ann.p.waitForTimeout(700); await ann.tap(A + '[data-scr="set-terms"]'); t(/Friends and clubs/.test(await ann.p.evaluate(() => document.body.innerText)), "the terms say what isn't allowed");

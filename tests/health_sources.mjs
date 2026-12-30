@@ -48,7 +48,7 @@ const has = (l, k, m) => ok(l.some(x => !k || x.s === k) && l.every(x => x.h >= 
   for (const [t, k] of [["today", "ready"], ["food", "food"], ["recovery", "ready"], ["training", "load"]]){ await tab(p, t); has(await seen(p), k, t + " tab has its Sources link"); }
   await tab(p, "food");
   ok(await p.evaluate(() => { const a = document.querySelector(".fz-hero .srcb"); return !!a && a.getBoundingClientRect().bottom < innerHeight - 100; }), "Food: the link is inside the target box, on the first screenful");
-  for (const s of ["fuel", ...Object.keys(await p.evaluate(() => tAT)).filter(s => s !== "t-easy")]){   // that screen is Build 13's, checked below
+  for (const s of ["fuel", ...Object.keys(await p.evaluate(() => tAT)).filter(s => !["t-easy", "t-sleep", "t-hrv", "t-rhr"].includes(s))]){   // those screens are Build 13's, checked below
     await screen(p, s); has(await seen(p), s === "fuel" ? "food" : await p.evaluate(x => tAT[x], s), s + " screen has its Sources link"); }
   await screen(p, "set-help"); ok(await p.locator('[data-scr="set-sources"]').count() === 1, "Settings, Help has a Sources row");
   await screen(p, "set-sources"); ok(await p.locator(".srcl a:visible").count() === all.length, "the Sources page lists every link");
@@ -93,7 +93,7 @@ for (const [n, w, h] of [["iphone", 393, 852], ["iphone-small", 320, 568], ["ipa
   await p.locator(".vo2 .srcb").click(); await p.waitForTimeout(500); ok(await p.locator(".srcs h3").first().textContent() === "VO2 max", T + "VO2 max opens on its own sources"); await shot(p, "b13-" + n + "-" + theme + "-vo2-sources");
   ok(!await p.evaluate(() => { const s = document.querySelector(".srcs .sheet"); return s.scrollWidth > s.clientWidth + 1; }), T + "the Sources page fits");
   await p.evaluate(() => tClose()); await p.waitForTimeout(500);
-  await p.evaluate(() => tAct("a0")); await p.waitForTimeout(700); ok(await p.locator('.eff .srcb:visible').count() === 1 && (await seen(p)).every(x => x.h >= 44 && x.fs <= 12.5), T + "a workout's effort has its link"); await p.locator(".eff").scrollIntoViewIfNeeded(); await shot(p, "b13-" + n + "-" + theme + "-effort");
+  await p.evaluate(() => tAct("a0")); await p.waitForTimeout(700); await p.locator('[data-act="qsopen"][data-k="aeff"]:visible').click(); await p.waitForTimeout(500); ok(await p.locator('.eff .srcb:visible').count() === 1 && (await seen(p)).every(x => x.h >= 44 && x.fs <= 12.5), T + "a workout's effort has its link"); await p.locator(".eff").scrollIntoViewIfNeeded(); await shot(p, "b13-" + n + "-" + theme + "-effort");
   await screen(p, "set-sources"); const txt = await p.evaluate(() => document.querySelector("#app").innerText);
   ok(["VO2 max", "Effort out of 10", "Your next meal", "Your race day plan", "Your week in review", "Short workouts"].every(x => txt.includes(x)), T + "the Sources page covers every new number");
   await ctx.close(); }

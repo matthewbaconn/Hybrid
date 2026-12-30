@@ -56,6 +56,8 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `eachset` | A weight and reps for each set: in the guided timer (plus, minus or type) and in both log forms (Same every set / Each set), with the numbers kept while you train. Sets in the timer: fix a set, switch the order or pick what's next, for this workout only. My workouts: Start guided and Change order. Off = one weight and reps an exercise, as always | Plan > a strength day > Start guided, or Log weights and reps; Plan > My workouts | Yes |
 | `liftgap` | Strength two days in a row: after a moved strength workout is done, one card offers a better day for the next one. It opens the Move sheet, nothing moves by itself | Today or Plan, after moving a strength day next to another one and doing it | Yes |
 | `friendmap` | A real street map behind the route of a workout shared to Friends (until then the route is drawn on a plain background). The start and finish stay hidden. Shows Garmin routes to other people in a new way, so it waits for the Garmin notice: open it by name only, never through `BUILD13_OPEN = "all"`. The card names Garmin beside the workout's day, above the map | Activities > Friends, on a shared run or ride with its map on | Yes |
+| `clean` | Simpler screens: one main thing on top, then short rows with a number each; a tap opens the details. Recovery, Progress, Food, Plan, today's workout, a finished workout, Activities, and Profile with Settings on one page. Today, the tabs and the coach button are a separate piece of work | Any of those screens; Profile is the round button at the top | Not yet: opens with Build 13, by name |
+| `depth` | Full Sleep, HRV and Resting heart rate pages: week, month and 3 months, a number on every bar of the week. Can show Garmin data, so it opens only after Garmin's notice period or an earlier yes | Recovery > Sleep, HRV or Resting heart rate | Not yet: opens with Build 13, by name |
 
 ## Release, once Apple approves Build 13
 List the names to open in `BUILD13_OPEN` in `api/wrangler.toml`, comma-separated, and add the What's new entries in
@@ -92,8 +94,17 @@ move `START` in `tests/fuel_size.mjs` too.
 ["swap", "Your plan reacts to hard workouts", "Hard legs yesterday? If today's workout would clash, Pro makes it easier and Today says why, with Undo. On Free, Today suggests the easier version.", "today", null, "<id>"],
 ["dumbbell", "Pick the order of your sets", "Open a strength workout and choose One set of each to go around your exercises in rounds. The timer and your watch follow it.", "plan", null, "<id>"],
 ["swap", "Room between strength days", "If a move puts strength two days in a row, Mileset offers a better day for the next one. Nothing moves until you tap.", "plan", null, "<id>"],
+["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "<id>"],
+["heart", "Sleep, HRV and resting heart rate", "Each has its own page now, with your week, month and 3 months. Open Progress, then Recovery, and tap one.", "training", null, "<id>"],
 ["bell", "Tell us what was wrong", "Coach got something wrong? Tap Report answer and pick why, so we can fix it.", null, null, "<id>"],
 ```
+"Cleaner screens" goes with `clean` (use it in place of "Simpler screens" if both open together). The Sleep, HRV and resting heart
+rate line goes with `depth`, only on the day `depth` opens.
+
+With `clean` on, the profile photo opens one Profile page and there is no "All settings" row. When Boss's yes comes and `clean` is on for
+Apple's demo account, change the SETTINGS line in docs/review-notes.md to "Tap the profile photo: that page is All settings below."
+(the block must stay under 4,000 characters).
+
 `tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.
 
 Check each line against the screen before release: this is a draft, written while the features were held.
