@@ -61,7 +61,7 @@ const LOWVOL_FROM = "2026-11-16";   // first week with the low-mileage run-day c
 // Plan version, stamped on a profile when its plan is built (p.pv). 2 (Nov 18): runners under 8 mi/week start at about
 // what they run now (week 1 at most +20% or +2 mi), with shorter runs and walk breaks, instead of a flat 8-9 mi week.
 // Plans built before keep their shape (members' check-offs are keyed to their sessions) until they rebuild.
-const PLAN_V = 6;   // 3: run3. 4: NEW22 grid fixes. 5 (Build 13): shorter easy runs on 3- and 4-day plans. 6 (Build 13): NEW24, four plan fixes.
+const PLAN_V = 7;   // 3: run3. 4: NEW22 grid fixes. 5 (Build 13): shorter easy runs on 3- and 4-day plans. 6 (Build 13): NEW24, four plan fixes. 7: NEW25, HYROX leg days (hyroxLegs).
 // Shorter base for seasoned runners (Dec 8, 2026). A runner who gave a race time and already runs 20+ mi a week spends the
 // first 15% of the build in base weeks (at least one) instead of 40%, so real workouts start in week 2 or 3, not week 4 or 5.
 // Only weeks starting on or after SHORT_BASE_FROM follow it, so no week that has already started changes for anyone.
@@ -157,8 +157,8 @@ function daysFallback(p){
   return {...p, days: out.sort((a, b) => a - b), longDay: long};
 }
 function buildPlan(p, today){
-  const was = NEW21, was2 = NEW22, was4 = NEW24; NEW21 = !(p && /^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built < SAFE21); NEW22 = NEW21 && !!p && (+p.pv || 1) >= 4; NEW24 = NEW22 && +p.pv >= 6;
-  try { return buildPlan0(p, today); } finally { NEW21 = was; NEW22 = was2; NEW24 = was4; }
+  const was = NEW21, was2 = NEW22, was4 = NEW24, was5 = NEW25; NEW21 = !(p && /^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built < SAFE21); NEW22 = NEW21 && !!p && (+p.pv || 1) >= 4; NEW24 = NEW22 && +p.pv >= 6; NEW25 = NEW24 && +p.pv >= 7;
+  try { return buildPlan0(p, today); } finally { NEW21 = was; NEW22 = was2; NEW24 = was4; NEW25 = was5; }
 }
 function buildPlan0(p, today){
   p = daysFallback(p);
@@ -392,7 +392,7 @@ let NEW21 = true;
    the week, no heavy leg lift the day before a hard run in multisport plans, and a note when a low weekly setting keeps a long race's
    long run short. Gated on the plan version stamped when a plan is built (p.pv >= 4 from Build 11 on), not on a date, so a plan
    built before this code reached the member never changes shape on its own: they get these on their next "Edit goals and rebuild". */
-let NEW22 = false, NEW24 = false;
+let NEW22 = false, NEW24 = false, NEW25 = false;
 const LONG_OK = {half: [20, 10], marathon: [30, 16], "50k": [35, 18]};   // [weekly miles a safe finish wants, longest run it gives]
 const ML3 = {"5k": 10, "10k": 11, half: 12, fitness: 10};               // easy runs in a big week on a short-race goal (NEW22): the rest comes as second runs
 const isRun3 = p => !!p && RUN_GOALS.includes(p.goal);
@@ -1129,6 +1129,40 @@ function placeMix({wk, list, free, lDay, classes, pins, gap}){
   const rank = x => x.hard ? 0 : x.s.type === "lift" ? 1 : 2;
   rest.sort((a, b) => rank(a) - rank(b)).forEach(x => { if (place(x, new Set()) && x.hard) hardDays.push(free.find(d => at(d).includes(x.s))); });
 }
+/* NEW25 (Dec 30): HYROX plans. multiLegs reads titles, so it never saw "HYROX strength" (squats, deadlifts, sandbag lunges) as a leg
+   day, nor HYROX intervals as a hard one: most weeks put it the day before the race-effort 800s. Here the week's sessions trade
+   days: no leg day the day before a hard session, no more back-to-back hard days than before, nothing dropped or changed.
+   The long run, rest days, race week and every plan with picked lifting days stay as they were. */
+const hyLeg = s => s.type === "lift" && /^HYROX strength|lower|full body|legs/i.test(s.title || "");
+const hyHard = s => hardRunS(s) || (!s.skipped && s.type === "hyrox" && !/^Station skills/.test(s.title || ""));
+function hyroxLegs(weeks){
+  const all = weeks.flatMap(w => w.days);
+  weeks.forEach((w, wi) => {
+    if (w.days.some(d => d.event || d.sessions.some(s => s.type === "race"))) return;
+    const lo = Math.max(0, wi * 7 - 1), hi = Math.min(all.length - 1, wi * 7 + 7);
+    const count = () => { let leg = 0, hard = 0, legs = 0;
+      for (let i = lo; i < hi; i++){ const a = all[i].sessions, b = all[i + 1].sessions, A = a.some(hyLeg), H = b.some(hyHard); if (A && H) leg++; if (H && a.some(hyHard)) hard++; if (A && b.some(hyLeg)) legs++; }
+      return [leg, hard, legs]; };
+    const at0 = count(); if (!at0[0]) return;
+    const open = w.days.filter(d => d.sessions.length && !d.sessions.some(isLong)), was = open.map(d => d.sessions);
+    // every order of the open days (6 at most, 720), keeping the one that fixes most and moves least
+    let best = null;
+    const go = (sets, extra, left, got) => {
+      if (left.length){ left.forEach((x, k) => go(sets, extra, left.filter((_, j) => j !== k), got.concat(x))); return; }
+      open.forEach((d, k) => { d.sessions = sets[got[k]]; });
+      const c = count(); if (c[0] >= at0[0] || c[1] > at0[1]) return;
+      const v = c[0] * 1000 + c[1] * 100 + c[2] * 10 + extra + got.filter((x, k) => x !== k).length;
+      if (!best || v < best.v) best = {v, leg: c[0], to: got.map(x => sets[x])};
+    }, idx = open.map((_, k) => k);
+    go(was, 0, idx, []);
+    // still one left: the leg lift and an upper-body lift trade places first, so the legs can share a hard day (as in running plans)
+    if (!best || best.leg) was.forEach((A, i) => was.forEach((B, j) => {
+      const x = A.findIndex(hyLeg), y = B.findIndex(s => s.type === "lift" && !hyLeg(s)); if (i === j || x < 0 || y < 0) return;
+      const sets = was.slice(); sets[i] = A.map((s, k) => k === x ? B[y] : s); sets[j] = B.map((s, k) => k === y ? A[x] : s); go(sets, 5, idx, []);
+    }));
+    open.forEach((d, k) => { d.sessions = best ? best.to[k] : was[k]; });
+  });
+}
 function buildMulti(p, today){
   const goal = p.goal, R = RACES[goal], kind = R.kind, fit = fitnessFrom(p), P = {...fit.pace};
   P.G = P.T;
@@ -1487,6 +1521,7 @@ function buildMulti(p, today){
     weeks.push({n: i + 1, start: ws, phase: kind === "fit" ? phase.replace("Base", "Foundation").replace("Peak", "Push") : phase, miles: half(wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), hours: Math.round(totMin / 6) / 10, days: wk});
   }
   if (NEW22 && !p.ownWeek && !(mix && cleanClasses(p.classes).length)) multiLegs(weeks, liftPins(p));   // with their own numbers and classes, each class day keeps its open spot
+  if (NEW25 && kind === "hyrox" && !liftPins(p).length && !(mix && cleanClasses(p.classes).length)) hyroxLegs(weeks);
   const out = {profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today, multi: kind};
   // NEW22 (Dec 21): a 70.3 or full-distance plan that tops out far below what the race asks says so, in plain words, like a running
   // plan's "tops out at" note (a beginner full-distance plan peaked at a 2 h ride and 2,450 yd swim with no message)

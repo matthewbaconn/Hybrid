@@ -81,3 +81,7 @@ Before it merges, and again after taking main:
 - `node tests/plan_saved_same.mjs`: every member's saved plan comes out the same as on main (needs `origin/main` fetched).
 - `node tests/every_button.mjs`, then again with `B13=0`, `THEME=light` and `W=320 H=568`.
 - The usual tests twice: as is, and with `BUILD13_OPEN = "all"`. A test of the held side fails on the second run by design.
+
+## After Build 13: HYROX leg days (Dec 30, plan version 7)
+New HYROX plans keep a leg day off the day before a hard session (`hyroxLegs` in plan.js, `tests/plan_hyrox_legs.mjs`). Merge it only when the
+iPhone app with the same plan.js reaches members: an older app would show a version 7 plan in the version 6 order.

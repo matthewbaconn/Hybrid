@@ -37,6 +37,7 @@ first workout (below).
 - Setup wizard, 4 steps with a progress bar, saved and resumed for signed-in members. Running goals (Dec 10, plan engine v3, `NEEDS MATTHEW` PR): one question per screen instead (goal and race date, miles a week now, peak week with a suggested number from goal + current, a recent race or easy pace, run days, short days with a mile or minute cap for work shifts, lifting days (the plan's 2 picked to start) and experience, long-run day and start, about you), then a plan preview: phase timeline, weekly-miles bar chart, paces, a sample build week, and the peak and short days editable there. `tests/run_setup.mjs`, shared walk `tests/run_walk.mjs`.
 - "Tell your coach what you want": free text parsed on the phone into goal, miles, run and lift days.
 - Goals: Get fitter (lose, maintain, gain), 5K, 10K, Half, Marathon, 50K trail/ultra, Run fitter, HYROX, Sprint, Olympic, 70.3, 140.6, swim events (1500 m, 5K, 10K), cycling events (50K, metric century, century).
+- HYROX leg days (after Build 13, plan version 7): new HYROX plans keep HYROX strength and other leg lifts off the day before intervals, race-effort runs and the long run. Plans already saved don't change.
 - Find my race: worldwide race search that sets goal, date, name and city (signed-in members only).
 - Race date and optional goal time.
 - Fitness step: miles a week, longest run, a recent race or easy pace; hours a week, swim level and longest ride for multisport; activity level and favourite cardio for everyday plans.
