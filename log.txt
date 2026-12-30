@@ -1,0 +1,14 @@
+miles 9.47992800559444 5.047836303264396
+pieces 1 2
+light-before
+[]
+apple 0 plain 0
+dark-before
+[]
+apple 0 plain 0
+dark-after
+[]
+apple 2 plain 0
+light-after
+[]
+apple 2 plain 0
