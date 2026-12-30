@@ -1394,6 +1394,12 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .bcwrap{display:grid;gap:10px;margin-top:4px}.bcwrap .cam{justify-self:start}
 .bcwrap .fbtns input{flex:1;min-width:0}
 .bcres{display:grid;gap:8px;padding:14px;border-radius:var(--r-sm);background:var(--sunk)}.bcres span{color:var(--muted);font-size:var(--fs-13)}
+/* live scanning (livescan): the camera in a box with rounded corners and one light frame to aim with */
+.bcam{display:grid;gap:12px}.bcam-v{position:relative;aspect-ratio:4/3;max-height:46vh;width:100%;border-radius:var(--r-in);overflow:hidden;background:#000}
+.bcam-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bcam-v::after{content:"";position:absolute;inset:27% 12%;border:3px solid #fff;border-radius:var(--r-sm);box-shadow:0 0 0 999px rgba(0,0,0,.36);pointer-events:none}
+.bcam-s{margin:0;text-align:center;font:600 var(--fs-15)/1.35 var(--f-body);color:var(--ink)}
+.bcam .fbtns{flex-wrap:wrap}.bcam .fbtns .btn{flex:1 1 9rem;position:relative;overflow:hidden}
 .bcres .fbtns{align-items:center}.bcq{min-width:34px;text-align:center}
 .meal{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.meal:first-of-type{border-top:0}
 .meal em{font-style:normal;flex:none;width:74px;color:var(--muted);font-size:var(--fs-13);font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
@@ -8588,7 +8594,7 @@ function renderFood(){
   const input = '<form class="fz-in" id="fz-form" role="search" aria-label="Log food">' +
     '<input id="fz-text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="What did you eat?" aria-label="What did you eat?">' +
     '<button class="fz-ib fz-go" type="submit" aria-label="Read what I ate"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>' +
-    '</form><div class="fz-ways" role="group" aria-label="Other ways to log">' + camBtn + '<label class="fz-way">' + ic("barcode") + '<span>Scan</span><input type="file" id="fz-barcode" accept="image/*" capture="environment" aria-label="Scan a barcode"></label>' +
+    '</form><div class="fz-ways" role="group" aria-label="Other ways to log">' + camBtn + (liveOn() ? '<button class="fz-way" type="button" data-act="bclive" aria-label="Scan a barcode">' + ic("barcode") + '<span>Scan</span></button>' : '<label class="fz-way">' + ic("barcode") + '<span>Scan</span><input type="file" id="fz-barcode" accept="image/*" capture="environment" aria-label="Scan a barcode"></label>') +
     '<button class="fz-way" type="button" data-act="fztype" aria-label="Type in the calories and macros">' + ic("pencil") + '<span>Type</span></button></div>' +
     (recent.length ? '<div class="fz-rec" role="group" aria-label="Log a recent food again">' + recent.map((x, i) => '<button class="fz-rc" type="button" data-act="frecent" data-i="' + i + '" aria-label="Log ' + esc(x.name) + ' again, ' + Math.round(x.cal) + ' cal">' + ic("plus") + '<span>' + esc(x.name) + '</span></button>').join("") + '</div>' : '') +
     (ai ? '' : mode === "sample" ? '<p class="fd-fine">Create an account to log food from a few words or a photo. Barcode and typed entries work now.</p>' : '');
@@ -8707,6 +8713,7 @@ function foodSheetRender(){
   const v = fsh.view, row = (icon, t, s, act, val) => '<button class="srow" type="button" data-act="' + act + '"' + (val ? ' data-v="' + val + '"' : '') + '>' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '</button>';
   const file = (icon, t, s, id, cap) => '<label class="srow fa-file">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '<input type="file" id="' + id + '" accept="image/*"' + (cap ? ' capture="environment"' : '') + ' aria-label="' + t + '"></label>';
   const photoRow = (t, s) => isNativeIOS ? row("camera", t, s, "nativephoto", "") : file("camera", t, s, "food-photo", !!fsh.quick);
+  const scanRow = () => liveOn() ? row("barcode", "Scan a barcode", "Packaged food, from a public food database", "bclive") : file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true);
   const rec = recentFoods();
   const manual = '<div class="fa-grp"><input id="m-name" class="fa-name" maxlength="80" placeholder="Food name, like chicken burrito bowl" aria-label="Food name" autocomplete="off"></div>' +
     '<p class="fa-gh" id="fa-ps">Per serving</p><div class="fa-grp" role="group" aria-labelledby="fa-ps">' + [['cal', 'Calories', ''], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['fat', 'Fat', 'g']].map(([k, l, u]) =>
@@ -8714,12 +8721,12 @@ function foodSheetRender(){
     '<p class="fa-gf">Leave any you don\'t know at 0.</p>';
   let body = '';
   // from Today's Add food (Dec 8, Matthew: "three options ... scan a bar code ... put the food in manually or just scan the food")
-  if (v === "menu" && fsh.quick) body = '<div class="slist">' + file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) +
+  if (v === "menu" && fsh.quick) body = '<div class="slist">' + scanRow() +
     (ai ? photoRow("Take a photo of your food", isNativeIOS ? "Camera or photo library, then review the estimate" : "Snap your plate and Mileset reads it") : "") + row("scale", "Enter it yourself", "Type the food, calories and macros", "fsv", "manual") + '</div>' +
     foodFailHtml() +
     '<button class="linkbtn fa-more" type="button" data-act="fsmore">Describe it or pick a recent food</button>' + (ai ? '<p class="fine">Photo reads are estimates and can be off. Check the label when you can.' + (aiSt.on ? '' : ' Your AI coach stays off: only the photo or words you send are read.') + '</p>' : '');
   else if (v === "menu") body = '<div class="slist">' + (ai ? photoRow("Photo", isNativeIOS ? "Take a photo or choose from your library" : "Snap your plate and Mileset reads it") + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
-    file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
+    scanRow() + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
     foodFailHtml() +
     (ai ? '<p class="fine">Photo and text reads are estimates and can be off. Check the label when you can.' + (aiSt.on ? '' : ' Your AI coach stays off: only the photo or words you send are read.') + '</p>' : mode === "account" ? '' : mode === "sample" ? '<p class="fine">Create an account to log food with a photo. Sample entries aren\'t saved.</p>' : '');
   else if (v === "aiconsent") body = '<div class="fform">' +
@@ -8762,6 +8769,7 @@ function foodSheetRender(){
     '<h2 id="fa-h">Add food<small>' + esc(foodDayWord(fdate)) + '</small></h2>' +
     '<button class="fa-tb fa-add" type="button"' + (addAct ? ' data-act="' + addAct + '"' : ' disabled') + '>Add</button></div>' +
     '<div class="fa-body"><input type="hidden" id="food-meal" value="' + esc(meal) + '"><div class="fa-seg" role="radiogroup" aria-label="Meal">' + MEALS.map(m => '<button type="button" role="radio" data-act="fmeal" data-m="' + m + '" aria-checked="' + (m === meal) + '">' + MEAL_H[m].replace("Snacks", "Snack") + '</button>').join("") + '</div>' + body + '</div>';
+  bcMount();
   if (v === "barcode"){ const add = el.querySelector('.fa-body [data-act="bcadd"]'), hb = el.querySelector(".fa-add"); if (add && hb){ hb.dataset.act = "bcadd"; hb.disabled = false; } }
 }
 
@@ -9165,8 +9173,54 @@ async function lookupBarcode(code){
   } catch(e){ bc = {err: "Couldn't reach the food database. Check your connection and try again.", manual: true, code}; }
   render();
 }
+/* Live scanning (Dec 30, 2026, a member's ask; held as features.livescan): point the camera and it reads by itself. The video never leaves
+   the phone; only the number is looked up, as before. The same reader as the photo (ZXing), so no new iPhone code, and the camera wording
+   Apple shows already names barcodes. Taking a photo and typing the number stay as the way around. The camera is switched off the moment a
+   code is found, the sheet closes or the app goes to the background. tests/live_scan.mjs */
+const liveOn = () => mode === "account" && !!(feat && feat.livescan) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+let bcS = null;   // the camera that is on: {v, st, t}
+const bcOpen = s => bcS === s && !!bc && !!bc.live && !!$(".back:not(.out) .sheet.fadd") && document.visibilityState === "visible";
+function bcStop(){ const s = bcS; bcS = null; if (!s) return; clearTimeout(s.t); if (s.st) s.st.getTracks().forEach(t => t.stop()); s.v.srcObject = null; s.v.remove(); }
+function bcMount(){ const box = $("#bcam"); if (box && bcS && bcS.v.parentNode !== box){ box.appendChild(bcS.v); if (bcS.st) bcS.v.play().catch(() => {}); } }   // the sheet was drawn again: the same video goes back in
+const bcSay = t => { const e = $(".bcam-s"); if (e && e.textContent !== t) e.textContent = t; };
+async function bcLive(){
+  if (!liveOn() || !foodOn()) return;
+  if (!$(".back:not(.out) .sheet.fadd")){ fs.err = ""; fs.errKind = ""; openFoodAdd(false); }
+  bcStop(); const v = document.createElement("video"); v.muted = true; v.autoplay = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", "Camera");
+  const s = bcS = {v, st: null, t: 0}; bc = {live: true}; fs.err = ""; render(); const Zp = zxing(); Zp.catch(() => {});
+  const fail = err => { if (bcS !== s) return; bcStop(); bc = {err, manual: true, nocam: true}; render(); };
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: "environment"}, width: {ideal: 1280}, height: {ideal: 720}}});
+    if (!bcOpen(s)){ st.getTracks().forEach(t => t.stop()); if (bcS === s) bcStop(); return; }   // closed while the phone was asking
+    s.st = st; v.srcObject = st; await v.play().catch(() => {});
+  } catch(e){ return fail(/NotAllowed|Security/.test(e && e.name) ? "Mileset can't use the camera. You can allow it in your phone's settings, take a photo of the barcode, or type the number." : "The camera didn't open. Take a photo of the barcode, or type the number."); }
+  let Z; try { Z = await Zp; } catch(e){ return fail("The scanner didn't load. Type the number under the barcode instead."); }
+  const c = document.createElement("canvas"), g = c.getContext("2d", {willReadFrequently: true}), t0 = performance.now(); let last = "", dark = 0;
+  const st0 = s.st && s.st.getVideoTracks()[0]; if (!st0) return bcOpen(s) ? fail("The camera didn't open. Take a photo of the barcode, or type the number.") : undefined;
+  const read = async () => {
+    if (!bcOpen(s)){ if (bcS === s) bcStop(); return; }
+    const W = v.videoWidth, H = v.videoHeight;
+    if (st0.readyState === "ended") return fail("The camera stopped. Take a photo of the barcode, or type the number.");
+    if (!W || v.readyState < 2){ if (++dark > 40) return fail("The camera didn't open. Take a photo of the barcode, or type the number."); s.t = setTimeout(read, 200); return; }
+    dark = 0;
+    // read what the box shows (the video fills it, so its edges are cut), a little more than the frame
+    const q = v.getBoundingClientRect(), k = q.width ? Math.max(q.width / W, q.height / H) : 1, w = Math.min(W, q.width ? q.width / k : W), h = Math.min(H, q.height ? q.height / k * .8 : H);
+    c.width = Math.round(w); c.height = Math.round(h); g.drawImage(v, (W - w) / 2, (H - h) / 2, w, h, 0, 0, c.width, c.height);
+    let code = ""; try { const r = await Z.readBarcodes(g.getImageData(0, 0, c.width, c.height), {formats: ["EAN13", "EAN8", "UPCA", "UPCE"], tryHarder: true, maxNumberOfSymbols: 1}); code = r.length && r[0].text || ""; } catch(e){}
+    if (!bcOpen(s)){ if (bcS === s) bcStop(); return; }
+    if (code && code === last){ bcStop(); haptic("success"); lookupBarcode(code); return; }   // the same number twice in a row: a blurry frame can read wrong once
+    last = code; if (!code && performance.now() - t0 > 9000) bcSay("Hold it steady in good light, a hand's length away.");
+    s.t = setTimeout(read, code ? 60 : 160);
+  };
+  read();
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") bcStop(); else if (bc && bc.live && !bcS && $(".back:not(.out) .sheet.fadd")) bcLive(); });
+const bcPhoto = (t, cls) => '<label class="' + cls + ' fa-file">' + t + '<input type="file" id="food-barcode" accept="image/*" capture="environment" aria-label="' + t + '"></label>';
 function barcodeHtml(){
-  let h = '<label class="cam">' + ic("barcode") + '<span>Scan barcode</span><input type="file" id="food-barcode" accept="image/*" capture="environment" aria-label="Take a photo of a barcode"></label>';
+  if (bc && bc.live) return '<div class="bcam"><div class="bcam-v" id="bcam"></div><p class="bcam-s" role="status">Point the camera at the barcode.</p>' +
+    '<div class="fbtns">' + bcPhoto("Take a photo", "btn") + '<button class="btn" type="button" data-act="bctype">Type number</button></div><p class="fine">The video stays on your phone. Only the number is looked up.</p></div>';
+  let h = liveOn() ? bc && bc.nocam ? bcPhoto("Take a photo", "cam") : '<button class="cam" type="button" data-act="bclive">' + ic("barcode") + '<span>' + (bc && bc.name ? 'Scan another' : 'Scan again') + '</span></button>'
+    : '<label class="cam">' + ic("barcode") + '<span>Scan barcode</span><input type="file" id="food-barcode" accept="image/*" capture="environment" aria-label="Take a photo of a barcode"></label>';
   if (!bc) return h;
   if (bc.busy) return h + '<p class="sub">Reading the barcode…</p>';
   if (bc.name){
@@ -18184,7 +18238,7 @@ if (typeof MutationObserver === "function") new MutationObserver(recs => {
   if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
   syncSheetLock(); }).observe(document.body, {childList: true});
 const closeTop = b => { const d = b && b.dataset.pds; closeMenu(); if (d) pdsOpen(d); };   // Cancel in Change workout or Move goes back to the day sheet it was opened from
-function closeMenu(){ const so = $(".back.srcs:not(.out)"); if (so){ so.classList.add("out"); syncSheetLock(); setTimeout(() => { so.remove(); syncSheetLock(); }, reduceMotion ? 0 : 350); return; }
+function closeMenu(){ if (bcS && !$(".back.srcs:not(.out)")) bcStop(); const so = $(".back.srcs:not(.out)"); if (so){ so.classList.add("out"); syncSheetLock(); setTimeout(() => { so.remove(); syncSheetLock(); }, reduceMotion ? 0 : 350); return; }
   if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   // An early X or chart tap can interrupt the rise. Start the exit at the visible position.
   if (b && b.classList.contains("t6detail") && !reduceMotion && !b.dataset.gone){
@@ -19489,7 +19543,9 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "bcq"){ bc.qty = Math.max(.5, Math.min(10, bc.qty + parseFloat(a.dataset.d))); render(); return; }
-  if (act === "bcclear"){ bc = null; render(); return; }
+  if (act === "bclive"){ haptic("light"); captureFood(); bcLive(); return; }
+  if (act === "bctype"){ bcStop(); bc = {manual: true}; render(); const i = $("#bc-code"); if (i) i.focus(); return; }
+  if (act === "bcclear"){ bcStop(); bc = null; render(); return; }
   if (act === "bclook"){ lookupBarcode(($("#bc-code") || {}).value || ""); return; }
   if (act === "bcadd"){
     const q = bc.qty, meal = ($("#food-meal") || {}).value || fs.meal || mealNow();
@@ -20171,7 +20227,7 @@ document.addEventListener("change", ev => {
   if (ev.target.id === "food-meal"){ fs.meal = ev.target.value; return; }
   if (ev.target.dataset && ev.target.dataset.vc){ if (ev.target.dataset.vc === "voice") voiceSet(ev.target.checked); else beepSet(ev.target.checked); return; }
   if (ev.target.id === "w-ask"){ try { localStorage.setItem("hy-wask", ev.target.checked ? "on" : "off"); } catch(e){} return; }
-  if (ev.target.id === "food-barcode"){ const file = ev.target.files && ev.target.files[0]; if (file){ captureFood(); scanBarcode(file); } return; }
+  if (ev.target.id === "food-barcode"){ const file = ev.target.files && ev.target.files[0]; if (file){ captureFood(); bcStop(); scanBarcode(file); } return; }
   if (["pz-from", "pz-to", "pz-days"].includes(ev.target.id)){ pzInput(ev.target); return; }
   if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); return; }
   if (!setup) return;

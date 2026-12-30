@@ -189,6 +189,7 @@ first workout (below).
 - Food log for the last 30 days by meal.
 - AI food read from a description or a photo.
 - Manual entry and barcode scan (Open Food Facts).
+- Live barcode scanning (Dec 30, held as `livescan`): Scan on Food, and "Scan a barcode" in Add food, open the back camera inside the sheet and read EAN and UPC codes by themselves (`bcLive`, the same ZXing reader as the photo). The video stays on the phone; only the number goes to Open Food Facts. The camera goes off when a code is read, the sheet closes or the app is left. Take a photo and Type number stay. tests/live_scan.mjs.
 - Hide food and fuel (Dec 30, held as `hidefood`): Settings, Account and profile, Body and goals, "Show food and fuel". Off: no Food tab, calories, meals, eating tips or race fueling on any screen, no lunch reminder, and the coach and the morning note get no food numbers. Weight and calories burned in workouts stay; so do the reading pages (FAQ, Sources, Health and safety). Nothing is deleted and the plan doesn't change. `foodOn()` in index.html, `api/hide_food.mjs`, tests/hide_food.mjs and hide_food_api.mjs.
 - Meal prep and grocery list: 2 AI preps a week sized to your targets, for your eating style.
 - Where they open from (Dec 21, the More page is gone): Food targets, Meal prep and the Grocery list are at the bottom of Food (Plan ahead); the HYROX calculator is under the week in Plan (opens milesetapp.com/hyrox-pace-calculator in a new tab). None of them is part of the first run.
