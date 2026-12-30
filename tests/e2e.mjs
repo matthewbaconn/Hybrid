@@ -1052,6 +1052,7 @@ await check("Mobile sweep: every button on every tab does something", async () =
     return [...dead]; });
   await tab("today"); if (r.length) throw new Error("buttons with no handler: " + r.join(", ")); return "6 tabs: every button has a handler, every link a real target";
 });
+const runDay = new Date().toDateString();   // Dec 30: the nightly run can cross midnight; Weigh-in was saved for the day it started on
 await check("Log out and back in (data kept)", async () => {
   await open("fuel"); const before = await page.locator(".card:has(.fdate) .fl li").count(); await back();
   // Dec 15: Log out asks first; Cancel keeps you logged in, Log out in the sheet logs out
@@ -1067,7 +1068,7 @@ await check("Log out and back in (data kept)", async () => {
       return {welcome: !!document.querySelector(".welcome h1"), form: !!document.querySelector("#authform"), err: v("#authform .err"), email: v("#a-email"), pass: v("#a-pass"), token: !!localStorage.getItem("hp-token"), toast: v(".toast"), at: location.hash, sees: document.body.innerText.replace(/\s+/g, " ").slice(0, 90)}; });
     throw new Error("Today didn't open after logging back in: " + JSON.stringify(st)); });
   await page.waitForTimeout(800);
-  await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.innerText(".wrow b")); if (!w.startsWith("not checked")) await back();
+  await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.waitForSelector(".wrow b", {timeout: 8000}).then(() => page.innerText(".wrow b"), async () => { if (new Date().toDateString() !== runDay) return "not checked (the run crossed midnight, so today has no weigh-in yet)"; throw new Error("Weigh-in row is missing on the weight screen after logging back in"); })); if (!w.startsWith("not checked")) await back();
   if (after !== before) throw new Error("food items " + before + " → " + after); return after + " food items, weight " + w;
 });
 await check("Delete account", async () => {
