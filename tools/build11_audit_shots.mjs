@@ -29,7 +29,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     // test-only hook: the app runs inside one closure, so the copy served here hands the crawler a few handles to it
     if (p === "/index.html"){ const s = b.toString("utf8"), i = s.search(/\}\)\(\);\r?\n<\/script>\s*<script>setTimeout/); if (i > 0) b = Buffer.from(s.slice(0, i) + HOOK + s.slice(i)); }
     r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
-const HOOK = `window.__t = {go: s => go(s), setTab: (t, x) => setTab(t, x), close: () => closeMenu(), render: () => render(), askOpen: (...a) => askOpen(...a),
+const HOOK = `window.__t = {ev: s => eval(s), go: s => go(s), setTab: (t, x) => setTab(t, x), close: () => closeMenu(), render: () => render(), askOpen: (...a) => askOpen(...a),
   get scr(){ return scr; }, set scr(v){ scr = v; }, get tab(){ return tab; }, get setup(){ return setup; }, get plan(){ return plan; }, SCR_T,
   get ask(){ return ask; }, whatsNew: f => whatsNew(f), openChange: k => openChange(k), openMove: d => openMove(d), TODAY, ev: s => eval(s)};
 `;
