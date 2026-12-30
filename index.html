@@ -17621,6 +17621,9 @@ async function connectAsk(){
   caShut(); const b = document.createElement("div"); b.id = "cask"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Connect a watch or ring");
   b.innerHTML = '<button class="ca-go" type="button" data-act="cago">' + ic("watch") + '<span><b>Got a watch or ring?</b><small>Connect it to see your recovery</small></span></button><button class="ca-x" type="button" data-act="cax" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
   document.body.appendChild(b); render();   // the small Link a watch card goes at the same moment
+  // always clear of the coach bar, wherever the bars sit (the new Today puts it higher)
+  const k = document.getElementById("askbar"), r = k && k.getBoundingClientRect(), c = b.getBoundingClientRect();
+  if (r && r.height && r.top > innerHeight / 2 && c.bottom > r.top - 8) b.style.bottom = Math.round(parseFloat(getComputedStyle(b).bottom) + c.bottom - r.top + 8) + "px";
 }
 const caShut = () => { const b = document.getElementById("cask"); if (b) b.remove(); };
 const caLater = ms => { clearTimeout(caT); if (caWon || caDue()) caT = setTimeout(connectAsk, ms || 1200); };
