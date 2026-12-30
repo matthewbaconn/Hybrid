@@ -96,7 +96,7 @@ t(/HP\.raceFuel\(/.test(fph) && !/v\.min < 150 \? 45/.test(fph), "the Race fueli
 
 const cut2 = (a, z) => html.slice(html.indexOf("function " + a), html.indexOf(z, html.indexOf("function " + a)));
 const UI = new Function("HP", "F", "planX", "dateX", "actsX", `const TODAY = dateX, fdate = dateX, plan = planX, food = {}, dayOf = d => HP.dayOf(planX, d), comma = HP.comma, esc = x => String(x), escU = esc, ic = () => "", eaten = () => ({cal: 0, protein: 0, carbs: 0, fat: 0}),
-  fuelSt = () => ({k: ""}), milesetLock = () => "", fuelFor = () => F(planX, dateX, actsX), TYPE = {bike: "Ride", easy: "Easy run", race: "Race", lift: "Strength", swim: "Swim"};
+  fuelSt = () => ({k: ""}), milesetLock = () => "", srcBtn = () => "", fuelFor = () => F(planX, dateX, actsX), TYPE = {bike: "Ride", easy: "Easy run", race: "Race", lift: "Strength", swim: "Swim"};
   ${cut2("foodTrainLine", "function recentFoods")} ${cut2("fuelCard", "function foodCard")}
   return {card: fuelCard(fuelFor()).replace(/<[^>]+>/g, " ").replace(/\\s+/g, " "), line: (foodTrainLine(dateX) || {}).t};`);
 const num = x => +String(x).replace(/,/g, "");

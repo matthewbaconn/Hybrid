@@ -756,8 +756,8 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .legal p,.legal li{font-size:var(--fs-15);line-height:1.55;color:var(--muted)} .legal p{margin:0 0 8px} .legal ul{margin:0 0 8px;padding-left:20px;display:grid;gap:6px}
 .legal a{color:var(--accent-2);overflow-wrap:anywhere}
 /* the Sources link under a health number, and the source rows on the Sources page (Dec 29) */
-.srcb{display:flex;align-items:center;gap:4px;min-height:44px;width:fit-content;max-width:100%;padding:0;border:0;background:none;color:var(--ink);font:600 var(--fs-15)/1.3 var(--f-body);text-align:left;cursor:pointer}
-.srcb span{text-decoration:underline;text-underline-offset:3px}.srcb svg,.srcl svg{flex:none}.pa-rec .srcb,.pa-fit .srcb{margin-inline:auto}.fd-s>.srcb{padding:0 16px}.t6rcard .srcb{padding:0 8px}.ask-meta .srcb{font-size:var(--fs-13)}
+.srcb{display:flex;align-items:center;gap:4px;min-height:44px;width:fit-content;max-width:100%;margin-block:-6px;padding:0;border:0;background:none;color:var(--muted);font:500 var(--fs-12)/1.3 var(--f-body);text-align:left;cursor:pointer}
+.srcb.srcb.srcb{color:var(--muted);font:500 var(--fs-12)/1.3 var(--f-body)}.srcb svg{width:6px;height:10px}.srcb.srcb.srcb span{margin:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px}.srcb svg,.srcl svg{flex:none}.pa-rec .srcb,.pa-fit .srcb{margin-inline:auto}.fd-s>.srcb{padding:0 16px}.t6rcard .srcb{padding:0 8px}
 .legal .srcl{margin:0 0 14px;border-radius:var(--r-card);background:var(--sunk);overflow:hidden}
 .legal .srcl a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 14px;color:var(--ink);font-size:var(--fs-15);line-height:1.35;text-decoration:none}.legal .srcl a span{text-decoration:underline;text-underline-offset:3px}.legal .srcl a+a{border-top:.5px solid var(--line)}
 .coach small.ai{display:block;font-size:var(--fs-12);font-weight:600;color:var(--muted);margin:3px 0 4px} .coach small.ai i{font-style:normal;font-weight:400;color:var(--muted)}
@@ -15950,7 +15950,7 @@ function legalHtml(k){
 const SRC = {
   food: ["Calories, protein, carbs and fat",
     ["<b>Resting burn (BMR)</b> uses the Mifflin-St Jeor equation: your weight, height, age and sex. If you didn't tell us your sex, we use the middle of the two results.", ["Mifflin and others, 1990: a new predictive equation for resting energy", "https://pubmed.ncbi.nlm.nih.gov/2305711/"]],
-    ["<b>Your day before workouts</b> is resting burn times 1.2, 1.35 or 1.5, for how active you are.", ["National Academies: physical activity levels", "https://nap.edu/read/11537/chapter/8"]],
+    ["<b>Your day before workouts</b> is resting burn times 1.2, 1.35 or 1.5, for how active you are.", ["National Academies: physical activity levels", "https://nap.nationalacademies.org/read/11537/chapter/8"]],
     ["<b>Workouts</b> add an average for each activity and its distance or time. Real burn varies with pace and effort, so these are our own rounded averages.", ["2024 Compendium of Physical Activities: energy cost of activities", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/"]],
     ["<b>No height or age yet?</b> We start from about 13 calories per pound of body weight. That shortcut is our own estimate. Add both for a better number."],
     ["<b>Losing weight</b> starts at 400 calories a day under what you burn and stays between 250 and 750. It shrinks if you lose faster than about 1% of your weight a week.", ["CDC: losing 1 to 2 pounds a week", "https://www.cdc.gov/healthy-weight-growth/losing-weight"], ["AHA, ACC and TOS obesity guideline: calorie deficits and daily minimums", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5819889/table/T4"], ["Helms and others, 2014: 0.5 to 1% a week to keep muscle", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492"], ["Hall, 2008: calories in a pound of weight loss", "https://pubmed.ncbi.nlm.nih.gov/17848938/"]],
@@ -15982,7 +15982,7 @@ const SRC = {
     ["<b>About 80% easy</b> is how many trained endurance athletes spend their sessions.", ["Seiler, 2010: training intensity and duration", "https://pubmed.ncbi.nlm.nih.gov/20861519/"]],
     ["<b>Building about 10% a week</b> is a common coaching rule, not a proven limit."]],
   pace: ["Race times, paces and weather",
-    ["<b>Race predictions and paces</b> come from your runs and race times, with Riegel's formula and Jack Daniels' VDOT method.", ["Riegel, 1981: athletic records and human endurance", "https://nku.edu/~longa/classes/mat375/docs/CrossCountry/riegel.pdf"], ["Lee and others, 2020: predicting race times, including VDOT", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10695480/"]],
+    ["<b>Race predictions and paces</b> come from your runs and race times, with Riegel's formula and Jack Daniels' VDOT method.", ["Vickers and Vertosick, 2016: Riegel's formula tested, good to a half marathon, often too fast for the marathon", "https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509/"], ["Lee and others, 2020: predicting race times, including VDOT", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10695480/"]],
     ["<b>Heat</b> slows your paces by temperature plus dew point, from a running coach's chart. Studies agree that heat slows runners.", ["Mark Hadley: temperature and dew point chart", "https://maximumperformancerunning.blogspot.com/2013/07/temperature-dew-point.html"], ["El Helou and others, 2012: weather and marathon times", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3359364"]],
     ["<b>Wind and cold</b> changes are our own small estimates."]],
   cycle: ["Training with your cycle",
