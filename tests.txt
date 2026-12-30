@@ -1,0 +1,44 @@
+== seo_overnight guides exit 0
+== seo_pages guides exit 0
+== seo_answers guides exit 0
+== seo_guides guides exit 0
+== site_audit guides exit 0
+== site_phone_frame guides exit 0
+== site_theme guides exit 0
+== design_guard guides exit 1
+FAIL promises: free for life is never only the first 100, and no count of spots
+     index.html:12760  spots left
+     index.html:12998  spots left
+     index.html:13002  spots left
+     index.html:13005  Only 100 ever
+     index.html:17804  spots left
+     index.html:17810  for the first 100
+     index.html:17811  for the first 100
+     index.html:17836  for the first 100
+     index.html:17842  first 100 members get Mileset free
+     index.html:17854  first 100 members to join before Jan 1 get Mileset free
+     index.html:18422  first 100 members get it free
+free_safety: 38 checks pass
+1 design check(s) failed
+== launch_swap guides exit 0
+== home_proof guides exit 0
+== home_redesign guides exit 0
+== marketing_offer guides exit 0
+== partner_pages guides exit 1
+FAIL HQ's Growth tab shows the partner table, from the same data file the pages come from
+
+1 check(s) failed
+== promises guides exit 1
+FAIL free for life is never only the first 100, and no count of spots
+     index.html:12760  spots left
+     index.html:12998  spots left
+     index.html:13002  spots left
+     index.html:13005  Only 100 ever
+     index.html:17804  spots left
+     index.html:17810  for the first 100
+     index.html:17811  for the first 100
+     index.html:17836  for the first 100
+     index.html:17842  first 100 members get Mileset free
+     index.html:17854  first 100 members to join before Jan 1 get Mileset free
+     index.html:18422  first 100 members get it free
+1 promise check(s) failed

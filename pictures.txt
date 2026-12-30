@@ -1,0 +1,30 @@
+no scripts, fixed /calorie-calculator-for-runners
+no scripts, fixed /carb-loading-calculator
+no scripts, fixed /founder
+no scripts, fixed /fueling-calculator
+no scripts, fixed /get-the-app
+no scripts, fixed /half-marathon-plan-for-lifters
+no scripts, fixed /how-it-works
+no scripts, fixed /how-long-to-train-for-hyrox
+no scripts, fixed /hybrid-training-plan
+no scripts, fixed /hyrox-pace-calculator
+no scripts, fixed /hyrox-training-plan
+no scripts, fixed /links
+no scripts, fixed /lose-weight-marathon-training
+DIFFERENT /marathon-plan-that-adapts-to-sleep
+  main: Everyone has the automatic part today. From Jan 1, 2027 it's part of Mileset Pro, and on the free plan the easier session is a suggestion you can take or leave.
+  here: The automatic part is in Mileset Pro. On the free plan the easier session is a suggestion you can take or leave.
+no scripts, fixed /marathon-plan-that-adapts-to-sleep
+no scripts, fixed /marathon-plan-with-lifting
+no scripts, fixed /race-pace-calculator
+no scripts, fixed /run-or-lift-first
+no scripts, fixed /runna-alternative-with-food-tracking
+no scripts, fixed /running-and-strength-training-plan
+no scripts, fixed /strava-plus-nutrition
+no scripts, fixed /strength-training-for-runners
+no scripts, fixed /train-together
+no scripts, fixed /training-app-with-food-tracking
+no scripts, fixed /training-load-check
+no scripts, fixed /triathlon-training-plan
+no scripts, fixed /whats-new
+32 pages read the same as main from Jan 1, 1 differ, 0 still make the offer without scripts
