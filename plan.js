@@ -387,6 +387,9 @@ const RUN3_MAXW = 40;
    today and picks these up. NEW21 is set for the length of one buildPlan call. */
 const SAFE21 = "2026-12-21";
 let NEW21 = true;
+/* A run on every chosen day of a tiny week (#1028, live Dec 30): only for plans built from that day on. Released first for every plan
+   built since Dec 21, which reshaped weeks members already had. tests/plan_saved_shape.mjs */
+const DAYS30 = "2026-12-30";
 /* The plan grid fixes (Dec 21, Build 11; launch/plan-grid-dec21.md): elite weekly mileage on 5K/10K/half/run fitter (medium-long runs
    and doubles), an easy day after an added race and the race's miles counted, one full rest day kept when runs and lifts would fill
    the week, no heavy leg lift the day before a hard run in multisport plans, and a note when a low weekly setting keeps a long race's
@@ -549,9 +552,9 @@ function run3(o){
   const tCap = Math.floor((NB ? 210 : 195) * 60 / ((P.L[0] + P.L[1]) / 2) * 2) / 2, xCap = Math.min(W || (NB ? 18 : 22), tCap); let xBest = prevL, xGap = 0;
   for (let i = 0; i < N; i++){
     const ws = addDays(o.start, i * 7), {ph, cut} = plan[i], light = !!cut;
-    // Dec 30 (task 126): a runner who picks 5 run days on a tiny weekly number got 2 runs and 3 rest days. On plans built from now on
+    // Dec 30 (task 126): a runner who picks 5 run days on a tiny weekly number got 2 runs and 3 rest days. On plans built from DAYS30 on
     // the week is lifted just enough that every chosen run day has a run (a 2 mi long run and 1 mi on each other day). Race and taper weeks keep their own shape.
-    const dayFloor = NEW22 && !/Taper|Race/.test(ph) && runDays.length >= 3 ? 2 + (runDays.length - 1) : 0,
+    const dayFloor = NEW22 && isoOk(p.built) && p.built >= DAYS30 && !/Taper|Race/.test(ph) && runDays.length >= 3 ? 2 + (runDays.length - 1) : 0,
       tiny = dayFloor > 0 && plan[i].mi < dayFloor + 3, target = half(tiny ? Math.max(dayFloor, plan[i].mi) : plan[i].mi);
     const days = Array.from({length: 7}, (_, d) => ({date: addDays(ws, d), sessions: []}));
     const raceIdx = race && o.raceDate >= ws && o.raceDate <= addDays(ws, 6) ? dow(o.raceDate) : null;
