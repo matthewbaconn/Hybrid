@@ -1,0 +1,2 @@
+520 screens checked; every text is readable
+exit 0
