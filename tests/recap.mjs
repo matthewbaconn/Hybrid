@@ -62,7 +62,7 @@ const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => "");
   t(/^\d+ of \d+ sessions done$/.test(await txt(p, ".rc-wkl")) && !/planned sessions/.test(await txt(p, ".rc-hero")), "the week's session count is said once, under the segments (" + await txt(p, ".rc-wkl") + ")");
   t(await p.$$eval(".rc-nums > div", x => x.length) <= 3, "at most three stat columns");
   t(/Done/.test(await txt(p, '.rc-acts [data-act="back"]')) && /Back to my week/.test(await txt(p, '.rc-acts [data-act="gotab"][data-tab="plan"]')), "Done and Back to my week at the bottom");
-  { const g = await p.$$eval(".rc-coach > *", x => x.map(e => e.className)); t(g[g.length - 1] === "gattr", "the Garmin credit is the last line of the coach's note (" + g.join(",") + ")"); }
+  { const g = await txt(p, ".rc-coach .card-h .r"); t(g === "Garmin · AI, can be wrong" && !/device-sourced/.test(await txt(p, ".rc-coach")), "the Garmin credit sits by the coach's note's heading (" + g + ")"); }
   const nums = await p.$$eval(".rc-nums > div", x => x.map(e => e.textContent));
   t(nums.some(n => /6\.2 mi/.test(n)) && nums.some(n => /8:23\/mi/.test(n)) && nums.some(n => /52m/.test(n)), "the session's own numbers: distance, pace, time (" + nums.join(", ") + ")");
   t(/Week \d+ of \d+/.test(await txt(p, ".rc-chips")) && /days to Half marathon/.test(await txt(p, ".rc-chips")), "where it sits in the plan: week of the build and days to the race");
