@@ -3,7 +3,7 @@
    This only reads not_members, it never writes to it, so no member count changes. How to use it: docs/build13-preview.md.
    - Add a feature: put its name in BUILD13, ask B13.ok(env, userId, "name") on the server, read me.features.name in the app.
    - Release: BUILD13_OPEN in wrangler.toml. "all" opens every feature, "autoshare" just that one. Missing or empty: all stay off. */
-export const BUILD13 = ["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart", "widget", "overlays", "whyrep", "livescan", "hardnext", "hardgarmin"];
+export const BUILD13 = ["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart", "widget", "overlays", "whyrep", "livescan", "hardnext", "hardgarmin", "setorder"];
 // Opened only when BUILD13_OPEN names it: not by "all", and not for the two early accounts. `hardgarmin` waits for Garmin's notice (Matthew, Dec 30)
 export const BY_NAME = ["hardgarmin"], REST = BUILD13.filter(k => !BY_NAME.includes(k));
 export const build13 = ({ownerId}) => {

@@ -746,7 +746,7 @@ function run3(o){
       : "In " + N + " weeks your plan tops out at " + r1(top) + " mi a week instead of " + r1(want) + ": the safe climb from " + r1(C) + ".") : ""};
   return {weeks, info};
 }
-const finishPlan = plan => applyPaces(applyVenues(applyStart(applySkips(applyHurt(applyPause(applyAdds(applyEvents(applyBusy(applySwaps(applyCustom(liftProg(frTidy(plan)))))))))))));   // skips (#514), busy days and races (#519)
+const finishPlan = plan => applyPaces(applyOrder(applyVenues(applyStart(applySkips(applyHurt(applyPause(applyAdds(applyEvents(applyBusy(applySwaps(applyCustom(liftProg(frTidy(plan))))))))))))));   // skips (#514), busy days and races (#519)
 function buildRun3(p, today){
   const vd = vdotFrom(p), f = vdotPaces(vd.v), P = {...f.pace}, goal = p.goal;
   const goalSec = goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -2999,6 +2999,28 @@ const targetOf = p => p && (p.target === "hr" || p.target === "feel") ? p.target
 /* treadmill or outside: one choice per run (profile.venues["YYYY-MM-DD-i"]), or a default (profile.venue).
    Only one workout ever goes to the watch: the choice changes its name and notes, never adds a second one. */
 const RUN_TYPES = new Set(["easy", "long", "workout"]);
+/* Set order in a strength workout (Dec 30, 2026, member request; held for Build 13 as `setorder`): every set of one exercise, then the
+   next (as always), or one set of each in turn, round after round (profile.liftOrder = "turn"). It only marks the session (s.turn): the
+   exercises, sets, reps and rests stay the plan's own. The guided timer and the watch steps read the mark. */
+function applyOrder(plan){
+  if ((plan.profile || {}).liftOrder === "turn") plan.weeks.forEach(w => w.days.forEach(d => d.sessions.forEach(s => { if (s.type === "lift" && !s.cls) s.turn = 1; })));
+  return plan;
+}
+/* ns = each line's sets, 0 for a line without any ("Warm up 5 min"). Returns [{n, ex: [line numbers]}]: go through ex once, n times.
+   An exercise with fewer sets drops out once they're done. Lines without sets keep their place: first, last, or in the first round. */
+function liftTurns(ns){
+  const a = ns.findIndex(n => n > 0); if (a < 0) return ns.map((_, i) => ({n: 1, ex: [i]}));
+  let z = ns.length - 1; while (!(ns[z] > 0)) z--;
+  const out = [], side = i => out.push({n: 1, ex: [i], side: 1});
+  for (let i = 0; i < a; i++) side(i);
+  for (let r = 1, max = Math.max(...ns); r <= max; r++){
+    const ex = []; for (let i = a; i <= z; i++) if ((ns[i] || 1) >= r) ex.push(i);
+    const l = out[out.length - 1]; if (l && !l.side && l.ex.join() === ex.join()) l.n++; else out.push({n: 1, ex});
+  }
+  for (let i = z + 1; i < ns.length; i++) side(i);
+  return out;
+}
+const canTurn = ns => ns.filter(n => n > 1).length > 1;   // with one exercise, or one set of each, both orders are the same
 function applyVenues(plan){
   const p = plan.profile || {}, v = p.venues || {}, def = p.venue === "treadmill" ? "treadmill" : null;
   plan.weeks.forEach(w => w.days.forEach(d => d.sessions.forEach((s, i) => {
@@ -3086,7 +3108,7 @@ function watchSteps(s, mins){
       else if (m[3] && !m[4] && !side) w.reps = +m[3];                                             // per side, meters and "max": the athlete ends the set
       out.push(n > 1 ? {n, steps: [w, {int: "REST", txt: "Rest, then press lap", name: "Rest"}]} : w);
     });
-    return out;
+    return s.turn ? watchTurns(out) : out;
   }
   const rot = lines.find(L => /^Rotate stations:/i.test(L)), stations = rot ? rot.replace(/^[^:]+:\s*/, "").split(" · ") : [];
   let blocks = 0;
@@ -3127,6 +3149,26 @@ function watchSteps(s, mins){
   if (out.length < 2 && !out[0].n) return null;
   if (notes.length) (out[0].n ? out[0].steps[0] : out[0]).txt += " · " + notes.join(" · ");
   return out;
+}
+// one set of each in turn (s.turn): the same sets and rests as rounds, instead of a repeat for each exercise
+const setsOf = x => x.n || (x.name ? 1 : 0), oneSet = L => L.replace(/\s+\d+\s*×\s*/, " · ");   // "Back squat 4 × 5" is "Back squat · 5" when it's one set
+function watchTurns(list){
+  if (!canTurn(list.map(setsOf))) return list;
+  const one = i => { const w = list[i].steps ? list[i].steps[0] : list[i]; return {...w, txt: oneSet(w.txt)}; }, rest = () => ({int: "REST", txt: "Rest, then press lap", name: "Rest"}), out = [];
+  let flat = false;   // the last round added is loose steps, so nothing rests before the next one
+  liftTurns(list.map(setsOf)).forEach(({n, ex, side}) => {
+    if (side){ out.push(one(ex[0])); return; }
+    if (n > 1) out.push({n, steps: ex.flatMap(i => [one(i), rest()])});
+    else { if (flat) out.push(rest()); ex.forEach((i, k) => { if (k) out.push(rest()); out.push(one(i)); }); }
+    flat = n === 1;
+  });
+  return out;
+}
+// the plain version in that order: one text step for each set. Too many to send (over 50) goes as one step for each exercise, as always
+function turnLines(s){
+  const lines = liftLines(s), ns = watchSteps({...s, turn: 0}, 0).map(setsOf), out = [], at = ns.map(() => 0); if (!canTurn(ns)) return lines;
+  liftTurns(ns).forEach(({n, ex}) => { for (let r = 0; r < n; r++) ex.forEach(i => out.push(ns[i] > 1 ? oneSet(lines[i]) + " (set " + ++at[i] + " of " + ns[i] + ")" : lines[i])); });
+  return out.length > 50 ? lines : out;
 }
 /* a run's moving time in seconds: minutes are stored whole, so a 24:29 5K would read 24:00 and the pace would be off by up to 10 s/mi; the laps carry the exact seconds */
 function runSecs(a){
@@ -3219,7 +3261,7 @@ function garminWorkout0(plan, s, offs, extra, date, simple){
     return sp ? L + " · belt " + sp + " mph, " + (hill ? 6 : 1) + "%" : L;
   };
   if (s.type === "lift" && !s.cls){   // strength: one open step per exercise. The plain retry stays text only in case Garmin rejected an exercise identifier.
-    const ex = liftLines(s);
+    const ex = simple === true && s.turn ? turnLines(s) : liftLines(s);
     if (!ex.length) return null;
     return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport: "STRENGTH_TRAINING", workoutProvider: "Mileset", workoutSourceId: "HYBRD",
       isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: simple ? ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"})) : toG(watchSteps(s, 0))}]};
@@ -4950,5 +4992,5 @@ function urgentHelp(q){
   return chest || heart || air ? URGENT_SAY : null;
 }
 root.HP = {fromGarmin, hardBefore, hardList, hardEase, hardSave, isHardEased, isLowEased, dropEased, HARD_LEAD, HARD_EASED, heartSummary, hasLongRun2, longRunDayOf, mixRoom, mixSum, weekMixOf, usualMix, cleanClasses, classTitle, classFits, CLASS_SPORTS, CLASSES_MAX, weekReview, nextMeal, vo2Est, racePlan, easyWeek, LONG_TOP, showName, urgentHelp, coveredBy, insteadOf, optionalOn, askWhat, guessSaid, rememberSaid, kindOf, SAID, adaptLoad, tappedActs, isEased, easeOf, easeList, easeSet, easeUndo, autoEase, autoAdjOn, EASED, fuelFree, applySafe, planCheck, planOffer, keepMoves, withMoves, OFFER_DAYS, ownActs, trainLoad, LOAD_FROM, maxHrFor, cleanHurt, hurtOn, hurtHits, applyHurt, HURT_DAYS, remindAt, trackKinds, trackView, lapView, weekTotals, fillGap, GAP_FROM, adapt3, dayLoad, raceFuel, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, niceSport, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, makeAddSession, cleanAdds, applyAdds, ADDS_MAX, alternatives, library, exAlts, exAll, exGroup, applySwaps, isWeekSwap, weekOpen, weekSwapCheck, swapWeeks, WEEK_SWAP_MAX, swapCheck, autoShift, AUTOMV_MAX, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseNext, rampOf, rampShare, OPEN_MAX, PAUSE_WHY, WK_CATS, sessCat, dayBlocks, daysFallback, SAFE21, RUN3_MAXW, eventMi, adaptMulti, msVerdict, msScale, n22Of, isProFeature, PRO_PLAN, PRO_FROM, setFree, freeSince, tooHard, trackSplits, trackBest, trackClimb, zoneSecs, paceKnown};
-Object.assign(root.HP, {watchSteps, appleWorkout, appleWeek});
+Object.assign(root.HP, {watchSteps, appleWorkout, appleWeek, liftTurns, canTurn});
 })(typeof globalThis !== "undefined" ? globalThis : self);

@@ -23,12 +23,13 @@ PAID PLANS
 
 NEW IN BUILD 13
 On for this demo account now, for all members at release.
-- Race day plan: Today > the race name at the top > Race day plan.
-- VO2 max and effort: Progress > More detail > Easy and hard time shows a VO2 max estimate, labelled not a lab test. Any workout in Activities shows its effort out of 10.
-- Next meal: Food, under today's calories. No AI.
-- Week in review: a card on Today, Sunday evening to Wednesday only, after a full week on a plan. No AI.
+- Race day plan: Today > the race name at the top.
+- VO2 max and effort: Progress > More detail > Easy and hard time shows a VO2 max estimate, labelled not a lab test. Any workout in Activities shows effort out of 10.
+- Next meal: Food, under today's calories.
+- Week in review: a card on Today, Sunday evening to Wednesday only, after a full week on a plan.
 - Classes: Plan > Adjust plan > Classes. Triathlon plans have Each week and Long days too.
-- Moving workouts: Plan, hold a day and drag it. Adjust plan > Swap two weeks.
+- Moving workouts: Plan, hold and drag a day. Adjust plan > Swap two weeks.
+- Set order: Plan > a strength workout.
 - Automatic sharing: Friends.
 - Food > Scan: reads barcodes live, on the phone only.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
