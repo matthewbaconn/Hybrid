@@ -846,7 +846,6 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
 .mhd{margin:12px 0 6px;font:700 var(--fs-11)/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .chip2.mflag{background:var(--accent-soft);color:var(--accent-2)}
 .cityrow{display:flex;gap:8px}.cityrow input{flex:1;min-width:0}.cityrow .btn{flex:none;padding:0 12px;font-size:var(--fs-15)}
-.fbanner{display:grid;gap:4px;padding:14px 16px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--accent) 22%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin:4px 0 16px}.fbanner b{font:700 var(--fs-15) var(--f-body);letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}.fbanner span{font-size:var(--fs-15);color:var(--muted);line-height:1.45}.fbanner strong{color:var(--ink)}
 .chipb{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 16px;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink);font:600 var(--fs-15) var(--f-body);border:1px solid transparent;cursor:pointer}
 .chipb[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-2);color:var(--ink)}
 .opts.days .chipb{min-width:46px;padding:0 10px}
@@ -1478,7 +1477,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 html[data-theme="light"] .welcome .btn.primary:disabled,html[data-theme="light"] .ob .btn.primary:disabled,html[data-theme="light"] #authform .btn.primary:disabled{background:var(--sunk);color:var(--muted)}
 .welcome .wel-login{margin-top:10px}.welcome .wi-need{margin:8px 0 0;text-align:center;font-size:var(--fs-15);color:var(--muted)}.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}.welcome .linkbtn{min-height:44px;display:inline-flex;align-items:center;font-size:var(--fs-15);font-weight:500;color:var(--muted)}
 .welcome .wel-sample{align-self:center;color:var(--muted);font-weight:600;font-size:var(--fs-17);min-height:44px;padding-inline:12px;margin-top:-8px}
-.wi-foot{margin-top:18px}.wi-foot .fbanner{margin:0 0 14px}
+.wi-foot{margin-top:18px}
 /* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
    are white at .8 (about 12:1) so they stay quieter than the buttons. The opacity is on each logo, not the row: on the row it would
    isolate the group and Garmin's mix-blend-mode would show its black field. */
@@ -1653,10 +1652,6 @@ html:not([data-theme="light"]) .gt-end ~ .gt-main{color:var(--on-ink)}   /* dark
 .view > .sec-t{padding-top:10px;font-size:var(--fs-28);letter-spacing:-.03em}
 /* Dec 5: the full-width submit button on the sign-up, log-in and reset forms ran edge to edge, because the 20px side padding above is padding, not margin, and a button paints its background under its padding. Margin keeps it level with the inputs. */
 #authform > .btn.block{width:auto;margin-inline:20px}
-/* The Founding 100 banner sits in its own wrapper (.fbwrap), so a ".view > ..." side-padding rule (20px here; a padding-inline:0 reset
-   on a restyle) only ever sets the wrapper's inset and never the banner's own 14px 16px. The wrapper takes the screen's 20px, level
-   with the buttons; on the welcome screen it is inside .wi-foot. */
-.fbwrap{display:grid}
 /* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
 #authform > .btn.primary{background:var(--accent)}
 #authform .gsi{display:grid;gap:10px;margin-inline:20px}
@@ -1981,11 +1976,8 @@ html[data-theme="light"] .ob-psheet{background:var(--sunk);box-shadow:0 -8px 28p
 .ob-psum b{font:600 var(--fs-17)/1.25 var(--f-body);color:var(--ink)}
 .ob-psum span{font-size:var(--fs-15);line-height:1.3;color:var(--muted)}
 .ob-fbar{display:grid;gap:6px;margin-top:2px}
-.ob-fbar[hidden]{display:none}
 .ob-fbar-l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:var(--fs-13);line-height:1.3;color:var(--muted)}
 .ob-fbar-l b{color:var(--accent-2);font-weight:600;white-space:nowrap}
-.ob-fbar-t{height:6px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
-.ob-fbar-t i{display:block;height:100%;border-radius:var(--r-pill);background:var(--accent-2)}
 #authform.ob-sheet .gsi{display:grid;gap:10px;margin:8px 0 0}
 #authform.ob-sheet .applebtn,#authform.ob-sheet .googlebtn,#authform.ob-sheet .emailbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;height:auto;width:100%;padding:8px 14px;border-radius:var(--r-pill);font:600 var(--fs-17)/1.2 var(--f-body);text-align:center;cursor:pointer}   /* height:auto + wrap: the words stay inside at the largest iPhone text (Build 11 simulator) */
 #authform.ob-sheet .gsi svg,#authform.ob-sheet .emailbtn .ic,#authform.lgA .gsi svg{flex:none}
@@ -2283,7 +2275,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tabbar .tb-today{margin-top:-14px}
 .tabbar .tb-today .ic{padding:13px;border-radius:50%;background:var(--accent);box-shadow:0 6px 16px var(--shade),0 0 0 4px var(--bg)}
 /* sentence-case labels instead of tracked capitals */
-.hello .kick,.rc-top small,.pc .ph,.mvpv-h,.mealh,.wx-best b,.pl-top,.pl-now small,.wnew .kick,.chgl,.awk,.groc h3,.apps h3,.meal em,.rg > span,.coach small.ai,.fbanner b,.chg .mvo .ty{text-transform:none;letter-spacing:0}
+.hello .kick,.rc-top small,.pc .ph,.mvpv-h,.mealh,.wx-best b,.pl-top,.pl-now small,.wnew .kick,.chgl,.awk,.groc h3,.apps h3,.meal em,.rg > span,.coach small.ai,.chg .mvo .ty{text-transform:none;letter-spacing:0}
 .hello .kick{font-size:var(--fs-15);font-weight:600} .rc-top small,.pc .ph,.mealh,.chgl,.awk{font-size:var(--fs-13);font-weight:600}
 /* sheets rise from the bottom edge */
 .back{padding:0;animation:ui-fade .22s var(--ease)}
@@ -13466,21 +13458,20 @@ function obWants(c, scr){
   if (scr === "miles") return sp === "run";   // running plans only: a HYROX or triathlon plan is sized by hours, so the answer would barely move it
   if (scr === "applehealth") return isNativeIOS && g.wearables.includes("apple") && g.healthAsk !== "allowed";
   if (scr === "notifications") return isNativeIOS && g.notifAsk !== "allowed";
-  if (scr === "offer") return !!API && mode === "none" && foundLive();
+  if (scr === "offer") return mode === "none" && foundLive();
   if (scr === "pro") return obProWanted();
   return true;
 }
-/* Dec 21 (Boss: "yes do those"; purchase screen version 2): the Founding 100 offer comes just before the account, so "Claim your
-   spot" really makes the account that claims it. Shown only with a real answer from /api/founding (spots left > 0) and before
-   Jan 1, midnight Eastern (the server's FOUNDING_END); no answer means no screen, never a guessed count. */
+/* Dec 21 (Boss: "yes do those"; purchase screen version 2): the free-for-life offer comes just before the account. Dec 28 (Boss: "anyone
+   before Jan 1st is free"): it's for everyone who joins before Jan 1, midnight Eastern (the server's FOUNDING_END), so only the date
+   opens and closes it, never a count of spots. tests/after_signup.mjs, tests/founding_app_end.mjs */
 const FOUND_END_MS = Date.parse("2027-01-01T05:00:00.000Z");
 let fmembers = null, obSimple = false;   // obSimple: Build 13's simpler screens are open to everyone (there's no account to ask at sign-up)
-const foundLive = () => typeof fspots === "number" && fspots > 0 && Date.now() < FOUND_END_MS;
+const foundLive = () => !!API && Date.now() < FOUND_END_MS;
 function foundPrefetch(){
   if (!API || fmembers != null) return;
   fmembers = -1;
   api("GET", "/api/founding").then(j => {
-    if (j && typeof j.left === "number") fspots = j.left;
     obSimple = !!(j && j.simple === true); obEat = !!(j && j.eatplan === true); obLd = !!(j && j.longdays === true);
     signPay = !!(j && j.paywall === true);
     fmembers = j && typeof j.members === "number" ? j.members : 0;
@@ -13712,18 +13703,18 @@ const OB_PRO_GETS = [
   ['<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', "40 coach questions, 30 food photos a day"],
   ['<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>', "Workouts to your Garmin, every device"]];
 const obProList = () => '<ul class="ofr-gets">' + OB_PRO_GETS.map(([d, t]) => '<li><span aria-hidden="true"><svg viewBox="0 0 24 24">' + d + '</svg></span>' + t + '</li>').join("") + '</ul>';
-// Version 2 (Boss's pick): a ring of the real spots left, the real Pro prices struck through, and "Claim spot #N"
+// Version 2 (Boss's pick): a ring of the days left to join, and the real Pro prices struck through
 function renderObOffer(c){
-  const left = Math.max(0, Math.min(100, fspots)), next = 100 - left + 1, R = 52, C = 2 * Math.PI * R;
+  const left = Math.max(1, Math.ceil((FOUND_END_MS - Date.now()) / 864e5)), R = 52, C = 2 * Math.PI * R;
   const yr = (skProd("mileset_yearly") || {}).displayPrice || "$79.99", mo = (skProd("mileset_monthly") || {}).displayPrice || "$12.99";
-  const ring = '<svg class="ofr-ring" viewBox="0 0 120 120" role="img" aria-label="' + left + ' of 100 spots left"><circle cx="60" cy="60" r="' + R + '" class="ofr-tr"/><circle cx="60" cy="60" r="' + R + '" class="ofr-fill" stroke-dasharray="' + (C * left / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/></svg><span class="ofr-n"><b>' + left + '</b><small>spot' + (left === 1 ? '' : 's') + ' left</small></span>';
+  const ring = '<svg class="ofr-ring" viewBox="0 0 120 120" role="img" aria-label="' + left + ' day' + (left === 1 ? '' : 's') + ' left to join free for life"><circle cx="60" cy="60" r="' + R + '" class="ofr-tr"/><circle cx="60" cy="60" r="' + R + '" class="ofr-fill" stroke-dasharray="' + (C * Math.min(1, left / 31)).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/></svg><span class="ofr-n"><b>' + left + '</b><small>day' + (left === 1 ? '' : 's') + ' left</small></span>';
   return '<section class="setup view obg obg-offer">' +
     '<div class="obg-top"><button class="obg-back" type="button" data-act="gback" aria-label="Back">' + OB_CHEV_SVG + '</button><span class="ofr-ends">Ends Jan 1</span></div>' +
-    '<div class="ofr-hero"><div class="ofr-ringw">' + ring + '</div><div class="ofr-hd"><span class="ofr-k">Founding 100</span><h2 id="obg-h">Free for life.<br>Only 100 ever.</h2>' +
+    '<div class="ofr-hero"><div class="ofr-ringw">' + ring + '</div><div class="ofr-hd"><span class="ofr-k">Everything in Pro</span><h2 id="obg-h">Free for life.<br>Join before January 1.</h2>' +
       (fmembers > 0 ? '<p>' + fmembers + ' athlete' + (fmembers === 1 ? '' : 's') + ' already in</p>' : '') + '</div></div>' +
     '<div class="ofr-price"><div><span>Mileset Pro after Jan 1</span><b><s>' + esc(yr) + '/yr</s> or <s>' + esc(mo) + '/mo</s></b></div><div class="ofr-you"><span>You pay</span><b>$0</b></div></div>' +
     obProList() +
-    '<div class="obg-foot"><button class="btn primary block ofr-cta" type="button" data-act="gnext">Claim spot #' + next + '</button>' +
+    '<div class="obg-foot"><button class="btn primary block ofr-cta" type="button" data-act="gnext">Join free for life</button>' +
       '<p class="ofr-fine">No card. Nothing to cancel.</p>' +
       '<p class="ofr-links"><button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms</button> · <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p></div></section>';
 }
@@ -13827,7 +13818,7 @@ function renderObReady(c){
 }
 function renderGuided(st){
   const steps = guidedSteps(st);
-  // a screen that isn't there any more (a refresh on the Founding 100 offer, before the spots count is back): the question just before it, not the first one
+  // a screen that isn't there any more (a refresh on the free-for-life offer just after it closed): the question just before it, not the first one
   if (!steps.includes(st.g.scr)) st.g.scr = steps.filter(s => OB_ORDER.indexOf(s) < OB_ORDER.indexOf(st.g.scr)).pop() || steps[0];
   return renderObScreen(obCtx() || {post: false, g: st.g, d1: st.d1, picks: st.picks, steps, scr: st.g.scr});
 }
@@ -13855,7 +13846,6 @@ function obSave(){
   pendingSetup = {step: -2, p: st.p, picks: st.picks.slice(), d1: JSON.parse(JSON.stringify(st.d1)), g: JSON.parse(JSON.stringify(st.g))};
   if (API && mode === "none"){
     pendingProf = prof; try { localStorage.setItem("hp-pending", JSON.stringify(Object.assign({}, prof, {_g: pendingSetup.g, _d1: pendingSetup.d1}))); } catch(e){}
-    if (fspots > 0) fspots = null;   // the sheet shows the live Founding count: fetched again now, hidden until it answers (or if offline)
     setup = null; authv = {view: "signup", save: true, sheet: true, name: prof.name || ""}; render(); return;
   }
   delete prof._guided;
@@ -13898,13 +13888,13 @@ function obAskNotif(){
   return req.then(ok => ok ? "allowed" : "skipped").catch(() => "skipped");
 }
 /* A06 "Save your plan": a Liquid Glass sheet over the dimmed last question. One tap with Apple or Google, or email (the full form with
-   the live password checklist). The plan line and the Founding count are the real ones. */
+   the live password checklist). The plan line is the real one. */
 function renderObSheet(a){
   const ps = pendingSetup, prof = pendingProf;
   let bg = ""; try { if (ps && ps.g && ps.d1){ const cx = {g: ps.g, d1: ps.d1}, steps = OB_ORDER.slice(0, OB_ORDER.indexOf("account")).filter(s => s !== "offer" && obWants(cx, s));   // the sheet dims the last question, not the offer
     bg = renderObScreen({post: false, g: ps.g, d1: ps.d1, picks: ps.picks || ps.g.picks, steps, scr: steps[steps.length - 1]}).replace('<section class="setup view', '<section class="setup view ob-still'); } } catch(e){ bg = ""; }
   const showNativeG = isNativeIOS && !!GSI.iosCid, showWebG = !isNativeIOS && !!GSI.cid;
-  // Dec 21 polish (version A): the plan as one summary row, the live Founding 100 count as a bar, then Apple's order of buttons
+  // Dec 21 polish (version A): the plan as one summary row, the free-for-life line, then Apple's order of buttons
   const sd = (ps && ps.d1) || {}, picks = (ps && (ps.picks || (ps.g && ps.g.picks))) || [], gi = OB_GOAL_IC[picks[0]] || ["spark", "stone"];
   const nd = (sd.days || []).length, sub = picks.slice(0, 2).map(v => (PICK_A.find(x => x[0] === v) || [, ""])[1]).filter(Boolean).concat(nd ? [nd + ' days a week' + (sd.lifts ? ', lift ' + sd.lifts : '')] : []).join(' · ');
   return '<div class="ob-dimmed" aria-hidden="true" inert>' + bg + '</div>' +
@@ -15044,7 +15034,7 @@ function renderD1Show(st){
       break outer;
     }
   } catch(e){}
-  const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
+  const live = foundLive();
   /* Dec 15 (Matthew, "Yes let's do that"): signed out, week 1 is open and every later week is locked until they make an account.
      One main button; changing the answers is a quiet link, not a second button. */
   let locked = "";
@@ -15153,7 +15143,7 @@ function renderFrWeek(st){
       '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + uD(w.mi) : '') + '</p><ol>' + w.rows + '</ol></section>' +
       '<div class="q frlong"><span class="ql">' + longDayLabel(f.sport) + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="' + longDayLabel(f.sport) + '">' + longOpts(f.days).map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div>' + (f.longSaid ? '<p class="hint" role="status">' + f.longSaid + '</p>' : '') + ldLine(prof, "hint") + '</div>';
   } catch(e){ body = '<p class="lead">Your week is ready. Save it to see it.</p>'; }
-  const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
+  const live = foundLive();
   return header() + '<section class="setup view d1 fr ob"><div class="obh"><h2 class="sec-t">Your first week</h2></div>' + body +
     '<p class="obnote">You can change anything after you save it.</p>' +
     '<div class="obsave">' + foundLine() + '<button class="btn primary block" type="button" data-act="frsave">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
@@ -15221,7 +15211,7 @@ function renderAuth(){
   return obAuthBrand() + '<form class="setup view ob obf suA" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh lgA-h"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
     (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : up && a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
-    (up ? foundAuthPromo(false) : '') +
+    (up ? foundLine() : '') +
     // Dec 19 (sign-up order): one-tap Apple and Google first, then email, so the quickest way in is the first thing seen
     ((capPlugin("MilesetAppleAuth") || showNativeG || showWebG) && !a.viaSheet ? '<div class="gsi gsi-first">' +
       (capPlugin("MilesetAppleAuth") ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>Continue with Apple</span></button>' : '') +
@@ -16820,7 +16810,7 @@ function legalHtml(k){
     H("Not medical or dietetic advice") + P("Mileset provides general information only, as described in the Health and safety notice. Decisions about your training, eating and health are yours. Talk to a qualified professional before making changes, especially if you have a medical condition.") +
     H("Use at your own risk") + P("Exercise and changes to how you eat carry risk, including injury. Mileset is provided \"as is\", without warranties of any kind. To the fullest extent the law allows, Mileset and its creator aren't liable for any injury, illness, loss or damage that comes from using the app or relying on its information.") +
     H("AI features") + P("Food reading, coach notes and workout reviews are generated by AI. They can be inaccurate and aren't reviewed by a person before you see them.") +
-    H("Subscriptions") + P("Training plans, daily food targets that follow your training, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week stay free. Paid Mileset Pro plans ($12.99/month or $79.99/year) include a 7-day free trial for new subscribers and auto-renew unless canceled at least 24 hours before renewal in Apple Account Settings" + (isNativeIOS ? "" : " or your web billing portal") + ". Founding 100 members receive Pro free for life; creator referral members receive their first month free.") +
+    H("Subscriptions") + P("Training plans, daily food targets that follow your training, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week stay free. Paid Mileset Pro plans ($12.99/month or $79.99/year) include a 7-day free trial for new subscribers and auto-renew unless canceled at least 24 hours before renewal in Apple Account Settings" + (isNativeIOS ? "" : " or your web billing portal") + ". Anyone who joined before January 1, 2027 receives Pro free for life; creator referral members receive their first month free.") +
     H("Friends and clubs") + P("Profiles, sharing and clubs are optional. What you put there has to be your own: your name, a photo of you, your workouts. Hateful, sexual, violent or threatening content, harassment, spam and pretending to be someone else are not allowed. We remove it and can close the account behind it. The same goes for comments: friends write them under a shared workout, you can delete your own and any on your workouts, and you can turn them off in Edit profile. Report or block anyone from their profile, their workout, their comment or the club's member list. We look at every report within 24 hours. You can also write to <a href=\"mailto:hello@milesetapp.com\">hello@milesetapp.com</a>. Meeting other members, at a club meetup or anywhere else, is your own choice and at your own risk.") +
     H("Your account") + P("Keep your password private. Don't misuse the app, try to break it, or access other people's accounts. Mileset may change or remove features, and may close accounts that misuse it. You can delete your account at any time in Settings.") +
     H("Changes") + P("These terms may be updated. If something important changes, the app will ask you to agree again.") +
@@ -16931,7 +16921,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "468";
+const APP_VERSION = "469";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -17357,9 +17347,10 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-28";
+const NEW_ID = "2026-12-29";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
+  ["star", "Free for life before January 1", "Everyone who joins before January 1 gets Mileset free for life, not only the first 100. A good week to invite a training partner.", null, null, "2026-12-29"],
   ["moon", "Your morning message waits for your sleep", "With notifications on, it comes when last night's sleep reaches Mileset. It shows your sleep, your readiness and today's workout, and says so if we made the workout easier. Still three a day at most, all messages together.", "recovery", null, "2026-12-28"],
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
   ["moon", "Make this week easy", "Tired? Tap Make this week easy at the bottom of Plan. It keeps up to 3 short, easy runs for the next 7 days, then brings your full plan back.", "plan", null, "2026-12-23"],
@@ -17403,7 +17394,6 @@ const NEWS = [
   ["check", "Plan match on your runs", "Open a run from Activities: if it was a run on your plan, a card shows whether the distance, pace and heart rate matched what the plan asked for.", "activities", null, "2026-12-22.2"],
   ["bolt", "A calmer Today", "Today now shows three rings for recovery, training and fuel, then your session with Start. Tap a ring for its details.", null, null, "2026-12-22.2"],
   ["cal", "Your week at a glance", "Plan shows miles done against the plan, how much this week ramps up on last week, and one card per day. Tap a day for its workout; press and hold to move or skip it. Race plans add Your block.", "plan", null, "2026-12-22.2"],
-  ["star", "Founding 100, right in sign-up", "New athletes now see how many Founding 100 spots are left and claim one before making an account. Free for life, until Jan 1: a good week to invite a training partner.", null, null, "2026-12-22.2"],
   ["user", "A smoother sign-up", "New here, or helping a friend start? Goals are one clean list, height and birthday open in a quick sheet, and Log in keeps your email and password in one card with Forgot password right below.", null, null, "2026-12-22"],
   ["plus", "Add workouts by asking the coach", "Tell the coach something like add an extra strength session today, or a 3 mile easy run Saturday. Check the card and tap Confirm; Undo takes it back.", null, null, "2026-12-21"],
   ["camera", "Food photos with the coach off", "Your AI coach can stay off: Add food still offers a photo or a few words, and asks before it sends that photo to be read.", "food", null, "2026-12-21"],
@@ -17472,7 +17462,7 @@ function whatsNew(force){
   if (!force && !seen){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} return; }
   if (!force && !trainedYet()) return;   // day one (Dec 7): no What's new pop-up before the first workout; it waits, unseen
   wnPill(false);
-  const list = NEWS.filter(x => !(Date.now() >= Date.parse("2027-01-01T05:00:00Z") && /Founding 100/.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
+  const list = NEWS.filter(x => !(Date.now() >= Date.parse("2027-01-01T05:00:00Z") && /Founding 100|free for life/i.test(x[1] + x[2])) && (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
@@ -18805,8 +18795,8 @@ function progSwitch(cur){
 /* Re-add the Home Screen icon (Dec 7; the new logo, Dec 28). Two leftovers only a fresh icon fixes: an iPhone keeps the icon and launch picture it
    saved when Mileset was added, so the old logo stays; and an icon added before Nov 21 still opens app.hybrdrunning.com, the name the phone then
    shows when it asks for location. Shown once in Settings, only in the Home Screen web app: on any phone still on the old address, or on an iPhone
-   for accounts made before LOGO_FROM. "Got it" hides it for good. Set LOGO_FROM (and SIZE_FROM in plan.js) to the day Build 13 reaches members. */
-const LOGO_FROM = "2027-01-04";
+   for accounts made before LOGO_FROM. "Got it" hides it for good. LOGO_FROM is the day the web app got the new logo (#1024); set SIZE_FROM in plan.js to the day Build 13 reaches members. */
+const LOGO_FROM = "2027-01-01";
 const OLD_APP_HOST = "app.hybrdrunning.com";
 function redSplashTip(){
   if (isNativeIOS || !isStandalone || mode !== "account" || !me) return '';
@@ -18823,58 +18813,21 @@ const CONTACT = "hello@milesetapp.com";
 const foundCard = () => founding ? '<div class="fcard"><i class="fmark"><img src="icon-192.png" alt="" width="42" height="42" decoding="async"></i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '';
 const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' + encodeURIComponent("Mileset question") + '"><i class="mi">' + ic("mail") + '</i><div><b>Email us</b><span>' + CONTACT + ' · questions, ideas, anything</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
 /* owner only: everyone who signed up */
-let mem = null, mailv = {}, founding = null, fspots = null, memf = {f: "all", s: "new"};
-/* Founding 100 promo: spots left, shown to people who haven't signed up yet */
-/* Founding 100 as one quiet line (Dec 8) for the onboarding screens; the same count and fetch as foundBanner */
-/* Keep the registration form mounted when the asynchronous Founding count arrives.
-   Only the promotional copy changes, so passwords, checkboxes, focus and errors stay put. */
-function foundAuthCopy(inline){
-  if (!API || !(fspots > 0)) return '';
-  return inline ? ' Free for life for the first 100 members, <b>' + fspots + ' left</b>.' :
-    '<b>Free for life</b> for the first 100 members. <span>' + fspots + ' left</span>';
-}
-function foundAuthPromo(inline){
-  foundBanner();
-  const copy = foundAuthCopy(inline);
-  return inline ? '<span id="auth-founding">' + copy + '</span>' :
-    '<p id="auth-founding" class="fline"' + (copy ? '' : ' hidden') + '>' + copy + '</p>';
-}
-/* the "Save your plan" sheet (Dec 21 polish): Founding 100 as a bar, filled by the members who already have a spot. The count is
-   the live /api/founding answer only; with no answer (or none left) the bar isn't shown. */
-function obFoundBarInner(){
-  if (!API || !(fspots > 0)) return '';
-  const taken = Math.max(0, Math.min(100, 100 - fspots));
-  return '<div class="ob-fbar-l"><span>Founding 100: free for life</span><b>' + fspots + ' spot' + (fspots === 1 ? '' : 's') + ' left</b></div><div class="ob-fbar-t" role="progressbar" aria-label="Founding 100 spots taken" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + taken + '"><i style="width:' + taken + '%"></i></div>';
-}
-function obFoundBar(){ foundBanner(); const h = obFoundBarInner(); return '<div class="ob-fbar" id="auth-founding"' + (h ? '' : ' hidden') + '>' + h + '</div>'; }
-function refreshFounding(){
-  if (!authv){ render(); return; }
-  const promo = document.getElementById("auth-founding");
-  if (!promo) return;
-  if (promo.classList.contains("ob-fbar")){ const h = obFoundBarInner(); promo.innerHTML = h; promo.hidden = !h; return; }
-  const copy = foundAuthCopy(promo.tagName === "SPAN");
-  promo.innerHTML = copy;
-  promo.hidden = !copy;
-}
-function foundLine(){ if (!foundBanner()) return ''; return '<p class="fline"><b>Free for life</b> for the first 100 members. <span>' + fspots + ' left</span></p>'; }
-function foundBanner(){
-  if (Date.now() >= Date.parse("2027-01-01T05:00:00Z")) fspots = 0;   // the offer has closed: a screen left open overnight stops showing it too
-  if (!API || fspots === 0) return '';
-  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; refreshFounding(); }).catch(() => { fspots = 0; }); return ''; }
-  if (fspots < 0) return '';
-  return '<div class="fbwrap"><div class="fbanner"><b>Founding 100</b><span>The first 100 members get Mileset free for life, including anything paid we add later. <strong>' + fspots + ' spot' + (fspots === 1 ? '' : 's') + ' left</strong> · ends Jan 1, 2027</span></div></div>';
-}
-/* Members: invite a training partner while Founding 100 spots are open (hidden for 7 days after "Not now") */
+let mem = null, mailv = {}, founding = null, memf = {f: "all", s: "new"};
+/* The free-for-life offer as one quiet line on the sign-up screens (Dec 8; everyone who joins before Jan 1 since Dec 28) */
+const FOUND_WORDS = '<b>Free for life</b> when you join before January 1.';
+const foundLine = () => foundLive() ? '<p class="fline">' + FOUND_WORDS + '</p>' : '';
+/* the same on the "Save your plan" sheet */
+const obFoundBar = () => foundLive() ? '<div class="ob-fbar" id="auth-founding"><div class="ob-fbar-l"><span>Join before January 1</span><b>Free for life</b></div></div>' : '';
+/* Members: invite a training partner while joining is free for life (hidden for 7 days after "Not now") */
 function inviteCard(){
-  if (!API || mode !== "account" || TODAY >= "2027-01-01") return '';
+  if (!foundLive() || mode !== "account") return '';
   let skip = null; try { skip = localStorage.getItem("hy-invskip"); } catch(e){}
   if (skip && daysBetween(skip, TODAY) < 7) return '';
-  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; refreshFounding(); }).catch(() => { fspots = 0; }); return ''; }
-  if (fspots <= 0) return '';
   if (feat.refreward) loadInvites();
   const rw = feat.refreward && inv && inv.d && inv.d.reward;
   return '<section class="card invc" style="--tone:var(--accent-2)"><div class="card-h">' + ic("share") + '<span class="lbl">' + (feat.refreward ? 'Bring 2 training partners' : 'Bring a training partner') + '</span><button class="linkbtn r" type="button" data-act="invskip">Not now</button></div>' +
-    '<p class="sub">' + fspots + ' Founding 100 spot' + (fspots === 1 ? '' : 's') + ' left. The first 100 members to join before Jan 1 get Mileset free for life, like you.</p>' +
+    '<p class="sub">Everyone who joins before January 1 gets Mileset free for life.</p>' +
     (rw ? rewardHtml(rw) : '') +
     '<button class="btn primary block" type="button" data-act="invite" data-from="today">' + ic("share") + 'Send an invite</button>' +
     '<button class="linkbtn" type="button" data-act="go" data-scr="invites" style="justify-self:center">See who joined through your link</button></section>';
@@ -18891,19 +18844,17 @@ function trainDays(){
   return s.size;
 }
 function partnerCard(){
-  if (!API || mode !== "account" || TODAY >= "2027-01-01") return '';
+  if (!foundLive() || mode !== "account") return '';
   let st = null; try { st = localStorage.getItem("hy-pm"); } catch(e){}
   if (st){ const k = st.split(" ")[0]; if (k === "sent" || k === "skip") pmReport(k); return ''; }   // answered on this phone before the server knew
   if (uset.pm === "sent" || uset.pm === "skip") return '';   // answered on another device
   const n = trainDays(); if (n < PM_N) return '';
-  if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; refreshFounding(); }).catch(() => { fspots = 0; }); return ''; }
-  if (fspots <= 0) return '';
   if (feat.refreward) loadInvites();
   const rw = feat.refreward && inv && inv.d && inv.d.reward;
   if (!tdPeek) pmReport("shown");
   return '<section class="card invc pmc" style="--tone:var(--accent-2)"><div class="card-h">' + ic("share") + '<span class="lbl">Training with someone?</span><button class="linkbtn r" type="button" data-act="pmskip">Not now</button></div>' +
     '<p class="pm-t"><b>' + n + ' workouts done.</b> Send one training partner your link and train together.</p>' +
-    '<p class="sub">' + fspots + ' Founding 100 spot' + (fspots === 1 ? '' : 's') + ' left: they get Mileset free for life if they join before Jan 1.' + (feat.refreward ? ' Bring 2 who build a plan and Matthew reviews yours personally.' : '') + '</p>' +
+    '<p class="sub">They get Mileset free for life if they join before January 1.' + (feat.refreward ? ' Bring 2 who build a plan and Matthew reviews yours personally.' : '') + '</p>' +
     (rw && rw.have ? rewardHtml(rw) : '') +
     '<button class="btn primary block" type="button" data-act="pmsend">' + ic("share") + 'Send them your link</button></section>';
 }
@@ -19444,7 +19395,7 @@ document.addEventListener("click", ev => {
   if (act === "q7done"){ q7Now = "skip"; render(); return; }
   if (act === "pmskip"){ try { localStorage.setItem("hy-pm", "skip " + TODAY); localStorage.setItem("hy-invskip", TODAY); } catch(e){} pmReport("skip"); render(); return; }
   if (act === "pmsend"){
-    const url = partnerUrl(), msg = "I'm training with Mileset: one plan for running and lifting, plus a readiness score from how I slept. The first 100 members get it free for life (until Jan 1). Want to do it with me? " + url;
+    const url = partnerUrl(), msg = "I'm training with Mileset: one plan for running and lifting, plus a readiness score from how I slept. Join before January 1 and it's free for life. Want to do it with me? " + url;
     const fin = t => { try { localStorage.setItem("hy-pm", "sent " + TODAY); } catch(e){} pmReport("sent"); if (t) toast(t); render(); };
     shareText(msg).then(r => { if (r === "sent") fin("");
       else if (r) return;

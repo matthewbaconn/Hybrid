@@ -1,13 +1,13 @@
 // The words of the automatic member emails (rewritten Dec 23, 2026). Only words and layout live here: worker.js decides who
 // gets which email and when, and sends it (Resend, hello@milesetapp.com). Written as "we", signed The Mileset Team, short,
 // everyday words, running and lifting first, and only features that are live. Each returns {subject, html, text}.
-// Nothing here depends on the date: the founding line shows only when worker.js passes the member's own number, and no email
+// Nothing here depends on the date: the founding line shows only when worker.js passes a number (0 = no founding number), and no email
 // says Mileset is free, so nothing goes stale when paid plans start on Jan 1. tests/member_mail.mjs
 import { APP, box, button, esc, firstName, withName, h1, mailPage, p, shot, sign, steps } from "./mail_look.mjs";
 const IG = "https://www.instagram.com/milesetapp/";
 const REPLY = "Questions or ideas? Just reply. We read every one.";
 
-/* right after sign-up. fno: their founding number, or null */
+/* right after sign-up. fno: their founding number, 0 = joined before Jan 1, 2027 without one (free for life too), or null */
 export function welcomeContent({name, fno, unsub, addr, assets}){
   const first = firstName(name), subject = withName("Welcome to Mileset", name);
   const intro = "Your running, lifting, food and recovery are now in one place.", start = "Three steps to get set up:";
@@ -15,7 +15,7 @@ export function welcomeContent({name, fno, unsub, addr, assets}){
     ["Build your plan", "Pick a race or a goal and the days you can train. Running and lifting fit into one week. Riding, swimming, triathlon and HYROX work too."],
     ["Connect your watch", "WHOOP, Garmin, Apple Watch, Oura and others bring in your sleep and recovery, so you know when to push and when to go easier."],
     ["Track your food", "Scan a barcode, take a photo or type it in. Mileset shows your calories, protein, carbs and fat, and what's left for the day."]];
-  const found = fno ? "You're Founding Member #" + fno + " of 100. Mileset is free for you for life, including everything in Pro. Thank you for being here early." : null;
+  const found = fno == null ? null : (fno ? "You're Founding Member #" + fno + ". " : "You joined before January 1, so ") + "Mileset is free for you for life, including everything in Pro. Thank you for being here early.";
   const html = mailPage({subject, pre: "Build your plan, connect your watch, track your food.", foot: "You're getting this because you just made a Mileset account.", addr, unsub,
     inner: h1(subject) + p(intro) + (found ? box('<div style="font-size:15px;line-height:1.5;color:#0B0B0D">' + esc(found) + '</div>') : "") + p(start) + steps(list) + button("Open Mileset", APP) + shot("today", assets) +
       p(REPLY).replace("</p>", ' We\'re also on Instagram, <a href="' + IG + '" style="color:#A81F23">@milesetapp</a>.</p>') + sign});
@@ -56,6 +56,15 @@ export const smallerFirstContent = ({name, unsub, addr}) => planMail({name, unsu
     "Wear a watch or a ring? Connect Garmin, WHOOP, Oura or Apple Health, and your workouts and recovery come in on their own.",
     "Was something confusing or missing? Reply with one line. We read every reply.",
     "This is the last reminder we'll send about your first workout."]});
+/* once: trained in the first weeks, then 3 to 9 days quiet (Dec 29, 2026, day-7 retention) */
+export const lullContent = ({name, unsub, addr}) => planMail({name, unsub, addr, src: "x-lull-auto",
+  subject: withName("Your next workout is small", name), head: "Your next workout is small", pre: "One short workout keeps the week going.",
+  foot: "You're getting this once, because you've started training with Mileset.",
+  before: ["You've started, and that was the hard part. A few days have gone by since your last workout. That's normal, and nothing is lost.",
+    "Open Plan and pick the shortest workout this week. Twenty easy minutes counts. Tap Done when you finish, and your week picks up from there."],
+  after: ["Short on time or sore? Press and hold a day on Plan to mark time off, and nothing counts as missed.",
+    "Logging one meal is another easy way back in. Snap a photo and see your calories, protein, carbs and fat.",
+    "Was something confusing or in the way? Reply with one line. We read every reply."]});
 /* trained before, then quiet: at most once in 60 days */
 export const comebackContent = ({name, unsub, addr}) => planMail({name, unsub, addr, src: "x-comeback-auto",
   subject: withName("Ready when you are", name), head: "Ready when you are", pre: "Everything you logged is still here.",
