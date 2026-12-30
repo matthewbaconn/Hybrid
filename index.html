@@ -1227,7 +1227,7 @@ html body a.linkbtn.stview.stview.stview{justify-self:center;color:var(--strava)
 .fdate .arrow{background:var(--surface)}
 .coach{display:flex;gap:11px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:13px 14px} .coach > div{min-width:0;flex:1} .coach > .cav{margin-top:1px}
 .coach > .ic{color:var(--accent-2);margin-top:2px}
-.gattr{display:block;font-size:var(--fs-12);line-height:1.35;color:var(--muted);margin:3px 0 0} .ask-m.a + .gattr{margin:-4px 0 0 4px}
+.gsrc{display:block;font-size:var(--fs-12);line-height:1.35;color:var(--muted);margin:3px 0 0} .ask-m.a + .gsrc{margin:-4px 0 0 15px}
 .coach b{display:block;font-weight:700} .coach .num{display:block;font-size:var(--fs-13);color:var(--muted);margin:2px 0}
 .coach p{margin:4px 0 0;font-size:var(--fs-15);line-height:1.5} .coach strong{color:var(--ink)}
 .assess{display:grid;gap:2px;border-radius:var(--r-xs);padding:10px 12px;background:var(--sunk)}
@@ -2397,6 +2397,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .rc-wk i.d,.rc-wk i.me{background:var(--ink)} .rc-wk i.me{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 28%,transparent)}
 .rc-wk i.x{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
 .rc-wkl{font-size:var(--fs-15);color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
+.gattr{display:block;font-size:var(--fs-12);line-height:1.35;color:var(--muted);margin:3px 0 0}
 .rc-coach p{color:var(--ink)} .rc-coach .card-h .r{font-size:var(--fs-12);color:var(--muted)}
 .rc-coach .gattr{font-size:var(--fs-11);line-height:1.4;color:var(--muted);margin:2px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .rc-row{display:flex;gap:12px;align-items:center;min-width:0} .rc-row > div{min-width:0;flex:1}
@@ -4130,7 +4131,7 @@ html .tdy.t6.sx .ds > .dh + .card.srcq .chips button{background:none!important;b
 .pa-tile{gap:6px;align-content:start}
 .pa-num{font:700 var(--fs-28)/1.1 var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
 .pa-num small{font:500 var(--fs-13)/1 var(--f-body);color:var(--muted)}
-.pa-tile .pa-chip{justify-self:start} .pa-rec > .gattr{text-align:center}.t6rcard > .gattr{margin-inline:6px}
+.pa-tile .pa-chip{justify-self:start} .t6rcard > .gattr{margin-inline:6px}
 .pa-ch{width:100%;height:90px;display:block;overflow:visible}
 .pa-sh .pa-ch{height:140px}
 .pa-band{fill:color-mix(in srgb,var(--hint) 24%,transparent)}.pa-bedge{fill:none;stroke:var(--hint);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}   /* your normal: a tint with an edge that shows in both looks (3:1) */
@@ -5994,7 +5995,8 @@ const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", 
 /* Where a synced workout came from is plain text in the muted meta line, same size and colour as the date. Garmin API Brand Guidelines
    (https://developer.garmin.com/downloads/brand/Garmin-Developer-API-Brand-Guidelines.pdf), "Title-level or primary displays" and
    "Secondary screens": the attribution "can include the Garmin tag logo ... or simply be listed in appropriately sized text: 'Garmin [device model]'.
-   If the device model is not provided or unknown via the API, list Garmin as the data source." We store no device model, so it says "Garmin".
+   If the device model is not provided or unknown via the API, list Garmin as the data source." Garmin sends a model with a workout (activities.stats.dev, shown as "Recorded with" under More details), but we get none with sleep,
+   resting heart rate, HRV, stress or Body Battery.
    Strava: "Strava" here and the "View on Strava" link on the workout (Strava guidelines section 3). */
 const srcName = (s, none) => s === "strava" ? "Strava" : s === "garmin" ? "Garmin" : s === "sample" ? "Sample" : s === "apple" ? "Apple Health" : DEV_NAME[s] || none;
 const DEV_SCORE = {oura: "Oura readiness", whoop: "WHOOP recovery", polar: "Nightly Recharge"};
@@ -6002,15 +6004,24 @@ let ci = null, wf = null, aw = {open: false, err: "", busy: false};
 let reviews = {}, notes = [], uset = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true, n_evening: true, n_recap: true}, pushInfo = {key: null, devices: 0}, coachOn = false;
 const reviewFor = a => reviews[a.id] || null;
 const VCLS = {ok: "good", easy: "easy", hard: "warn", unknown: "muted", extra: "good"};
-/* Garmin attribution (Garmin API brand guidelines, Nov 17): anything worked out with Garmin device data as an input says
-   so right under its heading, in Garmin's own sample wording. Shown only where Garmin data really was an input. */
+/* Garmin attribution (Garmin API Brand Guidelines, V 6.30.2025). Matthew, Dec 30: no long sentence out in the open, "the app should be
+   clean and simple view". The guidelines ask every screen with Garmin data, or a number worked out from it, to name Garmin in "appropriately
+   sized text" by the heading or the data, and never only "in tooltips, footnotes or expandable containers". So a screen says "Garmin" in a
+   small line it already has, and the full sentence is on the Sources page. Only where Garmin data really was an input. */
 const GARMIN_ATTR = 'Insights derived in part from Garmin device-sourced data.';
-const gAttr = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : '';
+const gAttr = on => on ? '<small class="gsrc">Uses <span class="gby">Garmin</span> data</small>' : '';   // on its own line, only where there's no line to join
+/* Today's rings card keeps the full sentence until its redraw. A coach's note on one workout, and its recap: Garmin sends that workout's watch model, and the guidelines ask for "Garmin [device model]" when it's
+   known. The short line for those two waits for Matthew's look, so they keep the full sentence until then. */
+const gFull = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : '';
+const gBy = on => on ? ' · <span class="gby">Garmin</span>' : '';
+// a day's numbers: another tracker's night on a Garmin day is named too, so Garmin never stands for someone else's sleep
+const gDay = d => { const s = d && d.sleep_src; return (s && s !== "garmin" ? esc(sleepName(s)) + ' and ' : '') + '<span class="gby">Garmin</span>'; };
+const garminUsed = () => garmin.connected || Object.values(dev || {}).some(d => d && d.source === "garmin") || acts.some(a => a.source === "garmin");
 function reviewHtml(rv, a, garminIn){
   // Rebuild even older notes in the current units without changing the saved review.
   if (a && (a.type === "swim" || a.type === "bike"))
     rv = {...rv, numbers: HU.sportNumbers(a, a.type === "swim" ? adxSwimT(a) : HU.rideFacts(a, units()))};
-  const gm = gAttr(garminIn || (a && a.source === "garmin"));
+  const gm = gBy(garminIn), full = gFull(!garminIn && a && a.source === "garmin");
   if (rv.askFeel){
     // Strava workout: rule-based summary, then the coach needs the person's own take (Strava data isn't sent to AI)
     const id = a ? a.id : "";
@@ -6019,7 +6030,7 @@ function reviewHtml(rv, a, garminIn){
         [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(id) + '" data-f="' + k + '"' + (feelBusy === id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
         '<input class="feelnote" id="fn-' + esc(id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept. Optional">' : '') + '</div></div>';
   }
-  return '<div class="coach"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><div><small class="ai">Coach\'s note <i>· AI</i></small><b>' + esc(rv.headline) + '</b>' + gm + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
+  return '<div class="coach"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><div><small class="ai">Coach\'s note <i>· AI' + gm + '</i></small><b>' + esc(rv.headline) + '</b>' + full + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
     (askOn() && (!a || a.source !== "strava") ? '<button class="linkbtn askab" type="button" data-act="askabout" data-t="' + esc([rv.headline, rv.meaning, rv.next ? "Next: " + rv.next : ""].filter(Boolean).join(" ").slice(0, 480)) + '">Ask about this</button>' : '') + '</div></div>';
 }
 let feelBusy = null;
@@ -6137,9 +6148,8 @@ function readyCard2(r, sg, fromGarmin, mn){
     sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA, "", "hrv") : '',
     sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA, "", "rhr") : ''].filter(Boolean).join('');
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
-    '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone, r.level) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p></div></div>' +
+    '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone, r.level) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p>' + (fromGarmin && stats ? '<small class="gsrc">' + gDay(dev[TODAY]) + '</small>' : '') + '</div></div>' +   // Garmin's brand rules: by the heading
     (stats ? '<div class="dthree">' + stats + '</div>' : '<p class="dp dsub" style="padding-top:0">Waiting for last night\'s watch numbers.</p>') +
-    (fromGarmin && stats ? '<div class="dp" style="padding-top:0">' + gAttr(true) + '</div>' : '') +   // Garmin's brand rules: credit device-sourced numbers where they show
     (mn ? '<details class="rnote"><summary class="dr">' + ic("spark") + '<span class="dgrow">Coach: ' + esc(mn.headline) + '</span>' + D_CHEV + '</summary><p>' + esc((mn.lines || []).join(" ")) + '</p></details>' : '') +
     (askOn() ? '<button class="dr dhair rfeel" type="button" data-act="askfeel"><span class="dgrow">Tell your coach how you feel</span>' + D_CHEV + '</button>' : '') + '</div>';
 }
@@ -6152,7 +6162,7 @@ function watchReadyCard(){
     sg.hrv ? 'HRV ' + Math.round(sg.hrv) + ' ms' + (sg.hrvA ? ' (your normal ' + Math.round(sg.hrvA) + ')' : '') : '',
     sg.rhr ? 'resting HR ' + Math.round(sg.rhr) + (sg.rhrA ? ' (your normal ' + Math.round(sg.rhrA) + ')' : '') : ''].filter(Boolean);
   return '<section class="card ci-done wr" style="--tone:var(--' + r.tone + ')"><div class="ci-row"><b>' + r.score + '</b><div><strong>' + r.word + '</strong><span>' + (bits.length ? (fromGarmin ? 'From your Garmin · ' : 'From your watch · ') + esc(bits.join(' · ')) : 'Waiting for last night\'s watch numbers') + '</span></div>' + feelBtn() + '</div>' +
-    (r.watch ? '<p class="sub">' + esc(r.watch.join(' · ')) + '.</p>' : '') + (mn ? reviewHtml({headline: mn.headline, meaning: (mn.lines || []).join(" ")}, null, fromGarmin) : gAttr(fromGarmin && bits.length)) + '</section>';
+    (r.watch ? '<p class="sub">' + esc(r.watch.join(' · ')) + '.</p>' : '') + (mn ? reviewHtml({headline: mn.headline, meaning: (mn.lines || []).join(" ")}, null, fromGarmin) : '') + '</section>';
 }
 function checkinCard(){
   const c = checkins[TODAY], r = readiness(c, sigOn(TODAY));
@@ -7034,7 +7044,7 @@ function recapHtml(){
       [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(a.id) + '" data-f="' + k + '"' + (feelBusy === a.id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
       '<input class="feelnote" id="fn-' + esc(a.id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept. Optional">' : '') + '</section>';
   else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
-    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gAttr(R.garmin) + '</section>';
+    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gFull(R.garmin) + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + LOGO_MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
   else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") + '</section>';
   h += askRow(a);
@@ -8010,10 +8020,10 @@ function checkinRows(c, skipSleep){
 function renderRecovery(){
   const c = checkins[TODAY], sg = sigOn(TODAY), r = readiness(c, sg), days = Array.from({length: 14}, (_, i) => addDays(TODAY, i - 13));
   const yd = addDays(TODAY, -1), tDay = dev[TODAY] ? TODAY : yd, t = dev[tDay], sig = t ? sigOn(tDay) : null, garminIn = !!(dev[TODAY] && dev[TODAY].source === "garmin");
-  let h = '<h2 class="sec-t">Recovery</h2><section class="card rtoday" style="--tone:var(--' + (r ? r.tone : 'long') + ')"><div class="card-h">' + ic("heart") + '<span class="lbl">Today</span>' + (r ? '<span class="r">' + (c ? 'from your check-in' : 'from your watch') + '</span>' : '') + '</div>';
+  let h = '<h2 class="sec-t">Recovery</h2><section class="card rtoday" style="--tone:var(--' + (r ? r.tone : 'long') + ')"><div class="card-h">' + ic("heart") + '<span class="lbl">Today</span>' + (r ? '<span class="r">' + (c ? 'from your check-in' : 'from your watch') + gBy(garminIn) + '</span>' : '') + '</div>';
   if (r) h += '<div class="verdict v' + r.level + '"><i class="rnum" aria-label="Readiness ' + r.score + ' out of 100">' + r.score + '</i><div><b>' + r.word + '</b><span>' + REC_SAY[r.level] + '</span></div></div>' +
     '<div class="rscale" aria-hidden="true"><div class="rs-bar"><i class="z2' + (r.level === 2 ? ' on' : '') + '"></i><i class="z1' + (r.level === 1 ? ' on' : '') + '"></i><i class="z0' + (r.level === 0 ? ' on' : '') + '"></i><u style="left:' + Math.max(1, Math.min(99, r.score)) + '%"></u></div>' +
-    '<div class="rs-t"><span>0</span><span style="left:50%">50</span><span style="left:70%">70</span><span style="left:100%">100</span></div></div>' + gAttr(garminIn);
+    '<div class="rs-t"><span>0</span><span style="left:50%">50</span><span style="left:70%">70</span><span style="left:100%">100</span></div></div>';
   else h += watchLinked() ? '<p class="sub">Your readiness shows here once your watch syncs last night\'s sleep.</p>' + (watchFeeding() ? '' : '<button class="linkbtn" type="button" data-act="gotoday">Check in by hand</button>')
     : '<p class="sub">Do the 20-second morning check-in and your readiness shows here.</p><button class="btn primary" type="button" data-act="gotoday">Do today\'s check-in</button>';
   const rows = (c ? checkinRows(c, !!(t && t.sleep_h && tDay === TODAY)) : '') + (t && c ? '<p class="rgrp">From your watch' + (tDay === TODAY ? '' : ', yesterday') + '</p>' : !r && t ? '<p class="rgrp">From your watch, ' + (tDay === TODAY ? 'so far today' : 'yesterday') + '</p>' : '') + (t ? watchRows(t, sig) : '');
@@ -8063,7 +8073,7 @@ function recTrends(){
   }[k];
   const read = i => vals[i] == null ? {v: '–', d: dn(days[i]), n: k === "ready" ? 'No check-in or watch data' : 'Nothing recorded'} : {...C.read(i), d: dn(days[i])};
   const garminIn = k === "ready" && days.some((d, i) => rd[i] && dev[d] && dev[d].source === "garmin");
-  return '<section class="card rtrend" style="--tone:var(--long)"><div class="card-h">' + ic("bars") + '<span class="lbl">Last ' + N + ' days</span>' + (deep ? '<div class="wrng" role="group" aria-label="Range">' + [[14, "14 d"], [30, "30 d"]].map(([n, l]) => '<button type="button" data-act="recn" data-n="' + n + '" aria-pressed="' + (N === n) + '"' + (N === n ? ' class="on"' : '') + '>' + l + '</button>').join("") + '</div>' : '<span class="r">Tap any day</span>') + '</div>' + gAttr(garminIn) +
+  return '<section class="card rtrend" style="--tone:var(--long)"><div class="card-h">' + ic("bars") + '<span class="lbl">Last ' + N + ' days' + gBy(garminIn) + '</span>' + (deep ? '<div class="wrng" role="group" aria-label="Range">' + [[14, "14 d"], [30, "30 d"]].map(([n, l]) => '<button type="button" data-act="recn" data-n="' + n + '" aria-pressed="' + (N === n) + '"' + (N === n ? ' class="on"' : '') + '>' + l + '</button>').join("") + '</div>' : '<span class="r">Tap any day</span>') + '</div>' +
     (M.length > 1 ? '<div class="mseg" role="group" aria-label="What the chart shows">' + M.map(m => '<button type="button" data-act="recm" data-k="' + m[0] + '" aria-pressed="' + (m[0] === k) + '">' + m[1] + '</button>').join('') + '</div>' : '') +
     tChart({n: N, kind: C.kind, vals, color: C.color, dim: C.dim, refs: C.refs, ymax: C.ymax, ticks: C.ticks, whole: C.whole, short: C.short, labels: N > 14 ? "ends" : "all", xl, read, keys: C.keys, aria: C.aria}) +
     '<div class="figs"><div><span>Average</span><b>' + C.fig(avg) + '</b><small>' + got.length + ' of ' + N + ' days</small></div><div><span>' + C.lo + '</span><b>' + C.fig(vals[iLo]) + '</b><small>' + sd(days[iLo]) + '</small></div><div><span>' + C.hi + '</span><b>' + C.fig(vals[iHi]) + '</b><small>' + sd(days[iHi]) + '</small></div></div>' +
@@ -10765,7 +10775,7 @@ function t6Rings(day, w){
     : !watchLinked() && mode === "account" ? '<button class="t6why t6wl" type="button" data-act="go" data-scr="set-watch">Connect a watch for recovery' + D_CHEV + '</button>' : '<span></span>';
   const add = fu ? '<button class="t6add" type="button" data-act="todayfood" data-hap="light" aria-label="Add food">' + ic("plus") + 'Add food</button>' : '';
   const fromGarmin = !!(r && sg && dev && dev[TODAY] && dev[TODAY].source === "garmin");   // Garmin's brand rules: credit device-sourced numbers where they show
-  return '<section class="ds t6s"><div class="t6card t6rcard"><div class="t6rings">' + rec + trn + fu + '</div><div class="t6foot">' + lead + add + '</div>' + gAttr(fromGarmin) + (simple() && /t6wl/.test(lead) ? '' : syncLine(true)) + srcBtn(r ? "ready" : "food", "Sources for these numbers") + '</div></section>';
+  return '<section class="ds t6s"><div class="t6card t6rcard"><div class="t6rings">' + rec + trn + fu + '</div><div class="t6foot">' + lead + add + '</div>' + gFull(fromGarmin) + (simple() && /t6wl/.test(lead) ? '' : syncLine(true)) + srcBtn(r ? "ready" : "food", "Sources for these numbers") + '</div></section>';
 }
 function t6Wx(){
   if (simple() && !wxLoc()) return '';   // Build 13: the city is asked once, as a card on its turn (cityCard), and in Settings
@@ -16855,6 +16865,7 @@ function legalHtml(k){
 /* Lines for numbers that only Build 13 shows: each appears with its feature, so nobody reads about a number they can't see */
 const srcIf = (on, line) => Object.assign(line, {on}), srcLines = k => SRC[k].slice(1).filter(l => !l.on || l.on());
 const SRC = {
+  garmin: ["Your Garmin", srcIf(() => garminUsed(), [GARMIN_ATTR + " That covers your workouts, sleep, heart rate and HRV, and what we work out from them, like your recovery score and coach\'s notes. Screens that use them say \"Garmin\"."])],
   food: ["Calories, protein, carbs and fat",
     ["<b>Resting burn (BMR)</b> uses the Mifflin-St Jeor equation: your weight, height, age and sex. If you didn't tell us your sex, we use the middle of the two results.", ["Mifflin and others, 1990: a new predictive equation for resting energy", "https://pubmed.ncbi.nlm.nih.gov/2305711/"]],
     ["<b>Your day before workouts</b> is resting burn times 1.2, 1.35 or 1.5, for how active you are.", ["National Academies: physical activity levels", "https://nap.nationalacademies.org/read/11537/chapter/8"]],
@@ -16952,7 +16963,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "469";
+const APP_VERSION = "470";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -18579,7 +18590,7 @@ let paRange = null;   // the chart sheet: {k, n}
 function paRecovery(){
   const c = checkins[TODAY], sgT = sigOn(TODAY), r = readiness(c, sgT), yd = addDays(TODAY, -1);
   const tDay = dev[TODAY] ? TODAY : dev[yd] ? yd : null, t = tDay ? dev[tDay] : null, sig = tDay ? sigOn(tDay) : null;
-  const anyDev = paDays(14).some(d => dev[d]), src = readySrcName();
+  const anyDev = paDays(14).some(d => dev[d]), src = readySrcName(), gIn = !!(t && t.source === "garmin");   // Garmin is named in the line over the ring (Garmin's brand rules)
   let h = '';
   if (r){
     const k = ["good", "watch", "alert"][r.level], chip = ["Ready to train", "Go easier today", "Recovery day"][r.level];
@@ -18589,11 +18600,11 @@ function paRecovery(){
     const day = plan && dayOf(TODAY), lv = day ? day.sessions.filter(s => !s.skipped) : [], nm = lv.length ? lv[0].title.split(" · ")[0].toLowerCase() : "";
     const plan_ = !plan || !day ? '' : HP.pauseOn(plan, TODAY) ? "You're on time off today." : !lv.length ? "Today is a rest day." : r.level === 0 ? "Today's " + nm + " stays as planned." : r.level === 1 ? "Today's " + nm + " is worth easing a little." : "Make today easy or rest, and move the hard work to a better day.";
     const say = (bits.filter(Boolean).length ? bits.filter(Boolean).join(" and ").replace(/^./, x => x.toUpperCase()) + ". " : (READY_SAY[r.level] + " ")) + plan_;
-    const when = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (c ? ' · your check-in' : src ? ' · ' + src + (tDay === yd ? ', last night' : '') : '');
+    const when = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (c ? ' · your check-in' + (gIn ? ' and ' + (t.sleep_src && t.sleep_src !== "garmin" ? sleepName(t.sleep_src) + ', ' : '') + 'Garmin' : '') : src ? ' · ' + (gIn && t.sleep_src && t.sleep_src !== "garmin" ? sleepName(t.sleep_src) + ' and ' : '') + src + (tDay === yd ? ', last night' : '') : '');
     if (isClean()) h += '<section class="pa-card pa-rec qx-rec"><p class="pa-sub">' + esc(when) + '</p><div class="qx-rh">' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
-      '<div>' + paChip(k, chip) + '<p class="pa-say">' + esc(say) + '</p></div></div>' + paNights() + gAttr(!!(t && t.source === "garmin")) + '</section>';
+      '<div>' + paChip(k, chip) + '<p class="pa-say">' + esc(say) + '</p></div></div>' + paNights() + '</section>';
     else h += '<section class="pa-card pa-rec"><p class="pa-sub">' + esc(when) + '</p>' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
-      '<div class="pa-ctr">' + paChip(k, chip) + '</div>' + paNights() + '<p class="pa-say">' + esc(say) + '</p>' + gAttr(!!(t && t.source === "garmin")) + srcBtn("ready") + '</section>';
+      '<div class="pa-ctr">' + paChip(k, chip) + '</div>' + paNights() + '<p class="pa-say">' + esc(say) + '</p>' + srcBtn("ready") + '</section>';
   } else {
     h += '<section class="pa-card pa-rec pa-empty">' + paRing(0, "", "–", "Readiness", "No readiness yet") + '<h3>See your recovery</h3>' +
       '<p class="pa-say">' + (watchLinked() ? "Your readiness shows here once your watch syncs last night's sleep." : "Connect your watch or ring and your sleep, HRV and resting heart rate show here each morning. Or do the 20-second check-in.") + '</p>' + srcBtn("ready") +
@@ -18621,7 +18632,7 @@ function paRecovery(){
   if (t && t.source === "whoop" && paN(t.recovery)) tiles.push(['WHOOP recovery', t.recovery + '%', t.recovery >= 67 ? {k: "good", t: "Green"} : t.recovery >= 34 ? {k: "watch", t: "Yellow"} : {k: "alert", t: "Red"}]);
   const tk = paPick(tiles.map(x => x[2].k));
   if (cl) return h + rcRows(rows, tiles, {t, tDay, sig, c, r, slH, slSc});
-  if (tiles.length) h += '<div class="pa-tiles n' + tiles.length + '">' + tiles.map((x, i) => '<section class="pa-card pa-tile"><span class="pa-lbl">' + x[0] + '</span><b class="pa-num">' + x[1] + '</b>' + (i === tk ? paChip(x[2].k, x[2].t) : paWd(x[2].t)) + '</section>').join("") + '</div>' + (t.source === "garmin" ? gAttr(true) : '');
+  if (tiles.length) h += '<div class="pa-tiles n' + tiles.length + '">' + tiles.map((x, i) => '<section class="pa-card pa-tile"><span class="pa-lbl">' + x[0] + gBy(t.source === "garmin") + '</span><b class="pa-num">' + x[1] + '</b>' + (i === tk ? paChip(x[2].k, x[2].t) : paWd(x[2].t)) + '</section>').join("") + '</div>';
   // the charts
   const d14 = paDays(14), hrv = paVals("hrv", d14), rhr = paVals("rhr", d14), d7 = paDays(7), sl = paVals("sleep", d7);
   const lastSig = (() => { for (let i = 13; i >= 0; i--) if (dev[d14[i]]) { const s = sigOn(d14[i]); if (s) return s; } return null; })();
@@ -18661,11 +18672,11 @@ function paStages(d){
   if (tot < 60) return '';
   const pc = m => Math.round(m / tot * 100), src = n.sleep_src || n.source, aw = paN(n.awake_m) && n.awake_m > 0 ? n.awake_m : 0;
   const lbl = S.map(([, t, m]) => t + ' ' + hmin(m) + ', ' + pc(m) + '%').join(', ');
-  return '<section class="pa-card pa-stg"><div class="pa-ch-h"><h3>Sleep stages <small>' + (d === TODAY ? 'last night' : 'night before last') + '</small></h3></div>' +
+  return '<section class="pa-card pa-stg"><div class="pa-ch-h"><h3>Sleep stages <small>' + (d === TODAY ? 'last night' : 'night before last') + gBy(src === "garmin") + '</small></h3></div>' +
     '<p class="pa-big"><b>' + hmin(tot) + '</b><span>asleep' + (aw ? ' · ' + hmin(aw) + ' awake' : '') + '</span></p>' +
     '<i class="pa-split pa-stbar" role="img" aria-label="' + esc(lbl) + '">' + S.map(([k, , m]) => m > 0 ? '<u class="c-' + k + '" style="width:' + (m / tot * 100).toFixed(1) + '%"></u>' : '').join("") + '</i>' +
     '<div class="pa-stl">' + S.map(([k, t, m]) => '<div class="pa-drh"><span><i class="pa-sw c-' + k + '" aria-hidden="true"></i>' + t + '</span><b>' + hmin(m) + '</b><span class="pa-wd">' + pc(m) + '%</span></div>').join("") + '</div>' +
-    '<p class="pa-hint">' + (src ? 'From your ' + esc(sleepName(src)) + '. ' : '') + 'Most adults spend about 13–23% of the night in deep sleep and 20–25% in REM.</p>' + gAttr(src === "garmin") + '</section>';
+    '<p class="pa-hint">' + (src && src !== "garmin" ? 'From your ' + esc(sleepName(src)) + '. ' : '') + 'Most adults spend about 13–23% of the night in deep sleep and 20–25% in REM.</p></section>';
 }
 /* Muscle freshness (addendum A4): Legs, Upper body, Core from the last 72 hours of checked-off plan lifts (by session kind),
    logged exercises (by name) and run / HYROX / ride minutes. Age weights: 0-24 h 1, 24-48 h .5, 48-72 h .25.
