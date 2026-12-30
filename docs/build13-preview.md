@@ -51,8 +51,8 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `friendmap` | A real street map behind the route of a workout shared to Friends (until then the route is drawn on a plain background). The start and finish stay hidden. Shows Garmin routes to other people in a new way, so it waits for the Garmin notice: open it by name only, never through `BUILD13_OPEN = "all"`. The card names Garmin beside the workout's day, above the map | Activities > Friends, on a shared run or ride with its map on | Yes |
 
 ## Release, once Apple approves Build 13
-Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
-the same pull request. Missing or empty means held. Later, take the names and checks out.
+List the names to open in `BUILD13_OPEN` in `api/wrangler.toml`, comma-separated, and add the What's new entries in
+the same pull request. Never use `"all"`: names that can show Garmin data open one by one, after Garmin has had notice. Missing or empty means held. Later, take the names and checks out.
 
 **Before the iPhone build:** `SIZE_FROM` in `plan.js` (#890, food for short workouts) is not on the held list. It is a date, 2027-01-04,
 and it switches by itself on that day for everyone. Set it to the day Build 13 reaches members. If the new date is later than 2027-01-04,
