@@ -3921,6 +3921,8 @@ html[data-theme="light"] .fa-r + .fa-r::before{background:var(--line)}
 .eds-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .eds-chips button{min-height:36px;padding:0 13px;border:0;border-radius:var(--r-pill);background:var(--sunk);color:var(--ink);font:500 var(--fs-15)/1.2 var(--f-body)}
 .eds .ed-ds{margin-top:6px}
+.eds-seg.rn-k{margin:0 0 14px}.cale .rn-k{margin:2px 0 0}
+.eds:has(#eds-t[data-rn]) .wheels{height:180px}.eds:has(#eds-t[data-rn]) .wh{padding:72px 0;scroll-padding-top:72px}.eds:has(#eds-t[data-rn]) .wh-band{top:72px}.eds:has(#eds-t[data-rn]) .eds-seg:not(.rn-k){margin-top:12px}
 .eds-seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:16px;padding:2px;border-radius:var(--r-sm);background:var(--sunk)}
 .eds-seg button{min-height:36px;border:0;border-radius:var(--r-sm);background:none;color:var(--ink);font:500 var(--fs-15)/1.2 var(--f-body)}
 .eds-seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
@@ -6295,7 +6297,7 @@ function planVs(a){
   if (idx == null) return a.date <= TODAY && (a.type === "run" || a.type === "lift") ? {t: "Extra", tone: "mut"} : null;
   const ss = day.sessions[idx]; if (!ss) return null;
   const short = ss.type === "easy" ? "Easy run" : ss.type === "long" ? "Long run" : ss.type === "lift" ? "Strength" : ss.type === "workout" ? "Workout" : ss.type === "race" ? "Race" : ss.title.split(" · ")[0];
-  if (ss.cls) return {t: String(ss.title).split(" · ")[0] + " · done", tone: "ok"};   // a class is led by someone else: never graded
+  if (ss.cls || ss.mine && ss.type === "workout") return {t: String(ss.title).split(" · ")[0] + " · done", tone: "ok"};   // a class is led by someone else: never graded
   if (m[idx].sub) return {t: "Counted as " + short.toLowerCase(), tone: "ok"};
   let tone = "ok", word = "done";
   if (["easy", "long", "workout"].includes(ss.type)){ const v = HP.assess(plan, ss, a); if (v.verdict === "ok"){ word = "on target"; tone = "good"; } else if (v.verdict === "hard") { word = ss.type === "workout" ? "slower than target" : "faster than easy"; tone = "warn"; } else if (v.verdict === "easy") { word = "faster than target"; tone = "warn"; } }
@@ -6310,7 +6312,7 @@ function planVs(a){
 function planMatch(a){
   if (!plan || !a || a.type !== "run" || !a.date || !HP.dayOf(plan, a.date)) return null;
   const m = HP.dayMatches(plan, feedActs(), a.date), idx = Object.keys(m).find(i => m[i] && m[i].id === a.id); if (idx == null) return null;
-  const ss = HP.dayOf(plan, a.date).sessions[idx]; if (!ss || ss.cls || !["easy", "long", "workout", "race"].includes(ss.type)) return null;
+  const ss = HP.dayOf(plan, a.date).sessions[idx]; if (!ss || ss.cls || ss.mine && ss.type === "workout" || !["easy", "long", "workout", "race"].includes(ss.type)) return null;
   const rows = [], G = "good", W = "watch", X = "alert";
   if (ss.mi > 0 && a.mi > 0){ const r = a.mi / ss.mi;
     rows.push({k: "Distance", v: uDn(a.mi, 2) + ' of ' + uD(ss.mi, 1), tone: r < .9 ? W : r > 1.2 ? W : G, chip: r < .9 ? "Short" : r > 1.2 ? "Long" : "On plan"}); }
@@ -10262,6 +10264,7 @@ function sessHtml(s, key, big){
     (l => l ? '<div class="cm-links">' + l + '</div>' : '')((!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
       (!match && !isDone && date >= TODAY ? cmAddLink(key, s, date, idx) : '')) +
     (!match && !isDone && date >= TODAY && s.added ? '<button class="linkbtn" type="button" data-act="rmadd" data-key="' + key + '">Remove added workout</button>' : '') +
+    (s.mine && s.why && !big ? '<p class="fbnote">' + ic("run") + '<span>' + escU(s.why) + '</span></p>' : '') +   // a run they already do: what the plan did with it
     (note ? '<p class="fbnote">' + ic("gauge") + '<span>' + escU(note) + '</span></p>' : '') +
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
     (big && !(isEased(s) && s.was) ? '<p class="why">' + escU(s.why) + '</p>' : '') +
@@ -11342,6 +11345,7 @@ function calLabel(s){
   const mi = s.mi > 0 ? " " + uDn(s.mi, 1) : "", ty = s.type;   // in the member's units (Dec 15: a km member saw miles here)
   if (ty === "race") return s.event && s.title ? s.title : "Race";
   if (ty === "long" || s.long) return "Long" + mi;
+  if (s.mine && ty === "workout") return "Hard" + mi;   // a hard run they already do
   if (ty === "workout") return (/interval/i.test(s.title || "") ? "Intervals" : /hill/i.test(s.title || "") ? "Hills" : "Tempo") + mi;
   if (ty === "easy") return "Easy" + mi;
   return {lift: "Lift", bike: "Ride", swim: "Swim", cardio: "Cardio", hyrox: "HYROX", walk: "Walk"}[ty] || "Cardio";
@@ -11433,7 +11437,7 @@ function calMenu(){
   const row = (act, icon, t, s) => '<button class="srow" type="button" data-act="' + act + '">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + CS_CHEV + '</button>';
   calSheet("calm", '<h2 id="cs-h">Calendar</h2><div class="slist">' +
     row("pauseopen", "moon", "Pause training", "Sick, hurt or away. Then an easy week back.") +
-    row("calev", "flag", "Add race or event", "A race or event, shown on its day.") +
+    (rnOn() ? row("calev", "flag", "Add a race or run", "A race, or a run you\'re already doing.") : row("calev", "flag", "Add race or event", "A race or event, shown on its day.")) +
     row("calbz", "cal", "Mark busy days", "Days you can't train. Workouts move around.") +
     row("calmv", "swap", "Move a workout", "Give a coming session a new day.") +
     row("calkey", "help", keyOn() ? "Hide color key" : "Show color key", "What the marks under each date mean.") +
@@ -11503,12 +11507,13 @@ function upWeeksHtml(){   // every week of the new plan, to read before deciding
 const calEvents = () => HP.cleanEvents(plan.profile.events);
 function calEventOpen(){
   const goal = !!plan.raceDate, evs = calEvents();
-  calSheet("cale", '<h2 id="cs-h">Add race or event</h2><p class="sub">A race, trip or event. It shows on that day in your plan.</p>' +
+  calSheet("cale", '<h2 id="cs-h">' + (rnOn() ? 'Add a race or run' : 'Add race or event') + '</h2>' + rnKind(0) + '<p class="sub">A race, trip or event. It shows on that day in your plan.</p>' +
     '<label class="cs-f"><span>Name</span><input id="ev-n" type="text" maxlength="40" autocomplete="off" placeholder="City 10K"></label>' +
     '<label class="cs-f"><span>Date</span><input id="ev-d" type="date" min="' + TODAY + '" value="' + addDays(TODAY, 28) + '"></label>' +
     (goal ? '<label class="tgl"><input type="checkbox" id="ev-g" data-act="evgoal"><span>This is my goal race</span></label><p class="sub" id="ev-gn" hidden>Your plan rebuilds from this week toward that date. Anything you have checked off from today on is cleared.</p>' : '') +
     '<p class="cs-err" id="ev-e" role="alert" hidden></p><button class="btn primary block" type="button" data-act="evsave">Save</button>' +
     (evs.length ? '<h3 class="cs-h">Your events</h3><div class="cs-ev">' + evs.map((x, i) => '<div class="cs-er"><div><b>' + esc(x.name) + '</b><span>' + fmtD(x.date) + ' ' + x.date.slice(0, 4) + '</span></div><button class="linkbtn" type="button" data-act="evrm" data-i="' + i + '" aria-label="Remove ' + esc(x.name) + '">Remove</button></div>').join("") + '</div>' : '') +
+    (l => l.length ? '<h3 class="cs-h">Runs you\'re already doing</h3><div class="cs-ev">' + l.map((r, i) => '<div class="cs-er"><div><b>' + escU(HP.runName(r)) + '</b><span>' + escU(rnWhen(r)) + ', ' + rnSize(r) + '</span></div><button class="linkbtn" type="button" data-act="rnedit" data-i="' + i + '" aria-label="Edit ' + escU(HP.runName(r)) + '">Edit</button></div>').join("") + '</div>' : '')(rnList(plan.profile)) +
     '<button class="btn block" type="button" data-act="close">Cancel</button>');
 }
 async function calEventSave(){
@@ -11741,7 +11746,7 @@ function pv6Day(d, k){
   const gl = rest || off ? '' : (sw ? ["str"] : lv.slice(0, 2).map(s => pv6Cat(s))).filter((c, i, a) => a.indexOf(c) === i).map(c => '<i class="pv6-gl c-' + c + '" aria-hidden="true">' + ic(PV6_GL[c]) + '</i>').join("");
   const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (lv.length > 1 && nd ? nd + ' of ' + lv.length + ' done' : od ? 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
   return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' + (simple() && (did || d.paused || title !== "Rest" || mn || dn) ? ' did' : '') : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '') + (did ? ', ' + did : '') + (eat ? ', eat ' + comma(eat) + ' calories' : '')) + '. Press and hold to move or skip.">' +
-    '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + (eatR ? ' · ' + eatTxt(eat) : '') + '</span></b><p class="pv6-dd">' + det + '</p>' + (did && !rest ? '<p class="pv6-dd">' + escU(did) + '</p>' : '') + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
+    '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + (eatR ? ' · ' + eatTxt(eat) : '') + '</span></b><p class="pv6-dd">' + det + '</p>' + (did && !rest ? '<p class="pv6-dd">' + escU(did) + '</p>' : '') + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + (d.mineNo && !off && d.date >= TODAY ? '<p class="mvmark">' + escU(d.mineNo.n) + ' isn\'t in this week. Tap for why.</p>' : '') + '</div>' + right + '</article>';
 }
 /* One calendar on Plan (Matthew, Dec 21: "this screen repeats the calendar"). The week row opens into the month in the same place, as in
    the iPhone's Calendar: tap the calendar button or pull the row down; tap again or push the handle up for the week. The month keeps
@@ -11839,6 +11844,7 @@ function pdsRender(){
   const k = dow(date), st = el.scrollTop;
   el.innerHTML = '<header class="day-h pds-h"><div><h2 id="pds-h">' + (date === TODAY ? 'Today' : DAYF[k]) + ', ' + fmtD(date) + '</h2>' + (movedNote(date) ? '<p class="mvmark">' + movedNote(date) + '</p>' : '') + '</div>' + moveBtn(date) + skipBtn(date) + '</header>' +
     '<div class="day-b">' + (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, date + "-" + i, date === TODAY)).join("") + (t => /^Also/.test(t) ? '<p class="matched">' + ic("check") + '<span>' + escU(t) + '</span></p>' : '')(pv6Did(d)) : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. ' + esc(pv6Did(d) || "Walk, stretch, sleep") + '.</p>') + '</div>' +
+    (d.mineNo && date >= TODAY && !d.paused ? '<p class="fbnote">' + ic("run") + '<span>' + escU(d.mineNo.n) + ' isn\'t in your plan this day. ' + escU(d.mineNo.why) + '</span></p>' : '') +
     '<button class="btn block" type="button" data-act="close">Close</button>';
   el.scrollTop = st;
 }
@@ -11939,7 +11945,7 @@ function setCustom(sess, msg){
    Stored as profile.swaps (see applySwaps in plan.js), so reminders and the Garmin calendar follow.
    Only days from today on, never race day, and never a day with anything done or logged. */
 function canMove(date){
-  const d = plan && dayOf(date); if (!d || d.paused || date < TODAY || d.sessions.some(s => s.type === "race" || s.skipped)) return false;   // a skipped day is put back before it moves
+  const d = plan && dayOf(date); if (!d || d.paused || date < TODAY || d.sessions.some(s => s.type === "race" || s.skipped || s.mine)) return false;   // a run they already do stays on its day; a skipped day is put back before it moves
   const m = dayMatches(date); return !d.sessions.some((s, i) => sessDone(date, i, m)) && !liftLog.some(x => x.date === date);
 }
 /* a missed day: up to 7 days back, planned sessions, nothing done or logged. It can move to a day from today on. */
@@ -11951,7 +11957,7 @@ function lateOk(date){   // a day from the last week that can still be moved, sk
   if (Object.values(insteadOn(date)).some(a => a.enough)) return false;   // another workout covered that day: nothing to chase or move
   if (plan && planActs().some(a => a.date === date && HP.tooHard(plan, a))) return false;   // a harder session was done that day: nothing to chase or move
   const d = plan && dayOf(date); return !!d && date < TODAY && !HP.cleanPauses(plan.profile.pauses).some(x => x.from > date && x.from <= TODAY) && date >= addDays(TODAY, -7) && date >= (plan.profile.built || "") && d.sessions.some(s => !s.skipped) && !d.sessions.some(s => s.type === "race"); }
-const canMoveFrom = date => canMove(date) || missedDay(date);
+const canMoveFrom = date => canMove(date) || missedDay(date) && !HP.hasMine(dayOf(date));
 function moveTargets(date){
   const out = []; for (let k = -7; k <= 7; k++){ const x = addDays(date, k), d = k && x >= TODAY && dayOf(x); if (d && canMove(x)) out.push(d); }
   return missedDay(date) ? out.sort((a, b) => (a.sessions.length ? 1 : 0) - (b.sessions.length ? 1 : 0) || a.date.localeCompare(b.date)) : out;
@@ -14586,9 +14592,9 @@ function edGoals(st){
       : p.goal === "everyday" && p.bodyGoal !== "maintain" && p.bodyGoal ? edRow("gp-weight", "Goal weight", p.goalWeight != null ? edWeightLine(p) : "", {k: p.bodyGoal}) : ''));
   const also = (w.lifts.length ? edRow("gp-strength", "Strength", edDays(w.lifts)) : '') +
     (wg ? edRow("gp-weight", wg === "gain" ? "Build muscle" : "Lose weight", edWeightLine(p), {k: wg}) : '') + edPlus("gp-addgoal", "Add a goal");
-  const late = evs.map(x => evAfter(x.date, p, pl)), others = evs.map((x, i) => edRow("gp-ev", esc(x.name), daysBetween(TODAY, x.date) > 330 ? edDate(x.date) : fmtD(x.date), {k: x.date, sub: late[i] ? "Not in this plan" : ""})).join("") + edPlus("gp-ev", "Add a race");
+  const late = evs.map(x => evAfter(x.date, p, pl)), others = evs.map((x, i) => edRow("gp-ev", esc(x.name), daysBetween(TODAY, x.date) > 330 ? edDate(x.date) : fmtD(x.date), {k: x.date, sub: late[i] ? "Not in this plan" : ""})).join("") + rnList(p).map((r, i) => edRow("gp-rn", esc(HP.runName(r)), rnWhen(r), {k: String(i), sub: rnSize(r)})).join("") + edPlus("gp-ev", rnOn() ? "Add a race or run" : "Add a race");
   const foot = late.some(Boolean) ? late.find(Boolean).replace(/^It's/, esc(evs[late.findIndex(Boolean)].name) + " is") : evs.length ? "The days around it stay easy." + (race ? " Your " + edNoun(p) + " stays the main goal." : "") : "";
-  return hero + edH("Also working on") + edG(also) + edH("Other races") + edG(others) + edF(foot) + edG(edRow("gp-words", "Describe it in your own words", "", {quiet: 1}));
+  return hero + edH("Also working on") + edG(also) + edH(rnOn() || rnList(p).length ? "Races and runs" : "Other races") + edG(others) + edF(foot) + edG(edRow("gp-words", "Describe it in your own words", "", {quiet: 1}));
 }
 const ED_OPT = {liftGear: ["Where you lift", [["gym", "Full gym"], ["db", "Dumbbells"], ["home", "No equipment"]], "gym"], liftMin: ["Session length", [["30", "30 min"], ["45", "45 min"], ["60", "60 min"]], "45"],
   liftExp: ["Experience", [["New", "New to it"], ["Some", "Some"], ["Lots", "Years"]], "Some"], swimLevel: ["Swimming", [["new", "Learning"], ["ok", "Comfortable"], ["strong", "Strong"]], "ok"],
@@ -14674,7 +14680,7 @@ function edWheelStart(b, cols = edS.cols, after = edNote){
 }
 const edVals = () => edS.cols ? edS.cols.map(c => c.v[c.at][0]) : [];
 function edNote(){ const n = document.getElementById("eds-n"), e = document.getElementById("eds-e"); if (e) e.textContent = edS && edS.warn ? edS.warn(...edVals()) : ""; if (n && edS && edS.note) n.textContent = edS.note(...edVals()); }
-function edDone(){ const s = edS; if (!s) return; const err = s.done(...edVals()); if (!setup) return; if (err){ const e = document.getElementById("eds-e"); if (e) e.textContent = err; return; } if (edS === s) closeMenu(); edTouch(); edRender(); }
+function edDone(){ const s = edS; if (!s) return; const err = s.done(...edVals()); if (!setup && !err) return; if (err){ const e = document.getElementById("eds-e"); if (e){ e.textContent = err; e.scrollIntoView({block: "nearest"}); } return; } if (edS === s) closeMenu(); edTouch(); edRender(); }
 /* a short list: tapping a row picks it */
 const edList = (items, cur) => edG(items.map(x => '<button class="g-r ed-r" type="button" data-act="gp-pick" data-v="' + esc(x[0]) + '"' + (x[3] ? ' disabled' : '') + (String(cur) === String(x[0]) ? ' aria-current="true"' : '') + '><span>' + esc(x[1]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</span>' + (x[3] ? '<b>' + x[3] + '</b>' : x[4] ? D_NEXT : '') + '</button>').join(""));
 function edChoose(t, groups, cur, pick, foot){ edSheet({t, pick, foot, html: groups.map(([h, its]) => (h ? edH(h) : '') + edList(its, cur)).join("")}); const c = $(".eds [aria-current]"); if (c && c.scrollIntoView) c.scrollIntoView({block: "nearest"}); }
@@ -14776,13 +14782,68 @@ function edShortSheet(){
 function edEventSheet(date){
   const st = setup, p = st.p, all = HP.cleanEvents(p.events), old = date ? all.find(x => x.date === date) : null, race = !edNoRace(p), rest = all.filter(x => x !== old), pl = race ? null : edBuild(st);
   const d0 = old ? old.date : addDays(TODAY, race && p.raceDate && daysBetween(TODAY, p.raceDate) < 42 ? 7 : 28), put = l => { if (l.length) p.events = l; else delete p.events; };
-  edSheet({t: old ? "Edit race" : "Add a race", html: '<input class="eds-in" id="eds-t" maxlength="40" aria-label="Race name" autocomplete="off" placeholder="Race name" value="' + esc(old ? old.name : "") + '"><div class="eds-chips" role="group" aria-label="Common races">' + ["5K", "10K", "Half marathon", "Marathon", "HYROX"].map(x => '<button type="button" data-act="gp-evn" data-v="' + x + '">' + x + '</button>').join("") + '</div>',
+  edSheet({t: old ? "Edit race" : rnOn() ? "Add a race or run" : "Add a race", html: (old ? "" : rnKind(0)) + '<input class="eds-in" id="eds-t" maxlength="40" aria-label="Race name" autocomplete="off" placeholder="Race name" value="' + esc(old ? old.name : "") + '"><div class="eds-chips" role="group" aria-label="Common races">' + ["5K", "10K", "Half marathon", "Marathon", "HYROX"].map(x => '<button type="button" data-act="gp-evn" data-v="' + x + '">' + x + '</button>').join("") + '</div>',
     cols: edDateCols(d0), rm: old ? ["Remove this race", () => put(rest)] : null,
     note: (m, d, y) => { const x = edYmd(m, d, y); return x < TODAY ? "Pick a day from today on." : evAfter(x, p, pl) || (x === TODAY ? "Today" : edDateNote(x)); },
     done: (m, d, y) => { const x = edYmd(m, d, y), n = $("#eds-t").value.trim().slice(0, 40), dup = rest.find(e => e.date === x);
       if (!n) return "Add a name, or tap one above."; if (x < TODAY) return "Pick a day from today on."; if (race && x === p.raceDate) return "That's the day of your " + edNoun(p) + "."; if (dup) return "You already have " + dup.name + " that day.";
       if (rest.filter(e => e.date >= TODAY).length >= 20) return "You can keep up to 20 races. Remove one first.";
       put(HP.cleanEvents(rest.concat({date: x, name: n}))); } });
+}
+/* ----- a run they're already doing (Dec 30, 2026; Boss: "Yes, build it") -----
+   Parkrun every Saturday, an easy run with a friend: a run promised to someone else, not a race. In the same sheet as Add a race, a
+   switch at the top (Race, Run I'm already doing), from Goals and from the calendar's own "Add a race or run". Pick how often, easy or
+   hard, the day and the distance; the line under the wheels is what the plan will really do with it, or why it can't. The rules are in
+   plan.js (applyRuns, saveRun, runLands). Held for the build after 13 (NEXT in api/build13.mjs) as features.myruns; a run already saved
+   always shows, so it can be changed or removed. tests/runs_already.mjs */
+const rnOn = () => !!(feat && feat.myruns);
+const rnList = p => HP.cleanRuns(p.runs).filter(r => HP.runLive(r, TODAY));
+const rnWhen = r => r.every ? DAYF[dow(r.from)] + "s" : r.from === TODAY ? "Today" : DAYS[dow(r.from)] + ", " + fmtD(r.from);
+const rnSize = r => uD(r.mi) + ", " + (r.hard ? "hard" : "easy");
+const rnSeg = (act, label, its, cur) => '<div class="eds-seg" role="group" aria-label="' + label + '">' + its.map(([v, l]) => '<button type="button" data-act="' + act + '" data-v="' + v + '" aria-pressed="' + (cur === v) + '">' + l + '</button>').join("") + '</div>';
+const rnKind = run => rnOn() ? '<div class="eds-seg rn-k" role="group" aria-label="What to add"><button type="button" data-act="' + (run ? "gp-rr" : "") + '" aria-pressed="' + !run + '">Race</button><button type="button" data-act="' + (run ? "" : "gp-rk") + '" aria-pressed="' + !!run + '">Run I\'m already doing</button></div>' : '';
+function rnMiles(cur){
+  const near = x => cur != null && Math.abs(x - cur) < .051;
+  if (uM()) return edMiles("Distance", 1.3, 31, cur);
+  const v = edRange(1, 31, .5, n => [n, n + " mi"]).concat([[3.1, "5K"], [6.2, "10K"], [13.1, "Half"], [26.2, "Marathon"]]).sort((a, b) => a[0] - b[0]);
+  const c = edCol(["Distance", x => x + " mi"], v, null); c.at = v.findIndex(x => near(x[0])); if (c.at < 0){ c.at = v.findIndex(x => x[0] > cur); v.splice(c.at, 0, [cur, cur + " mi"]); c.v = v; }
+  return c;
+}
+/* o.old: the run being changed. o.cal: opened from the calendar, so Done saves the plan straight away, with Undo. In Goals it's part of the draft. */
+function rnSheet(o){
+  const st = o.cal ? null : setup, p = st ? st.p : plan.profile, old = o.old || null, base = st ? {...edFinal(st)} : p, others = rnList(p).filter(r => !(old && r.from === old.from && r.on === old.on && !!r.every === !!old.every));
+  // once something is done today, today stays as it was
+  const from0 = untouched(TODAY) && !planActs().some(x => x.date === TODAY) ? TODAY : addDays(TODAY, 1);
+  const next = wd => { let d = from0; while (dow(d) !== wd) d = addDays(d, 1); return d; };
+  const d = {every: old ? !!old.every : true, hard: !!(old && old.hard), day: old ? (old.every ? next(dow(old.from)) : old.from > from0 ? old.from : from0) : next(5), mi: old ? old.mi : uM() ? HU.distIn("5", units()) : 3.1};
+  const name = () => ($("#eds-t") || {value: ""}).value.replace(/\s+/g, " ").trim();
+  const make = () => HP.cleanRuns([{from: d.day, mi: d.mi, on: from0, ...(d.hard ? {hard: 1} : {}), ...(d.every ? {every: 1} : {}), ...(name() ? {name: name()} : {})}])[0];
+  const listed = r => HP.saveRun(base, old, r, TODAY, from0), memo = {};
+  const look = () => { const r = make(), k = [d.day, d.mi, d.hard, d.every, name()].join("|"); if (memo[k]) return memo[k];
+    const q = {...base, runs: listed(r)}, pl = st ? edBuild({...st, p: q}) : (() => { try { return adaptPlan(buildPlan(q)); } catch(e){ return null; } })(); return memo[k] = {r, l: pl ? HP.runLands(pl, r, TODAY) : null}; };
+  const dup = () => { const c = others.find(x => dow(x.from) === dow(d.day) && (d.every && x.every || !d.every && !x.every && x.from === d.day || !d.every && x.every && d.day >= x.from)); return c ? "You already have " + HP.runName(c) + (d.every || c.every ? " on " + DAYF[dow(d.day)] + "s." : " that day.") : ""; };
+  const no = () => { if (dup()) return dup(); const {l} = look(); if (!l) return ""; if (!l.of) return "Your plan ends before that day."; if (l.s) return ""; return l.no ? uX(l.no) : "Your plan doesn't run on that day."; };
+  const cols = () => { const days = [], n = 84; if (!d.every) for (let i = daysBetween(TODAY, from0); i <= n; i++){ const x = addDays(TODAY, i); days.push([x, i ? DAYS[dow(x)] + ", " + fmtD(x) : "Today"]); }
+    return [d.every ? edCol(["Day"], DAYF.map((x, i) => [i, x]), dow(d.day)) : edCol(["Day", x => DAYS[dow(x)] + ", " + fmtD(x)], days, days.some(x => x[0] === d.day) ? d.day : null), rnMiles(d.mi)]; };
+  const read = (day, mi) => { d.day = d.every ? next(+day) : day; d.mi = mi; };
+  const redraw = () => { const b = $(".eds-b"); edS.cols = cols(); b.querySelector(".wheels").outerHTML = edWheels(edS.cols); edWheelStart(b); edNote(); };
+  const save = (runs, msg, undo) => { if (st){ if (runs.length) p.runs = runs; else delete p.runs; } else calApply(HP.withRuns(plan, runs, TODAY), msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), undo); };
+  edSheet({t: old ? "Edit run" : "Add a race or run", rn: {d, read, redraw, cal: !!o.cal}, cols: cols(),
+    html: (old ? "" : rnKind(1)) + '<input class="eds-in" id="eds-t" data-rn maxlength="30" aria-label="Run name, if it has one" autocomplete="off" placeholder="Name, like parkrun (optional)" value="' + esc(old && old.name || "") + '">' +
+      rnSeg("gp-re", "How often", [["once", "Just once"], ["week", "Every week"]], d.every ? "week" : "once") + rnSeg("gp-rh", "How hard", [["easy", "Easy"], ["hard", "Hard"]], d.hard ? "hard" : "easy"),
+    note: (day, mi) => { read(day, mi); const n = no(); if (n) return n; const {l} = look(); if (!l) return ""; const late = l.date !== l.first;
+      return (late ? "Starts " : "") + DAYF[dow(l.date)] + ", " + fmtD(l.date) + ": " + uX(l.s.type === "easy" && l.s.mine.add ? l.s.mine.n + " easy, then add " + l.s.mine.add + " mi" : l.s.title) + "\n" + uX(l.s.why) + (l.s.mine.ez && l.hard ? "\nHard from " + fmtD(l.hard) + ", in place of a hard run." : "") + (late ? "\nNot before that: " + uX(l.no.charAt(0).toLowerCase() + l.no.slice(1)) : l.n ? "\n" + (l.n === 1 ? "One week can't" : l.n + " weeks can't") + " fit it safely. That day says why." : ""); },
+    rm: old ? ["Remove this run", () => save(listed(null), HP.runName(old) + " removed.", HP.runName(old) + " put back.")] : null,
+    done: (day, mi) => { read(day, mi); if (!old && others.length >= HP.RUNS_LIVE) return "You can keep up to " + HP.RUNS_LIVE + " runs here. Remove one first.";
+      if (no()) return dup() ? "Pick another day." : "Pick another day or a shorter run."; const r = make(); save(listed(r), HP.runName(r) + (old ? " changed." : " added.") + " Your plan works around it.", old ? "Your run is back the way it was." : "Run removed."); return ""; }});
+}
+function rnAct(act, a){   // the run sheet's own buttons; in the calendar also Done and Remove
+  const {d, read, redraw, cal} = edS.rn, v = a.dataset.v; if (!$(".back:not(.out) .eds")) return false;
+  if (act === "gp-re" || act === "gp-rh"){ read(...edVals()); if (act === "gp-re") d.every = v === "week"; else d.hard = v === "hard"; a.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === a)); haptic("light"); if (act === "gp-re") redraw(); else edNote(); }
+  else if (act === "gp-rr"){ if (cal) calEventOpen(); else edEventSheet(); }
+  else if (cal && act === "gp-done") edDone(); else if (cal && act === "gp-rm") edS.rm[1]();
+  else return false;
+  return true;
 }
 function edMainSheet(){
   const st = setup, p = st.p, ev = (o, g) => Object.entries(o).map(([k, v]) => [g + ":" + k, v[0]]);
@@ -14838,6 +14899,7 @@ function edBack(){
   if (st.dirty) toast("Your changes weren't saved.", () => { scr = null; setup = st; render(); });
 }
 function edAct(act, a){   // every tap on the two pages and their sheets; true when it was one of these
+  if (edS && edS.rn && rnAct(act, a)) return true;
   if (!setup || !setup.ed) return false; const st = setup, p = st.p, k = a.dataset.k, v = a.dataset.v;
   if (act === "gp-back") edBack(); else if (act === "gp-save") edSave();
   else if (act === "gp-next"){ if (!edNoRace(p) && !(p.raceDate > TODAY)){ st.err = "Pick your race day first."; edRender(); edDateSheet(); } else { scrollMem["ed:goals"] = window.scrollY; nav("fwd", () => { st.ed = "plan"; st.err = ""; render(); window.scrollTo(0, 0); }); } }
@@ -14849,7 +14911,8 @@ function edAct(act, a){   // every tap on the two pages and their sheets; true w
   else if (act === "gp-race") edChoose("Your race", [["", [["find", "Find a different race"], ["clear", "Remove this race", "Your race day stays"]]]], "", x => { if (x === "find") setTimeout(openRaceSearch, 0); else { Object.assign(p, {raceName: null, raceCity: null, raceUrl: null}); edTouch(); } });
   else if (act === "gp-addgoal") edAddGoalSheet();
   else if (act === "gp-strength") edChoose("Strength", [["", [["days", "Change lifting days", "On the training plan page"], ["off", "Remove strength", "Your plan stops planning lifts"]]]], "", x => { if (x === "days") st.ed = "plan"; else { edSetWeek(st, edWeek(st).runs, []); edTouch(); } window.scrollTo(0, 0); });
-  else if (act === "gp-weight") edWeightSheet(k); else if (act === "gp-ev") edEventSheet(k);
+  else if (act === "gp-weight") edWeightSheet(k); else if (act === "gp-ev") edEventSheet(k); else if (act === "gp-rn") rnSheet({old: rnList(p)[+k]});
+  else if (act === "gp-rk") rnSheet({});
   else if (act === "gp-evn"){ $("#eds-t").value = v; edNote(); haptic("light"); }
   else if (act === "gp-words") edWordsSheet(); else if (act === "gp-day") edTog(k, +v);
   else if (act === "gp-long") edChoose(edKind(p) === "run" ? "Long run day" : "Longer session day", [["", longOpts(edLongFrom(st), st.longWas).map(d => [d, DAYF[d]])]], p.longDay, x => { edUnseed(st); const off = longPick(p, +x); st.longKeep = true; edTouch(); if (off != null){ st.longWas = (st.longWas || []).concat(off); toast(longSaid(off, +x, p.days.length)); } });
@@ -20060,6 +20123,8 @@ document.addEventListener("click", ev => {
   if (act === "calday"){ if (performance.now() - wkNoClick < 400) return; calGoDay(a.dataset.date); return; }
   if (act === "calkey"){ try { localStorage.setItem("hy-wkkey", keyOn() ? "0" : "1"); } catch(e){} closeMenu(); render(); return; }
   if (act === "calev"){ calEventOpen(); return; }
+  if (act === "rnedit"){ rnSheet({old: rnList(plan.profile)[+a.dataset.i], cal: true}); return; }
+  if (act === "gp-rk" && !setup){ rnSheet({cal: true}); return; }
   if (act === "evgoal"){ const n = $("#ev-gn"); if (n) n.hidden = !a.checked; return; }
   if (act === "evsave"){ calEventSave(); return; }
   if (act === "evrm"){ calEventRemove(+a.dataset.i); return; }
@@ -20249,7 +20314,8 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(
   if (ev.key === "Enter" && !ev.isComposing && cms && ev.target && ev.target.matches && ev.target.matches(".cms input[data-f]:not([type=checkbox])")){ const go_ = cms.el.querySelector(".btn.primary:not(:disabled)"); if (go_){ ev.preventDefault(); ev.target.blur(); go_.click(); } } });   // Search or Return on the keyboard does what the button does
 document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
-document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); if (ev.target.id === "cm-cq"){ sizeCoachInput(ev.target); const b = ev.target.form.querySelector(".btn"); b.disabled = !ev.target.value.trim() || !!(cms && cms.busy); } });
+let rnT = 0;
+document.addEventListener("input", ev => { if (ev.target.id === "eds-t" && edS && edS.rn){ clearTimeout(rnT); rnT = setTimeout(() => { if (edS && edS.rn && $(".back:not(.out) .eds")) edNote(); }, 200); } if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); if (ev.target.id === "cm-cq"){ sizeCoachInput(ev.target); const b = ev.target.form.querySelector(".btn"); b.disabled = !ev.target.value.trim() || !!(cms && cms.busy); } });
 document.addEventListener("submit", ev => { if (ev.target.id === "cm-cf"){ ev.preventDefault(); cmTalkSend(); return; } if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); if (q) askSend(q.value, q); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
 /* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
    stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning

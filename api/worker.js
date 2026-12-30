@@ -1992,6 +1992,8 @@ function askWeek(plan, p, today){
     ...(HP.weekMixOf(p) ? {each_week: HP.weekMixOf(p), each_week_note: "Swims, bike rides and runs a week, picked by them; a short run right after the long ride isn't counted. You can't change these: they do it in Plan > Adjust plan > Each week."} : {}),
     // set classes (Dec 23): the plan counts them; only the member changes them
     ...(HP.cleanClasses(p.classes).length ? {fixed_classes: HP.cleanClasses(p.classes).map(c => ({class: HP.classTitle(c), days: names(c.days), minutes: c.min})), fixed_classes_note: "Classes they go to every week, already counted in the plan. You can't change these: they do it in Plan > Adjust plan > Classes."} : {}),
+    // runs they already do (Dec 30): the plan works around them; only the member changes them
+    ...(HP.cleanRuns(p.runs).some(r => HP.runLive(r, today)) ? {known_runs: HP.cleanRuns(p.runs).filter(r => HP.runLive(r, today)).map(r => ({run: HP.runName(r), ...(r.every ? {every: names([HP.dow(r.from)]), from: r.from} : {date: r.from}), miles: r.mi, effort: r.hard ? "hard" : "easy"})), known_runs_note: "Runs they already do with other people, already counted in the plan and kept on their day. You can't add, change or move these: they do it in Goals > Races and runs."} : {}),
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};
 }
 function askContext(U, L){

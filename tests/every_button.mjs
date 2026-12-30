@@ -14,7 +14,7 @@ const {openApp, member, pageChecks, TODAY, srv} = await import("../tools/build11
 const W = +process.env.W || 393, H = +process.env.H || 852, THEME = process.env.THEME || "dark", ON = process.env.B13 !== "0", UP = 1500;
 let bad = 0, taps = 0, miss = 0; const t = (ok, name, x) => { if (!ok) bad++; if (!ok || !name.startsWith("~")) console.log((ok ? "ok   " : "FAIL ") + name + (ok || !x ? "" : "\n     " + x)); };
 const add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-const F13 = Object.fromEntries((await import("../api/build13.mjs")).BUILD13.map(k => [k, ON]));
+const LIST = await import("../api/build13.mjs"), F13 = Object.fromEntries([...LIST.BUILD13, ...LIST.NEXT].map(k => [k, ON]));
 // the first-time tab guides are already seen here: they cover the page, and tests/calm_start.mjs tests them
 const base = o => { const m = member(o); m.features = {ask: true, rename: true, liftdays: true, rough: true, ready2: true, friends: true, ...F13}; m.settings = {...m.settings, tips: ["today", "plan", "food", "training", "activities"]}; m.push = {key: "x", devices: 0, ios: 0, ios_push: false, ios_ready: true}; return m; };
 const tri = {raceDate: add(TODAY, 90), goalSec: null, swimLevel: "ok", hours: 7, days: [0, 1, 3, 4, 5, 6], lifts: 1, liftDays: [2], prDist: "none", prSec: null, pv: 4, rwFit: 1, peak: null};
