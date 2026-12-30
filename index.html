@@ -26,10 +26,6 @@
 var l=t==="light"||t==="system"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);d.setAttribute("data-theme",l?"light":"dark");
 if(l){d.style.background="var(--bg)";var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light";
 document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.content="#F6F2EB"})}})();</script>
-<!-- The new logo (Boss, Dec 29: "make everything change to the new logo Jan 1st"). window.NL and html.newlogo turn on by themselves at midnight New York time as
-     January 1, 2027 starts, in the web app only: the iPhone app carries its own copy of the app and gets the logo in its own update. Icons, share.js
-     and the website switch in api/logo_switch.mjs at the same moment. Try it on localhost: ?newlogo=1. tests/logo_switch.mjs -->
-<script>window.NL=!/^(capacitor|ionic):/.test(location.protocol)&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&(Date.now()>=Date.parse("2027-01-01T05:00:00Z")||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]newlogo=1\b/.test(location.search));if(NL)document.documentElement.classList.add("newlogo")</script>
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
@@ -97,9 +93,6 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   /* the colored route on a workout map: right on, a little off, well off, and its dark edge; the same in both looks because the map behind is */
   --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:dark;
-  /* the opening screen from January 1 (html.newlogo): --sp-launch is the launch picture's red, which light fades from; both darken or hold
-     towards the bottom so MILESET reads (Boss, Dec 28) */
-  --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:var(--sp-launch); --sp-ink:#07080B; --sp-word:92%;
 }
 html[data-theme="light"]:root{
   --strava:#FC5200;
@@ -114,7 +107,6 @@ html[data-theme="light"]:root{
   --map:#F6F2EB;
   --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:light;
-  --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:linear-gradient(#A51F22,#7A0D12); --sp-ink:#FFFFFF;
 }
 /* names for a job, all taken from the colors above: workout types (runs red, strength Bone, other cardio rose) and heart-rate zones */
 :root{
@@ -848,20 +840,20 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
    phone), so frames dropped; and the letters were the Archivo web font, which arrived mid-animation and swapped in. Now
    every moving part is an HTML layer that only moves (transform) or fades (opacity), which the phone's GPU runs by itself
    however busy the page is, and the letters and tagline are drawn as shapes, so they never wait for a font. Same look. */
-html:not(.newlogo) #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden;contain:strict}
-html:not(.newlogo) #splash .logo{position:relative;width:232.79px;height:217.33px;margin-bottom:24px;background:none;border-radius:0;display:block}
-html:not(.newlogo) #splash .logo > div{position:absolute}
-html:not(.newlogo) #splash svg{position:absolute;display:block;overflow:visible}
-html:not(.newlogo) #splash .lg-mark path{fill:none;stroke:var(--ink);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
-html:not(.newlogo) #splash .lg-word path,html:not(.newlogo) #splash .lg-tag path{fill:var(--ink)}
-html:not(.newlogo) #splash .lg-word{overflow:hidden}                                     /* the mask the letters rise out of */
-html:not(.newlogo) #splash .lg-word .l,html:not(.newlogo) #splash .lg-word svg,html:not(.newlogo) #splash .lg-tag svg{position:absolute;inset:0;width:100%;height:100%}
-html:not(.newlogo) #splash .lg-word .l{display:block;will-change:transform;animation:sp-rise .7s cubic-bezier(.22,1,.36,1) calc(.1s + var(--i) * .05s) both}
-html:not(.newlogo) #splash .lg-mark{overflow:hidden;will-change:transform;animation:sp-wipe .5s cubic-bezier(.65,0,.35,1) .66s both}   /* top-to-bottom reveal: */
-html:not(.newlogo) #splash .lg-mark .mi{position:absolute;inset:0;will-change:transform;animation:sp-hold .5s cubic-bezier(.65,0,.35,1) .66s both}   /* the window slides down, the mark holds still */
-html:not(.newlogo) #splash .lg-tag{will-change:opacity;animation:sp-tag .55s cubic-bezier(.2,.8,.2,1) .78s both}
-html:not(.newlogo) #splash.out{animation:sp-out .26s cubic-bezier(.4,0,.2,1) .08s forwards;pointer-events:none}
-html:not(.newlogo) #splash.out .logo{animation:sp-out .15s linear forwards}   /* the logo is gone before the dark has thinned, so it never sits over page text */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden;contain:strict}
+#splash .logo{position:relative;width:232.79px;height:217.33px;margin-bottom:24px;background:none;border-radius:0;display:block}
+#splash .logo > div{position:absolute}
+#splash svg{position:absolute;display:block;overflow:visible}
+#splash .lg-mark path{fill:none;stroke:var(--ink);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+#splash .lg-word path,#splash .lg-tag path{fill:var(--ink)}
+#splash .lg-word{overflow:hidden}                                     /* the mask the letters rise out of */
+#splash .lg-word .l,#splash .lg-word svg,#splash .lg-tag svg{position:absolute;inset:0;width:100%;height:100%}
+#splash .lg-word .l{display:block;will-change:transform;animation:sp-rise .7s cubic-bezier(.22,1,.36,1) calc(.1s + var(--i) * .05s) both}
+#splash .lg-mark{overflow:hidden;will-change:transform;animation:sp-wipe .5s cubic-bezier(.65,0,.35,1) .66s both}   /* top-to-bottom reveal: */
+#splash .lg-mark .mi{position:absolute;inset:0;will-change:transform;animation:sp-hold .5s cubic-bezier(.65,0,.35,1) .66s both}   /* the window slides down, the mark holds still */
+#splash .lg-tag{will-change:opacity;animation:sp-tag .55s cubic-bezier(.2,.8,.2,1) .78s both}
+#splash.out{animation:sp-out .26s cubic-bezier(.4,0,.2,1) .08s forwards;pointer-events:none}
+#splash.out .logo{animation:sp-out .15s linear forwards}   /* the logo is gone before the dark has thinned, so it never sits over page text */
 @keyframes sp-rise{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes sp-wipe{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes sp-hold{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
@@ -4135,8 +4127,8 @@ html[data-theme="light"] .scards{border-width:0}
 /* "I did it" as the main button (Dec 6): the old .hub-hero .hcheck tint came back as a pale lavender over the solid red; red with a white label, as in Dark */
 html[data-theme="light"] .tdy .hbtn.pri.hcheck:not(.hstart ~ .hcheck):not(.hero2 .hcheck){background:var(--accent);color:var(--on-accent)}
 /* brand marks (Dec 6): the cream splash logo came out mustard, and the coach's mark and send button came out grey/white; Mileset red, as the brand is */
-html[data-theme="light"]:not(.newlogo) #splash .lg-mark path{stroke:var(--accent-2)}
-html[data-theme="light"]:not(.newlogo) #splash .lg-word path,html[data-theme="light"]:not(.newlogo) #splash .lg-tag path{fill:var(--accent-2)}
+html[data-theme="light"] #splash .lg-mark path{stroke:var(--accent-2)}
+html[data-theme="light"] #splash .lg-word path,html[data-theme="light"] #splash .lg-tag path{fill:var(--accent-2)}
 html[data-theme="light"] .cav{color:var(--accent-2)}
 html[data-theme="light"] .askbar .go{background:var(--accent);color:var(--on-accent)}
 /* guided timer (Dec 7): white label on its coloured main button, as in Dark */
@@ -4816,57 +4808,11 @@ html .card.form .ios-form label.lgA-row{display:flex;gap:12px;font-weight:400;fo
 html .card.form .ios-form input,html .card.form .ios-form select{width:auto;border-radius:0}
 html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 </style>
-<style>
-/* The new logo's own rules, only from January 1 (html.newlogo, set in <head>). One colour always; the M stands above MILESET and never beside it; top bars show
-   only the word (Boss, Dec 28). The same rules as Build 13 (Hybrid 877), which replaces the old ones: when it goes live, take its side here. */
-html.newlogo #splash{position:fixed;inset:0;z-index:100;background:var(--sp-bg);overflow:hidden;contain:strict}
-html.newlogo #splash::before{content:"";position:absolute;inset:0;background:var(--sp-launch);animation:sp-tone .3s linear both}
-@keyframes sp-tone{to{opacity:0}}
-html.newlogo #splash .logo{position:absolute;inset:0;width:auto;height:auto;border-radius:0;background:none;display:block;--m:min(22vw,140px)}
-html.newlogo #splash .logo div{position:absolute}
-html.newlogo #splash svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
-html.newlogo #splash .logo path{fill:var(--sp-ink)}
-html.newlogo #splash .i{inset:0;will-change:transform}
-html.newlogo #splash .logo .lg-mark{left:50%;top:50%;width:var(--m);aspect-ratio:354.77/266.04;transform:translate(-50%,-50%)}
-html.newlogo #splash .sp-legs{inset:0;overflow:hidden;will-change:transform;animation:sp-rise .18s cubic-bezier(.4,0,.2,1) both}
-html.newlogo #splash .sp-legs .i{animation:sp-sink .18s cubic-bezier(.4,0,.2,1) both}
-html.newlogo #splash .logo .lg-word{left:50%;top:min(var(--sp-word),calc(100% - env(safe-area-inset-bottom,0px) - 26px));width:min(41vw,260px);aspect-ratio:598.13/79.14;transform:translate(-50%,-50%)}
-html.newlogo #splash .lg-word .w{inset:0;overflow:hidden;will-change:transform;animation:sp-rise .24s cubic-bezier(.4,0,.2,1) .04s both}
-html.newlogo #splash .lg-word .i{animation:sp-sink .24s cubic-bezier(.4,0,.2,1) .04s both}
-html.newlogo #splash .sp-arm.l{transform:rotate(41.3deg)}html.newlogo #splash .sp-arm.r{transform:rotate(-41.3deg)}
-html.newlogo #splash .sp-arm.l .b{transform:rotate(-41.3deg)}html.newlogo #splash .sp-arm.r .b{transform:rotate(41.3deg)}
-html.newlogo #splash .sp-arm .w{inset:0;overflow:hidden;will-change:transform;animation:sp-in-l .14s cubic-bezier(.4,0,.2,1) .12s both}
-html.newlogo #splash .sp-arm .i{animation:sp-in-r .14s cubic-bezier(.4,0,.2,1) .12s both}
-html.newlogo #splash .sp-arm.r .w{animation-name:sp-in-r}html.newlogo #splash .sp-arm.r .i{animation-name:sp-in-l}
-html.newlogo #splash .sp-medal{position:absolute;left:36.05%;top:50%;width:27.82%;height:37.09%;border-radius:50%;background:var(--sp-ink);will-change:transform;animation:sp-medal .12s cubic-bezier(.2,.9,.3,1) .22s both}
-html.newlogo #splash .sp-open{position:absolute;left:50%;top:calc(50% + min(22vw,140px)*.139);width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 80%,transparent);opacity:0;transform:scale(.04);will-change:transform}
-html.newlogo #splash.out{animation:sp-out .08s linear .46s forwards;pointer-events:none}
-html.newlogo #splash.out .sp-open{animation:sp-open .5s cubic-bezier(.6,0,.4,1) forwards}
-@keyframes sp-sink{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
-@keyframes sp-in-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
-@keyframes sp-in-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
-html.newlogo #splash .sp-whole{animation:sp-lit 1ms linear .34s both}
-@keyframes sp-lit{from{opacity:0}}
-@keyframes sp-medal{from{transform:scale(0)}to{transform:scale(1)}}
-@keyframes sp-open{0%{opacity:0;transform:scale(.04)}10%{opacity:1}100%{opacity:1;transform:scale(2.6)}}
-@media (prefers-reduced-motion:reduce){html.newlogo #splash *{animation:none!important;transition:none!important}html.newlogo #splash.out{animation-duration:.2s;animation-delay:0s}}
-.newlogo .logo svg.mark{width:24px;height:18px;color:var(--on-accent);stroke:none}.newlogo .word-l{display:block;height:.72em;width:auto}
-.newlogo .cm-brand{color:var(--ink)}.newlogo .cm-brand .word-l{height:15px}
-.newlogo .cav .mark{width:62%;height:auto}
-.newlogo .top:has(+ .wi-run) .mark{animation:wi-in .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}.newlogo .top:has(+ .wi-run) .mark path{animation:none;stroke-dasharray:none}
-@media (prefers-reduced-motion:reduce){.newlogo .top:has(+ .wi-run) .mark{animation:none}}
-.newlogo .wel-a .wel-word{color:var(--ink)}.newlogo .wel-a .wel-word .word-l{height:17px}
-.newlogo .ob-brand{flex-direction:column;gap:11px;color:var(--ink)}.newlogo .ob-brand .mark{width:40px;height:30px;color:var(--accent-2)}.newlogo .ob-brand .word-l{height:16px}
-html.newlogo .tabbar .tb-today,html.newlogo .tabbar .tb-today[aria-current="page"]{align-content:center;justify-content:center;place-items:center}
-html.newlogo .tabbar .tb-today .ic.mark{width:28px;height:21px;margin:0;filter:none;stroke:none;fill:currentColor}   /* the M by itself; the button is named Today for screen readers */
-.newlogo .ibar-tab .ibar-logo{color:var(--ink)}.newlogo .ibar-logo .word-l{height:15px;flex:none}
-@media (max-width:374px){.newlogo .ibar-logo .word-l{height:13px}}.newlogo .ibar-l:has(.getapp,.off-pill,.pill) .ibar-logo .word-l{height:12px}
-</style>
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
 <div id="splash" aria-hidden="true"><div class="logo" role="img" aria-label="Mileset. Train for anything."><div class="lg-mark" style="left:94.07px;top:-6.63px;width:42.87px;height:145.86px"><div class="mi"><svg viewBox="462 145 103 446" style="left:6.12px;top:6.63px;width:30.62px;height:132.60px" aria-hidden="true"><path class="sp" pathLength="1" d="M550.09 158.45 L512.15 300.73 L541.96 310.21 L495.89 449.77 L531.12 459.26 L506.73 578.50"/><path class="b1" pathLength="1" d="M512.15 300.73 L482.34 361.70"/><path class="b2" pathLength="1" d="M495.89 449.77 L476.92 491.78"/></svg></div></div><div class="lg-word" style="left:0.00px;top:142.70px;width:232.79px;height:44.59px"><span class="l" style="--i:0"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M130.9 761V643.5H170.8L182.4 696Q183.1 698.8 183.9 703.2Q184.8 707.6 185.7 712.3Q186.7 717.1 187.4 720.8H188.7Q189.2 717.9 190 713.6Q190.8 709.4 191.7 704.7Q192.7 700.1 193.3 696L204.8 643.5H243.8V761H216.9V710Q216.9 703.5 217.1 697.2Q217.3 690.9 217.5 685.8Q217.8 680.8 217.8 678.4H216.4Q216.1 680.6 215.3 684.2Q214.5 687.8 213.8 691.5Q213 695.2 212.1 698.1L198 761H175.9L161.7 698.1Q161 695.7 160.2 692.2Q159.5 688.7 158.8 684.9Q158.1 681.1 157.4 678.4H156.2Q156.4 682.2 156.6 687.6Q156.7 693.1 156.8 699Q156.9 704.9 156.9 710V761Z"/></svg></span><span class="l" style="--i:1"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M285.9 761V643.5H314V761Z"/></svg></span><span class="l" style="--i:2"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M340.9 761V643.5H369V737.4H414.1V761Z"/></svg></span><span class="l" style="--i:3"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M446.1 761V643.5H524.4V666.6H474V689.9H517.4V712.8H474V737.9H525.4V761Z"/></svg></span><span class="l" style="--i:4"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M602.9 763.1Q593.8 763.1 586.1 761.3Q578.3 759.6 572.4 755.4Q566.5 751.3 563.1 744.1Q559.6 736.9 559.6 725.9Q559.6 725.4 559.6 724.5Q559.6 723.5 559.8 722.9H586.7Q586.7 723.5 586.7 724.4Q586.7 725.3 586.7 725.9Q586.7 731.4 588.5 734.6Q590.3 737.7 593.7 739.1Q597.1 740.5 601.7 740.5Q604.4 740.5 606.6 740.1Q608.7 739.6 610.5 738.7Q612.3 737.7 613.5 736.4Q614.7 735 615.3 733Q615.9 731.1 615.9 728.7Q615.9 724.7 613.7 722.1Q611.5 719.4 607.5 717.6Q603.6 715.7 598.8 714.1Q594 712.4 588.8 710.6Q583.6 708.7 578.7 706.1Q573.8 703.5 570 699.7Q566.1 695.8 563.8 690.2Q561.5 684.6 561.5 676.7Q561.5 667.3 564.8 660.5Q568 653.8 573.8 649.6Q579.5 645.4 586.8 643.3Q594.2 641.3 602.4 641.3Q610.6 641.3 617.8 643.2Q625 645.1 630.4 649.1Q635.7 653.1 638.8 659.5Q641.9 665.9 641.9 675V678.4H615.4V676.5Q615.4 672.6 614.1 669.8Q612.8 666.9 610.1 665.4Q607.4 663.9 602.7 663.9Q598.6 663.9 595.7 665Q592.8 666.1 591.4 668.3Q589.9 670.5 589.9 673.8Q589.9 677.9 592.2 680.5Q594.5 683.2 598.5 685.1Q602.4 687 607.2 688.6Q612 690.2 617.2 692Q622.4 693.8 627.3 696.4Q632.2 698.9 636 702.7Q639.8 706.4 642.2 711.9Q644.5 717.4 644.5 725.1Q644.5 738.3 639.2 746.6Q634 755 624.6 759Q615.2 763.1 602.9 763.1Z"/></svg></span><span class="l" style="--i:5"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M682.1 761V643.5H760.4V666.6H710V689.9H753.4V712.8H710V737.9H761.4V761Z"/></svg></span><span class="l" style="--i:6"><svg viewBox="125 625 783 150" aria-hidden="true"><path d="M823 761V667.1H793.1V643.5H880.6V667.1H850.9V761Z"/></svg></span></div><div class="lg-tag" style="left:41.62px;top:196.22px;width:145.68px;height:21.41px"><svg viewBox="265 805 490 72" aria-hidden="true"><path d="M285.6 859V824.5H275V819.2H302.3V824.5H291.7V859ZM309.2 859V828.5H313.8L314.2 833H314.5Q315 831.3 315.8 830.2Q316.6 829.1 317.7 828.4Q318.8 827.8 320.2 827.8Q320.8 827.8 321.3 827.9Q321.8 828 322.2 828.2V833.7H320.3Q319 833.7 317.9 834.2Q316.9 834.7 316.2 835.7Q315.4 836.7 315.1 838.3Q314.7 839.9 314.7 842V859ZM336.7 859.7Q335.2 859.7 333.8 859.2Q332.3 858.8 331.2 857.8Q330.1 856.9 329.4 855.2Q328.8 853.6 328.8 851.3Q328.8 848.7 329.8 846.8Q330.8 844.9 332.7 843.6Q334.7 842.2 337.6 841.6Q340.6 841 344.6 841V837.1Q344.6 835.6 344.2 834.6Q343.8 833.5 342.8 832.9Q341.8 832.3 340.1 832.3Q338.1 832.3 337.1 833Q336 833.7 335.7 834.7Q335.3 835.8 335.3 837V837.7H330.1Q330 837.4 330 837.1Q330 836.9 330 836.5Q330 833.4 331.3 831.5Q332.7 829.6 335 828.7Q337.3 827.8 340.3 827.8Q343.4 827.8 345.6 828.7Q347.8 829.7 348.9 831.7Q350.1 833.7 350.1 837.1V853.1Q350.1 854.1 350.5 854.6Q351 855.1 351.8 855.1H353.5V858.8Q352.7 859.1 351.7 859.4Q350.7 859.6 349.6 859.6Q348.2 859.6 347.2 859.1Q346.2 858.5 345.8 857.6Q345.3 856.6 345.1 855.3H344.7Q344 856.6 342.9 857.6Q341.7 858.6 340.2 859.1Q338.7 859.7 336.7 859.7ZM338.5 855.1Q339.7 855.1 340.8 854.6Q341.9 854.1 342.8 853.1Q343.6 852.2 344.1 850.8Q344.6 849.4 344.6 847.6V844.7Q341.1 844.7 338.8 845.4Q336.6 846.1 335.5 847.4Q334.5 848.7 334.5 850.7Q334.5 852.1 334.9 853.1Q335.4 854.1 336.3 854.6Q337.2 855.1 338.5 855.1ZM362.2 822.9V817.1H367.7V822.9ZM362.2 859V828.5H367.7V859ZM376.2 859V828.5H380.8L381.2 832.6H381.5Q382.4 830.9 383.6 829.9Q384.8 828.8 386.2 828.3Q387.7 827.8 389.4 827.8Q391.8 827.8 393.5 828.7Q395.1 829.6 396.1 831.5Q397 833.4 397 836.6V859H391.5V837.8Q391.5 836.5 391.2 835.6Q391 834.7 390.5 834Q390 833.4 389.2 833.1Q388.4 832.8 387.4 832.8Q385.8 832.8 384.5 833.8Q383.2 834.7 382.4 836.5Q381.7 838.4 381.7 841.1V859ZM423.3 859V833.1H419.9V828.5H423.3V823.6Q423.3 821.3 423.9 819.8Q424.6 818.2 425.9 817.4Q427.3 816.6 429.4 816.6Q430 816.6 430.7 816.7Q431.4 816.7 432.1 816.9Q432.7 817 433.2 817.2V821.1H430.9Q429.8 821.1 429.3 821.8Q428.8 822.5 428.8 823.7V828.5H433.2V833.1H428.8V859ZM449.7 859.7Q445.9 859.7 443.3 858.1Q440.7 856.4 439.4 852.9Q438 849.4 438 843.8Q438 838.1 439.4 834.6Q440.7 831.1 443.3 829.4Q445.9 827.8 449.7 827.8Q453.6 827.8 456.2 829.4Q458.8 831.1 460.1 834.6Q461.4 838.1 461.4 843.8Q461.4 849.4 460.1 852.9Q458.8 856.4 456.2 858.1Q453.6 859.7 449.7 859.7ZM449.7 855.1Q451.8 855.1 453.1 854.1Q454.4 853 455.1 850.7Q455.7 848.4 455.7 844.8V842.7Q455.7 839 455.1 836.7Q454.4 834.5 453.1 833.4Q451.8 832.4 449.7 832.4Q447.6 832.4 446.3 833.4Q445 834.5 444.3 836.7Q443.7 839 443.7 842.7V844.8Q443.7 848.4 444.3 850.7Q445 853 446.3 854.1Q447.6 855.1 449.7 855.1ZM474.2 859V828.5H478.8L479.2 833H479.5Q480 831.3 480.8 830.2Q481.6 829.1 482.7 828.4Q483.8 827.8 485.2 827.8Q485.8 827.8 486.3 827.9Q486.8 828 487.2 828.2V833.7H485.3Q484 833.7 482.9 834.2Q481.9 834.7 481.2 835.7Q480.4 836.7 480.1 838.3Q479.7 839.9 479.7 842V859ZM512.7 859.7Q511.2 859.7 509.8 859.2Q508.3 858.8 507.2 857.8Q506.1 856.9 505.4 855.2Q504.8 853.6 504.8 851.3Q504.8 848.7 505.8 846.8Q506.8 844.9 508.7 843.6Q510.7 842.2 513.6 841.6Q516.6 841 520.6 841V837.1Q520.6 835.6 520.2 834.6Q519.8 833.5 518.8 832.9Q517.8 832.3 516.1 832.3Q514.1 832.3 513.1 833Q512 833.7 511.7 834.7Q511.3 835.8 511.3 837V837.7H506.1Q506 837.4 506 837.1Q506 836.9 506 836.5Q506 833.4 507.3 831.5Q508.7 829.6 511 828.7Q513.3 827.8 516.3 827.8Q519.4 827.8 521.6 828.7Q523.8 829.7 524.9 831.7Q526.1 833.7 526.1 837.1V853.1Q526.1 854.1 526.5 854.6Q527 855.1 527.8 855.1H529.5V858.8Q528.7 859.1 527.7 859.4Q526.7 859.6 525.6 859.6Q524.2 859.6 523.2 859.1Q522.2 858.5 521.8 857.6Q521.3 856.6 521.1 855.3H520.7Q520 856.6 518.9 857.6Q517.7 858.6 516.2 859.1Q514.7 859.7 512.7 859.7ZM514.5 855.1Q515.7 855.1 516.8 854.6Q517.9 854.1 518.8 853.1Q519.6 852.2 520.1 850.8Q520.6 849.4 520.6 847.6V844.7Q517.1 844.7 514.8 845.4Q512.6 846.1 511.5 847.4Q510.5 848.7 510.5 850.7Q510.5 852.1 510.9 853.1Q511.4 854.1 512.3 854.6Q513.2 855.1 514.5 855.1ZM538.2 859V828.5H542.8L543.2 832.6H543.5Q544.4 830.9 545.6 829.9Q546.8 828.8 548.2 828.3Q549.7 827.8 551.4 827.8Q553.8 827.8 555.5 828.7Q557.1 829.6 558.1 831.5Q559 833.4 559 836.6V859H553.5V837.8Q553.5 836.5 553.2 835.6Q553 834.7 552.5 834Q552 833.4 551.2 833.1Q550.4 832.8 549.4 832.8Q547.8 832.8 546.5 833.8Q545.2 834.7 544.4 836.5Q543.7 838.4 543.7 841.1V859ZM574.7 869.9Q573.4 869.9 572.3 869.7Q571.2 869.5 570.7 869.4V865.3H572.9Q574.2 865.3 575.2 864.6Q576.2 864 577 862.6Q577.7 861.2 578.2 859L569.5 828.5H575.3L579.4 845.1Q579.7 845.8 579.9 847.1Q580.2 848.3 580.5 849.6Q580.8 850.9 580.9 852H581.3Q581.5 851.1 581.7 850.1Q581.9 849.1 582.1 848Q582.3 846.9 582.6 845.9Q582.8 844.9 582.9 844.2L586.6 828.5H592.1L584.1 858.2Q583.5 860.8 582.7 862.9Q581.9 865.1 580.8 866.6Q579.7 868.2 578.2 869Q576.8 869.9 574.7 869.9ZM608.3 859.7Q606.1 859.7 604.9 858.8Q603.7 857.8 603.2 856.3Q602.8 854.8 602.8 852.9V833.1H599.9V828.5H602.9L603.9 819.8H608.3V828.5H612.5V833.1H608.3V852.4Q608.3 853.8 608.7 854.4Q609.1 855.1 610.1 855.1H612.5V858.8Q611.9 859.1 611.2 859.3Q610.4 859.5 609.7 859.6Q609 859.7 608.3 859.7ZM620.2 859V817.1H625.7V832H626Q626.9 830.5 628 829.6Q629.1 828.7 630.5 828.2Q631.8 827.8 633.5 827.8Q635.8 827.8 637.5 828.7Q639.1 829.6 640.1 831.5Q641 833.4 641 836.6V859H635.5V837.8Q635.5 836.5 635.2 835.6Q635 834.7 634.5 834Q634 833.4 633.2 833.1Q632.4 832.8 631.4 832.8Q629.8 832.8 628.5 833.8Q627.2 834.7 626.4 836.5Q625.7 838.4 625.7 841.1V859ZM654.2 822.9V817.1H659.7V822.9ZM654.2 859V828.5H659.7V859ZM669.2 859V828.5H673.8L674.2 832.6H674.5Q675.4 830.9 676.6 829.9Q677.8 828.8 679.2 828.3Q680.7 827.8 682.4 827.8Q684.8 827.8 686.5 828.7Q688.1 829.6 689.1 831.5Q690 833.4 690 836.6V859H684.5V837.8Q684.5 836.5 684.2 835.6Q684 834.7 683.5 834Q683 833.4 682.2 833.1Q681.4 832.8 680.4 832.8Q678.8 832.8 677.5 833.8Q676.2 834.7 675.4 836.5Q674.7 838.4 674.7 841.1V859ZM707.2 869.9Q705 869.9 703.3 868.9Q701.6 868 700.6 866.2Q699.6 864.5 699.6 862.3Q699.6 859.9 700.8 858.1Q702.1 856.4 704 855.5Q702.5 854.8 701.8 853.5Q701 852.2 701 850.7Q701 848.7 702.2 847.3Q703.5 846 705.6 845.4Q703.7 844.1 702.7 842.1Q701.7 840 701.7 837.7Q701.7 834.8 702.9 832.5Q704.1 830.3 706.4 829.1Q708.7 827.8 712.1 827.8Q713.6 827.8 714.8 828Q716 828.3 717 828.8Q718.4 827.9 719.2 826.5Q720 825.1 720.2 823.4H725.1Q725.1 825.4 724.4 826.9Q723.8 828.4 722.6 829.4Q721.4 830.4 719.9 830.8Q721.2 832.1 721.8 833.8Q722.5 835.6 722.5 837.6Q722.5 840.4 721.3 842.7Q720.2 844.9 718 846.2Q715.8 847.5 712.4 847.5H709.1Q707.8 847.5 707 848.1Q706.2 848.7 706.2 850Q706.2 851.2 707.1 851.8Q708 852.5 709.3 852.5H717.6Q721 852.5 723 854.9Q724.9 857.2 724.9 860.7Q724.9 863.2 723.8 865.3Q722.8 867.4 720.7 868.7Q718.7 869.9 715.8 869.9ZM708.9 865.8H715.3Q716.6 865.8 717.5 865.2Q718.4 864.7 719 863.7Q719.5 862.7 719.5 861.5Q719.5 859.5 718.5 858.4Q717.6 857.2 715.9 857.2H708.9Q707.2 857.2 706.1 858.4Q705 859.6 705 861.5Q705 863.4 706.1 864.6Q707.1 865.8 708.9 865.8ZM712.1 843.5Q714.6 843.5 715.8 842Q717 840.5 717 837.7Q717 834.8 715.8 833.3Q714.6 831.8 712.1 831.8Q709.7 831.8 708.4 833.3Q707.2 834.8 707.2 837.7Q707.2 839.5 707.7 840.8Q708.3 842.1 709.4 842.8Q710.5 843.5 712.1 843.5ZM736.9 859V852.2H742.6V859Z"/></svg></div></div></div>
-<script>window.__splashAt = performance.now(); if (NL) document.getElementById("splash").innerHTML = '<div class="logo" role="img" aria-label="Mileset"><div class="lg-mark"><div class="sp-legs"><div class="i"><svg viewBox="0 0 354.77 266.04" aria-hidden="true"><path d="M20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L20.27 6.76Z"/><path d="M334.66 0L354.77 266.04L311.7 266.04C291.34 266.04 274.24 250.72 272.01 230.49L258.65 109.52L295.64 59.33L334.66 6.4Z"/></svg></div></div><div class="sp-arm l" style="left:-9.02%;top:-6.77%;width:73.29%;height:56.38%"><div class="w"><div class="i"><div class="b" style="left:12.31%;top:12%;width:136.45%;height:177.36%;transform-origin:27.62% 21.43%"><svg viewBox="0 0 354.77 266.04" aria-hidden="true"><path d="M20.27 0L77.23 0C87.48 0 97.34 3.96 104.75 11.05L177.38 75.47L181 78.7V159.8L177.25 163.1L151.36 140.36L59.13 59.49L58 60L20 8.5Z"/></svg></div></div></div></div><div class="sp-arm r" style="left:35.73%;top:-6.77%;width:73.29%;height:56.38%"><div class="w"><div class="i"><div class="b" style="left:-48.76%;top:12%;width:136.45%;height:177.36%;transform-origin:72.38% 21.43%"><svg viewBox="0 0 354.77 266.04" aria-hidden="true"><path d="M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L173.8 78.7V160L177.25 163.1L203.27 140.44L295.64 59.33L296.8 60L334.7 8.5Z"/></svg></div></div></div></div><i class="sp-medal"></i><svg class="sp-whole" viewBox="0 0 354.77 266.04" aria-hidden="true"><path d="M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z"/></svg></div><div class="lg-word"><div class="w"><div class="i"><svg viewBox="0 0 598.13 79.14" aria-hidden="true"><path d="M74.28 1.9L49.81 25.75L24.38 1.9L0 1.9L0 77.24L24.38 77.24L24.38 40.52L49.72 65.55L59.66 55.4L74.29 40.52L74.29 77.24L99.19 77.24L99.19 1.9Z"/><path d="M119.42 1.9L146.65 1.9L146.65 77.24L119.42 77.24Z"/><path d="M168.02 1.9L195.25 1.9L195.25 55.4L235.77 55.4L235.77 77.24L168.02 77.24Z"/><path d="M320.35 75.13C317.41 70.37 315.28 64.63 313.93 57.93L280.43 57.93L280.43 48.86L312.63 48.86C312.35 45.67 312.2 42.31 312.2 38.76C312.2 36.49 312.27 34.3 312.39 32.19L280.43 32.19L280.43 23.74L313.27 23.74C314.71 14.54 317.62 7.26 321.99 1.9L253.83 1.9L253.83 77.24L321.76 77.24C321.28 76.57 320.8 75.87 320.35 75.13Z"/><path d="M405.84 38.2C401.45 34.54 394.15 31.87 383.95 30.18L366.85 27.33C364.39 26.91 362.73 26.42 361.89 25.85C361.05 25.29 360.62 24.45 360.62 23.32C360.62 21.78 361.59 20.6 363.53 19.79C365.46 18.98 368.22 18.57 371.81 18.57C375.4 18.57 378.16 19.14 380.09 20.26C380.91 20.73 381.63 21.35 382.26 21.93C382.99 22.6 383.94 22.98 384.93 22.98L410.22 22.98C408.18 7.91 395.73 0 372.87 0C360.77 0 351.27 2.13 344.37 6.38C337.48 10.64 334.03 16.53 334.03 24.06C334.03 30.67 336.53 35.98 341.53 39.99C346.52 44 354.22 46.82 364.63 48.44L378.25 50.55C380.92 50.97 382.8 51.53 383.89 52.23C384.98 52.94 385.53 53.85 385.53 54.98C385.53 58.71 381.2 60.57 372.55 60.57C365.66 60.57 361.29 58.46 359.46 54.22C358.83 52.77 357.42 51.81 355.84 51.81L332.03 51.81C333.64 70.04 347.12 79.14 372.44 79.14C399.11 79.14 412.44 70.77 412.44 54.03C412.44 47.13 410.24 41.86 405.84 38.2Z"/><path d="M432.39 1.9L500.56 1.9L500.56 23.74L458.98 23.74L458.98 32.19L498.45 32.19L498.45 48.86L458.98 48.86L458.98 57.93L500.56 57.93L500.56 77.24L432.39 77.24Z"/><path d="M544.21 23.74L517.51 23.74L517.51 1.9L598.13 1.9L598.13 23.74L571.43 23.74L571.43 77.24L544.21 77.24Z"/></svg></div></div></div></div><i class="sp-open"></i>';</script>
+<script>window.__splashAt = performance.now();</script>
 <div id="ptr" class="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><svg class="ptr-i" viewBox="0 0 24 24"><path d="M12 3v4.5" opacity="1"/><path d="M5.64 5.64l3.18 3.18" opacity=".86"/><path d="M3 12h4.5" opacity=".72"/><path d="M5.64 18.36l3.18-3.18" opacity=".6"/><path d="M12 21v-4.5" opacity=".48"/><path d="M18.36 18.36l-3.18-3.18" opacity=".38"/><path d="M21 12h-4.5" opacity=".3"/><path d="M18.36 5.64l-3.18 3.18" opacity=".22"/></svg></div>
 <div class="wrap" id="app" aria-live="polite"></div>
 <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
@@ -4877,7 +4823,6 @@ html.newlogo .tabbar .tb-today .ic.mark{width:28px;height:21px;margin:0;filter:n
   <button type="button" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>
   <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
 </nav>
-<script>if (NL){ const t = document.querySelector('.tabbar .tb-today'); t.setAttribute("aria-label", "Today"); t.innerHTML = '<svg class="ic mark" viewBox="0 0 354.77 266.04" fill="currentColor" aria-hidden="true"><path d="M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z"/></svg>'; }</script>
 <button type="button" class="askbar" id="askbar" data-act="askopen" hidden><span class="cav" aria-hidden="true"></span><span class="t">Message your coach</span><i class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i></button>
 
 <script src="units.js"></script>
@@ -9410,7 +9355,7 @@ function cmJoinShow(j){
   cmJoin = j; const old = document.querySelector(".cm-join"); if (old) old.remove();
   const club = j.kind === "club", b = document.createElement("div"); b.className = "cm-join"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-labelledby", "cmj-h");
   const mine = club && crews.some(c => c.code === j.code);
-  b.innerHTML = '<div class="cm-jw"><header>' + (NL ? '<span class="cm-brand" role="img" aria-label="Mileset">' + NL_WORD + '</span>' : '<span class="cm-brand"><img src="brand/mileset-mark-192.png" alt="" width="28" height="28">Mileset</span>') + '<button type="button" class="cm-dots" data-act="cmjoinx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="cm-pf"><span class="cm-av xl' + (club ? ' club' : '') + '" aria-hidden="true">' + esc(cmIni(j.name)) + '</span><h2 id="cmj-h">' + esc(j.name) + '</h2><p>' + (club ? cmCount(j.members, "member") : 'wants to train with you') + '</p></div>' +
+  b.innerHTML = '<div class="cm-jw"><header><span class="cm-brand"><img src="brand/mileset-mark-192.png" alt="" width="28" height="28">Mileset</span><button type="button" class="cm-dots" data-act="cmjoinx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="cm-pf"><span class="cm-av xl' + (club ? ' club' : '') + '" aria-hidden="true">' + esc(cmIni(j.name)) + '</span><h2 id="cmj-h">' + esc(j.name) + '</h2><p>' + (club ? cmCount(j.members, "member") : 'wants to train with you') + '</p></div>' +
     (club && j.about ? '<p class="cm-about">' + esc(j.about) + '</p>' : '') + '<section class="cm-card">' + (club ? (j.time ? cmRow('', 'Meets ' + DAYF[j.day] + 's at ' + cmTime(j.time), "You'll see where once you join") : '') + cmRow('', 'Members see your nickname', 'And only the workouts you choose to share') : cmRow('', "See each other's workouts", 'Only the ones each of you chooses to share') + cmRow('', 'The rest stays private', 'Never your sleep, heart rate, weight, food or plan')) + '</section>' +
     (club && j.full && !mine ? '<p class="cm-about">This club is full right now.</p>' : '<button type="button" class="btn primary block" data-act="cmjointap">' + (mine ? 'Open the club' : club ? 'Join the club' : 'Be friends with ' + esc(cmFirst(j.name))) + '</button>') +
     (mode === "account" ? '' : '<p class="cm-fine cm-c">Free. You\'ll make an account first if you\'re new, then ' + (club ? 'land right in the club.' : "you're connected.") + '</p>') + '</div>';
@@ -9453,20 +9398,16 @@ async function cmQrPng(t, name, line){
   try { await document.fonts.load('800 64px Archivo'); } catch(e){}
   g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H); g.fillStyle = "#090A0D"; g.textAlign = "center"; let f = 72; do { g.font = "700 " + f + "px -apple-system, system-ui, sans-serif"; f -= 4; } while (g.measureText(name).width > W - 140 && f > 32); g.fillText(name, W / 2, 170);
   g.font = "500 38px -apple-system, system-ui, sans-serif"; g.fillText(line + " on Mileset", W / 2, 238); M.forEach((r, y) => r.forEach((v, x) => { if (v) g.fillRect(x0 + x * q, y0 + y * q, q, q); }));
-  g.font = "500 34px -apple-system, system-ui, sans-serif"; g.fillText(t.replace("https://", ""), W / 2, 1140); if (NL){ const w = 330, k = w / 598.13; g.save(); g.translate((W - w) / 2, 1212); g.scale(k, k); g.fill(new Path2D(NL_WORD.match(/ d="([^"]+)"/)[1])); g.restore(); } else { g.font = "800 52px Archivo, system-ui, sans-serif"; g.fillText("MILESET", W / 2, 1258); }
+  g.font = "500 34px -apple-system, system-ui, sans-serif"; g.fillText(t.replace("https://", ""), W / 2, 1140); g.font = "800 52px Archivo, system-ui, sans-serif"; g.fillText("MILESET", W / 2, 1258);
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("no image")), "image/png"));
 }
 
 /* ============ icons ============ */
-/* The new logo (from January 1, see NL in <head>): Daniel's own drawing, the same shapes as tools/logo.mjs. NL_MARK is the M, NL_WORD his MILESET lettering; both
-   take the text's colour. Never outlined, redrawn or in two colours. */
-const NL_MARK = '<svg class="mark" viewBox="0 0 354.77 266.04" fill="currentColor" aria-hidden="true"><path d="M334.66 0L278.17 0C267.97 0 258.16 3.91 250.77 10.93L177.38 75.47L104.75 11.05C97.34 3.96 87.48 0 77.23 0L20.27 0L0 266.04L43.03 266.04C63.41 266.04 80.52 250.7 82.73 230.44L95.95 109.45L59.13 59.49L151.36 140.36C137.29 149.05 127.91 164.61 127.91 182.36C127.91 209.61 150 231.7 177.25 231.7C204.5 231.7 226.59 209.61 226.59 182.36C226.59 164.66 217.27 149.14 203.27 140.44L295.64 59.33L258.65 109.52L272.01 230.49C274.24 250.72 291.34 266.04 311.7 266.04L354.77 266.04Z"/></svg>';
-const NL_WORD = '<svg class="word-l" viewBox="0 0 598.13 79.14" fill="currentColor" aria-hidden="true"><path d="M74.28 1.9L49.81 25.75L24.38 1.9L0 1.9L0 77.24L24.38 77.24L24.38 40.52L49.72 65.55L59.66 55.4L74.29 40.52L74.29 77.24L99.19 77.24L99.19 1.9ZM119.42 1.9L146.65 1.9L146.65 77.24L119.42 77.24ZM168.02 1.9L195.25 1.9L195.25 55.4L235.77 55.4L235.77 77.24L168.02 77.24ZM320.35 75.13C317.41 70.37 315.28 64.63 313.93 57.93L280.43 57.93L280.43 48.86L312.63 48.86C312.35 45.67 312.2 42.31 312.2 38.76C312.2 36.49 312.27 34.3 312.39 32.19L280.43 32.19L280.43 23.74L313.27 23.74C314.71 14.54 317.62 7.26 321.99 1.9L253.83 1.9L253.83 77.24L321.76 77.24C321.28 76.57 320.8 75.87 320.35 75.13ZM405.84 38.2C401.45 34.54 394.15 31.87 383.95 30.18L366.85 27.33C364.39 26.91 362.73 26.42 361.89 25.85C361.05 25.29 360.62 24.45 360.62 23.32C360.62 21.78 361.59 20.6 363.53 19.79C365.46 18.98 368.22 18.57 371.81 18.57C375.4 18.57 378.16 19.14 380.09 20.26C380.91 20.73 381.63 21.35 382.26 21.93C382.99 22.6 383.94 22.98 384.93 22.98L410.22 22.98C408.18 7.91 395.73 0 372.87 0C360.77 0 351.27 2.13 344.37 6.38C337.48 10.64 334.03 16.53 334.03 24.06C334.03 30.67 336.53 35.98 341.53 39.99C346.52 44 354.22 46.82 364.63 48.44L378.25 50.55C380.92 50.97 382.8 51.53 383.89 52.23C384.98 52.94 385.53 53.85 385.53 54.98C385.53 58.71 381.2 60.57 372.55 60.57C365.66 60.57 361.29 58.46 359.46 54.22C358.83 52.77 357.42 51.81 355.84 51.81L332.03 51.81C333.64 70.04 347.12 79.14 372.44 79.14C399.11 79.14 412.44 70.77 412.44 54.03C412.44 47.13 410.24 41.86 405.84 38.2ZM432.39 1.9L500.56 1.9L500.56 23.74L458.98 23.74L458.98 32.19L498.45 32.19L498.45 48.86L458.98 48.86L458.98 57.93L500.56 57.93L500.56 77.24L432.39 77.24ZM544.21 23.74L517.51 23.74L517.51 1.9L598.13 1.9L598.13 23.74L571.43 23.74L571.43 77.24L544.21 77.24Z"/></svg>';
-const MARK = NL ? NL_MARK : '<svg class="mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg>';
+const MARK = '<svg class="mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg>';
 /* Dec 19 (Matthew, on #699: the Today tab and the coach's icon must be the real Mileset logo, never a lightning bolt): the official
    mark's own trace, unchanged (brand/logos/01-original-trace-*.svg, the same path the splash draws), as a one-colour icon. Its line
    is set in screen pixels (non-scaling stroke) so it stays fine like the logo at every size. Used for the coach's avatar (.cav). */
-const LOGO_MARK = NL ? NL_MARK : '<svg class="mark" viewBox="462 145 103 446" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M550.09 158.45 512.15 300.73 541.96 310.21 495.89 449.77 531.12 459.26 506.73 578.50 M512.15 300.73 482.34 361.70 M495.89 449.77 476.92 491.78"/></svg>';
+const LOGO_MARK = '<svg class="mark" viewBox="462 145 103 446" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M550.09 158.45 512.15 300.73 541.96 310.21 495.89 449.77 531.12 459.26 506.73 578.50 M512.15 300.73 482.34 361.70 M495.89 449.77 476.92 491.78"/></svg>';
 const IC = {
   shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   swap: '<path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/>',
@@ -9750,7 +9691,7 @@ function ntAnswer(id, yes){
     if (scr === "notifs" && JSON.stringify(k.d.items.filter(i => !k.gone.has(i.id))) !== was) safeRender(); });
 }
 function header(){   // Dec 19 (build 11, the Mac's review: "Large tab titles that shrink on scroll, a real menu for the ... button")
-  return '<header class="ibar ibar-tab"><span class="ibar-l"><span class="ibar-logo" role="img" aria-label="Mileset">' + (NL ? NL_WORD : '<img src="brand/mileset-mark-192.png" alt="" width="26" height="26"><b aria-hidden="true">MILESET</b>') + '</span>' +
+  return '<header class="ibar ibar-tab"><span class="ibar-l"><span class="ibar-logo" role="img" aria-label="Mileset"><img src="brand/mileset-mark-192.png" alt="" width="26" height="26"><b aria-hidden="true">MILESET</b></span>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</span>' +
     '<b class="ibar-t" aria-hidden="true">' + esc(TAB_T[tab] || "") + '</b>' +
@@ -13271,7 +13212,7 @@ function renderSetup(){
     const signedOut = mode !== "account";
     return '<section class="setup view welcome wel-a' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '><div class="ob-glow wel-glow" aria-hidden="true"></div>' +
       // the website keeps its Get app pill and, on an iPhone, the beta button (both hidden in the iPhone app itself)
-      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand">' + (NL ? '<span class="wel-word" role="img" aria-label="Mileset">' + NL_WORD + '</span>' : '<img class="wel-mark" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><span class="wel-word">MILESET</span>') + '</div>' +
+      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><img class="wel-mark" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><span class="wel-word">MILESET</span></div>' +
       (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</header>' + betaBtn() +
       /* Dec 21 polish (version A, Matthew picked it): a route line draws itself across faint contour lines, then three sample
          cards ease in beside it (a day's fuel, a run, a lift). CSS only, done in under 1.2 s; a still frame with reduced motion. */
@@ -14400,7 +14341,7 @@ function pwStrengthHtml(pw, email){
 }
 const authTopHtml = act => '<div class="auth-top"><button class="auth-top-back" type="button" data-act="' + act + '" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button></div>';
 /* Sign-up, log-in and password screens (Option A, Dec 19): the real app icon and name, never the bare mark (it read as a lightning bolt). */
-const obAuthBrand = () => NL ? '<div class="ob-brand ob-brand-auth" role="img" aria-label="Mileset">' + NL_MARK + NL_WORD + '</div>' : '<div class="ob-brand ob-brand-auth"><img class="ob-logo" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><b>MILESET</b></div>';
+const obAuthBrand = () => '<div class="ob-brand ob-brand-auth"><img class="ob-logo" src="brand/mileset-mark-192.png" alt="" width="28" height="28"><b>MILESET</b></div>';
 function renderAuth(){
   const a = authv, up = a.view === "signup";
   /* Dec 22 (fit and feel; Matthew: "keep working on ALL the pages that dont look ios native"): two-factor, reset and new password
@@ -16082,7 +16023,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "428";
+const APP_VERSION = "427";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -16505,10 +16446,9 @@ async function pushOn(set){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_BASE = "2026-12-29", NEW_ID = NL && NEW_BASE < "2027-01-01" ? "2027-01-01" : NEW_BASE;   // a release bumps NEW_BASE; the new logo's entry counts from January 1
+const NEW_ID = "2026-12-29";
 const NEWS_PRO = ["Low recovery days adjust themselves", "Strength that builds", "Your week adjusts when you miss a day"];   // the Pro ones get the Pro label
 const NEWS = [
-  ...(NL ? [["star", "A new Mileset logo", "The app has a new logo and a new opening. If Mileset is on your iPhone's Home Screen from Safari, remove the icon and add it again to get the new one.", null, null, "2027-01-01"]] : []),
   ["star", "Free for life before January 1", "Everyone who joins before January 1 gets Mileset free for life, not only the first 100. A good week to invite a training partner.", null, null, "2026-12-29"],
   ["moon", "Your morning message waits for your sleep", "With notifications on, it comes when last night's sleep reaches Mileset. It shows your sleep, your readiness and today's workout, and says so if we made the workout easier. Still three a day at most, all messages together.", "recovery", null, "2026-12-28"],
   ["cal", "Adjust plan", "Tap Adjust plan at the top of Plan to change your run and lift days, weekly miles or long run day. Then tap Update my plan.", "plan", null, "2026-12-23"],
@@ -17896,17 +17836,17 @@ function progSwitch(cur){
    2. The old name (Matthew: "when it asked to allow location can you make sure it says mileset and not hybrid"). The phone writes
       that question itself with the address the app opens from, and an icon added before Nov 21 still opens app.hybrdrunning.com.
    Shown once in Settings, only in the Home Screen app: on any phone still on the old address, or on an iPhone for accounts made
-   before Dec 5. "Got it" hides it for good. From January 1 (NL) it's about the new logo: an iPhone keeps the old icon until it's added again. */
+   before Dec 5. "Got it" hides it for good. */
 const OLD_APP_HOST = "app.hybrdrunning.com";
 function redSplashTip(){
   if (isNativeIOS || !isStandalone || mode !== "account" || !me) return '';
-  const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < (NL ? "2027-01-01" : "2026-12-05"), key = NL ? "hy-logotip" : "hy-redtip";
+  const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
   if (!oldHost && !oldPic) return '';
-  try { if (localStorage.getItem(key)) return ''; } catch(e){ return ''; }
+  try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
   const how = isIOS ? 'open app.milesetapp.com in Safari and tap Share, then Add to Home Screen' : 'open app.milesetapp.com in Chrome and tap the menu, then Add to Home screen';
-  const why = oldHost ? 'Your Home Screen icon still opens Mileset\'s old address. That\'s why your phone says "hybrdrunning" when it asks for your location' + (isIOS && !NL ? ' and still flashes the old red launch screen.' : '.')
-    : NL ? 'Mileset has a new logo, and your iPhone keeps the old icon from when you added it.' : 'Your iPhone kept the old launch screen from when you added Mileset.';
-  return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("spark") + '<span class="lbl">' + (oldHost || NL ? 'Get the new Mileset icon' : 'Seeing red when Mileset opens?') + '</span><button class="linkbtn r" type="button" data-act="redtipok">Got it</button></div>' +
+  const why = oldHost ? 'Your Home Screen icon still opens Mileset\'s old address. That\'s why your phone says "hybrdrunning" when it asks for your location' + (isIOS ? ' and still flashes the old red launch screen.' : '.')
+    : 'Your iPhone kept the old launch screen from when you added Mileset.';
+  return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("spark") + '<span class="lbl">' + (oldHost ? 'Get the new Mileset icon' : 'Seeing red when Mileset opens?') + '</span><button class="linkbtn r" type="button" data-act="redtipok">Got it</button></div>' +
     '<p class="sub">' + why + ' To fix it, delete the Mileset icon, then ' + how + '. You\'ll sign in once more. Your plan and history stay.</p></section>';
 }
 const CONTACT = "hello@milesetapp.com";
@@ -18501,7 +18441,7 @@ document.addEventListener("click", ev => {
       else toast(url); });
     return;
   }
-  if (act === "redtipok"){ try { localStorage.setItem(NL ? "hy-logotip" : "hy-redtip", TODAY); } catch(e){} render(); return; }
+  if (act === "redtipok"){ try { localStorage.setItem("hy-redtip", TODAY); } catch(e){} render(); return; }
   if (act === "invskip"){ try { localStorage.setItem("hy-invskip", TODAY); } catch(e){} render(); return; }
   if (act === "revopen"){ revOpen = true; render(); return; }
   if (act === "revsend"){
@@ -19380,8 +19320,8 @@ let splashReady = !token;
    the same way as before and never holds the app back past 4s, then the whole splash fades out in 0.3s. */
 function hideSplash(){
   const el = document.getElementById("splash"); if (!el || el.dataset.go) return; el.dataset.go = "1";
-  const wait = Math.max(0, (NL ? 850 : 1500) - (performance.now() - (window.__splashAt || 0)));
-  setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", e => { if (e.target === el) el.remove(); }); setTimeout(() => el.remove(), NL ? 650 : 600); }, wait);
+  const wait = Math.max(0, 1500 - (performance.now() - (window.__splashAt || 0)));
+  setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", e => { if (e.target === el) el.remove(); }); setTimeout(() => el.remove(), 600); }, wait);
 }
 if (cmJoinFrom(location.href)){ try { const u = new URL(location.href); u.searchParams.delete("join"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch(e){} }   // a club or friend link: kept through sign-up
 setTimeout(cmJoinCheck, 400);
