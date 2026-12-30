@@ -1,6 +1,8 @@
 // How often a member may be emailed (Matthew, Dec 23, 2026: "very organized and that there's no overlapping of emails ... we want
 // to retain members and not annoy them"). One record and one set of rules, for the app and for Vesper:
 //   - never two in one day (GAP_DAY), and an automatic one-person email also stays 48 hours clear of any other (GAP_AUTO)
+//     Dec 29: that also counts an update to everyone or a trial notice still due later that day (otherToday in worker.js), and an
+//     update to everyone leaves out whoever was already emailed that day and reaches them the next (sendLate in worker.js)
 //   - at most two in any 7 days, the Friday email included
 //   - a member who has never trained gets at most two automatic emails, then nothing but Friday's
 //   - Fridays belong to the Friday email: no one-person email that day, and someone who joined that morning waits for the next one
@@ -42,10 +44,10 @@ export function askedHeld({mails, own, trained, seen, joined}, at, day){
 /** The counted emails this member got: {mails: [ms], own: how many were just to them}. */
 export async function mailsOf(env, id, created){
   const [o, b] = await env.DB.batch([
-    env.DB.prepare("SELECT sent_at FROM lifecycle_mail WHERE user_id = ? AND " + COUNTS).bind(id),
+    env.DB.prepare("SELECT kind, sent_at FROM lifecycle_mail WHERE user_id = ? AND " + COUNTS).bind(id),
     env.DB.prepare("SELECT sent_at FROM mail_sent WHERE sent > 0 AND sent_at >= ? ORDER BY sent_at DESC LIMIT 20").bind(String(created || ""))]);
   const ms = r => (r.results || []).map(x => Date.parse(x.sent_at)).filter(Number.isFinite);
-  return {mails: [...ms(o), ...ms(b)], own: (o.results || []).length};
+  return {mails: [...ms(o), ...ms(b)], own: (o.results || []).filter(x => !/^u:/.test(x.kind)).length};
 }
 /** Members the Friday email leaves out this week: joined or emailed in the last day, already at two this week, or gone quiet for 60
     days (they get only the monthly surprise). Returns a Set of ids. */
@@ -54,7 +56,18 @@ export async function fridaySkips(env, at, surprise = false){
   const bulk = +((await env.DB.prepare("SELECT COUNT(*) AS n FROM mail_sent WHERE sent > 0 AND sent_at > ? AND sent_at <= ?").bind(wk, iso(at)).first()) || {}).n || 0;
   const rows = (await env.DB.prepare("SELECT user_id, MAX(sent_at) AS last, COUNT(*) AS n FROM lifecycle_mail WHERE " + COUNTS + " AND sent_at > ? AND sent_at <= ? GROUP BY user_id").bind(wk, iso(at)).all()).results || [];
   const more = (await env.DB.prepare("SELECT id FROM users WHERE (created > ?1 AND created <= ?2) OR (?3 = 0 AND max(created, COALESCE(last_seen, '')) < ?4)").bind(iso(at - GAP_DAY), iso(at), surprise ? 1 : 0, iso(at - LONG_QUIET)).all()).results || [];
-  return new Set([...rows.filter(r => at - Date.parse(r.last) < GAP_DAY || r.n + bulk >= WEEK_MAX).map(r => r.user_id), ...more.map(r => r.id)]);
+  const free = (await env.DB.prepare("SELECT user_id FROM lifecycle_mail WHERE via = 'mail' AND sent_at > ? AND sent_at <= ?").bind(iso(at - GAP_DAY), iso(at)).all()).results || [];   // a trial notice this morning counts today (Dec 29)
+  return new Set([...rows.filter(r => at - Date.parse(r.last) < GAP_DAY || r.n + bulk >= WEEK_MAX).map(r => r.user_id), ...more.map(r => r.id), ...free.map(r => r.user_id)]);
+}
+/** Who has had any email on the day of `at`, the welcome and trial notice included, or in the `gap` before it: {all, ids}. all: an email
+    to everyone went out. joined: false = leave the welcome out. day: ms -> Eastern date. not: the id of an update that doesn't count (the one being caught up on). */
+export async function hadToday(env, at, day, {gap = GAP_DAY, not = "", joined = true} = {}){
+  const from = iso(at - 25 * HOUR), hit = x => { const m = Date.parse(x); return m <= at && (day(m) === day(at) || at - m < gap); };
+  const [a, b, c] = await env.DB.batch([
+    env.DB.prepare("SELECT user_id AS id, sent_at AS t FROM lifecycle_mail WHERE via = 'mail' AND sent_at > ?").bind(from),
+    env.DB.prepare("SELECT id, created AS t FROM users WHERE created > ?").bind(joined ? from : iso(at)),
+    env.DB.prepare("SELECT sent_at AS t FROM mail_sent WHERE sent > 0 AND sent_at > ? AND id <> ?").bind(from, not)]);
+  return {all: (c.results || []).some(x => hit(x.t)), ids: new Set([...(a.results || []), ...(b.results || [])].filter(x => hit(x.t)).map(x => x.id))};
 }
 /** The latest email to everyone in the last day: {id, sent_at}, or null. Two never go out on one day. */
 export async function bulkToday(env, at, not = ""){
@@ -89,6 +102,7 @@ export async function claimForVesper(env, {uids, tag, untilTrained, weekday, ask
     }
     const why = asked ? askedHeld({...who, joined: u.created}, at, day) : heldBack({...who, weekday}, at);
     if (why){ no(why); continue; }
+    if (!asked && ahead && (ahead.all || ahead.ids.has(id) || day(Date.parse(u.created)) === day(at))){ no(ahead.all ? "update_today" : "same_day"); continue; }   // Dec 29: the rest of today counts for Vesper's automatic emails too
     if (await race(id)){ no("race_week"); continue; }
     if (dry ? await env.DB.prepare("SELECT 1 FROM lifecycle_mail WHERE user_id = ? AND kind = ?").bind(id, "v:" + tag).first() : !(await claimMail(env, id, "v:" + tag, at))){ no("already_sent"); continue; }
     allow.push(id);
@@ -99,7 +113,7 @@ export async function claimForVesper(env, {uids, tag, untilTrained, weekday, ask
 /* ---------- what goes out today ----------
    Names, times and counts only: never a member's name, address or id. */
 export const MAIL_NAMES = {nudge7: "No plan yet, a week after joining", first_workout: "First workout reminder", first_workout2: "A smaller first workout", comeback: "Comeback", race: "Race week", trial_end: "Trial ending notice"};
-export const mailName = kind => MAIL_NAMES[kind.replace(/^(comeback|race)_.*/, "$1")] || (/^v:/.test(kind) ? "Vesper: " + kind.slice(2) : kind);
+export const mailName = kind => MAIL_NAMES[kind.replace(/^(comeback|race)_.*/, "$1")] || (/^v:/.test(kind) ? "Vesper: " + kind.slice(2) : /^u:/.test(kind) ? "An update, a day later for members emailed that day" : kind);
 /** Already sent on this day (from..to in ms), from the record. */
 export async function sentToday(env, from, to){
   const a = (await env.DB.prepare("SELECT kind, COUNT(*) AS n, MIN(sent_at) AS first FROM lifecycle_mail WHERE via = 'mail' AND kind <> 'welcome' AND (ok = 1 OR kind LIKE 'v:%') AND sent_at >= ? AND sent_at < ? GROUP BY kind").bind(iso(from), iso(to)).all()).results || [];
