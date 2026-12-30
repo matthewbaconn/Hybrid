@@ -1911,7 +1911,7 @@ function actSummary(plan, acts, a, today, maxHr){
   const how = a.rpe > 0 || a.feel ? "from how you said it felt" : a.avg_hr > 0 && maxHr ? "from your heart rate" : "typical for " + sp.label.toLowerCase();
   const out = {label: sp.label, rpe, load, word, lines: []};
   out.name = niceSport(a) || sp.label;
-  out.headline = out.name + (a.minutes ? " · " + a.minutes + " min" : "") + " · " + word;
+  out.headline = out.name + (a.minutes ? " · " + (a.seconds ? fmtTime(runSecs(a)) : a.minutes + " min") : "") + " · " + word;
   out.lines.push("Effort " + rpe + "/10 (" + how + "). Training load " + load + ".");
   if (!plan) return out;
   const m = dayMatches(plan, acts, a.date), idx = Object.keys(m).find(i => m[i].id === a.id), day = dayOf(plan, a.date);
@@ -1959,7 +1959,7 @@ function workPace(a, P){
 }
 function paceRange(P, k){ return k === "E" || k === "L" ? fmtPace(P[k][0]) + "–" + fmtPace(P[k][1]) : fmtPace(P[k] - 5) + "–" + fmtPace(P[k] + 5); }
 function assess(plan, s, a, offs, P0){
-  const P = P0 || plan.P, pace = a.mi > 0 && a.minutes > 0 ? a.minutes * 60 / a.mi : null;
+  const P = P0 || plan.P, pace = a.mi > 0 && a.minutes > 0 ? runSecs(a) / a.mi : null;
   if (s.type === "easy" || s.type === "long"){
     if (!pace) return {verdict: "unknown", why: "No distance and time to check against."};
     if (pace < P.E[0] - 20) return {verdict: "hard", pace, why: "Averaged " + fmtPace(pace) + "/mi, faster than your easy range (" + paceRange(P, "E") + "/mi)."};
@@ -2177,14 +2177,14 @@ const n22Of = p => !!p && !(/^\d{4}-\d{2}-\d{2}$/.test(p.built || "") && p.built
 const MS_LOOK = 10, MS_DOWN = .85, MS_DOWN2 = .75, MS_UP = 1.1, MS_UP2 = 1.15;
 const msQuality = s => /hard|threshold|interval|race effort|tempo|7–8/i.test((s.title || "") + " " + stepText(s));
 function msVerdict(plan, s, a){
-  const want = s.min || sessionMinutes(plan, s) || 0, done = want > 0 && a.minutes > 0 ? a.minutes / want : null;
+  const want = s.min || sessionMinutes(plan, s) || 0, done = want > 0 && a.minutes > 0 ? runSecs(a) / 60 / want : null;
   const p = plan.profile || {}, mx = maxHrFor(p), measured = a.rpe > 0 || (a.feel && FEEL_RPE[a.feel]) || (a.avg_hr > 0 && mx > 0), eff = measured ? effortOf(a, mx) : null, q = msQuality(s);
   const word = {swim: "swim", bike: "ride", lift: "lift", hyrox: "HYROX session", cardio: "circuit"}[s.type] || "session";
   if (s.type === "lift" || s.type === "hyrox" || s.type === "cardio"){   // Dec 22: only on effort they typed (heart rate says little about lifting), and only down: suggested weights already go up by themselves
     const said = a.rpe > 0 ? Math.min(10, Math.max(1, Math.round(a.rpe))) : FEEL_RPE[a.feel] || null, less = s.type === "lift" ? "drops a set" : "has fewer rounds";
     return said >= (s.type === "hyrox" ? 10 : 9) ? {v: "down", why: "Your last " + word + " felt " + said + "/10, so this one " + less + ".", said: "Felt " + said + "/10. Your next " + word + " " + less + "."} : {v: "ok"};
   }
-  const seen = done != null && done < .75 && plan._seen ? plan._seen(a.date, s.type, want) : want, part = done == null ? 1 : a.minutes / Math.min(want, seen);
+  const seen = done != null && done < .75 && plan._seen ? plan._seen(a.date, s.type, want) : want, part = done == null ? 1 : runSecs(a) / 60 / Math.min(want, seen);
   if (part < .75) return {v: "down", why: "Your last " + word + " was cut short (" + Math.round(part * 100) + "% of the plan), so this one is a little shorter.", said: Math.round(part * 100) + "% of the planned time. Your next " + word + " is a little shorter."};
   if (eff != null && eff >= (q ? 9 : 7)) return {v: "down", why: "Your last " + word + " felt " + eff + "/10, harder than it was meant to be, so this one is a little easier.", said: "Felt " + eff + "/10, harder than planned. Your next " + word + " is a little shorter."};
   if (eff != null && (done == null || done >= .95) && eff <= (q ? 5 : 2)) return {v: "up", why: "Your last " + word + " felt easy (" + eff + "/10), so this one is a little longer.", said: "Felt " + eff + "/10, easier than planned. Your next " + word + " is a little longer."};
@@ -2643,10 +2643,10 @@ function bmrOf(p, W){
 }
 const DAILY = {sit: [1.2, "mostly sitting"], some: [1.35, "on your feet some of the day"], feet: [1.5, "on your feet most of the day"]};
 function burnOf(a, W){
-  const restPerMin = W * 11 / 1440;
-  if (a.cal > 0) return Math.max(0, a.cal - (a.minutes || 0) * restPerMin);
-  if (a.type === "run") return (a.mi || 0) * W * .72 || (a.minutes || 0) * 10;
-  return (a.minutes || 0) * ({bike: 8, swim: 9, lift: 5, other: 5})[a.type];
+  const restPerMin = W * 11 / 1440, minutes = a.source === "manual" ? runSecs(a) / 60 : (a.minutes || 0);
+  if (a.cal > 0) return Math.max(0, a.cal - minutes * restPerMin);
+  if (a.type === "run") return (a.mi || 0) * W * .72 || minutes * 10;
+  return minutes * ({bike: 8, swim: 9, lift: 5, other: 5})[a.type];
 }
 function plannedBurn(day, W){ return day ? day.sessions.reduce((t, s) => t + (s.skipped ? 0 : s.type === "lift" ? (s.min || 50) * 5 : s.type === "bike" ? s.min * 8 : s.type === "swim" ? s.min * 9 : s.type === "hyrox" ? s.min * 10 : s.type === "walk" ? s.min * 4.5 : s.type === "cardio" ? s.min * 9 : s.type === "easy" && !s.mi && s.min ? s.min * 8 : s.type === "race" && s.multi ? s.min * 9 : (s.mi || 0) * W * .72), 0) : 0; }
 /* protein (Dec 7, 2026): 0.9 g per lb of body weight, 1.0 when gaining. A member losing weight whose goal weight is more
@@ -3124,6 +3124,7 @@ function watchSteps(s, mins){
 }
 /* a run's moving time in seconds: minutes are stored whole, so a 24:29 5K would read 24:00 and the pace would be off by up to 10 s/mi; the laps carry the exact seconds */
 function runSecs(a){
+  if (a.source === "manual" && Number.isSafeInteger(a.seconds) && a.seconds > 0) return a.seconds;
   const m = (+a.minutes || 0) * 60; let laps = null;
   try { laps = a.laps ? (typeof a.laps === "string" ? JSON.parse(a.laps) : a.laps) : null; } catch(e){}
   if (!Array.isArray(laps) || !laps.length) return m;

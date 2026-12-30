@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
-const KINDS = ["easy", "tempo", "long", "strength", "cross", "race", "rest"];
+const KINDS = ["easy", "tempo", "long", "strength", "cross", "race", "extra", "rest"];
 const block = html.slice(html.indexOf("/* ===== DESIGN TOKENS"), html.indexOf("</style>", html.indexOf("/* ===== DESIGN TOKENS")));
 function tokens(sel, base = {}) {   // the light block lists only what differs from dark
   const i = block.indexOf(sel + "{"); if (i < 0) throw new Error("missing " + sel);
@@ -66,7 +66,7 @@ for (const [name, { t, surf }] of Object.entries(THEMES)) {
   for (let i = 0; i < KINDS.length; i++) for (let j = i + 1; j < KINDS.length; j++) {
     const a = KINDS[i], b = KINDS[j]; let row = (a + "/" + b).padEnd(18), note = "";
     for (const m of Object.keys(MACH)) {
-      const d = de00(lab(sim(t[a], m)), lab(sim(t[b], m))), run = [a, b].every(k => ["easy", "tempo", "long"].includes(k)), need = run ? (m === "normal" ? 9 : 8) : m === "normal" ? 20 : 10, exempt = !run && a !== "strength" && b !== "strength";
+      const d = de00(lab(sim(t[a], m)), lab(sim(t[b], m))), run = [a, b].every(k => ["easy", "tempo", "long"].includes(k)), need = run ? (m === "normal" ? 9 : 8) : m === "normal" ? 20 : 10, exempt = !run && ![a, b].includes("strength") && ![a, b].includes("extra");
       const key = name + " " + m; mins[key] = Math.min(mins[key] ?? 99, exempt ? 99 : d);
       let flag = ""; if (d < need) { if (exempt) note = "  (told apart by its shape, icon or word)"; else { fail++; flag = "!"; } }
       row += (d.toFixed(1) + flag).padStart(8);
