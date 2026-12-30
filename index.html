@@ -6474,7 +6474,7 @@ function actThumb(a){
 function actRow(a, all){
   const rows = a6lifts(a, all), st = a6stats(a, rows), by = k => { const x = st.find(z => z[0] === k); return x ? x[1] + (x[2] ? (x[2][0] === "/" ? '' : ' ') + x[2] : '') : ''; }, prs = rows.filter(a6pr).length, up = a6faster(a, all), min = a.minutes > 0 ? durTxt(a.minutes).replace(/^(\d+)m$/, "$1 min") : '';
   const d = by("Distance").replace(/\.0(?=\s|$)/, ""), v = d || min || (by("Sets") && by("Sets") + ' sets'), w = d ? by("Pace") || by("Speed") || min : by("Volume") || by("Avg HR"), src = srcName(a.source, "Mileset"), s = cm.shared[a.id];
-  return '<button type="button" data-hap="light" class="qx-r two qx-ac" data-act="actopen" data-id="' + esc(a.id) + '">' + actThumb(a) + '<span class="qx-t"><b>' + esc(a.name) + '</b><small>' + (daysBetween(a.date, TODAY) < 1 ? 'Today' : DAYF[dow(a.date)]) + ' · ' + src + (prs ? ' · <u class="k-good">' + prs + ' PR' + (prs > 1 ? 's' : '') + '</u>' : '') + (s && !s.hidden && s.kudos ? ' · ' + cmCount(s.kudos, "kudos", "kudos") : '') + '</small></span>' +
+  return '<button type="button" data-hap="light" class="qx-r two qx-ac" data-act="actopen" data-id="' + esc(a.id) + '">' + actThumb(a) + '<span class="qx-t"><b>' + esc(a.name) + '</b><small>' + (daysBetween(a.date, TODAY) < 1 ? 'Today' : DAYF[dow(a.date)]) + ' · ' + src + (prs ? ' · <u class="k-good">' + prs + ' PR' + (prs > 1 ? 's' : '') + '</u>' : '') + (s && !s.hidden && s.kudos ? ' · ' + cmCount(s.kudos, "kudos", "kudos") : '') + (s && !s.hidden && s.comments ? ' · ' + cmCount(s.comments, "comment") : '') + '</small></span>' +
     '<span class="qx-v">' + (v ? '<b>' + v + '</b>' : '') + (w ? '<em' + (up ? ' class="k-good" aria-label="' + w + ', faster than usual"><i aria-hidden="true">▲</i> ' : '>') + w + '</em>' : '') + '</span>' + D_NEXT + '</button>';
 }
 function actRows(list, all, ws, first){
@@ -20802,7 +20802,7 @@ function notifLink(h){
     if (own[1] === "club"){ cmReload().catch(() => {}).then(() => { if (crews.some(c => c.id === own[2])){ cmSeg = "friends"; cmOpenClub(own[2]); } else notifLink("#go=friends"); }); return true; }
     cmSeg = "you"; actFilter = "all"; if (tab !== "activities" || scr || actSel){ actSel = null; setTab_("activities", true); } else render();
     const k = cm; cmApi("/shared").then(s => { if (k !== cm) return; (s.shared || []).forEach(x => k.shared[x.activity] = x); const w = (s.shared || []).find(x => x.sid === own[2]); if (!w || tab !== "activities" || scr) return; render();
-      requestAnimationFrame(() => { const c = document.querySelector('.pane:not(.off) .a6[data-id="' + CSS.escape(w.activity) + '"]'); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); }); }).catch(() => {});
+      requestAnimationFrame(() => { const c = document.querySelector('.pane:not(.off) :is(.a6,.qx-ac)[data-id="' + CSS.escape(w.activity) + '"]'); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); }); }).catch(() => {});
     return true;
   }
   const post = /^#post=([a-f0-9]{24})$/.exec(h || ""), g = post ? ["", "friends"] : /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";   // #post=<shared workout>: Friends, with that workout's comments open
