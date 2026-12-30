@@ -35,3 +35,7 @@ jobs:
           exit $bad
       - name: The morning check-in waits for the night, once a morning (Dec 28)
         run: node --no-warnings tests/morning_checkin.mjs
+      - name: The one reminder to connect a watch or ring can never come twice (Dec 30)
+        run: node --no-warnings tests/connect_ask.mjs
+      - name: Day one without a watch, and the reminder's pop-up (Dec 30, made-up member)
+        run: node tests/no_watch.mjs

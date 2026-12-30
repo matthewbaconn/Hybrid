@@ -44,6 +44,20 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 | `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
 
+## The update after Build 13
+Held the same way, for the same two accounts, but on their own list (`NEXT` in `api/build13.mjs`) with their own setting, `NEXT_OPEN`,
+so opening Build 13 opens none of them. Merge after Build 13 is out. Web and iPhone together: open them when that iPhone build is approved.
+
+| Name | Feature | Where the reviewer finds it |
+| --- | --- | --- |
+| `nowatch` | Day one without a watch: the first-week watch step becomes the morning check-in once someone says they have no watch, and Done sits beside Start. No card is added | Today, on a new account with nothing connected: tap "No watch? Check in instead" |
+| `connectask` | One reminder to connect a watch or ring, a week into the plan: a notification (11:00 AM their time, Tuesday to Saturday, on a day with nothing else from us) and a pop-up, then never again (`api/connect_ask.mjs`) | Today, on an account whose plan began 7 or more days ago with nothing connected |
+
+To open them: `NEXT_OPEN = "nowatch,connectask"` and `CONNECT_FROM` = that day (YYYY-MM-DD). Members whose first week ended before
+`CONNECT_FROM` get no reminder; that is the owner's to decide. Without the date nobody gets one.
+
+What's new, ready to paste: `["heart", "No watch? Check in instead", "Tell Mileset how you slept and feel, and you get a recovery score each morning.", "today", null, "<id>"],`
+
 ## Release, once Apple approves Build 13
 Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
 the same pull request. Missing or empty means held. Later, take the names and checks out.
