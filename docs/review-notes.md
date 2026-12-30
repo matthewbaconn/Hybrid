@@ -33,7 +33,7 @@ On for this demo account now, for all members at release.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
 - Simpler main screens. Share overlays: any workout > Share.
 - Tab guide with Skip. Shorter setup.
-- After a hard workout, Today offers an easier session if the next one clashes. No AI.
+- After a hard workout, Today offers an easier session if the two clash. No AI.
 
 APPLE HEALTH
 Never asked for at launch. All settings > Devices and apps > Apple Health > Connect, then Sync now. Saving meals to Apple Health is a separate switch, off by default.
@@ -56,7 +56,7 @@ ACCOUNT DELETION
 All settings > Account and profile > Delete account. It deletes the member's data, revokes Sign in with Apple, and links to Apple subscription settings if there is one.
 
 STRAVA
-Strava may say it is at capacity. Everything above works without it.
+Strava may say it is at capacity. All of the above works without it.
 ```
 
 ## What Mileset Does

@@ -11124,13 +11124,15 @@ function hardFood(d){   // true only when the whole day's number (Plan, and Fuel
   hdFood = {p: plan, d: TODAY, v}; return v;
 }
 const hardWord = s => ({lift: "lift", hyrox: "HYROX session", bike: "ride", swim: "swim"}[s.type] || "run");
+/* Garmin's credit, under a line that a Garmin workout had a part in (only once `hardgarmin` is open) */
+const hdCredit = () => gAttr(hardOpt().garmin && acts.some(HP.fromGarmin));
 function hardRow(d, i){   // today was eased after a hard workout: what, why, Undo
   const s = d.sessions[i], first = d.sessions.findIndex(HP.isHardEased) === i, had = 'The plan had ' + escU(inLine(s.was || "a harder session")) + '.';
   if (!first) return '<p class="t6note">Easier too. ' + had + '</p>';
   const h = HP.hardBefore(plan, acts, TODAY, hardOpt()), rec = (plan.profile.autoHd || []).find(x => x && x[0] === TODAY), lead = h ? h.lead : HP.HARD_LEAD[rec && rec[1]] || HP.HARD_LEAD.other, open = hdWhy === TODAY;
   return '<p class="t6note">' + esc(lead) + '. We eased your ' + hardWord(s) + (hardFood(d) ? ' and the food planned for it' : '') + '.</p>' +
     (open ? '<p class="t6note hd-w" id="hd-w">' + (h ? escU(h.why) + ' ' : '') + had + ' A little less today helps you recover for the rest of the week.</p>' : '') +
-    '<div class="hd-b"><button class="t6link ez" type="button" data-act="hdwhy" aria-expanded="' + open + '"' + (open ? ' aria-controls="hd-w"' : '') + '>' + (open ? 'Hide' : 'Why') + '</button><button class="t6link ez" type="button" data-act="easeback" aria-label="Undo, keep the plan\'s workout">Undo</button>' + (open ? srcBtn("load", "Sources") : '') + '</div>';
+    '<div class="hd-b"><button class="t6link ez" type="button" data-act="hdwhy" aria-expanded="' + open + '"' + (open ? ' aria-controls="hd-w"' : '') + '>' + (open ? 'Hide' : 'Why') + '</button><button class="t6link ez" type="button" data-act="easeback" aria-label="Undo, keep the plan\'s workout">Undo</button>' + (open ? srcBtn("load", "Sources") : '') + '</div>' + hdCredit();
 }
 function easeTick(force){   // after fresh account data or a check-in; never in the middle of a workout
   if (shiftBusy || PL || GT || !autoOn() || (!force && (!lastMeAt || Date.now() - lastMeAt > 10 * 60e3))) return null;
@@ -11149,9 +11151,9 @@ function easeRow(i){
     (d.sessions.findIndex(isEased) === i ? '<button class="t6link ez" type="button" data-act="easeback">Undo, keep the plan\'s workout' + D_CHEV + '</button>' : '');
   const low = easePlan(), hp = low.length ? null : hardPlan(), e = hp ? hp.list : low, me = e.find(x => x[2] === i); if (!me) return '';
   const say = '<p class="t6note">' + (hp ? esc(hp.why.lead) : 'Your recovery is ' + r.score) + '. Easier version: ' + escU(inLine(me[1].title)) + '.</p>', first = e[0][2] === i;
-  if (onFree()) return say + (first ? '<button class="t6link ez" type="button" data-act="' + proAct("ease") + '><span>Adjust my plan automatically' + proTag() + '</span>' + D_CHEV + '</button>' : '');
+  if (onFree()) return say + (first ? '<button class="t6link ez" type="button" data-act="' + proAct("ease") + '><span>Adjust my plan automatically' + proTag() + '</span>' + D_CHEV + '</button>' : '') + (hp && first ? hdCredit() : '');
   if (planLimits.limited) return '';
-  return say + (first ? '<button class="t6link ez" type="button" data-act="easetoday">Ease today' + D_CHEV + '</button>' : '');
+  return say + (first ? '<button class="t6link ez" type="button" data-act="easetoday">Ease today' + D_CHEV + '</button>' : '') + (hp && first ? hdCredit() : '');
 }
 function easeSave(prof, msg){
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
