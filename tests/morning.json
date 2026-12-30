@@ -1,13 +1,9 @@
 {
  "about": "What the morning run checks (tools/morning-tests.mjs, every day before 7 AM ET, no AI). tests: the files in tests/ it runs, by part of the app. known: checks that fail on purpose until a fix is live; after their date they count as failures, and when a check passes its line comes out. reported: every bug a member told us about, never who, with the test that watches for it. Add a line here for every new report, and a check to that test.",
  "known": [
-  {"check": "Activities: 80 lengths of 25 yd is 2,000 yd", "what": "a pool swim shows 2,010 yd instead of 2,000", "by": "task 180", "until": "2027-01-04"},
-  {"check": "the swim's own page says 2,000 yd", "what": "a pool swim shows 2,010 yd instead of 2,000", "by": "task 180", "until": "2027-01-04"},
   {"check": "Activities: a swim's pace leaves out the rest", "what": "a pool swim's pace counts the rest", "by": "task 180", "until": "2027-01-18"},
   {"check": "a 5,000 m run is 5 km on its own page", "what": "a 5 km run shows 5.01 km", "by": "task 180", "until": "2027-01-04"},
-  {"check": "the coach note of a swim is in yards, not miles", "what": "a swim's coach note talks in miles", "by": "task 169", "until": "2027-01-04"},
-  {"check": "Plan: a run checked off by hand isn't 0.0 miles", "what": "a run checked off by hand counts as 0 miles", "by": "task 181", "until": "2027-01-18"},
-  {"check": "Plan: a run from a watch and a band counts once", "what": "a run from a watch and a band counts twice", "by": "task 181", "until": "2027-01-04"}
+  {"check": "Plan: a run checked off by hand isn't 0.0 miles", "what": "a run checked off by hand counts as 0 miles", "by": "task 181", "until": "2027-01-18"}
  ],
  "reported": [
   {"when": "Dec 29", "from": "email", "bug": "A 2,000 yd pool swim shows 2,010 yd, 58:00 with the rest in it, and a coach note in miles", "test": "right_numbers", "state": "task 180, task 169"},
