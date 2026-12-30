@@ -31,7 +31,7 @@ try {
     p = await open(u, JAN1); t(await on(p) && await p.locator('a[href="' + URL1 + '"]').count() > 0, u + ": all three set, swapped and linked to the App Store"); await p.context().close(); serve = SRC;
   }
   { const p = await open("/?launch=1", DEC);
-    t(await tx(p, ".hero h1") === "One plan for running,lifting and food.", "headline"); t(await tx(p, ".hero .lead") === "AI coaching for running, HYROX and triathlon, with meal photos turned into macros. Now on iPhone.", "line under it");
+    t(await tx(p, ".hero h1") === "Start anywhere.Train for anything.", "the headline stays"); t(await tx(p, ".hero .lead") === "Your training, food, recovery and the people you train with, in one app. Now on iPhone.", "line under it");
     t(await p.locator('.hero .asb img[alt="Download on the App Store"]').isVisible() && await tx(p, ".hero .ctas .btn") === "Try it in your browser", "App Store badge and Try it in your browser");
     const w = new URL(await p.getAttribute(".hero .ctas .btn", "href")); t(w.host === "app.milesetapp.com" && /^home-calm/.test(w.searchParams.get("src")), "the browser button keeps its tracking tag");
     const all = (await p.innerText("main")).replace(/\s+/g, " "); t(/Mileset is one app for your training plan, strength work and food tracking\./.test(all), "one-sentence definition");
@@ -51,6 +51,11 @@ try {
     if (OLD.test(now) && !/^\/$|get-the-app|founder|how-it-works|whats-new/.test(u)){ p = await open(u, DEC31); const j = await words(p); if (!OLD.test(j) || p.reqs.some(r => /launch\.js/.test(r))) t(false, u + " changed before Jan 1"); await p.context().close(); }
     p = await open(u, JAN1); const w = await words(p), m = /ambassadors|terms|support/.test(u) ? null : w.match(OLD); t(!m && !p.errs.length && !/NaN|undefined/.test(w), u + " from Jan 1: no Founding 100" + (m ? " (" + w.slice(Math.max(0, m.index - 60), m.index + 80) + ")" : "") + p.errs);
     if (OLD.test(now) && !/ambassadors|terms|support|founder|how-it-works|whats-new/.test(u)) t(/free to start|start free|free plan/i.test(w), "  says what's true now"); await p.context().close(); } }));
+  // every page with the App Store swap on: nothing a visitor or a search engine reads still offers the beta, and today's pages do
+  { let beta = 0; const B = /testflight|\bbeta\b/i, links = p => p.$$eval("a[href]", l => l.map(a => a.href).join(" "));
+    for (const u of files){ let p = await open(u, DEC); if (B.test(await words(p) + await links(p))) beta++; await p.context().close();
+      p = await open(u + "?launch=1", DEC); const w = await words(p) + " " + await links(p), m = w.match(B); t(!m && !p.errs.length, u + " with the swap on: no beta or TestFlight" + (m ? " (" + w.slice(Math.max(0, m.index - 60), m.index + 60) + ")" : "") + p.errs); await p.context().close(); }
+    t(beta >= 3, beta + " pages offer the beta today"); }
   t(had >= 24, had + " pages make the offer today, unchanged until Jan 1");
   { const tpl = fs.readFileSync(path.join(root, "..", "tools", "partner-page.template.html"), "utf8").replace(/\{\{NAME\}\}/g, "Test Run Club").replace(/\{\{[A-Z0-9_]+\}\}/g, "");   // a club's or gym's page (none exist yet)
     for (const at of [DEC31, JAN1]){ const p = await open("/links", at); await p.route("**/founding/test-club", r => r.fulfill({contentType: "text/html", body: tpl})); await p.goto("http://localhost:8164/founding/test-club"); await p.waitForTimeout(200);

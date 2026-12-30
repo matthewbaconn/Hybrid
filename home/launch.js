@@ -3,7 +3,8 @@
       (Matthew, Dec 21, 2026). Only the advertising goes: members who have a spot keep it, and the terms and support pages still say so.
    2. ALSO BY DATE: the homepage says what Mileset is in one sentence and shows Free and Pro prices (Boss, Dec 24: "switch it anyway", with
       or without Apple's approval). Its buttons keep going to the web app and the iPhone beta; nothing points to the App Store.
-   3. THE APP STORE SWAP of the homepage and /get-the-app, from Jan 1 (wording approved Dec 10, 2026). SWITCHED OFF. To switch it on
+   3. THE APP STORE SWAP of the homepage and /get-the-app, from Jan 1. The headline stays "Start anywhere. Train for
+      anything." (Dec 30, 2026: Boss's Dec 21 headline is newer than the App Store wording approved Dec 10). SWITCHED OFF. To switch it on
       once Apple has approved the app: put the real address in APP_STORE and set ON to true, in one PR. It needs both, and the date.
    Preview on localhost only: ?launch=jan1 (parts 1 and 2) or ?launch=1 (all three).
    Tests: tests/launch_swap.mjs.
@@ -96,12 +97,14 @@
     ".asb{display:inline-flex;border-radius:9px}.asb img{height:54px;width:auto}" +
     ".hero .ctas .btn.quiet,.final .ctas .btn.quiet{flex:0 0 auto}";
 
+  // any page that still talks about the beta (the HYROX plan page's answer and what search engines read of it)
+  WORDS.push(["there's an iPhone beta", "there's an iPhone app"]); dropOffer(); ready(dropOffer);
+
   // homepage: first screen
   var hero = $(".page[data-page=home] .hero");
   if (hero){
     d.head.appendChild(css);
-    text(".ln.a > span", "One plan for running,"); text(".ln.b > span", "lifting and food.");
-    text(".hero .lead", "AI coaching for running, HYROX and triathlon, with meal photos turned into macros. Now on iPhone.");
+    var lead = $(".lead", hero); lead.textContent = lead.textContent.trim() + " Now on iPhone.";   // the headline and the line under it stay as they are
     var web = $(".tryopts a[data-web]", hero), ctas = $(".ctas", hero);
     ctas.textContent = ""; ctas.appendChild(make(badge("hero-appstore")));
     web.className = "btn quiet"; web.textContent = "Try it in your browser"; ctas.appendChild(web);   // the same link, so its tracking tag stays
