@@ -1,10 +1,11 @@
 // One reminder to connect a watch or ring, a week into the plan (Dec 30, 2026). The owner: "remind people to connect 1 week into their
 // plan if they don't have one via notification and pop up, and then never again."
-// It is ONE reminder with two doors: a notification that opens the pop-up, and the pop-up itself on the next visit.
+// It is ONE reminder with two doors: a notification that opens Devices and apps, and a small card on Today ("pop-up" below).
 //   - Each door is a row in notif_log with the day "ever", claimed by one INSERT, so two phones, two tabs, the app and the web, a
 //     reinstall or a new plan can never make it show twice. The nightly tidy-up only drops rows with an older date, so these stay.
 //   - The same INSERT looks for a connected device, so someone who connected a second ago is left alone.
-//   - The pop-up came first: no notification any more. The notification came first: its tap (or the next visit) shows the pop-up, once.
+//   - The pop-up came first: no notification any more. The notification came first: its tap opens Devices and apps and counts as the
+//     pop-up too; not tapped, the pop-up comes once on the next visit.
 //   - Held with api/build13.mjs ("connectask"), and nobody hears without CONNECT_FROM (the release day, YYYY-MM-DD): members whose
 //     first week was already over that day are left out until the owner decides about them.
 // Pure rules at the top, the database below. tests/connect_ask.mjs checks both. plan.js (HP) is loaded first.

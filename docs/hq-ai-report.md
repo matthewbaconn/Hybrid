@@ -43,7 +43,7 @@ on purpose). His agenda, exams, races, devices and member lists are never read.
 ## Not instrumented yet (what the report lists as missing)
 
 Daily active members, nutrition/food-log engagement, Instagram reach and clicks, TikTok, Meta Ads spend (until Meta is
-connected to Vesper), in-app coach AI dollars, operating expenses and subscriptions (no ledger), customer feedback
+connected to Vesper), operating expenses and subscriptions (no ledger), customer feedback
 (lives in Vesper's member-voice file), App Store readiness (no native app).
 
 ## Tests

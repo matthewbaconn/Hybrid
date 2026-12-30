@@ -22,7 +22,7 @@ const UNITS = process.env.UNITS || "imperial", SWEEP = process.env.SWEEP !== "0"
 const ENGINE = process.env.ENGINE === "chromium" ? chromium : webkit;
 fs.mkdirSync(OUT, {recursive: true});
 
-const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".wasm": "application/wasm"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   const f = path.join(root, p); if (!f.startsWith(root)){ r.writeHead(404); r.end(); return; }
   fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); return; }

@@ -139,7 +139,7 @@ const pages = [];
 {
   const src = "seo-hybrid-plan", app = appLink(src);
   const w = build(plan({goal: "half", raceDate: "2027-04-11", weekly: 22, longest: 8, days: [1, 2, 4, 6], longDay: 6, lifts: 3}));
-  pages.push({slug: "hybrid-training-plan", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Hybrid training plan", og: "og-plan.jpg",
+  pages.push({slug: "hybrid-training-plan", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Hybrid training plan", og: "og-plan.jpg?v=2",
     title: "Hybrid Training Plan: Running and Lifting in One Week",
     desc: "A free hybrid training plan week: 4 runs and 3 strength sessions placed so they don't clash, with what each session is for. Built by the Mileset plan builder.",
     ogTitle: "Hybrid training plan: run and lift in one week", ogDesc: "4 runs, 3 lifts, no clashes. See the whole week.",
@@ -189,7 +189,7 @@ ${weekTable(w).html}
   for (const wk of [w, ...ws]) for (const d of wk.days) for (const s of d.sessions)
     if (s.type === "lift" && !/light/i.test(s.title) && !seen.has(s.title)){ seen.add(s.title); lifts.push(s); }
   if (lifts.length < 2) throw new Error("strength page: expected at least two lift sessions");
-  pages.push({slug: "strength-training-for-runners", src, app, published: "2026-12-18", updated: "2026-12-23", crumb: "Strength training for runners", og: "og-plan.jpg",
+  pages.push({slug: "strength-training-for-runners", src, app, published: "2026-12-18", updated: "2026-12-29", crumb: "Strength training for runners", og: "og-plan.jpg?v=2",
     title: "Strength Training for Runners: The Lifts and Where They Go",
     desc: "Strength training for runners: the lifts in a Mileset plan, how many sessions a week, and which days they go on so your runs don't suffer. Free sample week.",
     ogTitle: "Strength training for runners", ogDesc: "The lifts, how often, and which days, so your runs don't suffer.",
@@ -221,6 +221,7 @@ ${lifts.map(s => `<section class="card">
 <p class="note">Want more lifting days? The <a href="/running-and-strength-training-plan">running and strength plan builder</a> shows weeks with 1 to 4 lifts and 3 to 5 runs.</p>`,
     ctaTitle: "Get lifts that fit your running", ctaText: "Mileset places your lifts around your runs, race date and the days you have, and moves them when your week changes.",
     faq: [
+      ["How should distance runners lift weights?", "Lift on the same day as a hard run, after it, so your easy days stay easy. Use squats, deadlifts, lunges and calf raises for your legs, and presses, rows and pull-ups for your upper body. Pick a weight that leaves 1 to 2 reps in the tank, and go light in easier weeks and race week."],
       ["How many times a week should runners lift?", "Mileset running plans take 1 to 4 lifts a week. Two is a common starting point: one lower-body and one upper-body or full-body session, each on a hard-run day."],
       ["Should runners lift heavy?", "Heavy enough to be a real effort for 5 to 8 reps on the main lifts, while leaving 1 to 2 reps in the tank. That builds strength without the soreness that ruins your next run."],
       ["Should I lift before or after running?", "On a running plan, after: the run is the priority, so it gets fresh legs. See <a href=\"/run-or-lift-first\">run or lift first</a> for when you'd flip it."],
@@ -233,7 +234,7 @@ ${lifts.map(s => `<section class="card">
 // 3. Run or lift first: the same-day order
 {
   const src = "seo-run-or-lift", app = appLink(src);
-  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-27", crumb: "Run or lift first", og: "og-plan.jpg",
+  pages.push({slug: "run-or-lift-first", src, app, published: "2026-12-18", updated: "2026-12-27", crumb: "Run or lift first", og: "og-plan.jpg?v=2",
     title: "Should You Run Before or After Lifting? Which Goes First",
     desc: "Run first if you're training for a race. Lift first if strength is the goal. What the research says, and how to order a run and a lift on the same day.",
     ogTitle: "Run or lift first?", ogDesc: "It depends on which one matters more. Here's how to decide.",
@@ -280,7 +281,7 @@ ${lifts.map(s => `<section class="card">
   const base = {goal: "hyrox", weekly: 15, longest: 5, days: [1, 3, 5, 6], longDay: 6, lifts: 2, hours: 5};
   const lens = [8, 12, 16].map(n => { const ws = plan({...base, raceDate: race(n)}); return [n, ws]; });
   const w = build(lens[1][1]);
-  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-27", crumb: "How long to train for HYROX", og: "og-plan.jpg",
+  pages.push({slug: "how-long-to-train-for-hyrox", src, goal: "hyrox", app, published: "2026-12-18", updated: "2026-12-27", crumb: "How long to train for HYROX", og: "og-plan.jpg?v=2",
     title: "How Long to Train for HYROX: 8, 12 and 16 Week Plans",
     desc: "How long to train for HYROX: what an 8, 12 or 16 week HYROX plan looks like, phase by phase, and a real build week. Built by the Mileset plan builder.",
     ogTitle: "How long to train for HYROX", ogDesc: "8, 12 or 16 weeks, phase by phase, with a real week.",
@@ -325,7 +326,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
 // 5. Losing weight while marathon training: the app's deficit rules
 {
   const src = "seo-lose-marathon", app = appLink(src);
-  pages.push({slug: "lose-weight-marathon-training", src, goal: "marathon", app, published: "2026-12-18", updated: "2026-12-22", crumb: "Losing weight while marathon training", og: "og-fuel.jpg",
+  pages.push({slug: "lose-weight-marathon-training", src, goal: "marathon", app, published: "2026-12-18", updated: "2026-12-22", crumb: "Losing weight while marathon training", og: "og-fuel.jpg?v=2",
     title: "Losing Weight While Marathon Training: How to Eat",
     desc: "How to lose weight while training for a marathon without running on empty: a smaller deficit on hard days, eating back most of your runs, and enough protein.",
     ogTitle: "Losing weight while marathon training", ogDesc: "A small deficit, smaller on hard days. Enough protein. How Mileset sets it.",
@@ -366,7 +367,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
   const rows = w.days.map((d, i) => { const mi = d.sessions.reduce((t, s) => t + (s.mi || 0), 0), lifts = d.sessions.filter(s => s.type === "lift").length, f = food(who, mi, lifts * LIFT_MIN);
     return {day: DAYS[i], what: d.sessions.map(s => esc(s.title)).join("<br>") || "Rest", ...f}; });
   const cals = rows.map(r => r.cal), n = x => x.toLocaleString("en-US");
-  pages.push({slug: "running-and-lifting-app", src, app, published: "2026-12-21", updated: "2026-12-23", crumb: "App for running and lifting", og: "og-plan.jpg",
+  pages.push({slug: "running-and-lifting-app", src, app, published: "2026-12-21", updated: "2026-12-23", crumb: "App for running and lifting", og: "og-plan.jpg?v=2",
     offer: "It's free to start.",
     title: "App for Running and Lifting: One Plan, One Food Log",
     desc: "What to look for in an app for running and lifting: both in one week, hard days that don't clash, and food targets to match. See a real week with its calories.",

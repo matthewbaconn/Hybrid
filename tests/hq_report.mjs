@@ -24,6 +24,7 @@ const HIST = Array.from({length: 31}, (_, i) => [day(i - 30), 20 + i, 15 + Math.
 const STATE = () => ({v: 2, now: new Date().toISOString(), founding: {max: 100, claimed: 47, left: 53, ends: "2027-01-01T05:00:00Z"},
   members: {total: 50, signed_up: 50, plan: 30, trained: 18, trained_7d: 9, stuck: 12, stuck_back: 3, stuck_push: 5, stuck_linked: 2},
   revenue: {any: false, mrr_cents: 0, paying: 0, trials: {}, this_month: {}}, activation: {signed_up: 50, first_workout: 18, with_plan: 30, rate: 36, within_72h: {eligible: 40, trained: 10}},
+  app_ai: {since: day(-17), today_usd: 0.06, cap_usd: 10, month_usd: 3.21, total_usd: 3.21, calls: 1200, days: [], features: [["food", 2.4, 800], ["ask", 0.81, 400]]},
   training: {trained_ever: 18, trained_7d: 9, workouts_7d: 23, synced_7d: {garmin: {members: 3, workouts: 7}}},
   retention: {eligible: 25, week1: 12, week2: 7}, stalled_72h: {total: 21, with_plan: 11, app_emailed: 19},
   signups: {d1: 2, d7: 9, last_at: iso(90)}, sources: {ig_bio: {signed_up: 10, trained: 4, w1_7d: 3, w2_7d: 2}, member_invite_jane_3: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_bob: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
@@ -79,6 +80,7 @@ check(rep.marketing.instagram_followers.value === 812, "Instagram followers from
 check(rep.marketing.instagram_reach_and_clicks.kind === "missing", "Instagram reach is named missing");
 check(rep.finance.revenue_mrr.value === 0 && rep.finance.revenue_mrr.kind === "verified", "MRR is a verified $0");
 check(rep.finance.ai_spend_workers.value.today_usd === 1.4 && rep.finance.ai_spend_workers.value.month_usd === 31.5, "AI spend today/month from the heartbeat");
+check(rep.finance.in_app_ai_cost.kind === "estimate" && rep.finance.in_app_ai_cost.value.total_usd === 3.21 && rep.finance.in_app_ai_cost.value.by_feature_30d_usd.food === 2.4, "the app's own AI spend is exported as an estimate, apart from Vesper's");
 check(rep.finance.operating_expenses_and_subscriptions.kind === "missing", "operating expenses named missing");
 check(rep.product.merged_changes_count.value.d30 === 41, "merged changes 7/14/30 from GitHub search");
 check(rep.product.recent_releases_14d.value.length === 1 && rep.product.recent_releases_14d.value[0].n === 499, "releases in 14 days: only #499 (the 20-day-old one is left out)");

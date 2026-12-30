@@ -48,7 +48,7 @@ export function nightCopy({name, r, hours, t, eased, easier, date, seed, units})
   else if (r.level) L = easier ? [cap(say(t.still)) + " today. Easier version in the app.", cap(say(one)) + ". Easier version in the app."] : [cap(say(t.still)) + " today. Keep it easy.", cap(say(one)) + " today."];
   else L = [cap(say(t.still)) + " today, as planned.", cap(say(t.still)) + " today."];
   // the title: the app's own rotating lines (plan.js). "Sit this one out" only fits a day with nothing left to do
-  if (!title) title = HP().morningPush({name, r: r.level === 2 && t.still.length && !changed ? {...r, level: 1} : r, sessions: t.still.length ? "x" : "Rest day", hard: t.still.some(HP().isHard), date, seed, eased: !!changed}).title;
+  if (!title) title = HP().morningPush({name, r: r.level === 2 && t.still.length && !changed ? {...r, level: 1} : r, sessions: t.still.length ? "x" : "Rest day", hard: !changed && t.still.some(HP().isHard), date, seed, eased: !!changed}).title;
   return tidy({title, body: pick([...L.map(l => S + l), ...L]), tag: "morning-" + date, url: changed ? "./#today" : "./#recovery"});
 }
 export const TRACKER_APP = {garmin: "Garmin Connect", oura: "Oura", whoop: "WHOOP"};

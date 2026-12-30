@@ -366,7 +366,7 @@ await check("Watch connected: readiness and sleep replace the morning survey, an
   try {
     await load();
     const t = (await page.textContent(".ci-done.wr")).replace(/\s+/g, " ");
-    if (!/From your Garmin/.test(t) || !/Insights derived in part from Garmin device-sourced data\./.test(t) || !/7\.2 h sleep/.test(t) || !/sleep score 82/.test(t) || !/HRV 61 ms/.test(t) || !/resting HR 49/.test(t)) throw new Error("watch card wrong: " + t.slice(0, 200));
+    if (!/From your Garmin/.test(t) || /device-sourced/.test(t) || !/7\.2 h sleep/.test(t) || !/sleep score 82/.test(t) || !/HRV 61 ms/.test(t) || !/resting HR 49/.test(t)) throw new Error("watch card wrong: " + t.slice(0, 200));
     await noSurvey("on Today"); await noOverflow();
     await shut(); await tab("recovery"); await page.waitForSelector(".pa-rec .pa-ring"); await noSurvey("on Recovery");
     // a check-in saved earlier today (before this change) must not bring the survey or its Edit link back
@@ -500,7 +500,7 @@ await check("Ask bar: shows only when the server says so; ask, confirm a move, p
     await page.waitForSelector(".ask-acts .btn");
     if (asked[0].q !== "Can you move that workout a day later?") throw new Error("the question sent was: " + JSON.stringify(asked[0]));
     // Garmin attribution: an answer the server marks as built with Garmin data shows Garmin's line right under it
-    if ((await page.locator(".sheet.asks .gattr").count()) !== 1 || (await page.innerText(".sheet.asks .gattr")).trim() !== "Insights derived in part from Garmin device-sourced data.") throw new Error("the Garmin attribution line is missing or worded differently under a Garmin-based answer");
+    if ((await page.locator(".sheet.asks .gsrc").count()) !== 1 || (await page.innerText(".sheet.asks .gsrc")).trim() !== "Uses Garmin data") throw new Error("the Garmin attribution line is missing or worded differently under a Garmin-based answer");
     const labels = await page.locator(".ask-acts .btn").allInnerTexts();
     if (labels.length !== 2 || !/^Move /.test(labels[0]) || !/^Open Food targets$/.test(labels[1])) throw new Error("action buttons: " + labels.join(" | "));
     // the Coach sheet itself never fades: only its backdrop dims, so the page behind can't show through the messages
@@ -543,7 +543,7 @@ await check("Readiness card: ring, plain sentence, 3 numbers vs normal, small", 
   try {
     await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); await tab("today"); await page.click('[data-act="t6rec"] >> visible=true'); await page.waitForSelector(".t6recs .rcard");   // Today v6: one tap, on the Recovery ring
     const t = (await page.textContent(".rcard")).replace(/\s+/g, " ");
-    if (!/Ready to train/.test(t) || !/Train as planned/.test(t) || !/8\.9 h/.test(t) || !/64 ms/.test(t) || !/48/.test(t) || !/Garmin device-sourced/.test(t)) throw new Error("readiness card text: " + t.slice(0, 260));
+    if (!/Ready to train/.test(t) || !/Train as planned/.test(t) || !/8\.9 h/.test(t) || !/64 ms/.test(t) || !/48/.test(t) || !/Garmin/.test(t) || /device-sourced/.test(t)) throw new Error("readiness card text: " + t.slice(0, 260));
     if ((await page.locator(".rcard .dstat svg.up").count()) !== 3) throw new Error("all three numbers are better than normal here, so all three should show an arrow");
     const h = await page.evaluate(() => Math.round(document.querySelector(".rcard").getBoundingClientRect().height));
     if (h > 300) throw new Error("readiness card is " + h + "px tall");
@@ -1055,6 +1055,7 @@ await check("Mobile sweep: every button on every tab does something", async () =
     return [...dead]; });
   await tab("today"); if (r.length) throw new Error("buttons with no handler: " + r.join(", ")); return "6 tabs: every button has a handler, every link a real target";
 });
+const runDay = new Date().toDateString();   // Dec 30: the nightly run can cross midnight; Weigh-in was saved for the day it started on
 await check("Log out and back in (data kept)", async () => {
   await open("fuel"); const before = await page.locator(".card:has(.fdate) .fl li").count(); await back();
   // Dec 15: Log out asks first; Cancel keeps you logged in, Log out in the sheet logs out
@@ -1070,7 +1071,7 @@ await check("Log out and back in (data kept)", async () => {
       return {welcome: !!document.querySelector(".welcome h1"), form: !!document.querySelector("#authform"), err: v("#authform .err"), email: v("#a-email"), pass: v("#a-pass"), token: !!localStorage.getItem("hp-token"), toast: v(".toast"), at: location.hash, sees: document.body.innerText.replace(/\s+/g, " ").slice(0, 90)}; });
     throw new Error("Today didn't open after logging back in: " + JSON.stringify(st)); });
   await page.waitForTimeout(800);
-  await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.innerText(".wrow b")); if (!w.startsWith("not checked")) await back();
+  await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.waitForSelector(".wrow b", {timeout: 8000}).then(() => page.innerText(".wrow b"), async () => { if (new Date().toDateString() !== runDay) return "not checked (the run crossed midnight, so today has no weigh-in yet)"; throw new Error("Weigh-in row is missing on the weight screen after logging back in"); })); if (!w.startsWith("not checked")) await back();
   if (after !== before) throw new Error("food items " + before + " → " + after); return after + " food items, weight " + w;
 });
 await check("Delete account", async () => {

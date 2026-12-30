@@ -1,8 +1,8 @@
 // Day one without a watch, and the one reminder to connect (Dec 30, 2026; both held, docs/build13-preview.md). A made-up member, no live data.
 // Checks, dark and light, 390 and 320 wide: "No watch? Check in instead" turns the watch step into the check-in and is saved to the account;
 // the check-in gives a recovery score and counts as the step; Done sits beside Start and checks the workout off; someone with a watch, and
-// everyone while it's held, sees Today as before. The reminder's pop-up shows once, waits for other sheets, opens Devices and apps, comes
-// from the notification's link, and never comes with a device connected, in week one, or when the server says no.
+// everyone while it's held, sees Today as before. The reminder is a small card: it shows once, opens Devices and apps, is
+// used up by the notification's tap, and never comes with a device connected, in week one, or when the server says no.
 //   node tests/no_watch.mjs        SHOTS=folder saves the pictures
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -11,9 +11,9 @@ const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(0);
 await new Promise(r => srv.on("listening", r)); const PORT = srv.address().port; await import("../plan.js"); const HP = globalThis.HP;
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
-const b = await chromium.launch(), {BUILD13, NEXT} = await import("../api/build13.mjs");
-async function open({ago = 0, feats = NEXT, me: more = {}, set = {}, theme = "dark", w = 390, h = 844, hash = "", hm = "07:40", show = true, ls = []} = {}){
-  const joined = HP.addDays(T, -ago), mon = HP.mondayOf(joined), features = {ask: true, ...Object.fromEntries([...BUILD13, ...feats].map(k => [k, true]))};
+const b = await chromium.launch(), {BUILD13} = await import("../api/build13.mjs"), MINE = ["nowatch", "connectask"];
+async function open({ago = 0, feats = MINE, me: more = {}, set = {}, theme = "dark", w = 390, h = 844, hash = "", hm = "07:40", show = true, ls = []} = {}){
+  const joined = HP.addDays(T, -ago), mon = HP.mondayOf(joined), features = {ask: true, ...Object.fromEntries([...BUILD13.filter(k => !MINE.includes(k)), ...feats].map(k => [k, true]))};
   const me = {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: joined + "T10:00:00Z", created: joined + "T12:00:00Z"}, profile: {name: "Casey", goal: "hyrox", raceDate: HP.addDays(mon, 14 * 7 + 5), days: [0, 1, 2, 3, 4, 5], longDay: 5, weekly: 15, longest: 6, prDist: "none", lifts: 2, liftExp: "Some", weight: 160, age: 30, start: mon, startOn: joined, built: joined, pv: 6, rwFit: 1},
     activities: [], done: ago ? [joined + "-0"] : [], features, coach: true, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, settings: {tz: "America/New_York", ai: true, tips: ["today", "plan", "food", "training", "activities"], ...set}, ...more};
   const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true, colorScheme: theme, timezoneId: "America/New_York", serviceWorkers: "block"});
@@ -49,16 +49,18 @@ try {
   { const p = await open({hm: "15:10", set: {nowatch: true}}); t(/Log one meal/.test(await p.txt(".t6nx")) , "in the afternoon the meal comes first, and no watch is remembered on a new phone: " + /Check in for recovery/.test(await p.txt(".t6wl"))); await p.end(); }
   for (const [n, o] of [["Garmin connected", {me: {garmin: {available: true, connected: true}}}], ["Oura connected", {me: {devices: [{id: "oura", available: true, connected: true, sleep: true}]}}], ["held", {feats: []}]]){
     const p = await open(o); t(!(await p.has(".t6go2 .t6done")) && await p.has(".t6hero .hbig") && !/Check in instead/.test(await p.txt("#app")), n + ": Today is as it was"); await p.end(); }
-  // 2. the reminder's pop-up
-  for (const theme of ["dark", "light"]){ const p = await open({ago: 8, theme}); t(await p.has(".cask") && p.asks === 1, theme + ": eight days in, nothing connected: the pop-up"); await p.shot("popup-" + theme);
-    t(await wide(p) <= 0 && await p.locator(".cask .btn").evaluateAll(l => l.every(x => x.getBoundingClientRect().height >= 44)), theme + ": fits, buttons are easy to tap");
-    if (theme === "dark"){ await p.tap("[data-act=cago]"); t(/Devices and apps/.test(await p.txt("#app")) && !(await p.has(".cask")), "Choose your device opens Devices and apps"); }
-    else { await p.tap(".cask [data-act=close]"); t(!(await p.has(".cask")) && !(await p.has(".wask")), "Not now closes it, and the small Link a watch card is gone too"); }
-    await p.start(); t(!(await p.has(".cask")) && p.asks === 1, theme + ": opened again: not shown, not even asked"); await p.end(); }
-  { const p = await open({ago: 8, w: 320, h: 568}); await p.waitForTimeout(900); const x = await p.locator(".cask").boundingBox(); t(x && x.y >= 0 && x.y + x.height <= 569, "the smallest iPhone: all of it is on the screen "); await p.end(); }
-  { const p = await open({ago: 8, hash: "#connect"}); t(await p.has(".cask"), "the notification's tap opens the pop-up"); await p.end(); }
-  { const p = await open({ago: 8, hash: "#connect", set: {connect_asked: true}}); t(!(await p.has(".cask")) && /Devices and apps/.test(await p.txt("#app")), "tapped after it was seen: Devices and apps, not the pop-up again"); await p.end(); }
-  { const p = await open({ago: 8, hash: "#food"}); t(!(await p.has(".cask")) && !p.asks, "on another tab: it waits, and nothing is used up"); await p.end(); }
-  for (const [n, o] of [["week one", {ago: 6}], ["Garmin connected", {ago: 8, me: {garmin: {available: true, connected: true}}}], ["the server says no", {ago: 8, show: false}], ["held", {ago: 8, feats: []}]]){ const p = await open(o); t(!(await p.has(".cask")) && p.asks === (n === "the server says no" ? 1 : 0), n + ": no pop-up"); await p.end(); }
+  // 2. the reminder's card
+  for (const theme of ["dark", "light"]){ const p = await open({ago: 8, theme}); t(await p.has("#cask") && p.asks === 1, theme + ": eight days in, nothing connected: the card"); await p.shot("popup-" + theme);
+    t(await wide(p) <= 0 && await p.locator("#cask button").evaluateAll(l => l.every(x => x.getBoundingClientRect().height >= 44)), theme + ": fits, buttons are easy to tap");
+    if (theme === "dark"){ await p.tap("[data-act=cago]"); t(/Devices and apps/.test(await p.txt("#app")) && !(await p.has("#cask")), "tapping it opens Devices and apps"); }
+    else { await p.tap("#cask [data-act=cax]"); t(!(await p.has("#cask")) && !(await p.has(".wask")), "the X closes it, and the small Link a watch card is gone too"); }
+    await p.start(); t(!(await p.has("#cask")) && p.asks === 1, theme + ": opened again: not shown, not even asked"); await p.end(); }
+  { const p = await open({ago: 8, w: 320, h: 568}); await p.waitForTimeout(900); const x = await p.locator("#cask").boundingBox(), y = await p.locator("#askbar").boundingBox(); t(x && y && x.y > 284 && x.y + x.height < y.y, "the smallest iPhone: in the lower half, clear of the coach bar"); await p.shot("card-small"); await p.end(); }
+  { const p = await open({ago: 8, hash: "#connect"}); t(!(await p.has("#cask")) && /Devices and apps/.test(await p.txt("#app")) && p.asks === 1, "the notification's tap opens Devices and apps, and uses up the one reminder"); await p.start(); t(!(await p.has("#cask")) && p.asks === 1, "no card after it"); await p.end(); }
+  { const p = await open({ago: 8}), x = await p.locator("#cask").boundingBox(); t(x.height < 90 && !(await p.has(".back")) && await p.evaluate(() => getComputedStyle(document.body).overflow !== "hidden" && document.activeElement === document.body), "small and quiet: under 90 high, nothing dimmed, the page still scrolls, the keyboard focus stays put");
+    await p.tap('#tabbar [data-tab="plan"]'); t(!(await p.has("#cask")), "leaving Today closes it"); await p.tap('#tabbar [data-tab="today"]'); await p.run(3000); t(!(await p.has("#cask")) && p.asks === 1, "and it doesn't come back"); await p.end(); }
+  { const p = await open({ago: 8, hash: "#connect", set: {connect_asked: true}}); t(!(await p.has("#cask")) && /Devices and apps/.test(await p.txt("#app")), "tapped after it was seen: Devices and apps, not the card again"); await p.end(); }
+  { const p = await open({ago: 8, hash: "#food"}); t(!(await p.has("#cask")) && !p.asks, "on another tab: it waits, and nothing is used up"); await p.end(); }
+  for (const [n, o] of [["week one", {ago: 6}], ["Garmin connected", {ago: 8, me: {garmin: {available: true, connected: true}}}], ["the server says no", {ago: 8, show: false}], ["held", {ago: 8, feats: []}]]){ const p = await open(o); t(!(await p.has("#cask")) && p.asks === (n === "the server says no" ? 1 : 0), n + ": no card"); await p.end(); }
 } catch(e){ console.log("FAIL " + e.stack); bad++; }
 await b.close(); srv.close(); console.log(bad ? bad + " failed" : "no watch: all checks pass"); process.exit(bad ? 1 : 0);

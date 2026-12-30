@@ -36,6 +36,6 @@ for (const now of [cutoff - 1, cutoff]) {
   assert.equal(text.nodeValue, before ? offer : plans);
   assert.equal(meta.content, text.nodeValue);
   const share = read("train-together.html").match(/var F=(.*?);/)[1];
-  assert.equal(vm.runInNewContext(share, context), text.nodeValue);
+  assert.equal(vm.runInNewContext(share, context), before ? offer : "It's free to start.");   // a friend's invite doesn't read out prices
 }
 console.log("Offer, metadata and invite passed immediately before and at midnight in New York.");
