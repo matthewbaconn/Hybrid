@@ -40,6 +40,16 @@ t(home("index.html").split('<meta name="p:domain_verify" content="36130afa2b419a
 { const lead = one(home("calorie-calculator-for-runners.html"), /<p class="lead">([\s\S]*?)<\/p>/g), n = x => x.toLocaleString("en-US");
   t(lead.includes(n(targets(MAN, 0, 0).cal) + " on a rest day") && lead.includes(n(targets(MAN, 12, 0).cal) + " on a 12-mile day"), "calorie calculator: the first lines use the table's numbers"); }
 
+// Dec 27: tools/pages-under-test.json says which pages must be left alone, and the last day of each test. The ship gate's search rule reads it,
+// so a new test adds its page here and an ended one can stay (its date has passed)
+{ const u = JSON.parse(fs.readFileSync(path.join(root, "tools/pages-under-test.json"), "utf8"));
+  t(Object.entries(u).every(([p, d]) => /^[a-z0-9-]+$/.test(p) && fs.existsSync(path.join(root, "home", p + ".html")) && /^20\d\d-[01]\d-[0-3]\d$/.test(d)), "pages under test: every one is a real page with a last day"); }
+// Dec 27: the lifting and running answer on /how-it-works, the two outside articles, and what llms.txt says about both
+{ const how = strip(home("how-it-works.html")), fo = home("founder.html"), ll = home("llms.txt"), art = ["https://sustainhealth.fit/lifestyle/mileset-app/", "https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/"];
+  t(/Lifting four days and running most of the week\?/.test(how) && /Mileset suggests an easier session/.test(how) && home("how-it-works.html").includes('<a href="/running-and-lifting-app">See a full week with the food</a>'), "/how-it-works: the lifting and running answer, with the free plan's wording and its link");
+  t(art.every(u => fo.includes('href="' + u + '" target="_blank" rel="noopener"') && ll.includes(u)) && /written by our founder/.test(fo) && /written by Mileset's founder/.test(ll), "/founder and llms.txt: both articles, and the one our founder wrote says so");
+  t(!/every week in one table/.test(ll) && /weeks 5 to 8 are in the app/.test(ll), "llms.txt: the 5K line matches the page"); }
+
 if (!process.env.STATIC){
   const {chromium} = await import("playwright");
   const T = {".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2"};
@@ -56,13 +66,13 @@ if (!process.env.STATIC){
   try {
     for (const [slug, [key, own]] of Object.entries(OFFER)){
       let p = await open(slug), x = await top(p);
-      t(x.src === "offer-" + key && x.go === "plan" && x.host === "app.milesetapp.com" && x.n === 1 && x.offer === "Free for life if you sign up before Jan 1. 31 of 100 Founding spots left." && !x.wide && x.bottom < 844 && !p.errs.length, slug + ": one button on the first phone screen, with the offer and the live count " + JSON.stringify([x.src, Math.round(x.bottom), x.wide]) + p.errs);
+      t(x.src === "offer-" + key && x.go === "plan" && x.host === "app.milesetapp.com" && x.n === 1 && x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && !x.wide && x.bottom < 844 && !p.errs.length, slug + ": one button on the first phone screen, with the offer " + JSON.stringify([x.src, Math.round(x.bottom), x.wide]) + p.errs);
       await p.context().close();
       p = await open(slug, {now: JAN}); x = await top(p); t(x.src === own && !x.offer && !x.go && !p.errs.length, slug + ": from Jan 1 no offer, and the button is the page's own (" + x.src + ")"); await p.context().close();
     }
     let p = await open("hyrox-pace-calculator", {now: LAST}), x = await top(p); t(!!x.offer, "the offer still shows in the last minute of Dec 31, New York time"); await p.context().close();
-    p = await open("hyrox-pace-calculator", {left: null}); x = await top(p); t(x.offer === "Free for life if you sign up before Jan 1. Only for the first 100 members." && x.src === "offer-hyrox", "count can't be read: no number is shown"); await p.context().close();
-    p = await open("hyrox-pace-calculator", {left: 0}); x = await top(p); t(!x.offer && x.src === "web_hyrox", "no spots left: no offer, and the button goes back to its own tag"); await p.context().close();
+    p = await open("hyrox-pace-calculator", {left: null}); x = await top(p); t(x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && x.src === "offer-hyrox", "count can't be read: no number is shown"); await p.context().close();
+    p = await open("hyrox-pace-calculator", {left: 0}); x = await top(p); t(x.offer === "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features." && x.src === "offer-hyrox", "a zero count does not end the offer"); await p.context().close();
     p = await open("hyrox-pace-calculator?src=ig_bio&ref=abcd1234"); x = await top(p); t(x.src === "ig_bio" && x.ref === "abcd1234", "a visitor who came in with a tag or an invite keeps it"); await p.context().close();
     // the race a page is about is already tapped on the app's first question
     for (const [slug, goal] of [["hyrox-pace-calculator", "hyrox"], ["hyrox-training-plan", "hyrox"], ["how-long-to-train-for-hyrox", "hyrox"], ["5k-plan-for-beginners", "5k"], ["half-marathon-plan-for-lifters", "half"], ["marathon-plan-that-adapts-to-sleep", "marathon"], ["lose-weight-marathon-training", "marathon"], ["marathon-plan-with-lifting", "marathon"], ["race-pace-calculator", null]]){

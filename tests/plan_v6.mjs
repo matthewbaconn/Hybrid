@@ -126,6 +126,27 @@ for (const [acts, re, k, name] of [[LAST.slice(0, 1).concat(THIS), /\b1[0-9]{2}%
   if (!re) t(cls === null && !/Last week/.test(wk), "ramp: " + name, wk);
   await ctx.close(); }
 
+// 2b miles for a run that's done with no distance (Dec 29, a member: "0.0 of 46.5" with the run checked off): the planned miles, never on top
+// of real ones, never for a skipped run or another sport done in its place. The same rule for last week.
+{ const D7 = "2026-12-07", D8 = "2026-12-08", L1 = "2026-12-01", REST = LAST.filter(a => a.date !== L1), key = d => d + "-0";
+  const nums = async (o, prev) => { const {ctx, p, errs} = await open(o), wk = await txt(p, ".pv6-wk"), n = re => +(wk.match(re) || [])[1], day = {}; for (const d of [D7, D8]) day[d] = await txt(p, "#d-" + d);
+    if (prev){ await p.click('.pv6-btns [data-act="wk"][data-dir="-1"]'); await p.waitForTimeout(600); day[L1] = await txt(p, "#d-" + L1); }
+    await ctx.close(); return {done: n(/done this week ([\d.]+) of/), last: n(/Last week ([\d.]+)/), wk, day, errs}; };
+  const base = await nums({acts: LAST, done: []}, true), pl = d => +((base.day[d] || "").match(/Run\b.*?· ([\d.]+) mi/) || [])[1], m7 = pl(D7), m8 = pl(D8), ml = pl(L1), near = (a, b) => Math.abs(a - b) < .06;
+  t(m7 > 0 && m8 > 0 && ml > 0 && base.done === 0 && base.last === 30.1, "nothing done: 0 miles, last week as recorded", JSON.stringify(base));
+  const chk = async (name, o, want, last) => { const r = await nums(o); t(near(r.done, want) && (last == null || near(r.last, last)) && !r.errs.length, name + ": " + want, JSON.stringify(r)); };
+  await chk("a run tapped Done, nothing recorded: its planned miles", {acts: LAST, done: [key(D7)]}, m7, 30.1);
+  await chk("tapped Done and recorded: the real miles once", {acts: LAST.concat(run("z", D7, 5.4)), done: [key(D7)]}, 5.4);
+  await chk("saved by a watch with no distance and tapped: the planned miles once", {acts: LAST.concat({...run("z", D7, 0), minutes: Math.round(m7 * 9)}), done: [key(D7)]}, m7);
+  await chk("saved by a watch with no distance, not tapped: the planned miles", {acts: LAST.concat({...run("z", D7, 0), minutes: Math.round(m7 * 9)}), done: []}, m7);
+  await chk("tapped Done with only a very short run recorded: what was recorded", {acts: LAST.concat(run("z", D7, .6)), done: [key(D7)]}, .6);
+  await chk("one recorded, another tapped: both", {acts: LAST.concat(run("z", D7, 5.4)), done: [key(D8)]}, 5.4 + m8);
+  await chk("skipped: nothing", {acts: LAST, done: [key(D7)], profile: {...HALF, skips: [key(D7)]}}, 0);
+  await chk("a ride done in its place: nothing", {acts: LAST.concat({id: "b", source: "garmin", date: D7, type: "bike", name: "Ride", mi: 15, minutes: 60}), done: [key(D7)]}, 0);
+  await chk("days still ahead: nothing", {acts: LAST, done: ["2026-12-12-0", "2026-12-13-0"]}, 0);
+  await chk("last week: a run tapped Done counts there too", {acts: REST, done: [key(L1)]}, 0, 24 + ml);
+}
+
 // 3 km, and a ride day in a triathlon plan
 { const {ctx, p} = await open({metric: true});
   const wk = await txt(p, ".pv6-wk");

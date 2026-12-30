@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta name="robots" content="noindex, follow">
 <link rel="canonical" href="https://milesetapp.com/links">
-<link rel="icon" href="/favicon.ico?v=3" sizes="48x48"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="icon" href="/favicon.ico?v=4" sizes="48x48"><link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml"><link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 <style>
 :root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#F04E53;
   --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
@@ -57,8 +57,8 @@ footer a{color:var(--muted)}
 <h1>Mileset</h1>
 <p class="sub">One plan for your running and lifting, with food tracking and a readiness score from your sleep.</p>
 
-<a class="link main" href="https://app.milesetapp.com/?src=links"><span>Build your free plan<small>Founding 100: the first 100 members before Jan 1, 2027 are free for life</small></span></a>
-<a class="link" id="links-jan" style="display:none" href="https://app.milesetapp.com/?src=links-jan&amp;go=plan&amp;start=jan1"><span>Starting in January? Start your plan on Jan 1<small>Claim a free-for-life spot now. Your plan and food targets start Jan 1</small></span></a>
+<a class="link main" href="https://app.milesetapp.com/?src=links"><span>Build your free plan<small>Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.</small></span></a>
+<a class="link" id="links-jan" style="display:none" href="https://app.milesetapp.com/?src=links-jan&amp;go=plan&amp;start=jan1"><span>Starting in January? Start your plan on Jan 1<small>Join now. Your plan and food targets start Jan 1</small></span></a>
 <a class="link" href="/train-together?src=links"><span>Start with a training partner<small>Your first four weeks, together</small></span></a>
 <a class="link" href="#ambassadors"><span>Become a Founding Ambassador</span></a>
 <a class="link" href="https://www.instagram.com/milesetapp/" rel="noopener"><span>Instagram · @milesetapp</span></a>
@@ -70,7 +70,7 @@ footer a{color:var(--muted)}
 <h2>Founding Ambassadors</h2>
 <p>I'm inviting a small group of athletes to help build Mileset from the start. I played football, I lift, and I ran the Marine Corps Marathon, so I built it for people who train for strength and miles at the same time.</p>
 <ul>
-<li>Mileset free for life, as one of our first 100 members</li>
+<li>Lifetime free access to Mileset</li>
 <li>Your own invite link, with a page showing who joins through you</li>
 <li>A spot on our website with your name and story</li>
 </ul>
@@ -103,7 +103,7 @@ footer a{color:var(--muted)}
   }
 } catch(e){} })();</script>
 <script src="/jan.js"></script><!-- Jan 1 start link until Jan 1 (Dec 9) -->
-<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the lifetime offer off the page; before that nothing loads (tests/launch_swap.mjs) */
 if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

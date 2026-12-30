@@ -58,6 +58,29 @@ const weightStr = (lb, u, dp) => ok(lb) ? weight(lb, u, dp) + " " + wu(u) : "";
 const heightStr = (inch, u) => !ok(inch) ? "" : isM(u) ? height(inch, u) + " cm" : Math.floor(Math.round(+inch) / 12) + "′" + (Math.round(+inch) % 12) + "″";
 const tempStr = (f, u) => ok(f) ? temp(f, u) + tu(u) : "";
 const fluidStr = (oz, u) => ok(oz) ? fluid(oz, u) + " " + fu(u) : "";
+// Recorded swims use actual metres, unlike the rounded pool targets in plans. swim_sec comes from the server (api/swims.mjs): the
+// seconds swum without rest, 0 when nobody can tell (then there's no pace, and the time is the whole session's).
+function swimFacts(a, u, stats, laps, track){
+  const stored = a.mi * 1609.344, all = a.minutes * 60, pool = stats?.len * stats?.pool, told = a.swim_sec != null;
+  const near = x => x > 0 && Math.abs(x / stored - 1) <= .03;
+  const route = track?.d?.[track.d.length - 1];
+  const total = laps.reduce((sum, l) => sum + l[0], 0), moving = laps.reduce((sum, l) => sum + l[1], 0);
+  const whole = told && Math.abs(a.mi * 100 - Math.round(a.mi * 100)) > 1e-6 ? stored : 0;   // the server sends the exact distance when it has it
+  const exact = whole || [pool, total, route].find(near), scale = isM(u) ? 1 : .9144, unit = isM(u) ? "m" : "yd";
+  const n = exact ? Math.round(exact / scale) : Math.round(stored / scale / 10) * 10;
+  // Without the server's answer (saved before it, or offline): complete laps exclude time resting at the wall.
+  const timed = !told && near(total) && moving <= all + 5;
+  const m = timed ? total : exact || stored, sec = told ? a.swim_sec || all : timed ? moving : all, paced = !told || a.swim_sec > 0;
+  return {m, sec, rest: Math.max(0, all - sec), paced,
+    distance: stored > 0 ? n.toLocaleString("en-US") + " " + unit : "",
+    avg_pace: stored > 0 && all > 0 && paced ? mss(sec / (m / scale / 100)) + "/100 " + unit : ""};
+}
+function rideFacts(a, u){
+  return {distance: a.mi > 0 ? distStr(a.mi, u, 2) : "",
+    avg_speed: a.mi > 0 && a.minutes > 0 ? speedStr(a.mi * 60 / a.minutes, u) : ""};
+}
+const sportNumbers = (a, facts) => [facts.distance, facts.avg_pace || facts.avg_speed, a.avg_hr ? a.avg_hr + " bpm" : ""].filter(Boolean).join(" · ");
+
 // swim distances (Dec 15: "EVERYTHING in the app" follows the setting): plans count yards; metric reads meters, rounded to
 // 5 m under 100 and 25 m from there (a pool set reads 1375 m, not 1371.6 m). Thousands get a comma.
 const swimM = yd => { const m = yd * 0.9144; return m < 100 ? Math.round(m / 5) * 5 : Math.round(m / 25) * 25; };
@@ -125,6 +148,6 @@ const aiLine = u => isM(u)
 
 root.HU = {norm, isM, miToKm, kmToMi, ftToM, mToFt, lbToKg, kgToLb, inToCm, cmToIn, fToC, cToF, secMiToKm, secKmToMi, mphToKmh, ozToMl, mlToOz,
   du, dWord, dCap, pu, su, eu, wu, hu, tu, fu, dist, pace, paceOff, speed, elev, weight, height, temp, fluid,
-  distStr, paceStr, paceRange, speedStr, elevStr, weightStr, heightStr, tempStr, fluidStr, mss, swim, swimStr,
+  distStr, paceStr, paceRange, speedStr, elevStr, weightStr, heightStr, tempStr, fluidStr, mss, swim, swimStr, swimFacts, rideFacts, sportNumbers,
   distIn, weightIn, heightIn, elevIn, paceIn, tempIn, fluidIn, fromLocale, text, IMPERIAL_LEFT, aiLine, MI_KM};
 })(typeof globalThis !== "undefined" ? globalThis : self);

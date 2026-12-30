@@ -2,6 +2,8 @@
    and minimal ... you should be able to know, oh, that's Mileset", then "those are pretty good but can we make the Garmin text a lot smaller".
    So: plain numbers in white (or black for bright photos), Mileset red on one thing only (the route, the bars, or the x in 225 x 5), and the
    same small sign-off on every one: the red mark, MILESET in one weight, and Garmin's line under it when the workout came from a Garmin.
+   Dec 29, he picked the bars picture as the one to keep ("let's just make sure it doesn't say new mile at the top ... make sure they have the vibe"):
+   so no headings, tall bold figures, thick bars from the left edge, everything close together and lined up on the left.
    Each layout is one function in LOOKS below: change it there and the screen, Copy, Share and the photo page follow.
    - Sizes are in points on a 393-wide phone photo. The picture is drawn 4 times that, the preview at the screen's own sharpness.
    - share.js still reads the workout (facts, copy, share). Off, its older screen opens. Drawn on the phone: nothing is uploaded.
@@ -12,10 +14,10 @@ window.MSLooks = function(app, S){
 "use strict";
 const {esc, haptic, closeMenu, niceSport} = app;
 const INK = {white: "#F8F7F4", black: "#1C1C1E"}, RED = {white: "#E5383F", black: "#A81F23"}, SHADOW = "rgba(0,0,0,.32)", W = 300, BIG = 4, SRC = 5;
-const FONT = {num: "700", text: "550", name: "700"};
+const FONT = {num: ["700", "archivo-num"], mid: ["600", "archivo-mid"], text: ["550", "look-text"], name: ["700", "look-name"]};   // num: tall and narrow, for figures; mid: units and the times beside bars
 let fontsP = null;
-const fonts = () => fontsP || (fontsP = Promise.all(Object.entries(FONT).map(([n, w]) => new FontFace("MsLook-" + n, "url(vendor/share/look-" + n + ".woff2)", {weight: w}).load().then(f => document.fonts.add(f)))).catch(() => { fontsP = null; }));
-const font = (f, px) => FONT[f] + " " + px + "px MsLook-" + f + ", Archivo, system-ui, sans-serif";
+const fonts = () => fontsP || (fontsP = Promise.all(Object.entries(FONT).map(([n, [w, file]]) => new FontFace("MsLook-" + n, "url(vendor/share/" + file + ".woff2)", {weight: w}).load().then(f => document.fonts.add(f)))).catch(() => { fontsP = null; }));
+const font = (f, px) => FONT[f][0] + " " + px + "px MsLook-" + f + ", Archivo, system-ui, sans-serif";
 
 /* ---- what goes on it ---- */
 const UNIT = {hr: "bpm", cal: "cal", sets: "sets", runs: "running", stations: "stations"};
@@ -54,8 +56,8 @@ const full = f => f.v + (f.u ? " " + f.u : "");
 const set = (D, k) => ((S.saved().looks || {})[D.kind] || {})[k];
 // what one picture shows: up to three lifts, the figures switched on (F) and the ones a layout may add (more), the kind of workout, and where it came from
 function pick(D){
-  const lifts = D.lifts.length && on(D, "lifts") ? D.lifts.slice(0, 3).map(l => ({v: (+app.uWn(l.w, 1)).toLocaleString("en-US", {maximumFractionDigits: 1}), r: String(l.reps), n: l.ex})) : [], F = D.F.filter(f => on(D, f.k));
-  return {kind: D.kind, pts: D.pts, bars: D.bars, lifts, F, more: D.F.filter(f => !on(D, f.k) && set(D, f.k) !== false && SPARE.includes(f.k)), title: on(D, "name") ? D.name : "", word: D.word, vol: set(D, "vol") === false ? null : D.F.find(f => f.k === "vol"), sets: D.F.find(f => f.k === "sets"),
+  const lifts = D.lifts.length && on(D, "lifts") ? D.lifts.slice(0, 3).map(l => ({v: (+app.uWn(l.w, 1)).toLocaleString("en-US", {maximumFractionDigits: 1}), r: String(l.reps), n: l.ex, w: l.w})) : [], F = D.F.filter(f => on(D, f.k));
+  return {kind: D.kind, pts: D.pts, bars: D.bars, lifts, F, more: D.F.filter(f => !on(D, f.k) && set(D, f.k) !== false && SPARE.includes(f.k)), title: on(D, "name") ? D.name : "", word: D.word, vol: set(D, "vol") === false ? null : D.F.find(f => f.k === "vol"), sets: D.F.find(f => f.k === "sets"), dist: set(D, "dist") === true, du: (D.F.find(f => f.k === "dist") || {u: ""}).u,
     from: D.garmin || on(D, "src") && switches(D).some(x => x[0] === "src") ? D.from : ""};
 }
 const fill = (o, n) => [...o.F, ...o.more.slice(0, Math.max(0, n - o.F.length))].sort((x, y) => ORDER.indexOf(x.k) - ORDER.indexOf(y.k));
@@ -82,70 +84,79 @@ function sheet(ink){
   const P = {ops, B,
     text(x, y, px, s, f = "text", align = "left", red){ const w = width(s, f, px), l = align === "right" ? x - w : align === "center" ? x - w / 2 : x; box(l, y - px * .76, l + w, y + (f === "name" ? px * .03 : px * .22)); ops.push(c => { c.fillStyle = (red ? RED : INK)[ink]; c.font = font(f, px); c.fillText(s, l, y); }); return w; },
     // 225 x 5, the x in red
-    set(x, y, px, l, align = "left"){ const g = px * .26, a = width(l.v, "num", px), b = width("x", "num", px), w = a + b + width(l.r, "num", px) + 2 * g, q = align === "center" ? x - w / 2 : align === "right" ? x - w : x; P.text(q, y, px, l.v, "num"); P.text(q + a + g, y, px, "x", "num", "left", 1); P.text(q + a + b + 2 * g, y, px, l.r, "num"); return w; },
-    bar(x, y, w, h){ box(x, y, x + w, y + h); ops.push(c => { c.fillStyle = RED[ink]; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, 2); else c.rect(x, y, w, h); c.fill(); }); },
-    // the sign-off: the mark, the name, and where the workout came from, centered under the name and never wider than it. x: its left edge, or its middle
+    set(x, y, px, l, align = "left"){ const g = px * .16, a = width(l.v, "num", px), b = width("x", "num", px), w = a + b + width(l.r, "num", px) + 2 * g, q = align === "center" ? x - w / 2 : align === "right" ? x - w : x; P.text(q, y, px, l.v, "num"); P.text(q + a + g, y, px, "x", "num", "left", 1); P.text(q + a + b + 2 * g, y, px, l.r, "num"); return w; },
+    // a thick bar, square where it starts and barely rounded where it ends
+    bar(x, y, w, h){ box(x, y, x + w, y + h); ops.push(c => { c.fillStyle = RED[ink]; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, [0, 2.5, 2.5, 0]); else c.rect(x, y, w, h); c.fill(); }); },
+    // a figure with its unit small beside it
+    fig(x, y, px, v, u){ const w = P.text(x, y, px, v, "num"); return u ? w + px * .07 + P.text(x + w + px * .07, y, px * .4, u, "mid") : w; },
+    // the sign-off: the M above the name, and where the workout came from, centered under the name and never wider than it. x: its left edge, or its middle
     sign(x, y, from, align = "left", h = 22){
-      const k = h / 342, nw = width("MILESET", "name", h * .6), gap = h * .4, w = 90 * k + gap + nw, l = align === "center" ? x - w / 2 : x; box(l, y, l + 90 * k, y + h);
-      ops.push(c => { c.save(); c.translate(l, y); c.scale(k, k); c.translate(12, 26); c.strokeStyle = RED[ink]; c.lineWidth = 32; c.lineCap = c.lineJoin = "round"; c.stroke(new Path2D(S.mark[0])); c.stroke(new Path2D(S.mark[1])); c.restore(); });
-      const m = l + 90 * k + gap, b = y + h * .72; P.text(m, b, h * .6, "MILESET", "name"); if (from) wrap(from, "text", SRC, nw - h * .06).forEach((s, i) => P.text(m + nw / 2, b + 9 + i * 6.5, SRC, s, "text", "center")); },
+      const nw = width("MILESET", "name", h * .6), wk = nw / 598.13, wh = 79.14 * wk, k = nw * .33 / 354.77, mh = 266.04 * k, top = mh + 54.6 * wk, m = align === "center" ? x - nw / 2 : x, b = y + 3 + top + wh;   // the M above the word, as in Daniel's stacked file
+      box(m, y + 3, m + nw, b);
+      ops.push(c => { S.shape(c, S.mark, m + nw * .335, y + 3, k, RED[ink]); S.shape(c, S.word, m, b - wh, wk, INK[ink]); });
+      if (from) wrap(from, "text", SRC, nw - h * .06).forEach((s, i) => P.text(m + nw / 2, b + 9 + i * 6.5, SRC, s, "text", "center")); },
     // the route as one line inside w by h, small GPS wobbles taken out; returns its height
-    path(pts, w, h, x = 0){
+    path(pts, w, h, x = 0){   // from the left edge, like everything else
       const k = Math.cos(pts[0][0] * Math.PI / 180), q = pts.map(([y, x]) => [x * k, -y]), X = q.map(a => a[0]), Y = q.map(a => a[1]), x0 = Math.min(...X), y0 = Math.min(...Y), s = Math.min(w / Math.max(Math.max(...X) - x0, 1e-9), h / Math.max(Math.max(...Y) - y0, 1e-9));
-      const T = thin(q.map(([x, y]) => [(x - x0) * s, (y - y0) * s]), .8), R = Math.max(...T.map(a => a[0])), H = Math.max(...T.map(a => a[1])), dx = x + (w - R) / 2; box(dx - 1.6, -1.6, dx + R + 1.6, H + 1.6);
-      ops.push(c => { c.strokeStyle = RED[ink]; c.beginPath(); c.moveTo(T[0][0] + dx, T[0][1]); for (let i = 1; i < T.length - 1; i++) c.quadraticCurveTo(T[i][0] + dx, T[i][1], (T[i][0] + T[i + 1][0]) / 2 + dx, (T[i][1] + T[i + 1][1]) / 2); c.lineTo(T[T.length - 1][0] + dx, T[T.length - 1][1]); c.lineWidth = 3; c.lineCap = c.lineJoin = "round"; c.stroke(); }); return H; }};
+      const T = thin(q.map(([x, y]) => [(x - x0) * s, (y - y0) * s]), .8), R = Math.max(...T.map(a => a[0])), H = Math.max(...T.map(a => a[1])), dx = x + 2; box(dx - 2.4, -2.4, dx + R + 2.4, H + 2.4);
+      ops.push(c => { c.strokeStyle = RED[ink]; c.beginPath(); c.moveTo(T[0][0] + dx, T[0][1]); for (let i = 1; i < T.length - 1; i++) c.quadraticCurveTo(T[i][0] + dx, T[i][1], (T[i][0] + T[i + 1][0]) / 2 + dx, (T[i][1] + T[i + 1][1]) / 2); c.lineTo(T[T.length - 1][0] + dx, T[T.length - 1][1]); c.lineWidth = 4.5; c.lineCap = c.lineJoin = "round"; c.stroke(); }); return H; }};
   return P;
 }
-// labelled figures side by side, up to three to a line, around x = 0. Returns where the next line goes
-function row(p, L, y, px = 15.5){
-  L = L.slice(); while (L.length){ const W1 = f => Math.max(width(f.l, "text", 10), width(f.q, "num", px)), G = 26; let n = L.length === 4 ? 2 : Math.min(3, L.length); while (n > 1 && L.slice(0, n).reduce((t, f) => t + W1(f) + G, -G) > W) n--;
-    const r = L.splice(0, n); let x = -(r.reduce((t, f) => t + W1(f) + G, -G)) / 2; r.forEach(f => { const w = W1(f); p.text(x + w / 2, y + 8, 10, f.l, "text", "center"); p.text(x + w / 2, y + 25, px, f.q, "num", "center"); x += w + G; }); y += 40; } return y - 12;
+// figures side by side from the left edge, each with a small word under it, up to three to a line. y: the top of the figures. Returns the lowest baseline
+const wide = (v, u, px) => width(v, "num", px) + (u ? px * .07 + width(u, "mid", px * .4) : 0);
+// the unit beside a figure whose word is already under it
+const unit = f => /^(hr|sets|runs|stations|best|cal)$/.test(f.k) ? "" : /^(climb|vol)$/.test(f.k) ? f.u.split(" ")[0] : f.u;
+function row(p, L, y, px = 28){
+  L = L.slice(); const G = 18, S = 10, W1 = f => Math.max(width(f.l, "text", S), wide(f.v, unit(f), px)); let b = y;
+  while (L.length){ let n = L.length === 4 ? 2 : Math.min(3, L.length); while (n > 1 && L.slice(0, n).reduce((t, f) => t + W1(f) + G, -G) > 262) n--;
+    let x = 0; L.splice(0, n).forEach(f => { p.fig(x, y + px * .7, px, f.v, unit(f)); p.text(x + .5, b = y + px * .7 + S * 1.3, S, f.l); x += W1(f) + G; }); y = b + 11; } return b;
 }
-// plain figures on one quiet line, or two
-function line(p, L, y, px = 13.5){
-  L = L.slice(); while (L.length){ let n = Math.min(3, L.length); const G = 18; while (n > 1 && L.slice(0, n).reduce((t, s) => t + width(s, "text", px) + G, -G) > 240) n--; const r = L.splice(0, n); let x = -(r.reduce((t, s) => t + width(s, "text", px) + G, -G)) / 2; r.forEach(s => { p.text(x, y, px, s); x += width(s, "text", px) + G; }); y += px + 5; } return y - px - 5;
-}
-const head = (p, o, x, align) => { if (o.title) wrap(o.title, "text", 11, 210).reverse().forEach((s, i) => p.text(x, -11 - i * 14, 11, s, "text", align)); };
-const big = (p, y, s) => { const px = Math.min(46, 46 * 250 / width(s, "num", 46)); p.text(0, y, px, s, "num", "center"); };
-/* ---- the layouts ---- */
+const head = (p, o) => { if (o.title) wrap(o.title, "text", 11, 210).reverse().forEach((s, i) => p.text(0, -11 - i * 14, 11, s)); };   // the workout's name, only when its switch is on
+// the one big figure; returns its baseline
+const big = (p, v, u, px = 92) => { px *= Math.min(1, 250 / wide(v, u, px)); p.fig(0, px * .7, px, v, u); return px * (/,/.test(v) ? .8 : .7); };
+/* ---- the layouts: bold figures, close together, from one left edge. Nothing above them ---- */
 const LOOKS = {
-  // label over number, down the left edge; a strength workout shows its sets
+  // big figures under each other; a strength workout shows its sets as bars, the heavier the longer
   stack(p, o){
-    let y = 0; head(p, o, 1, "left"); o.lifts.forEach(l => { p.text(1, y + 8, 10.5, cut(l.n, "text", 10.5, 210)); p.set(0, y + 29, 22, l); y += 44; });
-    (o.lifts.length ? o.F : fill(o, 3)).forEach(f => { p.text(1, y + 8, 10.5, f.l); p.text(0, y + 29, 22, f.q, "num"); y += 44; }); p.sign(0, y + 3, o.from);
+    head(p, o); let y = 0; const hi = Math.max(...o.lifts.map(l => l.w));
+    if (o.lifts.length){ o.lifts.forEach(l => { const w = 100 * l.w / hi, s = l.v + " x " + l.r, a = width(s, "mid", 25), N = wrap(l.n, "text", 10.5, Math.max(64, 262 - w - a - 17)); p.bar(0, y, w, 28); p.text(w + 8, y + 22.6, 25, s, "mid"); N.forEach((t, i) => p.text(w + a + 17, y + 18 + (N.length > 1 ? i * 12 - 6 : 0), 10.5, t)); y += 32; }); y = (o.F.length ? row(p, o.F, y + 9) : y - 3) + 12; }
+    else { fill(o, 3).forEach(f => { p.fig(0, y + 35, 50, f.v, f.u); y += 42; }); y += 5; }
+    p.sign(0, y, o.from);
   },
   // the workout's own route over its figures; its first and last 200 m never show (points() in share.js)
-  route(p, o){ head(p, o, 0, "center"); const h = p.path(o.pts, 150, 112, -75); p.sign(0, row(p, fill(o, 3), h + 16) + 14, o.from, "center", 24); },
-  only(p, o){ head(p, o, 0, "center"); p.sign(0, p.path(o.pts, 160, 130, -80) + 18, o.from, "center", 24); },
+  route(p, o){ head(p, o); const h = p.path(o.pts, 170, 124); p.sign(0, row(p, fill(o, 3), h + 17) + 12, o.from); },
   // one big number
   one(p, o){
-    head(p, o, 0, "center"); let y = 57; const l = o.lifts[0], f = o.F[0];
-    if (l){ const w = 46 * Math.min(1, 250 / (width(l.v + "x" + l.r, "num", 46) + 24)); p.set(0, 36, w, l, "center"); const N = wrap(l.n, "text", 14, 220); N.forEach((s, i) => p.text(0, 57 + i * 17, 14, s, "text", "center")); y += (N.length - 1) * 17; if (o.F.length) y = line(p, o.F.map(full), y + 19); }
-    else if (!f) { big(p, 36, o.word); y = 38; }
-    else { big(p, 36, f.q); const R = o.F.slice(1).map(full); y = line(p, o.kind === "hyrox" || !R.length ? [o.word] : R, 57); }
-    p.sign(0, y + 15, o.from, "center", 24);
+    head(p, o); const l = o.lifts[0], f = o.kind === "hyrox" && o.F.find(f => f.k === "time") || o.F[0]; let y;
+    if (l){ const px = 92 * Math.min(1, 250 / (width(l.v + "x" + l.r, "num", 92) + 30)); p.set(0, y = px * .7, px, l); wrap(l.n, "text", 17, 250).forEach((s, i) => p.text(1, y += i ? 19 : 22, 17, s)); if (o.F.length) y = row(p, o.F, y + 13); }
+    else if (!f) y = big(p, o.word, "", 62);
+    else { y = big(p, f.v, f.u); const R = o.F.filter(x => x !== f); if (R.length) y = row(p, R, y + 13); else if (o.kind === "other") p.text(1, y += 22, 17, o.word); }
+    p.sign(0, y + 12, o.from);
   },
   // everything lifted, for a strength workout with its sets logged
-  total(p, o){ head(p, o, 0, "center"); big(p, 36, o.vol.q); p.text(0, 57, 14, "lifted" + (o.sets ? " in " + full(o.sets) : ""), "text", "center"); p.sign(0, (o.F.length ? line(p, o.F.map(full), 76) : 57) + 15, o.from, "center", 24); },
+  total(p, o){ head(p, o); let y = big(p, o.vol.v, o.vol.u.split(" ")[0]); p.text(1, y += 22, 17, "lifted" + (o.sets ? " in " + full(o.sets) : "")); if (o.F.length) y = row(p, o.F, y + 13); p.sign(0, y + 12, o.from); },
   grid(p, o){
-    head(p, o, 1, "left"); const L = fill(o, 4), c = L.filter((_, i) => !(i % 2)).reduce((t, f) => Math.max(t, width(f.q, "num", 20), width(f.l, "text", 10.5)), 0) + 26; L.forEach((f, i) => { const x = i % 2 ? c : 0, y = (i >> 1) * 46; p.text(x + 1, y + 8, 10.5, f.l); p.text(x, y + 28, 20, f.q, "num"); });
-    p.sign(0, Math.ceil(L.length / 2) * 46 + 3, o.from);
+    head(p, o); const L = fill(o, 4), c = Math.max(...L.filter((_, i) => !(i % 2)).map(f => Math.max(wide(f.v, unit(f), 38), width(f.l, "text", 10.5)))) + 20; let y = 0;
+    for (let i = 0; i < L.length; i += 2){ [L[i], L[i + 1]].forEach((f, j) => { if (!f) return; p.fig(j * c, y + 26.6, 38, f.v, unit(f)); p.text(j * c + .5, y + 39.5, 10.5, f.l); }); y += 53; }
+    p.sign(0, y - 3, o.from);
   },
-  // miles, 100s or HYROX stations as bars: the faster the longer (a HYROX one is as long as it took)
+  // miles, 100s or HYROX stations as thick bars close together, each with its time: the faster the longer (HYROX shows its eight stations, named, each as long as it took; the runs are one figure below)
   splits(p, o){
-    const R = bars(o), t = o.bars.mode === "time", v = R.map(r => r.s), lo = Math.min(...v), hi = Math.max(...v), g = Math.min(17, 272 / R.length), px = Math.min(10.5, g * .72), lw = Math.max(...R.map(r => width(r.l, "text", px)));
-    head(p, o, 1, "left"); R.forEach((r, i) => { const y = i * g, w = t ? 110 * r.s / hi : hi > lo ? 58 + 62 * (hi - r.s) / (hi - lo) : 120; p.text(lw, y + g * .53, px, r.l, "text", "right"); p.bar(lw + 9, y, w, g * .6); p.text(lw + 9 + w + 7, y + g * .53, px, r.v, "num"); }); p.sign(0, R.length * g + 10, o.from);
+    const R = bars(o), t = o.bars.mode === "time", v = R.map(r => r.s), lo = Math.min(...v), hi = Math.max(...v), g = Math.min(21, 250 / R.length), h = g * .87, px = Math.min(17.5, h);
+    head(p, o); R.forEach((r, i) => { const y = i * g, w = t ? 132 * r.s / hi : hi > lo ? 98 + 92 * (hi - r.s) / (hi - lo) : 190, b = y + h / 2 + px * .35; p.bar(0, y, w, h); const a = p.text(w + px * .4, b, px, r.v, "mid"); const l = t ? r.l : o.bars.t !== "Every lap" && /^\.\d/.test(r.l) && i === R.length - 1 ? r.l + " " + o.du : ""; if (l) p.text(w + px * .85 + a, b - px * .05, px * .78, l); });   // a part mile at the end says so
+    // the bars already count the miles: the distance joins the figures only when it was switched on by hand
+    const F = o.F.filter(f => f.k !== "dist" || t || o.dist).sort((x, y) => (y.k === "time") - (x.k === "time")); p.sign(0, (F.length ? row(p, F, R.length * g + 9) : R.length * g - 3) + 12, o.from);
   },
   // small: a few figures in a line
-  row(p, o){ head(p, o, 0, "center"); const L = fill(o.lifts.length ? {...o, F: o.F, more: o.more} : o, 3); p.sign(0, row(p, L.length > 1 ? L : [{l: L.length ? o.word : "", q: L.length ? L[0].q : o.word}], 0) + 14, o.from, "center"); }};
+  row(p, o){ head(p, o); const L = fill(o, 3); p.sign(0, (L.length > 1 ? row(p, L, 0) : big(p, L.length ? L[0].v : o.word, L.length ? L[0].u : "", 42)) + 12, o.from); }};
 // a last lap of a few meters says nothing
-const bars = o => o.bars.rows.filter((r, i, A) => !(i === A.length - 1 && i && /^\./.test(r.l) && +r.l < .1));
-const NAMES = {stack: "Stack", route: "Route", one: "One number", only: "Route only", grid: "Grid", splits: "Splits", row: "Row", total: "Total lifted"};
+const bars = o => o.bars.mode === "time" ? o.bars.rows.filter(r => r.alt) : o.bars.rows.filter((r, i, A) => !(i === A.length - 1 && i && /^\./.test(r.l) && +r.l < .1));
+const NAMES = {stack: "Stack", route: "Route", one: "One number", grid: "Grid", splits: "Splits", row: "Row", total: "Total lifted"};
 const nameOf = (D, k) => D.lifts.length && on(D, "lifts") ? ({stack: "Sets", one: "Top lift"})[k] || NAMES[k] : NAMES[k];
 // the layouts this workout can fill
 function looksOf(D){
   const o = pick(D); if (o.lifts.length) return [...(o.lifts.length + o.F.length > 1 ? ["stack"] : []), "one", ...(o.vol ? ["total"] : []), ...(fill(o, 3).length > 1 ? ["row"] : [])];
-  const n = fill(o, 4).length; return [...(n > 1 ? ["stack"] : []), ...(o.pts ? ["route"] : []), "one", ...(o.pts ? ["only"] : []), ...(n > 3 ? ["grid"] : []), ...(o.bars && bars(o).length > 1 ? ["splits"] : []), ...(o.pts ? [] : ["row"])];
+  const n = fill(o, 4).length; return [...(o.bars && bars(o).length > 1 ? ["splits"] : []), ...(n > 1 ? ["stack"] : []), ...(o.pts ? ["route"] : []), "one", ...(n > 3 ? ["grid"] : []), ...(o.pts ? [] : ["row"])];
 }
 // one canvas, clear behind. fit: [width, height] in points for the preview; left out, the full picture
 function draw(D, key, ink, scale, fit){

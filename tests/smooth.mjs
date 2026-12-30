@@ -59,7 +59,7 @@ t(/Put back/.test(await p.textContent(".toast").catch(() => "")), "Undo says it 
 // 3. a workout being built is kept as a draft
 const VIEW = ".pane:not(.off) .view, #app > .view";
 const GO = x => p.evaluate(({x, VIEW}) => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(VIEW).appendChild(b); b.click(); }, {x, VIEW});
-const TAB = x => p.evaluate(x => [...document.querySelectorAll("#tabbar button")].find(b => b.textContent.trim().toLowerCase().startsWith(x)).click(), x);
+const TAB = x => p.evaluate(x => [...document.querySelectorAll("#tabbar button")].find(b => (b.getAttribute("aria-label") || b.textContent).trim().toLowerCase().startsWith(x)).click(), x);
 const rows = () => p.$$eval('[data-act="mywedit"], [data-act="mywopen"], .mywc', x => x.length);
 await GO("myw"); await p.waitForTimeout(400);
 await p.click('[data-act="mywnew"]'); await p.waitForSelector(".sheet.myws");

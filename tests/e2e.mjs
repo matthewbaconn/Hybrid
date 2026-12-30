@@ -473,7 +473,10 @@ await check("Ask bar: shows only when the server says so; ask, confirm a move, p
   const seen = {}, look = () => page.evaluate(() => [...document.querySelectorAll("article.pv6-day")].map(el => ({date: el.id.slice(2), rest: el.classList.contains("rest"), race: /\brace\b/i.test(el.querySelector(".pv6-dd") ? el.querySelector(".pv6-dd").textContent : ""), mv: el.id.slice(2) > HP.isoLocal(new Date())})));
   for (const x of await look()) seen[x.date] = x;
   const nextWk = page.locator('.weekhead-card [data-act="wk"][data-dir="1"]');
-  if (await nextWk.count() && await nextWk.isEnabled()){ await nextWk.click(); await page.waitForTimeout(300); for (const x of await look()) seen[x.date] = x; }
+  if (await nextWk.count() && await nextWk.isEnabled()){ await nextWk.click();
+    // wait for next week's days to be there, not a fixed time: on a Sunday every day left is in next week, and a busy test machine took longer than 300 ms (Dec 27)
+    await page.waitForFunction(last => [...document.querySelectorAll("article.pv6-day")].some(el => el.id.slice(2) > last), Object.keys(seen).sort().pop() || "", {timeout: 10000}).catch(() => {});
+    await page.waitForTimeout(300); for (const x of await look()) seen[x.date] = x; }
   const today = await page.evaluate(() => HP.isoLocal(new Date()));
   let pick = null;
   for (const d of Object.keys(seen).sort()){ if (d <= today) continue;

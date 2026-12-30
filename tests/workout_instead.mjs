@@ -12,7 +12,7 @@ import "../units.js";
 import "../plan.js";
 import {SPORT, sameWorkout, keepKind} from "../api/devices.mjs";
 import {wType, sameHealthKitWorkout, sameAppleCopy, normalize} from "../api/apple_health.mjs";
-import {eveningCopy, comebackLine} from "../api/member_push.mjs";
+import {eveningCopy} from "../api/member_push.mjs";
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-12-22";
@@ -44,10 +44,24 @@ t(HP.dayMatches(plan, [act(easy.date, "pickleball", 70)], easy.date)[0].sub === 
   t(!Object.keys(HP.insteadOf(plan, [act(race.date, "cycling", 120)], race.date)).length, "nothing is ever shown instead of a race"); }
 t(/instead of/i.test(HP.actSummary(plan, [act(lift.date, "yoga", 45)], act(lift.date, "yoga", 45), lift.date).lines.join(" ")), "the workout's own summary says what it was instead of");
 
+// 1b. strength on a walk or cardio day (Dec 28, a member's report: it showed as "Brisk walk, done, on target")
+{ const wp = HP.buildPlan({goal: "everyday", days: [0, 3, 6], longDay: 6, lifts: 3, liftExp: "Some", cardio: "walk", fitLevel: "some", start: "2026-12-14", built: "2026-12-15", pv: 3}, today);
+  const w = wp.weeks.flatMap(x => x.days).find(d => d.sessions.length === 1 && d.sessions[0].type === "walk"), D = w.date;
+  const L = (minutes, o = {}) => act(D, "traditional_strength_training", minutes, {id: "l", type: "lift", ...o}), W = act(D, "walking", 50, {id: "w"});
+  const m = HP.dayMatches(wp, [L(71)], D);
+  t(m[0] && m[0].id === "l" && m[0].sub === "Strength", "walk day: strength still covers the day, and is called strength");
+  t(HP.dayMatches(wp, [L(20)], D)[0], "walk day: a day a short lift already ticked off stays ticked off");
+  t(["l", "w"].every(first => { const x = HP.dayMatches(wp, first === "l" ? [L(71), W] : [W, L(71)], D)[0]; return x.id === "w" && !x.sub; }), "walk day: a real walk is the planned walk, whichever synced first");
+  t(!HP.dayMatches(wp, [W], D)[0].sub, "walk day: a walk is still simply done");
+  const said = act(D, "other", 60, {id: "s", said: "lift"}); t(HP.dayMatches(wp, [said], D)[0].sub === "Strength", "walk day: a workout they named strength is called strength too");
+  const sum = HP.actSummary(wp, [L(71)], L(71), D).lines.join(" "); t(/in place of today's/.test(sum) && !/same aerobic/.test(sum), "its own summary says what it took the place of");
+  const f = HP.feedback(wp, [L(71)], HP.addDays(D, 1), {}); t(!f.assess[D + "-0"], "strength is never graded on target as a walk");
+  const circ = {...wp, weeks: wp.weeks.map(x => ({...x, days: x.days.map(d => d.date === D ? {...d, sessions: [{type: "cardio", title: "Circuit · 25 min", min: 25, steps: []}]} : d)}))};
+  t(HP.dayMatches(circ, [L(40)], D)[0] && !HP.dayMatches(circ, [L(40)], D)[0].sub, "a circuit done as strength is the circuit"); }
+
 // 2. pushes and the week row
 const none = new Set(), next = HP.addDays(lift.date, 1), yoga = [act(lift.date, "yoga", 45)];
 t(eveningCopy(plan, [], lift.date, none) && !eveningCopy(plan, yoga, lift.date, none), "no 'still open' reminder after another workout");
-t(comebackLine(plan, [], next, none) && !comebackLine(plan, yoga, next, none), "no 'Yesterday got away' after another workout");
 t(HP.dayBlocks(plan, lift.date, [], next)[0].state === "missed" && HP.dayBlocks(plan, lift.date, [], next, HP.insteadOf(plan, yoga, lift.date))[0].state === "instead", "the week row says instead, not missed");
 
 // 3. one name, one type

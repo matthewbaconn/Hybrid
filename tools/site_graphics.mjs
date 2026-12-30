@@ -8,6 +8,8 @@
 import {mockWx} from "../tests/wx_mock.mjs";
 import {chromium} from "playwright";
 import {listFor} from "../api/devices.mjs";
+import {stackSvg} from "./logo.mjs";
+const LOGO = stackSvg("#F6F2EB");   // the M above the word, never next to it (Boss, Dec 28)
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const cache = path.resolve(process.env.CACHE || path.join(root, "tools", ".site-cache")); fs.mkdirSync(cache, {recursive: true});
@@ -28,7 +30,7 @@ async function capture(){
   const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7;
   await import(path.join(src, "plan.js")); const HP = globalThis.HP, mon = HP.mondayOf(today);
   const prof = {name: "Casey", goal: "half", raceDate: add(today, 84), days: [0, 3, 4, 6], longDay: 6, weekly: 22, longest: 8, prDist: "10k", prSec: 3000,
-    lifts: 2, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * 5), built: HP.addDays(mon, -7 * 5), pv: HP.PLAN_V || 4, age: 30};
+    lifts: 2, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * 5), built: HP.addDays(mon, -7 * 5), pv: 4, keepPv: 9, age: 30};
   const plan = HP.buildPlan(prof, today), acts = []; let n = 0;
   for (const w of plan.weeks) for (const d of w.days){ if (d.date >= today || d.date < prof.built) continue; d.sessions.forEach(s => {
     if (s.type === "easy" || s.type === "long" || (s.type === "workout" && s.mi)){ const mi = s.mi || 3; acts.push({id: "e" + n++, source: "garmin", date: d.date, type: "run", name: s.type === "long" ? "Long run" : s.type === "workout" ? String(s.title || "Workout").split(" · ")[0] : "Easy run", mi, minutes: Math.round(mi * 10.4), avg_hr: 142}); } }); }
@@ -114,7 +116,7 @@ const BASE_CSS = FONT + `*{box-sizing:border-box;margin:0}body{background:#090A0
 .ph img{display:block;object-fit:cover;object-position:top}.ph i{position:absolute;left:50%;transform:translateX(-50%);background:#000;border-radius:99px}
 .glow{display:none}
 .grain{display:none}
-.brand{position:absolute;left:64px;top:54px;display:flex;align-items:center;gap:12px;font:700 22px/1 Archivo;font-stretch:125%;letter-spacing:.08em}.brand img{width:34px;height:34px;border-radius:9px}
+.brand{position:absolute;left:64px;top:48px}.brand svg{height:62px;width:auto;display:block}
 h1{position:absolute;left:64px;font-weight:700;letter-spacing:-.035em;line-height:1.04}p.s{position:absolute;left:64px;color:#8E8E93;font-size:27px;line-height:1.35;letter-spacing:-.01em}`;
 async function compose(){
   const PORT = 8093, srv = serve(root, PORT), b = await chromium.launch(), report = [];
@@ -146,7 +148,7 @@ async function compose(){
   // 1200x630 share images: caption on the left, phones cropped by the bottom edge on the right
   const og = (file, title, sub, shots) => {
     const ph = shots.map(([n, x, y, w, rot]) => phone(n, w, `left:${x}px;top:${y}px;${rot ? `transform:rotate(${rot}deg);` : ""}`)).join("");
-    return shoot(`<div class="glow"></div><div class="grain"></div><div class="brand"><img src="/home/mark-96.png">MILESET</div>
+    return shoot(`<div class="glow"></div><div class="grain"></div><div class="brand">${LOGO}</div>
       <h1 style="top:176px;width:600px;font-size:68px">${title}</h1><p class="s" style="top:${sub[1]}px;width:540px">${sub[0]}</p>${ph}`, 1200, 630, [{file, type: "jpg", w: 1200, h: 630, q: .84}]);
   };
   await og("home/og-home.jpg", "Train for anything. Eat for it too.", ["Your training, food, recovery and the people you train with, in one app.", 392], [["today-dark", 690, 100, 236], ["together-dark", 946, 150, 236]]);
@@ -156,7 +158,7 @@ async function compose(){
   await og("home/og-recovery.jpg", "Tired? See it before you train.", ["Sleep, HRV and a quick check-in, in one morning score.", 392], [["recovery-dark", 690, 100, 236], ["today-dark", 946, 150, 236]]);
   await og("home/og-compare.jpg", "Training, food and friends, in one app.", ["Your plan, your food log and the people you train with.", 392], [["today-dark", 690, 100, 236], ["fuel-dark", 946, 150, 236]]);
   // "Connects to" graphic: the official logos unmodified (Garmin tag, WHOOP and Oura wordmarks), Strava and Apple Health as text: Apple's badge may not be shared on social media (brand/README.txt)
-  const conn = `<div class="glow"></div><div class="grain"></div><div class="brand"><img src="/home/mark-96.png">MILESET</div>
+  const conn = `<div class="glow"></div><div class="grain"></div><div class="brand">${LOGO}</div>
     <h1 style="top:158px;width:600px;font-size:60px">Connects to the watch and apps you already use.</h1>
     <div style="position:absolute;left:64px;top:400px;display:flex;align-items:center;gap:26px;flex-wrap:wrap;width:580px"><img src="/brand/garmin-tag-on-black.png" style="height:52px;margin:-16px -14px;mix-blend-mode:screen"><img src="/brand/whoop-wordmark-white.svg" style="height:20px"><img src="/brand/oura-white.svg" style="height:22px"></div>
     <p class="s" style="top:458px;width:560px;font-size:25px">Garmin, Apple Health, WHOOP and Oura connect right away. Strava spots are limited.</p>
