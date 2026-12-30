@@ -10199,6 +10199,10 @@ function venueHtml(s, key){
   return '<div class="venue"><div class="seg" role="group" aria-label="Where are you running this">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([k, l]) => '<button type="button" data-act="venue" data-key="' + key + '" data-v="' + k + '" aria-pressed="' + (v === k) + '">' + l + '</button>').join("") + '</div>' +
     '<p class="vnote">' + (!paceSay().known ? (v === "treadmill" ? 'Set a 1% incline and a speed you can talk at.' : 'Go by how it feels. Walk breaks are fine.') : v === "treadmill" ? 'Set a 1% incline. Speeds below are in ' + uSU() + (garmin.connected ? '; your Garmin gets it labeled Treadmill' : '') + '.' + ((s.steps || []).some(x => /hill/i.test(x[0])) ? ' Hill steps go to 6%; walk or stand for the recoveries.' : '') : 'Paces below are for running outside' + (garmin.connected ? ', and your Garmin has them' : '') + '.') + '</p></div>';
 }
+/* Set order on a strength workout (HP.applyOrder): one choice, kept for every one. Held for Build 13 (api/build13.mjs) as features.setorder. tests/set_order.mjs */
+const liftNs = s => (s.steps || []).map(st => exTarget(st[0]).sets || 0);
+const orderHtml = s => !(feat && feat.setorder) && !s.turn || !HP.canTurn(liftNs(s)) ? '' : '<div class="venue sord"><div class="seg" role="group" aria-label="Order of your sets">' +
+  [["", "All sets of one"], ["turn", "One set of each"]].map(([k, l]) => '<button type="button" data-act="setorder" data-v="' + k + '" aria-pressed="' + ((s.turn ? "turn" : "") === k) + '">' + l + '</button>').join("") + '</div></div>';
 /* A session of the member's own sport (CrossFit, Orangetheory, Pilates…; HP.ownSport): the class is theirs, so the app doesn't call it a
    Circuit, doesn't promise it's easy and doesn't offer the voice coach (it has no steps to call). Dec 6 journey sweep. */
 const ownSess = s => !!(s && s.cls) || !!(s && plan && s.type === "cardio" && plan.profile.cardio === "own" && String(s.title).indexOf((HP.ownSport(plan.profile) || "Your sport") + " ·") === 0);
@@ -10245,6 +10249,7 @@ function sessHtml(s, key, big){
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + rpSteps(s).map((st, i) => isLiftS(s) && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] && !feel ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (hp && !feel ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for ' + weatherWhy(heat) + ' around ' + hr12(heat.hour) + '.' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' + wxCredit(true) : '') +
+    (big && isLiftS(s) && !isDone && date >= TODAY ? orderHtml(s) : '') +
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling plan</button>' + (date >= TODAY ? cmRaceHtml() : '') : '') : '') +
@@ -16221,7 +16226,7 @@ function gtOpen(s, key, w){   // w: {warm: "run" | "lift", tl}: the warm-up, tim
   beepUnlock();
   const lift = s.type === "lift", now = Date.now();
   GT = {s, key, lift, start: now, last: now, paused: false, wake: null, phase: "work", left: 0, full: 0, last3: 99, said10: false};
-  if (lift){ GT.ex = gtLift(s); GT.e = 0; GT.set = 1; GT.sets = GT.ex.map(() => 0); }
+  if (lift){ GT.ex = gtLift(s); GT.sets = GT.ex.map(() => 0); GT.e = 0; GT.set = 1; GT.seq = gtTurns(s); GT.q = 0; }
   else if (w){ GT.warm = w.warm; GT.tl = [{label: "Get ready", sec: 5, kind: "ready", r: 0, n: 0}].concat(w.tl); GT.notes = []; GT.i = 0; GT.left = GT.full = 5; GT.seg = 0; }
   else { const R = gtRounds(s.steps.map(st => st[0])); GT.tl = [{label: "Get ready", sec: 10, kind: "ready", r: 0, n: 0}].concat(R.tl); GT.notes = R.notes; GT.i = 0; GT.left = GT.full = 10; GT.seg = 0; }
   const el = document.createElement("div"); el.id = "gtimer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Guided timer"); document.body.appendChild(el);
@@ -16231,7 +16236,15 @@ function gtOpen(s, key, w){   // w: {warm: "run" | "lift", tl}: the warm-up, tim
   say("Starting " + s.title.split(" ·")[0] + ". " + (lift ? gtSetCue() : "Get ready. First: " + gtSegCue(GT.tl[1]))); gtDraw();
 }
 const gtCur = () => GT.ex[GT.e];
-function gtSetCue(){ const x = gtCur(); return "Set " + GT.set + (GT.set === 1 ? " of " + x.sets : "") + ". " + x.name + (x.what ? ", " + x.what.replace(/(\d+) s\b/, "$1 seconds").replace(/^1 reps/, "1 rep") : "") + "."; }
+/* one set of each in turn: every set in the order it's done, {e, set, r, rs, k, ks, first}: set of exercise e, round r of rs, k-th of ks in it. null = one exercise at a time */
+function gtTurns(s){
+  const ns = liftNs(s); if (!s.turn || !HP.canTurn(ns)) return null;
+  const G = HP.liftTurns(ns), rs = Math.max(...ns), at = ns.map(() => 0), seq = []; let r = 0;
+  G.forEach(({n, ex, side}) => { for (let i = 0; i < n; i++){ if (!side) r++; ex.forEach((e, k) => seq.push({e, set: ++at[e], r: side ? 0 : r, rs, k: k + 1, ks: ex.length, first: !side && k === 0})); } });
+  return seq;
+}
+function gtSetCue(){ if (GT.seq){ const q = GT.seq[GT.q], x = gtCur(); return (q.first ? "Round " + q.r + " of " + q.rs + ". " : "") + x.name + (x.what ? ", " + x.what.replace(/(\d+) s\b/, "$1 seconds").replace(/^1 reps/, "1 rep") : "") + "."; }
+  const x = gtCur(); return "Set " + GT.set + (GT.set === 1 ? " of " + x.sets : "") + ". " + x.name + (x.what ? ", " + x.what.replace(/(\d+) s\b/, "$1 seconds").replace(/^1 reps/, "1 rep") : "") + "."; }
 function gtSegCue(st){ if (!st) return ""; return (st.kind === "rest" ? "Rest" + (st.label !== "Rest" ? ". " + st.label : "") : (st.n && st.kind !== "rest" ? "Round " + st.r + " of " + st.n + ". " : "") + st.label) + (st.sec ? ". " + gtSaySec(st.sec) : ". Tap done when you finish") + "."; }
 function gtTick(){
   if (!GT || GT.over) return;
@@ -16250,6 +16263,7 @@ function gtAdvance(over){
   if (GT.lift){
     if (GT.phase === "hold") return gtDone();
     const x = gtCur(); GT.phase = "work";
+    if (GT.seq){ say(gtSetCue()); return gtDraw(); }   // already on the next set
     if (GT.set > x.sets){ GT.e++; GT.set = 1; if (GT.e >= GT.ex.length) return gtFinish(true); say("Next exercise. " + gtSetCue()); }
     else say(gtSetCue());
     return gtDraw();
@@ -16262,7 +16276,13 @@ function gtAdvance(over){
   gtDraw();
 }
 function gtDone(){                    // a lift set is done: count it, then rest (no rest after the very last set)
-  const x = gtCur(); GT.sets[GT.e] = Math.max(GT.sets[GT.e], GT.set); GT.set++;
+  const x = gtCur(); GT.sets[GT.e] = Math.max(GT.sets[GT.e], GT.set);
+  if (GT.seq){
+    const q = GT.seq[GT.q + 1]; if (!q) return gtFinish(true);
+    GT.q++; GT.e = q.e; GT.set = q.set; GT.phase = "rest"; GT.left = GT.full = x.rest; GT.last3 = 99; GT.said10 = false;
+    say("Rest " + gtSaySec(x.rest) + ". Next: " + (gtCur() === x ? "set " + q.set + " of " + x.sets : gtCur().name) + "."); return gtDraw();
+  }
+  GT.set++;
   if (GT.set > x.sets && GT.e >= GT.ex.length - 1) return gtFinish(true);
   GT.phase = "rest"; GT.left = GT.full = x.rest; GT.last3 = 99; GT.said10 = false;
   const nx = GT.set > x.sets ? GT.ex[GT.e + 1] : x;
@@ -16318,17 +16338,17 @@ function gtDraw(light){
       (GT.lift ? '<label class="tgl"><input type="checkbox" id="gt-w"' + (GT.wantW ? ' checked' : '') + '><span>Add my weights after</span></label>' : '') + '</div>' +
       '<button type="button" class="gt-main" data-gt="save">Save and check off</button><button type="button" class="gt-sec" data-gt="nosave">Don\'t save</button>';
   } else if (GT.lift){
-    const x = gtCur(), rest = GT.phase === "rest", nxEx = GT.ex[GT.e + 1], up = rest && GT.set > x.sets ? nxEx : x, h = liftHint(up.name, exTarget(up.line));
+    const q = GT.seq && GT.seq[GT.q], q2 = q && GT.seq[GT.q + 1], x = gtCur(), rest = GT.phase === "rest", nxEx = q ? q2 && GT.ex[q2.e] : GT.ex[GT.e + 1], up = rest && GT.set > x.sets ? nxEx : x, h = liftHint(up.name, exTarget(up.line));
     tone = rest ? "var(--easy)" : "var(--accent)";
     const dots = '<div class="gt-sets" aria-label="Set ' + Math.min(GT.set, x.sets) + ' of ' + x.sets + '">' + Array.from({length: Math.min(10, x.sets)}, (_, j) => '<i class="' + (j < GT.sets[GT.e] ? 'd' : j === GT.set - 1 && !rest ? 'c' : '') + '"></i>').join("") + '</div>';
-    if (rest) body = '<div class="gt-now"><small>Rest</small><h2>' + (up === x ? 'Set ' + GT.set + ' of ' + x.sets + ' next' : 'Next: ' + esc(up.name)) + '</h2>' +
+    if (rest) body = '<div class="gt-now"><small>Rest</small><h2>' + (up === x && !q ? 'Set ' + GT.set + ' of ' + x.sets + ' next' : 'Next: ' + esc(up.name)) + '</h2>' +
       '<div class="pl-big gt-cd" data-live="down" aria-live="off">' + plFmt(Math.ceil(GT.left)) + '</div><p class="gt-sub">' + esc(up.name) + (up.what ? ' · ' + esc(up.what) : '') + '</p>' + dots + '</div>' +
-      '<p class="gt-next">' + (up === x && nxEx ? 'After this: <b>' + esc(nxEx.name) + '</b>' : up === x ? 'Last exercise' : esc(h.text)) + '</p>' +
+      '<p class="gt-next">' + (up === x && nxEx ? 'After this: <b>' + esc(nxEx.name) + '</b>' : up === x ? (q ? 'Last set' : 'Last exercise') : esc(h.text)) + '</p>' +
       '<div class="gt-row"><button type="button" data-gt="skip">Skip rest</button><button type="button" data-gt="more">+30 s rest</button></div>';
-    else body = '<div class="gt-now"><small>Set ' + GT.set + ' of ' + x.sets + ' · exercise ' + (GT.e + 1) + ' of ' + GT.ex.length + '</small><h2>' + esc(x.name) + '</h2>' +
+    else body = '<div class="gt-now"><small>' + (!q ? 'Set ' + GT.set + ' of ' + x.sets + ' · exercise ' + (GT.e + 1) + ' of ' + GT.ex.length : q.r ? 'Round ' + q.r + ' of ' + q.rs + ' · exercise ' + q.k + ' of ' + q.ks : q2 ? 'First' : 'Last') + '</small><h2>' + esc(x.name) + '</h2>' +
       (GT.phase === "hold" ? '<div class="pl-big gt-cd" data-live="down" aria-live="off">' + plFmt(Math.ceil(GT.left)) + '</div>' : '<div class="pl-big gt-reps">' + esc(x.what || 'Go') + '</div>') +
       '<p class="gt-sub">' + esc(h.text) + '</p>' + dots + '</div>' +
-      '<p class="gt-next">' + (nxEx ? 'Next exercise: <b>' + esc(nxEx.name) + '</b>' + (nxEx.what ? ' · ' + esc(nxEx.what) : '') : 'Last exercise') + '</p>' +
+      '<p class="gt-next">' + (nxEx ? (q ? 'Next: <b>' : 'Next exercise: <b>') + esc(nxEx.name) + '</b>' + (nxEx.what ? ' · ' + esc(nxEx.what) : '') : q ? 'Last set' : 'Last exercise') + '</p>' +
       (x.hold && GT.phase === "work" ? '<button type="button" class="gt-main" data-gt="hold">Start ' + x.hold + ' s</button>' : '<button type="button" class="gt-main" data-gt="done">Done set</button>');
   } else {
     const st = GT.tl[GT.i], nx = GT.tl[GT.i + 1], up = st.sec ? null : "up";
@@ -19821,6 +19841,13 @@ document.addEventListener("click", ev => {
     if (prof.venues){ const vs = {}; Object.entries(prof.venues).forEach(([k, x]) => { if (x !== (prof.venue || "outside")) vs[k] = x; }); if (Object.keys(vs).length) prof.venues = vs; else delete prof.venues; }
     const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
     toast(v === "treadmill" ? "Runs default to the treadmill." + (garmin.connected ? " Your watch updates too." : "") : "Runs default to outside.");
+    if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+    return;
+  }
+  if (act === "setorder"){
+    const prof = {...plan.profile}; if (a.dataset.v === "turn") prof.liftOrder = "turn"; else delete prof.liftOrder;
+    if (prof.liftOrder === plan.profile.liftOrder) return;
+    const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render(); toast("Saved for all your strength workouts.");
     if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
     return;
   }
