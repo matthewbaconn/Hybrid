@@ -51,6 +51,7 @@ const card = i => F + '.cm-post:has(h3:text-is("Run ' + i + '")) .cm-map';
 for (const theme of ["dark", "light"]){
   const {p, ctx, errs, osm} = await open({theme, native: "ok"}), T = theme + " iPhone: ";
   t(await p.locator(card(1) + " img.map-pic").count() === 1 && osm() === 0, T + "a friend's run is on Apple's map"); await shot(p, "friends-" + theme);
+  t(await p.locator(F + ".cm-post:has(.cm-map)").evaluateAll(es => { const by = es.map(e => [e.querySelector("h3").textContent, e.querySelector(".cm-by").innerText]); return by.length > 5 && by.every(([h, b]) => /Garmin/.test(b) === (h !== "Run 5")); }), T + "every mapped Garmin workout names Garmin on its card, and one from elsewhere doesn't");
   const d = await p.evaluate(s => { const e = document.querySelector(s), m = e._map, ls = []; let dots = 0; m.eachLayer(l => { if (l.getRadius) dots++; else if (l.getLatLngs) ls.push(...l.getLatLngs()); }); return {n: ls.length, dots, pts: ls.map(l => l.length), zoom: m.touchZoom.enabled() || m.doubleClickZoom.enabled() || m.dragging.enabled(), btn: e.querySelectorAll("button").length}; }, '.pane:not(.off) .cm-post .cm-map');
   t(d.n === 2 && d.pts.join() === pieces.map(l => l.length).join(), T + "two pieces, not joined up", d); t(d.dots === 0, T + "no start or finish dot"); t(!d.zoom && !d.btn, T + "it can't be moved, zoomed or switched to satellite");
   const q = (await p.evaluate(() => window.__shots)).pop(), Y = la => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; }, mid = (a, b) => (a + b) / 2;
