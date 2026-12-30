@@ -1,0 +1,13 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('summary').filter({ hasText: 'What app replaces a running app' })
+
+    at /home/runner/work/Hybrid/Hybrid/previews/seo/day1230.mjs:9:160 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.23.5
