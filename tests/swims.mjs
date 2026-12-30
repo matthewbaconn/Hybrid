@@ -1,6 +1,6 @@
 // A swim's distance, swimming time and pace (Dec 29, 2026), api/swims.mjs. Made-up members; the shapes are the ones Garmin sends.
 // Run: node tests/swims.mjs   (also run from tests/plan_features.mjs, so the PR checks run it)
-import {garminSwim, poolOf, swimOf, swimWords, swimNumbers, swimForCoach, swimAsk, showSwims} from "../api/swims.mjs";
+import {garminDist, garminSwim, poolOf, swimOf, swimWords, swimNumbers, swimForCoach, swimAsk, showSwims} from "../api/swims.mjs";
 let bad = 0; const t = (ok, name, got) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok ? "" : " " + JSON.stringify(got))); if (!ok) bad++; };
 const is = (got, want, name) => t(JSON.stringify(got) === JSON.stringify(want), name, got);
 const G = {source: "garmin", type: "swim", sport: "LAP_SWIMMING", name: "Pool Swim"}, YD = "imperial", M = "metric";
@@ -31,4 +31,9 @@ t(out[0].mi === 1.13636 && out[0].minutes === 58 && out[0].swim_sec === 1922 && 
 t(rv.a.numbers === "2,000 yd · 32:02 · 1:36/100 yd · avg HR 111" && rv.a.meaning === "" && /3.5 mile run/.test(rv.a.next), "an older coach note shows yards, and tomorrow's run keeps its miles", rv.a);
 t(run.mi === 4 && !("swim_sec" in run) && rv.r.numbers === "4 mi" && rv.r.meaning === "4 miles done.", "runs are untouched");
 t(Math.round(out[0].mi * 1760 / 10) * 10 === 2000, "app versions already on phones read 2,000 yd from it");
+// a run in km (Dec 29): the metres are kept beside the miles, so 5,000 m is 5 km and not 5.01
+is(garminDist({distanceInMeters: 5000.04}), {distM: 5000}, "a run's metres are kept"); is([garminDist({}), garminDist({distanceInMeters: 0}), garminDist({distanceInMeters: "x"})], [{}, {}, {}], "none without a distance");
+const km = (mi, x, u = M) => HU.dist(showSwims([{id: "k", type: "run", mi, minutes: 25, swim_x: x}], {}, u)[0].mi, M, 2);
+is([km(3.11, null), km(3.11, '{"m":5000}'), km(6.21, '{"m":10000}'), km(3.11, '{"m":null}'), km(3.5, '{"m":5000}'), km(3.11, "junk")], [5.01, 5, 10, 5.01, 5.63, 5.01], "5,000 m reads 5 km; without metres, or when the miles were corrected since, the saved miles stay");
+is(showSwims([{id: "k", type: "run", mi: 3.11, swim_x: '{"m":5000}'}], {}, YD), [{id: "k", type: "run", mi: 3.11}], "a member on miles gets what was saved");
 console.log(bad ? bad + " failed" : "all passed"); if (bad) process.exit(1);
