@@ -21,7 +21,7 @@ jobs:
       - name: Pictures
         run: |
 
-          node previews/seo/day1229.mjs 2>&1 | tee -a shots/pictures.txt
+          node previews/seo/day1230.mjs 2>&1 | tee -a shots/pictures.txt
       - name: Website tests, this branch and main
         if: always()
         run: |
@@ -33,7 +33,7 @@ jobs:
               t=re.sub(r'  r = await app\((""|"\?goal=evil&gt=5")\);\n  t\([^\n]*\n','',t)   # PREVIEW ONLY: the two no-goal cases wait for a link the app no longer shows (fails on main too)
               open(r+"/tests/calc_handoff_goal.mjs","w").write(t)
           PY
-          for t in seo_overnight site_audit site_phone_frame design_guard; do
+          for t in seo_overnight seo_pages seo_answers site_audit site_phone_frame site_theme design_guard launch_swap; do
             for r in /tmp/guides; do [ -f $r/tests/$t.mjs ] || continue; (cd $r && timeout 300 node tests/$t.mjs > /tmp/o.txt 2>&1); c=$?; n=guides; echo "== $t $n exit $c"; [ $c = 0 ] || grep -v "^ok" /tmp/o.txt | tail -25; done
           done 2>&1 | tee shots/tests.txt
       - if: always()
