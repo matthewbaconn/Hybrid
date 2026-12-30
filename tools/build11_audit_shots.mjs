@@ -22,14 +22,14 @@ const UNITS = process.env.UNITS || "imperial", SWEEP = process.env.SWEEP !== "0"
 const ENGINE = process.env.ENGINE === "chromium" ? chromium : webkit;
 fs.mkdirSync(OUT, {recursive: true});
 
-const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".wasm": "application/wasm"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   const f = path.join(root, p); if (!f.startsWith(root)){ r.writeHead(404); r.end(); return; }
   fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); return; }
     // test-only hook: the app runs inside one closure, so the copy served here hands the crawler a few handles to it
     if (p === "/index.html"){ const s = b.toString("utf8"), i = s.search(/\}\)\(\);\r?\n<\/script>\s*<script>setTimeout/); if (i > 0) b = Buffer.from(s.slice(0, i) + HOOK + s.slice(i)); }
     r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
-const HOOK = `window.__t = {go: s => go(s), setTab: (t, x) => setTab(t, x), close: () => closeMenu(), render: () => render(), askOpen: (...a) => askOpen(...a),
+const HOOK = `window.__t = {ev: s => eval(s), go: s => go(s), setTab: (t, x) => setTab(t, x), close: () => closeMenu(), render: () => render(), askOpen: (...a) => askOpen(...a),
   get scr(){ return scr; }, set scr(v){ scr = v; }, get tab(){ return tab; }, get setup(){ return setup; }, get plan(){ return plan; }, SCR_T,
   get ask(){ return ask; }, whatsNew: f => whatsNew(f), openChange: k => openChange(k), openMove: d => openMove(d), TODAY, ev: s => eval(s)};
 `;

@@ -113,7 +113,7 @@ const w = mails.map(m => m.html + "\n" + m.text).join("\n") + "\n" + fs.readFile
 // Nov 28 (#173): the first-workout nudge links straight to app.milesetapp.com with its own ?src= tag, so count both addresses.
 // Pictures (the invite page's preview image) are not links.
 const links = [...w.matchAll(/https:\/\/app\.(?:hybrdrunning|milesetapp)\.com\/[^"'\s\\<]*/g)].map(m => m[0].replace(/&amp;/g, "&"))
-  .filter(u => !/\/brand\//.test(u) && !/\.png$/.test(u) && !/^https:\/\/app\.(?:hybrdrunning|milesetapp)\.com\/$/.test(u))
+  .filter(u => !/\/brand\//.test(u) && !/\.png(\?v=\d+)?$/.test(u) && !/^https:\/\/app\.(?:hybrdrunning|milesetapp)\.com\/$/.test(u))
   .filter(u => !/[?&]src=ios-banner\b/.test(u));   // Dec 10: the website's iPhone launch banner (IOS_LAUNCH_BANNER), not an email link
 const marked = u => { try { return new URL(u).searchParams.get("m") === "1"; } catch(e){ return false; } };
 t(links.length >= 10 && mails.every(m => /[?&](?:amp;)?m=1/.test(m.html) && /[?&]m=1/.test(m.text)) && links.every(marked), "member emails mark their app links with ?m=1 (" + links.length + " links" + (links.filter(u => !marked(u)).length ? "; unmarked: " + links.filter(u => !marked(u)).join(" ") : "") + ")");
