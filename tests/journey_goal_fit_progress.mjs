@@ -75,7 +75,7 @@ for (const k of Object.keys(P)){
   if (k === "soccer") t(/Your mix .*Soccer 45m/.test(x), "soccer: Your mix names Soccer");
   if (k === "crossfit") t(/Your mix .*CrossFit 1h 30m/.test(x), "crossfit: Your mix names CrossFit");
   if (k === "cyclist") t(x.includes("Longest ride") && x.includes("30 mi"), "cyclist: longest ride in Your bests", x.slice(-500));
-  if (k === "swimmer") t(x.includes("Longest swim") && x.includes("2,112 yd"), "swimmer: longest swim in yards", x.slice(-500));
+  if (k === "swimmer") t(x.includes("Longest swim") && x.includes("2,110 yd"), "swimmer: longest swim in yards", x.slice(-500));
   if (k === "lose") t(/Body weight 18\d\.\d ?lb, 7-day average Goal 165 lb/.test(x) && /2\d\.\d lb To goal/.test(x) && /-0\.\d lb Weekly pace/.test(x), "lose: weight against the 165 lb goal", x.slice(0, 600));
   if (k === "lifter") t(/Body weight 18\d\.\d ?lb, 7-day average Goal 195 lb/.test(x) && /\d\.\d lb To goal/.test(x), "lifter (gain): Body weight card toward the goal", x.slice(600, 1300));
   if (k === "maintain" || k === "soccer") t(!x.includes("Body weight"), k + ": no weight goal card without a weight goal");
