@@ -14,7 +14,7 @@ const at = (pl, date) => HP.dayOf(pl, date).sessions, hard = (pl, date, acts, o)
 const set = (acts, date, f) => acts.map(a => a.date === date ? {...a, ...f(a)} : a);
 
 // ---------- 1. every goal, level and age: what it may and may not touch
-const wrong = [], shown = {}; let days = 0, changed = 0, plainChanged = 0;
+const wrong = [], shown = {}; let days = 0, changed = 0, plainChanged = 0, foods = 0;
 for (const goal of GOALS) for (const fitLevel of ["new", "some", "fit"]) for (const age of [22, 61]) for (const pv of [3, 6]){
   const p = prof({goal, fitLevel, age, pv, weekly: {new: 8, some: 24, fit: 55}[fitLevel], hours: {new: 4, some: 7, fit: 12}[fitLevel]}), pl = build(p), all = pl.weeks.flatMap(w => w.days), tag = goal + " " + fitLevel + " " + age + " pv" + pv;
   for (const d of all.slice(1)){
@@ -25,6 +25,9 @@ for (const goal of GOALS) for (const fitLevel of ["new", "some", "fit"]) for (co
     if (race || near || /Taper|Race week/.test(w.phase)) wrong.push(tag + " " + d.date + " changed next to a race");
     const q = build(x.profile);
     if (!q.weeks.every((ww, i) => ww.days.every((z, j) => z.date === d.date || JSON.stringify(z) === JSON.stringify(pl.weeks[i].days[j])))) wrong.push(tag + " another day changed too");
+    for (const m of [{}, {bodyGoal: "lose", weight: 200, goalWeight: 170}, {bodyGoal: "gain"}]) for (const F of ["fuel", "fuelFree"]){   // the food: never cut by more than the easier session saves
+      const f = z => { const l = {...z, profile: {...z.profile, ...m}}; return F === "fuel" ? HP.fuel(l, {}, [], d.date) : HP.fuelFree(l, {}, d.date, []); }, a = f(pl), b = f(q), T = v => Math.max(v.cal, v.base + v.planned), save = Math.max(0, a.planned - b.planned);
+      if (T(a) - T(b) > save + 10 || a.cal - b.cal > save + 10 || T(b) < b.base || b.load !== a.load || T(b) > T(a) + 10) wrong.push(tag + " " + d.date + " food " + JSON.stringify([m.bodyGoal, F, T(a), T(b), a.cal, b.cal, save])); foods++; }
     for (const [key, e, i] of x.list){ const s = d.sessions[i], a = HP.sessionMinutes(pl, s), b = HP.sessionMinutes(pl, e);
       if (s.type === "long" || s.long || s.type === "race" || s.back || s.adj || s.adapt || s.custom || s.cls) wrong.push(tag + " touched a protected session: " + s.title);
       if (b > a || b < a * .5) wrong.push(tag + " size " + s.title + " " + a + " -> " + e.title + " " + b);
@@ -39,6 +42,7 @@ for (const goal of GOALS) for (const fitLevel of ["new", "some", "fit"]) for (co
 t(!wrong.length, days + " days on " + GOALS.length + " goals, 3 levels, 2 ages, old and new plans: " + changed + " would change after a 10 out of 10, all of them safely", [...new Set(wrong)].slice(0, 8).join(" | "));
 t(plainChanged === 0, "a planned week done as planned changes nothing, on any plan");
 t(changed > 100, "and the rule does fire (" + changed + ")");
+t(foods > 600, "the day's food never drops by more than the easier session saves, losing, holding or gaining, Free or Pro (" + foods + " looked at)");
 
 // ---------- 2. the cases Boss was shown
 const find = (pl, a, b) => { const all = pl.weeks.slice(1).flatMap(w => w.days); for (let i = 1; i < all.length; i++) if (all[i - 1].sessions.some(a) && all[i].sessions.some(b)) return all[i].date; return null; };

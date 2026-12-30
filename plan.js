@@ -2718,9 +2718,12 @@ function daySize(plan, day){
 }
 function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut and surplus, without the race-week carb load
   const p = plan.profile, W = o ? o.W : avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
-  const df = o ? o.df : deficitFor(plan, weights, date), sf = o ? o.sf : surplusFor(plan, weights, date), hard = day && day.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
+  const df = o ? o.df : deficitFor(plan, weights, date), sf = o ? o.sf : surplusFor(plan, weights, date),
+    // eased after a hard workout (Dec 30): food comes down by what the easier session no longer burns, never more. The day keeps the carbs and
+    // the smaller calorie cut of the session it had: the body is still repairing yesterday.
+    eat = day && day.sessions.some(s => s.had && !s.skipped) ? {...day, sessions: day.sessions.map(s => s.had && !s.skipped ? s.had : s)} : day, hard = eat && eat.sessions.some(s => !s.skipped && (s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long));
   const wk = plan.weeks && plan.weeks[weekIdx(plan, date)], now21 = !!day && date >= FUEL_FROM;
-  let load = (wk && wk.v3) || now21 ? dayLoad(day) : null, loadLb = CARB_LOAD[load], loadWhy = load ? LOAD_WHY[load] : "", loadCap = Infinity;
+  let load = (wk && wk.v3) || now21 ? dayLoad(eat) : null, loadLb = CARB_LOAD[load], loadWhy = load ? LOAD_WHY[load] : "", loadCap = Infinity;
   // carb loading: the 3 days before a marathon or longer run, or any race of about 3.5 h or more (70.3, full tri, century)
   if (now21 && !(o && o.noLoad) && !day.sessions.some(s => s.type === "race" && !s.skipped)) for (let k = 1; k <= 3; k++){
     const rd = dayOf(plan, addDays(date, k));
@@ -2731,7 +2734,7 @@ function fuel(plan, weights, acts, date, o){   // o: fuelFree's own weight, cut 
   const paused = load === "load" && df.d > 0;   // the one exception to "keep the cut every day": a load can't fit inside a cut (Dec 21)
   const big = load === "hard" || load === "long" || load === "huge" || load === "load";
   const cutting = df.d > 0 && !paused, sur = sf.s, gaining = sur > 0;
-  const sized = !!day && date >= SIZE_FROM && load !== "load", size = sized ? daySize(plan, day) : 1, burn = plannedBurn(day, W) * (cutting ? .75 : 1);
+  const sized = !!day && date >= SIZE_FROM && load !== "load", size = sized ? daySize(plan, eat) : 1, burn = plannedBurn(day, W) * (cutting ? .75 : 1);
   const upTo = x => x <= burn ? x : burn + (x - burn) * size;   // extra calories the day may add
   const def = paused ? 0 : hard || (now21 && big) ? df.d - upTo(df.d - Math.min(df.d, 250)) : df.d;
   // maintenance: resting burn x daily activity when height and age are known, otherwise ~13 cal per lb
@@ -3434,7 +3437,7 @@ function applyCustom(plan){
     let changed = false;
     w.days.forEach(d => { d.sessions = d.sessions.map((s, i) => {
       const o = d.date + "-" + i, c = cu && s.type !== "race" ? cleanSession(cu[o]) : null;
-      if (c){ changed = true; return {...c, o, was: s.title, wasType: s.type, wasSteps: s.steps.map(x => x[0])}; }
+      if (c){ changed = true; return {...c, o, was: s.title, wasType: s.type, wasSteps: s.steps.map(x => x[0]), ...(isHardEased(c) ? {had: s} : {})}; }   // had: the food keeps the planned day's level (fuel)
       return {...s, o};
     }); });
     if (changed) weekTotals(w);

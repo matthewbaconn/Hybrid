@@ -145,6 +145,9 @@ try {
   r = await go("held", {env: HELD}); ok(!eased(r.p), "held: members get nothing"); r = await go("old", {pmod: p => p}); ok(!eased(r.p), "a member whose app has never shown it: left to the app");
   r = await go("strava", {src: "strava", env: GOPEN}); ok(!eased(r.p), "a workout from Strava never counts");
   r = await go("garmin", {src: "garmin"}); ok(!eased(r.p), "a Garmin workout isn't used while Garmin's part is held"); r = await go("garmin2", {src: "garmin", env: GOPEN}); ok(eased(r.p), "and is once it's open");
+  { const E = {...envOff, BUILD13_OPEN: "all"}, who = await mk("all@hard.test", {pmod: been}), fe = async env => (await call(env, "GET", "/api/me", who.tok)).j.features;
+    const a = await fe(E), c = await fe({...envOff, ...GOPEN}); await db.prepare("INSERT INTO not_members (user_id, why, created) VALUES (?, 'review', '2026-12-30')").bind(who.uid).run(); const e = await fe({...envOff, ...HELD});
+    ok(a.hardnext && !a.hardgarmin && c.hardgarmin && e.hardnext && !e.hardgarmin, "Garmin's part opens only by its own name: not with everything else, not for the early accounts", [a.hardgarmin, c.hardgarmin, e.hardnext, e.hardgarmin]); }
   r = await go("free", {base: envOn}); ok(!eased(r.p), "charging on, Free: nothing changes by itself"); r = await go("paid", {base: envOn, set: "plan = 'paid', source = 'apple', expires_at = '" + fut + "'"}); ok(eased(r.p), "Pro: it does");
   r = await go("switch", {pmod: p => ({...been(p), autoAdj: false})}); ok(!eased(r.p), "switched off in Settings: nothing changes"); r = await go("late", {tz: PM}); ok(!eased(r.p), "in the afternoon it's left to the app");
   r = await go("undone", {pmod: (p, today) => ({...p, autoHd: [[today, "run", 1]]})}); ok(!eased(r.p), "undone by the member: the day is left alone");
