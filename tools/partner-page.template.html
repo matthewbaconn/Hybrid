@@ -4,12 +4,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{NAME}} × Mileset · Founding 100</title>
-<meta name="description" content="{{NAME}} members: claim a Founding 100 spot and get Mileset free for life. AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition guidance, in one app.">
+<title>{{NAME}} × Mileset</title>
+<meta name="description" content="{{NAME}} members: Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features. AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition guidance, in one app.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0A0B0F">
-<meta property="og:title" content="{{NAME}} × Mileset · Founding 100">
-<meta property="og:description" content="AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition guidance, in one app. Free for life for the first 100 members.">
+<meta property="og:title" content="{{NAME}} × Mileset">
+<meta property="og:description" content="AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition guidance, in one app. Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.">
 <meta property="og:image" content="https://milesetapp.com/today.jpg">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{PAGE_URL}}">
@@ -91,12 +91,12 @@ footer a:hover{color:var(--ink)}
   <section class="hero">
     <div class="wrap">
       <div>
-        <span class="tag"><i></i>Founding 100 · {{NAME}}{{CITY_BIT}}</span>
+        <span class="tag"><i></i>{{NAME}}{{CITY_BIT}}</span>
         <h1>{{NAME}},<br><em>train for anything.</em></h1>
         <p class="lead">{{NAME}} is sharing Mileset with its members. Mileset is AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition guidance, in one app. Your plan is built around your week, with a readiness score each morning from your sleep.</p>
-        <a class="btn primary" id="claim" href="{{APP_URL}}">Claim my free-for-life spot</a>
+        <a class="btn primary" id="claim" href="{{APP_URL}}">Start free</a>
         <p class="fine">Your plan in under two minutes, on any phone, no download.</p>
-        <div class="founding bibcard"><i></i><i></i><i></i><i></i><b>Founding 100</b><strong class="fnum" id="fspots">Limited spots</strong><span>The first 100 members get Mileset free for life, including anything paid we add later. Ends Jan 1, 2027.</span></div>
+        <div class="founding bibcard"><i></i><i></i><i></i><i></i><b>Join by December 31</b><strong class="fnum">Free for life</strong><span>Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.</span></div>
       </div>
       <div class="phone" aria-hidden="true"><img src="/today.jpg" alt="" width="780" height="1688" loading="eager"></div>
     </div>
@@ -131,7 +131,7 @@ footer a:hover{color:var(--ink)}
       <span class="kicker">How to join</span>
       <h2>Three steps.</h2>
       <ol class="steps">
-        <li><div><b>Claim your spot.</b><span>Tap the button. Mileset opens in your browser, nothing to download.</span></div></li>
+        <li><div><b>Open Mileset.</b><span>Tap the button. Mileset opens in your browser, nothing to download.</span></div></li>
         <li><div><b>Answer a few questions.</b><span>Your goal, how fit you are now and which days you can train. Your plan is ready in under two minutes.</span></div></li>
         <li><div><b>Link your watch, or don't.</b><span>Garmin and Strava sync on their own. Apple Watch, WHOOP and Oura come in through Apple Health. No watch? Your phone is enough.</span></div></li>
       </ol>
@@ -139,8 +139,8 @@ footer a:hover{color:var(--ink)}
 
     <section class="final">
       <h2>Your next block starts Monday.</h2>
-      <p>Free for life for the first 100 members, until Jan 1, 2027.</p>
-      <a class="btn primary" href="{{APP_URL}}">Claim my free-for-life spot</a>
+      <p>Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.</p>
+      <a class="btn primary" href="{{APP_URL}}">Start free</a>
     </section>
   </div>
 </main>
@@ -158,7 +158,6 @@ footer a:hover{color:var(--ink)}
 </footer>
 
 <script>
-fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ var el = document.getElementById("fspots"); if (el && j.left != null) el.textContent = j.left > 0 ? j.left + (j.left === 1 ? " spot" : " spots") + " left" : "All spots taken"; }).catch(function(){});
 </script>
 <script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
    (this site's localStorage, first one wins) and every "open the app" link carries it, so the app records the real channel
@@ -177,7 +176,7 @@ fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){
     if (r) u.searchParams.set("ref", r); a[i].href = u.toString();
   }
 } catch(e){} })();</script>
-<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the lifetime offer off the page; before that nothing loads (tests/launch_swap.mjs) */
 if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>

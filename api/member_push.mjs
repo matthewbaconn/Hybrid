@@ -4,12 +4,14 @@
 //
 // Budget, shared by EVERY member reminder push (api/worker.js memberPush): at most 3 a member's local day (2 before Dec 18), never the same
 // kind twice a day, none in quiet hours (22:00 to 07:00 member-local; a member whose morning reminder is earlier than
-// 07:00, or whose bedtime is after 21:45, keeps the time they picked). When only one slot is left, a push gives way to a
+// 07:00, or whose bedtime is after 21:45, keeps the time they picked; the morning check-in follows the night itself and may go
+// from 05:00, api/morning.mjs). When only one slot is left, a push gives way to a
 // higher-ranked one still due later that day
-// (a push goes only if the slots left after it still cover every higher-ranked push due later today). Ranks: morning (with the comeback line) > logged > evening reminder or
+// (a push goes only if the slots left after it still cover every higher-ranked push due later today). Ranks: morning > logged > evening reminder or
 // Sunday recap > first-workout nudge > bedtime > the rest (Monday week, stress, Garmin quiet).
 // Not in the budget: workout reviews right after a sync (an answer to the member's own workout), Strava reconnect and
 // Strava spot alerts, the "Notifications are on" test, and every push to the owner (sign-ups, reports).
+import { swimOf, swimWords } from "./swims.mjs";
 const HP = () => globalThis.HP;
 const HU = () => globalThis.HU;
 export const MAX_PER_DAY = 3, QUIET_FROM = "22:00", QUIET_TO = "07:00", EVENING_AT = "18:00";
@@ -31,10 +33,11 @@ export function quietWindow(st = {}){
 }
 export const isQuiet = (hm, st) => { const q = quietWindow(st); return hm >= q.from || hm < q.to; };
 
-/** Kinds still due later today that outrank others (logged can't be foreseen, so it is never held a slot). */
+/** Dec 28: the morning check-in goes when the night comes in (api/morning.mjs), 5:00 to noon, so its slot is kept until noon.
+    Kinds still due later today that outrank others (logged can't be foreseen, so it is never held a slot). */
 export function pendingKinds(hm, st = {}, sent = [], weekday = "", eveningAt = EVENING_AT){
   const out = [];
-  if (st.n_morning !== false && !sent.includes("morning") && okHm(st.morning) && hm < hmOf(mins(st.morning) + 15)) out.push("morning");
+  if (st.n_morning !== false && !sent.includes("morning") && hm < "12:00") out.push("morning");
   const eve = weekday === "Sun" && st.n_recap !== false ? "recap" : st.n_evening !== false ? "evening" : null;
   if (eve && !sent.includes(eve) && hm < hmOf(mins(eveningAt) + 15)) out.push(eve);
   return out;
@@ -42,12 +45,20 @@ export function pendingKinds(hm, st = {}, sent = [], weekday = "", eveningAt = E
 
 /** The budget decision for one push: {ok, why}. sent = kinds already pushed to this member today. */
 export function budgetCheck({kind, hm, st = {}, sent = [], pending = []}){
-  if (isQuiet(hm, st)) return {ok: false, why: "quiet"};
+  if (kind === "morning" ? hm < "05:00" : isQuiet(hm, st)) return {ok: false, why: "quiet"};
   if (sent.includes(kind)) return {ok: false, why: "repeat"};
   if (sent.length >= MAX_PER_DAY) return {ok: false, why: "full"};
   // the slots left after this one must still cover every higher-ranked push due later today
   if (sent.length + 1 + pending.filter(k => k !== kind && rank(k) < rank(kind)).length > MAX_PER_DAY) return {ok: false, why: "reserved"};
   return {ok: true};
+}
+
+/** The day a member joined, where they live. users.created is UTC: read as it stands, someone in Australia who joined on Tuesday
+    morning joined on "Monday", and was told that Monday's workout got away. */
+export function joinDay(created, tz){
+  const c = String(created || ""), t = Date.parse(c.replace(" ", "T").replace(/([^Z])$/, "$1Z"));
+  if (isNaN(t)) return c.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {timeZone: tz || "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(t));
 }
 
 /* ---------- copy ---------- */
@@ -98,15 +109,54 @@ export const tidy = m => ({...m, title: fit(m.title, TITLE_MAX), body: fit(m.bod
 export function shortName(t){
   t = String(t || "").trim(); let m;
   if ((m = t.match(/^Strength\s*·\s*([^·]+)/i))) t = m[1].trim();
-  else t = t.split(/\s*·\s*/)[0].replace(/\s+[\d.]+\s*(mi|km|min|yd|m)\b.*$/i, "").replace(/\s*\(.*\)\s*$/, "").trim();
-  return cap1(t || "Workout").slice(0, 22).trim();
+  else t = t.replace(/^\d+\s*×.*\brace effort\b.*$/i, "Race-effort reps").split(/\s*·\s*/)[0].replace(/\s+[\d.]+\s*(mi|km|min|yd|m)\b.*$/i, "").replace(/\s+with\s.*$/i, "").replace(/\s*\(.*\)\s*$/, "").trim();
+  return fit(cap1(t || "Workout"), 22);
 }
-/** "Full body · 62 min", "Easy run · 4.2 mi": the workout's name (the planned session's, else the watch's) and its main number. */
+/* Dec 29 (Matthew: "for notifications after workouts let's have the pace there like @10:35/mile for example. And figure out the
+   different ways for different sports to bring the one main thing into it"): run = distance and pace, ride = distance and speed,
+   swim = distance and pace per 100 without rest, strength = weight lifted (else sets), HYROX = the time, walk or hike = distance
+   and time, anything else = minutes. In the member's units. A number that is missing or can't be right is left out. */
+const between = (v, lo, hi) => v >= lo && v <= hi;
+const clock = s => { s = Math.round(s); const p = n => String(n).padStart(2, "0"), h = Math.floor(s / 3600); return (h ? h + ":" + p(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + p(s % 60); };
+const long = m => m < 90 ? Math.round(m) + " min" : hm2(m);
+// seconds: the laps' own (what the app shows), else the watch's (a.secs, api/worker.js), else the whole minutes we keep
+function secsOf(a){ const m = a.minutes * 60, l = HP().runSecs(a); return l !== m ? l : between(a.secs, m - 60, m + 60) ? a.secs : m; }
+/** "10 mi @10:35/mi", "22 mi @17.4 mph", "1,500 yd @1:52/100 yd", "12,400 lb", "38 min". Extras on a, all optional: secs, swim_x
+    (api/swims.mjs), lifted {lb, sets}. */
+export function mainNumber(name, a, units){
+  if (!a) return "";
+  const U = HU(), kind = HP().kindOf(a), min = +a.minutes > 0 ? +a.minutes : 0, mi = +a.mi >= .05 ? +a.mi : 0, own = [a.name, a.src_name, a.tag, a.sport].join(" ");
+  if (a.type !== "run" && (/hyrox/i.test(own) || /hyrox/i.test(name || "")) && !/strength/i.test(name || "")) return a.secs > 0 && between(a.secs, min * 60 - 60, min * 60 + 60) ? clock(a.secs) : min ? long(min) : "";
+  if (kind === "swim" && mi){
+    const f = swimOf(a, a.swim_x), w = swimWords(a, a.swim_x, units), per = f.sec * 91.44 / f.m;
+    return w.distance + (between(per, 45, 420) ? " @" + w.pace : "");
+  }
+  if ((kind === "run" || kind === "bike") && mi){
+    const s = min ? secsOf(a) : 0, pace = s / mi, mph = s ? mi / s * 3600 : 0;
+    return U.distStr(mi, units) + (kind === "run" ? between(pace, 180, 1800) ? " @" + U.paceStr(pace, units) : "" : between(mph, 3, 45) ? " @" + U.speedStr(mph, units) : "");
+  }
+  if (kind === "lift" && a.lifted){
+    if (a.lifted.lb > 0) return U.weight(a.lifted.lb, units, 0).toLocaleString("en-US") + " " + U.wu(units);
+    if (a.lifted.sets > 0) return a.lifted.sets + (a.lifted.sets === 1 ? " set" : " sets");
+  }
+  if (mi && /^(Walk|Hike)$/.test(HP().sportOf(a).label)) return U.distStr(mi, units) + (min ? " · " + long(min) : "");
+  return min ? long(min) : "";
+}
+/** One day's strength log -> {lb, sets}. A total only when every lift has what it needs, so it is never too low. */
+export function liftedOf(rows){
+  const r = rows || [], w = r.filter(x => x.weight > 0);
+  return {lb: w.length && w.every(x => x.reps > 0 && x.sets > 0) ? w.reduce((t, x) => t + x.weight * x.reps * x.sets, 0) : 0, sets: r.length && r.every(x => x.sets > 0) ? r.reduce((t, x) => t + x.sets, 0) : 0};
+}
+/** "Easy run · 10 mi @10:35/mi": the workout's name (the plan's, else the watch's) and its main number, never cut off: a name
+    too long for the line loses its last word ("Technique swim" -> "Technique"), or gives way to the sport's ("Run"). */
 export function workoutTitle(name, a, units){
-  const run = a && a.type !== "lift" && a.mi > 0;
-  const n = run ? Math.round(a.mi * 10) / 10 + " mi" : a && a.minutes > 0 ? Math.round(a.minutes) + " min" : "";
-  const t = shortName(name) + (n ? " · " + n : "");
-  return HU() ? HU().text(t, units) : t;
+  const num = mainNumber(name, a, units), room = TITLE_MAX - (num ? num.length + 3 : 0), short = HU() ? HU().text(shortName(name), units) : shortName(name);
+  let t = short;
+  if (t.length > room || (a && name === a.name && String(name || "").trim().length > 22)){
+    const less = short.replace(/\s+(run|ride|swim)$/i, "").replace(/-pace$/i, " pace");
+    t = a && name !== a.name && less.length <= room ? less : {run: "Run", bike: "Ride", swim: "Swim", lift: "Strength"}[HP().kindOf(a || {})] || fit(short, room);
+  }
+  return t + (num ? " · " + num : "");
 }
 /** "Easy 8.5 mi run tomorrow." / "Rest day tomorrow." from the planned sessions of a day (null = no plan that day). */
 export function nextLine(sessions, units, when = "tomorrow"){
@@ -145,13 +195,6 @@ export function eveningCopy(plan, acts, today, doneKeys, units){
   const open = openSessions(plan, acts, today, doneKeys); if (!open.length) return null;
   return tidy({title: "Still time today", body: "Your " + join2(open.map(o => sessionPhrase(o.s, units))) + " is still open.", tag: "evening-" + today, url: "./#today"});
 }
-/** One line for the next morning's push when yesterday's planned workout was missed (nothing about the plan moving it).
-    joined = the member's sign-up day: a day before they joined was never theirs to miss. */
-export function comebackLine(plan, acts, today, doneKeys, joined = ""){
-  const y = HP().addDays(today, -1);
-  if (joined && y < joined) return "";
-  return openSessions(plan, acts, y, doneKeys).length ? "Yesterday got away." : "";
-}
 /** Sunday 18:00: this week's done vs planned, and next week's key session (a race, else the long run, else the hardest
     session, else the longest). Opens Plan, where next week is. */
 export function recapCopy(plan, acts, today, doneKeys, units, joined = ""){
@@ -178,8 +221,8 @@ const KIND_WORD = {easy: "run", long: "long run", workout: "run", race: "race", 
 /** The push after the server checked a session off from a synced workout. a = the activity, s = the planned session.
     Opens that workout's recap. */
 export function loggedCopy(a, s, date, today, units){
-  const H = HP(), lift = s.type === "lift" && !a.sub;   // no weights to add after Pilates
-  const body = date === today ? (lift ? "Checked off from your watch. Add your weights." : "Checked off from your watch.")
+  const H = HP(), lift = s.type === "lift" && !a.sub, add = lift && !(a.lifted && (a.lifted.lb > 0 || a.lifted.sets > 0));   // no weights to add after Pilates, or once they are in
+  const body = date === today ? (add ? "Checked off from your watch. Add your weights." : "Checked off from your watch.")
     : H.DAYF[H.dow(date)] + "'s " + (lift ? "lift" : KIND_WORD[s.type] || "workout") + ", checked off from your watch.";
   return tidy({title: workoutTitle(s.title || a.name, a, units), body, tag: "logged-" + today, url: "./#recap=" + encodeURIComponent(a.id)});
 }
