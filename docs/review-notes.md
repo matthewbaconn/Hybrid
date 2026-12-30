@@ -15,11 +15,11 @@ Profile photo at the top, then All settings.
 
 PAID PLANS
 - Paid plans open to everyone on Jan 1, 2027. Until then only this demo account has the free limits on, so you can see the paywall now.
-- Open it: All settings > Upgrade to Mileset Pro. A second meal photo on the same day in Food also opens it.
+- Open it signed in as the demo account, not a new account: profile photo (top right) > All settings > Membership > Upgrade to Mileset Pro.
 - Monthly $12.99 and Yearly $79.99, each with a 7-day free trial. Restore purchases is in All settings.
 - Free: training plan, manual food log, 1 connected device, 1 meal photo a day, 3 coach questions a week.
 - Pro: a plan that adjusts itself, all devices, up to 30 meal photos and 40 coach questions a day, meal prep and grocery list.
-- Founding 100 members (joined before Jan 1, 2027) are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
+- Members who joined before Jan 1, 2027 are free for life, set on our server, so they see no purchase screen. The demo account is not one of them.
 
 NEW IN BUILD 13
 On for this demo account now, for all members at release.
@@ -29,7 +29,7 @@ On for this demo account now, for all members at release.
 - Week in review: a card on Today, Sunday evening to Wednesday only, after a full week on a plan. No AI.
 - Classes: Plan > Adjust plan > Classes. Triathlon plans have Each week and Long days too.
 - Moving workouts: Plan, hold a day and drag it. Adjust plan > Swap two weeks.
-- Automatic sharing (off by default): Friends.
+- Automatic sharing: Friends.
 - Widget (workout, calories left): hold the Home Screen > Edit > Add Widget > Mileset.
 - Simpler main screens. Share overlays: any workout > Share.
 - Tab guide with Skip. Shorter setup.
@@ -41,7 +41,7 @@ NOTIFICATIONS
 Sent by our server, with one switch: All settings > Notifications. iOS asks for permission only after the member taps Allow at sign-up, turns the switch on, or starts a free trial. The iPhone itself sets only "Your free trial ends in 2 days".
 
 AI
-Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Every coach answer has a Report answer button. Health advice is general, not medical.
+Meal photos and coach questions go to our AI provider, Anthropic, only after the member agrees on a permission screen. The coach can be turned off in All settings > Coaching and training. Report answer, under every answer, asks why. Health advice is general, not medical.
 
 FRIENDS AND CLUBS (GUIDELINE 1.2)
 Activities > Friends. Optional and off until turned on. No public feed, no search by name, no private messages. Friends can comment on a workout shared with them. Accounts are 18+.

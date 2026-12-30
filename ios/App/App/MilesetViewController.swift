@@ -31,6 +31,7 @@ class MilesetViewController: CAPBridgeViewController {
             webView.isOpaque = false
             webView.backgroundColor = MilesetViewController.pageColor
             webView.scrollView.backgroundColor = MilesetViewController.pageColor
+            holdLaunchScreen(webView)
             // The page bounces at its ends like every iOS list. Pulling down at the top is the page's own refresh (index.html, #ptr):
             // iOS's refresh control pulled the fixed coach and tab bars down with the page and turned behind the clock (Dec 22).
             webView.scrollView.bounces = true
@@ -55,6 +56,27 @@ class MilesetViewController: CAPBridgeViewController {
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    // The app opens on the logo's red screen (Dec 28). The web view shows nothing until the page has drawn, so the launch picture stays
+    // under it until then: red into red, never a black or cream flash between them. The page's first MilesetAppearance.set takes it away.
+    private var launchView: UIImageView?
+    private func holdLaunchScreen(_ webView: WKWebView) {
+        let v = UIImageView(image: UIImage(named: "Splash"))
+        v.contentMode = .scaleAspectFill
+        v.clipsToBounds = true
+        v.frame = webView.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.insertSubview(v, at: 0)
+        webView.scrollView.backgroundColor = .clear
+        launchView = v
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in self?.dropLaunchScreen() }
+    }
+    func dropLaunchScreen() {
+        guard let v = launchView else { return }
+        launchView = nil
+        webView?.scrollView.backgroundColor = MilesetViewController.pageColor
+        v.removeFromSuperview()
     }
 
     deinit {
@@ -142,6 +164,8 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func set(_ call: CAPPluginCall) {
         let style = call.getString("style") ?? "dark"
         DispatchQueue.main.async {
+            // a moment later, so the page has surely drawn (its own opening runs for over a second)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in (self?.bridge?.viewController as? MilesetViewController)?.dropLaunchScreen() }
             let ui: UIUserInterfaceStyle = style == "light" ? .light : (style == "system" ? .unspecified : .dark)
             if self.bridge?.viewController?.overrideUserInterfaceStyle != ui {
                 self.bridge?.viewController?.overrideUserInterfaceStyle = ui

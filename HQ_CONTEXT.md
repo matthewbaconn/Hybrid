@@ -62,6 +62,10 @@ A tool shows Ready while Vesper Relay's heartbeat is healthy, or Vesper can repo
   drafts or changes mail from HQ. Data is the sealed Tier 1 read `q:"mail"` (vesper-relay `vesper/hqmail.py`, built on
   the server's read-only inbox archive), held in memory only; the device keeps just which thread ids were opened
   (`hq-mail-seen`) for the new-reply badge on the desk. `HQ.inbox` has test hooks. Tested in `tests/hq_v2.mjs` (6e).
+- `hq/leads.js`: Creators (Dec 26). The people we ask to promote Mileset, in buckets with a filter by offer. Reads and
+  changes `/api/admin/leads` (`api/leads.mjs`, owner sign-in only); Vesper adds people over the signed
+  `/api/admin/leads-sync`. Up to 10 waiting people come up as New a day. It never messages anyone, keeps no email
+  address or phone number, and has no delete. Tested in `tests/hq_leads.mjs`, with made-up people only.
 - `hq/core.js`: shared data layer (key handling, sealing, mailbox, sync loop, plain-English helpers). Used by v2 and the old floor.
 - `hq/floor/`: the v1 "command floor", kept as a fallback (`hq/ui.js`).
 - `api/hq_state.mjs`: the `/api/hq-state` endpoint. `api/worker.js` routes it.

@@ -66,9 +66,9 @@ t(!/Garmin/.test(await p.textContent(".shs-list")) && L.some(x => /app or watch/
 for (const k of await p.$$eval(".shs-list input:checked", e => e.map(x => x.dataset.shk))) await sw(p, k);
 await p.waitForTimeout(500); t(await p.evaluate(() => { const c = document.querySelector(".shs-p canvas"); return c.width > 20 && c.height > 20; }), "with every switch off there is still a picture");
 // Garmin's name is drawn on every picture of a Garmin workout; start and finish are hidden
-const drew = await p.evaluate(async acts => { const M = window.MSShare.on, out = {}, F = CanvasRenderingContext2D.prototype.fillText; let seen = []; CanvasRenderingContext2D.prototype.fillText = function(s){ seen.push(String(s)); return F.apply(this, arguments); };
+const drew = await p.evaluate(async acts => { const M = window.MSShare.on, out = {}, F = CanvasRenderingContext2D.prototype.fillText, P2 = window.Path2D; let seen = []; window.Path2D = function(d){ if (d === window.MSShare.on.word) seen.push("MILESET"); return new P2(d); }; CanvasRenderingContext2D.prototype.fillText = function(s){ seen.push(String(s)); return F.apply(this, arguments); };
   for (const a of acts){ const D = M.open(a); for (const [see, st] of [...M.styles(D, true).map(x => [true, x[0]]), ...M.styles(D, false).map(x => [false, x[0]])]) for (const size of see ? ["-"] : ["story", "sq"]){ seen = []; if (see) await M.see(D, st, "#fff", 1); else await M.full(D, st, size, 1, null); out[[a.id, see ? "see" : size, st].join(" ")] = [seen.includes("Garmin"), seen.some(s => /MILESET/i.test(s)), seen.some(s => /bpm/.test(s))]; } }
-  CanvasRenderingContext2D.prototype.fillText = F; return out; }, ACTS);
+  CanvasRenderingContext2D.prototype.fillText = F; window.Path2D = P2; return out; }, ACTS);
 const D = Object.entries(drew), src = k => ACTS.find(a => a.id === k.split(" ")[0]).source;
 t(D.length > 40 && D.every(([k, v]) => v[0] === (src(k) === "garmin")), "Garmin's name is on all " + D.filter(([k]) => src(k) === "garmin").length + " pictures of Garmin workouts and on no others" + D.filter(([k, v]) => v[0] !== (src(k) === "garmin")).map(x => " " + x[0]).join());
 t(D.every(([, v]) => v[1]), "the Mileset name is on every picture" + D.filter(([, v]) => !v[1]).map(x => " " + x[0]).join());

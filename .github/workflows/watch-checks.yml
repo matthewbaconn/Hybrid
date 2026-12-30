@@ -34,3 +34,5 @@ jobs:
           SHOTS=e2e-shots/third-ride node tests/tri_third_ride.mjs || bad=1
           for f in e2e-shots/week-mix/*.jpg e2e-shots/third-ride/*.jpg; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
           exit $bad
+      - name: The morning check-in waits for the night, once a morning (Dec 28)
+        run: node --no-warnings tests/morning_checkin.mjs

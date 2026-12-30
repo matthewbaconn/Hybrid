@@ -18,17 +18,13 @@ routes = [
   { pattern = "app.hybrdrunning.com", custom_domain = true }
 ]
 
+# The members' data lives in the fresh database (hybrid-2) since the move of Dec 27, 2026. The name here stays "hybrid": it's only what
+# our own commands call it (wrangler d1 ... hybrid), and wrangler goes by the id. The first database is untouched, as it was that morning.
 [[d1_databases]]
 binding = "DB"
 database_name = "hybrid"
-database_id = "REPLACED_BY_DEPLOY_WORKFLOW"
-migrations_dir = "migrations"
-
-# Dec 24: the fresh database the members' data moves to (api/db_move.mjs, tools/db_move.py). Empty and unused until the move.
-[[d1_databases]]
-binding = "DB_NEW"
-database_name = "hybrid-2"
 database_id = "c9bc6de7-942d-4f58-b2e5-fe398aca9a31"
+migrations_dir = "migrations"
 
 # Login/sign-up tries and food reads: 10 per minute per person (approximate, per Cloudflare location)
 [[ratelimits]]
@@ -108,6 +104,12 @@ WAHOO_PLANS = "0"
 # iPhone app. Matthew: only once the iPhone beta members have it too. iPhone builds 11 and 12 do not hold the card,
 # so keep this off until a later build that does is with the testers. "off" hides it from everyone.
 NEW_LOOK = "off"
+
+# Dec 27, 2026 (docs/crowd-test.md): one run of the 15-minute job may ask for 100,000 things (Cloudflare's default is 10,000, which
+# the 6 PM reminders reach at about 1,150 members) and use 2 minutes of processor time (default 30 seconds). Paid plan only.
+[limits]
+subrequests = 100_000
+cpu_ms = 120_000
 
 [triggers]
 crons = ["*/15 * * * *"]

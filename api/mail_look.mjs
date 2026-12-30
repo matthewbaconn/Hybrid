@@ -14,10 +14,10 @@ export const withName = (words, name, end = "") => words + (String(name || "").t
 export const REPLY_TO = "hello@milesetapp.com";
 const linkify = t => t.replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" style="color:' + RED + '">' + u + '</a>');
 
-/* every member email opens with the current Mileset mark (stroked bolt, Nov 14 brand) and the MILESET wordmark, like the app
+/* every member email opens with the current Mileset mark (Daniel's M, tools/logo.mjs) and the MILESET wordmark, like the app
    header. tests/brand.mjs fails on any retired logo. */
-export const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px"><tr><td style="padding-right:10px"><img src="' + BRAND + 'mileset-mark-192.png" width="36" height="36" alt="Mileset" style="display:block;border-radius:9px;border:0"></td>' +
-  '<td style="' + F + 'font-weight:800;font-size:15px;letter-spacing:.12em;color:' + INK + '">MILESET</td></tr></table>';
+export const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:24px"><tr><td align="center" style="padding-bottom:8px"><img src="' + BRAND + 'mileset-mark-192.png" width="40" height="40" alt="Mileset" style="display:block;border-radius:9px;border:0"></td></tr>' +
+  '<tr><td align="center" style="' + F + 'font-weight:800;font-size:14px;line-height:1;letter-spacing:.12em;color:' + INK + '">MILESET</td></tr></table>';
 
 export const h1 = t => '<h1 style="' + F + 'font-size:27px;line-height:1.18;font-weight:800;letter-spacing:-.02em;color:' + INK + ';margin:0 0 12px">' + esc(t) + '</h1>';
 export const p = (t, css) => '<p style="' + F + 'font-size:16px;line-height:1.55;color:' + BODY + ';margin:0 0 16px;' + (css || "") + '">' + linkify(esc(t)).replace(/\n/g, "<br>") + '</p>';

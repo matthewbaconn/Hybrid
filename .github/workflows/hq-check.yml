@@ -5,7 +5,7 @@ name: HQ check
 # a real phone-sized and desktop browser with fake feeds. Screenshots are kept for review.
 on:
   pull_request:
-    paths: ["hq/**", "api/hq_state.mjs", "api/revenue.mjs", "api/paid_check.mjs", "tests/paid_check.mjs", "api/billing.mjs", "tests/revenue.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_approvals.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", "tests/hq_signup_alert.mjs", "tests/hq_ok.mjs", "tests/hq_box_cap.mjs", "tests/creators.mjs", "index.html", "api/migrations/**", ".github/workflows/hq-check.yml"]
+    paths: ["hq/**", "api/hq_state.mjs", "api/revenue.mjs", "api/paid_check.mjs", "tests/paid_check.mjs", "api/billing.mjs", "tests/revenue.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_approvals.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", "tests/hq_signup_alert.mjs", "tests/hq_ok.mjs", "tests/hq_box_cap.mjs", "tests/creators.mjs", "api/leads.mjs", "tests/hq_leads.mjs", "index.html", "api/migrations/**", ".github/workflows/hq-check.yml"]
   workflow_dispatch:
 
 permissions:
@@ -54,6 +54,8 @@ jobs:
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_problems.mjs
       - name: "Emails page: what is going out and what was sent (own local API, made-up people, Resend faked)"
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_emails.mjs
+      - name: "Creators: the people we ask to promote Mileset (own local API, made-up people; owner only, nobody is messaged)"
+        run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_leads.mjs
       - name: HQ v2 on a phone and a desktop
         run: SHOTS=/tmp/hq-shots node tests/hq_v2.mjs
       - name: "Approvals with Face ID (a virtual passkey; every signature checked as Vesper checks it)"

@@ -50,12 +50,13 @@ const lastDay = iso => day(String(iso).slice(0, 10));   // an end date is saved 
 /** [badge words, badge color, one full sentence] for what this member can use now */
 function access(m){ const a = m.access || {tier: "free"}, web = a.source === "stripe";
   if (a.tier === "founding") return ["Founding 100", "green", "Free for life as a Founding 100 member."];
+  if (a.source === "early") return ["Free for life", "green", "Free for life because they joined before January 1, 2027."];
   if (a.tier === "comp") return a.expires_at ? ["Free until " + lastDay(a.expires_at), "green", "Free access until " + lastDay(a.expires_at) + "."] : ["Free for life", "green", "Free access for life."];
   if (a.tier === "paid" && a.trial) return ["Trial", "blue", "On a free trial" + (a.expires_at ? " until " + day(a.expires_at) : "") + (web ? ", through the website." : ", through Apple.")];
   if (a.tier === "paid") return ["Pays for Pro", "blue", "Pays for Pro through " + (web ? "the website." : "Apple.")];
   if (a.tier === "referral") return ["Free month", "green", "Free month from a creator's page, until " + day(a.expires_at) + "."];
   return ["Standard", "dim", "Standard account, with no free access added."]; }
-const F = [["all", "All", () => true], ["new", "New this week", m => Date.parse(m.created) > Date.now() - 7 * DAY], ["active", "Trained this week", m => m.workouts_7d > 0], ["none", "No workout yet", m => !m.trained], ["free", "Free access given", m => (m.access || {}).tier === "comp"]];
+const F = [["all", "All", () => true], ["new", "New this week", m => Date.parse(m.created) > Date.now() - 7 * DAY], ["active", "Trained this week", m => m.workouts_7d > 0], ["none", "No workout yet", m => !m.trained], ["free", "Free access given", m => (m.access || {}).tier === "comp" && m.access.source !== "early"]];
 function shown(){ const q = D.q.trim().toLowerCase(), f = (F.find(x => x[0] === D.f) || F[0])[2];
   return D.list.filter(m => f(m) && (!D.src || from(m).name === D.src) && (!q || (name(m) + " " + m.email + " " + from(m).name + " " + from(m).detail).toLowerCase().includes(q))); }
 
@@ -87,6 +88,10 @@ const when = s => { const t = Date.parse(s); return isNaN(t) ? "" : new Date(t).
 function about(r){ let i = {}; try { i = JSON.parse(r.info || "{}") || {}; } catch(e){}
   const d = String(i.device || ""), dev = /iPhone|iPad/.test(d) ? "iPhone" : /Android/.test(d) ? "Android" : d ? "Computer" : "";
   return [SCREEN[i.screen] ? SCREEN[i.screen] + " screen" : "", dev, /^\d+$/.test(i.version || "") ? "App version " + i.version : ""].filter(Boolean); }
+// a reported coach answer: why it was reported comes first (Dec 29), then their own words, what they asked and what the coach said
+const FLAG = /^\[AI Coach Flag\]\s*/;
+function said(r){ if (!FLAG.test(r.text)) return `<p class="pr-t">${esc(r.text)}</p>`; let i = {}; try { i = JSON.parse(r.info || "{}") || {}; } catch(e){}
+  return `<p class="pr-k">Coach answer</p><p class="pr-y">${esc(i.why || "No reason given")}</p>${i.note ? `<p class="pr-t">${esc(i.note)}</p>` : ""}<dl class="pr-d">${i.q ? `<dt>They asked</dt><dd>${esc(i.q)}</dd>` : ""}<dt>Coach said</dt><dd>${esc(r.text.replace(FLAG, ""))}</dd></dl>`; }
 function problems(){
   if (!HQ.keyStr()) return `<section class="card" id="problems"><p class="sub">Unlock HQ to see problem reports.</p></section>`;
   if (!token()) D.need = true; else if (!R.busy) setTimeout(loadR, 0);
@@ -94,7 +99,7 @@ function problems(){
   if (!R.list) return `<section class="card" id="problems"><p class="sub">${R.err ? esc(R.err) : "Loading problem reports…"}</p>${R.err ? `<button type="button" class="row-btn" data-pr-again>Try again</button>` : ""}</section>`;
   return `<section class="card" id="problems"><div class="card-hd"><h2>${R.list.length ? esc(plural(R.list.length, "problem")) + " reported" : "Problems"}</h2><button type="button" class="row-btn" data-pr-again>Refresh</button></div>${R.err ? `<p class="mb-err" role="alert">${esc(R.err)}</p>` : ""}
     ${R.list.length ? `<ul class="pr-l">${R.list.map(r => { const who = r.name || r.email || "Someone not signed in", ask = R.ask === r.id;
-      return `<li data-k="${esc(r.id)}"><p class="pr-t">${esc(r.text)}</p><p class="pr-w"><b>${esc(who)}</b>${r.name && r.email ? ` <span>${esc(r.email)}</span>` : ""}</p><p class="pr-m">${esc([when(r.created), ...about(r)].join(" · "))}</p>${
+      return `<li data-k="${esc(r.id)}">${said(r)}<p class="pr-w"><b>${esc(who)}</b>${r.name && r.email ? ` <span>${esc(r.email)}</span>` : ""}</p><p class="pr-m">${esc([when(r.created), ...about(r)].join(" · "))}</p>${
         ask ? `<p class="pr-ask">Mark this done? It's deleted from here and from the app.</p>${R.bad ? `<p class="mb-err" role="alert">${esc(R.bad)}</p>` : ""}<div class="row-acts"><button type="button" class="row-btn primary" data-pr-yes="${esc(r.id)}"${R.saving ? " disabled" : ""}>${R.saving ? "Saving…" : "Yes, it's done"}</button><button type="button" class="row-btn" data-pr-no${R.saving ? " disabled" : ""}>Cancel</button></div>`
         : `<div class="row-acts"><button type="button" class="row-btn" data-pr-ask="${esc(r.id)}">Mark done</button></div>`}</li>`; }).join("")}</ul>`
     : `<p class="h0">No problems waiting. When a member uses Report a problem, it shows here.</p>`}</section>`; }
@@ -115,7 +120,7 @@ function accessBox(m){ const a = access(m), tier = (m.access || {}).tier || "fre
   if (T.step === "unsure") return `<p class="mb-ask">Remove free access from <b>${esc(name(m))}</b> (${esc(m.email)})? It ends right away.</p>${err}${btns(["remove", "Yes, remove it"], "close")}`;
   const note = (m.access || {}).note;
   return `<p class="mb-now">${esc(a[2])}${note ? ` <span class="mut">Your note: ${esc(note)}</span>` : ""}</p>${
-    tier === "founding" ? "" : tier === "paid" ? `<p class="mb-now mut">Free access wouldn't stop their payments, so it can't be given here. Their subscription has to be cancelled first.</p>`
+    tier === "founding" || m.access && m.access.source === "early" ? "" : tier === "paid" ? `<p class="mb-now mut">Free access wouldn't stop their payments, so it can't be given here. Their subscription has to be cancelled first.</p>`
     : tier === "comp" ? `<div class="mb-acts"><button type="button" class="btn" data-mb-do="pick">Change how long</button><button type="button" class="btn no" data-mb-do="unsure">Remove free access</button></div>`
     : `<div class="mb-acts"><button type="button" class="btn yes" data-mb-do="pick">Give ${who} free access</button></div>`}`; }
 function sheetHtml(m){ const s = from(m), links = (m.links || []).filter(l => l && l.name);

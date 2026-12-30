@@ -41,7 +41,8 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `tabtips` | A short guide the first time each tab is opened: one or two steps pointing at the real thing, with Skip | Today, Plan, Food, Progress and Activities, once each. When the name is open, only members in their first 30 days get them | Yes |
 | `calmstart` | A calmer start: after "Your plan is ready", one question (when do you start?) instead of four pages, less text on day one, one card on an empty Activities tab | A new account, once the name is open to everyone (or the setup of an early account) | Yes |
 | `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
-| `overlays` | Share overlays: a page of see-through pictures (up to six layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
+| `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
+| `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
 
 ## Held for the update after Build 13
 `ride3` (Dec 25; Boss: "Yes, build it", for after the next update): a new 70.3 or full-distance plan starts at three rides a week for a
@@ -75,6 +76,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
 ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
+["bell", "Tell us what was wrong", "Coach got something wrong? Tap Report answer and pick why, so we can fix it.", null, null, "<id>"],
 ```
 `tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.
 

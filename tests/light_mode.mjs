@@ -28,7 +28,7 @@ async function open(theme, acts = []){
   await p.goto("http://localhost:8134/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};
 }
-const TAB = (p, x) => p.evaluate(x => [...document.querySelectorAll("#tabbar button")].find(b => b.textContent.trim().toLowerCase().startsWith(x)).click(), x);
+const TAB = (p, x) => p.evaluate(x => [...document.querySelectorAll("#tabbar button")].find(b => (b.getAttribute("aria-label") || b.textContent).trim().toLowerCase().startsWith(x)).click(), x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 // every visible piece of text against the first solid colour behind it
 const lowText = p => p.evaluate(() => {
@@ -126,9 +126,19 @@ await R.ctx.close();
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}}), sp = await ctx.newPage();
   await sp.route(/fonts\.|hybrid-api/, r => r.abort()); await ctx.addInitScript(() => localStorage.setItem("hy-theme", "light"));
   await sp.goto("http://localhost:8134/index.html");
-  const c = await sp.evaluate(() => ["#splash .lg-mark path", "#splash .lg-word path", "#splash .lg-tag path"].map(q => { const e = document.querySelector(q), cs = e && getComputedStyle(e); return e ? (q.includes("mark") ? cs.stroke : cs.fill) : ""; }));
-  t(c.every(x => x && !isGold(x)), "Light, splash: the logo, MILESET and the tagline are not gold", c.join(" | "));
-  t(c.every(isRed), "Light, splash: the logo is Mileset red", c.join(" | ")); await ctx.close(); }
+  // Dec 28 (Daniel's logo): Light opens as the app icon does, a white M over MILESET on Mileset red
+  const c = await sp.evaluate(() => [...["#splash .lg-mark path", "#splash .lg-word path"].map(q => { const e = document.querySelector(q); return e ? getComputedStyle(e).fill : ""; }), getComputedStyle(document.getElementById("splash")).backgroundImage]);
+  t(c[0] === "rgb(255, 255, 255)" && c[1] === c[0], "Light, opening: the M and MILESET are one colour, white", c.join(" | "));
+  t(/^linear-gradient\(rgb\(165, 31, 34\)/.test(c[2]), "Light, opening: they stand on Mileset red", c.join(" | "));
+  // Boss, Dec 28: both black in the dark opening, and MILESET near the bottom of the screen
+  const at = await sp.evaluate(() => { document.documentElement.dataset.theme = "dark"; const m = q => { const r = document.querySelector(q).getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight].map(v => Math.round(v * 100)); };
+    return {ink: ["#splash .lg-mark path", "#splash .lg-word path"].map(q => getComputedStyle(document.querySelector(q)).fill), m: m("#splash .lg-mark"), w: m("#splash .lg-word")}; });
+  t(at.ink.every(x => x === "rgb(7, 8, 11)"), "Dark, opening: the M and MILESET are both black", at.ink.join(" | "));
+  // Boss picked the brighter red there, so the black MILESET reads; the launch picture is the same red, and light eases from it
+  const reds = await sp.evaluate(() => { const g = (e, q) => getComputedStyle(e, q).backgroundImage, s = document.getElementById("splash"), d = [g(s), g(s, "::before")]; document.documentElement.dataset.theme = "light"; return [...d, g(s), g(s, "::before"), getComputedStyle(s, "::before").animationName]; });
+  t(/165, 31, 34.*196, 41, 46/.test(reds[0]) && reds[1] === reds[0] && reds[3] === reds[0], "Dark, opening: the brighter red, the same as the launch picture", reds.join(" | "));
+  t(/165, 31, 34.*122, 13, 18/.test(reds[2]) && reds[4] === "sp-tone", "Light, opening: eases from the launch picture to the deeper red", reds.join(" | "));
+  t(at.m.join() === "50,50" && at.w.join() === "50,92", "Opening: the M in the middle, MILESET at 92% of the height", JSON.stringify(at)); await ctx.close(); }
 const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] > 220 && c[1] > 220 && c[2] > 220; }), "the page is light");

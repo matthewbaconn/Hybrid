@@ -3,7 +3,7 @@
    This only reads not_members, it never writes to it, so no member count changes. How to use it: docs/build13-preview.md.
    - Add a feature: put its name in BUILD13, ask B13.ok(env, userId, "name") on the server, read me.features.name in the app.
    - Release: BUILD13_OPEN in wrangler.toml. "all" opens every feature, "autoshare" just that one. Missing or empty: all stay off. */
-export const BUILD13 = ["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart", "widget", "overlays", "ride3"];
+export const BUILD13 = ["autoshare", "raceplan", "effort", "nextmeal", "weekreview", "simple", "classes", "weekswap", "dragday", "eatplan", "longdays", "weekmix", "tabtips", "calmstart", "widget", "overlays", "whyrep", "ride3"];
 // for the update after Build 13 (Dec 25: three rides from the start on a long triathlon plan): "all" doesn't open these, only their own name
 // does, because the iPhone app has to carry the same plan code first or the phone and the web would show two different weeks
 export const LATER = ["ride3"];

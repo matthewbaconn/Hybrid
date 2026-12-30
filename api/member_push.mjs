@@ -4,9 +4,10 @@
 //
 // Budget, shared by EVERY member reminder push (api/worker.js memberPush): at most 3 a member's local day (2 before Dec 18), never the same
 // kind twice a day, none in quiet hours (22:00 to 07:00 member-local; a member whose morning reminder is earlier than
-// 07:00, or whose bedtime is after 21:45, keeps the time they picked). When only one slot is left, a push gives way to a
+// 07:00, or whose bedtime is after 21:45, keeps the time they picked; the morning check-in follows the night itself and may go
+// from 05:00, api/morning.mjs). When only one slot is left, a push gives way to a
 // higher-ranked one still due later that day
-// (a push goes only if the slots left after it still cover every higher-ranked push due later today). Ranks: morning (with the comeback line) > logged > evening reminder or
+// (a push goes only if the slots left after it still cover every higher-ranked push due later today). Ranks: morning > logged > evening reminder or
 // Sunday recap > first-workout nudge > bedtime > the rest (Monday week, stress, Garmin quiet).
 // Not in the budget: workout reviews right after a sync (an answer to the member's own workout), Strava reconnect and
 // Strava spot alerts, the "Notifications are on" test, and every push to the owner (sign-ups, reports).
@@ -31,10 +32,11 @@ export function quietWindow(st = {}){
 }
 export const isQuiet = (hm, st) => { const q = quietWindow(st); return hm >= q.from || hm < q.to; };
 
-/** Kinds still due later today that outrank others (logged can't be foreseen, so it is never held a slot). */
+/** Dec 28: the morning check-in goes when the night comes in (api/morning.mjs), 5:00 to noon, so its slot is kept until noon.
+    Kinds still due later today that outrank others (logged can't be foreseen, so it is never held a slot). */
 export function pendingKinds(hm, st = {}, sent = [], weekday = "", eveningAt = EVENING_AT){
   const out = [];
-  if (st.n_morning !== false && !sent.includes("morning") && okHm(st.morning) && hm < hmOf(mins(st.morning) + 15)) out.push("morning");
+  if (st.n_morning !== false && !sent.includes("morning") && hm < "12:00") out.push("morning");
   const eve = weekday === "Sun" && st.n_recap !== false ? "recap" : st.n_evening !== false ? "evening" : null;
   if (eve && !sent.includes(eve) && hm < hmOf(mins(eveningAt) + 15)) out.push(eve);
   return out;
@@ -42,12 +44,20 @@ export function pendingKinds(hm, st = {}, sent = [], weekday = "", eveningAt = E
 
 /** The budget decision for one push: {ok, why}. sent = kinds already pushed to this member today. */
 export function budgetCheck({kind, hm, st = {}, sent = [], pending = []}){
-  if (isQuiet(hm, st)) return {ok: false, why: "quiet"};
+  if (kind === "morning" ? hm < "05:00" : isQuiet(hm, st)) return {ok: false, why: "quiet"};
   if (sent.includes(kind)) return {ok: false, why: "repeat"};
   if (sent.length >= MAX_PER_DAY) return {ok: false, why: "full"};
   // the slots left after this one must still cover every higher-ranked push due later today
   if (sent.length + 1 + pending.filter(k => k !== kind && rank(k) < rank(kind)).length > MAX_PER_DAY) return {ok: false, why: "reserved"};
   return {ok: true};
+}
+
+/** The day a member joined, where they live. users.created is UTC: read as it stands, someone in Australia who joined on Tuesday
+    morning joined on "Monday", and was told that Monday's workout got away. */
+export function joinDay(created, tz){
+  const c = String(created || ""), t = Date.parse(c.replace(" ", "T").replace(/([^Z])$/, "$1Z"));
+  if (isNaN(t)) return c.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {timeZone: tz || "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(t));
 }
 
 /* ---------- copy ---------- */
@@ -144,13 +154,6 @@ export function day1Copy(plan, acts, today, doneKeys, st = {}, joined = ""){
 export function eveningCopy(plan, acts, today, doneKeys, units){
   const open = openSessions(plan, acts, today, doneKeys); if (!open.length) return null;
   return tidy({title: "Still time today", body: "Your " + join2(open.map(o => sessionPhrase(o.s, units))) + " is still open.", tag: "evening-" + today, url: "./#today"});
-}
-/** One line for the next morning's push when yesterday's planned workout was missed (nothing about the plan moving it).
-    joined = the member's sign-up day: a day before they joined was never theirs to miss. */
-export function comebackLine(plan, acts, today, doneKeys, joined = ""){
-  const y = HP().addDays(today, -1);
-  if (joined && y < joined) return "";
-  return openSessions(plan, acts, y, doneKeys).length ? "Yesterday got away." : "";
 }
 /** Sunday 18:00: this week's done vs planned, and next week's key session (a race, else the long run, else the hardest
     session, else the longest). Opens Plan, where next week is. */

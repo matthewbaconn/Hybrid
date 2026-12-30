@@ -82,8 +82,8 @@ export async function revenueState(env, d, nowMs = Date.now()){
   const users = new Map();
   if (payments.length || status.length){
     const cols = await all("SELECT u.id, u.plan, (" + d.REAL("u.") + ") AS is_real, (u.created < '" + d.FOUNDING_END + "' AND " + d.REAL("u.") +
-      " AND (SELECT COUNT(*) FROM users x WHERE " + d.REAL("x.") + " AND x.created <= u.created) <= " + (+d.FOUNDING_MAX) + ") AS founding FROM users u " +
-      "WHERE u.id IN (SELECT user_id FROM subscription_payments UNION SELECT user_id FROM subscription_status)");   // founding = the same rule as foundingNo()
+      ") AS founding FROM users u " +
+      "WHERE u.id IN (SELECT user_id FROM subscription_payments UNION SELECT user_id FROM subscription_status)");   // founding = free for life: the same rule as foundingNo(), numbered or not
     for (const u of cols) users.set(u.id, {plan: u.plan, real: !!u.is_real, founding: !!u.founding});
   }
   const r = Number(env.APPLE_NET_RATE), appleRate = r > 0 && r <= 1 ? r : 0.85;
