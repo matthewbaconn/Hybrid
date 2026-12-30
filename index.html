@@ -26,10 +26,10 @@
 var l=t==="light"||t==="system"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);d.setAttribute("data-theme",l?"light":"dark");
 if(l){d.style.background="var(--bg)";var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light";
 document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.content="#F6F2EB"})}})();</script>
-<!-- The new logo (Boss, Dec 29: "make everything change to the new logo Jan 1st"). window.NL and html.nl turn on by themselves at midnight New York time as
+<!-- The new logo (Boss, Dec 29: "make everything change to the new logo Jan 1st"). window.NL and html.newlogo turn on by themselves at midnight New York time as
      January 1, 2027 starts, in the web app only: the iPhone app carries its own copy of the app and gets the logo in its own update. Icons, share.js
      and the website switch in api/logo_switch.mjs at the same moment. Try it on localhost: ?newlogo=1. tests/logo_switch.mjs -->
-<script>window.NL=!/^(capacitor|ionic):/.test(location.protocol)&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&(Date.now()>=Date.parse("2027-01-01T05:00:00Z")||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]newlogo=1\b/.test(location.search));if(NL)document.documentElement.classList.add("nl")</script>
+<script>window.NL=!/^(capacitor|ionic):/.test(location.protocol)&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&(Date.now()>=Date.parse("2027-01-01T05:00:00Z")||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]newlogo=1\b/.test(location.search));if(NL)document.documentElement.classList.add("newlogo")</script>
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
@@ -97,7 +97,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
   /* the colored route on a workout map: right on, a little off, well off, and its dark edge; the same in both looks because the map behind is */
   --rc-0:#30D158; --rc-1:#FFD60A; --rc-2:#FF2D2D; --rc-ol:#090A0D; --route:#A81F23; --route-sat:#A81F23;
   color-scheme:dark;
-  /* the opening screen from January 1 (html.nl): --sp-launch is the launch picture's red, which light fades from; both darken or hold
+  /* the opening screen from January 1 (html.newlogo): --sp-launch is the launch picture's red, which light fades from; both darken or hold
      towards the bottom so MILESET reads (Boss, Dec 28) */
   --sp-launch:linear-gradient(#A51F22,#C4292E); --sp-bg:var(--sp-launch); --sp-ink:#07080B; --sp-word:92%;
 }
@@ -843,20 +843,20 @@ html .back > .shs .shs-list .np-sw input:checked+i{background:var(--ink)}html .b
    phone), so frames dropped; and the letters were the Archivo web font, which arrived mid-animation and swapped in. Now
    every moving part is an HTML layer that only moves (transform) or fades (opacity), which the phone's GPU runs by itself
    however busy the page is, and the letters and tagline are drawn as shapes, so they never wait for a font. Same look. */
-html:not(.nl) #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden;contain:strict}
-html:not(.nl) #splash .logo{position:relative;width:232.79px;height:217.33px;margin-bottom:24px;background:none;border-radius:0;display:block}
-html:not(.nl) #splash .logo > div{position:absolute}
-html:not(.nl) #splash svg{position:absolute;display:block;overflow:visible}
-html:not(.nl) #splash .lg-mark path{fill:none;stroke:var(--ink);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
-html:not(.nl) #splash .lg-word path,html:not(.nl) #splash .lg-tag path{fill:var(--ink)}
-html:not(.nl) #splash .lg-word{overflow:hidden}                                     /* the mask the letters rise out of */
-html:not(.nl) #splash .lg-word .l,html:not(.nl) #splash .lg-word svg,html:not(.nl) #splash .lg-tag svg{position:absolute;inset:0;width:100%;height:100%}
-html:not(.nl) #splash .lg-word .l{display:block;will-change:transform;animation:sp-rise .7s cubic-bezier(.22,1,.36,1) calc(.1s + var(--i) * .05s) both}
-html:not(.nl) #splash .lg-mark{overflow:hidden;will-change:transform;animation:sp-wipe .5s cubic-bezier(.65,0,.35,1) .66s both}   /* top-to-bottom reveal: */
-html:not(.nl) #splash .lg-mark .mi{position:absolute;inset:0;will-change:transform;animation:sp-hold .5s cubic-bezier(.65,0,.35,1) .66s both}   /* the window slides down, the mark holds still */
-html:not(.nl) #splash .lg-tag{will-change:opacity;animation:sp-tag .55s cubic-bezier(.2,.8,.2,1) .78s both}
-html:not(.nl) #splash.out{animation:sp-out .26s cubic-bezier(.4,0,.2,1) .08s forwards;pointer-events:none}
-html:not(.nl) #splash.out .logo{animation:sp-out .15s linear forwards}   /* the logo is gone before the dark has thinned, so it never sits over page text */
+html:not(.newlogo) #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden;contain:strict}
+html:not(.newlogo) #splash .logo{position:relative;width:232.79px;height:217.33px;margin-bottom:24px;background:none;border-radius:0;display:block}
+html:not(.newlogo) #splash .logo > div{position:absolute}
+html:not(.newlogo) #splash svg{position:absolute;display:block;overflow:visible}
+html:not(.newlogo) #splash .lg-mark path{fill:none;stroke:var(--ink);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+html:not(.newlogo) #splash .lg-word path,html:not(.newlogo) #splash .lg-tag path{fill:var(--ink)}
+html:not(.newlogo) #splash .lg-word{overflow:hidden}                                     /* the mask the letters rise out of */
+html:not(.newlogo) #splash .lg-word .l,html:not(.newlogo) #splash .lg-word svg,html:not(.newlogo) #splash .lg-tag svg{position:absolute;inset:0;width:100%;height:100%}
+html:not(.newlogo) #splash .lg-word .l{display:block;will-change:transform;animation:sp-rise .7s cubic-bezier(.22,1,.36,1) calc(.1s + var(--i) * .05s) both}
+html:not(.newlogo) #splash .lg-mark{overflow:hidden;will-change:transform;animation:sp-wipe .5s cubic-bezier(.65,0,.35,1) .66s both}   /* top-to-bottom reveal: */
+html:not(.newlogo) #splash .lg-mark .mi{position:absolute;inset:0;will-change:transform;animation:sp-hold .5s cubic-bezier(.65,0,.35,1) .66s both}   /* the window slides down, the mark holds still */
+html:not(.newlogo) #splash .lg-tag{will-change:opacity;animation:sp-tag .55s cubic-bezier(.2,.8,.2,1) .78s both}
+html:not(.newlogo) #splash.out{animation:sp-out .26s cubic-bezier(.4,0,.2,1) .08s forwards;pointer-events:none}
+html:not(.newlogo) #splash.out .logo{animation:sp-out .15s linear forwards}   /* the logo is gone before the dark has thinned, so it never sits over page text */
 @keyframes sp-rise{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes sp-wipe{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes sp-hold{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
@@ -4130,8 +4130,8 @@ html[data-theme="light"] .scards{border-width:0}
 /* "I did it" as the main button (Dec 6): the old .hub-hero .hcheck tint came back as a pale lavender over the solid red; red with a white label, as in Dark */
 html[data-theme="light"] .tdy .hbtn.pri.hcheck:not(.hstart ~ .hcheck):not(.hero2 .hcheck){background:var(--accent);color:var(--on-accent)}
 /* brand marks (Dec 6): the cream splash logo came out mustard, and the coach's mark and send button came out grey/white; Mileset red, as the brand is */
-html[data-theme="light"]:not(.nl) #splash .lg-mark path{stroke:var(--accent-2)}
-html[data-theme="light"]:not(.nl) #splash .lg-word path,html[data-theme="light"]:not(.nl) #splash .lg-tag path{fill:var(--accent-2)}
+html[data-theme="light"]:not(.newlogo) #splash .lg-mark path{stroke:var(--accent-2)}
+html[data-theme="light"]:not(.newlogo) #splash .lg-word path,html[data-theme="light"]:not(.newlogo) #splash .lg-tag path{fill:var(--accent-2)}
 html[data-theme="light"] .cav{color:var(--accent-2)}
 html[data-theme="light"] .askbar .go{background:var(--accent);color:var(--on-accent)}
 /* guided timer (Dec 7): white label on its coloured main button, as in Dark */
@@ -4812,50 +4812,50 @@ html .card.form .ios-form input,html .card.form .ios-form select{width:auto;bord
 html .ios-note{margin:-4px 0 4px;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
 </style>
 <style>
-/* The new logo's own rules, only from January 1 (html.nl, set in <head>). One colour always; the M stands above MILESET and never beside it; top bars show
+/* The new logo's own rules, only from January 1 (html.newlogo, set in <head>). One colour always; the M stands above MILESET and never beside it; top bars show
    only the word (Boss, Dec 28). The same rules as Build 13 (Hybrid 877), which replaces the old ones: when it goes live, take its side here. */
-html.nl #splash{position:fixed;inset:0;z-index:100;background:var(--sp-bg);overflow:hidden;contain:strict}
-html.nl #splash::before{content:"";position:absolute;inset:0;background:var(--sp-launch);animation:sp-tone .3s linear both}
+html.newlogo #splash{position:fixed;inset:0;z-index:100;background:var(--sp-bg);overflow:hidden;contain:strict}
+html.newlogo #splash::before{content:"";position:absolute;inset:0;background:var(--sp-launch);animation:sp-tone .3s linear both}
 @keyframes sp-tone{to{opacity:0}}
-html.nl #splash .logo{position:absolute;inset:0;width:auto;height:auto;border-radius:0;background:none;display:block;--m:min(22vw,140px)}
-html.nl #splash .logo div{position:absolute}
-html.nl #splash svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
-html.nl #splash .logo path{fill:var(--sp-ink)}
-html.nl #splash .i{inset:0;will-change:transform}
-html.nl #splash .logo .lg-mark{left:50%;top:50%;width:var(--m);aspect-ratio:354.77/266.04;transform:translate(-50%,-50%)}
-html.nl #splash .sp-legs{inset:0;overflow:hidden;will-change:transform;animation:sp-rise .18s cubic-bezier(.4,0,.2,1) both}
-html.nl #splash .sp-legs .i{animation:sp-sink .18s cubic-bezier(.4,0,.2,1) both}
-html.nl #splash .logo .lg-word{left:50%;top:min(var(--sp-word),calc(100% - env(safe-area-inset-bottom,0px) - 26px));width:min(41vw,260px);aspect-ratio:598.13/79.14;transform:translate(-50%,-50%)}
-html.nl #splash .lg-word .w{inset:0;overflow:hidden;will-change:transform;animation:sp-rise .24s cubic-bezier(.4,0,.2,1) .04s both}
-html.nl #splash .lg-word .i{animation:sp-sink .24s cubic-bezier(.4,0,.2,1) .04s both}
-html.nl #splash .sp-arm.l{transform:rotate(41.3deg)}html.nl #splash .sp-arm.r{transform:rotate(-41.3deg)}
-html.nl #splash .sp-arm.l .b{transform:rotate(-41.3deg)}html.nl #splash .sp-arm.r .b{transform:rotate(41.3deg)}
-html.nl #splash .sp-arm .w{inset:0;overflow:hidden;will-change:transform;animation:sp-in-l .14s cubic-bezier(.4,0,.2,1) .12s both}
-html.nl #splash .sp-arm .i{animation:sp-in-r .14s cubic-bezier(.4,0,.2,1) .12s both}
-html.nl #splash .sp-arm.r .w{animation-name:sp-in-r}html.nl #splash .sp-arm.r .i{animation-name:sp-in-l}
-html.nl #splash .sp-medal{position:absolute;left:36.05%;top:50%;width:27.82%;height:37.09%;border-radius:50%;background:var(--sp-ink);will-change:transform;animation:sp-medal .12s cubic-bezier(.2,.9,.3,1) .22s both}
-html.nl #splash .sp-open{position:absolute;left:50%;top:calc(50% + min(22vw,140px)*.139);width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 80%,transparent);opacity:0;transform:scale(.04);will-change:transform}
-html.nl #splash.out{animation:sp-out .08s linear .46s forwards;pointer-events:none}
-html.nl #splash.out .sp-open{animation:sp-open .5s cubic-bezier(.6,0,.4,1) forwards}
+html.newlogo #splash .logo{position:absolute;inset:0;width:auto;height:auto;border-radius:0;background:none;display:block;--m:min(22vw,140px)}
+html.newlogo #splash .logo div{position:absolute}
+html.newlogo #splash svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+html.newlogo #splash .logo path{fill:var(--sp-ink)}
+html.newlogo #splash .i{inset:0;will-change:transform}
+html.newlogo #splash .logo .lg-mark{left:50%;top:50%;width:var(--m);aspect-ratio:354.77/266.04;transform:translate(-50%,-50%)}
+html.newlogo #splash .sp-legs{inset:0;overflow:hidden;will-change:transform;animation:sp-rise .18s cubic-bezier(.4,0,.2,1) both}
+html.newlogo #splash .sp-legs .i{animation:sp-sink .18s cubic-bezier(.4,0,.2,1) both}
+html.newlogo #splash .logo .lg-word{left:50%;top:min(var(--sp-word),calc(100% - env(safe-area-inset-bottom,0px) - 26px));width:min(41vw,260px);aspect-ratio:598.13/79.14;transform:translate(-50%,-50%)}
+html.newlogo #splash .lg-word .w{inset:0;overflow:hidden;will-change:transform;animation:sp-rise .24s cubic-bezier(.4,0,.2,1) .04s both}
+html.newlogo #splash .lg-word .i{animation:sp-sink .24s cubic-bezier(.4,0,.2,1) .04s both}
+html.newlogo #splash .sp-arm.l{transform:rotate(41.3deg)}html.newlogo #splash .sp-arm.r{transform:rotate(-41.3deg)}
+html.newlogo #splash .sp-arm.l .b{transform:rotate(-41.3deg)}html.newlogo #splash .sp-arm.r .b{transform:rotate(41.3deg)}
+html.newlogo #splash .sp-arm .w{inset:0;overflow:hidden;will-change:transform;animation:sp-in-l .14s cubic-bezier(.4,0,.2,1) .12s both}
+html.newlogo #splash .sp-arm .i{animation:sp-in-r .14s cubic-bezier(.4,0,.2,1) .12s both}
+html.newlogo #splash .sp-arm.r .w{animation-name:sp-in-r}html.newlogo #splash .sp-arm.r .i{animation-name:sp-in-l}
+html.newlogo #splash .sp-medal{position:absolute;left:36.05%;top:50%;width:27.82%;height:37.09%;border-radius:50%;background:var(--sp-ink);will-change:transform;animation:sp-medal .12s cubic-bezier(.2,.9,.3,1) .22s both}
+html.newlogo #splash .sp-open{position:absolute;left:50%;top:calc(50% + min(22vw,140px)*.139);width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 80%,transparent);opacity:0;transform:scale(.04);will-change:transform}
+html.newlogo #splash.out{animation:sp-out .08s linear .46s forwards;pointer-events:none}
+html.newlogo #splash.out .sp-open{animation:sp-open .5s cubic-bezier(.6,0,.4,1) forwards}
 @keyframes sp-sink{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes sp-in-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
 @keyframes sp-in-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
-html.nl #splash .sp-whole{animation:sp-lit 1ms linear .34s both}
+html.newlogo #splash .sp-whole{animation:sp-lit 1ms linear .34s both}
 @keyframes sp-lit{from{opacity:0}}
 @keyframes sp-medal{from{transform:scale(0)}to{transform:scale(1)}}
 @keyframes sp-open{0%{opacity:0;transform:scale(.04)}10%{opacity:1}100%{opacity:1;transform:scale(2.6)}}
-@media (prefers-reduced-motion:reduce){html.nl #splash *{animation:none!important;transition:none!important}html.nl #splash.out{animation-duration:.2s;animation-delay:0s}}
-.nl .logo svg.mark{width:24px;height:18px;color:var(--on-accent);stroke:none}.nl .word-l{display:block;height:.72em;width:auto}
-.nl .cm-brand{color:var(--ink)}.nl .cm-brand .word-l{height:15px}
-.nl .cav .mark{width:62%;height:auto}
-.nl .top:has(+ .wi-run) .mark{animation:wi-in .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}.nl .top:has(+ .wi-run) .mark path{animation:none;stroke-dasharray:none}
-@media (prefers-reduced-motion:reduce){.nl .top:has(+ .wi-run) .mark{animation:none}}
-.nl .wel-a .wel-word{color:var(--ink)}.nl .wel-a .wel-word .word-l{height:17px}
-.nl .ob-brand{flex-direction:column;gap:11px;color:var(--ink)}.nl .ob-brand .mark{width:40px;height:30px;color:var(--accent-2)}.nl .ob-brand .word-l{height:16px}
-html.nl .tabbar .tb-today,html.nl .tabbar .tb-today[aria-current="page"]{align-content:center;justify-content:center;place-items:center}
-html.nl .tabbar .tb-today .ic.mark{width:28px;height:21px;margin:0;filter:none;stroke:none;fill:currentColor}   /* the M by itself; the button is named Today for screen readers */
-.nl .ibar-tab .ibar-logo{color:var(--ink)}.nl .ibar-logo .word-l{height:15px;flex:none}
-@media (max-width:374px){.nl .ibar-logo .word-l{height:13px}}.nl .ibar-l:has(.getapp,.off-pill,.pill) .ibar-logo .word-l{height:12px}
+@media (prefers-reduced-motion:reduce){html.newlogo #splash *{animation:none!important;transition:none!important}html.newlogo #splash.out{animation-duration:.2s;animation-delay:0s}}
+.newlogo .logo svg.mark{width:24px;height:18px;color:var(--on-accent);stroke:none}.newlogo .word-l{display:block;height:.72em;width:auto}
+.newlogo .cm-brand{color:var(--ink)}.newlogo .cm-brand .word-l{height:15px}
+.newlogo .cav .mark{width:62%;height:auto}
+.newlogo .top:has(+ .wi-run) .mark{animation:wi-in .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}.newlogo .top:has(+ .wi-run) .mark path{animation:none;stroke-dasharray:none}
+@media (prefers-reduced-motion:reduce){.newlogo .top:has(+ .wi-run) .mark{animation:none}}
+.newlogo .wel-a .wel-word{color:var(--ink)}.newlogo .wel-a .wel-word .word-l{height:17px}
+.newlogo .ob-brand{flex-direction:column;gap:11px;color:var(--ink)}.newlogo .ob-brand .mark{width:40px;height:30px;color:var(--accent-2)}.newlogo .ob-brand .word-l{height:16px}
+html.newlogo .tabbar .tb-today,html.newlogo .tabbar .tb-today[aria-current="page"]{align-content:center;justify-content:center;place-items:center}
+html.newlogo .tabbar .tb-today .ic.mark{width:28px;height:21px;margin:0;filter:none;stroke:none;fill:currentColor}   /* the M by itself; the button is named Today for screen readers */
+.newlogo .ibar-tab .ibar-logo{color:var(--ink)}.newlogo .ibar-logo .word-l{height:15px;flex:none}
+@media (max-width:374px){.newlogo .ibar-logo .word-l{height:13px}}.newlogo .ibar-l:has(.getapp,.off-pill,.pill) .ibar-logo .word-l{height:12px}
 </style>
 </head>
 <body>

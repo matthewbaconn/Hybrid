@@ -38,6 +38,11 @@ t(!wrong.length && bars >= 34, bars + " website pages get the word alone in the 
 /* 4. emails */
 t(mailHead(MIDNIGHT - 1) === MAIL_HEAD && /mileset-mark-192\.png/.test(mailHead(MIDNIGHT)) && mailHead(MIDNIGHT).indexOf("<img") < mailHead(MIDNIGHT).indexOf("</tr><tr>") && mailHead(MIDNIGHT).indexOf("MILESET<") > mailHead(MIDNIGHT).indexOf("</tr><tr>"), "emails: today's header until midnight, then the M above MILESET");
 
+/* the switch's class is its own: it was "nl" at first, which the app's native list already uses, so every h2 would have shrunk on January 1 (Dec 29) */
+{ const css = [...APP.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n").replace(/\/\*[\s\S]*?\*\//g, ""), cls = (APP.match(/if\(NL\)document\.documentElement\.classList\.add\("([\w-]+)"\)/) || [])[1];
+  const uses = css.match(new RegExp("[^{},]*\\." + cls + "(?![\\w-])[^{},]*", "g")) || [], odd = uses.map(x => x.trim()).filter(x => !new RegExp("^(html(\\[[^\\]]*\\])?(\\." + cls + "|:not\\(\\." + cls + "\\))|\\." + cls + ") ?([#.]|\\[)").test(x) || /^\S+ (section|h\d|p|button)\b/.test(x));
+  t(cls === "newlogo" && uses.length > 40 && !odd.length && !new RegExp('class="[^"]*\\b' + cls + '\\b').test(APP), "the switch's class is used only by the logo's own rules " + odd.slice(0, 3)); }
+
 /* 5. in a browser: before, after, and the iPhone app's own copy */
 const servers = [await serve("site", 8171, false), await serve("site", 8172, true), await serve("app", 8173, false), await serve("app", 8174, true)], b = await chromium.launch();
 const SH = process.env.SHOTS; if (SH) fs.mkdirSync(SH, {recursive: true});
@@ -56,7 +61,7 @@ try {
   { const p = await open("http://localhost:8173/", MIDNIGHT - 60e3), a = await look(p); t(!a.nl && a.tab === "Today" && a.box === "462 145 103 446" && !a.wel && a.old && !p.errs.length, "web app a minute before: nothing new " + JSON.stringify(a) + p.errs); await p.context().close(); }
   for (const th of ["dark", "light"]){ const p = await open("http://localhost:8174/", MIDNIGHT + 1000, {init: `localStorage.setItem("hy-theme","${th}")`}), a = await look(p);
     t(a.nl && a.tab === "" && a.name === "Today" && a.box === "0 0 354.77 266.04" && a.wel && !a.old && !p.errs.length, "web app after, " + th + ": the word on top, the M in the middle tab " + p.errs); if (SH) await p.screenshot({path: SH + "/app-welcome-" + th + ".png"}); await p.context().close(); }
-  { const p = await open("http://localhost:8174/", MIDNIGHT + 1000, {init: 'window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}, registerPlugin: () => ({})}'}), a = await p.evaluate(() => ({nl: NL, c: document.documentElement.classList.contains("nl"), old: document.querySelector(".tabbar .tb-today").textContent.trim()})); t(!a.nl && !a.c && a.old === "Today", "inside the iPhone app the date changes nothing"); await p.context().close(); }
+  { const p = await open("http://localhost:8174/", MIDNIGHT + 1000, {init: 'window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}, registerPlugin: () => ({})}'}), a = await p.evaluate(() => ({nl: NL, c: document.documentElement.classList.contains("newlogo"), old: document.querySelector(".tabbar .tb-today").textContent.trim()})); t(!a.nl && !a.c && a.old === "Today", "inside the iPhone app the date changes nothing"); await p.context().close(); }
   { const p = await open("http://localhost:8174/?newlogo=1", MIDNIGHT - 9e8); t((await look(p)).nl, "?newlogo=1 shows it early on this computer"); await p.context().close(); t(/\^\(localhost\|127/.test(APP.match(/window\.NL=.*/)[0]), "and only on this computer"); }
 } finally { await b.close(); servers.forEach(s => s.close()); }
 console.log(bad ? bad + " failed" : "logo switch: all checks pass"); process.exit(bad ? 1 : 0);
