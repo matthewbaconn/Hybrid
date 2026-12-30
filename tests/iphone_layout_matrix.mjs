@@ -21,7 +21,7 @@ const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 
   lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: add(today, -17), built: add(today, -17), pv: 3, peak: 40};
 const ACTS = [1, 2, 4, 6].map((n, i) => ({id: "a" + n, date: add(today, -n), type: i === 2 ? "WeightTraining" : "Run", name: i === 2 ? "Upper body strength" : "Morning run",
   distance_mi: i === 2 ? 0 : 4 + i, moving_sec: 2400 + i * 300, avg_hr: 148, source: "garmin"}));
-// FEAT: Build 13 names to switch on. depth is needed to reach the Sleep, HRV and Resting heart rate pages; FEAT=depth,clean checks the simpler screens too
+// FEAT: Build 13 names to switch on. depth is needed to reach the Sleep, HRV and Resting heart rate pages; FEAT=depth,simple,clean checks the simpler screens too
 const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: Object.fromEntries((process.env.FEAT || "depth").split(",").map(k => [k, true])), strava: {available: true, connected: false}, garmin: {available: true, connected: true},
   entitlement: {tier: "free", active: false, paid: false, paywall: true},
   push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
@@ -154,8 +154,10 @@ const runConfig=async(b,width,height,large)=>{
    await visit("sheet-delete-account",[...settings,'#app [data-scr="set-acct"]','#app [data-scr="set-account"]','#app [data-act="delacct"]'],'.back:not(.out) .sheet.del-sheet');
    // heart rate zones with real numbers: on Progress and on their own screen, once the server's answer has been put in
    my.settings.hr_max=190; my.settings.hr_method="max"; await p.reload(); await p.waitForSelector("#tabbar:not([hidden])"); await p.waitForFunction(()=>!document.getElementById("splash")); await p.evaluate(()=>document.fonts.ready);
-   for(const [nm,sel] of [["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
-     if(nm==="card"){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
+   const clean=/clean/.test(process.env.FEAT||"");   // the simpler Progress has the zones one tap in, on Easy and hard time
+   if(clean) await p.locator('#tabbar [data-tab="training"]').first().evaluate(e=>e.click());
+   for(const [nm,sel] of clean?[["card",'[data-act="go"][data-scr="t-easy"]:visible']]:[["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
+     if(nm==="card"&&!clean){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
      await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
      const box='#app .pane:not(.off) [data-heart-rows="'+nm+'"]';
      const z=await p.evaluate(covered,box), txt=await p.locator(box).innerText().catch(()=>"");
