@@ -12,3 +12,5 @@ html:not([data-theme=light]){--cat-edge:#B9B3AA}
 html:not([data-theme=light]) .cl.c-long,html:not([data-theme=light]) .cl.c-race{--ct:var(--ink)}
 html:not([data-theme=light]) .cl:is(.c-long,.c-race):not(.s-done){box-shadow:inset 2px 0 0 var(--cat-edge)}
 .wb.c-long{width:30px}
+/* a finished long run in the month calendar: the same red as a workout, so it gets a cream line under it */
+html:not([data-theme=light]) .cl.c-long.s-done{box-shadow:inset 0 -2px 0 #F6F2EB}
