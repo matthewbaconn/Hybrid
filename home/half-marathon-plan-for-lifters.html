@@ -114,7 +114,7 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
 
 <section class="card cta">
   <h2 style="margin:0">Want the whole plan, week by week?</h2>
-  <p>Mileset builds your half marathon plan around your race date and the days you can train, with strength days placed by these same rules. It suggests an easier session when your sleep and recovery say you're run down. The first 100 members before Jan 1, 2027 get it free for life.</p>
+  <p>Mileset builds your half marathon plan around your race date and the days you can train, with strength days placed by these same rules. It suggests an easier session when your sleep and recovery say you're run down. Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.</p>
   <a class="btn" href="https://app.milesetapp.com/?src=half">Start free</a>
 </section>
 
@@ -231,7 +231,7 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
   }
 } catch(e){} })();</script>
 <script src="/jan.js" data-jan="half"></script><!-- Starting in January? line until Jan 1 (Dec 10) -->
-<script>/* From Jan 1, 2027 (New York time) /launch.js takes the Founding 100 off the page; before that nothing loads (tests/launch_swap.mjs) */
+<script>/* From Jan 1, 2027 (New York time) /launch.js takes the lifetime offer off the page; before that nothing loads (tests/launch_swap.mjs) */
 if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search))) document.head.appendChild(document.createElement("script")).src = "/launch.js";</script>
 </body>
 </html>
