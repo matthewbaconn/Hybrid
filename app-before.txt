@@ -1,0 +1,11 @@
+today ["profile","racepage","upopen","go:weather","t6rec","gotab","todayfood","doc","t6recap","go:session","go:t-races","cycno","cycset","mdid","mvopen","mskip","nsettings","nblockno","pmskip","pmsend","go:workouts","go:weight","feelopen"]
+plan ["profile","adjust","pcal","wk","goday","go:pblock","swopen","pdsopen","edit","hurtpick","racefind","go:myw"]
+food ["profile","fpick","doc","fztype","frecent","fzlog","fdel","faddopen","gofood:meals","gofood:fuelplan","gofood:fuel"]
+training ["profile","paseg:recovery","paseg:training","doc","go:p-fit","go:t-races","go:myw","actgo","go:t-body","wtperiod","tcp","go:p-load","go:p-focus","go:set-hr","go:t-paces","go:t-miles","go:t-setup"]
+activities ["profile","alog","afilt","actopen","actcsv","go:crews"]
+plan/recovery ["profile","adjust","pcal","wk","goday","go:pblock","swopen","pdsopen","edit","hurtpick","racefind","go:myw"]
+plan/training ["profile","adjust","pcal","wk","goday","go:pblock","swopen","pdsopen","edit","hurtpick","racefind","go:myw"]
+training/recovery ["profile","paseg:recovery","paseg:training","doc","pachart","askfeel"]
+training/training ["profile","paseg:recovery","paseg:training","doc","go:p-fit","go:t-races","go:myw","actgo","go:t-body","wtperiod","tcp","go:p-load","go:p-focus","go:set-hr","go:t-paces","go:t-miles","go:t-setup"]
+activity ["actback","aedit","ashare","doc","rpe"]
+exit 0
