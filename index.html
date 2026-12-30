@@ -4208,6 +4208,15 @@ button.qx-r{cursor:pointer}button.qx-r:active{background:var(--press)}
 .qx-3 i{flex:none;width:12px;height:12px;border-radius:var(--r-xs);background:var(--mark)}.qx-3 i.ln{height:0;border-radius:0;background:none;border-top:2px dashed var(--ink)}
 .qx-food .fz-of > span:not(.gby){display:block}.qx-food .fz-of .gby{font-size:var(--fs-13)}.qx-rec1.fz-rec{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.qx-rec1.fz-rec::-webkit-scrollbar{display:none}.qx-rec1 .fz-rc{flex:none}
 .qx-food .fd-box .qx-r{border-top:.5px solid var(--line)}.qx-fn{font:600 min(var(--fs-11),2.9vw)/1 var(--f-body);font-variant-numeric:tabular-nums;color:var(--ink);min-height:1em}
+.qx-wk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px 8px;width:100%;min-height:max(44px,2.75rem);padding:14px 16px;border:0;color:var(--ink);text-align:left;font:400 var(--fs-15)/1.3 var(--f-body)}
+.qx-wt{color:var(--muted);min-width:0}.qx-wt b{font:700 var(--fs-22)/1.1 var(--f-num);color:var(--ink)}.qx-wk em{font-style:normal;color:var(--muted)}
+.qx-bar{grid-column:1/-1;height:6px;border-radius:var(--r-xs);background:var(--sunk);overflow:hidden}.qx-bar i{display:block;height:100%;border-radius:var(--r-xs);background:var(--ink)}
+.qx-day{flex:none;width:2.25rem;display:grid;justify-items:center;gap:2px;font:400 var(--fs-13)/1.2 var(--f-body);color:var(--muted)}.qx-day b{font:600 var(--fs-17)/1.2 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
+.qx-days .pv6-day .pv6-dt{font-size:var(--fs-17)}.qx-days .pv6-day .pv6-dd,.qx-days .pv6-dd b,.qx-days .pv6-day .eat b{font-weight:400;color:var(--muted)}.qx-days .pv6-day .pv6-dd{font-size:var(--fs-15)}
+.days.pv6-days.qx-days > .card.day.pv6-day.rest:not(.today){min-height:64px;padding:16px!important}.qx-days .rest:not(.did) .pv6-dm{display:grid;gap:3px}.qx-days .rest:not(.did) .pv6-dd{display:block}
+.qx-wkc .pv6-wkh h3{display:none}.qx-wkc .pv6-wk{border-radius:var(--r-card)}.qx-p{margin:0;font:400 var(--fs-15)/1.4 var(--f-body);color:var(--ink)}.qx-date{margin:-8px 0 0;font:400 var(--fs-15)/1.3 var(--f-body);color:var(--muted)}
+.qx-sess .stats{border-top:0;padding-top:0}.qx-steps .steps li{flex-wrap:nowrap}.qx-sess .linkbtn{display:inline-flex;align-items:center;gap:6px}.qx-steps li:not(.exl) > span{display:flex;min-width:0;justify-content:space-between;gap:2px 12px}.qx-steps.qx-tm li:not(.exl) > span{flex-wrap:wrap}.qx-steps .steps b.pc{flex:none;max-width:58%;color:var(--ink);font-weight:600;margin-left:auto;text-align:right}.qx-eat .fueltip{margin:0;padding:0;background:none}.qx-steps:not(.qx-tm) .talk{display:none}.qx-steps.qx-tm .talk{flex-basis:100%}
+.qx-go{display:grid;gap:10px;margin-top:14px}.qx-go .btn,.qx-go .rec{margin:0}
 .qx-fit{gap:10px}.qx-fs{display:grid;gap:4px;text-align:center}.qx-fs b{font:700 var(--fs-22)/1.2 var(--f-body)}.qx-fs p{margin:0;color:var(--muted);font:400 var(--fs-15)/1.4 var(--f-body)}
 .qx-vb{position:relative;margin-top:18px}.qx-vb b{position:absolute;transform:translateX(-50%);font:600 var(--fs-12)/1 var(--f-body);font-variant-numeric:tabular-nums;padding-bottom:4px}
 .qx-wks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center}.qx-wks p{grid-column:1/-1;color:var(--muted);font-size:var(--fs-13);text-align:left}.qx-wks b{display:block;font:600 var(--fs-15)/1.3 var(--f-body);font-variant-numeric:tabular-nums}.qx-wks span{display:block;color:var(--muted);font:400 var(--fs-12)/1.3 var(--f-body)}
@@ -10278,13 +10287,14 @@ const verdictOf = (as, s) => (s.type === "bike" || s.type === "swim") && as.verd
    watch or app linked: record it there, it checks off on sync. No watch: the phone coach, as before. */
 const watchRec = () => mode === "account" && (garmin.connected || strava.connected || devices.some(d => d.connected) || !!(healthLink && healthLink.on));
 const garminPush = () => mode === "account" && garmin.connected && garmin.workouts != null && garmin.workouts >= 0;
-function startHtml(s, key){
+function startHtml(s, key, cl){   // cl: the simpler workout page, where the phone coach is a row further down
   const what = {walk: "walk", bike: "ride", swim: "swim", cardio: "workout", hyrox: "workout"}[s.type] || "run";   // Dec 22: only a run is called a run
-  const tm = s.venue === "treadmill", phone = '<button class="btn block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Use my phone instead</button>';
+  const tm = s.venue === "treadmill", phone = cl ? '' : '<button class="btn block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Use my phone instead</button>';
   if (awLive()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Apple Watch</b><span>Open the Workout app on your watch and pick ' + escU(s.title.split(" ·")[0]) + '. It guides each step' + (hkState.connected ? ' and checks off here after' : '') + '.</span></div></div>' + phone;
   if (garminPush()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Garmin</b><span>Open Workouts on your watch and pick ' + escU(s.title.split(" ·")[0]) + (tm ? ' (labeled Treadmill)' : '') + '. It guides each step and checks off here after you sync.</span></div></div>' + phone;
   // Dec 9: Garmin linked but the workout isn't on it yet: one tap sends it from here (before, only Settings, Devices and apps could)
   const gsend = mode !== "account" || !garmin.connected ? '' : !planLimits.watch_workouts ? milesetLock("watch_workouts", "Send workouts to watch", "Push structured pace & HR workouts directly to Garmin.") : garmin.workouts === -1 ? '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + ' Allow workouts on my Garmin</button>' : '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (gwBusy ? ' Sending…' : ' Send to my Garmin') + '</button>';
+  if (watchRec() && cl && gsend) return gsend;
   if (watchRec()) return '<div class="rec">' + ic("watch") + '<div><b>' + (gsend ? 'Get it on your Garmin' : 'Record it on your watch') + '</b><span>' + (gsend ? 'Send it to your watch with pace targets and each step, then sync your watch.' : 'Start a ' + (tm ? 'treadmill ' : '') + what + ' on your watch. It checks off here when it syncs.') + '</span></div></div>' + gsend + phone.replace('Use my phone instead', 'Or let my phone coach me');
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm || what === "swim" ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm || what === "swim" ? '' : ' Keep Mileset open on screen during the ' + what + ': iPhone stops GPS in the background.') + '</p>';
 }
@@ -10308,6 +10318,7 @@ function sessHtml(s, key, big){
     : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (rpx ? '<div><b>' + (rpx.rough ? 'By feel' : uPn(rpx.pace) + '<small>' + uPU() + '</small>') + '</b><span>' + (rpx.rough ? 'Effort' : 'Pace') + '</span></div>' : feel ? '<div><b>' + (paceSay().own && s.type !== "workout" ? 'About ' + uPn(paceSay().own) + uPU() : 'By feel') + '</b><span>Pace</span></div>' : HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       (tm ? '<div><b>' + headSpeed(s, offs, P) + '<small> ' + uSU() + '</small></b><span>Treadmill speed</span></div>' : '<div><b>' + headPace(s, offs, P) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>'));
+  if (big && isClean()) return sxHtml({s, key, date, idx, match, isDone, stats, F, offs, tm, P, future, feel, hp, heat, ven, play, note, adj, r, as, rv});
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + rpSteps(s).map((st, i) => isLiftS(s) && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] && !feel ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
@@ -10330,6 +10341,30 @@ function sessHtml(s, key, big){
         (rv ? reviewHtml(rv, match) : '')
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big && !play ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
 }
+/* Today's workout, simpler (Build 13, held as `clean`): the numbers and steps, the one button that starts it, Mark as done; then a row for
+   everything else. Same words and buttons as sessHtml, which works out the numbers and hands them over in x. */
+const sxSteps = {}, sxOf = i => { const d = plan && dayOf(TODAY), s = d && d.sessions[i]; return s && !s.skipped ? s : null; };
+const sxOne = () => { const l = ((plan && dayOf(TODAY)) || {sessions: []}).sessions.filter(s => !s.skipped); return l.length === 1 ? l[0] : null; };
+function sxHtml(x){
+  const {s, key, date, idx, match, isDone, F, tm, P} = x, open = !match && !isDone, gt = open && gtCan(s), lift = isLiftS(s), one = sxOne(), nt = (i, t) => '<p class="fbnote">' + ic(i) + '<span>' + t + '</span></p>';
+  const full = rpSteps(s).map((st, i) => lift && s.o && open ? exStepHtml(s, st, i, key) : stepHtml(st, x.offs, tm, P)).join(""); sxSteps[idx] = '<ul class="steps">' + full + '</ul>';
+  const talk = full.includes('class="talk"'), go = gt ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button>' : x.play ? startHtml(s, key, 1) : '', ph = !gt && x.play && (awLive() || garminPush() || watchRec());
+  const q = (k, i, t, v) => qxRow({i, t, w: v, a: 'data-act="qsopen" data-k="' + k + ':' + idx + '"'}), act = (a, i, t) => qxRow({i, t, a: 'data-act="' + a + '" data-key="' + key + '"'});
+  return '<section class="qx-s qx-sess">' + (one ? '' : '<h3 class="qx-h">' + esc(uX(s.title)) + '</h3>') + '<div class="qx-l qx-pad"><div class="stats">' + x.stats + '</div><div class="qx-steps' + (tm ? ' qx-tm' : '') + '">' + sxSteps[idx] + '</div>' +
+    (x.future && s.k && F.offs[s.k] && !x.feel ? nt("gauge", 'Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.') : '') +
+    (x.hp && !x.feel ? nt("sun", 'Paces include ' + Math.round(x.hp * 1000) / 10 + '% for ' + weatherWhy(x.heat) + ' around ' + hr12(x.heat.hour) + '.' + (x.ven ? ' Running inside? Tap Where.' : '')) + wxCredit(true) : '') +
+    (s.custom && s.was !== s.title ? nt("spark", (isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '')) : '') +
+    (x.note ? nt("gauge", escU(x.note)) : '') + (x.adj ? '<p class="adj a' + x.r.level + '">' + esc(x.adj) + '</p>' : '') + (open ? cmWithHtml(date, idx, s) : '') + (lift ? liftLogHtml(s, key) : '') +
+    (match ? '<p class="matched">' + ic("check") + '<span>Done' + (match.sub ? ': ' + escU(match.sub.toLowerCase()) : '') + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
+        (x.as && s.type !== "lift" ? '<div class="assess v-' + verdictOf(x.as, s)[1] + '"><b>' + verdictOf(x.as, s)[0] + '</b><span>' + escU(x.as.why) + '</span></div>' : '') + (x.rv ? reviewHtml(x.rv, match) : '')
+      : '<div class="qx-go">' + go + '<button class="btn block ' + (isDone ? 'done' : go.includes("primary") ? '' : 'primary') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div></section>' +
+    (s.type === "race" ? raceCard() + (open ? cmRaceHtml() : '') : '') +
+    qxList([s.type === "race" && plan.raceDate ? qxRow({i: "bolt", t: "Race fueling plan", a: 'data-act="go" data-scr="fuelplan"'}) : '', !match ? q("sfood", "fork", "Food before and after") : '', s.why && !(isEased(s) && s.was) ? q("swhy", "star", "Why this workout") : '', talk ? q("ssteps", "menu", "Every step and effort") : '']) +
+    qxList(!open ? [] : [ph ? act("play", "run", "Let my phone coach me") : '', x.ven ? q("swhere", "flag", "Where", s.venue === "treadmill" ? "Treadmill" : "Outside") : '',
+      s.type !== "race" && s.o ? act("chgopen", "swap", s.custom ? "Change it again" : "Change workout") : '', cmAddLink(key, s, date, idx) ? act("cmask", "people", "Add a friend") : '', s.added ? act("rmadd", "x", "Remove added workout") : '',
+      ...(one ? sxDay() : [])], "Change it") + (one || idx !== dayOf(date).sessions.length - 1 ? '' : qxList(sxDay(), "Today"));
+}
+const sxDay = () => [canMove(TODAY) && moveTargets(TODAY).length ? qxRow({i: "cal", t: "Move to another day", a: 'data-act="mvopen" data-date="' + TODAY + '"'}) : '', canSkip(TODAY) ? qxRow({i: "moon", t: "Skip today", a: 'data-act="skipday" data-date="' + TODAY + '"'}) : ''];
 /* Treadmill learner (Dec 8, Matthew): someone who runs on a treadmill most days shouldn't have to find Settings > Running to stop
    seeing outdoor paces. When most of their recent synced or logged runs were on a treadmill (the watch or app marks them Treadmill,
    Indoor or Virtual), Today asks once whether to make it the default. Either answer sets profile.tmAsked, so it never asks again. */
@@ -11744,15 +11779,17 @@ function pv6Extra(w){
   const yd = plan.multi === "swim" ? w.days.reduce((t, d) => t + d.sessions.reduce((u, x) => u + (x.skipped ? 0 : x.yd || 0), 0), 0) : 0;
   return (w.hours ? sp('about ' + w.hours + ' h') : '') + (lr ? sp('long ride ' + durTxt(lr)) : '') + (yd ? sp(uSw(yd) + ' swim') : '');
 }
-function pv6WeekCard(wi){
+/* "12% vs last week", "6 miles more than last week": its own line, so it can be switched off in one place */
+const pv6RampLine = r => r ? '<p class="pv6-ramp k-' + r.k + '">' + r.chip + (r.sub ? ' · ' + r.sub : '') + '</p>' : '';
+function pv6WeekCard(wi, by){   // by: whose watch the miles came from, said beside them (the simpler Plan)
   const W = pv6Week(wi), dist = plan.weeks.some(w => w.miles > 0), u = uDU(), cur = W.w.start <= TODAY && wkEnd(W.w) >= TODAY, wkName = cur ? "This week" : "Week " + W.w.n;
   const chip = W.tot ? (W.future ? '<span class="pv6-chip k-low">' + W.tot + (W.tot === 1 ? ' session' : ' sessions') + '</span>'
     : '<span class="pv6-chip ' + (W.dn ? 'k-good' : 'k-low') + '">' + W.dn + ' of ' + W.tot + ' done</span>') : '';
   let big = '', bars = '';
   if (dist && W.plan > 0){
     const r0 = pv6Ramp(W.plan, W.last), ramp = r0 && r0.k === "watch" && HP.cleanHurt(plan.profile.hurt).some(x => x.kind === "easy" && x.from <= wkEnd(W.w) && x.to >= addDays(W.w.start, -7)) ? {...r0, k: "low", chip: "Building back up", sub: "after your easy week"} : r0, sc = Math.max(W.plan, W.done, W.last, 0.1), pc = x => Math.min(100, Math.round(x / sc * 1000) / 10);
-    big = '<div class="pv6-big"><div><span class="pv6-lbl">' + (W.future ? 'Planned this week' : 'Miles done this week').replace("Miles", u === "km" ? "Kilometres" : "Miles") + '</span><p class="pv6-num"><b>' + (W.future ? uDn(W.plan) : (+uDn(W.done)).toFixed(1)) + '</b><span>' + (W.future ? u + ' planned' : 'of ' + uDn(W.plan) + ' ' + u) + '</span></p></div>' +
-      (ramp ? '<p class="pv6-ramp k-' + ramp.k + '">' + ramp.chip + (ramp.sub ? ' · ' + ramp.sub : '') + '</p>' : '') + '</div>';
+    big = '<div class="pv6-big"><div><span class="pv6-lbl">' + (W.future ? 'Planned this week' : 'Miles done this week').replace("Miles", u === "km" ? "Kilometres" : "Miles") + (by || '') + '</span><p class="pv6-num"><b>' + (W.future ? uDn(W.plan) : (+uDn(W.done)).toFixed(1)) + '</b><span>' + (W.future ? u + ' planned' : 'of ' + uDn(W.plan) + ' ' + u) + '</span></p></div>' +
+      pv6RampLine(ramp) + '</div>';
     bars = '<div class="pv6-bars2" role="img" aria-label="' + wkName + ' ' + uDn(W.done) + ' of ' + uDn(W.plan) + ' ' + u + (W.last > 0 ? ', last week ' + uDn(W.last) + ' ' + u : '') + '">' +
       '<span class="pv6-bl">' + wkName + '</span><span class="pv6-tr"><i class="pv6-pl" style="width:' + pc(W.plan) + '%"></i><i class="pv6-dn" style="width:' + pc(W.done) + '%"></i></span><b class="pv6-bn">' + uDn(W.plan) + '</b>' +
       (W.last > 0 ? '<span class="pv6-bl">' + (cur ? 'Last week' : 'Week before') + '</span><span class="pv6-tr"><i class="pv6-ls" style="width:' + pc(W.last) + '%"></i></span><b class="pv6-bn">' + uDn(W.last) + '</b>' : '') + '</div>';
@@ -11763,6 +11800,24 @@ function pv6WeekCard(wi){
   return '<section class="card pv6-wk" aria-label="' + wkName + '"><div class="pv6-wkh"><h3>' + wkName + '</h3>' + chip + '</div>' + big + bars +
     (cl.length || W.w.hours ? '<p class="pv6-cnt">' + cl.map(([k, n, l]) => '<span><i class="pv6-dot c-' + k + '"></i>' + n + ' ' + l + '</span>').join("") + pv6Extra(W.w) + '</p>' : '') +
     (pv6HasBlock() ? '<button class="pv6-blk" type="button" data-act="go" data-scr="pblock" aria-label="Your block: every week of your plan"><span>Your block</span>' + D_CHEV + '</button>' : '') + '</section>';
+}
+/* The simpler Plan (Build 13, `clean`): the week in one row, and the rest of its card one tap away */
+const pcWkBy = w => gBy(planActs().some(a => a.source === "garmin" && a.type === "run" && a.mi > 0 && a.date >= w.start && a.date <= wkEnd(w)));
+function qxWeek(wi){
+  const W = pv6Week(wi), mi = W.plan > 0 && plan.weeks.some(w => w.miles > 0), u = uDU(); if (!W.tot) return '';
+  const a = mi ? (W.future ? uDn(W.plan) : (+uDn(W.done)).toFixed(1)) : W.future ? W.tot : W.dn, b = mi ? (W.future ? u + ' planned' : 'of ' + uDn(W.plan) + ' ' + u) : W.future ? (W.tot === 1 ? 'workout' : 'workouts') + ' planned' : 'of ' + W.tot + ' workouts done';
+  const c = !mi ? '' : W.future ? W.tot + (W.tot === 1 ? ' workout' : ' workouts') : W.dn + ' of ' + W.tot + ' done', pc = mi ? W.done / W.plan : W.dn / W.tot;
+  return '<section class="qx-s"><button class="qx-l qx-wk" type="button" data-hap="light" data-act="qsopen" data-k="week"><span class="qx-wt"><b>' + a + '</b> ' + b + (mi && !W.future ? pcWkBy(W.w) : '') + '</span><em>' + c + '</em>' + D_NEXT + (W.future ? '' : '<i class="qx-bar" aria-hidden="true"><i style="width:' + Math.min(100, pc * 100).toFixed(1) + '%"></i></i>') + '</button></section>';
+}
+function qxPlanRows(w){
+  const hn = hurtNow(), ez = hn || HP.pauseOn(plan, TODAY) ? null : easyNow(), pg = plan.profile, hy = /hyrox/i.test(String(pg.goal)), n = awLive() ? awS.n : garmin.connected ? garmin.workouts : null;
+  return qxList([pv6HasBlock() ? qxRow({i: "bars", t: "Your block", w: esc(phT(w.phase)).replace(" · ", ", "), a: 'data-act="go" data-scr="pblock"'}) : '',
+    hasWatch() ? qxRow({i: "watch", t: n > 0 ? "On your watch" : "Send to watch", w: n > 0 ? n + (n === 1 ? ' workout' : ' workouts') : '', a: 'data-act="swopen"'}) : '',
+    qxRow({i: "cal", t: "Change goal or start a new plan", a: 'data-act="edit"'}),
+    hn && hn.kind === "easy" ? qxRow({i: "heart", t: "Your easy week is on", w: "until " + fmtD(hn.to), a: 'data-act="feelopen"'}) : ez && ez.ok ? qxRow({i: "heart", t: "Make this week easy", a: 'data-act="hurtpick" data-v="easy"'}) : '',
+    qxRow({i: "flag", t: "Find a race" + proTag(), a: 'data-act="racefind"'}),
+    hy ? '<a class="qx-r" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="qx-i">' + ic("bolt") + '</i><span class="qx-t">HYROX calculator</span>' + D_NEXT + '</a>' : '',
+    qxRow({i: "menu", t: "More tools", a: 'data-act="go" data-scr="tools"'})]);
 }
 function pv6Strip(w){
   return '<div class="strip pv6-strip">' + w.days.map((d, k) => { const dn = pv6DayDone(d), pz = HP.pauseOn(plan, d.date);
@@ -11796,11 +11851,14 @@ function pv6Day(d, k){
     const am = lv.map((s, i) => { const a = pv6Amt(s); return a ? (i ? 'then ' : '') + a : ''; }).filter(Boolean);
     det = lv.map(s => '<b class="c-' + pv6Cat(s) + '">' + PV6_TN[pv6Cat(s)] + '</b>').filter((x, i, a) => a.indexOf(x) === i).join(' + ') + (am.length ? '<span> · ' + esc(am.join(" · ")) + '</span>' : ''); }
   const eat = off ? 0 : eatDay(d.date, dn), eatR = eat && simple() && rest && title === "Rest" && !did && !mn && !dn;   // eatR: the short rest row has one line, so the number goes in it
-  if (eat && !eatR) det = rest && title === "Rest" && !did && d.sessions.length === 0 ? eatTxt(eat).replace("eat <", "Eat <") : det + '<span> · </span>' + eatTxt(eat);
+  const cl = isClean();   // the simpler Plan: the day on the left, then one plain line (how far or how long, and what to eat)
+  if (cl && !rest && !sw) det = '<span>' + esc(lv.map((x, i) => (a => a && i ? 'then ' + a : a)(pv6Amt(x))).filter(Boolean).join(" · ") || PV6_TN[pv6Cat(lv[0])]) + '</span>';
+  if (cl && eat) det = rest && title === "Rest" && !did ? eatTxt(eat) : (det + '<span> · </span>' + eatTxt(eat));
+  else if (eat && !eatR) det = rest && title === "Rest" && !did && d.sessions.length === 0 ? eatTxt(eat).replace("eat <", "Eat <") : det + '<span> · </span>' + eatTxt(eat);
   const gl = rest || off ? '' : (sw ? ["str"] : lv.slice(0, 2).map(s => pv6Cat(s))).filter((c, i, a) => a.indexOf(c) === i).map(c => '<i class="pv6-gl c-' + c + '" aria-hidden="true">' + ic(PV6_GL[c]) + '</i>').join("");
   const right = dn ? '<i class="pv6-ok" aria-hidden="true">' + ic("check") + '</i>' : today && lv.length && !off ? (od ? '<span class="pv6-ms">Did ' + escU(od.label.toLowerCase()) + '</span>' : '<span class="pv6-go">Start ›</span>') : !rest && d.date < TODAY ? '<span class="pv6-ms">' + (lv.length > 1 && nd ? nd + ' of ' + lv.length + ' done' : od ? 'Did ' + escU(od.label.toLowerCase()) : 'Missed') + '</span>' : '';
   return '<article class="card day pv6-day' + (today ? ' today' : '') + (dn ? ' dn' : '') + (rest ? ' rest' + (simple() && (did || d.paused || title !== "Rest" || mn || dn) ? ' did' : '') : '') + '" id="d-' + d.date + '" data-act="pdsopen" data-date="' + d.date + '" role="button" tabindex="0" aria-label="' +  esc(DAYF[k] + ' ' + fmtD(d.date) + ': ' + (raw || title) + (dn ? ', done' : today && lv.length ? ', today' : '') + (did ? ', ' + did : '') + (eat ? ', eat ' + comma(eat) + ' calories' : '')) + '. Press and hold to move or skip.">' +
-    '<div class="pv6-dm"><span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span><b class="pv6-dt">' + gl + '<span>' + title + (eatR ? ' · ' + eatTxt(eat) : '') + '</span></b><p class="pv6-dd">' + det + '</p>' + (did && !rest ? '<p class="pv6-dd">' + escU(did) + '</p>' : '') + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
+    (cl ? '<span class="qx-day"><b>' + parseD(d.date).getUTCDate() + '</b>' + DAYS[k] + '</span>' : '') + '<div class="pv6-dm">' + (cl ? '' : '<span class="pv6-dl">' + (today ? 'Today · ' : '') + DAYS[k] + ' ' + parseD(d.date).getUTCDate() + '</span>') + '<b class="pv6-dt">' + (cl ? '' : gl) + '<span>' + title + (eatR && !cl ? ' · ' + eatTxt(eat) : '') + '</span></b><p class="pv6-dd">' + det + '</p>' + (did && !rest ? '<p class="pv6-dd">' + escU(did) + '</p>' : '') + (mn ? '<p class="mvmark">' + mn + '</p>' : '') + '</div>' + right + '</article>';
 }
 /* One calendar on Plan (Matthew, Dec 21: "this screen repeats the calendar"). The week row opens into the month in the same place, as in
    the iPhone's Calendar: tap the calendar button or pull the row down; tap again or push the handle up for the week. The month keeps
@@ -11853,15 +11911,16 @@ function pcToggle(){ if (pcBusy) return; if (reduceMotion && !planCal) mcal = nu
     pcSettle(g, Math.abs(v) > .35 ? v > 0 : planCal ? g.p > .75 : g.p > .25); };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 function renderPlan(){
-  const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi], mo = planCal ? pv6Month(wi) : '', bd = calBounds();
+  const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi], mo = planCal ? pv6Month(wi) : '', bd = calBounds(), cl = isClean();
   const off = dir => planCal ? mcal.pick || (dir < 0 ? mcal.ix <= bd.lo : mcal.ix >= bd.hi) : wi === (dir < 0 ? 0 : plan.weeks.length - 1);   // one pair of arrows: weeks, or months while the month is open
-  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + '&nbsp;· ' + esc(phT(w.phase)) + '&nbsp;· ' + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div><button class="pv6-adj" type="button" data-act="adjust">Adjust plan</button>' +
+  let h = '<section class="card weekhead-card ptitle pv6-head"><div class="pv6-top"><div class="pv6-tt"><span class="pv6-sub">Week ' + w.n + '&nbsp;· ' + (cl ? '' : esc(phT(w.phase)) + '&nbsp;· ') + pv6Range(w.start) + '</span><h2 class="sec-t pv6-h">Plan</h2></div><button class="pv6-adj" type="button" data-act="adjust">Adjust plan</button>' +
     '<div class="pv6-btns"><button class="calbtn" type="button" data-act="pcal" aria-label="Month calendar" aria-expanded="' + planCal + '">' + ic("cal") + '</button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="-1" aria-label="Previous ' + (planCal ? 'month' : 'week') + '"' + (off(-1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<button class="arrow" type="button" data-act="' + (planCal ? 'calmon' : 'wk') + '" data-dir="1" aria-label="Next ' + (planCal ? 'month' : 'week') + '"' + (off(1) ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>' +
-    '<div class="pv6-cw">' + (planCal ? mo : pv6Track(wi)) + '</div><div class="pv6-grab" data-act="pcal" aria-hidden="true"><i></i></div></section>' + (wi === weekOf(TODAY) ? shiftCard() : '') + pv6WeekCard(wi) + (simple() && !hasWatch() ? '' : sendWatchBtn()) + '<div class="days pv6-days' + (simple() ? ' sx-days' : '') + '">';
+    '<div class="pv6-cw">' + (planCal ? mo : pv6Track(wi)) + '</div><div class="pv6-grab" data-act="pcal" aria-hidden="true"><i></i></div></section>' + (wi === weekOf(TODAY) ? shiftCard() : '') + (cl ? qxWeek(wi) : pv6WeekCard(wi) + (simple() && !hasWatch() ? '' : sendWatchBtn())) + '<div class="days pv6-days' + (cl || simple() ? ' sx-days' : '') + (cl ? ' qx-days' : '') + '">';
   w.days.forEach((d, k) => { if (simple() && (d.preJoin || d.pre) && !d.paused) return; h += pv6Day(d, k); });   // Build 13: days before they joined aren't theirs to read
-  return h + '</div>' + (eatOn() && eatKnown() ? srcBtn("food", "Sources for calories") : '') + planTools();
+  const src = eatOn() && eatKnown() ? srcBtn("food", "Sources for calories") : '';
+  return h + '</div>' + (cl ? qxPlanRows(w) + src : src + planTools());
 }
 /* Under the week (Dec 21: the More page is gone): the goal, races and your own workouts, which used to sit behind Profile > More */
 const HYX_ROW = () => '<a class="scard" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="mi">' + ic("bolt") + '</i><div><b>HYROX calculator</b><span>Run and station splits for your goal time</span></div>' + D_NEXT + '</a>';
@@ -18444,6 +18503,7 @@ function go(s){
 /* Screen titles that follow the plan (Dec 6 journey sweep): a plan counted in hours says Weekly hours, a non-running race says Race day,
    and a plan with no running sets a workout time, not a run time */
 function scrTitle(s){
+  if (s === "session" && isClean()){ const x = sxOne(), d = plan && dayOf(TODAY); return x ? uX(x.title).split(" · ")[0] : d && !d.sessions.length ? "Rest day" : "Today"; }
   if (plan && s === "t-miles" && plan.multi) return "Weekly hours";
   if (s === "t-miles" && uM()) return "Weekly kilometers";
   if (plan && s === "t-races" && !["5k","10k","half","marathon","50k","fitness"].includes(plan.profile.goal) && (plan.raceDate || !planRuns())) return "Race day";
@@ -18502,6 +18562,7 @@ function renderScreen(){
   else if (s === "workouts") h = workoutCard();
   else if (s === "weather") h = weatherCard();
   else if (s === "weight") h = weighCard() + (p ? bodyCards() : '') + '<section class="card"><label class="tgl"><input type="checkbox" id="w-ask"' + (wAsk() ? ' checked' : '') + '><span>Ask me on Today each morning</span></label><p class="sub">Shows a quick weigh-in on Today until you\'ve weighed in.</p></section>';
+  else if (s === "session" && isClean() && day) h = '<p class="qx-date">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</p>' + (day.sessions.length ? day.sessions.map((x, i) => x.skipped ? '<section class="qx-s"><div class="qx-l qx-pad">' + sessHtml(x, TODAY + "-" + i, true) + '</div></section>' : sessHtml(x, TODAY + "-" + i, true)).join("") : '<section class="qx-s"><div class="qx-l qx-pad"><p class="qx-p">An easy walk or mobility is plenty. Sleep and food do the work today.</p></div></section>');
   else if (s === "session") h = day ? sessionCard(day) + (day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length ? '<button class="btn block mvtoday" type="button" data-act="mvopen" data-date="' + TODAY + '">' + ic("swap") + 'Can\'t train today? Move it</button>' : '') + (canSkip(TODAY) ? '<button class="btn block mvtoday" type="button" data-act="skipday" data-date="' + TODAY + '">Skip today</button>' : '') : '<p class="sub">Nothing planned today.</p>';
   else if (s === "prorecap") h = proRecapHtml();
   else if (s === "p-load") h = plan ? (isClean() ? loadTip() : '') + (simple() ? fitDetail() : '') + loadDetail() : '';
@@ -18765,20 +18826,25 @@ const QS = {
   around: () => ["Around your " + fzSheet.word, fzSheet.around && '<div class="fz">' + fzSheet.around + '</div>'],
   copy: () => ["Copy a meal", fzSheet.copy && '<div class="fz">' + fzSheet.copy + '</div>'],
   avg: () => ["Weekly average", '<div class="fz"><section class="fd-s">' + fzSheet.avg + '</section></div>'],
+  week: () => { const w = plan && plan.weeks[pcWi()]; return [w && w.start <= TODAY && wkEnd(w) >= TODAY ? "This week" : "Week " + (w ? w.n : ''), w && '<div class="qx-wkc">' + pv6WeekCard(pcWi(), pcWkBy(w)) + '</div>']; },
+  sfood: i => ["Food before and after", (x => x && '<div class="qx-l qx-pad qx-eat">' + fuelTipHtml(x) + '</div>')(sxOf(i))],
+  swhy: i => ["Why this workout", (x => x && '<div class="qx-l qx-pad"><p class="qx-p">' + escU(x.why) + '</p></div>')(sxOf(i))],
+  ssteps: i => ["Every step and effort", (x => x && '<div class="qx-l qx-pad qx-full">' + sxSteps[i] + '</div>')(sxOf(i))],
+  swhere: i => ["Where", (x => x && '<div class="qx-l qx-pad">' + venueHtml(x, TODAY + "-" + i).replace(/(Paces|Speeds) below/, "$1") + '</div>')(sxOf(i))],
   vol: () => ["Time trained", paVolume(feedActs(), 1)],
   how: () => ["How the plan adapts", paHow()],
   stages: () => ["Sleep stages", paStages(dev[TODAY] ? TODAY : addDays(TODAY, -1))],
   nights: () => ["Every night", dpNights()]
 };
 function qsOpen(k){
-  if (!QS[k]) return; closeMenu(); qs = k;
+  if (!QS[k.split(":")[0]]) return; closeMenu(); qs = k;   // "swhy:1" is the day's second workout
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet qx-sh" role="dialog" aria-modal="true" aria-labelledby="qx-sh-h"></div>'; document.body.appendChild(b); qsRender();
   const f = b.querySelector("[data-act=close]"); if (f) f.focus({preventScroll: true});
 }
 function qsRender(){
   const el = $(".back:not(.out) .sheet.qx-sh"); if (!el || !qs){ qs = null; return; }
-  const [t, h] = QS[qs](), st = el.scrollTop; if (!h){ qs = null; closeMenu(); return; }
+  const [t, h] = QS[qs.split(":")[0]](+qs.split(":")[1] || 0), st = el.scrollTop; if (!h){ qs = null; closeMenu(); return; }
   el.innerHTML = '<header class="qx-shh"><h2 id="qx-sh-h">' + t + '</h2><button type="button" data-act="close">Done</button></header>' + h; el.scrollTop = st;
 }
 /* Recovery, simpler: the ring, then a row each for sleep, HRV, resting heart rate and load; the body; how you feel. x: what paRecovery worked out */
