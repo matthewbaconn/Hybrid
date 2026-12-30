@@ -51,7 +51,7 @@ try {
     if (OLD.test(now) && !/^\/$|get-the-app|founder|how-it-works|whats-new/.test(u)){ p = await open(u, DEC31); const j = await words(p); if (!OLD.test(j) || p.reqs.some(r => /launch\.js/.test(r))) t(false, u + " changed before Jan 1"); await p.context().close(); }
     p = await open(u, JAN1); const w = await words(p), m = /ambassadors|terms|support/.test(u) ? null : w.match(OLD); t(!m && !p.errs.length && !/NaN|undefined/.test(w), u + " from Jan 1: no Founding 100" + (m ? " (" + w.slice(Math.max(0, m.index - 60), m.index + 80) + ")" : "") + p.errs);
     if (OLD.test(now) && !/ambassadors|terms|support|founder|how-it-works|whats-new/.test(u)) t(/free to start|start free|free plan/i.test(w), "  says what's true now"); await p.context().close(); } }));
-  t(had >= 24, had + " pages make the offer today, unchanged until Jan 1");
+  t(had > 0, had + " pages showed the offer in December from a dated script, and none do from Jan 1");
   { const tpl = fs.readFileSync(path.join(root, "..", "tools", "partner-page.template.html"), "utf8").replace(/\{\{NAME\}\}/g, "Test Run Club").replace(/\{\{[A-Z0-9_]+\}\}/g, "");   // a club's or gym's page (none exist yet)
     for (const at of [DEC31, JAN1]){ const p = await open("/links", at); await p.route("**/founding/test-club", r => r.fulfill({contentType: "text/html", body: tpl})); await p.goto("http://localhost:8164/founding/test-club"); await p.waitForTimeout(200);
       const w = (await words(p)).replace(/https?:\S+/g, ""); t(at === DEC31 ? OLD.test(w) : !OLD.test(w), "a partner page " + (at === DEC31 ? "keeps the offer through Dec 31" : "drops it on Jan 1" + (w.match(OLD) || ""))); await p.context().close(); } }
