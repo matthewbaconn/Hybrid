@@ -8,7 +8,7 @@ import {BUILD13} from "../api/build13.mjs";
 const {openApp, member, pageChecks, srv} = await import("../tools/build11_audit_shots.mjs");
 const THEME = process.env.THEME || "dark", SHOTS = process.env.SHOTS || "", CODE = "0123456789012";
 let bad = 0; const t = (ok, name, x) => { if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + name + (ok || x === undefined ? "" : "\n     " + x)); };
-const me = on => { const m = member(); m.features = {ask: true, friends: true, ...Object.fromEntries(BUILD13.map(k => [k, k !== "livescan" || on]))}; m.settings = {...m.settings, tips: ["today", "plan", "food", "training", "activities"]}; return m; };
+const me = on => { const m = member(); m.features = {ask: true, friends: true, ...Object.fromEntries(BUILD13.map(k => [k, k !== "livescan" || on]))}; m.settings = {...m.settings, tips: ["today", "plan", "food", "training", "activities", "moved"]}; return m; };
 // the camera: a box of oat bars on a table. window.__cam.show = true turns the barcode towards it
 const CAM = code => {
   const L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"], P = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"][+code[0]];

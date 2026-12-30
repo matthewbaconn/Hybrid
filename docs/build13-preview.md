@@ -58,6 +58,7 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `friendmap` | A real street map behind the route of a workout shared to Friends (until then the route is drawn on a plain background). The start and finish stay hidden. Shows Garmin routes to other people in a new way, so it waits for the Garmin notice: open it by name only, never through `BUILD13_OPEN = "all"`. The card names Garmin beside the workout's day, above the map | Activities > Friends, on a shared run or ride with its map on | Yes |
 | `clean` | Simpler screens: one main thing on top, then short rows with a number each; a tap opens the details. Recovery, Progress, Food, Plan, today's workout, a finished workout, Activities, and Profile with Settings on one page. Today, the tabs and the coach button are a separate piece of work | Any of those screens; Profile is the round button at the top | Not yet: opens with Build 13, by name |
 | `depth` | Full Sleep, HRV and Resting heart rate pages: week, month and 3 months, a number on every bar of the week. Can show Garmin data, so it opens only after Garmin's notice period or an earlier yes | Recovery > Sleep, HRV or Resting heart rate | Not yet: opens with Build 13, by name |
+| `nav` | The new bottom bar and Today, opened together, never one without the other. The coach (red M) sits above five tabs with Today first; scrolling folds them into one row (current tab, coach, +). The + knows what's next that day. Short coach notes on Plan and Food. Today in three tiles (Recovery, Sleep, Fuel). The coach screen writes first. Members who knew the old bar see "Your buttons moved" once. Needs `simple`. Can show Garmin data (Today, Plan and Food name Garmin), so it opens by name, only after Garmin's notice period or an earlier yes, never through `"all"` | Any tab. Test: `tests/nav_bar.mjs` | Yes, Dec 30 |
 
 ## Release, once Apple approves Build 13
 List the names to open in `BUILD13_OPEN` in `api/wrangler.toml`, comma-separated, and add the What's new entries in
@@ -96,10 +97,11 @@ move `START` in `tests/fuel_size.mjs` too.
 ["swap", "Room between strength days", "If a move puts strength two days in a row, Mileset offers a better day for the next one. Nothing moves until you tap.", "plan", null, "<id>"],
 ["check", "Cleaner screens", "Each screen shows the main thing on top, then short rows with a number each. Tap a row for the details.", "training", null, "<id>"],
 ["heart", "Sleep, HRV and resting heart rate", "Each has its own page now, with your week, month and 3 months. Open Progress, then Recovery, and tap one.", "training", null, "<id>"],
+["plus", "A new bottom bar", "Today is on the left and your coach is right above it. Tap + from any tab to add food, a workout or your weight. The tabs fold as you scroll; tap the round button to open them.", "today", null, "<id>"],
 ["bell", "Tell us what was wrong", "Coach got something wrong? Tap Report answer and pick why, so we can fix it.", null, null, "<id>"],
 ```
 "Cleaner screens" goes with `clean` (use it in place of "Simpler screens" if both open together). The Sleep, HRV and resting heart
-rate line goes with `depth`, only on the day `depth` opens.
+rate line goes with `depth`, only on the day `depth` opens. "A new bottom bar" goes with `nav`.
 
 With `clean` on, the profile photo opens one Profile page and there is no "All settings" row. When Boss's yes comes and `clean` is on for
 Apple's demo account, change the SETTINGS line in docs/review-notes.md to "Tap the profile photo: that page is All settings below."

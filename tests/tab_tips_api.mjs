@@ -23,8 +23,9 @@ const res = await Promise.allSettled([
     await call("PUT", "/api/settings", {tips: ["food", "junk", 7]}); let s = (await call("GET", "/api/me")).settings; ok(JSON.stringify(s.tips) === '["food"]', "only real tabs are kept", s.tips);
     await call("PUT", "/api/settings", {tips: ["plan"]}); await call("PUT", "/api/settings", {tips: []}); s = (await call("GET", "/api/me")).settings; ok(JSON.stringify(s.tips) === '["plan","food"]', "seen on one phone, seen on the other: only ever added to", s.tips);
     await call("PUT", "/api/settings", {tips: "today"}); await call("PUT", "/api/settings", {tz: "UTC"}); s = (await call("GET", "/api/me")).settings; ok(s.tips.length === 2, "another setting leaves them alone", s.tips);
+    await call("PUT", "/api/settings", {tips: ["moved"]}); s = (await call("GET", "/api/me")).settings; ok(s.tips.includes("moved") && s.tips.length === 3, "the card about the new bar is remembered too", s.tips);
     ok((await call("POST", "/api/onboarding", {step: "flow", act: "junk"})).s === 400, "an unknown step is refused");
-    const o = await call("POST", "/api/onboarding", {step: "flow", act: "done"}); s = (await call("GET", "/api/me")).settings; ok(o.s === 200 && s.onb.done && s.tips.length === 2, "done finishes setup, on the account", [o, s.onb]);
+    const o = await call("POST", "/api/onboarding", {step: "flow", act: "done"}); s = (await call("GET", "/api/me")).settings; ok(o.s === 200 && s.onb.done && s.tips.length === 3, "done finishes setup, on the account", [o, s.onb]);
     sql("UPDATE users SET created = '" + new Date(Date.now() - 31 * 864e5).toISOString() + "'"); const g = (await call("GET", "/api/me")).features; ok(!g.tabtips && g.calmstart, "open: someone here over 30 days gets no tips", g);
   })]);
 for (const r of res) if (r.status === "rejected") ok(false, "ran to the end", String(r.reason));

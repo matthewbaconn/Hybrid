@@ -10,7 +10,7 @@ let bad = 0; const t = (ok, name, x) => { if (!ok) bad++; console.log((ok ? "ok 
 const add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const b = await chromium.launch(), errs = [];
 const me = on => { const m = member(); m.features = {ask: true, rename: true, ready2: true, rough: true, ...Object.fromEntries(BUILD13.map(k => [k, on || !["clean", "depth"].includes(k)]))};
-  m.settings = {...m.settings, tips: ["today", "plan", "food", "training", "activities"]};
+  m.settings = {...m.settings, tips: ["today", "plan", "food", "training", "activities", "moved"]};
   m.health = Array.from({length: 40}, (_, i) => ({date: add(TODAY, -i), source: "garmin", sleep_h: 7 + (i % 3) * .3, sleep_score: 78 + i % 9, hrv: 55 + i % 5, rhr: 52 + i % 3, steps: 8000, bb: 60, stress: 28, deep_m: 80, rem_m: 90, light_m: 240, awake_m: 15}));
   m.activities[0] = {...m.activities[0], minutes: 28, laps: JSON.stringify([[1609, 540, 140], [1609, 545, 144], [1609, 530, 150], [800, 260, 152]]), mi: 3.5}; return m; };
 const run = (p, s) => p.evaluate(s => { __t.ev(s); }, s);

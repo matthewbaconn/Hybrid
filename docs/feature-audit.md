@@ -221,6 +221,7 @@ first workout (below).
 ## 7. AI coach
 - Message your coach: a chat that knows your plan, workouts, sleep and recovery, with suggested questions.
 - Coach bar (Dec 8): a slim glass bar above the tabs; tapping it grows the chat out of the bar and closing shrinks it back in (swipe down also closes).
+- New bottom bar, smart + and coach screen (Dec 30, held as `nav`, Build 13): five tabs with Today first, one row when folded, a + that suggests what is next, coach notes on Plan and Food, Today in three tiles, and a coach that opens with your own day. tests/nav_bar.mjs.
 - The coach can offer to move a day, change a workout or open a screen; nothing changes until you tap.
 - Change your week through the coach (Dec 14, 2026): ask for different run, cardio or training days, exact lifting days or a number of lifting days, a new long-run day or a new race date; the coach offers the change, the member sees the new week Monday to Sunday and taps Confirm, and the plan rebuilds from today the same way Settings > Race, training days and lifting does (logs stay, Undo on the toast). Same rules as setup per plan type (askWeekOf in index.html; askPlanAction in api/worker.js checks what the AI sends).
 - Tell your coach how you feel; Go deeper with your coach on the detail screens; Ask about this on reviews.
