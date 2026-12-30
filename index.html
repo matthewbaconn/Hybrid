@@ -4177,6 +4177,41 @@ html .tdy.t6.sx .ds > .dh + .card.srcq .chips button{background:none!important;b
 .sheet.pa-sh h2{margin:0;font:700 var(--fs-22)/1.2 var(--f-body)}
 .pa-rng button{min-height:44px}
 @media (prefers-reduced-motion:reduce){.pa-tap,.pa-pr{transition:none}.pa-tap:active,.pa-pr:active{transform:none}}
+/* The simpler screens and the Sleep, HRV and Resting heart rate pages (Build 13, held as `clean` and `depth`): plain lists, one line each */
+.qx-s{display:grid;gap:8px;min-width:0}.qx-h{margin:0 16px;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
+.qx-l{min-width:0;border-radius:var(--r-card);background:var(--surface);color:var(--ink);overflow:hidden}
+.qx-r{position:relative;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:52px;padding:8px 14px 8px 16px;border:0;background:none;color:var(--ink);text-align:left;font:400 var(--fs-17)/1.3 var(--f-body);-webkit-tap-highlight-color:transparent}
+button.qx-r{cursor:pointer}button.qx-r:active{background:var(--press)}
+.qx-r + .qx-r::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}.qx-r:has(> .qx-i) + .qx-r::before{left:52px}
+.qx-i{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--muted);font-style:normal}.qx-i svg{width:21px;height:21px}
+.qx-t{flex:1 1 0;min-width:0;overflow-wrap:break-word}.qx-t small{color:var(--muted);font:400 var(--fs-13)/1.3 var(--f-body)}
+.qx-v{flex:0 1 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:0 7px;text-align:right}
+.qx-v b{font:600 var(--fs-17)/1.3 var(--f-body);font-variant-numeric:tabular-nums;white-space:nowrap}.qx-v em{color:var(--muted);font:400 var(--fs-15)/1.3 var(--f-body)}.qx-v u{text-decoration:none}
+.qx-r .k-good,.qx-now .k-good{color:var(--good-t)}.qx-r .k-watch,.qx-now .k-watch{color:var(--warn-t)}.qx-r .k-alert,.qx-now .k-alert{color:var(--crit-t)}
+.qx-r.two{min-height:58px;padding-block:7px}.qx-r.two .qx-v{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;min-width:5.125rem}.qx-r.two .qx-v em{font-size:var(--fs-13)}
+.qx-r .rchev{flex:none;display:grid;width:14px;height:14px;color:var(--muted);opacity:.6}.qx-r .rchev svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.qx-m{flex:none;width:60px;height:26px;overflow:visible}.qx-m rect{fill:var(--muted);opacity:.6}.qx-m rect.on{fill:var(--ink);opacity:1}.qx-m circle{fill:var(--ink)}.qx-m path{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+@media (max-width:350px){.qx-r .qx-m{display:none}}
+.qx-head .pa-seg button[aria-selected="true"],.qx-seg button[aria-pressed="true"]{background:var(--mark);color:var(--ink)}
+.pa-rec.qx-rec{gap:8px;padding-block:14px}.qx-rec .pa-sub,.qx-rec .pa-say{text-align:left}.qx-rec.qx-rec > .gattr{text-align:left}
+.qx-rh{display:flex;align-items:center;gap:16px;min-width:0}.qx-rh > div:last-child{display:grid;justify-items:start;gap:8px;min-width:0}
+.qx-rh .pa-ring{flex:none;width:6.5rem;margin:0}.qx-rh .pa-rc b{font-size:var(--fs-34)}.qx-rh .pa-rc span{font-size:var(--fs-12)}
+.qx-l.qx-l.qx-pad{display:grid;gap:12px;padding:16px!important}.qx-pad p{margin:0;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--ink)}
+.qx-pad .qx-when,.qx-pad .qx-mut,.qx-pad .qx-cap,.qx-mut{margin:0;color:var(--muted);font:400 var(--fs-13)/1.45 var(--f-body)}.qx-pad .qx-cap{text-align:center}.qx-pad .qx-cap.on{color:var(--ink);font-weight:600}
+.qx-pad .qx-now{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px}.qx-now b{font:700 var(--fs-44)/1 var(--f-body);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.qx-now span{font-size:var(--fs-17)}.qx-now em{margin-left:auto;color:var(--muted);font-style:normal;font-weight:600}
+.qx-big{display:block;width:100%;height:auto;overflow:visible}.qx-big[data-n]{touch-action:pan-y;cursor:crosshair}
+.qx-big .bd{fill:var(--mark);opacity:.5}.qx-big .br{fill:var(--muted);opacity:.55}.qx-big .br.on{fill:var(--ink);opacity:1}.qx-big .ln{fill:none;stroke:var(--muted);stroke-width:2;stroke-linejoin:round}.qx-big .dt{fill:var(--muted)}.qx-big .dt.on{fill:var(--ink)}
+.qx-big .av{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 4;opacity:.75}.qx-big .cur{fill:none;stroke:var(--accent-2);stroke-width:2}
+.qx-big text{text-anchor:middle;fill:var(--muted);font:400 var(--fs-12) var(--f-body);font-variant-numeric:tabular-nums}.qx-big .n{fill:var(--ink);font-weight:600;font-size:var(--fs-11)}.qx-big .n.lg{font-size:var(--fs-13)}.qx-big .sc{font-weight:600;font-size:var(--fs-13)}.qx-big .sc.on{fill:var(--ink)}
+.qx-3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.qx-3 span{display:flex;align-items:center;gap:5px;color:var(--muted);font:400 var(--fs-13)/1.4 var(--f-body)}.qx-3 b{font:600 var(--fs-17)/1.3 var(--f-body);font-variant-numeric:tabular-nums}
+.qx-3 i{flex:none;width:12px;height:12px;border-radius:var(--r-xs);background:var(--mark)}.qx-3 i.ln{height:0;border-radius:0;background:none;border-top:2px dashed var(--ink)}
+.qx-wks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center}.qx-wks p{grid-column:1/-1;color:var(--muted);font-size:var(--fs-13);text-align:left}.qx-wks b{display:block;font:600 var(--fs-15)/1.3 var(--f-body);font-variant-numeric:tabular-nums}.qx-wks span{color:var(--muted);font:400 var(--fs-12)/1.3 var(--f-body)}
+.qx-stg{display:flex;gap:2px;height:10px;border-radius:var(--r-xs);overflow:hidden}.qx-stg u{text-decoration:none}.qx-pad .s-deep{background:var(--ink)}.qx-pad .s-rem{background:var(--muted)}.qx-pad .s-light{background:var(--mark)}.qx-pad .s-awake{border:1.5px solid var(--muted)}
+.qx-pad .qx-sr{display:grid;grid-template-columns:12px minmax(0,1fr) auto 2.75rem;align-items:center;gap:10px}.qx-sr i{box-sizing:border-box;width:12px;height:12px;border-radius:var(--r-xs)}.qx-sr b{font-weight:600}.qx-sr small{display:block;color:var(--muted);font-size:var(--fs-13)}.qx-sr em{color:var(--muted);font-style:normal;text-align:right}
+.qx-ch{display:grid;gap:2px}.qx-ch b{font-weight:600}
+.sheet.qx-sh{gap:14px;padding:6px 16px 24px;background:var(--bg)}.qx-shh{position:sticky;top:-6px;z-index:2;display:grid;grid-template-columns:4rem minmax(0,1fr) 4rem;align-items:center;min-height:50px;background:var(--bg)}
+.qx-shh h2{grid-column:2;margin:0;text-align:center;font:600 var(--fs-17)/1.2 var(--f-body)}.qx-shh button{grid-column:3;min-height:44px;padding:0;border:0;background:none;color:var(--accent-2);font:600 var(--fs-17)/1 var(--f-body);text-align:right}
+@media (max-width:350px){.qx-3 b{font-size:var(--fs-15)}.qx-wks b{font-size:var(--fs-13)}}
 </style>
 <style id="lightfix">
 /* Light: colors come from the light tokens at the top. Only what a color name cannot say (brand logos, map tiles, glass) goes here. */
@@ -5859,7 +5894,7 @@ function loadAccount(j){
   calSt = null; me = j.user; mode = "account"; clearObj(done); clearObj(food);
   (j.done || []).forEach(k => done[k] = 1);
   (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x)); foodReady = true;
-  clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
+  dpOld = null; clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; oops.ios = !!(j.features && j.features.apperr); setTimeout(ntLoad, 0); founding = j.founding || null; reports = j.reports || [];
@@ -10097,6 +10132,10 @@ function tipSave(...ks){
   uset = {...uset, tips: t}; api("PUT", "/api/settings", {tips: t}).then(j => { uset = j.settings || uset; }).catch(() => {});
 }
 const simple = () => mode === "account" && !!(feat && feat.simple);
+/* The simpler screens (Boss, Dec 30, 2026: "simplistic and easy to read, like bevel ... but also you can still access good information and analytics"),
+   both held (docs/build13-preview.md). clean: one main thing on top, then short rows with a number, each opening its own page or sheet.
+   depth: the full Sleep, HRV and Resting heart rate pages. Off: every screen is exactly as it was. */
+const isClean = () => mode === "account" && !!(feat && feat.clean), isDepth = () => mode === "account" && !!(feat && feat.depth);
 /* A new runner's paces are only a guess (setup never asks), so they read the same 9:19 to 10:43 a mile whoever they are. Until a recent
    race, a pace they set, or three of their own runs back the guess up, the app says how a run should feel instead. Display only: plan.P,
    the saved plan and the plan's own maths never change. Watch workouts follow the same rule (plan.byFeel). {known, own}: own = their usual pace, seconds a mile. */
@@ -15807,7 +15846,7 @@ function render(){
     selected?.removeAttribute("aria-current");
     bar.querySelector('[data-tab="' + activeTab + '"]')?.setAttribute("aria-current", "page");
   }
-  if (scr && !SCR_T[scr]) scr = null;
+  if (scr && (!SCR_T[scr] || (DP_M[scr] && !isDepth()))) scr = null;
   progressHeartRead();
   const keepMaps = {}; qa(".amap[data-map]", app).forEach(e => { if (e._map) keepMaps[e.dataset.map + "|" + (e.dataset.big || "")] = e; });   // reuse live maps: no flash, no re-download
   paneShow(scr ? "scr" : activeTab, (scr || (tab === "activities" && actSel && feedActs().some(x => x.id === actSel)) ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? paHead("recovery") + paRecovery() : tab === "training" ? paHead("training") + renderTraining() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>');
@@ -15822,6 +15861,7 @@ function render(){
   rcAfter();
   countUp(); fitEffort(); fitHs(); awTick();
   if (fsh) foodSheetRender();   
+  if (qs) qsRender();   // a simpler screen's detail sheet follows too
   if (pds) pdsRender();   // the Plan day sheet follows the plan (done, moved, skipped)   // the Food tab's add sheet follows the food state (photo read, barcode result, food added)
   qa(".afilt", app).forEach(r => { const f = () => { r.classList.toggle("more", r.scrollWidth > r.clientWidth + 1); r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2); }; f(); r.onscroll = f; });
 }
@@ -16876,7 +16916,7 @@ const SRC = {
 /* a source is a plain link: the iPhone app opens it in its in-app browser (the a[href] handler at the end), the web in a new tab */
 /* the link itself; first = the topic a screen is about, which the page then opens with */
 const srcBtn = (first, label) => '<button class="srcb" type="button" data-act="doc" data-k="sources" data-s="' + (first || '') + '"><span>' + (label || 'Sources for these numbers') + '</span>' + D_CHEV + '</button>';
-const SRC_AT = {weight: "food", meals: "food", "t-body": "food", "set-profile": "food", "set-about": "food", faq: "food", fuelplan: "fuel", session: "fuel", weather: "pace", "t-races": "pace", "t-paces": "pace", "set-paces": "pace", "set-run": "pace", "set-hr": "hr", "p-load": "load", "p-fit": "load", "p-focus": "load", "t-miles": "load", "t-easy": "load", raceplan: "pace"};
+const SRC_AT = {weight: "food", meals: "food", "t-body": "food", "set-profile": "food", "set-about": "food", faq: "food", fuelplan: "fuel", session: "fuel", weather: "pace", "t-races": "pace", "t-paces": "pace", "set-paces": "pace", "set-run": "pace", "set-hr": "hr", "p-load": "load", "p-fit": "load", "p-focus": "load", "t-miles": "load", "t-easy": "load", raceplan: "pace", "t-sleep": "ready", "t-hrv": "ready", "t-rhr": "ready"};
 function srcHtml(first){
   const ks = Object.keys(SRC).filter(k => srcLines(k).length).sort((a, b) => (b === first) - (a === first));
   return '<p>Where the health, food and training numbers in Mileset come from. They\'re estimates for healthy adults, not medical advice. Talk to your doctor before you change how you eat or train. Tap a source to read it.</p>' +
@@ -18175,7 +18215,7 @@ function closeMenu(){ const so = $(".back.srcs:not(.out)"); if (so){ so.classLis
   else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 350); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
-const SCR_T = {raceplan: "Race day plan", foryou: "More for you", cycle: "Train with your cycle", tools: "More tools", "t-records": "Personal records", "t-strength": "Strength progress", "t-easy": "Easy and hard time", friends: "Friends", person: "Profile", medals: "Medals", pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Log a workout", weather: "Weather", weight: "Weigh-in", session: "Today's session",
+const SCR_T = {raceplan: "Race day plan", foryou: "More for you", cycle: "Train with your cycle", tools: "More tools", "t-records": "Personal records", "t-strength": "Strength progress", "t-easy": "Easy and hard time", "t-sleep": "Sleep", "t-hrv": "HRV", "t-rhr": "Resting heart rate", friends: "Friends", person: "Profile", medals: "Medals", pnew: "Your new plan", prorecap: "What Pro did for you", pblock: "Your block", cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Log a workout", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
   "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-sources": "Sources", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Clubs", crew: "Club", invites: "Your invite link", recap: "Workout recap", notifs: "Notifications"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-sources": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
@@ -18384,7 +18424,7 @@ function scrTitle(s){
 }
 /* the back button names where it goes, as on iOS: the screen above this one, or the tab it was opened from */
 const TAB_T = {plan: "Plan", food: "Food", today: "Today", training: "Progress", recovery: "Progress", activities: "Activities"};
-function ibarBack(s){ const up = upOf(s), t = (up && scrTitle(up)) || (pfRoot() && "Profile") || TAB_T[tab] || "Back"; return t.length > 24 ? "Back" : t; }   // Dec 22: a name too long for the room it has (larger text, a small phone) says Back instead of being cut: ibarFit, run with fitHs
+function ibarBack(s){ const up = upOf(s), t = (up && scrTitle(up)) || (pfRoot() && "Profile") || (DP_M[s] && tab === "recovery" && "Recovery") || TAB_T[tab] || "Back"; return t.length > 24 ? "Back" : t; }   // Dec 22: a name too long for the room it has (larger text, a small phone) says Back instead of being cut: ibarFit, run with fitHs
 /* the bar turns solid (blurred) and shows its small title once the large title has gone under it */
 function ibarSync(){
   const b = $("#app .ibar"); if (!b) return;
@@ -18436,6 +18476,7 @@ function renderScreen(){
   else if (s === "p-load") h = plan ? (simple() ? fitDetail() : '') + loadDetail() : '';
   else if (s === "p-fit") h = plan ? fitDetail() : '';
   else if (s === "p-focus") h = plan ? focusDetail() : '';
+  else if (DP_M[s]) h = dpHtml(DP_M[s]);
   else if (s.startsWith("t-")) h = renderTraining(s.slice(2));
   else if (s === "myw") h = mywListHtml();
   else if (s === "mywdo") h = mywDoHtml();
@@ -18466,7 +18507,7 @@ const paN = v => v != null && isFinite(v);
 const paR1 = v => Math.round(v * 10) / 10;
 function paSeg(){ let s = "training"; try { s = localStorage.getItem("hy-progseg") === "recovery" ? "recovery" : "training"; } catch(e){} return s; }
 function paHead(cur){
-  return '<div class="pa-head"><h2 class="sec-t pa-h">Progress</h2>' +
+  return '<div class="pa-head' + (isClean() ? ' qx-head' : '') + '"><h2 class="sec-t pa-h">Progress</h2>' +
     '<div class="pa-seg" role="tablist" aria-label="Recovery or progress">' + [["recovery", "Recovery"], ["training", "Progress"]].map(([k, l]) =>
       '<button type="button" role="tab" data-act="paseg" data-tab2="' + k + '" aria-selected="' + (cur === k) + '">' + l + '</button>').join("") + '</div></div>';
 }
@@ -18549,7 +18590,9 @@ function paRecovery(){
     const plan_ = !plan || !day ? '' : HP.pauseOn(plan, TODAY) ? "You're on time off today." : !lv.length ? "Today is a rest day." : r.level === 0 ? "Today's " + nm + " stays as planned." : r.level === 1 ? "Today's " + nm + " is worth easing a little." : "Make today easy or rest, and move the hard work to a better day.";
     const say = (bits.filter(Boolean).length ? bits.filter(Boolean).join(" and ").replace(/^./, x => x.toUpperCase()) + ". " : (READY_SAY[r.level] + " ")) + plan_;
     const when = DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + (c ? ' · your check-in' : src ? ' · ' + src + (tDay === yd ? ', last night' : '') : '');
-    h += '<section class="pa-card pa-rec"><p class="pa-sub">' + esc(when) + '</p>' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
+    if (isClean()) h += '<section class="pa-card pa-rec qx-rec"><p class="pa-sub">' + esc(when) + '</p><div class="qx-rh">' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
+      '<div>' + paChip(k, chip) + '<p class="pa-say">' + esc(say) + '</p></div></div>' + paNights() + gAttr(!!(t && t.source === "garmin")) + '</section>';
+    else h += '<section class="pa-card pa-rec"><p class="pa-sub">' + esc(when) + '</p>' + paRing(r.score / 100, "c-" + k, String(r.score), "Readiness", "Readiness " + r.score + " out of 100") +
       '<div class="pa-ctr">' + paChip(k, chip) + '</div>' + paNights() + '<p class="pa-say">' + esc(say) + '</p>' + gAttr(!!(t && t.source === "garmin")) + srcBtn("ready") + '</section>';
   } else {
     h += '<section class="pa-card pa-rec pa-empty">' + paRing(0, "", "–", "Readiness", "No readiness yet") + '<h3>See your recovery</h3>' +
@@ -18569,14 +18612,15 @@ function paRecovery(){
     row("Sleep", slH > 0 ? hm(slH) : 'Score ' + slSc, slSc != null ? {k: slSc >= 70 ? "good" : slSc >= 60 ? "watch" : "alert", t: "Score " + slSc} : {k: s.k === "g" ? "good" : s.k === "o" ? "watch" : "alert", t: s.w}, slH > 0 ? slH / 9 : slSc / 100); }
   const L = paLoad(feedActs());
   if (L.st.load7) row("Recent load", String(L.atl), {k: L.k, t: L.w}, L.frac);
-  const pk = paPick(rows.map(r => r.chip.k));
-  if (rows.length) h += '<section class="pa-card"><div class="pa-ch-h"><h3>What\'s driving it</h3><span class="pa-hint">vs your normal</span></div><div class="pa-drs">' + rows.map((r, i) => '<div class="pa-dr"><div class="pa-drh"><span>' + r.n + '</span><b>' + r.v + '</b>' + (i === pk ? paChip(r.chip.k, r.chip.t) : paWd(r.chip.t)) + '</div>' + bar(r.f, i === pk ? "c-" + r.chip.k : "c-low") + '</div>').join("") + '</div></section>';
+  const pk = paPick(rows.map(r => r.chip.k)), cl = isClean();
+  if (rows.length && !cl) h += '<section class="pa-card"><div class="pa-ch-h"><h3>What\'s driving it</h3><span class="pa-hint">vs your normal</span></div><div class="pa-drs">' + rows.map((r, i) => '<div class="pa-dr"><div class="pa-drh"><span>' + r.n + '</span><b>' + r.v + '</b>' + (i === pk ? paChip(r.chip.k, r.chip.t) : paWd(r.chip.t)) + '</div>' + bar(r.f, i === pk ? "c-" + r.chip.k : "c-low") + '</div>').join("") + '</div></section>';
   // Garmin: Body Battery and Stress; WHOOP: its recovery score (only from those sources)
   const tiles = [];
   if (t && t.source === "garmin" && paN(t.bb)) tiles.push(['Body Battery', String(t.bb), t.bb >= 60 ? {k: "good", t: "Charged"} : t.bb >= 30 ? {k: "watch", t: "Medium"} : {k: "alert", t: "Low"}]);
   if (t && t.source === "garmin" && paN(t.stress)) tiles.push(['Stress', String(t.stress), t.stress <= 50 ? {k: "good", t: "Low"} : t.stress <= 75 ? {k: "watch", t: "Medium"} : {k: "alert", t: "High"}]);
   if (t && t.source === "whoop" && paN(t.recovery)) tiles.push(['WHOOP recovery', t.recovery + '%', t.recovery >= 67 ? {k: "good", t: "Green"} : t.recovery >= 34 ? {k: "watch", t: "Yellow"} : {k: "alert", t: "Red"}]);
   const tk = paPick(tiles.map(x => x[2].k));
+  if (cl) return h + rcRows(rows, tiles, {t, tDay, sig, c, r, slH, slSc});
   if (tiles.length) h += '<div class="pa-tiles n' + tiles.length + '">' + tiles.map((x, i) => '<section class="pa-card pa-tile"><span class="pa-lbl">' + x[0] + '</span><b class="pa-num">' + x[1] + '</b>' + (i === tk ? paChip(x[2].k, x[2].t) : paWd(x[2].t)) + '</section>').join("") + '</div>' + (t.source === "garmin" ? gAttr(true) : '');
   // the charts
   const d14 = paDays(14), hrv = paVals("hrv", d14), rhr = paVals("rhr", d14), d7 = paDays(7), sl = paVals("sleep", d7);
@@ -18596,14 +18640,16 @@ function paRecovery(){
   h += paFresh();
   if (r && !c && !watchFeeding()) h += '<button class="btn block" type="button" data-act="gotoday">Do today\'s check-in</button>';
   h += feelBtn();
-  // how the plan adapts: the rules behind the ring, as before
-  h += '<section class="pa-card"><h3>How the plan adapts</h3><ul class="pa-rules">' +
+  return h + paHow();
+}
+// how the plan adapts: the rules behind the ring, as before
+function paHow(){
+  return '<section class="pa-card"><h3>How the plan adapts</h3><ul class="pa-rules">' +
     '<li><b class="pa-rk">70+</b><span>Train as planned.</span></li>' +
     '<li><b class="pa-rk">50–69</b><span>' + (plan && !plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))))
       ? 'Lifts drop a set; walks, rides and swims go shorter and easier.' : 'Do one rep fewer in workouts, cut long runs by ' + uD(2) + ', keep easy runs strictly easy.') + '</span></li>' +
     '<li><b class="pa-rk">Under 50</b><span>Or under 5 h sleep: make today easy or rest and move the workout to a better day.</span></li></ul>' +
     '<p class="pa-hint">' + (autoOn() ? 'Under 50, today\'s workout gets easier by itself. At 50–69 it does too, at most 3 days in 7. Today says what changed, and Undo puts it back. ' : 'Today suggests the easier version. ') + 'Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
-  return h;
 }
 /* Sleep stages (Dec 21): last night's deep, REM and light sleep, only when the tracker that sent the night sent all three
    (Garmin, Oura, WHOOP, Polar; the server attaches them only to that tracker's own night). No stages, no card: nothing guessed.
@@ -18626,7 +18672,7 @@ function paStages(d){
    Only for members with a lift day in their plan or a logged lift in the last 14 days. */
 const PA_LIFT = {lower: {legs: 1, core: 1}, dura: {legs: 1, core: 1}, upper: {upper: 1}, size: {upper: 1}, full: {legs: .5, upper: .5, core: .5}, easyA: {legs: .5, upper: .5, core: .5}, easyB: {legs: .5, upper: .5, core: .5}};
 const PA_EX = [[/squat|deadlift|\brdl\b|lunge|step-?up|calf|thrust|bridge/i, "legs"], [/press|row|pull|push-?up|raise|curl/i, "upper"], [/plank|carry/i, "core"]];
-function paFresh(){
+function paFresh(sum){   // sum: only the muscle that needs the most rest, for the row on the simpler Recovery
   if (!plan) return '';
   const hasLift = plan.weeks.some(w => w.days.some(d => d.sessions.some(s => s.type === "lift"))) || liftLog.some(x => x.date >= addDays(TODAY, -14));
   if (!hasLift) return '';
@@ -18641,6 +18687,7 @@ function paFresh(){
   }
   const st = v => v >= 30 ? {k: "alert", t: "Loaded"} : v >= 12 ? {k: "watch", t: "Recovering"} : {k: "good", t: "Fresh"};
   const G = [["legs", "Legs"], ["upper", "Upper body"], ["core", "Core"]];
+  if (sum){ const i = paPick(G.map(([g]) => st(L[g]).k)), s = st(L[G[i][0]]); return s.k === "good" ? {k: "good", n: "", t: "All fresh"} : {k: s.k, n: G[i][1], t: s.t.toLowerCase()}; }
   const tm = dayOf(addDays(TODAY, 1)), tl = tm ? tm.sessions.filter(s => !s.skipped) : [], tLift = tl.find(s => s.type === "lift"), tRun = tl.find(s => ["easy", "long", "workout", "race"].includes(s.type));
   const legsK = st(L.legs).k, upK = st(L.upper).k;
   const say = !tm || !tl.length ? (legsK === "good" && upK === "good" ? "Everything is fresh." : "Tomorrow is a rest day, so " + (legsK !== "good" ? "your legs" : "your upper body") + " get a full day to recover.")
@@ -18664,6 +18711,165 @@ function paChartRender(){
       '<p class="pa-hint">' + got.length + (got.length === 1 ? ' day' : ' days') + ' with a reading' + (n > 21 ? '. Mileset keeps the last 3 weeks of watch data here.' : '.') + '</p>'
     : '<p class="pa-say">No readings in this range yet.</p>') + '<button class="btn block" type="button" data-act="close">Close</button>';
 }
+/* ----- The simpler screens' shared pieces (Build 13, held as `clean` and `depth`; see isClean) -----
+   qxRow: one line of a list. o: {i icon, t name, by a quiet credit beside it, m mini chart, v number, w small word, k its colour, a what a tap does}.
+   No `a`: a plain line with no arrow. m, or two:true, puts the word under the number. */
+const qxRow = o => { const T = o.a ? 'button' : 'div', two = !!(o.m || o.two);
+  return '<' + T + (o.a ? ' type="button" data-hap="light" ' + o.a : '') + ' class="qx-r' + (two ? ' two' : '') + '">' + (o.i ? '<i class="qx-i">' + ic(o.i) + '</i>' : '') + '<span class="qx-t">' + o.t + (o.by ? '<small> · ' + o.by + '</small>' : '') + '</span>' + (o.m || '') +
+    (o.v || o.w ? '<span class="qx-v">' + (o.v ? '<b>' + o.v + '</b>' : '') + (o.w ? '<em' + (o.k ? ' class="' + PA_K[o.k] + '"' : '') + '>' + o.w + '</em>' : '') + '</span>' : '') + (o.a ? D_NEXT : '') + '</' + T + '>'; };
+const qxList = (rows, h) => { const r = rows.filter(Boolean); return r.length ? '<section class="qx-s">' + (h ? '<h3 class="qx-h">' + h + '</h3>' : '') + '<div class="qx-l">' + r.join("") + '</div></section>' : ''; };
+const qxCard = (h, b) => '<section class="qx-s"><h3 class="qx-h">' + h + '</h3><div class="qx-l qx-pad">' + b + '</div></section>';
+// a 60 by 26 chart for a row: the last value stands out; a day with nothing stays empty
+function qxMini(v, bars){
+  const g = v.filter(x => paN(x) && x > 0); if (g.length < 2) return '';
+  const lo = bars ? 0 : Math.min(...g), hi = Math.max(...g), W = 60, H = 26, n = v.length, y = x => H - 3 - (hi > lo ? (x - lo) / (hi - lo) : .5) * (H - 6), li = v.map((x, i) => x > 0 ? i : -1).filter(i => i >= 0).pop(), x = i => 3 + i * (W - 6) / (n - 1);
+  return '<svg class="qx-m" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + (bars ? v.map((q, i) => q > 0 ? '<rect x="' + (i * W / n + 1.2).toFixed(1) + '" y="' + y(q).toFixed(1) + '" width="' + (W / n - 2.4).toFixed(1) + '" height="' + (H - y(q)).toFixed(1) + '" rx="1.5"' + (i === li ? ' class="on"' : '') + '/>' : '').join("")
+    : '<path d="M' + v.map((q, i) => q > 0 ? x(i).toFixed(1) + ' ' + y(q).toFixed(1) : '').filter(Boolean).join("L") + '"/><circle cx="' + x(li).toFixed(1) + '" cy="' + y(v[li]).toFixed(1) + '" r="2.6"/>') + '</svg>';
+}
+/* a detail sheet: what a row holds that used to be a card on the screen. QS[key] = () => [title, html]; it follows every render while open */
+let qs = null;
+const QS = {
+  fresh: () => ["Muscle freshness", paFresh()],
+  how: () => ["How the plan adapts", paHow()],
+  stages: () => ["Sleep stages", paStages(dev[TODAY] ? TODAY : addDays(TODAY, -1))],
+  nights: () => ["Every night", dpNights()]
+};
+function qsOpen(k){
+  if (!QS[k]) return; closeMenu(); qs = k;
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet qx-sh" role="dialog" aria-modal="true" aria-labelledby="qx-sh-h"></div>'; document.body.appendChild(b); qsRender();
+  const f = b.querySelector("[data-act=close]"); if (f) f.focus({preventScroll: true});
+}
+function qsRender(){
+  const el = $(".back:not(.out) .sheet.qx-sh"); if (!el || !qs){ qs = null; return; }
+  const [t, h] = QS[qs](), st = el.scrollTop; if (!h){ qs = null; closeMenu(); return; }
+  el.innerHTML = '<header class="qx-shh"><h2 id="qx-sh-h">' + t + '</h2><button type="button" data-act="close">Done</button></header>' + h; el.scrollTop = st;
+}
+/* Recovery, simpler: the ring, then a row each for sleep, HRV, resting heart rate and load; the body; how you feel. x: what paRecovery worked out */
+function rcRows(rows, tiles, x){
+  const by = n => rows.find(r => r.n === n), a = k => 'data-act="pachart" data-k="' + k + '"', d7 = paDays(7), d14 = paDays(14), g = x.t && x.t.source === "garmin" ? "Garmin" : "";
+  const R = (n, k, icon, t, m) => { const r = by(n); return r ? qxRow({i: icon, t, m, two: 1, v: r.v, w: r.chip.t.replace(/, better$/, " below"), k: r.chip.k === "low" ? "" : r.chip.k, a: a(k)}) : paVals(k, d14).some(paN) ? qxRow({i: icon, t, m, a: a(k)}) : ''; };
+  const s = by("Sleep"), sm = qxMini(paVals("sleep", d7), 1), sc = x.slSc != null, L = by("Recent load"), fr = plan && paFresh(1);
+  return qxList([s ? qxRow({i: "moon", t: sc ? "Sleep score" : "Sleep", m: sm, two: 1, v: sc ? String(x.slSc) : s.v, w: sc ? (x.slH > 0 ? hm(x.slH) : "") : s.chip.t, k: sc || s.chip.k === "good" ? "" : s.chip.k, a: a("sleep")}) : sm ? qxRow({i: "moon", t: "Sleep", m: sm, a: a("sleep")}) : '',
+      R("HRV", "hrv", "heart", "HRV", qxMini(paVals("hrv", d14))), R("Resting HR", "rhr", "gauge", "Resting HR", qxMini(paVals("rhr", d14))),
+      L ? qxRow({i: "trend", t: "Recent load", v: L.v, w: L.chip.t, k: ["watch", "alert"].includes(L.chip.k) ? L.chip.k : "", a: plan ? 'data-act="go" data-scr="p-load"' : ""}) : '']) +
+    qxList([fr ? qxRow({i: "run", t: "Muscles", w: fr.n ? fr.n + ' <u class="' + PA_K[fr.k] + '">' + fr.t + '</u>' : fr.t, a: 'data-act="qsopen" data-k="fresh"'}) : '',
+      !isDepth() && paStages(x.tDay) ? qxRow({i: "moon", t: "Sleep stages", a: 'data-act="qsopen" data-k="stages"'}) : '',
+      ...tiles.map(z => qxRow({i: {"Body Battery": "bolt", Stress: "wave"}[z[0]] || "heart", t: z[0], by: z[0] === "WHOOP recovery" ? "" : g, v: z[1], w: z[2].t, k: z[2].k === "good" && z[0] === "Stress" ? "" : z[2].k}))], "Body") +
+    qxList([x.r && !x.c && !watchFeeding() ? qxRow({i: "check", t: "Do today's check-in", a: 'data-act="gotoday"'}) : '',
+      askOn() ? qxRow({i: "pencil", t: "Tell your coach how you feel", a: 'data-act="askfeel"'}) : '', qxRow({i: "setup", t: "How the plan adapts", a: 'data-act="qsopen" data-k="how"'})]) + (x.r ? srcBtn("ready") : '');
+}
+/* ----- Sleep, HRV and Resting heart rate, a page each (Build 13, held as `depth`; Boss, Dec 30: "the bars should have numbers on them ...
+   look into the depth of things"). Last night and your normal on top, a week, a month or 3 months, what it means, sleep stages when the
+   tracker sends them, what it did to the plan and food, and every night. Only stored numbers: a night with nothing stays empty.
+   The points off are plan.js's own (devSignals), and a plan change shows only when the plan really changed (profile.autoEz and the
+   eased workout itself). dpOld: the nights before the 60 days /api/me sends, asked for once when 3 months is opened. ----- */
+const DP_M = {"t-sleep": "sleep", "t-hrv": "hrv", "t-rhr": "rhr"};
+const DP = {sleep: {f: hm, s: hm, bars: 1, nm: "sleep"}, hrv: {f: x => Math.round(x) + ' ms', s: x => String(Math.round(x)), nm: "HRV"}, rhr: {f: x => Math.round(x) + ' bpm', s: x => String(Math.round(x)), nm: "resting heart rate"}};
+let dpR = "w", dpOld = null, dpRead = [];
+const dpAt = d => dev[d] || (dpOld && dpOld !== "wait" && dpOld[d]) || null;
+const dpVals = (k, days) => days.map(d => { const w = dpAt(d); return k === "sleep" ? (w && w.sleep_h > 0 ? w.sleep_h : checkins[d] && checkins[d].sleep_h > 0 ? checkins[d].sleep_h : null) : w && w[k] > 0 ? w[k] : null; });
+const dpAvg = v => { const g = v.filter(paN); return g.length ? g.reduce((a, b) => a + b, 0) / g.length : null; };
+const dpDay = d => DAYS[dow(d)] + ', ' + fmtD(d);
+function dpLoad(){
+  if (dpOld || mode !== "account" || (planLimits && planLimits.history_days)) return; dpOld = "wait"; const id = me && me.id;
+  api("GET", "/api/nights").then(j => { if (!me || me.id !== id) return; dpOld = devMap(j.nights) || {}; if (DP_M[scr]) render(); if (qs) qsRender(); }).catch(() => { if (dpOld === "wait") dpOld = null; });
+}
+// your normal for a night: the 14 days before it, at least 3 of them (the same as the readiness score uses)
+function dpNormal(k, d){ const g = dpVals(k, Array.from({length: 14}, (_, i) => addDays(d, -i - 1))).filter(paN); return g.length >= 3 ? dpAvg(g) : 0; }
+const dpBand = (k, n) => k === "hrv" ? [n * .95, n * 1.05] : k === "rhr" ? [n - 1.5, n + 1.5] : [n, n];
+/* the chart: drawn at the size it shows at, so its words keep their size on a small phone. Every bar or dot has its number while there's
+   room (a week always, 3 months as weekly averages); a month marks last night and its lowest, and a touch reads any night */
+function dpChart(k, R, nA){
+  const o = DP[k], fz = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16, W = Math.max(200, Math.min(innerWidth, 480) - 64), wk = R === "w", mo = R === "m";
+  const days = paDays(wk ? 7 : mo ? 30 : 91), raw = dpVals(k, days), v = R === "q" ? Array.from({length: 13}, (_, i) => dpAvg(raw.slice(i * 7, i * 7 + 7))) : raw, n = v.length, got = v.map((q, i) => paN(q) ? i : -1).filter(i => i >= 0);
+  if (!got.length) return '<p class="qx-mut">Nothing from these ' + (wk ? '7 days' : mo ? '30 days' : '3 months') + ' yet.</p>';
+  const sc = k === "sleep" && wk ? days.map(d => { const w = dpAt(d); return w && w.sleep_score != null ? w.sleep_score : null; }) : [], hasSc = sc.some(paN), li = got[got.length - 1], mn = got.reduce((a, i) => v[i] < v[a] ? i : a, got[0]);
+  const band = nA ? dpBand(k, nA) : null, T = 26 * fz, base = 24 * fz + (hasSc ? 20 * fz : 0), H = 126 + T + base, B = H - base, vs = got.map(i => v[i]).concat(band || []);
+  const lo = o.bars ? 0 : Math.min(...vs) - 3, hi = Math.max(...vs) + (o.bars ? .1 : 1), sl = W / n, x = i => sl * i + sl / 2, y = q => B - (q - lo) / (hi - lo) * (B - T), f1 = q => q.toFixed(1);
+  // the numbers: the longest wording that fits its bar, then fewer of them
+  const wide = t => t.length * (wk && !o.bars ? 8.6 : 6.7) * fz, fits = z => got.every(i => wide(z(v[i])) <= sl + 1), short = q => { const m = Math.round(q * 60); return Math.floor(m / 60) + ':' + pad(m % 60); };
+  const F = R === "q" && o.bars ? f1 : o.bars && wk && !fits(o.s) ? short : o.s, all = !mo && fits(F), show = i => all || i === li || (i === mn && Math.abs(x(i) - x(li)) > wide(F(v[i])) + 8);
+  let s = band && !o.bars ? '<rect class="bd" x="0" y="' + f1(y(band[1])) + '" width="' + W + '" height="' + f1(y(band[0]) - y(band[1])) + '"/>' : '';
+  if (o.bars){ const bw = Math.min(28, sl * .62); got.forEach(i => { s += '<rect class="br' + (i === li ? ' on' : '') + '" x="' + f1(x(i) - bw / 2) + '" y="' + f1(y(v[i])) + '" width="' + f1(bw) + '" height="' + f1(B - y(v[i])) + '" rx="' + f1(Math.min(6, bw / 3)) + '"/>'; }); }
+  else { if (got.length > 1) s += '<path class="ln" d="M' + got.map(i => f1(x(i)) + ' ' + f1(y(v[i]))).join("L") + '"/>'; got.forEach(i => { if (!mo || show(i)) s += '<circle class="dt' + (i === li ? ' on' : '') + '" cx="' + f1(x(i)) + '" cy="' + f1(y(v[i])) + '" r="' + (i === li ? 5 : 3.5) + '"/>'; }); }
+  if (band && o.bars) s += '<path class="av" d="M0 ' + f1(y(nA)) + 'H' + W + '"/>';
+  got.forEach((i, j) => { if (!show(i)) return; const q = v[i], p = j ? v[got[j - 1]] : null, z = j < got.length - 1 ? v[got[j + 1]] : null, half = wide(F(q)) / 2;
+    const under = !o.bars && (p != null || z != null) && (p == null || p > q) && (z == null || z >= q);   // a low point's number goes under it, clear of the line
+    s += '<text class="n' + (wk && !o.bars ? ' lg' : '') + '" x="' + f1(Math.max(half, Math.min(W - half, x(i)))) + '" y="' + f1(under ? y(q) + 18 * fz : mo && o.bars ? T - 7 : Math.min(y(q), o.bars && band && all ? y(nA) : 1e9) - 7) + '">' + F(q) + '</text>'; });
+  const lab = wk ? days.map((d, i) => i === 6 ? 'Today' : DAYS[dow(d)]) : mo ? days.map((d, i) => i % 8 === 2 ? fmtD(d) : '') : v.map((_, i) => i % 3 === 1 ? fmtD(days[i * 7]) : '');
+  if (fz > 1.3 && !wk) lab.forEach((_, i) => { if (Math.floor(i / (mo ? 8 : 3)) % 2) lab[i] = ''; });
+  lab.forEach((l, i) => { if (l) s += '<text class="x" x="' + f1(Math.max(mo ? 20 : 0, x(i))) + '" y="' + f1(B + 17 * fz) + '">' + (wk && l.length * 6.6 * fz > sl + 2 ? l.slice(0, 1) : l) + '</text>'; });
+  if (hasSc) sc.forEach((q, i) => { s += '<text class="sc' + (i === li ? ' on' : '') + '" x="' + f1(x(i)) + '" y="' + f1(B + 37 * fz) + '">' + (paN(q) ? q : '–') + '</text>'; });
+  dpRead = wk ? [] : v.map((q, i) => { const w = mo && k === "sleep" ? dpAt(days[i]) : null, d = days[mo ? i : i * 7]; return (mo ? dpDay(d) : 'Week of ' + fmtD(d)) + ': ' + (paN(q) ? o.f(q) + (mo ? '' : ' average') + (w && w.sleep_score != null ? ', score ' + w.sleep_score : '') : 'nothing saved'); });
+  const say = (wk ? 'Last 7 days: ' : mo ? 'Last 30 days: ' : 'Average for each of the last 13 weeks: ') + got.map(i => (wk ? DAYS[dow(days[i])] : fmtD(days[mo ? i : i * 7])) + ' ' + o.f(v[i])).join(', ');
+  let h = '<svg class="qx-big" viewBox="0 0 ' + W + ' ' + f1(H) + '" role="img" aria-label="' + esc(say) + '"' + (wk ? '' : ' data-n="' + n + '"') + '>' + s + (wk ? '' : '<path class="cur" d="" data-b="' + f1(B) + '" data-t="' + f1(T) + '"/>') + '</svg>';
+  if (mo){ const wks = [0, 1, 2, 3].map(i => [days[2 + i * 7], dpAvg(v.slice(2 + i * 7, 9 + i * 7))]);
+    h += '<p class="qx-cap" id="dp-read" aria-live="off">Touch the chart to read any night.</p><div class="qx-wks"><p>Average each week</p>' + wks.map(([d, q], i) => '<div><b>' + (q == null ? '–' : o.bars ? hm(q) : Math.round(q)) + '</b><span>' + (i === 3 ? 'Last 7 days' : 'From ' + fmtD(d)) + '</span></div>').join("") + '</div>'; }
+  else h += '<p class="qx-cap"' + (wk ? '' : ' id="dp-read"') + '>' + (wk ? hasSc ? 'Top: time asleep. Bottom: sleep score.' : '' : 'Average for each week' + (o.bars ? ', in hours' : '')) + '</p>';
+  const all_ = raw.filter(paN), key = band ? '<div><span><i class="' + (o.bars ? 'ln' : '') + '"></i>Your normal</span><b>' + (o.bars ? hm(nA) : Math.round(band[0]) + '–' + Math.round(band[1])) + '</b></div>' : '<div><span>Your normal</span><b>–</b></div>';
+  return h.replace('<p class="qx-cap"></p>', '') + '<div class="qx-3">' + key + '<div><span>Lowest</span><b>' + o.f(Math.min(...all_)) + '</b></div><div><span>Highest</span><b>' + o.f(Math.max(...all_)) + '</b></div></div>';
+}
+// points off the readiness score for this number that day, as devSignals and readiness count them
+function dpOff(k, d){
+  const w = dev[d], sg = w && sigOn(d); if (!sg) return null;
+  if (k === "sleep"){ const h = (checkins[d] && checkins[d].sleep_h) || sg.sleep_h; return sg.sleep_score != null && sg.sleep_score < 60 ? {n: 5, t: 'Sleep score ' + sg.sleep_score} : h > 0 && h < 5 ? {n: 0, short: 1, t: 'You slept ' + hm(h)} : null; }
+  if (k === "hrv") return sg.hrv && sg.hrvA && (sg.hrv - sg.hrvA) / sg.hrvA <= -.12 ? {n: 8, t: 'HRV ' + Math.round((1 - sg.hrv / sg.hrvA) * 100) + '% below your normal'} : null;
+  return sg.rhr && sg.rhrA && sg.rhr - sg.rhrA >= 5 ? {n: 6, t: 'Resting heart rate ' + Math.round(sg.rhr - sg.rhrA) + ' above your normal'} : null;
+}
+// what the plan really changed that day: [what it had, what it became], from the eased workouts themselves
+function dpEased(d){
+  const z = plan && !(plan.profile.sample) && (plan.profile.autoEz || []).find(x => Array.isArray(x) && x[0] === d); if (!z || !(z[1] > 0) || z[2]) return [];
+  const day = dayOf(d); return !day ? [] : day.sessions.map(s => { const m = /The plan had: (.+)\.$/.exec(String(s.why || "")); return m && String(s.why).startsWith(HP.EASED) ? [m[1], s.title] : null; }).filter(Boolean);
+}
+function dpPlan(k, D){
+  const c = checkins[TODAY], r = readiness(c, sigOn(TODAY)), off = dpOff(k, TODAY), ez = dpEased(TODAY), low = t => t.split(" · ")[0].toLowerCase(), P = (h, b) => '<p class="qx-ch"><b>' + h + '</b><span>' + b + '</span></p>';
+  const chg = L => L.map(([a, b]) => escU(a) + ' became ' + escU(b)).join(', and '), pts = o => o.n ? esc(o.t) + ', ' + o.n + ' points off your readiness.' : esc(o.t) + ', and under 5 hours makes it a recovery day.';
+  const day = plan && dayOf(TODAY), lv = day ? day.sessions.filter(s => !s.skipped) : [];
+  let h = P("Today", D !== TODAY && !(k === "sleep" && c) ? "Nothing from last night yet." : (off ? pts(off) : "No points off your readiness.") + (!r || !plan ? '' : ez.length ? ' Readiness is ' + r.score + ', so ' + chg(ez) + '. Your food target follows it.' : HP.pauseOn(plan, TODAY) ? " You're on time off today." : !lv.length ? ' Today is a rest day.' : r.level === 0 ? ' Your ' + esc(low(lv[0].title)) + ' and food target stay as planned.' : ' Readiness is ' + r.score + (r.level === 1 ? ', so go easier today.' : ', so make today a recovery day.')));
+  for (let i = 1; i <= 45; i++){ const d = addDays(TODAY, -i), o = dpOff(k, d), e = o ? dpEased(d) : []; if (!e.length) continue;
+    h += P(dpDay(d), pts(o) + ' Your readiness was low, so ' + chg(e) + '. That day\'s food target went down with it.'); break; }
+  const rule = {sleep: paDays(14).some(d => dev[d] && dev[d].sleep_score != null) ? "A sleep score under 60 takes 5 points off your readiness. Under 5 hours makes it a recovery day." : "Under 5 hours makes it a recovery day.", hrv: "12% or more below your normal takes 8 points off your readiness.", rhr: "5 or more beats above your normal takes 6 points off your readiness."}[k];
+  return qxCard("How it changes your plan and food", h + '<p class="qx-mut">' + rule + '</p>');
+}
+function dpMean(k, now, nA, D){
+  const last = D === TODAY ? "Last night" : "Your latest night", d = now - nA;
+  if (k === "sleep"){ const m = Math.round(Math.abs(d) * 60);
+    return (D === TODAY ? 'You slept ' : 'On your latest night you slept ') + hm(now) + (!nA ? '. Your normal shows after 3 nights.' : m < 10 ? ', about your usual.' : (m < 45 ? ', a little ' : ', ') + (d > 0 ? 'more' : 'less') + ' than your usual ' + hm(nA) + '.') + ' Adults need at least 7 hours.'; }
+  if (k === "hrv") return 'HRV is the small change in time between heartbeats. ' + (!nA ? 'Your normal shows after 3 nights.' : last + ' was ' + (d / nA >= .05 ? "above your normal range, which often means you're recovering well." : d / nA > -.05 ? 'in your normal range.' : 'below your normal range. Hard training, poor sleep, alcohol or getting sick can all do that.') + ' One night says little, so watch the week.');
+  return !nA ? 'This is your heart rate at rest. Your normal shows after 3 days.' : d <= -1.5 ? "Your heart beat a little slower at rest than usual, which often means you're rested. A few days above your normal can follow hard training, poor sleep or getting sick." : d < 1.5 ? 'Your heart rate at rest is at your normal. A few days above it can follow hard training, poor sleep or getting sick.' : 'Your heart beat faster at rest than usual. A few days like this can follow hard training, poor sleep or getting sick.';
+}
+function dpStages(D){
+  const t = dev[D]; if (!t || ![t.deep_m, t.rem_m, t.light_m].every(paN) || t.deep_m + t.rem_m + t.light_m < 60) return '';
+  const S = [["deep", "Deep", t.deep_m, "Most adults 13–23%"], ["rem", "REM", t.rem_m, "Most adults 20–25%"], ["light", "Light", t.light_m, ""]], tot = t.deep_m + t.rem_m + t.light_m, h2 = m => hm(m / 60).replace(/^0h /, "");
+  return qxCard("Sleep stages", '<i class="qx-stg" aria-hidden="true">' + S.map(([c, , m]) => m > 0 ? '<u class="s-' + c + '" style="flex:' + m + '"></u>' : '').join("") + '</i>' +
+    S.map(([c, n, m, r]) => '<p class="qx-sr"><i class="s-' + c + '" aria-hidden="true"></i><span>' + n + (r ? '<small>' + r + '</small>' : '') + '</span><b>' + h2(m) + '</b><em>' + Math.round(m / tot * 100) + '%</em></p>').join("") + (paN(t.awake_m) && t.awake_m > 0 ? '<p class="qx-sr"><i class="s-awake" aria-hidden="true"></i><span>Awake</span><b>' + h2(t.awake_m) + '</b><em></em></p>' : ''));
+}
+const dpSrc = (k, d) => { const w = dpAt(d); if (k === "sleep" && !(w && w.sleep_h > 0)) return "your check-in"; const s = w && (w.sleep_src || w.source); return s === "sample" ? "Sample" : s ? sleepName(s) : ""; };
+function dpNights(){
+  const k = DP_M[scr]; if (!k) return ''; dpLoad();
+  const days = paDays(92).reverse(), v = dpVals(k, days), got = days.map((d, i) => [d, v[i]]).filter(x => paN(x[1])); if (!got.length) return '<p class="qx-mut">No nights saved yet.</p>';
+  const one = new Set(got.map(([d]) => dpSrc(k, d))).size === 1;
+  return '<p class="qx-mut">' + got.length + (got.length === 1 ? ' night' : ' nights') + (one && dpSrc(k, got[0][0]) ? ' from ' + esc(dpSrc(k, got[0][0])) : '') + '</p>' + qxList(got.map(([d, q]) => { const w = dpAt(d), sc = k === "sleep" && w && w.sleep_h > 0 && w.sleep_score != null; return qxRow({t: d === TODAY ? "Today" : dpDay(d), by: one ? '' : esc(dpSrc(k, d)), v: DP[k].f(q), w: sc ? 'Score ' + w.sleep_score : ''}); })) + (dpOld === "wait" ? '<p class="qx-mut">Loading older nights…</p>' : '') + histLock();
+}
+function dpHtml(k){
+  if (dpR === "q") dpLoad();
+  const D = paDays(14).reverse().find(d => paN(dpVals(k, [d])[0])), o = DP[k];
+  if (!D) return '<section class="qx-s"><div class="qx-l qx-pad"><p>' + (watchLinked() ? 'Your ' + o.nm + ' shows here once your watch or ring sends it.' : 'Connect a watch or ring and your ' + o.nm + ' shows here each morning.') + '</p>' + (watchLinked() ? '' : '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">Connect a watch</button>') + '</div></section>' +
+    (Object.keys(dev).some(d => paN(dpVals(k, [d])[0])) ? qxList([qxRow({i: "menu", t: "Every night", a: 'data-act="qsopen" data-k="nights"'})]) : '');
+  const now = dpVals(k, [D])[0], w = dev[D], nA = dpNormal(k, D), d = now - nA, sc = k === "sleep" && w && w.sleep_h > 0 && w.sleep_score != null ? w.sleep_score : null, src = dpSrc(k, D);
+  const when = D === TODAY ? (k === "rhr" ? 'Today' : 'Last night') : D === addDays(TODAY, -1) ? (k === "rhr" ? 'Yesterday' : 'Night before last') : dpDay(D);
+  const near = !nA || (k === "hrv" ? Math.abs(d) / nA < .05 : Math.abs(d) < 1.5), T = !nA ? '' : near ? '<em>At your normal</em>' : k === "hrv" ? '<em class="' + (d > 0 ? 'k-good">▲ ' : d / nA <= -.12 ? 'k-alert">▼ ' : 'k-watch">▼ ') + Math.round(Math.abs(d)) + (d > 0 ? ' above' : ' below') + ' normal</em>' : '<em class="' + (d < 0 ? 'k-good">▼ ' + Math.round(-d) + ' below normal, better' : (d >= 5 ? 'k-alert">▲ ' : 'k-watch">▲ ') + Math.round(d) + ' above normal') + '</em>';
+  const big = sc != null ? '<b>' + sc + '</b><span>sleep score</span><em>' + hm(now) + ' asleep</em>' : k === "sleep" ? '<b>' + hm(now) + '</b><span>asleep</span>' : '<b>' + Math.round(now) + '</b><span>' + (k === "hrv" ? 'ms' : 'bpm') + '</span>' + T;
+  const noSc = k === "sleep" && w && (w.sleep_src || w.source) === "apple" ? '<p class="qx-mut">Apple Health sends Mileset your hours. It doesn\'t send a sleep score, and Mileset can\'t show its sleep stages yet.</p>' : '';
+  return '<div class="pa-seg qx-seg" role="group" aria-label="How far back">' + [["w", "Week"], ["m", "Month"], ["q", "3 months"]].map(([r, l]) => '<button type="button" data-act="dprange" data-k="' + r + '" aria-pressed="' + (r === dpR) + '">' + l + '</button>').join("") + '</div>' +
+    '<section class="qx-s"><div class="qx-l qx-pad"><p class="qx-when">' + when + (src ? ' · ' + esc(src) : '') + '</p><p class="qx-now">' + big + '</p>' + dpChart(k, dpR, nA) + (dpR === "q" && dpOld === "wait" ? '<p class="qx-cap">Loading older nights…</p>' : '') + '</div></section>' + (dpR === "q" ? histLock() : '') +
+    qxCard("What it means", '<p>' + dpMean(k, now, nA, D) + '</p>' + noSc) + (k === "sleep" ? dpStages(D) : '') + dpPlan(k, D) + qxList([qxRow({i: "menu", t: "Every night", a: 'data-act="qsopen" data-k="nights"'})]);
+}
+// touch (or point at) a month or 3 months to read one night or week
+{ const read = e => { const s = e.target.closest && e.target.closest("svg.qx-big[data-n]"); if (!s) return; const r = s.getBoundingClientRect(), n = +s.dataset.n, i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))), t = $("#dp-read"), c = s.querySelector(".cur"), x = ((i + .5) * s.viewBox.baseVal.width / n).toFixed(1);
+    if (t && dpRead[i] && t.textContent !== dpRead[i]){ t.textContent = dpRead[i]; t.classList.add("on"); if (c) c.setAttribute("d", "M" + x + " " + c.dataset.t + "V" + c.dataset.b); } };
+  ["pointerdown", "pointermove"].forEach(k => document.addEventListener(k, read, {passive: true})); }
 /* ----- Progress ----- */
 const PA_ST = {Overreaching: ["alert", "Fatigue is well above fitness. Take two easy days before the next hard one."], Recovering: ["low", "You're fresher than usual while fitness eases a little. Good timing before a race."],
   Building: ["good", "Your fitness is climbing. Keep the easy days easy so it sticks."], "Easing off": ["alert", "Your fitness is dropping. A lighter stretch is fine; get back to steady weeks soon."], Holding: ["watch", "Your fitness is steady."],
@@ -19518,6 +19724,7 @@ document.addEventListener("click", ev => {
   }
   if (act === "wxset"){ wxState = "pick"; wxErr = ""; go("weather"); return; }
   if (act === "pwk" || act === "tcp"){ tcPick(a); return; }
+  if (act === "rstat" && isDepth()){ if (a.closest(".t6recs")) closeMenu(); go("t-" + a.dataset.k); return; }
   if (act === "rstat"){ if (a.closest(".t6recs")) closeMenu(); nav("fade", () => { scr = null; actSel = null; recM = a.dataset.k; tab = "recovery"; render(); });   // Today's Readiness numbers open their chart, fading in like any tab (Dec 15)
     try { localStorage.setItem("hy-progseg", "recovery"); } catch(e){}
     const el = $('.pa-card[data-act="pachart"][data-k="' + a.dataset.k + '"]') || $(".rtrend"); window.scrollTo(0, el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - 96) : 0); return; }   /* Progress A (Dec 22): lands on that number's chart card */
@@ -19528,6 +19735,9 @@ document.addEventListener("click", ev => {
   if (act === "units"){ unitsSet(a.dataset.v); render(); return; }   // Dec 7: every screen redraws in the new units, no reload
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
   if (act === "paseg"){ try { localStorage.setItem("hy-progseg", a.dataset.tab2); } catch(e){} if (tab !== a.dataset.tab2) haptic("light"); setTab(a.dataset.tab2, true); return; }
+  if (act === "qsopen"){ qsOpen(a.dataset.k); return; }
+  if (act === "dprange"){ if (dpR !== a.dataset.k){ dpR = a.dataset.k; haptic("light"); render(); } return; }
+  if (act === "pachart" && isDepth()){ go("t-" + a.dataset.k); return; }
   if (act === "pachart"){ paChartOpen(a.dataset.k); return; }
   if (act === "parange"){ if (paRange && paRange.n !== +a.dataset.n){ paRange.n = +a.dataset.n; haptic("light"); paChartRender(); } return; }
   if (act === "gotab"){ if (a.matches(".t6ring")) nav("fade", () => setTab(a.dataset.tab, true)); else setTab(a.dataset.tab, true); return; }
