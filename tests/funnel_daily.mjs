@@ -3,7 +3,7 @@
 // a check-off OR a synced workout; "checked_off" counts check-offs alone; trained_7d only counts the last 7 days;
 // the owner and @example.com test accounts are never counted; member data is unchanged; the owner-only
 // /api/admin/funnel keeps its shape (workout = trained); the stuck split (plan, never trained: came back,
-// notifications on, Strava/Garmin linked, nudged) counts the right members.
+// notifications on, Strava/Garmin linked, nudged) counts the right members. Strava workouts are in no count (Dec 21, api/trained.mjs).
 //   cd api && node ../tests/funnel_daily.mjs
 import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
@@ -50,9 +50,9 @@ try {
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
   sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${id.Owner}', 'owner', '${day(0)}');`);
   for (const n of ["Owner", "Checked", "Synced", "Old", "Planonly", "Robot", "Quick"]) sql(`INSERT INTO profiles (user_id, data, updated) VALUES ('${id[n]}', '{"name":"T"}', '${day(-3)}T12:00:00.000Z');`);
-  const act = (n, d) => `INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-${n}-${d}', '${id[n]}', 'strava', '${d}', 'run', 'Run', '${d}T12:00:00.000Z');`;
+  const act = (n, d, src = "garmin") => `INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-${n}-${d}', '${id[n]}', '${src}', '${d}', 'run', 'Run', '${d}T12:00:00.000Z');`;
   sql(`INSERT INTO done (user_id, key) VALUES ('${id.Checked}', '${day(-1)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Owner}', '${day(-1)}-0');
-       ${act("Synced", day(-2))} ${act("Old", day(-20))} ${act("Quick", day(-9))} ${act("Robot", day(-1))} ${act("Owner", day(-1))}`);
+       ${act("Synced", day(-2))} ${act("Old", day(-20))} ${act("Quick", day(-9))} ${act("Robot", day(-1))} ${act("Owner", day(-1))} ${act("Planonly", day(-3), "strava")}`);   // Planonly's only workout came from Strava: counted nowhere
   // everyone joined 10 days ago (logins that day too); Synced joined through Checked's invite link
   sql(`UPDATE users SET created = '${day(-10)}T09:00:00.000Z'; UPDATE sessions SET created = '${day(-10)}T09:00:00.000Z'; UPDATE users SET ref = '${id.Checked}' WHERE id = '${id.Synced}';`);
   // Stuck between plan and first workout (Nov 25): Old and Planonly built a plan and never trained since joining.
@@ -78,7 +78,7 @@ try {
   ok(r.signed_up === 6, "real members counted, owner and test account left out (" + r.signed_up + ")");
   ok(r.plan === 5, "built a plan (" + r.plan + ")");
   ok(r.checked_off === 1, "checked off in the app (" + r.checked_off + ")");
-  ok(r.trained === 3, "trained = check-off OR synced workout since joining; a run from BEFORE joining (Strava history) does not count (" + r.trained + ")");
+  ok(r.trained === 3, "trained = check-off OR synced workout since joining; a run from BEFORE joining does not count, nor does Planonly's Strava run (" + r.trained + ")");
   // Dec 11 (migration 0063): member_trained mirrors "trained" per member for Vesper: the same 3 members, ids and days only
   const mt = sql("SELECT * FROM member_trained ORDER BY user_id"), mtId = new Set(mt.map(x => x.user_id));
   ok(mt.length === 3 && mtId.has(id.Checked) && mtId.has(id.Synced) && mtId.has(id.Quick), "member_trained lists the 3 trained members, watch-synced ones included (" + mt.length + ")");
@@ -89,7 +89,7 @@ try {
   ok(r.trained_7d === 2, "trained in the last 7 days leaves out the 20-day-old run (" + r.trained_7d + ")");
   const tc = sql("SELECT workouts_7d, synced_7d FROM funnel_daily")[0] || {};   // Dec 7: the one true workout count (api/trained.mjs)
   ok(tc.workouts_7d === 2, "workouts_7d = training days in the last 7 days (Checked's check-off, Synced's run); the 9- and 20-day-old runs and the owner and test account are left out (" + tc.workouts_7d + ")");
-  ok(tc.synced_7d === '{"strava":{"members":1,"workouts":1}}', "synced_7d = workouts that came from a linked device in the last 7 days, counts only (" + tc.synced_7d + ")");
+  ok(tc.synced_7d === '{"garmin":{"members":1,"workouts":1}}', "synced_7d = workouts that came from a linked device in the last 7 days, counts only, Strava left out (" + tc.synced_7d + ")");
   ok(r.returned === 3, "returned = activity on a later day than sign-up: the check-off and the synced run, not the run from before joining (" + r.returned + ")");
   ok(r.via_invite === 1 && r.referrers === 1, "joined through an invite and members who brought someone (" + r.via_invite + ", " + r.referrers + ")");
   const a72 = sql("SELECT act72_eligible, act72 FROM funnel_daily")[0] || {};

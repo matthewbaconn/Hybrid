@@ -10,6 +10,7 @@ import {answerTracking} from "./run_walk.mjs";
 //   - Your setup lists the week with the cardio days
 //   - unticking every cardio day removes the pick
 // Plan logic for picked cardio days is in tests/plan_features.mjs.
+// Dec 22: a member with a plan edits it on the Goals and Training plan pages (tests/goals_edit.mjs), not the setup steps.
 // Run: node tests/cardio_days.mjs  (serves this folder itself)
 import {chromium} from "playwright";
 import {runTo} from "./run_walk.mjs";
@@ -44,7 +45,7 @@ const toLastStep = async () => { for (let i = 0; i < 3; i++){
 // page.evaluate(() => plan / go() / renderTraining()) probes crashed on every run, so this test never really ran.
 const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms){ if (f()) return true; await p.waitForTimeout(100); } return false; };
 const built = async () => { await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(300); };
-const editPlan = async () => { await p.evaluate(() => (document.querySelector('[data-act="profile"]').click(), document.querySelector('.pfs [data-act="menu"]').click())); await p.click('[data-scr="set-train"]'); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?"); };
+const editPlan = async () => { await p.evaluate(() => (document.querySelector('[data-act="profile"]').click(), document.querySelector('.pfs [data-act="menu"]').click())); await p.click('[data-scr="set-train"]'); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector('.ed[data-ed="goals"]'); await p.click('[data-act="gp-next"]'); await p.waitForSelector('.ed[data-ed="plan"]'); };
 const setupHtml = async () => { await p.click('#tabbar [data-tab="training"]'); await p.click('[data-scr="t-setup"]'); await p.waitForTimeout(300); const h = await p.innerHTML("#app"); await p.click('#tabbar [data-tab="today"]').catch(() => {}); await p.waitForTimeout(200); return h; };
 try {
   await p.goto("http://localhost:8098/index.html");
@@ -73,9 +74,9 @@ try {
   const on1 = saved ? await cardioOn() : "";
   t(on1 === "0,2,6", "the plan puts cardio on Mon, Wed and Sun only (" + on1 + ")");
   // change them later from Settings
-  await editPlan(); await toLastStep();
-  t(JSON.stringify(await ticked("cardioDays")) === "[0,2,6]", "editing the plan shows the cardio days already picked");
-  await tick("cardioDays", 0); await tick("cardioDays", 3); await p.click('[data-act="next"]');
+  await editPlan(); const day = async d => { await p.click('.ed-d.run[data-v="' + d + '"]'); await p.waitForTimeout(150); };
+  t(await p.evaluate(() => JSON.stringify([...document.querySelectorAll('.ed-d.run[aria-pressed="true"]')].map(e => +e.dataset.v))) === "[0,2,6]", "editing the plan shows the cardio days already picked");
+  await day(0); await day(3); await p.click('[data-act="gp-save"]');
   await until(() => saved && JSON.stringify(saved.cardioDays) === "[2,3,6]"); await built();
   const on2 = saved ? await cardioOn() : "";
   t(saved && JSON.stringify(saved.cardioDays) === "[2,3,6]" && on2 === "2,3,6", "changing them rebuilds the plan around the new days (" + on2 + ")");
@@ -83,9 +84,9 @@ try {
   t(/Your week/.test(kv) && /Wed (cardio|run)/i.test(kv) && /Thu (cardio|run)/i.test(kv) && /Sun (cardio|run)/i.test(kv) && !/Mon (cardio|run)/i.test(kv), "Your setup lists the week with the cardio days (" + (kv.match(/Your week[^.]{0,120}/) || [""])[0] + ")");
   if (SHOTS) await p.waitForTimeout(1500), await p.screenshot({path: SHOTS + "/cardio-days-today.png"});
   // clearing them leaves a lifting-only week
-  await editPlan(); await toLastStep();
-  for (const d of [2, 3, 6]) await tick("cardioDays", d);
-  await p.click('[data-act="next"]');
+  await editPlan();
+  for (const d of [2, 3, 6]) await day(d);
+  await p.click('[data-act="gp-save"]');
   await until(() => saved && !("cardioDays" in saved)); await built();
   t(saved && !("cardioDays" in saved), "unticking all of them removes the pick");
 } catch(e){ t(false, "test crashed: " + (e && e.message || e)); }

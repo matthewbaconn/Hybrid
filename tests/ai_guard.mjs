@@ -56,6 +56,7 @@ async function server(port, vars){
 }
 const stopAll = () => { for (const d of devs){ try { process.kill(-d.pid); } catch(e){} } mock.close(); for (const d of dirs) rmSync(d, {recursive: true, force: true}); };
 // Dec 15: the day's food reads are keyed by the member's local date (default America/New_York), not the UTC date
+{ const left = 864e5 - Date.now() % 864e5; if (left < 4 * 6e4) await new Promise(r => setTimeout(r, left + 1000)); }   // the caps start over at midnight UTC: never run across it
 const day = iso(new Date()), fday = localDate("America/New_York");   // day: the spend caps' UTC day; fday: the member's own day
 const tried = async (fn) => { const c0 = calls; const r = await fn(); return {status: r.status, body: await r.json().catch(() => ({})), calls: calls - c0}; };
 

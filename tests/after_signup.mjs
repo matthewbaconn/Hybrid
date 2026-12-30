@@ -64,10 +64,10 @@ async function toEnd(p){
   await wait(p, '[data-act="gpick"][data-k="goal"]');
   await tap(p, '[data-act="gpick"][data-k="goal"][data-v="half"]'); await wait(p, "#g-rdate");
   await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 112); const e = document.getElementById("g-rdate"); e.value = d.toISOString().slice(0, 10); e.dispatchEvent(new Event("input", {bubbles: true})); });
-  await next(p); await wait(p, ".ob-about");
+  await next(p); await wait(p, "#g-miles"); await next(p); await wait(p, ".ob-about");
   await tap(p, '[data-act="gopen"][data-v="sex"]'); await tap(p, '[data-act="gpick"][data-k="sex"][data-v="m"]');
   await tap(p, '[data-act="gsheet"][data-v="height"]'); await wait(p, ".ob-psheet");
-  await p.selectOption("#g-ft", "5"); await p.selectOption("#g-in", "10"); await tap(p, ".ob-psheet-ok");
+  await p.evaluate(() => { const [ft, inch] = document.querySelectorAll(".ob-psheet .wh"); ft.scrollTop = 36; inch.scrollTop = 360; }); await p.waitForTimeout(200); await tap(p, ".ob-psheet-ok");
   await p.waitForTimeout(200); await next(p);
   await Promise.race([wait(p, ".obg-offer"), wait(p, ".ob-sheet")]);
   return (await has(p, ".obg-offer")) ? "offer" : (await has(p, ".ob-sheet")) ? "sheet" : "stuck:" + (await p.evaluate(() => (document.querySelector("#obg-h") || {}).textContent));
@@ -128,6 +128,8 @@ for (const light of [false, true]){
     await p.waitForSelector('.pw-inline [data-act="skbuy"]:not([disabled])', {timeout: 8000}).catch(() => {});
     const tx = (await p.innerText(".pw-inline")).replace(/\s+/g, " ");
     t(/Your first week is on us/.test(tx), k + ": inline paywall headline", tx.slice(0, 120));
+    const top = await p.evaluate(() => { const x = document.querySelector(".pw-inline .pwx"); return x && {ease: x.classList.contains("pwx-ease"), sl: !!x.querySelector('.px-sl[role="slider"]'), n: +x.querySelector(".px-n").textContent, say: x.querySelector(".px-say").textContent}; });
+    t(top && top.ease && top.sl && top.n > 0 && /Pro makes it|stays as it is/.test(top.say), k + ": the top is the recovery score they can drag, with a real workout", JSON.stringify(top));
     t(/Today Full access Day 5 Reminder Day 7 First charge/.test(tx), k + ": trial timeline Today, Day 5, Day 7", tx.slice(0, 260));
     t(!(await has(p, ".pw-inline .pw-grab")) && !(await has(p, ".pw-inline .pw-remind")), k + ": no grab handle, no second reminder line");
     t(await has(p, '.pw-inline [data-act="skrestore"]') && /Keep Free/.test(tx), k + ": Restore purchases and Keep Free");
@@ -135,7 +137,7 @@ for (const light of [false, true]){
     t(await p.locator('.pw-inline .pw-plan[aria-checked="true"][data-id="mileset_yearly"]').count() === 1, k + ": Yearly is picked first");
     t(!(await sideways(p)), k + ": no sideways scroll");
     await snap(p, "trial-" + k + ".png");
-    const off = await p.evaluate(() => [...document.querySelectorAll(".pw-inline .pw-vis, .pw-inline .pw-plan, .pw-inline [data-act=skbuy]")].filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map(e => e.className + ":" + Math.round(e.getBoundingClientRect().left) + "-" + Math.round(e.getBoundingClientRect().right)));
+    const off = await p.evaluate(() => [...document.querySelectorAll(".pw-inline .pwx, .pw-inline .px-v, .pw-inline .pw-plan, .pw-inline [data-act=skbuy]")].filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map(e => e.className + ":" + Math.round(e.getBoundingClientRect().left) + "-" + Math.round(e.getBoundingClientRect().right)));
     t(off.length === 0, k + ": the card, plans and button sit inside the screen", off.join());
     await tap(p, '.pw-inline [data-act="gnext"]');
     t(await wait(p, ".ob-ring", 5000), k + ": Keep Free goes on to Building your plan");

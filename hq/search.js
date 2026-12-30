@@ -98,7 +98,7 @@ const CSS = `#search .srch-sites{display:grid;gap:14px;grid-template-columns:rep
 #search .srch-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
 #search .srch-kv>div{display:grid;gap:2px} #search .srch-kv span{color:var(--mut);font-size:12.5px} #search .srch-kv b{font-size:19px;font-weight:750}
 #search .srch-tr{margin:0} #search .srch-up{color:var(--ok);font-weight:650} #search .srch-down{color:var(--warn);font-weight:650}
-#search .srch-ch{margin:0} #search .srch-ch svg{width:100%;height:56px;display:block} #search .srch-ch rect{fill:var(--line2)} #search .srch-ch rect.clk{fill:var(--brand)}
+#search .srch-ch{margin:0} #search .srch-ch svg{width:100%;height:56px;display:block} #search .srch-ch rect{fill:var(--line2)} #search .srch-ch rect.clk{fill:var(--sky,#38BDF8)}
 #search .srch-ch figcaption{display:flex;justify-content:space-between;gap:8px;margin-top:4px} #search .srch-ch figcaption span:nth-child(2){text-align:center}
 #search details summary{cursor:pointer;color:var(--ink2);font-weight:650;font-size:14px} #search details table{margin-top:6px;font-size:13.5px}
 #search .srch-path{display:block} #search .srch-note{margin:0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--warn) 9%,transparent)}
@@ -107,7 +107,7 @@ const CSS = `#search .srch-sites{display:grid;gap:14px;grid-template-columns:rep
 #search .srch-ih{display:flex;flex-wrap:wrap;gap:8px;align-items:center} #search .srch-why{margin:0;color:var(--ink2)}
 #search .srch-ba{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 #search .srch-g{background:#fff;color:#202124;border-radius:12px;padding:12px 14px;font-family:Arial,Helvetica,sans-serif;min-width:0}
-#search .srch-g .dim{color:#70757a;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+#search .srch-g .dim{color:#70757a;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 #search .srch-gu{margin:4px 0 2px;font-size:12.5px;color:#4d5156;word-break:break-all} #search .srch-gt{margin:0 0 4px;font-size:17px;line-height:1.3;color:#1a0dab}
 #search .srch-gd{margin:0;font-size:13.5px;line-height:1.45;color:#4d5156} #search .srch-foot{margin:14px 0 0}`;
 if (!document.getElementById("srch-css")){ const st = document.createElement("style"); st.id = "srch-css"; st.textContent = CSS; document.head.appendChild(st); }

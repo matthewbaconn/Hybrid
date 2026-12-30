@@ -80,6 +80,17 @@ try {
   await sleep(2500);
   ok(acts().some(a => a.ext_id === "inline-1"), "a push carrying the right ?k= is trusted: its data is stored");
   ok(seen.length === b6b, "…and costs no call to Garmin");
+
+  // 7. sleep stages (Dec 21): a Garmin night with deep, REM and light keeps them in minutes on Garmin's own night;
+  // a night with no REM (older watches) keeps none, so the app shows no stages rather than a made-up 0
+  const y1 = new Date(Date.now() - 864e5).toISOString().slice(0, 10), y2 = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  await post({sleeps: [{userId: "g-real", summaryId: "sl-1", calendarDate: y1, durationInSeconds: 27000, deepSleepDurationInSeconds: 5400, lightSleepDurationInSeconds: 15000, remSleepInSeconds: 6600, awakeDurationInSeconds: 900},
+    {userId: "g-real", summaryId: "sl-2", calendarDate: y2, durationInSeconds: 25200, deepSleepDurationInSeconds: 6000, lightSleepDurationInSeconds: 19200, awakeDurationInSeconds: 600}]}, "?k=" + SECRET);
+  await sleep(2500);
+  const n1 = sql(`SELECT * FROM health_nights WHERE user_id = '${uid}' AND date = '${y1}' AND source = 'garmin'`)[0] || {};
+  ok(n1.sleep_h === 7.5 && n1.deep_m === 90 && n1.rem_m === 110 && n1.light_m === 250 && n1.awake_m === 15, "Garmin's sleep stages are kept in minutes on its own night " + JSON.stringify(n1));
+  const n2 = sql(`SELECT * FROM health_nights WHERE user_id = '${uid}' AND date = '${y2}' AND source = 'garmin'`)[0] || {};
+  ok(n2.sleep_h === 7 && n2.deep_m === null && n2.rem_m === null && n2.light_m === null, "a Garmin night without REM keeps no stages " + JSON.stringify(n2));
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }
 console.log(failed ? failed + " garmin push check(s) failed" : "garmin push auth: all checks pass");

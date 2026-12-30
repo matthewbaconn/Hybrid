@@ -5,18 +5,22 @@
 // started before this phone's own change never undoes it; a change waiting for signal on this phone is never overwritten.
 //   node tests/plan_sync_devices.mjs
 import {chromium} from "playwright";
+import {jumpClock} from "./clock_jump.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8151);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
-const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+// The whole test runs at noon: it moves its pretend clock on by about 6 minutes, so a run started just before midnight used to
+// end on the next day and look for a workout that was no longer today's (Dec 28, 11:56 PM UTC).
+const NOON = new Date().setHours(12, 0, 0, 0);
+const day = n => { const d = new Date(NOON + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 let base = null;   // set once the page has HP (plan.js), which gives today's weekday
 const server = {profile: null, done: []}; let putCalls = 0, meCalls = 0, meDelay = 0, meSnapshot = null, doneDelay = 0;
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), errs = [];
 p.on("pageerror", e => errs.push(e.message));
-await p.clock.install();
+await p.clock.install({time: NOON});
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   const u = new URL(r.request().url()), m = r.request().method();
@@ -42,7 +46,7 @@ server.profile = base;
 await p.reload(); await p.waitForTimeout(2200);
 // today's workout on the Today screen: "done" (its card shows Done), "open" (its Done button), or "none" (a rest day)
 const btn = () => p.evaluate(d => document.querySelector(".t6hero.t6dn, .hub-hero.hdn") ? "done" : document.querySelector('[data-act="done"][data-key^="' + d + '-"], [data-act="ldone"][data-key^="' + d + '-"]') ? "open" : "none", T0);
-const comeBack = async () => { await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
+const comeBack = async () => { await jumpClock(p, 61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
 t(await btn() === "none", "the app opens with today as a rest day, from the account");
 console.log("  days " + JSON.stringify(base.days) + ", today " + today + ", screen: " + await p.evaluate(() => ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 300)));
 
@@ -67,7 +71,7 @@ t(await btn() === "open", "a workout un-checked on another phone shows open here
 
 // this phone checks it off while a slow read (which started before the tap, with the old copy) is on its way
 meDelay = 1500; doneDelay = 300;
-await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+await jumpClock(p, 61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 await p.waitForTimeout(1700);   // the read has started (1.5s after coming back) and is waiting
 await p.click('[data-act="done"][data-key^="' + T0 + '-"]');
 await p.waitForTimeout(2500); meDelay = 0; doneDelay = 0;

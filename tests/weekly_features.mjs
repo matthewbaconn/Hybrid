@@ -52,5 +52,8 @@ t(scoreFeature({title: "Setup guide", how: "Three quick screens for new members.
 t(featureLink("plan") === "https://app.milesetapp.com/?m=1#plan" && featureLink("set-watch") === "https://app.milesetapp.com/?m=1#go=set-watch" && featureLink("progress").endsWith("#training") && featureLink("session").endsWith("#plan") && featureLink("set-health") === "https://app.milesetapp.com/?m=1" && featureLink(null) === "https://app.milesetapp.com/?m=1", "links open a real screen (tabs, the app's own #go list), else the app");
 t(featureLine("Training for a race? Pick your day. More.") === "Training for a race? Pick your day.", "a question takes its answer with it");
 t(featureLine("x".repeat(300)).length <= 230, "lines are kept short");
+// the Founding 100 offer closes Jan 1, 2027 (New York time): a What's new entry about it is never a box in the Friday email after that
+const fnd = [{icon: "food", title: "Food plan, Founding 100", how: "Founding 100 spots are free for life until Jan 1.", screen: null, date: "2026-12-29"}];
+t(pickFeatures(fnd, "2026-12-31").length === 1 && pickFeatures(fnd, "2027-01-01").length === 0, "a Founding 100 entry stops being a box on Jan 1");
 if (bad){ console.log(bad + " failed"); process.exit(1); }
 console.log("all weekly feature checks passed");

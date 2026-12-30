@@ -38,7 +38,7 @@ try {
     t(await p.locator(go).innerText() === "Get started", theme + ": one main button, Get started");
     t(await p.locator(go).isEnabled(), theme + ": Get started is ready right away");
     t(await p.locator('.welcome .wel-login[data-act="authlogin"]').count() === 1, theme + ": clear Log in button under it");
-    t(await p.locator('.welcome .wel-mark').count() === 1 && await p.locator('[data-act="sample"]').count() === 0, theme + ": real Mileset mark, no sample link");
+    t(await p.locator('.welcome .wel-brand svg.word-l').count() === 1 && await p.locator('[data-act="sample"]').count() === 0, theme + ": the MILESET word, no sample link");
     await shot(p, "1-welcome-" + theme);
     await tap(p, go); await p.waitForSelector('#obg-h');
     t(await p.locator('#obg-h').innerText() === "What are you working toward?", theme + ": asks what you're working toward once");
@@ -50,6 +50,7 @@ try {
     await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); await tap(p, '[data-act="gnext"]');
     await p.waitForSelector('[data-act="gpick"][data-v="half"]'); await tap(p, '[data-act="gpick"][data-v="half"]');
     await p.waitForSelector('#g-rdate'); await tap(p, '.obg-foot [data-act="gnext"]');   // race and race day
+    await p.waitForSelector('#g-miles'); await tap(p, '.obg-foot [data-act="gnext"]');   // how much they run now
     await p.waitForSelector('.ob-about'); await tap(p, '.obg-foot [data-act="gnext"]');   // a bit about you (days, lifts, long run)
     if (await p.waitForSelector(".obg-offer", {timeout: 4000}).then(() => true, () => false)) await tap(p, ".ofr-cta");   // Dec 21: the Founding offer comes before the account
     await p.waitForSelector('.ob-sheet', {timeout: 15000});
@@ -58,7 +59,7 @@ try {
     await tap(p, '[data-act="authemail"]'); await p.waitForSelector("#authform #a-email");
     t(await p.locator("#a-saveplan").count() === 1, theme + ": Continue with email opens account creation");
     await shot(p, "4-signup-" + theme);
-    await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!");
+    await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!"); await p.fill("#a-name", "Test");
     if (await p.locator("#a-agree").count()) await p.check("#a-agree");
     await p.click('#authform [type="submit"]');
     await p.waitForSelector('.obg-wearables', {timeout: 15000}); await tap(p, '.obg-foot [data-act="gnext"]');   // watches (web: no iOS primers)

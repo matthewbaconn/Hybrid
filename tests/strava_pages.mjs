@@ -1,5 +1,5 @@
 // Strava first sync reads every page (Dec 6, 2026). Strava gives at most 100 activities a page and the first sync looks
-// back 60 days, so a member with more than 100 activities in that window used to get only the first 100. Runs its own
+// back 120 days (60 until Dec 21, 2026), so a member with more than 100 activities in that window used to get only the first 100. Runs its own
 // local API against a fake Strava and a throwaway local database (never live data). Checks that
 //   - 250 activities come in as 3 pages (100, 100, 50) and all 250 are stored
 //   - a member with 600 stops after 5 pages: 500 stored, and the event says it stopped

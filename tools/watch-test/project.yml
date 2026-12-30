@@ -1,0 +1,17 @@
+name: WatchTest
+options: {bundleIdPrefix: com.milesetapp.watchtest, deploymentTarget: {iOS: "17.0"}}
+targets:
+  WatchTest:
+    type: application
+    platform: iOS
+    sources: [App, ../../ios/App/App/MilesetWatchWorkouts.swift]
+    info: {path: build/Info.plist, properties: {UILaunchScreen: {}, CFBundleDisplayName: Mileset, NSHealthShareUsageDescription: test, NSHealthUpdateUsageDescription: test}}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: com.milesetapp.watchtest, SWIFT_VERSION: "5.0"}
+  WatchUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: WatchTest}]
+    settings: {GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0"}
+schemes:
+  WatchTest: {build: {targets: {WatchTest: all, WatchUITests: [test]}}, test: {targets: [WatchUITests]}}

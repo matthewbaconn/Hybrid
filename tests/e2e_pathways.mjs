@@ -291,6 +291,7 @@ try {
     await page.waitForSelector("#authform", { timeout: 8000 });
     await page.fill("#a-email", "taylor@e2e.test");
     await page.fill("#a-pass", "StrongPass123!");
+    await page.fill("#a-name", "Taylor");
     await page.check("#a-agree");
     await page.click('#authform [type="submit"]');
     // Build 11: after the account, the rest of OB_ORDER (watches, the ring, "Your plan is ready"), then Today
@@ -330,12 +331,15 @@ try {
     await page.waitForSelector(".apps", { timeout: 5000 });
     const txt = await page.innerText(".apps");
     assert.ok(txt.includes("Garmin Connect") && txt.includes("Strava"));
-    const stBtn = page.locator("[data-act='stconnect']");
+    // Dec 21: Connect opens a small sheet with Strava's own button; a full Strava shows Join waitlist in the row instead
+    const ask = page.locator(".apps [data-act='stvask']"), join = page.locator(".apps [data-act='stconnect']");
+    const stBtn = (await ask.isVisible().catch(() => false)) ? page.locator(".stvask [data-act='stconnect']") : join;
+    if (await ask.isVisible().catch(() => false)){ await ask.click(); await stBtn.waitFor({ state: "visible", timeout: 3000 }); }
     if (await stBtn.isVisible().catch(() => false)){
       await stBtn.click();
       await page.waitForTimeout(500);
       const afterTxt = await page.innerText(".apps");
-      assert.ok(/#1|waitlist|Spots are limited/i.test(afterTxt), "Strava waitlist engaged");
+      assert.ok(/#1|waitlist|limited spots/i.test(afterTxt), "Strava waitlist engaged");
     }
   });
 

@@ -16,6 +16,7 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveMeal", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "enableBackgroundDelivery", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setSleepSync", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "disconnect", returnType: CAPPluginReturnPromise)
     ]
 
@@ -100,6 +101,20 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         if UserDefaults.standard.bool(forKey: MilesetHealthKitPlugin.bgKey) {
             startWorkoutWatch(nil)
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(sleepLanded), name: .milesetSleepLanded, object: nil)
+    }
+
+    @objc private func sleepLanded() {
+        notifyListeners("healthKitSleepUpdate", data: [:])
+    }
+
+    // Build 13: sleep that arrives while the app is closed (MilesetSleepSync). With a login it's on; without one it's off and forgotten.
+    @objc func setSleepSync(_ call: CAPPluginCall) {
+        let token = call.getString("token") ?? ""
+        DispatchQueue.main.async {
+            if token.isEmpty { MilesetSleepSync.shared.clear() } else { MilesetSleepSync.shared.set(token: token) }
+            call.resolve()
+        }
     }
 
     @objc func enableBackgroundDelivery(_ call: CAPPluginCall) {
@@ -152,6 +167,7 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func disconnect(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { MilesetSleepSync.shared.clear() }
         guard let store = healthStore else {
             call.resolve(["disconnected": true])
             return
@@ -243,6 +259,24 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         store.execute(q)
     }
 
+    // Heart rate through a workout as at most 240 averages, each covering the same number of seconds. A stretch with no reading is null.
+    private func heartLine(_ beats: [(Date, Double)], workout: HKWorkout) -> (Int, [Any])? {
+        let total = workout.endDate.timeIntervalSince(workout.startDate)
+        guard beats.count >= 8, total >= 120, total <= 86400 else { return nil }
+        let step = max(10, Int((total / 240).rounded(.up)))
+        var sums = [Double](repeating: 0, count: 240)
+        var counts = [Int](repeating: 0, count: 240)
+        for b in beats {
+            let i = Int(b.0.timeIntervalSince(workout.startDate)) / step
+            guard i >= 0, i < 240 else { continue }
+            sums[i] += b.1
+            counts[i] += 1
+        }
+        guard let last = counts.lastIndex(where: { $0 > 0 }) else { return nil }
+        let line: [Any] = (0...last).map { counts[$0] > 0 ? Int(round(sums[$0] / Double(counts[$0]))) as Any : NSNull() as Any }
+        return (step, line)
+    }
+
     private func routePoints(_ locs: [CLLocation], beats: [(Date, Double)], workout: HKWorkout) -> [[Any]] {
         // stretches the member paused, so standing at a light with the watch paused isn't slow running
         var pauses: [(Date, Date)] = []
@@ -295,6 +329,7 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now.addingTimeInterval(-Double(days) * 86400)
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
+        iso.timeZone = TimeZone.current   // Dec 22: with the phone's own offset ("...-05:00"), not UTC; the server also reads the older UTC form
         // routes already sent from this phone, so each one travels once
         let skipRoutes = Set((call.getArray("skipRoutes") as? [String] ?? []).map { $0.uppercased() })
 
@@ -322,7 +357,9 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                     "type": self?.mapWorkoutType(w.workoutActivityType) ?? "Workout",
                     "start": iso.string(from: w.startDate),
                     "end": iso.string(from: w.endDate),
-                    "duration": "\(max(1, Int(round(w.duration / 60.0)))) min"
+                    "duration": "\(max(1, Int(round(w.duration / 60.0)))) min",
+                    "source": w.sourceRevision.source.name,
+                    "source_id": w.sourceRevision.source.bundleIdentifier   // which app wrote it: a Strava or Oura one can never be shared with friends
                 ]
                 if let dist = w.totalDistance?.doubleValue(for: .meter()), dist > 0 {
                     row["distance"] = "\(Int(round(dist))) m"
@@ -330,6 +367,14 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                 if let energy = self?.workoutEnergyKcal(w), energy > 0 {
                     row["energy"] = "\(Int(round(energy))) kcal"
                 }
+                // Dec 22, full workout details: what the watch saved with the workout itself, under the same permission
+                if let up = w.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity, up.is(compatibleWith: .meter()) {
+                    row["up"] = round(up.doubleValue(for: .meter()) * 10) / 10
+                }
+                if let pool = w.metadata?[HKMetadataKeyLapLength] as? HKQuantity, pool.is(compatibleWith: .meter()) {
+                    row["pool"] = round(pool.doubleValue(for: .meter()) * 100) / 100
+                }
+                if let dev = w.device?.name ?? w.device?.model { row["dev"] = dev }
                 if let hrType = HKQuantityType.quantityType(forIdentifier: .heartRate) {
                     hrGroup.enter()
                     let hrPred = HKQuery.predicateForSamples(withStart: w.startDate, end: w.endDate, options: .strictStartDate)
@@ -341,12 +386,26 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                         if let mx = stats?.maximumQuantity()?.doubleValue(for: bpm), mx >= 30 {
                             row["max_hr"] = Int(round(mx))
                         }
-                        let finish: ([[Any]]?) -> Void = { route in
-                            if let route = route { row["route"] = route }
+                        let send = {
                             lock.lock()
                             workoutsOut.append(row)
                             lock.unlock()
                             hrGroup.leave()
+                        }
+                        let finish: ([[Any]]?) -> Void = { route in
+                            if let route = route { row["route"] = route }
+                            // no route (strength, HYROX, a pool, a treadmill): the newest 15 send their heart rate over time instead
+                            guard route == nil, index < 15, let self = self else {
+                                send()
+                                return
+                            }
+                            self.heartRates(w, store: store) { beats in
+                                if let line = self.heartLine(beats, workout: w) {
+                                    row["hs"] = line.0
+                                    row["hrs"] = line.1
+                                }
+                                send()
+                            }
                         }
                         if wantsRoute, let self = self {
                             self.workoutRoute(w, store: store, completion: finish)
@@ -368,14 +427,14 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         // 2. Sleep stages
         if let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) {
             group.enter()
-            let sQuery = HKSampleQuery(sampleType: sleepType, predicate: pred, limit: 1200, sortDescriptors: nil) { [weak self] _, results, _ in
+            let sQuery = HKSampleQuery(sampleType: sleepType, predicate: pred, limit: 1200, sortDescriptors: nil) { _, results, _ in
                 let samples = (results as? [HKCategorySample]) ?? []
                 let rows: [[String: Any]] = samples.map { s in
                     [
                         "uuid": s.uuid.uuidString,
                         "start": iso.string(from: s.startDate),
                         "end": iso.string(from: s.endDate),
-                        "value": self?.mapSleepStage(s.value) ?? "asleep",
+                        "value": MilesetSleepSync.stage(s.value),
                         "source": s.sourceRevision.source.name
                     ]
                 }
@@ -605,27 +664,14 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         case .swimming: return "Swimming"
         case .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining, .highIntensityIntervalTraining, .crossTraining:
             return "TraditionalStrengthTraining"
+        // Dec 22: the names the server uses to tell a class, yoga or dancing from a plain "Workout"
+        case .rowing: return "Rowing"
+        case .yoga: return "Yoga"
+        case .pilates: return "Pilates"
+        case .elliptical: return "Elliptical"
+        case .stairClimbing: return "StairClimbing"
+        case .cardioDance, .socialDance: return "Dance"
         default: return "Workout"
-        }
-    }
-
-    private func mapSleepStage(_ value: Int) -> String {
-        if #available(iOS 16.0, *) {
-            switch value {
-            case HKCategoryValueSleepAnalysis.inBed.rawValue: return "inbed"
-            case HKCategoryValueSleepAnalysis.awake.rawValue: return "awake"
-            case HKCategoryValueSleepAnalysis.asleepCore.rawValue: return "core"
-            case HKCategoryValueSleepAnalysis.asleepDeep.rawValue: return "deep"
-            case HKCategoryValueSleepAnalysis.asleepREM.rawValue: return "rem"
-            case HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue: return "asleep"
-            default: return "asleep"
-            }
-        } else {
-            switch value {
-            case HKCategoryValueSleepAnalysis.inBed.rawValue: return "inbed"
-            case HKCategoryValueSleepAnalysis.awake.rawValue: return "awake"
-            default: return "asleep"
-            }
         }
     }
 }

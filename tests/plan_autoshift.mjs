@@ -4,7 +4,7 @@
 //   3 nothing moves for a done day (ok says no), a skipped day, a busy target, a paused week, or a day before the plan started
 //   4 no target beside a race, and none that adds a swapCheck warning (two hard days in a row, legs before the long run)
 //   5 the sweep: every goal, level, day pattern and day of a 10-week window; every move it makes lands on an open day from today on,
-//     within the week (or two days after), with no new warning, and the week's miles stay the same when both days share a week
+//     within the week (Dec 22: never into the next one, tests/plan_daily.mjs), with no new warning, and the week's miles stay the same
 //   6 buildPlan is untouched: a profile with no swaps builds exactly as before (autoMv alone changes nothing)
 // Run: node tests/plan_autoshift.mjs
 import "../plan.js";
@@ -24,7 +24,7 @@ const yes = () => true;
   t(!!hit, "1 a missed easy run from yesterday finds a new day");
   if (hit){ const {td, r} = hit, to = HP.dayOf(pl, r.to);
     t(r.to >= td && !to.sessions.length, "1 it lands on a rest day from today on", JSON.stringify(r));
-    t(HP.weekIdx(pl, r.to) === HP.weekIdx(pl, r.from) || HP.daysBetween(r.from, r.to) <= 2, "1 same week, or two days after at most");
+    t(HP.weekIdx(pl, r.to) === HP.weekIdx(pl, r.from), "1 same week");
     const moved = mk({...base, swaps: [[r.from, r.to]], autoMv: [[r.from, r.to]]});
     t(HP.dayOf(moved, r.to).sessions.some(s => s.type === "easy") && !HP.dayOf(moved, r.from).sessions.length, "1 the plan built with the swap has the run on the new day");
     const w0 = pl.weeks[HP.weekIdx(pl, r.from)], w1 = moved.weeks[HP.weekIdx(moved, r.from)];
@@ -66,7 +66,7 @@ for (const [goal, g] of GOALS) for (const days of DAYS){
     if (!r) continue; moves++;
     const f = HP.dayOf(pl, r.from), to = HP.dayOf(pl, r.to), tag = goal + " " + days.join("") + " L" + lifts + " " + td + " " + r.from + ">" + r.to;
     const ok = r.from >= add(td, -2) && r.from < td && r.to >= td && !to.sessions.length && f.sessions.length && !f.sessions.some(s => s.skipped || s.type === "race")
-      && (HP.weekIdx(pl, r.to) === HP.weekIdx(pl, r.from) || HP.daysBetween(r.from, r.to) <= 2) && !HP.swapCheck(pl, r.from, r.to, true).length
+      && HP.weekIdx(pl, r.to) === HP.weekIdx(pl, r.from) && !HP.swapCheck(pl, r.from, r.to, true).length
       && ![add(r.to, -1), add(r.to, 1)].some(d => (HP.dayOf(pl, d) || {sessions: []}).sessions.some(s => s.type === "race"));
     if (!ok) t(false, "5 a valid move: " + tag);
     const moved = mk({...p, swaps: [[r.from, r.to]], autoMv: [[r.from, r.to]]});

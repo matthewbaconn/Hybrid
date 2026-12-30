@@ -93,8 +93,9 @@ try {
   await call("POST", "/api/strava/sync");
   ok(!sql(`SELECT status FROM strava_links WHERE user_id = '${uid}'`)[0].status, "a good refresh clears it");
 
-  // daily sync watch: this link is now fresh; make it look stale and run the scheduled job
-  sql(`UPDATE strava_links SET last_sync = '${day(1)}' WHERE user_id = '${uid}'`);
+  // daily sync watch: Strava is read when the member opens the app (Dec 21), so a quiet link is fine; one whose last read was
+  // tried and failed is not. Make this link look like that and run the scheduled job
+  sql(`UPDATE strava_links SET last_sync = '${day(2)}', load_try = '${day(1)}' WHERE user_id = '${uid}'`);
   await fetch(API + "/__scheduled?cron=*/15+*+*+*+*");
   ok(await waitFor(() => sql("SELECT 1 FROM events WHERE kind = 'sync_watch'").length, 40), "the daily sync watch ran");
   const ev = sql("SELECT ok, detail FROM events WHERE kind = 'sync_watch' ORDER BY ts DESC LIMIT 1")[0] || {};

@@ -1,7 +1,7 @@
 // Server-enforced Free vs Paid limits behind PAYWALL_ENABLED (OFF by default):
 //   - PAYWALL_ENABLED OFF: nothing is blocked
 //   - PAYWALL_ENABLED ON:
-//     * Free: 1 food photo/day, 3 coach questions/week, 30-day history cutoff, 1 active device (extra paused, not deleted, resumes on upgrade), no meal prep / race search / Garmin watch workouts / auto-adjust / dynamic fuel
+//     * Free: 1 food photo/day, 3 coach questions/week, 30-day history cutoff, 1 active device (extra paused, not deleted, resumes on upgrade), no meal prep / race search / Garmin watch workouts / auto-adjust / race-week carb load
 //     * Trial, Paid (up to 30 photos/day), Founding 100, Comped, Referral month: all unlocked
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -180,7 +180,8 @@ try {
   assert.equal(meFree.s, 200);
   assert.equal(meFree.j.limits.limited, true);
   assert.equal(meFree.j.limits.auto_adjust, false);
-  assert.equal(meFree.j.limits.dynamic_fuel, false);
+  assert.equal(meFree.j.limits.dynamic_fuel, true, "rising food targets are free (Boss, Dec 24); Build 12 reads this");
+  assert.equal(meFree.j.limits.fuel_extras, false);
   assert.equal(meFree.j.limits.watch_workouts, false);
   assert.equal(meFree.j.limits.meal_prep, false);
   assert.equal(meFree.j.limits.race_search, false);
@@ -194,7 +195,19 @@ try {
   assert.equal(meFree.j.garmin.paused, false, "oldest connected device stays active");
   assert.equal(meFree.j.devices.find(x => x.id === "oura").paused, true, "extra device pauses instead of deleting");
   assert.equal((await call(envOn, "POST", "/api/device/oura/sync", freeU.tok)).s, 402, "paused extra device blocked on sync");
-  assert.equal((await call(envOn, "POST", "/api/strava/start", freeU.tok)).s, 402, "connecting new extra device blocked on Free");
+  // Dec 21: Strava is free for everyone (its API Policy 5.8): connecting works beside a full device spot, it never takes that
+  // spot, is never paused, and its workouts aren't cut to 30 days
+  const st = await call(envOn, "POST", "/api/strava/start", freeU.tok);
+  assert.equal(st.s, 200, "a Free member with a device linked can still connect Strava"); assert.ok(/oauth/.test(st.j.url || ""), "…and gets Strava's sign-in");
+  await db.prepare("INSERT INTO strava_links (user_id, athlete_id, athlete_name, access_token, refresh_token, expires_at, last_sync) VALUES (?, '77', 'Free', 't', 'r', ?, '2020-01-01T00:00:00Z')").bind(freeU.uid, futureExp).run();
+  await db.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, created) VALUES ('s45', ?, 'strava', '45', ?, 'run', 'Old Strava Run', 5, 45, ?)").bind(freeU.uid, d45, d45 + "T08:00:00Z").run();
+  const meS = await call(envOn, "GET", "/api/me", freeU.tok);
+  assert.equal(meS.j.strava.connected, true); assert.equal(meS.j.strava.paused, false, "Strava is never paused");
+  assert.equal(meS.j.garmin.paused, false, "Strava, linked first, doesn't take the Free plan's one device spot");
+  assert.ok(!meS.j.limits.paused_devices.includes("strava") && meS.j.limits.primary_device !== "strava");
+  assert.equal(meS.j.activities.filter(a => a.source === "strava").length, 1, "Strava workouts aren't cut to the Free plan's 30 days");
+  assert.equal((await call(envOn, "POST", "/api/strava/sync", freeU.tok)).s !== 402, true, "syncing Strava is never behind Pro");
+  await db.prepare("DELETE FROM strava_links WHERE user_id = ?").bind(freeU.uid).run(); await db.prepare("DELETE FROM activities WHERE id = 's45'").run();
 
   // Food photo: 1 allowed/day, 2nd returns 402
   assert.equal((await call(envOn, "POST", "/api/food/analyze", freeU.tok, { image: "aGVsbG8=" })).s, 200);

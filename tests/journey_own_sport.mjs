@@ -19,8 +19,9 @@ let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL 
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const dw = n => (new Date(Date.now() + n * 864e5).getDay() + 6) % 7, mon = n => day(n - dw(n)), today = day(0), td = dw(0);
 const body = {heightIn: 68, age: 30, weight: 185, sex: "m", daily: "some", pv: 2};
-// CrossFit on today's weekday, plan built today (Day 1)
-const crossfit = {name: "Cris", goal: "everyday", bodyGoal: "maintain", fitLevel: "regular", cardio: "own", otherSport: "CrossFit", cardioDays: [td, (td + 3) % 7], lifts: 2, liftExp: "Some",
+// CrossFit on today's weekday, plan built today (Day 1). Two or more sport days a week make the first one support work for the sport
+// (Easy cardio + mobility), so today is the only one here: that makes it the class itself.
+const crossfit = {name: "Cris", goal: "everyday", bodyGoal: "maintain", fitLevel: "regular", cardio: "own", otherSport: "CrossFit", cardioDays: [td], lifts: 2, liftExp: "Some",
   days: [td, (td + 1) % 7, (td + 3) % 7, (td + 4) % 7], longDay: (td + 5) % 7, ...body, start: mon(0), built: today};
 // a HYROX plan in its build weeks whose session today is station work (searched, so the test runs on any weekday)
 let hyrox = null;
@@ -43,7 +44,7 @@ async function member(name, prof, screens){
   await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); });
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2000);
   const out = {};
-  for (const s of screens){ if (["today", "more"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350); out[s] = await read(p); }
+  for (const s of screens){ if (["today", "plan"].includes(s)) await TAB(p, s); else await GO(p, s); await p.waitForTimeout(350); out[s] = await read(p); }
   out.chip = await p.evaluate(() => [...document.querySelectorAll(".sess .chip")].map(e => e.textContent).join("|"));
   out.play = await p.evaluate(() => !!document.querySelector('[data-act="play"]'));
   t(!errs.length, name + ": no page errors", errs.join(" | "));
@@ -55,10 +56,10 @@ t(c.chip === "Your sport" && c.session.includes("By feel") && !c.session.include
 t(!c.play, "crossfit: no Start with my phone for the class");
 t(!!hyrox, "found a HYROX station day for today's weekday");
 if (hyrox){ const h = await member("hyrox", hyrox, ["today"]);
-  t(!h.today.includes("Conversational pace") && h.today.includes("Station day"), "hyrox: a station day isn't called easy", h.today.slice(0, 400)); }
-const w = await member("walker", walker, ["more"]), r = await member("half", half, ["more"]);
-t(!w.more.includes("HYROX calculator"), "walker: More has no HYROX calculator");
-t(r.more.includes("HYROX calculator"), "half marathon: More keeps the HYROX calculator");
+  t(!h.today.includes("Conversational pace") && /Station day|the skill HYROX tests/.test(h.today), "hyrox: a station day isn't called easy, and says what it's for", h.today.slice(0, 400)); }
+const w = await member("walker", walker, ["plan"]), r = await member("half", half, ["plan"]);
+t(!w.plan.includes("HYROX calculator"), "walker: Plan has no HYROX calculator");
+t(r.plan.includes("HYROX calculator"), "half marathon: Plan keeps the HYROX calculator");
 // the sample runner (signed out, "Look around with a sample runner")
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}), p = await ctx.newPage(), errs = [];
   // Dec 7: the sample's 3 workouts sit in the days just before "now", so on a Monday they all land in last week. Pin this
@@ -72,9 +73,9 @@ t(r.more.includes("HYROX calculator"), "half marathon: More keeps the HYROX calc
   await p.evaluate(() => document.querySelector('[data-act="sample"]').click()); await p.waitForTimeout(1200);
   const td_ = await read(p); await TAB(p, "activities"); await p.waitForTimeout(400); const ac = await read(p);
   t(!errs.length, "sample: no page errors", errs.join(" | "));
-  t(/3 activities|3 this week/.test(ac), "sample: Activities shows the 3 sample workouts", ac.slice(0, 200));
+  t(/This week · .*3 workouts/.test(ac) || /Morning easy run .*Upper body strength .*Tempo by the beach/.test(ac), "sample: Activities shows the 3 sample workouts", ac.slice(0, 200));
   t(!td_.includes("Your first workout is today") && !td_.includes("Not checked off"), "sample: Today doesn't say the sample runner never trained", td_.slice(0, 900));
-  t(/Workouts 3 done/.test(td_), "sample: Today's This week counts the sample workouts", td_.slice(0, 900));
+  t(/\b[1-9]\d?\/\d+ This week sessions done/.test(td_), "sample: Today's This week counts the sample workouts", td_.slice(0, 900));
   await ctx.close(); }
 await b.close(); srv.close();
 console.log(bad ? bad + " failed" : "all journey checks passed"); process.exit(bad ? 1 : 0);

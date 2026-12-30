@@ -50,7 +50,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Mileset uses your location only when you ask: to show the weather where you are, and, when you turn GPS on for a run in the app, to measure distance and splits and save your route map.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Mileset uses your camera to take photos of meals and scan food barcodes.</string>
+	<string>Mileset uses your camera when you take a photo of a meal, take a profile photo, or scan a food barcode.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Mileset reads your workouts and their routes, distance, heart rate, active energy, steps, resting heart rate, HRV, and sleep from Apple Health to track your training week, check off planned sessions, and adjust recovery and daily fueling, and to show your route on a map.</string>
 	<key>NSHealthUpdateUsageDescription</key>
@@ -58,7 +58,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Mileset can save workout share images to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Mileset accesses your photo library so you can pick a meal photo to log.</string>
+	<string>Mileset uses your photo library when you pick a photo: a meal to log, a profile photo your friends see, or a photo for a workout picture you share.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

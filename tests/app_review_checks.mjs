@@ -20,12 +20,13 @@ assert.ok(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(plist), "
 for (const k of ["NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription", "NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription"]){
   assert.ok(plist.includes(`<key>${k}</key>`), `${k} present in Info.plist`);
 }
+for (const k of ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription"]) assert.ok(/profile photo/.test(plist.split(`<key>${k}</key>`)[1].split("</string>")[0]), `${k} names every use, profile photos too`);
 const pbx = fs.readFileSync(path.join(root, "ios", "App", "App.xcodeproj", "project.pbxproj"), "utf8");
 assert.ok(/TARGETED_DEVICE_FAMILY\s*=\s*"?1"?\s*;/.test(pbx), "iPhone-only TARGETED_DEVICE_FAMILY = 1");
 const priv = fs.readFileSync(path.join(root, "ios", "App", "App", "PrivacyInfo.xcprivacy"), "utf8");
 assert.ok(/<key>NSPrivacyTracking<\/key>\s*<false\/>/.test(priv), "NSPrivacyTracking=false in PrivacyInfo.xcprivacy");
-for (const t of ["HealthAndFitness", "Fitness", "EmailAddress", "Name", "PhotosorVideos", "ProductInteraction", "PurchaseHistory"]){
-  assert.ok(priv.includes(`NSPrivacyCollectedDataType${t}`), `PrivacyInfo declares ${t}`);
+for (const t of ["Health", "Fitness", "EmailAddress", "Name", "Contacts", "OtherUserContent", "PhotosorVideos", "ProductInteraction", "PurchaseHistory"]){
+  assert.ok(priv.includes(`<string>NSPrivacyCollectedDataType${t}</string>`), `PrivacyInfo declares ${t}`);
 }
 assert.ok(fs.existsSync(path.join(root, "docs", "review-notes.md")) && !/password\s*[:=]\s*["'][^<]{6,}/i.test(fs.readFileSync(path.join(root, "docs", "review-notes.md"), "utf8")), "review-notes uses placeholder only");
 assert.ok(fs.existsSync(path.join(root, "docs", "app-privacy-answers.md")));
@@ -64,7 +65,7 @@ try {
         founding: null,
         entitlement: { tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: true },
         food_photos: { used: 0, limit: 1, remaining: 1, unlimited: false, limited: true, day: today },
-        limits: { limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, primary_device: null, paused_devices: [], history_days: 30, coach_week: { used: 0, limit: 3, remaining: 3, unlimited: false } },
+        limits: { limited: true, paywall_enabled: true, auto_adjust: false, dynamic_fuel: true, fuel_extras: false, watch_workouts: false, meal_prep: false, race_search: false, max_devices: 1, primary_device: null, paused_devices: [], history_days: 30, coach_week: { used: 0, limit: 3, remaining: 3, unlimited: false } },
         healthkit: { last_sync: null, paused: false }, health: [], sleep: { pref: null, sources: [] }, lifts: [], mealplan: null, crews: [], health_link: { on: false },
       });
       return j({ ok: true });

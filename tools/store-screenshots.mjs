@@ -365,9 +365,9 @@ console.log("ok   captured screen 6 (recap)");
 
 SCREENS.push(
   { file: "01-food-photo.png", kicker: "MEAL PHOTO AI", headline: "Snap a meal.\nGet your macros.", sub: "Point, confirm portions, and save straight to your daily log.", shot: shot01 },
-  { file: "02-today-run-lift.png", kicker: "HYBRID TRAINING", headline: "Running and lifting,\none plan.", sub: "Leg days stay away from long runs while readiness adapts.", shot: shot02 },
+  { file: "02-today-run-lift.png", kicker: "HYBRID TRAINING", headline: "Running and lifting,\none plan.", sub: "Leg days stay away from long runs, with a readiness score each morning.", shot: shot02 },
   { file: "03-nutrition-targets.png", kicker: "ADAPTIVE FUELING", headline: "Macros that move\nwith your miles.", sub: "Calories and carbs scale up automatically on hard training days.", shot: shot03 },
-  { file: "04-devices.png", kicker: "AUTO SYNC", headline: "Apple Health, Garmin\n& WHOOP together.", sub: "Workouts de-duplicate cleanly while sleep & HRV guide pacing.", shot: shot04 },
+  { file: "04-devices.png", kicker: "AUTO SYNC", headline: "Apple Health, Garmin\n& WHOOP together.", sub: "One copy of each workout, with sleep & HRV in your readiness score.", shot: shot04 },
   { file: "05-weekly-plan.png", kicker: "WEEK AT A GLANCE", headline: "Your entire week,\nbalanced cleanly.", sub: "Swap workouts anytime without breaking your build to race day.", shot: shot05 },
   { file: "06-workout-recap.png", kicker: "WORKOUT RECAP", headline: "Every run and lift,\nrecapped clearly.", sub: "Pacing, heart rate zones, and coaching notes — ready to share.", shot: shot06 }
 );

@@ -131,6 +131,13 @@ try {
   const made = pulls("activities").length - b4, dropped = sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0 AND detail = 'rate limited, dropped 1'")[0].n;
   ok(made <= 20 && dropped >= 30 - made, "…and every ping the limit turned away is logged as a failure (rate limited, dropped " + dropped + " of " + (30 - made) + ")");
 
+  // 4b. Dec 24: Garmin sends one day per post, so a watch that hadn't synced for two weeks posts 14 days at once. All are kept
+  const g11 = await linkFresh(11), day = i => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+  for (let i = 1; i <= 14; i++) await post({dailies: [{userId: g11, calendarDate: day(i), steps: 5000 + i, restingHeartRateInBeatsPerMinute: 50}]});
+  await sleep(3000);
+  const kept = sql("SELECT COUNT(*) AS n FROM health_daily WHERE source = 'garmin' AND user_id = (SELECT user_id FROM garmin_links WHERE garmin_user_id = '" + g11 + "')")[0].n;
+  ok(kept === 14, "14 days pushed one after another are all stored (" + kept + ")");
+
   // 5. bad input
   ok((await post(null, "", "{not json")).status === 400, "bad JSON answers 400");
   ok((await post(null, "", "[1,2]")).status === 200, "a JSON list answers 200 and is ignored");

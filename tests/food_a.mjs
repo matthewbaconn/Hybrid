@@ -1,5 +1,5 @@
 // Food A (Build 11, Dec 21, 2026): the Food screen's week strip, the hero (calories left of target and what training adds),
-// protein/carbs/fat bars (protein red, carbs Bone, fat Stone), "Around your run" (only on a run day with a known weight),
+// protein/carbs/fat bars (all neutral), "Around your run" (only on a run day with a known weight),
 // today's meals with an Add row, and the "What did you eat?" row (a few words -> the food read -> the review sheet with editable
 // lines -> Add; the camera and barcode buttons use the add sheet's own paths). Over the target is a neutral note, never red.
 // Layout: 320, 393 and 430 wide, dark and light, normal and large text: nothing sideways, nothing under the coach bar or tab bar.
@@ -89,9 +89,10 @@ for (const theme of ["dark", "light"]){
   ok(/^\d[\d,]*$/.test(s.big) && /cal left|cal past/.test(s.bigWord) && /eaten of [\d,]+ cal/.test(s.of), T + ": the hero shows calories left of the target", s);
   ok(/day (adds|·)|Rest day|Your workout adds/.test(s.tl), T + ": the hero says what training adds", s.tl);
   ok(s.macs.join() === "Protein,Carbs,Fat", T + ": protein, carbs and fat bars, in that order", s.macs);
-  ok(s.pBar === "rgb(255, 77, 94)", T + ": the protein bar is Mileset red", s.pBar);
+  // Boss, Dec 21: green good, yellow mid, red bad on every stat, so a food bar that judges nothing has no color
+  ok(s.pBar === s.cBar, T + ": the protein bar is the same neutral color as carbs, never red", s.pBar);
   ok(theme === "dark" ? s.cBar === "rgb(246, 242, 235)" : s.cBar.match(/\d+/g).reduce((t, x) => t + +x, 0) < 60, T + ": the carbs bar is Bone (Night in light mode)", s.cBar);
-  ok(s.fBar && s.fBar !== s.pBar && s.fBar !== s.cBar, T + ": the fat bar is Stone", s.fBar);
+  ok(s.fBar === s.cBar, T + ": the fat bar is neutral too", s.fBar);
   ok(s.rows.includes("Oatmeal with berries") && s.rows.includes("Chicken rice bowl") && s.addRow === 1 && s.addAll === 1, T + ": today's meals, with one Add row", s);
   ok(s.input && s.cam && s.bar, T + ": the log row has What did you eat?, camera and barcode", s);
   ok(s.ways.join() === "Photo,Scan,Type", T + ": Photo, Scan and Type sit under the field as labeled buttons", s.ways);
@@ -134,7 +135,7 @@ for (const theme of ["dark", "light"]){
   const big = [{id: "x1", date: day(0), meal: "Dinner", name: "Holiday dinner", cal: 6000, protein: 150, carbs: 600, fat: 250}];
   const {p, ctx} = await open({food: big}); const s = await read(p);
   ok(/cal past your target/.test(s.bigWord) && /resets tomorrow/.test(s.note), "Over the target: a neutral note", s);
-  ok(s.bigColor !== "rgb(255, 77, 94)" && !s.redText, "Over the target: nothing in red", s.bigColor);
+  ok(!/168, 31, 35|240, 78, 83/.test(s.bigColor) && !s.redText, "Over the target: nothing in red", s.bigColor);
   await ctx.close();
 }
 
@@ -145,6 +146,16 @@ for (const theme of ["dark", "light"]){
   let s = await read(p);
   ok(seen.analyze === 1 && s.sheet && s.sheetItems.join() === "Two eggs,Toast", "What did you eat? reads the words and opens the review sheet with editable lines", {seen: seen.analyze, s: s.sheetItems});
   await p.fill("#est-name-1", "Sourdough toast"); await p.fill("#est-cal-1", "180");
+  // Dec 26: the Servings buttons work from what the member typed, not the AI's first numbers
+  const row = i => p.evaluate(n => ["cal", "protein", "carbs", "fat"].map(k => document.getElementById("est-" + k + "-" + n).value).join(), i);
+  const srvTap = async s => { await p.click('.sheet.fadd [data-act="festsrv"][data-s="' + s + '"]'); await p.waitForTimeout(80); return [await row(0), await row(1), await p.inputValue("#est-name-1")].join(" | "); };
+  let sv = await srvTap(2);
+  ok(sv === "280,24,2,20 | 360,10,56,4 | Sourdough toast", "2 servings doubles the typed calories, and the numbers nobody touched", sv);
+  await p.fill("#est-protein-1", "15"); sv = await srvTap(0.5);
+  ok(sv === "70,6,1,5 | 90,4,14,1 | Sourdough toast", "A number typed while on 2 servings counts too (15 g becomes 4 g at half)", sv);
+  sv = await srvTap(1.5); sv = await srvTap(1);
+  ok(sv === "140,12,1,10 | 180,8,28,2 | Sourdough toast", "Back to 1 serving: the typed numbers, with no rounding drift in the rest", sv);
+  await p.fill("#est-protein-1", "5");
   await p.click(".sheet.fadd .fa-add"); await p.waitForTimeout(900); s = await read(p);
   const post = seen.posts[0] || {items: []};
   ok(!s.sheet && post.items.length === 2 && post.items[1].name === "Sourdough toast" && post.items[1].cal === 180, "Add saves the edited lines", post);

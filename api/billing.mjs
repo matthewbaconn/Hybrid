@@ -18,7 +18,17 @@ export const CREATOR_COMMISSION_DAYS = 365;
 // Apple Root CA - G3 SHA-256 fingerprint (hex lowercase)
 export const APPLE_ROOT_G3_SHA256 = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179";
 
-export const paywallOn = env => env && (env.PAYWALL_ENABLED === "1" || env.PAYWALL_ENABLED === "true");
+/* The paywall is on when PAYWALL_ENABLED says so, or once the PAYWALL_FROM date has passed (Dec 21, 2026, Matthew: charging
+   for new members starts Jan 1 by date; Founding 100 members stay free for life through foundingNo). PAYWALL_ENABLED "off"
+   (or "0") keeps it off even after that date, as an emergency stop. */
+export const paywallOn = (env, now = Date.now()) => {
+  if (!env) return false;
+  const v = String(env.PAYWALL_ENABLED || "").toLowerCase();
+  if (v === "1" || v === "true") return true;
+  if (v === "0" || v === "off") return false;
+  const from = Date.parse(env.PAYWALL_FROM || "");
+  return Number.isFinite(from) && now >= from;
+};
 
 const unb64url = s => {
   const b = String(s || "").replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(String(s || "").length / 4) * 4, "=");
@@ -175,18 +185,18 @@ export function referralExpiryIso(createdIso){
   return new Date(ms + REFERRAL_FREE_DAYS * 864e5).toISOString();
 }
 
+// Strava is not in this list (Dec 21, 2026): its API Policy 5.8 doesn't let an app charge for access to Strava, so connecting it is free
+// for everyone, it never uses the Free plan's one device spot and it is never paused.
 export async function connectedDevicesFor(env, userId){
   const q = async (sql, ...args) => { try { return (await env.DB.prepare(sql).bind(...args).all()).results || []; } catch(e){ return []; } };
-  const [g, s, d, ik, hk] = await Promise.all([
+  const [g, d, ik, hk] = await Promise.all([
     q("SELECT connected AS at FROM garmin_links WHERE user_id = ?", userId),
-    q("SELECT COALESCE(last_sync, '9999') AS at FROM strava_links WHERE user_id = ?", userId),
     q("SELECT provider, connected AS at FROM device_links WHERE user_id = ?", userId),
     q("SELECT created AS at FROM import_keys WHERE user_id = ?", userId),
     q("SELECT MIN(updated) AS at FROM health_daily WHERE user_id = ? AND source = 'apple'", userId)
   ]);
   const list = [];
   if (g[0]) list.push({id: "garmin", at: g[0].at || "9999"});
-  if (s[0]) list.push({id: "strava", at: s[0].at || "9999"});
   for (const r of d) if (r && r.provider) list.push({id: r.provider, at: r.at || "9999"});
   const appleAt = [ik[0] && ik[0].at, hk[0] && hk[0].at].filter(Boolean).sort()[0];
   if (ik[0] || (hk[0] && hk[0].at)) list.push({id: "apple", at: appleAt || "9999"});
@@ -194,20 +204,32 @@ export async function connectedDevicesFor(env, userId){
   return {list, primary: list[0] ? list[0].id : null};
 }
 
+/* free access that is running now. Once its end date has passed, a payment has to be able to turn Pro on (Dec 24: it was ignored,
+   because the account still said "comp"). */
+export const compNow = (user, nowMs = Date.now()) => !!user && (user.plan === "comp" || user.source === "comp") && (!user.expires_at || Date.parse(user.expires_at) > nowMs);
+
 export function entitlementOf(env, user, foundingNo = null){
   const on = paywallOn(env);
   if (!user) return {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, paywall: on};
+  // 0: joined before Jan 1, 2027 but after the 100 founding spots (foundingNo in worker.js). Free for life, whatever the account row says
+  if (foundingNo === 0 && user.plan !== "founding"){
+    return {
+      tier: "comp", active: true, paid: true, source: "early",
+      expires_at: null, trial: false, founding_no: null,
+      referral_code: user.referral_code || null, referral_free_until: user.referral_free_until || null,
+      paywall: on
+    };
+  }
   if (foundingNo != null || user.plan === "founding"){
     return {
       tier: "founding", active: true, paid: true, source: "founding",
-      expires_at: null, trial: false, founding_no: foundingNo,
+      expires_at: null, trial: false, founding_no: foundingNo || null,
       referral_code: user.referral_code || null, referral_free_until: user.referral_free_until || null,
       paywall: on
     };
   }
   const nowMs = Date.now();
-  const compExp = user.expires_at ? Date.parse(user.expires_at) : null;
-  if ((user.plan === "comp" || user.source === "comp") && (!compExp || compExp > nowMs)){
+  if (compNow(user, nowMs)){
     return {
       tier: "comp", active: true, paid: true, source: "comp",
       expires_at: user.expires_at || null, trial: false, founding_no: null,
@@ -255,7 +277,7 @@ export function computeCommission({userCreated, referralCode, source, grossCents
   return {netCents, commissionCents, eligible};
 }
 
-export async function recordSubscriptionPayment(env, {id, user, txId, source, productId, grossCents, currency = "USD", paidAt, periodEnd, isTrial}){
+export async function recordSubscriptionPayment(env, {id, user, txId, source, productId, grossCents, currency = "USD", paidAt, periodEnd, isTrial, test = false}){
   if (isTrial || !grossCents || grossCents <= 0 || !txId) return null;
   const referralCode = user && user.referral_code ? String(user.referral_code) : null;
   const netRate = Number(env.APPLE_NET_RATE) > 0 && Number(env.APPLE_NET_RATE) <= 1 ? Number(env.APPLE_NET_RATE) : 0.85;
@@ -263,17 +285,17 @@ export async function recordSubscriptionPayment(env, {id, user, txId, source, pr
     userCreated: user && user.created, referralCode, source, grossCents, paidAt, appleNetRate: netRate
   });
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created, test) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(
     id, user ? user.id : null, String(txId), source, productId || null, referralCode,
     Math.round(grossCents), netCents, String(currency || "USD").slice(0, 8),
-    commissionCents, eligible ? 1 : 0, paidAt, periodEnd || null, new Date().toISOString()
+    commissionCents, eligible ? 1 : 0, paidAt, periodEnd || null, new Date().toISOString(), test ? 1 : 0
   ).run();
   return {netCents, commissionCents, eligible};
 }
 
-export async function recordSubscriptionRefund(env, {id, user, txId, originalTxId = null, source, productId = null, refundCents = 0, currency = "USD", paidAt, periodEnd = null}){
+export async function recordSubscriptionRefund(env, {id, user, txId, originalTxId = null, source, productId = null, refundCents = 0, currency = "USD", paidAt, periodEnd = null, test = false}){
   if (!txId) return null;
   const orig = originalTxId
     ? await env.DB.prepare("SELECT product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(originalTxId)).first().catch(() => null)
@@ -294,17 +316,35 @@ export async function recordSubscriptionRefund(env, {id, user, txId, originalTxI
     }));
   }
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created, test) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(
     id, user ? user.id : null, "refund:" + String(txId), source, pId, refCode,
     -gross, -Math.abs(netCents), String((orig && orig.currency) || currency || "USD").slice(0, 8),
-    -Math.abs(commissionCents), eligible ? 1 : 0, paidAt || new Date().toISOString(), periodEnd, new Date().toISOString()
+    -Math.abs(commissionCents), eligible ? 1 : 0, paidAt || new Date().toISOString(), periodEnd, new Date().toISOString(), test ? 1 : 0
   ).run();
   return {amountCents: -gross, netCents: -Math.abs(netCents), commissionCents: -Math.abs(commissionCents)};
 }
 
 // Parse price from StoreKit 2 JWS transaction payload (milliunits in price, or known USD catalog fallback)
+/** Apple marks sandbox, TestFlight and App Review purchases in the signed transaction; none of them is real money */
+export const isTestTx = tx => !!(tx && tx.environment && tx.environment !== "Production");
+
+/* HQ Revenue (Dec 21): a subscription's trial dates and the day renewal was turned off (api/revenue.mjs). It only
+   keeps a record: it never changes what a member can use, and a failure here never stops a purchase or a webhook.
+   cancelledAt: a time = renewal is off (the first one is kept), null = it's on again, left out = no change. */
+export async function noteSubscription(env, {subId, userId, source, test = false, trialStarted = null, trialEnds = null, cancelledAt}){
+  if (!subId || !userId) return;
+  const id = source + ":" + subId, t = new Date().toISOString();
+  const set = cancelledAt === undefined ? "cancelled_at" : cancelledAt === null ? "NULL" : "COALESCE(cancelled_at, excluded.cancelled_at)";
+  try {
+    await env.DB.prepare("INSERT INTO subscription_status (sub_id, user_id, source, test, trial_started, trial_ends, cancelled_at, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT (sub_id) DO UPDATE SET user_id = excluded.user_id, test = excluded.test, trial_started = COALESCE(trial_started, excluded.trial_started), " +
+      "trial_ends = COALESCE(excluded.trial_ends, trial_ends), cancelled_at = " + set + ", updated = excluded.updated")
+      .bind(id, userId, source, test ? 1 : 0, trialStarted, trialEnds, cancelledAt || null, t).run();
+  } catch(e){ console.log("subscription_status", e && e.message); }
+}
+
 export function txGrossCents(tx){
   if (tx && typeof tx.price === "number" && tx.price >= 0) return Math.round(tx.price / 10); // Apple sends price in milliunits
   if (tx && tx.offerType === 1) return 0; // intro free trial
@@ -366,25 +406,54 @@ export async function verifyStripeSignature(rawBody, sigHeader, secret, nowSec =
   return v1Parts.some(v => safeHexEq(v, mac));
 }
 
-export async function stripePost(env, apiPath, formObj){
+export async function stripePost(env, apiPath, formObj, method = "POST"){
   if (!env.STRIPE_SECRET_KEY) throw new Error("stripe_not_configured");
   const base = String(env.STRIPE_API_BASE || "https://api.stripe.com").replace(/\/+$/, "");
   const body = new URLSearchParams();
   for (const [k, v] of Object.entries(formObj || {})){
     if (v !== undefined && v !== null) body.set(k, String(v));
   }
-  const r = await fetch(base + apiPath, {
-    method: "POST",
+  const get = method === "GET", q = body.toString();
+  const r = await fetch(base + apiPath + (get && q ? "?" + q : ""), {
+    method,
     headers: {
       Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
       "Content-Type": "application/x-www-form-urlencoded"
     },
-    body: body.toString(),
+    ...(get ? {} : {body: q}),
     signal: AbortSignal.timeout(15000)
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((j.error && j.error.message) || ("stripe_http_" + r.status));
+  if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || ("stripe_http_" + r.status)), {code: (j.error && j.error.code) || null, http: r.status});
   return j;
+}
+
+/* Stripe moved these fields in its March 2025 version ("basil"), and an account sends events in its own version, so both places are
+   read: a subscription's end date sits on its items, an invoice line's price under pricing.price_details. (Dec 23, tests/pay_practice.mjs) */
+const isoSec = s => s ? new Date(s * 1000).toISOString() : null;
+export function stripeSubEnd(sub){
+  const items = (sub && sub.items && sub.items.data) || [];
+  return isoSec((sub && sub.current_period_end) || Math.max(0, ...items.map(x => +x.current_period_end || 0)));
+}
+export function stripeInvoiceLine(inv){
+  const lines = (inv && inv.lines && Array.isArray(inv.lines.data) && inv.lines.data) || [], end = l => +(l.period && l.period.end) || 0;
+  const l = lines.reduce((a, b) => a && end(a) >= end(b) ? a : b, null);   // a plan change adds a line for the old plan: the one that runs longest is the new one
+  const pd = l && l.pricing && l.pricing.price_details;
+  return {end: l ? isoSec(end(l)) : null, price: String((l && l.price && l.price.id) || (pd && pd.price) || "stripe")};
+}
+/* a subscription Stripe still runs (a trial, a paid plan, or a card it is still trying), so nobody can end up paying twice */
+export async function stripeRunning(env, customerId){
+  if (!customerId) return false;
+  const j = await stripePost(env, "/v1/subscriptions", {customer: customerId, status: "all", limit: 20}, "GET").catch(e => { if (e.code === "resource_missing") return {data: []}; throw e; });
+  return (j.data || []).some(s => ["trialing", "active", "past_due", "unpaid", "paused"].includes(s.status));
+}
+/* Stripe's charge.refunded carries the total given back so far on that charge, so a second part refund counts only what is new */
+export async function stripeRefundPart(env, userId, charge){
+  const id = String(charge.id || ""), total = Number(charge.amount_refunded || charge.amount || 0);
+  const had = id ? await env.DB.prepare("SELECT COALESCE(SUM(-amount_cents), 0) AS n FROM subscription_payments WHERE tx_id = ? OR substr(tx_id, 1, ?) = ?").bind("refund:" + id, id.length + 8, "refund:" + id + ":").first().catch(() => null) : null;
+  const before = Number(had && had.n) || 0;
+  const paid = charge.invoice ? null : await env.DB.prepare("SELECT tx_id FROM subscription_payments WHERE user_id = ? AND source = 'stripe' AND amount_cents = ? ORDER BY paid_at DESC LIMIT 1").bind(userId, Number(charge.amount || 0)).first().catch(() => null);
+  return {cents: Math.max(0, total - before), txId: before ? id + ":" + total : id, originalTxId: paid && paid.tx_id || null};
 }
 
 /* ---------- Sign in with Apple Client Secret, Code Exchange & Token Revocation (App Store 5.1.1(v)) ---------- */

@@ -138,15 +138,15 @@ try {
 
   // A01 welcome: the app icon and MILESET at the top left, the headline low, two paths only
   const wel = await p.evaluate(() => ({
-    mark: document.querySelector(".welcome .wel-brand .wel-mark")?.getAttribute("src"),
+    word: document.querySelectorAll(".welcome .wel-brand svg.word-l").length, besides: document.querySelectorAll(".welcome .wel-brand img, .welcome .wel-brand svg:not(.word-l)").length,
     h1: document.querySelector(".welcome h1")?.textContent,
     start: document.querySelector('.welcome [data-act="d1"]')?.textContent?.trim(),
     login: document.querySelector('.welcome [data-act="authlogin"]')?.textContent?.trim(),
     buttons: Array.from(document.querySelectorAll(".welcome button")).filter(b => b.getBoundingClientRect().height > 0).length,
-    header: !!document.querySelector("#app header.top .logo") || (document.querySelector("#app").innerText.match(/MILESET/g) || []).length !== 1,
+    header: !!document.querySelector("#app header.top .logo") || document.querySelectorAll("#app svg.word-l").length !== 1 || /MILESET/.test(document.querySelector("#app").innerText),
     startTop: document.querySelector('.welcome [data-act="d1"]')?.getBoundingClientRect().top
   }));
-  t(wel.mark === "brand/mileset-mark-192.png", "A01: the real Mileset app icon");
+  t(wel.word === 1 && wel.besides === 0, "A01: only the word MILESET at the top, no M beside it (Boss, Dec 28)", JSON.stringify(wel));
   t(wel.h1 === "Start anywhere. Train for anything.", "A01: the headline");
   t(wel.start === "Get started" && wel.login === "I already have an account" && wel.buttons === 2, "A01: exactly two paths", JSON.stringify(wel));
   t(!wel.header, "A01: no app header (no second MILESET, no bare mark)");
@@ -193,13 +193,15 @@ try {
 
   // A05 about you: rows that open in place
   await next(p);
+  await p.waitForSelector("#g-miles"); t(/How much do you run now\?/.test(await p.innerText(".obg")) && await p.locator("#g-miles .wh-i[aria-selected=\"true\"]").innerText() === "15 mi", "running plans: How much do you run now? starts at 15");
+  await p.waitForTimeout(400); await p.click('.obg:not(.ob-still) .obg-foot [data-act="gnext"]');
   await p.waitForSelector(".ob-about");
   t(await title(p) === "A bit about you", "A05: A bit about you");
   await p.click('[data-act="gopen"][data-v="sex"]');
   await p.click('[data-act="gpick"][data-k="sex"][data-v="m"]');
   await p.click('[data-act="gsheet"][data-v="height"]');   // Dec 21 (polish A): height opens a bottom sheet, Cancel / Done
   await p.waitForSelector(".ob-psheet");
-  await p.selectOption("#g-ft", "5"); await p.selectOption("#g-in", "10");
+  await p.evaluate(() => { const [ft, inch] = document.querySelectorAll(".ob-psheet .wh"); ft.scrollTop = 36; inch.scrollTop = 360; }); await p.waitForTimeout(200);   // the wheels: 4 to 7 ft, 0 to 11 in
   await p.click(".ob-psheet-ok");
   t(/5 ft 10 in/.test(await p.innerText(".ob-about")) && /Male/.test(await p.innerText(".ob-about")), "A05: rows show what was picked");
   await snap(p, "05-about-you.jpg");
@@ -235,7 +237,7 @@ try {
   t(state.signupBodies.length === 0 && /capital/i.test(await p.innerText("#authform .err")), "email: the app refuses a password with no capital letter before calling the server");
   await p.locator("#a-pass").scrollIntoViewIfNeeded();
   await p.screenshot({ path: path.join(SHOTS, "06b-email-password-checklist.jpg"), type: "jpeg", quality: 84 }); savedShots.push("06b-email-password-checklist.jpg");
-  await p.fill("#a-pass", "Mileset-Runner-11!");
+  await p.fill("#a-pass", "Mileset-Runner-11!"); await p.fill("#a-name", "Casey");
   ck = await p.evaluate(() => Array.from(document.querySelectorAll("#pw-str li")).map(el => el.classList.contains("met")));
   t(ck.join() === "true,true,true", "email: all three rules met");
   await p.click('#authform [type="submit"]');
@@ -246,6 +248,12 @@ try {
   t(await title(p) === "Connect your wearable", "A07: Connect your wearable");
   const wt = await p.innerText(".ob-wear");
   t(["Apple Health", "Garmin", "Oura", "WHOOP", "COROS", "Strava"].every(w => wt.includes(w)), "A07: Apple Health, Garmin, Oura, WHOOP, COROS, Strava");
+  // the same files Devices and apps uses (BRAND_LOGOS), and the same letter tile for a brand that hasn't said yes
+  const LOGOS = Object.fromEntries([...fs.readFileSync(path.join(root, "index.html"), "utf8").match(/const BRAND_LOGOS = \{([^}]*)\}/)[1].matchAll(/"?([a-z-]+)"?: "(brand\/[^"]+)"/g)].map(m => [m[1], m[2]]));
+  const tiles = await p.$$eval(".ob-wear .ob-wrow", rows => rows.map(r => { const a = r.querySelector(".atile"), i = a.querySelector("img"), b = a.getBoundingClientRect();
+    return {id: r.querySelector("[data-v]").dataset.v, src: i && i.getAttribute("src"), letter: i ? "" : a.textContent, loaded: !i || i.naturalWidth > 0, size: Math.round(b.width) + "x" + Math.round(b.height)}; }));
+  const off = tiles.filter(x => { const f = LOGOS[x.id === "apple" ? "apple-health" : x.id]; return (f ? x.src !== f : x.src || x.letter !== x.id[0].toUpperCase()) || !x.loaded || x.size !== "56x56"; });
+  t(tiles.length === 6 && !off.length, "A07: the same logo tiles as Devices and apps, all one size " + JSON.stringify(off));
   await p.click('[data-act="gpick"][data-k="wearable"][data-v="apple"]');
   await p.click('[data-act="gpick"][data-k="wearable"][data-v="garmin"]');
   t(!/Connected/.test(await p.innerText(".ob-wear")), "A07: nothing says Connected before it really is");

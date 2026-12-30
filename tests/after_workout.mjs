@@ -1,6 +1,6 @@
 // After-workout sheet (Matthew, Nov 18 10:43am: "after each activity ... a pop up for the bottom of the page next time it's opened
 // like Strava where they can edit the name"). Mocks the API in the browser (no live data): a run synced today slides up once,
-// can be renamed and shared (incl. the mile-splits sticker); it never shows again, and older or hand-logged workouts never pop up.
+// can be renamed and shared (incl. every mile as bars); it never shows again, and older or hand-logged workouts never pop up.
 // Run: node tests/after_workout.mjs  (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -65,9 +65,10 @@ t(details && details.descr === "Felt smooth, negative split the last 3." && deta
   "Save sends only what changed: description, tag, effort, private note, shoes " + JSON.stringify(details));
 // the workout's screen shows it and has an Edit button
 await p.evaluate(() => { const b = [...document.querySelectorAll("nav button, .tabbar button, [data-tab]")].find(x => /activit/i.test(x.textContent + (x.dataset.tab || ""))); b && b.click(); });
-await p.waitForTimeout(800); if (process.env.DBG){ await p.screenshot({path: '/tmp/dbg.png'}); console.log(await p.evaluate(() => [...document.querySelectorAll('nav button, .tabbar button, [data-tab]')].map(x => x.textContent.trim() + '/' + (x.dataset.tab||'')).join(' ; '))); } await p.waitForSelector('.actc .acd', {timeout: 5000}); t(/negative split/.test(await p.textContent(".actc .acd")), "the activity list shows the description");
+await p.waitForTimeout(800); if (process.env.DBG){ await p.screenshot({path: '/tmp/dbg.png'}); console.log(await p.evaluate(() => [...document.querySelectorAll('nav button, .tabbar button, [data-tab]')].map(x => x.textContent.trim() + '/' + (x.dataset.tab||'')).join(' ; '))); } await p.waitForSelector('[data-act="actopen"][data-id="a-today"]', {timeout: 5000});   // Dec 21 cards: the list keeps to name and numbers, the description is on the workout's screen
+t(/Tempo by the river/.test(await p.textContent("#app")), "the activity list shows the new name");
 await p.click('[data-act="actopen"][data-id="a-today"]'); await p.waitForSelector('[data-act="aedit"]');
-const det = await p.evaluate(() => document.querySelector(".adescr").textContent + " | " + [...document.querySelectorAll(".adet-chips span")].map(x => x.textContent).join(",") + " | " + document.querySelector(".anote").textContent);
+const det = await p.evaluate(() => document.querySelector(".adescr").textContent + " | " + [...document.querySelectorAll(".adet-chips span")].map(x => x.textContent).join(",") + " | " + document.querySelector(".apnote").textContent);
 t(/negative split/.test(det) && /Workout/.test(det) && /Pegasus 41/.test(det) && /Felt 7\/10/.test(det) && /calf/.test(det), "the workout's screen shows description, tag, shoes, effort and the private note");
 await p.click('[data-act="aedit"]'); await p.waitForSelector(".back.apl .apls");
 t(/Edit workout/.test(await p.textContent(".apls .apl-k")) && await p.inputValue("#apl-d") !== "", "Edit opens the same sheet with what was saved");
@@ -78,11 +79,12 @@ t(!(await p.$(".back.apl")), "it shows once: reopening the app doesn't bring it 
 // share from the sheet, incl. mile splits (this run has laps)
 await p.evaluate(() => localStorage.removeItem("hy-actpop")); await p.reload();
 await p.waitForSelector(".back.apl .apls", {timeout: 10000});
-await p.click('[data-act="aplshare"]'); await p.waitForSelector('.shs [data-act="shpick"][data-k="splits"]');
-t(true, "Share opens the sticker sheet, with mile splits for a run that has laps");
-await p.click('.shs [data-act="shpick"][data-k="splits"]'); await p.waitForFunction(() => window.__shared, null, {timeout: 10000});
+await p.click('[data-act="aplshare"]'); await p.waitForSelector('.shs .shs-p span[data-k="bars"]');
+t(true, "Share opens the share screen, with every mile as bars for a run that has laps");
+await p.click('.shs .shs-p:has(span[data-k="bars"])'); await p.waitForFunction(() => /mile|km/i.test(document.querySelector(".shs-cap b").textContent), null, {timeout: 5000});
+await p.click('.shs [data-sh="share"]'); await p.waitForFunction(() => window.__shared, null, {timeout: 10000});
 const s = await p.evaluate(() => window.__shared);
-t(s.w === 1080 && s.corner === 0 && /-splits\.png$/.test(s.name), `the splits sticker is a see-through PNG (${s.w}x${s.h})`);
+t(s.corner === 0 && /-bars\.png$/.test(s.name), `the miles picture is a see-through PNG (${s.w}x${s.h})`);
 // Dec 5 (Matthew: "pull the thing down and go on the app and it will automatically save")
 const reopen = async () => { await p.evaluate(() => localStorage.removeItem("hy-actpop")); await p.reload(); await p.waitForSelector(".back.apl .apls", {timeout: 10000}); await p.waitForTimeout(400); };
 await p.click('[data-act="close"]').catch(() => {}); await reopen(); details = null;
@@ -93,10 +95,11 @@ t(!(await p.$(".back.apl")) && details && details.rpe === 5, "closing with X sav
 await reopen(); details = null;
 await p.click('[data-act="aplrpe"][data-n="3"]');
 const pulled = await p.evaluate(async () => {
+  for (const e of [document.querySelector(".sheet.apls"), ...document.querySelectorAll(".sheet.apls *")]) if (e.scrollTop) e.scrollTop = 0;   // from the top, as a finger on the handle; further down the same pull scrolls
   const sh = document.querySelector(".sheet.apls"), el = sh.querySelector(".apl-k") || sh, r = el.getBoundingClientRect(), x = r.left + 20;
   const fire = (type, y) => { const tc = new Touch({identifier: 1, target: el, clientX: x, clientY: y}); el.dispatchEvent(new TouchEvent(type, {bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [tc], targetTouches: type === "touchend" ? [] : [tc], changedTouches: [tc]})); };
   const y = r.top + 5; fire("touchstart", y);
-  let mid = false; for (let i = 1; i <= 12; i++){ fire("touchmove", y + i * 25); await new Promise(z => setTimeout(z, 16)); if (i === 6) mid = /translateY\((\d+)/.test(sh.style.transform) && +RegExp.$1 > 0; }
+  let mid = false; for (let i = 1; i <= 12; i++){ fire("touchmove", y + i * 25); await new Promise(z => setTimeout(z, 16)); if (i === 6) mid = /translate3d\(0(?:px)?, ?(\d+)/.test(sh.style.transform) && +RegExp.$1 > 0; }
   fire("touchend", y + 300); return mid;
 });
 await p.waitForFunction(() => !document.querySelector(".back.apl"), null, {timeout: 3000}).catch(() => {});

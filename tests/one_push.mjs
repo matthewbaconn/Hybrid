@@ -117,7 +117,7 @@ try {
 
   // 3c. the other order: Strava has the run first, the watch reaches Garmin later
   const start2 = start - 86400, local2 = new Date(start2 * 1000).toISOString().slice(0, 19);
-  list = [{id: 880, start_date_local: local2 + "Z", sport_type: "Run", name: "Lunch Run", distance: 8047, moving_time: 2700, average_heartrate: 150, map: {summary_polyline: "abc"}}];
+  list = [...list.filter(a => a.id !== 777), {id: 880, start_date_local: local2 + "Z", sport_type: "Run", name: "Lunch Run", distance: 8047, moving_time: 2700, average_heartrate: 150, map: {summary_polyline: "abc"}}];
   await call(token, "POST", "/api/strava/sync");
   for (let i = 0; i < 12 && !n("SELECT COUNT(*) AS n FROM reviews r JOIN activities a ON a.id = r.activity_id WHERE a.ext_id = '880'"); i++) await sleep(1000);
   const s880 = sql("SELECT id FROM activities WHERE ext_id = '880'")[0];

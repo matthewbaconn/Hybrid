@@ -18,9 +18,9 @@ jobs:
           rm -rf node_modules; mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.56 >/dev/null && npx playwright install --with-deps chromium >/dev/null; ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
       - run: |
           export ROUTES=previews/maps/routes.json OUT=$PWD/shots LIVE=1 PLAIN=1
-          node previews/maps/red.mjs 2>&1 | tail -8
+          node previews/maps/friends.mjs 2>&1 | tail -20
       - if: always()
-        env: {JOB: red, T: "${{ secrets.GITHUB_TOKEN }}"}
+        env: {JOB: friends, T: "${{ secrets.GITHUB_TOKEN }}"}
         run: bash previews/maps/push.sh
   safari:
     if: false

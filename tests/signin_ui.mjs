@@ -17,7 +17,7 @@ import http from "node:http"; import fs from "node:fs"; import path from "node:p
 import {fileURLToPath} from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
-const PORT = 8113;
+const PORT = +(process.env.PORT || 8113);
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
@@ -76,6 +76,14 @@ const attrs = (p, sel) => p.evaluate(s => { const e = document.querySelector(s);
   t(pw2 && pw2.ac === "new-password" && em2 && em2.ac === "username", "sign-up: username + new-password, so the phone offers a strong password and saves it");
   await p.goto("http://localhost:" + PORT + "/?test=1#reset=" + "c".repeat(64)); await p.waitForSelector("#a-pass2", {timeout: 8000});
   t((await attrs(p, "#a-pass")).ac === "new-password" && (await attrs(p, "#a-pass2")).ac === "new-password", "reset: both boxes are new-password");
+  // Dec 22: a used or expired link says so and offers a new one right there
+  await p.route(/\/api\/password\/reset$/, r => r.fulfill({status: 400, json: {error: "That reset link has expired or was already used. Ask for a new one."}}));
+  t(await p.locator('#authform .lgA-foot [data-act="authforgot"]').count() === 0, "reset: no new-link button before anything went wrong");
+  await p.fill("#a-pass", "Secret-pass-123!"); await p.fill("#a-pass2", "Secret-pass-123!"); await p.click("#authform button[type=submit]"); await p.waitForTimeout(700);
+  const again = p.locator('#authform [data-act="authforgot"]');
+  t(/already used/.test(await p.innerText("#authform .err")) && await again.count() === 1, "reset: a used link says so and has an Email me a new link button");
+  if (await again.count()) await again.click(); await p.waitForTimeout(400);
+  t(/Reset password/.test(await p.innerText("#authform")) && await p.locator("#a-email").count() === 1, "reset: the button opens the email step");
   await ctx.close(); }
 
 // 2. Google on: the button, dark and light
@@ -95,8 +103,8 @@ for (const theme of ["dark", "light"]){
       t(await p.evaluate(() => { const l = document.querySelector('#authform [data-act="authlogin"]'), ww = document.querySelector("#authform .ww"); return !!(l && ww && l.getBoundingClientRect().bottom <= ww.getBoundingClientRect().top); }), theme + ", sign-up: 'Already have an account? Log in' sits above the logos");
       const gw = await p.evaluate(() => { const g = document.querySelector("#gbtn").getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(g.width - s.width) <= 2 || g.width >= 399; });
       t(gw, theme + ", sign-up: the box for Google's button is as wide as Create account");
-      // Dec 15 (build 9 audit): the buttons ran edge to edge while the fields sat 16px in
-      const edge = await p.evaluate(() => { const f = document.querySelector("#authform input[type=email], #a-email").getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(f.left - s.left) <= 1 && Math.abs(f.right - s.right) <= 1; });
+      // Dec 15 (build 9 audit): the buttons ran edge to edge while the fields sat 16px in (Dec 22: the fields sit in one inset card, like Log in)
+      const edge = await p.evaluate(() => { const e0 = document.querySelector("#authform input[type=email], #a-email"), f = (e0.closest(".lgA-card") || e0).getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(f.left - s.left) <= 1 && Math.abs(f.right - s.right) <= 1; });
       t(edge, theme + ", sign-up: Create account lines up with the fields, not edge to edge");
       t(w && /rgba\(0, 0, 0, 0\)|transparent/.test(w.bg) && w.strava.length === 1 && w.strava[0].includes(theme === "light" ? "orange" : "white"), theme + ", sign-up: no box behind the logos, Strava's " + (theme === "light" ? "orange" : "white") + " badge (" + JSON.stringify(w) + ")");
     }
@@ -116,6 +124,29 @@ for (const theme of ["dark", "light"]){
   const g = sent.filter(s => s.path === "/api/auth/google");
   t(g.length === 1 && g[0].body.agree === true && g[0].body.name === "Casey" && g[0].body.src === "ui-test" && g[0].body.credential === "header.payload.sig", "box ticked: one request with the credential, the box, the name and the source");
   t(await p.evaluate(() => localStorage.getItem("hp-token")) === "a".repeat(64) && await p.locator("#authform").count() === 0, "signed in: token kept, the sign-up screen is gone");
+  await ctx.close(); }
+
+// 3b. Dec 22 (Matthew: "Yes, line it up"): the email form needs a first name. A blank one (or only spaces) sends nothing and keeps
+// what was typed; Google (and Apple) sign-up never asks for it
+{ const {p, ctx, sent} = await open({auth: u => u === "/api/signup" || u === "/api/auth/google" ? {status: 200, json: {token: "b".repeat(64), user: meJ.user, created: true}} : {status: 500, json: {}}});
+  const signups = () => sent.filter(s => s.path === "/api/signup"), errT = () => p.textContent("#authform .err");
+  await toAuth(p, "signup"); await p.waitForSelector("#fake-g");
+  t(await p.getAttribute("#a-name", "placeholder") === "Required" && await p.getAttribute("#a-name", "aria-required") === "true", "email sign-up: First name says Required, on screen and to VoiceOver");
+  await p.fill("#a-email", "new@t.test"); await p.fill("#a-pass", "Testpass123-1!"); await p.check("#a-agree");
+  for (const [v, what] of [["", "blank"], ["   ", "only spaces"]]){
+    await p.fill("#a-name", v); await p.click('#authform [type="submit"]'); await p.waitForTimeout(300);
+    t(signups().length === 0 && await p.locator("#authform").count() === 1 && /Enter your first name/.test(await errT()), "email sign-up, first name " + what + ": says so and sends nothing");
+    if (!await p.locator("#authform").count()) break; }
+  if (await p.locator("#authform").count()){
+    t(await p.inputValue("#a-email") === "new@t.test" && await p.inputValue("#a-pass") === "Testpass123-1!" && await p.isChecked("#a-agree"), "the email, password and box are kept");
+    await p.fill("#a-name", " Casey "); await p.click('#authform [type="submit"]');
+    await p.waitForFunction(() => localStorage.getItem("hp-token"), null, {timeout: 8000}).catch(() => {});
+    t(signups().length === 1 && signups()[0].body.name === "Casey", "with a first name: one sign-up request, with the name"); }
+  await ctx.close(); }
+{ const {p, ctx, sent} = await open({auth: u => u === "/api/auth/google" ? {status: 200, json: {token: "c".repeat(64), user: meJ.user, created: true}} : {status: 500, json: {}}});
+  await toAuth(p, "signup"); await p.waitForSelector("#fake-g"); await p.check("#a-agree"); await p.click("#fake-g");
+  await p.waitForFunction(() => localStorage.getItem("hp-token"), null, {timeout: 8000}).catch(() => {});
+  t(sent.filter(s => s.path === "/api/auth/google").length === 1, "sign-up with Google, first name blank: goes through as before");
   await ctx.close(); }
 
 // 4. log in with Google, no account yet -> sign-up

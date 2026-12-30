@@ -9,7 +9,7 @@ A member **trained on a day** when that day has any completed workout:
 
 1. an in-app check-off (`done`), or
 2. a lift log (`lift_logs`), or
-3. a workout in `activities`: logged by hand, or synced from Strava, Garmin, Wahoo or any other linked device.
+3. a workout in `activities`: logged by hand, or synced from Garmin, Wahoo or any other linked device **except Strava** (Dec 21, 2026, see Strava below).
 
 Rules that go with it:
 
@@ -31,7 +31,7 @@ Rules that go with it:
 | `trained_ever` | members who trained on any day since joining |
 | `trained_7d` | members who trained in the last 7 days (today and the 6 days before) |
 | `workouts_7d` | training days in the last 7 days: one per member per day, however many check-offs, lifts or synced workouts that day held (a run checked off and synced counts once) |
-| `synced_7d` | workouts that came from a linked device in the last 7 days, per source: `{"strava": {"members": n, "workouts": n}, "garmin": {...}}` |
+| `synced_7d` | workouts that came from a linked device in the last 7 days, per source, never Strava: `{"garmin": {"members": n, "workouts": n}, "whoop": {...}}` |
 
 Everything that reports a trained count builds its SQL from `trainedIn`:
 
@@ -68,7 +68,7 @@ A member has **started** once, on or after their sign-up day, they:
 
 1. logged a workout: an in-app check-off (`done`), a lift log (`lift_logs`) or a workout logged by hand (`activities`,
    source `manual`), or
-2. synced a workout from Garmin or Strava (`activities`, source `garmin` or `strava`), or
+2. synced a workout from Garmin (`activities`, source `garmin`; not Strava since Dec 21), or
 3. logged a meal (`food`).
 
 Every real member counts, plan or not. Oura, WHOOP and Apple Health on their own don't make a member started.
@@ -102,5 +102,30 @@ subscription or an iPhone app token (`push_ios`).
 
 ## Strava
 
-Strava data never goes into AI prompts. These counts are totals (members and workouts per source). The AI-written
-morning brief gets totals only, never a per-member row.
+Strava data never goes into AI prompts, and since Dec 21, 2026 it is in no count either: Strava's API Policy 5.4 bars using it
+for analytics, even as totals. `COUNTED` and `COUNTED_DONE` in `api/trained.mjs` leave out Strava workouts and the sessions the
+server checked off because of one (`done_auto.src = 'strava'`). So a member who only trains through Strava counts as trained
+once they check off a session, log a lift or log a workout in Mileset, and the counts step down on the day this went live.
+"Not trained" can't be read as "didn't train" for a member with Strava linked: don't email them as if they were quiet. The view
+`trained_unknown` (migration 0070) lists those member ids and nothing else.
+
+# Revenue
+
+`api/revenue.mjs` is the one place revenue is counted (HQ > Growth > Revenue, and the AI report). It reads
+`subscription_payments` (one row per charge, a refund is a negative row) and `subscription_status` (trial dates, the day
+renewal was turned off). `tests/revenue.mjs` checks every number against test Apple and Stripe webhooks.
+
+- **MRR**: each active paid plan's price before store fees; a yearly plan counts as a twelfth.
+- **After fees** is an estimate: Apple's rate from `APPLE_NET_RATE` (default keeps 85%), Stripe 2.9% + 30 cents. Don't sum
+  `net_cents`: it is only filled in for members who came through a creator code.
+- **Cancelled**: renewal turned off, refunded, or the paid time ran out, on the day it happened.
+- Left out: Founding and comped members, the owner, robots, Apple sandbox and Stripe test-mode purchases (`test = 1`).
+
+## Does everyone who pays have Pro?
+
+`api/paid_check.mjs` (Dec 24, 2026) runs in the 15-minute job. It reads Stripe's running subscriptions directly, so a payment is
+caught even when Stripe's messages never reach us, and our own Apple records plus any Apple notice no account has claimed. Someone
+who paid or started a trial and has no Pro after 30 minutes becomes one alert on the owner's phone; if Stripe can't be read for 3
+hours, that is an alert too. Pro left on after a full refund or an ended plan is only a count in HQ > Revenue. It never changes a
+member. What it can't see: an iPhone purchase that neither Apple's notice nor the app told us about. `tests/paid_check.mjs`.
+- Totals only. No member id, name or email leaves the code that counts them.

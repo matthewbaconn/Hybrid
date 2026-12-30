@@ -11,6 +11,7 @@
 // Run: node tests/design_guard.mjs
 import fs from "node:fs"; import path from "node:path";
 import { checkTokens } from "./design_tokens.mjs";
+import { checkPromises } from "./promises.mjs";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || !extra ? "" : "\n     " + extra)); if (!ok) bad++; };
@@ -20,6 +21,12 @@ const hits = (re, txt = html) => [...txt.matchAll(re)].map(m => "line " + lineOf
 // 1. text glyph icons
 const glyph = hits(/>\s*(?:‹|›|×|\+|−|&lsaquo;|&rsaquo;|&times;)\s*<\/(?:button|i|span)>/g);
 t(!glyph.length, "no text characters as icons in buttons (use an SVG: .chev, .rchev, svg.stp)", glyph.join("\n     "));
+
+// 1b. every icon asked for by name exists: ic("swim") drew an empty space for weeks, with no error anywhere (Dec 23)
+{ const a = html.indexOf("const IC = {"), have = new Set([...html.slice(a, html.indexOf("\n};", a)).matchAll(/(?:^|',)\s*(\w+):\s*'/gm)].map(m => m[1])), gone = [];
+  for (const m of html.matchAll(/(?<![\w$.])ic\(((?:[^()"']|"[^"]*"|'[^']*')*)\)/g)) for (const s of m[1].split(/,\s*(?=["'][^"']*["']\s*$)/)[0].matchAll(/([=!]==?\s*)?["']([a-z]\w*)["']/g)) if (!s[1] && !have.has(s[2])) gone.push("line " + lineOf(m.index) + ": " + m[0].slice(0, 90));
+  for (const m of html.matchAll(/const \w+_(?:IC|GL) = \{([^<>]*?)\};/g)) for (const s of m[1].matchAll(/:\s*\[?"(\w+)"/g)) if (!have.has(s[1])) gone.push("line " + lineOf(m.index) + ": " + s[1]);
+  t(have.size > 30 && !gone.length, "every icon asked for by name exists in IC", gone.join("\n     ")); }
 
 // 2. typefaces
 const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -35,13 +42,14 @@ t(link && /family=Archivo/.test(link[1]) && (link[1].match(/family=/g) || []).le
 
 // 3. chosen options are never red (the last rule for a selector wins, as in the browser)
 const SEL = /\[aria-pressed="true"\]|\[aria-selected="true"\]|\[aria-checked="true"\]|:checked|\.(?:on|sel|selected|active|picked)\b(?![-\w])/;
-const RED = /var\(--(?:accent|d-red|red)\)|#BE383E|#FF4D5E|#C8102E|#E5484D/i, last = new Map();
+const RED = /var\(--(?:accent|d-red|red)\)|#BE383E|#FF4D5E|#A81F23|#C8102E|#E5484D/i, last = new Map();
 for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
   const bg = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(m[2]); if (!bg) continue;
   for (let sel of m[1].split(",")) { sel = sel.replace(/\s+/g, " ").trim(); if (SEL.test(sel) && !/steps-bar|rwbar|\.logo|tabbar|\.tl-|::/.test(sel)) last.set(sel, {bg: bg[1], line: lineOf(html.indexOf(m[1].trim()))}); }
 }
-// the locked color key v3 (Dec 21) draws a selected tab, segment and day in Mileset red; these three are those
-const KEY_RED = /^(?:\.pa-seg button|\.fz \.fd-d|\.apl-g button)\[/;
+// the locked color key v3 (Dec 21) draws a selected tab, segment and day in Mileset red; these are those, plus the run days on the
+// Training plan page (Dec 22, the drawing Boss approved: run days red, lift days Bone or black, as on the calendar)
+const KEY_RED = /^(?:\.pa-seg button|\.fz \.fd-d|\.apl-g button|\.ed-d\.run)\[/;
 const red = [...last].filter(([k, v]) => RED.test(v.bg) && !KEY_RED.test(k)).map(([k, v]) => k + " (line " + v.line + ")");
 t(!red.length, "a chosen option is white, never brand red", red.join("\n     "));
 
@@ -50,7 +58,7 @@ const plain = hits(/<p class="sub">Loading|["']Loading(?: the [a-z]+)?…["']\)/
 t(!plain.length, "slow screens show placeholder shapes, not \"Loading…\" text", plain.join("\n     "));
 
 // 5. confirm() only where data is deleted for good
-const ALLOWED = [/^Disconnect /, /^"Disconnect /, /^Leave this crew/, /^Turn this off\? Your Shortcut/, /^"Send \\"/,
+const ALLOWED = [/^Disconnect /, /^"Disconnect /, /^Leave this club/, /^Turn this off\? Your Shortcut/, /^"Send \\"/,
   /^Make a new calendar link\?/, /^Turn off your calendar link\?/];   // Dec 6: a reset or turned-off calendar link can't come back
 const conf = [...html.matchAll(/confirm\(\s*("?)([^)]{0,60})/g)].map(m => ({txt: m[2].replace(/^"/, ""), line: lineOf(m.index)})).filter(c => !ALLOWED.some(a => a.test(c.txt) || a.test('"' + c.txt)));
 t(!conf.length, "no new \"Are you sure?\" pop-ups: use toast(msg, undo) instead", conf.map(c => "line " + c.line + ": confirm(" + c.txt).join("\n     "));
@@ -73,7 +81,7 @@ const vps = [...html.matchAll(/<meta name="viewport" content="([^"]*)"|vp\.conte
 t(vps[0] === VIEWPORTS[0] && vps.every(x => VIEWPORTS.includes(x)), "viewport tags unchanged (" + VIEWPORTS[0] + ")", "found: " + vps.join(" | "));
 const ROOT_SIZING = [
   'html: -webkit-text-size-adjust:100% | text-size-adjust:100%',
-  'body: font:var(--fs-15)/1.55 var(--f-body) | padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)',
+  'body: font:var(--fs-15)/1.55 var(--f-body) | padding:var(--sat) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)',
   '.wrap: padding:14px 14px calc(118px + env(safe-area-inset-bottom,0px))',
   '.wrap: padding-inline:14px',
   '.wrap: padding:0 0 calc(92px + env(safe-area-inset-bottom,0px))',
@@ -96,6 +104,12 @@ t(same, "root text size, text-size-adjust and page edges unchanged (no extra pag
 // 9. one set of text sizes, colors and corners (tests/design_tokens.mjs has the rules and how to fix a failure)
 t((/--fs-15:([^;]+)/.exec(html) || [])[1] === "0.9375rem", "body text is still 15px (--fs-15)");
 for (const r of checkTokens(html)) t(!r.bad.length, "tokens: " + r.name, r.bad.slice(0, 25).join("\n     "));
+
+// 10. the words against the code they describe (tests/promises.mjs)
+for (const r of checkPromises()) t(!r.bad.length, "promises: " + r.name, r.bad.slice(0, 25).join("\n     "));
+
+// 11. the rules that protect a member stay free (tests/free_safety.mjs throws when one doesn't)
+try { await import("./free_safety.mjs"); t(true, "safety rules stay free"); } catch (e){ t(false, "safety rules stay free", e.message); }
 
 console.log(bad ? bad + " design check(s) failed" : "design guard: all checks pass");
 process.exit(bad ? 1 : 0);

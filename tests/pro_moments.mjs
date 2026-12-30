@@ -1,6 +1,7 @@
 // Pro moments (Dec 21): the first-moment card, the Free/Pro upgrade sheet, "Keep Pro?" and the monthly recap, "What's next" after a
 // plan, and Ease today. A made-up member, a fixed clock and a mocked API; charging is on in the mock only.
 //   node tests/pro_moments.mjs
+import {mockWx} from "./wx_mock.mjs";
 import fs from "node:fs";import http from "node:http";import path from "node:path";import {fileURLToPath} from "node:url";import {chromium} from "playwright";
 
 const T={".html":"text/html",".js":"text/javascript",".mjs":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".png":"image/png",".json":"application/json",".woff2":"font/woff2",".webmanifest":"application/json"};
@@ -10,7 +11,7 @@ async function open(b,root,{theme="dark",now="2027-01-28T09:41:00-05:00",hash=""
  (0,eval)(fs.readFileSync(root+"/plan.js","utf8"));const HP=globalThis.HP,today=now.slice(0,10),P1=pmod?pmod(prof):prof,plan=HP.buildPlan(P1,"2027-01-04"),acts=[],done=[];let id=0;
  for(let d="2027-01-04";d<today;d=HP.addDays(d,1)){const day=HP.dayOf(plan,d);if(!day)continue;day.sessions.forEach((s,i)=>{if(!(s.mi>0)){done.push(d+"-"+i);return}const P=plan.P,w=s.type==="workout";acts.push({id:"a"+id++,date:d,type:"run",source:"garmin",name:s.title,mi:s.mi,minutes:Math.round(s.mi*(P.E[0]+P.E[1])/2*.95/60*(w?.93:1)*10)/10,avg_hr:w?165:Math.round(142-id*.4),work_pace:w&&P[s.k]>0?Math.round(P[s.k]*.965):null,rpe:w?6:3})})}
  const health=[];for(let k=14;k>=0;k--)health.push({date:HP.addDays(today,-k),sleep_h:7+(k%3)*.4,rhr:52+(k%2),hrv:60+(k%4)*2+(k?0:8),steps:7000+k*90,bb:70,source:"garmin"});
- const lim=free?{limited:true,paywall_enabled:true,auto_adjust:false,dynamic_fuel:false,watch_workouts:false,meal_prep:false,race_search:false,max_devices:1,primary_device:"garmin",paused_devices:[],history_days:30,coach_week:{used:1,limit:3,remaining:2,unlimited:false}}:undefined;
+ const lim=free?{limited:true,paywall_enabled:true,auto_adjust:false,dynamic_fuel:true, fuel_extras:false,watch_workouts:false,meal_prep:false,race_search:false,max_devices:1,primary_device:"garmin",paused_devices:[],history_days:30,coach_week:{used:1,limit:3,remaining:2,unlimited:false}}:undefined;
  const food=[{id:"f1",date:today,meal:"Breakfast",name:"Oatmeal with berries",cal:420,protein:14,carbs:70,fat:9},{id:"f2",date:today,meal:"Snack",name:"Greek yogurt",cal:200,protein:24,carbs:18,fat:4}];
  const me={user:{id:"u1",name:prof.name,email:"a@t.test",created:"2027-01-04T06:00:00Z",terms_at:"2027-01-04T10:00:00Z"},profile:P1,activities:acts,done,lifts:[],food,health,checkins:[],weights:[],features:{ask:true,rough:true},coach:true,ai:{on:true,asked:true,needs:false,available:true},strava:{available:true,connected:false},garmin:{available:true,connected:true,workouts:null},devices:[],push:{key:"",devices:0},
  entitlement:{tier:"free",active:!free,paid:false,source:null,expires_at:null,trial:false,founding_no:null,paywall:true},limits:lim,food_photos:{used:0,limit:1,remaining:1,limited:true},settings:{tz:"America/New_York",morning:"07:00",bedtime:"22:30",run_time:"17:00",lat:40.7,lon:-74,place:"New York"}};
@@ -21,8 +22,9 @@ async function open(b,root,{theme="dark",now="2027-01-28T09:41:00-05:00",hash=""
  p.on("pageerror",e=>console.log("pageerror",e.message));
  const fc=()=>{const time=[],t=[];for(let d=0;d<3;d++)for(let h=0;h<24;h++){time.push(HP.addDays(today,d)+"T"+String(h).padStart(2,"0")+":00");t.push(40+(h>12&&h<18?6:0))}return {current:{temperature_2m:42,apparent_temperature:42,dew_point_2m:30,weather_code:0},daily:{temperature_2m_min:[34],temperature_2m_max:[48]},hourly:{time,temperature_2m:t,apparent_temperature:t,dew_point_2m:t.map(()=>30),precipitation_probability:t.map(()=>0),weather_code:t.map(()=>0),wind_speed_10m:t.map(()=>4)}}};
  await ctx.addInitScript(([th,css,ls])=>{try{for(const [k,v] of [["hp-token","test"],["hy-nask",String(Date.now())],["hy-ftour","1"],["hy-nonew","1"],["hy-theme",th],...ls])localStorage.setItem(k,v)}catch(e){}document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=css;document.head.appendChild(s)})},[theme,css,Object.entries(ls)]);
- await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|geocoding/,r=>r.abort());await p.route(/api\.open-meteo\.com/,r=>r.fulfill({json:fc()}));
+ await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|geocoding/,r=>r.abort());
  await p.route(/hybrid-api\.hybridapp\.workers\.dev/,r=>{const u=new URL(r.request().url()).pathname;return r.fulfill({json:u==="/api/me"?me:u==="/api/food"?{food}:u==="/api/founding"?{left:0,max:100,members:100}:{}})});
+ await mockWx(p, fc());
  if(native)await ctx.addInitScript(()=>{window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{MilesetStoreKit:{getProducts:async()=>({products:[{id:"mileset_monthly",displayPrice:"$12.99",price:12.99,introTrialDays:7,introEligible:true},{id:"mileset_yearly",displayPrice:"$79.99",price:79.99,introTrialDays:7,introEligible:true}]}),restorePurchases:async()=>({transactions:[]})}}}});await p.goto(o+"/index.html"+hash);await p.waitForSelector("#tabbar:not([hidden])",{timeout:15000});await p.waitForTimeout(1800);
  return {p,ctx,s,HP,plan,acts}}
 
@@ -32,7 +34,9 @@ const FULL = {limited: false, paywall_enabled: true, auto_adjust: true, dynamic_
 const tier = (e, more) => m => { m.entitlement = {tier: "paid", active: true, paid: true, source: "apple", expires_at: null, trial: false, founding_no: null, paywall: true, ...e}; m.limits = {...FULL, ...(e.paywall === false ? {paywall_enabled: false} : {})}; if (more) more(m); };
 const USED = m => { m.pro_used = {from: "2026-12-01", photos: {"2027-01-20": 2, "2027-01-28": 4, "2027-01-29": 7}, coach: {"2027-01-28": 6}, watch: {}}; };
 const low = m => { m.checkins = [{date: "2027-01-28", sleep_h: 5.5, sleep_q: 2, soreness: 4, energy: 2, stress: 3}]; m.health = []; };
-const run = async (o, fn) => { const x = await open(b, root, o); try { await fn(x.p, x); } catch(e){ t(false, "threw: " + e.message.split("\n")[0]); } await x.ctx.close(); x.s.close(); };
+// SHOTS=<dir> [THEME=light] saves each case's first screen and its end screen (for the fit-and-feel picture set)
+let shotN = 0; const shot = async (p, tag) => { if (!process.env.SHOTS) return; fs.mkdirSync(process.env.SHOTS, {recursive: true}); await p.waitForTimeout(500); await p.screenshot({path: path.join(process.env.SHOTS, String(shotN).padStart(2, "0") + "-" + tag + "-" + (process.env.THEME || "dark") + ".png")}); };
+const run = async (o, fn) => { if (process.env.THEME && !o.theme) o = {...o, theme: process.env.THEME}; shotN++; const x = await open(b, root, o); try { await shot(x.p, "a"); await fn(x.p, x); await shot(x.p, "b"); } catch(e){ t(false, "threw: " + e.message.split("\n")[0]); } await x.ctx.close(); x.s.close(); };
 const txt = (p, s) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, " ") : ""; }, s);
 const FD = {now: "2027-01-31T09:41:00-05:00", hash: "#food"}, FEB2 = "2027-02-02T18:30:00-05:00";
 const jobs = [
@@ -42,19 +46,16 @@ const jobs = [
    t(await p.locator(".tdy .pm").count() === 1 && /Update my paces 7 days free, then \$79\.99 a year/.test(c), "one card, one button, the price under it");
    const all = await p.evaluate(() => document.body.innerText), f = x.HP.fmtPace;
    t(!all.includes(f(pl.P.T)) && !all.includes(f(pl.P.E[0])) && !all.includes(f(pl.P.L[0])), "none of the updated paces are on the page");
-   await p.click(".pm-go"); await p.waitForTimeout(500); const s = await txt(p, ".sheet.pw-web");
-   t(/A half marathon plan that adapts to you/.test(s) && /Free Pro/.test(s) && /3 a week 40 a day/.test(s) && /Keep Free/.test(s) && !/unlimited|full history/i.test(s), "the button opens Free and Pro side by side, with honest limits");
+   await p.click(".pm-go"); await p.waitForTimeout(500); const top = await txt(p, ".sheet.pw-web .pwx"); await p.click(".sheet.pw-web .pw-see"); await p.waitForTimeout(200); const s = await txt(p, ".sheet.pw-web");
+   t(top.includes(x.HP.fmtTime(pl.pred.half)) && top.includes(x.HP.fmtTime(pl.pred0.half)) && !top.includes(f(pl.P.T)) && /Free Pro/.test(s) && /3 a week 40 a day/.test(s) && /Keep Free/.test(s) && !/unlimited|full history/i.test(s), "the button opens the paywall on the same two race times, with Free and Pro side by side one tap away and honest limits");
    await p.click(".pw-keep"); await p.waitForTimeout(600); await p.click(".pm-x"); await p.waitForTimeout(300);
    t(await p.locator(".pm").count() === 0 && await p.evaluate(() => JSON.parse(localStorage.getItem("hy-pm-pro-u1")).x === "2027-01-28"), "X hides it and remembers the day"); }),
  () => run({...FD}, async (p, x) => {
-   const c = await txt(p, ".fz .pm"), pro = x.HP.fuel(x.plan, {}, x.acts, "2027-01-31"), all = await p.evaluate(() => document.body.innerText);
-   t(/Long run today 8 mi/.test(c) && /Fuel my long run/.test(c), "Food, Free, long run day: " + c.slice(0, 50));
-   t(!all.includes(x.HP.comma(pro.cal)) && !/\+\d{3}/.test(c), "the Pro calorie target isn't on the page"); }),
- () => run({...FD, ls: {"hy-pm-pro-u1": JSON.stringify({x: "2027-01-20"})}}, async p => t(await p.locator(".pm").count() === 0, "hidden for 14 days after an X")),
- () => run({...FD, ls: {"hy-pm-pro-u1": JSON.stringify({at: "2027-01-27", k: "pace"})}}, async p => t(await p.locator(".pm").count() === 0, "at most one a week across Today and Food")),
- () => run({...FD, ls: {"hy-pm-pro-u1": JSON.stringify({at: "2027-01-24", k: "pace"})}}, async p => t(await p.locator(".pm").count() === 1, "and back after 7 days")),
- () => run({mod: low}, async p => { t(await p.locator(".pm").count() === 0, "never on a low recovery day"); t(/Ease today with Pro/.test(await txt(p, ".t6hero .ez")), "Free, low recovery: Ease today names Pro");
-   await p.click(".t6hero .ez"); await p.waitForTimeout(400); t(/Ease it in one tap/.test(await txt(p, ".sheet.pw-web")), "and opens the upgrade sheet, changing nothing"); }),
+   const pro = x.HP.fuel(x.plan, {}, x.acts, "2027-01-31"), rest = x.HP.fuel(x.plan, {}, [], "2027-01-30"), all = await p.evaluate(() => document.body.innerText);
+   t(await p.locator(".pm, .pro-lock").count() === 0 && all.includes(x.HP.comma(pro.cal)) && pro.cal > rest.base, "Food, Free, long run day: the rising target (" + pro.cal + "), no Pro card and no lock"); }),
+ ...[["hidden for 14 days after an X", {x: "2027-01-20"}, 0], ["at most one a week across Today and Food", {at: "2027-01-22", k: "load"}, 0], ["and back after 7 days", {at: "2027-01-20", k: "load"}, 1]].map(([m, v, c]) => () => run({ls: {"hy-pm-pro-u1": JSON.stringify(v)}}, async p => t(await p.locator(".pm").count() === c, m))),
+ () => run({mod: low}, async p => { t(await p.locator(".pm").count() === 0, "never on a low recovery day"); t(/Adjust my plan automatically ?Pro/.test(await txt(p, ".t6hero .ez")), "Free, low recovery: a suggestion, and the automatic part has the Pro label");
+   await p.click(".t6hero .ez"); await p.waitForTimeout(400); t(/Let your plan adjust itself/.test(await txt(p, ".sheet.pw-web")), "and opens the upgrade sheet, changing nothing"); }),
  ...[["Founding", {tier: "founding", source: "founding"}], ["comp", {tier: "comp", source: "comp"}], ["gift", {tier: "referral", source: "referral", referral_free_until: "2027-03-01T00:00:00Z"}], ["paying", {expires_at: "2028-01-04T14:00:00Z"}], ["charging off", {tier: "free", active: false, paid: false, source: null, paywall: false}]]
    .flatMap(([nm, e]) => [{}, FD].map(o => () => run({...o, mod: tier(e)}, async p => t(await p.locator(".pm, .prr").count() === 0, nm + ": no Pro card on " + (o.hash ? "Food" : "Today"))))),
  () => run({mod: m => { m.owner = true; }}, async p => t(await p.locator(".pm").count() === 0, "the owner never sees it")),
@@ -79,12 +80,12 @@ const jobs = [
    await p.click('[data-act="nxrace"]'); await p.waitForTimeout(500); t(await p.locator(".setup").count() === 1, "Pick your next race opens the setup"); }),
  () => run({now: "2027-04-21T09:41:00-04:00", mod: m => { m.activities = []; m.done = []; }}, async p => { t(/No workouts were logged/.test(await txt(p, ".nx")), "nothing logged: it says so, no made-up numbers");
    await p.click('[data-act="nxfit"]'); await p.waitForTimeout(500); t(await p.locator(".setup").count() === 1, "Stay fit opens the setup"); }),
- () => run({mod: tier({expires_at: "2028-01-04T14:00:00Z"}, low)}, async p => {
+ () => run({pmod: p => ({...p, autoAdj: false}), mod: tier({expires_at: "2028-01-04T14:00:00Z"}, low)}, async p => {
    const puts = []; p.on("request", r => { if (r.method() === "PUT" && /\/api\/profile/.test(r.url())) puts.push(r.postDataJSON().profile); });
    const was = await txt(p, ".t6hero .t6t"); await p.click('[data-act="easetoday"]'); await p.waitForTimeout(500);
-   t(/^Short easy run/.test((await txt(p, ".t6hero .t6lab")).replace(/^.*· /, "")) || await txt(p, ".t6hero .t6t") !== was, "Pro, low recovery: one tap makes today easier (" + was + " to " + await txt(p, ".t6hero .t6t") + ")");
+   t(/^Short easy run/.test((await txt(p, ".t6hero .t6lab")).replace(/^.*· /, "")) || await txt(p, ".t6hero .t6t") !== was, "Pro, automatic adjusting off, low recovery: one tap makes today easier (" + was + " to " + await txt(p, ".t6hero .t6t") + ")");
    t(puts[0] && Object.values(puts[0].custom || {}).some(c => /^Eased for a low recovery day/.test(c.why)), "saved with the plan, as a changed workout");
-   await p.click('[data-act="easeback"]'); await p.waitForTimeout(500); t(await txt(p, ".t6hero .t6t") === was && puts[1] && !puts[1].custom, "Put it back returns the planned session"); }),
+   await p.click('[data-act="easeback"]'); await p.waitForTimeout(500); t(await txt(p, ".t6hero .t6t") === was && puts[1] && !puts[1].custom, "Undo returns the planned session"); }),
  // Free: lifts keep the same sets; buying Pro brings the Pro plan and unlocks everything right away, without closing the app
  () => { let me; const P4 = p => ({...p, pv: 4}); (0, eval)(fs.readFileSync(root + "/plan.js", "utf8"));
    const H = globalThis.HP, lift = free => { try { H.setFree(free); return H.buildPlan(P4(prof), "2027-03-15").weeks.filter(w => w.start >= "2027-03-08" && !/lighter/.test(w.phase)).flatMap(w => w.days.flatMap(d => d.sessions.length === 1 && d.sessions[0].type === "lift" ? [[d.date, d.sessions[0].steps[0][0]]] : []))[0]; } finally { H.setFree(null); } };

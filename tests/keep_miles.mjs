@@ -7,6 +7,7 @@ import {answerTracking} from "./run_walk.mjs";
 //   - an existing member can change or turn it off later from Settings > Race, training days and lifting
 //   - Your setup lists the kept miles
 // Plan logic for kept miles is in tests/plan_features.mjs.
+// Dec 22: a member with a plan edits it on the Goals and Training plan pages (tests/goals_edit.mjs), not the setup steps.
 // Run: node tests/keep_miles.mjs  (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -34,7 +35,7 @@ const wkMiles = () => p.evaluate(pr => HP.buildPlan(pr).weeks[1].days.reduce((a,
 // page.evaluate(() => plan / go() / renderTraining()) probes crashed on every run, so this test never really ran.
 const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms){ if (f()) return true; await p.waitForTimeout(100); } return false; };
 const built = async () => { await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(300); };
-const editPlan = async () => { await p.evaluate(() => (document.querySelector('[data-act="profile"]').click(), document.querySelector('.pfs [data-act="menu"]').click())); await p.click('[data-scr="set-train"]'); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?"); };
+const editPlan = async () => { await p.evaluate(() => (document.querySelector('[data-act="profile"]').click(), document.querySelector('.pfs [data-act="menu"]').click())); await p.click('[data-scr="set-train"]'); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector('.ed[data-ed="goals"]'); await p.click('[data-act="gp-next"]'); await p.waitForSelector('.ed[data-ed="plan"]'); };
 const setupHtml = async () => { await p.click('#tabbar [data-tab="training"]'); await p.click('[data-scr="t-setup"]'); await p.waitForTimeout(300); const h = await p.innerHTML("#app"); await p.click('#tabbar [data-tab="today"]').catch(() => {}); await p.waitForTimeout(200); return h; };
 const finish = async () => { for (let i = 0; i < 2; i++) await next(); await p.waitForSelector("#s-long"); await p.click('[data-act="next"]'); };
 try {
@@ -63,15 +64,15 @@ try {
   t(/Running kept<\/dt><dd>30 mi a week</.test(await setupHtml()), "Your setup lists the kept miles");
   if (SHOTS) await p.click('#tabbar [data-tab="plan"]'), await p.waitForTimeout(1200), await p.screenshot({path: SHOTS + "/keep-miles-week.png", fullPage: true});
   // change it later from Settings
-  await editPlan(); await next(); await p.waitForSelector("#s-keepmi");
-  t(await p.inputValue("#s-keepmi") === "30", "editing the plan shows the slider where it was");
-  await p.fill("#s-keepmi", "18"); await finish();
+  const keep = async txt => { await p.click('[data-act="gp-num"][data-k="keepMi"]'); await p.click('.eds .wh-i:text-is("' + txt + '")'); await p.waitForTimeout(700); await p.click('[data-act="gp-done"]'); await p.waitForTimeout(400); await p.click('[data-act="gp-save"]'); };
+  await editPlan();
+  t(/30 mi a week/.test(await p.innerText('[data-act="gp-num"][data-k="keepMi"]')), "editing the plan shows the miles where they were");
+  await keep("18 mi a week");
   await until(() => saved && saved.keepMi === 18); await built();
   const m2 = await wkMiles();
-  t(saved && saved.keepMi === 18 && Math.abs(m2 - 18) <= 2, "moving the slider rebuilds the plan around the new miles (" + m2 + ")");
+  t(saved && saved.keepMi === 18 && Math.abs(m2 - 18) <= 2, "changing the miles rebuilds the plan around the new miles (" + m2 + ")");
   // turning it off goes back to the plan picking
-  await editPlan(); await next(); await p.waitForSelector("#s-keep");
-  await pick("keepRun", "0"); await finish();
+  await editPlan(); await keep("Off");
   await until(() => saved && !("keepMi" in saved)); await built();
   t(saved && !("keepMi" in saved), "turning it off removes the kept miles");
 } catch(e){ t(false, "test crashed: " + (e && e.message || e)); }

@@ -695,7 +695,7 @@ function runMin(a){ const r = rows[a.id]; if (!r || a.code !== "w" || !r[2]) ret
 function renderOffice(){ const el = document.getElementById("wnow"); if (!el) return;
   const now = agents.filter(a => a.code === "w" || a.code === "x"), dur = m => m == null ? "" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
   el.innerHTML = now.length ? now.map(a => { const m = runMin(a), late = a.code === "x" || (m != null && m > LATE_MIN);
-    return `<div class="wn${late ? " late" : ""}"><b>${esc(a.t.n)}</b> ${late ? "· looks stuck" : "· working"}<small>${m != null ? "running " + dur(m) : esc(STATE[a.code][0])}${late && a.code !== "x" ? " (over 2 h)" : ""}</small></div>`; }).join("")
+    return `<div class="wn${late ? " late" : ""}"><b>${esc(a.t.n)}</b> ${late ? "· looks stuck" : "· working"}<small>${m != null ? "running " + dur(m) : esc((STATE[a.code] || STATE.n)[0])}${late && a.code !== "x" ? " (over 2 h)" : ""}</small></div>`; }).join("")
     : `<div class="none">Nobody is running right now.</div>`;
   const sc = document.getElementById("ofscores"); if (!sc) return;
   sc.innerHTML = agents.filter(a => a.id !== "vesper").map(a => { const d = desk(a.id), v = d && d.score != null && d.score !== "" ? d.score : null;
@@ -1179,7 +1179,7 @@ function renderEmployees(){
   el.querySelectorAll(".emp[data-id]").forEach(x => x.onclick = () => openSheet(x.dataset.id));
 }
 function workspace(id){
-  const a = byId[id]; if (!a) return ""; const s = empStats(a), x = X(), r = rows[id], st = STATE[a.code];
+  const a = byId[id]; if (!a) return ""; const s = empStats(a), x = X(), r = rows[id], st = STATE[a.code] || STATE.n;
   const sched = x && x.roles && x.roles[id];
   const hist = s.d && s.d.hist && s.d.hist.length ? s.d.hist.map(h => li(`<span class="${rtone[h[1]] || "sk"}">${esc(rword[h[1]] || h[1])}</span> ${h[2] ? linkify(clip(h[2], 160), h[3]) : ""}`, "", esc(fmtT(h[0])))).join("") : `<div class="empty">${PRIV ? "No runs in the last 3 days." : "Private. Unlock to see the history."}</div>`;
   const jobs = s.d && s.d.jobs && s.d.jobs.length ? s.d.jobs.map(j => li(`<span class="pill">#${esc(j[0])}</span>${esc(clip(j[1], 160))}`, esc(j[2] || ""))).join("") : `<div class="empty">${PRIV ? "No open assignments in the backlog." : "Private."}</div>`;
@@ -1520,7 +1520,7 @@ function renderBrief(){
   // 1. healthy?
   if (!f) Q.push(["a", "Is the company healthy?", "Waiting for the live feed.", "", "hq"]);
   else if (f.ok === false) Q.push(["r", "Is the company healthy?", "The site or app needs attention.", "Vesper is on it and will message you.", "hq"]);
-  else if (bad.length) Q.push(["r", "Is the company healthy?", `${bad.length} employee${bad.length === 1 ? " needs" : "s need"} a look.`, bad.map(a => `${a.t.n} (${STATE[a.code][0].toLowerCase()})`).join(", "), "team"]);
+  else if (bad.length) Q.push(["r", "Is the company healthy?", `${bad.length} employee${bad.length === 1 ? " needs" : "s need"} a look.`, bad.map(a => `${a.t.n} (${(STATE[a.code] || STATE.n)[0].toLowerCase()})`).join(", "), "team"]);
   else if (stale > 40) Q.push(["a", "Is the company healthy?", "Live feed is delayed.", `Last update ${ago(f.t)}. Vesper may be offline.`, "hq"]);
   else Q.push(["g", "Is the company healthy?", "Yes. Site is up and nothing is stuck.", `No silent failures: ${sk[0]} of ${sk[1]} days.`, "team"]);
   // 2. growing?

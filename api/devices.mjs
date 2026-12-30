@@ -13,6 +13,8 @@
 
    Every base URL can be pointed at a stand-in with a var (<ID>_BASE) so tests never call the real services. */
 
+import { whoopStats, ouraStats } from "./act_stats.mjs";
+
 const dateOf = s => String(s || "").slice(0, 10);
 const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const r2 = x => Math.round(x * 100) / 100;
@@ -23,9 +25,19 @@ const pct = x => x >= 0 && x <= 100 ? Math.round(x) : null;
 const hrv = x => x >= 5 && x <= 300 ? Math.round(x) : null;
 const hours = sec => { const h = sec / 3600; return h >= 1 && h <= 16 ? r2(h) : null; };
 const kcal = x => x > 0 && x < 20000 ? Math.round(x) : 0;
+/* Sleep stages (Dec 21, 2026): minutes of deep, REM, light and awake for one night, or null. All of deep, REM and light must be
+   real numbers and add up to at least an hour, so a tracker that sends no stages (or only some) shows none: nothing is guessed. */
+const stageMin = v => { const n = Math.round(+v); return v != null && v !== "" && isFinite(n) && n >= 0 && n <= 960 ? n : null; };
+export function sleepStages(deep, rem, light, awake){
+  const o = {deep_m: stageMin(deep), rem_m: stageMin(rem), light_m: stageMin(light), awake_m: stageMin(awake) ?? 0};
+  if (o.deep_m == null || o.rem_m == null || o.light_m == null) return null;
+  const asleep = o.deep_m + o.rem_m + o.light_m;
+  return asleep >= 60 && asleep <= 960 ? o : null;
+}
+const sec = v => v == null || v === "" ? null : +v / 60;   // seconds -> minutes, keeping "not sent" apart from 0
 export const SPORT = t => { t = String(t || "").toLowerCase();
   return /run|jog|trail|treadmill/.test(t) ? "run" : /cycl|bik|ride|spin|indoor_?cycling|mtb/.test(t) ? "bike" : /swim/.test(t) ? "swim"
-    : /weight|strength|lift|functional|crossfit|hiit|powerlift|gym|core|bootcamp/.test(t) ? "lift" : "other"; };
+    : /weight|strength|lift|functional|cross[ _]?(train|fit)|hiit|high[ _]?intensity|gym|core|bootcamp/.test(t) ? "lift" : "other"; };
 // local clock time "YYYY-MM-DDTHH:MM" (the format Strava and Garmin rows use), from a UTC instant and an offset in minutes
 export const localStamp = (utcMs, offMin) => isFinite(utcMs) && utcMs > 0 ? new Date(utcMs + (offMin || 0) * 60e3).toISOString().slice(0, 16) : null;
 // minutes a time zone is ahead of UTC at a moment ("America/New_York" in December -> -300); 0 when unknown
@@ -60,11 +72,12 @@ export const DEVICES = {
       for (const s of await all("/v2/usercollection/daily_readiness")) if (isDay(s.day)) day(s.day).recovery = pct(s.score);
       // the main night only (type long_sleep); naps don't count as the night's sleep
       for (const s of await all("/v2/usercollection/sleep")) if (isDay(s.day) && (s.type === "long_sleep" || !s.type)){
-        const d = day(s.day); d.sleep_h = hours(s.total_sleep_duration); d.rhr = hr(s.lowest_heart_rate); d.hrv = hrv(s.average_hrv); }
+        const d = day(s.day); d.sleep_h = hours(s.total_sleep_duration); d.rhr = hr(s.lowest_heart_rate); d.hrv = hrv(s.average_hrv);
+        d.stages = {deep: sec(s.deep_sleep_duration), rem: sec(s.rem_sleep_duration), light: sec(s.light_sleep_duration), awake: sec(s.awake_time)}; }
       const acts = (await all("/v2/usercollection/workout")).map(w => { const a = fromIso(w.start_datetime), b = Date.parse(w.end_datetime);
         return act({ext_id: String(w.id || ""), date: a.date, start_local: a.start, type: SPORT(w.activity), sport: String(w.activity || "").slice(0, 40) || null,
           name: (w.label || String(w.activity || "Workout").replace(/_/g, " ").replace(/^./, c => c.toUpperCase())).slice(0, 80),
-          minutes: Math.round((b - Date.parse(w.start_datetime)) / 60e3), mi: mi(w.distance), cal: kcal(w.calories)}); }).filter(Boolean);
+          minutes: Math.round((b - Date.parse(w.start_datetime)) / 60e3), mi: mi(w.distance), cal: kcal(w.calories), stats: ouraStats(w)}); }).filter(Boolean);
       return {acts, days: Object.values(days)};
     }
   },
@@ -85,7 +98,8 @@ export const DEVICES = {
       for (const s of sleeps){ if (s.nap) continue; const end = localStamp(Date.parse(s.end), offMin(s.timezone_offset)), d = dateOf(end); if (!isDay(d)) continue; byId[s.id] = d;
         const st = (s.score && s.score.stage_summary) || {};
         const asleep = (st.total_in_bed_time_milli || 0) - (st.total_awake_time_milli || 0);
-        const x = day(d); x.sleep_h = hours(asleep / 1000); x.sleep_score = pct(s.score && s.score.sleep_performance_percentage); }
+        const x = day(d); x.sleep_h = hours(asleep / 1000); x.sleep_score = pct(s.score && s.score.sleep_performance_percentage);
+        const ms = v => v == null ? null : v / 60000; x.stages = {deep: ms(st.total_slow_wave_sleep_time_milli), rem: ms(st.total_rem_sleep_time_milli), light: ms(st.total_light_sleep_time_milli), awake: ms(st.total_awake_time_milli)}; }
       for (const r of await all("/developer/v2/recovery")){ const sc = r.score || {}; if (r.score_state && r.score_state !== "SCORED") continue;
         const d = byId[r.sleep_id] || dateOf(r.created_at); if (!isDay(d)) continue;
         const x = day(d); x.recovery = pct(sc.recovery_score); x.rhr = hr(sc.resting_heart_rate); x.hrv = hrv(sc.hrv_rmssd_milli); }
@@ -93,7 +107,7 @@ export const DEVICES = {
         return act({ext_id: String(w.id || ""), date: dateOf(s), start_local: s, type: SPORT(w.sport_name), sport: String(w.sport_name || "").slice(0, 40) || null,
           name: String(w.sport_name || "Workout").replace(/[-_]/g, " ").replace(/^./, c => c.toUpperCase()).slice(0, 80),
           minutes: Math.round((Date.parse(w.end) - Date.parse(w.start)) / 60e3), mi: mi(sc.distance_meter), cal: kcal((sc.kilojoule || 0) / 4.184),
-          avg_hr: hr(sc.average_heart_rate), max_hr: hr(sc.max_heart_rate), elev_ft: ft(sc.altitude_gain_meter)}); }).filter(Boolean);
+          avg_hr: hr(sc.average_heart_rate), max_hr: hr(sc.max_heart_rate), elev_ft: ft(sc.altitude_gain_meter), stats: whoopStats(sc)}); }).filter(Boolean);
       return {acts, days: Object.values(days)};
     }
   },
@@ -133,7 +147,8 @@ export const DEVICES = {
           minutes: isoMin(w.duration), mi: mi(w.distance), cal: kcal(w.calories), avg_hr: hr(w.heart_rate && w.heart_rate.average), max_hr: hr(w.heart_rate && w.heart_rate.maximum), utc_off: o}); })
         .filter(a => a && inRange(a.date));
       const sl = await get(base + "/v3/users/sleep");
-      for (const n of (sl && sl.nights) || []) if (inRange(n.date)){ const x = day(n.date); x.sleep_h = hours((n.light_sleep || 0) + (n.deep_sleep || 0) + (n.rem_sleep || 0)); x.sleep_score = pct(n.sleep_score); }
+      for (const n of (sl && sl.nights) || []) if (inRange(n.date)){ const x = day(n.date); x.sleep_h = hours((n.light_sleep || 0) + (n.deep_sleep || 0) + (n.rem_sleep || 0)); x.sleep_score = pct(n.sleep_score);
+        x.stages = {deep: sec(n.deep_sleep), rem: sec(n.rem_sleep), light: sec(n.light_sleep), awake: sec(n.total_interruption_duration)}; }
       const rc = await get(base + "/v3/users/nightly-recharge");
       for (const n of (rc && rc.recharges) || []) if (inRange(n.date)){ const x = day(n.date); x.hrv = hrv(n.heart_rate_variability_avg); x.rhr = x.rhr ?? hr(n.heart_rate_avg);
         // Nightly Recharge status 1 (very poor) to 6 (very good) -> 0 to 100
@@ -263,8 +278,11 @@ export function getter(env, id, tok, f = fetch){
 // same workout from two places: same day and kind; distance within 5% (or 0.2 mi) when both have one (WHOOP and Oura often
 // have none); with both start times, starts within 10 minutes and durations within 25% (devices count stops differently),
 // otherwise durations within 3 minutes
+// Dec 22: a ring often calls a workout just "Other" while the watch says Strength. When both start times agree, "other" next to
+// a named kind is the same workout. Never for a Strava copy: its name may not be copied onto another source's row.
 export function sameWorkout(a, b){
-  if (a.date !== b.date || a.type !== b.type) return false;
+  if (a.date !== b.date) return false;
+  if (a.type !== b.type && !((a.type === "other" || b.type === "other") && a.start_local && b.start_local && a.source !== "strava" && b.source !== "strava")) return false;
   if (a.mi > 0 && b.mi > 0 && Math.abs(a.mi - b.mi) > Math.max(0.2, 0.05 * Math.max(a.mi, b.mi))) return false;
   const ma = a.minutes || 0, mb = b.minutes || 0;
   if (a.start_local && b.start_local){
@@ -273,6 +291,9 @@ export function sameWorkout(a, b){
   }
   return Math.abs(ma - mb) <= 3;
 }
+// two copies of one workout: a, but with b's kind and name when a has no name of its own ("Rowing" from a ring stays Rowing)
+export const noName = a => a.type === "other" && /^(other|workout|activity|\s)*$/i.test(String(a.sport || "") + " " + String(a.name || ""));
+export const keepKind = (a, b) => noName(a) && b.type && b.type !== "other" ? {...a, type: b.type, sport: b.sport || a.sport, name: b.name || a.name} : a;
 // fetch with our User-Agent and a time limit, for the calls outside getter (register, revoke)
 export const uaFetch = (f = fetch) => (u, o = {}) => f(u, {...o, headers: {"User-Agent": UA, ...(o.headers || {})}, signal: AbortSignal.timeout(10000)});
 // which copy of one workout to keep: Garmin first (the coach may read it), then a direct device, then Strava

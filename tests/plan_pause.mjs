@@ -45,4 +45,22 @@ const hf = HP.addDays(hy.start, 14), hyp = HP.buildPlan({goal: "hyrox", raceDate
 const hd = hyp.weeks.flatMap(w => w.days), hb = hd.filter(d => d.date > HP.addDays(hf, 2) && d.date <= HP.addDays(hf, 9)).flatMap(d => d.sessions);
 t(hd.filter(d => d.date >= hf && d.date <= HP.addDays(hf, 2)).every(d => d.paused && !d.sessions.length), "HYROX: paused days rest");
 t(hb.length && hb.every(s => s.back === 1 && /Easing back in/.test(s.why)), "HYROX: every session in the week back is marked easier");
+// 1-day and 2-day absences adjust paused day(s), short ramp back, and week totals
+const d1 = HP.addDays(plain.start, 14), p1 = HP.buildPlan({...base, pauses: [{from: d1, to: d1, why: "travel"}]}, today);
+const p1Days = p1.weeks.flatMap(w => w.days), at1 = d => p1Days.find(x => x.date === d);
+t(at1(d1).paused && !at1(d1).sessions.length, "1-day pause: paused day rests");
+const r1Days = [1, 2].map(k => HP.addDays(d1, k)).filter(d => at1(d).sessions.length);
+t(r1Days.length > 0 && r1Days.every(d => at1(d).back === 1) && !at1(HP.addDays(d1, 3)).back, "1-day pause: ramp days with sessions ease back, day 3 is back to normal");
+t(JSON.stringify(at1(HP.addDays(d1, 3)).sessions.map(s => s.title)) === JSON.stringify(atP(HP.addDays(d1, 3)).sessions.map(s => s.title)), "1-day pause: day 3 matches plain plan");
+t(p1.weeks[2].miles < plain.weeks[2].miles, "1-day pause: week miles adjusted (" + plain.weeks[2].miles + " -> " + p1.weeks[2].miles + ")");
+
+const d2Start = HP.addDays(plain.start, 17), d2End = HP.addDays(d2Start, 1);   // Thu-Fri: followed by Sat, Sun, Mon (all session days)
+const p2 = HP.buildPlan({...base, pauses: [{from: d2Start, to: d2End, why: "sick"}]}, today);
+const p2Days = p2.weeks.flatMap(w => w.days), at2 = d => p2Days.find(x => x.date === d);
+t(at2(d2Start).paused && at2(d2End).paused && !at2(d2Start).sessions.length && !at2(d2End).sessions.length, "2-day pause: both paused days rest");
+const r2Days = [1, 2, 3].map(k => HP.addDays(d2End, k)).filter(d => at2(d).sessions.length);
+t(r2Days.length >= 2 && r2Days.every(d => at2(d).back === 1) && !at2(HP.addDays(d2End, 4)).back, "2-day pause: 3-day ramp eases back session days, day 4 is back to normal");
+t(JSON.stringify(at2(HP.addDays(d2End, 4)).sessions.map(s => s.title)) === JSON.stringify(atP(HP.addDays(d2End, 4)).sessions.map(s => s.title)), "2-day pause: day 4 matches plain plan");
+t(p2.weeks[2].miles < plain.weeks[2].miles, "2-day pause: week miles adjusted (" + plain.weeks[2].miles + " -> " + p2.weeks[2].miles + ")");
+
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

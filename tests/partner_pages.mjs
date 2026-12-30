@@ -3,7 +3,7 @@
 // Checks: the live data file is valid and every page is up to date; adding a club or gym writes one page whose every
 // app link carries ?src=club_<slug> / gym_<slug> (a tag the app and API keep whole); bad entries are refused (no
 // "agreed" date, markup, an email or phone in a name, a duplicate slug); a removed partner's page goes, other pages stay;
-// the page reuses the live Founding 100 countdown and the first-touch source script; HQ joins the partner list to the
+// the page reuses the date-based offer and the first-touch source script; HQ joins the partner list to the
 // per-source counts, shows partners that brought nobody yet and ignores every other source.
 import fs from "node:fs"; import path from "node:path"; import os from "node:os";
 import {execFileSync} from "node:child_process";
@@ -32,12 +32,12 @@ for (const tag of ["club_treasure-coast-running", "gym_iron-and-oak-fitness"])  
   t(/^[a-z0-9_-]{1,48}$/.test(tag), "tag " + tag + " is one the app and the API keep as is");
 t(!/\{\{|\}\}/.test(club + gym), "no template slot left unfilled");
 t(/Iron &amp; Oak Fitness/.test(gym) && !/Iron & Oak/.test(gym), "names are escaped");
-t(/Founding 100 · Treasure Coast Running · Vero Beach, FL/.test(club) && !/Vero Beach/.test(gym), "the city shows only when given");
+t(/Treasure Coast Running · Vero Beach, FL/.test(club) && !/Vero Beach/.test(gym), "the city shows only when given");
 t(/Your club runs count\./.test(club) && /Strength days that don&#39;t wreck your runs\./.test(gym), "the first card fits a club or a gym");
-t(/id="fspots"/.test(club) && /\/api\/founding/.test(club), "reuses the live Founding 100 spots-left countdown");
+t(/Everyone who joins before January 1, 2027/.test(club) && !/\/api\/founding/.test(club), "shows the date without a spots countdown");
 t(/ms-src/.test(club) && /first one wins/.test(club), "keeps the site's first-touch source script");
 t(/<meta name="robots" content="noindex">/.test(club) && /<link rel="canonical" href="https:\/\/milesetapp\.com\/founding\/treasure-coast-running">/.test(club), "noindex, with its own canonical address");
-t(/AI coaching for every endurance sport, plus food tracking and nutrition guidance, in one app/.test(club), "leads with the positioning: AI coaching for every endurance sport plus food tracking and nutrition guidance");
+t(/AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition guidance, in one app/.test(club), "leads with the positioning: AI coaching for the sports the plans cover, plus food tracking and nutrition guidance");
 t(!/@(?!media)[a-z0-9.-]+\.[a-z]{2,}/i.test(club.replace(/milesetapp@gmail\.com/g, "")), "no email address on the page apart from Mileset's own contact");
 
 // 3. what gets refused

@@ -2,8 +2,9 @@
 //   node tests/fuel_days.mjs            checks
 //   node tests/fuel_days.mjs --table    also prints the target tables used in the pull request
 import fs from "node:fs"; import path from "node:path";
+import {fileURLToPath} from "node:url";
 import "../plan.js";
-const HP = globalThis.HP, root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const HP = globalThis.HP, root = fileURLToPath(new URL("../", import.meta.url));
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const START = "2027-01-04", W = 165, KG = W / 2.2046;
 const base = {name: "T", age: 35, sex: "m", weight: W, weekly: 20, longest: 8, days: [0, 1, 2, 4, 5, 6], longDay: 5, lifts: 2, liftExp: "Some", hours: 8, fitLevel: "some",
@@ -95,7 +96,7 @@ t(/HP\.raceFuel\(/.test(fph) && !/v\.min < 150 \? 45/.test(fph), "the Race fueli
 
 const cut2 = (a, z) => html.slice(html.indexOf("function " + a), html.indexOf(z, html.indexOf("function " + a)));
 const UI = new Function("HP", "F", "planX", "dateX", "actsX", `const TODAY = dateX, fdate = dateX, plan = planX, food = {}, dayOf = d => HP.dayOf(planX, d), comma = HP.comma, esc = x => String(x), escU = esc, ic = () => "", eaten = () => ({cal: 0, protein: 0, carbs: 0, fat: 0}),
-  fuelSt = () => ({k: ""}), milesetLock = () => "", fuelFor = () => F(planX, dateX, actsX), TYPE = {bike: "Ride", easy: "Easy run", race: "Race", lift: "Strength", swim: "Swim"};
+  fuelSt = () => ({k: ""}), milesetLock = () => "", srcBtn = () => "", fuelFor = () => F(planX, dateX, actsX), TYPE = {bike: "Ride", easy: "Easy run", race: "Race", lift: "Strength", swim: "Swim"};
   ${cut2("foodTrainLine", "function recentFoods")} ${cut2("fuelCard", "function foodCard")}
   return {card: fuelCard(fuelFor()).replace(/<[^>]+>/g, " ").replace(/\\s+/g, " "), line: (foodTrainLine(dateX) || {}).t};`);
 const num = x => +String(x).replace(/,/g, "");

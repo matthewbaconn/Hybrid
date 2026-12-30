@@ -766,7 +766,7 @@ const CSS = `
 .ao-ctl button{pointer-events:auto;margin-top:8px;min-width:44px;height:44px;border-radius:12px;background:rgba(21,27,39,.88);border:1px solid #2c374c;color:var(--ink);font-size:20px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .ao-ctl button:hover{border-color:var(--sky)} .ao-ctl button:disabled{opacity:.4;cursor:default} .ao-ctl button[hidden]{display:none}
 .ao-ctl [data-ao-z=fit]{font-size:14px;padding:0 14px} .ao-ctl [data-ao-mail]{position:relative}
-.ao-mn{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+.ao-mn{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#e5484d;color:#fff;font-size:12px;font-weight:800;line-height:18px;text-align:center}
 .ao-mn.turn{background:#f5b84a;color:#1a1206;min-width:10px;width:10px;height:10px;padding:0;top:-2px;right:-2px} .ao-ctl svg{width:18px;height:18px}
 .ao-ctl [data-ao-snd] .on{display:none} .ao-ctl [data-ao-snd][aria-pressed=true] .on{display:block} .ao-ctl [data-ao-snd][aria-pressed=true] .off{display:none}
 .ao-ctl [data-ao-snd][aria-pressed=true]{border-color:var(--sky)}

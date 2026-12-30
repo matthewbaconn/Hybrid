@@ -81,7 +81,13 @@ try {
     const rows = await p.$$eval("#onb .onb-p:not(.gone) .onb-row b", e => e.map(x => x.textContent));
     t(JSON.stringify(rows) === JSON.stringify(["Garmin Connect", "Apple Health", "Strava", "Oura", "WHOOP"]), "Workouts: Garmin, Apple Health, Strava; Recovery: Oura, WHOOP (" + rows.join(", ") + ")");
     t(/COROS and Zwift/.test(await txt(p, "#onb .onb-p:not(.gone)")), "Strava says it covers COROS and Zwift");
-    t(!!(await p.$('#onb [data-act="onbcon"][data-dev="strava"]')) && !!(await p.$('#onb [data-act="onbcon"][data-dev="garmin"]')), "Connect buttons for Strava and Garmin (the existing connect flows)");
+    t(!!(await p.$('#onb [data-act="stvask"][data-from="onb"]')) && !!(await p.$('#onb [data-act="onbcon"][data-dev="garmin"]')), "Connect buttons for Strava and Garmin (the existing connect flows)");
+    // Dec 21: Strava's Connect looks like Garmin's and opens a small sheet over the flow with Strava's own button
+    await tap(p, '[data-act="stvask"]');
+    t(await p.evaluate(() => { const e = document.querySelector('.stvask [data-act="onbcon"][data-dev="strava"] img'); if (!e) return false; const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return r.height === 48 && r.bottom <= innerHeight && !!top && e.closest("button").contains(top); }), "Strava's Connect opens the sheet with Strava's own 48px button, on top of the flow");
+    await p.click('.stvask [data-act="close"]'); await p.waitForTimeout(500);
+    t(!(await p.$(".stvask")) && await head(p) === "Connect your gear", "Not now closes the sheet and stays on Connect your gear");
     t(/Coming soon: Wahoo, Polar and Suunto/.test(await txt(p, "#onb .onb-soon")), "Wahoo, Polar and Suunto shown as coming soon");
     t((await p.$$("#onb .onb-row.off")).length === 3, "not available here (Apple Health off iPhone, Oura and WHOOP without a link) are greyed");
     await fits(p, "screen 1"); await shot(p, "1-gear");
@@ -100,7 +106,7 @@ try {
     t(await p.$eval('#onb .onb-opt[data-v="today"]', e => e.getAttribute("aria-pressed")) === "true", "today is picked to start with");
     t(/min/.test(await txt(p, '#onb .onb-opt[data-v="today"] em')), "each option says what's first that day (" + (await txt(p, '#onb .onb-opt[data-v="today"] em')) + ")");
     await fits(p, "screen 2"); await shot(p, "2-start");
-    await tap(p, '.onb-opt[data-v="tomorrow"]');
+    await tap(p, '.onb-opt[data-v="tomorrow"]'); await tap(p, '[data-act="onbstartgo"]');
     const put = calls.filter(c => c.m === "PUT" && c.u === "/api/profile").pop();
     t(put && put.body.profile.startOn === add(today, 1), "Tomorrow shifts the plan: startOn = tomorrow, saved in the background");
     { const h3 = await head(p), w3 = await txt(p, "#onb .onb-card .when");
@@ -109,10 +115,10 @@ try {
     t(/Goal: /.test(await txt(p, "#onb .onb-goal")) && (await p.$$("#onb .onb-wk > div")).length === 7, "screen 3 shows the goal and a 7-day week preview");
     await p.click('#onb [data-act="onbback"]'); await p.waitForTimeout(520);
     t(await p.$eval('#onb .onb-p:not(.gone) .onb-opt[data-v="tomorrow"]', e => e.getAttribute("aria-pressed")) === "true", "Back: screen 2 shows Tomorrow picked");
-    await tap(p, '.onb-opt[data-v="today"]');
+    await tap(p, '.onb-opt[data-v="today"]'); await tap(p, '[data-act="onbstartgo"]');
     const put2 = calls.filter(c => c.m === "PUT" && c.u === "/api/profile").pop();
     t(put2 && !put2.body.profile.startOn, "Today shifts it back (no startOn)");
-    t((await txt(p, "#onb .onb-card .when")) === "Today" && (await txt(p, "#onb .onb-p:not(.gone) .onb-cta")).trim() === "Start", "today's run: one button, Start");
+    t(/^Today( at \d+:\d\d [AP]M)?$/.test(await txt(p, "#onb .onb-card .when")) && (await txt(p, "#onb .onb-p:not(.gone) .onb-cta")).trim() === "Start", "today's run: one button, Start");
     await fits(p, "screen 3"); await shot(p, "3-first");
     await tap(p, '[data-act="onbgo"]');
     t(!(await p.$("#onb")) && !!(await p.$("#player")), "Start closes the flow and opens the phone coach");
@@ -151,7 +157,7 @@ try {
     await ctx.close(); }
   // 2. lift day: Mark done, then Day 1 done
   { const {p, ctx, calls} = await open(me(liftToday));
-    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]');
+    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]'); await tap(p, '[data-act="onbstartgo"]');
     t((await txt(p, "#onb .onb-p:not(.gone) .onb-cta")).trim() === "Mark done", "a lift today: one button, Mark done");
     await tap(p, '[data-act="onbgo"]');
     t(calls.some(c => c.m === "PUT" && c.u === "/api/done" && c.body.done === true && c.body.key === today + "-0"), "Mark done checks today's session off");
@@ -163,7 +169,7 @@ try {
     await ctx.close(); }
   // 3. rest day today: the first workout moves up
   { const {p, ctx, calls} = await open(me(restToday));
-    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]');
+    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]'); await tap(p, '[data-act="onbstartgo"]');
     t(/^Today, moved up from /.test(await txt(p, "#onb .onb-card .when")), "rest day today: screen 3 offers the next workout today (" + (await txt(p, "#onb .onb-card .when")) + ")");
     t(!!(await p.$(".onb-wk .d1")), "the week preview marks today as Day 1");
     await tap(p, '[data-act="onbgo"]');
@@ -182,7 +188,7 @@ try {
   { const {p, ctx, calls} = await open(me(runToday, {user: user(add(today, -60)), done: [add(today, -1) + "-0"]}));
     t(!(await p.$("#onb")), "an existing member who has trained doesn't get it on their own");
     await p.click('[data-act="profile"]'); await p.click('.pfs [data-act="menu"]'); await p.waitForTimeout(600);
-    t(/Setup guide/.test(await txt(p, ".scards")), "Settings has Setup guide");
+    t(/Setup guide/.test(await p.$$eval(".scards", e => e.map(x => x.innerText).join(" "))), "Settings has Setup guide");
     await p.click('[data-act="onbopen"]'); await p.waitForTimeout(500);
     t(await head(p) === "Log your first meal" && steps(calls).includes("flow open"), "Setup guide opens it on screen 1, the first meal (counted as opened from Settings)");
     await tap(p, '[data-act="onbmealskip"]');

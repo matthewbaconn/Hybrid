@@ -150,7 +150,7 @@ for (const theme of ["dark", "light"]){
   const c = await p.evaluate(() => { const g = s => getComputedStyle(document.querySelector(s)); return {fill: g(".fz-wd .fz-wf").backgroundColor, tick: g(".fz-wd .fz-wg").backgroundColor, big: g(".fz-wkey i").backgroundColor}; });
   const isBone = v => theme === "dark" ? v === "rgb(246, 242, 235)" : v.match(/\d+/g).reduce((t, x) => t + +x, 0) < 60;   // light: Night (the theme fade can still be settling)
   ok(isBone(c.fill) && !isBone(c.big), theme + ": weekly bars are " + (theme === "dark" ? "Bone" : "Night"), c);
-  ok(!/255, 77, 94/.test(c.tick + c.fill), theme + ": no red in the weekly card", c);
+  ok(!/168, 31, 35|240, 78, 83/.test(c.tick + c.fill), theme + ": no red in the weekly card", c);
   if (SHOT){
     await p.waitForFunction(() => { const e = document.getElementById("splash"); return !e || getComputedStyle(e).display === "none" || +getComputedStyle(e).opacity === 0; }, null, {timeout: 8000}).catch(() => {});
     await p.evaluate(() => { const e = document.getElementById("splash"); if (e) e.remove(); }); await p.waitForTimeout(400);

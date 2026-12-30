@@ -9,7 +9,7 @@
      light screenshot twins (<source media="(prefers-color-scheme: light)">) and the browser bar colour follow the choice.
    - Its styles live here too, not in site.css: the homepage doesn't load site.css (its first view needs no extra request),
      and a visitor without JavaScript keeps today's header with no switch that can't work. Colours are the site's own:
-     dark #0A0B0F / #1A1A1C / #F5F6FA, light #F3F3F5 / #FFFFFF / #1B1B1F. */
+     dark #0A0B0F / #1A1A1C / #F5F6FA, light #F6F2EB / #FFFFFF / #1B1B1F. */
 (function(){
   var K = "hy-theme", d = document.documentElement, mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
   var NAME = {light: "Light", dark: "Dark", system: "System"}, ORDER = ["light", "dark", "system"];
@@ -22,14 +22,14 @@
   var VH = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap";
   var css =
     ".tsw{--tb:#1A1A1C;--tl:rgba(255,255,255,.12);--tm:#8E8E93;--ti:#F5F6FA;--tg:#0A0B0F;display:flex;align-items:center;position:relative;font:500 15px/1 \"Instrument Sans\",system-ui,-apple-system,\"Segoe UI\",sans-serif}" +
-    "[data-theme=light] .tsw{--tb:#FFFFFF;--tl:rgba(0,0,0,.12);--tm:#5E5E63;--ti:#1B1B1F;--tg:#F3F3F5}" +
+    "[data-theme=light] .tsw{--tb:#FFFFFF;--tl:rgba(0,0,0,.12);--tm:#5E5E63;--ti:#1B1B1F;--tg:#F6F2EB}" +
     ".tsw svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}" +
     ".tsw-h{display:none;color:var(--tm)}" +
     ".tsw .seg3{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--tb);box-shadow:inset 0 0 0 1px var(--tl)}" +
     ".tsw .seg3 button{display:grid;place-items:center;width:34px;height:30px;margin:0;padding:0;border:0;border-radius:999px;background:none;color:var(--tm);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s,color .15s}" +
     ".tsw .seg3 button:hover{color:var(--ti)}" +
     ".tsw .seg3 button[aria-checked=true]{background-color:var(--ti);color:var(--tg)}" +
-    ".tsw .seg3 button:focus-visible{outline:2px solid #E8545A;outline-offset:2px}" +
+    ".tsw .seg3 button:focus-visible{outline:2px solid #F04E53;outline-offset:2px}" +
     ".tsw .seg3 span{" + VH + "}" +
     /* phones: every choice is a 44px target; the filled circle sits inside it */
     "@media (max-width:560px),(pointer:coarse){.tsw .seg3{gap:0;padding:0}.tsw .seg3 button{width:44px;height:44px;padding:5px;background-clip:content-box}}" +
@@ -39,14 +39,14 @@
     ".links .tsw-h{display:block;font-size:16px}.links .tsw .seg3{gap:2px;padding:3px}" +
     ".links .tsw .seg3 button{display:flex;align-items:center;gap:6px;width:auto;height:44px;padding:0 11px;background-clip:border-box}" +
     ".links .tsw .seg3 span{position:static;width:auto;height:auto;clip:auto;font-size:15px}}" +
-    /* the other pages: next to "Open the app" (a phone keeps the logo and drops the word, so all three fit at 320px) */
+    /* the other pages: next to "Open the app" (a phone draws MILESET a little smaller and says "Open app", so all three fit at 320px) */
     ".nav .wrap>.tsw{margin:0 12px 0 auto}" +
-    "@media (max-width:560px){.nav .wrap>.tsw{margin-right:8px}.nav .brand .bw{" + VH + "}}" +
-    "@media (max-width:360px){.nav .wrap>.tsw{margin-right:6px}.nav .btn.sm{padding:0 13px}.tsw-the{display:none}}" +
+    "@media (max-width:560px){.nav .wrap>.tsw{margin-right:8px}.nav .brand svg{height:13px!important}.tsw-the{display:none}}" +
+    "@media (max-width:360px){.nav .wrap>.tsw{margin-right:6px}.nav .btn.sm{padding:0 11px}.nav .brand svg{height:11px!important}.nav .wrap>.tsw .seg3 button{width:35px}}@media (max-width:340px){.nav .brand svg{height:10px!important}.nav .wrap>.tsw .seg3 button{width:33px}}" +
     /* pages with the logo on its own row (Ambassadors, Terms, Train together, Links): the switch sits at the row's end */
     ".tsw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:40px}.tsw-row .brand{margin-bottom:0}" +
-    ".tsw-top{display:flex;justify-content:flex-end;margin:-26px 0 6px}" +
-    "@media (max-width:360px){.tsw-row .brand .bw{" + VH + "}}";
+    "a.brand{min-height:30px}" +   // the word is only 15px high: keep the tap area the old picture gave it
+    ".tsw-top{display:flex;justify-content:flex-end;margin:-26px 0 6px}";
   var st = document.createElement("style"); st.id = "tsw-css"; st.textContent = css; document.head.appendChild(st);
 
   // the light/dark screenshot twins and the browser bar colour: forced, their media becomes "all" or "not all"

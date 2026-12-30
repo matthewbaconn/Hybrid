@@ -58,6 +58,10 @@ export function siteRoute(host, pathname, search, env, scheme){
     if (!(sp.get("src") || "").trim()) sp.set("src", "ig-bio");
     return {redirect: "https://" + NEW.site + "/get-the-app?" + sp.toString(), temporary: true};
   }
+  // Dec 22 (Matthew: fix "broken addresses"): Google lists milesetapp.com/10 and milesetapp.com/mi), which were never pages. It
+  // guessed them from bits of page scripts ("/10", "/mi)"). They go to the page a person most likely wanted, not to a 404.
+  if (host === NEW.site && /^\/10\/?$/.test(path)) return {redirect: "https://" + NEW.site + "/"};
+  if (host === NEW.site && /^\/(mi|km)(\)|%29)\/?$/i.test(path)) return {redirect: "https://" + NEW.site + "/race-pace-calculator"};
   if (host === OLD.app && live){
     if (/^\/hq(\/|$)/.test(path)) return {hop: true};
     if (/^\/vesper-hud(\/|$)/.test(path)) return {redirect: "https://" + NEW.app + path + q};   // its data rides in the #part, which the browser keeps
@@ -92,7 +96,7 @@ export function robotsTag(host, env){ return host === OLD.app && isLive(env) ? "
 // wasn't on this list, so the website looked for /home/privacy, which doesn't exist. Both spellings now come from the root.
 /** Repo files that are not part of the app or website (notes, reports, build tools, store art, the iPhone project, the
  * outbox). Dec 14 security review: these were being published; the live domains answer 404 and the deploy leaves them out. */
-export const INTERNAL_PATHS = /^\/(\.claude|\.github|\.wrangler|CLAUDE(\.local)?\.md|HQ_CONTEXT\.md|(IOS-)?README\.md|package(-lock)?\.json|capacitor\.config\.json|api\/|tests\/|mail\/|docs\/|tools\/|ios\/|store-assets\/)/i;
+export const INTERNAL_PATHS = /^\/(\.claude|\.github|\.wrangler|CLAUDE(\.local)?\.md|HQ_CONTEXT\.md|(IOS-)?README\.md|package(-lock)?\.json|capacitor\.config\.json|api\/|tests\/|mail\/|docs\/|previews\/|tools\/|ios\/|store-assets\/)/i;
 export function repoInternal(pathname){ return INTERNAL_PATHS.test(String(pathname || "")); }
 
 export function sharedRoot(pathname){ return /^\/(brand\/|privacy(\.html)?$|icon-|apple-touch-icon)/.test(String(pathname || "")); }

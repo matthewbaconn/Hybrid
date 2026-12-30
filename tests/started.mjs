@@ -1,6 +1,6 @@
 // "Started" (Dec 9, 2026, Matthew approved: a first meal counts as getting started; docs/metrics.md). Runs its own local
 // API on a throwaway local database, so it never touches live data. Checks the ONE definition in api/trained.mjs:
-//   - started = a logged workout (check-off, lift log, workout logged by hand), a Garmin or Strava sync, or a logged meal,
+//   - started = a logged workout (check-off, lift log, workout logged by hand), a Garmin sync, or a logged meal (not a Strava sync since Dec 21),
 //     on or after the sign-up day; plan or not
 //   - an Oura-only member, food dated before sign-up, a member with nothing, the owner and @example.com robots don't count
 //   - HQ's /api/hq-state activation.started and the cron's funnel_daily.started (what ceo_state shows) are the same number
@@ -55,15 +55,15 @@ try {
        INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', '${IV}', '${CT}', '${new Date().toISOString()}');`);
   const before = JSON.stringify(sql("SELECT id, email, name, created FROM users ORDER BY id")) + JSON.stringify(sql("SELECT id, user_id, date FROM food ORDER BY id"));
 
-  // Meal, Garmin, Strava, Lift, Checkoff, Manual = 6 started; Oura, Oldfood, Nothing don't; Owner and Robot never count
+  // Meal, Garmin, Lift, Checkoff, Manual = 5 started; Strava (its rules: no counting), Oura, Oldfood, Nothing don't; Owner and Robot never count
   const F = async (u, o) => { for (let i = 0; ; i++){ try { return await fetch(API + u, o); } catch(e){ if (i >= 5) throw e; await sleep(1500); } } };   // the local server can drop a request right after the database is written
   const r = await F("/api/hq-state?box=" + BOX), j = await r.json();
   ok(r.status === 200 && j.activation, "HQ state answers");
   ok(j.activation.signed_up === 9, "9 real members (owner and robot left out): " + j.activation.signed_up);
-  ok(j.activation.started === 6, "started: 6 of 9 (a meal, a Garmin sync, a Strava sync, a lift log, a check-off, a workout logged by hand; not Oura-only, not food before sign-up, not nothing): " + j.activation.started);
-  // trained (logged_first_workout) is untouched: plan holders with a check-off, lift or any activity = Strava, Lift, Checkoff, Manual, Oura
-  ok(j.activation.first_workout === 5, "first workout stays its own count (a meal doesn't change it; Oura still counts there as before): " + j.activation.first_workout);
-  ok(j.members && j.members.started === 6, "members block carries the same started number");
+  ok(j.activation.started === 5, "started: 5 of 9 (a meal, a Garmin sync, a lift log, a check-off, a workout logged by hand; not Strava-only, not Oura-only, not food before sign-up, not nothing): " + j.activation.started);
+  // trained (logged_first_workout) is untouched: plan holders with a check-off, lift or any activity but Strava's = Lift, Checkoff, Manual, Oura
+  ok(j.activation.first_workout === 4, "first workout stays its own count (a meal doesn't change it; Oura still counts there as before): " + j.activation.first_workout);
+  ok(j.members && j.members.started === 5, "members block carries the same started number");
 
   // the cron writes the same number to funnel_daily, which ceo_state shows
   for (let k = 0; k < 4; k++){ try { if ((await fetch(API + "/__scheduled?cron=*+*+*+*+*")).ok) break; } catch(e){} await sleep(1000); }

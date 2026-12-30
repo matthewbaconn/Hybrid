@@ -9,6 +9,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = MilesetViewController()
+        window?.overrideUserInterfaceStyle = .dark   // the page switches it with its theme (MilesetAppearancePlugin)
+        window?.backgroundColor = MilesetViewController.pageColor
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

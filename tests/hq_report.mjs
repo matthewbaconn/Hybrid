@@ -23,7 +23,7 @@ const PII = ["jane.runner@gmail.com", "Jane Runner", "member_invite_jane", "sk-a
 const HIST = Array.from({length: 31}, (_, i) => [day(i - 30), 20 + i, 15 + Math.floor(i / 2), 8 + Math.floor(i / 3), 4]);   // 31 days ascending; today = 50 signed up
 const STATE = () => ({v: 2, now: new Date().toISOString(), founding: {max: 100, claimed: 47, left: 53, ends: "2027-01-01T05:00:00Z"},
   members: {total: 50, signed_up: 50, plan: 30, trained: 18, trained_7d: 9, stuck: 12, stuck_back: 3, stuck_push: 5, stuck_linked: 2},
-  activation: {signed_up: 50, first_workout: 18, with_plan: 30, rate: 36, within_72h: {eligible: 40, trained: 10}},
+  revenue: {any: false, mrr_cents: 0, paying: 0, trials: {}, this_month: {}}, activation: {signed_up: 50, first_workout: 18, with_plan: 30, rate: 36, within_72h: {eligible: 40, trained: 10}},
   training: {trained_ever: 18, trained_7d: 9, workouts_7d: 23, synced_7d: {garmin: {members: 3, workouts: 7}}},
   retention: {eligible: 25, week1: 12, week2: 7}, stalled_72h: {total: 21, with_plan: 11, app_emailed: 19},
   signups: {d1: 2, d7: 9, last_at: iso(90)}, sources: {ig_bio: {signed_up: 10, trained: 4, w1_7d: 3, w2_7d: 2}, member_invite_jane_3: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_bob: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},

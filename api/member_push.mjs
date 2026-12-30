@@ -4,9 +4,10 @@
 //
 // Budget, shared by EVERY member reminder push (api/worker.js memberPush): at most 3 a member's local day (2 before Dec 18), never the same
 // kind twice a day, none in quiet hours (22:00 to 07:00 member-local; a member whose morning reminder is earlier than
-// 07:00, or whose bedtime is after 21:45, keeps the time they picked). When only one slot is left, a push gives way to a
+// 07:00, or whose bedtime is after 21:45, keeps the time they picked; the morning check-in follows the night itself and may go
+// from 05:00, api/morning.mjs). When only one slot is left, a push gives way to a
 // higher-ranked one still due later that day
-// (a push goes only if the slots left after it still cover every higher-ranked push due later today). Ranks: morning (with the comeback line) > logged > evening reminder or
+// (a push goes only if the slots left after it still cover every higher-ranked push due later today). Ranks: morning > logged > evening reminder or
 // Sunday recap > first-workout nudge > bedtime > the rest (Monday week, stress, Garmin quiet).
 // Not in the budget: workout reviews right after a sync (an answer to the member's own workout), Strava reconnect and
 // Strava spot alerts, the "Notifications are on" test, and every push to the owner (sign-ups, reports).
@@ -16,7 +17,7 @@ export const MAX_PER_DAY = 3, QUIET_FROM = "22:00", QUIET_TO = "07:00", EVENING_
 // Dec 18 (Matthew: "Smart automatic notifications, a few a day at most, never spammy"): the cap went from 2 to 3 a day, and
 // two new kinds: food (12:30, only when nothing is logged yet today) and stats (a real number from the member's own workouts,
 // at most once a week, sent at 18:00 only on a day the evening reminder has nothing to say).
-export const PUSH_RANK = {morning: 1, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, stats: 6};
+export const PUSH_RANK = {morning: 1, day1: 2, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, dquiet: 6, stats: 6};
 export const MEMBER_KINDS = Object.keys(PUSH_RANK);
 const rank = k => PUSH_RANK[k] || 6;
 const mins = hm => +String(hm).slice(0, 2) * 60 + +String(hm).slice(3, 5);
@@ -31,10 +32,11 @@ export function quietWindow(st = {}){
 }
 export const isQuiet = (hm, st) => { const q = quietWindow(st); return hm >= q.from || hm < q.to; };
 
-/** Kinds still due later today that outrank others (logged can't be foreseen, so it is never held a slot). */
+/** Dec 28: the morning check-in goes when the night comes in (api/morning.mjs), 5:00 to noon, so its slot is kept until noon.
+    Kinds still due later today that outrank others (logged can't be foreseen, so it is never held a slot). */
 export function pendingKinds(hm, st = {}, sent = [], weekday = "", eveningAt = EVENING_AT){
   const out = [];
-  if (st.n_morning !== false && !sent.includes("morning") && okHm(st.morning) && hm < hmOf(mins(st.morning) + 15)) out.push("morning");
+  if (st.n_morning !== false && !sent.includes("morning") && hm < "12:00") out.push("morning");
   const eve = weekday === "Sun" && st.n_recap !== false ? "recap" : st.n_evening !== false ? "evening" : null;
   if (eve && !sent.includes(eve) && hm < hmOf(mins(eveningAt) + 15)) out.push(eve);
   return out;
@@ -42,7 +44,7 @@ export function pendingKinds(hm, st = {}, sent = [], weekday = "", eveningAt = E
 
 /** The budget decision for one push: {ok, why}. sent = kinds already pushed to this member today. */
 export function budgetCheck({kind, hm, st = {}, sent = [], pending = []}){
-  if (isQuiet(hm, st)) return {ok: false, why: "quiet"};
+  if (kind === "morning" ? hm < "05:00" : isQuiet(hm, st)) return {ok: false, why: "quiet"};
   if (sent.includes(kind)) return {ok: false, why: "repeat"};
   if (sent.length >= MAX_PER_DAY) return {ok: false, why: "full"};
   // the slots left after this one must still cover every higher-ranked push due later today
@@ -50,7 +52,18 @@ export function budgetCheck({kind, hm, st = {}, sent = [], pending = []}){
   return {ok: true};
 }
 
+/** The day a member joined, where they live. users.created is UTC: read as it stands, someone in Australia who joined on Tuesday
+    morning joined on "Monday", and was told that Monday's workout got away. */
+export function joinDay(created, tz){
+  const c = String(created || ""), t = Date.parse(c.replace(" ", "T").replace(/([^Z])$/, "$1Z"));
+  if (isNaN(t)) return c.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {timeZone: tz || "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(t));
+}
+
 /* ---------- copy ---------- */
+/** Dec 26 (Boss's yes): an Oura or WHOOP link that needs a new sign-in, in the same words as the Strava and Garmin notices */
+export const DEVICE_NOTICES = {oura: "Oura", whoop: "WHOOP"};
+export const deviceOff = id => DEVICE_NOTICES[id] ? {title: "Reconnect " + DEVICE_NOTICES[id], body: "Your sleep and recovery stopped coming in. Sign in again to fix it.", tag: id + "-reconnect", url: "./#go=set-watch"} : null;
 const lowerFirst = t => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 /** "Easy run · 3 mi" -> "easy 3 mi run"; "Strength · upper body" -> "upper body strength session"; else "fartlek (4 mi)" */
 export function sessionPhrase(s, units){
@@ -63,12 +76,13 @@ export function sessionPhrase(s, units){
   else out = lowerFirst(t);
   return HU() ? HU().text(out, units) : out;
 }
-/** Sessions of `date` still open: planned, not skipped, no done row, no matched synced workout. */
+/** Sessions of `date` still open: planned, not skipped, no done row, no matched synced workout, and nothing else done instead
+    (HP.insteadOf, Dec 22: someone who did yoga on a lift day is not told the day got away). */
 export function openSessions(plan, acts, date, doneKeys){
   const H = HP(), day = H.dayOf(plan, date); if (!day || !day.sessions.length || day.paused) return [];
   if (H.preStart(plan, date) || H.pauseOn(plan, date)) return [];
-  const m = H.dayMatches(plan, acts, date);
-  return day.sessions.map((s, i) => ({s, i})).filter(({s, i}) => !s.skipped && !doneKeys.has(date + "-" + i) && !m[i]);
+  const m = H.dayMatches(plan, acts, date), other = {...H.insteadOf(plan, acts, date), ...H.optionalOn(plan, acts, date)};
+  return day.sessions.map((s, i) => ({s, i})).filter(({s, i}) => !s.skipped && !doneKeys.has(date + "-" + i) && !m[i] && !other[i]);
 }
 const join2 = xs => xs.length > 2 ? xs.slice(0, 2).join(", ") + " and 1 more" : xs.join(" and ");
 /* ---------- the look (Dec 21, 2026) ----------
@@ -125,17 +139,21 @@ export function workoutPush({act, sessionTitle, verdict, askFeel, next, units}){
   const body = askFeel ? lead + " How did it feel?" : lead + (next ? " " + next : "");
   return tidy({title: workoutTitle(sessionTitle || act.name, act, units), body, tag: "run-" + act.id, url: "./#recap=" + encodeURIComponent(act.id)});
 }
+/** The Day 1 reminder (Dec 21, 2026; asked for in setup): today is the first planned workout on or after the start day and the
+    member has never trained. null = nothing to say. joined = the sign-up day: older synced workouts don't count as training. */
+export function day1Copy(plan, acts, today, doneKeys, st = {}, joined = ""){
+  if (joined > today) joined = today;   // the sign-up stamp is UTC: an evening sign-up in the US reads as tomorrow
+  const H = HP(); if (doneKeys.size || (acts || []).some(a => String(a.date || "") >= joined)) return null;
+  const p = plan.profile || {}, from = [H.startOnOf(p), p.built, joined].filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x || "")).sort().pop() || today;
+  let first = null; for (let k = 0; k < 21 && !first; k++){ const d = H.dayOf(plan, H.addDays(from, k)); if (d && !d.paused && d.sessions.some(s => !s.skipped)) first = d.date; }
+  const open = first === today ? openSessions(plan, acts, today, doneKeys) : []; if (!open.length) return null;
+  const h = +st.run_time.slice(0, 2);
+  return tidy({title: "Day 1 at " + (h % 12 || 12) + ":" + st.run_time.slice(3) + (h < 12 ? " AM" : " PM"), body: cap1(dayPhrase(open.map(o => o.s), st.units_pref)) + ". Start it from Today.", tag: "day1-" + today, url: "./#today"});
+}
 /** 18:00 reminder: today has a planned workout that isn't done. null = nothing to say. */
 export function eveningCopy(plan, acts, today, doneKeys, units){
   const open = openSessions(plan, acts, today, doneKeys); if (!open.length) return null;
   return tidy({title: "Still time today", body: "Your " + join2(open.map(o => sessionPhrase(o.s, units))) + " is still open.", tag: "evening-" + today, url: "./#today"});
-}
-/** One line for the next morning's push when yesterday's planned workout was missed (nothing about the plan moving it).
-    joined = the member's sign-up day: a day before they joined was never theirs to miss. */
-export function comebackLine(plan, acts, today, doneKeys, joined = ""){
-  const y = HP().addDays(today, -1);
-  if (joined && y < joined) return "";
-  return openSessions(plan, acts, y, doneKeys).length ? "Yesterday got away." : "";
 }
 /** Sunday 18:00: this week's done vs planned, and next week's key session (a race, else the long run, else the hardest
     session, else the longest). Opens Plan, where next week is. */
@@ -163,7 +181,7 @@ const KIND_WORD = {easy: "run", long: "long run", workout: "run", race: "race", 
 /** The push after the server checked a session off from a synced workout. a = the activity, s = the planned session.
     Opens that workout's recap. */
 export function loggedCopy(a, s, date, today, units){
-  const H = HP(), lift = s.type === "lift";
+  const H = HP(), lift = s.type === "lift" && !a.sub;   // no weights to add after Pilates
   const body = date === today ? (lift ? "Checked off from your watch. Add your weights." : "Checked off from your watch.")
     : H.DAYF[H.dow(date)] + "'s " + (lift ? "lift" : KIND_WORD[s.type] || "workout") + ", checked off from your watch.";
   return tidy({title: workoutTitle(s.title || a.name, a, units), body, tag: "logged-" + today, url: "./#recap=" + encodeURIComponent(a.id)});

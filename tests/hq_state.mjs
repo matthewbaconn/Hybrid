@@ -56,7 +56,7 @@ try {
        UPDATE users SET created = '${day(-5)}T09:00:00.000Z' WHERE id IN ('${id.Stalled}', '${id.Noplan}');
        INSERT INTO done (user_id, key) VALUES ('${id.Early}', '${day(-19)}-0');
        INSERT INTO done (user_id, key) VALUES ('${id.Twoweeks}', '${day(-18)}-0');
-       INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-tw-2', '${id.Twoweeks}', 'strava', '${day(-10)}', 'run', 'Run', '${day(-10)}T12:00:00.000Z');
+       INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-tw-2', '${id.Twoweeks}', 'garmin', '${day(-10)}', 'run', 'Run', '${day(-10)}T12:00:00.000Z');
        INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-19)}-0');
        INSERT INTO lift_logs (user_id, date, ex, weight, hit, updated) VALUES ('${id.Fresh}', '${day(0)}', 'squat', 100, 1, '${day(0)}T12:00:00.000Z');
        INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-fr-1', '${id.Fresh}', 'wahoo', '${day(0)}', 'bike', 'Ride', '${day(0)}T12:00:00.000Z');
@@ -64,6 +64,9 @@ try {
          ('${day(-1)}', '/', 'bot', 40), ('${day(-1)}', '/', 'cloud', 6), ('${day(-1)}', '/', 'own', 4), ('${day(-1)}', '(scan)', 'scan', 3), ('${day(-1)}', '/wp-json', 'desktop', 5),
          ('${day(-1)}', '/', 'other', 2), ('${day(-30)}', '/', 'mobile', 99);
        INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', '${IV}', '${CT}', '${new Date().toISOString()}');`);
+  // Dec 23: one job failed and then worked, one failed last; What's broken lists only the second
+  sql(`INSERT INTO events (ts, kind, ok, detail) VALUES ('${new Date(Date.now() - 72e5).toISOString()}', 'hqs_back', 0, 'x'), ('${new Date(Date.now() - 36e5).toISOString()}', 'hqs_back', 1, 'x'),
+         ('${new Date(Date.now() - 72e5).toISOString()}', 'hqs_down', 1, 'x'), ('${new Date(Date.now() - 36e5).toISOString()}', 'hqs_down', 0, 'x');`);
   const before = JSON.stringify(sql("SELECT id, email, name, created FROM users ORDER BY id"));
 
   const {status, j} = await get("?box=" + BOX);
@@ -81,7 +84,10 @@ try {
   ok(j.visits.raw_7d === 70 && j.visits.real_only === true, "raw total kept apart: every page load of any kind in the last 7 days (70)");
   ok(j.vesper.tel && j.vesper.tel.iv === IV && j.vesper.tel.ct === CT && j.vesper.state === null && !!j.vesper.relay_last_seen, "Vesper's heartbeat comes back sealed and untouched, with when it was stored");
   ok(j.github && j.github.ok === false, "GitHub off in this test: reported as not ok, nothing invented");
-  ok(Array.isArray(j.not_connected) && ["claude_usage", "actions_minutes", "mrr", "meta_ads", "tiktok"].every(k => j.not_connected.some(x => x.key === k)), "the not-connected list names every missing feed");
+  ok(Array.isArray(j.not_connected) && ["claude_usage", "actions_minutes", "meta_ads", "tiktok"].every(k => j.not_connected.some(x => x.key === k)), "the not-connected list names every missing feed");
+  ok(j.revenue && j.revenue.any === false && j.revenue.mrr_cents === 0 && j.revenue.paying === 0, "revenue: nobody has paid, so any is false and MRR is 0 (tests/revenue.mjs checks real test payments)");
+  const ek = k => (j.server.events_24h.find(e => e.kind === k) || {});
+  ok(ek("hqs_back").failed === 1 && ek("hqs_back").working === true && ek("hqs_down").failed === 1 && ek("hqs_down").working === false, "server jobs: a job that worked after its last failure says so: " + JSON.stringify([ek("hqs_back"), ek("hqs_down")]));
   const text = JSON.stringify(j);
   ok(!Object.values(id).some(x => text.includes(x)) && !/@hqs\.test|@example\.com|"Early"|"Stalled"/.test(text), "no member id, email or name anywhere in the answer");
   ok((await get("?box=" + OTHER)).status === 404, "another made-up mailbox still gets nothing");
