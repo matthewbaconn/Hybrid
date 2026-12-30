@@ -143,6 +143,15 @@ const seen = async hm => { asked.length = 0; await cron(hm); return asked.length
 ok(!(await seen("04:15")) && await seen("06:15") && await seen("06:30") && await seen("06:45"), "Oura: every run from 5:00 while the night is missing"); night(Z.id, D, 7.2, "oura"); await seen("07:00"); ok(!(await seen("07:15")), "night in: back to every 2 hours"); ok(Z.sent().length === 1, "and its message went once");
 db.prepare("DELETE FROM health_nights WHERE user_id = ? AND date = ?").run(Z.id, D); await seen("12:30"); ok(!(await seen("12:45")), "after noon: every 2 hours");
 
+// 7b. a Garmin by day and a WHOOP or Oura at night (Dec 30): the Garmin day has no sleep of its own, and the other tracker's night counts
+wipe(); at("04:00"); const TW = await member("Two trackers", {src: "whoop"});
+const split = (d, h) => { db.prepare("INSERT INTO health_nights (user_id, date, source, sleep_h, rhr, hrv, updated) VALUES (?, ?, 'whoop', ?, 57, 60, ?) ON CONFLICT DO UPDATE SET sleep_h = excluded.sleep_h").run(TW.id, d, h, new Date(clock - 3600e3).toISOString());
+  db.prepare("INSERT INTO health_daily (user_id, date, sleep_h, rhr, hrv, steps, updated, source) VALUES (?, ?, NULL, 50, NULL, 4000, ?, 'garmin') ON CONFLICT (user_id, date) DO UPDATE SET sleep_h = NULL, hrv = NULL, rhr = 50, steps = 4000, source = 'garmin'").run(TW.id, d, new Date(clock).toISOString()); };
+for (let d = 1; d <= 8; d++) split(back(d), 7.5); at("07:20"); split(D, 7.8);
+r = await cron("07:30"); ok(r.length === 1 && /7h 48m of sleep/.test(r[0].body), "Garmin by day, WHOOP at night: the WHOOP night is the message: " + JSON.stringify(r)); ok(!(await cron("10:00")).length, "and only that one");
+const two = await (await W.fetch(new Request("https://hybrid-api.hybridapp.workers.dev/api/me", {headers: {Authorization: "Bearer " + TW.tok}}), env, ctx([]))).json(), day = (two.health || []).find(x => x.date === D) || {};
+ok(day.sleep_h === 7.8 && day.sleep_src === "whoop" && day.rhr === 57 && day.steps === 4000, "the app shows it too, marked WHOOP, with the Garmin steps: " + JSON.stringify(day));
+
 // 8. many members cost one read each run, not one each
 wipe(); at("04:00"); for (let i = 0; i < 60; i++) await member("Crowd" + i, {src: "apple"}); await cron("08:15"); trips = 0; await cron("08:30"); const t60 = trips; for (let i = 0; i < 60; i++) await member("More" + i, {src: "apple"}); await cron("08:45"); trips = 0; await cron("09:00"); ok(trips - t60 <= 60, "60 more members waiting: at most one more question each (" + t60 + " -> " + trips + ")");
 for (const p of pushes) ok(p.title.length <= 34 && p.body.length <= 90 && !/undefined|NaN|\.\./.test(p.title + p.body), "fits and reads well: " + JSON.stringify(p));
