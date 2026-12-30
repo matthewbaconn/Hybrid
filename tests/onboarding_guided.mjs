@@ -206,11 +206,11 @@ try {
   t(/5 ft 10 in/.test(await p.innerText(".ob-about")) && /Male/.test(await p.innerText(".ob-about")), "A05: rows show what was picked");
   await snap(p, "05-about-you.jpg");
 
-  // After sign-up A (Dec 21): the Founding 100 offer comes before the account, with the real (mocked) count
+  // After sign-up A (Dec 21): the free-for-life offer comes before the account
   await next(p);
   await p.waitForSelector(".obg-offer");
   const of = await p.innerText(".obg-offer");
-  t(/42/.test(of) && /Claim spot #59/.test(of) && /\$0/.test(of) && /\$79\.99/.test(of), "offer: the live count, the next spot and the real prices struck through", of.slice(0, 200));
+  t(/Join before January 1/.test(of) && !/spot/i.test(of) && /\$0/.test(of) && /\$79\.99/.test(of), "offer: until January 1, no spots, and the real prices struck through", of.slice(0, 200));
   await snap(p, "05b-founding-offer.jpg");
 
   // A06 the "Save your plan" sheet: Apple, Google, email; the real plan line and the real Founding count
@@ -218,7 +218,7 @@ try {
   await p.waitForSelector(".ob-sheet");
   await p.waitForSelector('.ob-sheet [data-act="googleauth"]', { timeout: 5000 }).catch(() => {});
   const sh = await p.innerText(".ob-sheet");
-  t(/Save your plan/.test(sh) && /weeks to your half marathon/.test(sh) && /42 spots left/.test(sh), "A06: the sheet says the real plan and the real count", sh.slice(0, 160));
+  t(/Save your plan/.test(sh) && /weeks to your half marathon/.test(sh) && /Free for life/.test(sh), "A06: the sheet says the real plan and the offer", sh.slice(0, 160));
   t(await p.locator('.ob-sheet [data-act="appleauth"]').count() === 1 && await p.locator('.ob-sheet [data-act="googleauth"]').count() === 1 && await p.locator('.ob-sheet [data-act="authemail"]').count() === 1, "A06: Continue with Apple, Google and email");
   t(await p.locator(".ob-sheet.lg-glass").count() === 1 && await p.locator(".ob-dimmed .ob-about").count() === 1, "A06: a Liquid Glass sheet over the dimmed last question");
   t(state.signupBodies.length === 0 && await p.evaluate(() => window.__cap.hkAuth + window.__cap.pushPerm) === 0, "no account and no permission asked before the sheet");
@@ -320,7 +320,7 @@ try {
   await li.p.check("#a-agree");
   await li.p.focus("#a-pass");
   releaseFounding();
-  await li.p.waitForSelector(".fline >> text=42 left");
+  await li.p.waitForSelector(".fline >> text=before January 1");
   t(await li.p.inputValue("#a-name") === "Casey" &&
     await li.p.inputValue("#a-email") === "casey@example.com" &&
     await li.p.inputValue("#a-pass") === "Mileset-Runner-11!" &&

@@ -124,6 +124,10 @@ try {
   for (const [label, body, hard, soft] of Q){ const a = await one(label, body, hard, soft); if (label === "facts: today") first = a; }
   // a follow-up that only makes sense with the earlier messages
   await one("follow-up: why", {q: "Why that one?", history: [{role: "user", text: "What's my workout today?"}, {role: "assistant", text: first || "Strength today."}]}, a => a.split(/\s+/).length >= 8, null);
+  // Dec 29, two reported answers: paces the member set themself, much faster than the race predictions (made-up member)
+  await call(token, "PUT", "/api/profile", {profile: {...profile, goal: "marathon", goalSec: 10140, weekly: 55, longest: 16, prDist: "none", prSec: null, paceUnknown: true, pv: 4, built: today, start: monday, paces: {E: 456, M: 387, T: 366, I: 335, R: 311, at: today}}});
+  await one("own paces: where from", {q: "Where do my training paces come from?"}, a => /you (set|entered|typed|put|chose)|yours?(elf)? set/i.test(a) && !/usual easy pace/i.test(a), null);
+  await one("own paces: they don't match", {q: "Why is my marathon pace so much faster than my predicted marathon time?"}, a => /you (set|entered|typed|chose)/i.test(a) && /miles|mileage/i.test(a), a => /recent race|race you|goal/i.test(a));
 } catch(e){ crashed = e; }
 finally { stop(); }
 
