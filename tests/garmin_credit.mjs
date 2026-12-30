@@ -53,7 +53,7 @@ async function walk(o, line, who){   // every screen that had the sentence: line
   const {p, ctx, name} = await open(o), g = (o.src || "garmin") === "garmin", say = m => name + ": " + m, clean = async (s, re) => { const x = await shown(p); t(!LONG.test(x), say(s + " doesn't show the long sentence")); if (g) t(re.test(x), say(s + " names Garmin"), x.slice(0, 300)); else t(!/Garmin/.test(x), say(s + " doesn't mention Garmin"), x.match(/.{40}Garmin.{20}/)); t(await fits(p), say(s + " fits, and the word is at least 11 px")); };
   await tab(p, "today"); t(line.test(await txt(p, ".t6rcard .t6why")), say("Today's line reads right"), await txt(p, ".t6rcard .t6why"));
   await clean("Today", /Garmin/);
-  const xs = [await left(p, ".t6rcard .t6why"), await left(p, ".t6rcard .syncline"), await left(p, ".t6rcard .srcb span")].filter(x => x != null); t(xs.length >= 2 && Math.max(...xs) - Math.min(...xs) < 1, say("every line under the rings starts at the same place"), xs.join(", "));
+  const xs = [await left(p, ".t6rcard .t6why"), await left(p, ".t6rcard > .gsrc"), await left(p, ".t6rcard .syncline"), await left(p, ".t6rcard .srcb span")].filter(x => x != null); t(xs.length >= 2 && Math.max(...xs) - Math.min(...xs) < 1, say("every line under the rings starts at the same place"), xs.join(", "));
   t(((await txt(p, ".t6rcard")).match(/\d h ago/g) || []).length === 1, say("how fresh the numbers are is said once"), await txt(p, ".t6rcard"));
   await shot(p, name + "-1-today");
   await p.evaluate(() => document.querySelector('[data-act="t6rec"]').click()); await p.waitForTimeout(600);
@@ -73,13 +73,13 @@ async function walk(o, line, who){   // every screen that had the sentence: line
   const r = await open({...o, hash: "#recap=a0"}); await r.p.waitForSelector(".rc-coach", {timeout: 8000}); { const c = await txt(r.p, ".rc-coach"); t(g ? /Garmin · AI, can be wrong/.test(c) && !LONG.test(c) : !/Garmin/.test(c), say("the recap's coach's note"), c); }
   await r.p.evaluate(() => document.querySelector(".rc-coach").scrollIntoView({block: "center"})); await shot(r.p, name + "-8-recap"); await r.ctx.close();
 }
-const GL = /7\.4 h sleep · Garmin · 2 h ago$/;
+const GL = /7\.4 h sleep$/;   // Today keeps its own lines and says "Uses Garmin data" until its redraw (Matthew, Dec 30) replaces them
 const jobs = ["dark", "light"].map(theme => () => walk({theme}, GL, /Garmin/));
 if (!PAGE) jobs.push(() => walk({w: 320, h: 568, hrv: 62}, GL, /Garmin/), () => walk({b13: false, tag: "held"}, GL, /Garmin/),
-  () => walk({night: "oura", tag: "oura-night"}, /7\.4 h sleep · Oura and Garmin · 2 h ago$/, /Oura and Garmin/),
-  () => walk({ci: true, tag: "check-in"}, /Garmin · 2 h ago$/, /your check-in and Garmin/),
+  () => walk({night: "oura", tag: "oura-night"}, GL, /Oura and Garmin/),
+  () => walk({ci: true, tag: "check-in"}, /h sleep/, /your check-in and Garmin/),
   () => walk({src: "oura"}, /7\.4 h sleep$/, /./),
-  async () => { const {p, ctx} = await open({unlinked: true}); await tab(p, "today"); const s = await txt(p, ".t6rcard .t6why"); t(/7\.4 h sleep · Garmin$/.test(s), "Garmin unlinked: its numbers still say Garmin, with no made-up time", s); await ctx.close(); });
+  async () => { const {p, ctx} = await open({unlinked: true}); await tab(p, "today"); const s = await txt(p, ".t6rcard"); t(/Uses Garmin data/.test(s), "Garmin unlinked: its numbers still say Garmin", s); await ctx.close(); });
 await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); }));   // four at a time: about a minute
 t(!errs.length, "no page errors", errs.join(" | "));
 await b.close(); srv.close(); if (!PAGE) console.log(fails ? fails + " Garmin credit check(s) failed" : "Garmin credit: all checks pass"); process.exit(fails ? 1 : 0);
