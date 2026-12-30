@@ -16,7 +16,11 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 const SHOTS = process.env.SHOTS || "", W = +(process.env.W || 390), H = +(process.env.H || 844);
 const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const race = new Date(Date.now() + 84 * 864e5).toISOString().slice(0, 10);
-const profile = {goal: "half", raceDate: race, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, weekly: 20, longest: 8, age: 30, sex: "m", heightIn: 70, weight: 176, start: today};
+const base = {goal: "half", raceDate: race, days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, weekly: 20, longest: 8, age: 30, sex: "m", heightIn: 70, weight: 176, start: today};
+// the workout card needs a run today, whatever weekday the test runs on (Dec 30, a Wednesday, was this plan's rest day)
+await import("../plan.js"); const HP = globalThis.HP;
+const profile = [6, 5, 4, 3, 2, 1, 0].map(longDay => ({...base, longDay})).find(q => ["easy", "long", "workout"].includes(((HP.dayOf(HP.buildPlan(q), today) || {sessions: []}).sessions[0] || {}).type));
+if (!profile) throw new Error("no plan with a run today");
 // mi, lb, °F, mph, ft and "/mi" next to a number, or the words miles / mileage: what a metric member must never see
 const LEFT = /\d\s*(mi|miles|mile|lbs?|mph|ft|feet)\b|\/mi\b|°F|min\/mi|\bmiles?\b|\bmileage\b/i;
 async function run(units){
