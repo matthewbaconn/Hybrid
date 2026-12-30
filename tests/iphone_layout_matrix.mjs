@@ -60,6 +60,8 @@ function inspect(insets){
   for(const e of document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")){
     if(!visible(e))continue;
     const r=e.getBoundingClientRect(), s=getComputedStyle(e);
+    // a title kept only for screen readers is a 1px box on purpose (the new bar shows the page name itself), so there is nothing to clip
+    if(r.width<=1&&r.height<=1&&s.position==="absolute"&&(s.clipPath==="inset(50%)"||s.clip!=="auto"))continue;
     if((r.left < -4 || r.right > width+4) && !clippedOnPurpose(e)) issues.add("outside viewport: "+name(e)+" ("+Math.round(r.left)+" to "+Math.round(r.right)+")");
     // the innermost thing wider than the phone is usually the cause, so name it
     if(r.width>width+4&&![...e.children].some(c=>c.getBoundingClientRect().width>width+4)&&!clippedOnPurpose(e)) issues.add("wider than the phone: "+name(e)+" ("+Math.round(r.width)+"px, "+getComputedStyle(e).display+")");
