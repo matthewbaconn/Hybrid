@@ -1174,12 +1174,17 @@ const sleepSrcOk = v => v === "garmin" || v === "apple" || isDevice(v);
    missed keeps whatever the other trackers brought, so nothing goes blank. forAi: the coach's copy. Device numbers never
    reach the AI (api/devices.mjs), so there only Garmin and Apple Health can swap with each other, and never on a device day. */
 async function sleepPick(env, userId, rows, pref, since, forAi){
-  if (!sleepSrcOk(pref) || (forAi && (isDevice(pref) || NO_AI.has(pref)))) return rows;
-  const n = (await env.DB.prepare("SELECT date, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND source = ? AND date >= ? AND sleep_h IS NOT NULL").bind(userId, pref, since).all()).results;
-  const by = {}; n.forEach(x => by[x.date] = x);
+  const pick = sleepSrcOk(pref) && !(forAi && (isDevice(pref) || NO_AI.has(pref)));
+  // Dec 30: a Garmin worn by day owns the day (steps, stress) without a night, and the Oura or WHOOP night beside it showed
+  // nowhere. A day with no sleep gets the night its other tracker brought. Never in the coach's copy.
+  const gap = !forAi && rows.some(r => r.source === "garmin" && r.sleep_h == null);
+  if (!pick && !gap) return rows;
+  const n = (await env.DB.prepare("SELECT date, source, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND date >= ? AND sleep_h > 0" + (gap ? "" : " AND source = ?")).bind(...(gap ? [userId, since] : [userId, since, pref])).all()).results;
+  const by = {}, any = {}; n.forEach(x => { if (pick && x.source === pref) by[x.date] = x; if (isDevice(x.source)) any[x.date] = x; });
   return rows.map(r => {
-    const x = by[r.date]; if (!x || r.source === pref || (forAi && (isDevice(r.source) || NO_AI.has(r.source)))) return r;
-    const o = {...r, sleep_src: pref}; NIGHT_KEYS.forEach(k => { if (x[k] != null) o[k] = x[k]; }); return o;
+    const x = by[r.date] || (gap && r.source === "garmin" && r.sleep_h == null ? any[r.date] : null);
+    if (!x || r.source === x.source || (forAi && (isDevice(r.source) || NO_AI.has(r.source)))) return r;
+    const o = {...r, sleep_src: x.source}; NIGHT_KEYS.forEach(k => { if (x[k] != null) o[k] = x[k]; }); return o;
   });
 }
 // which trackers brought a night in the last 30 days (the app asks once when there are two or more)
