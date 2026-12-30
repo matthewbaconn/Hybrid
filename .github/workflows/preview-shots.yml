@@ -1,0 +1,36 @@
+name: Preview shots
+# PREVIEW ONLY (branch claude/preview-shots-one-red, never merged): pictures of "one red everywhere". No secrets, no live data.
+on:
+  push:
+    branches: ["claude/preview-shots-one-red"]
+permissions:
+  contents: write
+concurrency:
+  group: preview-one-red
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
+          mkdir -p shots
+      - name: Pictures and contrast
+        run: |
+          set +e
+          for v in $(cat previews/one-red/versions.txt); do
+            (VER=$v DPR=2 timeout 600 node previews/one-red/app.mjs > shots/app-$v.txt 2>&1; echo "exit $?" >> shots/app-$v.txt) &
+            (VER=$v timeout 300 node previews/one-red/site.mjs > shots/site-$v.txt 2>&1; echo "exit $?" >> shots/site-$v.txt) &
+            wait
+          done
+          for v in $(cat previews/one-red/audit.txt); do VER=$v ONLY=contrast VERBOSE=1 timeout 900 node previews/one-red/audit.mjs > shots/audit-$v.txt 2>&1; echo "exit $?" >> shots/audit-$v.txt; done
+      - if: always()
+        env: {T: "${{ secrets.GITHUB_TOKEN }}"}
+        run: |
+          cd shots && git init -q && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add -A && git commit -qm "One red: before and after pictures" && git push -q "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/preview-out/$GITHUB_RUN_ID-one-red
