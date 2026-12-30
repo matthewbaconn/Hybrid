@@ -1,6 +1,7 @@
 // The quiet Garmin credit (Matthew, Dec 30, 2026: take the long sentence off the open screens, "clean and simple view").
 // Garmin's API Brand Guidelines (V 6.30.2025) still want Garmin named by the heading or the data, never only in a footnote or something
-// you open. So: every screen that had the sentence now says "Garmin" in a line it already has, the sentence is on the Sources page, and
+// you open. So: a screen that had the sentence now says "Garmin" in a line it already has (the coach's note on one workout and its recap keep the
+// sentence until Matthew has seen the short line with the watch's model, which Garmin sends for workouts), the sentence is on the Sources page, and
 // someone without Garmin numbers sees neither. A night from another tracker is named beside it.
 // A made-up member on a fixed day, a mocked API, no network. Run: node tests/garmin_credit.mjs
 //   SHOTS=<dir> saves pictures; PAGE=<file> draws another index.html (the one before this change) and only takes pictures.
@@ -63,14 +64,14 @@ async function walk(o, line, who){   // every screen that had the sentence: line
   { const s = await txt(p, ".pa-stg"); t(o.night || !g ? !/Garmin/.test(s) && /From your Oura/.test(s) : /last night · Garmin/.test(s) && !/From your/.test(s), say("sleep stages name the tracker that sent the night"), s); }
   await p.evaluate(() => { const e = document.querySelector(".pa-tiles") || document.querySelector(".pa-stg"); if (e) e.scrollIntoView({block: "start"}); scrollBy(0, -90); }); await shot(p, name + "-4-recovery-boxes");
   await p.evaluate(() => { const e = document.querySelector(".pa-stg"); if (e) e.scrollIntoView({block: "center"}); }); await shot(p, name + "-5-sleep-stages");
-  await p.evaluate(() => tAct("a0")); await p.waitForTimeout(700); { const c = await txt(p, ".coach .ai"); t(g ? /AI · Garmin/i.test(c) : !/Garmin/.test(c), say("the coach's note on a workout"), c); } t(!LONG.test(await shown(p)), say("the workout page doesn't show the long sentence"));
+  await p.evaluate(() => tAct("a0")); await p.waitForTimeout(700); { const c = await txt(p, ".coach"); t(g ? LONG.test(c) : !/Garmin/.test(c), say("the coach's note on a workout keeps its credit"), c); }   // the short one names the watch and waits for Matthew
   await p.evaluate(() => { const e = document.querySelector(".coach"); if (e) e.scrollIntoView({block: "center"}); }); await shot(p, name + "-6-workout-note");
   await p.evaluate(() => tGo("set-sources")); await p.waitForTimeout(500); { const s = await shown(p); t(g ? LONG.test(s) : !LONG.test(s), say(g ? "the sentence is on the Sources page" : "no Garmin section on the Sources page")); }
   await p.evaluate(() => { const e = [...document.querySelectorAll("h3")].find(x => /Your Garmin/.test(x.textContent)); if (e) e.scrollIntoView({block: "center"}); }); await shot(p, name + "-9-sources");
   await tab(p, "today"); await p.evaluate(g => tAsk([{role: "user", text: "How did I sleep?"}, {role: "assistant", text: "7.4 hours, right at your normal. Good to go.", garmin: g}]), g); await p.waitForTimeout(600);
   await clean("the coach's answer", /Uses Garmin data/); await shot(p, name + "-7-coach-answer");
   await ctx.close();
-  const r = await open({...o, hash: "#recap=a0"}); await r.p.waitForSelector(".rc-coach", {timeout: 8000}); { const c = await txt(r.p, ".rc-coach"); t(g ? /Garmin · AI, can be wrong/.test(c) && !LONG.test(c) : !/Garmin/.test(c), say("the recap's coach's note"), c); }
+  const r = await open({...o, hash: "#recap=a0"}); await r.p.waitForSelector(".rc-coach", {timeout: 8000}); { const c = await txt(r.p, ".rc-coach"); t(g ? /AI, can be wrong/.test(c) && LONG.test(c) : !/Garmin/.test(c), say("the recap's coach's note keeps its credit"), c); }
   await r.p.evaluate(() => document.querySelector(".rc-coach").scrollIntoView({block: "center"})); await shot(r.p, name + "-8-recap"); await r.ctx.close();
 }
 const GL = /7\.4 h sleep$/;   // Today keeps its own lines and says "Uses Garmin data" until its redraw (Matthew, Dec 30) replaces them
