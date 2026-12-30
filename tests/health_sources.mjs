@@ -48,7 +48,7 @@ const has = (l, k, m) => ok(l.some(x => !k || x.s === k) && l.every(x => x.h >= 
   for (const [t, k] of [["today", "ready"], ["food", "food"], ["recovery", "ready"], ["training", "load"]]){ await tab(p, t); has(await seen(p), k, t + " tab has its Sources link"); }
   await tab(p, "food");
   ok(await p.evaluate(() => { const a = document.querySelector(".fz-hero .srcb"); return !!a && a.getBoundingClientRect().bottom < innerHeight - 100; }), "Food: the link is inside the target box, on the first screenful");
-  for (const s of ["fuel", ...Object.keys(await p.evaluate(() => tAT)).filter(s => s !== "t-easy")]){   // that screen is Build 13's, checked below
+  for (const s of ["fuel", ...Object.keys(await p.evaluate(() => tAT)).filter(s => !["t-easy", "t-sleep", "t-hrv", "t-rhr"].includes(s))]){   // those screens are Build 13's, checked below
     await screen(p, s); has(await seen(p), s === "fuel" ? "food" : await p.evaluate(x => tAT[x], s), s + " screen has its Sources link"); }
   await screen(p, "set-help"); ok(await p.locator('[data-scr="set-sources"]').count() === 1, "Settings, Help has a Sources row");
   await screen(p, "set-sources"); ok(await p.locator(".srcl a:visible").count() === all.length, "the Sources page lists every link");
