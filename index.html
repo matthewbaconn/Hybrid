@@ -4180,22 +4180,22 @@ html .tdy.t6.sx .ds > .dh + .card.srcq .chips button{background:none!important;b
 @media (prefers-reduced-motion:reduce){.pa-tap,.pa-pr{transition:none}.pa-tap:active,.pa-pr:active{transform:none}}
 /* The simpler screens and the Sleep, HRV and Resting heart rate pages (Build 13, held as `clean` and `depth`): plain lists, one line each */
 .qx-s{display:grid;gap:8px;min-width:0}.qx-h{margin:0 16px;font:600 var(--fs-15)/1.3 var(--f-body);color:var(--ink)}
-.qx-l{min-width:0;border-radius:var(--r-card);background:var(--surface);color:var(--ink);overflow:hidden}
-.qx-r{position:relative;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:52px;padding:8px 14px 8px 16px;border:0;background:none;color:var(--ink);text-align:left;font:400 var(--fs-17)/1.3 var(--f-body);-webkit-tap-highlight-color:transparent}
+.qx-l{min-width:0;border-radius:var(--r-card);background:var(--surface);color:var(--ink);overflow:hidden;container-type:inline-size}
+.qx-r{position:relative;display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:52px;padding:8px 14px 8px 16px;border:0;background:none;color:var(--ink);text-align:left;font:400 var(--fs-17)/1.3 var(--f-body);-webkit-tap-highlight-color:transparent}
 button.qx-r{cursor:pointer}button.qx-r:active{background:var(--press)}
-.qx-r + .qx-r::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}.qx-r:has(> .qx-i) + .qx-r::before{left:52px}
+.qx-r + .qx-r::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}.qx-r:has(> .qx-i) + .qx-r::before{left:50px}
 .qx-i{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--muted);font-style:normal}.qx-i svg{width:21px;height:21px}
-.qx-t{flex:1 1 0;min-width:0;overflow-wrap:break-word}.qx-t small{color:var(--muted);font:400 var(--fs-13)/1.3 var(--f-body)}
+.qx-t{flex:1 1 0;min-width:min-content}.qx-t small{color:var(--muted);font:400 var(--fs-13)/1.3 var(--f-body)}
 .qx-v{flex:0 1 auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:0 7px;text-align:right}
 .qx-v b{font:600 var(--fs-17)/1.3 var(--f-body);font-variant-numeric:tabular-nums;white-space:nowrap}.qx-v em{color:var(--muted);font:400 var(--fs-15)/1.3 var(--f-body)}.qx-v u{text-decoration:none}
 .qx-r .k-good,.qx-now .k-good{color:var(--good-t)}.qx-r .k-watch,.qx-now .k-watch{color:var(--warn-t)}.qx-r .k-alert,.qx-now .k-alert{color:var(--crit-t)}
-.qx-r.two{min-height:58px;padding-block:7px}.qx-r.two .qx-v{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;min-width:5.125rem}.qx-r.two .qx-v em{font-size:var(--fs-13)}
+.qx-r.two{min-height:58px;padding-block:7px}.qx-r.two .qx-v{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;min-width:4.75rem}.qx-r.two .qx-v em{font-size:var(--fs-13)}
 .qx-r .rchev{flex:none;display:grid;width:14px;height:14px;color:var(--muted);opacity:.6}.qx-r .rchev svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .qx-m{flex:none;width:60px;height:26px;overflow:visible}.qx-m rect{fill:var(--muted);opacity:.6}.qx-m rect.on{fill:var(--ink);opacity:1}.qx-m circle{fill:var(--ink)}.qx-m path{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-@media (max-width:350px){.qx-r .qx-m{display:none}}
+@container (max-width:20rem){.qx-r .qx-m{display:none}}   /* a small phone or larger text: the words come first */
 .qx-head .pa-seg button[aria-selected="true"],.qx-seg button[aria-pressed="true"]{background:var(--mark);color:var(--ink)}
 .pa-rec.qx-rec{gap:8px;padding-block:14px}.qx-rec .pa-sub,.qx-rec .pa-say{text-align:left}.qx-rec.qx-rec > .gattr{text-align:left}
-.qx-rh{display:flex;align-items:center;gap:16px;min-width:0}.qx-rh > div:last-child{display:grid;justify-items:start;gap:8px;min-width:0}
+.qx-rh{display:flex;flex-wrap:wrap;align-items:center;gap:16px;min-width:0}.qx-rh > div:last-child{flex:1 1 8rem;display:grid;justify-items:start;gap:8px;min-width:0}
 .qx-rh .pa-ring{flex:none;width:6.5rem;margin:0}.qx-rh .pa-rc b{font-size:var(--fs-34)}.qx-rh .pa-rc span{font-size:var(--fs-12)}
 .qx-l.qx-l.qx-pad{display:grid;gap:12px;padding:16px!important}.qx-pad p{margin:0;font:400 var(--fs-15)/1.45 var(--f-body);color:var(--ink)}
 .qx-pad .qx-when,.qx-pad .qx-mut,.qx-pad .qx-cap,.qx-mut{margin:0;color:var(--muted);font:400 var(--fs-13)/1.45 var(--f-body)}.qx-pad .qx-cap{text-align:center}.qx-pad .qx-cap.on{color:var(--ink);font-weight:600}
@@ -4204,13 +4204,13 @@ button.qx-r{cursor:pointer}button.qx-r:active{background:var(--press)}
 .qx-big .bd{fill:var(--mark);opacity:.5}.qx-big .br{fill:var(--muted);opacity:.55}.qx-big .br.on{fill:var(--ink);opacity:1}.qx-big .ln{fill:none;stroke:var(--muted);stroke-width:2;stroke-linejoin:round}.qx-big .dt{fill:var(--muted)}.qx-big .dt.on{fill:var(--ink)}
 .qx-big .av{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 4;opacity:.75}.qx-big .cur{fill:none;stroke:var(--accent-2);stroke-width:2}
 .qx-big text{text-anchor:middle;fill:var(--muted);font:400 var(--fs-12) var(--f-body);font-variant-numeric:tabular-nums}.qx-big .n{fill:var(--ink);font-weight:600;font-size:var(--fs-11)}.qx-big .n.lg{font-size:var(--fs-13)}.qx-big .sc{font-weight:600;font-size:var(--fs-13)}.qx-big .sc.on{fill:var(--ink)}
-.qx-3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.qx-3 span{display:flex;align-items:center;gap:5px;color:var(--muted);font:400 var(--fs-13)/1.4 var(--f-body)}.qx-3 b{font:600 var(--fs-17)/1.3 var(--f-body);font-variant-numeric:tabular-nums}
+.qx-3{display:grid;grid-template-columns:auto 1fr 1fr;align-items:end;gap:8px 18px;padding-top:12px;border-top:1px solid var(--line)}.qx-3 span{display:flex;align-items:center;gap:5px;color:var(--muted);font:400 var(--fs-13)/1.4 var(--f-body)}.qx-3 b{font:600 var(--fs-17)/1.3 var(--f-body);font-variant-numeric:tabular-nums}
 .qx-3 i{flex:none;width:12px;height:12px;border-radius:var(--r-xs);background:var(--mark)}.qx-3 i.ln{height:0;border-radius:0;background:none;border-top:2px dashed var(--ink)}
-.qx-wks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center}.qx-wks p{grid-column:1/-1;color:var(--muted);font-size:var(--fs-13);text-align:left}.qx-wks b{display:block;font:600 var(--fs-15)/1.3 var(--f-body);font-variant-numeric:tabular-nums}.qx-wks span{color:var(--muted);font:400 var(--fs-12)/1.3 var(--f-body)}
+.qx-wks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center}.qx-wks p{grid-column:1/-1;color:var(--muted);font-size:var(--fs-13);text-align:left}.qx-wks b{display:block;font:600 var(--fs-15)/1.3 var(--f-body);font-variant-numeric:tabular-nums}.qx-wks span{display:block;color:var(--muted);font:400 var(--fs-12)/1.3 var(--f-body)}
 .qx-stg{display:flex;gap:2px;height:10px;border-radius:var(--r-xs);overflow:hidden}.qx-stg u{text-decoration:none}.qx-pad .s-deep{background:var(--ink)}.qx-pad .s-rem{background:var(--muted)}.qx-pad .s-light{background:var(--mark)}.qx-pad .s-awake{border:1.5px solid var(--muted)}
 .qx-pad .qx-sr{display:grid;grid-template-columns:12px minmax(0,1fr) auto 2.75rem;align-items:center;gap:10px}.qx-sr i{box-sizing:border-box;width:12px;height:12px;border-radius:var(--r-xs)}.qx-sr b{font-weight:600}.qx-sr small{display:block;color:var(--muted);font-size:var(--fs-13)}.qx-sr em{color:var(--muted);font-style:normal;text-align:right}
 .qx-ch{display:grid;gap:2px}.qx-ch b{font-weight:600}
-.sheet.qx-sh{gap:14px;padding:6px 16px 24px;background:var(--bg)}.qx-shh{position:sticky;top:-6px;z-index:2;display:grid;grid-template-columns:4rem minmax(0,1fr) 4rem;align-items:center;min-height:50px;background:var(--bg)}
+.sheet.qx-sh{gap:14px;padding:6px 16px 24px;background:var(--bg)!important}.qx-shh{position:sticky;top:-6px;z-index:2;display:grid;grid-template-columns:4rem minmax(0,1fr) 4rem;align-items:center;min-height:50px;background:var(--bg)}
 .qx-shh h2{grid-column:2;margin:0;text-align:center;font:600 var(--fs-17)/1.2 var(--f-body)}.qx-shh button{grid-column:3;min-height:44px;padding:0;border:0;background:none;color:var(--accent-2);font:600 var(--fs-17)/1 var(--f-body);text-align:right}
 @media (max-width:350px){.qx-3 b{font-size:var(--fs-15)}.qx-wks b{font-size:var(--fs-13)}}
 </style>
@@ -18759,11 +18759,11 @@ function qsRender(){
 /* Recovery, simpler: the ring, then a row each for sleep, HRV, resting heart rate and load; the body; how you feel. x: what paRecovery worked out */
 function rcRows(rows, tiles, x){
   const by = n => rows.find(r => r.n === n), a = k => 'data-act="pachart" data-k="' + k + '"', d7 = paDays(7), d14 = paDays(14), g = x.t && x.t.source === "garmin" ? "Garmin" : "";
-  const R = (n, k, icon, t, m) => { const r = by(n); return r ? qxRow({i: icon, t, m, two: 1, v: r.v, w: r.chip.t.replace(/, better$/, " below"), k: r.chip.k === "low" ? "" : r.chip.k, a: a(k)}) : paVals(k, d14).some(paN) ? qxRow({i: icon, t, m, a: a(k)}) : ''; };
+  const R = (n, k, icon, t, m) => { const r = by(n); return r ? qxRow({i: icon, t, m, two: 1, v: r.v, w: r.chip.t === "Learning your normal" ? "Learning" : r.chip.t.replace(/, better$/, " below"), k: r.chip.k === "low" ? "" : r.chip.k, a: a(k)}) : paVals(k, d14).some(paN) ? qxRow({i: icon, t, m, a: a(k)}) : ''; };
   const s = by("Sleep"), sm = qxMini(paVals("sleep", d7), 1), sc = x.slSc != null, L = by("Recent load"), fr = plan && paFresh(1);
-  return qxList([s ? qxRow({i: "moon", t: sc ? "Sleep score" : "Sleep", m: sm, two: 1, v: sc ? String(x.slSc) : s.v, w: sc ? (x.slH > 0 ? hm(x.slH) : "") : s.chip.t, k: sc || s.chip.k === "good" ? "" : s.chip.k, a: a("sleep")}) : sm ? qxRow({i: "moon", t: "Sleep", m: sm, a: a("sleep")}) : '',
+  return qxList([s ? qxRow({i: "moon", t: sc ? "Sleep score" : "Sleep", m: sm, two: 1, v: sc ? String(x.slSc) : s.v, w: sc ? (x.sig.sleep_h > 0 ? hm(x.sig.sleep_h) : "") : s.chip.t, k: sc || s.chip.k === "good" ? "" : s.chip.k, a: a("sleep")}) : sm ? qxRow({i: "moon", t: "Sleep", m: sm, a: a("sleep")}) : '',
       R("HRV", "hrv", "heart", "HRV", qxMini(paVals("hrv", d14))), R("Resting HR", "rhr", "gauge", "Resting HR", qxMini(paVals("rhr", d14))),
-      L ? qxRow({i: "trend", t: "Recent load", v: L.v, w: L.chip.t, k: ["watch", "alert"].includes(L.chip.k) ? L.chip.k : "", a: plan ? 'data-act="go" data-scr="p-load"' : ""}) : '']) +
+      L ? qxRow({i: "trend", t: "Recent load", v: L.v, w: L.chip.t, k: ["watch", "alert"].includes(L.chip.k) ? L.chip.k : "", a: plan ? 'data-act="go" data-scr="p-load"' : ""}) : ''], x.tDay && x.tDay !== TODAY && by("HRV") ? "Yesterday's numbers" : "") +
     qxList([fr ? qxRow({i: "run", t: "Muscles", w: fr.n ? fr.n + ' <u class="' + PA_K[fr.k] + '">' + fr.t + '</u>' : fr.t, a: 'data-act="qsopen" data-k="fresh"'}) : '',
       !isDepth() && paStages(x.tDay) ? qxRow({i: "moon", t: "Sleep stages", a: 'data-act="qsopen" data-k="stages"'}) : '',
       ...tiles.map(z => qxRow({i: {"Body Battery": "bolt", Stress: "wave"}[z[0]] || "heart", t: z[0], by: z[0] === "WHOOP recovery" ? "" : g, v: z[1], w: z[2].t, k: z[2].k === "good" && z[0] === "Stress" ? "" : z[2].k}))], "Body") +
@@ -18816,7 +18816,7 @@ function dpChart(k, R, nA){
   const say = (wk ? 'Last 7 days: ' : mo ? 'Last 30 days: ' : 'Average for each of the last 13 weeks: ') + got.map(i => (wk ? DAYS[dow(days[i])] : fmtD(days[mo ? i : i * 7])) + ' ' + o.f(v[i])).join(', ');
   let h = '<svg class="qx-big" viewBox="0 0 ' + W + ' ' + f1(H) + '" role="img" aria-label="' + esc(say) + '"' + (wk ? '' : ' data-n="' + n + '"') + '>' + s + (wk ? '' : '<path class="cur" d="" data-b="' + f1(B) + '" data-t="' + f1(T) + '"/>') + '</svg>';
   if (mo){ const wks = [0, 1, 2, 3].map(i => [days[2 + i * 7], dpAvg(v.slice(2 + i * 7, 9 + i * 7))]);
-    h += '<p class="qx-cap" id="dp-read" aria-live="off">Touch the chart to read any night.</p><div class="qx-wks"><p>Average each week</p>' + wks.map(([d, q], i) => '<div><b>' + (q == null ? '–' : o.bars ? hm(q) : Math.round(q)) + '</b><span>' + (i === 3 ? 'Last 7 days' : 'From ' + fmtD(d)) + '</span></div>').join("") + '</div>'; }
+    h += '<p class="qx-cap" id="dp-read" aria-live="off">Touch the chart to read any night.</p><div class="qx-wks"><p>Average each week, from</p>' + wks.map(([d, q]) => '<div><b>' + (q == null ? '–' : o.bars ? hm(q) : Math.round(q)) + '</b><span>' + fmtD(d) + '</span></div>').join("") + '</div>'; }
   else h += '<p class="qx-cap"' + (wk ? '' : ' id="dp-read"') + '>' + (wk ? hasSc ? 'Top: time asleep. Bottom: sleep score.' : '' : 'Average for each week' + (o.bars ? ', in hours' : '')) + '</p>';
   const all_ = raw.filter(paN), key = band ? '<div><span><i class="' + (o.bars ? 'ln' : '') + '"></i>Your normal</span><b>' + (o.bars ? hm(nA) : Math.round(band[0]) + '–' + Math.round(band[1])) + '</b></div>' : '<div><span>Your normal</span><b>–</b></div>';
   return h.replace('<p class="qx-cap"></p>', '') + '<div class="qx-3">' + key + '<div><span>Lowest</span><b>' + o.f(Math.min(...all_)) + '</b></div><div><span>Highest</span><b>' + o.f(Math.max(...all_)) + '</b></div></div>';
