@@ -40,7 +40,7 @@ const go = (p, s) => p.evaluate(s => { document.querySelectorAll(".back").forEac
   __t.scr = null; if (s.startsWith("tab:")) __t.setTab(s.slice(4)); else { __t.scr = s; __t.render(); } scrollTo(0, 0); }, s).then(() => p.waitForTimeout(230));
 const tabs = p => p.evaluate(() => [...document.querySelectorAll("#tabbar [data-tab]")].filter(e => e.getClientRects().length).map(e => e.dataset.tab).join());
 try {
-  await Promise.all((process.env.WHO || Object.keys(WHO).join()).split(",").map(async who => {
+  await Promise.all((process.env.WHO || Object.keys(WHO).join()).split(",").filter(x => WHO[x]).map(async who => {
     const {ctx, p, errs} = await openApp(b, {theme: THEME, native: true, me: WHO[who](), dsf: 1}), found = new Map();
     const read = async where => { for (const l of await lines(p)) if (WORDS.test(l) && !OKLINE.test(l) && !found.has(l)) found.set(l, where); };
     t(await tabs(p) === "plan,today,training,activities", who + ": four tabs, no Food", await tabs(p));
@@ -62,7 +62,7 @@ try {
   { const me = base({profile: {pv: 4, rwFit: 1}}), {ctx, p, errs, reqs} = await openApp(b, {theme: THEME, me, dsf: 2}), puts = [];
     p.on("request", r => { if (r.method() === "PUT") puts.push(new URL(r.url()).pathname + " " + r.postData()); });
     const snap = () => p.evaluate(() => ({plan: JSON.stringify(__t.ev("plan").weeks), food: JSON.stringify(__t.ev("food")), cal: __t.ev("fuelFor(plan.profile, dayOf(TODAY), TODAY).cal")}));
-    const shot = async n => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recursive: true}); await p.waitForTimeout(500); await p.screenshot({path: SHOTS + "/" + n + "-" + THEME + ".png"}); };
+    const shot = async n => { if (!SHOTS) return; fs.mkdirSync(SHOTS, {recursive: true}); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll(".toast").forEach(x => x.remove())); await p.screenshot({path: SHOTS + "/" + n + "-" + THEME + ".png"}); };
     const a = await snap(); t((await tabs(p)).includes("food"), "on by default: the Food tab is there"); await go(p, "tab:today"); await shot("1-today-on");
     await go(p, "set-profile"); t(await p.isChecked("#pf-food"), "Body and goals has the switch, on"); await p.locator("#pf-food").scrollIntoViewIfNeeded();
     await p.locator("label:has(#pf-food)").click(); await p.waitForTimeout(500);
