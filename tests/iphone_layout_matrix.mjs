@@ -21,7 +21,8 @@ const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 
   lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: add(today, -17), built: add(today, -17), pv: 3, peak: 40};
 const ACTS = [1, 2, 4, 6].map((n, i) => ({id: "a" + n, date: add(today, -n), type: i === 2 ? "WeightTraining" : "Run", name: i === 2 ? "Upper body strength" : "Morning run",
   distance_mi: i === 2 ? 0 : 4 + i, moving_sec: 2400 + i * 300, avg_hr: 148, source: "garmin"}));
-const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true},
+// FEAT: Build 13 names to switch on. depth is needed to reach the Sleep, HRV and Resting heart rate pages; FEAT=depth,clean checks the simpler screens too
+const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: Object.fromEntries((process.env.FEAT || "depth").split(",").map(k => [k, true])), strava: {available: true, connected: false}, garmin: {available: true, connected: true},
   entitlement: {tier: "free", active: false, paid: false, paywall: true},
   push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
 
@@ -146,7 +147,7 @@ const runConfig=async(b,width,height,large)=>{
    // Notifications settings and inbox are already measured above (set-notif and notifs).
    await home();
    await visit("sheet-food-add",['#tabbar [data-tab="food"]','#app [data-act="faddopen"]'],'.back:not(.out) .sheet.fadd');
-   const settings=['#tabbar [data-tab="today"]','[data-act="profile"]:visible','.pfs [data-act="menu"]'];
+   const settings=['#tabbar [data-tab="today"]','[data-act="profile"]:visible',...(/clean/.test(process.env.FEAT||"")?[]:['.pfs [data-act="menu"]'])];   // the simpler Profile is the settings page
    await home();
    await visit("sheet-paywall",[...settings,'#app [data-act="openpaywall"]'],'.back:not(.out) .sheet.paywall');
    await home();

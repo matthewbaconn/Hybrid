@@ -9,7 +9,7 @@ let failed = 0; const ok = (c, m, x) => { console.log((c ? "ok " : "::error::") 
 const sleep = ms => new Promise(r => setTimeout(r, ms)), day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 async function run(port, vars, f){
   const dir = mkdtempSync(join(tmpdir(), "nights-")), API = "http://127.0.0.1:" + port, sql = q => JSON.parse(d1exec(dir, q))[0].results; freshDb(dir);
-  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", ...vars], {stdio: "ignore", detached: true});
+  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "OWNER_EMAIL:nobody@mileset-test.dev", ...vars], {stdio: "ignore", detached: true});
   try {
     for (let i = 0; i < 60; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1000); }
     const call = async (tok, method, path, data) => { const r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: data && JSON.stringify(data)}); return {s: r.status, ...(await r.json().catch(() => ({})))}; };
