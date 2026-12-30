@@ -1,0 +1,8 @@
+phone dark opens: true questions: 9
+phone dark sideways scroll: false
+phone light opens: true questions: 9
+phone light sideways scroll: false
+desktop dark opens: true questions: 9
+desktop dark sideways scroll: false
+desktop light opens: true questions: 9
+desktop light sideways scroll: false
