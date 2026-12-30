@@ -90,6 +90,8 @@ for (const [name, q] of [["Garmin", "INSERT INTO garmin_links (user_id, garmin_u
 
 // 5. held until it's opened
 { const m = await member(); for (const [o, f] of [["", "2027-01-08"], ["connectask", ""], ["all", ""], ["nowatch", "2027-01-08"]]){ env.BUILD13_OPEN = o; env.CONNECT_FROM = f; const g = await cron(FRI); at("11:20", FRI); ok(!g.length && !(await pop(m)).show, "BUILD13_OPEN '" + o + "', from '" + f + "': nobody"); }
-  env.BUILD13_OPEN = ""; env.CONNECT_FROM = ""; db.prepare("INSERT INTO not_members (user_id, why, created) VALUES (?, 'review', 'x')").run(m.id); at("11:20", FRI); ok((await pop(m)).show, "Apple's review account sees it early"); }
+  env.BUILD13_OPEN = ""; env.CONNECT_FROM = ""; db.prepare("INSERT INTO not_members (user_id, why, created) VALUES (?, 'review', 'x')").run(m.id); at("11:20", FRI); ok(!(await pop(m)).show, "off means off: not even Apple's review account sees it");
+  ok((await req(m, "/api/me", null, "GET")).features.connectask === false && (await req(m, "/api/me", null, "GET")).features.nowatch === true, "that account has the first day without a watch, and no reminder"); 
+  env.BUILD13_OPEN = "all"; env.CONNECT_FROM = "2027-01-08"; ok(!(await pop(m)).show && !(await cron(FRI)).length, "opening all of Build 13, with the date set, opens no card and sends no notification"); }
 { const {askCopy} = await import("../api/connect_ask.mjs"), c = askCopy(D); ok(c.title.length <= 34 && c.body.length <= 90 && !/Tap to|!/.test(c.title + c.body), "two short lines: " + c.title + " / " + c.body); }
 console.log(failed ? "::error::" + failed + " of " + n + " failed" : "all " + n + " good: one reminder to connect, once"); process.exit(failed ? 1 : 0);
