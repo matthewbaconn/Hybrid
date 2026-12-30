@@ -12537,12 +12537,28 @@ function shiftNow(){
   return null;
 }
 function shiftCard(){
-  const x = shiftNow(); if (!x) return '';
+  const x = shiftNow(); if (!x) return gapCard();
   const wd = d => d === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(d)], to = dayName(x.b).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()), od = actsOn(x.a).filter(a => a.minutes >= 15).map(a => ({label: HP.sportOf(a).label}))[0];
   return '<section class="card shiftc" aria-label="Your week adjusted"><h3>Your week adjusted</h3>' +
     '<p>' + wd(x.a) + '\'s <b>' + esc(dayLabel(dayOf(x.b))) + '</b> ' + (od ? 'gave way to ' + escU(od.label.toLowerCase()) : 'wasn\'t checked off') + ', so it moved to ' + to + ', your next open day.</p>' +
     '<div class="row"><button class="btn" type="button" data-act="amdid" data-date="' + x.a + '">I did it</button>' +
     '<button class="linkbtn" type="button" data-act="amundo" data-date="' + x.a + '">Undo</button><button class="linkbtn" type="button" data-act="amok" data-date="' + x.a + '">Got it</button></div></section>';
+}
+/* Strength two days in a row after a move (Dec 30, a member's report; held as `liftgap`, HP.liftGap has the rules). It only offers: the
+   button opens the usual Move sheet with the better day picked. It takes the shift card's place, so there's never a second card. */
+function gapNow(){
+  if (mode !== "account" || !plan || !(feat && feat.liftgap) || hurtNow()) return null;
+  const g = HP.liftGap(plan, TODAY, (d, i) => sessDone(d, i, dayMatches(d)), canMove); if (!g) return null;
+  try { if (localStorage.getItem("hy-gapok-" + g.from)) return null; } catch(e){}
+  return g;
+}
+function gapCard(){
+  const g = gapNow(); if (!g) return '';
+  const now = g.from === TODAY;
+  return '<section class="card shiftc gapc" aria-label="Strength two days in a row"><h3>Strength two days in a row</h3>' +
+    '<p>You did strength ' + (now ? 'yesterday' : 'today') + ', and ' + (now ? 'today' : 'tomorrow') + ' has your next one, <b>' + escU(dayLabel(dayOf(g.from))) + '</b>. ' + DAYF[dow(g.to)] + ' is free and gives you a day between them.</p>' +
+    '<div class="row"><button class="btn" type="button" data-act="gapmove" data-date="' + g.from + '" data-to="' + g.to + '">Move to ' + DAYF[dow(g.to)] + '</button>' +
+    '<button class="linkbtn" type="button" data-act="gapok" data-date="' + g.from + '">Keep it ' + (now ? 'today' : 'tomorrow') + '</button></div></section>';
 }
 /* take an automatic move back: the swap goes, the autoMv record stays, so it isn't moved again */
 function shiftUndo(a){
@@ -17024,7 +17040,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "469";
+const APP_VERSION = "470";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -20154,6 +20170,8 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "amundo"){ const prev = shiftUndo(a.dataset.date); if (prev){ haptic("light"); toast("Put back on " + DAYF[dow(a.dataset.date)] + "." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Moved again.")); } return; }
+  if (act === "gapmove"){ openMove(a.dataset.date); if (mv){ mv.pick = a.dataset.to; mvRender(); } return; }
+  if (act === "gapok"){ try { localStorage.setItem("hy-gapok-" + a.dataset.date, "1"); } catch(e){} render(); return; }
   if (act === "amok"){ try { localStorage.setItem("hy-amok-" + a.dataset.date, "1"); } catch(e){} render(); return; }
   if (act === "amdid"){
     const date = a.dataset.date; if (!shiftUndo(date)) return; const d = dayOf(date); if (!d) return;
