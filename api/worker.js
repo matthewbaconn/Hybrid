@@ -1889,18 +1889,28 @@ async function loadUser(env, userId, today, known){   // known: this member's se
    only if the profile is still the one we read (a change made on the phone at the same moment wins). Mornings only: later in the day
    someone may be out training, and the app does it when it's opened. Returns the member again with the new day, or null. */
 const EASE_UNTIL = "12:00";
+/* After a hard workout (Build 13, held as `hardnext`): HP.hardEase, the same rule the app runs. Only for a member whose app has done it
+   once (profile.autoHd), because an older iPhone app would call the change their own pick and show no Undo. Strava's workouts are
+   never looked at (HP.ownActs), and Garmin's only once `hardgarmin` is open. */
+async function hardStep(env, userId, U, date, isOpen){
+  if (!Array.isArray(U.profile.autoHd) || !HP.hardEase(U.plan, {date, acts: U.acts, isOpen})) return null;   // no database read on an ordinary morning
+  return await B13.ok(env, userId, "hardnext") ? HP.hardEase(U.plan, {date, acts: U.acts, isOpen, garmin: await B13.ok(env, userId, "hardgarmin")}) : null;
+}
 async function easeDay(env, userId, U, L){
   if (!U || !U.plan || U.free || L.hm >= EASE_UNTIL || HP.preStart(U.plan, L.date) || HP.pauseOn(U.plan, L.date)) return null;
   const day = HP.dayOf(U.plan, L.date); if (!day) return null;
   const m = HP.dayMatches(U.plan, U.acts, L.date), cv = HP.coveredBy(U.plan, U.acts, L.date, m), r = readyOf(U, L.date);   // the same score the member sees, recent training included
-  const x = HP.autoEase(U.plan, {date: L.date, r, isOpen: i => !m[i] && !cv[i] && !U.done.has(L.date + "-" + i), build: U.rebuild});
+  const isOpen = i => !m[i] && !cv[i] && !U.done.has(L.date + "-" + i);
+  const x = HP.autoEase(U.plan, {date: L.date, r, isOpen, build: U.rebuild}) || await hardStep(env, userId, U, L.date, isOpen);
   if (!x) return null; const s = JSON.stringify(x.profile); if (s.length > 60000) return null;
   const w = await env.DB.prepare("UPDATE profiles SET data = ?, updated = ? WHERE user_id = ? AND data = ?").bind(s, now(), userId, U.raw).run(); if (!w.meta.changes) return null;
-  await logEvent(env, "auto_ease", true, x.kind + " " + x.level);
+  await logEvent(env, "auto_ease", true, x.kind + (x.level == null ? "" : " " + x.level));
   await garminWorkouts(env, userId).catch(e => logEvent(env, "garmin_workout", false, "ease " + whyOf(e)));
   return await loadUser(env, userId, L.date);
 }
-const easedOn = (U, date) => ((HP.dayOf(U.plan, date) || {}).sessions || []).filter(HP.isEased);
+const easedOn = (U, date) => ((HP.dayOf(U.plan, date) || {}).sessions || []).filter(HP.isLowEased);   // for a low score only: the coach's words below are about recovery
+// "Eased after a hard workout" reaches the coach only when that workout is one the AI may read (U is noStrava's copy)
+const whyForAi = (U, date, s) => HP.isHardEased(s) && !HP.hardBefore(U.plan, U.acts, date) ? "" : s.why;
 function sessionsText(U, date, fbk){
   const day = HP.dayOf(U.plan, date); if (!day || !day.sessions.length) return "Rest day";
   return day.sessions.map((s, i) => { const k = date + "-" + i; if (s.hurt) return s.title + " (paused by the member because something hurts: do not tell them to do it)"; if (s.ezOff) return s.title + " (left out: the member asked for an easy week, today is rest)"; let t = s.title; if (fbk.extra[k]) t += " (+1 rep)"; return t; }).join(" + ");
@@ -2000,7 +2010,7 @@ function askContext(U, L){
     const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (!dy) continue;
     const m = HP.dayMatches(plan, U.acts, d) || {};
     cal.push({date: d, weekday: HP.DAYF[HP.dow(d)], ...(k === 0 ? {when: "today"} : k === 1 ? {when: "tomorrow"} : k === -1 ? {when: "yesterday"} : {}),
-      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(s.hurt ? {paused_because_it_hurts: true} : s.skipped ? {skipped: true} : {}), ...(m[i] ? {logged: true} : {})}))});
+      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(whyForAi(U, d, s) ? {why: String(s.why).slice(0, 160)} : {}), ...(s.hurt ? {paused_because_it_hurts: true} : s.skipped ? {skipped: true} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = readyOf(U, today), c = U.checkins[today];
   let fuel = null; try { const f = fuelOf(U, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
@@ -2348,9 +2358,9 @@ async function wakeUp(env, userId, date, from){
   if (!push) return;
   U = await easeDay(env, userId, U, L).catch(() => null) || U;   // the night may have grown since it was read
   if (!(await once(env, userId, "morning", L.date))) return;   // the one message of the morning, even if two nights land at once
-  const r = readyOf(U, L.date), done = doneTest(U, L.date), rec = ((U.profile || {}).autoEz || []).find(x => Array.isArray(x) && x[0] === L.date);
+  const r = readyOf(U, L.date), done = doneTest(U, L.date), mine = k => { const l = (U.profile || {})[k]; return (Array.isArray(l) ? l : []).find(x => Array.isArray(x) && x[0] === L.date); }, rec = mine("autoEz"), hd = mine("autoHd");
   await memberPush(env, userId, "morning", nightCopy({name: String(U.name || "").split(" ")[0].slice(0, 20), r, hours: U.dev[L.date].sleep_h, t: todayOf(U.plan, L.date, done), date: L.date, seed: userId, units: st.units_pref,
-    eased: !!rec && rec[1] > 0 && !rec[2],   // changed by Mileset this morning, not by the member's own hand
+    eased: (!!rec && rec[1] > 0 && !rec[2]) || (!!hd && !hd[2]),   // changed by Mileset this morning, not by the member's own hand
     easier: U.free && r.level > 0 && HP.easeList(U.plan, L.date, r.level, i => !done(i)).length > 0}), st, L);
 }
 /* is session i of that day finished: checked off, or a synced workout matches it or was done in its place */

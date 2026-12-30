@@ -4620,6 +4620,7 @@ html.native-ios #ptr svg{display:none} html.native-ios #ptr .ptr-i{display:block
 .prr-b{display:grid;gap:2px;margin:20px 0;font-size:var(--fs-15);line-height:1.3125rem}.prr-b b{color:var(--ink);font-weight:600}.prr-b span{color:var(--muted)}
 .linkbtn.prr-c{display:flex;justify-content:center;width:100%;margin:8px 0 0;min-height:44px;color:var(--ink)!important}
 .tdy.t6 .t6link.ez{margin:0;color:var(--ink)}
+.tdy.t6 .hd-b{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}.tdy.t6 .hd-b .t6link{min-width:44px}.tdy.t6 .hd-b .srcb{margin:0 0 0 auto;width:auto}
 .tdy.t6 .nx .nx-big{margin-top:8px;font-family:var(--f-num);font-weight:700;font-size:var(--fs-56);line-height:1.04;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .tdy.t6 .nx .nx-big small{font-size:var(--fs-17);letter-spacing:0;font-weight:600;color:var(--muted)}
 .tdy.t6 .nx .nx-big + .nx-l{margin-top:0}
@@ -10256,7 +10257,7 @@ function sessHtml(s, key, big){
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling plan</button>' + (date >= TODAY ? cmRaceHtml() : '') : '') : '') +
-    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
+    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (HP.isHardEased(s) ? 'Easier after yesterday\'s hard workout.' : isEased(s) ? 'Easier because of low recovery.' : s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
     (isLiftS(s) && date <= TODAY ? liftLogHtml(s, key) : '') +
     (!match && !isDone && date >= TODAY ? cmWithHtml(date, idx, s) : '') +
     (l => l ? '<div class="cm-links">' + l + '</div>' : '')((!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
@@ -11105,7 +11106,31 @@ function easePlan(){   // the easier version of today: [[session key, easier ses
 }
 function easeNext(){   // what the plan would change by itself right now, or null
   if (!autoOn()) return null; paceSync(); const m = dayMatches(TODAY), cv = coveredOn(TODAY, m);   // a workout something else already covered is left alone
-  return HP.autoEase(plan, {date: TODAY, r: readiness(checkins[TODAY], sigOn(TODAY)), isOpen: i => !sessDone(TODAY, i, m) && !cv[i], build: rebuilt});
+  const isOpen = i => !sessDone(TODAY, i, m) && !cv[i];
+  return HP.autoEase(plan, {date: TODAY, r: readiness(checkins[TODAY], sigOn(TODAY)), isOpen, build: rebuilt}) || (feat.hardnext ? HP.hardEase(plan, hardOpt(isOpen)) : null);   // the low score first: it goes deeper
+}
+/* After a hard workout (Build 13, held as `hardnext`; plan.js hardBefore has the rules): the next day's session follows, with one line on
+   Today, why, and Undo. `hardgarmin` is held apart: until it's open, Garmin's workouts aren't looked at. */
+const hardOpt = isOpen => ({date: TODAY, acts, isOpen, garmin: !!feat.hardgarmin});
+function hardPlan(){   // what a hard workout yesterday would change today, for the suggestion
+  if (!feat.hardnext || !plan || mode !== "account") return null;
+  const m = dayMatches(TODAY), cv = coveredOn(TODAY, m); return HP.hardList(plan, hardOpt(i => !sessDone(TODAY, i, m) && !cv[i]));
+}
+let hdWhy = "", hdFood = null;   // the day whose "Why" is open; whether today's food target moved with the plan
+function hardFood(d){   // true only when the whole day's number (Plan, and Fuel ahead on Today) really is a different one
+  if (hdFood && hdFood.p === plan && hdFood.d === TODAY) return hdFood.v;
+  let v = false; try { const cu = {...plan.profile.custom}; d.sessions.forEach(s => { if (HP.isHardEased(s)) delete cu[s.o]; }); const q = rebuilt({...plan.profile, custom: cu}), free = planLimits && planLimits.fuel_extras === false, big = p => { const f = free ? HP.fuelFree(p, weights, TODAY, acts) : HP.fuel(p, weights, acts, TODAY); return Math.max(f.cal, f.base + f.planned); };
+    v = Math.abs(big(plan) - big(q)) >= 10; } catch(e){}
+  hdFood = {p: plan, d: TODAY, v}; return v;
+}
+const hardWord = s => ({lift: "lift", hyrox: "HYROX session", bike: "ride", swim: "swim"}[s.type] || "run");
+function hardRow(d, i){   // today was eased after a hard workout: what, why, Undo
+  const s = d.sessions[i], first = d.sessions.findIndex(HP.isHardEased) === i, had = 'The plan had ' + escU(inLine(s.was || "a harder session")) + '.';
+  if (!first) return '<p class="t6note">Easier too. ' + had + '</p>';
+  const h = HP.hardBefore(plan, acts, TODAY, hardOpt()), rec = (plan.profile.autoHd || []).find(x => x && x[0] === TODAY), lead = h ? h.lead : HP.HARD_LEAD[rec && rec[1]] || HP.HARD_LEAD.other, open = hdWhy === TODAY;
+  return '<p class="t6note">' + esc(lead) + '. We eased your ' + hardWord(s) + (hardFood(d) ? ' and the food planned for it' : '') + '.</p>' +
+    (open ? '<p class="t6note hd-w" id="hd-w">' + (h ? escU(h.why) + ' ' : '') + had + ' A little less today helps you recover for the rest of the week.</p>' : '') +
+    '<div class="hd-b"><button class="t6link ez" type="button" data-act="hdwhy" aria-expanded="' + open + '"' + (open ? ' aria-controls="hd-w"' : '') + '>' + (open ? 'Hide' : 'Why') + '</button><button class="t6link ez" type="button" data-act="easeback" aria-label="Undo, keep the plan\'s workout">Undo</button>' + (open ? srcBtn("load", "Sources") : '') + '</div>';
 }
 function easeTick(force){   // after fresh account data or a check-in; never in the middle of a workout
   if (shiftBusy || PL || GT || !autoOn() || (!force && (!lastMeAt || Date.now() - lastMeAt > 10 * 60e3))) return null;
@@ -11119,10 +11144,11 @@ const inLine = t => String(t).replace(" · ", ", ").replace(/ (mi|min|h|yd)\b/g,
 function easeRow(i){
   const d = dayOf(TODAY), s = d && d.sessions[i]; if (!s || mode === "sample") return '';
   const r = readiness(checkins[TODAY], sigOn(TODAY)), score = r && r.level ? 'your recovery is ' + r.score : 'of low recovery';
+  if (HP.isHardEased(s)) return hardRow(d, i);
   if (isEased(s)) return '<p class="t6note">Easier today because ' + score + '. The plan had ' + escU(inLine(s.was || "a harder session")) + '.</p>' +
     (d.sessions.findIndex(isEased) === i ? '<button class="t6link ez" type="button" data-act="easeback">Undo, keep the plan\'s workout' + D_CHEV + '</button>' : '');
-  const e = easePlan(), me = e.find(x => x[2] === i); if (!me) return '';
-  const say = '<p class="t6note">Your recovery is ' + r.score + '. Easier version: ' + escU(inLine(me[1].title)) + '.</p>', first = e[0][2] === i;
+  const low = easePlan(), hp = low.length ? null : hardPlan(), e = hp ? hp.list : low, me = e.find(x => x[2] === i); if (!me) return '';
+  const say = '<p class="t6note">' + (hp ? esc(hp.why.lead) : 'Your recovery is ' + r.score) + '. Easier version: ' + escU(inLine(me[1].title)) + '.</p>', first = e[0][2] === i;
   if (onFree()) return say + (first ? '<button class="t6link ez" type="button" data-act="' + proAct("ease") + '><span>Adjust my plan automatically' + proTag() + '</span>' + D_CHEV + '</button>' : '');
   if (planLimits.limited) return '';
   return say + (first ? '<button class="t6link ez" type="button" data-act="easetoday">Ease today' + D_CHEV + '</button>' : '');
@@ -11133,7 +11159,8 @@ function easeSave(prof, msg){
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; save(); render(); toast(e.message); });
 }
 function easeToday(){
-  if (planLimits.limited) return; const e = easePlan(); if (!e.length) return;
+  if (planLimits.limited) return; const e = easePlan(), hp = e.length ? null : hardPlan(); if (!e.length && !hp) return;
+  if (hp){ const q = HP.hardSave(plan.profile, TODAY, hp); if (!q) toast("Too many changed workouts on this plan. Use Change workout instead."); else easeSave(q, "Today is eased" + (hp.list.some(x => x[1].type !== "lift") ? ", and your food target follows." : ".")); return; }
   const cu = HP.easeSet(plan.profile.custom, e, TODAY); if (!cu){ toast("Too many changed workouts on this plan. Use Change workout instead."); return; }
   easeSave({...plan.profile, custom: cu}, "Today is eased, and your food target follows.");
 }
@@ -14351,8 +14378,8 @@ function setupBuild(){
   const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V, rwFit: 1}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
   { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
     prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
-  // a day made easier for low recovery belonged to the old plan: the new one is looked at fresh
-  if (prof.custom){ const cu = Object.fromEntries(Object.entries(prof.custom).filter(([, c]) => !String((c || {}).why || "").startsWith(HP.EASED))); if (Object.keys(cu).length) prof.custom = cu; else delete prof.custom; } delete prof.autoEz;
+  // a day made easier for low recovery, or after a hard workout, belonged to the old plan: the new one is looked at fresh
+  HP.dropEased(prof);
   const mvd = o => o && !o.sample && prof.swaps ? HP.keepMoves({profile: {...o, swaps: prof.swaps}}, prof, TODAY) : {swaps: [], adds: []}, kept = mvd(plan && plan.profile);
   delete prof.adds; delete prof.upAt; delete prof.keepPv; HP.withMoves(prof, kept);   // a workout moved to another day stays there when it still fits the new plan (HP.keepMoves, Dec 22); before, a rebuild dropped every move
   if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // built: the day they made it, so earlier days that week never read as missed
@@ -16857,6 +16884,7 @@ const SRC = {
   load: ["Training load, fitness and easy days",
     ["<b>Load</b> is minutes times how hard it was, from your effort rating or heart rate.", ["Foster and others, 2001: monitoring exercise training", "https://pubmed.ncbi.nlm.nih.gov/11708692/"]],
     srcIf(() => effOn(), ["<b>Effort out of 10</b> is how hard you say it felt. If you don't say, we work it out from your average heart rate, or from what's usual for the sport. Those two steps are our own.", ["Haddad and others, 2017: rating a workout from 0 to 10", "https://www.frontiersin.org/articles/10.3389/fnins.2017.00612/full"]]),
+    srcIf(() => feat.hardnext, ["<b>After a hard workout</b>, tired muscles can make the next day's training cost more, for up to about 48 hours in one small study of leg training. When we call a workout hard, and how much lighter we make the next one, are our own.", ["Doma and others, 2019: running after a leg workout", "https://pmc.ncbi.nlm.nih.gov/articles/PMC6548784/"]]),
     ["<b>Fitness, fatigue and form</b> compare your last 6 weeks with your last week.", ["Morton and others, 1990: modeling human performance", "https://pubmed.ncbi.nlm.nih.gov/2246166/"]],
     ["<b>This week against your last 4</b>: 0.8 to 1.3 is shown as steady, and over 1.5 as a big jump. Scientists disagree on how well this predicts injury, so treat it as a nudge.", ["Gabbett, 2016: the training and injury paradox", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4789704"], ["Impellizzeri and others, 2020: problems with the ratio", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7534938"], ["Frandsen and others, 2025: one much longer run matters more", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110"]],
     ["<b>About 80% easy</b> is how many trained endurance athletes spend their sessions.", ["Seiler, 2010: training intensity and duration", "https://pubmed.ncbi.nlm.nih.gov/20861519/"]],
@@ -16922,7 +16950,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "468";
+const APP_VERSION = "469";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19725,8 +19753,9 @@ document.addEventListener("click", ev => {
   if (act === "upuse"){ upUse(); return; }
   if (act === "upkeep"){ upKeep(); return; }
   if (act === "easetoday"){ easeToday(); return; }
+  if (act === "hdwhy"){ hdWhy = hdWhy === TODAY ? "" : TODAY; haptic("light"); render(); const e = document.querySelector('[data-act="hdwhy"]'); if (e) e.focus({preventScroll: true}); return; }
   if (act === "easeback"){ easeBack(); return; }
-  if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "autoEz", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
+  if (act === "nxrace" || act === "nxfit"){ closeMenu(); scr = null; const p = {...plan.profile}; ["sample", "start", "startOn", "raceDate", "raceName", "goalSec", "swaps", "autoMv", "autoEz", "autoHd", "skips", "custom", "adds", "pauses", "busy", "events"].forEach(k => delete p[k]); if (act === "nxfit") p.goal = HP.isMulti(p.goal) ? "everyday" : "fitness"; setup = {step: 0, p, startPick: act === "nxfit" ? "monday" : null}; render(); window.scrollTo(0, 0); return; }
   if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
   if (act === "skpick"){ const sh = a.closest(".sheet"); if (sh) sh.classList.add("pw-picked"); if (skSel !== a.dataset.id) haptic("light"); skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
@@ -19800,7 +19829,7 @@ document.addEventListener("click", ev => {
     notePending = true;
     saveRemote("PUT", "/api/checkin", c).then(j => { notePending = false; if (j && j.note){ notes = notes.filter(n => !(n.date === TODAY && n.kind === "morning")).concat([{date: TODAY, kind: "morning", ...j.note}]); } checkins[TODAY] = c; ci = null; ciForce = true; save(); render();   /* ciForce: the score and the coach's note stay on Today after Save, before noon too (Dec 22) */
       const r = readiness(c, sigOn(TODAY)), x = easeTick(true);
-      toast(r.word + (x && x.kind === "ease" ? ". Today's workout is easier now." : x ? ". Today is back to the plan." : r.level && easePlan().length ? ". See the easier version on Today." : ".")); })
+      toast(r.word + (x && x.kind !== "back" ? ". Today's workout is easier now." : x ? ". Today is back to the plan." : r.level && easePlan().length ? ". See the easier version on Today." : ".")); })
       .catch(e => { ci.busy = false; ci.err = e.message; render(); });
     return;
   }
