@@ -213,6 +213,16 @@ h1,h2,h3{font-weight:600}
 .nav-cta:hover,.nav-cta:focus-visible{color:var(--ink)}
 @media (max-width:860px){.nav-cta{margin-left:auto}}
 .hero{min-height:calc(82svh - var(--navh));padding:clamp(72px,14vh,160px) var(--g) clamp(64px,11vh,120px)}
+/* the launch video, right under the first screen (Boss, Dec 31, 2026). Only the picture loads with the page; the video loads when it's tapped */
+.lv{padding:clamp(28px,5vh,64px) var(--g) 0}.lv[hidden]{display:none}.lv .in{max-width:1040px;margin:0 auto}
+.lv h2{font-size:clamp(26px,3vw,42px);letter-spacing:-.04em;text-align:center;margin-bottom:clamp(18px,3vh,30px)}
+.lv-f{position:relative;aspect-ratio:16/9;border-radius:clamp(16px,2vw,26px);overflow:hidden;background:#0A0B0F;box-shadow:0 0 0 1px var(--line)}
+.lv-f>*{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;display:block;background:none}
+.lv-f img,.lv-f video{width:100%;height:100%;object-fit:contain;background:#0A0B0F}
+.lv-p{cursor:pointer;color:#A81F23}.lv-p i{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35);display:grid;place-items:center;transition:transform .2s}
+.lv-p svg{width:32px;height:32px;fill:currentColor;margin-left:4px}.lv-p:hover i{transform:scale(1.06)}.lv-p:focus-visible{outline:3px solid var(--ink);outline-offset:-5px;border-radius:inherit}
+.lv-f{margin-bottom:14px}.lv-c{margin-top:4px;text-align:center;font-size:12.5px;color:var(--muted)}.lv-u{display:none}html.oldapp .lv-u{display:block}/* only while the App Store still has 1.0 (api/store_look.mjs) */html.oldapp:has(.hero .lnote) .lv-u{display:none}/* launch.js already says it */.lv-c a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding:6px 0}
+@media (max-width:760px){.lv-p i{width:62px;height:62px;margin:-31px 0 0 -31px}.lv-p svg{width:26px;height:26px}}
 .how3{padding:clamp(56px,10vh,120px) var(--g) clamp(64px,11vh,130px)}
 .how3 .in{max-width:1240px;margin:0 auto}
 .how3 h2{font-size:clamp(32px,4.2vw,60px);letter-spacing:-.045em;text-align:center;margin-bottom:clamp(40px,7vh,76px)}
@@ -428,6 +438,27 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
  <p class="lead">Your training, food, recovery and the people you train with, in one app.</p><div class="cd1" role="timer" aria-label="Countdown to the App Store launch on January 1"><p class="lbl">App Store launch, January 1</p><div class="cells"><div class="tc"><b data-d>0</b><span>days</span></div><div class="tc"><b data-h>00</b><span>hrs</span></div><div class="tc"><b data-m>00</b><span>min</span></div><div class="tc"><b data-s>00</b><span>sec</span></div></div></div><div class="ctas"><a class="btn go" href="/get-the-app" data-src="hero">Join free</a></div><p class="tryopts"><a href="https://testflight.apple.com/join/yDUYpv7V" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><span aria-hidden="true">·</span><a href="https://app.milesetapp.com/?src=home-calm&amp;go=plan" data-src="hero-web" data-web="1">Web app</a></p><p class="spots">Join before January 1 and it's free for life.</p><p class="proof" hidden><b data-members></b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->
 </section>
+ <section class="lv" id="lv" aria-labelledby="lv-h" hidden><div class="in"><h2 id="lv-h">See Mileset in action</h2><div class="lv-f"><button type="button" class="lv-p" aria-label="Play the Mileset launch video, with sound"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></i></button></div>
+  <p class="lv-c lv-u">The new look reaches the iPhone app in its next update.</p>
+  <p class="lv-c">Music: “Altitude” by <a href="https://freemusicarchive.org/music/1000-handz" target="_blank" rel="noopener">1000 Handz.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener license">CC BY 4.0</a>, edited</p></div></section>
+<script>/* The launch video: from January 1, 2027, midnight New York time, never before (preview on localhost only: ?launch=1). Nothing of it is asked for until
+   then. No picture, or a video that won't load: the whole section goes, so there is never an empty spot. Test: tests/launch_video.mjs */
+(function(){
+  var FROM = Date.parse("2027-01-01T05:00:00Z"), pv = location.hostname === "localhost" && /[?&]launch=(1|jan1)\b/.test(location.search), box = document.getElementById("lv");
+  if (!pv && Date.now() < FROM) return;
+  var f = box.querySelector(".lv-f"), b = box.querySelector(".lv-p"), gone = function(){ box.remove(); }, img = new Image();
+  img.alt = ""; img.width = 1280; img.height = 720; img.decoding = "async"; img.onerror = gone; img.sizes = "(max-width:1120px) 94vw, 1040px";
+  img.srcset = "/launch-video-640.webp 640w, /launch-video-1280.webp 1280w"; img.src = "/launch-video-1280.webp";
+  b.insertBefore(img, b.firstChild); box.hidden = false;
+  b.addEventListener("click", function(){
+    var v = document.createElement("video"), bg = document.querySelector(".bgv .lo"), stop = function(){ if (bg) bg.pause(); }, back = function(){ if (bg && bg.src && !window.mvHeld) bg.play().catch(function(){}); };   // one video at a time
+    v.controls = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.poster = img.currentSrc || img.src; v.tabIndex = 0; v.setAttribute("aria-label", "Mileset launch video");
+    v.onerror = gone; v.addEventListener("playing", stop); v.addEventListener("pause", back); v.addEventListener("ended", back);
+    v.src = innerWidth > 760 ? "/launch-video.mp4" : "/launch-video-phone.mp4";
+    f.appendChild(v); b.hidden = true; b.style.display = "none"; v.focus({preventScroll: true});
+    var p = v.play(); if (p && p.catch) p.catch(function(){});   // refused by the browser: its own play button is there
+  });
+})();</script>
  <section class="how3" aria-labelledby="how3-h"><div class="in"><h2 id="how3-h">How it works</h2><div class="how3-list">
   <article class="how3-item" data-sc><div class="how3-txt"><span class="how3-num">01</span><h3>Connect your watch</h3><p>Apple Watch, Garmin, WHOOP, Oura and more sync your workouts, sleep and recovery. No watch? Your phone is enough.</p></div><div class="how3-shot"><div class="phone"><div class="vp" tabindex="0" aria-label="Recovery and readiness screens. Swipe or tap to switch."><div class="track"><picture><source media="(prefers-color-scheme: light)" srcset="/recovery-light.webp" type="image/webp"><img src="/recovery.webp" alt="Mileset Recovery screen synced from your watch" width="640" height="1385" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="/today-light.webp" type="image/webp"><img src="/today.webp" alt="Mileset Today screen showing readiness score" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></div></article>
   <article class="how3-item" data-sc><div class="how3-txt"><span class="how3-num">02</span><h3>Get your plan</h3><p>One plan for running and lifting, with a readiness score every morning.</p><p class="how3-ex">Slept 5 hours and HRV is down? Mileset suggests easy miles instead of today’s tempo run.</p></div><div class="how3-shot"><div class="phone"><div class="vp" tabindex="0" aria-label="Plan and Today screens. Swipe or tap to switch."><div class="track"><picture><source media="(prefers-color-scheme: light)" srcset="/plan-light.webp" type="image/webp"><img src="/plan.webp" alt="Mileset Plan screen with running and lifting" width="640" height="1385" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="/today-light.webp" type="image/webp"><img src="/today.webp" alt="Mileset Today screen with adapted easy run" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></div></article>
@@ -489,7 +520,7 @@ if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "
       setTimeout(function(){ it.classList.add("on"); if (it._scGo) setTimeout(function(){ it._scGo(1); setTimeout(function(){ it._scGo(0); }, 2600); }, 900); }, (innerWidth > 900 ? idx * 140 : 0));
       io.unobserve(it); }); }, {threshold: .3});
     items.forEach(function(it){ io.observe(it); }); })();
-  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .hero .ctas"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 0 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
+  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .hero .ctas"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 80 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
   addEventListener("scroll", stkUpd, {passive: true}); addEventListener("hashchange", function(){ setTimeout(stkUpd, 50); }); addEventListener("load", stkUpd);
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
@@ -529,7 +560,7 @@ if (Date.now() >= Date.parse("2027-01-01T05:00:00Z") || (location.hostname === "
     [].forEach.call(document.querySelectorAll("[data-compact]"), function(e){ e.textContent = (window.innerWidth <= 620 ? d + "d " + pad(h) + "h " + pad(m) + "m" : d + "d " + pad(h) + ":" + pad(m) + ":" + pad(s)); }); }
   cdTick(); setInterval(cdTick, 1000);
   function setMembers(m){ if (m) [].forEach.call(document.querySelectorAll("[data-members]"), function(e){ e.textContent = m; var l = e.closest(".proof"); if (l) l.hidden = false; }); }
-  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ if (j) setMembers(j.members); }).catch(function(){}); } catch(e){}
+  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding?store=1").then(function(r){ return r.json(); }).then(function(j){ if (!j) return; setMembers(j.members); document.documentElement.classList.toggle("oldapp", j.oldlook === true); }).catch(function(){}); } catch(e){}
   (function(){ var cards = [].slice.call(document.querySelectorAll(".wnc")); if (!cards.length) return;
     if (!("IntersectionObserver" in window) || reduce){ cards.forEach(function(c){ c.classList.add("in"); }); return; }
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -12% 0px"}); cards.forEach(function(c){ io.observe(c); }); })();
