@@ -100,6 +100,7 @@
   if (home){
     [].forEach.call(d.querySelectorAll(".how3-apps li"), function(li){ if (/^(WHOOP|Oura)$/.test($("b", li).textContent)){ var sp = $("span", li); sp.textContent += ". Spots are limited right now"; } });
     $(".how3-apps").insertAdjacentElement("afterend", make('<p class="how3-press"><a href="https://sustainhealth.fit/lifestyle/mileset-app/" target="_blank" rel="noopener">Read about us in Sustain Health Magazine</a></p>'));
+    $(".how3-item h3").textContent = "Connect your watch, if you have one";
     $(".hero .ctas").insertAdjacentElement("afterend", make('<p class="lnote">' + PLAN_FREE + '</p>'));
   }
   if (app){

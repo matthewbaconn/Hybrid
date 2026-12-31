@@ -26,6 +26,7 @@ try {
     t(y.c <= y.a && y.b <= y.d && y.end <= y.hero && y.fit && y.vis, n + ", homepage: under the buttons, inside the first screen's block, nothing overlaps " + (y.fit ? "" : "(too wide)"));
     t(!/113|athletes already|members/i.test(await p.innerText(".hero")), n + ", homepage: no member count");
     t((await p.$$eval(".how3-apps li", l => l.filter(x => /WHOOP|Oura/.test(x.textContent)).map(x => /Spots are limited right now/.test(x.textContent)))).join() === "true,true" && /WHOOP, Oura and Strava, but their spots are limited right now/.test(w), n + ", homepage: WHOOP and Oura limits in the list and step 1");
+    t((await p.textContent(".how3-item h3")) === "Connect your watch, if you have one", n + ", homepage: step 1 doesn't ask for a watch");
     t(await p.getAttribute(".how3-press a", "href") === "https://sustainhealth.fit/lifestyle/mileset-app/" && fs.readFileSync(path.join(root, "founder.html"), "utf8").includes("https://sustainhealth.fit/lifestyle/mileset-app/"), n + ", homepage: the magazine link is the founder page's");
     t(!p.errs.length, n + ", homepage: no script errors " + p.errs);
     if (SHOTS){ await p.screenshot({path: path.join(SHOTS, "home-" + n.replace(" ", "-") + ".png")}); if (n === "iPhone") for (const [q, f] of [[".how3-item", "home-step1"], [".how3-apps", "home-devices"]]){ await p.$eval(q, e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 90)); await p.waitForTimeout(500); await p.screenshot({path: path.join(SHOTS, f + ".png")}); } }
