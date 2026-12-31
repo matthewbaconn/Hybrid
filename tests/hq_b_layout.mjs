@@ -60,6 +60,7 @@ function makeFixtures(){
     trials: {running: 6, finished: 21, became_paid: 12}, this_month: {gross_cents: 30082, refunds_cents: 1299, fees_cents: 2998, net_cents: 25785, apple_net_cents: 14354, web_net_cents: 11431}, all_time: {net_cents: 46312}, apple_fee_pct: 15, other_currency: 1, founding_charged: 0, test_left_out: 3, pro_check: {stripe_checked: new Date(Date.now() - 6e5).toISOString(), missing: 1, extra: 2}};
   const HS = {
     revenue: process.env.REV === "0" ? REV0 : REV1,
+    app_ai: {since: dayAgo(9), today_usd: 0.31, cap_usd: 10, month: process.env.REV === "0" ? "2026-12" : "2027-02", month_usd: 4.1, total_usd: 9.6, calls: 900, days: Array.from({length: 10}, (_, i) => [dayAgo(9 - i), 0.2 + i / 50, 40]), features: [["food", 3.1, 700], ["ask", 1, 200]]},
     founding: {claimed: 24, max: 100, left: 76, ends: "2027-01-01"},
     activation: {signed_up: 24, plan: 16, first_workout: 12, first_meal: null, within_72h: {trained: 8, eligible: 12}},
     signups: {d7: 6}, training: {trained_7d: 11, workouts_7d: 29},
@@ -120,7 +121,7 @@ async function runViewport(name, ctxOpt, prefix){
     ]);
     if (/check-runs/.test(u)) return json(route, {check_runs: [{name: "Ship Gate Guard", status: "completed", conclusion: "success"}]});
     if (/actions\/runs/.test(u)) return json(route, {workflow_runs: [{id: 501, name: "HQ check", status: "completed", conclusion: "failure", created_at: iso(30), html_url: "https://github.com/matthewbaconn/Hybrid/actions/runs/501"}]});
-    if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 1, ...seal({at: Math.round(now()) - 10, can: ["reply", "retry"], tasks: [{id: "t-41", title: "Add the carb counter test", st: "failed", at: now() - 5400}], spend: {today: 1.45, cap: 5, paused: false}, pc_kdf: KDF,
+    if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 1, ...seal({at: Math.round(now()) - 10, can: ["reply", "retry"], tasks: [{id: "t-41", title: "Add the carb counter test", st: "failed", at: now() - 5400}], spend: {today: 1.45, cap: 5, month: 12.4, month_cap: 17, paused: false}, pc_kdf: KDF,
       apv: {v: 1, waiting: items.length, passcode: true, w: items}}, "mileset-hq-tel-v1")}, now: new Date().toISOString()});
     if (/\/api\/hq\/box\//.test(u)){
       if (q.method() === "OPTIONS") return route.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}});
@@ -193,6 +194,8 @@ async function runViewport(name, ctxOpt, prefix){
       if (sub === "revenue") await page.setViewportSize(size);
       if (sub === "revenue"){ const t = await page.innerText("#t-growth");
         check(process.env.REV === "0" ? /No revenue yet/.test(t) && /last compared with Stripe/.test(t) && !/have Pro/.test(t) && /start January 1/.test(t) && !/\$/.test(t) : /\$221\.17/.test(t) && /1 person paid or started a trial and doesn't have Pro/.test(t) && /2 people still have Pro/.test(t) && /12 of 21/.test(t) && /\$257\.85/.test(t) && !/NaN|undefined|null/.test(t), T("Revenue: " + (process.env.REV === "0" ? "says there is no revenue yet, with no dollar figure" : "MRR, trials and money after fees show"))); }
+      if (sub === "budgets" && process.env.REV !== "0"){ const t = await page.innerText("#pnl");   // Dec 27: real money in, less estimates; the lines add up
+        check(/February so far/.test(t) && /\$300\.82\s+Real/.test(t) && /−\$12\.99\s+Real/.test(t) && /−\$29\.98\s+Estimate/.test(t) && /Left after fees\s+\$257\.85/.test(t) && /−\$4\.10\s+Estimate/.test(t) && /−\$12\.40\s+Estimate/.test(t) && /\$241\.35/.test(t) && /\$28\.50 so far in all/.test(t) && /1 member pays in another currency/.test(t), T("Money in and out with paying members: every line labelled, and the total adds up: " + t.slice(0, 500))); }
       const layout = await page.evaluate(ph => {
         const docSw = document.documentElement.scrollWidth, iw = window.innerWidth;
         const mainClips = [...document.querySelectorAll("main section:not([hidden]) .card, main section:not([hidden]) .hsec, main section:not([hidden]) .kpi-strip")]

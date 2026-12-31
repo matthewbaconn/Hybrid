@@ -29,6 +29,7 @@ for (const f of fs.readdirSync(path.join(root, "api")).filter(f => /\.(m?js)$/.t
 fs.writeFileSync(path.join(tmp, "api", "_push_stub.mjs"), "export async function buildPushPayload(){ throw new Error('push not in tests'); }\n");
 fs.copyFileSync(path.join(root, "plan.js"), path.join(tmp, "plan.js"));
 fs.copyFileSync(path.join(root, "units.js"), path.join(tmp, "units.js"));   // the Worker imports ../units.js too (Dec 7)
+if (fs.existsSync(path.join(root, "api", "next"))) fs.cpSync(path.join(root, "api", "next"), path.join(tmp, "api", "next"), {recursive: true});   // the server's own plan.js and units.js, when it has them (Dec 31)
 fs.mkdirSync(path.join(tmp, "hq")); fs.copyFileSync(path.join(root, "hq", "srcname.js"), path.join(tmp, "hq", "srcname.js"));   // and ../hq/srcname.js (Dec 22)
 const worker = (await import(path.join(tmp, "api", "worker.js"))).default;
 
@@ -105,7 +106,7 @@ const setLink = (db, v) => db.prepare("INSERT INTO app_config (key, value, updat
 { const db = freshDb(), real = JSON.parse(fs.readFileSync(path.join(root, "mail", "outbox.json"), "utf8")), ID = "com.milesetapp.app", SAID = "Mileset is now on the App Store";
   const app = o => ({resultCount: 1, results: [{bundleId: ID, releaseDate: past, trackViewUrl: "https://apps.apple.com/us/app/mileset/id1234567890", ...o}]});
   t(real.requires === "app_store" && !real.send_after && real.send_after_live === "2027-01-01T14:00:00Z", "the App Store email has no plain send time, so a server without this change can't send it");
-  t(!/Wahoo|COROS|Polar|Suunto/.test(real.message) && /one of the first 100/.test(real.message) && /The Mileset Team$/.test(real.message) && !/\u2014|\bI\b/.test(real.message), "its words: no Wahoo, only the first 100 are founders, written as we and signed by the team");
+  t(!/Wahoo|COROS|Polar|Suunto/.test(real.message) && /If you joined before January 1, Mileset stays free for you for life\./.test(real.message) && !/first 100|founding/i.test(real.message) && /The Mileset Team$/.test(real.message) && !/\u2014|\bI\b/.test(real.message), "its words: no Wahoo, everyone who joined before January 1 is free for life, written as we and signed by the team");
   const go = async (l, at = "2027-01-01T14:00:00Z", extra) => { lookup = l; sent.length = 0; asked = ""; outboxFile = {...real, ...extra}; await runCron(db, {WEEKLY_NOW: at}); return sent.filter(m => (m.text || "").includes(SAID)).length; };
   t(await go({resultCount: 0, results: []}) === 0 && /bundleId=com\.milesetapp\.app/.test(asked), "Jan 1, 9:00am, not in the App Store: nothing sends, and it asked about our app");
   t(await go({resultCount: 0, results: []}, "2027-01-09T16:00:00Z") === 0, "eight days later, still not there: nothing sends");

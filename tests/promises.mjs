@@ -81,7 +81,7 @@ t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust &&
   none("free for life is never only the first 100, and no count of spots", /for the first 100|first 100 (members|people|athletes)[^.]{0,60}free|only 100 ever|spots? left(?! on)|if you joined before Jan 1, you're a Founding/gi);
 
   // 8. What's new: nothing older than about two weeks, and nothing newer than its own release id
-  { const ids = [...app.slice(app.indexOf("const NEWS = ["), app.indexOf("\n];", app.indexOf("const NEWS = ["))).matchAll(/"(\d{4}-\d\d-\d\d)[\d.]*"\],?\s*$/gm)].map(m => m[1]), top = app.match(/const NEW_ID = "(\d{4}-\d\d-\d\d)/)[1];
+  { const ids = [...app.slice(app.indexOf("const NEWS = ["), app.indexOf("\n];", app.indexOf("const NEWS = ["))).matchAll(/"(\d{4}-\d\d-\d\d)[\d.]*"\],?\s*$/gm)].map(m => m[1]), top = app.match(/const NEW_(?:ID|BASE) = "(\d{4}-\d\d-\d\d)/)[1];
     const old = ids.filter(d => d < HP.addDays(top, -16)); t(ids.length > 0 && !old.length && ids.every(d => d <= top), "What's new holds " + ids.length + " entries, none older than about two weeks", old); }
   return out;
 }

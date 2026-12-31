@@ -20,6 +20,7 @@ import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
+import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
@@ -38,11 +39,13 @@ import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, 
 import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { SWIM_X, garminSwim, garminDist, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
+import {checkWorkout, checkLift} from "./number_sense.mjs";
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
 import { CLUB_MAX, nextMeet } from "./community_more.mjs";
 import { specialFor, logged, challengeCount, resultsSubject, resultsOpening, challengeMail, challengeWords, monthMail, storyFor, CHALLENGE, CHALLENGE_SUBJECT } from "./friday_specials.mjs";   // the challenge, its results and "Your January" (Dec 23)
+import { ASKED, LABEL, askedFor } from "./you_asked.mjs";   // Dec 30: "You asked, we built it" in the Friday email
 import { RACE_FROM, raceRows, raceAhead, raceContent } from "./race_mail.mjs";   // race week (Dec 23)
 import { DAY as MAIL_DAY, HOUR as MAIL_HOUR, LONG_QUIET, heldBack, GAP_DAY, mailsOf, claimMail, claimForVesper, fridaySkips, bulkToday, hadToday, sentToday, mailName } from "./mail_rules.mjs";   // how often a member may be emailed, and the one record of it (Dec 23)
 import { readLeads, addLeads, changeLead, vesperLeads } from "./leads.mjs";   // HQ > Creators (Dec 26)
@@ -587,9 +590,11 @@ async function site(req, host, env, ctx){
   { const jm = siteKind(host) === "app" && u.pathname.match(/^\/j\/([a-z0-9]{6,8})\/?$/i); if (jm) return await joinLanding(req, env, jm[1].toUpperCase()); }   // club and friend links (Dec 21)
   if (repoInternal(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
-  const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
-  const r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
+  const target = PAGES + logoPath((host.startsWith("app.") || shared ? "" : "/home") + u.pathname) + u.search;
+  let r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
+  if (logoOn() && req.method === "GET" && (siteKind(host) === "site" || shared) && /html/i.test(h.get("Content-Type") || "")){   // the website's pages (never the app's): the new top bar and tab icons
+    h.delete("Content-Length"); h.delete("ETag"); r = new Response(logoHtml(await r.text()), {status: r.status, headers: h}); }
   const loc = h.get("Location");
   if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
   h.delete("x-github-request-id");
@@ -620,7 +625,7 @@ async function joinLanding(req, env, code){
   const line = j && j.kind === "club" ? j.about || "A club on Mileset, for people who run and lift." : "Running and strength in one plan, with your friends.";
   const h = new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}); pageHeaders(h, {}); h.set("X-Robots-Tag", "noindex");
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' + e(title) + '</title><meta property="og:title" content="' + e(title) + '"><meta property="og:description" content="' + e(line) +
-    '"><meta property="og:image" content="https://app.milesetapp.com/icon-512.png"><meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=' + e(to) + '"></head><body style="background:#0a0a0b;color:#f4f0e6;font:17px -apple-system,sans-serif;padding:40px 24px"><a style="color:inherit" href="' + e(to) + '">Open Mileset</a></body></html>', {headers: h});
+    '"><meta property="og:image" content="https://app.milesetapp.com/icon-512.png' + (logoOn() ? "?v=2" : "") + '"><meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=' + e(to) + '"></head><body style="background:#0a0a0b;color:#f4f0e6;font:17px -apple-system,sans-serif;padding:40px 24px"><a style="color:inherit" href="' + e(to) + '">Open Mileset</a></body></html>', {headers: h});
 }
 /* /c/<code> on the app's address: an active creator counts one visit (real browsers only, like the site's counters) and lands
    on the app with ?src=creator_<code> (the app draws the gift page); anything else lands on the normal front door. */
@@ -1171,12 +1176,17 @@ const sleepSrcOk = v => v === "garmin" || v === "apple" || isDevice(v);
    missed keeps whatever the other trackers brought, so nothing goes blank. forAi: the coach's copy. Device numbers never
    reach the AI (api/devices.mjs), so there only Garmin and Apple Health can swap with each other, and never on a device day. */
 async function sleepPick(env, userId, rows, pref, since, forAi){
-  if (!sleepSrcOk(pref) || (forAi && (isDevice(pref) || NO_AI.has(pref)))) return rows;
-  const n = (await env.DB.prepare("SELECT date, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND source = ? AND date >= ? AND sleep_h IS NOT NULL").bind(userId, pref, since).all()).results;
-  const by = {}; n.forEach(x => by[x.date] = x);
+  const pick = sleepSrcOk(pref) && !(forAi && (isDevice(pref) || NO_AI.has(pref)));
+  // Dec 30: a Garmin worn by day owns the day (steps, stress) without a night, and the Oura or WHOOP night beside it showed
+  // nowhere. A day with no sleep gets the night its other tracker brought. Never in the coach's copy.
+  const gap = !forAi && rows.some(r => r.source === "garmin" && r.sleep_h == null);
+  if (!pick && !gap) return rows;
+  const n = (await env.DB.prepare("SELECT date, source, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND date >= ? AND sleep_h > 0" + (gap ? "" : " AND source = ?")).bind(...(gap ? [userId, since] : [userId, since, pref])).all()).results;
+  const by = {}, any = {}; n.forEach(x => { if (pick && x.source === pref) by[x.date] = x; if (isDevice(x.source)) any[x.date] = x; });
   return rows.map(r => {
-    const x = by[r.date]; if (!x || r.source === pref || (forAi && (isDevice(r.source) || NO_AI.has(r.source)))) return r;
-    const o = {...r, sleep_src: pref}; NIGHT_KEYS.forEach(k => { if (x[k] != null) o[k] = x[k]; }); return o;
+    const x = by[r.date] || (gap && r.source === "garmin" && r.sleep_h == null ? any[r.date] : null);
+    if (!x || r.source === x.source || (forAi && (isDevice(r.source) || NO_AI.has(r.source)))) return r;
+    const o = {...r, sleep_src: x.source}; NIGHT_KEYS.forEach(k => { if (x[k] != null) o[k] = x[k]; }); return o;
   });
 }
 // which trackers brought a night in the last 30 days (the app asks once when there are two or more)
@@ -1909,7 +1919,7 @@ let lastCoachError = "";
 /* health log for the nightly check: cron runs, Strava notices and syncs, notifications, AI calls */
 function retryExports(env, ctx){
   // Log through the original binding so the counter cannot count itself.
-  return withExportRetry(env, () => ctx.waitUntil(logEvent(env, "db_rescued", true, "")));
+  return withExportRetry(env, why => ctx.waitUntil(logEvent(env, "db_rescued", true, why || "")));
 }
 async function logEvent(env, kind, ok, detail){
   try { await env.DB.prepare("INSERT INTO events (ts, kind, ok, detail) VALUES (?, ?, ?, ?)").bind(now(), kind, ok ? 1 : 0, safeDetail(detail)).run(); } catch(e){}
@@ -3201,7 +3211,7 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
     const own = await ownerId(env);
     if (own && !list.some(u => u.id === own)){ const o = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first(); if (o) list.push(o); }
   }
-  const addr = env.MAIL_ADDRESS || "", kind = weekly && special ? special.kind : null;
+  const addr = env.MAIL_ADDRESS || "", kind = weekly && special ? special.kind : null, asked = weekly && special ? special.asked : null;
   const mine = kind === "results" ? await logged(env, CHALLENGE.from, CHALLENGE.to) : kind === "month" ? await logged(env, weekly.slice(0, 8) + "01", weekly) : null;
   const linked = kind === "month" ? new Set((await env.DB.prepare("SELECT user_id FROM strava_links").all()).results.map(x => x.user_id)) : null;
   const story = weekly && special && special.story ? await storyFor(env, special.story) : null;   // read again at noon: a yes taken back takes the story out
@@ -3215,9 +3225,9 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
         let card = null, units = null;
         try { const U = await loadUser(env, u.id, weekly); units = (await settingsOf(env, u.id)).units_pref; if (U) card = weekCard(U, weekly, units); } catch(e){ card = null; }   // no box beats no email
         const note = test ? body.split("\n\n")[0] : null;   // his copy opens with the cancel link
-        const own = kind === "challenge" ? challengeMail({name: u.name, unsub, addr, note}) : kind === "month" ? monthMail({name: u.name, mine: mine.get(u.id), date: weekly, card, strava: linked.has(u.id), dist: mi => { const n = HU.dist(mi, units, mi < 10 ? 1 : 0); return n + (units === "metric" ? " km" : n === 1 ? " mile" : " miles"); }, unsub, addr, note}) : null;
+        const own = kind === "challenge" ? challengeMail({name: u.name, unsub, addr, note, asked}) : kind === "month" ? monthMail({name: u.name, mine: mine.get(u.id), date: weekly, card, strava: linked.has(u.id), dist: mi => { const n = HU.dist(mi, units, mi < 10 ? 1 : 0); return n + (units === "metric" ? " km" : n === 1 ? " mile" : " miles"); }, unsub, addr, note, asked}) : null;
         const opening = kind === "results" ? resultsOpening({mine: mine.get(u.id), count: special.count, joined: u.created}) : null;
-        const w = own || weeklyMail({body, card, features, opening, story, unsub, addr});
+        const w = own || weeklyMail({body, card, features, opening, story, asked, unsub, addr});
         batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: REPLY_TO, subject: (test ? "[Test] " : "") + (own ? own.subject : subject), html: w.html, text: w.text,
           headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
         continue;
@@ -3474,6 +3484,11 @@ async function weeklyWrite(env, news, last, founding, cards){
   }
   return null;
 }
+async function askedThisWeek(env, date){
+  let extra = []; try { extra = JSON.parse(env.YOU_ASKED_ADD || "[]"); } catch(e){}   // tests only
+  const sent = (await env.DB.prepare("SELECT special FROM weekly_drafts WHERE status = 'sent' AND special IS NOT NULL ORDER BY created DESC LIMIT 4").all()).results;
+  return askedFor(date, {list: ASKED.concat(extra), shown: sent.map(r => { try { return JSON.parse(r.special).asked; } catch(e){ return null; } })});
+}
 async function weeklyAuto(env){
   if (env.WEEKLY_AUTO === "0" || !env.RESEND_API_KEY) return;
   const t = weeklyNow(env), et = etParts(t), iso = new Date(t).toISOString();
@@ -3490,7 +3505,8 @@ async function weeklyAuto(env){
       const picked = editionFor(et.date);   // Dec 23: a Friday whose features Matthew chose himself
       const sp = specialFor(et.date), count = sp === "results" ? await challengeCount(env, REAL("u.")) : null;
       const kind = sp === "results" && count == null ? null : sp, story = sp !== "challenge" && !!(await storyFor(env, et.date));
-      const special = kind || story ? {kind, ...(kind === "results" ? {count} : {}), ...(story ? {story: et.date} : {})} : null;   // no challenge email last week: the usual Friday
+      const asked = await askedThisWeek(env, et.date);   // Dec 30: "You asked, we built it", one line when a member's request went live this week
+      const special = kind || story || asked ? {kind, ...(kind === "results" ? {count} : {}), ...(story ? {story: et.date} : {}), ...(asked ? {asked} : {})} : null;   // no challenge email last week: the usual Friday
       const cards = picked ? picked.cards : sp === "challenge" ? [] : pickFeatures(await newsEntries(env), et.date, {shown, skip: weeklySkip});
       const lastRow = await env.DB.prepare("SELECT subject, message FROM weekly_drafts ORDER BY created DESC LIMIT 1").first();
       const ai = picked || kind ? null : await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
@@ -3545,6 +3561,7 @@ async function weeklyPage(req, env, token){
     '<div style="background:#A81F23;display:inline-block;font-weight:800;padding:8px 14px;border-radius:6px">Mileset</div><h1 style="font-size:20px;margin:18px 0 6px">Weekly member email</h1>' +
     '<p style="color:#9aa;margin:0 0 16px">' + e(state) + '</p>' + (d && /"month"/.test(d.special || "") ? '<p style="margin:0 0 16px">Members who trained this month get their own month instead, with their own numbers. The words below go to everyone else.</p>' : "") +
     (d ? '<div style="background:#16181f;border-radius:8px;padding:16px"><p style="margin:0 0 12px;font-weight:700">' + e(d.subject) + '</p>' + d.message.split(/\n{2,}/).map(p => '<p style="margin:0 0 12px">' + e(p).replace(/\n/g, "<br>") + '</p>').join("") + '</div>' +
+      (() => { let a = null; try { a = JSON.parse(d.special || "null").asked; } catch(x){} return a ? '<p style="margin:14px 0 0"><b>' + LABEL + '</b> ' + e(a) + '</p>' : ""; })() +
       (() => { let c = []; try { c = JSON.parse(d.cards || "[]"); } catch(x){} return c.length ? '<p style="color:#9aa;margin:14px 0 6px">Feature boxes, biggest first:</p>' + c.map((x, i) => '<p style="margin:0 0 6px">' + (i ? "" : "<b>Big box:</b> ") + e(x.title) + (x.fresh ? "" : " (worth a try)") + '</p>').join("") : ""; })() +
       '<p style="color:#9aa;font-size:13px">Written by ' + (d.source === "ai" ? "the AI from this week's What's new list" : "the fixed template") + '. {name} becomes each member\'s first name.</p>' +
       (d.status === "ready" ? '<form method="post"><button style="background:#A81F23;color:#fff;border:0;border-radius:6px;padding:14px 20px;font-size:16px;font-weight:600;width:100%">Cancel this email</button></form>' : "") : "") +
@@ -4722,9 +4739,15 @@ async function route(req, env, path, ctx){
     const b = await body(req), list = Array.isArray(b.items) ? b.items.slice(0, 12) : [];
     if (!isDate(b.date) || !list.length) throw new HttpError(400, "Bad food entry.");
     const meal = MEALS.includes(b.meal) ? b.meal : "Snack", t = now();
-    const rows = list.map(x => ({id: rand(10), date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    // Dec 30: a slip in the number (12000 calories, 4500 g) used to be saved as it was, or as 0 from 20,000 up. It gets a message instead.
+    // cid: the app's own id for one tap on Save, so sending it again after a lost reply never adds the food twice.
+    for (const x of list) for (const [k, max, what] of [["cal", 10000, "calories"], ["protein", 1000, "protein"], ["carbs", 1500, "carbs"], ["fat", 1000, "fat"]])
+      if (Number(x && x[k]) > max) throw new HttpError(400, "That's too " + (k === "cal" ? "many " : "much ") + what + " for one food. Check the number.");
+    const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : "";
+    const ids = await Promise.all(list.map((x, i) => cid ? sha256(user.id + "|food|" + cid + "|" + i).then(h => h.slice(0, 20)) : rand(10)));
+    const rows = list.map((x, i) => ({id: ids[i], date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
     if (!rows.length) throw new HttpError(400, "Add a food name.");
-    await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING")
       .bind(x.id, user.id, x.date, x.meal, x.name, x.cal, x.protein, x.carbs, x.fat, t)));
     return {items: rows};
   }
@@ -4949,8 +4972,12 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
-    const mi = Math.max(0, Math.min(200, Number(b.mi) || 0)), minutes = n0(b.minutes);
+    const minutes = n0(b.minutes), auto = /^[a-z0-9]{6,40}$/.test(String(b.cid || ""));
+    // Dec 30: a distance nobody could cover in that time is a mistake, not a workout (api/number_sense.mjs)
+    const sane = checkWorkout({type, mi: Math.max(0, Number(b.mi) || 0), minutes, avg_hr: n0(b.avg_hr)}, {auto, route: Array.isArray(b.route) && b.route.length > 1});
+    const mi = Math.min(200, sane.mi);
     if (!isDate(b.date) || (!mi && !minutes)) throw new HttpError(400, "Add a distance or a time.");
+    if (sane.err) throw new HttpError(400, sane.err);
     const x = {id: rand(10), source: "manual", date: b.date, type, name: String(b.name || "").trim().slice(0, 80) || String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[type],
       mi: Math.round(mi * 100) / 100, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
       sport: String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || null, rpe: n0(b.rpe) >= 1 && n0(b.rpe) <= 10 ? n0(b.rpe) : null, venue: ["treadmill", "outside"].includes(b.venue) ? b.venue : null};
@@ -5294,6 +5321,7 @@ async function route(req, env, path, ctx){
     const ops = b.sets.filter(x => x && String(x.ex || "").trim()).map(x => {
       const w = x.weight === null || x.weight === "" ? null : Number(x.weight);
       if (w != null && !(w >= 0 && w <= 2000)) throw new HttpError(400, "Weights should be in pounds.");
+      const slip = checkLift(x.ex, w); if (slip) throw new HttpError(400, slip);
       const r = x.reps == null || x.reps === "" ? null : Math.round(Number(x.reps)), n = x.sets == null || x.sets === "" ? null : Math.round(Number(x.sets));
       if (r != null && !(r >= 0 && r <= 1000)) throw new HttpError(400, "Reps should be a number.");
       if (n != null && !(n >= 1 && n <= 20)) throw new HttpError(400, "Sets should be 1 to 20.");

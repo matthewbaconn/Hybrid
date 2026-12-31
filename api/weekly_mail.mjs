@@ -14,6 +14,7 @@
 //     session is in the plan
 // A member with no plan yet (or whose plan hasn't started) gets the email without the week line.
 // plan.js (HP) and units.js (HU) must be loaded first, as api/worker.js does. tests/weekly_mail.mjs
+import { askedHtml, askedText } from "./you_asked.mjs";
 import { weeklySummary } from "./weekly_push.mjs";
 import { APP, BRAND, F, RED, box, button, esc, h1, mailPage, p, shot, sign } from "./mail_look.mjs";
 const HP = () => globalThis.HP;
@@ -76,7 +77,7 @@ const shotFor = f => f.shot ? f.shot : f.icon === "swap" || f.icon === "cal" ? "
  * The email for one member. body: this week's words with {name} already filled in; card: weekCard(...) or null;
  * features: pickFeatures(...) (the hero first) or none; story: a member's story (storyFor) or none; opening: words that take the week line's place (friday_specials.mjs); assets: where the box icons live (previews use local copies).
  */
-export function weeklyMail({body, card, features, opening, story, unsub, addr, app, assets}){
+export function weeklyMail({body, card, features, opening, story, asked, unsub, addr, app, assets}){
   const link = app || APP, icons = assets || BRAND + "email/", feats = (features || []).slice(0, 3);
   const paras = String(body).trim().split(/\n{2,}/);
   const hey = paras.findIndex(x => /^Hey\b/.test(x)), at = hey < 0 ? -1 : hey;
@@ -105,9 +106,9 @@ export function weeklyMail({body, card, features, opening, story, unsub, addr, a
     (story ? box('<div style="font-size:20px;line-height:1.25;font-weight:800;color:#0B0B0D;padding-bottom:12px">Meet ' + esc(story.name) + '</div>' +
       (story.photo ? '<img src="' + esc(story.photo) + '" width="484" alt="' + esc(story.name) + '" style="display:block;width:100%;height:auto;border:0;border-radius:12px;margin:0 0 14px">' : "") +
       p(story.about, "font-size:15px;margin:0 0 12px") + p("\u201c" + story.quote + "\u201d", "font-size:17px;font-weight:600;color:#0B0B0D;margin:0 0 12px") + (story.stats ? p(story.stats, "font-size:15px;margin:0 0 12px") : "") + p(NEXT, "font-size:15px;margin:0")) : "") +
-    button("Open Mileset", link) + rest.map(t => p(t)).join("") + (signed ? sign : "");
+    askedHtml(asked) + button("Open Mileset", link) + rest.map(t => p(t)).join("") + (signed ? sign : "");
   const html = mailPage({subject: "This week in Mileset", pre: greet, inner, foot: "You're getting this because you have a Mileset account.", addr, unsub, unsubLabel: "Unsubscribe"});
   const fText = feats.map(f => (f.fresh ? "New: " : "Worth a try: ") + f.title + "\n" + f.line + "\nOpen: " + (f.link || link));
-  const text = pre.concat(greet ? [greet] : [], fText, story ? ["Meet " + story.name + "\n" + story.about + "\n\u201c" + story.quote + "\u201d" + (story.stats ? "\n" + story.stats : "") + "\n" + NEXT] : [], ["Open Mileset: " + link], rest, signed ? [signed] : []).join("\n\n") + "\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub;
+  const text = pre.concat(greet ? [greet] : [], fText, story ? ["Meet " + story.name + "\n" + story.about + "\n\u201c" + story.quote + "\u201d" + (story.stats ? "\n" + story.stats : "") + "\n" + NEXT] : [], asked ? [askedText(asked)] : [], ["Open Mileset: " + link], rest, signed ? [signed] : []).join("\n\n") + "\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub;
   return {html, text};
 }

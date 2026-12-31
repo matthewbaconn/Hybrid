@@ -29,7 +29,7 @@ function profile(kind){
   const tries = kind === "rest" ? [[1, 3, 5], [2, 4, 6], [1, 2, 4, 6]] : [[0, 2, 4, 5], [0, 1, 3, 5], [0, 3, 5], [0, 2, 5], [0, 1, 4], [0, 2, 4]];
   for (const ks of tries) for (const goal of ["half", "10k", "marathon"]) for (const lifts of [0, 2]) {
     const days = ks.map(wd), start = add(HP.mondayOf(today), -21);
-    const p = kind === "lift" ? {...HP.frProfile({kind: "lift", body: "gain", days}, start), start, built: start, name: "Lee"}
+    const p = kind === "lift" ? {...HP.frProfile({kind: "lift", body: "gain", days, longDay: days[days.length - 1]}, start), start, built: start, name: "Lee"}
       : {name: "Casey", goal, raceDate: add(today, 84), days, longDay: days[days.length - 1], weekly: 22, longest: 8, prDist: "10k", prSec: 3000, goalSec: goal === "half" ? 6600 : undefined,
         lifts, liftDays: lifts ? [wd(1), wd(3)] : [], liftExp: "Some", weight: 160, start, built: start, pv: 3, age: 30};
     const s = (HP.dayOf(HP.buildPlan(p), today) || {sessions: []}).sessions[0];
