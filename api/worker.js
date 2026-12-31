@@ -22,8 +22,8 @@ import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
-import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
 import { jan1Read, jan1Path } from "./jan1.mjs";   // Jan 1: the new app and its features, by date
+import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
@@ -606,6 +606,7 @@ async function site(req, host, env, ctx){
   if (repoInternal(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   if (/^\/jan1(\/|$)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // handed out only at the app's own addresses, from midnight (api/jan1.mjs)
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
+  await jan1Read(env);
   const next = host.startsWith("app.") ? jan1Path(u.pathname, env) : null;   // from midnight on January 1 the new web app (api/jan1.mjs)
   const target = PAGES + (next || logoPath((host.startsWith("app.") || shared ? "" : "/home") + u.pathname)) + u.search;
   let r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
@@ -5781,10 +5782,10 @@ export default {
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
     let moving = false; try { env = await withDb(env, Date.now(), req.method + " " + routeOf(new URL(req.url).pathname)); env = retryExports(env, ctx); logMissed(env, ctx); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
-    await jan1Read(env);   // nothing before January 1; after it one short read every 30 seconds
     if (SITE_HOSTS.has(host)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
+    await jan1Read(env);   // nothing before January 1; after it one short read every 30 seconds
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});
