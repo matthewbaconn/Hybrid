@@ -12,6 +12,6 @@ const bc = icon("barcode"), chart = icon("bars");
 t(!!bc, "the icon set has a barcode icon");
 t(bc && (bc.match(/v8/g) || []).length >= 4 && /M3 7V5/.test(bc) && /M21 17v2/.test(bc), "it draws a scan frame and vertical bars");
 t(bc && chart && bc !== chart && !/M3 3v16/.test(bc), "it isn't the bar-chart icon");
-const uses = [...html.matchAll(/(?:file\("([a-z]+)", "Scan a barcode"|ic\("([a-z]+)"\) \+ '<span>Scan barcode)/g)].map(m => m[1] || m[2]);
+const uses = [...html.matchAll(/(?:(?:file|row)\("([a-z]+)", "Scan a barcode"|ic\("([a-z]+)"\) \+ '<span>Scan barcode)/g)].map(m => m[1] || m[2]);
 t(uses.length >= 3 && uses.every(k => k === "barcode"), "every Scan a barcode control uses it (" + uses.join(", ") + ")");
 console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);

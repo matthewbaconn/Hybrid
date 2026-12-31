@@ -60,8 +60,10 @@ const tempStr = (f, u) => ok(f) ? temp(f, u) + tu(u) : "";
 const fluidStr = (oz, u) => ok(oz) ? fluid(oz, u) + " " + fu(u) : "";
 // Recorded swims use actual metres, unlike the rounded pool targets in plans. swim_sec comes from the server (api/swims.mjs): the
 // seconds swum without rest, 0 when nobody can tell (then there's no pace, and the time is the whole session's).
+// a workout typed by hand keeps its exact seconds beside the whole minutes
+const secsOf = a => a.source === "manual" && a.seconds > 0 ? a.seconds : a.minutes * 60;
 function swimFacts(a, u, stats, laps, track){
-  const stored = a.mi * 1609.344, all = a.minutes * 60, pool = stats?.len * stats?.pool, told = a.swim_sec != null;
+  const stored = a.mi * 1609.344, all = secsOf(a), pool = stats?.len * stats?.pool, told = a.swim_sec != null;
   const near = x => x > 0 && Math.abs(x / stored - 1) <= .03;
   const route = track?.d?.[track.d.length - 1];
   const total = laps.reduce((sum, l) => sum + l[0], 0), moving = laps.reduce((sum, l) => sum + l[1], 0);
@@ -77,7 +79,7 @@ function swimFacts(a, u, stats, laps, track){
 }
 function rideFacts(a, u){
   return {distance: a.mi > 0 ? distStr(a.mi, u, 2) : "",
-    avg_speed: a.mi > 0 && a.minutes > 0 ? speedStr(a.mi * 60 / a.minutes, u) : ""};
+    avg_speed: a.mi > 0 && a.minutes > 0 ? speedStr(a.mi * 3600 / secsOf(a), u) : ""};
 }
 const sportNumbers = (a, facts) => [facts.distance, facts.avg_pace || facts.avg_speed, a.avg_hr ? a.avg_hr + " bpm" : ""].filter(Boolean).join(" · ");
 

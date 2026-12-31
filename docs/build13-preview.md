@@ -43,10 +43,23 @@ still held) before Build 13 is submitted, or the reviewer won't see it.
 | `widget` | Home and lock screen widget: today's workout and the calories left. The iPhone's widget list can't hide it, so a held account's widget says it isn't on yet | Hold the Home Screen > Edit > Add Widget > Mileset (open Mileset once first) | Yes |
 | `overlays` | Share overlays: a page of see-through pictures (up to five layouts for a run, four for a lift, at least two for anything), tap to copy, or drag one onto your own photo. Start and finish of a route stay hidden. Replaces the older share screen and its full pictures. Drawn only in the app (`share_looks.js`) | Any workout in Activities > Share | Yes |
 | `whyrep` | Why a coach answer was reported: "Report answer" asks what was wrong (four choices, an optional line). Closing it still sends the report | Ask the coach anything > Report answer under the answer | Yes |
+| `hrpace` | Pace vs heart rate: "Compare at" lets you pick a heart rate instead of easy runs. Runs that averaged within 5 beats of it count. Saved in `settings.phr_at` | Progress > Easy and hard time, needs a few runs with a heart rate | No, it can show Garmin runs |
+| `offplan` | Workouts that weren't planned are warm gray with a plus: in the month, beside "Did" and "Also done" on a day, and in the color key | Plan > calendar button, after logging a workout on a rest day | Yes |
+| `ride3` | A new 70.3 or full-distance plan starts at three rides a week for a member who trains 12 or more hours on six days and runs 8 or more miles a week. Stamped once when a plan starts, so a plan under way never changes. Open it only once the iPhone app with this `plan.js` is out, or the phone and the web show different weeks |
+| `moveone` | Move asks what to move on a day with two or more workouts: Whole day, Run, Strength. One workout can move while the rest stays, also when the rest is already done. Saved in `profile.swaps` as `[from, to, "s", key, type]` |
+| `countday` | "Was this from another day?" on a workout and on its day: a workout done early or late, from a watch too, counts as the one planned on another day within a week. The plan moves; the recorded workout and its date don't change |
+| `plyo` | Three plyometric sessions under Change workout (two listed on a strength day, all found by searching). A plan never adds one |
+| `livescan` | Live barcode scanning: Scan opens the camera inside the app and reads the barcode by itself. A photo or the number still work. No new permission and no new iPhone code; try it on a real iPhone before release | Food > Scan | Yes |
+| `hardnext` | After a hard workout, the next day's session gets easier if the two clash (hard legs, then a tempo run). Today says why, with Undo, and the food planned for that workout moves with it. By itself on Pro; a suggestion with one tap on Free. Workouts from Strava never count | Today, the morning after a workout rated 8 or more out of 10 (log one for yesterday in Activities) | Yes |
+| `hardgarmin` | Not a screen: lets workouts from Garmin count for `hardnext`. Its own name so `hardnext` can open first. The Today line then carries Garmin's credit. **Nobody has it, not even the two early accounts, and `"all"` leaves it off: only its own name opens it, once Garmin has had notice** | Nothing to find | No, it's part of `hardnext` |
+| `setorder` | Set order in strength workouts: every set of one exercise, or one set of each in turn. One choice for all strength workouts; the guided timer, Garmin and Apple Watch follow it. Off = one exercise at a time, as always | Plan > a strength day still to do, above Start guided | Yes |
+| `eachset` | A weight and reps for each set: in the guided timer (plus, minus or type) and in both log forms (Same every set / Each set), with the numbers kept while you train. Sets in the timer: fix a set, switch the order or pick what's next, for this workout only. My workouts: Start guided and Change order. Off = one weight and reps an exercise, as always | Plan > a strength day > Start guided, or Log weights and reps; Plan > My workouts | Yes |
+| `liftgap` | Strength two days in a row: after a moved strength workout is done, one card offers a better day for the next one. It opens the Move sheet, nothing moves by itself | Today or Plan, after moving a strength day next to another one and doing it | Yes |
+| `friendmap` | A real street map behind the route of a workout shared to Friends (until then the route is drawn on a plain background). The start and finish stay hidden. Shows Garmin routes to other people in a new way, so it waits for the Garmin notice: open it by name only, never through `BUILD13_OPEN = "all"`. The card names Garmin beside the workout's day, above the map | Activities > Friends, on a shared run or ride with its map on | Yes |
 
 ## Release, once Apple approves Build 13
-Set `BUILD13_OPEN = "all"` in `api/wrangler.toml` (or names, comma-separated, to open some), and add the What's new entries in
-the same pull request. Missing or empty means held. Later, take the names and checks out.
+List the names to open in `BUILD13_OPEN` in `api/wrangler.toml`, comma-separated, and add the What's new entries in
+the same pull request. Never use `"all"`: names that can show Garmin data open one by one, after Garmin has had notice. Missing or empty means held. Later, take the names and checks out.
 
 **Before the iPhone build:** `SIZE_FROM` in `plan.js` (#890, food for short workouts) is not on the held list. It is a date, 2027-01-04,
 and it switches by itself on that day for everyone. Set it to the day Build 13 reaches members. If the new date is later than 2027-01-04,
@@ -55,6 +68,7 @@ move `START` in `tests/fuel_size.mjs` too.
 ### What's new entries, ready to paste (top of `NEWS`, with the release id; set `NEW_ID` to it)
 ```js
 ["share", "New share overlays", "Open any workout and tap Share. Tap a design to copy it, then paste it over your photo or Story. Stats picks what shows.", "activities", null, "<id>"],
+["barcode", "Just point at the barcode", "Tap Scan on Food and hold the camera over the barcode. It reads by itself, no photo needed.", "food", null, "<id>"],
 ["cal", "Your classes, in your plan", "Go to a swim class, run club or yoga every week? Tap Adjust plan, then Classes. Your plan counts it and builds the rest of your week around it.", "plan", null, "<id>"],
 ["bike", "Pick your long ride and long run days", "Training for a triathlon? Tap Adjust plan, then Long days. Your plan puts each one on the day you pick.", "plan", null, "<id>"],
 ["swim", "Choose your swims, rides and runs", "Training for a triathlon? Tap Adjust plan, then Each week. Pick how many of each you want and your plan builds the week around them.", "plan", null, "<id>"],
@@ -65,8 +79,19 @@ move `START` in `tests/fuel_size.mjs` too.
 ["trend", "VO2 max and effort", "On Progress, tap Easy and hard time for your VO2 max estimate. Every workout now shows its effort out of 10.", "training", null, "<id>"],
 ["phone", "Mileset on your Home Screen", "See today's workout and your calories left without opening the app. Hold your iPhone's Home Screen, tap Edit, then Add Widget, and pick Mileset.", null, null, "<id>"],
 ["user", "Share workouts automatically", "On Activities, tap Friends, and choose whether your workouts post to your friends on their own.", "activities", null, "<id>"],
+["pin", "Real maps in Friends", "Share a run or ride with its map on, and your friends see it on a street map. Where you start and finish stays hidden.", "activities", null, "<id>"],
 ["fork", "What to eat, in your plan", "Plan shows how many calories to eat each day. Harder days get more.", "plan", null, "<id>"],
 ["check", "Simpler screens", "Today, Plan and Progress show the main things first. Everything else is under More.", "today", null, "<id>"],
+["heart", "Compare pace at one heart rate", "On Progress, open Easy and hard time and pick a heart rate under Pace vs heart rate, like 150 bpm.", "training", null, "<id>"],
+["cal", "Spot your extra workouts", "Workouts that weren't in your plan now show in gray with a plus. Open the calendar on Plan to see them.", "plan", null, "<id>"],
+["pencil", "Seconds, and a wrong date fixed", "Log a workout to the second. Got the time, distance or date wrong? Open the workout, tap Edit, then Edit details.", "activities", null, "<id>"],
+["swap", "Move just the run or the strength", "Hold a day on Plan, tap Move this workout, then pick Run or Strength. The rest of the day stays.", "plan", null, "<id>"],
+["check", "Did a workout early or late?", "Open it in Activities and tap the link under Was this from another day. Your plan counts it for the day you meant.", "activities", null, "<id>"],
+["bolt", "Plyometric sessions", "On a strength day, tap Change workout and scroll to Plyometrics, or search for jumps.", "plan", null, "<id>"],
+["bike", "Three rides a week for long triathlons", "Already running, and training 12 hours or more on six days? New 70.3 and full-distance plans now start with three rides a week. Tap Adjust plan, then Each week, to pick your own numbers.", "plan", null, "<id>"],
+["swap", "Your plan reacts to hard workouts", "Hard legs yesterday? If today's workout would clash, Pro makes it easier and Today says why, with Undo. On Free, Today suggests the easier version.", "today", null, "<id>"],
+["dumbbell", "Pick the order of your sets", "Open a strength workout and choose One set of each to go around your exercises in rounds. The timer and your watch follow it.", "plan", null, "<id>"],
+["swap", "Room between strength days", "If a move puts strength two days in a row, Mileset offers a better day for the next one. Nothing moves until you tap.", "plan", null, "<id>"],
 ["bell", "Tell us what was wrong", "Coach got something wrong? Tap Report answer and pick why, so we can fix it.", null, null, "<id>"],
 ```
 `tabtips` and `calmstart` get no line: only new members see them, and they have no What's new list to read yet.

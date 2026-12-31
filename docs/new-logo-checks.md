@@ -5,7 +5,7 @@ Whoever does the release does both, and reports anything still old. The rules: o
 ## 1. Before Build 13 goes to Apple
 1. `node tools/logo_sweep.mjs ../vesper-relay` and `node tests/brand.mjs`. Both must end clean. History on purpose (old studies, sent email picture, old posts) is listed, not changed.
 2. Look at each real place, light and dark, on the exact commit the iPhone build is made from: app icon, opening, launch screen, top bar, middle tab, welcome, sign-up, log-in, new look card, share pictures and stickers, printable plan, home and lock screen widget, website home and guides, browser icon, link previews, every kind of member email (top) and the bottom of Vesper's emails, HQ icon and menu, the 12 App Store pictures and the App Store icon. The app icon, launch screen, opening and widget are looked at on a real iPhone.
-3. Set `LOGO_FROM` (index.html) and `SIZE_FROM` (plan.js) to the release day.
+3. Set `SIZE_FROM` (plan.js) to the release day. `LOGO_FROM` (index.html) stays 2027-01-01, the day the web app got the new logo (#1024).
 
 ## 2. On release day, after everything is live
 1. `node tools/logo_sweep.mjs --live` (a new picture can take a few minutes to replace the saved copy).

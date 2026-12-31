@@ -4,6 +4,7 @@
 // emails, and Resend's sent list for everything else (replies, outreach, welcomes, Vesper's). If Resend can't be read, the app's
 // own records still show. An answer never holds a full address, an unsubscribe or cancel link, or a password link.
 // tests/hq_emails.mjs
+import { askedFor } from "./you_asked.mjs";
 import { MAIL_NAMES } from "./mail_rules.mjs";
 import { editionFor } from "./weekly_features.mjs";
 import { specialFor, challengeMail, monthMail, resultsOpening, CHALLENGE_SUBJECT } from "./friday_specials.mjs";
@@ -106,7 +107,7 @@ const bulkRows = async env => ((await env.DB.prepare("SELECT s.id, s.sent_at, s.
 export async function appSent(env, t, day){
   const L = (await env.DB.prepare("SELECT kind, sent_at FROM lifecycle_mail WHERE via = 'mail' AND (ok = 1 OR kind LIKE 'v:%') AND sent_at > ? ORDER BY sent_at").bind(new Date(t - 365 * DAY).toISOString()).all()).results || [], by = new Map();
   for (const l of L){ const v = /^v:/.test(l.kind), a = v ? null : autoOf(l.kind), d = day(Date.parse(l.sent_at)), key = (a ? "auto:" + a.kind : l.kind) + ":" + d;
-    if (by.has(key)) by.get(key).n++; else by.set(key, {key, kind: "members", label: a ? "Sends on its own" : "Personal email", title: a ? a.title : v ? "Personal email to members" : "Automatic email", at: l.sent_at, n: 1, ...(a ? {ref: "auto:" + a.kind} : {}), ...(v ? {vesper: true} : {})}); }
+    if (by.has(key)) by.get(key).n++; else by.set(key, {key, kind: "members", label: a ? "Sends on its own" : "Personal email", title: a ? a.title : v ? "Personal email to members" : /^u:/.test(l.kind) ? "Update, a day later for members already emailed that day" : "Automatic email", at: l.sent_at, n: 1, ...(a ? {ref: "auto:" + a.kind} : {}), ...(v ? {vesper: true} : {})}); }
   return [...(await bulkRows(env)).map(b => ({key: "b:" + b.id, kind: "members", label: /-weekly$/.test(b.id) ? (new Date(b.id.slice(0, 10) + "T12:00:00Z").getUTCDay() === 5 ? "Friday email" : "Weekly email") : "Update to everyone",
     title: b.subject || "", at: new Date(b.at).toISOString(), n: b.n, ...(b.draft ? {ref: "b:" + b.id} : {})})), ...by.values()].sort((a, b) => a.at < b.at ? 1 : -1);
 }
@@ -157,10 +158,11 @@ export async function readOne(env, ref, t, d){
   if (k === "out"){ const m = await d.outboxFile(env).catch(() => null); return m && m.id === id ? give(updateContent({subject: m.subject, body: m.message.replace(/\{name\}/g, NAME), ...o}), "With a made-up name. Each member sees their own.") : null; }
   const date = id.slice(0, 10), row = await env.DB.prepare("SELECT subject, message, cards, special FROM weekly_drafts WHERE id = ?").bind(k === "b" ? id : date + "-weekly").first();
   const kind = row ? (() => { try { return (JSON.parse(row.special || "null") || {}).kind || null; } catch(e){ return null; } })() : specialFor(date);
-  if (kind === "challenge") return give(challengeMail(o), "With a made-up name. Each member sees their own.");
+  const asked = row ? (() => { try { return (JSON.parse(row.special || "null") || {}).asked || null; } catch(e){ return null; } })() : askedFor(date);
+  if (kind === "challenge") return give(challengeMail({...o, asked}), "With a made-up name. Each member sees their own.");
   if (kind === "month"){ const M = date.slice(0, 8), mi = x => Math.round(x) + " miles";
-    return give(monthMail({...o, date, card: null, strava: false, dist: mi, mine: {workouts: 14, food: 11, run: 41, ride: 0, top: {kind: "run", mi: 9, minutes: 88, date: M + "18"}}}), "An example with made-up numbers. Each member who trained sees their own."); }
+    return give(monthMail({...o, asked, date, card: null, strava: false, dist: mi, mine: {workouts: 14, food: 11, run: 41, ride: 0, top: {kind: "run", mi: 9, minutes: 88, date: M + "18"}}}), "An example with made-up numbers. Each member who trained sees their own."); }
   if (!row){ const ed = editionFor(date); return {title: ed ? ed.subject : "Friday email", unwritten: true, say: "This one is written at 10 AM Eastern that morning. You get a test copy then, and it goes out at noon unless you cancel it."}; }
   let features = null, count = null; try { features = JSON.parse(row.cards || "null"); count = (JSON.parse(row.special || "null") || {}).count; } catch(e){}
-  return give({subject: row.subject, ...weeklyMail({body: row.message.replace(/\{name\}/g, NAME), card: null, features, opening: kind === "results" ? resultsOpening({mine: null, count, joined: "2026-12-01"}) : null, story: null, ...o})}, "With a made-up name. Each member also sees a line about their own week.", row.subject);
+  return give({subject: row.subject, ...weeklyMail({body: row.message.replace(/\{name\}/g, NAME), card: null, features, opening: kind === "results" ? resultsOpening({mine: null, count, joined: "2026-12-01"}) : null, story: null, asked, ...o})}, "With a made-up name. Each member also sees a line about their own week.", row.subject);
 }

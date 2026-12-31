@@ -8,9 +8,9 @@ const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const srv = http.createServer((q, r) => { const p = q.url.split("?")[0]; fs.readFile(path.join(root, p === "/" ? "/index.html" : p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": types[path.extname(p)] || "text/html"}); r.end(e ? "" : b); }); }).listen(8176);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const SHOTS = process.env.SHOTS, b = await chromium.launch(), shot = (p, n) => SHOTS ? p.screenshot({path: path.join(SHOTS, n + ".png")}) : null;
-const DEC = "2026-12-22T17:00:00Z", JAN1 = "2027-01-01T17:00:00Z", JAN2 = "2027-01-02T17:00:00Z", OFFER = /founding 100|first 100|spots? left|free for life/i;
+const DEC = "2026-12-29T17:00:00Z", JAN1 = "2027-01-01T17:00:00Z", JAN2 = "2027-01-02T17:00:00Z", OFFER = /founding 100|first 100|spots? left|free for life/i;
 // any other current entry (old ones leave the list after about two weeks, so none is named here)
-const KEEP = [...fs.readFileSync(path.join(root, "index.html"), "utf8").split("const NEWS = [")[1].split("\n];")[0].matchAll(/^  \["[a-z0-9-]+", "([^"]+)"/gm)].map(m => m[1]).find(x => !/Founding/.test(x));
+const KEEP = [...fs.readFileSync(path.join(root, "index.html"), "utf8").split("const NEWS = [")[1].split("\n];")[0].matchAll(/^  \["[a-z0-9-]+", "([^"]+)"/gm)].map(m => m[1]).find(x => !/Founding|free for life/i.test(x));
 const profile = {name: "Casey", sex: "m", age: 30, heightIn: 70, weightLb: 175, goal: "half", raceDate: "2027-04-11", start: "2026-12-07", days: 5, lifts: 2, level: "mid", miles: 20};
 async function open(at, member){
   const ctx = await b.newContext({viewport: {width: 393, height: 852}, deviceScaleFactor: SHOTS ? 2 : 1, timezoneId: "America/New_York", serviceWorkers: "block"}), p = await ctx.newPage();
@@ -28,7 +28,7 @@ try {
   for (const [at, name] of [["2026-12-22T17:00:00Z", "today"], ["2027-01-01T04:30:00Z", "overnight"], [JAN1, "launchday"], [JAN2, "jan2"]]){
     const p = await open(at), join = async () => { await p.click('[data-act="authlogin"]'); await p.click('[data-act="authsignup"]'); await p.waitForSelector("#a-email"); await p.waitForTimeout(400); return p.innerText("body"); };
     let w = await join(); await shot(p, "app-signup-" + name);
-    if (name === "today" || name === "overnight") t(/36 left/.test(w), name + ": sign-up shows the offer before it closes"); else t(!OFFER.test(w), name + ": sign-up offers no spot, whatever the count says");
+    if (name === "today" || name === "overnight") t(/Free for life when you join before January 1/.test(w) && !/spots?\b|first 100/i.test(w), name + ": sign-up shows the offer before it closes"); else t(!OFFER.test(w), name + ": sign-up offers no spot, whatever the count says");
     if (name === "overnight"){ await p.clock.setSystemTime(new Date(JAN1)); w = await join(); t(!OFFER.test(w), "left open past midnight: the offer is gone the next time sign-up shows"); }
     await p.context().close();
   }
@@ -36,9 +36,9 @@ try {
   for (const [at, name] of [[DEC, "today"], [JAN1, "launchday"], [JAN2, "jan2"]]){
     const p = await open(at, true); await p.waitForTimeout(500); await p.locator('[aria-label*="rofile"]:visible').first().click(); await p.waitForSelector('.pfs [data-act="wnopen"]');
     t(/Founding Member #12/i.test(await p.textContent("body")), name + ": the member's Founding badge is there"); await shot(p, "app-badge-" + name);
-    await p.locator('[data-act="wnopen"]').first().click(); await p.waitForSelector(".wnew"); const wn = await p.innerText(".wnew"), has = /Founding 100/.test(wn);
+    await p.locator('[data-act="wnopen"]').first().click(); await p.waitForSelector(".wnew"); const wn = await p.innerText(".wnew"), has = /Free for life before January 1/.test(wn);
     t(has === (at === DEC) && wn.includes(KEEP), name + ": What's new " + (at !== DEC ? "drops the Founding entry, keeps the rest" : "still has the Founding entry"));
-    if (has) await p.locator(".wnew .wn", {hasText: "Founding 100"}).first().scrollIntoViewIfNeeded(); else await p.locator(".wnew .wn", {hasText: KEEP}).first().scrollIntoViewIfNeeded();
+    if (has) await p.locator(".wnew .wn", {hasText: "Free for life before January 1"}).first().scrollIntoViewIfNeeded(); else await p.locator(".wnew .wn", {hasText: KEEP}).first().scrollIntoViewIfNeeded();
     await shot(p, "app-whatsnew-" + name); await p.context().close();
   }
 } catch(e){ t(false, e.message); }

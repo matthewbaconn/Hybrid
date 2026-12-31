@@ -147,15 +147,18 @@ export function community(D){
   const REST = " JOIN activities a ON a.id = s.activity_id AND a.user_id = s.user_id JOIN community_profiles p ON p.user_id = s.user_id AND p.status = 'on'", FROM = " FROM community_shares s" + REST;
   const SEEN = " WHERE s.hidden = 0 AND " + SOURCE_OK + " AND " + NOT_BLOCKED("?1", "s.user_id") + " AND NOT EXISTS (SELECT 1 FROM community_reports r WHERE r.share_id = s.id AND r.reporter_id = ?1)";
   const K = comments({bad, all, clean, SEEN, FROM, PHOTO, FRIENDS, NOT_BLOCKED, seeShare: (e, m, i) => seeShare(e, m, i), rel: (e, a, b) => rel(e, a, b), ping: (...x) => ping(...x), flush: (...x) => flush(...x), later: (c, p) => later(c, p), limitBurst, rand, now, cleanText, nickKey});
-  const COLS = "s.id AS sid, s.user_id AS uid, s.route, s.lifts, s.created, a.date, COALESCE(a.type_set, a.type) AS type, a.title, a.mi, a.minutes, a.source, a.origin, p.name AS pname, p.handle, " + PHOTO("?1", "s.user_id") + " AS photo, " +
+  const COLS = "s.id AS sid, s.user_id AS uid, s.user_id = ?1 AS own, s.route, s.lifts, s.created, a.date, COALESCE(a.type_set, a.type) AS type, a.title, a.mi, a.minutes, a.source, a.origin, p.name AS pname, p.handle, " + PHOTO("?1", "s.user_id") + " AS photo, " +
     "(SELECT COUNT(*) FROM community_kudos k WHERE k.share_id = s.id) AS kudos, EXISTS (SELECT 1 FROM community_kudos k WHERE k.share_id = s.id AND k.user_id = ?1) AS you, " + K.COLS;
   const IN_CLUB = "EXISTS (SELECT 1 FROM community_share_clubs sc JOIN crew_members m1 ON m1.crew_id = sc.crew_id AND m1.user_id = ?1 JOIN crew_members m2 ON m2.crew_id = sc.crew_id AND m2.user_id = s.user_id WHERE sc.share_id = s.id)";
+  /* With a map, a friend gets the distance to a tenth, which is all the card shows. The exact total minus the line on the map is the exact
+     length of the hidden part, and on a street map that points at a door (Dec 30, 2026; tests/community.mjs). Yours stays exact for you. */
+  const milesFor = r => r.route && !r.own ? Math.round((r.mi || 0) * 10) / 10 : r.mi || 0;
   const post = async (env, r, club) => {
-    const o = {sid: r.sid, type: r.type, title: clean(r.title, GENERIC[r.type] || "Workout"), date: r.date, mi: r.mi || 0, minutes: r.minutes || 0, source: label(r), kudos: r.kudos, you: !!r.you};
+    const o = {sid: r.sid, type: r.type, title: clean(r.title, GENERIC[r.type] || "Workout"), date: r.date, mi: milesFor(r), minutes: r.minutes || 0, source: label(r), kudos: r.kudos, you: !!r.you};
     if (club) return o;
     o.who = {name: clean(r.pname, "Athlete"), handle: r.handle, photo: r.photo || null}; Object.assign(o, K.onPost(r));
     if (r.route && r.type !== "lift") try { o.route = JSON.parse(r.route); } catch(e){}
-    if (r.lifts && r.type === "lift") o.lifts = (await all(env.DB.prepare("SELECT ex, weight, reps, sets FROM lift_logs WHERE user_id = ? AND date = ? ORDER BY rowid LIMIT 8").bind(r.uid, r.date))).map(l => ({ex: clean(l.ex, "Exercise"), weight: l.weight || 0, reps: l.reps || 0, sets: l.sets || 1}));
+    if (r.lifts && r.type === "lift") o.lifts = (await all(env.DB.prepare("SELECT ex, weight, reps, sets, each FROM lift_logs WHERE user_id = ? AND date = ? ORDER BY rowid LIMIT 8").bind(r.uid, r.date))).map(l => ({ex: clean(l.ex, "Exercise"), weight: l.weight || 0, reps: l.reps || 0, sets: l.sets || 1, ...(l.each ? {top: 1} : {})}));
     return o;
   };
   const mine = (env, id) => env.DB.prepare("SELECT * FROM community_profiles WHERE user_id = ?").bind(id).first();

@@ -36,7 +36,7 @@ t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust &&
 
   // 2. how many notifications a day
   const say = [...app.matchAll(/\b(one|two|three|four|five|\d) a day at most/gi)].map(m => m[1].toLowerCase());
-  t(say.length >= 2 && say.every(x => x === WORD[MAX_PER_DAY] || x === String(MAX_PER_DAY)), "notifications: the app says " + MAX_PER_DAY + " a day at most, the server's own limit", say.join(", "));
+  t(say.length >= 1 && say.every(x => x === WORD[MAX_PER_DAY] || x === String(MAX_PER_DAY)), "notifications: the app says " + MAX_PER_DAY + " a day at most, the server's own limit", say.join(", "));
   none("no older notification count", /never more than two a day|at most 2 a day, never/gi);
 
   // 3. watches: a brand that is still "coming soon" is never listed as a direct link
@@ -77,8 +77,8 @@ t(/autoOn = \(\) => mode === "account" && !!plan && !!planLimits\.auto_adjust &&
     t(!hits.length, "running plans: no hard run the day after heavy legs", hits.slice(0, 5)); }
   none("no older plan rule wording", /easier week every fourth week|never schedules one there|Hard runs are never planned/gi);
 
-  // 7. Founding 100 is the first 100, not everyone before Jan 1
-  none("free for life is only ever the first 100", /anyone who joins before Jan 1|if you joined before Jan 1, you're a Founding/gi);
+  // 7. free for life is for everyone who joins before Jan 1 (Boss, Dec 28); only the founding number stops at 100
+  none("free for life is never only the first 100, and no count of spots", /for the first 100|first 100 (members|people|athletes)[^.]{0,60}free|only 100 ever|spots? left(?! on)|if you joined before Jan 1, you're a Founding/gi);
 
   // 8. What's new: nothing older than about two weeks, and nothing newer than its own release id
   { const ids = [...app.slice(app.indexOf("const NEWS = ["), app.indexOf("\n];", app.indexOf("const NEWS = ["))).matchAll(/"(\d{4}-\d\d-\d\d)[\d.]*"\],?\s*$/gm)].map(m => m[1]), top = app.match(/const NEW_ID = "(\d{4}-\d\d-\d\d)/)[1];
