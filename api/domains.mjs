@@ -58,6 +58,12 @@ export function siteRoute(host, pathname, search, env, scheme){
     if (!(sp.get("src") || "").trim()) sp.set("src", "ig-bio");
     return {redirect: "https://" + NEW.site + "/get-the-app?" + sp.toString(), temporary: true};
   }
+  // milesetapp.com/links (Dec 31): the old link page (old offer, no App Store) hands over to /get-the-app the same way.
+  if (host === NEW.site && /^\/links\/?$/i.test(path)){
+    const sp = new URLSearchParams(q);
+    if (!(sp.get("src") || "").trim()) sp.set("src", "links");
+    return {redirect: "https://" + NEW.site + "/get-the-app?" + sp.toString(), temporary: true};
+  }
   // Dec 22 (Matthew: fix "broken addresses"): Google lists milesetapp.com/10 and milesetapp.com/mi), which were never pages. It
   // guessed them from bits of page scripts ("/10", "/mi)"). They go to the page a person most likely wanted, not to a 404.
   if (host === NEW.site && /^\/10\/?$/.test(path)) return {redirect: "https://" + NEW.site + "/"};
