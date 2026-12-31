@@ -158,7 +158,7 @@ export function community(D){
     if (club) return o;
     o.who = {name: clean(r.pname, "Athlete"), handle: r.handle, photo: r.photo || null}; Object.assign(o, K.onPost(r));
     if (r.route && r.type !== "lift") try { o.route = JSON.parse(r.route); } catch(e){}
-    if (r.lifts && r.type === "lift") o.lifts = (await all(env.DB.prepare("SELECT ex, weight, reps, sets FROM lift_logs WHERE user_id = ? AND date = ? ORDER BY rowid LIMIT 8").bind(r.uid, r.date))).map(l => ({ex: clean(l.ex, "Exercise"), weight: l.weight || 0, reps: l.reps || 0, sets: l.sets || 1}));
+    if (r.lifts && r.type === "lift") o.lifts = (await all(env.DB.prepare("SELECT ex, weight, reps, sets, each FROM lift_logs WHERE user_id = ? AND date = ? ORDER BY rowid LIMIT 8").bind(r.uid, r.date))).map(l => ({ex: clean(l.ex, "Exercise"), weight: l.weight || 0, reps: l.reps || 0, sets: l.sets || 1, ...(l.each ? {top: 1} : {})}));
     return o;
   };
   const mine = (env, id) => env.DB.prepare("SELECT * FROM community_profiles WHERE user_id = ?").bind(id).first();

@@ -21,11 +21,14 @@ const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 
   lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: add(today, -17), built: add(today, -17), pv: 3, peak: 40};
 const ACTS = [1, 2, 4, 6].map((n, i) => ({id: "a" + n, date: add(today, -n), type: i === 2 ? "WeightTraining" : "Run", name: i === 2 ? "Upper body strength" : "Morning run",
   distance_mi: i === 2 ? 0 : 4 + i, moving_sec: 2400 + i * 300, avg_hr: 148, source: "garmin"}));
-const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true},
+// FEAT: Build 13 names to switch on. depth is needed to reach the Sleep, HRV and Resting heart rate pages; FEAT=depth,simple,clean checks the simpler screens too
+const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: Object.fromEntries((process.env.FEAT || "depth").split(",").map(k => [k, true])), strava: {available: true, connected: false}, garmin: {available: true, connected: true},
   entitlement: {tier: "free", active: false, paid: false, paywall: true},
   push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
 
 
+// with the new bar, the member has already closed the "Your buttons moved" card (tests/nav_bar.mjs checks the card itself)
+if(/nav/.test(process.env.FEAT||"")) ME.settings.tips=["today","plan","food","training","activities","moved"];
 const sizes = [[320,568],[375,667],[375,812],[390,844],[393,852],[402,874],[414,896],[428,926],[430,932],[440,956]];
 // SIZES=320x568,440x956 runs just those (used for the before and after pictures)
 const only = (process.env.SIZES||"").split(",").filter(Boolean); if (only.length) sizes.splice(0, sizes.length, ...sizes.filter(([w,h]) => only.includes(w+"x"+h)));
@@ -59,6 +62,8 @@ function inspect(insets){
   for(const e of document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")){
     if(!visible(e))continue;
     const r=e.getBoundingClientRect(), s=getComputedStyle(e);
+    // a title kept only for screen readers is a 1px box on purpose (the new bar shows the page name itself), so there is nothing to clip
+    if(r.width<=1&&r.height<=1&&s.position==="absolute"&&(s.clipPath==="inset(50%)"||s.clip!=="auto"))continue;
     if((r.left < -4 || r.right > width+4) && !clippedOnPurpose(e)) issues.add("outside viewport: "+name(e)+" ("+Math.round(r.left)+" to "+Math.round(r.right)+")");
     // the innermost thing wider than the phone is usually the cause, so name it
     if(r.width>width+4&&![...e.children].some(c=>c.getBoundingClientRect().width>width+4)&&!clippedOnPurpose(e)) issues.add("wider than the phone: "+name(e)+" ("+Math.round(r.width)+"px, "+getComputedStyle(e).display+")");
@@ -119,8 +124,11 @@ const runConfig=async(b,width,height,large)=>{
     if(width===320||width===440||issues.length){const dir=path.join(SHOTS,config);fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,screen.replace(/[^a-z0-9-]/gi,"_")+".png")});}
     console.log((issues.length?"FAIL ":"ok ")+config+" "+screen+" "+issues.join("; "));
   };
+  // the new bar folds to one tab on a scrolled page, and starts folded on the smallest iPhones: the first tap shows every tab
+  const unfold=async()=>{const one=p.locator("#tabbar .one"); if(await one.count()){await one.evaluate(e=>e.click());await p.waitForTimeout(400);}};
   const visit=async(screen,buttons,target)=>{
     try{
+      await unfold();
       for(const selector of buttons) await p.locator(selector).first().tap({timeout:5000});
       await p.locator(target).waitFor({state:"visible",timeout:5000});
       await capture(screen);
@@ -141,21 +149,24 @@ const runConfig=async(b,width,height,large)=>{
    const home=async()=>{await closeSheets();await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(80);}await closeSheets();};   // going back from settings can open the Profile sheet again
    const tabs=await p.locator("#tabbar [data-tab]").evaluateAll(xs=>xs.map(x=>x.dataset.tab));
    if(tabs.length<4)throw new Error("Missing tabs");
-   for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
+   for(const tab of tabs){await home();await unfold();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
    for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(150);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
    // Notifications settings and inbox are already measured above (set-notif and notifs).
    await home();
    await visit("sheet-food-add",['#tabbar [data-tab="food"]','#app [data-act="faddopen"]'],'.back:not(.out) .sheet.fadd');
-   const settings=['#tabbar [data-tab="today"]','[data-act="profile"]:visible','.pfs [data-act="menu"]'];
+   const settings=['#tabbar [data-tab="today"]','[data-act="profile"]:visible',...(/clean/.test(process.env.FEAT||"")?[]:['.pfs [data-act="menu"]'])];   // the simpler Profile is the settings page
    await home();
    await visit("sheet-paywall",[...settings,'#app [data-act="openpaywall"]'],'.back:not(.out) .sheet.paywall');
    await home();
    await visit("sheet-delete-account",[...settings,'#app [data-scr="set-acct"]','#app [data-scr="set-account"]','#app [data-act="delacct"]'],'.back:not(.out) .sheet.del-sheet');
    // heart rate zones with real numbers: on Progress and on their own screen, once the server's answer has been put in
    my.settings.hr_max=190; my.settings.hr_method="max"; await p.reload(); await p.waitForSelector("#tabbar:not([hidden])"); await p.waitForFunction(()=>!document.getElementById("splash")); await p.evaluate(()=>document.fonts.ready);
-   for(const [nm,sel] of [["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
-     if(nm==="card"){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
+   const clean=/clean/.test(process.env.FEAT||"");   // the simpler Progress has the zones one tap in, on Easy and hard time
+   if(clean){await unfold();await p.locator('#tabbar [data-tab="training"]').first().evaluate(e=>e.click());}
+   for(const [nm,sel] of clean?[["card",'[data-act="go"][data-scr="t-easy"]:visible']]:[["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
+     if(nm==="card"&&!clean){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
      await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
+     if(clean) await closeSheets();   // the "Workout complete" sheet for a new workout opens by itself after the reload
      const box='#app .pane:not(.off) [data-heart-rows="'+nm+'"]';
      const z=await p.evaluate(covered,box), txt=await p.locator(box).innerText().catch(()=>"");
      if(z.seen<5||!/\d+m/.test(txt)) z.issues.push("no zone minutes shown: "+txt.slice(0,80));

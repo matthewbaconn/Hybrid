@@ -11,9 +11,9 @@ const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(0);
 await new Promise(r => srv.on("listening", r)); const PORT = srv.address().port; await import("../plan.js"); const HP = globalThis.HP;
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
-const b = await chromium.launch(), {BUILD13} = await import("../api/build13.mjs"), MINE = ["nowatch", "connectask"];
+const b = await chromium.launch(), {BUILD13} = await import("../api/build13.mjs"), MINE = ["nowatch", "connectask"], NAV = process.env.NAV !== "0", DONE = NAV ? ".t6dn2" : ".t6done";   // NAV=0: Today and the bar as they are without `nav`
 async function open({ago = 0, feats = MINE, me: more = {}, set = {}, theme = "dark", w = 390, h = 844, hash = "", hm = "07:40", show = true, ls = [], css = ""} = {}){
-  const joined = HP.addDays(T, -ago), mon = HP.mondayOf(joined), features = {ask: true, ...Object.fromEntries([...BUILD13.filter(k => !MINE.includes(k)), ...feats].map(k => [k, true]))};
+  const joined = HP.addDays(T, -ago), mon = HP.mondayOf(joined), features = {ask: true, ...Object.fromEntries([...BUILD13.filter(k => !MINE.includes(k) && (NAV || k !== "nav")), ...feats].map(k => [k, true]))};
   const me = {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: joined + "T10:00:00Z", created: joined + "T12:00:00Z"}, profile: {name: "Casey", goal: "hyrox", raceDate: HP.addDays(mon, 14 * 7 + 5), days: [0, 1, 2, 3, 4, 5], longDay: 5, weekly: 15, longest: 6, prDist: "none", lifts: 2, liftExp: "Some", weight: 160, age: 30, start: mon, startOn: joined, built: joined, pv: 6, rwFit: 1},
     activities: [], done: ago ? [joined + "-0"] : [], features, coach: true, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, settings: {tz: "America/New_York", ai: true, tips: ["today", "plan", "food", "training", "activities"], ...set}, ...more};
   const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true, colorScheme: theme, timezoneId: "America/New_York", serviceWorkers: "block"});
@@ -37,20 +37,21 @@ try {
   // 1. day one, no watch
   for (const [theme, w, h] of [["dark", 390, 844], ["light", 320, 568]]){ const n = theme + " " + w + ": ", p = await open({theme, w, h});
     t(/Connect a watch/.test(await p.txt(".t6week, .t6nx")) && /No watch\? Check in instead/.test(await p.txt(".t6no")), n + "the watch step offers a check-in instead");
-    const go = await p.locator(".t6go2 .t6go").first().boundingBox(), dn = await p.locator(".t6go2 .t6done").first().boundingBox();
-    t(go && dn && Math.abs(go.y - dn.y) < 2 && dn.x > go.x + go.width - 1 && dn.height >= 44 && go.width > dn.width, n + "Done sits beside Start");
-    t(await p.locator(".t6hero").first().locator(".t6done").count() === 1 && /See the workout/.test(await p.txt(".t6hero .t6link")), n + "one Done, and the details one row below");
+    const go = await p.locator(".t6go2 .t6go").first().boundingBox(), dn = await p.locator(".t6go2 " + DONE).first().boundingBox();
+    t(go && dn && Math.abs(go.y - dn.y) < 2 && dn.x > go.x + go.width - 1 && dn.height >= 44 && go.width > dn.width - (NAV ? 1 : 0), n + "Done sits beside Start");
+    t(await p.locator(".t6hero").first().locator(DONE).count() === 1 && (NAV ? await p.has(".t6hero .t6hd") : /See the workout/.test(await p.txt(".t6hero .t6link"))), n + "one Done, and the details one tap away");
     await p.tap("[data-act=fwnowatch]"); t(p.puts.some(x => x.nowatch === true), n + "no watch is saved to the account, so every phone knows");
-    t(/Check in this morning/.test(await p.txt(".t6nx")) && /Check in for recovery/.test(await p.txt(".t6wl")), n + "the step and the link under the rings are the check-in now");
+    t(/Check in this morning/.test(await p.txt(".t6nx")) && (NAV ? /Check in/.test(await p.txt(".t6ring")) : /Check in for recovery/.test(await p.txt(".t6wl"))), n + "the step and the Recovery circle (or the link under it) are the check-in now");
     t(await wide(p) <= 0, n + "nothing runs off the side"); await p.shot("day-one-" + theme);
     await p.tap(".t6nx"); t(await p.has("[data-act=cisave], .card.ci"), n + "it opens the check-in"); for (const [k, v] of [["sleep_h", 7], ["sleep_q", 4], ["soreness", 2], ["energy", 4], ["stress", 2]]) await p.locator(`[data-act=ciset][data-k=${k}][data-v="${v}"]`).first().click(); await p.tap("[data-act=cisave]");
     t(/\d\d/.test(await p.txt(".t6ring")), n + "a recovery score, with no watch: " + (await p.txt(".t6ring")).replace(/\s+/g, " "));
     t(/Log one meal/.test(await p.txt(".t6nx")) && /1 of 3/.test(await p.evaluate(() => document.querySelector("#app").innerText)), n + "checked in: the step counts and the meal is next");
-    await p.tap(".t6go2 .t6done"); t(await p.has(".t6hero.t6dn") || await p.has(".back:not(.out)"), n + "Done checks the workout off"); await p.end(); }
+    await p.tap(".t6go2 " + DONE); t(await p.has(".t6hero.t6dn") || await p.has(".back:not(.out)"), n + "Done checks the workout off"); await p.end(); }
   { const p = await open({hm: "15:10", set: {nowatch: true}}); t(/Log one meal/.test(await p.txt(".t6nx")) , "in the afternoon the meal comes first, and no watch is remembered on a new phone: " + /Check in for recovery/.test(await p.txt(".t6wl"))); await p.end(); }
   for (const [n, o] of [["Garmin connected", {me: {garmin: {available: true, connected: true}}}], ["Oura connected", {me: {devices: [{id: "oura", available: true, connected: true, sleep: true}]}}], ["held", {feats: []}]]){
-    const p = await open(o); t(!(await p.has(".t6go2 .t6done")) && await p.has(".t6hero .hbig") && !/Check in instead/.test(await p.txt("#app")), n + ": Today is as it was"); await p.end(); }
-  // 2. the reminder's card
+    const p = await open(o); t((NAV || !(await p.has(".t6go2 .t6done")) && await p.has(".t6hero .hbig")) && !/Check in instead/.test(await p.txt("#app")), n + ": Today is as it was"); await p.end(); }
+  // 2. the reminder's card, on Today without `nav` (off for everyone since Dec 30; the new Today gets a slim row with its own test)
+  if (!NAV){
   for (const theme of ["dark", "light"]){ const p = await open({ago: 8, theme}); t(await p.has("#cask") && p.asks === 1, theme + ": eight days in, nothing connected: the card"); await p.shot("popup-" + theme);
     t(await wide(p) <= 0 && await p.locator("#cask button").evaluateAll(l => l.every(x => x.getBoundingClientRect().height >= 44)), theme + ": fits, buttons are easy to tap");
     if (theme === "dark"){ await p.tap("[data-act=cago]"); t(/Devices and apps/.test(await p.txt("#app")) && !(await p.has("#cask")), "tapping it opens Devices and apps"); }
@@ -64,5 +65,6 @@ try {
   { const p = await open({ago: 8, hash: "#connect", set: {connect_asked: true}}); t(!(await p.has("#cask")) && /Devices and apps/.test(await p.txt("#app")), "tapped after it was seen: Devices and apps, not the card again"); await p.end(); }
   { const p = await open({ago: 8, hash: "#food"}); t(!(await p.has("#cask")) && !p.asks, "on another tab: it waits, and nothing is used up"); await p.end(); }
   for (const [n, o] of [["week one", {ago: 6}], ["Garmin connected", {ago: 8, me: {garmin: {available: true, connected: true}}}], ["the server says no", {ago: 8, show: false}], ["held", {ago: 8, feats: []}]]){ const p = await open(o); t(!(await p.has("#cask")) && p.asks === (n === "the server says no" ? 1 : 0), n + ": no card"); await p.end(); }
+  }
 } catch(e){ console.log("FAIL " + e.stack); bad++; }
 await b.close(); srv.close(); console.log(bad ? bad + " failed" : "no watch: all checks pass"); process.exit(bad ? 1 : 0);

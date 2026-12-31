@@ -31,11 +31,12 @@ jobs:
           npx playwright install --with-deps chromium >/dev/null
           bad=0; SHOTS=e2e-shots/long-days node tests/long_days.mjs || bad=1
           SHOTS=e2e-shots/week-mix node tests/week_mix.mjs || bad=1
-          for f in e2e-shots/week-mix/*.jpg; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
+          SHOTS=e2e-shots/third-ride node tests/tri_third_ride.mjs || bad=1
+          for f in e2e-shots/week-mix/*.jpg e2e-shots/third-ride/*.jpg; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
           exit $bad
       - name: The morning check-in waits for the night, once a morning (Dec 28)
         run: node --no-warnings tests/morning_checkin.mjs
       - name: The one reminder to connect a watch or ring can never come twice (Dec 30)
         run: node --no-warnings tests/connect_ask.mjs
       - name: Day one without a watch, and the reminder's pop-up (Dec 30, made-up member)
-        run: node tests/no_watch.mjs
+        run: node tests/no_watch.mjs && NAV=0 node tests/no_watch.mjs

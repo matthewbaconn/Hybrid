@@ -75,6 +75,10 @@ last looked; "Show me" goes to the screen with a pill to come back; More > What'
 entries older than about two weeks. Bug fixes and invisible changes don't go in. The ship gate checks this before merging:
 a member-facing PR without a NEWS/NEW_ID update gets one added (or is sent back) first.
 
+**"You asked, we built it" (Matthew, Dec 30, 2026):** when a release carries something a member asked for, add one entry to `ASKED` in
+`api/you_asked.mjs` in the same PR: the day it works on both the website app and the iPhone app, and one sentence on what members can do
+now. The Friday email shows that week's newest one. Never a member's name. If it still waits for an iPhone build, it isn't live yet.
+
 ## New features go live for everyone (Matthew, Nov 18, 2026: "I should only get the new update/feature first if I state that, if not I always want it to go live when it is released so you don't have to release it then I approve. Claude should be going over it before releasing to public anyway")
 - Default: a new member-facing feature is released to ALL members when it merges. No preview, no "release" step,
   no waiting for Matthew. Its What's new entry ships in the same PR. The ship gate's independent test and review

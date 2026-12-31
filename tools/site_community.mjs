@@ -28,7 +28,7 @@ try {
   const NAMES = {casey: "Casey Runner", alex: "Alex Moreno", maya: "Maya Reed"};
   for (const n in NAMES){ tok[n] = (await call(null, "POST", "/api/signup", {email: mail(n), password: "Site-picture-123!", name: NAMES[n], agree: true, adult: true})).token;
     const s = -28 - wd(0); await call(n, "PUT", "/api/profile", {profile: {name: NAMES[n].split(" ")[0], goal: "half", raceDate: day(84), weekly: 22, longest: 8, prDist: "10k", prSec: 3000, days: [0, 3, 4, 6], longDay: 6, lifts: 2, liftExp: "Some", weight: 160, heightIn: 69, age: 30, sex: "f", start: day(s), built: day(s), pv: 4}});
-    await call(n, "PUT", "/api/settings", {tz: "America/New_York", ai: false, tips: ["today", "plan", "food", "training", "activities"]}); await C(n, "/profile", {name: NAMES[n], handle: n + "_runs", focus: "run"}); }
+    await call(n, "PUT", "/api/settings", {tz: "America/New_York", ai: false, tips: ["today", "plan", "food", "training", "activities", "moved"]}); await C(n, "/profile", {name: NAMES[n], handle: n + "_runs", focus: "run"}); }
   for (const u of sql("SELECT id, email FROM users")) id[u.email.split("@")[0]] = u.id;
   for (const n of ["alex", "maya"]){ await C(n, "/friend", {handle: "casey_runs", do: "add"}); await C("casey", "/friend", {handle: n + "_runs", do: "accept"}); }
   const run = (u, k, d, mi, min, name) => ins("activities", {id: "s" + k, user_id: u, source: "garmin", ext_id: "s" + k, date: day(d), type: "run", name, mi, minutes: min, avg_hr: 146, start_local: day(d) + "T06:42:00", created: new Date().toISOString()});

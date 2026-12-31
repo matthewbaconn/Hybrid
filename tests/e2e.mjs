@@ -685,6 +685,7 @@ await check("Ask bar stress: hostile replies, bad buttons, a burst of taps, 14 r
     await page.unroute("**/api/me", me); await page.unroute("**/api/ask", coach); await page.keyboard.press("Escape").catch(() => {}); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar");
   }
 }, {needs: "Build a plan (4 steps)"});
+const runDay = new Date().toDateString();   // Dec 30: the nightly run can cross midnight, and Weigh-in is saved for the day it starts on. Read here, not at the log-out check: a run that crossed midnight between the two failed
 await check("Weigh-in", async () => { await tab("today"); await page.waitForSelector('#w-lb, [data-scr="weight"]');
   if (await page.$(".tdy #w-lb")){ await page.fill(".tdy #w-lb", "182.4"); await page.click('.tdy [data-act="wsave"]'); await page.waitForSelector('.tdy [data-scr="weight"]'); await open("weight"); }   // Today asks each morning
   else { await open("weight"); await page.fill("#w-lb", "182.4"); await page.click('[data-act="wsave"]'); }
@@ -1055,7 +1056,6 @@ await check("Mobile sweep: every button on every tab does something", async () =
     return [...dead]; });
   await tab("today"); if (r.length) throw new Error("buttons with no handler: " + r.join(", ")); return "6 tabs: every button has a handler, every link a real target";
 });
-const runDay = new Date().toDateString();   // Dec 30: the nightly run can cross midnight; Weigh-in was saved for the day it started on
 await check("Log out and back in (data kept)", async () => {
   await open("fuel"); const before = await page.locator(".card:has(.fdate) .fl li").count(); await back();
   // Dec 15: Log out asks first; Cancel keeps you logged in, Log out in the sheet logs out
