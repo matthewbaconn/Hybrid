@@ -18,6 +18,7 @@ import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_b
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
+import { oldLook } from "./store_look.mjs";   // the homepage: does the App Store still have the old look?
 import { weeklySummary, weeklyPush } from "./weekly_push.mjs";
 import { MAX_PER_DAY } from "./member_push.mjs";   // on its own line: the claim in memberPush uses the same limit as budgetCheck
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
@@ -27,6 +28,7 @@ import { jan1Read, jan1Path } from "./jan1.mjs";   // Jan 1: the new app and its
 import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
 import { SITE_HOSTS, isStoreHook, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
+import { withRange } from "./range.mjs";   // parts of a video, for iPhone Safari
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
@@ -634,6 +636,7 @@ async function site(req, host, env, ctx){
   const iosBanner = env && env.IOS_LAUNCH_BANNER === "1" && siteKind(host) === "site" && u.pathname === "/" && req.method === "GET" && r.status === 200 && /html/i.test(r.headers.get("Content-Type") || "");
   if (iosBanner){ h.delete("Content-Length"); h.delete("ETag"); const txt = (await r.text()).replace('<main id="top">', '<div class="ios-launch-banner" role="region" aria-label="iPhone app launch" style="background:#800000;color:#fff;text-align:center;padding:10px 16px;font:600 14px/1.4 var(--sans)"><a href="https://app.milesetapp.com/?src=ios-banner" style="color:#fff;text-decoration:none">Mileset for iPhone — <strong>Coming to the App Store in January</strong></a></div><main id="top">'); return new Response(tag ? addClarity(txt, tag) : txt, {status: r.status, headers: h}); }
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
+  if (/\.mp4$/i.test(u.pathname)) return withRange(req, new Response(r.body, {status: r.status, headers: h}));   // iPhone Safari plays a video only from a server that can send part of it
   return new Response(r.body, {status: r.status, headers: h});
 }
 /* /j/<code>: a club or friend link. Opens the app straight away (iPhones with the app never get here); the few lines are for the
@@ -4243,7 +4246,8 @@ async function route(req, env, path, ctx){
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
   if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"), longdays: B13.open(env, "longdays"), ride3: B13.open(env, "ride3"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
-    members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
+    members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n,   // a count only, real members
+    ...(new URL(req.url).searchParams.get("store") === "1" ? {oldlook: await oldLook(env, env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)} : {})};   // the website's homepage: is the App Store still on 1.0?
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
   // never has the key and cannot read an envelope. A mailbox is named by a SHA-256 derived from that key, so only the
