@@ -92,7 +92,7 @@
      Pro, plan.js PRO_PLAN), so this never says "the full plan". tests/launch_night.mjs */
   var PLAN_FREE = "Your plan is free, every week to race day. Pro is optional.", home = $(".page[data-page=home]"), app = $(".page[data-page=app]");
   var ls = d.createElement("style");
-  ls.textContent = ".lnote{max-width:27em;margin:18px auto 0;color:var(--muted);font-size:15px;line-height:1.45;text-align:center;text-wrap:balance}.lv-u{display:none!important}.lnote b{color:var(--ink);font-weight:600}" +
+  ls.textContent = ".lnote{max-width:27em;margin:18px auto 0;color:var(--muted);font-size:15px;line-height:1.45;text-align:center;text-wrap:balance}.lnote b{color:var(--ink);font-weight:600}" +
     ".page[data-page=app] .inner>.lnote{max-width:none;margin:-12px 0 clamp(24px,4vh,40px);text-align:left;font-size:17px}.path .lnote{margin:0;text-align:left;font-size:15px}.how3-press{margin-top:26px;text-align:center}.how3-press a{color:var(--ink);display:inline-block;padding:10px 0}";
   d.head.appendChild(ls);
   if (home){
@@ -157,6 +157,6 @@
     if (n["@type"] === "WebPage" && ip) n.name = "Get Mileset: iPhone app and web app";
   });
   /* Nothing here says the new look is still on its way to the iPhone app, whatever the App Store has (Boss, Dec 31, 2026: "Just leave that line
-     out regardless, everywhere."). The homepage's own line under the launch video (.lv-u) is switched off in the style above. */
+     out regardless, everywhere."). The homepage's own line under the launch video (.lv-u) is switched off in home/index.html. */
   d.documentElement.setAttribute("data-launched", "");
 })();
