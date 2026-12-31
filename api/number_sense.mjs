@@ -14,6 +14,7 @@ export function checkWorkout({type, mi, minutes, avg_hr}, {auto = false, route =
   if (mi > 200) return {mi, err: "That distance is too long. Check the number."};
   if (minutes > 2880) return {mi, err: "That time is too long. Check the minutes."};
   if (avg_hr > 250) return {mi, err: "That heart rate is too high. Check the number."};
+  if (mi >= .5 && minutes > 360 && minutes / mi > 120) return {mi, err: "That time is too long for that distance. Check both numbers."};   // 3 miles in 30 hours
   return tooFast(type, mi, minutes) ? {mi, err: "That distance is too far for that time. Check both numbers."} : {mi};
 }
 export const checkLift = (ex, lb) => lb > 1200 && !HEAVY.test(ex) ? "Check the weight for " + String(ex).trim().slice(0, 60) + ". It looks like a typing slip." : "";
