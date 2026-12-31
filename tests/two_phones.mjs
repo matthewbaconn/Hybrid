@@ -20,7 +20,9 @@ const me = () => ({user: {id: "u1", name: "Avery Tester", email: "avery@t.test",
   activities: [], done: [], features: {}, settings: {onb: {done: "2026-11-02"}}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: {devices: 0}, ...JSON.parse(JSON.stringify(DB))});
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"}), p = await ctx.newPage();
 p.on("pageerror", e => t(false, "page error: " + e.message));
-await p.clock.install({time: new Date()});
+// always noon: this test moves the clock on by over two minutes, so a run at 11:58 PM crossed midnight, the food page turned to the
+// new, empty day and the last check failed (Dec 30, 11:58 PM UTC)
+const noon = new Date(); noon.setHours(12, 0, 0, 0); await p.clock.install({time: noon});
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "a".repeat(64)); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo|accounts\.google/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => { const u = new URL(r.request().url()).pathname, m = r.request().method();
