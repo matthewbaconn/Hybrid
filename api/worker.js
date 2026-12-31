@@ -23,6 +23,7 @@ import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { REPLY_TO } from "./mail_look.mjs";
 import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
+import { jan1Read, jan1Path } from "./jan1.mjs";   // Jan 1: the new app and its features, by date
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
@@ -603,8 +604,10 @@ async function site(req, host, env, ctx){
     if (cm) return await creatorLanding(req, env, ctx, u, cm[1]); }
   { const jm = siteKind(host) === "app" && u.pathname.match(/^\/j\/([a-z0-9]{6,8})\/?$/i); if (jm) return await joinLanding(req, env, jm[1].toUpperCase()); }   // club and friend links (Dec 21)
   if (repoInternal(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
+  if (/^\/jan1(\/|$)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // handed out only at the app's own addresses, from midnight (api/jan1.mjs)
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
-  const target = PAGES + logoPath((host.startsWith("app.") || shared ? "" : "/home") + u.pathname) + u.search;
+  const next = host.startsWith("app.") ? jan1Path(u.pathname, env) : null;   // from midnight on January 1 the new web app (api/jan1.mjs)
+  const target = PAGES + (next || logoPath((host.startsWith("app.") || shared ? "" : "/home") + u.pathname)) + u.search;
   let r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
   if (logoOn() && req.method === "GET" && (siteKind(host) === "site" || shared) && /html/i.test(h.get("Content-Type") || "")){   // the website's pages (never the app's): the new top bar and tab icons
@@ -5773,11 +5776,12 @@ export default {
   // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
   async scheduled(event, env, ctx){ try { env = await withDb(env, Date.now(), "cron"); } catch(e){ if (e instanceof Moving) return; throw e; }   // moving: the next run, 15 minutes on, does it
     env = retryExports(env, ctx);
-    logMissed(env, ctx);
+    logMissed(env, ctx); await jan1Read(env);
     ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
     let moving = false; try { env = await withDb(env, Date.now(), req.method + " " + routeOf(new URL(req.url).pathname)); env = retryExports(env, ctx); logMissed(env, ctx); } catch(e){ if (!(e instanceof Moving)) throw e; moving = true; env = withoutDb(env); }
+    await jan1Read(env);   // nothing before January 1; after it one short read every 30 seconds
     if (SITE_HOSTS.has(host)){
       try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }

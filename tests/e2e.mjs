@@ -10,6 +10,9 @@ import {answerTracking} from "./run_walk.mjs";
 import { chromium } from "playwright";
 import fs from "fs";
 const SITE = process.env.SITE || "https://app.milesetapp.com/";
+// January 1, 2027: from midnight New York time the site hands out the new app (api/jan1.mjs), and this test's screens are the old app's. The new app's own
+// phone test takes over as soon as the site answers with it, and this one is right again if the switch is closed.
+{ const v = await fetch(SITE + "sw.js").then(r => r.text()).then(x => +((/hybrid-v(\d+)/.exec(x) || [])[1] || 0)).catch(() => 0); if (v >= 479){ await import("./jan1_e2e.mjs"); process.exit(0); } }
 const SHOTS = process.env.SHOTS || "e2e-shots";
 // SMOKE=1: the post-deploy phone smoke test (.github/workflows/post-deploy.yml, Matthew Nov 20): right after a merge
 // goes live it runs only the core flow (sign up, plan, log a workout, Plan and Activities tabs) and every "Mobile"
