@@ -29,7 +29,7 @@ export async function kit(o = {}){
   if (o.created) raw.prepare("UPDATE users SET created = ? WHERE id = ?").run(o.created, uid);
   if (o.tier !== "free") raw.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = '2099-01-01T00:00:00Z' WHERE id = ?").run(uid);
   if (o.profile) { const r = await req("PUT", "/api/profile", {profile: o.profile}, tok); if (r.s !== 200) throw new Error("profile: " + JSON.stringify(r)); }
-  await req("PUT", "/api/settings", {units: o.units || "imperial", tz: zone, ...(o.settings || {})}, tok);
+  await req("PUT", "/api/settings", {units_pref: o.units || "imperial", tz: zone, ...(o.settings || {})}, tok);
   if (o.seed) await o.seed({raw, uid, req: (m, p, b) => req(m, p, b, tok)});
   if (o.api) return {t, raw, uid, tok, env, calls, req: (m, u, x) => req(m, u, x, tok), anon: req, rows: (tb, w = "", ...a) => raw.prepare("SELECT * FROM " + tb + " WHERE user_id = ? " + w).all(uid, ...a), end: () => process.exit(bad ? 1 : 0)};   // the server alone, no browser
   const TY = {".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
