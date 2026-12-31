@@ -258,11 +258,13 @@ async function afterSignup(env, ctx, id, name, email, b){
   }
   // Creator referrals (iOS build 2): the free month comes only from creatorSignup above, so only a real, switched-on
   // creator code counts; an unknown or made-up ?ref_code= stores nothing (Dec 10 review).
+  const on = b.ios === true || b.ios === 1 ? "iphone" : "web";   // Dec 31 (Boss: "people get the app versus the webapp"): kept with the account, and in his notice
+  try { await env.DB.prepare("UPDATE users SET joined_on = ? WHERE id = ?").bind(on, id).run(); } catch(e){ console.log("joined_on", e && e.message); }
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
-    ctx.waitUntil(tellOwnerSignup(env, name, src, heard).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(tellOwnerSignup(env, name, src, heard, on).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
-    ctx.waitUntil(logEvent(env, "signup_from", true, b.ios === true || b.ios === 1 ? "iphone" : "web"));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
+    ctx.waitUntil(logEvent(env, "signup_from", true, on));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
     const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
     ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
@@ -345,7 +347,7 @@ async function auth(req, env){
   ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
   // Build 13: the iPhone sent last night's sleep by itself. Nobody opened the app, so it isn't a visit (HQ's active members, quiet-member emails)
-  if (req.headers.get("X-Mileset-Background") !== "1") await touchSeen(env, row.id);
+  if (req.headers.get("X-Mileset-Background") !== "1") await touchSeen(env, row.id, fromApp(req) ? "iphone_at" : /^https?:/.test(req.headers.get("Origin") || "") ? "web_at" : "");
   return row;
 }
 /* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). The answer goes in
@@ -371,11 +373,12 @@ async function askSource(env, user){
 /* When the app last saw each member (Nov 17: "last active" only knew the last log-in, so anyone who stayed logged in
    looked inactive). One write per member per 10 minutes per worker; never blocks or breaks a request. */
 const seenAt = new Map();
-async function touchSeen(env, id){
-  const t = Date.now();
-  if (t - (seenAt.get(id) || 0) < 600000) return;
-  seenAt.set(id, t);
-  try { await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(now(), id).run(); } catch(e){}
+async function touchSeen(env, id, col){   // col (Dec 31): iphone_at or web_at, which app this was, for HQ's member list; empty when the request doesn't say
+  const t = Date.now(), k = col + id, at = now();
+  if (t - (seenAt.get(k) || 0) < 600000) return;
+  seenAt.set(k, t);
+  try { await env.DB.prepare("UPDATE users SET last_seen = ?1" + (col ? ", " + col + " = ?1" : "") + " WHERE id = ?2").bind(at, id).run(); }
+  catch(e){ if (col) try { await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(at, id).run(); } catch(x){} }   // before migration 0085 runs
 }
 const userOut = u => ({id: u.id, email: u.email, name: u.name});
 /* The app's owner sees problem reports. OWNER_EMAIL (a secret) wins; otherwise it's the oldest real account. */
@@ -2896,19 +2899,19 @@ async function cron(env, ctx){
    app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
 const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
-function signupAlertText(name, src, heard, total, at){
+function signupAlertText(name, src, heard, total, at, on){
   // Dec 17 (Matthew: "figure out why it says member on my scoreboard"): an email sign-up can leave the name blank, so the
   // alert says "New member #N" (their member number, which is the count right after they join), never "Someone" or an email.
   const first = String(name || "").replace(/[^\s@]*@\S*/g, "").trim().split(/\s+/)[0] || "New member #" + total;
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
   const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
   const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
-  return {first, title: "New sign-up: " + first, body: time + " · " + from + " · " + total + " members now"};
+  return {first, title: "New sign-up: " + first, body: time + " · " + (on === "iphone" ? "iPhone app · " : on === "web" ? "web app · " : "") + from + " · " + total + " members now"};
 }
-async function tellOwnerSignup(env, name, src, heard){
+async function tellOwnerSignup(env, name, src, heard, on){
   const own = await ownerId(env); if (!own) return;
   const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
-  const a = signupAlertText(name, src, heard, total, Date.now());
+  const a = signupAlertText(name, src, heard, total, Date.now(), on);
   const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
@@ -2920,6 +2923,7 @@ const APP_REVIEW_ID = "appreview_demo_001";   // the App Store review demo accou
 /* Dec 28 (Apple couldn't find the purchases): an account marked 'review' in not_members gets the purchase screen before January 1 too,
    so a new account Apple makes can be shown it by marking it. Members are never marked, so nothing changes for them. */
 const isReview = u => u.id === APP_REVIEW_ID || u.not_member === "review";
+const APP_STORE_OPEN = "2026-12-31T03:11:00.000Z";   // version 1.0 opened in the App Store Dec 30, 10:11 PM Eastern: an iPhone app from before then was the beta. After it the two look the same to us
 const FOUNDING_END = "2027-01-01T05:00:00.000Z", FOUNDING_MAX = 100;   // midnight Jan 1 in Florida
 async function foundingNo(env, userId){
   const u = await env.DB.prepare("SELECT created, email FROM users WHERE id = ?").bind(userId).first();
@@ -5713,13 +5717,16 @@ async function route(req, env, path, ctx){
     try { rows = (await q("u.last_seen")).results; } catch(e){ rows = (await q("NULL")).results; }   // before migration 0028 runs
     // Dec 7: linked apps, training (the ONE definition, api/trained.mjs) and setup per member. Owner only; nothing here goes to Vesper.
     const all = async sql => { try { return (await env.DB.prepare(sql).all()).results || []; } catch(e){ return []; } };
-    const [strava, waitlist, garmin, apple, devices, train, totals, bulk] = await Promise.all([
+    const [strava, waitlist, garmin, apple, devices, apps, train, totals, bulk] = await Promise.all([
       all("SELECT user_id, last_sync, status FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
       all("SELECT user_id, created, last_used FROM import_keys"), all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
+      // Dec 31: iPhone app or web app. A phone with notifications on shows which one a member has, from before 0085 too
+      all("SELECT u.id, u.joined_on, u.iphone_at, u.web_at, (SELECT MIN(created) FROM push_ios i WHERE i.user_id = u.id) AS ios_push, EXISTS(SELECT 1 FROM push_subs s WHERE s.user_id = u.id) AS web_push FROM users u"),
       memberTraining(env, REAL), trainedCounts(env, REAL),
       // the last email that went to every subscribed member: the weekly email or a one-off from mail/outbox.json
       all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)")]);
     const links = linksByMember({strava, waitlist, garmin, apple, devices}, Object.fromEntries(DEVICE_IDS.map(d => [d, DEVICES[d].name])));
+    const appOf = new Map(apps.map(a => [a.id, a]));
     const lastBulk = bulk[0] && bulk[0].t || null;
     // Founding number: place among real members by sign-up time (the same count foundingNo makes for one member)
     const fno = {}; rows.slice().sort((x, y) => x.created < y.created ? -1 : x.created > y.created ? 1 : 0).forEach((r, i) => { if (r.created < FOUNDING_END && i < FOUNDING_MAX) fno[r.id] = i + 1; });
@@ -5730,7 +5737,8 @@ async function route(req, env, path, ctx){
       // Dec 22 (HQ's member list): the id, where they came from in plain words, and what access they have now (the same rule the app uses)
       const ent = entitlementOf(env, r, fno[r.id] || (r.created < FOUNDING_END ? 0 : null)), access = {tier: ent.tier, source: ent.source, expires_at: ent.expires_at, trial: !!ent.trial, note: ent.tier === "comp" && r.comp_note || null};
       const from = globalThis.MilesetSrc.from(r.src, {ref: r.ref_name, creator: r.creator, said: r.src_answer, note: r.src_note}), said = r.src_answer && r.src_answer !== "skip" ? globalThis.MilesetSrc.SAID[r.src_answer] || null : null;
-      return {id: r.id, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
+      const ap = appOf.get(r.id) || {}, iph = ap.joined_on === "iphone" || !!ap.iphone_at || !!ap.ios_push, web = ap.joined_on === "web" || !!ap.web_at || !!ap.web_push;
+      return {id: r.id, apps: [iph && "iphone", web && "web"].filter(Boolean), joined_on: ap.joined_on || null, beta: !!ap.ios_push && ap.ios_push < APP_STORE_OPEN, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
         strava: L.some(l => l.app === "strava" && l.health !== "waitlist"), garmin: L.some(l => l.app === "garmin"),
         ref_name: r.ref_name || null, src: r.src || null, invited: r.invited || 0, review: r.review || null, review_note: r.review_note || null,
         goal: pr ? HP.raceName(pr) : null, sport: pr ? SPORT_OF(pr.goal) : null, race_name: pr && pr.raceName || null, race_date: pr && pr.raceDate || null,
