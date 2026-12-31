@@ -6435,13 +6435,13 @@ function summaryHtml(a, eff){   // eff: only the effort and its question (the si
 const A_TYPES = [["run","Run"],["lift","Strength"],["bike","Bike"],["swim","Swim"],["other","Other"]];
 function logFormS(){
   const p = aw.pre || {}, open = !!aw.more;
-  return '<div class="aform sx-log"><div class="two"><label>Type<select id="a-type">' + A_TYPES.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join("") + '</select></label>' +
+  return '<div class="aform sx-log"><div class="two"><label>Type<select id="a-type">' + A_TYPES.map(([v, l]) => '<option value="' + v + '"' + (p.type === v ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
     '<label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + (p.mi ? uDn(p.mi, 2) : '') + '"></label></div>' + '<div class="manual-measures">' + manualFields("a", {min: p.minutes}) + '</div>' +
     '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
     '<button class="srow sx-md" type="button" data-act="amore" aria-expanded="' + open + '" aria-controls="a-more"><div><b>More details</b><span>Name, sport, date, heart rate, calories</span></div>' + D_NEXT + '</button>' +
-    '<div class="sx-mf" id="a-more"' + (open ? '' : ' hidden') + '><div class="two"><label>Name<input id="a-name" maxlength="30" placeholder="Optional" value="' + esc(p.name || '') + '"></label><label>Sport<input id="a-sport" list="a-sports" placeholder="Any sport" maxlength="30"></label></div>' +
+    '<div class="sx-mf" id="a-more"' + (open ? '' : ' hidden') + '><div class="two"><label>Name<input id="a-name" maxlength="30" placeholder="Optional" value="' + esc(p.name || '') + '"></label><label>Sport<input id="a-sport" list="a-sports" placeholder="Any sport" maxlength="30" value="' + esc(p.sport || '') + '"></label></div>' +
     '<datalist id="a-sports">' + A_SPORTS.map(x => '<option value="' + x + '">').join("") + '</datalist>' +
-    '<div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + TODAY + '"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + (p.venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + (p.venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
+    '<div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + ((aw.pre || {}).date || TODAY) + '"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + (p.venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + (p.venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
     '<div class="three"><label>Heart rate<input id="a-hr" inputmode="numeric" placeholder="average"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label><label>Rep pace (' + uPU() + ')<input id="a-wp" inputmode="numeric" placeholder="workouts"></label></div></div>' +
     '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
 }
@@ -6452,6 +6452,8 @@ function manualFields(prefix, f){
     [["hour","Hours"],["min","Minutes"],["sec","Seconds"]].map(([key,label]) =>
       '<label>' + label + '<input class="apl-in" id="' + prefix + '-' + key + '" inputmode="numeric" placeholder="0" value="' + esc(f[key] || "") + '"></label>').join("") + '</div>';
 }
+// past the world's best, so a slip of the finger: the same limits as the server (api/number_sense.mjs)
+const TOO_FAST = {run: 220, bike: 60, swim: 700, other: 60}, tooFast = (type, mi, minutes) => mi >= .5 && minutes > 0 && (minutes + .5) * 60 / mi < (TOO_FAST[type] || 60);
 function manualMeasures(f){
   const parts = f.min.trim().split(":");
   if (parts.length > 3 || (parts.length > 1 && (f.hour || f.sec || parts.some(x => !x)))) return null;
@@ -6480,13 +6482,13 @@ function workoutCard(){
     : simple() && aw.open ? '' : '<p class="sub">Nothing logged yet today. Finished workouts add calories to today\'s target and check off your plan.</p>';
   if (aw.open){
     if (simple()) h += logFormS(); else
-    h += '<div class="aform"><div class="two"><label>Type<select id="a-type">' + [["run","Run"],["lift","Strength"],["bike","Bike"],["swim","Swim"],["other","Other"]].map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join("") + '</select></label>' +
+    h += '<div class="aform"><div class="two"><label>Type<select id="a-type">' + [["run","Run"],["lift","Strength"],["bike","Bike"],["swim","Swim"],["other","Other"]].map(([v, l]) => '<option value="' + v + '"' + ((aw.pre || {}).type === v ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
       '<label>Name<input id="a-name" maxlength="30" placeholder="Optional" value="' + esc((aw.pre || {}).name || '') + '"></label></div>' +
-      '<div class="two"><label>Sport<input id="a-sport" list="a-sports" placeholder="Pickleball, yoga, soccer…" maxlength="30"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + ((aw.pre || {}).venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + ((aw.pre || {}).venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
+      '<div class="two"><label>Sport<input id="a-sport" list="a-sports" placeholder="Pickleball, yoga, soccer…" maxlength="30" value="' + esc((aw.pre || {}).sport || '') + '"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + ((aw.pre || {}).venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + ((aw.pre || {}).venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
       '<datalist id="a-sports">' + A_SPORTS.map(x => '<option value="' + x + '">').join("") + '</datalist>' +
       '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
       '<div class="manual-measures"><label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + ((aw.pre || {}).mi ? uDn(aw.pre.mi, 2) : '') + '"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label>' + manualFields("a", {min: (aw.pre || {}).minutes}) + '</div>' +
-      '<div class="two"><label>Rep pace (' + uPU() + ')<input id="a-wp" inputmode="numeric" placeholder="workouts"></label><label>Avg heart rate<input id="a-hr" inputmode="numeric" placeholder="optional"></label></div><div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + TODAY + '"></label><span></span></div>' +
+      '<div class="two"><label>Rep pace (' + uPU() + ')<input id="a-wp" inputmode="numeric" placeholder="workouts"></label><label>Avg heart rate<input id="a-hr" inputmode="numeric" placeholder="optional"></label></div><div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + ((aw.pre || {}).date || TODAY) + '"></label><span></span></div>' +
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
   if (mode === "account" && strava.available && !strava.connected)
@@ -7652,6 +7654,7 @@ function aplChanges(a, f, picked){   // picked: they tapped Save, so the answer 
   if (a.source === "manual" && f.dist != null){
     const prev = manualDraft(a), next = manualMeasures(f);
     if (!next || (!next.mi && !next.seconds && (a.mi || a.minutes))) return {error: "Check the distance and time. Seconds must be under 60."};
+    if ((f.dist !== prev.dist || next.seconds !== HP.runSecs(a)) && tooFast(f.type || a.type, next.mi, next.minutes)) return {error: "That distance is too far for that time. Check both numbers."};
     if (f.dist !== prev.dist && next.mi !== (a.mi || 0)) ch.mi = next.mi;
     if (next.seconds !== HP.runSecs(a)) Object.assign(ch, {minutes: next.minutes, seconds: next.seconds});
     if (f.date !== a.date){   // the wrong day typed (Dec 30, a member): only a workout logged by hand can move, never to a day still to come
@@ -7952,6 +7955,20 @@ function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTA
 let pressing = false; const afterTap = new Set();
 addEventListener("pointerdown", () => { pressing = true; }, true);
 ["pointerup", "pointercancel"].forEach(k => addEventListener(k, () => setTimeout(() => { pressing = false; const L = [...afterTap]; afterTap.clear(); L.forEach(f => f()); }, 50), true));
+/* Dec 30 (simulator: 135 typed over 10 became 13510 and saved 1310 lb): tapping into a number box selects the number that's there, so
+   typing replaces it. A second tap puts the cursor in it, as before. iPhone places the cursor a moment after the tap, so it's checked
+   again shortly after; nothing is touched once typing has started. tests/true_numbers.mjs */
+const numBox = el => !!(el && el.matches && el.matches('input[inputmode="decimal"],input[inputmode="numeric"],input[type="number"]') && el.autocomplete !== "one-time-code" && !el.readOnly);
+let numTaps = 0, numTapAt = 0, numLast = "";
+addEventListener("pointerdown", () => { numTaps++; numTapAt = Date.now(); }, true);
+document.addEventListener("focusin", e => {
+  const el = e.target; if (!numBox(el)){ numLast = ""; return; }
+  const k = el.id || el.dataset.gi || el.getAttribute("aria-label") || "", again = k && k === numLast && Date.now() - numTapAt > 700; numLast = k;
+  if (!el.value || again) return;   // again: a redraw put the cursor back while they were typing
+  const v = el.value, n = numTaps;
+  [0, 60, 250].forEach(ms => setTimeout(() => { if (document.activeElement !== el || el.value !== v || numTaps !== n) return;
+    if (el.selectionStart === 0 && el.selectionEnd === v.length) return; try { el.setSelectionRange(0, v.length); } catch(x){ try { el.select(); } catch(y){} } }, ms));
+});
 const heldForTap = f => { if (pressing) afterTap.add(f); return pressing; };
 function safeRender(){ if (heldForTap(safeRender)) return; if (typing()){ pendingRender = true; return; } pendingRender = false; captureFood(); render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !typing()) safeRender(); }, 150));
@@ -12270,7 +12287,7 @@ function planRunMi(from, to, A){
     if (d.date < from || d.date > end || d.pre || d.preJoin || d.paused) continue;
     const runs = pv6Live(d).filter(({s}) => s.mi > 0 && !s.multi && !s.cls && pv6Cat(s) === "run"); if (!runs.length) continue;
     const mm = HP.dayMatches(plan, A, d.date), used = new Set(Object.values(mm).map(a => a.id)), other = HP.insteadOf(plan, A, d.date, mm), extra = A.some(a => a.date === d.date && a.type === "run" && a.mi > 0 && !used.has(a.id));
-    for (const {s, i} of runs) if (mm[i] ? mm[i].type === "run" && !mm[i].sub && !(mm[i].mi > 0) : done[d.date + "-" + i] && !other[i] && !extra) mi += s.mi;
+    for (const {s, i} of runs) if (mm[i] ? mm[i].type === "run" && !mm[i].sub && !(mm[i].mi > 0) && !(mm[i].minutes > 0 && mm[i].minutes < HP.sessionMinutes(plan, s) * .8) : done[d.date + "-" + i] && !other[i] && !extra) mi += s.mi;
   }
   return mi;
 }
@@ -15108,7 +15125,7 @@ function readStart(st){   // start day (Dec 3): saved first, so the pick survive
   return so && rd && so >= rd ? "Your race is " + fmtD(rd) + ". Pick a start day before it." : "";
 }
 function readStep(){
-  const st = setup, p = st.p, v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id)); return isFinite(x) ? x : null; };
+  const st = setup, p = st.p, v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id).replace(",", ".")); return isFinite(x) ? x : null; };
   const radio = n => { const e = $('input[name="' + n + '"]:checked'); return e ? e.value : null; };
   if (st.step === 0){
     p.name = v("s-name").slice(0, 20); let ng = radio("goal") || (p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal);
@@ -15996,7 +16013,7 @@ function renderD1Body(st){
     '<button class="linkbtn oblink" type="button" data-act="d1bodyskip">Skip for now</button></section>';
 }
 function readD1Body(d, validate){
-  const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id)); return isFinite(x) ? x : null; };
+  const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id).replace(",", ".")); return isFinite(x) ? x : null; };
   const radio = n => { const e = $('input[name="' + n + '"]:checked'); return e ? e.value : null; };
   const M = uM(), WU = M ? "kilograms" : "pounds", HW = M ? "centimeters" : "feet and inches";
   const wStr = v("d1-w"), gwStr = v("d1-gw"), w = wStr ? HU.weightIn(wStr, units()) : null, gw = gwStr ? HU.weightIn(gwStr, units()) : null;
@@ -17056,7 +17073,7 @@ function plResume(r){
 }
 function plRestore(){
   const r = plStored(); if (!r || PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
-  const old = Date.now() - r.at > 6 * 3600e3, min = Math.max(1, Math.round((r.at - r.start) / 60000));
+  const old = Date.now() - r.at > 6 * 3600e3, min = Math.max(1, Math.round((+r.run || 0) / 60));
   const b = document.createElement("div"); b.className = "back"; b.id = "plres";
   b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your run is saved"><h2 class="sec-t" style="margin:0">Your run is saved</h2>' +
     '<p class="sub">Mileset closed during <b>' + escU(r.s.title) + '</b>: ' + min + ' min' + (r.mi > .05 ? ', ' + uD(r.mi, 2) : '') + ' so far. Nothing is lost.</p>' +
@@ -17084,24 +17101,29 @@ function plNext(){
   PL.i++; PL.left = PL.steps[PL.i].sec; buzz([200, 100, 200]);
   plSay(plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
+/* Dec 30 (simulator: Next, then Finish, saved 3 miles after 3 minutes): only GPS measures a distance. Without it the planned
+   distance is filled in only when the run lasted at least 80% of its planned time; any less and the member is asked how far they went.
+   The time is time moving: a pause doesn't count. tests/true_numbers.mjs */
+const plSum = steps => steps.reduce((t, x) => t + (x.sec || 0), 0);
+const plNeed = (s, steps) => { let m = 0; try { m = HP.sessionMinutes(plan, s) || 0; } catch(e){} return steps.every(x => x.sec) ? plSum(steps) : Math.max(plSum(steps), m * 60); };   // a step with no clock (a race) goes by the session's whole time
+const plMoving = (o, t1) => (o.run || 0) + (o.paused ? 0 : Math.max(0, (t1 - o.last) / 1000));
 function plEnd(end){
   if (!PL) return; plClear();
-  const t1 = end || Date.now(), min = Math.max(1, Math.round((t1 - PL.start) / 60000)), s = PL.s, mi = PL.mi > .05 ? Math.round(PL.mi * 100) / 100 : (s.mi && PL.i >= PL.steps.length - 1 ? s.mi : 0);
+  const s = PL.s, secs = plMoving(PL, end || Date.now()), min = Math.max(1, Math.round(secs / 60)), planned = plNeed(s, PL.steps), last = PL.i >= PL.steps.length - 1;
+  const gps = PL.mi > .05, near = planned > 0 ? secs >= planned * .8 : last, mi = gps ? Math.round(PL.mi * 100) / 100 : s.mi && near ? s.mi : 0;
   clearInterval(PL.tick); if (PL.gps != null) navigator.geolocation.clearWatch(PL.gps); PL.over = true; try { PL.wake && PL.wake.release(); } catch(e){}
   plSay("Done. Nice work. Tell me how hard it felt.");
   const el = document.getElementById("player"); if (el) el.remove();
-  /* "then it logs itself" (feature audit, biggest gap 6, Dec 2): a finished session (at least half its planned time, or
-     the last step of an untimed one) is saved and checked off right away, then the workout sheet asks how it felt. Before, it opened a
-     pre-filled form that still needed Save, so a member who closed the app there lost the workout and stayed "never
-     trained". Finishing early (or tapping Next through it) keeps that pre-filled form, so a 2-minute try never logs a 40-minute run. */
-  const planned = PL.steps.reduce((t, x) => t + (x.sec || 0), 0), secs = (t1 - PL.start) / 1000;
-  const full = planned > 0 ? secs >= planned / 2 : PL.i >= PL.steps.length - 1, key = PL.key, venue = s.venue || (PL.mi > .05 ? "outside" : "");
-  const route = venue !== "treadmill" && PL.mi > .05 && PL.pts.length >= 10 ? PL.pts : undefined, pre = {name: uX(s.title), minutes: min, mi: mi || "", venue, route};
-  PL = null; tab = "today";
-  if (!full){ aw = {open: true, err: "", busy: false, pre}; return plForm(); }
+  /* "then it logs itself" (feature audit, biggest gap 6, Dec 2): a finished session is saved and checked off right away, then the
+     workout sheet asks how it felt. Before, it opened a pre-filled form that still needed Save, so a member who closed the app there
+     lost the workout and stayed "never trained". Finishing early (or tapping Next through it) keeps that form, so a 2-minute try
+     never logs a 40-minute run. Finished: a distance to stand behind, or at least half the planned time when none was planned. */
+  const full = (planned > 0 ? secs >= planned / 2 : last) && (gps || !s.mi || near), key = PL.key, venue = s.venue || (gps ? "outside" : ""), date = String(key || "").slice(0, 10) || TODAY;
   const type = s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : ["easy", "long", "workout", "race"].includes(s.type) ? "run" : "other";
-  plLog({type, name: uX(s.title), mi: mi || 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date: String(key || "").slice(0, 10) || TODAY,
-    sport: type === "other" ? (s.type === "walk" ? "Walk" : "") : "", venue, rpe: 0, route}, key, pre);
+  const route = venue !== "treadmill" && gps && PL.pts.length >= 10 ? PL.pts : undefined, sport = type === "other" ? (s.type === "walk" ? "Walk" : "") : "", pre = {name: uX(s.title), minutes: min, mi: mi || "", venue, route, type, sport, date};
+  PL = null; tab = "today";
+  if (!full){ aw = {open: true, err: s.mi && !mi ? "Your phone didn't measure the distance. Add how far you went." : "", busy: false, pre}; return plForm(); }
+  plLog({type, name: uX(s.title), mi: mi || 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date, sport, venue, rpe: 0, route}, key, pre);
 }
 function plForm(){ go("workouts"); setTimeout(() => { const f = qa(".aform").find(e => e.getClientRects().length), t = f && (f.querySelector("label") || f); if (!f) return;
   if (aw && aw.err){ f.scrollIntoView({behavior: "smooth", block: "center"}); return; }
@@ -17162,7 +17184,7 @@ function plSplit(){
 function plDraw(light){
   const el = document.getElementById("player"); if (!el || !PL) return;
   const st = PL.steps[PL.i], nx = PL.steps[PL.i + 1], tone = st.kind === "rest" ? "var(--easy)" : st.k && !["E", "L"].includes(st.k) ? "var(--race)" : "var(--accent)";
-  const big = st.sec ? plFmt(PL.left) : plFmt((Date.now() - PL.start) / 1000);
+  const big = st.sec ? plFmt(PL.left) : plFmt(plMoving(PL, Date.now()));
   if (light){ const b = el.querySelector(".pl-big"); if (b) b.textContent = big; const g = el.querySelector(".pl-mi"); if (g) g.textContent = PL.gps != null ? uD(PL.mi, 2) : ""; return; }
   el.style.setProperty("--pt", tone); el.style.setProperty("--pt-t", /accent/.test(tone) ? "var(--accent-2)" : /good/.test(tone) ? "var(--good-t)" : tone);   // words take the lighter red, or the darker green in Light
   el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
@@ -17271,7 +17293,9 @@ function gtOpen(s, key, w){   // w: {warm: "run" | "lift", tl}: the warm-up, tim
   const el = document.createElement("div"); el.id = "gtimer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Guided timer"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-gt]"); if (b) gtAct(b.dataset.gt); });
   el.addEventListener("input", e => { const f = GT && GT.log && e.target.dataset.gi; if (!f) return; const [x, k, w] = f.split(","), v = e.target.value.trim(), n = v === "" ? null : w === "w" ? HU.weightIn(v, units()) : Math.round(parseFloat(v));
-    if (n == null || n >= 0 && n <= (w === "w" ? 2000 : 1000)) gtPut(+x, +k, w, n || (w === "r" ? n : null)); });
+    if (v !== "" && !(n >= 0 && n <= (w === "w" ? 2000 : 1000))){ e.target.value = e.target.dataset.ok != null ? e.target.dataset.ok : e.target.defaultValue; return; }   // what the box shows is always what is saved
+    e.target.dataset.ok = e.target.value; gtPut(+x, +k, w, n || (w === "r" ? n : null)); });
+  el.addEventListener("focusout", () => setTimeout(gtLate, 150));
   el.addEventListener("change", e => { if (e.target.id === "gt-w" && GT) GT.wantW = e.target.checked; });
   keepAwake(GT); GT.tick = setInterval(gtTick, 250);
   say("Starting " + s.title.split(" ·")[0] + ". " + (lift ? gtSetCue() : "Get ready. First: " + gtSegCue(GT.tl[1]))); gtDraw();
@@ -17334,7 +17358,7 @@ function gtTick(){
   if (before > 10.05 && GT.left <= 10.05 && GT.full >= 30 && GT.phase !== "hold") say("10 seconds");
   const c = Math.ceil(GT.left);
   if (GT.left > 0 && c <= 3 && c < GT.last3){ GT.last3 = c; beep(false); if (c === 3 && !beepOn()) say("3, 2, 1"); }
-  if (GT.left <= 0) return gtAdvance(-GT.left);
+  if (GT.left <= 0){ GT.auto = true; try { gtAdvance(-GT.left); } finally { if (GT) GT.auto = false; } return; }   // auto: the clock moved on, not a tap
   gtDraw(true);
 }
 function gtAdvance(over){
@@ -17370,7 +17394,7 @@ function gtDone(){                    // a lift set is done: count it, then rest
 }
 function gtFinish(all){
   if (!GT) return; clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){}
-  GT.endAt = Date.now(); GT.phase = "end"; GT.all = all; GT.sheet = false; GT.wantW = GT.lift && (!GT.log || gtSets().miss > 0);
+  GT.endAt = GT.paused && GT.pausedAt || Date.now(); GT.phase = "end"; GT.all = all; GT.sheet = false; GT.wantW = GT.lift && (!GT.log || gtSets().miss > 0);
   say(GT.warm ? "Warm-up done." : all ? "Done. Nice work." : "Ended. Save it if you did some."); buzz([300]); gtDraw();
 }
 function gtClose(){ const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
@@ -17407,8 +17431,12 @@ function gtAct(k){
   if (k === "skip"){ if (GT.lift && GT.phase !== "rest") return; return gtAdvance(0); }
   if (k === "more"){ if (GT.lift && GT.phase === "rest"){ GT.left += 30; GT.full += 30; GT.last3 = 99; } return gtDraw(); }
 }
+/* a rest that ends while someone is typing a weight waits to redraw: a new screen would close the keyboard halfway through the number */
+const gtTyping = () => { const a = document.activeElement; return !!(a && a.dataset && a.dataset.gi && a.closest("#gtimer")); };
+function gtLate(){ if (GT && GT.late && !gtTyping() && !heldForTap(gtLate)){ GT.late = false; gtDraw(); } }
 function gtDraw(light){
   const el = document.getElementById("gtimer"); if (!el || !GT) return;
+  if (!light && GT.auto && gtTyping()){ GT.late = true; return; }
   if (light){ const b = el.querySelector(".pl-big[data-live]"); if (!b) return; const v = b.dataset.live === "up" ? plFmt((Date.now() - GT.segAt) / 1000) : GT.left <= 3.05 && GT.left > 0 ? String(Math.ceil(GT.left)) : plFmt(Math.ceil(GT.left));
     if (b.textContent !== v){ b.textContent = v; if (GT.left <= 3.05 && b.dataset.live !== "up"){ el.classList.remove("gt-on"); void el.offsetWidth; el.classList.add("gt-on"); } }
     const p = el.querySelector(".gt-prog i"); if (p) p.style.width = gtPct() + "%"; return; }
@@ -21262,15 +21290,17 @@ document.addEventListener("click", ev => {
       return;
     }
     Object.assign(x, measures);
-    if (x.date > TODAY){ aw.err = "Pick today or an earlier day."; render(); return; }
+    const off = tooFast(x.type, x.mi, x.minutes) ? "That distance is too far for that time. Check both numbers." : x.minutes > 2880 ? "That time is too long. Check the minutes." : x.avg_hr > 250 ? "That heart rate is too high. Check the number." : x.date > TODAY ? "Pick today or an earlier day." : "";
+    if (off){ qa(".aform .err").forEach(e => { e.textContent = off; }); return; }
+    const kept = [...document.querySelectorAll(".aform [id^='a-']")].filter(e => "value" in e && e.tagName !== "BUTTON").map(e => [e.id, e.value]);   // a failed save puts back what was typed, not what the form opened with
     const rt = aw.pre && aw.pre.route && x.venue !== "treadmill" && ["run", "bike", "other"].includes(x.type) ? aw.pre.route : undefined;   // a run finished early keeps the route it tracked
     aw.busy = true; render();
     const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    (mode === "account" ? api("POST", "/api/activity", {...x, route: rt, cid}).then(j => j.queued ? {...x, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
+    (mode === "account" ? api("POST", "/api/activity", {...x, route: rt, cid, typed: 1}).then(j => j.queued ? {...x, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
       .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
         if (isNativeIOS && hkState.connected) hkOffer = {type: saved.type || "run", minutes: saved.minutes || 30, miles: saved.mi || 0, cal: saved.cal || 0};
         save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id); })
-      .catch(e => { aw.busy = false; aw.err = e.message; render(); });
+      .catch(e => { aw.busy = false; aw.err = e.message; render(); kept.forEach(([id, v]) => { const f = document.getElementById(id); if (f) f.value = v; }); });
     return;
   }
   if (act === "adel"){
@@ -21588,7 +21618,7 @@ function bodyFields(p, pre){
     '<p class="hint">Mileset works out your resting burn (BMR) from your height, weight, age and sex, adds your daily activity and workouts, then sets food targets for your goal.' + (ev || pre !== "s" ? '' : ' Skip height and age to start faster: your targets use your weight and workouts, and you can add both later in Settings > Account and profile.') + '</p>';
 }
 function readBody(p, pre, optional){
-  const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id)); return isFinite(x) ? x : null; };
+  const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id).replace(",", ".")); return isFinite(x) ? x : null; };
   const radio = n => { const e = $('input[name="' + n + '"]:checked'); return e ? e.value : null; };
   // units (Dec 7): typed in the member's units (cm and kg for metric), checked and kept in inches and lb
   const M = uM(), cm = M ? num(pre + "-cm") : null, WU = M ? "kilograms" : "pounds";
