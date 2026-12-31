@@ -18,7 +18,7 @@ export const MAX_PER_DAY = 3, QUIET_FROM = "22:00", QUIET_TO = "07:00", EVENING_
 // Dec 18 (Matthew: "Smart automatic notifications, a few a day at most, never spammy"): the cap went from 2 to 3 a day, and
 // two new kinds: food (12:30, only when nothing is logged yet today) and stats (a real number from the member's own workouts,
 // at most once a week, sent at 18:00 only on a day the evening reminder has nothing to say).
-export const PUSH_RANK = {morning: 1, day1: 2, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, dquiet: 6, stats: 6};
+export const PUSH_RANK = {morning: 1, day1: 2, logged: 2, evening: 3, recap: 3, food: 4, first: 4, bed: 5, weekly: 6, stress: 6, gquiet: 6, dquiet: 6, stats: 6, connect: 6};
 export const MEMBER_KINDS = Object.keys(PUSH_RANK);
 const rank = k => PUSH_RANK[k] || 6;
 const mins = hm => +String(hm).slice(0, 2) * 60 + +String(hm).slice(3, 5);
@@ -47,6 +47,7 @@ export function pendingKinds(hm, st = {}, sent = [], weekday = "", eveningAt = E
 export function budgetCheck({kind, hm, st = {}, sent = [], pending = []}){
   if (kind === "morning" ? hm < "05:00" : isQuiet(hm, st)) return {ok: false, why: "quiet"};
   if (sent.includes(kind)) return {ok: false, why: "repeat"};
+  if (sent.includes("connect") && kind !== "logged") return {ok: false, why: "full"};   // the one reminder to connect (api/connect_ask.mjs) has its day to itself
   if (sent.length >= MAX_PER_DAY) return {ok: false, why: "full"};
   // the slots left after this one must still cover every higher-ranked push due later today
   if (sent.length + 1 + pending.filter(k => k !== kind && rank(k) < rank(kind)).length > MAX_PER_DAY) return {ok: false, why: "reserved"};
@@ -142,9 +143,11 @@ export function mainNumber(name, a, units){
   if (mi && /^(Walk|Hike)$/.test(HP().sportOf(a).label)) return U.distStr(mi, units) + (min ? " · " + long(min) : "");
   return min ? long(min) : "";
 }
+/** lift_logs.each as stored -> [[lb, reps], ...], or null (every set the same, or nothing readable) */
+export function liftEachOf(t){ if (!t) return null; try { const e = typeof t === "string" ? JSON.parse(t) : t; return Array.isArray(e) && e.length ? e : null; } catch(x){ return null; } }
 /** One day's strength log -> {lb, sets}. A total only when every lift has what it needs, so it is never too low. */
 export function liftedOf(rows){
-  const r = rows || [], w = r.filter(x => x.weight > 0);
+  const r = (rows || []).flatMap(x => { const e = liftEachOf(x.each); return e ? e.map(([weight, reps]) => ({weight, reps, sets: 1})) : [x]; }), w = r.filter(x => x.weight > 0);   // sets that differed count one by one
   return {lb: w.length && w.every(x => x.reps > 0 && x.sets > 0) ? w.reduce((t, x) => t + x.weight * x.reps * x.sets, 0) : 0, sets: r.length && r.every(x => x.sets > 0) ? r.reduce((t, x) => t + x.sets, 0) : 0};
 }
 /** "Easy run · 10 mi @10:35/mi": the workout's name (the plan's, else the watch's) and its main number, never cut off: a name
