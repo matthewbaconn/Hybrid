@@ -97,6 +97,10 @@ GOOGLE_CLIENT_ID = "369316232487-skj0gve7lopcqtq2u1ijgj6el11gviid.apps.googleuse
 GOOGLE_IOS_CLIENT_ID = "369316232487-otuhmp65iscsqafrvkt8lj737qn94jve.apps.googleusercontent.com"   # Dec 10: iPhone Google sign-in (iOS OAuth client, not a secret)
 # Strava's own cap on connected athletes for this app (README "Connect Strava"). Members past it join the waitlist (Dec 6, 2026).
 STRAVA_CAP = "10"
+# WHOOP and Oura each let 10 members link until they approve more (developer.whoop.com, App Approval; cloud.ouraring.com/docs).
+# At this number a new member is told it's full before the sign-in opens. Raise it when they do. "0" = no limit here (Dec 31, 2026).
+WHOOP_CAP = "10"
+OURA_CAP = "10"
 # Wahoo (Dec 7, 2026; api/devices.mjs). Keys are the secrets WAHOO_CLIENT_ID, WAHOO_CLIENT_SECRET and WAHOO_WEBHOOK_TOKEN.
 # WAHOO_ENV: "production" = the keys are Wahoo's approved Production app ("Mileset App", approved Dec 7, 2026) and every
 # member sees Connect; "sandbox" = the keys are the Sandbox app ("Mileset") and only the owner's account can connect.
