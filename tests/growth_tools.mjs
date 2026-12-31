@@ -104,7 +104,7 @@ ok(/track\(env, "signed_up", id, \{src, variant: fr && fr\.variant\}\)/.test(W),
 ok(/track\(env, "workout_logged", user\.id, \{type: x\.type, source: "manual"\}\)/.test(W), "hand-logged workouts are tracked");
 ok((W.match(/track\(env, "workout_logged"/g) || []).length === 1, "workouts are tracked in exactly one place (the hand-logged route)");
 ok(/track\(env, "first_workout", user\.id, \{variant: b\.variant\}\)/.test(W) && (W.match(/track\(env, "first_workout"/g) || []).length === 1, "the first workout is tracked in one place (a check-off in the app), with the variant only");
-ok(/path === "\/api\/first-run"/.test(W) && /limit\(env, "frstep:"/.test(W) && /FR_STEP_NAMES\[v\]\.includes\(st\)/.test(W) && /trackFirstRun\(env, b\.id, st, v, guestSrc\(b\.src\)\)/.test(W), "the first-run endpoint is rate limited, allowlists steps per variant and sends only the step, variant and link group");
+ok(/path === "\/api\/first-run"/.test(W) && /limit(?:Burst)?\(env, "frstep:"/.test(W) && /FR_STEP_NAMES\[v\]\.includes\(st\)/.test(W) && /trackFirstRun\(env, b\.id, st, v, guestSrc\(b\.src\)\)/.test(W), "the first-run endpoint is rate limited, allowlists steps per variant and sends only the step, variant and link group");
 ok(/linkFirstRun\(env, id, fr\.id, fr\.variant\)/.test(W), "sign-up links the anonymous first-run id to the member");
 ok(/reportError\(env, e, "cron"\)/.test(W) && /reportError\(env, e, "site"\)/.test(W) && /reportError\(env, e, req\.method \+ " " \+ routeOf\(path\)\)/.test(W), "server errors, site errors and failed cron runs are reported");
 const T = readFileSync(join(ROOT, "api", "wrangler.toml"), "utf8");
