@@ -25,7 +25,8 @@ try {
     const y = await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), n = [...document.querySelectorAll(".hero .lnote")].map(e => e.getBoundingClientRect()); return {c: r(".hero .ctas").bottom, a: n[0].top, b: n[0].bottom, d: n[1].top, end: n[1].bottom, hero: r(".hero").bottom, fit: document.documentElement.scrollWidth <= innerWidth, vis: [...document.querySelectorAll(".hero .lnote")].every(e => getComputedStyle(e).opacity === "1")}; });
     t(y.c <= y.a && y.b <= y.d && y.end <= y.hero && y.fit && y.vis, n + ", homepage: under the buttons, inside the first screen's block, nothing overlaps " + (y.fit ? "" : "(too wide)"));
     t(!/113|athletes already|members/i.test(await p.innerText(".hero")), n + ", homepage: no member count");
-    t((await p.$$eval(".how3-apps li", l => l.filter(x => /WHOOP|Oura/.test(x.textContent)).map(x => /Spots are limited right now/.test(x.textContent)))).join() === "true,true" && /WHOOP, Oura and Strava, but their spots are limited right now/.test(w), n + ", homepage: WHOOP and Oura limits in the list and step 1");
+    t((await p.$$eval(".how3-apps li", l => l.filter(x => /WHOOP|Oura/.test(x.textContent)).map(x => /Spots are limited right now/.test(x.textContent)))).join() === "true,true" && /sleep and recovery\. WHOOP, Oura and Strava connect too, but their spots are limited right now/.test(w), n + ", homepage: WHOOP and Oura limits in the list and step 1");
+    t(/moves missed days, and sends workouts to your watch/.test(await p.evaluate(() => [...document.querySelectorAll(".pc")].pop().textContent)), n + ", homepage: the Pro card says what Pro adds");
     t((await p.textContent(".how3-item h3")) === "Connect your watch, if you have one", n + ", homepage: step 1 doesn't ask for a watch");
     t(await p.getAttribute(".how3-press a", "href") === "https://sustainhealth.fit/lifestyle/mileset-app/" && fs.readFileSync(path.join(root, "founder.html"), "utf8").includes("https://sustainhealth.fit/lifestyle/mileset-app/"), n + ", homepage: the magazine link is the founder page's");
     t(!p.errs.length, n + ", homepage: no script errors " + p.errs);
@@ -43,7 +44,7 @@ try {
   // the facts, against the terms, the plan's own Pro list and the server's limits
   const terms = fs.readFileSync(path.join(root, "terms.html"), "utf8"), wk = fs.readFileSync(path.join(root, "../api/billing.mjs"), "utf8"), src = fs.readFileSync(path.join(root, "launch.js"), "utf8");
   t(/\$12\.99\/month or \$79\.99\/year/.test(terms) && /up to 30 AI meal photo estimates/.test(terms) && /up to 40 AI coach questions a day/.test(terms) && /last 120 days/.test(terms) && /last 30 days/.test(terms) && /at least 24 hours before/.test(terms), "prices and limits are the terms'");
-  t(/PRO_PLAN = \["strengthProgression", "hyroxSims"\]/.test(fs.readFileSync(path.join(root, "../plan.js"), "utf8")), "only strength that builds and HYROX rehearsals are left out of a free plan");
+  t(/PRO_PLAN = \["strengthProgression", "hyroxSims"\]/.test(fs.readFileSync(path.join(root, "../plan.js"), "utf8")), "only changing sets and reps and HYROX simulations are left out of a free plan");
   t(/FREE_HISTORY_DAYS\s*=\s*30/.test(wk) && /FREE_COACH_PER_WEEK\s*=\s*3/.test(wk) && /FREE_MAX_DEVICES\s*=\s*1/.test(wk), "the server's free limits");
   swapFile = src.replace("var OLD_ICON = true;", "var OLD_ICON = false;"); t(swapFile !== src, "the 1.1 switch is there");
   for (const u of ["/", "/get-the-app"]){ const p = await open(u, AF), w = await body(p); t(!/Look for Mileset/.test(w) && w.includes(FREE) && !p.errs.length, u + ", 1.1 out (OLD_ICON off): the App Store line is gone, the rest stays"); await p.context().close(); }

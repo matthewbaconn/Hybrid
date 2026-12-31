@@ -33,7 +33,7 @@
     ["Free for life", "Free to start"],
     ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"],
     // WHOOP and Oura let only a few members connect until they approve Mileset for more: homepage step 1 and the /get-the-app answer
-    ["Apple Watch, Garmin, WHOOP, Oura and more sync your workouts, sleep and recovery.", "Apple Watch and Garmin sync your workouts, sleep and recovery. So do WHOOP, Oura and Strava, but their spots are limited right now."],
+    ["Apple Watch, Garmin, WHOOP, Oura and more sync your workouts, sleep and recovery.", "Apple Watch and Garmin sync your workouts, sleep and recovery. WHOOP, Oura and Strava connect too, but their spots are limited right now."],
     ["Garmin, Apple Health, WHOOP and Oura connect right away", "Garmin and Apple Health connect right away"],
     ["Strava spots are limited right now (join the waitlist in one tap).", "WHOOP, Oura and Strava spots are limited right now, and Strava has a waitlist you join in one tap."]
   ];
@@ -84,13 +84,13 @@
     var h = $("#how3-h"); h.classList.add("tight"); h.insertAdjacentElement("afterend", make('<p class="what">Mileset is one app for your training plan, strength work and food tracking.</p>'));
     $(".final").insertAdjacentElement("beforebegin", make('<section class="price" id="pricing" aria-labelledby="price-h"><div class="in"><h2 id="price-h">Pricing</h2><div class="two">' +
       '<div class="pc"><h3>Free</h3><p class="amt">$0</p><p>' + FREE + '</p></div>' +
-      '<div class="pc"><h3>Mileset Pro</h3><p class="amt">$12.99 <small>a month</small></p><p>Or $79.99 a year (save 48%). 7 days free.</p></div></div></div></section>'));
+      '<div class="pc"><h3>Mileset Pro</h3><p class="amt">$12.99 <small>a month</small></p><p>Or $79.99 a year (save 48%). 7 days free.</p><p>Eases your workout when recovery is low, moves missed days, and sends workouts to your watch.</p></div></div></div></section>'));
   }
   // what search engines read: the real prices
   var graph = function(f){ [].forEach.call(d.querySelectorAll('script[type="application/ld+json"]'), function(s){ try {
     var j = JSON.parse(s.textContent); (j["@graph"] || [j]).forEach(f); s.textContent = JSON.stringify(j); } catch(e){} }); };
   graph(function(n){ if (n["@type"] === "SoftwareApplication") n.offers = [["Free", "0"], ["Mileset Pro, monthly", "12.99"], ["Mileset Pro, yearly", "79.99"]].map(function(o){ return {"@type": "Offer", name: o[0], price: o[1], priceCurrency: "USD"}; }); });
-  /* Launch night (Dec 31, 2026), by date too. The free plan holds every week up to race day (strength that builds and HYROX rehearsals are
+  /* Launch night (Dec 31, 2026), by date too. The free plan holds every week up to race day (changing sets and reps and HYROX simulations are
      Pro, plan.js PRO_PLAN), so this never says "the full plan". tests/launch_night.mjs */
   var PLAN_FREE = "Your plan is free, every week to race day. Pro is optional.", home = $(".page[data-page=home]"), app = $(".page[data-page=app]");
   var ls = d.createElement("style");
@@ -107,7 +107,7 @@
     $("h1", app).insertAdjacentElement("afterend", make('<p class="lnote">' + PLAN_FREE + '</p>'));
     // the first three questions, the same words on the page and for search engines. Facts: terms, support and index.html
     var QA = [["Is Mileset free?", "Yes. The free plan has every week of your plan to race day, food targets that rise on training days, food and workout logging by hand, barcode scanning, Strava, one more connected device, 1 meal photo estimate a day, 3 coach questions a week and your last 30 days of history. Mileset Pro is optional: $12.99 a month or $79.99 a year."],
-      ["What does Pro add?", "Up to 30 meal photo estimates and 40 coach questions a day, every connected device, workouts sent to your watch, a plan that adjusts itself, strength that builds over your plan, HYROX race rehearsals, race-week carb targets, meal prep plans, race search and 120 days of history. New subscribers get 7 days free."],
+      ["What does Pro add?", "Up to 30 meal photo estimates and 40 coach questions a day, every connected device, workouts sent to your watch, a plan that adjusts itself, sets and reps that change through your plan, HYROX race simulations, race-week carb targets, meal prep plans, race search and a longer history. New subscribers get 7 days free."],
       ["How do I cancel?", "If you subscribed in the iPhone app, open iPhone Settings, tap your name, then Subscriptions, then Mileset. If you subscribed on the web, open Settings in Mileset and tap Manage subscription. Cancel at least 24 hours before your trial or period ends and you won't be charged again. You keep Pro until then, and the free plan after."]];
     var first = $(".faq details", app); $("p", first).textContent = QA[0][1];
     first.insertAdjacentElement("afterend", make("<details><summary>" + QA[2][0] + "</summary><p>" + QA[2][1] + "</p></details>")); first.insertAdjacentElement("afterend", make("<details><summary>" + QA[1][0] + "</summary><p>" + QA[1][1] + "</p></details>"));
