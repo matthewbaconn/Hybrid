@@ -27,6 +27,8 @@ const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: 
   push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
 
 
+// with the new bar, the member has already closed the "Your buttons moved" card (tests/nav_bar.mjs checks the card itself)
+if(/nav/.test(process.env.FEAT||"")) ME.settings.tips=["today","plan","food","training","activities","moved"];
 const sizes = [[320,568],[375,667],[375,812],[390,844],[393,852],[402,874],[414,896],[428,926],[430,932],[440,956]];
 // SIZES=320x568,440x956 runs just those (used for the before and after pictures)
 const only = (process.env.SIZES||"").split(",").filter(Boolean); if (only.length) sizes.splice(0, sizes.length, ...sizes.filter(([w,h]) => only.includes(w+"x"+h)));
@@ -122,8 +124,11 @@ const runConfig=async(b,width,height,large)=>{
     if(width===320||width===440||issues.length){const dir=path.join(SHOTS,config);fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,screen.replace(/[^a-z0-9-]/gi,"_")+".png")});}
     console.log((issues.length?"FAIL ":"ok ")+config+" "+screen+" "+issues.join("; "));
   };
+  // the new bar folds to one tab on a scrolled page, and starts folded on the smallest iPhones: the first tap shows every tab
+  const unfold=async()=>{const one=p.locator("#tabbar .one"); if(await one.count()){await one.evaluate(e=>e.click());await p.waitForTimeout(400);}};
   const visit=async(screen,buttons,target)=>{
     try{
+      await unfold();
       for(const selector of buttons) await p.locator(selector).first().tap({timeout:5000});
       await p.locator(target).waitFor({state:"visible",timeout:5000});
       await capture(screen);
@@ -144,7 +149,7 @@ const runConfig=async(b,width,height,large)=>{
    const home=async()=>{await closeSheets();await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(80);}await closeSheets();};   // going back from settings can open the Profile sheet again
    const tabs=await p.locator("#tabbar [data-tab]").evaluateAll(xs=>xs.map(x=>x.dataset.tab));
    if(tabs.length<4)throw new Error("Missing tabs");
-   for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
+   for(const tab of tabs){await home();await unfold();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
    for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(150);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
    // Notifications settings and inbox are already measured above (set-notif and notifs).
    await home();
@@ -157,7 +162,7 @@ const runConfig=async(b,width,height,large)=>{
    // heart rate zones with real numbers: on Progress and on their own screen, once the server's answer has been put in
    my.settings.hr_max=190; my.settings.hr_method="max"; await p.reload(); await p.waitForSelector("#tabbar:not([hidden])"); await p.waitForFunction(()=>!document.getElementById("splash")); await p.evaluate(()=>document.fonts.ready);
    const clean=/clean/.test(process.env.FEAT||"");   // the simpler Progress has the zones one tap in, on Easy and hard time
-   if(clean) await p.locator('#tabbar [data-tab="training"]').first().evaluate(e=>e.click());
+   if(clean){await unfold();await p.locator('#tabbar [data-tab="training"]').first().evaluate(e=>e.click());}
    for(const [nm,sel] of clean?[["card",'[data-act="go"][data-scr="t-easy"]:visible']]:[["card",'#tabbar [data-tab="training"]'],["detail",'[data-act="go"][data-scr="p-focus"]']]){
      if(nm==="card"&&!clean){await home();await p.locator('#tabbar [data-tab="today"]').first().evaluate(e=>e.click());}
      await p.locator(sel).first().evaluate(e=>e.click()); await p.waitForTimeout(400);
