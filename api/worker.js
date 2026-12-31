@@ -2153,7 +2153,7 @@ async function askAnything(env, user, b){
   if (q.length < 2) throw new HttpError(400, "Type a question first.");
   const st = await settingsOf(env, user.id), L = localNow(st.tz), day = "ask:" + L.date;
   const U0 = await loadUser(env, user.id, L.date);
-  if (!U0 || !U0.plan) return {answer: "Build your plan first, then ask me anything about it.", actions: []};
+  if (!U0 || !U0.plan) return {answer: "Build your plan first, then ask me anything about it.", actions: [], asked: false};   // no question used: nothing was asked of the coach
   // Dec 4: the question's slot is taken atomically BEFORE the call (simultaneous questions can't all pass the check)
   // and given back when the coach doesn't answer, so only answered questions still count toward the day's 40.
   if (!(await AI.takeQuota(env, user.id, day, 40))) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
@@ -5447,11 +5447,9 @@ async function route(req, env, path, ctx){
         }
       }
     }
-    try { return await askAnything(env, user, b); }
-    catch(e){
-      if (tookCoach) await env.DB.prepare("UPDATE coach_weekly_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND week_start = ?").bind(user.id, coachWeek).run().catch(() => {});
-      throw e;
-    }
+    const back = async () => { if (tookCoach) await env.DB.prepare("UPDATE coach_weekly_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND week_start = ?").bind(user.id, coachWeek).run().catch(() => {}); };
+    try { const r = await askAnything(env, user, b); if (r && r.asked === false) await back(); return r; }
+    catch(e){ await back(); throw e; }
   }
   if (M === "POST" && path === "/api/mealplan"){
     if (!(await aiState(env, user.id)).on) throw new HttpError(403, AI_OFF_MSG);

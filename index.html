@@ -3134,6 +3134,8 @@ body,button,input,textarea,select{font-family:var(--f-body)}
 .rpe button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .sd.on b{background:var(--ink);color:var(--on-ink)}
 body.has-ob #app{padding-top:34px;transition:padding-top .2s ease}
+#svpill{position:fixed;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:400;display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);font:600 var(--fs-13)/1 var(--f-body);padding:9px 14px;border-radius:var(--r-pill);white-space:nowrap;pointer-events:none}
+#svpill i{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:svp .8s linear infinite}@keyframes svp{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#svpill i{animation:none}}
 #obpill{position:fixed;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:60;background:var(--sunk);color:var(--ink);font:500 var(--fs-13)/1 var(--f-body);padding:8px 12px;border-radius:var(--r-pill);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 6px 18px var(--shade)}
 .skc{display:grid;gap:10px;padding:2px 0} .skc .sk{border-radius:var(--r-sm);height:14px} .skc .sk.w60{width:60%} .skc .sk.w85{width:85%} .skc .sk.blk{height:96px;border-radius:var(--r-in)} .sk.sk-in{display:block;height:11px;width:120px;border-radius:var(--r-xs);margin-top:4px}
 @keyframes sk-pulse{50%{opacity:.5}}
@@ -4328,6 +4330,7 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .ptitle .calbtn .ic{width:22px;height:22px}
 .ptitle .calbtn:active{background:var(--sunk)}
 .cal-sb{position:relative}
+.view > .scrbar.cal-sb{margin-top:calc(-1 * var(--sat));padding-top:calc(var(--sat) + 4px)!important}.view > .cal-sb .cal-top{top:calc(var(--sat) + 4px)}   /* Dec 30: scrolled, its Back sat under the iPhone's clock, where a tap jumps to the top */
 .cal{min-width:0}
 .cal-top{position:absolute;top:0;right:1px;display:flex;align-items:center;gap:0}
 .cal-more{width:44px;height:44px;border:0;background:none;border-radius:50%;color:var(--ink);display:grid;place-items:center;padding:0}
@@ -5149,7 +5152,7 @@ html.nv :is(.toast:not(.up),#wnpill),html.nv body.has-ask.nv-min :is(.toast:not(
 .nx-b button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:4px 20px;border-radius:var(--r-card);background:none;box-shadow:inset 0 0 0 1px var(--line);font-size:min(var(--fs-15),4vw);font-weight:600}.nx-b.two button{padding:4px 6px}.nx-b svg{flex:none;width:19px;height:19px;color:var(--muted)}
 .nx-b p,.nx-h{margin:0;font:500 var(--fs-13)/1.3 var(--f-body);color:var(--muted)}.nx-b p{padding-left:4px}.nx-h{padding:10px 0 2px;text-align:center}
 /* one short note from the coach on Plan and Food */
-.nx-n{display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:11px 14px 11px 11px;border:0;border-radius:var(--r-card);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}.nx-n:active{background:var(--press)}
+.nx-n{display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:11px 14px 11px 11px;border:0;border-radius:var(--r-card);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}.nx-n:active{background:var(--press)}.view > .nx-n{width:calc(100% - 32px)}
 .nx-n i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent)}.nx-n i svg{width:16px;height:12px}.nx-n span{flex:1;min-width:0;font:500 var(--fs-15)/1.35 var(--f-body)}.nx-n>svg{flex:none}
 /* Today in tiles */
 .t6go-c{flex:none;width:6px;height:10px;color:var(--muted)}
@@ -5753,7 +5756,23 @@ function meCacheSet(j){
   catch(e){ try { localStorage.removeItem(MECACHE); } catch(e2){} }
 }
 const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
-let offlineBoot = false;
+let offlineBoot = false, bootStuck = "", bootT = 0;
+/* the account couldn't be read when the app opened: asked again after about 8, 20 and 45 seconds, then every 90 (spread out, so a
+   crowd doesn't come back in one wave). Whatever the member is in the middle of is left alone until it's closed. */
+function bootAgain(n){
+  clearTimeout(bootT); if (!offlineBoot && !bootStuck) return;
+  bootT = setTimeout(async () => {
+    if (!token || (!offlineBoot && !bootStuck)) return;
+    if (document.visibilityState !== "visible" || (typeof PL !== "undefined" && PL) || (typeof GT !== "undefined" && GT) || setup || $(".back:not(.out)") || document.querySelector("#app :is(input,textarea,select):focus")) return bootAgain(n);
+    if (!(await bootTry())) bootAgain(n + 1);
+  }, ([8, 20, 45][n] || 90) * 1000 * (.8 + Math.random() * .4));
+}
+async function bootTry(){
+  try { const j = await api("GET", "/api/me"), first = !!bootStuck; offlineBoot = false; bootStuck = ""; loading = false; loadAccount(j); render(); if (first) setTimeout(plRestore, 300); return true; } catch(e){ return false; }
+}
+/* no saved copy on this phone either: say so and offer to try again. They're still logged in, so never the page for new people */
+function bootWait(e){ loading = true; bootStuck = e && e.message || "Couldn't load your plan."; render(); hideSplash(); bootAgain(0); }
+const bootHtml = () => '<div class="view"><section class="card"><h2 class="sec-t">Couldn\'t load your plan</h2><p class="sub">You\'re still logged in and nothing is lost. Mileset keeps trying by itself.</p><p class="err" role="alert">' + esc(bootStuck) + '</p><button class="btn primary block" type="button" data-act="boottry">Try again</button></section></div>';
 addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
 let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
 let proUsed = null;   // photo meals, coach answers and workouts sent to Garmin by day (paying members, once charging starts)
@@ -6049,13 +6068,22 @@ const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan"
    Now coming back to the app reads the account again (syncFromAccount). wrote: when this phone last changed its plan or a
    check-off, and how many of those saves are still on their way, so a read that started before a change never undoes it. */
 const wrote = {plan: 0, done: 0, log: 0, planOut: 0, doneOut: 0, logOut: 0};   // log: food, weight and check-ins (Dec 22)
+/* Dec 30: on slow internet a tap on Save looked like nothing happened. A save still on its way after 0.8 s says so until it's in */
+let savingN = 0;
+const SAVING = /^\/api\/(activity|food$|weight|checkin|lifts|profile|done|settings|races|gear|reports?)(\/|$)/;
+function savingSign(method, path, run){
+  if (method === "GET" || !SAVING.test(path)) return run();
+  let on = false; const tm = setTimeout(() => { on = true; savingN++; savingPill(); }, 800);
+  return run().finally(() => { clearTimeout(tm); if (on){ savingN--; savingPill(); } });
+}
+function savingPill(){ let el = document.getElementById("svpill"); if (!savingN){ if (el) el.remove(); return; } if (!el){ el = document.createElement("div"); el.id = "svpill"; el.setAttribute("role", "status"); el.innerHTML = '<i aria-hidden="true"></i>Saving…'; document.body.appendChild(el); } }
 let lastMeAt = 0, acctProf = "";   // acctProf: the account's plan settings as last read or saved here, so an unchanged week is never rebuilt
 async function api(method, path, data){
   if (method !== "GET" && typeof saveTapAt === "number" && saveTapAt && performance.now() - saveTapAt < 8000){   /* Dec 21 (feel): a Save tap ends in iPhone's success haptic */
     const at = saveTapAt; saveTapAt = 0;
-    return apiSaved(method, path, data).then(j => { if (!(hapSuccessAt > at)) haptic("success"); return j; }, e => { haptic("error"); throw e; });
+    return savingSign(method, path, () => apiSaved(method, path, data)).then(j => { if (!(hapSuccessAt > at)) haptic("success"); return j; }, e => { haptic("error"); throw e; });
   }
-  if (method !== "GET" && typeof tapAt === "number" && performance.now() - tapAt < 1000 && !/^\/api\/(onboarding|event|push)/.test(path)) return apiSaved(method, path, data).catch(e => { haptic("error"); throw e; });
+  if (method !== "GET" && typeof tapAt === "number" && performance.now() - tapAt < 1000 && !/^\/api\/(onboarding|event|push)/.test(path)) return savingSign(method, path, () => apiSaved(method, path, data)).catch(e => { haptic("error"); throw e; });
   return apiSaved(method, path, data);
 }
 async function apiSaved(method, path, data){
@@ -6128,7 +6156,7 @@ function loadAccount(j){
   restoreUnsavedDraft();
   setTimeout(() => { cmLoad(); cmJoinCheck(); }, 0);   // community: who I am there, and an invite link that was opened before signing in
 }
-function signedOut(keepDraft){ caRow = ""; wgClear(); hkSleepSet(false); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
+function signedOut(keepDraft){ caRow = ""; wgClear(); hkSleepSet(false); tgEnd(); tipHold = false; cm = cmNew(); pfpC = null; try { localStorage.removeItem("hy-pfp"); } catch(e){} cmSeg = "you"; cmWho = ""; ntReset(); dropLate(); try { awOff(); } catch(e){} HP.setFree(null); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} if (!keepDraft) try { localStorage.removeItem(liftDrKey); } catch(e){} liftDr = null; liftPre = null; liftOpen = {}; tab = "today"; wkSel = null; actSel = null; try { for (const k in tabMem) delete tabMem[k]; swipeSnaps.length = 0; } catch(e){}   /* Dec 21: whoever logs in next starts on Today, not the last tab and screen kept from before (e2e "Log out and back in") */ calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, fuel_extras: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); gsiCfg(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -6439,7 +6467,7 @@ function logFormS(){
   const p = aw.pre || {}, open = !!aw.more;
   return '<div class="aform sx-log"><div class="two"><label>Type<select id="a-type">' + A_TYPES.map(([v, l]) => '<option value="' + v + '"' + (p.type === v ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
     '<label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + (p.mi ? uDn(p.mi, 2) : '') + '"></label></div>' + '<div class="manual-measures">' + manualFields("a", {min: p.minutes}) + '</div>' +
-    '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
+    '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", aw.rpe || 0) + '</div>' +
     '<button class="srow sx-md" type="button" data-act="amore" aria-expanded="' + open + '" aria-controls="a-more"><div><b>More details</b><span>Name, sport, date, heart rate, calories</span></div>' + D_NEXT + '</button>' +
     '<div class="sx-mf" id="a-more"' + (open ? '' : ' hidden') + '><div class="two"><label>Name<input id="a-name" maxlength="30" placeholder="Optional" value="' + esc(p.name || '') + '"></label><label>Sport<input id="a-sport" list="a-sports" placeholder="Any sport" maxlength="30" value="' + esc(p.sport || '') + '"></label></div>' +
     '<datalist id="a-sports">' + A_SPORTS.map(x => '<option value="' + x + '">').join("") + '</datalist>' +
@@ -6456,6 +6484,7 @@ function manualFields(prefix, f){
 }
 // past the world's best, so a slip of the finger: the same limits as the server (api/number_sense.mjs)
 const TOO_FAST = {run: 220, bike: 60, swim: 700, other: 60}, tooFast = (type, mi, minutes) => mi >= .5 && minutes > 0 && (minutes + .5) * 60 / mi < (TOO_FAST[type] || 60);
+const tooSlow = (mi, minutes) => mi >= .5 && minutes > 360 && minutes / mi > 120;   // 3 miles in 30 hours: over 6 hours at more than 2 hours a mile
 function manualMeasures(f){
   const parts = f.min.trim().split(":");
   if (parts.length > 3 || (parts.length > 1 && (f.hour || f.sec || parts.some(x => !x)))) return null;
@@ -6488,7 +6517,7 @@ function workoutCard(){
       '<label>Name<input id="a-name" maxlength="30" placeholder="Optional" value="' + esc((aw.pre || {}).name || '') + '"></label></div>' +
       '<div class="two"><label>Sport<input id="a-sport" list="a-sports" placeholder="Pickleball, yoga, soccer…" maxlength="30" value="' + esc((aw.pre || {}).sport || '') + '"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + ((aw.pre || {}).venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + ((aw.pre || {}).venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
       '<datalist id="a-sports">' + A_SPORTS.map(x => '<option value="' + x + '">').join("") + '</datalist>' +
-      '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
+      '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", aw.rpe || 0) + '</div>' +
       '<div class="manual-measures"><label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + ((aw.pre || {}).mi ? uDn(aw.pre.mi, 2) : '') + '"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label>' + manualFields("a", {min: (aw.pre || {}).minutes}) + '</div>' +
       '<div class="two"><label>Rep pace (' + uPU() + ')<input id="a-wp" inputmode="numeric" placeholder="workouts"></label><label>Avg heart rate<input id="a-hr" inputmode="numeric" placeholder="optional"></label></div><div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + ((aw.pre || {}).date || TODAY) + '"></label><span></span></div>' +
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
@@ -7239,7 +7268,7 @@ function actDetail(a){
 let shMod = null, shLooks = null;   // shLooks: the overlays (share_looks.js), Build 13, held as features.overlays
 function shareSheet(a){
   if (a.source === "manual" && a.seconds) a = {...a, minutes: HP.runSecs(a) / 60};
-  if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, adxSwimT, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
+  if (!shMod) shMod = window.MSShare({ptsOf, a6hms, a6vu, a6lifts, liftVol, feedActs, uM, uPn, uPU, uDn, uDU, uDW, uWn, uWU, uW, adxSwimD, adxSwimP, adxSwimT, uS, uE, comma, esc, haptic, toast, closeMenu, capPlugin, isNativeIOS, DEV_NAME,
     lifts: () => liftLog, medal: x => cm.av ? cmMedalOf(x) : null, calm: () => reduceMotion, track: x => typeof rcT === "undefined" ? null : rcT.get(x.id), trackOpt: x => rcOpt(x), trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }});   // the colored-route data, when a workout has it
   if (!shLooks && window.MSLooks) shLooks = window.MSLooks({esc, haptic, closeMenu, comma, uWn, niceSport: HP.niceSport, toast, more: x => { const r = rcT.get(x.id); return r && r.m || null; }, busy: x => { const r = rcT.get(x.id); return !!r && r.s === "load"; }, trackLoad: x => { if (typeof rcLoad === "function") rcLoad(x); }}, shMod);
   const go = () => feat && feat.overlays && shLooks ? shLooks.open(a) : shMod.shareSheet(a);
@@ -7657,6 +7686,7 @@ function aplChanges(a, f, picked){   // picked: they tapped Save, so the answer 
     const prev = manualDraft(a), next = manualMeasures(f);
     if (!next || (!next.mi && !next.seconds && (a.mi || a.minutes))) return {error: "Check the distance and time. Seconds must be under 60."};
     if ((f.dist !== prev.dist || next.seconds !== HP.runSecs(a)) && tooFast(f.type || a.type, next.mi, next.minutes)) return {error: "That distance is too far for that time. Check both numbers."};
+    if ((f.dist !== prev.dist || next.seconds !== HP.runSecs(a)) && tooSlow(next.mi, next.minutes)) return {error: "That time is too long for that distance. Check both numbers."};
     if (f.dist !== prev.dist && next.mi !== (a.mi || 0)) ch.mi = next.mi;
     if (next.seconds !== HP.runSecs(a)) Object.assign(ch, {minutes: next.minutes, seconds: next.seconds});
     if (f.date !== a.date){   // the wrong day typed (Dec 30, a member): only a workout logged by hand can move, never to a day still to come
@@ -7695,8 +7725,9 @@ async function aplSave(){
 function aplFlush(){
   if (!apl || apl.busy) return;
   aplKeep(); const a = acts.find(x => x.id === apl.id), f = apl.f; apl = null; if (!a) return;
-  const c = aplChanges(a, f); if (c.error) return toast(c.error); if (!c.any) return;
-  aplPut(a, c).then(() => { save(); render(); if (!obGet().length) toast("Saved."); }, () => toast("That didn't save. Open the workout in Activities to try again."));
+  let c = aplChanges(a, f), off = c.error || ""; if (off){ const {date, ...m} = manualDraft(a); c = aplChanges(a, {...f, ...m}); if (c.error) c = aplChanges(a, {...f, ...m, date}); }   // Dec 30: a distance that can't be right keeps the old one, and the note and the rest are still saved
+  if (c.error || !c.any){ if (off) toast(off); return; }
+  aplPut(a, c).then(() => { save(); render(); if (off) toast(off + " The rest is saved."); else if (!obGet().length) toast("Saved."); }, () => toast("That didn't save. Open the workout in Activities to try again."));
 }
 /* pull any card down to close it (Dec 5: every sheet, like Strava and Oura): it follows your finger, and a long or quick pull closes it.
    A tap outside already closes every sheet, so a pull never closes one that could not be closed before. */
@@ -8567,7 +8598,7 @@ const rpAs = s => s.type === "race" && !s.multi ? (R => R && (R.rough || R.own) 
 const rpSteps = s => { const R = s.type === "race" ? rpNow() : null; if (!R) return s.steps; const g = plan.profile.goal;
   return s.steps.map(st => (R.rough || R.own) && st[2] === "G" ? [st[0] + (R.rough ? ", by feel" : " at about " + uP(R.pace)), st[1], null] : st).filter(st => !/^Start 5 s/.test(st[0])).map(st => /^Warm up 10/.test(st[0]) ? ["Warm up: " + (g === "marathon" || g === "50k" ? "walk or jog 5 min, and save your legs" : R.easy ? "walk 5 min, then jog 5 min" : "10 to 15 min easy, then 4 short pickups of 20 seconds"), st[1], st[2]] : st); };
 function racePlanHtml(){
-  const R = rpNow(); if (!R) return '<p class="sub">Set a running race and its date, and your race day plan shows here.</p>';
+  const R = rpNow(); if (!R) return plan.multi && plan.raceDate ? '<p class="sub">The mile by mile plan is for running races for now. Your carbs, fluid and sodium for ' + esc(HP.raceName(plan.profile)) + ' are ready here:</p><div class="rdp-card"><button class="rdp-go" type="button" data-act="racefuel" data-hap="light"><span>Race fueling and hydration</span>' + D_CHEV + '</button></div>' : '<p class="sub">Set a running race and its date, and your race day plan shows here.</p>';
   const p = plan.profile, g = p.goal, km = uM(), U = km ? "Km" : "Mile", rs = (dayOf(plan.raceDate) || {sessions: []}).sessions.find(x => x.type === "race");
   const w0 = rs ? (rpSteps(rs).map(x => x[0]).find(x => /^Warm up: /.test(x)) || '').slice(9) : '';
   const span = (a, b) => a === b ? U + ' ' + a : (km ? 'Km ' : 'Miles ') + a + ' to ' + b, long = g === "marathon" || g === "50k";
@@ -8663,7 +8694,7 @@ function eaten(date){ return (food[date] || []).reduce((a, x) => ({cal: a.cal + 
    asked about, never saved as 0. */
 function foodNum(v){
   v = String(v == null ? "" : v).trim().toLowerCase().replace(/\s*(k?cal|calories|g|grams?)\.?$/, ""); if (!v) return 0;
-  v = /^\d{1,3}([.,\s]\d{3})+$/.test(v) ? v.replace(/[.,\s]/g, "") : v.replace(",", ".");
+  v = /^[1-9]\d{0,2}([.,\s]\d{3})+$/.test(v) ? v.replace(/[.,\s]/g, "") : v.replace(",", ".");
   return /^(\d+\.?\d*|\.\d+)$/.test(v) ? Math.round(+v) : null;
 }
 const FOOD_MAX = {cal: 10000, protein: 1000, carbs: 1500, fat: 1000};   // for one food, the same as the server
@@ -9221,25 +9252,26 @@ function liftSum(ex, rows, tg){   // [[lb, reps], …] as done → one log row
 /* what's typed in a strength log and not saved yet, kept on this phone for the day: logging as you go survives leaving the page */
 let liftDr = null, liftEach = null;
 const liftDrKey = "hy-liftdraft";
-function liftDrAll(){ if (!liftDr){ try { liftDr = JSON.parse(localStorage.getItem(liftDrKey) || "null"); } catch(e){} } if (!liftDr || liftDr.day !== TODAY || liftDr.u !== uWU()) liftDr = {day: TODAY, u: uWU(), v: {}}; return liftDr; }
+function liftDrAll(){ if (!liftDr){ try { liftDr = JSON.parse(localStorage.getItem(liftDrKey) || "null"); } catch(e){} } const who = me && me.id || ""; if (!liftDr || liftDr.day !== TODAY || liftDr.u !== uWU() || liftDr.who !== who) liftDr = {day: TODAY, u: uWU(), who, v: {}}; return liftDr; }   // who: never the next member's on this phone
 function liftDrKeep(){ try { if (Object.keys(liftDrAll().v).length) localStorage.setItem(liftDrKey, JSON.stringify(liftDr)); else localStorage.removeItem(liftDrKey); } catch(e){} }
 function liftDrDrop(scope){ delete liftDrAll().v[scope]; liftDrKeep(); }
-function liftDrRead(el){   // the form on screen → the draft
-  const v = {}; el.querySelectorAll("[data-lx]").forEach(i => { const [n, k, f] = i.dataset.lx.split("|"), x = v[n] = v[n] || {rows: []}; (x.rows[+k] = x.rows[+k] || ["", ""])[f === "w" ? 0 : 1] = i.value; });
+function liftDrRead(el){   // the form on screen → the draft, with each exercise's name: another exercise in that place never gets its weights
+  const v = {}, exs = JSON.parse(el.dataset.exs || "[]"); el.querySelectorAll("[data-lx]").forEach(i => { const [n, k, f] = i.dataset.lx.split("|"), x = v[n] = v[n] || {ex: exs[n], rows: []}; (x.rows[+k] = x.rows[+k] || ["", ""])[f === "w" ? 0 : 1] = i.value; });
   liftDrAll().v[el.dataset.scope] = {each: el.dataset.each === "1", v}; liftDrKeep();
 }
 function liftForm(scope, list, pre, ids){   // list: [{ex, scheme, tg, hint}] · pre(ex): the saved row · ids: [weight, reps] of the plain inputs
   const on = setsOn(), dr = on && liftDrAll().v[scope]; let pref = false; try { pref = localStorage.getItem("hy-eachset") === "1"; } catch(e){}
   const saved = list.map(x => pre(x.ex) || null), each = on && (dr ? dr.each : saved.some(x => x && x.each) || !saved.some(Boolean) && pref);
+  const drOf = (i, ex) => dr.v[i] && dr.v[i].ex === ex ? dr.v[i] : Object.keys(dr.v).filter(n => dr.v[n].ex === ex && (list[n] || {}).ex !== ex).map(n => dr.v[n])[0];   // moved: its numbers go with it
   const box = (i, k, f, id, ph, val, aria, unit) => '<label class="lw"><input inputmode="' + (f === "w" ? 'decimal' : 'numeric') + '" id="' + id + '"' + (on ? ' data-lx="' + i + '|' + k + '|' + f + '"' : '') + ' placeholder="' + esc(ph) + '" value="' + esc(val) + '" aria-label="' + aria + '"><small>' + unit + '</small></label>';
-  const rows = list.map((x, i) => { const {ex, tg, hint: h} = x, t = saved[i], d = dr && dr.v[i], sec = tg.unit === "sec", ph = [h.next != null ? uWn(h.next) : '', h.nextReps != null ? h.nextReps : ''];
+  const rows = list.map((x, i) => { const {ex, tg, hint: h} = x, t = saved[i], d = dr && drOf(i, ex), sec = tg.unit === "sec", ph = [h.next != null ? uWn(h.next) : '', h.nextReps != null ? h.nextReps : ''];
     const val = r => [r && r[0] != null ? uWn(r[0]) : '', r && r[1] != null ? r[1] : ''], pair = (k, v, w, r, of) => box(i, k, "w", w, ph[0], v[0], esc(ex) + of + ' weight in ' + (uM() ? 'kilograms' : 'pounds'), uWU()) + box(i, k, "r", r, ph[1], v[1], esc(ex) + of + (sec ? ' seconds' : ' reps') + (of ? '' : ' per set'), sec ? 'sec' : 'reps');
     const head = '<b>' + esc(ex) + '</b><span>' + x.sub + esc(h.text) + '</span>';
     if (!each) return '<div class="lrow"><div>' + head + '</div>' + pair(0, d ? d.rows[0] : val(t && [t.weight, t.reps]), ids[0] + i, ids[1] + i, '') + '</div>';
     const rs = d ? d.rows : t ? (t.each || Array.from({length: t.sets || 1}, () => [t.weight, t.reps])).map(val) : []; const n = Math.min(20, d ? rs.length : Math.max(rs.length, tg.sets || 3));
     return '<div class="lsets"><div class="lsets-h"><div>' + head + '</div>' + (n < 20 ? '<button class="linkbtn" type="button" data-act="lsetadd" data-i="' + i + '" aria-label="Add a set of ' + esc(ex) + '">' + ic("plus") + ' Set</button>' : '') + '</div>' +
       Array.from({length: n}, (_, k) => '<div class="lrow"><span>Set ' + (k + 1) + '</span>' + pair(k, rs[k] || ['', ''], ids[0] + i + '-' + k, ids[1] + i + '-' + k, ', set ' + (k + 1) + ',') + '</div>').join("") + '</div>'; }).join("");
-  return (on ? '<div class="liftf" data-scope="' + esc(scope) + '" data-each="' + (each ? 1 : 0) + '"><div class="venue"><div class="seg" role="group" aria-label="How to log your sets">' +
+  return (on ? '<div class="liftf" data-scope="' + esc(scope) + '" data-each="' + (each ? 1 : 0) + '" data-exs="' + esc(JSON.stringify(list.map(x => x.ex))) + '"><div class="venue"><div class="seg" role="group" aria-label="How to log your sets">' +
     [["", "Same every set"], ["1", "Each set"]].map(([k, l]) => '<button type="button" data-act="leach" data-v="' + k + '" aria-pressed="' + (each === !!k) + '">' + l + '</button>').join("") + '</div></div>' : '') + rows + (on ? '</div>' : '');
 }
 function liftRead(list, ids){   // the form → {sets, bad}
@@ -9247,7 +9279,7 @@ function liftRead(list, ids){   // the form → {sets, bad}
   const one = (w0, r0) => { const raw = ((w0 || {}).value || "").trim(), rr = ((r0 || {}).value || "").trim(), w = raw === "" ? null : HU.weightIn(raw, units()), r = rr === "" ? null : Math.round(parseFloat(rr));
     if (raw !== "" && !(w >= 0 && w <= 2000)) bad = "Weights should be numbers in " + (uM() ? "kilograms." : "pounds.");
     if (rr !== "" && !(r >= 0 && r <= 1000)) bad = "Reps should be a number.";
-    return raw === "" && rr === "" ? null : [w, r]; };                               // nothing typed: not logged
+    return (raw === "" && rr === "") || r === 0 ? null : [w, r]; };                               // nothing typed: not logged
   list.forEach(({ex, tg}, i) => { const a = document.getElementById(ids[0] + i);
     if (a){ const x = one(a, document.getElementById(ids[1] + i)); if (x) sets.push({ex, weight: x[0], reps: x[1], sets: tg.sets || null, hit: x[1] == null || !tg.reps || x[1] >= tg.reps}); return; }
     const rows = []; for (let k = 0; k < 20; k++){ const b = document.getElementById(ids[0] + i + "-" + k); if (!b) break; const x = one(b, document.getElementById(ids[1] + i + "-" + k)); if (x) rows.push(x); }
@@ -11387,7 +11419,7 @@ function t6Hero(day, d1o, sub, own1){
       (isDone || swap ? '' : easeRow(i) || (adj ? '<p class="t6note">' + (r.level === 1 ? esc(easierTip(s)) : 'Recovery day: keep it easy or rest.') + '</p>' : '')) +
       (!isDone && !swap && !isEased(s) && (s.adapt || s.adj) && s.was ? '<p class="t6note">' + escU(s.adj ? s.adj.why : s.why) + ' The plan had ' + escU(inLine(s.was)) + '.</p>' : '') +
       (shape ? '<div class="t6shape">' + shape + '</div>' : '') +
-      (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</p>' + (m[i] && m[i].id ? howWent(m[i]) : '') : '') +
+      (isDone ? '<p class="t6ok hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + gBy(HP.fromGarmin(m[i])) + '</em>' : '') + '</p>' + (m[i] && m[i].id ? howWent(m[i]) : '') : '') +
       (od ? '<p class="t6ok hdone t6od">' + ic("check") + '<b>You did ' + escU(insteadTxt(od)) + '</b></p><p class="t6note">' + (swap ? 'That covers today\'s training, so this workout won\'t be moved to another day.' : 'It counts toward your week. This workout is still here if you want it.') + '</p>' : '') +
       (free ? '<p class="t6note t6opt"><b>Optional today.</b> Your class already had some strength work in it.</p>' : '') +
       (d1 ? '<p class="t6note t6first">' + (simple() ? 'Your first workout. ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it, no watch needed. ') : '') + 'Already did it? Tap Done.' : escU(d1.line) + ' ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.') +
@@ -11932,7 +11964,7 @@ function startsCard(first){
   return '<section class="card startcard"><div class="card-h" style="--tone:var(--accent)">' + ic("cal") + '<span class="lbl">Day 1 · ' + DAYF[dow(day1)] + ', ' + fmtD(day1) + '</span></div>' +
     '<h2 class="sec-t">Your plan starts ' + (day1 === addDays(TODAY, 1) ? 'tomorrow' : DAYF[dow(day1)] + ', ' + fmtD(day1)) + '</h2>' +
     '<p class="sub">You\'re all set. Nothing counts as missed before then.' + (d1 ? ' First up' + (d1.date === day1 ? '' : ' on ' + DAYF[dow(d1.date)]) + ': <b>' + escU(d1.x.sessions.map(s => s.title).join(" + ")) + '</b>.' : '') + '</p>' +
-    '<div class="row"><button class="btn" type="button" data-act="fwsee" data-date="' + day1 + '">' + ic("cal") + 'See week 1</button><button class="linkbtn" type="button" data-act="edit">Change start day</button></div></section>';
+    '<div class="row"><button class="btn" type="button" data-act="fwsee" data-date="' + day1 + '">' + ic("cal") + 'See week 1</button><button class="linkbtn" type="button" data-act="edstart">Change start day</button></div></section>';
 }
 /* the 7-day row: last, this and next week side by side, so a swipe slides the row itself (Dec 8: "smooth, slide through the 7 day periods") */
 /* week view colours (Dec 10, 2026): under each date, one small block per session in its kind's colour (HP.dayBlocks):
@@ -13346,7 +13378,7 @@ async function askSend(q, composer){
   ask.msgs.push({role: "user", text: q}); ask.busy = true; ask.err = ""; ask.hint = ""; askRender();
   let keep = "";
   try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
-    if (planLimits && planLimits.limited && planLimits.coach_week && !planLimits.coach_week.unlimited){ planLimits.coach_week.used = (planLimits.coach_week.used || 0) + 1; planLimits.coach_week.remaining = Math.max(0, (planLimits.coach_week.limit || 3) - planLimits.coach_week.used); } }   // ask.about stays for follow-ups until the sheet is opened for something else
+    if (planLimits && planLimits.limited && planLimits.coach_week && !planLimits.coach_week.unlimited && j.asked !== false){ planLimits.coach_week.used = (planLimits.coach_week.used || 0) + 1; planLimits.coach_week.remaining = Math.max(0, (planLimits.coach_week.limit || 3) - planLimits.coach_week.used); } }   // ask.about stays for follow-ups until the sheet is opened for something else
   catch(e){ if (e && e.status === 402){ ask.busy = false; ask.msgs.pop(); pwAsk = q; upgradeFeature("coach"); return; } ask.err = e.message; ask.msgs.pop(); keep = q; }
   ask.busy = false; if (ask.msgs.length > 40) ask.msgs = ask.msgs.slice(-40);
   askRender(keep);
@@ -14194,7 +14226,7 @@ function paceHrState(acts){
 }
 function paceHrCard(acts){
   const S = paceHrState(acts), N = S.weeks.length, U = uPU(), at = phrAt(), runsT = at ? 'runs around ' + at + ' bpm' : 'easy runs';
-  const head = '<div class="ph">' + ic("heart") + '<span>Pace vs heart rate</span></div>' + (feat && feat.hrpace ? phrPick(acts) : '');
+  const head = '<div class="ph">' + ic("heart") + '<span>Pace vs heart rate' + gBy(S.runs.some(HP.fromGarmin)) + '</span></div>' + (feat && feat.hrpace ? phrPick(acts) : '');
   if (!S.runs.length && at) return '<div class="pc wide phr">' + head + '<div class="pf"><span>No runs of ' + uD(PHR_MIN_MI, 0) + ' or more averaged ' + (at - PHR_NEAR) + ' to ' + (at + PHR_NEAR) + ' bpm yet. Pick another heart rate, or Easy runs.</span></div></div>';
   if (!S.runs.length) return '<div class="pc wide phr">' + head + '<div class="pf"><span>Easy runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate show up here, so you can see the same effort get faster.</span></div></div>';
   let say;
@@ -14687,7 +14719,7 @@ function renderObScreen(c){
     body = obHead("What are you working toward?", "Pick all that apply.") +
       '<div class="ob-list" role="group" aria-labelledby="obg-h">' +
       PICK_A.map(([v, l]) => { const icn = OB_GOAL_IC[v] || ["spark", "stone"]; return obRow("pick", v, g.picks.includes(v), l, '<span class="ob-gic gk-' + icn[1] + '">' + ic(icn[0]) + '</span>'); }).join("") + '</div>' +
-      (g.picks.includes("other") ? '<div class="q ob-other"><label for="g-other">What do you do?</label><input id="g-other" list="g-other-l" maxlength="30" autocomplete="off" placeholder="CrossFit, Pilates, basketball…" value="' + esc(g.other || "") + '"><datalist id="g-other-l">' + OTHER_HINTS.map(x => '<option value="' + esc(x) + '">').join("") + '</datalist></div>' : '');
+      (g.picks.includes("other") ? '<div class="q ob-other"><label for="g-other">What do you do?</label>' + (g.err ? '<p class="err" id="s-err" role="alert">' + esc(g.err) + '</p>' : '') + '<input id="g-other"' + (g.err ? ' aria-invalid="true" aria-describedby="s-err"' : ' list="g-other-l"') + ' maxlength="30" autocomplete="off" placeholder="CrossFit, Pilates, basketball…" value="' + esc(g.other || "") + '"><datalist id="g-other-l">' + OTHER_HINTS.map(x => '<option value="' + esc(x) + '">').join("") + '</datalist></div>' : '');
     foot = obFoot("Continue", g.picks.length > 0);
   } else if (scr === "weight"){
     const M = g.weightUnit === "metric", u = M ? "kg" : "lb";
@@ -14752,7 +14784,7 @@ function renderObScreen(c){
     skip = true; foot = obFoot("Continue");
   }
   return '<section class="setup view obg obg-' + scr + (sheet ? ' ob-psheet-open' : '') + '">' + obTop(c, skip) + body +
-    '<p class="err" id="s-err" role="alert">' + esc(g.err || "") + '</p>' + foot + '</section>' + sheet;
+    (scr === "train" && g.err && g.picks.includes("other") ? '' : '<p class="err" id="s-err" role="alert">' + esc(g.err || "") + '</p>') + foot + '</section>' + sheet;
 }
 // A08: Apple Health, before Apple's own sheet. Each row is something Mileset really does with it (MilesetHealthKitPlugin.swift)
 const OB_PRO_GETS = [
@@ -16836,6 +16868,7 @@ function paneShow0(key, html){
 }
 function render(){
   navSync(); rateLater(); mvSoon(); tgSoon(); wgSoon();
+  if (loading && bootStuck && token){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + bootHtml(); return; }
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
@@ -17088,8 +17121,9 @@ function plResume(r){
 function plRestore(){
   const r = plStored(); if (!r) return gtRestore(); if (PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
   const old = Date.now() - r.at > 6 * 3600e3, min = Math.max(1, Math.round((+r.run || 0) / 60));
+  const what = {bike: "ride", swim: "swim"}[r.s.type] || (["easy", "long", "workout", "race"].includes(r.s.type) ? "run" : "workout");
   const b = document.createElement("div"); b.className = "back"; b.id = "plres";
-  b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your run is saved"><h2 class="sec-t" style="margin:0">Your run is saved</h2>' +
+  b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your ' + what + ' is saved"><h2 class="sec-t" style="margin:0">Your ' + what + ' is saved</h2>' +
     '<p class="sub">Mileset closed during <b>' + escU(r.s.title) + '</b>: ' + min + ' min' + (r.mi > .05 ? ', ' + uD(r.mi, 2) : '') + ' so far. Nothing is lost.</p>' +
     (old ? '' : '<button class="btn primary block" type="button" data-r="go">Keep going</button>') +
     '<button class="btn block" type="button" data-r="save">Save what I did</button>' +
@@ -17098,7 +17132,7 @@ function plRestore(){
   b.addEventListener("click", e => { const x = e.target.closest("[data-r]"); if (!x) return; b.remove();
     if (x.dataset.r === "go") plResume(r);
     else if (x.dataset.r === "save"){ PL = plBack(r, r.at); plEnd(r.at); }   // ends at the last moment it was saved
-    else { plClear(); toast("Run thrown away."); } });
+    else { plClear(); toast(what[0].toUpperCase() + what.slice(1) + " thrown away."); } });
 }
 function plCue(st){ const hz = HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null; return st.label.replace(/·/g, ",") + (hz ? ". Zone " + String(hz.zone).replace("–", " to ") + ", " + hz.lo + " to " + hz.hi + " beats" : "") + (PL && PL.s.venue === "treadmill" && st.k && plan.P[st.k] != null && paceSay().known ? ". Treadmill " + tmSpd(st.k === "E" || st.k === "L" ? plan.P[st.k] : st.c != null ? st.c : plan.P[st.k]).replace("–", " to ") + " " + uSU() : "") + (st.sec ? ". " + (st.sec >= 90 ? Math.round(st.sec / 60) + " minutes" : st.sec + " seconds") : ". Tap next when you're done") + (st.k && TALK[st.k] ? ". Effort: " + TALK[st.k].split(" · ")[0] : "") + "."; }
 function plTick(){
@@ -17151,7 +17185,7 @@ function plLog(x, key, pre, after, first){   // first: a save the finish sheet s
     .then(saved => first ? Promise.race([first, new Promise(z => setTimeout(z, 3000))]).then(() => saved) : saved)
     .then(saved => {
       acts.push(saved); save(); render();
-      if (saved.queued) return toast("No signal. Your run is saved on your phone and checked off. It syncs when you're back online.");
+      if (saved.queued) return toast("No signal. Your workout is saved on your phone and checked off. It syncs when you're back online.");
       if (firstEver && day1Done()){}   // Day 1 done (Dec 7) takes the place of the toast and the after-workout sheet the first time
       else { toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
         if (after) after(saved); else if (canEdit(saved)) aplOpen(saved, true); }
@@ -17377,7 +17411,7 @@ function gtSheet(){   // every exercise: the sets done so far to correct, and wh
 }
 function gtSets(){   // what to save: the sets done, as the member left them. A lift with no weight known is left for the form, as Did it as planned does
   const out = {sets: [], miss: 0}; if (!GT.log) return out;
-  GT.ex.forEach((x, e) => { const tg = exTarget(x.line), rows = Array.from({length: GT.sets[e]}, (_, k) => [gtVal(e, k, "w"), gtVal(e, k, "r")]); if (!tg.sets || !rows.length) return;
+  GT.ex.forEach((x, e) => { const tg = exTarget(x.line), rows = Array.from({length: GT.sets[e]}, (_, k) => [gtVal(e, k, "w"), gtVal(e, k, "r")]).filter(r => r[1] !== 0); if (!tg.sets || !rows.length) return;   // 0 reps: a set that didn't happen
     if (!x.hold && !isBodyweight(x.name) && !rows.some(r => r[0] != null)) return out.miss++;
     if (rows.some(r => r[0] != null || r[1] != null)) out.sets.push(liftSum(x.name, rows, tg)); });
   return out;
@@ -17442,11 +17476,11 @@ function gtFinish(all){
 }
 function gtClose(){ if (GT && !GT.warm) gtForget(); const el = document.getElementById("gtimer"); if (el) el.remove(); if (GT){ clearInterval(GT.tick); GT.over = true; try { GT.wake && GT.wake.release(); } catch(e){} } GT = null; }
 function gtSave(){
-  if (!GT) return; const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW, logs = gtSets().sets, date = String(key || "").slice(0, 10) || g.day || TODAY;
+  if (!GT) return; if (GT.log && GT.sets.some(n => n > 0) && GT.ex.every((x, e) => !GT.sets[e] || Array.from({length: GT.sets[e]}, (_, k) => gtVal(e, k, "r")).every(r => r === 0))){ toast("Every set has 0 reps, so there's nothing to save. Add the reps you did."); return; } const g = GT, s = g.s, key = g.key, min = Math.max(1, Math.round(((g.endAt || Date.now()) - g.start) / 60000)), weights = g.lift && g.wantW, logs = gtSets().sets, date = String(key || "").slice(0, 10) || g.day || TODAY;
   const pre = {name: uX(s.title), minutes: min, mi: "", venue: ""}, type = g.lift ? "lift" : "other";
   const apply = () => { logs.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push(liftRow(date, x)); }); save(); render();
     const a = apl && apl.d && $(".back.apl:not(.out)") && acts.find(x => x.id === apl.id); if (a && a.type === "lift" && a.date === date){ aplKeep(); apl.d = null; aplDraw(a); } };   // the finish sheet got there first: it shows the sets now
-  const sent = !logs.length ? null : mode === "account" ? api("PUT", "/api/lifts", {date, sets: logs}).then(apply).catch(e => { if (!s.own && key){ liftPre = {key, sets: logs}; liftOpen[key] = 1; render(); } toast("Your weights didn't save. " + e.message); }) : Promise.resolve().then(apply);
+  const sent = !logs.length ? null : mode === "account" ? api("PUT", "/api/lifts", {date, sets: logs}).then(apply).catch(e => { if (s.own){ liftDrAll().v["own-" + s.own] = {each: true, v: Object.fromEntries(logs.map((x, i) => [i, {ex: x.ex, rows: (x.each || Array.from({length: x.sets || 1}, () => [x.weight, x.reps])).map(([w, n]) => [w != null ? uWn(w) : "", n != null ? n : ""])}]))}; liftDrKeep(); render(); } else if (key){ liftPre = {key, sets: logs}; liftOpen[key] = 1; render(); } toast("Your weights didn't save. " + e.message); }) : Promise.resolve().then(apply);
   gtClose();
   plLog({type, name: uX(s.title), mi: 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date, sport: type === "other" ? (TYPE[s.type] || "") : "", venue: "", rpe: 0}, key, pre,
     weights ? () => { if (s.own){ mywSel = s.own; go("mywdo"); return; } liftOpen[key] = 1; go("session"); setTimeout(() => { const f = $(".liftlog"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 80); } : null, sent);
@@ -18102,7 +18136,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "475";
+const APP_VERSION = "476";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -21339,17 +21373,18 @@ document.addEventListener("click", ev => {
       return;
     }
     Object.assign(x, measures);
-    const off = tooFast(x.type, x.mi, x.minutes) ? "That distance is too far for that time. Check both numbers." : x.minutes > 2880 ? "That time is too long. Check the minutes." : x.avg_hr > 250 ? "That heart rate is too high. Check the number." : x.date > TODAY ? "Pick today or an earlier day." : "";
+    const off = tooFast(x.type, x.mi, x.minutes) ? "That distance is too far for that time. Check both numbers." : tooSlow(x.mi, x.minutes) ? "That time is too long for that distance. Check both numbers." : x.minutes > 2880 ? "That time is too long. Check the minutes." : x.avg_hr > 250 ? "That heart rate is too high. Check the number." : x.date > TODAY ? "Pick today or an earlier day." : "";
     if (off){ qa(".aform .err").forEach(e => { e.textContent = off; }); return; }
     const kept = [...document.querySelectorAll(".aform [id^='a-']")].filter(e => "value" in e && e.tagName !== "BUTTON").map(e => [e.id, e.value]);   // a failed save puts back what was typed, not what the form opened with
     const rt = aw.pre && aw.pre.route && x.venue !== "treadmill" && ["run", "bike", "other"].includes(x.type) ? aw.pre.route : undefined;   // a run finished early keeps the route it tracked
-    aw.busy = true; render();
+    const back = () => kept.forEach(([id, v]) => { const f = document.getElementById(id); if (f) f.value = v; });
+    aw.busy = true; render(); back();   // what was typed stays in view while it saves
     const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     (mode === "account" ? api("POST", "/api/activity", {...x, route: rt, cid, typed: 1}).then(j => j.queued ? {...x, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
       .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
         if (isNativeIOS && hkState.connected) hkOffer = {type: saved.type || "run", minutes: saved.minutes || 30, miles: saved.mi || 0, cal: saved.cal || 0};
         save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (!saved.queued && mode === "account" && coachOn) waitForReview(saved.id); })
-      .catch(e => { aw.busy = false; aw.err = e.message; render(); kept.forEach(([id, v]) => { const f = document.getElementById(id); if (f) f.value = v; }); });
+      .catch(e => { aw.busy = false; aw.err = e.message; render(); back(); });
     return;
   }
   if (act === "adel"){
@@ -21570,6 +21605,8 @@ document.addEventListener("click", ev => {
   if (act === "askwk"){ askWeekSave(+a.dataset.m, +a.dataset.i); return; }
   if (act === "askwkno"){ const x = ask.msgs[+a.dataset.m], y = x && x.actions && x.actions[+a.dataset.i]; if (y) delete y.prev; askRender(); return; }
   if (act === "askrep"){ const m = ask.msgs[+a.dataset.m]; if (!m || m.reported) return; if (feat && feat.whyrep && mode === "account"){ askRepOpen(+a.dataset.m); return; } m.reported = true; askRender(); if (mode === "account") api("POST", "/api/report", {text: "[AI Coach Flag] " + String(m.text || "").slice(0, 400), info: {kind: "ai_coach"}}).catch(() => {}); toast("Reported for review. Thanks for letting us know."); return; }
+  if (act === "boottry"){ a.disabled = true; a.textContent = "Trying…"; bootTry().then(ok => { if (!ok && bootStuck){ a.disabled = false; a.textContent = "Try again"; toast("Still not reaching Mileset. It keeps trying."); } }); return; }
+  if (act === "edstart"){ edOpen(true); setTimeout(() => { const b = $('.ed [data-act="gp-start"]'); if (b) b.click(); }, 420); return; }   // "Change start day" opens the start day, not Goals
   if (act === "edit" || act === "adjust"){ if (act === "adjust") haptic("light"); if (!plan.profile.sample) return edOpen(act === "adjust"); closeMenu(); scr = null; const p = plan.profile.sample ? blankProfile() : {...plan.profile}; delete p.sample; delete p.start; setup = {step: 0, p}; render(); window.scrollTo(0, 0); return; }
   if (act.startsWith("gp-") && edAct(act, a)) return;
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
@@ -21577,7 +21614,7 @@ document.addEventListener("click", ev => {
 document.addEventListener("input", ev => {
   if (/^(m-|est-|food-text$)/.test(ev.target.id || "") && fs.err && !fs.errKind){ fs.err = ""; const e = $(".sheet.fadd .err"); if (e) e.remove(); }   // they're fixing it: the message goes
   if (ev.target.id && ev.target.id.startsWith("est-") && fs.est){ captureFood(); const tot = (fs.est.items || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0}); const tb = $(".fa-tot b"); if (tb) tb.textContent = comma(tot.cal) + " cal · P " + tot.protein + " · C " + tot.carbs + " · F " + tot.fat; return; }
-  if (ev.target.id === "g-other" && obCtx()){ const c = obCtx(); c.g.other = c.d1.other = otherVal("g-other") || ""; c.g.err = ""; return; }
+  if (ev.target.id === "g-other" && obCtx()){ const c = obCtx(); c.g.other = c.d1.other = otherVal("g-other") || ""; if (c.g.err){ c.g.err = ""; const e = document.getElementById("s-err"); if (e) e.textContent = ""; ev.target.removeAttribute("aria-invalid"); ev.target.setAttribute("list", "g-other-l"); } return; }
   if (ev.target.id === "g-rdate" && obCtx()){
     const c = obCtx(), d = c.d1; if (!ev.target.value) return; d.date = ev.target.value; c.g.err = "";
     const wks = Math.max(1, Math.round(daysBetween(TODAY, d.date) / 7)), l = document.getElementById("g-rdate-l"), n = document.getElementById("g-rnote");
@@ -21808,9 +21845,9 @@ if (!token) gsiCfg();   // ask about Google before the log-in screen opens, so i
 function oldMoreLink(){ if (hash0 !== "#more") return false; try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){} profileSheet(); return true; }
 if (isNativeIOS) iosLocalOff();
 if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else if (!oldMoreLink()) notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); caLater(2600); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } if (isNativeIOS) iosLocalListen(); })
-  .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
-    if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); oldMoreLink(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
-    if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
+  .catch(e => { loading = false; const c = token && meCacheGet();   // Dec 30: a server error too, not only no signal: a member with a plan never lands on the page for new people. tests/simulator_round2.mjs
+    if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); oldMoreLink(); setTimeout(plRestore, 300); toast(e && e.net ? "No signal. Showing what's on your phone; it updates when you're back online." : "Mileset is busy right now. Showing what's on your phone; it updates in a moment."); bootAgain(0); return; }
+    if (token){ bootWait(e); return; } render(); hideSplash(); toast(e.message); });
 if (isNativeIOS){
   // Links in the iPhone app (Dec 11): a web page opens in an in-app Safari sheet with a Done button, like Strava and Runna,
   // instead of replacing the app with a page that has no way back. The bundled privacy.html opens the live policy page.
