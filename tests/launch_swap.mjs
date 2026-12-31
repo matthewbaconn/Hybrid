@@ -2,14 +2,14 @@
 // approved Dec 10, 2026) starts Jan 1 and needs its switch and a real address. The Founding 100 leaves every page at the same moment, not before.   node tests/launch_swap.mjs
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "home"), SRC = fs.readFileSync(path.join(root, "launch.js"), "utf8");
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "home"), FILE = fs.readFileSync(path.join(root, "launch.js"), "utf8"), SRC = FILE.replace("var ON = true;", "var ON = false;").replace(/var APP_STORE = "[^"]*";/, 'var APP_STORE = "";');   // these checks start with the switch off, whatever the file has
 const T = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2"};
 let serve = SRC;
 const srv = http.createServer((q, r) => { let p = q.url.split("?")[0]; if (p === "/") p = "/index.html"; else if (!path.extname(p)) p += ".html";
   if (p === "/launch.js"){ r.writeHead(200, {"content-type": "text/javascript"}); r.end(serve); return; }
   fs.readFile(path.join(root, p), (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(e ? "" : b); }); }).listen(8164);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
-t(/var ON = false;/.test(SRC) && /var APP_STORE = "";/.test(SRC), "the switch is off and no App Store address is set");
+t(/var ON = false;/.test(SRC) && /var APP_STORE = "";/.test(SRC), "the switch and the address are where these checks set them (tests/app_store_link.mjs checks the real ones)");
 const b = await chromium.launch(), DEC31 = Date.parse("2027-01-01T04:58:00Z"), JAN1 = Date.parse("2027-01-01T05:00:30Z"), DEC = Date.parse("2026-12-22T12:00:00Z"), URL1 = "https://apps.apple.com/us/app/mileset/id1234567890";
 async function open(url, at, host = "localhost", width = 393){ const ctx = await b.newContext({viewport: {width, height: 852}, reducedMotion: "reduce"}), p = await ctx.newPage(); p.reqs = []; p.errs = [];
   p.on("request", r => p.reqs.push(r.url())); p.on("pageerror", e => p.errs.push(e.message)); await p.route(/workers\.dev/, r => r.fulfill({json: {left: 36, members: 64}}));
@@ -31,7 +31,7 @@ try {
     p = await open(u, JAN1); t(await on(p) && await p.locator('a[href="' + URL1 + '"]').count() > 0, u + ": all three set, swapped and linked to the App Store"); await p.context().close(); serve = SRC;
   }
   { const p = await open("/?launch=1", DEC);
-    t(await tx(p, ".hero h1") === "One plan for running,lifting and food.", "headline"); t(await tx(p, ".hero .lead") === "AI coaching for running, HYROX and triathlon, with meal photos turned into macros. Now on iPhone.", "line under it");
+    t(await tx(p, ".hero h1") === "Start anywhere.Train for anything.", "the headline stays"); t(await tx(p, ".hero .lead") === "Your training, food, recovery and the people you train with, in one app. Now on iPhone.", "line under it");
     t(await p.locator('.hero .asb img[alt="Download on the App Store"]').isVisible() && await tx(p, ".hero .ctas .btn") === "Try it in your browser", "App Store badge and Try it in your browser");
     const w = new URL(await p.getAttribute(".hero .ctas .btn", "href")); t(w.host === "app.milesetapp.com" && /^home-calm/.test(w.searchParams.get("src")), "the browser button keeps its tracking tag");
     const all = (await p.innerText("main")).replace(/\s+/g, " "); t(/Mileset is one app for your training plan, strength work and food tracking\./.test(all), "one-sentence definition");
@@ -51,6 +51,11 @@ try {
     if (OLD.test(now) && !/^\/$|get-the-app|founder|how-it-works|whats-new/.test(u)){ p = await open(u, DEC31); const j = await words(p); if (!OLD.test(j) || p.reqs.some(r => /launch\.js/.test(r))) t(false, u + " changed before Jan 1"); await p.context().close(); }
     p = await open(u, JAN1); const w = await words(p), m = /ambassadors|terms|support/.test(u) ? null : w.match(OLD); t(!m && !p.errs.length && !/NaN|undefined/.test(w), u + " from Jan 1: no Founding 100" + (m ? " (" + w.slice(Math.max(0, m.index - 60), m.index + 80) + ")" : "") + p.errs);
     if (OLD.test(now) && !/ambassadors|terms|support|founder|how-it-works|whats-new/.test(u)) t(/free to start|start free|free plan/i.test(w), "  says what's true now"); await p.context().close(); } }));
+  // every page with the App Store swap on: nothing a visitor or a search engine reads still offers the beta, and today's pages do
+  { let beta = 0; const B = /testflight|\bbeta\b/i, links = p => p.$$eval("a[href]", l => l.map(a => a.href).join(" "));
+    for (const u of files){ let p = await open(u, DEC); if (B.test(await words(p) + await links(p))) beta++; await p.context().close();
+      p = await open(u + "?launch=1", DEC); const w = await words(p) + " " + await links(p), m = w.match(B); t(!m && !p.errs.length, u + " with the swap on: no beta or TestFlight" + (m ? " (" + w.slice(Math.max(0, m.index - 60), m.index + 60) + ")" : "") + p.errs); await p.context().close(); }
+    t(beta >= 3, beta + " pages offer the beta today"); }
   t(had >= 24, had + " pages make the offer today, unchanged until Jan 1");
   { const tpl = fs.readFileSync(path.join(root, "..", "tools", "partner-page.template.html"), "utf8").replace(/\{\{NAME\}\}/g, "Test Run Club").replace(/\{\{[A-Z0-9_]+\}\}/g, "");   // a club's or gym's page (none exist yet)
     for (const at of [DEC31, JAN1]){ const p = await open("/links", at); await p.route("**/founding/test-club", r => r.fulfill({contentType: "text/html", body: tpl})); await p.goto("http://localhost:8164/founding/test-club"); await p.waitForTimeout(200);
