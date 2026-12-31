@@ -10,6 +10,7 @@ import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatcha
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { appError, APP_ERRORS_DAY } from "./growth_tools.mjs";
 import { hqState, ID_ONLY } from "./hq_state.mjs";
+import { launchState, fromApp, refusedDetail } from "./hq_launch.mjs";
 import { paidCheck, noteApplePurchase } from "./paid_check.mjs";   // everyone who pays has Pro (Dec 24, migration 0080)
 import { isD1Busy, withExportRetry, answersBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import {withDb, withoutDb, hold, release, takeMissed, Moving, PAUSE_RETRY} from "./db_move.mjs";   // Dec 24: which database is in use while it moves
@@ -249,6 +250,7 @@ async function afterSignup(env, ctx, id, name, email, b){
   if (ctx && !/@example\.com$/.test(email) && !notMember){
     ctx.waitUntil(tellOwnerSignup(env, name, src, heard).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
+    ctx.waitUntil(logEvent(env, "signup_from", true, b.ios === true || b.ios === 1 ? "iphone" : "web"));   // Dec 31: iPhone app or website, a count for HQ's Launch day page
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
     const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
     ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
@@ -3678,7 +3680,7 @@ async function route(req, env, path, ctx){
         if (/UNIQUE constraint/i.test(String(e && e.message))){ const again = await sameSignup(env, ip, email, password); if (again) return again; }
         throw e;
       }
-      const src = await afterSignup(env, ctx, id, name, email, b);
+      const src = await afterSignup(env, ctx, id, name, email, {...b, ios: fromApp(req, b)});
       metaSignup(env, ctx, req, email, b, src);
       return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
     })();
@@ -4194,6 +4196,14 @@ async function route(req, env, path, ctx){
     if (!/^[a-f0-9]{64}$/.test(box)) throw new HttpError(400, "Bad request.");
     await limit(env, "hqstate:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END, creatorStats, charging: paywallOn(env), from: env.PAYWALL_FROM || null});
+    if (!st) throw new HttpError(404, "No HQ here.");
+    return st; }
+  // HQ > Launch day (Dec 31): today so far, counts only (api/hq_launch.mjs). Read-only, same pass as hq-state.
+  if (M === "GET" && path === "/api/hq/launch"){
+    const box = String(new URL(req.url).searchParams.get("box") || "");
+    if (!/^[a-f0-9]{64}$/.test(box)) throw new HttpError(400, "Bad request.");
+    await limit(env, "hqlaunch:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const st = await launchState(env, box, {REAL, FOUNDING_END, charging: paywallOn(env)});
     if (!st) throw new HttpError(404, "No HQ here.");
     return st; }
   // What goes out today: email names, times and counts, never who (Dec 23). Same pass as hq-state: a mailbox Vesper writes to, or a 404.
@@ -5706,6 +5716,7 @@ export default {
         const smoke = e instanceof HttpError && new URL(req.url).searchParams.get("key") === SMOKE_LINK;
         ctx.waitUntil((smoke ? logEvent(env, "health_import_test", true, "HTTP " + e.status) : logEvent(env, HEALTH_REFUSALS[path], false, refusalWhy(e))).catch(() => {}));
       }
+      if (e instanceof HttpError){ const no = refusedDetail(req.method, path, e.status, routeOf(path)); if (no) ctx.waitUntil(logEvent(env, "auth_refused", true, no)); }   // Dec 31: turned-away sign-ups and log-ins, counted for HQ
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Other routes keep their existing error response and report once after exhaustion.

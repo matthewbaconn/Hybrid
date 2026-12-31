@@ -46,7 +46,7 @@ const DS = {w: "working", i: "idle", f: "failed", x: "failed", p: "paused", o: "
 const dayLbl = d => { const t = Date.parse(String(d).length === 10 ? d + "T12:00:00" : d); return isNaN(t) ? String(d || "") : new Date(t).toLocaleDateString([], {month: "short", day: "numeric"}); };
 const RUNST = {success: "Passed", failure: "Failed", timed_out: "Timed out", cancelled: "Cancelled", in_progress: "Running", queued: "Waiting to run", running: "Running", skipped: "Skipped", neutral: "Passed", action_required: "Needs a look", startup_failure: "Didn't start"};
 const runSt = s => RUNST[s] || words(s);
-const EVK = {push: "Push notifications", email: "Emails", emails: "Emails", weekly: "Weekly member email", cron: "Hourly job", strava: "Strava sync", garmin: "Garmin sync", garmin_push: "Garmin data in (sleep, daily health)", garmin_workout: "Workouts sent to Garmin", signup: "Sign-ups", ask: "Coach questions"};
+const EVK = {push: "Push notifications", email: "Emails", emails: "Emails", weekly: "Weekly member email", cron: "Hourly job", strava: "Strava sync", garmin: "Garmin sync", garmin_push: "Garmin data in (sleep, daily health)", garmin_workout: "Workouts sent to Garmin", signup: "Sign-ups", ask: "Coach questions", signup_from: "Sign-ups by app or website", auth_refused: "Sign-ups and log-ins turned away"};
 const evKind = k => EVK[k] || words(String(k || "").replace(/[-.]/g, " "));
 // Dec 22 (Boss: "I want the tags to be simplified"): plain names come from hq/srcname.js, and every tag of one kind adds up
 // into one line ("Instagram"), with what each link was under it. The raw tag stays in the row's tooltip.
@@ -67,7 +67,7 @@ const ROLE = r => HQ.ROLE[r] || String(r || "").replace(/[-_]/g, " ").replace(/^
 // his decisions on this device (so a card leaves at once and says what happened), kept a day
 const DEC = HQ.ls.get("hq2-dec", {}); for (const k of Object.keys(DEC)) if (Date.now() - DEC[k].at > 864e5) delete DEC[k];
 const SECTIONS = {
-  overview: {title: "Home", subs: [["overview", "Overview"], ["incidents", "What's broken"]]},
+  overview: {title: "Home", subs: [["overview", "Overview"], ["launch", "Launch day"], ["incidents", "What's broken"]]},
   approvals: {title: "Approvals", subs: [["queue", "Waiting"], ["approved", "Going live"]]},
   members: {title: "Members", subs: [["people", "Everyone"], ["all", "Sign-up steps"], ["training", "Training"], ["quiet", "Quiet"], ["problems", "Problems"]]},
   app: {title: "App", subs: [["builds", "Changes"], ["shipped", "Shipped"], ["checks", "Checks"], ["store", "App Store"]]},
@@ -77,7 +77,7 @@ const SECTIONS = {
   system: {title: "Settings", subs: [["budgets", "Budgets"], ["devices", "Devices"], ["keys", "Keys"], ["logs", "Logs"]]}
 };
 // Where each card lives, so a link to a card ("growth#search", a tapped heartbeat, "#socials") opens the right sub-tab.
-const WHERE = {incidents: ["overview", "incidents"], apv: ["approvals", "queue"], passcode: ["approvals", "queue"], addkey: ["approvals", "queue"], "ap-approved": ["approvals", "approved"],
+const WHERE = {launch: ["overview", "launch"], incidents: ["overview", "incidents"], apv: ["approvals", "queue"], passcode: ["approvals", "queue"], addkey: ["approvals", "queue"], "ap-approved": ["approvals", "approved"],
   people: ["members", "people"], problems: ["members", "problems"], "member-funnel": ["members", "all"], syncs: ["members", "training"], quiet: ["members", "quiet"],
   "app-builds": ["app", "builds"], "app-shipped": ["app", "shipped"], server: ["app", "checks"], appstore: ["app", "store"],
   revenue: ["growth", "revenue"], pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
@@ -524,6 +524,7 @@ function vIncidents(){ const X = homeCtx(), B = HQ.home ? HQ.home.broken(X) : []
       `<tr><td><div class="tt"><b>${esc(x.title)}</b>${x.note ? `<span class="sm mut">${esc(cut(x.note, 200))}</span>` : ""}</div></td><td data-lbl="State"><span class="badge ${x.h === "bad" ? "red" : "amber"}">${esc(x.state)}</span></td><td class="mut" data-lbl="When">${esc(x.when || "–")}</td><td data-lbl="Action"><div class="row-acts">${openBtn(x)}${x.retry ? retryBtn(x.kind, x.id, x.title) : ""}</div></td></tr>`).join("")}</tbody></table></div>` : empty("Nothing is broken right now.")) + (HQ.home && HQ.home.watchLine ? HQ.home.watchLine(X) : "") + `</section>`; }
 const openBtn = x => /^https:\/\//.test(x.url || "") ? `<a class="row-btn" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a>` : x.go ? `<button type="button" class="row-btn" data-go="${esc(x.go)}">Open</button>` : "";
 function vOverview(){ if (activeSub("overview") === "incidents") return vIncidents();
+  if (activeSub("overview") === "launch") return HQ.launch ? HQ.launch.view() : "";   // hq/launch.js (Dec 31)
   return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
 // Dec 12 (Matthew: "one centralized App Store readiness checklist in HQ"): every requirement for Apple's first review,
 // marked verified, pending or blocked. Vesper sends it as hq2.appstore {at, items: [{id, area, text, status, proof, his}]}

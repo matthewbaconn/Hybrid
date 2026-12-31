@@ -385,6 +385,6 @@ function model(){
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
           feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, askPasscode, needsPw, pcText, pcAnswer, pcKdf, phrase, plain, ago, when, money, syncNow, loadChecks, loadPr, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {read: async path => { const K = await keys(); return K ? get(API + path + "?box=" + K.box) : null; }, S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, askPasscode, needsPw, pcText, pcAnswer, pcKdf, phrase, plain, ago, when, money, syncNow, loadChecks, loadPr, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();
