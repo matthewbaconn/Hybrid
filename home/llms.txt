@@ -55,3 +55,4 @@
 ## Articles about Mileset
 - Sustain Health Magazine, Dec 23, 2026, by editor Andy Devaney: https://sustainhealth.fit/lifestyle/mileset-app/
 - the5krunner, Dec 5, 2026, written by Mileset's founder and edited by the5krunner: https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/
+- Newer than the5krunner article: strength, bike and swim workouts now go to a Garmin watch as well as runs, and the iPhone app brings in Apple Health workouts directly.
