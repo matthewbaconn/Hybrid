@@ -2923,7 +2923,6 @@ const APP_REVIEW_ID = "appreview_demo_001";   // the App Store review demo accou
 /* Dec 28 (Apple couldn't find the purchases): an account marked 'review' in not_members gets the purchase screen before January 1 too,
    so a new account Apple makes can be shown it by marking it. Members are never marked, so nothing changes for them. */
 const isReview = u => u.id === APP_REVIEW_ID || u.not_member === "review";
-const APP_STORE_OPEN = "2026-12-31T03:11:00.000Z";   // version 1.0 opened in the App Store Dec 30, 10:11 PM Eastern: an iPhone app from before then was the beta. After it the two look the same to us
 const FOUNDING_END = "2027-01-01T05:00:00.000Z", FOUNDING_MAX = 100;   // midnight Jan 1 in Florida
 async function foundingNo(env, userId){
   const u = await env.DB.prepare("SELECT created, email FROM users WHERE id = ?").bind(userId).first();
@@ -5721,7 +5720,7 @@ async function route(req, env, path, ctx){
       all("SELECT user_id, last_sync, status FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
       all("SELECT user_id, created, last_used FROM import_keys"), all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
       // Dec 31: iPhone app or web app. A phone with notifications on shows which one a member has, from before 0085 too
-      all("SELECT u.id, u.joined_on, u.iphone_at, u.web_at, (SELECT MIN(created) FROM push_ios i WHERE i.user_id = u.id) AS ios_push, EXISTS(SELECT 1 FROM push_subs s WHERE s.user_id = u.id) AS web_push FROM users u"),
+      all("SELECT u.id, u.joined_on, u.iphone_at, u.web_at, EXISTS(SELECT 1 FROM push_ios i WHERE i.user_id = u.id) AS ios_push, EXISTS(SELECT 1 FROM push_subs s WHERE s.user_id = u.id) AS web_push FROM users u"),
       memberTraining(env, REAL), trainedCounts(env, REAL),
       // the last email that went to every subscribed member: the weekly email or a one-off from mail/outbox.json
       all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)")]);
@@ -5738,7 +5737,7 @@ async function route(req, env, path, ctx){
       const ent = entitlementOf(env, r, fno[r.id] || (r.created < FOUNDING_END ? 0 : null)), access = {tier: ent.tier, source: ent.source, expires_at: ent.expires_at, trial: !!ent.trial, note: ent.tier === "comp" && r.comp_note || null};
       const from = globalThis.MilesetSrc.from(r.src, {ref: r.ref_name, creator: r.creator, said: r.src_answer, note: r.src_note}), said = r.src_answer && r.src_answer !== "skip" ? globalThis.MilesetSrc.SAID[r.src_answer] || null : null;
       const ap = appOf.get(r.id) || {}, iph = ap.joined_on === "iphone" || !!ap.iphone_at || !!ap.ios_push, web = ap.joined_on === "web" || !!ap.web_at || !!ap.web_push;
-      return {id: r.id, apps: [iph && "iphone", web && "web"].filter(Boolean), joined_on: ap.joined_on || null, beta: !!ap.ios_push && ap.ios_push < APP_STORE_OPEN, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
+      return {id: r.id, apps: [iph && "iphone", web && "web"].filter(Boolean), joined_on: ap.joined_on || null, from, said, access, name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
         strava: L.some(l => l.app === "strava" && l.health !== "waitlist"), garmin: L.some(l => l.app === "garmin"),
         ref_name: r.ref_name || null, src: r.src || null, invited: r.invited || 0, review: r.review || null, review_note: r.review_note || null,
         goal: pr ? HP.raceName(pr) : null, sport: pr ? SPORT_OF(pr.goal) : null, race_name: pr && pr.raceName || null, race_date: pr && pr.raceDate || null,
