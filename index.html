@@ -17151,9 +17151,16 @@ function plTick(){
   if (!PL || PL.paused) { if (PL) PL.last = Date.now(); return; }
   const now = Date.now(), dt = (now - PL.last) / 1000; PL.last = now; PL.run += dt;   // moving time, for the split pace
   const st = PL.steps[PL.i];
-  if (st.sec){ const before = PL.left; PL.left -= dt; if (before > 10 && PL.left <= 10 && st.sec > 30) plSay("10 seconds"); if (PL.left <= 0) return plNext(); }
+  if (st.sec){ const before = PL.left; PL.left -= dt; if (before > 10 && PL.left <= 10 && st.sec > 30) plSay("10 seconds"); if (PL.left <= 0) return plCatch(-PL.left); }
   if (now - (PL.saved || 0) > 5000) plSave();
   plDraw(true);
+}
+/* A sleeping phone stops this clock. When it wakes, the steps that passed are walked through, and a run whose plan ended meanwhile is
+   saved with its own time, not the hours until someone looked (Dec 30: 25 minutes became 305). tests/left_open.mjs */
+function plCatch(over){
+  while (PL.i < PL.steps.length - 1 && PL.steps[PL.i + 1].sec && over >= PL.steps[PL.i + 1].sec){ PL.i++; over -= PL.steps[PL.i].sec; }
+  if (PL.i >= PL.steps.length - 1){ PL.run = Math.max(0, PL.run - over); return plEnd(PL.last); }
+  plNext(); if (over > 1 && PL && PL.left){ PL.left -= over; plDraw(); plSave(); }
 }
 function plNext(){
   if (!PL) return;
@@ -17361,6 +17368,9 @@ const gtStored = () => { try { const r = JSON.parse(localStorage.getItem(GTKEY) 
 const gtForget = () => { try { localStorage.removeItem(GTKEY); } catch(e){} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") gtKeep(); });
 addEventListener("pagehide", gtKeep);
+function gtSlept(){   // the phone slept for over an hour mid-workout: nobody trained that long, so ask, as when the app was closed (Dec 30)
+  clearInterval(GT.tick); try { GT.wake && GT.wake.release(); } catch(e){} const el = document.getElementById("gtimer"); if (el) el.remove(); GT = null; gtRestore();
+}
 function gtRestore(){
   const r = gtStored(); if (!r || GT || PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
   const g = r.g, ended = g.phase === "end", end = ended ? g.endAt : g.paused && g.pausedAt || r.at, min = Math.max(1, Math.round((end - g.start) / 60000)), n = g.lift ? g.sets.reduce((a, b) => a + b, 0) : 0;
@@ -17440,6 +17450,7 @@ function gtSetCue(){ if (GT.seq && !GT.seq[GT.q].free){ const q = GT.seq[GT.q], 
 function gtSegCue(st){ if (!st) return ""; return (st.kind === "rest" ? "Rest" + (st.label !== "Rest" ? ". " + st.label : "") : (st.n && st.kind !== "rest" ? "Round " + st.r + " of " + st.n + ". " : "") + st.label) + (st.sec ? ". " + gtSaySec(st.sec) : ". Tap done when you finish") + "."; }
 function gtTick(){
   if (!GT || GT.over) return;
+  if (Date.now() - GT.last > 36e5 && !GT.paused && !GT.warm && gtStored()) return gtSlept();
   const now = Date.now(), dt = (now - GT.last) / 1000; GT.last = now; if (now - (GT.kept || 0) > 5000){ GT.kept = now; gtKeep(); } if (GT.paused) return;
   const timed = GT.lift ? GT.phase === "rest" || GT.phase === "hold" : !!GT.tl[GT.i].sec;
   if (!timed){ gtDraw(true); return; }
