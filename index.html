@@ -5124,7 +5124,7 @@ body:has(#tabbar[hidden]) :is(.nv-s,.nv-m,.nv-add),html.native-ios body.kb-open 
 @media (hover:none) and (pointer:coarse){body.kb-open :is(.nv-s,.nv-m,.nv-add){display:none}}
 html.nv .still-ask{display:none}
 html.nv .wrap{padding-bottom:calc(var(--tbb) + 78px)}html.nv body.has-ask .wrap{padding-bottom:calc(var(--tbb) + 120px)}
-html.nv :is(.toast,#wnpill),html.nv body.has-ask.nv-min :is(.toast,#wnpill){bottom:calc(var(--tbb) + 62px)}html.nv body.has-ask :is(.toast,#wnpill){bottom:calc(var(--tbb) + 112px)}
+html.nv :is(.toast:not(.up),#wnpill),html.nv body.has-ask.nv-min :is(.toast:not(.up),#wnpill){bottom:calc(var(--tbb) + 62px)}html.nv body.has-ask :is(.toast:not(.up),#wnpill){bottom:calc(var(--tbb) + 112px)}
 @media (min-width:1024px){html.nv{--tbb:16px}}
 /* one slim row under today's workout (Dec 30): notifications or the watch, never both */
 .slm{display:flex;align-items:center;min-height:48px;margin:0 16px 10px;padding-right:2px;border-radius:var(--r-card);background:var(--surface);color:var(--ink)}.slm button{border:0;background:none;color:inherit;cursor:pointer}
