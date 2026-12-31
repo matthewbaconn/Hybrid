@@ -141,6 +141,14 @@ for (const [acts, re, k, name] of [[LAST.slice(0, 1).concat(THIS), /\b1[0-9]{2}%
   t(found && found.t === "Ride" && /255, 154, 165/.test(found.col) && /255, 154, 165/.test(found.bar), "triathlon plan: a ride day has the rose ride glyph and Ride in rose", JSON.stringify(found));
   t(/rides?/.test(await txt(p, ".pv6-cnt") || ""), "counts name the rides", await txt(p, ".pv6-cnt"));
   t(!errs.length, "triathlon plan: no page errors", errs.join(" | "));
+  for (const theme of ["dark", "light"]){
+    const visible = await p.evaluate(theme => {
+      document.documentElement.dataset.theme = theme;
+      const path = document.querySelector(".pv6-gl.c-swim svg path");
+      return path && path.getBoundingClientRect().width > 0 && getComputedStyle(path).stroke !== "none";
+    }, theme);
+    t(visible, "triathlon plan shows swim artwork in " + theme);
+  }
   await ctx.close(); }
 
 // 4 an empty first week

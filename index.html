@@ -1523,6 +1523,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .scards > .scard .mi{width:34px;height:34px;border-radius:var(--r-sm);background:var(--sunk);color:var(--muted)} .scards > .scard .mi .ic{width:18px;height:18px}
 .scards > .scard.hi{background:none}
 .scards > .scard.hi .mi{background:color-mix(in srgb,var(--accent) 35%,var(--sunk));color:var(--ink)}
+html[data-theme="light"] .pl-btns .pl-end{color:var(--on-accent)}
 #player{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px)}
 .pl-top{display:flex;justify-content:space-between;font-size:var(--fs-13);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .pl-now{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
@@ -9510,6 +9511,7 @@ const IC = {
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   dumbbell:'<path d="M14.4 14.4 9.6 9.6"/><path d="M18.66 21.49a2 2 0 1 1-2.83-2.83l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.37-6.36a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.83 2.83z"/><path d="m21.5 21.5-1.4-1.4M3.9 3.9 2.5 2.5"/><path d="M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z"/>'
 };
+IC.swim = IC.wave;
 /* Dec 21 (every page native iOS): an empty page shows one centered message, like an iPhone app, not one grey line on a blank screen */
 const emptyState = (icon, title, line, btn) => '<div class="estate">' + ic(icon) + '<b>' + title + '</b>' + (line ? '<p>' + line + '</p>' : '') + (btn || '') + '</div>';
 const ic = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" data-i="' + n + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || "") + '</svg>';
