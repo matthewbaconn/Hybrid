@@ -27,6 +27,7 @@ import driftBad from "./cardiac_drift.mjs";   // Dec 15: cardiac drift on every 
 import insteadBad from "./workout_instead.mjs";   // Dec 22: another workout than the planned one, Apple Health clocks, "What was this?"
 import shapeBad from "./plan_saved_shape.mjs";   // Dec 30: a saved plan keeps its shape when plan.js changes
 import numBad from "./number_rules.mjs";   // Dec 30: numbers nobody can do (3 miles in 3 minutes) are caught
+import sameBad from "./plan_saved_same_ci.mjs";   // Dec 30: saved plans come out the same as with main's plan.js
 import fiveBad from "./plan_five_runs.mjs";   // Dec 30: 5 chosen run days stay 5 runs on a tiny week (task 126)
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
@@ -511,4 +512,4 @@ for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
 }
 const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
 t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].repeatValue === 4 && lw.segments[0].steps[0].steps[0].description === "Back squat 4 × 5" && lw.segments[0].steps[0].steps[0].durationValue === 5, "a strength day goes to the watch set by set (Dec 21)");
-bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + sizeBad + insteadBad + racePlanBad + vo2Bad + nextMealBad + weekRevBad + fiveBad + shapeBad + numBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad + zonesBad + moveBad + prBad + v3Bad + gapBad + emptyBad + kmBad + b9Bad + driftBad + auditBad + addFbBad + fuelBad + sizeBad + insteadBad + racePlanBad + vo2Bad + nextMealBad + weekRevBad + fiveBad + shapeBad + numBad + sameBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
