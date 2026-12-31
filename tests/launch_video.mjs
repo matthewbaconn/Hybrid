@@ -1,7 +1,7 @@
-// The launch video on the homepage (home/index.html, api/range.mjs): never before midnight New York time on January 1, 2027, no empty spot when a file is
-// missing, no sound and no download until someone taps, and iPhones get the parts they ask for.   node tests/launch_video.mjs   (SHOTS=<folder>, STAND_IN=<folder of files>)
+// The launch video on the homepage (home/index.html): never before midnight New York time on January 1, 2027, no empty spot when a file is
+// missing, no sound and no download until someone taps. iPhones also need tests/video_range.mjs.   node tests/launch_video.mjs   (SHOTS=<folder>, STAND_IN=<folder of files>)
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { chromium } from "playwright";
-import { rangeOf, withRange } from "../api/range.mjs"; import { logoHtml, logoPath, LOGO_START } from "../api/logo_switch.mjs"; import { sharedRoot } from "../api/domains.mjs";
+import { logoHtml, logoPath, LOGO_START } from "../api/logo_switch.mjs"; import { sharedRoot } from "../api/domains.mjs";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."), STAND = process.env.STAND_IN || "", SH = process.env.SHOTS || "";
 let bad = 0; const t = (ok, name) => { if (!ok) bad++; console.log((ok ? "ok   " : "FAIL ") + name); };
 const NAMES = ["launch-video.mp4", "launch-video-phone.mp4", "launch-video-1280.webp", "launch-video-640.webp"];
@@ -11,15 +11,7 @@ const at = n => path.join(STAND || path.join(ROOT, "home"), n), have = NAMES.fil
 if (!STAND){ t(have.length === NAMES.length, "the final video and its pictures are in home/ " + NAMES.filter(n => !have.includes(n)));
   for (const n of have) t(fs.statSync(at(n)).size < (/mp4/.test(n) ? 24e6 : 150e3), n + " is small enough (" + Math.round(fs.statSync(at(n)).size / 1e3) + " KB; Cloudflare Pages takes no file over 25 MB)"); }
 
-/* 2. parts of a file, the way iPhone Safari asks */
-const ten = () => new Response("0123456789", {headers: {"Content-Type": "video/mp4", ETag: '"a"'}}), ask = (range, o = {}) => withRange(new Request("https://x/v.mp4", {method: o.method || "GET", headers: {...(range ? {Range: range} : {}), ...o.h}}), o.res || ten());
-{ let r = await ask("bytes=0-1"); t(r.status === 206 && r.headers.get("Content-Range") === "bytes 0-1/10" && r.headers.get("Content-Length") === "2" && await r.text() === "01", "the first two bytes: 206, Safari's opening question");
-  r = await ask("bytes=4-"); t(r.status === 206 && await r.text() === "456789", "from the middle to the end"); r = await ask("bytes=-3"); t(await r.text() === "789", "the last three");
-  r = await ask("bytes=8-99"); t(r.headers.get("Content-Range") === "bytes 8-9/10" && await r.text() === "89", "past the end is cut to the end"); r = await ask("bytes=10-"); t(r.status === 416 && r.headers.get("Content-Range") === "bytes */10", "outside the file: 416");
-  r = await ask(""); t(r.status === 200 && r.headers.get("Accept-Ranges") === "bytes" && await r.text() === "0123456789", "no range: the whole file"); r = await ask("bytes=0-1,4-5"); t(r.status === 200 && await r.text() === "0123456789", "several ranges: the whole file");
-  r = await ask("bytes=0-1", {h: {"If-Range": '"old"'}}); t(r.status === 200, "a changed file is sent whole"); r = await ask("bytes=0-1", {res: new Response("no", {status: 404})}); t(r.status === 404, "a missing file stays missing"); t(rangeOf("bytes=5-2", 10) === null && rangeOf("junk", 10) === null, "nonsense is ignored"); }
-
-/* 3. the page */
+/* 2. the page */
 const T = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".woff2": "font/woff2"};
 const serve = (port, on, drop = []) => new Promise(ok => { const s = http.createServer((q, r) => { let p = q.url.split("?")[0]; if (p === "/") p = "/index.html"; const n = p.slice(1); if (!path.extname(p)) p += ".html";
   const file = NAMES.includes(n) ? (drop.includes(n) ? "" : at(n)) : path.join(ROOT, logoPath((sharedRoot(p) ? "" : "/home") + p, on ? LOGO_START : LOGO_START - 1)); if (!file || !fs.existsSync(file)) return r.writeHead(404).end();

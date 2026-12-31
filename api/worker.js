@@ -25,7 +25,6 @@ import { parseNews, pickFeatures, editionFor } from "./weekly_features.mjs";   /
 import { logoOn, logoPath, logoHtml } from "./logo_switch.mjs";   // Jan 1: the new logo, by date
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
-import { withRange } from "./range.mjs";   // parts of a video, for iPhone Safari
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout, sameAppleCopy, hideCopies } from "./apple_health.mjs";
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
@@ -629,7 +628,6 @@ async function site(req, host, env, ctx){
   const iosBanner = env && env.IOS_LAUNCH_BANNER === "1" && siteKind(host) === "site" && u.pathname === "/" && req.method === "GET" && r.status === 200 && /html/i.test(r.headers.get("Content-Type") || "");
   if (iosBanner){ h.delete("Content-Length"); h.delete("ETag"); const txt = (await r.text()).replace('<main id="top">', '<div class="ios-launch-banner" role="region" aria-label="iPhone app launch" style="background:#800000;color:#fff;text-align:center;padding:10px 16px;font:600 14px/1.4 var(--sans)"><a href="https://app.milesetapp.com/?src=ios-banner" style="color:#fff;text-decoration:none">Mileset for iPhone — <strong>Coming to the App Store in January</strong></a></div><main id="top">'); return new Response(tag ? addClarity(txt, tag) : txt, {status: r.status, headers: h}); }
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
-  if (/\.mp4$/i.test(u.pathname)) return withRange(req, new Response(r.body, {status: r.status, headers: h}));   // iPhone Safari plays a video only from a server that can send part of it
   return new Response(r.body, {status: r.status, headers: h});
 }
 /* /j/<code>: a club or friend link. Opens the app straight away (iPhones with the app never get here); the few lines are for the
