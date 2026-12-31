@@ -94,7 +94,7 @@ ${header.replace(/\?src=5k[a-z0-9-]*/, "?src=" + o.src)}
 ${o.body}
 <section class="card cta">
   <h2 style="margin:0">${o.ctaTitle}</h2>
-  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura connect right away; Strava spots are limited right now. ${o.offer || "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features."}</p>
+  <p>${o.ctaText} Garmin and Apple Health (native in the iPhone app, iPhone Shortcut on the website) connect right away; WHOOP, Oura and Strava spots are limited right now. ${o.offer || "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features."}</p>
   ${cta.replace('<a href', '<a class="btn" href')}
 </section>
 
