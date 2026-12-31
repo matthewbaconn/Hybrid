@@ -10,6 +10,7 @@
 import { COUNTED, COUNTED_DONE } from "./trained.mjs";
 import { button, esc, firstName, h1, mailPage, p, box, shot, sign, steps } from "./mail_look.mjs";
 import { weekLine } from "./weekly_mail.mjs";
+import { askedHtml, askedText } from "./you_asked.mjs";
 export const CHALLENGE = {email: "2027-01-08", results: "2027-01-15", from: "2027-01-08", to: "2027-01-14", workouts: 3, foodDays: 3, show: 5};
 export const MONTH_FROM = "2027-01";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -89,18 +90,18 @@ const CH = {
   after: ["Next Friday we'll share how many of us made it. Finish, and you get first say on what we look at building next.", "Train with someone? In Activities, tap Friends and do it together."]};
 /** The words as one text, for Matthew's page behind the cancel link. */
 export const challengeWords = () => ["Hey {name},", ...CH.before, ...CH.list.map(([t, w], i) => (i + 1) + ". " + t + ". " + w), ...CH.mid, ...CH.after, "The Mileset Team"].join("\n\n");
-export function challengeMail({name, unsub, addr, note}){
+export function challengeMail({name, unsub, addr, note, asked}){
   const link = LINK("x-quitters-auto", "today"), hey = "Hey " + firstName(name) + ",";
   const html = mailPage({subject: CHALLENGE_SUBJECT, pre: "Three workouts and three days of food. That's it.", foot: FOOT, addr, unsub, unsubLabel: "Unsubscribe",
-    inner: (note ? p(note, "font-size:13px;line-height:1.5;background:#F6F2EB;border-radius:12px;padding:10px 12px") : "") + h1("Let's skip Quitter's Day") + p(hey + "\n" + CH.before[0]) + p(CH.before[1]) + steps(CH.list) + CH.mid.map(x => p(x)).join("") + button("Start my first one", link) + CH.after.map(x => p(x)).join("") + sign});
-  const text = (note ? note + "\n\n" : "") + challengeWords().replace("{name}", firstName(name)).replace("\n\nThe Mileset Team", "\n\nStart my first one: " + link + "\n\nThe Mileset Team") + (addr ? "\n\n" + addr : "") + UNSUB(unsub);
+    inner: (note ? p(note, "font-size:13px;line-height:1.5;background:#F6F2EB;border-radius:12px;padding:10px 12px") : "") + h1("Let's skip Quitter's Day") + p(hey + "\n" + CH.before[0]) + p(CH.before[1]) + steps(CH.list) + CH.mid.map(x => p(x)).join("") + button("Start my first one", link) + CH.after.map(x => p(x)).join("") + askedHtml(asked) + sign});
+  const text = (note ? note + "\n\n" : "") + challengeWords().replace("{name}", firstName(name)).replace("\n\nThe Mileset Team", "\n\nStart my first one: " + link + (asked ? "\n\n" + askedText(asked) : "") + "\n\nThe Mileset Team") + (addr ? "\n\n" + addr : "") + UNSUB(unsub);
   return {subject: CHALLENGE_SUBJECT, html, text};
 }
 
 const many = (n, one, more) => n.toLocaleString("en-US") + " " + (n === 1 ? one : more);
 /** Each member's own month, or null when they didn't train (they get the usual email). mine: logged(...); card: weekCard(...); strava: they have
     Strava connected; dist: miles -> text in their own units. */
-export function monthMail({name, mine, date, card, strava, dist, unsub, addr, note}){
+export function monthMail({name, mine, date, card, strava, dist, unsub, addr, note, asked}){
   if (!mine || !mine.workouts) return null;
   const month = monthName(date), first = firstName(name), subject = "Your " + month + (first === "there" ? " in Mileset" : ", " + first), link = LINK("x-month-auto", "training");
   const both = mine.run >= 1 && mine.ride >= 1, t = mine.top, on = t && monthName(t.date) + " " + +t.date.slice(8);
@@ -113,7 +114,7 @@ export function monthMail({name, mine, date, card, strava, dist, unsub, addr, no
   const html = mailPage({subject, pre: list.slice(0, 3).join(", "), foot: FOOT, addr, unsub, unsubLabel: "Unsubscribe",
     inner: (note ? p(note, "font-size:13px;line-height:1.5;background:#F6F2EB;border-radius:12px;padding:10px 12px") : "") + h1("Your " + month) + p("Hey " + first + ", " + open) +
       box(list.map((x, i) => '<div style="font-size:' + (i ? 17 : 24) + 'px;line-height:1.35;font-weight:' + (i ? 600 : 800) + ';color:#0B0B0D;padding:' + (i ? "8px 0 0" : "0") + '">' + esc(x) + "</div>").join("")) +
-      (only ? p(only, "font-size:14px") : "") + p(close) + button("See my progress", link) + sign});
-  const text = [note, "Hey " + first + ", " + open, list.map(x => "- " + x).join("\n"), only, close, "See my progress: " + link, "The Mileset Team", addr].filter(Boolean).join("\n\n") + UNSUB(unsub);
+      (only ? p(only, "font-size:14px") : "") + p(close) + button("See my progress", link) + askedHtml(asked) + sign});
+  const text = [note, "Hey " + first + ", " + open, list.map(x => "- " + x).join("\n"), only, close, "See my progress: " + link, askedText(asked), "The Mileset Team", addr].filter(Boolean).join("\n\n") + UNSUB(unsub);
   return {subject, html, text};
 }

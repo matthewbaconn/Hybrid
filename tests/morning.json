@@ -2,7 +2,6 @@
  "about": "What the morning run checks (tools/morning-tests.mjs, every day before 7 AM ET, no AI). tests: the files in tests/ it runs, by part of the app. known: checks that fail on purpose until a fix is live; after their date they count as failures, and when a check passes its line comes out. reported: every bug a member told us about, never who, with the test that watches for it. Add a line here for every new report, and a check to that test.",
  "known": [
   {"check": "Activities: a swim's pace leaves out the rest", "what": "a pool swim's pace counts the rest", "by": "task 180", "until": "2027-01-18"},
-  {"check": "a 5,000 m run is 5 km on its own page", "what": "a 5 km run shows 5.01 km", "by": "task 180", "until": "2027-01-04"},
   {"check": "Plan: a run checked off by hand isn't 0.0 miles", "what": "a run checked off by hand counts as 0 miles", "by": "task 181", "until": "2027-01-18"}
  ],
  "reported": [

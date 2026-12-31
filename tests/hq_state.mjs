@@ -9,6 +9,8 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {d1exec} from "./d1_local.mjs";
+import {aiCostsBlock} from "../api/ai_costs.mjs";
+import {monthOf} from "../api/revenue.mjs";
 
 const PORT = 8796, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
@@ -63,6 +65,8 @@ try {
        INSERT INTO page_view_kinds (day, path, kind, n) VALUES ('${day(-1)}', '/', 'mobile', 5), ('${day(-1)}', '/terms', 'desktop', 2), ('${day(-1)}', 'app:/', 'in-app', 3),
          ('${day(-1)}', '/', 'bot', 40), ('${day(-1)}', '/', 'cloud', 6), ('${day(-1)}', '/', 'own', 4), ('${day(-1)}', '(scan)', 'scan', 3), ('${day(-1)}', '/wp-json', 'desktop', 5),
          ('${day(-1)}', '/', 'other', 2), ('${day(-30)}', '/', 'mobile', 99);
+       INSERT INTO ai_spend (k, micros, calls) VALUES ('g:${day(0)}', 250000, 12), ('f:${day(0)}:food', 200000, 10), ('f:${day(0)}:ask', 50000, 2), ('g:${day(-2)}', 1000000, 40), ('f:${day(-2)}:food', 1000000, 40),
+         ('g:${day(-40)}', 3000000, 100), ('f:${day(-40)}:meal', 3000000, 100), ('a:${day(0)}', 0, 0), ('u:${day(0)}:${id.Fresh}', 7770000, 777);
        INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', '${IV}', '${CT}', '${new Date().toISOString()}');`);
   // Dec 23: one job failed and then worked, one failed last; What's broken lists only the second
   sql(`INSERT INTO events (ts, kind, ok, detail) VALUES ('${new Date(Date.now() - 72e5).toISOString()}', 'hqs_back', 0, 'x'), ('${new Date(Date.now() - 36e5).toISOString()}', 'hqs_back', 1, 'x'),
@@ -86,6 +90,14 @@ try {
   ok(j.github && j.github.ok === false, "GitHub off in this test: reported as not ok, nothing invented");
   ok(Array.isArray(j.not_connected) && ["claude_usage", "actions_minutes", "meta_ads", "tiktok"].every(k => j.not_connected.some(x => x.key === k)), "the not-connected list names every missing feed");
   ok(j.revenue && j.revenue.any === false && j.revenue.mrr_cents === 0 && j.revenue.paying === 0, "revenue: nobody has paid, so any is false and MRR is 0 (tests/revenue.mjs checks real test payments)");
+  // Dec 22: the app's own AI spend (api/ai_costs.mjs): day totals and features only, never the per-account rows
+  const A = j.app_ai || {}, now = monthOf(Date.now()), mon = (day(0).slice(0, 7) === now ? 0.25 : 0) + (day(-2).slice(0, 7) === now ? 1 : 0);   // the month is Eastern, the days are UTC
+  ok(A.today_usd === 0.25 && A.cap_usd === 10 && A.total_usd === 4.25 && A.calls === 152 && A.since === day(-40) && A.month === now && A.month_usd === mon, "app AI spend: today, limit, month and total from the ledger's day rows: " + JSON.stringify({...A, days: undefined}));
+  ok(A.days && A.days.length === 30 && A.days[29][1] === 0.25 && A.days[28][1] === 0 && A.days[27][1] === 1 && A.days[29][0] === day(0), "app AI spend: 30 days, a day with no calls is a zero");
+  ok(JSON.stringify(A.features) === '[["food",1.2,50],["ask",0.05,2]]', "app AI spend: per feature for the last 30 days only, biggest first: " + JSON.stringify(A.features));
+  const ny = [{k: "g:2026-12-31", micros: 400000, calls: 4}, {k: "g:2027-01-01", micros: 70000, calls: 1}], at = t => aiCostsBlock(ny, Date.parse(t), 10e6);
+  ok(at("2027-01-01T02:00:00Z").month === "2026-12" && at("2027-01-01T02:00:00Z").month_usd === 0.4 && at("2027-01-01T06:00:00Z").month === "2027-01" && at("2027-01-01T06:00:00Z").month_usd === 0.07, "app AI spend: 9 PM Eastern on Dec 31 is still December, like revenue; 1 AM is January");
+  ok(!JSON.stringify(A).includes("777"), "app AI spend: no per-account row is read");
   const ek = k => (j.server.events_24h.find(e => e.kind === k) || {});
   ok(ek("hqs_back").failed === 1 && ek("hqs_back").working === true && ek("hqs_down").failed === 1 && ek("hqs_down").working === false, "server jobs: a job that worked after its last failure says so: " + JSON.stringify([ek("hqs_back"), ek("hqs_down")]));
   const text = JSON.stringify(j);

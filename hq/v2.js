@@ -83,7 +83,7 @@ const WHERE = {incidents: ["overview", "incidents"], apv: ["approvals", "queue"]
   revenue: ["growth", "revenue"], pulse: ["growth", "founding"], socials: ["growth", "social"], channels: ["growth", "social"], partners: ["growth", "outreach"], creators: ["growth", "outreach"], sources: ["growth", "outreach"],
   search: ["growth", "search"], "growth-emails": ["growth", "emails"], leads: ["leads", "list"], adscard: ["growth", "ads"], pixel: ["growth", "ads"],
   "team-ops": ["office", "agents"], live: ["office", "live"], ao: ["office", "live"], office: ["office", "live"], score: ["office", "workers"], directive: ["office", "workers"], usage: ["office", "usage"],
-  money: ["system", "budgets"], devices: ["system", "devices"], mailbox: ["system", "devices"], missing: ["system", "keys"], "ads-setup": ["system", "keys"], tools: ["system", "keys"], history: ["system", "logs"], rawfeed: ["system", "logs"]};
+  money: ["system", "budgets"], pnl: ["system", "budgets"], "app-ai": ["system", "budgets"], devices: ["system", "devices"], mailbox: ["system", "devices"], missing: ["system", "keys"], "ads-setup": ["system", "keys"], tools: ["system", "keys"], history: ["system", "logs"], rawfeed: ["system", "logs"]};
 const UI = {tab: HQ.OPEN === "approvals" ? "approvals" : (SECTIONS[HQ.ls.get("hq2-tab", "overview")] ? HQ.ls.get("hq2-tab", "overview") : "overview"),
   sub: {}, open: new Set(), q: "", arm: "", armT: 0};
 const activeSub = (tab = UI.tab) => { const S0 = SECTIONS[tab] && SECTIONS[tab].subs; if (!S0) return "";
@@ -254,7 +254,7 @@ function vGate(){ const G = M.gate, dec = Object.entries(DEC).sort((a, b) => b[1
   return h + `</div></section>`; }
 
 function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
-  let h = `<section class="card" id="money"><h2>Money</h2><p class="sub">What Vesper's AI costs, against the limits you set.</p>`;
+  let h = `<section class="card" id="money"><h2>Vesper's AI</h2><p class="sub">What Vesper's AI costs, against the limits you set.</p>`;
   h += `<div class="m"><div class="l"><span>Today's spend</span><b class="num">${sp.known ? esc(money(sp.today)) + " of " + esc(money(M.spCap)) : "–"}</b></div>${meter(M.spPct, M.spPct == null ? "off" : hOf(M.spPct))}
     <p class="xs mut" style="margin:6px 0 0">${M.ps.paused ? "Paused now: " + esc(M.ps.reason || "cap reached") + "." : "Turns amber at 80%. At 100% Vesper pauses anything that costs money until tomorrow."}</p></div>`;
   if (sp.month != null && sp.monthCap) h += `<div class="m"><div class="l"><span>This month</span><b class="num">${esc(money(sp.month))} of ${esc(money(sp.monthCap))}</b></div>${meter(100 * sp.month / sp.monthCap, hOf(100 * sp.month / sp.monthCap))}</div>`;
@@ -266,6 +266,53 @@ function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
       <p class="xs mut" style="margin:6px 0 0">${L ? "Running. " : st ? "An ad waits for your Approve in the Ship Gate. " : "No engine ad running. "}${outsideLine(AD)}${esc(money(AD.spend_total || 0))} spent in all · ${esc(AD.clicks_total || 0)} clicks · ${esc(AD.signups_total || 0)} sign-ups · pauses itself at ${esc(money(AD.pause_at || 10))} with no sign-ups.</p></div>`; }
   const runners = hs && hs.activation ? hs.activation.first_workout : null;
   h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div></div>`;
+  return h + `</section>`; }
+
+// ---------- Money in and out (Dec 27, Boss: what the app and its AI cost next to what comes in) ----------
+// Every line says where its number comes from: Real (our own payment records), Estimate (worked out, not a bill) or Missing
+// (no system HQ reads has it). A missing cost is named and never given a number, and the total says it leaves them out.
+const FROM = {real: ["ok", "Real"], est: ["warn", "Estimate"], miss: ["off", "Missing"]};
+const NO_AMOUNT = [["Claude plan", "Runs Duet and the workers"], ["Codex", "Runs coding tasks"], ["Vesper's server", "Always on, billed monthly"], ["Cloudflare", "Runs the app, website and database"], ["Resend", "Sends every email"],
+  ["Apple developer membership", "Yearly, for the iPhone app"], ["Web address", "milesetapp.com, yearly"], ["GitHub", "Keeps the code and runs its checks"], ["TikTok ads", "Not connected to HQ"]];
+function vPnl(){ const hs = M.hs, R = hs && hs.revenue, A = hs && hs.app_ai, sp = M.sp, AD = M.h2.ads;
+  let h = `<section class="card" id="pnl"><h2>Money in and out</h2>`;
+  if (!R) return h + empty(!HQ.keyStr() ? "Unlock HQ to see money in and out." : hs ? "The app's server hasn't reported revenue yet." : "Waiting for the live numbers from the app.") + `</section>`;
+  const name = new Date(R.month + "-15T12:00:00Z").toLocaleDateString("en-US", {month: "long", timeZone: "UTC"}), mo = R.this_month || {}, from = Date.parse(R.charging_from || "") || 0;
+  const day = from ? new Date(from).toLocaleDateString("en-US", {month: "long", day: "numeric", timeZone: "America/New_York"}) : "";
+  const row = (l, c, src, note) => `<div class="mrow" data-src="${src}"><div class="tt"><b>${esc(l)}</b><span class="sm mut">${esc(note)}</span></div><span class="num pn">${c == null ? "" : `<b>${esc(cents(c))}</b>`}<span class="pill" data-h="${FROM[src][0]}">${FROM[src][1]}</span></span></div>`;
+  const total = (l, c, note) => `<div class="mrow pnt"><div class="tt"><b>${esc(l)}</b>${note ? `<span class="sm mut">${esc(note)}</span>` : ""}</div><span class="num"><b>${c == null ? "–" : esc(cents(c))}</b></span></div>`;
+  // costs in whole cents, so the lines on screen always add up to the total under them
+  const appC = A && A.month === R.month ? Math.round(100 * A.month_usd) : null, vesC = sp.month != null ? Math.round(100 * sp.month) : null, net = R.any ? +mo.net_cents || 0 : 0;
+  const known = appC != null && vesC != null, neg = c => c == null ? null : c ? -c : 0;
+  h += `<p class="sub">${esc(name)} so far. Each line says if its number is real, an estimate or missing.</p><h3>Money in</h3><div class="mrows">`
+    + row("Members paid", R.any ? +mo.gross_cents || 0 : 0, "real", R.any ? "From Mileset's payment records" : "Nobody has paid yet." + (!R.charging && day ? " Paid plans start " + day + "." : ""))
+    + (+mo.refunds_cents ? row("Refunds", -mo.refunds_cents, "real", "From Mileset's payment records") : "")
+    + (R.any ? row("Apple and Stripe fees", neg(+mo.fees_cents || 0), "est", "Apple " + R.apple_fee_pct + "%, Stripe 2.9% + 30¢") + total("Left after fees", net) : "") + `</div>`;
+  if (+R.other_currency) h += `<p class="xs mut">${esc(plural(R.other_currency, "member pays", "members pay"))} in another currency, which isn't in these totals.</p>`;
+  h += `<h3>Money out</h3><div class="mrows">`
+    + row("Mileset app AI", neg(appC), appC == null ? "miss" : "est", appC == null ? "The app hasn't sent this month's number" : "The app's own count, not the bill" + (A.since && A.since.slice(0, 7) === R.month && A.since.slice(8) !== "01" ? ". Counted since " + dayLbl(A.since) + "." : ""))
+    + row("Vesper's AI", neg(vesC), vesC == null ? "miss" : "est", vesC == null ? "Vesper hasn't sent this month's number" : "Vesper's spend log, not the bill")
+    + total("Left after these two costs", known ? net - appC - vesC : null, known ? "Not profit. The costs below aren't in it." : "Shows once both numbers arrive") + `</div>`;
+  const all = AD && AD.ready ? Math.round(100 * ((+AD.spend_total || 0) + (AD.outside || []).reduce((s, a) => s + (+((a.total || {}).spend) || 0), 0))) : 0;
+  h += `<h3>Costs with no amount yet</h3><p class="sm mut">No system HQ reads has these. Some may be free.</p><div class="mrows">`
+    + [["Meta ads", all ? "This month's part isn't sent. " + cents(all) + " so far in all." : "This month's amount isn't sent"], ...NO_AMOUNT].map(([l, n]) => row(l, null, "miss", n)).join("") + `</div>`;
+  return h + `</section>`; }
+
+// ---------- The app's own AI spend (Dec 22, Boss: show what Mileset itself spends through the AI API) ----------
+// From /api/hq-state `app_ai` (api/ai_costs.mjs): the spend guard's ledger, priced by the app itself. Never added to Vesper's spend above.
+const AI_USE = {food: "Food logging", morning: "Morning check-ins", review: "Workout reviews", ask: "Coach questions", meal: "Meal plans", race: "Race search", weekly: "Weekly email", photo: "Profile photo checks", s180: "Your Strong at 180 plan"};
+const aiUsd = v => +v > 0 && +v < 0.005 ? "under $0.01" : money(v);
+function vAppAi(){ const hs = M.hs, A = hs && hs.app_ai;
+  let h = `<section class="card" id="app-ai"><h2>Mileset app AI</h2><p class="sub">What members' food logging, coach and check-ins cost. Estimated by the app from its price list, not the actual bill. Separate from Vesper's spend above.</p>`;
+  if (!A) return h + empty(!HQ.keyStr() ? "Unlock HQ to see what the app's AI costs." : hs ? "The app's server hasn't reported its AI spend yet." : "Waiting for the live numbers from the app.") + `</section>`;
+  if (!A.since) return h + empty("The app hasn't made an AI call yet.") + `</section>`;
+  const p = A.cap_usd ? 100 * A.today_usd / A.cap_usd : 0, turn = new Date(A.days[A.days.length - 1][0] + "T00:00:00Z").toLocaleTimeString("en-US", {hour: "numeric", timeZone: "America/New_York"});
+  const name = new Date(A.month + "-15T12:00:00Z").toLocaleDateString("en-US", {month: "long", timeZone: "UTC"}), all = A.features.reduce((s, f) => s + f[1], 0);
+  h += `<div class="m"><div class="l"><span>Today's spend</span><b class="num">${esc(aiUsd(A.today_usd))} of ${esc(money(A.cap_usd))}</b></div>${meter(p, hOf(p))}
+    <p class="xs mut" style="margin:6px 0 0">Each day starts at ${esc(turn)} Eastern. At the limit, the app pauses its AI until the next day.</p></div>`;
+  h += `<div class="kv"><div><span>${esc(name)} so far</span><b class="num">${esc(aiUsd(A.month_usd))}</b><span>this calendar month</span></div><div><span>Since ${esc(dayLbl(A.since))}</span><b class="num">${esc(aiUsd(A.total_usd))}</b><span>all time, ${esc(nf(A.calls))} AI call${A.calls === 1 ? "" : "s"}</span></div></div>`;
+  h += `<h3>App AI spend per day</h3>` + bars(A.days, 1, "money", "App AI spend per day");
+  h += `<h3>What it went to, last 30 days</h3>` + A.features.map(([k, v, n]) => `<div class="hbar"><b>${esc(AI_USE[k] || words(k))}</b>${meter(all ? 100 * v / all : 0)}<span class="v num" style="min-width:92px">${esc(aiUsd(v))}<span class="xs mut" style="display:block;font-weight:400">${esc(nf(n))} call${n === 1 ? "" : "s"}</span></span></div>`).join("");
   return h + `</section>`; }
 
 function outsideLine(AD){ const O = (AD.outside || []).filter(a => a.status === "active");
@@ -720,14 +767,14 @@ function vRevenue(){ const hs = M.hs, R = hs && hs.revenue;
     if (C.stripe_checked) notes.push("Payments last compared with Stripe " + ago(C.stripe_checked) + ".");
   }
   const say = notes.map(n => `<p class="sm mut">${esc(n)}</p>`).join("");
-  if (!R.any) return `<section class="card" id="revenue"><h2>No revenue yet</h2><p class="sub">Nobody has paid for Mileset yet.${R.charging ? " Paid plans are on, and the first payment shows here within a few minutes." : day ? " Paid plans start " + esc(day) + "." : ""} Founding members stay free and never count as revenue.</p>${+T.running || +T.finished ? trialRow : ""}${say}</section>`;
+  if (!R.any) return `<section class="card" id="revenue"><h2>No revenue yet</h2><p class="sub">Nobody has paid for Mileset yet.${R.charging ? " Paid plans are on, and the first payment shows here within a few minutes." : day ? " Paid plans start " + esc(day) + "." : ""} Founding members stay free and never count as revenue.</p><button type="button" class="btn small gap" data-go="#pnl">See money in and out</button>${+T.running || +T.finished ? trialRow : ""}${say}</section>`;
   const strip = kpis([
     {label: "Monthly revenue (MRR)", val: cents(R.mrr_cents), meta: "before store fees, yearly plans as a twelfth"},
     {label: "Paying members", val: nf(R.paying), meta: +R.paying_yearly ? nf(R.paying - R.paying_yearly) + " monthly, " + nf(R.paying_yearly) + " yearly" : "all monthly"},
     {label: "New in " + name, val: nf(R.new_month), meta: "paid for the first time"},
     {label: "Cancelled in " + name, val: nf(R.cancelled_month), meta: +R.leaving ? nf(R.leaving) + " still paid up, won't renew" : "renewal off, refunded or ended", h: +R.cancelled_month > +R.new_month ? "warn" : ""}]);
   return strip + `<section class="card" id="revenue"><h2>Money in ${esc(name)}</h2><div class="mrows">${
-      row("Members paid", cents(mo.gross_cents)) + (+mo.refunds_cents ? row("Refunds", cents(-mo.refunds_cents)) : "") + row("Apple and Stripe fees", cents(-mo.fees_cents), "Estimate: Apple " + R.apple_fee_pct + "%, Stripe 2.9% + 30¢") + row("Left for Mileset", cents(mo.net_cents), cents(all.net_cents) + " since the first payment", true)}</div></section>
+      row("Members paid", cents(mo.gross_cents)) + (+mo.refunds_cents ? row("Refunds", cents(-mo.refunds_cents)) : "") + row("Apple and Stripe fees", cents(-mo.fees_cents), "Estimate: Apple " + R.apple_fee_pct + "%, Stripe 2.9% + 30¢") + row("Left for Mileset", cents(mo.net_cents), cents(all.net_cents) + " since the first payment", true)}</div><button type="button" class="btn small gap" data-go="#pnl">See it next to costs</button></section>
     <section class="card" id="rev-split"><h2>Apple and web</h2><div class="table-wrap"><table><thead><tr><th>Where they pay</th><th class="num">Members</th><th class="num">MRR</th><th class="num">After fees, ${esc(name)}</th></tr></thead><tbody>${
       [["iPhone app (Apple)", R.paying_apple, R.mrr_apple_cents, mo.apple_net_cents], ["Website (Stripe)", R.paying_web, R.mrr_web_cents, mo.web_net_cents]].map(([l, n, m, net]) => `<tr><td><b>${esc(l)}</b></td><td class="num" data-lbl="Members">${esc(nf(n))}</td><td class="num" data-lbl="MRR">${esc(cents(m))}</td><td class="num" data-lbl="After fees">${esc(cents(net))}</td></tr>`).join("")}</tbody></table></div></section>
     <section class="card" id="rev-trials"><h2>Free trials</h2>${trialRow}${say}</section>`; }
@@ -857,7 +904,7 @@ function vSystem(){ const sub = activeSub("system");
   if (sub === "devices") return vDevices() + vMailbox();
   if (sub === "keys") return vMissing() + vTools();
   if (sub === "logs") return vHistory() + vFeed();
-  return vMoney(); }
+  return vPnl() + vMoney() + vAppAi(); }
 
 // ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with his passcode ----------
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
