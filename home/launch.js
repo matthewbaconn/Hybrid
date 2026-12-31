@@ -31,11 +31,7 @@
     ["Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.", "Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free."],
     ["Join by December 31", "Your plan"],
     ["Free for life", "Free to start"],
-    ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"],
-    // WHOOP and Oura let only a few members connect until they approve Mileset for more: homepage step 1 and the /get-the-app answer
-    ["Apple Watch, Garmin, WHOOP, Oura and more sync your workouts, sleep and recovery.", "Apple Watch and Garmin sync your workouts, sleep and recovery. WHOOP, Oura and Strava connect too, but their spots are limited right now."],
-    ["Garmin, Apple Health, WHOOP and Oura connect right away", "Garmin and Apple Health connect right away"],
-    ["Strava spots are limited right now (join the waitlist in one tap).", "WHOOP, Oura and Strava spots are limited right now, and Strava has a waitlist you join in one tap."]
+    ["Join now, never pay", "Free to start"], ["Try the beta", "Get the app"]
   ];
   var say = function(t){ WORDS.forEach(function(w){ if (t.indexOf(w[0]) >= 0) t = t.split(w[0]).join(w[1]); }); return t; };
   function dropOffer(){
@@ -98,7 +94,6 @@
     ".page[data-page=app] .inner>.lfree{max-width:none;margin:-12px 0 clamp(24px,4vh,40px);text-align:left;font-size:17px}.path .lnote{margin:0;text-align:left;font-size:15px}.how3-press{margin-top:26px;text-align:center}.how3-press a{color:var(--ink);display:inline-block;padding:10px 0}";
   d.head.appendChild(ls);
   if (home){
-    [].forEach.call(d.querySelectorAll(".how3-apps li"), function(li){ if (/^(WHOOP|Oura)$/.test($("b", li).textContent)){ var sp = $("span", li); sp.textContent += ". Spots are limited right now"; } });
     $(".how3-apps").insertAdjacentElement("afterend", make('<p class="how3-press"><a href="https://sustainhealth.fit/lifestyle/mileset-app/" target="_blank" rel="noopener">Read about us in Sustain Health Magazine</a></p>'));
     $(".how3-item h3").textContent = "Connect your watch, if you have one";
     $(".hero .ctas").insertAdjacentElement("afterend", make('<p class="lfree">' + PLAN_FREE + '</p>'));

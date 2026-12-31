@@ -94,7 +94,7 @@ ${header.replace(/\?src=5k[a-z0-9-]*/, "?src=" + o.src)}
 ${o.body}
 <section class="card cta">
   <h2 style="margin:0">${o.ctaTitle}</h2>
-  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura connect right away; Strava spots are limited right now. ${o.offer || "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features."}</p>
+  <p>${o.ctaText} Garmin, Apple Health (native in the iPhone app, iPhone Shortcut on the website), WHOOP and Oura all connect to Mileset; Strava has a waitlist. ${o.offer || "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features."}</p>
   ${cta.replace('<a href', '<a class="btn" href')}
 </section>
 
@@ -381,7 +381,7 @@ ${lens.map(([n, ws]) => `    <tr><td><b>${n} weeks</b></td><td>${esc(phases(ws))
     <tr><td><b>Does it keep hard days apart?</b><br>Heavy legs the night before intervals ruins both.</td><td>A hard run never lands the day after a heavy leg session, and nothing heavy goes on long-run day.</td></tr>
     <tr><td><b>Does food follow the training?</b><br>A long-run day and a rest day need different amounts.</td><td>Calorie, protein, carb and fat targets that add what each run and lift burns. Log with a photo, a barcode or a few words.</td></tr>
     <tr><td><b>Does it react to a bad night?</b><br>A plan that ignores sleep pushes you when you're worn out.</td><td>A readiness score from sleep, resting heart rate and HRV. On low days it suggests a shorter or easier session, one tap away.</td></tr>
-    <tr><td><b>Does it work with your watch?</b><br>Typing in every run gets old fast.</td><td>Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. WHOOP and Oura spots are limited right now. No watch is fine too.</td></tr>
+    <tr><td><b>Does it work with your watch?</b><br>Typing in every run gets old fast.</td><td>Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. No watch is fine too.</td></tr>
     <tr><td><b>Can life get in the way?</b><br>Everyone misses a Tuesday.</td><td>Move or skip any session, mark busy days, or take time off, and the week adjusts.</td></tr>
   </tbody></table>
 </section>
@@ -412,7 +412,7 @@ ${rows.map(r => `    <tr><td><b>${r.day}</b></td><td>${r.what}</td><td>${n(r.cal
     faq: [
       ["What is the best app for running and lifting?", "The one that plans both in the same week instead of tracking them side by side. Mileset is built for that: it places runs and lifts so hard days don't clash, sets food targets for each day and suggests an easier session when recovery is low. If you only run or only lift, an app made for that one thing may suit you better."],
       ["Is there one app for running, lifting and food tracking?", "Yes. Mileset puts a running plan, strength sessions and a food log in one app. Your calorie and macro targets come from the same plan, so they go up on long-run days and down on rest days."],
-      ["Which watches does Mileset work with?", "Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. WHOOP, Oura and Strava spots are limited right now, and Strava has a waitlist. With any other watch, or none, you can log workouts by hand."],
+      ["Which watches does Mileset work with?", "Garmin, WHOOP and Oura connect directly, and Apple Watch data comes in through Apple Health. Strava has a waitlist. With any other watch, or none, you can log workouts by hand."],
       ["Does it work on iPhone and Android?", "It runs in the browser on any phone, and you can add it to your Home Screen. The iPhone app also connects to Apple Health."],
       ["Is it only for marathon runners?", "No. Plans cover 5K to marathon and 50K trail, HYROX, triathlon, swimming and cycling events, and general fitness. It's fine for beginners too: early weeks can use run-walk intervals."],
     ],

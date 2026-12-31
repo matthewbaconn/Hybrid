@@ -1,5 +1,5 @@
 // The website's launch night lines (home/launch.js, from Jan 1, 2027 in New York): "Your plan is free", what to look for in the App Store,
-// the three money questions on /get-the-app, the magazine link and the WHOOP and Oura limits. None shows a moment before.
+// the three money questions on /get-the-app, and the magazine link. None shows a moment before.
 //   node tests/launch_night.mjs   (SHOTS=<dir> saves pictures)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -23,7 +23,7 @@ try {
     const y = await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), n = [...document.querySelectorAll(".hero .lfree, .hero .lnote")].map(e => e.getBoundingClientRect()); return {c: r(".hero .ctas").bottom, a: n[0].top, b: n[0].bottom, d: n[1].top, end: n[1].bottom, hero: r(".hero").bottom, fit: document.documentElement.scrollWidth <= innerWidth, vis: [...document.querySelectorAll(".hero .lfree, .hero .lnote")].every(e => getComputedStyle(e).opacity === "1")}; });
     t(y.c <= y.a && y.b <= y.d && y.end <= y.hero && y.fit && y.vis, n + ", homepage: under the buttons, inside the first screen's block, nothing overlaps " + (y.fit ? "" : "(too wide)"));
     t(!/113|athletes already|members/i.test(await p.innerText(".hero")), n + ", homepage: no member count");
-    t((await p.$$eval(".how3-apps li", l => l.filter(x => /WHOOP|Oura/.test(x.textContent)).map(x => /Spots are limited right now/.test(x.textContent)))).join() === "true,true" && /sleep and recovery\. WHOOP, Oura and Strava connect too, but their spots are limited right now/.test(w), n + ", homepage: WHOOP and Oura limits in the list and step 1");
+    t(/Apple Watch, Garmin, WHOOP, Oura and more sync your workouts, sleep and recovery/.test(w), n + ", homepage: step 1 names the devices plainly");
     t(/moves missed days, and sends workouts to your watch/.test(await p.evaluate(() => [...document.querySelectorAll(".pc")].pop().textContent)), n + ", homepage: the Pro card says what Pro adds");
     t((await p.textContent(".how3-item h3")) === "Connect your watch, if you have one", n + ", homepage: step 1 doesn't ask for a watch");
     t(await p.getAttribute(".how3-press a", "href") === "https://sustainhealth.fit/lifestyle/mileset-app/" && fs.readFileSync(path.join(root, "founder.html"), "utf8").includes("https://sustainhealth.fit/lifestyle/mileset-app/"), n + ", homepage: the magazine link is the founder page's");
@@ -35,7 +35,7 @@ try {
     t(await p.evaluate(() => { const a = document.querySelector(".path.main .lnote").getBoundingClientRect(), c = document.querySelector(".path.main").getBoundingClientRect(), g = document.querySelector(".path.main .asb, .path.main .go-l").getBoundingClientRect(); return a.top >= g.bottom && a.bottom <= c.bottom && document.documentElement.scrollWidth <= innerWidth; }), n + ", get the app: the App Store line is under the button, inside its card");
     const q = await p.$$eval(".faq details", l => l.slice(0, 4).map(x => [x.querySelector("summary").textContent, x.querySelector("p").textContent])), ld = await p.$$eval('script[type="application/ld+json"]', s => s.map(x => JSON.parse(x.textContent)).find(j => j["@type"] === "FAQPage").mainEntity.map(e => [e.name, e.acceptedAnswer.text]));
     t(q.map(x => x[0]).slice(0, 3).join("|") === "Is Mileset free?|What does Pro add?|How do I cancel?" && q.slice(0, 3).every((x, i) => x[0] === ld[i][0] && x[1] === ld[i][1]) && q[3][0] === "What do I need to start?", n + ", get the app: the three questions come first and match what search engines read");
-    const f = await all(p); t(!/WHOOP and Oura connect right away/.test(f) && /Garmin and Apple Health connect right away/.test(f) && /WHOOP, Oura and Strava spots are limited right now/.test(f) && !ld.some(x => /WHOOP and Oura connect right away/.test(x[1])), n + ", get the app: WHOOP and Oura limits"); t(!p.errs.length, n + ", get the app: no script errors " + p.errs);
+    t(!p.errs.length, n + ", get the app: no script errors " + p.errs);
     if (SHOTS){ await p.screenshot({path: path.join(SHOTS, "app-" + n.replace(" ", "-") + ".png")}); if (n === "iPhone"){ await p.$$eval(".faq details", l => l.slice(0, 3).forEach(x => x.open = true)); await p.$eval(".faq", e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 80)); await p.waitForTimeout(400); await p.screenshot({path: path.join(SHOTS, "app-questions.png")}); } }
     await p.context().close();
   }
@@ -47,7 +47,9 @@ try {
   // the App Store line: only while our server says the store still has 1.0. 1.1 out, or no answer (or an older server): gone, the rest stays
   for (const u of ["/", "/get-the-app"]) for (const [n, old] of [["1.1 is out", false], ["no answer about the version", null]]){ const p = await open(u, AF, {old}), w = await body(p); t(!/Look for Mileset|free update/.test(w) && w.includes(FREE) && !p.errs.length, u + ", " + n + ": the App Store line isn't there, the rest stays"); await p.context().close(); }
   // pages that say it in their own words, whatever the date
-  for (const f of ["support", "running-and-lifting-app", "5k-plan-for-beginners", "marathon-plan-that-adapts-to-sleep", "how-it-works"]) t(/WHOOP(, Oura and Strava| and Oura) spots are limited right now/.test(fs.readFileSync(path.join(root, f + ".html"), "utf8")), f + ": says WHOOP and Oura spots are limited");
+  // Boss, Dec 31, 2026: "dont say spots are limited anywhere". Strava isn't open to every new member, so wherever it's named as a way to connect it says waitlist
+  for (const f of [...fs.readdirSync(root).filter(x => /\.(html|js|txt)$/.test(x)).map(x => "home/" + x), "tools/seo-guides.mjs"]) if (/spots?( are| is)? limited|limited spots/i.test(fs.readFileSync(path.join(root, "..", f), "utf8"))) t(false, f + " says spots are limited");
+  for (const f of ["index", "get-the-app", "support"]) t(/Strava has a waitlist|New members join a waitlist/.test(fs.readFileSync(path.join(root, f + ".html"), "utf8")), f + ": Strava says waitlist");
   t(!/WHOOP,? and Oura connect immediately/.test(fs.readFileSync(path.join(root, "support.html"), "utf8")), "support: no longer promises WHOOP and Oura right away");
 } catch(e){ t(false, e.stack); }
 await b.close(); srv.close(); console.log(bad ? bad + " failed" : "all passed"); process.exit(bad ? 1 : 0);
