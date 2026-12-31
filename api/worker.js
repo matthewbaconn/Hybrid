@@ -104,6 +104,7 @@ async function aiAlert(env, a){
 }
 
 // Community (api/community.mjs): the only place one member's workouts are read for another
+import { connectAsk, ASK_AT } from "./connect_ask.mjs";   // one reminder to connect a watch or ring, a week in (Dec 30)
 const B13 = build13({ownerId: e => ownerId(e)});   // the Build 13 preview list: docs/build13-preview.md
 const COMMUNITY = community({b13: B13, HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
   ownerId: e => ownerId(e), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d), encodePolyline: q => encodePolyline(q),
@@ -2523,6 +2524,7 @@ async function memberPush(env, userId, kind, msg, st, L){
   if (n <= 0) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(userId, "p:" + kind, L.date).run();   // no phone reached: not counted
   return n;
 }
+const CONNECT = connectAsk({ok: B13.ok, open: B13.open, localNow: tz => localNow(tz), settingsOf: (e, id) => settingsOf(e, id), memberPush: (...a) => memberPush(...a), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d)});
 /* Dec 18: a members' email (the Friday email or another broadcast) went out in the last 18 hours: the optional pushes (lunch
    nudge, stats line) skip that day, so nobody gets an email and an extra push on the same day */
 async function mailedToday(env){
@@ -2814,12 +2816,12 @@ async function cron(env, ctx){
   // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
   // Dec 27 (crowd test, tests/crowd): their settings come along in the same read. Asking again for every member on every run used
   // up what Cloudflare lets one run ask for (10,000 calls) at about 800 members, and everyone after that got no reminder.
-  const usersSql = ios => "SELECT u.id, u.email, s.data AS st FROM users u LEFT JOIN settings s ON s.user_id = u.id WHERE EXISTS (SELECT 1 FROM push_subs p WHERE p.user_id = u.id)" +
+  const usersSql = ios => "SELECT u.id, u.email, u.created, s.data AS st FROM users u LEFT JOIN settings s ON s.user_id = u.id WHERE EXISTS (SELECT 1 FROM push_subs p WHERE p.user_id = u.id)" +
     (ios ? " OR EXISTS (SELECT 1 FROM push_ios i WHERE i.user_id = u.id)" : "");
   let users; try { users = (await env.DB.prepare(usersSql(true)).all()).results; } catch(e){ users = (await env.DB.prepare(usersSql(false)).all()).results; }
   const board = await morningBoard(env).catch(async e => { await logEvent(env, "cron_user", false, "morning " + errName(e)); return null; });   // the morning check-in, for everyone at once
   let mailed; const mailedNow = () => mailed || (mailed = mailedToday(env));   // the same answer for everyone: asked once a run
-  await eachOf(users, 5, async ({id, email, st: saved}) => {
+  await eachOf(users, 5, async ({id, email, created, st: saved}) => {
     try {
       const st = readSettings(saved), L = localNow(st.tz);
       // Dec 21: no Strava read here any more. It used to ask Strava about every member every hour, beside the notices Strava
@@ -2834,6 +2836,7 @@ async function cron(env, ctx){
         if (c && await once(env, id, "day1", L.date)) await memberPush(env, id, "day1", c, {...st, morning: L.hm < "07:00" && L.hm < st.morning ? L.hm : st.morning}, L);
       }
       if (board) await morningTurn(env, id, st, L, board, U);
+      if (inWindow(L.hm, ASK_AT)) await CONNECT.turn(env, {id, created}, st, L, U, mailedNow);
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm) && !HP.pauseOn(u.plan, tm)){   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
@@ -5161,6 +5164,7 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("UPDATE gear SET " + sets.join(", ") + " WHERE id = ? AND user_id = ?").bind(...vals, m[1], user.id).run();
     return {ok: true, gear: await gearOf(env, user.id)};
   }
+  if (M === "POST" && path === "/api/connect-ask") return CONNECT.popup(env, user);
   if (M === "PUT" && path === "/api/settings"){
     const b = await body(req), cur = await settingsOf(env, user.id), next = {...cur};
     if (typeof b.tz === "string" && b.tz.length < 60){ try { new Intl.DateTimeFormat("en", {timeZone: b.tz}); next.tz = b.tz; } catch(e){} }
@@ -5172,6 +5176,7 @@ async function route(req, env, path, ctx){
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
     if (Array.isArray(b.tips)) next.tips = TIP_TABS.filter(k => b.tips.includes(k) || (cur.tips || []).includes(k));   // tab tips already seen: only ever added to
+    if (typeof b.nowatch === "boolean") next.nowatch = b.nowatch;   // "No watch? Check in instead" (Dec 30): true on every phone they use
     if (b.new_look === true) next.new_look = true;   // the "Time for a new look" card was shown (Dec 22): once per account
     if (b.notif_ask === null) delete next.notif_ask; else if (/^\d{4}-\d{2}-\d{2}$/.test(b.notif_ask || "")) next.notif_ask = b.notif_ask;
     // heart rate zones: % of max HR or of lactate threshold HR
