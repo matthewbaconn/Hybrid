@@ -62,7 +62,7 @@ try {
   const cols = [...M.matchAll(/^\s+(\w+)\s+(TEXT|INTEGER)/gm)].map(m => m[1]);
   t(cols.join() === "day,src,step,n" && !/ALTER|DROP|DELETE|UPDATE/i.test(M.replace(/--.*$/gm, "")), "migration 0042 is add-only: guest_steps(day, src, step, n)");
   const R = W.slice(W.indexOf('path === "/api/guest-step"'), W.indexOf('path === "/api/report"'));
-  t(/GUEST_STEPS\.includes\(st\)/.test(R) && /guestSrc\(b\.src\)/.test(R) && /await limit\(env, "gstep:"/.test(R), "the endpoint keeps only listed steps, groups the tag and is rate limited");
+  t(/GUEST_STEPS\.includes\(st\)/.test(R) && /guestSrc\(b\.src\)/.test(R) && /await limit(?:Burst)?\(env, "gstep:"/.test(R), "the endpoint keeps only listed steps, groups the tag and is rate limited");
   t(!/INSERT INTO guest_steps[^;]*CF-Connecting-IP/.test(R) && R.includes(".bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run()"), "only the day, tag group and step are stored");
   const gs = new Function(W.slice(W.indexOf("const GUEST_SRC"), W.indexOf("const OWN_COOKIE")) + "\nreturn guestSrc;")();
   t(gs("home-goal") === "home" && gs("calc-pace") === "calc" && gs("ig_bio") === "ig" && gs("") === "none" && gs("jane.doe@gmail.com") === "other" && gs("<script>") === "other" && gs("x".repeat(500)) === "other",
