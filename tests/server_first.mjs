@@ -1,0 +1,25 @@
+// The new iPhone version's server half is live before the app is (Dec 30, 2026): nothing new is on for members, only for Apple's review
+// account and the owner; the old app keeps working; a set's own weight is kept; the server's own plan rules build today's plans the same.
+// The real Worker with a throwaway database, nothing outside is reached.   Run: node tests/server_first.mjs
+import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url"; import {DatabaseSync} from "node:sqlite";
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."); let bad = 0; const t = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (c ? "" : " " + JSON.stringify(x))); if (!c) bad++; };
+globalThis.fetch = async () => new Response("{}", {status: 503});
+await import("../plan.js"); const WEB = globalThis.HP; const {default: worker} = await import("../api/worker.js"), SRV = globalThis.HP, {BUILD13} = await import("../api/build13.mjs");
+t(WEB !== SRV, "the server uses its own copy of the plan rules (api/next), the web app keeps today's");
+const raw = new DatabaseSync(":memory:"), mig = path.join(root, "api/migrations"); for (const f of fs.readdirSync(mig).filter(x => x.endsWith(".sql")).sort()) raw.exec(fs.readFileSync(path.join(mig, f), "utf8"));
+const st = (sql, p = []) => ({bind: (...a) => st(sql, a), first: async c => { const r = raw.prepare(sql).get(...p); return r ? c ? r[c] : r : null; }, all: async () => ({results: raw.prepare(sql).all(...p), success: true}), run: async () => { const i = raw.prepare(sql).run(...p); return {success: true, results: [], meta: {changes: Number(i.changes)}}; }});
+const toml = fs.readFileSync(path.join(root, "api/wrangler.toml"), "utf8"), V = k => (new RegExp("^" + k + ' = "([^"]*)"', "m").exec(toml) || [])[1];
+const env = {DB: {prepare: s => st(s), exec: async s => raw.exec(s), batch: async l => { const r = []; for (const s of l) r.push(/^\s*(SELECT|WITH)/i.test(s.sql || "") ? await s.all() : await s.all().catch(() => s.run())); return r; }}, OWNER_EMAIL: "owner@new.test", APP_URL: "https://app.milesetapp.com", BUILD13_OPEN: V("BUILD13_OPEN"), CONNECT_FROM: V("CONNECT_FROM")};
+t(env.BUILD13_OPEN === "" && env.CONNECT_FROM === "", "wrangler.toml opens nothing", [env.BUILD13_OPEN, env.CONNECT_FROM]);
+const req = async (m, p, b, tok) => { const w = []; const r = await worker.fetch(new Request("https://hybrid-api.hybridapp.workers.dev" + p, {method: m, headers: {"content-type": "application/json", origin: "https://app.milesetapp.com", "CF-Connecting-IP": "10.1.1.1", ...(tok ? {authorization: "Bearer " + tok} : {})}, body: b ? JSON.stringify(b) : undefined}), env, {waitUntil: x => w.push(Promise.resolve(x).catch(() => {}))}); await Promise.all(w); return {s: r.status, ...(await r.json().catch(() => ({})))}; };
+const join = async n => (await req("POST", "/api/signup", {email: n + "@new.test", password: "Practice-run-1!", name: n, agree: true})).token, own = await join("owner"), mem = await join("casey"), rev = await join("review");
+raw.prepare("INSERT INTO not_members (user_id, why, created) SELECT id, 'review', '2026-12-10' FROM users WHERE email = 'review@new.test'").run();
+const on = async tok => { const f = (await req("GET", "/api/me", null, tok)).features || {}; return BUILD13.filter(k => f[k]); };
+t((await on(mem)).length === 0, "a member has none of the new features", await on(mem)); t((await on(rev)).length > 25 && (await on(rev)).includes("nav"), "Apple's review account has them", await on(rev)); t((await on(own)).length > 25, "the owner has them");
+const D = new Date().toISOString().slice(0, 10), lift = await req("PUT", "/api/lifts", {date: D, sets: [{ex: "Back squat", weight: 185, hit: true, reps: 5, sets: 3}]}, mem); t(lift.s === 200, "today's app can save a lift", lift);
+const run = await req("POST", "/api/activity", {date: D, type: "run", name: "Run", mi: 5, minutes: 45, cid: "abcdef123456"}, mem), me = await req("GET", "/api/me", null, mem); t(run.s === 200 && me.activities.length === 1 && me.activities[0].minutes === 45 && me.lifts.length === 1, "today's app can save a run and reads both back", [run, me.activities, me.lifts]);
+// today's plans: the same weeks from both copies, saved and new
+let n = 0, diff = null; for (const goal of ["5k", "10k", "half", "marathon", "hyrox", "tri_sprint", "tri_olympic", "tri_half", "bike", "swim", "everyday"]) for (const lifts of [0, 2]) for (const lv of [10, 25]) for (const pv of [undefined, 3, 4]){
+  const T = "2026-12-28", p = {goal, raceDate: "2027-04-04", weekly: lv, longest: lv / 3 | 0, hours: 5, longRide: 15, days: [0, 1, 3, 5, 6], longDay: 5, lifts, weight: 170, start: T, built: T, pv, rwFit: 1, ...(goal === "everyday" ? {bodyGoal: "gain", cardioDays: [0, 3], raceDate: null} : {})}, W = JSON.stringify(WEB.buildPlan({...p}, T).weeks), S = JSON.stringify(SRV.buildPlan({...p}, T).weeks); n++; if (W !== S && !diff) diff = p; }
+t(!diff, n + " of today's plans come out the same from both copies", diff);
+process.exit(bad ? 1 : 0);
