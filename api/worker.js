@@ -39,6 +39,7 @@ import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, 
 import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { SWIM_X, garminSwim, garminDist, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
+import {checkWorkout, checkLift} from "./number_sense.mjs";
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
@@ -1918,7 +1919,7 @@ let lastCoachError = "";
 /* health log for the nightly check: cron runs, Strava notices and syncs, notifications, AI calls */
 function retryExports(env, ctx){
   // Log through the original binding so the counter cannot count itself.
-  return withExportRetry(env, () => ctx.waitUntil(logEvent(env, "db_rescued", true, "")));
+  return withExportRetry(env, why => ctx.waitUntil(logEvent(env, "db_rescued", true, why || "")));
 }
 async function logEvent(env, kind, ok, detail){
   try { await env.DB.prepare("INSERT INTO events (ts, kind, ok, detail) VALUES (?, ?, ?, ?)").bind(now(), kind, ok ? 1 : 0, safeDetail(detail)).run(); } catch(e){}
@@ -4747,9 +4748,15 @@ async function route(req, env, path, ctx){
     const b = await body(req), list = Array.isArray(b.items) ? b.items.slice(0, 12) : [];
     if (!isDate(b.date) || !list.length) throw new HttpError(400, "Bad food entry.");
     const meal = MEALS.includes(b.meal) ? b.meal : "Snack", t = now();
-    const rows = list.map(x => ({id: rand(10), date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    // Dec 30: a slip in the number (12000 calories, 4500 g) used to be saved as it was, or as 0 from 20,000 up. It gets a message instead.
+    // cid: the app's own id for one tap on Save, so sending it again after a lost reply never adds the food twice.
+    for (const x of list) for (const [k, max, what] of [["cal", 10000, "calories"], ["protein", 1000, "protein"], ["carbs", 1500, "carbs"], ["fat", 1000, "fat"]])
+      if (Number(x && x[k]) > max) throw new HttpError(400, "That's too " + (k === "cal" ? "many " : "much ") + what + " for one food. Check the number.");
+    const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : "";
+    const ids = await Promise.all(list.map((x, i) => cid ? sha256(user.id + "|food|" + cid + "|" + i).then(h => h.slice(0, 20)) : rand(10)));
+    const rows = list.map((x, i) => ({id: ids[i], date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
     if (!rows.length) throw new HttpError(400, "Add a food name.");
-    await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING")
       .bind(x.id, user.id, x.date, x.meal, x.name, x.cal, x.protein, x.carbs, x.fat, t)));
     return {items: rows};
   }
@@ -4974,8 +4981,12 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
-    const mi = Math.max(0, Math.min(200, Number(b.mi) || 0)), minutes = n0(b.minutes);
+    const minutes = n0(b.minutes), auto = /^[a-z0-9]{6,40}$/.test(String(b.cid || ""));
+    // Dec 30: a distance nobody could cover in that time is a mistake, not a workout (api/number_sense.mjs)
+    const sane = checkWorkout({type, mi: Math.max(0, Number(b.mi) || 0), minutes, avg_hr: n0(b.avg_hr)}, {auto, route: Array.isArray(b.route) && b.route.length > 1});
+    const mi = Math.min(200, sane.mi);
     if (!isDate(b.date) || (!mi && !minutes)) throw new HttpError(400, "Add a distance or a time.");
+    if (sane.err) throw new HttpError(400, sane.err);
     const x = {id: rand(10), source: "manual", date: b.date, type, name: String(b.name || "").trim().slice(0, 80) || String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[type],
       mi: Math.round(mi * 100) / 100, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
       sport: String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || null, rpe: n0(b.rpe) >= 1 && n0(b.rpe) <= 10 ? n0(b.rpe) : null, venue: ["treadmill", "outside"].includes(b.venue) ? b.venue : null};
@@ -5319,6 +5330,7 @@ async function route(req, env, path, ctx){
     const ops = b.sets.filter(x => x && String(x.ex || "").trim()).map(x => {
       const w = x.weight === null || x.weight === "" ? null : Number(x.weight);
       if (w != null && !(w >= 0 && w <= 2000)) throw new HttpError(400, "Weights should be in pounds.");
+      const slip = checkLift(x.ex, w); if (slip) throw new HttpError(400, slip);
       const r = x.reps == null || x.reps === "" ? null : Math.round(Number(x.reps)), n = x.sets == null || x.sets === "" ? null : Math.round(Number(x.sets));
       if (r != null && !(r >= 0 && r <= 1000)) throw new HttpError(400, "Reps should be a number.");
       if (n != null && !(n >= 1 && n <= 20)) throw new HttpError(400, "Sets should be 1 to 20.");

@@ -5381,7 +5381,24 @@ function meCacheSet(j){
   catch(e){ try { localStorage.removeItem(MECACHE); } catch(e2){} }
 }
 const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
-let offlineBoot = false;
+let offlineBoot = false, bootStuck = "", bootT = 0;
+/* the account couldn't be read when the app opened: asked again after about 8, 20 and 45 seconds, then every 90 (spread out, so a
+   crowd doesn't come back in one wave). Whatever the member is in the middle of is left alone until it's closed. */
+function bootAgain(n){
+  clearTimeout(bootT); if (!offlineBoot && !bootStuck) return;
+  bootT = setTimeout(async () => {
+    if (!token || (!offlineBoot && !bootStuck)) return;
+    if (document.visibilityState !== "visible" || (typeof PL !== "undefined" && PL) || (typeof GT !== "undefined" && GT) || setup || $(".back:not(.out)") || document.querySelector("#app :is(input,textarea,select):focus")) return bootAgain(n);
+    if (!(await bootTry())) bootAgain(n + 1);
+  }, ([8, 20, 45][n] || 90) * 1000 * (.8 + Math.random() * .4));
+}
+async function bootTry(){
+  try { const j = await api("GET", "/api/me"), first = !!bootStuck; offlineBoot = false; bootStuck = ""; loading = false; loadAccount(j); render(); if (first) setTimeout(plRestore, 300); return true; }
+  catch(e){ if (!token){ loading = false; bootStuck = ""; offlineBoot = false; render(); } return false; }   // logged out meanwhile: the log in page, never the grey one
+}
+/* no saved copy on this phone either: say so and offer to try again. They're still logged in, so never the page for new people */
+function bootWait(e){ loading = true; bootStuck = e && e.message || "Couldn't load your plan."; render(); hideSplash(); bootAgain(0); }
+const bootHtml = () => '<div class="view"><section class="card"><h2 class="sec-t">Couldn\'t load your plan</h2><p class="sub">You\'re still logged in and nothing is lost. Mileset keeps trying by itself.</p><p class="err" role="alert">' + esc(bootStuck) + '</p><button class="btn primary block" type="button" data-act="boottry">Try again</button></section></div>';
 addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
 let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
 let proUsed = null;   // photo meals, coach answers and workouts sent to Garmin by day (paying members, once charging starts)
@@ -14985,6 +15002,7 @@ function paneShow0(key, html){
 }
 function render(){
   rateLater();
+  if (loading && bootStuck && token){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + bootHtml(); return; }
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
@@ -16082,7 +16100,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "429";
+const APP_VERSION = "430";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -19172,6 +19190,7 @@ document.addEventListener("click", ev => {
   if (act === "askwk"){ askWeekSave(+a.dataset.m, +a.dataset.i); return; }
   if (act === "askwkno"){ const x = ask.msgs[+a.dataset.m], y = x && x.actions && x.actions[+a.dataset.i]; if (y) delete y.prev; askRender(); return; }
   if (act === "askrep"){ const m = ask.msgs[+a.dataset.m]; if (!m || m.reported) return; m.reported = true; askRender(); if (mode === "account") api("POST", "/api/report", {text: "[AI Coach Flag] " + String(m.text || "").slice(0, 400), info: {kind: "ai_coach"}}).catch(() => {}); toast("Reported for review. Thanks for letting us know."); return; }
+  if (act === "boottry"){ a.disabled = true; a.textContent = "Trying…"; bootTry().then(ok => { if (!ok && bootStuck){ a.disabled = false; a.textContent = "Try again"; toast("Still not reaching Mileset. It keeps trying."); } }); return; }
   if (act === "edit" || act === "adjust"){ if (act === "adjust") haptic("light"); if (!plan.profile.sample) return edOpen(act === "adjust"); closeMenu(); scr = null; const p = plan.profile.sample ? blankProfile() : {...plan.profile}; delete p.sample; delete p.start; setup = {step: 0, p}; render(); window.scrollTo(0, 0); return; }
   if (act.startsWith("gp-") && edAct(act, a)) return;
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
@@ -19393,9 +19412,9 @@ if (!token) gsiCfg();   // ask about Google before the log-in screen opens, so i
 function oldMoreLink(){ if (hash0 !== "#more") return false; try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){} profileSheet(); return true; }
 if (isNativeIOS) iosLocalOff();
 if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else if (!oldMoreLink()) notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } if (isNativeIOS) iosLocalListen(); })
-  .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
-    if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); oldMoreLink(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
-    if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
+  .catch(e => { loading = false; const c = token && meCacheGet();   // Dec 30: a server error too, not only no signal: a member with a plan never lands on the page for new people. tests/reopen_busy.mjs
+    if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); oldMoreLink(); setTimeout(plRestore, 300); toast(e && e.net ? "No signal. Showing what's on your phone; it updates when you're back online." : "Mileset is busy right now. Showing what's on your phone; it updates in a moment."); bootAgain(0); return; }
+    if (token){ bootWait(e); return; } render(); hideSplash(); toast(e.message); });
 if (isNativeIOS){
   // Links in the iPhone app (Dec 11): a web page opens in an in-app Safari sheet with a Done button, like Strava and Runna,
   // instead of replacing the app with a page that has no way back. The bundled privacy.html opens the live policy page.
