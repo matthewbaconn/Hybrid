@@ -7517,8 +7517,11 @@ function checkVersion(){
   lastVerCheck = Date.now();
   fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t && verHash(t) !== myVer){ newVer = true; reloadIfIdle(); } }).catch(() => {});
 }
+/* Dec 31: a new version never loads over a guided strength workout, a sign-up or log-in that was started, or numbers typed but not saved (coming back from
+   another app, nothing has the keyboard any more, so typing() alone let it). It loads the next time the app is opened instead. */
+const midWay = () => !!GT || [...document.querySelectorAll("input,textarea")].some(e => e.getClientRects().length && !/^(checkbox|radio|range|file|button|submit|hidden)$/.test(e.type) && e.value !== "" && (!!authv || e.value !== e.defaultValue));
 function reloadIfIdle(){
-  if (!newVer || typing() || loading || setup || PL || (fs && fs.busy) || (ci && ci.busy)) return;   // never mid-run (Dec 8)
+  if (!newVer || typing() || midWay() || loading || setup || PL || (fs && fs.busy) || (ci && ci.busy)) return;   // never mid-run (Dec 8)
   try { sessionStorage.setItem("hy-upd", JSON.stringify({scr, tab, y: window.scrollY, at: Date.now()})); } catch(e){}
   if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}).finally(() => location.reload());
   else location.reload();
@@ -7526,7 +7529,7 @@ function reloadIfIdle(){
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
 /* A new day: the app can sit open in the background overnight, and TODAY is set when it starts. Start it fresh when the
    date has changed, so "today" is really today (yesterday's workout and an opened check-in used to stay on screen). */
-function newDay(){ if (isoLocal(new Date()) === TODAY || typing() || loading || setup || PL || (fs && fs.busy) || (ci && ci.busy)) return; location.reload(); }
+function newDay(){ if (isoLocal(new Date()) === TODAY || typing() || midWay() || loading || setup || PL || (fs && fs.busy) || (ci && ci.busy)) return; location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") newDay(); });
 addEventListener("focus", newDay); setInterval(newDay, 5 * 60e3);
 /* Watch connected and the survey was only opened, not answered: leaving the app puts the watch's numbers back. */
