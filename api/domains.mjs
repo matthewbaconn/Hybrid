@@ -25,6 +25,12 @@ export const isLive = env => !!env && String(env.MILESET_DOMAIN || "").toLowerCa
 export const appHome = env => isLive(env) ? "https://" + NEW.app + "/" : ((env && env.APP_URL) || "https://" + OLD.app + "/");
 export const siteHome = env => "https://" + (isLive(env) ? NEW.site : OLD.site) + "/";
 
+/** The two addresses Apple and Stripe send payment messages to. App Store Connect and Stripe were given them on the app's address, which
+ * only served pages and answered 405, so no message ever arrived (Dec 31, 2026). A POST to exactly these two is handled by the API,
+ * which checks the store's signature as always; everything else on the app's address stays as it was. tests/store_hooks.mjs */
+const STORE_HOOKS = new Set(["/api/billing/apple/notifications", "/api/billing/stripe/webhook"]);
+export const isStoreHook = (host, method, pathname) => host === NEW.app && method === "POST" && STORE_HOOKS.has(pathname);
+
 /** CORS: the caller's origin if it's one of ours, else the canonical app origin. */
 export function allowOrigin(origin, env){ return ORIGINS.includes(origin) ? origin : appHome(env).replace(/\/$/, ""); }
 /** Where a Strava/Garmin sign-in sends the person back: the app address they started from. */
