@@ -4,7 +4,7 @@
    time and laps without a distance, so rest can't be taken off with those. The average speed is the only number that can
    leave rest out: distance / speed is the time spent swimming. When that says nothing new and the swim has several laps (a
    watch starts one at each rest), the swimming time isn't known, and no pace is shown rather than a wrong one. */
-import "../units.js";
+import "./next/units.js";
 const MI = 1609.344, POOLS = [22.86, 25, 50, 30.48, 33.33];
 // What the member's own pages and review need from a workout's stats and laps, never the samples or the route.
 export const SWIM_X = "CASE WHEN COALESCE(type_set, type) = 'swim' THEN json_object('len', json_extract(stats, '$.len'), 'pool', json_extract(stats, '$.pool'), 'm', json_extract(stats, '$.swimM'), " +

@@ -1,5 +1,7 @@
-import "../units.js";
-import "../plan.js";
+import "./next/units.js";
+import { build13 } from "./build13.mjs";
+import {coachInfo, reportAlert} from "./report.mjs";
+import "./next/plan.js";
 import "../hq/srcname.js";   // plain names for sign-up sources (Dec 22), shared with HQ
 import { postWebPush, pushOutcome } from "./push_payload.mjs";
 import { safeDetail, errName, whyOf, refusalWhy, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
@@ -35,10 +37,11 @@ import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, keepKind, noName, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct, sleepStages } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
-import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, liftedOf, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
+import { budgetCheck, joinDay, pendingKinds, EVENING_AT, eveningCopy, day1Copy, recapCopy, loggedCopy, foodNudge, statsLine, deviceOff, isQuiet, FOOD_AT, liftedOf, liftEachOf, workoutPush, nextLine, dayPhrase, tidy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { nightCopy, lateCopy, noneCopy, noneAt, nightEarly, morningOpen, inHalfHour, todayOf, LATE_AT } from "./morning.mjs";   // the morning check-in waits for the night (Dec 28)
 import { packTrack, garminRows, stravaRows, pointRows} from "./track.mjs";   // colored route maps (Dec 21, migration 0071)
 import { SWIM_X, garminSwim, garminDist, poolOf, swimNumbers, swimForCoach, swimAsk, showSwims } from "./swims.mjs";   // a swim's yards, time without rest and pace per 100 (Dec 29)
+import {checkWorkout, checkLift} from "./number_sense.mjs";
 import { garminSummary, garminDetail, stravaStats, stravaLaps } from "./act_stats.mjs";   // full workout details (Dec 22, migration 0073)
 import { getWeather, findPlace } from "./weather.mjs";
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";
@@ -75,6 +78,14 @@ const enc = new TextEncoder();
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 const rand = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const now = () => new Date().toISOString();
+// Exact manual time uses the existing optional stats JSON. Older clients read minutes.
+const manualSecondsSQL = "CASE WHEN source = 'manual' THEN json_extract(stats, '$.seconds') END AS seconds";
+function manualTime(b){
+  if (!("seconds" in b)) return {minutes: n0(b.minutes), seconds: null};
+  const seconds = b.seconds;
+  if (!Number.isSafeInteger(seconds) || seconds < 0 || Math.round(seconds / 60) >= 20000) throw new HttpError(400, "Check the workout time.");
+  return {seconds, minutes: seconds ? Math.max(1, Math.round(seconds / 60)) : 0};
+}
 const n0 = x => { x = Math.round(Number(x)); return Number.isFinite(x) && x >= 0 && x < 20000 ? x : 0; };
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
@@ -95,7 +106,9 @@ async function aiAlert(env, a){
 }
 
 // Community (api/community.mjs): the only place one member's workouts are read for another
-const COMMUNITY = community({HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
+import { connectAsk, ASK_AT } from "./connect_ask.mjs";   // one reminder to connect a watch or ring, a week in (Dec 30)
+const B13 = build13({ownerId: e => ownerId(e)});   // the Build 13 preview list: docs/build13-preview.md
+const COMMUNITY = community({b13: B13, HttpError, body: q => body(q), limit: (e, k) => limit(e, k), limitBurst: (e, k) => limitBurst(e, k), rand, now, cleanText: (t, n) => cleanText(t, n), nickKey: t => nickKey(t),
   ownerId: e => ownerId(e), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d), encodePolyline: q => encodePolyline(q),
   // a new profile photo is looked at once, before anyone can see it: "ok", "no", or null when it couldn't be checked (then it isn't saved)
   checkPhoto: async (e, user, data) => {
@@ -329,7 +342,8 @@ async function auth(req, env){
     "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
   ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
-  await touchSeen(env, row.id);
+  // Build 13: the iPhone sent last night's sleep by itself. Nobody opened the app, so it isn't a visit (HQ's active members, quiet-member emails)
+  if (req.headers.get("X-Mileset-Background") !== "1") await touchSeen(env, row.id);
   return row;
 }
 /* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). The answer goes in
@@ -382,6 +396,7 @@ async function ownerIdRaw(env){
    "ask" (the coach bar) was released Nov 17 after its stress test passed, so the list is empty for now.
    PREVIEW_ADD is for tests only (tests/ask.mjs sets it to "ask" so the owner-only switch stays tested); it can only
    narrow who sees a feature, never widen it. */
+/* Held for Build 13 (Apple's review account and the owner have them early): a separate list, api/build13.mjs. */
 const PREVIEW = new Set([]);   // Nov 18 6:13am, Matthew: "Everything should be live for all clients": liftdays, rough, refreward and source released; ready2, rename and ask released Nov 17
 const REWARD_NEED = 2;   // referral reward: training partners who joined through your link and built a plan
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
@@ -653,9 +668,12 @@ async function creatorLanding(req, env, ctx, u, raw){
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
 // Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
 // first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+// the first-time tab tips (Dec 25): while the name is held, the early accounts have them; once it's open, only members in their first 30 days do
+const TIP_TABS = ["today", "plan", "food", "training", "activities", "moved"];   // moved: this member has seen the card about the new bar (nav)
+const tipsFor = (env, user, f) => ({...f, tabtips: !!f.tabtips && (!B13.open(env, "tabtips") || Date.now() - Date.parse(user.created || 0) < 30 * 864e5)});
 const ONB_SCREENS = ["meal", "gear", "start", "first"];
 const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
-  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
+  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close", "done"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
 const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite", "meta"];   // invite-<surface> (Dec 5): member invite links
@@ -1734,6 +1752,7 @@ async function garminSend(env, userId, opts, R){
   const st = await settingsOf(env, userId), L = localNow(st.tz), today = L.date;
   const U = await loadUser(env, userId, today); if (!U || !U.plan) return {ok: false, why: "no_plan"};
   U.plan.hrZones = HP.zonesFrom(st, U.plan.profile && U.plan.profile.age);   // runs by heart rate get bpm targets on the watch
+  U.plan.byFeel = await B13.ok(env, userId, "simple") && !HP.paceKnown(U.plan, U.acts, today).known;   // Build 13: no guessed pace on a new runner's watch
   R.step = "token";
   const tok = await garminToken(env, link);
   let perms = null; try { perms = JSON.parse(link.permissions || "null"); } catch(e){}
@@ -1856,7 +1875,7 @@ async function loadUser(env, userId, today, known){   // known: this member's se
   const since = HP.addDays(today, -70);
   const [p, a, w, c, f, u, hd] = await env.DB.batch([
     env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(userId),
-    env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, said, said_auto, mi, minutes, cal, avg_hr, laps, work_pace, sport, rpe, venue, tag, elev_ft, wear, descr, note, gear_id, start_local, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(userId, since),
+    env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, said, said_auto, mi, minutes, " + manualSecondsSQL + ", cal, avg_hr, laps, work_pace, sport, rpe, venue, tag, elev_ft, wear, descr, note, gear_id, start_local, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(userId, since),
     env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -200)),
     env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
     env.DB.prepare("SELECT date, cal FROM food WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
@@ -1889,18 +1908,28 @@ async function loadUser(env, userId, today, known){   // known: this member's se
    only if the profile is still the one we read (a change made on the phone at the same moment wins). Mornings only: later in the day
    someone may be out training, and the app does it when it's opened. Returns the member again with the new day, or null. */
 const EASE_UNTIL = "12:00";
+/* After a hard workout (Build 13, held as `hardnext`): HP.hardEase, the same rule the app runs. Only for a member whose app has done it
+   once (profile.autoHd), because an older iPhone app would call the change their own pick and show no Undo. Strava's workouts are
+   never looked at (HP.ownActs), and Garmin's only once `hardgarmin` is open. */
+async function hardStep(env, userId, U, date, isOpen){
+  if (!Array.isArray(U.profile.autoHd) || !HP.hardEase(U.plan, {date, acts: U.acts, isOpen})) return null;   // no database read on an ordinary morning
+  return await B13.ok(env, userId, "hardnext") ? HP.hardEase(U.plan, {date, acts: U.acts, isOpen, garmin: await B13.ok(env, userId, "hardgarmin")}) : null;
+}
 async function easeDay(env, userId, U, L){
   if (!U || !U.plan || U.free || L.hm >= EASE_UNTIL || HP.preStart(U.plan, L.date) || HP.pauseOn(U.plan, L.date)) return null;
   const day = HP.dayOf(U.plan, L.date); if (!day) return null;
   const m = HP.dayMatches(U.plan, U.acts, L.date), cv = HP.coveredBy(U.plan, U.acts, L.date, m), r = readyOf(U, L.date);   // the same score the member sees, recent training included
-  const x = HP.autoEase(U.plan, {date: L.date, r, isOpen: i => !m[i] && !cv[i] && !U.done.has(L.date + "-" + i), build: U.rebuild});
+  const isOpen = i => !m[i] && !cv[i] && !U.done.has(L.date + "-" + i);
+  const x = HP.autoEase(U.plan, {date: L.date, r, isOpen, build: U.rebuild}) || await hardStep(env, userId, U, L.date, isOpen);
   if (!x) return null; const s = JSON.stringify(x.profile); if (s.length > 60000) return null;
   const w = await env.DB.prepare("UPDATE profiles SET data = ?, updated = ? WHERE user_id = ? AND data = ?").bind(s, now(), userId, U.raw).run(); if (!w.meta.changes) return null;
-  await logEvent(env, "auto_ease", true, x.kind + " " + x.level);
+  await logEvent(env, "auto_ease", true, x.kind + (x.level == null ? "" : " " + x.level));
   await garminWorkouts(env, userId).catch(e => logEvent(env, "garmin_workout", false, "ease " + whyOf(e)));
   return await loadUser(env, userId, L.date);
 }
-const easedOn = (U, date) => ((HP.dayOf(U.plan, date) || {}).sessions || []).filter(HP.isEased);
+const easedOn = (U, date) => ((HP.dayOf(U.plan, date) || {}).sessions || []).filter(HP.isLowEased);   // for a low score only: the coach's words below are about recovery
+// "Eased after a hard workout" reaches the coach only when that workout is one the AI may read (U is noStrava's copy)
+const whyForAi = (U, date, s) => HP.isHardEased(s) && !HP.hardBefore(U.plan, U.acts, date) ? "" : s.why;
 function sessionsText(U, date, fbk){
   const day = HP.dayOf(U.plan, date); if (!day || !day.sessions.length) return "Rest day";
   return day.sessions.map((s, i) => { const k = date + "-" + i; if (s.hurt) return s.title + " (paused by the member because something hurts: do not tell them to do it)"; if (s.ezOff) return s.title + " (left out: the member asked for an easy week, today is rest)"; let t = s.title; if (fbk.extra[k]) t += " (+1 rep)"; return t; }).join(" + ");
@@ -1975,7 +2004,7 @@ const ASK_HOW = "HOW MILESET WORKS (the app's real rules; explain them plainly w
 const ASK_FAMILY = p => HP.isRun3(p) ? "running" : p.goal === "everyday" ? "strength" : "multisport";
 function askWeek(plan, p, today){
   const lift = new Set(), names = a => a.slice().sort((x, y) => x - y).map(d => HP.DAYS[d]);
-  for (let k = 0; k < 14; k++){ const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (dy && dy.sessions.some(s => s.type === "lift" && !s.added)) lift.add(HP.dow(d)); }
+  for (let k = 0; k < 14; k++){ const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (dy && dy.sessions.some(s => s.type === "lift" && !s.added && !s.cls)) lift.add(HP.dow(d)); }
   const fam = ASK_FAMILY(p), runs = fam === "strength" ? (Array.isArray(p.cardioDays) && p.cardioDays.length ? p.cardioDays : (p.days || []).filter(d => !lift.has(d))) : (p.days || []);
   /* Dec 21 (a member, 60+, picked 4 run days, his plan had 2 short runs a week; the coach told him he runs 4 a week, and moving
      him to 5 days changed nothing): what the plan really holds this week and next, and why it can be fewer than the days picked */
@@ -1986,6 +2015,12 @@ function askWeek(plan, p, today){
   if (fam === "running" && runs.length && real.runs_planned_next_week < runs.length) real.why_fewer_runs = "The plan has fewer runs than run_days because at " + real.miles_planned_next_week + " mi a week each extra run would be under the shortest run (1.5 mi); the rest days fill in as the weekly miles grow. Adding run days does not add runs or miles. To run more days sooner they can raise weekly (the miles a week they run now) with the plan action.";
   return {plan_type: fam, ...real, [fam === "running" ? "run_days" : fam === "strength" ? "cardio_days" : "training_days"]: names(runs), lifting_days: names([...lift]),
     long_day: Number.isInteger(p.longDay) ? HP.DAYS[p.longDay] : null,
+    // a triathlete who picked the long run's own day (Dec 24): long_day is the ride's; only the member changes the run's
+    ...(HP.hasLongRun2(p) && Number.isInteger(p.longRunDay) ? {long_run_day: HP.DAYS[HP.longRunDayOf(p)], long_days_note: "long_day is the long ride's day. You can't change long_run_day: they do it in Plan > Adjust plan > Long days."} : {}),
+    // their own number of swims, rides and runs (Dec 24): only the member changes them
+    ...(HP.weekMixOf(p) ? {each_week: HP.weekMixOf(p), each_week_note: "Swims, bike rides and runs a week, picked by them; a short run right after the long ride isn't counted. You can't change these: they do it in Plan > Adjust plan > Each week."} : {}),
+    // set classes (Dec 23): the plan counts them; only the member changes them
+    ...(HP.cleanClasses(p.classes).length ? {fixed_classes: HP.cleanClasses(p.classes).map(c => ({class: HP.classTitle(c), days: names(c.days), minutes: c.min})), fixed_classes_note: "Classes they go to every week, already counted in the plan. You can't change these: they do it in Plan > Adjust plan > Classes."} : {}),
     rules: fam === "running" ? "run_days 3 to 7, lift_days up to 5, a run and a lift can share a day" : fam === "strength" ? "cardio_days and lift_days together at least 2 days, a cardio and a lift can share a day" : "training_days 3 to 6, lift_days up to 4 and only on training days"};
 }
 function askContext(U, L){
@@ -1994,7 +2029,7 @@ function askContext(U, L){
     const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (!dy) continue;
     const m = HP.dayMatches(plan, U.acts, d) || {};
     cal.push({date: d, weekday: HP.DAYF[HP.dow(d)], ...(k === 0 ? {when: "today"} : k === 1 ? {when: "tomorrow"} : k === -1 ? {when: "yesterday"} : {}),
-      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(s.hurt ? {paused_because_it_hurts: true} : s.skipped ? {skipped: true} : {}), ...(m[i] ? {logged: true} : {})}))});
+      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(whyForAi(U, d, s) ? {why: String(s.why).slice(0, 160)} : {}), ...(s.hurt ? {paused_because_it_hurts: true} : s.skipped ? {skipped: true} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = readyOf(U, today), c = U.checkins[today];
   let fuel = null; try { const f = fuelOf(U, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
@@ -2009,7 +2044,7 @@ function askContext(U, L){
   // what they actually did: from their watch (Garmin, Apple Health) or logged by hand. U arrives without Strava's
   // workouts (noStrava), so nothing from Strava can be in here.
   const done = U.acts.filter(a => !NO_AI.has(a.source) && a.date >= HP.addDays(today, -10) && a.date <= today).slice(-14).map(a => ({date: a.date, weekday: HP.DAYF[HP.dow(a.date)], name: clip(String(a.name || ""), 60), type: a.type, ...(a.said && a.said !== "other" ? {member_says_it_was: HP.sportOf(a).label} : {}),
-    ...(a.mi ? {miles: a.mi} : {}), minutes: a.minutes || 0, ...(a.mi > 0 && a.minutes > 0 ? {avg_pace_per_mile: HP.fmtPace(a.minutes * 60 / a.mi)} : {}), ...(a.avg_hr ? {avg_hr: a.avg_hr} : {}),
+    ...(a.mi ? {miles: a.mi} : {}), minutes: a.seconds ? HP.runSecs(a) / 60 : a.minutes || 0, ...(a.mi > 0 && a.minutes > 0 ? {avg_pace_per_mile: HP.fmtPace(HP.runSecs(a) / a.mi)} : {}), ...(a.avg_hr ? {avg_hr: a.avg_hr} : {}),
     ...(a.work_pace ? {rep_pace_per_mile: HP.fmtPace(a.work_pace)} : {}), ...(a.rpe ? {effort_1_to_10: a.rpe} : {}), source: a.source === "garmin" ? "Garmin" : a.source === "manual" ? "logged by hand" : a.source}));
   let pred = null; try { pred = Object.fromEntries(Object.entries(plan.pred || {}).map(([k, v]) => [k, HP.fmtTime(v)])); } catch(e){}
   let fb = null; try { const x = feedbackOf(U, plan, U.acts, today); fb = {pace_changes_s_per_mi: Object.keys(x.offs || {}).length ? x.offs : undefined, notes: Object.values(x.notes || {}).slice(0, 4)}; if (!fb.pace_changes_s_per_mi && !fb.notes.length) fb = null; } catch(e){}
@@ -2121,7 +2156,7 @@ async function askAnything(env, user, b){
   if (q.length < 2) throw new HttpError(400, "Type a question first.");
   const st = await settingsOf(env, user.id), L = localNow(st.tz), day = "ask:" + L.date;
   const U0 = await loadUser(env, user.id, L.date);
-  if (!U0 || !U0.plan) return {answer: "Build your plan first, then ask me anything about it.", actions: []};
+  if (!U0 || !U0.plan) return {answer: "Build your plan first, then ask me anything about it.", actions: [], asked: false};   // no question used: nothing was asked of the coach
   // Dec 4: the question's slot is taken atomically BEFORE the call (simultaneous questions can't all pass the check)
   // and given back when the coach doesn't answer, so only answered questions still count toward the day's 40.
   if (!(await AI.takeQuota(env, user.id, day, 40))) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
@@ -2213,13 +2248,17 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
   const day = HP.dayOf(P, act.date), s = idx != null && day ? day.sessions[idx] : null;
   const as = s ? fbkAll.assess[act.date + "-" + idx] : null;
   const next = feedbackOf(U, P, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
-  const pace = act.mi > 0 && act.minutes > 0 ? HP.fmtPace(act.minutes * 60 / act.mi) + "/mi" : null;   // the AI's copy stays in miles (HU.aiLine converts)
   // units (Dec 7): what the member reads is in their units; imperial members get exactly the old text
   const u = (await settingsOf(env, userId)).units_pref, met = HU.isM(u), tx = t => HU.text(t, u);
-  // Dec 29: a swim reads in yards or metres and pace per 100, without counting rest as swimming (api/swims.mjs)
-  const swim = act.type === "swim" ? ((await env.DB.prepare("SELECT " + SWIM_X + " FROM activities WHERE id = ? AND user_id = ?").bind(act.id, userId).first()) || {}).swim_x || "{}" : null;
-  const shown = {mi: act.mi ? (met ? HU.distStr(act.mi, u) : act.mi + " mi") : "", pace: pace && met ? HU.paceStr(act.minutes * 60 / act.mi, u) : pace || ""};
-  const ruleBased = {headline: as ? ({ok: "On target", easy: "Came in fast", hard: "Too hard", unknown: "Done"})[as.verdict] : "Done", numbers: swim ? swimNumbers(act, swim, u) : [shown.mi, shown.pace, act.avg_hr ? act.avg_hr + " bpm" : ""].filter(Boolean).join(" · "),
+  let facts = null, swim = null;
+  if (act.type === "swim"){
+    // yards or metres and pace per 100, without counting rest as swimming (api/swims.mjs). A few totals only: the review never loads the route or the samples
+    swim = ((await env.DB.prepare("SELECT " + SWIM_X + " FROM activities WHERE id = ? AND user_id = ?").bind(act.id, userId).first()) || {}).swim_x || "{}";
+    facts = swimForCoach(act, swim, u);
+  } else if (act.type === "bike") facts = HU.rideFacts(act, u);
+  const pace = !facts && act.mi > 0 && act.minutes > 0 ? HP.fmtPace(HP.runSecs(act) / act.mi) + "/mi" : null;
+  const shown = facts || {mi: act.mi ? (met ? HU.distStr(act.mi, u) : act.mi + " mi") : "", pace: pace && met ? HU.paceStr(HP.runSecs(act) / act.mi, u) : pace || ""};
+  const ruleBased = {headline: as ? ({ok: "On target", easy: "Came in fast", hard: "Too hard", unknown: "Done"})[as.verdict] : "Done", numbers: swim ? swimNumbers(act, swim, u) : facts ? HU.sportNumbers(act, facts) : [shown.mi, shown.pace, act.avg_hr ? act.avg_hr + " bpm" : ""].filter(Boolean).join(" · "),
     meaning: as ? tx(as.why) : "", next: tx(nextKeys[0]) || "Next sessions stay as planned.", verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name};
   let review;
   if (noAI) review = ruleBased;
@@ -2227,16 +2266,19 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
   else {
     const data = strava
       ? {planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : {title: "Extra workout"}, athlete_says: {how_it_felt: feel.feel, notes: feel.note || ""}, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)}
-      : {activity: {name: act.name, type: act.type, ...(act.said && act.said !== "other" ? {athlete_says_it_was: HP.sportOf(act).label} : {}), ...(swim ? swimForCoach(act, swim, u) : {miles: act.mi, minutes: act.minutes, avg_pace: pace}), avg_hr: act.avg_hr || null},
+      : {activity: {name: act.name, type: act.type, ...(act.said && act.said !== "other" ? {athlete_says_it_was: HP.sportOf(act).label} : {}), ...(swim ? {} : {minutes: act.seconds ? HP.runSecs(act) / 60 : act.minutes}), ...(facts || {miles: act.mi, avg_pace: pace}), avg_hr: act.avg_hr || null},
          planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : null, check: as ? {verdict: as.verdict, explanation: as.why} : null,
          pace_changes_for_next_workouts_s_per_mi: next.offs, upcoming_notes: nextKeys, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)};
     const prompt = strava
       ? COACH_STYLE + ' Write short post-workout coaching from what the athlete says about how the session felt, compared with what was planned. You do not have their workout numbers, so do not mention or invent any. Reply with ONLY JSON: {"headline":"2-5 word verdict","meaning":"one sentence under 25 words on what their feedback means","next":"one sentence under 25 words on what to do next"}'
-      : COACH_STYLE + ' Write a post-workout summary. Reply with ONLY JSON: {"headline":"2-5 word verdict","numbers":"key numbers joined with \' · \'","meaning":"one sentence under 25 words on what it means","next":"one sentence under 25 words on what comes next"}' + (swim ? swimAsk(u) : "");
-    const out = await askCoach(env, prompt + " " + HU.aiLine(u), data, {feature: "review", user: userId});
+      : COACH_STYLE + ' Write a post-workout summary. Reply with ONLY JSON: {"headline":"2-5 word verdict","numbers":"key numbers joined with \' · \'","meaning":"one sentence under 25 words on what it means","next":"one sentence under 25 words on what comes next"}';
+    const guidance = !strava && facts ? "Use the supplied activity units exactly. " + (act.type === "swim"
+      ? swimAsk(u).trim()
+      : "Use distance and speed, never running pace, for this ride.") : HU.aiLine(u);
+    const out = await askCoach(env, prompt + " " + guidance, data, {feature: "review", user: userId});
     // HU.text: a safety net for a mile the model left in (a no-op for imperial members)
     review = out && out.headline
-      ? {headline: tx(String(out.headline).slice(0, 60)), numbers: strava || swim ? ruleBased.numbers : clip(tx(cleanNumbers(out.numbers)), 140), meaning: clip(tx(String(out.meaning || "")), 240), next: clip(tx(String(out.next || "")), 240), verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name, ...(strava ? {feel: feel.feel} : {})}
+      ? {headline: tx(String(out.headline).slice(0, 60)), numbers: strava || facts ? ruleBased.numbers : clip(tx(cleanNumbers(out.numbers)), 140), meaning: clip(tx(String(out.meaning || "")), 240), next: clip(tx(String(out.next || "")), 240), verdict: as ? as.verdict : "extra", title: s ? tx(s.title) : act.name, ...(strava ? {feel: feel.feel} : {})}
       : {...ruleBased, ...(strava ? {feel: feel.feel} : {})};
   }
   await env.DB.prepare("INSERT INTO reviews (activity_id, user_id, date, data, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT (activity_id) DO UPDATE SET data = excluded.data")
@@ -2279,13 +2321,14 @@ async function fillSaid(env, userId, U, fresh){
 }
 /* What the notification's main number needs beyond the workout itself (Dec 29): a swim's time without rest, the weights logged that
    day (on the day's first strength workout, as in the app), the watch's exact seconds. Anything unread is left out, never guessed. */
+const liftRows = rows => (rows || []).map(({each, ...x}) => { const e = liftEachOf(each); return e ? {...x, each: e} : x; });
 async function pushNumbers(env, userId, a, acts, title, secs){
   const out = secs > 0 ? {secs: Math.round(secs)} : {};
   try {
     if (a.type === "swim") out.swim_x = ((await env.DB.prepare("SELECT " + SWIM_X + " FROM activities WHERE id = ? AND user_id = ?").bind(a.id, userId).first()) || {}).swim_x || null;
     const first = (acts || [a]).find(x => x.type === "lift" && x.date === a.date);
     if (a.type === "lift" && first && first.id === a.id && /strength|weight|lift/i.test([title, a.name, a.sport].join(" ")))
-      out.lifted = liftedOf((await env.DB.prepare("SELECT weight, reps, sets FROM lift_logs WHERE user_id = ? AND date = ?").bind(userId, a.date).all()).results);
+      out.lifted = liftedOf((await env.DB.prepare("SELECT weight, reps, sets, each FROM lift_logs WHERE user_id = ? AND date = ?").bind(userId, a.date).all()).results);
   } catch(e){ console.log("push numbers", e && e.message); }
   return out;
 }
@@ -2364,9 +2407,9 @@ async function wakeUp(env, userId, date, from){
   if (!push) return;
   U = await easeDay(env, userId, U, L).catch(() => null) || U;   // the night may have grown since it was read
   if (!(await once(env, userId, "morning", L.date))) return;   // the one message of the morning, even if two nights land at once
-  const r = readyOf(U, L.date), done = doneTest(U, L.date), rec = ((U.profile || {}).autoEz || []).find(x => Array.isArray(x) && x[0] === L.date);
+  const r = readyOf(U, L.date), done = doneTest(U, L.date), mine = k => { const l = (U.profile || {})[k]; return (Array.isArray(l) ? l : []).find(x => Array.isArray(x) && x[0] === L.date); }, rec = mine("autoEz"), hd = mine("autoHd");
   await memberPush(env, userId, "morning", nightCopy({name: String(U.name || "").split(" ")[0].slice(0, 20), r, hours: U.dev[L.date].sleep_h, t: todayOf(U.plan, L.date, done), date: L.date, seed: userId, units: st.units_pref,
-    eased: !!rec && rec[1] > 0 && !rec[2],   // changed by Mileset this morning, not by the member's own hand
+    eased: (!!rec && rec[1] > 0 && !rec[2]) || (!!hd && !hd[2]),   // changed by Mileset this morning, not by the member's own hand
     easier: U.free && r.level > 0 && HP.easeList(U.plan, L.date, r.level, i => !done(i)).length > 0}), st, L);
 }
 /* is session i of that day finished: checked off, or a synced workout matches it or was done in its place */
@@ -2485,6 +2528,7 @@ async function memberPush(env, userId, kind, msg, st, L){
   if (n <= 0) await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ? AND day = ?").bind(userId, "p:" + kind, L.date).run();   // no phone reached: not counted
   return n;
 }
+const CONNECT = connectAsk({ok: B13.ok, open: B13.open, localNow: tz => localNow(tz), settingsOf: (e, id) => settingsOf(e, id), memberPush: (...a) => memberPush(...a), logEvent: (e, k, ok, d) => logEvent(e, k, ok, d)});
 /* Dec 18: a members' email (the Friday email or another broadcast) went out in the last 18 hours: the optional pushes (lunch
    nudge, stats line) skip that day, so nobody gets an email and an extra push on the same day */
 async function mailedToday(env){
@@ -2776,12 +2820,12 @@ async function cron(env, ctx){
   // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
   // Dec 27 (crowd test, tests/crowd): their settings come along in the same read. Asking again for every member on every run used
   // up what Cloudflare lets one run ask for (10,000 calls) at about 800 members, and everyone after that got no reminder.
-  const usersSql = ios => "SELECT u.id, u.email, s.data AS st FROM users u LEFT JOIN settings s ON s.user_id = u.id WHERE EXISTS (SELECT 1 FROM push_subs p WHERE p.user_id = u.id)" +
+  const usersSql = ios => "SELECT u.id, u.email, u.created, s.data AS st FROM users u LEFT JOIN settings s ON s.user_id = u.id WHERE EXISTS (SELECT 1 FROM push_subs p WHERE p.user_id = u.id)" +
     (ios ? " OR EXISTS (SELECT 1 FROM push_ios i WHERE i.user_id = u.id)" : "");
   let users; try { users = (await env.DB.prepare(usersSql(true)).all()).results; } catch(e){ users = (await env.DB.prepare(usersSql(false)).all()).results; }
   const board = await morningBoard(env).catch(async e => { await logEvent(env, "cron_user", false, "morning " + errName(e)); return null; });   // the morning check-in, for everyone at once
   let mailed; const mailedNow = () => mailed || (mailed = mailedToday(env));   // the same answer for everyone: asked once a run
-  await eachOf(users, 5, async ({id, email, st: saved}) => {
+  await eachOf(users, 5, async ({id, email, created, st: saved}) => {
     try {
       const st = readSettings(saved), L = localNow(st.tz);
       // Dec 21: no Strava read here any more. It used to ask Strava about every member every hour, beside the notices Strava
@@ -2796,10 +2840,11 @@ async function cron(env, ctx){
         if (c && await once(env, id, "day1", L.date)) await memberPush(env, id, "day1", c, {...st, morning: L.hm < "07:00" && L.hm < st.morning ? L.hm : st.morning}, L);
       }
       if (board) await morningTurn(env, id, st, L, board, U);
+      if (inWindow(L.hm, ASK_AT)) await CONNECT.turn(env, {id, created}, st, L, U, mailedNow);
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm) && !HP.pauseOn(u.plan, tm)){   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
-          await memberPush(env, id, "bed", tidy({title: "Wind down · aim for 7.5 h", body: (avg ? avg.toFixed(1) + " h a night this week. " : "") + nextLine(((HP.dayOf(u.plan, tm) || {}).sessions) || [], st.units_pref), tag: "bed-" + L.date, url: "./#recovery"}), st, L); }
+          await memberPush(env, id, "bed", tidy({title: "Wind down · aim for 7.5 h", body: (avg ? avg.toFixed(1) + " h a night, last 7 days. " : "") + nextLine(((HP.dayOf(u.plan, tm) || {}).sessions) || [], st.units_pref), tag: "bed-" + L.date, url: "./#recovery"}), st, L); }
       }
       // Dec 11: 18:00 reminder when today's planned workout is still open (done row or matched synced workout counts as
       // done); on Sundays the week's recap instead. Paused days have no sessions, and nothing goes before Day 1.
@@ -4134,7 +4179,7 @@ async function route(req, env, path, ctx){
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
   { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
     if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
-  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env),   // charging on or off: sign-up puts a "Pro" label on what only Pro has
+  if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01", paywall: paywallOn(env), simple: B13.open(env, "simple"), eatplan: B13.open(env, "eatplan"), longdays: B13.open(env, "longdays"), ride3: B13.open(env, "ride3"),   // simple: "I'm not running yet" at sign-up, before there is an account to ask B13 about. paywall: charging on or off: sign-up puts a "Pro" label on what only Pro has
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
   // send commands (approve, hold, focus mode, quick capture) and get confirmations without leaving the page. The Worker
@@ -4256,7 +4301,7 @@ async function route(req, env, path, ctx){
     if (day.n >= 40) throw new HttpError(429, "Daily limit reached.");
     try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, 'owner_mail', '-', ?)").bind(await sha256(sig), now()).run(); }
     catch(e){ throw new HttpError(409, "That request was already used."); }
-    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key}).catch(() => 0) : 0;
+    const own = await ownerId(env), n = own ? await pushTo(env, own, {title: "Email from " + who, body: subject, tag: "mail-" + key, url: "./hq/#open=mail:" + key}).catch(() => 0) : 0;
     await logEvent(env, "mail_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
     return {ok: true, sent: n};
   }
@@ -4436,11 +4481,12 @@ async function route(req, env, path, ctx){
     const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE created > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
     if (day.n >= 200) throw new HttpError(429, "Too many reports today. Try again tomorrow.");
     const info = {screen: String(b.screen || "").slice(0, 30), version: String(b.version || "").slice(0, 20), device: (req.headers.get("User-Agent") || "").slice(0, 160), installed: !!b.installed};
+    Object.assign(info, coachInfo(text, b));   // a reported coach answer can say why (Dec 29)
     await env.DB.prepare("INSERT INTO reports (id, user_id, email, text, info, created) VALUES (?, ?, ?, ?, ?, ?)").bind(rand(10), who ? who.id : null, who ? who.email : null, text, JSON.stringify(info), now()).run();
     // the hourly smoke test files its own report: log it apart so member reports stand out (tools/signals.py, Nov 17)
     await logEvent(env, text.startsWith("Nightly test report.") ? "report_test" : "report", true, who ? "signed in" : "not signed in");
     const own = await ownerId(env);
-    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Problem reported", body: clip(text, 120), tag: ownTag("report"), url: "./#go=set-help"}).catch(() => {}));
+    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {...reportAlert(text, info, clip), tag: ownTag("report"), url: "./#go=set-help"}).catch(() => {}));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/apply"){
@@ -4508,6 +4554,16 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ? AND src_answer IS NULL").bind(a, srcNote(a, b && b.note), user.id).run();
     return {ok: true};
   }
+  // Build 13 "depth": the nights before the 60 days /api/me sends, for the 3 months view of Sleep, HRV and Resting heart rate. A read
+  // of the member's own rows, with the tracker they picked for sleep. Free keeps its 30 days, so it gets nothing here.
+  if (M === "GET" && path === "/api/nights"){
+    if (!(await B13.ok(env, user.id, "depth"))) throw new HttpError(404, "Not found.");
+    const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+    if (paywallOn(env) && !ent.active) return {nights: []};
+    const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), from = day(93), to = day(60);   // to: the first day /api/me already has
+    const rows = (await env.DB.prepare("SELECT date, sleep_h, rhr, hrv, sleep_score, source FROM health_daily WHERE user_id = ? AND date >= ? AND date < ? ORDER BY date").bind(user.id, from, to).all()).results;
+    return {nights: await sleepPick(env, user.id, rows, (await settingsOf(env, user.id)).sleep_src, from, false)};
+  }
   if (M === "GET" && path === "/api/me"){
     /* Dec 24: these used to be asked one after another, 23 questions or more in a row. Each one is a trip to the database, so far
        from it (or on a slow route) opening the app took over 6 seconds with a database that was fine. What doesn't need another
@@ -4520,7 +4576,7 @@ async function route(req, env, path, ctx){
     const askedHk = soon(env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null));
     const askedIos = soon(env.DB.prepare("SELECT COUNT(*) AS n FROM push_ios WHERE user_id = ?").bind(user.id).first().catch(() => null)), askedBeta = soon(iosBetaCardUrl(env));
     const askedRf = soon(env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null));   // creator gift pages (Dec 9)
-    const askedSource = soon(askSource(env, user)), askedSleep = soon(sleepSources(env, user.id));
+    const askedSource = soon(askSource(env, user)), askedSleep = soon(sleepSources(env, user.id)), askedB13 = soon(B13.features(env, user.id));
     const [ownId, founding] = await Promise.all([ownerId(env), foundingNo(env, user.id), stravaReload(env, user.id, ctx).catch(e => console.log("strava reload", e && e.message))]);   // a workout Strava just gave us is in what is read below
     const owner = ownId === user.id;
     const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
@@ -4534,14 +4590,14 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since),
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
-      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN stats IS NOT NULL THEN 1 END AS st, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted, " + SWIM_X + " FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since120, strava60, sinceStrava),
+      env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, " + manualSecondsSQL + ", cal, avg_hr, work_pace, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN laps END AS laps, CASE WHEN date >= ?1 OR (source = 'strava' AND date >= ?4) THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue, wear, origin, CASE WHEN track IS NOT NULL THEN 1 END AS trk, CASE WHEN source != 'manual' AND stats IS NOT NULL THEN 1 END AS st, CASE WHEN source = 'garmin' AND json_valid(stats) THEN json_extract(stats, '$.dev') END AS dev, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted, " + SWIM_X + " FROM activities WHERE user_id = ?2 AND (date >= ?3 OR (source = 'strava' AND date >= ?5)) ORDER BY date, created").bind(since, user.id, since120, strava60, sinceStrava),
       env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT activity_id, data FROM reviews WHERE user_id = ? AND date >= ?").bind(user.id, since),
       env.DB.prepare("SELECT date, kind, data FROM coach_notes WHERE user_id = ? AND date >= ?").bind(user.id, new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)),
       env.DB.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT last_used, v2_last, last_err FROM import_keys WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
-      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets, each FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
       env.DB.prepare("SELECT data FROM meal_plans WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT connected, last_push, permissions, (SELECT COUNT(*) FROM garmin_workouts w WHERE w.user_id = garmin_links.user_id AND w.date >= date('now', '-1 day') AND w.schedule_id IS NOT NULL) AS wk FROM garmin_links WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT provider, last_sync, status FROM device_links WHERE user_id = ?").bind(user.id)
@@ -4586,7 +4642,7 @@ async function route(req, env, path, ctx){
       devices: devItems, ios_beta_url: iosBeta,
       reviews, notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n, ios: iosN, ios_push: iosN > 0, ios_ready: apnsReady(env)}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", apperr: env.APP_ERRORS_IOS === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2")}, founding,
+      owner, features: {friends: env.COMMUNITY_OFF !== "1", newlook: env.NEW_LOOK === "on", apperr: env.APP_ERRORS_IOS === "on", ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askedSource, ready2: await previewOk(env, user, "ready2"), ...tipsFor(env, user, await askedB13)}, founding,
       entitlement: ent, ...(proUsed ? {pro_used: proUsed} : {}),
       food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
       limits: {
@@ -4606,7 +4662,7 @@ async function route(req, env, path, ctx){
       },
       healthkit: {last_sync: (hkLast && hkLast.t) || (ik.results[0] && ik.results[0].last_used) || null, paused: !!(hkLast && hkLast.t && pausedSet.has("apple"))},
       two_factor: {enabled: !!(rf && rf.totp_enabled), backup_remaining: rf && rf.totp_backup_hashes ? JSON.parse(rf.totp_backup_hashes).length : 0},
-      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await askedSleep}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await askedCrews, health_link: ik.results[0] ? {on: true, paused: pausedSet.has("apple"), last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
+      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await askedSleep}, lifts: liftRows(ll.results), mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await askedCrews, health_link: ik.results[0] ? {on: true, paused: pausedSet.has("apple"), last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
     const b = await body(req), name = cleanText(b.name, 30);
@@ -4738,9 +4794,15 @@ async function route(req, env, path, ctx){
     const b = await body(req), list = Array.isArray(b.items) ? b.items.slice(0, 12) : [];
     if (!isDate(b.date) || !list.length) throw new HttpError(400, "Bad food entry.");
     const meal = MEALS.includes(b.meal) ? b.meal : "Snack", t = now();
-    const rows = list.map(x => ({id: rand(10), date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    // Dec 30: a slip in the number (12000 calories, 4500 g) used to be saved as it was, or as 0 from 20,000 up. It gets a message instead.
+    // cid: the app's own id for one tap on Save, so sending it again after a lost reply never adds the food twice.
+    for (const x of list) for (const [k, max, what] of [["cal", 10000, "calories"], ["protein", 1000, "protein"], ["carbs", 1500, "carbs"], ["fat", 1000, "fat"]])
+      if (Number(x && x[k]) > max) throw new HttpError(400, "That's too " + (k === "cal" ? "many " : "much ") + what + " for one food. Check the number.");
+    const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : "";
+    const ids = await Promise.all(list.map((x, i) => cid ? sha256(user.id + "|food|" + cid + "|" + i).then(h => h.slice(0, 20)) : rand(10)));
+    const rows = list.map((x, i) => ({id: ids[i], date: b.date, meal, name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
     if (!rows.length) throw new HttpError(400, "Add a food name.");
-    await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    await env.DB.batch(rows.map(x => env.DB.prepare("INSERT INTO food (id, user_id, date, meal, name, cal, protein, carbs, fat, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING")
       .bind(x.id, user.id, x.date, x.meal, x.name, x.cal, x.protein, x.carbs, x.fat, t)));
     return {items: rows};
   }
@@ -4958,27 +5020,31 @@ async function route(req, env, path, ctx){
   // so the app can save them as a CSV (HP.activityCsv in plan.js). Only the signed-in member's own rows; read-only.
   if (M === "GET" && path === "/api/activities/export"){
     const [a, l] = await env.DB.batch([
-      env.DB.prepare("SELECT id, source, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, cal, avg_hr, max_hr, elev_ft, CASE WHEN COALESCE(type_set, type) = 'run' THEN laps END AS laps, start_local, sport, rpe, venue, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted FROM activities WHERE user_id = ? ORDER BY date, created").bind(user.id),
-      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? ORDER BY date, ex").bind(user.id)
+      env.DB.prepare("SELECT id, source, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, said, said_auto, mi, minutes, " + manualSecondsSQL + ", cal, avg_hr, max_hr, elev_ft, CASE WHEN COALESCE(type_set, type) = 'run' THEN laps END AS laps, start_local, sport, rpe, venue, EXISTS (SELECT 1 FROM reviews r WHERE r.activity_id = activities.id) AS noted FROM activities WHERE user_id = ? ORDER BY date, created").bind(user.id),
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets, each FROM lift_logs WHERE user_id = ? ORDER BY date, ex").bind(user.id)
     ]);
-    return {activities: hideCopies(a.results).map(HP.showName), lifts: l.results, gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
+    return {activities: hideCopies(a.results).map(HP.showName), lifts: liftRows(l.results), gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
   }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
-    const mi = Math.max(0, Math.min(200, Number(b.mi) || 0)), minutes = n0(b.minutes);
-    if (!isDate(b.date) || (!mi && !minutes)) throw new HttpError(400, "Add a distance or a time.");
+    const {minutes, seconds} = manualTime(b), auto = !b.typed && /^[a-z0-9]{6,40}$/.test(String(b.cid || ""));   // typed: a form sent it, so it can be asked about
+    // Dec 30: a distance nobody could cover in that time is a mistake, not a workout (api/number_sense.mjs)
+    const sane = checkWorkout({type, mi: Math.max(0, Number(b.mi) || 0), minutes, avg_hr: n0(b.avg_hr)}, {auto, route: Array.isArray(b.route) && b.route.length > 1});
+    const mi = Math.min(200, sane.mi);
+    if (!isDate(b.date) || (!Math.round(mi * 1000) && !minutes)) throw new HttpError(400, "Add a distance or a time.");
+    if (sane.err) throw new HttpError(400, sane.err);
     const x = {id: rand(10), source: "manual", date: b.date, type, name: String(b.name || "").trim().slice(0, 80) || String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[type],
-      mi: Math.round(mi * 100) / 100, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
+      mi: Math.round(mi * 1000) / 1000, minutes, seconds, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
       sport: String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || null, rpe: n0(b.rpe) >= 1 && n0(b.rpe) <= 10 ? n0(b.rpe) : null, venue: ["treadmill", "outside"].includes(b.venue) ? b.venue : null};
     const rt = x.venue === "treadmill" ? null : ownRoute(b.route, x.mi);   // Dec 21: a run tracked with GPS on keeps its route
     if (rt){ x.poly = rt.p; x.trk = 1; }
     // Dec 8: a run saved from the phone coach carries its own id (cid) and may be sent again from the phone's offline outbox.
     // It's kept in ext_id (unique per member and source), so a second send returns the first workout instead of adding another.
     const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : null;
-    const ins = await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created, poly, track) VALUES (?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
-      .bind(x.id, user.id, cid, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now(), rt && rt.p, rt && JSON.stringify(rt)).run();
+    const ins = await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created, poly, track, stats) VALUES (?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
+      .bind(x.id, user.id, cid, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now(), rt && rt.p, rt && JSON.stringify(rt), seconds ? JSON.stringify({seconds}) : null).run();
     if (cid && !(ins.meta && ins.meta.changes)){
-      const had = await env.DB.prepare("SELECT id, source, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, poly, CASE WHEN track IS NOT NULL THEN 1 END AS trk FROM activities WHERE user_id = ? AND source = 'manual' AND ext_id = ?").bind(user.id, cid).first();
+      const had = await env.DB.prepare("SELECT id, source, date, type, name, mi, minutes, " + manualSecondsSQL + ", cal, avg_hr, work_pace, sport, rpe, venue, poly, CASE WHEN track IS NOT NULL THEN 1 END AS trk FROM activities WHERE user_id = ? AND source = 'manual' AND ext_id = ?").bind(user.id, cid).first();
       if (had) return {activity: had};
     }
     if (x.type === "run") ctx.waitUntil(afterNewActivities(env, user.id, [x.id], "manual").catch(e => console.log("manual review", e && e.stack || e)));
@@ -5045,9 +5111,33 @@ async function route(req, env, path, ctx){
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})\/details$/);
   if (M === "PUT" && m){
     await limit(env, "actedit:" + user.id);
-    const b = await body(req), row = await env.DB.prepare("SELECT type FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
+    const b = await body(req), row = await env.DB.prepare("SELECT type, source, minutes, mi FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
     if (!row) throw new HttpError(404, "That workout isn't here any more.");
     const sets = [], vals = [], txt = (v, n) => String(v || "").replace(/[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069<>]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, n) || null;
+    const measures = "mi" in b || "minutes" in b || "seconds" in b;
+    if (measures){
+      if (row.source !== "manual") throw new HttpError(403, "Only hand-logged workouts allow time or distance changes.");
+      let {mi, minutes} = row;
+      if ("mi" in b){
+        if (!Number.isFinite(b.mi) || b.mi < 0 || b.mi > 200) throw new HttpError(400, "Check the distance.");
+        mi = Math.round(b.mi * 1000) / 1000;
+        sets.push("mi = ?"); vals.push(mi);
+      }
+      if ("seconds" in b || "minutes" in b){
+        if (!("seconds" in b) && (!Number.isInteger(b.minutes) || b.minutes !== n0(b.minutes))) throw new HttpError(400, "Check the workout time.");
+        const time = manualTime(b);
+        minutes = time.minutes;
+        sets.push("minutes = ?", "stats = json_set(COALESCE(stats, '{}'), '$.seconds', ?)"); vals.push(minutes, time.seconds);
+      }
+      if (!mi && !minutes) throw new HttpError(400, "Add a distance or a time.");
+      const off = checkWorkout({type: b.type || row.type, mi, minutes, avg_hr: 0}).err; if (off) throw new HttpError(400, off);
+    }
+    // Dec 30 (a member logged last week's run on the wrong day): the date of a workout typed by hand. A synced one keeps the day its watch sent.
+    if ("date" in b){
+      if (row.source !== "manual") throw new HttpError(403, "Only hand-logged workouts allow a date change.");
+      if (!isDate(b.date) || !Number.isFinite(Date.parse(b.date + "T12:00:00Z")) || new Date(b.date + "T12:00:00Z").toISOString().slice(0, 10) !== b.date || b.date < "2000-01-01" || b.date > HP.addDays(now().slice(0, 10), 1)) throw new HttpError(400, "Pick today or an earlier day.");   // a day ahead of UTC is still today in Auckland
+      sets.push("date = ?"); vals.push(b.date);
+    }
     if ("descr" in b){ sets.push("descr = ?"); vals.push(txt(b.descr, 600)); }
     if ("note" in b){ sets.push("note = ?"); vals.push(txt(b.note, 600)); }
     if ("tag" in b){ if (b.tag && !ACT_TAGS.includes(b.tag)) throw new HttpError(400, "Pick a tag from the list."); sets.push("tag = ?"); vals.push(b.tag || null); }
@@ -5065,8 +5155,9 @@ async function route(req, env, path, ctx){
       sets.push("gear_id = ?"); vals.push(b.gear_id ? String(b.gear_id) : null);
     }
     if (!sets.length) throw new HttpError(400, "Nothing to save.");
-    await env.DB.prepare("UPDATE activities SET " + sets.join(", ") + " WHERE id = ? AND user_id = ?").bind(...vals, m[1], user.id).run();
-    const out = await env.DB.prepare("SELECT COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, sport, descr, tag, note, gear_id, rpe, said, said_auto FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
+    await env.DB.prepare("UPDATE activities SET " + sets.join(", ") + " WHERE id = ? AND user_id = ?" + (measures || "date" in b ? " AND source = 'manual'" : "")).bind(...vals, m[1], user.id).run();
+    if ("date" in b) await env.DB.prepare("UPDATE reviews SET date = ? WHERE activity_id = ? AND user_id = ?").bind(b.date, m[1], user.id).run();   // its coach's note goes with it
+    const out = await env.DB.prepare("SELECT date, mi, minutes, " + manualSecondsSQL + ", COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, sport, descr, tag, note, gear_id, rpe, said, said_auto FROM activities WHERE id = ? AND user_id = ?").bind(m[1], user.id).first();
     return {ok: true, activity: {name_auto: null, ...HP.showName(out)}, gear: await gearOf(env, user.id)};
   }
   // shoes (gear): add a pair with the miles already on them; rename or retire it. Miles add up from the workouts they're on.
@@ -5088,6 +5179,7 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("UPDATE gear SET " + sets.join(", ") + " WHERE id = ? AND user_id = ?").bind(...vals, m[1], user.id).run();
     return {ok: true, gear: await gearOf(env, user.id)};
   }
+  if (M === "POST" && path === "/api/connect-ask") return CONNECT.popup(env, user);
   if (M === "PUT" && path === "/api/settings"){
     const b = await body(req), cur = await settingsOf(env, user.id), next = {...cur};
     if (typeof b.tz === "string" && b.tz.length < 60){ try { new Intl.DateTimeFormat("en", {timeZone: b.tz}); next.tz = b.tz; } catch(e){} }
@@ -5098,11 +5190,14 @@ async function route(req, env, path, ctx){
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
     // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
     if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
+    if (Array.isArray(b.tips)) next.tips = TIP_TABS.filter(k => b.tips.includes(k) || (cur.tips || []).includes(k));   // tab tips already seen: only ever added to
+    if (typeof b.nowatch === "boolean") next.nowatch = b.nowatch;   // "No watch? Check in instead" (Dec 30): true on every phone they use
     if (b.new_look === true) next.new_look = true;   // the "Time for a new look" card was shown (Dec 22): once per account
     if (b.notif_ask === null) delete next.notif_ask; else if (/^\d{4}-\d{2}-\d{2}$/.test(b.notif_ask || "")) next.notif_ask = b.notif_ask;
     // heart rate zones: % of max HR or of lactate threshold HR
     if (b.hr_method === "max" || b.hr_method === "lthr") next.hr_method = b.hr_method;
     if (b.sweat_oz === null) delete next.sweat_oz; else if (b.sweat_oz >= 5 && b.sweat_oz <= 80) next.sweat_oz = Math.round(b.sweat_oz);
+    if (b.phr_at === null) delete next.phr_at; else if (Number.isInteger(b.phr_at) && b.phr_at >= 80 && b.phr_at <= 210) next.phr_at = b.phr_at;   // the heart rate Progress compares pace at
     if (b.hr_max === null) delete next.hr_max; else if (b.hr_max >= 120 && b.hr_max <= 230) next.hr_max = Math.round(b.hr_max);
     if (b.hr_lthr === null) delete next.hr_lthr; else if (b.hr_lthr >= 100 && b.hr_lthr <= 220) next.hr_lthr = Math.round(b.hr_lthr);
     for (const k of ["hr_pct_max", "hr_pct_lthr"]) if (Array.isArray(b[k]) && b[k].length === 4 && b[k].every((x, i) => Number.isFinite(x) && x >= 30 && x <= 120 && (!i || x > b[k][i - 1]))) next[k] = b[k].map(x => Math.round(x));
@@ -5133,7 +5228,7 @@ async function route(req, env, path, ctx){
     if (ONB_SCREENS.includes(st)) o.s = st;
     if (!o.v) o.v = via;
     if (st === "first" && act !== "seen") o.done = now().slice(0, 10);   // screen 3 answered: finished, never shown on its own again
-    if (st === "flow" && act === "close" && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
+    if (st === "flow" && (act === "close" || act === "done") && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
     if (st === "day1") o.d1 = 1;
     await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify({...cur, onb: o})).run();
     if (!/@example\.com$/.test(user.email || "")){
@@ -5310,11 +5405,22 @@ async function route(req, env, path, ctx){
     const ops = b.sets.filter(x => x && String(x.ex || "").trim()).map(x => {
       const w = x.weight === null || x.weight === "" ? null : Number(x.weight);
       if (w != null && !(w >= 0 && w <= 2000)) throw new HttpError(400, "Weights should be in pounds.");
+      const slip = checkLift(x.ex, w); if (slip) throw new HttpError(400, slip);
       const r = x.reps == null || x.reps === "" ? null : Math.round(Number(x.reps)), n = x.sets == null || x.sets === "" ? null : Math.round(Number(x.sets));
       if (r != null && !(r >= 0 && r <= 1000)) throw new HttpError(400, "Reps should be a number.");
       if (n != null && !(n >= 1 && n <= 20)) throw new HttpError(400, "Sets should be 1 to 20.");
-      return env.DB.prepare("INSERT INTO lift_logs (user_id, date, ex, weight, hit, reps, sets, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, date, ex) DO UPDATE SET weight = excluded.weight, hit = excluded.hit, reps = excluded.reps, sets = excluded.sets, updated = excluded.updated")
-        .bind(user.id, b.date, String(x.ex).trim().slice(0, 60), w, x.hit === false ? 0 : 1, r, n, now());
+      // each set's own weight and reps, only when they differ (Dec 30): [[lb or null, reps or null], ...]
+      let each = null;
+      if (Array.isArray(x.each) && x.each.length){
+        if (x.each.length > 20) throw new HttpError(400, "Sets should be 1 to 20.");
+        each = JSON.stringify(x.each.map(e => { const a = Array.isArray(e) ? e : [], num = v => v == null || v === "" ? null : Number(v), ew = num(a[0]), er = num(a[1]);
+          if (ew != null && !(ew >= 0 && ew <= 2000)) throw new HttpError(400, "Weights should be in pounds.");
+          const es = checkLift(x.ex, ew); if (es) throw new HttpError(400, es);
+          if (er != null && !(er >= 0 && er <= 1000)) throw new HttpError(400, "Reps should be a number.");
+          return [ew, er == null ? null : Math.round(er)]; }));
+      }
+      return env.DB.prepare("INSERT INTO lift_logs (user_id, date, ex, weight, hit, reps, sets, updated, each) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, date, ex) DO UPDATE SET weight = excluded.weight, hit = excluded.hit, reps = excluded.reps, sets = excluded.sets, updated = excluded.updated, each = excluded.each")
+        .bind(user.id, b.date, String(x.ex).trim().slice(0, 60), w, x.hit === false ? 0 : 1, r, n, now(), each);
     });
     if (ops.length) await env.DB.batch(ops);
     return {ok: true};
@@ -5344,11 +5450,9 @@ async function route(req, env, path, ctx){
         }
       }
     }
-    try { return await askAnything(env, user, b); }
-    catch(e){
-      if (tookCoach) await env.DB.prepare("UPDATE coach_weekly_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND week_start = ?").bind(user.id, coachWeek).run().catch(() => {});
-      throw e;
-    }
+    const back = async () => { if (tookCoach) await env.DB.prepare("UPDATE coach_weekly_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND week_start = ?").bind(user.id, coachWeek).run().catch(() => {}); };
+    try { const r = await askAnything(env, user, b); if (r && r.asked === false) await back(); return r; }
+    catch(e){ await back(); throw e; }
   }
   if (M === "POST" && path === "/api/mealplan"){
     if (!(await aiState(env, user.id)).on) throw new HttpError(403, AI_OFF_MSG);
@@ -5454,7 +5558,7 @@ async function route(req, env, path, ctx){
       await env.DB.batch([env.DB.prepare("DELETE FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(crew.id, user.id), COMMUNITY.leftClub(env, crew.id, user.id), env.DB.prepare("DELETE FROM community_going WHERE crew_id = ? AND user_id = ?").bind(crew.id, user.id)]);   // what they shared with it goes too
       const next = await env.DB.prepare("SELECT user_id FROM crew_members WHERE crew_id = ? ORDER BY joined LIMIT 1").bind(crew.id).first();
       if (!next) await env.DB.prepare("DELETE FROM crews WHERE id = ?").bind(crew.id).run();
-      else if (crew.owner_id === user.id) await env.DB.prepare("UPDATE crews SET owner_id = ? WHERE id = ?").bind(next.user_id, crew.id).run();
+      else if (crew.owner_id === user.id){ await env.DB.prepare("UPDATE crews SET owner_id = ? WHERE id = ?").bind(next.user_id, crew.id).run(); await COMMUNITY.newOwner(env, next.user_id, user.id, crew.id).catch(() => {}); }
       return {crews: await crewsFor(env, user.id)};
     }
     if (M === "PUT" && mc[2] === "/nickname"){ const nn = nick((await body(req)).nickname); if (!nn) throw new HttpError(400, "Pick a nickname."); okNames(nn); if (await nickTaken(crew.id, nn)) throw new HttpError(409, TAKEN); await env.DB.prepare("UPDATE crew_members SET nickname = ? WHERE crew_id = ? AND user_id = ?").bind(nn, crew.id, user.id).run(); return {crews: await crewsFor(env, user.id)}; }

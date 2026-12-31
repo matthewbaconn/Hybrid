@@ -116,7 +116,8 @@ export function more(H){
       if (b.off === true) await env.DB.batch([env.DB.prepare("UPDATE crews SET meet_day = NULL, meet_time = NULL, meet_place = NULL, meet_skip = NULL WHERE id = ?").bind(c.id), env.DB.prepare("DELETE FROM community_going WHERE crew_id = ?").bind(c.id)]);
       else {
         if (!(Number.isInteger(b.day) && b.day >= 0 && b.day <= 6) || !okTime(b.time)) throw bad(400, "Pick a day and a time.");
-        const place = text(b.place, 60, "the place"), tz = (await settingsOf(env, me)).tz, ops = [env.DB.prepare("UPDATE crews SET meet_day = ?, meet_time = ?, meet_place = ?, meet_tz = ?, meet_skip = NULL WHERE id = ?").bind(b.day, b.time, place, tz, c.id)];
+        const place = text(b.place, 60, "the place"); if (!place) throw bad(400, "Add where you meet, so people know where to go.");
+        const tz = (await settingsOf(env, me)).tz, ops = [env.DB.prepare("UPDATE crews SET meet_day = ?, meet_time = ?, meet_place = ?, meet_tz = ?, meet_skip = NULL WHERE id = ?").bind(b.day, b.time, place, tz, c.id)];
         if (c.meet_day !== b.day || c.meet_time !== b.time) ops.push(env.DB.prepare("DELETE FROM community_going WHERE crew_id = ?").bind(c.id));   // they said yes to another time
         await env.DB.batch(ops);
       }
