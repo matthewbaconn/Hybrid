@@ -10395,6 +10395,7 @@ function openInstall(){
 }
 function openGetAppNow(){
   if (isNativeIOS) return;
+  if (isIPhone && inStore()){ betaGo({href: APP_STORE_URL}); return; }   // Jan 1: the App Store, not the Home Screen steps
   if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); e.userChoice.then(c => { if (c.outcome !== "accepted") toast("No problem. Tap Get app any time."); render(); }).catch(() => render()); }
   else openInstall();
 }
@@ -14805,10 +14806,11 @@ function renderObScreen(c){
   } else if (scr === "wearables"){
     body = obHead("Connect your wearable", "Workouts check off on their own, and your sleep and recovery set your readiness each morning.") +
       '<div class="ob-list ob-wear" role="group" aria-labelledby="obg-h">' +
-      GUIDED_WEARABLES.map(([id, l, sub]) => { const on = g.wearables.includes(id), linked = id === "apple" && g.healthAsk === "allowed" && hkState && hkState.connected;
-        return '<div class="ob-wrow">' + appTile({id}) + '<span class="ob-row-t"><b>' + l + '</b><span>' + sub + '</span></span>' +
-          (linked ? '<span class="ob-linked">' + ic("check") + 'Connected</span>' : '<button type="button" class="ob-conn" data-act="gpick" data-k="wearable" data-v="' + id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Added: ' : 'Connect ') + esc(l) + '">' + (on ? ic("check") + 'Added' : 'Connect') + '</button>') + '</div>'; }).join("") + '</div>' +
-      (g.wearables.some(x => x !== "apple") ? '<p class="ob-note">We\'ll link the ones you added right after your plan is ready.</p>' : '') +
+      GUIDED_WEARABLES.map(([id, l, sub]) => { const wl = stvFull() && (id === "strava" || id === "coros"), on = g.wearables.includes(id), linked = id === "apple" && g.healthAsk === "allowed" && hkState && hkState.connected;
+        return '<div class="ob-wrow">' + appTile({id}) + '<span class="ob-row-t"><b>' + l + '</b><span>' + (wl ? (id === "coros" ? "Via Strava, full for now" : "Full for now") : sub) + '</span></span>' +
+          (linked ? '<span class="ob-linked">' + ic("check") + 'Connected</span>' : '<button type="button" class="ob-conn" data-act="gpick" data-k="wearable" data-v="' + id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Added: ' : wl ? 'Join the Strava waitlist for ' : 'Connect ') + esc(l) + '">' + (on ? ic("check") + 'Added' : wl ? 'Waitlist' : 'Connect') + '</button>') + '</div>'; }).join("") + '</div>' +
+      (g.wearables.some(x => x !== "apple" && !(stvFull() && (x === "strava" || x === "coros"))) ? '<p class="ob-note">We\'ll link the ones you added right after your plan is ready.</p>' : '') +
+      (stvFull() && g.wearables.some(x => x === "strava" || x === "coros") ? '<p class="ob-note">Strava has no open spots right now. You can join its waitlist right after your plan is ready.</p>' : '') +
       (proTagOn() && g.wearables.length > 1 ? '<p class="ob-note ob-pnote">One watch or app is free. Linking more is' + proTag() + '</p>' : '');
     skip = true; foot = obFoot("Continue");
   }
