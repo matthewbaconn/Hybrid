@@ -14,7 +14,7 @@ const NEW = ["index", "how-it-works", "whats-new", "founder", "get-the-app"];
 
 // 1. offer line and member count: one /api/founding request, no number baked into the HTML as fact
 t((H.match(/api\/founding/g) || []).length === 1, "one /api/founding request (member count)");
-t(/<p class="spots">Join before January 1 and it's free for life\.<\/p>/.test(H) && !/data-left|spots left/i.test(H), "the offer line reads \"Join before January 1 and it's free for life.\", with no spots count (it would soon say 0 while the offer is still open)");
+t(/<p class="spots">Free to start\.<\/p>/.test(H) && !/data-left|spots left/i.test(H), "the line under the button reads \"Free to start.\": the free-for-life offer closed on Jan 1, 2027");
 t(/<p class="proof" hidden><b data-members><\/b> members have joined<\/p>/.test(H) && /l\.hidden = false/.test(H), "the member-count line is hidden and empty until the API answers (no hard-coded member count)");
 t(!/\d+\s+athletes have joined/i.test(H) && !/\d+\s+(Founding )?members? (have )?joined/i.test(H), "no hard-coded member count in the HTML");
 
@@ -32,7 +32,7 @@ const ent = faq ? faq.mainEntity : [];
 t(ent.length === 5 && ent.every((e, i) => items[i] && e["@type"] === "Question" && e.name === items[i].q && e.acceptedAnswer["@type"] === "Answer" && e.acceptedAnswer.text === items[i].a), "FAQPage JSON-LD matches the visible questions and answers exactly");
 t(NEW.filter(f => f !== "get-the-app").every(f => !/"@type":"FAQPage"/.test(rd("home/" + f + ".html"))), "no other new page carries FAQPage markup without a visible FAQ");
 t(!/runna/i.test(items.map(i => i.q + i.a).join(" ")), "the FAQ names no competitor");
-t(items.some(i => i.a === "Yes. Join before January 1, 2027 and it's free for life, including anything paid we add later.") && !/first 100/i.test(APP), "the free answer says who is free for life, and nothing on the page limits it to 100 people");
+t(items.some(i => /^There's a free plan: .* Mileset Pro is \$12\.99 a month or \$79\.99 a year, with 7 days free\.$/.test(i.a)) && !/first 100|free for life/i.test(items.map(i => i.a).join(" ")), "the free answer says what the free plan has and what Pro costs, and no longer makes the closed offer");
 t(/<a href="\/privacy\.html">/.test(APP.slice(APP.indexOf('class="faq"'))), "the data answer links to the privacy policy");
 
 // 4. buttons: every button link on the new pages has its own tag; the web-app link keeps the src the growth sprint reads

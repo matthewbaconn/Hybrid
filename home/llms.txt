@@ -2,14 +2,14 @@
 
 > Mileset is one app for your training plan, strength work and food tracking: AI coaching for running, triathlon, HYROX, swimming and cycling, with calorie and macro targets that move with your training.
 
-- App: https://app.milesetapp.com/ (runs in the browser on any phone or computer; add it to your Home Screen). There is also an iPhone beta on TestFlight, linked from https://milesetapp.com/get-the-app
+- App: on iPhone, in the App Store: https://apps.apple.com/us/app/mileset-training-nutrition/id6845660114 (iOS 17 or later). On any other phone or a computer, it runs in the browser: https://app.milesetapp.com/
 - Name: Mileset was called HYBRD Running until November 2026. The site is milesetapp.com. Other apps with HYBRD in their name are not Mileset, and mileset.app is a different company's travel planner.
 - Sports: running from 5K to marathon and 50K trail, strength, HYROX, triathlon from sprint to 140.6, open water swims, cycling events, and general fitness.
-- Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features. From Jan 1, 2027 new members start on a free plan, and Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.
-- Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; the next 7 days of workouts go to the watch), Apple Health (directly in the iPhone app: workouts, including Apple Watch workouts, sleep, resting heart rate, HRV and steps; on the website, sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut), Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery), and Strava (spots are limited right now, with a waitlist). Direct Polar, Suunto and Wahoo links are coming soon. With any other watch, or none, workouts can be logged by hand.
+- Price: Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free. Pro unlocks every connected device, workouts sent to your watch, a self-adjusting plan, custom AI meal prep plans, up to 30 AI meal photo estimates a day and up to 40 AI coach questions a day. The run and lift training plan, Strava, one more connected device and manual meal logging never need a subscription.
+- Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; with Mileset Pro, the next 7 days of workouts go to the watch), Apple Health (directly in the iPhone app: workouts, including Apple Watch workouts, sleep, resting heart rate, HRV and steps; on the website, sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut), Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery), and Strava (spots are limited right now, with a waitlist). Direct Polar, Suunto and Wahoo links are coming soon. With any other watch, or none, workouts can be logged by hand.
 - The app has five tabs: Plan, Food, Today, Progress and Activities. The Food tab shows what you've eaten, calories and macros left, your last 7 days and what today's training adds, with one Add food button (photo, describe it, barcode, recent foods or numbers). Barcode scans look up Open Food Facts, an open database of more than 3.6 million products. Photo and text reads are estimates you check before saving.
 - Strength sessions are part of the same plan as the runs: 1 to 4 lifts a week, placed so heavy legs don't land the day before a hard run.
-- A readiness score uses a short morning check-in plus sleep, resting heart rate and HRV. On a low day Mileset makes that day's session easier by itself, says what changed and why, and the member can undo it. This covers runs, lifts, rides, swims, HYROX and triathlon sessions. From Jan 1, 2027 the automatic part is in Mileset Pro, and the free plan suggests the easier version instead.
+- A readiness score uses a short morning check-in plus sleep, resting heart rate and HRV. On a low day Mileset makes that day's session easier by itself, says what changed and why, and the member can undo it. This covers runs, lifts, rides, swims, HYROX and triathlon sessions. The automatic part is in Mileset Pro. The free plan suggests the easier version instead.
 - If you wear two sleep trackers, you pick which one Mileset uses for sleep and recovery.
 
 ## Main pages
@@ -55,4 +55,4 @@
 ## Articles about Mileset
 - Sustain Health Magazine, Dec 23, 2026, by editor Andy Devaney: https://sustainhealth.fit/lifestyle/mileset-app/
 - the5krunner, Dec 5, 2026, written by Mileset's founder and edited by the5krunner: https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/
-- Newer than the5krunner article: strength, bike and swim workouts now go to a Garmin watch as well as runs, and the iPhone app brings in Apple Health workouts directly.
+- Newer than the5krunner article: strength, bike and swim workouts now go to a Garmin watch as well as runs with Mileset Pro, and the iPhone app brings in Apple Health workouts directly.

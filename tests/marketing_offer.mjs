@@ -7,7 +7,10 @@ const cutoff = Date.parse("2027-01-01T05:00:00Z");
 const offer = "Everyone who joins before January 1, 2027 gets Mileset free for life, including paid features.";
 const plans = "Mileset has a free plan. Mileset Pro is $12.99 a month or $79.99 a year with 7 days free.";
 const guide = read("running-and-strength-training-plan.html");
-assert.ok(guide.includes(offer) && read("llms.txt").includes(offer));
+assert.ok(guide.includes(plans) && read("llms.txt").includes(plans));
+// the offer closed on Jan 1, 2027: what crawlers read without running scripts no longer makes it (terms and support still protect who has it)
+for (const f of fs.readdirSync(new URL("../home/", import.meta.url)).filter(f => /\.html$|^llms\.txt$/.test(f) && !/^(terms|support|ambassadors)\.html$/.test(f)))
+  assert.ok(!/free for life|before january 1|by december 31|first 100 (members|people)/i.test(read(f).replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, "")), f + " still makes the closed offer");
 for (const now of [cutoff - 1, cutoff]) {
   const before = now < cutoff;
   const link = {href: "https://app.milesetapp.com/?src=guide"};
